@@ -144,6 +144,8 @@ Pull requests target `develop`. Before opening one, review the branch's changes 
 
 Do not open a pull request while any review still has an unanswered finding.
 
+Once it is open, the `pr-monitoring` skill takes it to merged when asked: it watches the checks, fixes failures and conflicts with the base, answers review comments, and merges when everything is green.
+
 ### What a review looks for
 
 For `/code-review`, `/security-review` and human reviewers alike. Apps we do not see depend on `@c2n/components`, `@c2n/mcp` and `@c2n/skill`, so **a change that breaks an app silently is the worst bug there is** (a public API removed, a hydration mismatch under SSR, an element that no longer registers): rank findings by that. Report each with a concrete failure — the markup, framework or state that leads to it and what the user sees. Skip what Prettier or ESLint settle, and skip generated output (the umbrella's `src/` and generated `package.json` keys, the skill catalog, `CHANGELOG.md`/`changelog.json`, `custom-elements.json`, the MCP registry) unless it is stale or hand-edited. The component rules themselves are in `packages/components/CLAUDE.md` and `apps/ui/CLAUDE.md`; on top of them:
