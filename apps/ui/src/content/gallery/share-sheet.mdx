@@ -49,9 +49,37 @@ Looks for `c2-share-sheet`. Press a card's button to open its sheet. The tiles a
 <GalleryGrid min="300">
 
 ```html tag=MdxCodeBlock,label=Slotted content
-<c2-button onclick="document.getElementById('share-card-1').show()">Share</c2-button>
-<c2-share-sheet id="share-card-1" heading="Trip to Lisbon" url="https://example.com/trips/lisbon">
+<c2-button onclick="document.getElementById('share-card-slot').show()">Share</c2-button>
+<c2-share-sheet id="share-card-slot" heading="Trip to Lisbon" url="https://example.com/trips/lisbon">
   <span slot="icon-linkedin" aria-hidden="true">in</span>
+</c2-share-sheet>
+```
+
+```html tag=MdxCodeBlock,label=Artwork for every target
+<style>
+  .share-mono {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: var(--c2-theme--color-primary, #0265dc);
+    color: var(--c2-theme--color-on-primary, #ffffff);
+    font-size: 13px;
+    font-weight: 600;
+  }
+</style>
+<c2-button onclick="document.getElementById('share-card-art').show()">Share</c2-button>
+<c2-share-sheet id="share-card-art" heading="Trip to Lisbon" url="https://example.com/trips/lisbon" targets="email;sms;x;facebook;linkedin;whatsapp;telegram;reddit">
+  <span slot="icon-email" class="share-mono" aria-hidden="true">@</span>
+  <span slot="icon-sms" class="share-mono" aria-hidden="true">Tx</span>
+  <span slot="icon-x" class="share-mono" aria-hidden="true">X</span>
+  <span slot="icon-facebook" class="share-mono" aria-hidden="true">f</span>
+  <span slot="icon-linkedin" class="share-mono" aria-hidden="true">in</span>
+  <span slot="icon-whatsapp" class="share-mono" aria-hidden="true">Wa</span>
+  <span slot="icon-telegram" class="share-mono" aria-hidden="true">Tg</span>
+  <span slot="icon-reddit" class="share-mono" aria-hidden="true">r/</span>
+  <span slot="icon-native" class="share-mono" aria-hidden="true">···</span>
 </c2-share-sheet>
 ```
 

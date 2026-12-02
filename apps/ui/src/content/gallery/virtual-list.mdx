@@ -252,7 +252,7 @@ list.addEventListener('load-more', async () => {
 
 ## Slots
 
-`toolbar` sits beside the search field and `footer` under the list; both hide while empty. `empty`, `loading` and `error` replace the built-in message of each state, so a state can carry an action. The same goes for `no-results` (a search that matches nothing), `more-loading` and `more-error` (the row under the last item of an infinite list), and `search` (your own field in place of the built-in one).
+`toolbar` sits beside the search field and `footer` under the list; both hide while empty. `empty`, `loading` and `error` replace the built-in message of each state, so a state can carry an action. The same goes for `no-results` (a search that matches nothing), `more-loading` and `more-error` (the row under the last item of an infinite list), and `search` (your own field, such as a `c2-search-field`, in place of the built-in one).
 
 <GalleryGrid columns="2">
 
@@ -332,6 +332,79 @@ list.addEventListener('load-more', async () => {
   <div slot="error" class="state">
     <span>The directory did not answer.</span>
     <c2-button>Try again</c2-button>
+  </div>
+</c2-virtual-list>
+```
+
+```html tag=MdxCodeBlock,label=No results with an action,description=The no-results slot replaces the message of a search that matches nothing,useWhen=A failed search should offer a way out
+<style>
+  .slots-none {
+    width: 100%;
+    height: 240px;
+  }
+  .slots-none .state {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+  }
+</style>
+<c2-virtual-list client:only="lit" class="slots-none" aria-label="People" searchable search="zuse" item-key="id" label-field="name" description-field="team" items='[{"id":"1","name":"Ada Lovelace","team":"Analytics"},{"id":"2","name":"Grace Hopper","team":"Compilers"},{"id":"3","name":"Alan Turing","team":"Research"},{"id":"4","name":"Katherine Johnson","team":"Flight"},{"id":"5","name":"Margaret Hamilton","team":"Software"},{"id":"6","name":"Edsger Dijkstra","team":"Algorithms"}]'>
+  <div slot="no-results" class="state">
+    <span>Nobody by that name on this team.</span>
+    <c2-button onclick="this.closest('c2-virtual-list').search = ''">Clear the search</c2-button>
+  </div>
+</c2-virtual-list>
+```
+
+```html tag=MdxCodeBlock,label=Your own search field,description=The search slot takes the app's field in place of the built-in one,useWhen=The app already has a search field with its own shortcut or history
+<style>
+  .slots-search {
+    width: 100%;
+    height: 240px;
+  }
+  .slots-search c2-search-field {
+    --c2-search-field--width: 100%;
+  }
+</style>
+<c2-virtual-list client:only="lit" class="slots-search" aria-label="People" searchable item-key="id" label-field="name" description-field="team" items='[{"id":"1","name":"Ada Lovelace","team":"Analytics"},{"id":"2","name":"Grace Hopper","team":"Compilers"},{"id":"3","name":"Alan Turing","team":"Research"},{"id":"4","name":"Katherine Johnson","team":"Flight"},{"id":"5","name":"Margaret Hamilton","team":"Software"},{"id":"6","name":"Edsger Dijkstra","team":"Algorithms"}]'>
+  <c2-search-field slot="search" placeholder="Find a person" oninput="this.closest('c2-virtual-list').search = this.value"></c2-search-field>
+</c2-virtual-list>
+```
+
+```html tag=MdxCodeBlock,label=Loading more text,description=The more-loading slot replaces the spinner under the last item,useWhen=The row should say what is being fetched
+<style>
+  .slots-more {
+    width: 100%;
+    height: 240px;
+  }
+  .slots-more .more {
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+</style>
+<c2-virtual-list client:only="lit" class="slots-more" aria-label="People" has-more item-key="id" label-field="name" description-field="team" items='[{"id":"1","name":"Ada Lovelace","team":"Analytics"},{"id":"2","name":"Grace Hopper","team":"Compilers"},{"id":"3","name":"Alan Turing","team":"Research"}]'>
+  <span slot="more-loading" class="more">Fetching the next 50 people…</span>
+</c2-virtual-list>
+```
+
+```html tag=MdxCodeBlock,label=Failed page with your own retry,description=The more-error slot replaces the message and Retry button of a failed page,useWhen=The failure needs its own wording or a second action
+<style>
+  .slots-more-error {
+    width: 100%;
+    height: 240px;
+  }
+  .slots-more-error .more {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    font-size: 13px;
+  }
+</style>
+<c2-virtual-list client:only="lit" class="slots-more-error" aria-label="People" data-virtual-list-example="failing" has-more load-more-error item-key="id" label-field="name" description-field="team" items='[{"id":"1","name":"Ada Lovelace","team":"Analytics"},{"id":"2","name":"Grace Hopper","team":"Compilers"},{"id":"3","name":"Alan Turing","team":"Research"}]'>
+  <div slot="more-error" class="more">
+    <span>The directory stopped answering.</span>
+    <c2-button onclick="this.closest('c2-virtual-list').retryLoadMore()">Load the rest</c2-button>
   </div>
 </c2-virtual-list>
 ```

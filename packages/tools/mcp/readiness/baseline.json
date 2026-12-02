@@ -1,13 +1,13 @@
 {
-  "commit": "fb8440dbb7b6f853a944b279192e674fd42073e2",
+  "commit": "ca1c5af62edbc361c17b3c32cdfb28582688225c",
   "c2nVersion": "1.0.32",
-  "overall": 98.4,
+  "overall": 99.2,
   "score": 99.2,
   "dimensions": {
     "identity": 100,
     "api": 98.9,
-    "examples": 97.9,
-    "composition": 99.2,
+    "examples": 98,
+    "composition": 99.5,
     "framework": 100,
     "validation": 99.8
   },
@@ -19,9 +19,9 @@
     "F": 0
   },
   "discovery": {
-    "score": 93.9,
-    "hitAt1": 92.5,
-    "hitAt3": 94.6,
+    "score": 97.8,
+    "hitAt1": 96.8,
+    "hitAt3": 98.9,
     "tasks": 93
   },
   "lab": {
@@ -33,7 +33,7 @@
   "heldout": {
     "score": 78.3,
     "hitAt1": 68,
-    "hitAt3": 88.7,
+    "hitAt3": 87.6,
     "tasks": 97,
     "set": "60ca66d95436"
   },
@@ -142,7 +142,7 @@
     "google-map": {"score":99.9,"grade":"A","dimensions":{"identity":100,"api":100,"examples":99.6,"composition":100,"framework":100,"validation":100},"checks":{"examples/attributes-shown":98.5}},
     "group-table": {"score":96.3,"grade":"A","dimensions":{"identity":100,"api":95.5,"examples":86.9,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":50,"examples/attributes-shown":44.4}},
     "header": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
-    "heatmap-chart": {"score":98.3,"grade":"A","dimensions":{"identity":100,"api":99.6,"examples":92.2,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":98.9,"api/attributes-typed":98.1,"api/attributes-defaults":98.1,"examples/elements-shown":66.7}},
+    "heatmap-chart": {"score":98.3,"grade":"A","dimensions":{"identity":100,"api":99.5,"examples":92.2,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":98.5,"api/attributes-typed":98.1,"api/attributes-defaults":98.1,"examples/elements-shown":66.7}},
     "highlight": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "histogram-chart": {"score":97.6,"grade":"A","dimensions":{"identity":100,"api":95.1,"examples":94,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":50,"api/attributes-typed":97.9,"api/attributes-defaults":97.9,"examples/attributes-shown":74.5}},
     "hover-card": {"score":98.5,"grade":"A","dimensions":{"identity":100,"api":94.1,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{"api/slots-described":50}},
@@ -152,7 +152,7 @@
     "image-compare": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "image-cropper": {"score":99.2,"grade":"A","dimensions":{"identity":100,"api":100,"examples":96.1,"composition":100,"framework":100,"validation":100},"checks":{"examples/attributes-shown":83.3}},
     "image-uploader": {"score":99.2,"grade":"A","dimensions":{"identity":100,"api":100,"examples":96.1,"composition":100,"framework":100,"validation":100},"checks":{"examples/attributes-shown":83.3}},
-    "import-mapper": {"score":95.5,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":70,"framework":100,"validation":100},"checks":{"composition/slots-shown":60}},
+    "import-mapper": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "in-view": {"score":99.2,"grade":"A","dimensions":{"identity":100,"api":100,"examples":96.1,"composition":100,"framework":100,"validation":100},"checks":{"examples/attributes-shown":83.3}},
     "index-bar": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "indicator": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
@@ -240,7 +240,7 @@
     "scorecard": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "scroll-area": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "scroll-progress": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
-    "search-field": {"score":95.8,"grade":"A","dimensions":{"identity":100,"api":100,"examples":97.6,"composition":75,"framework":100,"validation":100},"checks":{"examples/attributes-shown":89.7,"composition/slots-shown":75}},
+    "search-field": {"score":99.5,"grade":"A","dimensions":{"identity":100,"api":100,"examples":97.6,"composition":100,"framework":100,"validation":100},"checks":{"examples/attributes-shown":89.7}},
     "secret-field": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "select": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "selection-toolbar": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
@@ -279,7 +279,7 @@
     "terminal": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "text-annotator": {"score":98.8,"grade":"A","dimensions":{"identity":100,"api":100,"examples":93.9,"composition":100,"framework":100,"validation":100},"checks":{"examples/attributes-shown":74.1}},
     "text-effect": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
-    "text-field": {"score":96.3,"grade":"A","dimensions":{"identity":100,"api":94.5,"examples":88.2,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":50,"examples/elements-shown":50}},
+    "text-field": {"score":98.6,"grade":"A","dimensions":{"identity":100,"api":94.5,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":50}},
     "textarea": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "theme-select": {"score":99.4,"grade":"A","dimensions":{"identity":100,"api":99.5,"examples":97.6,"composition":100,"framework":100,"validation":100},"checks":{"api/attributes-defaults":92.3,"examples/attributes-shown":89.7}},
     "tier-editor": {"score":96.3,"grade":"A","dimensions":{"identity":100,"api":99.7,"examples":97.9,"composition":78.6,"framework":100,"validation":100},"checks":{"api/attributes-defaults":95.5,"examples/attributes-shown":90.9,"composition/slots-shown":71.4}},
@@ -306,7 +306,7 @@
     "video-player": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "video-tile": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "view-options": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
-    "virtual-list": {"score":94.9,"grade":"A","dimensions":{"identity":100,"api":100,"examples":99.7,"composition":66.7,"framework":100,"validation":100},"checks":{"examples/attributes-shown":98.8,"composition/slots-shown":55.6}},
+    "virtual-list": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "visually-hidden": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "waterfall-chart": {"score":97.3,"grade":"A","dimensions":{"identity":100,"api":95,"examples":92.6,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":50,"api/attributes-typed":97.1,"api/attributes-defaults":97.1,"examples/attributes-shown":68.6}},
     "week-planner": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},

@@ -2,11 +2,11 @@
 
 > Given a user requirement, can an AI independently find the correct c2n component, understand its API, generate valid code and use it correctly?
 
-## AI readiness: 98.4/100 (A)
+## AI readiness: 99.2/100 (A)
 
 Component readiness 50% · discovery 20% · agent run 30%.
 
-**Component readiness: 99.2/100 (A)** over 268 components · **Discovery: 93.9/100** (hit@1 92%, hit@3 95% over 93 requirements) · **Agent: 100/100** (28/28 tasks)
+**Component readiness: 99.2/100 (A)** over 268 components · **Discovery: 97.8/100** (hit@1 97%, hit@3 99% over 93 requirements) · **Agent: 100/100** (28/28 tasks)
 
 ## Dimensions
 
@@ -14,8 +14,8 @@ Component readiness 50% · discovery 20% · agent run 30%.
 | --- | ---: | ---: | --- |
 | Identity and purpose — Does the AI understand what the component does and when to use it? | 15% | 100 | `████████████████████` |
 | API documentation — Are properties, types, defaults, slots, events and CSS variables documented? | 25% | 98.9 | `████████████████████` |
-| Usage examples — Are there valid, realistic code examples covering the API? | 20% | 97.9 | `████████████████████` |
-| Composition knowledge — Does the AI understand compatible children, slots and related components? | 15% | 99.2 | `████████████████████` |
+| Usage examples — Are there valid, realistic code examples covering the API? | 20% | 98 | `████████████████████` |
+| Composition knowledge — Does the AI understand compatible children, slots and related components? | 15% | 99.5 | `████████████████████` |
 | Framework integration — Does it know how to import, configure and use the component in each framework? | 15% | 100 | `████████████████████` |
 | Validation — Can generated usage be checked against the real API and compiled? | 10% | 99.8 | `████████████████████` |
 
@@ -27,15 +27,15 @@ Library points lost per check (averaged over components). Fix the top rows first
 
 | Dimension | Check | Components | Points lost |
 | --- | --- | ---: | ---: |
-| Usage examples | Attributes demonstrated in examples | 82 | 0.39 |
+| Usage examples | Attributes demonstrated in examples | 81 | 0.39 |
 | API documentation | get_component answers in full in one response | 44 | 0.18 |
 | Composition knowledge | Other components it is shown with are named in its docs | 4 | 0.06 |
-| Composition knowledge | Named slots used in an example | 4 | 0.06 |
 | API documentation | Attribute defaults stated | 48 | 0.03 |
 | API documentation | Slots described | 8 | 0.03 |
 | API documentation | Attributes typed | 32 | 0.02 |
-| Usage examples | Every element appears in an example | 4 | 0.02 |
 | Validation | Validator knows its properties (property bindings checkable) | 3 | 0.02 |
+| Composition knowledge | Named slots used in an example | 1 | 0.01 |
+| Usage examples | Every element appears in an example | 3 | 0.01 |
 | API documentation | Attributes described | 2 | 0 |
 | API documentation | Property-only API typed | 2 | 0 |
 | API documentation | Event detail typed | 1 | 0 |
@@ -48,15 +48,11 @@ Requirements where `search_components` did not rank an expected component first.
 | --- | --- | ---: | --- |
 | Two-factor authentication code entry | otp-input, totp-code | 2 | qr-code, otp-input, totp-code |
 | Double-check with the user before they cancel their subscription | confirm-dialog, popconfirm, modal | 2 | banner, confirm-dialog, checkbox |
-| Let shoppers order the results cheapest first or newest first | select, native-select, view-options | — | promo-code-field, flowsheet, pagination |
-| A control to only show the items that are available right now | switch, checkbox, facet-list | 5 | description-list, split-button, context-menu |
-| Highlight the mandatory inputs that were left blank when the user presses Save | form, form-field | — | notepad, command, save-bar |
 | Tell the user what share of the export is done | progress | — | action-bar, image-annotator, pie-chart |
-| Let accountants change values right in the rows of a list of bills | table, spreadsheet | 7 | list, tree, aging-table |
 
 ## Held-out requirements
 
-Requirements written by an agent that never saw the components or the search (`readiness/heldout.json`), searched the same way: **78.3/100** (hit@1 68%, hit@3 89% over 97 requirements). Not part of the headline, and its misses are deliberately not listed: it measures whether a change to the search, the keywords or the intents generalizes, which it stops doing once anyone tunes against it. A gain on the discovery benchmark above with none here is overfitting.
+Requirements written by an agent that never saw the components or the search (`readiness/heldout.json`), searched the same way: **78.3/100** (hit@1 68%, hit@3 88% over 97 requirements). Not part of the headline, and its misses are deliberately not listed: it measures whether a change to the search, the keywords or the intents generalizes, which it stops doing once anyone tunes against it. A gain on the discovery benchmark above with none here is overfitting.
 
 ## Lab requirements
 
@@ -114,14 +110,10 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | symbols | 92 A | 100 | 100 | 60 | 100 | 100 | 100 |
 | tabs | 94 A | 100 | 100 | 100 | 60 | 100 | 100 |
-| virtual-list | 94.9 A | 100 | 100 | 100 | 67 | 100 | 100 |
 | code-viewer | 95 A | 100 | 100 | 100 | 67 | 100 | 100 |
-| import-mapper | 95.5 A | 100 | 100 | 100 | 70 | 100 | 100 |
-| search-field | 95.8 A | 100 | 100 | 98 | 75 | 100 | 100 |
 | candlestick-chart | 96.2 A | 100 | 95 | 87 | 100 | 100 | 100 |
 | group-table | 96.3 A | 100 | 96 | 87 | 100 | 100 | 100 |
 | scatter-chart | 96.3 A | 100 | 95 | 88 | 100 | 100 | 100 |
-| text-field | 96.3 A | 100 | 95 | 88 | 100 | 100 | 100 |
 | tier-editor | 96.3 A | 100 | 100 | 98 | 79 | 100 | 100 |
 | tour | 96.4 A | 100 | 100 | 82 | 100 | 100 | 100 |
 | flowsheet | 96.5 A | 100 | 96 | 88 | 100 | 100 | 100 |
@@ -176,6 +168,7 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | context-menu | 98.5 A | 100 | 100 | 100 | 90 | 100 | 100 |
 | hover-card | 98.5 A | 100 | 94 | 100 | 100 | 100 | 100 |
 | description-list | 98.6 A | 100 | 95 | 100 | 100 | 100 | 100 |
+| text-field | 98.6 A | 100 | 95 | 100 | 100 | 100 | 100 |
 | reorder-list | 98.7 A | 100 | 95 | 100 | 100 | 100 | 100 |
 | tree | 98.7 A | 100 | 96 | 99 | 100 | 100 | 100 |
 | beacon | 98.8 A | 100 | 100 | 94 | 100 | 100 | 100 |
@@ -216,6 +209,7 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | button | 99.5 A | 100 | 100 | 98 | 100 | 100 | 100 |
 | details | 99.5 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | scheduler | 99.5 A | 100 | 98 | 100 | 100 | 100 | 100 |
+| search-field | 99.5 A | 100 | 100 | 98 | 100 | 100 | 100 |
 | attachment | 99.6 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | checkbox-group | 99.6 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | image | 99.6 A | 100 | 100 | 98 | 100 | 100 | 100 |
@@ -292,6 +286,7 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | highlight | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | image-annotator | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | image-compare | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| import-mapper | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | index-bar | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | indicator | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | input-matrix | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
@@ -376,6 +371,7 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | video-player | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | video-tile | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | view-options | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| virtual-list | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | visually-hidden | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | week-planner | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | wheel-picker | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
@@ -391,23 +387,9 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 
 - **Composition knowledge · Other components it is shown with are named in its docs** (0%): 1/1 missing: c2-code-viewer
 
-### virtual-list — 94.9 (A)
-
-- **Usage examples · Attributes demonstrated in examples** (99%): 59% shown; not: search, search-fields, min-search-length, search-debounce, virtual, overscan
-- **Composition knowledge · Named slots used in an example** (56%): 4/9 missing: c2-virtual-list[search], c2-virtual-list[no-results], c2-virtual-list[more-loading], c2-virtual-list[more-error]
-
 ### code-viewer — 95 (A)
 
 - **Composition knowledge · Other components it is shown with are named in its docs** (0%): 1/1 missing: c2-tab
-
-### import-mapper — 95.5 (A)
-
-- **Composition knowledge · Named slots used in an example** (60%): 2/5 missing: c2-import-mapper[loading], c2-import-mapper[error]
-
-### search-field — 95.8 (A)
-
-- **Usage examples · Attributes demonstrated in examples** (90%): 54% shown; not: name, debounce, history-key, recent-limit, escape, recent-label
-- **Composition knowledge · Named slots used in an example** (75%): 1/4 missing: c2-search-field[recent-icon]
 
 ### candlestick-chart — 96.2 (A)
 
@@ -427,11 +409,6 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 - **API documentation · Attributes typed** (97%): 1/36 missing: aria-label
 - **API documentation · Attribute defaults stated** (97%): 1/36 missing: aria-label
 - **Usage examples · Attributes demonstrated in examples** (48%): 29% shown; not: large, large-threshold, renderer, revision, series, label-field
-
-### text-field — 96.3 (A)
-
-- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **Usage examples · Every element appears in an example** (50%): 1/2 missing: c2-text-field-clear
 
 ### tier-editor — 96.3 (A)
 
@@ -525,4 +502,30 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 - **API documentation · Attributes typed** (97%): 1/36 missing: aria-label
 - **API documentation · Attribute defaults stated** (97%): 1/36 missing: aria-label
 - **Usage examples · Attributes demonstrated in examples** (67%): 40% shown; not: min, start-angle, renderer, revision, series, x-field
+
+### gauge-chart — 97.3 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attributes typed** (98%): 1/42 missing: aria-label
+- **API documentation · Attribute defaults stated** (98%): 1/42 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (69%): 41% shown; not: start-angle, end-angle, progress, renderer, revision, series
+
+### map-chart — 97.3 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attributes typed** (98%): 1/60 missing: aria-label
+- **API documentation · Attribute defaults stated** (98%): 1/60 missing: aria-label
+- **Usage examples · Every element appears in an example** (75%): 1/4 missing: c2-chart-legend
+- **Usage examples · Attributes demonstrated in examples** (92%): 55% shown; not: region-key, projection, domain, max-zoom, renderer, revision
+
+### overflow-list — 97.3 (A)
+
+- **Usage examples · Attributes demonstrated in examples** (42%): 25% shown; not: min-visible, max-visible, placement
+
+### waterfall-chart — 97.3 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attributes typed** (97%): 1/35 missing: aria-label
+- **API documentation · Attribute defaults stated** (97%): 1/35 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (69%): 41% shown; not: renderer, revision, series, x-field, x-type, legend-action
 

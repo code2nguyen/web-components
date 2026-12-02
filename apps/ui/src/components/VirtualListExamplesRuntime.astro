@@ -2,8 +2,9 @@
 /**
  * Plays the server for the infinite-scroll cards of the virtual-list gallery (`data-virtual-list-example`): `feed`
  * answers each `load-more` with the next page after a short delay and clears `has-more` after the last one; `flaky`
- * fails its second page once so the Retry row shows. Each list starts empty and asks for its first page. Also adds
- * the French for the card under `lang="fr"`.
+ * fails its second page once so the Retry row shows. Both start empty and ask for their first page. `failing` starts
+ * with its items and `load-more-error` set, and fails every retry, so its card stays on the `more-error` slot. Also
+ * adds the French for the card under `lang="fr"`.
  */
 ---
 
@@ -12,6 +13,7 @@
   import type { VirtualList } from '@c2n/components/virtual-list'
   // The slot cards put a button inside the list: a `client:only` island's descendants are registered by this script.
   import '@c2n/components/button'
+  import '@c2n/components/search-field'
   import '@c2n/components/virtual-list'
 
   addTranslations({ fr: { 'virtual-list': { loadingMore: 'Chargement…', loadMoreFailed: 'Impossible de charger la suite', retry: 'Réessayer' } } })
@@ -36,6 +38,11 @@
       served.set(list, state)
       // A short delay stands in for the network, so the loading row shows.
       setTimeout(() => {
+        // The failing feed never answers with a page, so its card stays on the `more-error` slot after a retry.
+        if (example === 'failing') {
+          list.loadMoreError = true
+          return
+        }
         // The flaky feed fails its second page once, so the Retry row shows.
         if (example === 'flaky' && state.pages === 1 && !state.failed) {
           state.failed = true

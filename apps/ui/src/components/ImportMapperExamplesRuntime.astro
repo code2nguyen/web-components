@@ -92,6 +92,15 @@
     mapper.dataSource = source
   }
 
+  /** A source that never answers, and one that fails: the cards that show the `loading` and `error` slots. */
+  function setupPending(mapper: ImportMapper) {
+    mapper.dataSource = { getRows: () => new Promise(() => {}) }
+  }
+
+  function setupFailing(mapper: ImportMapper) {
+    mapper.dataSource = { getRows: () => new Promise((_, reject) => setTimeout(() => reject(new Error('offline')), 400)) }
+  }
+
   function setup() {
     document.querySelectorAll<ImportMapper>('c2-import-mapper[data-import-mapper-example]').forEach((mapper) => {
       if (initialized.has(mapper)) return
@@ -100,6 +109,8 @@
       if (example === 'flow') setupFlow(mapper)
       else if (example === 'renderers') setupRenderers(mapper)
       else if (example === 'data-source') setupDataSource(mapper)
+      else if (example === 'pending') setupPending(mapper)
+      else if (example === 'failing') setupFailing(mapper)
     })
   }
 
