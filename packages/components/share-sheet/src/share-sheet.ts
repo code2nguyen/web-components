@@ -102,7 +102,15 @@ const glyphs = {
  *
  * @tag c2-share-sheet
  *
- * @slot icon-linkedin - Artwork for a target, in place of its tile. Likewise `icon-email`, `icon-sms`, `icon-x`, `icon-facebook`, `icon-whatsapp`, `icon-telegram`, `icon-reddit` and `icon-native`.
+ * @slot icon-email - Artwork for the Email target, in place of its tile.
+ * @slot icon-sms - Artwork for the SMS target, in place of its tile.
+ * @slot icon-x - Artwork for the X target, in place of its tile.
+ * @slot icon-facebook - Artwork for the Facebook target, in place of its tile.
+ * @slot icon-linkedin - Artwork for the LinkedIn target, in place of its tile.
+ * @slot icon-whatsapp - Artwork for the WhatsApp target, in place of its tile.
+ * @slot icon-telegram - Artwork for the Telegram target, in place of its tile.
+ * @slot icon-reddit - Artwork for the Reddit target, in place of its tile.
+ * @slot icon-native - Artwork for the "More" (the device share sheet) target, in place of its tile.
  *
  * @event {CustomEvent<{ target: 'copy' | 'email' | 'sms' | 'x' | 'linkedin' | 'facebook' | 'whatsapp' | 'telegram' | 'reddit' | 'native'; url: string }>} share - Cancelable. Fired before a target opens, and after the link is copied (target `copy`).
  * @event {Event} open - Fired after the sheet has opened.
