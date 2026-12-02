@@ -4,6 +4,7 @@ import CodeBlock from '../../components/CodeBlock.astro'
 import VirtualListExamplesRuntime from '../../components/VirtualListExamplesRuntime.astro'
 
 import { VirtualList } from '@c2n/components/virtual-list'
+import { Button } from '@c2n/components/button'
 
 <VirtualListExamplesRuntime />
 
@@ -248,3 +249,91 @@ list.addEventListener('load-more', async () => {
   }
 })
 ```
+
+## Slots
+
+`toolbar` sits beside the search field and `footer` under the list; both hide while empty. `empty`, `loading` and `error` replace the built-in message of each state, so a state can carry an action. The same goes for `no-results` (a search that matches nothing), `more-loading` and `more-error` (the row under the last item of an infinite list), and `search` (your own field in place of the built-in one).
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Toolbar and footer,description=A count beside the search field and a total under the list,useWhen=The list needs a filter control or a summary that stays in place while the rows scroll
+<style>
+  .slots-bars {
+    width: 100%;
+    height: 260px;
+    --c2-virtual-list--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-virtual-list--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-virtual-list--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-virtual-list--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .slots-bars .count {
+    flex: none;
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .slots-bars .total {
+    display: block;
+    padding: 8px 12px;
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+</style>
+<c2-virtual-list client:only="lit" class="slots-bars" aria-label="People" searchable item-key="id" label-field="name" description-field="team" items='[{"id":"1","name":"Ada Lovelace","team":"Analytics"},{"id":"2","name":"Grace Hopper","team":"Compilers"},{"id":"3","name":"Alan Turing","team":"Research"},{"id":"4","name":"Katherine Johnson","team":"Flight"},{"id":"5","name":"Margaret Hamilton","team":"Software"},{"id":"6","name":"Edsger Dijkstra","team":"Algorithms"}]'>
+  <span slot="toolbar" class="count">6 people</span>
+  <span slot="footer" class="total">4 teams · updated today</span>
+</c2-virtual-list>
+```
+
+```html tag=MdxCodeBlock,label=Empty state with an action,description=The empty slot replaces the built-in message,useWhen=An empty list should offer the next step
+<style>
+  .slots-state {
+    width: 100%;
+    height: 200px;
+  }
+  .slots-state .state {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+  }
+</style>
+<c2-virtual-list client:only="lit" class="slots-state" aria-label="People" items="[]">
+  <div slot="empty" class="state">
+    <span>No one has joined this team yet.</span>
+    <c2-button>Invite people</c2-button>
+  </div>
+</c2-virtual-list>
+```
+
+```html tag=MdxCodeBlock,label=Loading text,description=The loading slot replaces the spinner,useWhen=The first load is slow enough to say what is happening
+<style>
+  .slots-loading {
+    width: 100%;
+    height: 200px;
+  }
+</style>
+<c2-virtual-list client:only="lit" class="slots-loading" aria-label="People" loading items="[]">
+  <span slot="loading">Fetching people from the directory…</span>
+</c2-virtual-list>
+```
+
+```html tag=MdxCodeBlock,label=Error with retry,description=The error slot replaces the message shown while error is set,useWhen=A failed load can be tried again
+<style>
+  .slots-error {
+    width: 100%;
+    height: 200px;
+  }
+  .slots-error .state {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+  }
+</style>
+<c2-virtual-list client:only="lit" class="slots-error" aria-label="People" error="Could not load people" items="[]">
+  <div slot="error" class="state">
+    <span>The directory did not answer.</span>
+    <c2-button>Try again</c2-button>
+  </div>
+</c2-virtual-list>
+```
+
+</GalleryGrid>

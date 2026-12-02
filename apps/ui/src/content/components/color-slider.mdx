@@ -14,7 +14,7 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { ColorSlider } from '@c2n/components/color-slider'
 
-`c2-color-slider` allows users to select hue of a color from 0 to 360.
+`c2-color-slider` is a horizontal slider whose track is a colour gradient: by default the hue wheel, from 0 to 360. It wraps a native range input, so the arrow keys move it and `input` fires while the value changes; read the number from `value`. It is the hue control inside `c2-color-select`. Use it alone to pick one channel of a colour, next to a `c2-color-area` for the other two; use `c2-color-select` when the user should choose a whole colour.
 
 To style the left edge of the gradient, set `--c2-color-slider--border-left`. The old misspelled `borde-leftr` variable has been removed. For rounded corners, use the four `--c2-color-slider--border-*-radius` properties; the old radius shorthand had no effect and is no longer published.
 

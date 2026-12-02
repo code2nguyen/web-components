@@ -25,7 +25,7 @@ import '@c2n/components/in-view'
 
 ## Usage
 
-Scroll the list: each card fades and rises as it comes into view.
+Scroll the list: each card fades and rises as it comes into view. By default a card hides again when it leaves; with `once` it stays revealed after its first entry, and with `threshold="0.5"` it waits until half of it shows.
 
 ```html tag=UsageBlock,package=@c2n/in-view
 <style>
@@ -46,6 +46,12 @@ Scroll the list: each card fades and rises as it comes into view.
 </style>
 <div data-label="Reveal on scroll">
   <c2-scroll-area class="in-view-demo" label="Cards"><c2-in-view class="reveal"><p class="card">Card 1</p></c2-in-view><c2-in-view class="reveal"><p class="card">Card 2</p></c2-in-view><c2-in-view class="reveal"><p class="card">Card 3</p></c2-in-view><c2-in-view class="reveal"><p class="card">Card 4</p></c2-in-view><c2-in-view class="reveal"><p class="card">Card 5</p></c2-in-view><c2-in-view class="reveal"><p class="card">Card 6</p></c2-in-view><c2-in-view class="reveal"><p class="card">Card 7</p></c2-in-view><c2-in-view class="reveal"><p class="card">Card 8</p></c2-in-view></c2-scroll-area>
+</div>
+<div data-label="Revealed once">
+  <c2-scroll-area class="in-view-demo" label="Cards"><c2-in-view class="reveal" once><p class="card">Card 1</p></c2-in-view><c2-in-view class="reveal" once><p class="card">Card 2</p></c2-in-view><c2-in-view class="reveal" once><p class="card">Card 3</p></c2-in-view><c2-in-view class="reveal" once><p class="card">Card 4</p></c2-in-view><c2-in-view class="reveal" once><p class="card">Card 5</p></c2-in-view><c2-in-view class="reveal" once><p class="card">Card 6</p></c2-in-view><c2-in-view class="reveal" once><p class="card">Card 7</p></c2-in-view><c2-in-view class="reveal" once><p class="card">Card 8</p></c2-in-view></c2-scroll-area>
+</div>
+<div data-label="When half of it shows">
+  <c2-scroll-area class="in-view-demo" label="Cards"><c2-in-view class="reveal" threshold="0.5"><p class="card">Card 1</p></c2-in-view><c2-in-view class="reveal" threshold="0.5"><p class="card">Card 2</p></c2-in-view><c2-in-view class="reveal" threshold="0.5"><p class="card">Card 3</p></c2-in-view><c2-in-view class="reveal" threshold="0.5"><p class="card">Card 4</p></c2-in-view><c2-in-view class="reveal" threshold="0.5"><p class="card">Card 5</p></c2-in-view><c2-in-view class="reveal" threshold="0.5"><p class="card">Card 6</p></c2-in-view><c2-in-view class="reveal" threshold="0.5"><p class="card">Card 7</p></c2-in-view><c2-in-view class="reveal" threshold="0.5"><p class="card">Card 8</p></c2-in-view></c2-scroll-area>
 </div>
 ```
 

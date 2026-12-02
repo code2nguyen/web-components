@@ -81,7 +81,7 @@ import { TableColumn } from '@c2n/components/table/table-column'
     width: 100%;
   }
 </style>
-<c2-allocation-grid client:only="lit" class="alloc-source" data-table-example="allocation-source" row-key="id" capacity="40" paginated page-size="5" periods="2026-11-09;2026-11-16;2026-11-23">
+<c2-allocation-grid client:only="lit" class="alloc-source" data-table-example="allocation-source" row-key="id" capacity="40" page-size="5" periods="2026-11-09;2026-11-16;2026-11-23">
   <c2-pagination slot="footer"></c2-pagination>
   <c2-table-column field="name" header="Person" width="minmax(150px, 1fr)"></c2-table-column>
   <c2-table-column field="allocations" width="96px" align="end" format="number"></c2-table-column>

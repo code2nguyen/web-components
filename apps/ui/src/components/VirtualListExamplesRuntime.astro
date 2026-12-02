@@ -10,6 +10,8 @@
 <script>
   import { addTranslations } from '@c2n/core/localize.js'
   import type { VirtualList } from '@c2n/components/virtual-list'
+  // The slot cards put a button inside the list: a `client:only` island's descendants are registered by this script.
+  import '@c2n/components/button'
   import '@c2n/components/virtual-list'
 
   addTranslations({ fr: { 'virtual-list': { loadingMore: 'Chargement…', loadMoreFailed: 'Impossible de charger la suite', retry: 'Réessayer' } } })

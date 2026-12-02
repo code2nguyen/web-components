@@ -9,6 +9,7 @@ intents:
   - 'Let users select rows and pin columns in a large dataset.'
   - 'Show tabular data loaded from a paged server source.'
   - 'Render thousands of rows smoothly with virtualization.'
+  - 'Edit cells in place and filter the rows of a grid of records.'
 ---
 
 import UsageBlock from '../../components/UsageBlock.astro'
@@ -211,7 +212,7 @@ caret beside it with a menu of the three choices a long list needs: this page, a
 `selectAll()` and `clearSelection()` do the same from script.
 
 ```html tag=CodeBlock
-<c2-table selection="multiple" checkbox-selection bulk-select paginated page-size="25" row-key="id" rows="..."></c2-table>
+<c2-table selection="multiple" checkbox-selection bulk-select page-size="25" row-key="id" rows="..."></c2-table>
 ```
 
 `selection-change` says how the selection was made in `detail.scope`, also kept in `selectionScope`: `rows` one by one,
