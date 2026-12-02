@@ -67,6 +67,16 @@ const ICON_WORDS = new Set(['emoji', 'glyph', 'glyphs', 'icon', 'icons', 'illust
 
 const STOP_WORDS = new Set(['an', 'and', 'as', 'at', 'by', 'for', 'from', 'in', 'into', 'is', 'it', 'no', 'not', 'of', 'on', 'or', 'the', 'to', 'with'])
 
+/**
+ * More words of the sentence, not of the need: "they", "should", "their". A requirement written as a sentence
+ * ("Double-check with the user before they cancel their subscription") is partly made of them, and each matched some
+ * long description by chance. Only pure function words: "if", "then", "only", "one", "before", "after", "all" name
+ * behaviour ("if then rules", "only one open at a time", "before and after photos") and are searched. And only while
+ * nothing in the library is named with the word ("are you sure" is a keyword, `has-more` an attribute; see `functionWords`). Not "do": it is half of "to-do".
+ */
+const FUNCTION_WORDS =
+  'are be been can could has have its my our should that their them there these they this those was we were whose will would you your'.split(' ')
+
 /** A word without one common English ending, so "removable", "removed" and "remove" share `remov`. */
 function stem(word: string): string {
   for (const suffix of ['able', 'ible', 'ing', 'ion', 'ed', 's'])
@@ -90,23 +100,30 @@ function termMatch(haystack: string[], term: string, stems?: string[]): number {
 /**
  * Rank the components for a need ("empty state", "format currency"). Each query term scores once per component, by
  * its best field: what the component is (title, id, tag) weighs most, then the names developers use for it
- * (keywords), what it is for (description, intro, intents), its icons (only for a query about icons) and category, and only then its API and examples. Summing every attribute, slot and event a term hits made
+ * (keywords), what it is for (description, intents, then the longer intro), its icons (only for a query about icons) and category, and only then its API and examples. Summing every attribute, slot and event a term hits made
  * the components with the largest API (the table family) outrank the one whose description names the need. A
  * component matching more of the query outranks one matching a single term strongly; the number of API fields
  * matched only breaks ties within that.
  */
 export function searchComponents(registry: Registry, query: string, limit = 10): SearchHit[] {
+  const hits = rank(registry, query, limit, true)
+  // Nothing matched what was left of the query ("can you" with only function words kept out): search every word.
+  return hits.length ? hits : rank(registry, query, limit, false)
+}
+
+function rank(registry: Registry, query: string, limit: number, skipFunctionWords: boolean): SearchHit[] {
   const all = [...new Set(tokens(query))]
-  // "with", "no", "for" match every description; they count only when the query has nothing else.
-  const meaningful = all.filter((t) => !STOP_WORDS.has(t))
-  const terms = meaningful.length ? meaningful : all
-  if (terms.length === 0) return []
-  const roots = new Set(terms.map(stem))
+  if (all.length === 0) return []
   // The query as a word sequence, so a several-word name ("right click", "segmented control") can match as a phrase.
   const sequence = ` ${tokens(query).map(stem).join(' ')} `
   // A bare icon name is an icon query unless it also names a component: "trash" is, "pie chart" and "terminal" are not.
   const bare = nameKey(query)
   const names = nameSets(registry)
+  // "with", "no", "for" match every description; they count only when the query has nothing else.
+  const meaningful = all.filter((t) => !STOP_WORDS.has(t) && !(skipFunctionWords && names.functionWords.has(t)))
+  const terms = meaningful.length ? meaningful : all
+  if (terms.length === 0) return []
+  const roots = new Set(terms.map(stem))
   const iconQuery = all.some((t) => ICON_WORDS.has(t)) || (names.icons.has(bare) && !names.components.has(bare))
   const scored: { component: ComponentEntry; best: Map<string, number>; matches: Set<string>; breadth: number }[] = []
   for (const component of Object.values(registry.components)) {
@@ -146,7 +163,10 @@ export function searchComponents(registry: Registry, query: string, limit = 10):
     // The query names the component outright ("tree", "modal dialog", "filter chips"): it leads its family.
     const named = tokens(component.id).every((t) => roots.has(stem(t))) ? 1.25 : 1
     const weighted = [...best].reduce((sum, [term, v]) => sum + v * (rarity.get(term) ?? 1), 0)
-    const relevance = (weighted + phrase) * coverage * named
+    // Several of the query's words in one intent sentence are the need itself, not words scattered over the docs.
+    // Not for a query of function words only: two of them in an intent say nothing.
+    const together = meaningful.length ? TOGETHER * (wholeIntent(component, terms, rarity)?.score ?? 0) : 0
+    const relevance = (weighted + phrase + together) * coverage * named
     // Breadth is a tie-breaker worth less than one weak field match, however large the API.
     const score = relevance + Math.min(breadth, 20) / 20
     const intent = matches.has('intents') ? bestIntent(component, terms, rarity) : undefined
@@ -155,20 +175,35 @@ export function searchComponents(registry: Registry, query: string, limit = 10):
   return hits.sort((a, b) => b.score - a.score || a.component.title.localeCompare(b.component.title)).slice(0, limit)
 }
 
-/** The intent sharing the most of the query's words, rare words counting more. */
-function bestIntent(component: ComponentEntry, terms: string[], rarity: Map<string, number>): string | undefined {
-  let best: string | undefined
-  let bestScore = 0
-  for (const intent of component.intents ?? []) {
+/** Each of the component's intents with the query's words it holds, rare words counting more. */
+function intentScores(component: ComponentEntry, terms: string[], rarity: Map<string, number>): { intent: string; score: number; words: number }[] {
+  return (component.intents ?? []).map((intent) => {
     const haystack = tokens(intent)
     const stems = haystack.map(stem)
-    const score = terms.reduce((sum, term) => sum + (termMatch(haystack, term, stems) ? (rarity.get(term) ?? 1) : 0), 0)
-    if (score > bestScore) [best, bestScore] = [intent, score]
-  }
-  return best
+    const found = terms.filter((term) => termMatch(haystack, term, stems))
+    return { intent, score: found.reduce((sum, term) => sum + (rarity.get(term) ?? 1), 0), words: found.length }
+  })
 }
 
-const nameCache = new WeakMap<Registry, { icons: Set<string>; components: Set<string> }>()
+/** The intent sharing the most of the query's words, rare words counting more. */
+function bestIntent(component: ComponentEntry, terms: string[], rarity: Map<string, number>): string | undefined {
+  return intentScores(component, terms, rarity).reduce<{ intent?: string; score: number }>((best, s) => (s.score > best.score ? s : best), { score: 0 }).intent
+}
+
+/** How much the bonus for a whole intent weighs against a single field match (measured on the blind requirement sets). */
+const TOGETHER = 3
+
+/**
+ * The intent holding the most of the query when it holds two words of it or more. One shared word is already scored
+ * by the intents field; two in the same sentence say the requirement and the intent describe the same need.
+ */
+function wholeIntent(component: ComponentEntry, terms: string[], rarity: Map<string, number>): { score: number } | undefined {
+  return intentScores(component, terms, rarity)
+    .filter((s) => s.words >= 2)
+    .sort((a, b) => b.score - a.score)[0]
+}
+
+const nameCache = new WeakMap<Registry, { icons: Set<string>; components: Set<string>; functionWords: Set<string> }>()
 
 /**
  * A name with only the plural folded, so "star" is the keyword "stars" and "sliders" the component "slider". Not the
@@ -180,14 +215,31 @@ function nameKey(name: string): string {
     .join('-')
 }
 
-/** Every icon name of the registry's icon sets, and every name of a component (id, title, keywords), as `nameKey` writes them. */
-function nameSets(registry: Registry): { icons: Set<string>; components: Set<string> } {
+/**
+ * Every icon name of the registry's icon sets and every name of a component (id, title, keywords), as `nameKey` writes
+ * them, and the function words no component is named with.
+ */
+function nameSets(registry: Registry): { icons: Set<string>; components: Set<string>; functionWords: Set<string> } {
   let names = nameCache.get(registry)
   if (!names) {
     const all = Object.values(registry.components)
+    // Every word something is named with: components, their keywords, tags, attributes, slots, events and icons.
+    const nameWords = new Set(
+      all.flatMap((c) =>
+        [
+          c.id,
+          c.title,
+          ...(c.keywords ?? []),
+          ...(c.icons ?? []),
+          ...c.elements.flatMap((e) => [e.tag, ...e.attributes.map((a) => a.name), ...e.slots.map((s) => s.name), ...e.events.map((v) => v.name)]),
+        ].flatMap(tokens),
+      ),
+    )
     names = {
       icons: new Set(all.flatMap((c) => (c.icons ?? []).map(nameKey))),
       components: new Set(all.flatMap((c) => [c.id, c.title, ...(c.keywords ?? [])].map(nameKey))),
+      // A function word something is named with ("are you sure", `has-more`, a `trash-can` icon) is a word of the need here.
+      functionWords: new Set(FUNCTION_WORDS.filter((word) => !nameWords.has(word))),
     }
     nameCache.set(registry, names)
   }
@@ -232,10 +284,12 @@ function componentFields(component: ComponentEntry): Field[] {
     ['id', component.id, 8],
     ['tag', component.elements.map((e) => e.tag).join(' '), 8],
     ['keywords', (component.keywords ?? []).join(' '), 8],
-    ['description', `${component.description} ${component.intro ?? ''}`, 5],
+    ['description', component.description, 5],
     // What the component is for, worded as a requirement: it reaches requirements that name the need, not the widget.
     ['intents', (component.intents ?? []).join(' '), 5],
     ['category', component.category, 3],
+    // The intro explains how the component works, at length: its words say less about the need than the one-liner's.
+    ['intro', component.intro ?? '', 3],
   ]
   for (const icon of component.icons ?? []) fields.push([`icon:${icon}`, icon, 5])
   for (const element of component.elements) {

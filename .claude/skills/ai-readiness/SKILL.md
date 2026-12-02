@@ -13,7 +13,7 @@ registry built from the manifests and the docs site), not the source code.
 | Part                | What it measures                                                                                                                                                       | Cost          |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
 | Component readiness | Six weighted dimensions per component, from deterministic checks: identity 15, API docs 25, usage examples 20, composition 15, framework integration 15, validation 10 | ~20 s, free   |
-| Discovery           | 85 requirements written as a developer would, through `search_components`: mean reciprocal rank, hit@1, hit@3                                                          | included      |
+| Discovery           | 93 requirements written as a developer would, through `search_components`: mean reciprocal rank, hit@1, hit@3                                                          | included      |
 | Lab requirements    | The requirements of the component lab's builds (spec words → components the report names), searched the same way; not in the headline                                  | included      |
 | Agent run           | Claude Code headless with only the c2n MCP server builds 28 fixed requirements; graded with `validate_markup`                                                          | ~10 min, ~$10 |
 

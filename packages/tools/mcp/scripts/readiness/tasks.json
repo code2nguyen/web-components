@@ -1,5 +1,5 @@
 {
-  "$comment": "AI readiness benchmark: requirements as an app developer would write them, without the component's name where possible. `expect` lists the component ids that are a correct answer (the first is the best one). `tags`: the agent run passes when the code uses at least one of them; `attributes`: attributes (or slots, written `slot:<name>`) the code must also use. Add a task whenever an agent picked the wrong component in real use. The last 25 tasks were written after keyword tuning as a held-out check (discovery 54 before the keywords and rarity weighting, 85 after); keep adding requirements you did not tune against. `agentSet` is the fixed subset `readiness:agent` runs by default (about $10), so agent scores stay comparable between runs; pass --all for every task.",
+  "$comment": "AI readiness benchmark: requirements as an app developer would write them, without the component's name where possible. `expect` lists the component ids that are a correct answer (the first is the best one). `tags`: the agent run passes when the code uses at least one of them; `attributes`: attributes (or slots, written `slot:<name>`) the code must also use. Add a task whenever an agent picked the wrong component in real use. The last 25 tasks were written after keyword tuning as a held-out check (discovery 54 before the keywords and rarity weighting, 85 after); keep adding requirements you did not tune against. The last 8 (`weekly-signups` to `edit-bills`) were written with the intents added for the misses of that time, in other words than those intents, to check they generalize. `agentSet` is the fixed subset `readiness:agent` runs by default (about $10), so agent scores stay comparable between runs; pass --all for every task.",
   "tasks": [
     {
       "id": "data-grid",
@@ -512,6 +512,54 @@
       "requirement": "Double-check with the user before they cancel their subscription",
       "expect": ["confirm-dialog", "popconfirm", "modal"],
       "tags": ["c2-confirm-dialog", "c2-popconfirm", "c2-modal"]
+    },
+    {
+      "id": "weekly-signups",
+      "requirement": "Chart of weekly sign-ups for the past quarter",
+      "expect": ["line-chart", "area-chart", "bar-chart"],
+      "tags": ["c2-line-chart", "c2-area-chart", "c2-bar-chart"]
+    },
+    {
+      "id": "first-letters",
+      "requirement": "Round badges with people's first letters when they have no photo",
+      "expect": ["avatar"],
+      "tags": ["c2-avatar"]
+    },
+    {
+      "id": "discard-draft",
+      "requirement": "Stop and ask the customer if they really mean to discard the draft",
+      "expect": ["confirm-dialog", "popconfirm", "modal"],
+      "tags": ["c2-confirm-dialog", "c2-popconfirm", "c2-modal"]
+    },
+    {
+      "id": "sort-order",
+      "requirement": "Let shoppers order the results cheapest first or newest first",
+      "expect": ["select", "native-select", "view-options"],
+      "tags": ["c2-select", "c2-native-select", "c2-view-options"]
+    },
+    {
+      "id": "available-only",
+      "requirement": "A control to only show the items that are available right now",
+      "expect": ["switch", "checkbox", "facet-list"],
+      "tags": ["c2-switch", "c2-checkbox", "c2-facet-list"]
+    },
+    {
+      "id": "blank-mandatory",
+      "requirement": "Highlight the mandatory inputs that were left blank when the user presses Save",
+      "expect": ["form", "form-field"],
+      "tags": ["c2-form", "c2-form-field"]
+    },
+    {
+      "id": "export-share",
+      "requirement": "Tell the user what share of the export is done",
+      "expect": ["progress"],
+      "tags": ["c2-progress"]
+    },
+    {
+      "id": "edit-bills",
+      "requirement": "Let accountants change values right in the rows of a list of bills",
+      "expect": ["table", "spreadsheet"],
+      "tags": ["c2-table", "c2-spreadsheet"]
     }
   ],
   "agentSet": [
