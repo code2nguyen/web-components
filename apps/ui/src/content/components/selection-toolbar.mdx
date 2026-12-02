@@ -53,6 +53,26 @@ import '@c2n/components/selection-toolbar'
     <c2-text-field slot="prompt" aria-label="Instruction" placeholder="Ask AI to edit or explain…"></c2-text-field>
   </c2-selection-toolbar>
 </div>
+<div data-label="Whole phrases only">
+  <c2-selection-toolbar class="selection-demo" min-length="12" label="Quote actions">
+    <p>Double-click one short word here and nothing shows. Select twelve characters or more and the toolbar appears, so a stray selection does not open it.</p>
+    <c2-button slot="toolbar" class="selection-demo-button" data-action="quote">Quote</c2-button>
+    <c2-button slot="toolbar" class="selection-demo-button" data-action="highlight">Highlight</c2-button>
+  </c2-selection-toolbar>
+</div>
+<div data-label="Below the selection">
+  <c2-selection-toolbar class="selection-demo" placement="bottom">
+    <p>Select some words in this paragraph. The toolbar sits under the selection, which keeps the line above it readable, and flips above when there is no room below.</p>
+    <c2-button slot="toolbar" class="selection-demo-button" data-action="comment">Comment</c2-button>
+    <c2-button slot="toolbar" class="selection-demo-button" data-action="copy">Copy link</c2-button>
+  </c2-selection-toolbar>
+</div>
+<div data-label="Disabled">
+  <c2-selection-toolbar class="selection-demo" disabled>
+    <p>Select anything in this paragraph: no toolbar shows while the element is disabled, as for a reader without the right to comment.</p>
+    <c2-button slot="toolbar" class="selection-demo-button" data-action="comment">Comment</c2-button>
+  </c2-selection-toolbar>
+</div>
 ```
 
 ### When it shows

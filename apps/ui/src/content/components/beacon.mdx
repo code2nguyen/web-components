@@ -46,6 +46,9 @@ import '@c2n/components/tour/beacon'
     gap: 16px;
     padding: 8px;
   }
+  .usage-beacon-spotlight {
+    --c2-beacon__backdrop--color: rgba(9, 9, 11, 0.45);
+  }
 </style>
 <div data-label="New features">
   <div class="usage-beacon-toolbar">
@@ -55,6 +58,33 @@ import '@c2n/components/tour/beacon'
   <c2-beacon client:only="lit">
     <c2-tour-step id="tip-export" target="#usage-beacon-export" heading="Export to CSV">Download any view as a spreadsheet.</c2-tour-step>
     <c2-tour-step id="tip-share" target="#usage-beacon-share" heading="Share a link" placement="right">Anyone with the link sees a read-only copy.</c2-tour-step>
+  </c2-beacon>
+</div>
+<div data-label="Opened from a button">
+  <div class="usage-beacon-toolbar">
+    <c2-button id="usage-beacon-reports">Reports</c2-button>
+  </div>
+  <c2-beacon client:only="lit">
+    <c2-tour-step target="#usage-beacon-reports" heading="Reports moved here">Every saved report now lives in one place.</c2-tour-step>
+    <c2-button slot="trigger">What's new?</c2-button>
+  </c2-beacon>
+</div>
+<div data-label="Tips above their targets">
+  <div class="usage-beacon-toolbar">
+    <c2-button id="usage-beacon-import">Import</c2-button>
+    <c2-button id="usage-beacon-print">Print</c2-button>
+  </div>
+  <c2-beacon client:only="lit" placement="top">
+    <c2-tour-step target="#usage-beacon-import" heading="Import from a spreadsheet">Drop a CSV file to add rows in bulk.</c2-tour-step>
+    <c2-tour-step target="#usage-beacon-print" heading="Print-ready layout">Pages break between sections, not inside them.</c2-tour-step>
+  </c2-beacon>
+</div>
+<div data-label="Dimmed page">
+  <div class="usage-beacon-toolbar">
+    <c2-button id="usage-beacon-palette">Command palette</c2-button>
+  </div>
+  <c2-beacon client:only="lit" class="usage-beacon-spotlight">
+    <c2-tour-step target="#usage-beacon-palette" heading="Press ⌘K anywhere">Jump to any page, person or setting from the keyboard.</c2-tour-step>
   </c2-beacon>
 </div>
 ```

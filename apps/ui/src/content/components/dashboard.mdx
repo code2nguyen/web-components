@@ -111,6 +111,40 @@ import '@c2n/components/dashboard'
     </c2-dash-card>
   </c2-dashboard>
 </div>
+<div data-label="Named panel sizes">
+  <c2-dashboard client:only="lit" class="demo-grid" columns="3" rows="2" sizes='{"small":{"colSpan":1},"wide":{"colSpan":2},"tall":{"rowSpan":2}}'>
+    <c2-dash-card card-id="activity" col="1" row="1" size="tall">
+      <div class="demo-pane">size="tall"</div>
+    </c2-dash-card>
+    <c2-dash-card card-id="revenue" col="2" row="1" size="wide">
+      <div class="demo-pane">size="wide"</div>
+    </c2-dash-card>
+    <c2-dash-card card-id="cpu" col="2" row="2" size="small">
+      <div class="demo-pane">size="small"</div>
+    </c2-dash-card>
+    <c2-dash-card card-id="memory" col="3" row="2" size="small">
+      <div class="demo-pane">size="small"</div>
+    </c2-dash-card>
+  </c2-dashboard>
+</div>
+<div data-label="Expand across the row or the column">
+  <c2-dashboard client:only="lit" class="demo-grid" columns="2" rows="2">
+    <c2-dash-card col="1" row="1" expand-width>
+      <span slot="header">Revenue</span>
+      <div class="demo-pane">expand-width: both columns</div>
+    </c2-dash-card>
+    <c2-dash-card col="2" row="1" expand-height>
+      <span slot="header">Alerts</span>
+      <div class="demo-pane">expand-height: both rows</div>
+    </c2-dash-card>
+    <c2-dash-card col="1" row="2">
+      <div class="demo-pane">Orders</div>
+    </c2-dash-card>
+    <c2-dash-card col="2" row="2">
+      <div class="demo-pane">Tasks</div>
+    </c2-dash-card>
+  </c2-dashboard>
+</div>
 ```
 
 ## Named panel sizes

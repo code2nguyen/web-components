@@ -44,6 +44,10 @@ import '@c2n/components/tour'
     display: flex;
     gap: 8px;
   }
+  .usage-tour-quiet {
+    --c2-tour__backdrop--color: transparent;
+    --c2-tour__skip--display: none;
+  }
 </style>
 <div data-label="Onboarding">
   <div class="usage-tour-toolbar">
@@ -62,6 +66,24 @@ import '@c2n/components/tour'
   <c2-tour client:only="lit">
     <c2-button slot="trigger">What's new?</c2-button>
     <c2-tour-step target="#usage-tour-export" heading="Export to CSV" placement="top">Download any view as a spreadsheet.</c2-tour-step>
+  </c2-tour>
+</div>
+<div data-label="Panel beside every target">
+  <div class="usage-tour-toolbar">
+    <c2-button id="usage-tour-filter">Filter</c2-button>
+    <c2-button id="usage-tour-sort">Sort</c2-button>
+  </div>
+  <c2-tour client:only="lit" placement="right">
+    <c2-button slot="trigger">Show me around</c2-button>
+    <c2-tour-step target="#usage-tour-filter" heading="Filter the list">Narrow the rows by status, owner or date.</c2-tour-step>
+    <c2-tour-step target="#usage-tour-sort" heading="Sort it">Order the rows by any column.</c2-tour-step>
+  </c2-tour>
+</div>
+<div data-label="No dimming, no Skip">
+  <c2-button id="usage-tour-archive">Archive</c2-button>
+  <c2-tour client:only="lit" class="usage-tour-quiet">
+    <c2-button slot="trigger">Where did it go?</c2-button>
+    <c2-tour-step target="#usage-tour-archive" heading="Archive moved here">The page stays visible and usable: only a ring marks the control.</c2-tour-step>
   </c2-tour>
 </div>
 ```

@@ -41,4 +41,12 @@ import '@c2n/components/color-select'
 <div data-label="Large swatch">
   <c2-color-select class="large-swatch" color="#2563eb"></c2-color-select>
 </div>
+<div data-label="With opacity">
+  <c2-color-select class="large-swatch" color="rgba(22, 163, 74, 0.45)"></c2-color-select>
+</div>
+<div data-label="Picker above the swatch">
+  <c2-color-select class="large-swatch" color="#9333ea" placement="top-start"></c2-color-select>
+</div>
 ```
+
+A colour with an alpha channel shows through the swatch, and the picker's opacity slider starts there. `placement` is the side the picker opens on (`bottom-start` by default; `top-start`, `right-start` and the other floating-ui names), and it flips when there is no room.
