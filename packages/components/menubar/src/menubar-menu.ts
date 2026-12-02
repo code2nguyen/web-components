@@ -117,6 +117,7 @@ export class MenubarMenu extends LitElement {
     else this.open = true
   }
 
+  /** Closes this menu. */
   hide(): void {
     this.open = false
   }

@@ -10,6 +10,8 @@ import HistogramExamplesRuntime from '../../components/HistogramExamplesRuntime.
 
 import { HistogramChart } from '@c2n/components/chart/histogram-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
+import { ChartLegend } from '@c2n/components/chart/chart-legend'
+import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
 import { Button } from '@c2n/components/button'
 
 <GalleryGrid min="340">
@@ -133,6 +135,24 @@ import { Button } from '@c2n/components/button'
 <c2-histogram-chart class="histogram-live" data-histogram-example="source" bin-width="25" max-points="400" percentiles="[50, 95]" animation="none">
   <c2-chart-series field="value" label="Latency (ms)"></c2-chart-series>
 </c2-histogram-chart>
+```
+
+```html tag=MdxCodeBlock,label=Linked legend and tooltip
+<style>
+  .histogram-linked { display: grid; gap: 8px; width: 100%; }
+  .histogram-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 76px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+</style>
+<div class="histogram-linked">
+  <c2-chart-legend for="histogram-linked-chart"></c2-chart-legend>
+  <c2-histogram-chart id="histogram-linked-chart" legend="none" bin-width="4" data='[{"control":[39,44,40,39,35,40,48,44,47,42,43,42,31,46,44,44,31,31,36,38,43,41,44,37,43,43,37,51,44,48,37,37,39,40,45,42,38,35,38,48,36,42,44,32,41,49,29,39,40,36,44,41,32,46,45,47,50,43,42,33],"variant":[54,46,47,42,44,47,58,38,41,51,59,53,39,35,52,46,43,56,57,51,51,53,60,54,53,53,41,58,56,53,38,46,55,39,49,56,42,60,53,49,52,54,51,57,46,48,56,50,45,56,59,47,42,49,49,48,58,44,58,42]}]'>
+    <c2-chart-series field="control" label="Control"></c2-chart-series>
+    <c2-chart-series field="variant" label="Variant"></c2-chart-series>
+  </c2-histogram-chart>
+  <div class="histogram-linked__readout">
+    <span>Hovered bin</span>
+    <c2-chart-tooltip for="histogram-linked-chart" position="inline"></c2-chart-tooltip>
+  </div>
+</div>
 ```
 
 </GalleryGrid>

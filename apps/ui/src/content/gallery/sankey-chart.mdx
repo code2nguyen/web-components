@@ -7,6 +7,8 @@ import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 
 import { SankeyChart } from '@c2n/components/chart/sankey-chart'
+import { ChartLegend } from '@c2n/components/chart/chart-legend'
+import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
 import { Button } from '@c2n/components/button'
 
 <GalleryGrid min="340">
@@ -41,6 +43,21 @@ import { Button } from '@c2n/components/button'
   .sankey-tickets { width: 100%; --c2-chart--height: 300px; --c2-chart__node--width: 20px; --c2-chart__node--gap: 12px; --c2-chart__node--border-radius: 4px; }
 </style>
 <c2-sankey-chart class="sankey-tickets" labels="inside" link-color="target" data='[{"source":"Email","target":"Tier 1","value":420},{"source":"Chat","target":"Tier 1","value":610},{"source":"Phone","target":"Tier 1","value":170},{"source":"Tier 1","target":"Solved","value":880},{"source":"Tier 1","target":"Tier 2","value":320},{"source":"Tier 2","target":"Solved","value":210},{"source":"Tier 2","target":"Refunded","value":80},{"source":"Tier 2","target":"Churned","value":30}]'></c2-sankey-chart>
+```
+
+```html tag=MdxCodeBlock,label=Linked legend and tooltip
+<style>
+  .sankey-linked { display: grid; gap: 8px; width: 100%; }
+  .sankey-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+</style>
+<div class="sankey-linked">
+  <c2-chart-legend for="sankey-linked-chart"></c2-chart-legend>
+  <c2-sankey-chart id="sankey-linked-chart" legend="none" source-field="from" target-field="to" value-field="amount" data='[{"from":"Subscriptions","to":"Revenue","amount":840},{"from":"Services","to":"Revenue","amount":160},{"from":"Revenue","to":"Gross profit","amount":690},{"from":"Revenue","to":"Cost of revenue","amount":310},{"from":"Gross profit","to":"Operating expenses","amount":520},{"from":"Gross profit","to":"Net profit","amount":170}]'></c2-sankey-chart>
+  <div class="sankey-linked__readout">
+    <span>Hovered node or flow</span>
+    <c2-chart-tooltip for="sankey-linked-chart" position="inline"></c2-chart-tooltip>
+  </div>
+</div>
 ```
 
 </GalleryGrid>

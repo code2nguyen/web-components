@@ -90,7 +90,7 @@ export interface TraceWaterfall {
  * @slot empty - Shown instead of the waterfall while there are no spans. Defaults to the `empty` message ("No spans").
  *
  * @csspart header - The row holding the column title and the time axis.
- * @csspart row - One span.
+ * @csspart row - The row of one span: its name and its bar.
  * @csspart name - The name cell of a span: indentation, toggle, name and service.
  * @csspart bar - The duration bar of a span.
  * @csspart duration - The duration label next to a bar.

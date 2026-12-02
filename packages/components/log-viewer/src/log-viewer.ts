@@ -147,7 +147,7 @@ export interface LogViewer {
  * @csspart entry - Visible tabular entry
  * @csspart cell - Attribute column containing its sticky text
  * @csspart text - Plain text content
- * @csspart empty - Empty state
+ * @csspart empty - The message shown when there are no entries or none match the filters.
  */
 @customElement('c2-log-viewer')
 export class LogViewer extends LitElement {

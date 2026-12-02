@@ -8,6 +8,8 @@ import GalleryGrid from '../../components/GalleryGrid.astro'
 
 import { RadialBarChart } from '@c2n/components/chart/radial-bar-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
+import { ChartLegend } from '@c2n/components/chart/chart-legend'
+import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
 import { Button } from '@c2n/components/button'
 
 <GalleryGrid min="300">
@@ -99,6 +101,23 @@ import { Button } from '@c2n/components/button'
 <c2-radial-bar-chart class="rings-goals" label-field="team" max-field="target" data='[{"team":"Sales","won":128,"target":150},{"team":"Support","won":96,"target":90},{"team":"Product","won":41,"target":60},{"team":"Design","won":18,"target":30}]'>
   <c2-chart-series field="won" label="Done"></c2-chart-series>
 </c2-radial-bar-chart>
+```
+
+```html tag=MdxCodeBlock,label=Linked legend and tooltip
+<style>
+  .radial-bar-linked { display: grid; gap: 8px; width: 100%; }
+  .radial-bar-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+</style>
+<div class="radial-bar-linked">
+  <c2-chart-legend for="radial-bar-linked-chart"></c2-chart-legend>
+  <c2-radial-bar-chart id="radial-bar-linked-chart" legend="none" label-field="ring" max-field="goal" data='[{"ring":"Move","value":420,"goal":600},{"ring":"Exercise","value":24,"goal":30},{"ring":"Stand","value":11,"goal":12}]'>
+    <c2-chart-series field="value" label="Today"></c2-chart-series>
+  </c2-radial-bar-chart>
+  <div class="radial-bar-linked__readout">
+    <span>Hovered ring</span>
+    <c2-chart-tooltip for="radial-bar-linked-chart" position="inline"></c2-chart-tooltip>
+  </div>
+</div>
 ```
 
 </GalleryGrid>

@@ -112,7 +112,7 @@ export class Modal extends LitElement {
   /** Keep the dialog open when the backdrop is clicked. */
   @property({ type: Boolean, attribute: 'no-backdrop-close' }) noBackdropClose = false
 
-  /** Ignore Escape. */
+  /** Keeps the dialog open when Escape is pressed. */
   @property({ type: Boolean, attribute: 'no-escape' }) noEscape = false
 
   /** Hide the built-in × button. */

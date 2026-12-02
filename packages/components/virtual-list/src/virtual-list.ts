@@ -394,6 +394,7 @@ export class VirtualList extends LitElement {
     this.#commitSelection(keys)
   }
 
+  /** Deselects every selected item. */
   clearSelection() {
     this.#commitSelection([])
   }

@@ -164,12 +164,12 @@ export class ImageCropper extends LitElement {
   private gesture?: Gesture
 
   /** Width of the loaded image in its natural pixels; `0` until it loads. */
-  get naturalWidth() {
+  get naturalWidth(): number {
     return this.loaded ? (this.image?.naturalWidth ?? 0) : 0
   }
 
   /** Height of the loaded image in its natural pixels; `0` until it loads. */
-  get naturalHeight() {
+  get naturalHeight(): number {
     return this.loaded ? (this.image?.naturalHeight ?? 0) : 0
   }
 

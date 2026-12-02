@@ -91,7 +91,7 @@ const KEY = '\u001f'
  * @csspart field-list - The field list beside the grid.
  * @csspart chip - A field in the field list.
  * @csspart scroll - The box the grid scrolls in.
- * @csspart table - The grid.
+ * @csspart table - The native `<table>` of the grid.
  * @csspart header - A column header.
  * @csspart row-header - A row header.
  * @csspart cell - A value cell.

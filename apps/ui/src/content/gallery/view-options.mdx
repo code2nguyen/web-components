@@ -4,6 +4,7 @@ import CodeBlock from '../../components/CodeBlock.astro'
 import ViewOptionsExamplesRuntime from '../../components/ViewOptionsExamplesRuntime.astro'
 
 import { ViewOptions, ViewField, ViewToggle } from '@c2n/components/view-options'
+import { Switch } from '@c2n/components/switch'
 
 <ViewOptionsExamplesRuntime />
 
@@ -86,3 +87,18 @@ options.addEventListener('view-save', async ({ detail }) => {
   options.viewId = view.id
 })
 ```
+
+## Slots
+
+`extra` holds the rows only this app has (a density switch, a timeline zoom): they sit below the Show switches in the same section of the panel. The component does not read them, so the app listens to the slotted control's own `change`. Press the trigger to see the row.
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Extra row
+<c2-view-options layouts="list board table" value='{"groupBy":"status"}' fields='[{"id":"status","label":"Status","groupable":true,"orderable":true,"property":true},{"id":"priority","label":"Priority","groupable":true,"orderable":true,"property":true},{"id":"assignee","label":"Assignee","groupable":true,"property":true}]'>
+  <c2-view-toggle key="done" label="Completed issues"></c2-view-toggle>
+  <c2-switch slot="extra" name="compact">Compact rows</c2-switch>
+</c2-view-options>
+```
+
+</GalleryGrid>

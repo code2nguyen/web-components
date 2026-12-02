@@ -8,6 +8,8 @@ import GalleryGrid from '../../components/GalleryGrid.astro'
 
 import { SunburstChart } from '@c2n/components/chart/sunburst-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
+import { ChartLegend } from '@c2n/components/chart/chart-legend'
+import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
 import { Button } from '@c2n/components/button'
 
 <GalleryGrid min="340">
@@ -64,6 +66,23 @@ import { Button } from '@c2n/components/button'
 <c2-sunburst-chart class="sunburst-compact" label-field="name" value-prefix="$" value-suffix="M" levels="2" labels="none" legend="bottom" data='[{"name":"Engineering","children":[{"name":"Platform","children":[{"name":"Compute","budget":1.1},{"name":"Storage","budget":0.6},{"name":"Network","budget":0.4}]},{"name":"Product","children":[{"name":"Web","budget":0.9},{"name":"Mobile","budget":0.8},{"name":"Design","budget":0.3}]},{"name":"Data","children":[{"name":"Warehouse","budget":0.6},{"name":"ML","budget":0.4}]}]},{"name":"Sales","children":[{"name":"Field","children":[{"name":"Enterprise","budget":1.0},{"name":"Mid-market","budget":0.6}]},{"name":"Inside","children":[{"name":"Renewals","budget":0.5},{"name":"New logos","budget":0.4}]}]},{"name":"Marketing","children":[{"name":"Brand","budget":0.9},{"name":"Demand","children":[{"name":"Search","budget":0.6},{"name":"Social","budget":0.4}]},{"name":"Events","budget":0.3}]},{"name":"Operations","children":[{"name":"Finance","budget":0.8},{"name":"People","budget":0.7},{"name":"Legal","budget":0.4}]}]'>
   <c2-chart-series field="budget" label="Budget"></c2-chart-series>
 </c2-sunburst-chart>
+```
+
+```html tag=MdxCodeBlock,label=Linked legend and tooltip
+<style>
+  .sunburst-linked { display: grid; gap: 8px; width: 100%; }
+  .sunburst-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+</style>
+<div class="sunburst-linked">
+  <c2-chart-legend for="sunburst-linked-chart"></c2-chart-legend>
+  <c2-sunburst-chart id="sunburst-linked-chart" legend="none" label-field="name" value-prefix="$" value-suffix="M" data='[{"name":"Engineering","children":[{"name":"Platform","children":[{"name":"Compute","budget":1.1},{"name":"Storage","budget":0.6},{"name":"Network","budget":0.4}]},{"name":"Product","children":[{"name":"Web","budget":0.9},{"name":"Mobile","budget":0.8},{"name":"Design","budget":0.3}]},{"name":"Data","children":[{"name":"Warehouse","budget":0.6},{"name":"ML","budget":0.4}]}]},{"name":"Sales","children":[{"name":"Field","children":[{"name":"Enterprise","budget":1.0},{"name":"Mid-market","budget":0.6}]},{"name":"Inside","children":[{"name":"Renewals","budget":0.5},{"name":"New logos","budget":0.4}]}]},{"name":"Marketing","children":[{"name":"Brand","budget":0.9},{"name":"Demand","children":[{"name":"Search","budget":0.6},{"name":"Social","budget":0.4}]},{"name":"Events","budget":0.3}]},{"name":"Operations","children":[{"name":"Finance","budget":0.8},{"name":"People","budget":0.7},{"name":"Legal","budget":0.4}]}]'>
+    <c2-chart-series field="budget" label="Budget"></c2-chart-series>
+  </c2-sunburst-chart>
+  <div class="sunburst-linked__readout">
+    <span>Hovered segment</span>
+    <c2-chart-tooltip for="sunburst-linked-chart" position="inline"></c2-chart-tooltip>
+  </div>
+</div>
 ```
 
 </GalleryGrid>

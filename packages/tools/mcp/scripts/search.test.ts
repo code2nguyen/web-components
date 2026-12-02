@@ -121,7 +121,17 @@ test('a word that begins the query term is not a match unless it is most of it (
 const built = new URL('../data/registry.json', import.meta.url)
 test('the built registry ranks the component each need describes in the top five', { skip: !existsSync(built) && 'data/registry.json not built' }, () => {
   const reg = JSON.parse(readFileSync(built, 'utf8')) as Registry
-  for (const [query, id] of needs) {
+  // The real library's own table: there the removable chip is `c2-chip`, a component of its own, and `chip-group` is the
+  // row that collapses chips into "+N", which "removable" does not ask for.
+  const builtNeeds: [query: string, id: string][] = [
+    ['empty state no results', 'status-panel'],
+    ['format currency price', 'format-number'],
+    ['filter chips removable', 'chip'],
+    ['to-do list', 'todo-list'],
+    ['only one open at a time', 'accordion'],
+    ['before and after photos slider', 'image-compare'],
+  ]
+  for (const [query, id] of builtNeeds) {
     const position = rank(reg, query, id)
     assert.ok(position !== -1 && position < 5, `"${query}" ranks ${id} at ${position}: ${searchComponents(reg, query, 8).map((h) => h.component.id)}`)
   }
@@ -197,4 +207,44 @@ test('an icon name that is also a component name, in either number, is not an ic
   const book = { ...icons, icons: ['book'] }
   const scheduler = { ...component('scheduler', 'Scheduler', 'Resource bookings.', {}, 'Data display'), keywords: ['booking'] }
   assert.ok(searchComponents({ components: { book, scheduler } } as unknown as Registry, 'book').some((h) => h.component.id === 'feather-icons'))
+})
+
+test('an intent holding several words of the requirement outranks the same words scattered over several', () => {
+  const dialog = {
+    ...component('confirm-dialog', 'Confirm dialog', 'A question in a dialog.', {}, 'Feedback'),
+    intents: ['Make sure the user really wants to cancel or discard before it happens.', 'Get a yes or no answer from code.'],
+  }
+  // The same two words of the requirement, in two different intents: as many matches, none of them together.
+  const banner = {
+    ...component('banner', 'Banner', 'A notice at the top of a page.', {}, 'Feedback'),
+    intents: ['Tell the user about maintenance.', 'Offer a way to cancel a scheduled change.'],
+  }
+  const registry = { components: { banner, dialog } } as unknown as Registry
+  assert.equal(searchComponents(registry, 'The user would cancel')[0].component.id, 'confirm-dialog')
+})
+
+test('the function words of a sentence ("they", "should", "their") do not decide the ranking, and words that name behaviour still count', () => {
+  const upload = component('upload', 'Upload', 'Sends files to a server.', {}, 'Inputs')
+  // A page that happens to hold every function word of the requirement, and nothing of its subject.
+  const prose = component('timeline', 'Timeline', 'What they should have seen with their own, and which of these would be theirs.', {}, 'Data display')
+  const registry = { components: { prose, upload } } as unknown as Registry
+  const hits = searchComponents(registry, 'They should upload their files with this')
+  assert.equal(hits[0].component.id, 'upload')
+  assert.ok(!hits.some((h) => h.component.id === 'timeline'))
+  // A query made of nothing else still searches with its words.
+  assert.equal(searchComponents(registry, 'they should have these')[0].component.id, 'timeline')
+  // A function word a component is named with is searched in that library.
+  const sure = { ...component('confirm-dialog', 'Confirm dialog', 'A question in a dialog.', {}, 'Feedback'), keywords: ['are you sure'] }
+  const named = { components: { prose, upload, sure } } as unknown as Registry
+  assert.equal(searchComponents(named, 'are you certain they should')[0].component.id, 'confirm-dialog')
+  // So is one an attribute is named with, and a query whose other words match nothing is searched whole.
+  const list = component('virtual-list', 'Virtual list', 'A long list.', {
+    attributes: [{ name: 'has-more', type: 'boolean', description: 'More items follow.' }],
+  })
+  const api = { components: { prose, upload, list } } as unknown as Registry
+  assert.equal(searchComponents(api, 'has more')[0].component.id, 'virtual-list')
+  assert.equal(searchComponents(registry, 'would zzz')[0].component.id, 'timeline')
+  // "if", "then", "only", "one", "before", "after" name behaviour: they are searched.
+  const rules = component('filter-builder', 'Filter builder', 'Builds if then rules.', {}, 'Inputs')
+  assert.equal(searchComponents({ components: { prose, upload, rules } } as unknown as Registry, 'if then for their files')[0].component.id, 'filter-builder')
 })

@@ -337,7 +337,8 @@ function examples(c: ComponentEntry): Check[] {
   const uncovered = attributes.filter((a) => !usesAttribute(html, a))
   return [
     check('usage', 'Usage examples in the docs', 3, usage.length >= 3 ? 1 : usage.length * 0.3, `${usage.length} usage example(s)`),
-    check('gallery', 'Gallery of styled variants', 1.5, c.hasGallery ? 1 : 0, 'no gallery page'),
+    // Not for the icon pages: each is the browsable grid of its icons, and the site has no gallery route for one.
+    c.category === 'Icons' ? undefined : check('gallery', 'Gallery of styled variants', 1.5, c.hasGallery ? 1 : 0, 'no gallery page'),
     share(
       'elements-shown',
       'Every element appears in an example',

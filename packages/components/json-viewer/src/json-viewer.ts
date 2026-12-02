@@ -107,7 +107,7 @@ export interface JsonViewer {
  * @slot empty - Shown instead of the tree while `data` is undefined.
  *
  * @csspart tree - The scrolling container holding the lines.
- * @csspart row - One line.
+ * @csspart row - One line of the tree: a key with its value or its fold toggle, or the "show more" line of a long list.
  * @csspart key - The key of a line.
  * @csspart value - The value of a leaf, or the size summary of a branch.
  *

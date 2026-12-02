@@ -80,7 +80,7 @@ const chevron = svg`<svg viewBox="0 0 16 16" width="12" height="12" fill="none" 
  * @internalcomponent c2-avatar
  *
  * @csspart chart - The element holding every card.
- * @csspart card - Each card.
+ * @csspart card - The box of each person or node.
  * @csspart card-selected - The selected card, in addition to `card`.
  * @csspart avatar - The `c2-avatar` of each card.
  * @csspart label - The label line of each card.

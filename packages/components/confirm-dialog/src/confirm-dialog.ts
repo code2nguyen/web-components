@@ -181,7 +181,7 @@ export class ConfirmDialog extends LitElement {
   @property({ attribute: false }) confirmAction: ConfirmAction | undefined = undefined
 
   /** Whether `confirmAction` is running. */
-  get running() {
+  get running(): boolean {
     return this.busy
   }
 

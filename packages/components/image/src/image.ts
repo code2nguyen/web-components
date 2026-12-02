@@ -125,7 +125,7 @@ export class Image extends LitElement {
   static override styles = unsafeCSS(styles)
   private readonly msg = new LocalizeController(this, imageMessages)
 
-  /** Image URL. */
+  /** URL of the image to load. */
   @property() src = ''
 
   /** Candidate sources, passed to the inner image. */

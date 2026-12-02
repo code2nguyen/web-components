@@ -14,7 +14,7 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { ColorSelect } from '@c2n/components/color-select'
 
-`c2-color-select` is a component composed by `c2-color-area` and `c2-color-slider` allows users to select all properties of a color visually.
+`c2-color-select` is a colour swatch button that opens a picker in a popover: a `c2-color-area` for saturation and brightness, a `c2-color-slider` for the hue, a second slider for the opacity, and text fields to type the value. Set the starting colour with `color`: a hex, `rgb()`/`rgba()`, `hsl()`/`hsla()` or named colour. When the user picks a colour the element fires `change`, whose `detail` is `{ h, s, v, a }`, and `color` holds the result as an `rgb()` or `rgba()` string. Use it where the user may choose any colour, such as a label, theme or drawing colour.
 
 ## Import
 
@@ -41,4 +41,12 @@ import '@c2n/components/color-select'
 <div data-label="Large swatch">
   <c2-color-select class="large-swatch" color="#2563eb"></c2-color-select>
 </div>
+<div data-label="With opacity">
+  <c2-color-select class="large-swatch" color="rgba(22, 163, 74, 0.45)"></c2-color-select>
+</div>
+<div data-label="Picker above the swatch">
+  <c2-color-select class="large-swatch" color="#9333ea" placement="top-start"></c2-color-select>
+</div>
 ```
+
+A colour with an alpha channel shows through the swatch, and the picker's opacity slider starts there. `placement` is the side the picker opens on (`bottom-start` by default; `top-start`, `right-start` and the other floating-ui names), and it flips when there is no room.

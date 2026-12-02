@@ -420,6 +420,7 @@ export class Select extends LitElement {
     this.toggle(true)
   }
 
+  /** Opens the dropdown when closed and closes it when open; pass `true` or `false` to force one. While `disabled` or `readonly` it never opens, and closes a dropdown left open. */
   public toggle(value?: boolean): void {
     if (this.readonly || this.effectiveDisabled) {
       if (this.menu.matches(':popover-open')) this.menu.hidePopover()

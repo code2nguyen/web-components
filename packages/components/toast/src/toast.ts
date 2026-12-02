@@ -376,11 +376,11 @@ export class ToastRegion extends LitElement {
   }
 
   /** Number of notifications waiting for a visible slot. */
-  get queuedCount() {
+  get queuedCount(): number {
     return this.controller.queuedCount
   }
   /** Number of visible and queued notifications. */
-  get count() {
+  get count(): number {
     return this.controller.count
   }
   /** Adds a notification or updates the one with the same ID. Returns its ID. */
@@ -403,6 +403,7 @@ export class ToastRegion extends LitElement {
   pause() {
     this.controller.pause()
   }
+  /** Restarts the timers stopped by `pause()`. */
   resume() {
     this.controller.resume()
   }

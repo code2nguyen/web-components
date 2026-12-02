@@ -215,7 +215,7 @@ export class TimeInput extends LitElement {
     return this.internals.willValidate
   }
   /** Current time as milliseconds since midnight, or `NaN` when empty. */
-  get valueAsNumber() {
+  get valueAsNumber(): number {
     return this.input?.valueAsNumber ?? NaN
   }
 

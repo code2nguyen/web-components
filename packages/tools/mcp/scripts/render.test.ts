@@ -231,3 +231,26 @@ test('a narrowed answer still too long focuses on the element asked for, and ask
   assert.ok(third.length <= COMPONENT_MAX_CHARS, `${third.length} characters`)
   assert.match(third, /c2-big-3[\s\S]*`attr-99`/)
 })
+
+test('get_component prints the docs intro under the description, and drops it first when the answer is too long', () => {
+  const all = { include: new Set(COMPONENT_SECTIONS), installed: null }
+  const intro = 'How it works: set `kind` and read `badge-change`.'
+  const text = renderComponentFitted({ ...badge, intro }, all)
+  assert.ok(text.includes(`A count or label.\n\n${intro}`), text)
+  // Too long with the intro, short enough without: the API is still whole, so no "Shortened" note.
+  const room = COMPONENT_MAX_CHARS - renderComponent(badge, all).length
+  const tight = renderComponentFitted({ ...badge, intro: 'x'.repeat(room + 1) }, all)
+  assert.equal(tight, renderComponent(badge, all))
+  // A link into the docs site is printed as its text; an absolute one is kept.
+  const linked = renderComponentFitted({ ...badge, intro: 'See [c2-chip](../chip) and [MDN](https://developer.mozilla.org).' }, all)
+  assert.ok(linked.includes('See c2-chip and [MDN](https://developer.mozilla.org).'), linked)
+  // Shortened further, the note says the intro went.
+  assert.match(renderComponentFitted({ ...large(), intro }, all), /_Shortened to fit one response: .*the intro left out/)
+  // A secondary element keeps leading with its own API.
+  const item = { ...badge.elements[0], tag: 'c2-badge-item' }
+  const secondary = renderComponent(
+    { ...badge, intro, elements: [badge.elements[0], item] },
+    { ...all, concrete: { tag: 'c2-badge-item', modulePath: '@c2n/badge', className: 'BadgeItem' } },
+  )
+  assert.ok(!secondary.includes(intro))
+})

@@ -417,3 +417,18 @@ test('a long JSON result also shortens a long elements list, and says so', () =>
   assert.equal(parsed.truncated, true)
   assert.deepEqual(parsed.truncatedLists.elements, { total: 2000, shown: parsed.elements.length })
 })
+
+test('an attribute the element declares is not read as an inline handler, whatever it begins with', () => {
+  const inView = component('in-view', [element('c2-in-view', 'in-view', { attributes: ['once', 'threshold'], events: ['enter', 'leave'] })])
+  const reg: Registry = { ...registry, components: { ...registry.components, 'in-view': inView }, tagIndex: { ...registry.tagIndex, 'c2-in-view': 'in-view' } }
+  // `once` begins with "on": it was reported as a handler for an event named `ce`.
+  assert.deepEqual(validateMarkup(reg, '<c2-in-view once threshold="0.5"></c2-in-view>').findings, [])
+  assert.deepEqual(validateMarkup(reg, '<c2-in-view once />', 'card.tsx').findings, [])
+  // HTML attribute names are case-insensitive.
+  assert.deepEqual(validateMarkup(reg, '<c2-in-view Once></c2-in-view>').findings, [])
+  // A real handler for an event it does not fire is still reported.
+  assert.deepEqual(
+    validateMarkup(reg, '<c2-in-view onvisible="x()"></c2-in-view>').findings.map((f) => f.rule),
+    ['unknown-event'],
+  )
+})

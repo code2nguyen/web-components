@@ -662,3 +662,46 @@ A control in the `control` slot turns the row into a settings row: the row's tex
 ```
 
 </GalleryGrid>
+
+## Slots
+
+On a `c2-list-group`, `label` replaces the `label` attribute when the heading needs more than text, and `toggle-icon` replaces the chevron. Draw the icon as it should look while the group is closed and give it its size: the group turns it a quarter while open.
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Group heading and toggle icon
+<style>
+  .nav-slots {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 220px;
+    --c2-list-item--font-weight: 500;
+    --c2-list-group__items--gap: 2px;
+    --c2-list-group__items--padding-top: 2px;
+  }
+  .nav-slots .note {
+    margin-inline-start: 6px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--c2-theme--color-on-surface-variant, #71717a);
+  }
+</style>
+<nav class="nav-slots" aria-label="Workspace">
+  <c2-list-group open>
+    <span slot="label">Projects<span class="note">3 active</span></span>
+    <svg slot="toggle-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9 6l8 6-8 6z"/></svg>
+    <c2-list-item href="#website">Website</c2-list-item>
+    <c2-list-item href="#mobile-app" current>Mobile app</c2-list-item>
+    <c2-list-item href="#design-system">Design system</c2-list-item>
+  </c2-list-group>
+  <c2-list-group>
+    <span slot="label">Reports<span class="note">monthly</span></span>
+    <svg slot="toggle-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9 6l8 6-8 6z"/></svg>
+    <c2-list-item href="#revenue">Revenue</c2-list-item>
+    <c2-list-item href="#usage">Usage</c2-list-item>
+  </c2-list-group>
+</nav>
+```
+
+</GalleryGrid>

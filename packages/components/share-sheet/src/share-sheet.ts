@@ -110,7 +110,7 @@ const glyphs = {
  *
  * @csspart link - The read-only link field.
  * @csspart targets - The row of targets.
- * @csspart target - One target.
+ * @csspart target - The link (or button) of one share target.
  * @csspart tile - A target's round tile.
  * @csspart qr - The QR code.
  *

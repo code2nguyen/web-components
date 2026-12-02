@@ -2,24 +2,24 @@
 
 > Given a user requirement, can an AI independently find the correct c2n component, understand its API, generate valid code and use it correctly?
 
-## AI readiness: 97.9/100 (A)
+## AI readiness: 98.4/100 (A)
 
 Component readiness 50% · discovery 20% · agent run 30%.
 
-**Component readiness: 97.9/100 (A)** over 268 components · **Discovery: 94.5/100** (hit@1 92%, hit@3 96% over 85 requirements) · **Agent: 100/100** (28/28 tasks)
+**Component readiness: 99.2/100 (A)** over 268 components · **Discovery: 93.9/100** (hit@1 92%, hit@3 95% over 93 requirements) · **Agent: 100/100** (28/28 tasks)
 
 ## Dimensions
 
 | Dimension | Weight | Score | |
 | --- | ---: | ---: | --- |
-| Identity and purpose — Does the AI understand what the component does and when to use it? | 15% | 99.4 | `████████████████████` |
-| API documentation — Are properties, types, defaults, slots, events and CSS variables documented? | 25% | 98.3 | `████████████████████` |
-| Usage examples — Are there valid, realistic code examples covering the API? | 20% | 95 | `███████████████████░` |
-| Composition knowledge — Does the AI understand compatible children, slots and related components? | 15% | 96.4 | `███████████████████░` |
+| Identity and purpose — Does the AI understand what the component does and when to use it? | 15% | 100 | `████████████████████` |
+| API documentation — Are properties, types, defaults, slots, events and CSS variables documented? | 25% | 98.9 | `████████████████████` |
+| Usage examples — Are there valid, realistic code examples covering the API? | 20% | 97.9 | `████████████████████` |
+| Composition knowledge — Does the AI understand compatible children, slots and related components? | 15% | 99.2 | `████████████████████` |
 | Framework integration — Does it know how to import, configure and use the component in each framework? | 15% | 100 | `████████████████████` |
 | Validation — Can generated usage be checked against the real API and compiled? | 10% | 99.8 | `████████████████████` |
 
-Grades: A 261 · B 6 · C 1 · D 0 · F 0
+Grades: A 268 · B 0 · C 0 · D 0 · F 0
 
 ## Where the points go
 
@@ -27,18 +27,18 @@ Library points lost per check (averaged over components). Fix the top rows first
 
 | Dimension | Check | Components | Points lost |
 | --- | --- | ---: | ---: |
-| Usage examples | Attributes demonstrated in examples | 92 | 0.48 |
-| Composition knowledge | Named slots used in an example | 22 | 0.3 |
-| Usage examples | Usage examples in the docs | 20 | 0.25 |
-| Composition knowledge | CSS parts described | 31 | 0.18 |
+| Usage examples | Attributes demonstrated in examples | 82 | 0.39 |
 | API documentation | get_component answers in full in one response | 44 | 0.18 |
-| Usage examples | Every element appears in an example | 18 | 0.16 |
-| Usage examples | Gallery of styled variants | 7 | 0.12 |
-| Identity and purpose | Explains how it works and when to use it | 7 | 0.07 |
 | Composition knowledge | Other components it is shown with are named in its docs | 4 | 0.06 |
-| API documentation | Property-only API typed | 16 | 0.06 |
-| API documentation | CSS variables whose name is not a CSS property are described | 2 | 0.04 |
-| API documentation | Public methods described | 16 | 0.04 |
+| Composition knowledge | Named slots used in an example | 4 | 0.06 |
+| API documentation | Attribute defaults stated | 48 | 0.03 |
+| API documentation | Slots described | 8 | 0.03 |
+| API documentation | Attributes typed | 32 | 0.02 |
+| Usage examples | Every element appears in an example | 4 | 0.02 |
+| Validation | Validator knows its properties (property bindings checkable) | 3 | 0.02 |
+| API documentation | Attributes described | 2 | 0 |
+| API documentation | Property-only API typed | 2 | 0 |
+| API documentation | Event detail typed | 1 | 0 |
 
 ## Discovery misses
 
@@ -46,35 +46,32 @@ Requirements where `search_components` did not rank an expected component first.
 
 | Requirement | Expected | Rank | Top 3 |
 | --- | --- | ---: | --- |
-| Show how much of the import has finished as a percentage bar | progress | 2 | meter, progress, delta |
-| Switch between Overview, Settings and Billing panels on the same page | tabs | 2 | tab-nav, tabs, list-item |
-| Plot daily revenue over the last 30 days as a line | line-chart, area-chart | 7 | heatmap-chart, aging-table, scatter-chart |
-| An arrow-right icon at the end of a 'Continue' button | feather-icons, phosphor-icons, button | 2 | button-group, phosphor-icons, feather-icons |
-| Show the initials of each team member in a circle | avatar | 5 | overlap-chart, radial-bar-chart, chord-chart |
 | Two-factor authentication code entry | otp-input, totp-code | 2 | qr-code, otp-input, totp-code |
-| Double-check with the user before they cancel their subscription | confirm-dialog, popconfirm, modal | — | banner, bubble-chart, floating-panel |
+| Double-check with the user before they cancel their subscription | confirm-dialog, popconfirm, modal | 2 | banner, confirm-dialog, checkbox |
+| Let shoppers order the results cheapest first or newest first | select, native-select, view-options | — | promo-code-field, flowsheet, pagination |
+| A control to only show the items that are available right now | switch, checkbox, facet-list | 5 | description-list, split-button, context-menu |
+| Highlight the mandatory inputs that were left blank when the user presses Save | form, form-field | — | notepad, command, save-bar |
+| Tell the user what share of the export is done | progress | — | action-bar, image-annotator, pie-chart |
+| Let accountants change values right in the rows of a list of bills | table, spreadsheet | 7 | list, tree, aging-table |
 
 ## Held-out requirements
 
-Requirements written by an agent that never saw the components or the search (`readiness/heldout.json`), searched the same way: **67/100** (hit@1 54%, hit@3 78% over 97 requirements). Not part of the headline, and its misses are deliberately not listed: it measures whether a change to the search, the keywords or the intents generalizes, which it stops doing once anyone tunes against it. A gain on the discovery benchmark above with none here is overfitting.
+Requirements written by an agent that never saw the components or the search (`readiness/heldout.json`), searched the same way: **78.3/100** (hit@1 68%, hit@3 89% over 97 requirements). Not part of the headline, and its misses are deliberately not listed: it measures whether a change to the search, the keywords or the intents generalizes, which it stops doing once anyone tunes against it. A gain on the discovery benchmark above with none here is overfitting.
 
 ## Lab requirements
 
-The requirements the component lab's builds met with c2n components (`lab/specs` for the words, `lab/reports` for the components the build used), searched the same way: **61.4/100** (hit@1 52%, hit@3 74% over 23 requirements). Not part of the headline: nobody tuned the search for these words, so a miss here is a word developers use that the docs do not.
+The requirements the component lab's builds met with c2n components (`lab/specs` for the words, `lab/reports` for the components the build used), searched the same way: **73.3/100** (hit@1 65%, hit@3 83% over 23 requirements). Not part of the headline: nobody tuned the search for these words, so a miss here is a word developers use that the docs do not.
 
 | Requirement | Build used | Rank | Top 3 |
 | --- | --- | ---: | --- |
-| appointment-booking/R1: The three services are shown at once and one is picked; each shows its duration and price. | radio, format-number | — | countdown, toast, indicator |
-| appointment-booking/R2: The calendar offers 2 to 15 March only; Sundays, 13 March and past days cannot be picked and say why to a screen reader. | date-strip, date-selector | 2 | time-range-picker, date-strip, date-selector |
-| appointment-booking/R5: Name and phone are required; the errors show on the fields when "Confirm booking" is chosen. | form, form-field, text-field | 8 | phone-input, confirm-dialog, time-slot-picker |
+| appointment-booking/R1: The three services are shown at once and one is picked; each shows its duration and price. | radio, format-number | — | trace-waterfall, candlestick-chart, state-timeline |
+| appointment-booking/R2: The calendar offers 2 to 15 March only; Sundays, 13 March and past days cannot be picked and say why to a screen reader. | date-strip, date-selector | 2 | time-range-picker, date-selector, date-strip |
+| appointment-booking/R5: Name and phone are required; the errors show on the fields when "Confirm booking" is chosen. | form, form-field, text-field | 5 | phone-input, time-slot-picker, confirm-dialog |
 | appointment-booking/R6: Confirming shows progress, then the confirmation; a refused number shows its error on the phone field. | form, phone-input | 3 | confirm-dialog, popconfirm, phone-input |
-| appointment-booking/R8: On a phone the steps stack and the summary follows them. | card, form | — | steps, details, master-detail |
-| catalog-filter/R3: The Brand facet works the same way. Its counts take every other active filter into account (with Tents checked: Alpenfox 2, Northwind 1, Kestrel 0). | facet-list | 2 | highlight, facet-list, camera-capture |
-| catalog-filter/R5: "In stock only" hides the products that are out of stock. | switch | — | candlestick-chart, treemap-chart, overlap-chart |
+| appointment-booking/R8: On a phone the steps stack and the summary follows them. | card, form | — | steps, scheduler, details |
 | catalog-filter/R7: "Clear filters" resets search, facets, price and stock in one action. | button | — | facet-list, candlestick-chart, autocomplete |
-| catalog-filter/R8: Sort by Featured, Price: low to high, Price: high to low, or Name. | select | — | candlestick-chart, order-book, table |
-| catalog-filter/R9: When nothing matches, the results say so and offer "Clear filters". | status-panel | 3 | search-field, flowsheet, status-panel |
-| pricing-page/R1: Monthly and Yearly are two options shown at once; switching updates every price and billing note. | button-group | 3 | recurrence-editor, view-options, button-group |
+| catalog-filter/R8: Sort by Featured, Price: low to high, Price: high to low, or Name. | select | 3 | candlestick-chart, border-beam, select |
+| pricing-page/R3: Each FAQ question opens and closes its answer; closed answers are still found by the browser's find-in-page. | details | 2 | accordion, details, citation-list |
 
 ## Agent run
 
@@ -115,242 +112,220 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 
 | Component | Score | Identity | API | Usage | Composition | Framework | Validation |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| feather-icons | 79.5 C | 64 | 67 | 67 | 100 | 100 | 100 |
-| task-icons | 82.8 B | 82 | 100 | 28 | 100 | 100 | 100 |
-| symbols | 86.5 B | 82 | 100 | 46 | 100 | 100 | 100 |
-| phosphor-icons | 87.7 B | 64 | 91 | 77 | 100 | 100 | 100 |
-| color-select | 87.9 B | 82 | 77 | 82 | 100 | 100 | 100 |
-| virtual-list | 88.2 B | 100 | 99 | 98 | 25 | 100 | 100 |
-| in-view | 89.1 B | 100 | 95 | 52 | 100 | 100 | 100 |
-| audio-visualizer | 90 A | 100 | 100 | 100 | 33 | 100 | 100 |
-| mat-icon | 90.7 A | 82 | 100 | 77 | 100 | 100 | 80 |
-| shortcut | 90.7 A | 100 | 100 | 54 | 100 | 100 | 100 |
-| image | 91.7 A | 100 | 98 | 98 | 50 | 100 | 100 |
-| selection-toolbar | 92.6 A | 100 | 100 | 75 | 83 | 100 | 100 |
-| context-menu | 92.8 A | 100 | 97 | 75 | 90 | 100 | 100 |
-| markdown | 93.1 A | 100 | 99 | 96 | 60 | 100 | 100 |
-| import-mapper | 93.3 A | 100 | 100 | 100 | 55 | 100 | 100 |
-| card-input | 93.6 A | 100 | 100 | 96 | 63 | 100 | 100 |
-| pan-zoom | 93.6 A | 100 | 97 | 100 | 63 | 100 | 100 |
-| tour | 93.6 A | 100 | 100 | 68 | 100 | 100 | 100 |
-| beacon | 93.8 A | 100 | 100 | 69 | 100 | 100 | 100 |
-| butterfly-chart | 94 A | 100 | 95 | 76 | 100 | 100 | 100 |
+| symbols | 92 A | 100 | 100 | 60 | 100 | 100 | 100 |
 | tabs | 94 A | 100 | 100 | 100 | 60 | 100 | 100 |
-| chord-chart | 94.3 A | 100 | 95 | 78 | 100 | 100 | 100 |
-| sankey-chart | 94.3 A | 100 | 95 | 78 | 100 | 100 | 100 |
-| working-indicator | 94.4 A | 100 | 100 | 100 | 63 | 100 | 100 |
-| waterfall-chart | 94.5 A | 100 | 95 | 79 | 100 | 100 | 100 |
-| candlestick-chart | 94.6 A | 100 | 95 | 79 | 100 | 100 | 100 |
-| tier-editor | 94.7 A | 100 | 100 | 98 | 68 | 100 | 100 |
-| toast | 94.7 A | 100 | 93 | 82 | 100 | 100 | 100 |
-| boxplot-chart | 94.8 A | 100 | 95 | 80 | 100 | 100 | 100 |
-| pyramid-chart | 94.8 A | 100 | 95 | 80 | 100 | 100 | 100 |
-| treemap-chart | 94.8 A | 100 | 95 | 80 | 100 | 100 | 100 |
-| document-checklist | 94.9 A | 100 | 100 | 74 | 100 | 100 | 100 |
-| histogram-chart | 94.9 A | 100 | 95 | 81 | 100 | 100 | 100 |
-| radial-bar-chart | 94.9 A | 100 | 95 | 81 | 100 | 100 | 100 |
+| virtual-list | 94.9 A | 100 | 100 | 100 | 67 | 100 | 100 |
 | code-viewer | 95 A | 100 | 100 | 100 | 67 | 100 | 100 |
-| dashboard | 95 A | 100 | 93 | 84 | 100 | 100 | 100 |
-| index-bar | 95.1 A | 100 | 100 | 75 | 100 | 100 | 100 |
-| inline-edit | 95.2 A | 100 | 100 | 100 | 68 | 100 | 100 |
-| sunburst-chart | 95.2 A | 100 | 95 | 82 | 100 | 100 | 100 |
-| bubble-chart | 95.5 A | 100 | 95 | 83 | 100 | 100 | 100 |
-| bullet-chart | 95.5 A | 100 | 95 | 83 | 100 | 100 | 100 |
-| view-options | 95.5 A | 100 | 97 | 100 | 75 | 100 | 100 |
-| map-chart | 95.8 A | 100 | 95 | 85 | 100 | 100 | 100 |
+| import-mapper | 95.5 A | 100 | 100 | 100 | 70 | 100 | 100 |
 | search-field | 95.8 A | 100 | 100 | 98 | 75 | 100 | 100 |
-| change-review | 95.9 A | 100 | 100 | 86 | 92 | 100 | 100 |
-| color-area | 95.9 A | 100 | 92 | 90 | 100 | 100 | 100 |
-| menubar | 96 A | 100 | 99 | 82 | 100 | 100 | 100 |
-| text-field | 96 A | 100 | 94 | 88 | 100 | 100 | 100 |
-| menu | 96.1 A | 100 | 94 | 92 | 100 | 100 | 93 |
-| mind-map | 96.1 A | 100 | 100 | 86 | 93 | 100 | 100 |
-| allocation-grid | 96.2 A | 100 | 96 | 90 | 100 | 100 | 93 |
-| comparison-bar | 96.3 A | 100 | 100 | 100 | 75 | 100 | 100 |
+| candlestick-chart | 96.2 A | 100 | 95 | 87 | 100 | 100 | 100 |
 | group-table | 96.3 A | 100 | 96 | 87 | 100 | 100 | 100 |
-| payment-card | 96.3 A | 100 | 100 | 100 | 75 | 100 | 100 |
 | scatter-chart | 96.3 A | 100 | 95 | 88 | 100 | 100 | 100 |
-| wheel-picker | 96.3 A | 100 | 100 | 100 | 75 | 100 | 100 |
-| share-sheet | 96.4 A | 100 | 100 | 86 | 95 | 100 | 100 |
-| trace-waterfall | 96.4 A | 100 | 100 | 86 | 95 | 100 | 100 |
-| color-slider | 96.5 A | 82 | 100 | 96 | 100 | 100 | 100 |
+| text-field | 96.3 A | 100 | 95 | 88 | 100 | 100 | 100 |
+| tier-editor | 96.3 A | 100 | 100 | 98 | 79 | 100 | 100 |
+| tour | 96.4 A | 100 | 100 | 82 | 100 | 100 | 100 |
 | flowsheet | 96.5 A | 100 | 96 | 88 | 100 | 100 | 100 |
-| visually-hidden | 96.5 A | 100 | 100 | 82 | 100 | 100 | 100 |
-| masonry | 96.7 A | 100 | 100 | 83 | 100 | 100 | 100 |
 | sparkline | 96.7 A | 100 | 95 | 90 | 100 | 100 | 100 |
-| heatmap-chart | 96.8 A | 100 | 100 | 84 | 100 | 100 | 100 |
+| butterfly-chart | 96.8 A | 100 | 95 | 90 | 100 | 100 | 100 |
 | pie-chart | 96.8 A | 100 | 95 | 90 | 100 | 100 | 100 |
+| allocation-grid | 96.9 A | 100 | 96 | 90 | 100 | 100 | 100 |
 | area-chart | 96.9 A | 100 | 95 | 91 | 100 | 100 | 100 |
 | bar-chart | 96.9 A | 100 | 95 | 91 | 100 | 100 | 100 |
 | tree-table | 96.9 A | 100 | 96 | 90 | 100 | 100 | 100 |
+| bullet-chart | 97 A | 100 | 95 | 91 | 100 | 100 | 100 |
+| inline-edit | 97 A | 100 | 100 | 100 | 80 | 100 | 100 |
 | overlap-chart | 97 A | 100 | 95 | 91 | 100 | 100 | 100 |
 | depth-chart | 97.1 A | 100 | 95 | 92 | 100 | 100 | 100 |
 | radar-chart | 97.2 A | 100 | 95 | 92 | 100 | 100 | 100 |
-| scroll-progress | 97.2 A | 100 | 100 | 86 | 100 | 100 | 100 |
-| skip-link | 97.2 A | 100 | 100 | 86 | 100 | 100 | 100 |
-| tree | 97.2 A | 100 | 96 | 99 | 90 | 100 | 100 |
-| video-player | 97.2 A | 100 | 100 | 86 | 100 | 100 | 100 |
 | gauge-chart | 97.3 A | 100 | 95 | 93 | 100 | 100 | 100 |
+| map-chart | 97.3 A | 100 | 95 | 92 | 100 | 100 | 100 |
 | overflow-list | 97.3 A | 100 | 100 | 86 | 100 | 100 | 100 |
-| checkbox-group | 97.4 A | 100 | 99 | 99 | 86 | 100 | 100 |
-| navigation-menu | 97.4 A | 100 | 94 | 94 | 100 | 100 | 100 |
+| waterfall-chart | 97.3 A | 100 | 95 | 93 | 100 | 100 | 100 |
 | emoji-picker | 97.5 A | 100 | 100 | 88 | 100 | 100 | 100 |
-| list-item | 97.5 A | 100 | 96 | 100 | 91 | 100 | 100 |
-| modal | 97.5 A | 100 | 95 | 93 | 100 | 100 | 100 |
+| pyramid-chart | 97.5 A | 100 | 95 | 94 | 100 | 100 | 100 |
 | quick-time-menu | 97.5 A | 100 | 100 | 88 | 100 | 100 | 100 |
-| transcript | 97.5 A | 100 | 100 | 100 | 83 | 100 | 100 |
-| flow | 97.6 A | 100 | 94 | 96 | 100 | 100 | 100 |
-| attachment | 97.7 A | 100 | 98 | 100 | 88 | 100 | 100 |
+| histogram-chart | 97.6 A | 100 | 95 | 94 | 100 | 100 | 100 |
+| treemap-chart | 97.6 A | 100 | 95 | 94 | 100 | 100 | 100 |
 | carousel | 97.7 A | 100 | 100 | 89 | 100 | 100 | 100 |
-| image-cropper | 97.7 A | 100 | 94 | 96 | 100 | 100 | 100 |
-| form | 97.8 A | 100 | 100 | 98 | 88 | 100 | 100 |
+| document-checklist | 97.7 A | 100 | 100 | 89 | 100 | 100 | 100 |
+| navigation-menu | 97.7 A | 100 | 96 | 94 | 100 | 100 | 100 |
+| radial-bar-chart | 97.7 A | 100 | 95 | 95 | 100 | 100 | 100 |
+| boxplot-chart | 97.8 A | 100 | 95 | 95 | 100 | 100 | 100 |
 | line-chart | 97.8 A | 100 | 95 | 95 | 100 | 100 | 100 |
-| audio-player | 97.9 A | 100 | 94 | 100 | 96 | 100 | 100 |
+| color-area | 97.9 A | 100 | 100 | 90 | 100 | 100 | 100 |
+| flow | 97.9 A | 100 | 95 | 96 | 100 | 100 | 100 |
 | icon-button | 97.9 A | 100 | 100 | 90 | 100 | 100 | 100 |
-| key-value-editor | 97.9 A | 100 | 100 | 100 | 86 | 100 | 100 |
 | label | 97.9 A | 100 | 92 | 100 | 100 | 100 | 100 |
 | link-button | 97.9 A | 100 | 95 | 96 | 100 | 100 | 100 |
-| pivot-table | 97.9 A | 100 | 100 | 100 | 86 | 100 | 100 |
+| sunburst-chart | 97.9 A | 100 | 95 | 96 | 100 | 100 | 100 |
 | tab-nav | 97.9 A | 100 | 100 | 90 | 100 | 100 | 100 |
-| time-slot-picker | 97.9 A | 100 | 100 | 99 | 88 | 100 | 100 |
+| chord-chart | 98 A | 100 | 95 | 96 | 100 | 100 | 100 |
 | kbd | 98 A | 100 | 100 | 100 | 100 | 100 | 80 |
-| date-strip | 98.1 A | 100 | 100 | 100 | 88 | 100 | 100 |
+| mat-icon | 98 A | 100 | 100 | 100 | 100 | 100 | 80 |
+| sankey-chart | 98 A | 100 | 95 | 96 | 100 | 100 | 100 |
+| modal | 98.1 A | 100 | 98 | 93 | 100 | 100 | 100 |
 | barcode-scanner | 98.2 A | 100 | 100 | 91 | 100 | 100 | 100 |
+| bubble-chart | 98.2 A | 100 | 95 | 97 | 100 | 100 | 100 |
+| menu | 98.2 A | 100 | 96 | 100 | 100 | 100 | 93 |
 | switch | 98.2 A | 100 | 98 | 94 | 100 | 100 | 100 |
-| autocomplete | 98.3 A | 100 | 99 | 100 | 91 | 100 | 100 |
-| bar-list | 98.3 A | 100 | 100 | 100 | 89 | 100 | 100 |
 | checkbox | 98.3 A | 100 | 98 | 94 | 100 | 100 | 100 |
-| input-matrix | 98.3 A | 100 | 100 | 100 | 89 | 100 | 100 |
+| heatmap-chart | 98.3 A | 100 | 100 | 92 | 100 | 100 | 100 |
 | json-form | 98.3 A | 100 | 98 | 94 | 100 | 100 | 100 |
-| image-annotator | 98.4 A | 100 | 99 | 100 | 92 | 100 | 100 |
-| otp-input | 98.4 A | 100 | 94 | 100 | 100 | 100 | 100 |
 | page-header | 98.4 A | 100 | 100 | 92 | 100 | 100 | 100 |
-| select | 98.4 A | 100 | 94 | 100 | 100 | 100 | 100 |
 | spreadsheet | 98.4 A | 100 | 94 | 100 | 100 | 100 | 100 |
-| chat-message-list | 98.5 A | 100 | 94 | 100 | 100 | 100 | 100 |
-| date-input | 98.5 A | 100 | 94 | 100 | 100 | 100 | 100 |
+| context-menu | 98.5 A | 100 | 100 | 100 | 90 | 100 | 100 |
 | hover-card | 98.5 A | 100 | 94 | 100 | 100 | 100 | 100 |
-| number-input | 98.5 A | 100 | 94 | 100 | 100 | 100 | 100 |
-| time-input | 98.5 A | 100 | 94 | 100 | 100 | 100 | 100 |
-| app-shell | 98.6 A | 100 | 100 | 96 | 96 | 100 | 100 |
 | description-list | 98.6 A | 100 | 95 | 100 | 100 | 100 | 100 |
-| questionnaire | 98.6 A | 100 | 100 | 100 | 91 | 100 | 100 |
-| record-merge | 98.6 A | 100 | 100 | 99 | 92 | 100 | 100 |
-| json-viewer | 98.7 A | 100 | 98 | 100 | 95 | 100 | 100 |
-| money-input | 98.7 A | 100 | 97 | 97 | 100 | 100 | 100 |
 | reorder-list | 98.7 A | 100 | 95 | 100 | 100 | 100 | 100 |
-| table | 98.7 A | 100 | 96 | 100 | 100 | 100 | 99 |
+| tree | 98.7 A | 100 | 96 | 99 | 100 | 100 | 100 |
+| beacon | 98.8 A | 100 | 100 | 94 | 100 | 100 | 100 |
 | quantity-picker | 98.8 A | 100 | 95 | 100 | 100 | 100 | 100 |
 | text-annotator | 98.8 A | 100 | 100 | 94 | 100 | 100 | 100 |
 | bottom-nav | 98.9 A | 100 | 100 | 94 | 100 | 100 | 100 |
 | command | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
+| dashboard | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | kanban | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
-| mask-input | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
+| list-item | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | notepad | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
-| sheet | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | steps | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
+| table | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | breadcrumb | 99 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | card | 99 A | 100 | 96 | 100 | 100 | 100 | 100 |
-| comment-thread | 99 A | 100 | 100 | 100 | 93 | 100 | 100 |
-| date-time-picker | 99 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | delta | 99 A | 100 | 100 | 95 | 100 | 100 | 100 |
-| log-viewer | 99 A | 100 | 100 | 100 | 93 | 100 | 100 |
 | pagination | 99 A | 100 | 100 | 95 | 100 | 100 | 100 |
-| tag-input | 99 A | 100 | 99 | 100 | 96 | 100 | 100 |
 | tree-select | 99 A | 100 | 100 | 95 | 100 | 100 | 100 |
+| color-select | 99.1 A | 100 | 96 | 100 | 100 | 100 | 100 |
+| markdown | 99.1 A | 100 | 99 | 96 | 100 | 100 | 100 |
 | schema-tree | 99.1 A | 100 | 96 | 100 | 100 | 100 | 100 |
+| app-shell | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
+| card-input | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | cascader | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
+| color-slider | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
+| image-cropper | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | image-uploader | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
+| in-view | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | mermaid | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | overlay | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
+| pan-zoom | 99.2 A | 100 | 97 | 100 | 100 | 100 | 100 |
 | promo-code-field | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
-| tooltip | 99.2 A | 100 | 97 | 100 | 100 | 100 | 100 |
 | totp-code | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
-| chip | 99.3 A | 100 | 97 | 100 | 100 | 100 | 100 |
-| confirm-dialog | 99.3 A | 100 | 97 | 100 | 100 | 100 | 100 |
-| date-fields | 99.3 A | 100 | 100 | 100 | 95 | 100 | 100 |
-| keypad | 99.3 A | 100 | 100 | 100 | 95 | 100 | 100 |
-| toggletip | 99.3 A | 100 | 100 | 100 | 95 | 100 | 100 |
-| notification-center | 99.4 A | 100 | 100 | 100 | 96 | 100 | 100 |
+| json-viewer | 99.4 A | 100 | 98 | 100 | 100 | 100 | 100 |
+| money-input | 99.4 A | 100 | 100 | 97 | 100 | 100 | 100 |
+| sheet | 99.4 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | theme-select | 99.4 A | 100 | 100 | 98 | 100 | 100 | 100 |
 | button | 99.5 A | 100 | 100 | 98 | 100 | 100 | 100 |
-| chat-message | 99.5 A | 100 | 100 | 100 | 96 | 100 | 100 |
-| choice-matrix | 99.5 A | 100 | 100 | 100 | 97 | 100 | 100 |
 | details | 99.5 A | 100 | 98 | 100 | 100 | 100 | 100 |
-| org-chart | 99.5 A | 100 | 100 | 100 | 97 | 100 | 100 |
 | scheduler | 99.5 A | 100 | 98 | 100 | 100 | 100 | 100 |
-| state-timeline | 99.5 A | 100 | 100 | 100 | 97 | 100 | 100 |
-| unit-input | 99.5 A | 100 | 98 | 100 | 100 | 100 | 100 |
-| file-preview | 99.6 A | 100 | 98 | 100 | 100 | 100 | 100 |
-| split-button | 99.6 A | 100 | 99 | 100 | 100 | 100 | 100 |
+| attachment | 99.6 A | 100 | 98 | 100 | 100 | 100 | 100 |
+| checkbox-group | 99.6 A | 100 | 99 | 100 | 100 | 100 | 100 |
+| image | 99.6 A | 100 | 100 | 98 | 100 | 100 | 100 |
 | streaming-text | 99.6 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | time-range-picker | 99.6 A | 100 | 98 | 100 | 100 | 100 | 100 |
-| aging-table | 99.7 A | 100 | 100 | 100 | 98 | 100 | 100 |
+| autocomplete | 99.7 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | citation | 99.7 A | 100 | 100 | 98 | 100 | 100 | 100 |
-| file-browser | 99.7 A | 100 | 99 | 100 | 100 | 100 | 100 |
+| form | 99.7 A | 100 | 100 | 98 | 100 | 100 | 100 |
 | page-editor | 99.7 A | 100 | 100 | 98 | 100 | 100 | 100 |
 | radio | 99.7 A | 100 | 99 | 100 | 100 | 100 | 100 |
-| scorecard | 99.7 A | 100 | 100 | 100 | 98 | 100 | 100 |
+| record-merge | 99.7 A | 100 | 100 | 99 | 100 | 100 | 100 |
 | button-group | 99.8 A | 100 | 99 | 100 | 100 | 100 | 100 |
-| gantt | 99.8 A | 100 | 100 | 100 | 98 | 100 | 100 |
 | password-field | 99.8 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | phone-input | 99.8 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | popconfirm | 99.8 A | 100 | 100 | 99 | 100 | 100 | 100 |
 | slider | 99.8 A | 100 | 99 | 100 | 100 | 100 | 100 |
+| time-slot-picker | 99.8 A | 100 | 100 | 99 | 100 | 100 | 100 |
 | floating-panel | 99.9 A | 100 | 100 | 99 | 100 | 100 | 100 |
 | google-map | 99.9 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| unit-input | 99.9 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | accordion | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | action-bar | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | address-field | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| aging-table | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | angle-slider | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| audio-player | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| audio-visualizer | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | avatar | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | backdrop | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | badge | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | banner | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| bar-list | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | barcode | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | beam | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | border-beam | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | camera-capture | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | celebration | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| change-review | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | chat-input | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| chat-message | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| chat-message-list | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| chip | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | chip-group | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| choice-matrix | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | citation-list | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | code-editor | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| comment-thread | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| comparison-bar | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| confirm-dialog | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | copy-button | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | countdown | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| date-fields | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| date-input | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | date-selector | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| date-strip | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| date-time-picker | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | device-frame | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | diff-viewer | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | distribution-bar | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | duration-input | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | facet-list | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| feather-icons | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | fieldset | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| file-browser | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| file-preview | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | filter-builder | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | float-button | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | form-field | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | format-date | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | format-number | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | fx-converter | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| gantt | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | header | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | highlight | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| image-annotator | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | image-compare | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| index-bar | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | indicator | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| input-matrix | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| key-value-editor | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| keypad | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | list | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | loading-overlay | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| log-viewer | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | marker | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | marquee | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| mask-input | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| masonry | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | master-detail | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | math | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | matrix-board | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| menubar | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | meter | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| mind-map | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | month-picker | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | month-planner | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | native-select | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | navigation-progress | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| notification-center | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| number-input | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | order-book | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| org-chart | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| otp-input | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| payment-card | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| phosphor-icons | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| pivot-table | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | progress | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | qr-code | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | query-input | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| questionnaire | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | range-indicator | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | rate | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | reaction-bar | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
@@ -358,185 +333,196 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | relative-time | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | rich-text-editor | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | save-bar | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| scorecard | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | scroll-area | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| scroll-progress | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | secret-field | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| select | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| selection-toolbar | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | separator | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| share-sheet | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| shortcut | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | shortcut-sheet | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | side-nav | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | signature-pad | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | skeleton | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| skip-link | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | spinner | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| split-button | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | split-panel | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | stat | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| state-timeline | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | status-light | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | status-panel | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | sticky | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | swipe-action | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | table-of-contents | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| tag-input | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| task-icons | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | terminal | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | text-effect | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | textarea | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| time-input | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | timeline | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| toast | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | todo-list | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| toggletip | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| tooltip | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| trace-waterfall | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| transcript | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | truncate | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | upload | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | video-grid | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| video-player | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | video-tile | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| view-options | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| visually-hidden | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | week-planner | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| wheel-picker | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| working-indicator | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 
 ## Details (lowest 25)
 
-### feather-icons — 79.5 (C)
+### symbols — 92 (A)
 
-- **Identity and purpose · Explains how it works and when to use it** (0%): no intro or element description of 25+ words
-- **Identity and purpose · Every element has a description** (0%): 1/1 missing: c2-feather-{name}
-- **API documentation · CSS variables whose name is not a CSS property are described** (0%): 1/1 missing: --c2-feather-icon--size
-- **Usage examples · Gallery of styled variants** (0%): no gallery page
-
-### task-icons — 82.8 (B)
-
-- **Identity and purpose · Explains how it works and when to use it** (0%): no intro or element description of 25+ words
-- **Usage examples · Usage examples in the docs** (60%): 2 usage example(s)
-- **Usage examples · Gallery of styled variants** (0%): no gallery page
 - **Usage examples · Attributes demonstrated in examples** (0%): 0% shown; not: label
-
-### symbols — 86.5 (B)
-
-- **Identity and purpose · Explains how it works and when to use it** (0%): no intro or element description of 25+ words
-- **Usage examples · Gallery of styled variants** (0%): no gallery page
-- **Usage examples · Attributes demonstrated in examples** (0%): 0% shown; not: label
-
-### phosphor-icons — 87.7 (B)
-
-- **Identity and purpose · Explains how it works and when to use it** (0%): no intro or element description of 25+ words
-- **Identity and purpose · Every element has a description** (0%): 1/1 missing: c2-phosphor-{name}
-- **API documentation · CSS variables whose name is not a CSS property are described** (0%): 1/1 missing: --c2-phosphor-icon--size
-- **Usage examples · Gallery of styled variants** (0%): no gallery page
-
-### color-select — 87.9 (B)
-
-- **Identity and purpose · Explains how it works and when to use it** (0%): no intro or element description of 25+ words
-- **API documentation · Attribute defaults stated** (50%): 1/2 missing: color
-- **API documentation · Property-only API described (renderers, data sources)** (0%): 2/2 missing: colorArea, tinyColor
-- **API documentation · Public methods described** (0%): 1/1 missing: dispatchChangeEvent()
-- **Usage examples · Usage examples in the docs** (60%): 2 usage example(s)
-- **Usage examples · Attributes demonstrated in examples** (83%): 50% shown; not: placement
-
-### virtual-list — 88.2 (B)
-
-- **API documentation · Public methods described** (86%): 1/7 missing: clearSelection()
-- **Usage examples · Attributes demonstrated in examples** (93%): 56% shown; not: search, search-fields, min-search-length, search-debounce, virtual, overscan
-- **Composition knowledge · Named slots used in an example** (0%): 9/9 missing: c2-virtual-list[search], c2-virtual-list[toolbar], c2-virtual-list[footer], c2-virtual-list[empty], c2-virtual-list[no-results], c2-virtual-list[loading], …
-
-### in-view — 89.1 (B)
-
-- **API documentation · Attributes described** (75%): 1/4 missing: disabled
-- **Usage examples · Usage examples in the docs** (30%): 1 usage example(s)
-- **Usage examples · Attributes demonstrated in examples** (0%): 0% shown; not: threshold, root-margin, once, disabled
-
-### audio-visualizer — 90 (A)
-
-- **Composition knowledge · CSS parts described** (33%): 2/3 missing: bar, orb
-
-### mat-icon — 90.7 (A)
-
-- **Identity and purpose · Explains how it works and when to use it** (0%): no intro or element description of 25+ words
-- **Usage examples · Gallery of styled variants** (0%): no gallery page
-- **Validation · Validator knows its properties (property bindings checkable)** (0%): 1/1 missing: c2-mat-icon
-
-### shortcut — 90.7 (A)
-
-- **Usage examples · Usage examples in the docs** (30%): 1 usage example(s)
-- **Usage examples · Gallery of styled variants** (0%): no gallery page
-- **Usage examples · Attributes demonstrated in examples** (83%): 50% shown; not: disabled
-
-### image — 91.7 (A)
-
-- **API documentation · Attributes described** (91%): 1/11 missing: src
-- **Usage examples · Attributes demonstrated in examples** (91%): 55% shown; not: srcset, sizes, placeholder-src, referrerpolicy, crossorigin
-- **Composition knowledge · Named slots used in an example** (33%): 2/3 missing: c2-image[fallback], c2-image[load-label]
-
-### selection-toolbar — 92.6 (A)
-
-- **Usage examples · Usage examples in the docs** (60%): 2 usage example(s)
-- **Usage examples · Attributes demonstrated in examples** (56%): 33% shown; not: min-length, disabled, label, prompting
-- **Composition knowledge · Named slots used in an example** (67%): 1/3 missing: c2-selection-toolbar[result]
-
-### context-menu — 92.8 (A)
-
-- **API documentation · Public methods described** (50%): 1/2 missing: hide()
-- **Usage examples · Usage examples in the docs** (60%): 2 usage example(s)
-- **Usage examples · Attributes demonstrated in examples** (56%): 33% shown; not: disabled, long-press-duration
-- **Composition knowledge · Other components it is shown with are named in its docs** (75%): 1/4 missing: c2-table-column
-
-### markdown — 93.1 (A)
-
-- **API documentation · Attribute defaults stated** (90%): 1/10 missing: value
-- **Usage examples · Attributes demonstrated in examples** (83%): 50% shown; not: reveal, image-origins, math, heading-anchors, code
-- **Composition knowledge · CSS parts described** (60%): 4/10 missing: heading, paragraph, link, table
-
-### import-mapper — 93.3 (A)
-
-- **Composition knowledge · Named slots used in an example** (40%): 3/5 missing: c2-import-mapper[empty], c2-import-mapper[loading], c2-import-mapper[error]
-
-### card-input — 93.6 (A)
-
-- **Usage examples · Attributes demonstrated in examples** (83%): 50% shown; not: name, required, readonly
-- **Composition knowledge · Named slots used in an example** (50%): 1/2 missing: c2-card-input[brand-visa]
-
-### pan-zoom — 93.6 (A)
-
-- **API documentation · Attributes typed** (86%): 2/14 missing: max-zoom, zoom-step
-- **API documentation · Attribute defaults stated** (86%): 2/14 missing: zoom, view
-- **Composition knowledge · Named slots used in an example** (50%): 1/2 missing: c2-pan-zoom[minimap]
-
-### tour — 93.6 (A)
-
-- **Usage examples · Usage examples in the docs** (60%): 2 usage example(s)
-- **Usage examples · Attributes demonstrated in examples** (24%): 14% shown; not: open, current, storage-key, autostart, skip-limit, skip-delay
-
-### beacon — 93.8 (A)
-
-- **Usage examples · Usage examples in the docs** (30%): 1 usage example(s)
-- **Usage examples · Attributes demonstrated in examples** (74%): 44% shown; not: open, current, autostart, skip-limit, skip-delay
-
-### butterfly-chart — 94 (A)
-
-- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attributes typed** (97%): 1/32 missing: aria-label
-- **API documentation · Attribute defaults stated** (97%): 1/32 missing: aria-label
-- **Usage examples · Every element appears in an example** (50%): 2/4 missing: c2-chart-legend, c2-chart-tooltip
-- **Usage examples · Attributes demonstrated in examples** (48%): 29% shown; not: renderer, revision, series, x-field, x-type, legend-action
 
 ### tabs — 94 (A)
 
 - **Composition knowledge · Other components it is shown with are named in its docs** (0%): 1/1 missing: c2-code-viewer
 
-### chord-chart — 94.3 (A)
+### virtual-list — 94.9 (A)
+
+- **Usage examples · Attributes demonstrated in examples** (99%): 59% shown; not: search, search-fields, min-search-length, search-debounce, virtual, overscan
+- **Composition knowledge · Named slots used in an example** (56%): 4/9 missing: c2-virtual-list[search], c2-virtual-list[no-results], c2-virtual-list[more-loading], c2-virtual-list[more-error]
+
+### code-viewer — 95 (A)
+
+- **Composition knowledge · Other components it is shown with are named in its docs** (0%): 1/1 missing: c2-tab
+
+### import-mapper — 95.5 (A)
+
+- **Composition knowledge · Named slots used in an example** (60%): 2/5 missing: c2-import-mapper[loading], c2-import-mapper[error]
+
+### search-field — 95.8 (A)
+
+- **Usage examples · Attributes demonstrated in examples** (90%): 54% shown; not: name, debounce, history-key, recent-limit, escape, recent-label
+- **Composition knowledge · Named slots used in an example** (75%): 1/4 missing: c2-search-field[recent-icon]
+
+### candlestick-chart — 96.2 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attributes typed** (97%): 1/31 missing: aria-label
-- **API documentation · Attribute defaults stated** (97%): 1/31 missing: aria-label
-- **Usage examples · Every element appears in an example** (33%): 2/3 missing: c2-chart-legend, c2-chart-tooltip
-- **Usage examples · Attributes demonstrated in examples** (72%): 43% shown; not: renderer, revision, series, x-field, label-field, x-type
+- **API documentation · Attributes typed** (97%): 1/37 missing: aria-label
+- **API documentation · Attribute defaults stated** (97%): 1/37 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (46%): 28% shown; not: open-field, close-field, low-field, high-field, renderer, revision
 
-### sankey-chart — 94.3 (A)
-
-- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attributes typed** (97%): 1/33 missing: aria-label
-- **API documentation · Attribute defaults stated** (97%): 1/33 missing: aria-label
-- **Usage examples · Every element appears in an example** (33%): 2/3 missing: c2-chart-legend, c2-chart-tooltip
-- **Usage examples · Attributes demonstrated in examples** (73%): 44% shown; not: renderer, revision, series, x-field, label-field, x-type
-
-### working-indicator — 94.4 (A)
-
-- **Composition knowledge · Named slots used in an example** (50%): 2/4 missing: c2-working-indicator[done-icon], c2-working-indicator[error-icon]
-
-### waterfall-chart — 94.5 (A)
+### group-table — 96.3 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attributes typed** (97%): 1/35 missing: aria-label
-- **API documentation · Attribute defaults stated** (97%): 1/35 missing: aria-label
-- **Usage examples · Every element appears in an example** (50%): 2/4 missing: c2-chart-legend, c2-chart-tooltip
+- **Usage examples · Attributes demonstrated in examples** (44%): 27% shown; not: expanded-groups, empty-group-label, aria-labelledby, columns, sort, multi-sort
+
+### scatter-chart — 96.3 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attributes typed** (97%): 1/36 missing: aria-label
+- **API documentation · Attribute defaults stated** (97%): 1/36 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (48%): 29% shown; not: large, large-threshold, renderer, revision, series, label-field
+
+### text-field — 96.3 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **Usage examples · Every element appears in an example** (50%): 1/2 missing: c2-text-field-clear
+
+### tier-editor — 96.3 (A)
+
+- **API documentation · Attribute defaults stated** (95%): 1/22 missing: tiers
+- **Usage examples · Attributes demonstrated in examples** (91%): 55% shown; not: entries, name, key-placeholder, value-placeholder, duplicate-message, pattern-message
+- **Composition knowledge · Named slots used in an example** (71%): 2/7 missing: c2-tier-editor[show-icon], c2-tier-editor[hide-icon]
+
+### tour — 96.4 (A)
+
+- **Usage examples · Attributes demonstrated in examples** (24%): 14% shown; not: open, current, storage-key, autostart, skip-limit, skip-delay
+
+### flowsheet — 96.5 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **Usage examples · Attributes demonstrated in examples** (49%): 30% shown; not: readings-field, observations, group-display, expanded-groups, groups-collapsed, empty-group-label
+
+### sparkline — 96.7 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attributes typed** (97%): 1/39 missing: aria-label
+- **API documentation · Attribute defaults stated** (97%): 1/39 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (57%): 34% shown; not: grid, axes, y-min, y-max, zoom, revision
+
+### butterfly-chart — 96.8 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attributes typed** (97%): 1/32 missing: aria-label
+- **API documentation · Attribute defaults stated** (97%): 1/32 missing: aria-label
 - **Usage examples · Attributes demonstrated in examples** (59%): 35% shown; not: renderer, revision, series, x-field, x-type, legend-action
+
+### pie-chart — 96.8 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attributes typed** (97%): 1/38 missing: aria-label
+- **API documentation · Attribute defaults stated** (97%): 1/38 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (59%): 35% shown; not: start-angle, sort, renderer, revision, series, x-field
+
+### allocation-grid — 96.9 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **Usage examples · Attributes demonstrated in examples** (59%): 35% shown; not: group-display, expanded-groups, groups-collapsed, empty-group-label, aria-labelledby, columns
+
+### area-chart — 96.9 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attributes typed** (98%): 1/41 missing: aria-label
+- **API documentation · Attribute defaults stated** (98%): 1/41 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (60%): 36% shown; not: points, grid, axes, y-min, y-max, zoom
+
+### bar-chart — 96.9 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attributes typed** (98%): 1/42 missing: aria-label
+- **API documentation · Attribute defaults stated** (98%): 1/42 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (61%): 37% shown; not: grid, axes, y-min, y-max, zoom, cursor
+
+### tree-table — 96.9 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **Usage examples · Attributes demonstrated in examples** (57%): 34% shown; not: aria-labelledby, columns, multi-sort, resizable, stripe, animate-updates
+
+### bullet-chart — 97 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attributes typed** (98%): 1/50 missing: aria-label
+- **API documentation · Attribute defaults stated** (98%): 1/50 missing: aria-label
+- **Usage examples · Every element appears in an example** (75%): 1/4 missing: c2-chart-legend
+- **Usage examples · Attributes demonstrated in examples** (87%): 52% shown; not: max-field, color-field, precision, renderer, revision, series
+
+### inline-edit — 97 (A)
+
+- **Composition knowledge · Other components it is shown with are named in its docs** (50%): 1/2 missing: c2-list-item
+
+### overlap-chart — 97 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attributes typed** (97%): 1/37 missing: aria-label
+- **API documentation · Attribute defaults stated** (97%): 1/37 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (63%): 38% shown; not: sets-field, size-field, selected, selected-set, renderer, revision
+
+### depth-chart — 97.1 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attributes typed** (97%): 1/36 missing: aria-label
+- **API documentation · Attribute defaults stated** (97%): 1/36 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (65%): 39% shown; not: mid, mirror, price-precision, size-precision, y-min, y-max
+
+### radar-chart — 97.2 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attributes typed** (97%): 1/36 missing: aria-label
+- **API documentation · Attribute defaults stated** (97%): 1/36 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (67%): 40% shown; not: min, start-angle, renderer, revision, series, x-field
 

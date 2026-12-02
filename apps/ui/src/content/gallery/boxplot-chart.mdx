@@ -8,6 +8,8 @@ import GalleryGrid from '../../components/GalleryGrid.astro'
 
 import { BoxplotChart } from '@c2n/components/chart/boxplot-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
+import { ChartLegend } from '@c2n/components/chart/chart-legend'
+import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
 import { Button } from '@c2n/components/button'
 
 <GalleryGrid min="340">
@@ -92,6 +94,24 @@ import { Button } from '@c2n/components/button'
   <c2-chart-series field="control" label="Control"></c2-chart-series>
   <c2-chart-series field="variant" label="Variant"></c2-chart-series>
 </c2-boxplot-chart>
+```
+
+```html tag=MdxCodeBlock,label=Linked legend and tooltip
+<style>
+  .boxplot-linked { display: grid; gap: 8px; width: 100%; }
+  .boxplot-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 120px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+</style>
+<div class="boxplot-linked">
+  <c2-chart-legend for="boxplot-linked-chart"></c2-chart-legend>
+  <c2-boxplot-chart id="boxplot-linked-chart" legend="none" label-field="service" value-suffix=" ms" data='[{"service":"search","east":[96,130,150,168,180,196,214,230,250,270,276,300,340,440,610],"west":[126,164,186,206,220,238,258,276,298,320,327,354,399,511,701]},{"service":"checkout","east":[150,175,195,210,228,240,256,270,284,298,310,334,352,371,396,420,680,905],"west":[186,214,236,253,273,287,305,320,336,352,365,392,412,433,461,488,780,1031]},{"service":"payments","east":[118,150,180,190,205,218,228,240,260,282,292,330,380,446,688],"west":[150,186,220,231,248,262,273,287,309,334,345,388,444,518,789]}]'>
+    <c2-chart-series field="east" label="us-east"></c2-chart-series>
+    <c2-chart-series field="west" label="eu-west"></c2-chart-series>
+  </c2-boxplot-chart>
+  <div class="boxplot-linked__readout">
+    <span>Hovered box</span>
+    <c2-chart-tooltip for="boxplot-linked-chart" position="inline"></c2-chart-tooltip>
+  </div>
+</div>
 ```
 
 </GalleryGrid>

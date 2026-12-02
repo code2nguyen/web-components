@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { flowList, parseFrontmatter } from './frontmatter.ts'
+import { flowList, introOf, parseFrontmatter } from './frontmatter.ts'
 
 test('keywords read the same from a flow list and a block list, apostrophes included', () => {
   const inline = parseFrontmatter("---\ntitle: Rate\nkeywords: ['stars', \"review\", 'it''s', plain]\n---\nbody").frontmatter
@@ -27,4 +27,31 @@ test('only the generator placeholder shape is a placeholder intent', async () =>
   // Deliberately not placeholders: only the generator's shape is recognised, never a guess at other spellings.
   for (const intent of ['Todo items the user ticks off as they go.', 'Todo-list items the user checks off.', 'Todo–list items', 'TODO - a need'])
     assert.ok(!PLACEHOLDER_INTENT.test(intent), intent)
+})
+
+test('the intro is the first paragraph of prose, past a multi-line import block', () => {
+  const body = [
+    "import '@fontsource/material-icons'",
+    "import ApiTable from '../../components/ApiTable.astro'",
+    '',
+    'import {',
+    '  FeatherArrowRightIcon as FeatherArrowRight,',
+    '  featherIconSource,',
+    "} from '@c2n/feather-icons'",
+    '',
+    '# Feather Icons',
+    '',
+    '{/* c2n-ignore: example */}',
+    '`@c2n/feather-icons` wraps every icon as its own web component.',
+    'The set tracks upstream releases.',
+    '',
+    '<IconSourceBadge />',
+    '',
+    'A second paragraph.',
+  ].join('\n')
+  assert.equal(introOf(body), '`@c2n/feather-icons` wraps every icon as its own web component. The set tracks upstream releases.')
+  assert.equal(introOf("import A from 'a'\n\n# Title\n\n```html\n<p></p>\n```"), undefined)
+  // A wrapped line may begin with a tag; a list that follows is not part of the paragraph.
+  assert.equal(introOf('Press\n<kbd>Enter</kbd> to commit the value.\n- first\n- second'), 'Press <kbd>Enter</kbd> to commit the value.')
+  assert.equal(introOf('Intro text.\n<UsageBlock />'), 'Intro text.')
 })

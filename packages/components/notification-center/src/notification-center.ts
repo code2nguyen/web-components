@@ -97,11 +97,11 @@ interface Group {
  * @event {CustomEvent<{ filter: 'all' | 'unread' }>} filter-change - The user switched between All and Unread; `filter` is already updated.
  *
  * @csspart header - The row with the title, the unread count and the actions.
- * @csspart title - The title.
+ * @csspart title - The heading text of the panel.
  * @csspart filters - The All / Unread buttons.
  * @csspart mark-all - The Mark all as read button.
  * @csspart group-title - A day's (or group's) title.
- * @csspart item - One notification.
+ * @csspart item - The `<li>` of one notification.
  * @csspart dot - The unread dot.
  * @csspart item-title - An item's title.
  * @csspart body - An item's second line.

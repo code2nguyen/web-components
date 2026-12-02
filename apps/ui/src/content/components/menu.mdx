@@ -58,6 +58,21 @@ Click any trigger below to open its menu.
   .narrow {
     --c2-menu--min-width: 220px;
   }
+  .swatch {
+    border-radius: 999px;
+  }
+  .swatch--red {
+    background: #dc2626;
+  }
+  .swatch--amber {
+    background: #d97706;
+  }
+  .swatch--green {
+    background: #16a34a;
+  }
+  .swatch--blue {
+    background: #2563eb;
+  }
 </style>
 <div data-label="Commands">
   <c2-menu client:only="lit" aria-label="File">
@@ -116,6 +131,21 @@ Click any trigger below to open its menu.
     <h6>Density</h6>
     <c2-menu-item type="radio" name="density" value="comfortable" checked>Comfortable</c2-menu-item>
     <c2-menu-item type="radio" name="density" value="compact">Compact</c2-menu-item>
+  </c2-menu>
+</div>
+<div data-label="Row of swatches">
+  <c2-menu client:only="lit" aria-label="Label" keep-open>
+    <c2-button slot="trigger">Label</c2-button>
+    <h6>Colour</h6>
+    <c2-menu-row aria-label="Colour">
+      <c2-menu-item type="radio" name="colour" value="red" label="Red" checked><span slot="prefix-icon" class="swatch swatch--red"></span></c2-menu-item>
+      <c2-menu-item type="radio" name="colour" value="amber" label="Amber"><span slot="prefix-icon" class="swatch swatch--amber"></span></c2-menu-item>
+      <c2-menu-item type="radio" name="colour" value="green" label="Green"><span slot="prefix-icon" class="swatch swatch--green"></span></c2-menu-item>
+      <c2-menu-item type="radio" name="colour" value="blue" label="Blue"><span slot="prefix-icon" class="swatch swatch--blue"></span></c2-menu-item>
+    </c2-menu-row>
+    <hr />
+    <c2-menu-item value="rename">Rename label</c2-menu-item>
+    <c2-menu-item value="delete" destructive>Delete label</c2-menu-item>
   </c2-menu>
 </div>
 <div data-label="Submenu">

@@ -106,6 +106,8 @@ The navigation surface, the dividers and the widths do most of the work: `--c2-a
 
 ## Slots
 
+`banner` and `footer` add a strip above and below, and the toggle's `icon` slot replaces its glyph. `skip-link` replaces the built-in "Skip to main content" link, for a link that goes somewhere else or reads differently. The slotted link gets none of the built-in's styles, so the card hides it until it has focus: press Tab from above the shell to see it.
+
 <GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Slotted content
@@ -147,6 +149,44 @@ The navigation surface, the dividers and the widths do most of the work: `--c2-a
     <c2-list-item href="#" selected>Batches</c2-list-item>
   </c2-list>
   <div class="gallery-page">Batches</div>
+</c2-app-shell>
+```
+
+```html tag=MdxCodeBlock,label=Own skip link
+<style>
+  .gallery-page {
+    padding: 16px;
+  }
+  .skip-to-batches {
+    position: fixed;
+    top: 8px;
+    inset-inline-start: 8px;
+    z-index: 1002;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--c2-theme--color-on-primary, #ffffff);
+    background: var(--c2-theme--color-primary, #0265dc);
+  }
+  .skip-to-batches:not(:focus) {
+    clip-path: inset(50%);
+    opacity: 0;
+    pointer-events: none;
+  }
+</style>
+<c2-app-shell tablet-mode="side">
+  <a slot="skip-link" class="skip-to-batches" href="#batch-list">Skip to the batch list</a>
+  <c2-header slot="header">
+    <c2-app-shell-toggle slot="brand"></c2-app-shell-toggle>
+    <strong slot="brand">Ledgerline</strong>
+  </c2-header>
+  <c2-list slot="navigation" aria-label="Sections">
+    <c2-list-item href="#">Overview</c2-list-item>
+    <c2-list-item href="#" selected>Batches</c2-list-item>
+  </c2-list>
+  <div class="gallery-page" id="batch-list" tabindex="-1">Batches</div>
 </c2-app-shell>
 ```
 

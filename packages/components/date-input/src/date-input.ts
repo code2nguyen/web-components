@@ -163,7 +163,7 @@ export class DateInput extends LitElement {
     return this.internals.willValidate
   }
   /** Current date as a `Date` at UTC midnight, or `null` when empty. */
-  get valueAsDate() {
+  get valueAsDate(): Date | null {
     return this.input?.valueAsDate ?? null
   }
 

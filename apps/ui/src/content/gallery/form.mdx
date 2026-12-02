@@ -225,3 +225,30 @@ addTranslations({
   },
 })
 ```
+
+## Slots
+
+`error-summary-heading` replaces the heading of the error summary ("There are 2 problems with this form"). The summary appears above the form after a submit attempt that finds two or more errors (one with `error-summary="always"`): press Create account to see it.
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Error summary heading
+<style>
+  .signup .actions {
+    display: flex;
+    justify-content: flex-end;
+  }
+</style>
+<c2-form class="signup">
+  <span slot="error-summary-heading">We could not create your account yet</span>
+  <form>
+    <c2-form-field label="Full name"><c2-text-field name="fullName" required></c2-text-field></c2-form-field>
+    <c2-form-field label="Email"><c2-text-field name="email" type="email" required></c2-text-field></c2-form-field>
+    <div class="actions">
+      <c2-button type="submit">Create account</c2-button>
+    </div>
+  </form>
+</c2-form>
+```
+
+</GalleryGrid>

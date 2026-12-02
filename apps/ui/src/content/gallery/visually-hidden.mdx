@@ -1,0 +1,179 @@
+import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
+import GalleryGrid from '../../components/GalleryGrid.astro'
+
+import { VisuallyHidden } from '@c2n/components/visually-hidden'
+import { Button } from '@c2n/components/button'
+import { FeatherEdit2Icon as FeatherEdit_2 } from '@c2n/feather-icons/icons/edit-2.js'
+import { FeatherTrash2Icon as FeatherTrash_2 } from '@c2n/feather-icons/icons/trash-2.js'
+
+## Uses
+
+`c2-visually-hidden` draws nothing and has no CSS variables, so these cards differ by where the hidden text sits and what it names; a screen reader reads every one of them. The only option is `focusable`, which shows the content while focus is inside it: the page styles what appears, since the revealed element applies no styles of its own.
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Default
+<c2-button>
+  <c2-feather-edit-2 slot="prefix-icon"></c2-feather-edit-2>
+  <c2-visually-hidden>Edit invoice</c2-visually-hidden>
+</c2-button>
+```
+
+```html tag=MdxCodeBlock,label=Rating read as words
+<style>
+  .vh-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface-variant, #71717a);
+  }
+  .vh-rating__stars {
+    font-size: 18px;
+    letter-spacing: 2px;
+    color: #f59e0b;
+  }
+</style>
+<span class="vh-rating">
+  <span class="vh-rating__stars" aria-hidden="true">★★★★☆</span>
+  <c2-visually-hidden>Rated 4 out of 5 stars,</c2-visually-hidden>
+  128 reviews
+</span>
+```
+
+```html tag=MdxCodeBlock,label=Link with hidden context
+<style>
+  .vh-link {
+    display: grid;
+    gap: 4px;
+    width: 240px;
+    max-width: 100%;
+    font-size: 14px;
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .vh-link strong {
+    font-weight: 600;
+  }
+  .vh-link a {
+    color: var(--c2-theme--color-primary, #0265dc);
+  }
+</style>
+<div class="vh-link">
+  <strong>Team plan</strong>
+  <span>Shared workspaces and audit logs.</span>
+  <a href="#uses">Read more<c2-visually-hidden> about the Team plan</c2-visually-hidden></a>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Skip link shown on focus
+<style>
+  .vh-skip {
+    display: grid;
+    gap: 10px;
+    justify-items: start;
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface-variant, #71717a);
+  }
+  .vh-skip a {
+    display: inline-block;
+    padding: 8px 16px;
+    border-radius: 6px;
+    background: var(--c2-theme--color-primary, #0265dc);
+    color: var(--c2-theme--color-on-primary, #ffffff);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+</style>
+<div class="vh-skip">
+  <span>Click this text, then press Tab.</span>
+  <c2-visually-hidden focusable><a href="#uses">Skip to main content</a></c2-visually-hidden>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Table caption
+<style>
+  .vh-table {
+    border-collapse: collapse;
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .vh-table th,
+  .vh-table td {
+    padding: 6px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .vh-table th {
+    font-weight: 600;
+    color: var(--c2-theme--color-on-surface-variant, #71717a);
+  }
+</style>
+<table class="vh-table">
+  <caption>
+    <c2-visually-hidden>Invoices due in March</c2-visually-hidden>
+  </caption>
+  <thead>
+    <tr>
+      <th scope="col">Invoice</th>
+      <th scope="col">Due</th>
+      <th scope="col">Amount</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>INV-1042</td>
+      <td>Mar 4</td>
+      <td>$1,280.00</td>
+    </tr>
+    <tr>
+      <td>INV-1043</td>
+      <td>Mar 18</td>
+      <td>$460.00</td>
+    </tr>
+  </tbody>
+</table>
+```
+
+```html tag=MdxCodeBlock,label=Row action shown on focus
+<style>
+  .vh-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 300px;
+    max-width: 100%;
+    min-height: 40px;
+    padding: 4px 12px;
+    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .vh-row__name {
+    flex: 1;
+    min-width: 0;
+  }
+  .vh-row__hint {
+    font-size: 12px;
+    color: var(--c2-theme--color-on-surface-variant, #71717a);
+  }
+  .vh-row c2-button {
+    --c2-button__container--padding-left: 8px;
+    --c2-button__container--padding-right: 8px;
+    --c2-button__container--gap: 0;
+  }
+</style>
+<div class="vh-row">
+  <span class="vh-row__name">Q1 report.pdf</span>
+  <span class="vh-row__hint">Click, then Tab</span>
+  <c2-visually-hidden focusable>
+    <c2-button>
+      <c2-feather-trash-2 slot="prefix-icon"></c2-feather-trash-2>
+      <c2-visually-hidden>Delete Q1 report.pdf</c2-visually-hidden>
+    </c2-button>
+  </c2-visually-hidden>
+</div>
+```
+
+</GalleryGrid>

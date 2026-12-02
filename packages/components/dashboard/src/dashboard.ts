@@ -346,15 +346,18 @@ export class Dashboard extends LitElement {
     this.emitLayoutChange()
   }
 
+  /** Called by `c2-dash-card`. @internal */
   registerCard(card: DashboardCard) {
     this.cards.add(card)
     card.hostChanged()
   }
 
+  /** Called by `c2-dash-card`. @internal */
   unregisterCard(card: DashboardCard) {
     this.cards.delete(card)
   }
 
+  /** Called by `c2-dash-card`. @internal */
   placementOf(cardId: string | undefined): DashCardPlacement | undefined {
     if (!cardId) return undefined
     const base = this.layout?.[cardId]
@@ -362,6 +365,7 @@ export class Dashboard extends LitElement {
     return active && base ? { ...base, ...active } : (active ?? base)
   }
 
+  /** Called by `c2-dash-card`. @internal */
   resizeColumn(index: number, delta: number): number {
     this.pixelCache.clear()
     const result = this.resizeTrack(this.columnTracks, index, delta, 'column')
@@ -370,6 +374,7 @@ export class Dashboard extends LitElement {
     return result.applied
   }
 
+  /** Called by `c2-dash-card`. @internal */
   resizeRow(index: number, delta: number): number {
     this.pixelCache.clear()
     const result = this.resizeTrack(this.rowTracks, index, delta, 'row')
@@ -378,6 +383,7 @@ export class Dashboard extends LitElement {
     return result.applied
   }
 
+  /** Called by `c2-dash-card`. @internal */
   commitResize() {
     this.persist()
     this.emitLayoutChange()
@@ -405,7 +411,7 @@ export class Dashboard extends LitElement {
     return true
   }
 
-  /** Spans of the named size in force for `card`; read by the card when it places itself. */
+  /** Spans of the named size in force for `card`; read by the card when it places itself. @internal */
   panelSizeOf(card: DashboardCard): DashboardPanelSize | undefined {
     const name = this.sizeNameOf(card)
     return name ? this.sizes![name] : undefined
@@ -414,6 +420,8 @@ export class Dashboard extends LitElement {
   /**
    * Where the splitter after `index` sits, as a percentage of the tracks' total. A focusable `separator` is a
    * window splitter, and a window splitter has to report a value.
+   *
+   * @internal
    */
   splitterValue(axis: 'column' | 'row', index: number): number {
     if (isServer || index < 0) return 0

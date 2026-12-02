@@ -63,11 +63,29 @@ Looks for `c2-card-input`. The box's border, radius and height set the style.
 
 ## Slots
 
+`brand` is the mark shown before a brand is detected. Each brand has a slot of its own for licensed artwork, in place of its text badge: `brand-visa` shows once the number starts with 4.
+
 <GalleryGrid min={320}>
 
 ```html tag=MdxCodeBlock,label=Custom icons
 <c2-card-input>
   <svg slot="brand" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/></svg>
+</c2-card-input>
+```
+
+```html tag=MdxCodeBlock,label=Brand artwork
+<style>
+  .visa-mark {
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: #1a1f71;
+    color: #ffffff;
+    font: italic 700 11px/1.4 system-ui, sans-serif;
+    letter-spacing: 0.04em;
+  }
+</style>
+<c2-card-input label="Card details">
+  <span slot="brand-visa" class="visa-mark">VISA</span>
 </c2-card-input>
 ```
 

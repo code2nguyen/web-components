@@ -8,6 +8,8 @@ import GalleryGrid from '../../components/GalleryGrid.astro'
 
 import { ButterflyChart } from '@c2n/components/chart/butterfly-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
+import { ChartLegend } from '@c2n/components/chart/chart-legend'
+import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
 import { Button } from '@c2n/components/button'
 
 <GalleryGrid min="340">
@@ -47,6 +49,24 @@ import { Button } from '@c2n/components/button'
   <c2-chart-series field="disagree" label="Disagree %"></c2-chart-series>
   <c2-chart-series field="agree" label="Agree %"></c2-chart-series>
 </c2-butterfly-chart>
+```
+
+```html tag=MdxCodeBlock,label=Linked legend and tooltip
+<style>
+  .butterfly-linked { display: grid; gap: 8px; width: 100%; }
+  .butterfly-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 76px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+</style>
+<div class="butterfly-linked">
+  <c2-chart-legend for="butterfly-linked-chart"></c2-chart-legend>
+  <c2-butterfly-chart id="butterfly-linked-chart" legend="none" label-field="age" data='[{"age":"60+","men":1960,"women":2610},{"age":"40–59","men":2480,"women":2530},{"age":"20–39","men":2950,"women":2880},{"age":"0–19","men":2410,"women":2295}]'>
+    <c2-chart-series field="men" label="Men"></c2-chart-series>
+    <c2-chart-series field="women" label="Women"></c2-chart-series>
+  </c2-butterfly-chart>
+  <div class="butterfly-linked__readout">
+    <span>Hovered age group</span>
+    <c2-chart-tooltip for="butterfly-linked-chart" position="inline"></c2-chart-tooltip>
+  </div>
+</div>
 ```
 
 </GalleryGrid>

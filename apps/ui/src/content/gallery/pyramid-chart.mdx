@@ -8,6 +8,8 @@ import GalleryGrid from '../../components/GalleryGrid.astro'
 
 import { PyramidChart } from '@c2n/components/chart/pyramid-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
+import { ChartLegend } from '@c2n/components/chart/chart-legend'
+import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
 import { Button } from '@c2n/components/button'
 
 <GalleryGrid min="340">
@@ -61,6 +63,23 @@ import { Button } from '@c2n/components/button'
 <c2-pyramid-chart class="flat-pyramid" label-field="need" sort="none" labels="inside" label-content="name" legend="none" data='[{"need":"Growth","score":12},{"need":"Esteem","score":18},{"need":"Belonging","score":22},{"need":"Safety","score":24},{"need":"Basics","score":24}]'>
   <c2-chart-series field="score" label="Score"></c2-chart-series>
 </c2-pyramid-chart>
+```
+
+```html tag=MdxCodeBlock,label=Linked legend and tooltip
+<style>
+  .pyramid-linked { display: grid; gap: 8px; width: 100%; }
+  .pyramid-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+</style>
+<div class="pyramid-linked">
+  <c2-chart-legend for="pyramid-linked-chart"></c2-chart-legend>
+  <c2-pyramid-chart id="pyramid-linked-chart" legend="none" label-field="plan" data='[{"plan":"Enterprise","accounts":42},{"plan":"Business","accounts":318},{"plan":"Team","accounts":1260},{"plan":"Starter","accounts":4870}]'>
+    <c2-chart-series field="accounts" label="Accounts"></c2-chart-series>
+  </c2-pyramid-chart>
+  <div class="pyramid-linked__readout">
+    <span>Hovered level</span>
+    <c2-chart-tooltip for="pyramid-linked-chart" position="inline"></c2-chart-tooltip>
+  </div>
+</div>
 ```
 
 </GalleryGrid>

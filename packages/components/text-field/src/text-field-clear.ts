@@ -34,6 +34,7 @@ export class TextFieldClear extends TextField {
     this.showClear = false
   }
 
+  /** @internal */
   renderClearIcon() {
     return this.showClear
       ? html`<div class="clear-icon" @click=${this.clearHandle}>
