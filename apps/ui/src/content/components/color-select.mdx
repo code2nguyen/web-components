@@ -14,7 +14,7 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { ColorSelect } from '@c2n/components/color-select'
 
-`c2-color-select` is a component composed by `c2-color-area` and `c2-color-slider` allows users to select all properties of a color visually.
+`c2-color-select` is a colour swatch button that opens a picker in a popover: a `c2-color-area` for saturation and brightness, a `c2-color-slider` for the hue, a second slider for the opacity, and text fields to type the value. Set the starting colour with `color`: a hex, `rgb()`/`rgba()`, `hsl()`/`hsla()` or named colour. When the user picks a colour the element fires `change`, whose `detail` is `{ h, s, v, a }`, and `color` holds the result as an `rgb()` or `rgba()` string. Use it where the user may choose any colour, such as a label, theme or drawing colour.
 
 ## Import
 

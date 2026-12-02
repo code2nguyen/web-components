@@ -18,6 +18,7 @@ import type { ColorArea } from '@c2n/color-area'
 import type { ColorSlider } from '@c2n/color-slider'
 import type { TextField } from '@c2n/text-field'
 
+/** The picked colour as HSV with alpha: `h` from 0 to 360, `s`, `v` and `a` from 0 to 1. */
 export interface ColorSelectChangeEventDetail {
   h: number
   s: number
@@ -26,7 +27,7 @@ export interface ColorSelectChangeEventDetail {
 }
 /** Events fired by {@link ColorSelect}, keyed for `addEventListener`. */
 export interface ColorSelectEventMap {
-  change: CustomEvent<string>
+  change: CustomEvent<ColorSelectChangeEventDetail>
 }
 
 export interface ColorSelect {
@@ -39,7 +40,7 @@ export interface ColorSelect {
  *
  * @tag c2-color-select
  *
- * @event {CustomEvent<string>} change - Fired when the selected colour changes; `detail` is the serialized colour.
+ * @event {CustomEvent<ColorSelectChangeEventDetail>} change - Fired when the user changes the colour. `detail` is `{ h, s, v, a }`: hue 0–360, then saturation, value and alpha from 0 to 1. Read the CSS colour (an `rgb()` or `rgba()` string) from the element's `color`.
  *
  * @cssproperty {pixel} [--c2-color-select--width=16px]
  * @cssproperty {pixel} [--c2-color-select--height=16px]
@@ -97,7 +98,7 @@ export class ColorSelect extends LitElement {
     return this._color
   }
 
-  /** Selected CSS colour value. */
+  /** Selected colour: a hex, `rgb()`/`rgba()`, `hsl()`/`hsla()` or named colour (other CSS colour syntax, such as `oklch()`, reads as black). After the user picks one it is an `rgb()` or `rgba()` string. */
   @property({ reflect: true })
   public set color(value: string) {
     if (this._color != value) {
@@ -120,8 +121,10 @@ export class ColorSelect extends LitElement {
   /** @internal */
   @state() open = false
 
+  /** @internal */
   @query('.color-area') colorArea!: ColorArea
 
+  /** The current colour as a `TinyColor` (`@ctrl/tinycolor`), to read it in another format: `tinyColor.toHexString()`. */
   public get tinyColor(): TinyColor {
     return new TinyColor({ h: this.hue, s: this.saturation, v: this.value, a: this.alpha })
   }
@@ -248,6 +251,7 @@ export class ColorSelect extends LitElement {
     this.open = toggleEvent.newState == 'open'
   }
 
+  /** @internal */
   dispatchChangeEvent() {
     this.updateColor()
     this.dispatchEvent(
