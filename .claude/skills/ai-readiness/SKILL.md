@@ -98,9 +98,10 @@ Check the rows and cards you changed, in both themes, after `pnpm run ui:build`:
 ```bash
 node .claude/skills/ai-readiness/scripts/shots.mjs <id> <id>:"<row label>"      # usage rows
 node .claude/skills/ai-readiness/scripts/shots.mjs <id> --gallery               # gallery cards
+node .claude/skills/ai-readiness/scripts/shots.mjs <id>… --gallery --sheet     # plus contact sheets, 12 shots a page
 ```
 
-Screenshots go to `test-results/ai-readiness/shots/`; open them with Read. Console errors are printed (exit 1).
+Screenshots go to `test-results/ai-readiness/shots/`; open them with Read. With `--sheet`, read the pages in `test-results/ai-readiness/shots/sheets/` first and open a single screenshot only for a card that looks wrong. Console errors are printed (exit 1).
 
 ## Finish
 

@@ -7,8 +7,9 @@ argument-hint: '[pr-number] [--no-merge]'
 # PR monitoring
 
 Take one pull request from "open" to "merged": keep it mergeable, keep its checks green, and merge it when nothing is
-left. Invoking this skill is the user's instruction to merge that pull request when it is green. `--no-merge` stops
-before the merge and reports instead.
+left. Invoking this skill is the user's instruction to merge that pull request when it is green: do not ask again
+before merging, and do not stop at "ready to merge". `.claude/settings.json` allows the merge commands, so the merge
+runs without a permission prompt. `--no-merge` stops before the merge and reports instead.
 
 With no number, use the pull request of the current branch. Work on one pull request per invocation.
 

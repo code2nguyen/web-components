@@ -58,6 +58,8 @@ const STEPS = [
   ['check:component-template', 'pnpm run check:component-template'],
   ['check:bundle-size', 'pnpm run check:bundle-size'],
   ['check:example-theme', 'pnpm run check:example-theme'],
+  // What ui:build would say about the docs MDX, for a --fast run that skips it.
+  ['check:docs-mdx', 'pnpm run check:docs-mdx'],
   ['docs:check', 'pnpm run docs:check'],
   ['check:dogfood', 'pnpm run check:dogfood'],
   ['check:agent-docs', 'pnpm run check:agent-docs'],
