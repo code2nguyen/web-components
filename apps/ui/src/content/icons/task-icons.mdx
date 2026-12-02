@@ -116,6 +116,25 @@ Size an icon with `--c2-task-icon--size` and its outline with `--c2-task-icon--s
 <c2-task-icon-rocket class="task-large task-outline"></c2-task-icon-rocket>
 ```
 
+An icon that stands alone, with no text beside it, takes a `label`: it is then announced as an image with that name
+instead of being hidden from assistive technology.
+
+```html tag=MdxCodeBlock,compact=true,label=Icons named with label
+<style>
+  .task-named {
+    display: flex;
+    gap: 16px;
+    --c2-task-icon--size: 28px;
+    color: #0f766e;
+  }
+</style>
+<div class="task-named">
+  <c2-task-icon-cart label="Groceries"></c2-task-icon-cart>
+  <c2-task-icon-flight label="Travel"></c2-task-icon-flight>
+  <c2-task-icon-call label="Calls to make"></c2-task-icon-call>
+</div>
+```
+
 ## Suggesting an icon
 
 Every icon carries keywords (`call`: call, phone, ring, dial, contact, mom, dad…). `suggestTaskIcon()` returns the icon

@@ -202,6 +202,29 @@ import '@c2n/components/masonry'
     </c2-masonry-item>
   </c2-masonry>
 </div>
+<div data-label="Pinned tiles come first" class="masonry-usage-row">
+  <c2-masonry client:only="lit" class="operations-grid">
+    <c2-masonry-item item-id="groceries" label="Groceries" rows="8" cols="3" cols-sm="3" cols-md="3" cols-lg="4">
+      <h3>Groceries</h3><p>Oat milk, lemons, rye bread</p>
+    </c2-masonry-item>
+    <c2-masonry-item item-id="reading" label="Reading list" rows="8" cols="3" cols-sm="3" cols-md="3" cols-lg="4">
+      <h3>Reading list</h3><p>Two articles saved this week</p>
+    </c2-masonry-item>
+    <c2-masonry-item item-id="wifi" label="Guest Wi-Fi" pinned rows="8" cols="3" cols-sm="3" cols-md="3" cols-lg="4">
+      <div class="card-heading"><h3>Guest Wi-Fi</h3><span class="card-badge">Pinned</span></div><p>Authored last, placed first</p>
+    </c2-masonry-item>
+  </c2-masonry>
+</div>
+<div data-label="Resize stops at a minimum size" class="masonry-usage-row">
+  <c2-masonry client:only="lit" class="operations-grid" editable save-layout="false">
+    <c2-masonry-item item-id="calendar" label="Calendar" rows="12" cols="3" cols-sm="4" cols-md="5" cols-lg="6" min-rows="10" min-cols="3">
+      <h3>Calendar</h3><strong>3 events</strong><p>Shrinks no further than 3 columns by 10 rows</p>
+    </c2-masonry-item>
+    <c2-masonry-item item-id="notes" label="Notes" rows="12" cols="2" cols-sm="2" cols-md="4" cols-lg="6">
+      <h3>Notes</h3><p>No minimum: resizes down to one cell. This layout is not saved.</p>
+    </c2-masonry-item>
+  </c2-masonry>
+</div>
 ```
 
 Every tile needs a unique, nonempty `item-id` for editing. The `editable` attribute exposes a move button and border resize targets; interacting with the tile's interior content never starts a drag. Hover a tile to reveal its move button and highlight its right and bottom resize borders. Keyboard focus reveals the controls too. Focus the move button or bottom resize border, press Enter or Space, use arrow keys (Home/End also move a tile to the extremes), then Enter/Space to commit or Escape to cancel. The live status announces the candidate. Pointer drag supports mouse, touch, and pen; reduced-motion preference removes decorative movement.

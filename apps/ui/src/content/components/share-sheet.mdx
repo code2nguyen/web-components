@@ -26,6 +26,20 @@ import '@c2n/components/share-sheet'
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/share-sheet
+<style>
+  .share-art {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    color: #ffffff;
+    font-weight: 700;
+  }
+  .share-art-blue {
+    background: #0a66c2;
+  }
+</style>
 <div data-label="Share a link">
   <c2-button onclick="document.getElementById('share-trip').share()">Share</c2-button>
   <c2-share-sheet id="share-trip" heading="Trip to Lisbon" text="Five days in Lisbon" url="https://example.com/trips/lisbon"></c2-share-sheet>
@@ -33,6 +47,16 @@ import '@c2n/components/share-sheet'
 <div data-label="With a QR code, from the right">
   <c2-button onclick="document.getElementById('share-qr').show()">Share with QR</c2-button>
   <c2-share-sheet id="share-qr" side="right" qr heading="Event ticket" url="https://example.com/tickets/42" targets="email;sms;whatsapp;telegram"></c2-share-sheet>
+</div>
+<div data-label="Copy link only">
+  <c2-button onclick="document.getElementById('share-copy').show()">Copy invite link</c2-button>
+  <c2-share-sheet id="share-copy" heading="Team invite" url="https://example.com/invite/7f3k" targets=""></c2-share-sheet>
+</div>
+<div data-label="Your own target artwork">
+  <c2-button onclick="document.getElementById('share-art').show()">Share post</c2-button>
+  <c2-share-sheet id="share-art" heading="Launch post" text="We just launched" url="https://example.com/blog/launch" targets="email;linkedin;reddit">
+    <span slot="icon-linkedin" class="share-art share-art-blue">in</span>
+  </c2-share-sheet>
 </div>
 ```
 

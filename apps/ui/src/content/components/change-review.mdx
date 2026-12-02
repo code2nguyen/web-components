@@ -138,6 +138,45 @@ export const ttl = 600
       <c2-button class="review-apply" slot="actions">Apply</c2-button>
     </c2-change-review>
 </div>
+<div data-label="Prose with no file name">
+  <c2-change-review
+    class="review-demo"
+    label="Release note"
+    original="Version 4.2 ships on Monday.
+
+The export dialog now remembers the last format you chose.
+Large workspaces load about twice as fast.
+
+Thanks to everyone who reported bugs during the beta.
+Please keep the feedback comming.
+"
+    modified="Version 4.2 ships on Tuesday.
+
+The export dialog now remembers the last format you chose.
+Large workspaces load about twice as fast.
+
+Thanks to everyone who reported bugs during the beta.
+Please keep the feedback coming.
+"
+  >
+    <c2-button class="review-apply" slot="actions">Apply</c2-button>
+  </c2-change-review>
+</div>
+<div data-label="Nothing to review">
+  <c2-change-review
+    class="review-demo"
+    label="Suggested edit"
+    file-name="config/database.yml"
+    original="host: db.internal
+port: 5432
+pool: 20
+"
+    modified="host: db.internal
+port: 5432
+pool: 20
+"
+  ></c2-change-review>
+</div>
 ```
 
 ## Hunks and decisions

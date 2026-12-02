@@ -58,6 +58,13 @@ import '@c2n/components/skip-link'
     translate: none;
     pointer-events: auto;
   }
+  .branded {
+    --c2-skip-link--background-color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-skip-link--color: var(--c2-theme--color-surface, #ffffff);
+    --c2-skip-link--border-radius: 999px;
+    --c2-skip-link--padding: 10px 20px;
+    --c2-skip-link--box-shadow: none;
+  }
 </style>
 <div data-label="Click the frame, then press Tab">
   <div class="page">
@@ -69,6 +76,9 @@ import '@c2n/components/skip-link'
 <div data-label="Focused look">
   <c2-skip-link class="shown" href="#skip-link-demo-main"></c2-skip-link>
   <c2-skip-link class="shown" href="#skip-link-demo-main">Skip to results</c2-skip-link>
+</div>
+<div data-label="Your colours and shape">
+  <c2-skip-link class="shown branded" href="#skip-link-demo-main">Skip to main content</c2-skip-link>
 </div>
 ```
 
