@@ -188,12 +188,76 @@ test('count is the number of items loaded during a search, a page grown in place
   })
   await expect(page.getByText('Offline')).toBeVisible()
   await expect(list(page).locator('[part="more-retry"]')).toBeHidden()
-  await page.getByRole('button', { name: 'Try again' }).click()
+  // Focused first: a mouse click does not focus a button on every platform.
+  await page.getByRole('button', { name: 'Try again' }).focus()
+  await page.keyboard.press('Enter')
   await expect(list(page)).toHaveAttribute('data-retry', 'true')
+  // The button went with the error: the focus is on the last item, not lost to the page.
+  await expect(list(page).locator('c2-list-item[tabindex="0"]')).toBeFocused()
 })
 
 test('the list name and the search field follow the language of the page', async ({ page, renderScenario }) => {
   await renderScenario('<div lang="fr"><c2-virtual-list searchable items="[]"></c2-virtual-list></div>')
   await expect(list(page).locator('[role="listbox"]')).toHaveAttribute('aria-label', 'Éléments')
   await expect(list(page).locator('c2-text-field')).toHaveAttribute('placeholder', 'Rechercher')
+})
+
+test('with a field in the search slot, a letter typed on a row jumps to a row and leaves the search alone', async ({ page, renderScenario }) => {
+  await renderScenario(
+    '<c2-virtual-list style="height:240px;width:320px" aria-label="People" item-key="id" label-field="name" searchable search-debounce="0"><input slot="search" aria-label="Find" /></c2-virtual-list>',
+  )
+  await list(page).evaluate((element: HTMLElement & { items: unknown[] }) => {
+    element.items = ['Ada', 'Grace', 'Alan'].map((name, index) => ({ id: String(index), name }))
+  })
+  const options = list(page).locator('c2-list-item')
+  await options.first().focus()
+  await page.keyboard.press('g')
+  await expect(options.nth(1)).toBeFocused()
+  await expect(options).toHaveCount(3)
+  expect(await list(page).evaluate((element: HTMLElement & { search: string }) => element.search)).toBe('')
+})
+
+test('a slotted retry leaves the focus alone when the app moved it, in the retry or in its load-more answer, or failed again', async ({
+  page,
+  renderScenario,
+}) => {
+  const scenario = (onclick: string) =>
+    `<input id="elsewhere" aria-label="Elsewhere" />${feed('load-more-error').replace(
+      '></c2-virtual-list>',
+      `><button slot="more-error" onclick="${onclick}">Try again</button></c2-virtual-list>`,
+    )}`
+  const start = (answer: string) =>
+    list(page).evaluate((element: HTMLElement & { items: unknown[] }, answer) => {
+      element.items = [{ id: 'a', name: 'A' }]
+      element.addEventListener('load-more', () => {
+        if (answer === 'focus') document.getElementById('elsewhere')!.focus()
+        if (answer === 'fail') (element as unknown as { loadMoreError: boolean }).loadMoreError = true
+        element.setAttribute('data-asked', '')
+      })
+    }, answer)
+  const retry = page.getByRole('button', { name: 'Try again' })
+
+  // The pointer path: where a click focuses the button, the handler has already moved the focus on.
+  await renderScenario(scenario("this.closest('c2-virtual-list').retryLoadMore(); document.getElementById('elsewhere').focus()"))
+  await start('')
+  await retry.click()
+  await expect(list(page)).toHaveAttribute('data-asked', '')
+  await expect(more(page)).toHaveAttribute('role', 'status')
+  await expect(page.locator('#elsewhere')).toBeFocused()
+
+  await renderScenario(scenario("this.closest('c2-virtual-list').retryLoadMore()"))
+  await start('focus')
+  await retry.focus()
+  await page.keyboard.press('Enter')
+  await expect(list(page)).toHaveAttribute('data-asked', '')
+  await expect(more(page)).toHaveAttribute('role', 'status')
+  await expect(page.locator('#elsewhere')).toBeFocused()
+
+  // Failed again at once: the control is back, and still has the focus.
+  await renderScenario(scenario("this.closest('c2-virtual-list').retryLoadMore()"))
+  await start('fail')
+  await retry.focus()
+  await page.keyboard.press('Enter')
+  await expect(list(page)).toHaveAttribute('data-asked', '')
+  await expect(retry).toBeFocused()
 })
