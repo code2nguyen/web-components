@@ -14,7 +14,7 @@
  * The output is an ignored build artifact included in the published package. No timestamp is written so local builds
  * remain deterministic.
  */
-import { flowList, parseFrontmatter, PLACEHOLDER_INTENT } from './frontmatter.ts'
+import { flowList, introOf, parseFrontmatter, PLACEHOLDER_INTENT } from './frontmatter.ts'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -335,6 +335,8 @@ for (const dir of packageDirs.sort()) {
       elements.splice(0, elements.length, {
         ...sample,
         tag: tagPattern,
+        // The sample's own text ("Feather `activity` icon.") describes one icon, not the pattern.
+        description: `One element per name of the set (${icons.length}): write a name in place of {name}, as in <${prefix}${icons[0]}>. Every element of the set has the same attributes, parts and CSS variables.`,
         className: sample.className.replace(
           new RegExp(
             icons[0]
@@ -416,12 +418,7 @@ for (const dir of packageDirs.sort()) {
     // `list_components` filters through `z.enum(registry.categories)`: a category missing here would be unfilterable.
     if (!CATEGORIES.includes(category))
       throw new Error(`${id}: category '${category}' is not in CATEGORIES (keep it in step with apps/ui/src/schemas/index.ts)`)
-    // MDX comments (`{/* c2n-ignore: … */}` markers for the validator) are not prose: dropped before the line is picked.
-    const intro = doc?.body
-      .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
-      .split('\n')
-      .map((l) => l.trim())
-      .find((l) => l && !l.startsWith('import ') && !l.startsWith('#') && !l.startsWith('```') && !l.startsWith('<'))
+    const intro = doc ? introOf(doc.body) : undefined
     const firstTag = docElements[0].tag
     const entry: ComponentEntry = {
       id,
