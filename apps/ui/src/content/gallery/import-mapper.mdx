@@ -237,7 +237,7 @@ addTranslations({ fr: { 'import-mapper': { skip: 'Ne pas importer', auto: 'Assoc
 
 ## Slots
 
-`toolbar` and `footer` frame the mapping with the app's own content. `empty` replaces the message shown while there is no file to map: without `csv`, `columns` or a `dataSource`.
+`toolbar` and `footer` frame the mapping with the app's own content. `empty` replaces the message shown while there is no file to map: without `csv`, `columns` or a `dataSource`. `loading` and `error` replace the messages of a `dataSource` that is still answering, or that failed.
 
 <GalleryGrid columns="1">
 
@@ -269,4 +269,47 @@ Alan Turing,alan@bletchley.org,+44 161 496 0000,2024-05-17,Call back"
 </c2-import-mapper>
 ```
 
+```html tag=MdxCodeBlock,label=Loading message
+<c2-import-mapper
+  data-import-mapper-example="pending"
+  label="Import orders"
+  view="preview"
+  page-size="6"
+  columns='["Order","Customer","Total"]'
+  fields='[{"key":"order","label":"Order","required":true,"type":"integer"},{"key":"customer","label":"Customer","required":true},{"key":"total","label":"Total","type":"number"}]'
+>
+  <span slot="loading">Reading the first rows of orders-2024.csv…</span>
+</c2-import-mapper>
+```
+
+```html tag=MdxCodeBlock,label=Error message
+<style>
+  .mapper-error {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+  }
+</style>
+<c2-import-mapper
+  data-import-mapper-example="failing"
+  label="Import orders"
+  view="preview"
+  page-size="6"
+  columns='["Order","Customer","Total"]'
+  fields='[{"key":"order","label":"Order","required":true,"type":"integer"},{"key":"customer","label":"Customer","required":true},{"key":"total","label":"Total","type":"number"}]'
+>
+  <div slot="error" class="mapper-error">
+    <span>The file could not be read. It may have moved since you picked it.</span>
+    <c2-button onclick="this.closest('c2-import-mapper').reload()">Try again</c2-button>
+  </div>
+</c2-import-mapper>
+```
+
 </GalleryGrid>
+
+The two cards get their state from the `dataSource`: one that has not answered yet, and one that rejected.
+
+```ts tag=CodeBlock
+mapper.dataSource = { getRows: () => fetchRows() } // `loading` shows until the promise settles
+// A rejected promise shows `error`; `mapper.reload()` asks again.
+```

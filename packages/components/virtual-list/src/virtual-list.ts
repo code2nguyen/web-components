@@ -94,7 +94,7 @@ export interface VirtualList {
  *
  * @tag c2-virtual-list
  *
- * @slot search - Replaces the built-in search field. Set `search` yourself from its events.
+ * @slot search - Replaces the built-in search field with the app's own, a `c2-search-field` for instance. Set `search` yourself from its events.
  * @slot toolbar - Extra controls beside the search field, for a filter chip or a count. Hidden when empty.
  * @slot footer - Bar below the list, for a total or a pager. Hidden when empty.
  * @slot empty - Replaces the built-in "no items" message.
