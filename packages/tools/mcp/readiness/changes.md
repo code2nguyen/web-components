@@ -1,33 +1,13 @@
-# AI readiness — changes since 6c7c31e
+# AI readiness — changes since d9eb692
 
-Full run: every component scored; the 5 whose result moved are listed. Full report: [report.md](report.md).
+Full run: every component scored; the 0 whose result moved are listed. Full report: [report.md](report.md).
 
-**AI readiness 99.2/100** (+0.8) · component readiness 99.2 (0) · discovery 97.8 · held-out 78.3 (0) · agent 100 · lab requirements 73.3 (0, 23 requirements)
+**AI readiness 98.4/100** (0) · component readiness 99.2 (0) · discovery 93.9 · held-out 78.3 (0) · agent 100 · lab requirements 73.3 (0, 23 requirements)
 
 | Component | Score | Change | Got better | Got worse |
 | --- | ---: | ---: | --- | --- |
-| heatmap-chart | 98.3 A | 0 | — | api/fits |
-| text-field | 98.6 A | +2.3 | examples/elements-shown | — |
-| search-field | 99.5 A | +3.7 | composition/slots-shown | — |
-| import-mapper | 100 A | +4.5 | composition/slots-shown | — |
-| virtual-list | 100 A | +5.1 | examples/attributes-shown, composition/slots-shown | — |
 
 ## What is still missing
-
-### heatmap-chart — 98.3 (A)
-
-- **API documentation · get_component answers in full in one response** (99%): 16238 characters even shortened: cut at 16000
-- **API documentation · Attributes typed** (98%): 1/52 missing: aria-label
-- **API documentation · Attribute defaults stated** (98%): 1/52 missing: aria-label
-- **Usage examples · Every element appears in an example** (67%): 1/3 missing: c2-chart-legend
-
-### text-field — 98.6 (A)
-
-- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-
-### search-field — 99.5 (A)
-
-- **Usage examples · Attributes demonstrated in examples** (90%): 54% shown; not: name, debounce, history-key, recent-limit, escape, recent-label
 
 ## Lab requirements
 

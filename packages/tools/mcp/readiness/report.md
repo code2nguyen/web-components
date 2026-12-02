@@ -2,11 +2,11 @@
 
 > Given a user requirement, can an AI independently find the correct c2n component, understand its API, generate valid code and use it correctly?
 
-## AI readiness: 99.2/100 (A)
+## AI readiness: 98.4/100 (A)
 
 Component readiness 50% · discovery 20% · agent run 30%.
 
-**Component readiness: 99.2/100 (A)** over 268 components · **Discovery: 97.8/100** (hit@1 97%, hit@3 99% over 93 requirements) · **Agent: 100/100** (28/28 tasks)
+**Component readiness: 99.2/100 (A)** over 268 components · **Discovery: 93.9/100** (hit@1 92%, hit@3 95% over 93 requirements) · **Agent: 100/100** (28/28 tasks)
 
 ## Dimensions
 
@@ -48,11 +48,15 @@ Requirements where `search_components` did not rank an expected component first.
 | --- | --- | ---: | --- |
 | Two-factor authentication code entry | otp-input, totp-code | 2 | qr-code, otp-input, totp-code |
 | Double-check with the user before they cancel their subscription | confirm-dialog, popconfirm, modal | 2 | banner, confirm-dialog, checkbox |
+| Let shoppers order the results cheapest first or newest first | select, native-select, view-options | — | promo-code-field, flowsheet, pagination |
+| A control to only show the items that are available right now | switch, checkbox, facet-list | 5 | description-list, split-button, context-menu |
+| Highlight the mandatory inputs that were left blank when the user presses Save | form, form-field | — | notepad, command, save-bar |
 | Tell the user what share of the export is done | progress | — | action-bar, image-annotator, pie-chart |
+| Let accountants change values right in the rows of a list of bills | table, spreadsheet | 7 | list, tree, aging-table |
 
 ## Held-out requirements
 
-Requirements written by an agent that never saw the components or the search (`readiness/heldout.json`), searched the same way: **78.3/100** (hit@1 68%, hit@3 88% over 97 requirements). Not part of the headline, and its misses are deliberately not listed: it measures whether a change to the search, the keywords or the intents generalizes, which it stops doing once anyone tunes against it. A gain on the discovery benchmark above with none here is overfitting.
+Requirements written by an agent that never saw the components or the search (`readiness/heldout.json`), searched the same way: **78.3/100** (hit@1 68%, hit@3 89% over 97 requirements). Not part of the headline, and its misses are deliberately not listed: it measures whether a change to the search, the keywords or the intents generalizes, which it stops doing once anyone tunes against it. A gain on the discovery benchmark above with none here is overfitting.
 
 ## Lab requirements
 

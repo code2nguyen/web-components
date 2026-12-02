@@ -1,7 +1,7 @@
 {
-  "commit": "ca1c5af62edbc361c17b3c32cdfb28582688225c",
+  "commit": "af73ee1298ad0f417aec072c2ea317e2d25ce204",
   "c2nVersion": "1.0.32",
-  "overall": 99.2,
+  "overall": 98.4,
   "score": 99.2,
   "dimensions": {
     "identity": 100,
@@ -19,9 +19,9 @@
     "F": 0
   },
   "discovery": {
-    "score": 97.8,
-    "hitAt1": 96.8,
-    "hitAt3": 98.9,
+    "score": 93.9,
+    "hitAt1": 92.5,
+    "hitAt3": 94.6,
     "tasks": 93
   },
   "lab": {
@@ -33,7 +33,7 @@
   "heldout": {
     "score": 78.3,
     "hitAt1": 68,
-    "hitAt3": 87.6,
+    "hitAt3": 88.7,
     "tasks": 97,
     "set": "60ca66d95436"
   },
