@@ -214,3 +214,29 @@ toolbar.addEventListener('toggle', ({ detail }) => {
   if (!detail.open) controller.abort()
 })
 ```
+
+## Slots
+
+`toolbar` holds the controls and `prompt` the field shown once a `data-prompt` control is pressed. `result` sits under the prompt, for the answer and its actions; it takes no room while it is empty. An app that already has the answer writes it in the markup, as here; one that asks a model appends it when it arrives.
+
+<GalleryGrid min="360">
+
+```html tag=MdxCodeBlock,label=Answer in the result slot
+<style>
+  .result-note {
+    margin: 0;
+    max-width: 320px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+</style>
+<c2-selection-toolbar>
+  <p>Select a few words of this sentence, then press Explain to read the note kept about this paragraph.</p>
+  <c2-button slot="toolbar" data-prompt>Explain</c2-button>
+  <c2-text-field slot="prompt" aria-label="Question" placeholder="Ask about this paragraph…"></c2-text-field>
+  <p slot="result" class="result-note">This paragraph is the demo text of the card. Escape closes the note.</p>
+</c2-selection-toolbar>
+```
+
+</GalleryGrid>
