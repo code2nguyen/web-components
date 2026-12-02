@@ -4242,7 +4242,7 @@
       "slot": "recent-icon",
       "decision": "variables",
       "variables": ["--c2-search-field__icon--size", "--c2-search-field__option-icon--color"],
-      "reason": "Each recent search sizes the slotted icon and its clock fallback through the icon size, and colours it through the option icon colour."
+      "reason": "Each recent search draws a copy of the slotted icon (a slotted node shows in one slot only), sized like its clock fallback through the icon size and coloured through the option icon colour."
     },
     {
       "tag": "c2-search-field",
@@ -4351,7 +4351,55 @@
     },
     {
       "tag": "c2-share-sheet",
+      "slot": "icon-email",
+      "decision": "assigned-content",
+      "reason": "The icon-<target> slots take the app's licensed artwork in place of the neutral tile; the app sizes its own image, which fills the round tile."
+    },
+    {
+      "tag": "c2-share-sheet",
+      "slot": "icon-facebook",
+      "decision": "assigned-content",
+      "reason": "The icon-<target> slots take the app's licensed artwork in place of the neutral tile; the app sizes its own image, which fills the round tile."
+    },
+    {
+      "tag": "c2-share-sheet",
       "slot": "icon-linkedin",
+      "decision": "assigned-content",
+      "reason": "The icon-<target> slots take the app's licensed artwork in place of the neutral tile; the app sizes its own image, which fills the round tile."
+    },
+    {
+      "tag": "c2-share-sheet",
+      "slot": "icon-native",
+      "decision": "assigned-content",
+      "reason": "The icon-<target> slots take the app's licensed artwork in place of the neutral tile; the app sizes its own image, which fills the round tile."
+    },
+    {
+      "tag": "c2-share-sheet",
+      "slot": "icon-reddit",
+      "decision": "assigned-content",
+      "reason": "The icon-<target> slots take the app's licensed artwork in place of the neutral tile; the app sizes its own image, which fills the round tile."
+    },
+    {
+      "tag": "c2-share-sheet",
+      "slot": "icon-sms",
+      "decision": "assigned-content",
+      "reason": "The icon-<target> slots take the app's licensed artwork in place of the neutral tile; the app sizes its own image, which fills the round tile."
+    },
+    {
+      "tag": "c2-share-sheet",
+      "slot": "icon-telegram",
+      "decision": "assigned-content",
+      "reason": "The icon-<target> slots take the app's licensed artwork in place of the neutral tile; the app sizes its own image, which fills the round tile."
+    },
+    {
+      "tag": "c2-share-sheet",
+      "slot": "icon-whatsapp",
+      "decision": "assigned-content",
+      "reason": "The icon-<target> slots take the app's licensed artwork in place of the neutral tile; the app sizes its own image, which fills the round tile."
+    },
+    {
+      "tag": "c2-share-sheet",
+      "slot": "icon-x",
       "decision": "assigned-content",
       "reason": "The icon-<target> slots take the app's licensed artwork in place of the neutral tile; the app sizes its own image, which fills the round tile."
     },

@@ -349,16 +349,24 @@ export class TextField extends LitElement {
     return html`<slot name="help-icon"></slot>`
   }
 
+  /** Whether the field offers a clear button at all; `c2-text-field-clear` always does. */
+  protected get offersClear(): boolean {
+    return this.clearable
+  }
+
+  /** The cross drawn in the clear button when nothing is slotted as `clear-icon`. */
+  protected renderDefaultClearIcon() {
+    return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"></circle>
+      <line x1="15" y1="9" x2="9" y2="15"></line>
+      <line x1="9" y1="9" x2="15" y2="15"></line>
+    </svg>`
+  }
+
   protected renderClearButton() {
-    if (!this.clearable || !this.value || this.effectiveDisabled || this.readOnly) return nothing
+    if (!this.offersClear || !this.value || this.effectiveDisabled || this.readOnly) return nothing
     return html`<button class="clear-button" type="button" aria-label=${this.msg.t('clear')} tabindex="-1" @click=${this.handleClear}>
-      <slot name="clear-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"></circle>
-          <line x1="15" y1="9" x2="9" y2="15"></line>
-          <line x1="9" y1="9" x2="15" y2="15"></line>
-        </svg>
-      </slot>
+      <slot name="clear-icon">${this.renderDefaultClearIcon()}</slot>
     </button>`
   }
 

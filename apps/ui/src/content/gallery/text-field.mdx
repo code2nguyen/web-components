@@ -6,6 +6,7 @@ import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 
 import { TextField } from '@c2n/components/text-field'
+import { TextFieldClear } from '@c2n/components/text-field/text-field-clear'
 import { Label } from '@c2n/components/label'
 import { FeatherSearchIcon as FeatherSearch } from '@c2n/feather-icons/icons/search.js'
 import { FeatherMailIcon as FeatherMail } from '@c2n/feather-icons/icons/mail.js'
@@ -471,6 +472,10 @@ Icons, adornment text, the clear button, helper text, the counter and a `c2-labe
   <c2-label for="gallery-date" required>Start date</c2-label>
   <c2-text-field id="gallery-date" required placeholder="DD / MM / YYYY" help="Leave empty to start today."><c2-feather-calendar slot="suffix-icon"></c2-feather-calendar></c2-text-field>
 </div>
+```
+
+```html tag=MdxCodeBlock,label=Always clearable
+<c2-text-field-clear aria-label="Coupon code" value="SPRING-24" style="width: 220px"></c2-text-field-clear>
 ```
 
 </GalleryGrid>

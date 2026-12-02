@@ -331,3 +331,18 @@ test('the built-in labels follow the nearest lang', async ({ page, renderScenari
   await expect(page.getByRole('listbox', { name: 'Recent searches', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Clear recent searches', exact: true })).toHaveText('Clear')
 })
+
+test('a slotted recent-icon is drawn in every recent search, not only the first', async ({ page, renderScenario }) => {
+  await renderScenario(
+    '<c2-search-field recent="label:bug;assignee:me;is:open"><svg slot="recent-icon" class="star" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"></circle></svg></c2-search-field>',
+  )
+  await page.getByRole('combobox', { name: 'Search' }).click()
+  const options = page.getByRole('option')
+  await expect(options).toHaveCount(3)
+  for (let index = 0; index < 3; index++) {
+    const icon = options.nth(index).locator('.option-icon > svg.star')
+    await expect(icon).toBeVisible()
+    // Sized like the built-in clock, whatever the row (polled: the panel scales in as it opens).
+    await expect.poll(async () => Math.round((await icon.boundingBox())?.width ?? 0)).toBe(16)
+  }
+})

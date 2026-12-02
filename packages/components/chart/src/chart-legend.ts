@@ -10,7 +10,9 @@ import styles from './chart-legend.scss?inline'
  * A legend linked to a chart by id. Place it anywhere in the document to control the legend's layout
  * independently from the chart. It works with every c2 chart (`c2-line-chart`, `c2-bar-chart`, `c2-pie-chart`, …):
  * give the chart an `id` and the legend the same value in `for`, and set `legend="none"` on the chart so the built-in
- * one does not show as well.
+ * one does not show as well. The linked legend lists the series; what a chart adds to its own legend (the colour key
+ * of `c2-heatmap-chart` and `c2-map-chart`, the size key of `c2-bubble-chart`) is not a series, so keep that chart's
+ * `legend` position instead: it then shows the key alone, and the series entries here.
  *
  * ```html
  * <c2-line-chart id="sales" legend="none" data='[{ "month": "Jan", "revenue": 120 }]' label-field="month"></c2-line-chart>

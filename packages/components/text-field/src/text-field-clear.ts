@@ -1,5 +1,4 @@
-import { CSSResult, html, nothing, unsafeCSS } from 'lit'
-import { state } from 'lit/decorators.js'
+import { CSSResult, html, unsafeCSS } from 'lit'
 import { customElement } from '@c2n/core/element-helper.js'
 import styles from './text-field-clear.scss?inline'
 
@@ -8,56 +7,41 @@ import { TextField } from './text-field'
 /**
  * A `c2-text-field` that always shows a clear button while it has a value. Prefer `c2-text-field` with the
  * `clearable` attribute; this element remains for markup that cannot toggle attributes. Inherits every attribute,
- * slot, event and CSS variable of `c2-text-field`.
+ * slot, event and CSS variable of `c2-text-field`: the button is the same one, so it is there for a value set in
+ * markup or from script, hidden while the field is disabled or read-only, and fires `clear`, `input` and `change`.
  *
  * @tag c2-text-field-clear
  *
  * @slot clear-icon - Replaces the default cross icon.
  *
- * @cssproperty {pixel} [--c2-text-field-clear__clear-icon--size=24px] - Width of the clear button's icon.
- * @cssproperty {color} [--c2-text-field-clear__clear-icon--color=rgb(70, 70, 70)]
+ * @cssproperty {pixel} [--c2-text-field-clear__clear-icon--size=24px] - Width and height of the clear button. Unset, `--c2-text-field__clear-icon--size` applies when the app set it.
+ * @cssproperty {color} [--c2-text-field-clear__clear-icon--color=rgb(70, 70, 70)] - Colour of the clear button at rest. Unset, `--c2-text-field__clear-icon--color` applies when the app set it. Hover and focus use `--c2-text-field__clear-icon__hover--color` and `--c2-text-field__clear-icon__focus--outline`.
  */
 @customElement('c2-text-field-clear')
 export class TextFieldClear extends TextField {
-  static override styles: CSSResult | CSSResult[] = [unsafeCSS(styles), TextField.styles as CSSResult]
+  // Its own rules last: they size and colour the inherited clear button.
+  static override styles: CSSResult | CSSResult[] = [TextField.styles as CSSResult, unsafeCSS(styles)]
 
-  /** @internal */
-  @state() showClear = false
-
-  protected override handleInput(event: InputEvent) {
-    super.handleInput(event)
-    this.showClear = !!this.value
+  protected override get offersClear(): boolean {
+    return true
   }
 
-  protected clearHandle = () => {
-    this.value = ''
-    this.showClear = false
-  }
+  /** @deprecated Use `handleClear`, the handler of the inherited clear button. */
+  protected clearHandle = (event?: Event) => this.handleClear(event ?? new Event('click'))
 
-  /** @internal */
+  /**
+   * @deprecated Use `renderClearButton()`.
+   * @internal
+   */
   renderClearIcon() {
-    return this.showClear
-      ? html`<div class="clear-icon" @click=${this.clearHandle}>
-          <slot name="clear-icon">
-            <svg
-              viewBox="0 0 24 24"
-              class="default-clear-icon"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </slot>
-        </div>`
-      : nothing
+    return this.renderClearButton()
   }
 
-  protected override renderSuffixSlot() {
-    return html`${this.renderClearIcon()} ${super.renderSuffixSlot()}`
+  protected override renderDefaultClearIcon() {
+    return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="18" y1="6" x2="6" y2="18"></line>
+      <line x1="6" y1="6" x2="18" y2="18"></line>
+    </svg>`
   }
 }
 
