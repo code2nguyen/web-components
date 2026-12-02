@@ -150,6 +150,8 @@ Curated looks for `c2-checkbox-group`. Variables set on the group inherit into e
 
 ## Slots
 
+Each option takes the mark slots of `c2-checkbox`: `checkmark` for the checked box, `mixedmark` for an `indeterminate` one (here a label that only some of the selected issues carry) and `uncheckmark` for the empty box, which draws nothing by default. An `uncheckmark` needs its own `--c2-checkbox__uncheckmark--color`: the default is white, for a filled box.
+
 <GalleryGrid min="300">
 
 ```html tag=MdxCodeBlock,label=Custom icons
@@ -161,6 +163,26 @@ Curated looks for `c2-checkbox-group`. Variables set on the group inherit into e
   </c2-checkbox>
   <c2-checkbox value="sms">SMS</c2-checkbox>
   <c2-checkbox value="push">Push notification</c2-checkbox>
+</c2-checkbox-group>
+```
+
+```html tag=MdxCodeBlock,label=Mixed and unchecked marks
+<style>
+  .bulk-labels c2-checkbox {
+    --c2-checkbox__uncheckmark--color: var(--c2-theme--color-on-surface-variant, #71717a);
+  }
+</style>
+<c2-checkbox-group client:only="lit" class="bulk-labels" value="bug">
+  <span slot="label">Labels on the 3 selected issues</span>
+  <c2-checkbox value="bug">Bug</c2-checkbox>
+  <c2-checkbox value="urgent" indeterminate>
+    Urgent
+    <svg slot="mixedmark" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>
+  </c2-checkbox>
+  <c2-checkbox value="docs">
+    Docs
+    <svg slot="uncheckmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  </c2-checkbox>
 </c2-checkbox-group>
 ```
 
