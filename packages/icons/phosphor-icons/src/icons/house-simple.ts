@@ -8,7 +8,7 @@ import { PhosphorIcon, type PhosphorIconWeight } from '../phosphor-icon'
  *
  * @tag c2-phosphor-house-simple
  *
- * @cssproperty {pixel} [--c2-phosphor-icon--size=24px]
+ * @cssproperty {pixel} [--c2-phosphor-icon--size=24px] - Width and height of the icon.
  * @cssproperty {color} [--c2-phosphor-icon--color=currentColor]
  */
 @customElement('c2-phosphor-house-simple')

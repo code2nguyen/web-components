@@ -78,7 +78,7 @@ import { PhosphorIcon, type PhosphorIconWeight } from '../phosphor-icon'
  *
  * @tag ${tag}
  *
- * @cssproperty {pixel} [--c2-phosphor-icon--size=24px]
+ * @cssproperty {pixel} [--c2-phosphor-icon--size=24px] - Width and height of the icon.
  * @cssproperty {color} [--c2-phosphor-icon--color=currentColor]
  */
 @customElement('${tag}')
