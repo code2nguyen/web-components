@@ -10,6 +10,12 @@ fi
 
 cd "$CLAUDE_PROJECT_DIR"
 
+# A cloud clone has no `origin/HEAD`, and tools that diff a branch against the default one (`/security-review`,
+# `git diff origin/HEAD...`) fail without it. Pull requests target `develop`.
+# A clone of the working branch alone has no origin/develop either: fetch it first.
+git rev-parse --verify --quiet refs/remotes/origin/develop >/dev/null || git fetch --quiet origin develop:refs/remotes/origin/develop >&2 || true
+git remote set-head origin develop >&2 || true
+
 # Every step writes to stderr: a SessionStart hook's stdout is added to the session's context.
 # pnpm at the version of the root `packageManager` field, through Corepack when Node ships it, else from npm.
 if ! command -v pnpm >/dev/null 2>&1; then
