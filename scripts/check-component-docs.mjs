@@ -8,6 +8,7 @@ import {
   uiExampleDocuments,
   undocumentedPublishablePackages,
 } from './lib/component-contract-scope.mjs'
+import { galleryBaselineProblem } from './lib/gallery-baseline.mjs'
 import { manifestElements, validateSlotStylingAudit } from './lib/slot-styling-audit.mjs'
 
 const repoRoot = new URL('..', import.meta.url).pathname.replace(/\/$/, '')
@@ -29,16 +30,16 @@ const auditedManifests = publishable.packages.map(({ manifest }) => manifest)
 const validEvent = (name) => typeof name === 'string' && name !== 'undefined' && /^[a-z][a-z0-9-]*$/.test(name)
 
 for (const { manifest } of publishable.packages) {
-    for (const module of manifest.modules ?? []) {
-      for (const element of module.declarations ?? []) {
-        if (!element.tagName) continue
-        record('elements', element, element.tagName)
-        for (const attribute of element.attributes ?? []) record('attributes', attribute, `${element.tagName} attribute ${attribute.name}`)
-        for (const slot of element.slots ?? []) record('slots', slot, `${element.tagName} slot ${slot.name || '(default)'}`)
-        for (const event of (element.events ?? []).filter((item) => validEvent(item.name))) record('events', event, `${element.tagName} event ${event.name}`)
-        for (const part of element.cssParts ?? []) record('cssParts', part, `${element.tagName} CSS part ${part.name}`)
-      }
+  for (const module of manifest.modules ?? []) {
+    for (const element of module.declarations ?? []) {
+      if (!element.tagName) continue
+      record('elements', element, element.tagName)
+      for (const attribute of element.attributes ?? []) record('attributes', attribute, `${element.tagName} attribute ${attribute.name}`)
+      for (const slot of element.slots ?? []) record('slots', slot, `${element.tagName} slot ${slot.name || '(default)'}`)
+      for (const event of (element.events ?? []).filter((item) => validEvent(item.name))) record('events', event, `${element.tagName} event ${event.name}`)
+      for (const part of element.cssParts ?? []) record('cssParts', part, `${element.tagName} CSS part ${part.name}`)
     }
+  }
 }
 
 function record(kind, item, label) {
@@ -53,10 +54,8 @@ for (const file of readdirSync(galleryRoot)
   .filter((name) => name.endsWith('.mdx'))
   .sort()) {
   const source = readFileSync(join(galleryRoot, file), 'utf8')
-  const fences = [...source.matchAll(/```html\s+([^\n]*\btag=MdxCodeBlock[^\n]*)\n([\s\S]*?)```/g)]
-  const baseline = fences.find((match) => /(?:^|[,;\s])label=Default(?:[,;]|$)/.test(match[1]))
-  if (!baseline) galleryProblems.push(`${file}: missing a Default gallery sample`)
-  else if (/--c2-[a-z0-9_-]+\s*:/.test(baseline[2])) galleryProblems.push(`${file}: Default sample changes a c2n CSS variable`)
+  const problem = galleryBaselineProblem(source)
+  if (problem) galleryProblems.push(`${file}: ${problem}`)
 }
 
 const minimumCoverage = { elements: 1, attributes: 1, slots: 1, events: 1, cssParts: 1 }
@@ -79,7 +78,9 @@ console.log(
 if (missing.length) console.warn(`[docs] ${missing.length} descriptions still need enrichment:\n  ${missing.join('\n  ')}`)
 const packageProblems = [
   ...publishable.errors,
-  ...undocumentedPublishablePackages(publishable.packages, documentedPackages).map((name) => `${name}: publishable component package has no UI documentation page`),
+  ...undocumentedPublishablePackages(publishable.packages, documentedPackages).map(
+    (name) => `${name}: publishable component package has no UI documentation page`,
+  ),
 ]
 const failures = [...coverageProblems, ...galleryProblems, ...packageProblems, ...exampleProblems, ...slotAudit.errors]
 if (failures.length) {

@@ -40,6 +40,7 @@
     "mcp:smoke": "pnpm --dir packages/tools/mcp run smoke",
     "mcp:readiness": "pnpm --dir packages/tools/mcp run readiness",
     "docs:check": "node scripts/check-component-docs.mjs",
+    "check:docs-mdx": "node scripts/check-docs-mdx.mjs",
     "changelog": "node scripts/generate-changelog.mjs",
     "check:lifecycle": "node scripts/check-component-lifecycle.mjs",
     "check:agent-docs": "node scripts/check-agent-docs.mjs",
