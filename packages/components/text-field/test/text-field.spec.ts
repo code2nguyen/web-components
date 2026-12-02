@@ -166,3 +166,48 @@ test('an own disabled removed inside a disabled fieldset stays disabled until th
   await page.locator('fieldset').evaluate((fieldset) => ((fieldset as HTMLFieldSetElement).disabled = false))
   await expect(page.getByRole('textbox')).toBeEnabled()
 })
+
+test('c2-text-field-clear offers one clear button for an initial value, and it clears with the field events', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-text-field-clear aria-label="Search" value="query" clearable></c2-text-field-clear>')
+  const host = page.locator('c2-text-field-clear')
+  await host.evaluate((element) => {
+    const seen: string[] = []
+    for (const name of ['clear', 'input', 'change'])
+      element.addEventListener(name, () => {
+        seen.push(name)
+        element.setAttribute('data-seen', seen.join(' '))
+      })
+  })
+  // There without typing first, and once only even with `clearable` set too.
+  const clear = page.getByRole('button', { name: 'Clear', exact: true })
+  await expect(clear).toHaveCount(1)
+  // Its own size variable still sizes it.
+  expect(Math.round((await clear.boundingBox())?.width ?? 0)).toBe(24)
+  await clear.click()
+  await expect(page.getByRole('textbox')).toHaveValue('')
+  await expect(page.getByRole('textbox')).toBeFocused()
+  await expect(host).toHaveAttribute('data-seen', 'clear input change')
+  await expect(clear).toHaveCount(0)
+})
+
+test('c2-text-field-clear hides its clear button while the field is read-only or disabled', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-text-field-clear aria-label="Code" value="A1" readonly></c2-text-field-clear>')
+  const host = page.locator('c2-text-field-clear')
+  const clear = page.getByRole('button', { name: 'Clear', exact: true })
+  await expect(page.getByRole('textbox')).toHaveValue('A1')
+  await expect(clear).toHaveCount(0)
+  await host.evaluate((element) => element.removeAttribute('readonly'))
+  await expect(clear).toHaveCount(1)
+  await host.evaluate((element) => element.setAttribute('disabled', ''))
+  await expect(clear).toHaveCount(0)
+})
+
+test("c2-text-field-clear sizes its clear button from c2-text-field's variable when its own is unset", async ({ page, renderScenario }) => {
+  await renderScenario(`
+    <c2-text-field-clear id="inherited" aria-label="A" value="x" style="--c2-text-field__clear-icon--size: 16px"></c2-text-field-clear>
+    <c2-text-field-clear id="own" aria-label="B" value="x" style="--c2-text-field__clear-icon--size: 16px; --c2-text-field-clear__clear-icon--size: 20px"></c2-text-field-clear>
+  `)
+  const width = async (id: string) => Math.round((await page.locator(`#${id}`).getByRole('button', { name: 'Clear', exact: true }).boundingBox())?.width ?? 0)
+  expect(await width('inherited')).toBe(16)
+  expect(await width('own')).toBe(20)
+})
