@@ -329,6 +329,22 @@ test('a failing dataSource shows the error slot', async ({ page, renderScenario 
   await expect(page.getByText('Could not read the file')).toBeVisible()
 })
 
+test('the preview gives no verdict before the first rows arrive', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-import-mapper view="preview"></c2-import-mapper>')
+  await mapper(page).evaluate(async (element) => {
+    Object.assign(element, {
+      fields: [{ key: 'id', label: 'ID' }],
+      columns: ['ID'],
+      dataSource: { getRows: () => new Promise((resolve) => (window.release = () => resolve({ rows: [['1']], total: 1 }))) },
+    })
+    await (element as Mapper).updateComplete
+  })
+  await expect(mapper(page).locator('[part="state"]')).toContainText('Loading rows…')
+  await expect(mapper(page).locator('.status')).toHaveCount(0)
+  await page.evaluate(() => window.release())
+  await expect(mapper(page).locator('.status')).toContainText('1 row, no errors')
+})
+
 test('renderers draw the samples and the preview cells; toolbar and footer show only with content', async ({ page, renderScenario }) => {
   await render(page, renderScenario, '', '<button slot="toolbar">Preview</button>')
   await expect(mapper(page).locator('[part="toolbar"]')).toBeVisible()

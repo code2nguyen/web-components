@@ -746,14 +746,19 @@ export class ImportMapper extends LitElement {
     const last = Math.min(total, page * size + size)
     return html`<div class="preview" part="preview">
       ${this.missing.length ? this.renderSummary() : nothing}
-      <p class="status">
-        ${
-          analysis.count
-            ? html`<span class="status--missing">${this.msg.t('errorSummary', checked, analysis.issues.size, analysis.count)}</span>`
-            : html`<span class="status--ok">${this.msg.t('noErrors', checked)}</span>`
-        }
-        ${remote && checked < this.total ? html`<span class="muted">${this.msg.t('loadedOnly', checked)}</span>` : nothing}
-      </p>
+      ${
+        // Nothing is checked before the first rows arrive: no verdict yet.
+        loading && !checked
+          ? nothing
+          : html`<p class="status">
+              ${
+                analysis.count
+                  ? html`<span class="status--missing">${this.msg.t('errorSummary', checked, analysis.issues.size, analysis.count)}</span>`
+                  : html`<span class="status--ok">${this.msg.t('noErrors', checked)}</span>`
+              }
+              ${remote && checked < this.total ? html`<span class="muted">${this.msg.t('loadedOnly', checked)}</span>` : nothing}
+            </p>`
+      }
       ${
         loading
           ? this.renderState('loading', this.msg.t('loading'))

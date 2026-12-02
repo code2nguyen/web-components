@@ -6,7 +6,7 @@ import styles from './virtual-list.scss?inline'
 import { property, arrayPropertyConverter, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
 import { defaultCompare, getFieldValue, sortEntryConverter, type SortEntry } from '@c2n/core/data-helper.js'
 import { VirtualScrollController } from '@c2n/core/controllers/virtual-scroll.js'
-import { SlotPresenceController } from '@c2n/core/dom-helper.js'
+import { SlotPresenceController, deepActiveElement } from '@c2n/core/dom-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { virtualListMessages } from './messages.js'
 import type {
@@ -94,7 +94,7 @@ export interface VirtualList {
  *
  * @tag c2-virtual-list
  *
- * @slot search - Replaces the built-in search field with the app's own, a `c2-search-field` for instance. Set `search` yourself from its events.
+ * @slot search - Replaces the built-in search field with the app's own, a `c2-search-field` for instance. Set `search` yourself from its events. A letter typed on a row then jumps to the next row starting with it.
  * @slot toolbar - Extra controls beside the search field, for a filter chip or a count. Hidden when empty.
  * @slot footer - Bar below the list, for a total or a pager. Hidden when empty.
  * @slot empty - Replaces the built-in "no items" message.
@@ -425,14 +425,19 @@ export class VirtualList extends LitElement {
 
   /**
    * Asks for the page that failed again: clears `load-more-error` and fires `load-more` with `retry`. The built-in
-   * Retry button calls it; a `more-error` slot calls it from its own.
+   * Retry button calls it; a `more-error` slot calls it from its own. A control in that slot goes with the error:
+   * when it still has the focus once the page is asked for, the focus moves to the last item.
    */
   async retryLoadMore() {
+    const asked = this.querySelector(':scope > [slot="more-error"]:focus-within') ? deepActiveElement() : null
     this.#retrying = true
     this.loadMoreError = ''
     // The cleared error resets the request state in the next update; ask once it has.
     await this.updateComplete
     this.#requestMore()
+    // The slotted control is no longer shown and would drop the focus to the page: keep it in the list, where the
+    // next page starts. Not when the app moved the focus itself, or failed again at once and shows the control.
+    if (asked && !this.loadMoreError && deepActiveElement() === asked) this.#moveFocus(this.itemCount - 1)
   }
 
   override connectedCallback() {
@@ -995,7 +1000,8 @@ export class VirtualList extends LitElement {
       default:
         if (event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey) {
           event.preventDefault()
-          if (this.searchable) this.#typeIntoSearchField(event.key)
+          // A field in the `search` slot is the app's: the list cannot type into it, so a key jumps to a row instead.
+          if (this.searchable && !this.querySelector(':scope > [slot="search"]')) this.#typeIntoSearchField(event.key)
           else this.#typeaheadTo(event.key)
         }
         return
