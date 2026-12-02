@@ -146,7 +146,7 @@ export class OtpInput extends LitElement {
     return this.internals.willValidate
   }
   /** Whether every cell is filled. */
-  get complete() {
+  get complete(): boolean {
     return this.value.length === this.cellCount
   }
 

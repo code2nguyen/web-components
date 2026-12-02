@@ -25,7 +25,7 @@ export type ChatMessageAlign = 'left' | 'right'
  * @csspart header - Title and header timestamp row.
  * @csspart content - Main message content.
  * @csspart footer - Reactions and footer timestamp row.
- * @csspart actions - Reaction/action region.
+ * @csspart actions - Region under the bubble wrapping the `emotion` slot (reactions and message actions).
  *
  * @cssproperty {pixel} [--c2-chat-message--gap=12px]
  * @cssproperty {font-size} [--c2-chat-message--font-size=14px]

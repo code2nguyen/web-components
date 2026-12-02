@@ -112,12 +112,12 @@ export class ChatMessageList extends LitElement {
   private loadRequested = false
 
   /** Whether the list is at the bottom and follows new messages. */
-  get atBottom() {
+  get atBottom(): boolean {
     return this.following
   }
 
   /** Number of messages appended since the reader scrolled away from the bottom. */
-  get unreadCount() {
+  get unreadCount(): number {
     return this.unread
   }
 

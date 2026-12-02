@@ -93,7 +93,7 @@ function addDays(date: Date, amount: number): Date {
  * @csspart title - The month (or months) of the days shown.
  * @csspart navigation - A paging button.
  * @csspart days - The row of days.
- * @csspart day - One day.
+ * @csspart day - One day of the strip: its weekday, day number and dot.
  * @csspart weekday - A day's weekday name.
  * @csspart date - A day's number.
  * @csspart marker - The dot under a day with a marker.

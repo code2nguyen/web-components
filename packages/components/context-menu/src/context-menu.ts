@@ -204,6 +204,7 @@ export class ContextMenu extends LitElement {
     return this.openAt({ x, y, target, trigger: 'api', originalEvent: undefined })
   }
 
+  /** Closes the open menu and cancels a pending long press. */
   hide(): void {
     this.cancelLongPress()
     this.activeMenu?.hide()

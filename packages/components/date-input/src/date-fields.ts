@@ -49,7 +49,7 @@ const ISO = /^\d{4}-\d\d-\d\d$/
  * @csspart fields - The group around the three fields.
  * @csspart part - Each field with its label.
  * @csspart label - The label above each field.
- * @csspart input - Each input.
+ * @csspart input - Each of the day, month and year inputs.
  * @csspart supporting-text - The line below the fields: the help, or the error in its place.
  *
  * @cssproperty {pixel} [--c2-date-fields--gap=12px] - Between the fields.

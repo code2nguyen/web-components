@@ -751,10 +751,12 @@ export class Flow extends LitElement {
     this.save()
   }
 
+  /** Zooms in one step, around the centre of the viewport. */
   zoomIn(): void {
     this.zoomAround(ZOOM_STEP)
   }
 
+  /** Zooms out one step, around the centre of the viewport. */
   zoomOut(): void {
     this.zoomAround(1 / ZOOM_STEP)
   }

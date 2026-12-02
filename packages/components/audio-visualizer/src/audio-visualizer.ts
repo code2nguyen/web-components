@@ -135,9 +135,9 @@ const FLAT_WAVE = wavePath(Array.from({ length: WAVE_POINTS }, () => 0))
  *
  * @event {CustomEvent<{ speaking: boolean }>} speaking-change - Fired when the source starts or stops speaking. Does not bubble.
  *
- * @csspart bar - Each bar.
+ * @csspart bar - Each bar of the `bars` variant; its height follows the level of its frequency band.
  * @csspart wave - The waveform's SVG.
- * @csspart orb - The orb.
+ * @csspart orb - The pulsing circle of the `orb` variant.
  *
  * @cssproperty {pixel} [--c2-audio-visualizer--height=32px] - Height of the bars and the waveform.
  * @cssproperty {pixel} [--c2-audio-visualizer__wave--width=240px]

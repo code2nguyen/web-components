@@ -113,7 +113,7 @@ function periodOf(minutes: number): Period {
  * @csspart group - One group of times.
  * @csspart heading - A group's heading.
  * @csspart slots - The grid of times of a group.
- * @csspart slot - One time.
+ * @csspart slot - The option of one bookable time (and each loading placeholder).
  * @csspart empty - The message of a day with no free time.
  * @csspart next - The button to the next day with a free time.
  *

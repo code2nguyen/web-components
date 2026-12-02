@@ -59,7 +59,7 @@ const deleteIcon = svg`<path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-
  * @csspart display - The amount or the dots above the keys.
  * @csspart dot - One dot of a PIN.
  * @csspart keys - The grid of keys.
- * @csspart key - Every key.
+ * @csspart key - Every key button: the digits, the decimal separator and Delete (which also has `delete`).
  * @csspart delete - The Delete key.
  *
  * @cssproperty {pixel} [--c2-keypad--width=280px] - Width of the keypad; the keys share it in three columns.

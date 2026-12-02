@@ -242,14 +242,14 @@ export class DateTimePicker extends LitElement {
   }
 
   /** The value as an ISO 8601 string with the zone's UTC offset (`2026-10-14T09:30:00+02:00`), or empty. */
-  get valueAsISOString() {
+  get valueAsISOString(): string {
     const clock = parseWallClock(this.value)
     if (!clock) return ''
     return `${formatWallClock(clock, true)}${formatOffset(offsetAt(instantOf(clock, this.zone), this.zone))}`
   }
 
   /** The zone in use: `time-zone` when the engine knows it, else the browser's own zone. */
-  get resolvedTimeZone() {
+  get resolvedTimeZone(): string {
     return this.zone || Intl.DateTimeFormat().resolvedOptions().timeZone
   }
 

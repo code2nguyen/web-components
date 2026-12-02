@@ -153,7 +153,7 @@ const plusIcon = svg`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" 
  *
  * @csspart canvas - The `c2-pan-zoom` the map is drawn in.
  * @csspart board - The drawing inside the canvas.
- * @csspart topic - Every topic.
+ * @csspart topic - The box of every topic.
  * @csspart root - The central topic, in addition to `topic`.
  * @csspart main-topic - Each first-level topic, in addition to `topic`.
  * @csspart subtopic - Each deeper topic, in addition to `topic`.

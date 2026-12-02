@@ -86,7 +86,7 @@ function escapeForCharacterClass(characters: string) {
  * @event {Event} change - Fired after `value` changes through user interaction.
  *
  * @csspart field - The bordered box holding the tags and the input.
- * @csspart tag - Every tag.
+ * @csspart tag - Every tag: its label and remove button.
  * @csspart tag-invalid - A tag that failed validation (alongside `tag`).
  * @csspart tag-label - The text of a tag.
  * @csspart remove-button - The remove button of a tag.
@@ -271,7 +271,7 @@ export class TagInput extends LitElement {
   }
 
   /** The text typed in the input that has not become a tag yet. */
-  get inputValue() {
+  get inputValue(): string {
     return this.text
   }
 

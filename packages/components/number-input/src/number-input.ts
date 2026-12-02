@@ -143,7 +143,7 @@ export class NumberInput extends LitElement {
     return this.internals.willValidate
   }
   /** Parsed value, or `NaN` when empty. */
-  get valueAsNumber() {
+  get valueAsNumber(): number {
     return this.input?.valueAsNumber ?? Number.NaN
   }
 

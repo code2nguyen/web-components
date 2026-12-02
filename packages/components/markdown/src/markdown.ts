@@ -78,12 +78,12 @@ function stripIndent(text: string): string {
  * @tag c2-markdown
  *
  * @csspart body - Container of the rendered blocks.
- * @csspart heading - Every heading.
- * @csspart paragraph - Every paragraph.
- * @csspart link - Every link.
+ * @csspart heading - Every rendered heading, `<h1>` to `<h6>`.
+ * @csspart paragraph - Every rendered `<p>` element.
+ * @csspart link - Every rendered `<a>` link.
  * @csspart blockquote - Every block quote.
  * @csspart list - Every bulleted, numbered or task list.
- * @csspart table - Every table.
+ * @csspart table - Every rendered `<table>` element.
  * @csspart code-block - Every code block: a `c2-code-viewer`, or a plain `<pre>` while streaming or with `code="plain"`.
  * @csspart raw-html - Raw HTML from the source, shown as inline code.
  * @csspart caret - Caret at the end of the text while it streams. Draws `--c2-markdown__caret--content`.

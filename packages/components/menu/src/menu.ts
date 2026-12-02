@@ -264,10 +264,12 @@ export class Menu extends LitElement {
     this.open = true
   }
 
+  /** Closes the menu. */
   hide(): void {
     this.open = false
   }
 
+  /** Opens the menu when closed and closes it when open; pass `true` or `false` to force one. Never opens while `disabled`. */
   toggle(force?: boolean): void {
     const next = force ?? !this.open
     if (next) this.show()

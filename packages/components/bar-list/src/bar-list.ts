@@ -66,7 +66,7 @@ function opensElsewhere(target: string): boolean {
  *
  * @csspart list - The list of rows.
  * @csspart header - The row of column titles, shown when `label-header` or `value-header` is set.
- * @csspart row - One row.
+ * @csspart row - One item: its label, bar and value (a link or a `<button>` when the row has an action).
  * @csspart bar - A row's bar.
  * @csspart label - A row's label, drawn on its bar.
  * @csspart icon - A row's icon.

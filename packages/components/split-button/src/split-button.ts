@@ -255,6 +255,7 @@ export class SplitButton extends LitElement {
     this.open = true
   }
 
+  /** Closes the menu. */
   hide(): void {
     this.open = false
   }

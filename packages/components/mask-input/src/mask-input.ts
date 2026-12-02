@@ -206,17 +206,17 @@ export class MaskInput extends LitElement {
   }
 
   /** The value as displayed, literals included. */
-  get formattedValue() {
+  get formattedValue(): string {
     return this.result.formatted
   }
 
   /** The typed characters only, whatever `include-literals` says. */
-  get rawValue() {
+  get rawValue(): string {
     return this.result.raw
   }
 
   /** Every required position of the mask is filled. */
-  get complete() {
+  get complete(): boolean {
     return this.result.raw !== '' && this.result.complete
   }
 
