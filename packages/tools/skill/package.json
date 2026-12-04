@@ -1,6 +1,6 @@
 {
   "name": "@c2n/skill",
-  "version": "1.0.32",
+  "version": "1.0.33",
   "description": "Portable agent skill and MCP tooling for building applications with c2n web components",
   "type": "module",
   "bin": {
