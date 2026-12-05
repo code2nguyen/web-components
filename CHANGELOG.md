@@ -1,7 +1,29 @@
 # Changelog
 
 All `@c2n/*` packages are versioned together. This file is generated from the commit history by
-`npm run changelog` — do not edit it by hand.
+`pnpm run changelog` — do not edit it by hand.
+
+## [1.0.33](https://github.com/code2nguyen/web-components/releases/tag/v1.0.33) — 2026-12-04
+
+### Features
+
+- **mcp:** Search_components finds a component from a requirement written as a full sentence ([6e577ff](https://github.com/code2nguyen/web-components/commit/6e577ff))
+
+### Fixes
+
+- **virtual-list:** A retry button in the more-error slot keeps the focus in the list, and a letter typed on a row no longer filters behind a field in the search slot ([a956144](https://github.com/code2nguyen/web-components/commit/a956144))
+- **import-mapper:** The preview no longer says "0 rows, no errors" while the first rows load ([fa25611](https://github.com/code2nguyen/web-components/commit/fa25611))
+- **chart:** A linked c2-chart-legend no longer removes the colour key of a heatmap or map, or a bubble chart's size key ([49a3069](https://github.com/code2nguyen/web-components/commit/49a3069))
+- **text-field:** C2-text-field-clear shows its clear button for an initial value and fires clear, input and change ([e7f23f4](https://github.com/code2nguyen/web-components/commit/e7f23f4))
+- **search-field:** Show a slotted recent-icon in every recent search, not only the first ([54d2cd7](https://github.com/code2nguyen/web-components/commit/54d2cd7))
+- **mcp:** Validate_markup no longer reports an attribute that begins with "on" as an event handler ([bb68346](https://github.com/code2nguyen/web-components/commit/bb68346))
+- **color-select:** Document the change event's detail as the { h, s, v, a } it carries, not a string ([66a828f](https://github.com/code2nguyen/web-components/commit/66a828f))
+- **mcp:** Get_component prints a component's intro, whole, and describes an icon set instead of its first icon ([66b72d7](https://github.com/code2nguyen/web-components/commit/66b72d7))
+- **toast:** Draw the variant icon's mark when the toast renders in the browser ([ce88ee7](https://github.com/code2nguyen/web-components/commit/ce88ee7))
+- **banner:** Draw the variant icon's mark when the banner renders in the browser ([5633621](https://github.com/code2nguyen/web-components/commit/5633621))
+- **video-player:** Draw the control icons when the player renders in the browser ([8e3e9dc](https://github.com/code2nguyen/web-components/commit/8e3e9dc))
+- **details:** Leave aria-expanded alone on a form button that sends no command ([45a446b](https://github.com/code2nguyen/web-components/commit/45a446b))
+- **overlay:** Stop anchoring to, and reporting expanded, a form button that sends no command ([b4ff20f](https://github.com/code2nguyen/web-components/commit/b4ff20f))
 
 ## [1.0.32](https://github.com/code2nguyen/web-components/releases/tag/v1.0.32) — 2026-11-23
 
