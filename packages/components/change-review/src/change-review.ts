@@ -84,7 +84,7 @@ const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(n
  *
  * @csspart header - The label, file name and line counts.
  * @csspart bar - The review bar, or the summary once every hunk is decided.
- * @csspart hunk - Each hunk.
+ * @csspart hunk - One group of changed lines with its accept and reject controls, or Undo once decided.
  *
  * @cssproperty {background-color} [--c2-change-review--background-color=#ffffff]
  * @cssproperty {color} [--c2-change-review--color=#18181b]

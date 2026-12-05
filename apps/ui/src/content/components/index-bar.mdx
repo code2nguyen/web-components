@@ -92,9 +92,67 @@ import '@c2n/components/table-of-contents/index-bar'
     <c2-index-bar for="ib-usage-list" selector="h5" keys="ABCDEFGHIJKLMNOPQRSTUVWXYZ" keep-url></c2-index-bar>
   </div>
 </div>
+<div data-label="Only the keys in use">
+  <div class="ib-demo">
+    <div class="ib-list" id="ib-usage-short-list" tabindex="0" role="region" aria-label="Glossary">
+      <h5 id="ib-usage-short-a">A</h5>
+      <p>Accessibility tree</p>
+      <p>Attribute</p>
+      <h5 id="ib-usage-short-c">C</h5>
+      <p>Custom element</p>
+      <h5 id="ib-usage-short-p">P</h5>
+      <p>Part</p>
+      <p>Property</p>
+      <h5 id="ib-usage-short-s">S</h5>
+      <p>Shadow root</p>
+      <p>Slot</p>
+      <h5 id="ib-usage-short-t">T</h5>
+      <p>Template</p>
+    </div>
+    <c2-index-bar for="ib-usage-short-list" selector="h5" keep-url></c2-index-bar>
+  </div>
+</div>
+<div data-label="Accents and digits">
+  <div class="ib-demo">
+    <div class="ib-list" id="ib-usage-mixed-list" tabindex="0" role="region" aria-label="Companies">
+      <h5 id="ib-usage-mixed-acme">Acme</h5>
+      <p>Paris</p>
+      <h5 id="ib-usage-mixed-borealis">Borealis</h5>
+      <p>Oslo</p>
+      <h5 id="ib-usage-mixed-ecole">École 42</h5>
+      <p>Paris</p>
+      <h5 id="ib-usage-mixed-elan">Élan</h5>
+      <p>Lyon</p>
+      <h5 id="ib-usage-mixed-3m">3M</h5>
+      <p>Saint Paul</p>
+      <h5 id="ib-usage-mixed-99">99designs</h5>
+      <p>Melbourne</p>
+    </div>
+    <c2-index-bar for="ib-usage-mixed-list" selector="h5" keys="ABCDE#" keep-url></c2-index-bar>
+  </div>
+</div>
+<div data-label="Sections as items">
+  <div class="ib-demo">
+    <div class="ib-list" tabindex="0" role="region" aria-label="Teams">
+      <h5 id="ib-usage-items-design">The design team</h5>
+      <p>Brand, product and motion</p>
+      <h5 id="ib-usage-items-eng">The engineering team</h5>
+      <p>Platform, web and mobile</p>
+      <h5 id="ib-usage-items-ops">The operations team</h5>
+      <p>Finance, legal and people</p>
+      <h5 id="ib-usage-items-sales">The sales team</h5>
+      <p>Accounts and partnerships</p>
+    </div>
+    <c2-index-bar
+      keys="DEOS"
+      keep-url
+      items='[{"id":"ib-usage-items-design","label":"The design team","key":"D"},{"id":"ib-usage-items-eng","label":"The engineering team","key":"E"},{"id":"ib-usage-items-ops","label":"The operations team","key":"O"},{"id":"ib-usage-items-sales","label":"The sales team","key":"S"}]'
+    ></c2-index-bar>
+  </div>
+</div>
 ```
 
-The rail reads the `h5` headings of the list next to it (`for="ib-usage-list" selector="h5"`). Each heading needs an `id`; its text, or its `data-toc-label`, gives the key. `keep-url` leaves the address alone, which suits a list inside an app; without it a jump records the section in the URL fragment, as a link would.
+In the first row, the rail reads the `h5` headings of the list next to it (`for="ib-usage-list" selector="h5"`). Each heading needs an `id`; its text, or its `data-toc-label`, gives the key. `keep-url` leaves the address alone, which suits a list inside an app; without it a jump records the section in the URL fragment, as a link would. Without `keys` the rail lists only the keys its sections use; with `keys="ABCDE#"`, `École 42` and `Élan` are filed under `E`, and `3M` and `99designs`, whose first character is not listed, under `#`.
 
 ## Sections given as items
 

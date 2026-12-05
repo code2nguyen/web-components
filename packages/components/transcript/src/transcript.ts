@@ -145,7 +145,7 @@ interface Group {
  * @csspart group - A speaker's run of segments.
  * @csspart speaker - A speaker's name.
  * @csspart time - A timestamp button.
- * @csspart segment - A segment.
+ * @csspart segment - The paragraph of one spoken segment.
  * @csspart jump - The "Jump to current" button.
  *
  * @cssproperty {length} [--c2-transcript--padding=12px] - Space inside the scroll box.

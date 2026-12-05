@@ -110,7 +110,7 @@ export class Tooltip extends LitElement {
    * Whether the tooltip is shown: the same as `open`.
    * @deprecated Use `open`.
    */
-  get showing() {
+  get showing(): boolean {
     return this.open
   }
 

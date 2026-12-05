@@ -71,7 +71,7 @@ function labelText(parent: Node): string {
  * @slot selected-icon - Mark shown before the label while a selectable chip is selected. Defaults to a check mark.
  * @slot remove-icon - Icon of the remove button. Defaults to a cross.
  *
- * @event change - A selectable chip was toggled by the user. Read `selected` on the target.
+ * @event {Event} change - A selectable chip was toggled by the user. Read `selected` on the target.
  * @event remove - The remove button, Backspace or Delete was used. `detail.value` is the chip's `value` (or its text). Remove the chip in the handler.
  *
  * @csspart chip - The visible pill around the label and the remove button.

@@ -7,7 +7,7 @@ import { safeCustomElement as customElement, FeatherIcon } from '../feather-icon
  *
  * @tag c2-feather-smile
  *
- * @cssproperty {pixel} [--c2-feather-icon--size=24px]
+ * @cssproperty {pixel} [--c2-feather-icon--size=24px] - Width and height of the icon.
  * @cssproperty {color} [--c2-feather-icon--color=currentColor]
  * @cssproperty {number} [--c2-feather-icon--stroke-width=2]
  */

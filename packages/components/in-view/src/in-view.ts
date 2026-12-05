@@ -55,7 +55,7 @@ export class InView extends LitElement {
   /** Stops watching after the first entry. */
   @property({ type: Boolean }) once = false
 
-  /** Stops watching. */
+  /** Stops watching: no `enter` or `leave` fires while it is set, and watching resumes when it is removed. */
   @property({ type: Boolean, reflect: true }) disabled = false
 
   private readonly internals = this.attachInternals()

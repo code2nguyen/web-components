@@ -320,10 +320,12 @@ export class ViewOptions extends LitElement {
     return this.defaultValue !== undefined && !sameView(this.view, this.normalizeView(this.defaultValue))
   }
 
+  /** Opens the options panel. */
   show(): void {
     this.open = true
   }
 
+  /** Closes the options panel. */
   hide(): void {
     this.open = false
   }

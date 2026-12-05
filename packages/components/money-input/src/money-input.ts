@@ -206,7 +206,7 @@ export class MoneyInput extends LitElement {
     return this.internals.willValidate
   }
   /** Digits after the decimal separator in the current currency: 2 for USD, 0 for JPY, 3 for KWD. */
-  get fractionDigits() {
+  get fractionDigits(): number {
     return this.currentFormat().fractionDigits
   }
   /** The value in major units (`10.5` for `value="1050"` in USD), or `NaN` when empty. Setting it rounds to the minor unit. */

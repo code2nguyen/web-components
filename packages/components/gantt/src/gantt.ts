@@ -145,7 +145,7 @@ const chevron = html`<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden
  * @csspart summary - A group's summary bar.
  * @csspart link - A dependency arrow.
  * @csspart today - The line for today.
- * @csspart tooltip - The tooltip.
+ * @csspart tooltip - The popover shown over a hovered or focused bar.
  *
  * @cssproperty {color} [--c2-gantt--background=#ffffff] - Surface of the chart; bar tints are mixed against it.
  * @cssproperty {color} [--c2-gantt--color=#18181b]

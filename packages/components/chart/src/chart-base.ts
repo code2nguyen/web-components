@@ -211,7 +211,7 @@ const CANONICAL_LOCALES = new Map<string, string>()
  * @csspart annotation-line - The rule drawn at an annotation's `x`.
  * @csspart annotation-marker - The focusable button at the top of an annotation's rule.
  * @csspart state - Shared message layer containing the `empty`, `loading`, or `error` slot and its fallback state.
- * @csspart legend - Component-owned container wrapping the `legend` slot and generated legend fallback.
+ * @csspart legend - Component-owned container wrapping the `legend` slot and generated legend fallback. With a linked `c2-chart-legend` it holds only what the chart adds to its legend (a colour or size key), or is absent.
  * @csspart legend-item - One legend entry, a toggle button.
  * @csspart legend-marker - The colour swatch inside a legend entry.
  *
@@ -781,7 +781,10 @@ export abstract class ChartBase extends LitElement {
     return (this.plotElement ?? this).getBoundingClientRect()
   }
 
-  /** Registers an external legend and suppresses the built-in legend until it disconnects. */
+  /**
+   * Registers an external legend, which lists the series in the chart's place until it disconnects. A key the chart
+   * adds to its own legend (colour key, size key) stays in the chart, at its `legend` position.
+   */
   registerLegendPresenter(presenter: HTMLElement): void {
     this.#legendPresenters.add(presenter)
     this.hasLinkedLegend = this.#legendPresenters.size > 0
@@ -1226,14 +1229,15 @@ export abstract class ChartBase extends LitElement {
   // --------------------------------------------------------------- render ---
 
   protected override render(): TemplateResult {
-    const legendBefore = !this.hasLinkedLegend && (this.legend === 'top' || this.legend === 'start')
-    const legendAfter = !this.hasLinkedLegend && (this.legend === 'bottom' || this.legend === 'end')
+    const legendBefore = this.legend === 'top' || this.legend === 'start'
+    const legendAfter = this.legend === 'bottom' || this.legend === 'end'
+    const legend = legendBefore || legendAfter ? this.renderLegend() : nothing
     // `start`/`end` are the inline edges: the legend sits beside the plot, not above or below it. Without
     // this the frame stays a column and they differ from `top`/`bottom` only in stacking their own entries.
     const side = this.legend === 'start' || this.legend === 'end'
     return html`
       <div class="frame ${side ? 'frame--side' : ''}" part="frame">
-        ${legendBefore ? this.renderLegend() : nothing}
+        ${legendBefore ? legend : nothing}
         <div class="plot-area" part="plot-area">
           <!-- No bindings inside: Lit never patches this node, so the engine's canvas survives updates. -->
           <div class="plot" part="plot"></div>
@@ -1245,7 +1249,7 @@ export abstract class ChartBase extends LitElement {
           </div>
           ${this.renderState()}
         </div>
-        ${legendAfter ? this.renderLegend() : nothing}
+        ${legendAfter ? legend : nothing}
       </div>
       ${this.usesSharedAccessibleView ? html`<div class="a11y-root"></div>` : nothing}
       <div class="theme-probe" aria-hidden="true">${PROBE_COLORS.map(() => html`<i></i>`)}<span class="axis-font-probe"></span></div>
@@ -1422,12 +1426,13 @@ export abstract class ChartBase extends LitElement {
    * `c2-chart-series` children, so entries it rendered would name inferred series, and hydration keeps
    * server-rendered values without patching them, so the page would show them for good.
    */
-  private renderLegend(): TemplateResult {
+  private renderLegend(): TemplateResult | typeof nothing {
+    const extras = this.renderLegendExtras()
+    // A linked `c2-chart-legend` lists the series in the chart's place. It cannot draw what a chart adds to its own
+    // legend (the heatmap's and the map's colour key, the bubble chart's size key), so that part stays here.
+    if (this.hasLinkedLegend && extras === nothing) return nothing
     return html`
-      <div class="legend legend--${this.legend}" part="legend">
-        <slot name="legend"></slot>
-        ${this.renderLegendExtras()}
-      </div>
+      <div class="legend legend--${this.legend}" part="legend">${this.hasLinkedLegend ? nothing : html`<slot name="legend"></slot>`} ${extras}</div>
     `
   }
 

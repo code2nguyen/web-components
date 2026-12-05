@@ -345,6 +345,7 @@ export class NavigationMenu extends LitElement {
     this.setValue(value)
   }
 
+  /** Closes the open panel. */
   close(): void {
     this.open('')
   }

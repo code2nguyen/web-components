@@ -51,6 +51,8 @@ export interface ComponentRenderOptions {
   focus?: boolean
   /** Summaries reduced to counts, and methods to their names. */
   brief?: boolean
+  /** Without the docs page's intro paragraph: the first thing dropped when the answer is too long. */
+  noIntro?: boolean
 }
 
 export function renderComponent(component: ComponentEntry, options: ComponentRenderOptions): string {
@@ -70,6 +72,8 @@ export function renderComponent(component: ComponentEntry, options: ComponentRen
     out.push(summary ? `\nPart of \`${component.package}\`: ${summary}` : `\nPart of \`${component.package}\`.`)
   } else {
     out.push(component.description || component.intro || '')
+    // How it works and when to use it, from the docs page: the description says what it is in one line.
+    if (hasIntro(component) && !options.compact && !options.noIntro) out.push('', plainLinks(component.intro!))
     // What it is for, as requirements word it: how an agent tells it from a sibling (select or button group). Left out
     // once the answer must be shortened: the API it was asked for comes first, and search already showed the intent.
     if (component.intents?.length && !options.compact) out.push('', 'Use it to:', ...component.intents.map((intent) => `- ${intent}`))
@@ -232,7 +236,9 @@ export function renderComponentFitted(component: ComponentEntry, options: Compon
   const summarizable = new Set<ComponentSection>((['css', 'parts'] as ComponentSection[]).filter((section) => !requested.has(section)))
   const levels: Partial<ComponentRenderOptions>[] = [
     {},
-    { summarize: summarizable },
+    // The intro is prose from the docs page, not API: it goes first, and the answer still counts as full.
+    { noIntro: true },
+    { summarize: summarizable, noIntro: true },
     { summarize: summarizable, compact: true },
     { summarize: summarizable, compact: true, focus: true },
     { summarize: summarizable, compact: true, focus: true, brief: true },
@@ -241,7 +247,7 @@ export function renderComponentFitted(component: ComponentEntry, options: Compon
   for (const [index, level] of levels.entries()) {
     text = renderComponent(component, { ...options, ...level })
     if (text.length <= COMPONENT_MAX_CHARS) {
-      if (index === 0) return text
+      if (index <= 1) return text
       return `${text}\n\n${fittedNote(component, options, level)}`
     }
   }
@@ -258,6 +264,7 @@ function fittedNote(component: ComponentEntry, options: ComponentRenderOptions, 
     component.elements.some((element) => ((options.installed?.elements?.get(element.tag) ?? element)[key]?.length ?? 0) > 0)
   if (level.summarize?.has('css') && options.include.has('css') && has('cssProperties')) done.push('CSS variables summarized by part')
   if (level.summarize?.has('parts') && options.include.has('parts') && has('cssParts')) done.push('CSS parts listed by name')
+  if ((level.compact || level.summarize) && hasIntro(component) && !options.concrete) done.push('the intro left out')
   if (level.compact)
     done.push(component.intents?.length ? 'descriptions cut to their first sentence, intents left out' : 'descriptions cut to their first sentence')
   if (level.focus && component.elements.length > 1) done.push("the package's other elements listed by name")
@@ -271,6 +278,16 @@ function fittedNote(component: ComponentEntry, options: ComponentRenderOptions, 
         ? `ask for \`format: "json"\``
         : `ask for one section at a time, e.g. \`get_component\` with \`tag: "${tag}"\` and \`include: ["css"]\``
   return `_Shortened to fit one response: ${done.join(', ')}. For the full text ${next}._`
+}
+
+/** Whether `get_component` has an intro to print: the docs paragraph, when the one-line description does not stand in for it. */
+function hasIntro(component: ComponentEntry): boolean {
+  return !!component.description && !!component.intro
+}
+
+/** Markdown links to a page of the docs site (`../checkbox-group`, `/web-components/…`) as their text: the path means nothing here. */
+function plainLinks(text: string): string {
+  return text.replace(/\[([^\]]+)\]\((?!https?:)[^)]*\)/g, '$1')
 }
 
 function firstSentence(text: string): string {

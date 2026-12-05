@@ -147,6 +147,8 @@ attachment.querySelector('c2-button')!.addEventListener('click', () => attachmen
 
 ## Slots
 
+`name` and `metadata` replace the text built from the attributes, and `media` replaces the thumbnail or the built-in file icon: a file-type badge, a brand icon or the app's own preview image.
+
 <GalleryGrid min="300">
 
 ```html tag=MdxCodeBlock,label=Slotted content
@@ -156,4 +158,25 @@ attachment.querySelector('c2-button')!.addEventListener('click', () => attachmen
 </c2-attachment>
 ```
 
+```html tag=MdxCodeBlock,label=Custom file icon
+<style>
+  .file-kind {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: light-dark(#b91c1c, #f0a3a3);
+    background: light-dark(#fee2e2, #3b1717);
+  }
+</style>
+<c2-attachment name="project-brief.pdf" type="PDF" size="2.4 MB" removable>
+  <span slot="media" class="file-kind">PDF</span>
+</c2-attachment>
+```
+
 </GalleryGrid>
+
+

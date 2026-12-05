@@ -108,14 +108,14 @@ const chevronIcon = svg`<path d="M6 9l6 6 6-6" />`
  * @csspart player - The row that holds the controls.
  * @csspart play - The play and pause button.
  * @csspart waveform - The waveform, which is the seek bar.
- * @csspart time - The time.
+ * @csspart time - The elapsed and total time text (the error message when loading failed).
  * @csspart speed - The speed button.
  * @csspart transcript - The transcript box.
  *
- * @event play - The audio started playing.
- * @event pause - The audio paused.
- * @event ended - The audio played to its end.
- * @event ratechange - The speed changed.
+ * @event {Event} play - The audio started playing.
+ * @event {Event} pause - The audio paused.
+ * @event {Event} ended - The audio played to its end.
+ * @event {Event} ratechange - The speed changed.
  *
  * @cssproperty {length} [--c2-audio-player--width=100%] - The player's width.
  * @cssproperty {color} [--c2-audio-player--background-color=#ffffff] - The player's background.

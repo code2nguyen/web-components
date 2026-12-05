@@ -81,6 +81,8 @@ Looks for `c2-image`. The box is styled through `--c2-image--width`, `--aspect-r
 
 ## Slots
 
+`placeholder` replaces the shimmer while the image loads, `fallback` the broken-image icon and alternative text when it fails, and `load-label` the "Load image" text of the `loading="click"` button.
+
 <GalleryGrid min="300">
 
 ```html tag=MdxCodeBlock,label=Before content
@@ -92,6 +94,35 @@ Looks for `c2-image`. The box is styled through `--c2-image--width`, `--aspect-r
     <div slot="placeholder">Loading the photo…</div>
   </c2-image>
 </div>
+```
+
+```html tag=MdxCodeBlock,label=Custom fallback
+<style>
+  .image-missing {
+    --c2-image--width: 260px;
+    --c2-image--border-radius: 8px;
+  }
+  .image-missing-text {
+    padding: 0 16px;
+    text-align: center;
+    font-size: 13px;
+  }
+</style>
+<c2-image class="image-missing" src="/web-components/images/not-found.png" alt="Product photo" width="800" height="600">
+  <span slot="fallback" class="image-missing-text">This photo was removed by its owner.</span>
+</c2-image>
+```
+
+```html tag=MdxCodeBlock,label=Click to load label
+<style>
+  .image-ask {
+    --c2-image--width: 260px;
+    --c2-image--border-radius: 8px;
+  }
+</style>
+<c2-image class="image-ask" loading="click" src="/web-components/images/image-chart.svg" alt="Revenue by month" width="640" height="400">
+  <span slot="load-label">Show the chart</span>
+</c2-image>
 ```
 
 </GalleryGrid>

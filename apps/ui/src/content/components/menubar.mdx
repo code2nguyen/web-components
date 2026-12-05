@@ -115,4 +115,22 @@ Importing `@c2n/components/menubar` also registers `c2-menubar-menu`, `c2-menu` 
     <span slot="end" class="doc-status">Saved</span>
   </c2-menubar>
 </div>
+<div data-label="End-aligned account menu">
+  <c2-menubar client:only="lit" aria-label="Workspace" style="width: 100%">
+    <c2-menubar-menu label="Projects">
+      <c2-menu-item value="new">New project</c2-menu-item>
+      <c2-menu-item value="import">Import…</c2-menu-item>
+    </c2-menubar-menu>
+    <c2-menubar-menu label="Reports">
+      <c2-menu-item value="weekly">Weekly summary</c2-menu-item>
+      <c2-menu-item value="export">Export as CSV</c2-menu-item>
+    </c2-menubar-menu>
+    <c2-menubar-menu label="Account" menu-label="Account and session" placement="bottom-end">
+      <c2-menu-item value="profile">Profile<span slot="description">ada@example.com</span></c2-menu-item>
+      <c2-menu-item value="docs" href="https://example.com/docs" target="_blank">Documentation</c2-menu-item>
+      <hr />
+      <c2-menu-item value="sign-out" destructive>Sign out</c2-menu-item>
+    </c2-menubar-menu>
+  </c2-menubar>
+</div>
 ```

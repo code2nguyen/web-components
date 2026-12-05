@@ -224,8 +224,16 @@ function checkAttribute(
   svelte: boolean,
   report: Report,
 ) {
-  const binding = readBinding(attribute.name, jsx, svelte)
+  let binding = readBinding(attribute.name, jsx, svelte)
   if (!binding) return
+  // An attribute the element declares is that attribute, whatever it begins with: `once` is not a handler for `ce`.
+  if (
+    binding.kind !== 'attribute' &&
+    binding.kind !== 'property' &&
+    element.attributes.some((a) => a.name === (jsx ? attribute.name : attribute.name.toLowerCase()))
+  ) {
+    binding = { kind: 'attribute', name: attribute.name }
+  }
   const events = element.events.map((e) => e.name)
   const list = events.length ? ` Its events: ${events.map((e) => `\`${e}\``).join(', ')}.` : ''
   if (binding.kind === 'event') {

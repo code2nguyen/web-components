@@ -7,7 +7,7 @@
  *
  * Output is formatted with the repo's prettier config so the committed files pass `format:check`.
  *
- * Run with `npm run generate -w packages/icons/feather-icons` (Node >= 22.18 / 24: native type stripping,
+ * Run with `pnpm --dir packages/icons/feather-icons run generate` (Node >= 22.18 / 24: native type stripping,
  * so keep this file to erasable TypeScript syntax only).
  */
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -92,7 +92,7 @@ import { safeCustomElement as customElement, FeatherIcon } from '../feather-icon
  *
  * @tag ${tag}
  *
- * @cssproperty {pixel} [--c2-feather-icon--size=24px]
+ * @cssproperty {pixel} [--c2-feather-icon--size=24px] - Width and height of the icon.
  * @cssproperty {color} [--c2-feather-icon--color=currentColor]
  * @cssproperty {number} [--c2-feather-icon--stroke-width=2]
  */

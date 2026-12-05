@@ -13,7 +13,8 @@ intents:
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 import ToastManagerDemo from '../../components/ToastManagerDemo.astro'
-import { Toast } from '@c2n/components/toast'
+import { Toast, ToastRegion } from '@c2n/components/toast'
+import { Button } from '@c2n/components/button'
 
 `c2-toast` displays a notification. `c2-toast-region` manages multiple notifications: three are visible by default, and additional notifications wait in a FIFO queue. Each toast gets its full duration once it becomes visible, so a burst of messages does not expire before the user can read it.
 
@@ -28,6 +29,7 @@ import '@c2n/components/toast'
 ```html tag=UsageBlock,package=@c2n/toast
 <style>
   .notification { width: 320px; }
+  .region { --c2-toast-region__container--width: 320px; }
 </style>
 <div data-label="Information">
   <c2-toast class="notification" variant="info" heading="New message" message="Alex left a comment on your document."></c2-toast>
@@ -43,6 +45,10 @@ import '@c2n/components/toast'
 </div>
 <div data-label="Dismissible">
   <c2-toast class="notification" dismissible heading="Welcome back" message="You have three new notifications."></c2-toast>
+</div>
+<div data-label="Region">
+  <c2-button onclick="document.getElementById('toast-usage-region').show({ variant: 'success', heading: 'Changes saved', message: 'Your work is up to date.' })">Save changes</c2-button>
+  <c2-toast-region id="toast-usage-region" class="region" position="top-right" max-visible="2" label="Save notifications"></c2-toast-region>
 </div>
 ```
 

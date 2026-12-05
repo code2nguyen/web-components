@@ -32,6 +32,9 @@ import '@c2n/components/mind-map'
     width: 100%;
     --c2-mind-map--height: 360px;
   }
+  .mm-usage-short {
+    --c2-mind-map--height: 260px;
+  }
 </style>
 <div data-label="Editable, with controls">
   <c2-mind-map
@@ -48,6 +51,23 @@ import '@c2n/components/mind-map'
     label="Checkout outage causes"
     layout="right"
     data='{"id":"r","label":"Checkout outage","children":[{"id":"p","label":"People","icon":"👥","children":[{"id":"p1","label":"On-call handover"}]},{"id":"t","label":"Technology","icon":"⚙️","children":[{"id":"t1","label":"Cache eviction"},{"id":"t2","label":"Retry storm"}]},{"id":"c","label":"Process","icon":"📋","children":[{"id":"c1","label":"No canary release"}]}]}'
+  ></c2-mind-map>
+</div>
+<div data-label="Left-sided with branch colours and a folded branch">
+  <c2-mind-map
+    class="mm-usage mm-usage-short"
+    label="Release 4.2 status"
+    layout="left"
+    data='{"id":"r","label":"Release 4.2","children":[{"id":"d","label":"Done","color":"#16a34a","children":[{"id":"d1","label":"Dark theme"},{"id":"d2","label":"CSV export"}]},{"id":"p","label":"In progress","color":"#d97706","children":[{"id":"p1","label":"Offline mode"},{"id":"p2","label":"Shared views"}]},{"id":"b","label":"Backlog","color":"#7c3aed","collapsed":true,"children":[{"id":"b1","label":"Plugins"},{"id":"b2","label":"Single sign-on"},{"id":"b3","label":"Audit log"}]}]}'
+  ></c2-mind-map>
+</div>
+<div data-label="Zoom in for the minimap">
+  <c2-mind-map
+    class="mm-usage mm-usage-short"
+    label="Company handbook"
+    controls
+    minimap
+    data='{"id":"h","label":"Handbook","children":[{"id":"on","label":"Onboarding","children":[{"id":"on1","label":"First day"},{"id":"on2","label":"Accounts and access"},{"id":"on3","label":"Meet your buddy"}]},{"id":"wk","label":"How we work","children":[{"id":"wk1","label":"Planning cycles"},{"id":"wk2","label":"Code review"},{"id":"wk3","label":"Incident response"}]},{"id":"pe","label":"People","children":[{"id":"pe1","label":"Time off"},{"id":"pe2","label":"Expenses"},{"id":"pe3","label":"Learning budget"}]},{"id":"of","label":"Offices","children":[{"id":"of1","label":"Lisbon"},{"id":"of2","label":"Montreal"}]}]}'
   ></c2-mind-map>
 </div>
 ```

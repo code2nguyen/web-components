@@ -1,0 +1,189 @@
+import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
+import GalleryGrid from '../../components/GalleryGrid.astro'
+
+import { Shortcut } from '@c2n/components/shortcut'
+import { Switch } from '@c2n/components/switch'
+import { TextField } from '@c2n/components/text-field'
+import { Kbd } from '@c2n/components/kbd'
+
+## Bindings
+
+`c2-shortcut` renders nothing and has no CSS variables, so these cards differ by what their `bindings` do, not by a look: press the keys shown in a card to see it work (Alt is ⌥ on macOS). Each binding here uses `for`, which clicks or focuses another element with no script; an app usually adds one `shortcut` listener and switches on `detail.action`. The key hints are `c2-kbd` elements the page writes itself.
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Default
+<style>
+  .sc-default {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 260px;
+    max-width: 100%;
+    font-size: 14px;
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+</style>
+<div class="sc-default">
+  <c2-shortcut bindings='[{"keys":"alt+7","for":"gallery-shortcut-focus-mode"}]'></c2-shortcut>
+  <c2-switch id="gallery-shortcut-focus-mode">Focus mode</c2-switch>
+  <c2-kbd>alt + 7</c2-kbd>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Focus a field
+<style>
+  .sc-field {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 300px;
+    max-width: 100%;
+  }
+  .sc-field c2-text-field {
+    flex: 1;
+    min-width: 0;
+  }
+</style>
+<div class="sc-field">
+  <c2-shortcut bindings='[{"keys":"alt+/","for":"gallery-shortcut-search"}]'></c2-shortcut>
+  <c2-text-field id="gallery-shortcut-search" placeholder="Search orders" aria-label="Search orders"></c2-text-field>
+  <c2-kbd>alt + /</c2-kbd>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Alternative keys
+<style>
+  .sc-alternatives {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 300px;
+    max-width: 100%;
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .sc-alternatives__keys {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--c2-theme--color-on-surface-variant, #71717a);
+  }
+</style>
+<div class="sc-alternatives">
+  <c2-shortcut bindings='[{"keys":"alt+m, alt+shift+m","for":"gallery-shortcut-mute"}]'></c2-shortcut>
+  <c2-switch id="gallery-shortcut-mute">Mute</c2-switch>
+  <span class="sc-alternatives__keys">
+    <c2-kbd>alt + m</c2-kbd>
+    or
+    <c2-kbd>alt + shift + m</c2-kbd>
+  </span>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Key sequence
+<style>
+  .sc-sequence {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 300px;
+    max-width: 100%;
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .sc-sequence__keys {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--c2-theme--color-on-surface-variant, #71717a);
+  }
+</style>
+<div class="sc-sequence">
+  <c2-shortcut bindings='[{"keys":"alt+g alt+n","for":"gallery-shortcut-notifications"}]'></c2-shortcut>
+  <c2-switch id="gallery-shortcut-notifications">Notifications</c2-switch>
+  <span class="sc-sequence__keys">
+    <c2-kbd>alt + g</c2-kbd>
+    then
+    <c2-kbd>alt + n</c2-kbd>
+  </span>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Scoped to a region
+<style>
+  .sc-scoped {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .sc-scoped__pane {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    border-radius: 8px;
+  }
+  .sc-scoped__pane:focus-within {
+    border-color: var(--c2-theme--color-primary, #0265dc);
+  }
+  .sc-scoped__hint {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--c2-theme--color-on-surface-variant, #71717a);
+  }
+</style>
+<div class="sc-scoped">
+  <c2-shortcut
+    bindings='[{"keys":"alt+p","for":"gallery-shortcut-pin-inbox","scope":".sc-scoped__pane--inbox"},{"keys":"alt+p","for":"gallery-shortcut-pin-drafts","scope":".sc-scoped__pane--drafts"}]'
+  ></c2-shortcut>
+  <div class="sc-scoped__pane sc-scoped__pane--inbox">
+    <c2-text-field placeholder="Filter inbox" aria-label="Filter inbox"></c2-text-field>
+    <c2-switch id="gallery-shortcut-pin-inbox">Pin inbox</c2-switch>
+  </div>
+  <div class="sc-scoped__pane sc-scoped__pane--drafts">
+    <c2-text-field placeholder="Filter drafts" aria-label="Filter drafts"></c2-text-field>
+    <c2-switch id="gallery-shortcut-pin-drafts">Pin drafts</c2-switch>
+  </div>
+  <span class="sc-scoped__hint">
+    <c2-kbd>alt + p</c2-kbd>
+    pins the pane that holds focus
+  </span>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Paused
+<style>
+  .sc-paused {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 260px;
+    max-width: 100%;
+    font-size: 14px;
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .sc-paused c2-kbd {
+    --c2-kbd--color: var(--c2-theme--color-on-surface-variant, #71717a);
+    --c2-kbd--background-color: transparent;
+    --c2-kbd--border: 1px dashed var(--c2-theme--color-outline, #d4d4d8);
+    --c2-kbd--box-shadow: none;
+  }
+</style>
+<div class="sc-paused">
+  <c2-shortcut disabled bindings='[{"keys":"alt+8","for":"gallery-shortcut-autosave"}]'></c2-shortcut>
+  <c2-switch id="gallery-shortcut-autosave" checked>Autosave</c2-switch>
+  <c2-kbd>alt + 8</c2-kbd>
+</div>
+```
+
+</GalleryGrid>

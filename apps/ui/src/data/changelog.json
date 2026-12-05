@@ -2,6 +2,94 @@
   "repository": "https://github.com/code2nguyen/web-components",
   "releases": [
     {
+      "version": "1.0.33",
+      "date": "2026-12-04",
+      "sections": [
+        {
+          "type": "feat",
+          "title": "Features",
+          "items": [
+            {
+              "scopes": ["mcp"],
+              "text": "Search_components finds a component from a requirement written as a full sentence",
+              "hash": "6e577ff"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "title": "Fixes",
+          "items": [
+            {
+              "scopes": ["virtual-list"],
+              "text": "A retry button in the more-error slot keeps the focus in the list, and a letter typed on a row no longer filters behind a field in the search slot",
+              "hash": "a956144"
+            },
+            {
+              "scopes": ["import-mapper"],
+              "text": "The preview no longer says \"0 rows, no errors\" while the first rows load",
+              "hash": "fa25611"
+            },
+            {
+              "scopes": ["chart"],
+              "text": "A linked c2-chart-legend no longer removes the colour key of a heatmap or map, or a bubble chart's size key",
+              "hash": "49a3069"
+            },
+            {
+              "scopes": ["text-field"],
+              "text": "C2-text-field-clear shows its clear button for an initial value and fires clear, input and change",
+              "hash": "e7f23f4"
+            },
+            {
+              "scopes": ["search-field"],
+              "text": "Show a slotted recent-icon in every recent search, not only the first",
+              "hash": "54d2cd7"
+            },
+            {
+              "scopes": ["mcp"],
+              "text": "Validate_markup no longer reports an attribute that begins with \"on\" as an event handler",
+              "hash": "bb68346"
+            },
+            {
+              "scopes": ["color-select"],
+              "text": "Document the change event's detail as the { h, s, v, a } it carries, not a string",
+              "hash": "66a828f"
+            },
+            {
+              "scopes": ["mcp"],
+              "text": "Get_component prints a component's intro, whole, and describes an icon set instead of its first icon",
+              "hash": "66b72d7"
+            },
+            {
+              "scopes": ["toast"],
+              "text": "Draw the variant icon's mark when the toast renders in the browser",
+              "hash": "ce88ee7"
+            },
+            {
+              "scopes": ["banner"],
+              "text": "Draw the variant icon's mark when the banner renders in the browser",
+              "hash": "5633621"
+            },
+            {
+              "scopes": ["video-player"],
+              "text": "Draw the control icons when the player renders in the browser",
+              "hash": "8e3e9dc"
+            },
+            {
+              "scopes": ["details"],
+              "text": "Leave aria-expanded alone on a form button that sends no command",
+              "hash": "45a446b"
+            },
+            {
+              "scopes": ["overlay"],
+              "text": "Stop anchoring to, and reporting expanded, a form button that sends no command",
+              "hash": "b4ff20f"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.0.32",
       "date": "2026-11-23",
       "sections": [

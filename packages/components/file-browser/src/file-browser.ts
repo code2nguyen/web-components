@@ -193,7 +193,7 @@ function collatorFor(locale: string): Intl.Collator {
  * @event {CustomEvent<FileBrowserSearchDetail>} search - With `search="remote"`, the query to run.
  * @event {CustomEvent<FileBrowserViewChangeDetail>} view-change - The user switched between the list and the grid.
  * @event {CustomEvent<FileBrowserSortChangeDetail>} sort-change - The user changed the sort order.
- * @event {CustomEvent<FileBrowserLoadErrorDetail>} load-error - `loadChildren` rejected.
+ * @event {CustomEvent<FileBrowserLoadErrorDetail>} load-error - `loadChildren` rejected for a folder. `detail`: `{ folder, error }`.
  *
  * @cssproperty {length} [--c2-file-browser--height=440px] - The browser's height.
  * @cssproperty {border} [--c2-file-browser--border=1px solid #e4e4e7]

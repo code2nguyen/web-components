@@ -97,7 +97,7 @@ const normalize = (option: string | WheelOption): WheelOption | null =>
  * @event {CustomEvent<{ value: string[] }>} change - Fired after the user turns a wheel to another row. Not fired for programmatic changes.
  *
  * @csspart wheels - The row of wheels, with the band across it.
- * @csspart wheel - One wheel.
+ * @csspart wheel - The scrolling column of one wheel.
  * @csspart row - One row of a wheel.
  * @csspart suffix - The fixed text after a wheel.
  *

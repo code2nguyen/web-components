@@ -31,7 +31,8 @@ import '@c2n/components/shortcut'
 
 Press <c2-kbd>alt + 1</c2-kbd>, <c2-kbd>alt + 2</c2-kbd> or <c2-kbd>alt + 3</c2-kbd> (<c2-kbd>⌥</c2-kbd> on macOS)
 anywhere on this page to flip the switches. Every shortcut holds Ctrl, ⌘ or Alt, so none of them gets in the way of
-typing.
+typing. The other rows show a two-stroke sequence, a shortcut that only fires while focus is in its own row, and an
+element paused with `disabled`.
 
 ```html tag=UsageBlock,package=@c2n/shortcut
 <style>
@@ -58,6 +59,27 @@ typing.
     <div class="shortcut-demo__row"><c2-switch id="shortcut-demo-wifi" checked>Wi-Fi</c2-switch><c2-kbd>alt + 1</c2-kbd></div>
     <div class="shortcut-demo__row"><c2-switch id="shortcut-demo-bluetooth">Bluetooth</c2-switch><c2-kbd>alt + 2</c2-kbd></div>
     <div class="shortcut-demo__row"><c2-switch id="shortcut-demo-airplane">Airplane mode</c2-switch><c2-kbd>alt + 3</c2-kbd></div>
+  </div>
+</div>
+<div data-label="Key sequence">
+  <div class="shortcut-demo">
+    <c2-shortcut bindings='[{"keys":"alt+g alt+d","for":"shortcut-demo-focus"}]'></c2-shortcut>
+    <div class="shortcut-demo__row">
+      <c2-switch id="shortcut-demo-focus">Do not disturb</c2-switch>
+      <span><c2-kbd>alt + g</c2-kbd> <c2-kbd>alt + d</c2-kbd></span>
+    </div>
+  </div>
+</div>
+<div data-label="Scoped to a region">
+  <div class="shortcut-demo shortcut-demo-scoped">
+    <c2-shortcut bindings='[{"keys":"alt+4","for":"shortcut-demo-sync","scope":".shortcut-demo-scoped"}]'></c2-shortcut>
+    <div class="shortcut-demo__row"><c2-switch id="shortcut-demo-sync">Sync, while focus is in this row</c2-switch><c2-kbd>alt + 4</c2-kbd></div>
+  </div>
+</div>
+<div data-label="Disabled">
+  <div class="shortcut-demo">
+    <c2-shortcut disabled bindings='[{"keys":"alt+5","for":"shortcut-demo-paused"}]'></c2-shortcut>
+    <div class="shortcut-demo__row"><c2-switch id="shortcut-demo-paused">Paused, the key does nothing</c2-switch><c2-kbd>alt + 5</c2-kbd></div>
   </div>
 </div>
 ```

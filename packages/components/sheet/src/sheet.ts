@@ -145,7 +145,7 @@ export class Sheet extends LitElement {
   /** Keep the sheet open when the backdrop is clicked. */
   @property({ type: Boolean, attribute: 'no-backdrop-close' }) noBackdropClose = false
 
-  /** Ignore Escape. */
+  /** Keeps the sheet open when Escape is pressed. */
   @property({ type: Boolean, attribute: 'no-escape' }) noEscape = false
 
   /** Hide the built-in × button. */

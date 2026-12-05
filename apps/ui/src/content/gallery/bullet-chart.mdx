@@ -8,6 +8,7 @@ import GalleryGrid from '../../components/GalleryGrid.astro'
 
 import { BulletChart } from '@c2n/components/chart/bullet-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
+import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
 import { Button } from '@c2n/components/button'
 
 <GalleryGrid min="420">
@@ -147,6 +148,28 @@ import { Button } from '@c2n/components/button'
 >
   <c2-chart-series field="actual" label="Actual"></c2-chart-series>
 </c2-bullet-chart>
+```
+
+```html tag=MdxCodeBlock,label=Inline tooltip
+<style>
+  .bullet-linked { display: grid; gap: 8px; width: 100%; }
+  .bullet-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 76px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+</style>
+<div class="bullet-linked">
+  <c2-bullet-chart id="bullet-linked-chart"
+    label-field="kpi"
+    description-field="unit"
+    target-field="target"
+    bands-field="bands"
+    data='[{"kpi":"Revenue","unit":"US$, thousands","actual":270,"target":250,"bands":[150,225,300]},{"kpi":"Profit","unit":"% of revenue","actual":22.5,"target":27,"bands":[20,25,30]},{"kpi":"New customers","unit":"count","actual":1650,"target":2100,"bands":[1400,2000,2500]},{"kpi":"Satisfaction","unit":"out of 5","actual":4.6,"target":4.2,"bands":[3.5,4.25,5]}]'
+  >
+    <c2-chart-series field="actual" label="Actual"></c2-chart-series>
+  </c2-bullet-chart>
+  <div class="bullet-linked__readout">
+    <span>Hovered measure</span>
+    <c2-chart-tooltip for="bullet-linked-chart" position="inline"></c2-chart-tooltip>
+  </div>
+</div>
 ```
 
 </GalleryGrid>

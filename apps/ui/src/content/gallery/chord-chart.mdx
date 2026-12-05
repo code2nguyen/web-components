@@ -7,6 +7,8 @@ import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 
 import { ChordChart } from '@c2n/components/chart/chord-chart'
+import { ChartLegend } from '@c2n/components/chart/chart-legend'
+import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
 import { Button } from '@c2n/components/button'
 
 <GalleryGrid min="340">
@@ -34,6 +36,21 @@ import { Button } from '@c2n/components/button'
   .chord-legend { width: 100%; --c2-chart--height: 320px; --c2-chart__arc--width: 16px; --c2-chart__ribbon--opacity: 0.65; }
 </style>
 <c2-chord-chart class="chord-legend" labels="none" legend="bottom" legend-action="toggle" sort="desc" data='[{"source":"Africa","target":"Europe","value":3.2},{"source":"Asia","target":"Europe","value":4.1},{"source":"Asia","target":"North America","value":5.6},{"source":"Asia","target":"Oceania","value":1.9},{"source":"Europe","target":"North America","value":1.4},{"source":"Latin America","target":"North America","value":6.3},{"source":"Latin America","target":"Europe","value":1.7},{"source":"Europe","target":"Oceania","value":0.6}]'></c2-chord-chart>
+```
+
+```html tag=MdxCodeBlock,label=Linked legend and tooltip
+<style>
+  .chord-linked { display: grid; gap: 8px; width: 100%; }
+  .chord-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+</style>
+<div class="chord-linked">
+  <c2-chart-legend for="chord-linked-chart"></c2-chart-legend>
+  <c2-chord-chart id="chord-linked-chart" legend="none" source-field="from" target-field="to" value-field="amount" data='[{"from":"EUR","to":"USD","amount":42.1},{"from":"EUR","to":"GBP","amount":18.4},{"from":"USD","to":"EUR","amount":31.6},{"from":"USD","to":"JPY","amount":14.8},{"from":"GBP","to":"EUR","amount":21},{"from":"GBP","to":"USD","amount":15.5},{"from":"JPY","to":"USD","amount":9.9}]'></c2-chord-chart>
+  <div class="chord-linked__readout">
+    <span>Hovered currency or flow</span>
+    <c2-chart-tooltip for="chord-linked-chart" position="inline"></c2-chart-tooltip>
+  </div>
+</div>
 ```
 
 </GalleryGrid>

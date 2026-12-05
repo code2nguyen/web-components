@@ -74,6 +74,7 @@ export class ColorArea extends LitElement {
   private rootElementsRect?: DOMRect
   private readonly msg = new LocalizeController(this, colorAreaMessages)
 
+  /** @internal */
   convertPositionToHslValues(position: Point) {
     const rect = this.rootElementsRect ?? this.gradient?.getBoundingClientRect()
     if (!rect?.width || !rect.height) return
@@ -106,6 +107,7 @@ export class ColorArea extends LitElement {
     this.dispatchChangeColor()
   }
 
+  /** @internal */
   getPointerPosition(event: PointerEvent) {
     let x = event.clientX - this.rootElementsRect!.left
     let y = event.clientY - this.rootElementsRect!.top
@@ -161,6 +163,7 @@ export class ColorArea extends LitElement {
     this.dispatchChangeColor()
   }
 
+  /** @internal */
   dispatchChangeColor() {
     this.dispatchEvent(
       new CustomEvent('change', {

@@ -38,3 +38,26 @@ export function flowList(value: string): string[] {
  * hand-written "TODO - …" is the author's text.
  */
 export const PLACEHOLDER_INTENT = /^(todo|tbd)\s*(:|$)/i
+
+/**
+ * The first paragraph of a docs page's body: what `get_component` prints under the description, and what the search
+ * reads as the component's intro. Imports (a multi-line `import { … } from` block included), MDX comments
+ * (`{/* c2n-ignore: … *\/}` markers for the validator), headings, fences and components are not prose. The paragraph
+ * runs to the next blank line (or list, table, heading or fence), so prose wrapped over several lines is kept whole.
+ */
+export function introOf(body: string): string | undefined {
+  const lines = body
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+    .replace(/^import\s+['"][^'"\n]+['"];?[ \t]*$/gm, '')
+    .replace(/^import\s[^'"]*?\sfrom\s+['"][^'"\n]+['"];?[ \t]*$/gm, '')
+    .split('\n')
+    .map((line) => line.trim())
+  const prose = (line: string) =>
+    line !== '' && !line.startsWith('import ') && !line.startsWith('export ') && !line.startsWith('#') && !line.startsWith('```') && !line.startsWith('<')
+  const start = lines.findIndex(prose)
+  if (start < 0) return undefined
+  // Inside the paragraph a line may begin with a tag (`<kbd>Enter</kbd> commits`); a list, a table, a heading, a fence or a component ends it.
+  const ends = (line: string) => line === '' || /^(#|```|[-*+] |\d+\. |\||import |export |<\/|<[A-Z])/.test(line)
+  const end = lines.findIndex((line, index) => index > start && ends(line))
+  return lines.slice(start, end < 0 ? undefined : end).join(' ')
+}

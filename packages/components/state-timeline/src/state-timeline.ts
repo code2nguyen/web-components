@@ -106,12 +106,12 @@ interface Moment {
  * @csspart row - One band: its label, its track and its summary.
  * @csspart label - A band's label, with the dot of its current state.
  * @csspart track - The strip a band's segments are drawn on.
- * @csspart segment - One segment.
+ * @csspart segment - One coloured stretch of a row: a state from its start to its end.
  * @csspart summary - Time a band spent outside the baseline state.
  * @csspart axis - The time axis under the bands.
  * @csspart tick - One label of the time axis.
  * @csspart crosshair - The line marking the hovered or focused moment.
- * @csspart tooltip - The tooltip.
+ * @csspart tooltip - The popover shown over a hovered or focused segment.
  * @csspart empty - Region wrapping the `empty` slot, shown only while there are no series.
  *
  * @cssproperty {pixel} [--c2-state-timeline--width=100%] - Width of the timeline; it fills its container by default.

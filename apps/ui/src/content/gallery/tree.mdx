@@ -170,6 +170,8 @@ Curated looks for `c2-tree`. Open any card in the studio to start from it. The c
 
 ## Slots
 
+On a row, `label` replaces the `label` attribute with rich content, `actions` holds the trailing controls and `toggle-icon` replaces the chevron. On the tree, `empty` replaces the "No items" message shown while the tree has no rows: neither `items` nor a nested `c2-tree-item`.
+
 <GalleryGrid min="300">
 
 ```html tag=MdxCodeBlock,label=Custom icons and slotted content
@@ -182,6 +184,12 @@ Curated looks for `c2-tree`. Open any card in the studio to start from it. The c
     <span slot="label"><strong>src</strong> · 12 files</span>
   </c2-tree-item>
   <c2-tree-item value="readme" label="README.md"></c2-tree-item>
+</c2-tree>
+```
+
+```html tag=MdxCodeBlock,label=Empty state
+<c2-tree client:only="lit" aria-label="Files">
+  <span slot="empty">This folder is empty. Upload a file to get started.</span>
 </c2-tree>
 ```
 

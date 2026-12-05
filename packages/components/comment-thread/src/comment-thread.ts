@@ -101,7 +101,7 @@ const changeEvent = { bubbles: true, composed: true, cancelable: true }
  * @event {CustomEvent<{ id: string | number; emoji: string; reacted: boolean; count: number }>} reaction-change - Cancelable. The user adds or removes a reaction on a comment.
  *
  * @csspart quote - The quoted text the thread is about.
- * @csspart comment - One comment.
+ * @csspart comment - One comment or reply: the `<article>` with its author, time, body and actions.
  * @csspart author - A comment's author name.
  * @csspart time - A comment's time.
  * @csspart body - A comment's text.

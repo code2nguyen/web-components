@@ -1,6 +1,6 @@
 {
   "name": "@c2n/angular",
-  "version": "1.0.32",
+  "version": "1.0.33",
   "description": "Angular bindings for the c2n web components: ControlValueAccessor directives so ngModel and reactive forms work with c2-* form controls",
   "type": "module",
   "main": "dist/index.js",
@@ -62,7 +62,8 @@
     "@angular/compiler-cli": "22.1.6",
     "@angular/core": "22.1.6",
     "@angular/forms": "22.1.6",
-    "@c2n/config": "*"
+    "@c2n/config": "workspace:*",
+    "typescript": "6.0.3"
   },
   "dependencies": {
     "tslib": "2.8.1"

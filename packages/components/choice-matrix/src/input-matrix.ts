@@ -71,7 +71,7 @@ const summable = (type: InputMatrixCellType) => type === 'number' || type === 'd
  * @event {Event} input - Fired as the user edits a cell. Read `value`.
  * @event {CustomEvent<{ value: InputMatrixValue }>} change - Fired when the user commits a cell (leaves it, presses Enter) or pastes. `detail.value` is the new `value`.
  *
- * @csspart table - The table.
+ * @csspart table - The native `<table>` holding the rows and columns.
  * @csspart column-header - A column's title cell, the totals column's included.
  * @csspart row-header - A row's title cell, holding its label and description.
  * @csspart description - A row's description.

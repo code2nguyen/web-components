@@ -176,9 +176,9 @@ function arrowHead(shape: AnnotatorShape): [number, number][] {
  *
  * @slot detail - The app's card for the active shape (a `c2-comment-thread`, an extracted field), shown beside it. Replaces what `renderDetail` draws.
  *
- * @csspart toolbar - The toolbar.
+ * @csspart toolbar - The row of drawing tools and actions.
  * @csspart stage - The image and its shapes.
- * @csspart image - The image.
+ * @csspart image - The image being annotated.
  * @csspart detail - The card container beside the active shape, wrapping the `detail` slot; with nothing assigned, it holds what `renderDetail` draws as the slot's fallback.
  *
  * @cssproperty {color} [--c2-image-annotator__toolbar--background-color=#ffffff]
@@ -276,6 +276,7 @@ export class ImageAnnotator extends LitElement {
     this.future = []
   }
 
+  /** Reverts the last change to the shapes, if any. */
   undo(): void {
     const previous = this.history[this.history.length - 1]
     if (!previous) return
@@ -286,6 +287,7 @@ export class ImageAnnotator extends LitElement {
     this.changed()
   }
 
+  /** Reapplies the change last undone, if any. */
   redo(): void {
     const next = this.future[this.future.length - 1]
     if (!next) return

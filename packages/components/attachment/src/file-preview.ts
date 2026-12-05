@@ -247,10 +247,12 @@ export class FilePreview extends LitElement {
     this.renderRoot.querySelector('dialog')?.close()
   }
 
+  /** Zooms the preview in one step. */
   zoomIn() {
     this.setZoom(this.zoom * ZOOM_STEP)
   }
 
+  /** Zooms the preview out one step. */
   zoomOut() {
     this.setZoom(this.zoom / ZOOM_STEP)
   }

@@ -216,12 +216,26 @@ editor.querySelector('c2-button-group')!.addEventListener('change', (event) => {
 
 ## Slots
 
+`add-icon` and `remove-icon` replace the plus and the cross. `empty` replaces the "No tiers" message shown when there is no tier to list, in `mode="view"` or with `lock-keys`.
+
 <GalleryGrid min="460">
 
 ```html tag=MdxCodeBlock,label=Custom icons
 <c2-tier-editor label="Pricing tiers" tiers='[{"upTo":1000,"value":0.05},{"upTo":5000,"value":0.04},{"upTo":null,"value":0.03}]'>
   <svg slot="add-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
   <svg slot="remove-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+</c2-tier-editor>
+```
+
+```html tag=MdxCodeBlock,label=Empty state
+<style>
+  .tiers-empty-text {
+    color: var(--c2-theme--color-on-surface-variant, #71717a);
+    font-size: 14px;
+  }
+</style>
+<c2-tier-editor label="Pricing tiers" mode="view">
+  <span slot="empty" class="tiers-empty-text">This plan has a flat price: no tiers apply.</span>
 </c2-tier-editor>
 ```
 

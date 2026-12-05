@@ -71,3 +71,24 @@ two value colours do most of the work; height and radius set the shape, and a tr
 ```
 
 </GalleryGrid>
+
+## Slots
+
+`start`, `middle` and `end` replace a segment's percentage with the app's own text, a count for instance. `middle` only renders with `middle-value`. A filled slot shows without `show-value`.
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Counts instead of percentages
+<style>
+  .match-record {
+    width: 280px;
+  }
+</style>
+<c2-comparison-bar class="match-record" start-value="18" middle-value="7" end-value="11" start-label="Win" middle-label="Draw" end-label="Loss">
+  <span slot="start">18 won</span>
+  <span slot="middle">7 drawn</span>
+  <span slot="end">11 lost</span>
+</c2-comparison-bar>
+```
+
+</GalleryGrid>

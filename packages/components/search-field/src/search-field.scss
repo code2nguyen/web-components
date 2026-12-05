@@ -166,8 +166,7 @@
 
 ::slotted([slot='search-icon']),
 ::slotted([slot='suffix-icon']),
-::slotted([slot='clear-icon']),
-::slotted([slot='recent-icon']) {
+::slotted([slot='clear-icon']) {
   --c2-feather-icon--size: #{css.cssVar(icon--size)};
   --c2-phosphor-icon--size: #{css.cssVar(icon--size)};
   --c2-mat-icon--font-size: #{css.cssVar(icon--size)};
@@ -312,9 +311,12 @@ c2-overlay {
   flex: none;
   place-items: center;
   color: css.cssVar(option-icon--color);
+  // The author's `recent-icon` is drawn here as a copy, not slotted: a c2 icon element takes its size from these.
+  --c2-feather-icon--size: #{css.cssVar(icon--size)};
+  --c2-phosphor-icon--size: #{css.cssVar(icon--size)};
+  --c2-mat-icon--font-size: #{css.cssVar(icon--size)};
 
-  svg,
-  ::slotted(*) {
+  > * {
     width: 100%;
     height: 100%;
   }

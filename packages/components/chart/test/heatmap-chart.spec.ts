@@ -503,3 +503,24 @@ test('changing the span clears the keyboard focus, which would name another day'
   const clicks = await page.evaluate(() => window.heatmapScenario.events.filter((event) => event.type === 'cell-click').length)
   expect(clicks).toBe(0)
 })
+
+test('a linked c2-chart-legend leaves the colour key in the chart', async ({ page }) => {
+  await open(page)
+  const chart = page.locator('c2-heatmap-chart')
+  await expect(chart).toHaveState('ready')
+  await expect(chart.locator('[part~="scale-key"]')).toBeVisible()
+  // The module path goes in as an argument: the page's Vite server resolves it, not the spec's type-check.
+  await page.evaluate(async (module) => {
+    await import(/* @vite-ignore */ module)
+    const chart = document.querySelector('c2-heatmap-chart')!
+    chart.id ||= 'linked-heatmap'
+    const legend = document.createElement('c2-chart-legend')
+    legend.setAttribute('for', chart.id)
+    chart.after(legend)
+  }, '/packages/components/chart/src/chart-legend.ts')
+  await expect.poll(() => chart.evaluate((element) => (element as unknown as { hasLinkedLegend: boolean }).hasLinkedLegend)).toBe(true)
+  // The linked legend lists series, and a heatmap has none: the key is the chart's own to draw.
+  await expect(chart.locator('[part~="scale-key"]')).toBeVisible()
+  // The series entries moved out: the chart keeps no legend slot of its own beside the linked one.
+  await expect(chart.locator('.legend > slot[name="legend"]')).toHaveCount(0)
+})

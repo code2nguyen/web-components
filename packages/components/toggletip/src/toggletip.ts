@@ -45,7 +45,7 @@ export interface Toggletip {
  *
  * @csspart button - The button that opens and closes the bubble.
  * @csspart icon - The region wrapping the `icon` slot inside the button: the ⓘ by default.
- * @csspart panel - The bubble.
+ * @csspart panel - The popover bubble holding the content.
  * @csspart arrow - The arrow pointing at the button.
  * @csspart content - The live region wrapping the default slot inside the bubble.
  *

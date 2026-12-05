@@ -376,6 +376,12 @@
   font-size: css.cssVar(legend--font-size);
 }
 
+// A linked `c2-chart-legend` took the series entries: the key a chart keeps (colour key, size key) is alone here,
+// with no entries to be pushed away from.
+.legend > :only-child {
+  margin-inline-start: 0;
+}
+
 .legend--start,
 .legend--end {
   flex-direction: column;

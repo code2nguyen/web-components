@@ -10,6 +10,7 @@ import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/
 import { ariaKeyShortcuts, formatShortcut, isEditableTarget, registerShortcuts } from '@c2n/core/shortcut-helper.js'
 import '@c2n/overlay'
 import { LocalizeController } from '@c2n/core/localize.js'
+import { SlotCopies } from '@c2n/core/controllers/slot-copies.js'
 import { searchFieldMessages } from './messages'
 import styles from './search-field.scss?inline'
 
@@ -70,7 +71,7 @@ const STORAGE_PREFIX = 'c2n-search-history:'
  * @slot search-icon - Replaces the magnifier at the start of the field.
  * @slot clear-icon - Replaces the cross of the clear button.
  * @slot suffix-icon - Icon or control at the end of the field, after the clear button and the shortcut hint (a filter toggle, for instance).
- * @slot recent-icon - Replaces the clock shown before each recent search.
+ * @slot recent-icon - Replaces the clock shown before each recent search. Drawn as a copy in each row (a page-level SVG symbol it uses comes along): style it with inline styles, attributes or inherited custom properties; page class rules, listeners and properties set on the slotted element do not reach the copies.
  *
  * @event {Event} input - Re-dispatched from the inner input on every keystroke; also fired when the clear button or a recent search changes the value.
  * @event {Event} change - Re-dispatched from the inner input when the value is committed; also fired when the clear button or a recent search changes the value.
@@ -147,6 +148,8 @@ export class SearchField extends LitElement {
   private readonly msg = new LocalizeController(this, searchFieldMessages)
   /** Label and description handed down by an enclosing `c2-form-field`. Not `field`: that is the box queried below. */
   private readonly fieldContext = new FieldContextConsumer(this, { kind: 'text' })
+  /** A slotted node shows in one slot only: the recent-search rows each draw a copy of the author's icon. */
+  private readonly recentIcon = new SlotCopies(this, 'recent-icon')
 
   /** The query. Setting the attribute after the user has typed no longer updates it, like a native input. */
   @property({ type: String }) value = ''
@@ -610,12 +613,14 @@ export class SearchField extends LitElement {
                 @click=${() => this.pick(item)}
               >
                 <span class="option-icon" aria-hidden="true">
-                  <slot name="recent-icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <circle cx="12" cy="12" r="9"></circle>
-                      <path d="M12 7v5l3 2"></path>
-                    </svg>
-                  </slot>
+                  ${
+                    this.recentIcon.assigned
+                      ? this.recentIcon.copy(String(index))
+                      : html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="12" cy="12" r="9"></circle>
+                          <path d="M12 7v5l3 2"></path>
+                        </svg>`
+                  }
                 </span>
                 <span class="option-text">${this.renderHighlighted(item)}</span>
               </div>`,
@@ -630,7 +635,8 @@ export class SearchField extends LitElement {
     const open = this.open
     const name = this.ariaLabel || this.fieldContext.label || this.placeholder || this.msg.t('search')
     const shortcuts = this.shortcut && !isServer ? [ariaKeyShortcuts(this.shortcutParts.composed), ...this.shortcutParts.bare].filter(Boolean).join(' ') : ''
-    return html`<div class="field" @click=${this.handleFieldClick}>
+    return html`${this.recentIcon.source()}
+      <div class="field" @click=${this.handleFieldClick}>
         ${this.renderLeadingIcon()}
         <input
           class="input"

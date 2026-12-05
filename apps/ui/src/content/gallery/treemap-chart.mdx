@@ -8,6 +8,8 @@ import GalleryGrid from '../../components/GalleryGrid.astro'
 
 import { TreemapChart } from '@c2n/components/chart/treemap-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
+import { ChartLegend } from '@c2n/components/chart/chart-legend'
+import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
 import { Button } from '@c2n/components/button'
 
 <GalleryGrid min="340">
@@ -52,6 +54,23 @@ import { Button } from '@c2n/components/button'
 <c2-treemap-chart class="treemap-mix" label-field="product" label-content="name-value" data='[{"product":"Cloud","revenue":44},{"product":"Licences","revenue":21},{"product":"Support","revenue":14},{"product":"Hardware","revenue":11},{"product":"Training","revenue":6},{"product":"Other","revenue":4}]'>
   <c2-chart-series field="revenue" label="Revenue (%)"></c2-chart-series>
 </c2-treemap-chart>
+```
+
+```html tag=MdxCodeBlock,label=Linked legend and tooltip
+<style>
+  .treemap-linked { display: grid; gap: 8px; width: 100%; }
+  .treemap-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+</style>
+<div class="treemap-linked">
+  <c2-chart-legend for="treemap-linked-chart"></c2-chart-legend>
+  <c2-treemap-chart id="treemap-linked-chart" legend="none" label-field="ticker" group-field="sector" data='[{"sector":"Technology","ticker":"AAPL","cap":3400},{"sector":"Technology","ticker":"MSFT","cap":3100},{"sector":"Technology","ticker":"NVDA","cap":2900},{"sector":"Communication","ticker":"GOOGL","cap":2100},{"sector":"Communication","ticker":"META","cap":1400},{"sector":"Consumer","ticker":"AMZN","cap":1900},{"sector":"Consumer","ticker":"TSLA","cap":800},{"sector":"Health","ticker":"LLY","cap":700},{"sector":"Health","ticker":"UNH","cap":480}]'>
+    <c2-chart-series field="cap" label="Market cap ($bn)"></c2-chart-series>
+  </c2-treemap-chart>
+  <div class="treemap-linked__readout">
+    <span>Hovered tile</span>
+    <c2-chart-tooltip for="treemap-linked-chart" position="inline"></c2-chart-tooltip>
+  </div>
+</div>
 ```
 
 </GalleryGrid>

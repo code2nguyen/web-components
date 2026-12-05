@@ -8,6 +8,8 @@ import GalleryGrid from '../../components/GalleryGrid.astro'
 
 import { WaterfallChart } from '@c2n/components/chart/waterfall-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
+import { ChartLegend } from '@c2n/components/chart/chart-legend'
+import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
 import { Button } from '@c2n/components/button'
 
 <GalleryGrid min="340">
@@ -52,6 +54,23 @@ import { Button } from '@c2n/components/button'
 <c2-waterfall-chart class="waterfall-price" label-field="part" total-label="Shelf price" legend="none" value-labels data='[{"part":"Materials","usd":12.4},{"part":"Labour","usd":6.1},{"part":"Freight","usd":2.3},{"part":"Duty","usd":1.7},{"part":"Margin","usd":9.5}]'>
   <c2-chart-series field="usd" label="USD"></c2-chart-series>
 </c2-waterfall-chart>
+```
+
+```html tag=MdxCodeBlock,label=Linked legend and tooltip
+<style>
+  .waterfall-linked { display: grid; gap: 8px; width: 100%; }
+  .waterfall-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+</style>
+<div class="waterfall-linked">
+  <c2-chart-legend for="waterfall-linked-chart"></c2-chart-legend>
+  <c2-waterfall-chart id="waterfall-linked-chart" legend="none" label-field="item" total-field="total" total-label="Net income" data='[{"item":"Revenue","amount":420,"total":true},{"item":"Cost of sales","amount":-180},{"item":"Services","amount":35},{"item":"Gross profit","total":true},{"item":"Opex","amount":-95},{"item":"Tax","amount":-40}]'>
+    <c2-chart-series field="amount" label="Amount"></c2-chart-series>
+  </c2-waterfall-chart>
+  <div class="waterfall-linked__readout">
+    <span>Hovered step</span>
+    <c2-chart-tooltip for="waterfall-linked-chart" position="inline"></c2-chart-tooltip>
+  </div>
+</div>
 ```
 
 </GalleryGrid>

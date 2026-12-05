@@ -1,4 +1,3 @@
-@use '@c2n/sass/animation';
 @use '@c2n/sass/variables';
 @use '@c2n/sass/css-variable' as css with (
   $prefix: c2-text-field-clear,
@@ -8,10 +7,15 @@
   )
 );
 
-.clear-icon {
-  cursor: pointer;
-  width: css.cssVar(clear-icon--size);
-  color: css.cssVar(clear-icon--color);
-  display: flex;
-  align-items: center;
+.clear-button {
+  // Its own pair first, then the pair of `c2-text-field` it inherits, then its own default.
+  width: css.cssVar(clear-icon--size, --c2-text-field__clear-icon--size);
+  height: css.cssVar(clear-icon--size, --c2-text-field__clear-icon--size);
+  color: css.cssVar(clear-icon--color, --c2-text-field__clear-icon--color);
+}
+
+.clear-button ::slotted(*) {
+  --c2-feather-icon--size: #{css.cssVar(clear-icon--size, --c2-text-field__clear-icon--size)};
+  --c2-phosphor-icon--size: #{css.cssVar(clear-icon--size, --c2-text-field__clear-icon--size)};
+  --c2-mat-icon--font-size: #{css.cssVar(clear-icon--size, --c2-text-field__clear-icon--size)};
 }

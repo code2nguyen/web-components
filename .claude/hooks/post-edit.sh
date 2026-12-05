@@ -8,7 +8,10 @@
 #    variable, or a native control where a c2 element exists. Exit code 2 hands the findings back to the agent.
 #    Errors only: the validator reports a whole file, and these apps carry accepted warnings (native controls the
 #    `check:dogfood` ratchet governs, prose about them), so warnings would hand the agent problems unrelated to its
-#    edit. `npm run check:app-markup` keeps all three trees at 0 errors.
+#    edit. `pnpm run check:app-markup` keeps all three trees at 0 errors.
+# 3. For a docs page (`apps/ui/src/content/**/*.mdx`) runs `scripts/check-docs-mdx.mjs` on it: the page compiles as
+#    MDX (`<GalleryGrid min=360>` does not), and a gallery page's Default card sets no `--c2-*` variable. Both
+#    otherwise surface in `ui:build` or `docs:check`, minutes later.
 #
 # Never fails the edit for its own reasons: a missing prettier, registry or file exits 0.
 set -u
@@ -30,14 +33,29 @@ case "$rel" in
     ;;
 esac
 
+# Both checks run before the hook answers, so the agent gets every finding in one round.
+findings=0
 case "$rel" in
-  apps/examples/* | lab/apps/* | apps/ui/src/*)
-    [ -f packages/tools/mcp/data/registry.json ] || exit 0
-    printf '%s' "$payload" | node packages/tools/mcp/src/cli.ts validate --hook --errors-only
-    status=$?
-    # 2 is "findings for the agent"; anything else is the validator failing (an old Node, a stale registry), not the edit.
-    [ "$status" -eq 2 ] && exit 2
-    exit 0
+  apps/ui/src/content/*.mdx)
+    if [ -d apps/ui/node_modules/@mdx-js/mdx ]; then
+      problems=$(node scripts/check-docs-mdx.mjs "$rel" 2>&1 >/dev/null)
+      # 2 is "problems for the agent"; anything else is the check itself failing, not the edit.
+      if [ $? -eq 2 ]; then
+        printf '%s\n' "$problems" >&2
+        findings=1
+      fi
+    fi
     ;;
 esac
+
+case "$rel" in
+  apps/examples/* | lab/apps/* | apps/ui/src/*)
+    if [ -f packages/tools/mcp/data/registry.json ]; then
+      printf '%s' "$payload" | node packages/tools/mcp/src/cli.ts validate --hook --errors-only
+      # 2 is "findings for the agent"; anything else is the validator failing (an old Node, a stale registry), not the edit.
+      [ $? -eq 2 ] && findings=1
+    fi
+    ;;
+esac
+[ "$findings" -eq 1 ] && exit 2
 exit 0

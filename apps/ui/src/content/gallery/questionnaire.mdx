@@ -217,6 +217,8 @@ questionnaire.questionItemRender = ({ option, selected }) => html`
 
 ## Slots
 
+`header` and `footer` frame the question, and the four button slots replace Previous, Skip, Next and Submit while keeping their behaviour. `empty` replaces the "No questions" message shown while `questions` holds nothing, for instance before the survey has loaded.
+
 <GalleryGrid min="900">
 
 ```html tag=MdxCodeBlock,label=Slotted content
@@ -236,6 +238,12 @@ questionnaire.questionItemRender = ({ option, selected }) => html`
 >
   <c2-button slot="skip-button">Not now</c2-button>
   <c2-button slot="submit-button">Send answers</c2-button>
+</c2-questionnaire>
+```
+
+```html tag=MdxCodeBlock,label=Empty state
+<c2-questionnaire>
+  <span slot="empty">This survey has no questions yet. Add one in the survey builder.</span>
 </c2-questionnaire>
 ```
 

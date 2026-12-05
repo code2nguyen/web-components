@@ -83,7 +83,7 @@ type Mixed = 'all' | 'some' | 'none'
  * @event {Event} input - Fired when the user changes a choice, before `change`. Read `value`.
  * @event {CustomEvent<{ value: ChoiceMatrixValue }>} change - Fired after the user changes a choice. `detail.value` is the new `value`. Not fired for programmatic changes.
  *
- * @csspart table - The table.
+ * @csspart table - The native `<table>` holding the rows and columns.
  * @csspart column-header - A column's title cell.
  * @csspart row-header - A row's title cell, holding its label and description.
  * @csspart description - A row's description.
