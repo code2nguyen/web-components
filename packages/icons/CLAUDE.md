@@ -10,4 +10,4 @@ Guidance for `packages/icons/*`. Claude Code loads this file when it works in th
 
 ## Adding an icon-set package
 
-For a new icon-set package, copy `packages/icons/feather-icons` (the plop generator does not know about icon packages), swap the generator's upstream resolution and tag prefix, add `./packages/icons/<name>:build` to the root wireit list, and wire the demo manifest and doc page by hand.
+For a new icon-set package, copy `packages/icons/feather-icons` (the plop generator does not know about icon packages), swap the generator's upstream resolution and tag prefix, add `@c2n/<name>#build` to the `dependsOn` list in `packages/tools/theme/turbo.json` (the root `build` finds the package by its directory), and wire the demo manifest and doc page by hand.

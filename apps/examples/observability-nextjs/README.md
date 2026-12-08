@@ -32,7 +32,7 @@ The in-app **Built with c2n** sheet maps each page region to package documentati
 
 ```bash
 pnpm --dir apps/examples/observability-nextjs run dev
-pnpm --dir apps/examples/observability-nextjs run build
+pnpm exec turbo run build --filter=./apps/examples/observability-nextjs
 pnpm --dir apps/examples/observability-nextjs run test:unit
 pnpm --dir apps/examples/observability-nextjs run test:e2e
 pnpm --dir apps/examples/observability-nextjs run test:e2e:all

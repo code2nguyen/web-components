@@ -44,7 +44,7 @@ if (!existsSync(mock)) {
 }
 if (!existsSync(join(root, 'packages/tools/theme/dist/theme.css'))) {
   console.warn(
-    '[mock-screenshots] packages/tools/theme/dist/theme.css is missing (pnpm --dir packages/tools/theme run build): the tokens fall back to their light literals',
+    '[mock-screenshots] packages/tools/theme/dist/theme.css is missing (pnpm exec turbo run build --filter=@c2n/theme): the tokens fall back to their light literals',
   )
 }
 

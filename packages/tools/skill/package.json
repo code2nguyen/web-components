@@ -38,30 +38,9 @@
     "url": "git+https://github.com/code2nguyen/web-components.git"
   },
   "scripts": {
-    "build": "wireit",
+    "build": "node scripts/build-skill.ts",
     "prepack": "node scripts/build-skill.ts",
     "test": "node --test scripts/install.test.ts"
-  },
-  "wireit": {
-    "build": {
-      "dependencies": [
-        "../mcp:build"
-      ],
-      "command": "node scripts/build-skill.ts",
-      "files": [
-        "scripts/build-skill.ts",
-        "../mcp/data/registry.json",
-        "package.json"
-      ],
-      "output": [
-        "skills/c2n-components/references/component-catalog.md",
-        ".claude-plugin/plugin.json",
-        ".mcp.json",
-        "mcp.json",
-        "plugin.json"
-      ],
-      "clean": false
-    }
   },
   "devDependencies": {
     "@c2n/config": "workspace:*",

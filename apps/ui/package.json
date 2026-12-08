@@ -5,8 +5,8 @@
   "version": "0.0.0",
   "scripts": {
     "sync:examples": "node scripts/sync-examples.mjs",
-    "prestart": "pnpm --dir ../.. run build && pnpm --dir ../.. --filter @c2n/components run build && pnpm --dir ../.. run examples:build && pnpm run sync:examples",
-    "predev": "pnpm --dir ../.. --filter @c2n/components run build && pnpm run sync:examples",
+    "prestart": "pnpm --dir ../.. exec turbo run build --filter=@c2n/components --filter=./apps/examples/* && pnpm run sync:examples",
+    "predev": "pnpm --dir ../.. exec turbo run build --filter=@c2n/components && pnpm run sync:examples",
     "dev": "astro dev",
     "start": "astro dev",
     "prebuild": "pnpm run sync:examples",

@@ -40,28 +40,8 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "wireit",
-    "type-check": "wireit"
-  },
-  "wireit": {
-    "type-check": {
-      "dependencies": [
-        "../../core:build",
-        "../color-slider:build",
-        "../color-area:build",
-        "../text-field:build",
-        "../select:build",
-        "../list:build",
-        "../overlay:build"
-      ],
-      "command": "tsc -p tsconfig.lib.json --composite false"
-    },
-    "build": {
-      "dependencies": [
-        "type-check"
-      ],
-      "command": "vite build"
-    }
+    "build": "vite build",
+    "type-check": "tsc -p tsconfig.lib.json --composite false"
   },
   "dependencies": {
     "@c2n/color-area": "workspace:*",

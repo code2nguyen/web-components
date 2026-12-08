@@ -71,7 +71,7 @@ The palette lives in `src/app.css` as `--cw-*` tokens, bridged onto `--c2-theme-
 
 ```bash
 pnpm --dir apps/examples/close-workbench-sveltekit run dev
-pnpm --dir apps/examples/close-workbench-sveltekit run build         # svelte-check, then prerender into dist/
+pnpm exec turbo run build --filter=./apps/examples/close-workbench-sveltekit # svelte-check, then prerender into dist/
 pnpm --dir apps/examples/close-workbench-sveltekit run test:unit     # matching, exceptions, journal, reconciliation, filter
 pnpm --dir apps/examples/close-workbench-sveltekit run test:browser  # Playwright against the built app (vite preview)
 ```

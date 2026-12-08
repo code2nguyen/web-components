@@ -15,16 +15,16 @@ pnpm test                         # changed component browser tests in Chromium
 pnpm run test:all                  # all components in Chromium, Firefox and WebKit
 pnpm run test:type-check           # type-check test infrastructure and scenarios
 
-pnpm run build                     # wireit: type-check + vite build for every component package
-pnpm --dir packages/components/checkbox run build  # build one package
+pnpm run build                     # turbo: type-check + vite build for every component package (cached)
+pnpm exec turbo run build --filter=@c2n/checkbox  # build one package, after the packages it depends on
 pnpm --dir packages/components/checkbox run dev    # vite dev server against that package's index.html harness
-pnpm --dir packages/components/checkbox run type-check
+pnpm --dir packages/components/checkbox run type-check  # that package's tsc only: its dependencies must already be built
 
 pnpm run ui                        # build all components, then astro dev (apps/ui)
 pnpm run ui:dev                    # astro dev only (uses previously built dist/)
 pnpm run ui:build                  # build components + astro build
 
-pnpm run lint                      # eslint (wireit-cached)
+pnpm run lint                      # eslint (cached by Turborepo)
 pnpm run lint:fix
 pnpm run format:check              # prettier
 pnpm run format:fix
@@ -32,7 +32,7 @@ pnpm run fix                       # lint:fix + format:fix
 pnpm run check:docs-mdx [file…]    # docs MDX compiles, gallery Default cards are plain: seconds, no site build
 pnpm run check:pr                  # CI's gates in one run, one summary table; component suites in Chromium only (--fast: skip builds and browser suites)
 
-pnpm --dir packages/tools/theme run build     # regenerate @c2n/theme (tokens.css, base.css, tokens.json, report.json) from the component manifests
+pnpm exec turbo run build --filter=@c2n/theme  # regenerate @c2n/theme (tokens.css, base.css, tokens.json, report.json) from the component manifests
 pnpm run build:tools               # after the root build: @c2n/mcp registry (packages/tools/mcp/data/registry.json) + @c2n/skill catalog/version sync
 pnpm run mcp:smoke                 # spawn the MCP server over stdio and exercise every tool
 pnpm run mcp:readiness             # AI readiness: components changed since the last run vs their last score (--full for all) → packages/tools/mcp/readiness/ (committed); skill: ai-readiness
@@ -90,16 +90,18 @@ A `CLAUDE.md` in a subdirectory loads automatically once a session reads or edit
 - `packages/core` — **is itself a package** (`@c2n/core`), not a directory of packages: shared TS helpers (`dom-helper`, `css-helper`, `lit-helper`, controllers). Plain `tsc` build, subpath exports only (`@c2n/core/dom-helper.js`) — no barrel index. It is listed in `pnpm-workspace.yaml` as the bare path `packages/core`, unlike the `components/*` and `tools/*` globs.
 - `apps/ui/` — the Astro docs site (`@c2n/ui`); anything app-level belongs under `apps/`, not `packages/`.
 - `apps/examples/*` — complete example apps per framework, embedded in the docs site under `/demo/<id>/`.
-- `lab/` — the component lab (not a workspace package).
+- `lab/` — the component lab (not a workspace package; only `lab/apps` is one, `@c2n/lab-apps`, so its apps resolve `@c2n/components`).
 - `scripts/generator` — plop generator; `scripts/cem-plugin-customize` — custom-elements-manifest analyzer plugin.
 - Package **directories** are grouped (`components/`, `tools/`) but npm **names** are flat — `packages/components/avatar` is `@c2n/avatar`, `packages/tools/sass` is `@c2n/sass`. Every cross-package reference (`@c2n/core/dom-helper.js`, `@use '@c2n/sass/...'`, `extends: "@c2n/config/tsconfig.lib.json"`) resolves by package name, not by location.
 - `design-board` and `playground` are work-in-progress and deliberately excluded from the root `build` graph.
 
 ## Build orchestration
 
-Wireit drives everything. The root `wireit.examples:build` group is the equivalent explicit list for `apps/examples/*`, and `ui:build` depends on both it and `build`, so `pnpm run ui:build` (what CI runs) still builds the whole site. The root `package.json` `wireit.build.dependencies` is the **explicit list** of every buildable package — a new package is not built until it is added there (the plop generator appends it for you). Per-package, `build` depends on `type-check`, which depends on `../../core:build` (so `@c2n/core` types are always fresh first). A package that imports a sibling component must list that sibling's `:build` there too (`../list:build`), or a clean build type-checks it before the sibling's declarations exist. Component `vite.config.ts` files import the CEM plugin as `../../../scripts/cem-plugin-customize/index`.
+Turborepo drives everything: the tasks are in the root `turbo.json`, and a package with needs of its own extends it with a `turbo.json` beside its `package.json` (`packages/tools/theme`, `framework-types`, `mcp`, `skill`, `packages/umbrella`, `apps/ui`). Per package, `build` depends on its own `type-check`, and `type-check` on the `build` of every package its `package.json` depends on (`^build`), so `@c2n/core` and any sibling component are built first: a package that imports a sibling lists it in `dependencies` (`"workspace:*"`), or a clean build type-checks it before the sibling's declarations exist. Root scripts pick packages with filters: `pnpm run build` is every package under `packages/components/*` and `packages/icons/*` (minus the work-in-progress `design-board`: `--filter=!@c2n/design-board`) plus `@c2n/core`, `@c2n/theme` and `@c2n/angular`; `examples:build` is `apps/examples/*`; `ui:build` is the site, whose `turbo.json` depends on the theme (and so every component) and on every example app. `@c2n/theme` reads every manifest, so its `turbo.json` lists every component's `@c2n/<name>#build` (the plop generator appends it). To build one package and what it needs, `pnpm exec turbo run build --filter=@c2n/<name>`; `pnpm --dir <package> run build` runs only that package's own command.
 
-pnpm's `node_modules` is strict: a package resolves only what its own `package.json` declares, and only its own dependencies' binaries are on its scripts' `PATH`. So every package that runs `tsc` or `vite`, imports `vite-plugin-cem` or `@use`s `@c2n/sass` declares them (the toolchain as `"catalog:"`, pinned once in `pnpm-workspace.yaml`; published packages write the version out: `scripts/catalog-pins.test.mjs`), and every `@c2n/*` dependency is `"workspace:*"`. Root-level scripts, `tests/` and `lab/` resolve from the root `package.json`. A script that needs every workspace package lists them with `workspacePackages()` from `@c2n/config/workspace.js`, not by reading `node_modules/@c2n`.
+Turborepo caches a task by its inputs (the package's tracked and untracked files, minus the generated `react.*` and `vue.*` that `turbo.json` excludes), its dependencies' hashes and the global inputs (`packages/tools/config`, `packages/tools/sass`, the CEM plugin, `pnpm-workspace.yaml`, the Prettier config): a second `pnpm run build` with nothing changed restores everything from `.turbo/`, and a change to one component rebuilds that component, the components that depend on it and the theme. A committed generated file that is also an output (a component's `custom-elements.json`, the skill catalog) still counts as an input, so a build that changes it rebuilds its package once more on the next run; declaring it an output is what makes a cache hit restore it over a hand edit, which CI's freshness check then reports. In CI the cache is shared between runs through the GitHub Actions cache (`rharkor/caching-for-turbo`), except in the release job, which builds what it publishes from scratch. Tasks that write committed files across the repository (`@c2n/framework-types`) or read files outside their package without declaring them (the docs site) are `cache: false`. The root `package.json` depends on no workspace package that depends on components: Turborepo folds the root's internal dependencies into every task's hash, so one there would make any component change rebuild everything. Component `vite.config.ts` files import the CEM plugin as `../../../scripts/cem-plugin-customize/index`.
+
+pnpm's `node_modules` is strict: a package resolves only what its own `package.json` declares, and only its own dependencies' binaries are on its scripts' `PATH`. So every package that runs `tsc` or `vite`, imports `vite-plugin-cem` or `@use`s `@c2n/sass` declares them (the toolchain as `"catalog:"`, pinned once in `pnpm-workspace.yaml`; published packages write the version out: `scripts/catalog-pins.test.mjs`), and every `@c2n/*` dependency is `"workspace:*"`. Root-level scripts, `tests/` and `lab/` resolve from the root `package.json` (the lab apps from `lab/apps/package.json`). A script that needs every workspace package lists them with `workspacePackages()` from `@c2n/config/workspace.js`, not by reading `node_modules/@c2n`.
 
 Vite lib config per package: single ES output, `minify: false`, and `external: /^lit|@c2n/` — Lit and sibling `@c2n/*` packages are never bundled into a component. Keep cross-package dependencies minimal; import through the published subpath (`@c2n/core/dom-helper.js`), not relative paths across packages.
 

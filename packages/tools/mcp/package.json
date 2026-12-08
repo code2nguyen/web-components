@@ -39,15 +39,15 @@
     "url": "git+https://github.com/code2nguyen/web-components.git"
   },
   "scripts": {
-    "build": "wireit",
-    "build:registry": "wireit",
-    "build:tsc": "wireit",
-    "predev": "pnpm run build:registry",
+    "build": "pnpm run build:registry && pnpm run build:tsc",
+    "build:registry": "node scripts/build-registry.ts",
+    "build:tsc": "tsc -p tsconfig.json",
+    "predev": "pnpm --dir ../../.. exec turbo run build:registry --filter=@c2n/mcp",
     "start": "node dist/cli.js",
     "dev": "node src/cli.ts",
-    "preinspect": "pnpm run build:registry",
+    "preinspect": "pnpm --dir ../../.. exec turbo run build:registry --filter=@c2n/mcp",
     "inspect": "pnpm dlx @modelcontextprotocol/inspector node src/cli.ts",
-    "presmoke": "pnpm run build",
+    "presmoke": "pnpm --dir ../../.. exec turbo run build --filter=@c2n/mcp",
     "prepack": "node scripts/build-registry.ts && tsc -p tsconfig.json",
     "smoke": "node scripts/smoke.ts",
     "check:reachability": "node scripts/check-reachability.ts",
@@ -55,53 +55,6 @@
     "test": "node --test scripts/*.test.ts",
     "readiness": "node scripts/readiness.ts",
     "readiness:agent": "node scripts/readiness/agent.ts"
-  },
-  "wireit": {
-    "build:registry": {
-      "dependencies": [
-        "../../..:build",
-        "../framework-types:build"
-      ],
-      "command": "node scripts/build-registry.ts",
-      "files": [
-        "scripts/build-registry.ts",
-        "scripts/gallery.ts",
-        "scripts/usage.ts",
-        "scripts/frontmatter.ts",
-        "src/registry-types.ts",
-        "src/installed.ts",
-        "src/lib/css-var-name.ts",
-        "../../components/*/custom-elements.json",
-        "../../icons/*/custom-elements.json",
-        "../../../apps/ui/src/content/**/*.mdx",
-        "../../../apps/ui/src/data/component-presets.ts",
-        "../../../apps/ui/src/data/component-previews.ts",
-        "../theme/dist/tokens.json",
-        "../../umbrella/package.json",
-        "../skill/skills/c2n-components/references/*.md",
-        "!../skill/skills/c2n-components/references/component-catalog.md",
-        "../../../package.json"
-      ],
-      "output": [
-        "data/registry.json"
-      ]
-    },
-    "build:tsc": {
-      "command": "tsc -p tsconfig.json",
-      "files": [
-        "src/**/*.ts",
-        "tsconfig.json"
-      ],
-      "output": [
-        "dist/**"
-      ]
-    },
-    "build": {
-      "dependencies": [
-        "build:registry",
-        "build:tsc"
-      ]
-    }
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.30.0",

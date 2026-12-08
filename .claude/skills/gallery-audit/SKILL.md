@@ -23,7 +23,7 @@ Running it is an explicit request to drive a browser: the CLAUDE.md "Browser usa
 ## Run locally
 
 1. Build what the audit serves and reads, skipping what is fresh:
-   - components: `pnpm run build` (wireit-cached);
+   - components: `pnpm run build` (cached by Turborepo);
    - the site: `pnpm run ui:build`, or `cd apps/ui && pnpm exec astro build` when the example apps are already built or
      cannot build (Angular needs Node ≥ 22.22.3);
    - the registry (card order and slugs): `pnpm run build:tools`.

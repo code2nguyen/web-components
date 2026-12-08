@@ -70,5 +70,5 @@ The components under `src/symbols/` are generated and committed. The sources are
 
 ```bash
 pnpm --dir packages/icons/symbols run generate
-pnpm --dir packages/icons/symbols run build
+pnpm exec turbo run build --filter=@c2n/symbols
 ```

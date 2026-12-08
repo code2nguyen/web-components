@@ -41,5 +41,5 @@ The components under `src/icons/` are generated and committed. After updating `@
 
 ```bash
 pnpm --dir packages/icons/phosphor-icons run generate
-pnpm --dir packages/icons/phosphor-icons run build
+pnpm exec turbo run build --filter=@c2n/phosphor-icons
 ```

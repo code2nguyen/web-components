@@ -1,0 +1,47 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "envMode": "loose",
+  "globalDependencies": [
+    "packages/tools/config/**",
+    "packages/tools/sass/**",
+    "scripts/cem-plugin-customize/**",
+    "pnpm-workspace.yaml",
+    ".prettierrc.json",
+    ".prettierignore"
+  ],
+  "tasks": {
+    "type-check": {
+      "dependsOn": ["^build"],
+      "outputs": ["types/**", "dist/.tsbuildinfo"],
+      "inputs": ["$TURBO_DEFAULT$", "!custom-elements.json", "!react.d.ts", "!react.js", "!vue.d.ts", "!vue.js"]
+    },
+    "build": {
+      "dependsOn": ["^build", "type-check"],
+      "inputs": ["$TURBO_DEFAULT$", "!custom-elements.json", "!react.d.ts", "!react.js", "!vue.d.ts", "!vue.js"],
+      "outputs": ["dist/**", "types/**", "out/**", "custom-elements.json"]
+    },
+    "//#lint:check": {
+      "inputs": [
+        "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}",
+        "eslint.config.js",
+        "packages/tools/config/eslint.config.js",
+        "!**/dist/**",
+        "!**/build/**",
+        "!**/.next/**",
+        "!**/.svelte-kit/**",
+        "!**/out/**",
+        "!**/coverage/**",
+        "!**/types/**",
+        "!**/node_modules/**",
+        "!**/.astro/**",
+        "!**/.turbo/**",
+        "!apps/ui/public/demo/**",
+        "!playwright-report/**",
+        "!test-results/**",
+        "!.claude/worktrees/**",
+        "!**/*.min.js"
+      ],
+      "outputs": []
+    }
+  }
+}

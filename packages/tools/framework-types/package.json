@@ -31,8 +31,8 @@
     "url": "https://github.com/code2nguyen/web-components.git"
   },
   "scripts": {
-    "build": "wireit",
-    "type-check": "wireit",
+    "build": "node scripts/framework-types/index.ts && node scripts/framework-types/check.ts",
+    "type-check": "tsc -p tsconfig.node.json",
     "generate": "node scripts/framework-types/index.ts",
     "check": "node scripts/framework-types/check.ts"
   },
@@ -44,17 +44,5 @@
     "prettier": "3.6.2",
     "typescript": "6.0.3",
     "vue": "3.5.42"
-  },
-  "wireit": {
-    "type-check": {
-      "command": "tsc -p tsconfig.node.json"
-    },
-    "build": {
-      "dependencies": [
-        "type-check",
-        "../../..:build"
-      ],
-      "command": "node scripts/framework-types/index.ts && node scripts/framework-types/check.ts"
-    }
   }
 }

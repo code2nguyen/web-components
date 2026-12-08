@@ -36,11 +36,11 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - uses: google/wireit@setup-github-actions-caching/v2
+      - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
       - run: pnpm install --frozen-lockfile
       # The example's build depends on the umbrella build, which builds every component the lab apps import.
       - name: Build the components and the example app
-        run: pnpm --dir apps/examples/support-inbox-vue run build
+        run: pnpm exec turbo run build --filter=@c2n/example-support-inbox-vue
       - run: pnpm exec playwright install --with-deps chromium
       - name: Replay the lab
         env:

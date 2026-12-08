@@ -1,7 +1,7 @@
 /**
  * Copies each built example app (`apps/examples/<id>/dist`) into `apps/ui/public/demo/<id>`.
  *
- * Why a copy step rather than pointing Vite's `outDir` straight at `public/`: wireit refuses to track output
+ * Why a copy step rather than pointing Vite's `outDir` straight at `public/`: a build cache restores only output
  * files outside the package that produced them, so each example builds into its own `dist/` (tracked, cached)
  * and the docs site pulls the results in from there. `public/` is the destination because Astro serves it in
  * dev and copies it verbatim into `dist/` on build — one URL shape for both, and no change to the Pages

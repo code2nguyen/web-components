@@ -46,7 +46,7 @@ For each entry:
    (`null` in `$theme`) is not mapped by `@c2n/theme`; one with a default gets `:root` values from `base.css` that
    beat any fallback chain, so a shorthand that should win over per-side variables must come first in `cssVar(...)`
    and have no default.
-3. `pnpm --dir packages/components/<pkg> run build` (regenerates `custom-elements.json`), then
+3. `pnpm exec turbo run build --filter=@c2n/<pkg>` (regenerates `custom-elements.json`), then
    `pnpm exec playwright test packages/components/<pkg> --project=chromium`. When a test fails, check whether it also fails on
    the unchanged source before blaming the change (`git stash push <src path>`), and report a pre-existing failure.
 

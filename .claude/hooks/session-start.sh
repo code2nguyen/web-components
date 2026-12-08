@@ -34,5 +34,5 @@ if [ -x /opt/pw-browsers/chromium ] && [ -n "${CLAUDE_ENV_FILE:-}" ]; then
   echo 'export CHROMIUM_PATH=/opt/pw-browsers/chromium' >> "$CLAUDE_ENV_FILE"
 fi
 
-# Wireit caches every step, so on a resumed container this only rebuilds what changed.
-pnpm --dir packages/tools/mcp run build:registry >&2
+# Turborepo caches every step, so on a resumed container this only rebuilds what changed.
+pnpm run build:registry >&2

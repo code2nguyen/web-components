@@ -38,7 +38,7 @@ const budgetFile = join(packageDir, 'size-budget.json')
 const update = process.argv.includes('--update')
 const add = process.argv.includes('--add')
 
-if (!existsSync(distDir)) throw new Error('dist/ is missing: run `pnpm --dir packages/umbrella run build` first')
+if (!existsSync(distDir)) throw new Error('dist/ is missing: run `pnpm run build:umbrella` first')
 
 const jsFiles = (readdirSync(distDir, { recursive: true }) as string[]).map((file) => file.split(sep).join('/')).filter((file) => file.endsWith('.js'))
 const entries = jsFiles.filter((file) => !file.startsWith('chunks/') && !file.startsWith('types/')).sort()

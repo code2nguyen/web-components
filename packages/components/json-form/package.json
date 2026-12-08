@@ -51,43 +51,9 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "wireit",
+    "build": "vite build",
     "build:only": "vite build",
-    "type-check": "wireit"
-  },
-  "wireit": {
-    "type-check": {
-      "dependencies": [
-        "../../core:build",
-        "../button:build",
-        "../card:build",
-        "../checkbox:build",
-        "../date-input:build",
-        "../date-time-picker:build",
-        "../details:build",
-        "../form-field:build",
-        "../list-item:build",
-        "../number-input:build",
-        "../password-field:build",
-        "../radio:build",
-        "../select:build",
-        "../slider:build",
-        "../steps:build",
-        "../switch:build",
-        "../tabs:build",
-        "../tag-input:build",
-        "../text-field:build",
-        "../textarea:build",
-        "../time-input:build"
-      ],
-      "command": "tsc -p tsconfig.lib.json --composite false"
-    },
-    "build": {
-      "dependencies": [
-        "type-check"
-      ],
-      "command": "vite build"
-    }
+    "type-check": "tsc -p tsconfig.lib.json --composite false"
   },
   "dependencies": {
     "@c2n/core": "workspace:*",

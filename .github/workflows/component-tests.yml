@@ -56,18 +56,21 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      # Turborepo's remote cache, served from the GitHub Actions cache: a package whose inputs did not change since an
+      # earlier run restores its build instead of rebuilding it.
+      - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
       - name: The scaffolded component matches the documented skeleton and conventions
         run: pnpm run check:component-template
       - name: Published packages pin the catalog's toolchain versions
         run: node --test scripts/catalog-pins.test.mjs
-      - run: pnpm --dir packages/umbrella run build
+      - run: pnpm run build:umbrella
       - run: pnpm run docs:check
       # A component or validator change that breaks a lab build's markup makes its report's generated section stale:
       # caught here, on the pull request, not after the merge (`node lab/scripts/readiness.mjs --all` regenerates them).
       - name: Lab reports' AI readiness sections are up to date
-        run: pnpm --dir packages/tools/mcp run build:registry && node lab/scripts/readiness.mjs --check
+        run: pnpm run build:registry && node lab/scripts/readiness.mjs --check
       - name: Every component is reachable through MCP and llms.txt
         run: pnpm run check:reachability
       # Packs every public package as the release does and fails on a `workspace:` or `catalog:` range left in a packed

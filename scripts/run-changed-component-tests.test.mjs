@@ -112,11 +112,10 @@ test('root manifests run everything unless the change cannot reach the suites', 
   }
 })
 
-test('rootManifestImpact: the wireit build list, new lockfile packages, workspace links and new core exports do not count', () => {
-  const root = (extra) => JSON.stringify({ name: 'root', devDependencies: { vite: '7.0.0' }, wireit: { build: { dependencies: ['a'] } }, ...extra })
-  assert.equal(rootManifestImpact('package.json', root(), root({ wireit: { build: { dependencies: ['a', 'b'] } } })), false)
+test('rootManifestImpact: new lockfile packages, workspace links and new core exports do not count', () => {
+  const root = (extra) => JSON.stringify({ name: 'root', devDependencies: { vite: '7.0.0' }, ...extra })
+  assert.equal(rootManifestImpact('package.json', root(), root()), false)
   assert.equal(rootManifestImpact('package.json', root(), root({ devDependencies: { vite: '7.1.0' } })), true)
-  assert.equal(rootManifestImpact('package.json', root(), root({ wireit: { build: { dependencies: ['a'], files: ['x'] } } })), true)
   assert.equal(rootManifestImpact('package.json', undefined, root()), true)
 
   // A pnpm-lock.yaml in miniature: the root importer, one `packages` and one `snapshots` entry per resolved package.

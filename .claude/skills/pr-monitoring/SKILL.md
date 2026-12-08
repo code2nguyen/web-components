@@ -59,7 +59,7 @@ your own `fixup!` commits, as the root `CLAUDE.md` describes). Resolve each conf
 taking one side:
 
 - **Generated files are regenerated, never hand-merged.** Take either side, then rebuild: `custom-elements.json`
-  (`pnpm --dir packages/components/<name> run build`), the umbrella's `src/` and generated `package.json` keys, the
+  (`pnpm exec turbo run build --filter=@c2n/<name>`), the umbrella's `src/` and generated `package.json` keys, the
   skill catalog and the MCP registry (`pnpm run build:tools`), `CHANGELOG.md` and `changelog.json`
   (`pnpm run changelog`), `packages/tools/mcp/readiness/*` (`pnpm run mcp:readiness`), the lab reports
   (`node lab/scripts/readiness.mjs --all`).

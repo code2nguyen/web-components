@@ -56,8 +56,8 @@ short, the shortfalls filed under each component, and coverage (capabilities no 
 names: what to write the next spec about). `--check` exits 1 on an unknown tag, a missing report row or a bad outcome.
 
 A lab app is plain files served by Vite from the repository root (`pnpm exec vite lab/apps/<id>/<direction>`), importing
-`@c2n/components/*` like any consumer: build the umbrella first (`pnpm --dir packages/umbrella run build`, or any example
-app's build). Pick a port outside the browsers' unsafe-port list (4190 is on it).
+`@c2n/components/*` like any consumer: build the umbrella first (`pnpm run build:umbrella`, or any example
+app's build). They get it from `lab/apps/package.json`, a workspace package that depends on `@c2n/components`. Pick a port outside the browsers' unsafe-port list (4190 is on it).
 
 ## AI readiness
 
@@ -129,7 +129,7 @@ merged lab PR shows up with the next deploy. A malformed run record fails the si
 ## Run it
 
 ```bash
-pnpm --dir apps/examples/support-inbox-vue run build       # the app and the components it uses (wireit-cached)
+pnpm exec turbo run build --filter=@c2n/example-support-inbox-vue   # the app and the components it uses (cached)
 node lab/scripts/lab.mjs list                          # targets, journeys, personas
 node lab/scripts/lab.mjs run support-inbox-vue         # every persona × every journey
 node lab/scripts/lab.mjs run support-inbox-vue --personas keyboard --journeys filter --repeat 3

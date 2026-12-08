@@ -48,7 +48,7 @@ node .claude/skills/new-component/scripts/mock-screenshots.mjs <name> [--mobile]
 
 `design-mocks/` is ignored by Git: the mock is a working drawing, and the component replaces it. The script serves the
 repo with the test Vite server, which resolves every `@c2n/*` import to source, and loads `@c2n/theme`'s
-`theme.css` (build it with `pnpm --dir packages/tools/theme run build` if it is missing).
+`theme.css` (build it with `pnpm exec turbo run build --filter=@c2n/theme` if it is missing).
 
 - **Draw the new element with plain HTML and CSS**, and use the real `c2-*` elements for the parts it composes (a
   `c2-select` in a toolbar, a `c2-button` in a footer) through a `<script type="module">` import, so the mock shows
@@ -80,8 +80,7 @@ pnpm install                   # link the new workspace into the packages that d
 `pregenerate` recompiles `scripts/generator/plopfile.ts` → `plopfile.js` first. The generator then:
 
 - copies `scripts/generator/files/wc/**` to `packages/components/<name>` (`package.json`, `vite.config.ts`, tsconfigs, `index.html` harness, `README.md`, `src/<name>.ts`, `src/<name>.scss`, `src/vite-env.d.ts`)
-- adds `"./packages/components/<name>:build"` to the root `package.json` `wireit.build.dependencies`
-- adds the component's `:build` to `packages/tools/theme/package.json` `wireit.build.dependencies` (the theme generator reads its manifest)
+- adds `@c2n/<name>#build` to the `dependsOn` list in `packages/tools/theme/turbo.json` (the theme generator reads its manifest); the root `build` finds the new package by its directory
 - scaffolds the Playwright suite `<package>/test/` (`scenarios.html`, `scenarios.ts`, `fixture.ts`, `<name>.spec.ts`)
 - creates the doc stub `apps/ui/src/content/components/<name>.mdx`
 - the `custom-elements.json` import and `normalizedManifests` entry in `apps/ui/src/store/component-manifests.ts`, the `@c2n/<name>` dependency in `apps/ui/package.json` and in `packages/umbrella/package.json`'s `devDependencies`, the side-effect import in `component-modules.ts`, a placeholder entry in `component-previews.ts`, and the gallery stub `apps/ui/src/content/gallery/<name>.mdx`
@@ -104,7 +103,7 @@ Edit `src/<name>.ts` and `src/<name>.scss` in the new package. Use `packages/com
 - **Action zones** (foundation rule 5): give a complex component `toolbar`/`actions`/`footer` slots and the public methods and events an app's own buttons need, instead of built-in buttons behind flags. Build an action in only when the widget's own pattern requires it, and keep it replaceable through a slot.
 - **Text** (foundation rule 6): no string literal in the template. Each label, `aria-label`, announcement and message is a key in `src/messages.ts` rendered with `this.msg.t(…)`; a text property defaults to empty and falls back to its message.
 - **Data** (foundation rule 3, collection components): the declarative form (child elements read on `slotchange`, and/or a `jsonPropertyConverter` attribute) and the in-memory property feed one internal model; `@property({ attribute: false }) dataSource?: <Class>DataSource` (one async `get<Things>(request)` returning the items and `total`) replaces it for remote or paged data, with `loading`/`empty`/`error` slots and superseded responses dropped. Say in the JSDoc which form wins. See `TableDataSource` in `packages/components/table/src/table-types.ts`.
-- Re-emit native events with `redispatchEvent` from `@c2n/core/dom-helper.js`. Import sibling components by package name (`@c2n/list-item`), never by relative path, and add them to `dependencies` in the package's `package.json` as `"*"` **and** to its `wireit.type-check.dependencies` as `../<sibling>:build` (see `select`). Without the wireit entry a clean `pnpm run build` type-checks this package before the sibling has emitted its declarations and fails with `Cannot find module '@c2n/<sibling>'` - and it only shows up on a fresh checkout, never on a warm one.
+- Re-emit native events with `redispatchEvent` from `@c2n/core/dom-helper.js`. Import sibling components by package name (`@c2n/list-item`), never by relative path, and add them to `dependencies` in the package's `package.json` as `"workspace:*"` (see `select`). Turborepo builds every package listed there (`^build`) before this one's `type-check`; without the entry a clean `pnpm run build` type-checks this package before the sibling has emitted its declarations and fails with `Cannot find module '@c2n/<sibling>'` - and it only shows up on a fresh checkout, never on a warm one.
 - `override` is mandatory on `render`/`update`/etc.; no `any`; prefix unused params with `_`.
 - **An API an agent can read** (AI readiness, below): the class JSDoc says what the element is and when to use it; every public member a consumer may set from script (`render<Part>`, `dataSource`, methods, public getters) has a JSDoc description and a type, and an internal that is public only for TypeScript's sake (a `@query` handle, a handler, internal state) gets `/** @internal */` so the manifest and `get_component` leave it out. A `@cssproperty` whose last segment is not a CSS property (`--size`, `--icon-size`, `--visible-rows`) gets a `- description` saying what it sets (`Width and height of the thumb`). A `@slot` description names the components it typically holds (`a c2-list of c2-list-item links`); a child element's JSDoc names its parent.
 - **Modern platform** (`packages/components/CLAUDE.md`, "Modern web platform"): the platform decisions from step 1, with their fallbacks. In particular: Enter on a text field guarded by `isComposingKey(event)`; focus that has no outline gets `@include focus.forced-colors-ring` (`@use '@c2n/sass/focus'`) and keys on `:focus-visible`; collapsed content stays findable (`::details-content`, `hidden="until-found"`); popups and anything above a modal in the top layer (`popover`, `<dialog>`); no `innerHTML` strings; cross-shadow ARIA through element references; form controls implement `formDisabledCallback` with the fieldset check, `formStateRestoreCallback` and an anchored `setValidity`; a reduced-motion path for every animation.
@@ -139,8 +138,8 @@ wall-clock `*.bench.spec.ts` with a committed baseline.
 ## 7. Verify (match CI)
 
 ```bash
-pnpm --dir packages/components/<name> run build   # type-check + vite build; regenerates custom-elements.json (commit it)
-pnpm --dir packages/tools/theme run build         # regenerate the base theme; read the coverage table / dist/report.json
+pnpm exec turbo run build --filter=@c2n/<name>   # type-check + vite build, after its dependencies; regenerates custom-elements.json (commit it)
+pnpm exec turbo run build --filter=@c2n/theme  # regenerate the base theme, after every component; read the coverage table / dist/report.json
 pnpm run build:tools                           # regenerate the MCP registry (ignored), the skill catalog and the @c2n/components entries (commit those)
 pnpm install                                  # again if build:tools changed packages/umbrella/package.json (e.g. a third-party dependency the package imports)
 pnpm run check:reachability                    # served docs page, description, 3+ intents, umbrella entry, tags resolve (docs/agents/adding-a-component.md)
@@ -219,7 +218,7 @@ that the review was done and what it caught.
 - foundation decisions met: presentation only through CSS variables, extension through slots and `render<Part>` functions, declarative + in-memory + `dataSource` data for a collection component, action zones instead of built-in commands, all text through message keys, and a gallery card for every feature (property-only ones through `<Name>ExamplesRuntime.astro`)
 - `packages/components/<name>/` scaffolded, implemented, built, `custom-elements.json` generated
 - the package stays private (`"private": true`): it ships only inside `@c2n/components`; `pnpm run build:tools` regenerates the umbrella's `src/**` entries (the runtime `.js` and its `.d.ts` declaration, per package and per element module) and its `package.json` exports; commit all of them, and write the README's install and import lines as `npm install @c2n/components` / `import '@c2n/components/<name>'`
-- root `package.json` wireit build list entry + `packages/tools/theme/package.json` build dependency
+- `packages/tools/theme/turbo.json` build dependency
 - `@c2n/theme` regenerated, new variables mapped or listed in `overrides.ts`
 - `pnpm --dir packages/umbrella run size:add` run and `packages/umbrella/size-budget.json` committed (one new line, nothing else changed)
 - `pnpm run build:tools` run (then `pnpm install` again if it changed `packages/umbrella/package.json`, with `pnpm-lock.yaml` committed); generated MCP registry verified and `packages/tools/skill/skills/c2n-components/references/component-catalog.md` committed

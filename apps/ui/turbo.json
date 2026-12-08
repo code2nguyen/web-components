@@ -1,0 +1,24 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "dependsOn": [
+        "@c2n/angular#build",
+        "@c2n/components#build",
+        "@c2n/example-basic-form-html#build",
+        "@c2n/example-close-workbench-sveltekit#build",
+        "@c2n/example-data-platform-html#build",
+        "@c2n/example-log-lens-nextjs#build",
+        "@c2n/example-observability-nextjs#build",
+        "@c2n/example-orders-admin-angular#build",
+        "@c2n/example-support-inbox-vue#build",
+        "@c2n/example-trading-dashboard-react#build",
+        "@c2n/example-wayline-marketing-astro#build",
+        "@c2n/theme#build",
+        "^build"
+      ],
+      "cache": false
+    }
+  }
+}
