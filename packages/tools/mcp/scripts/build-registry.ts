@@ -190,7 +190,8 @@ function modulePathFor(pkg: PackageJson, modulePath: string, perElement: boolean
 
 const rootPackage = readJson<{ wireit: { build: { dependencies: string[] } } }>(join(repoRoot, 'package.json'))
 const buildList = new Set(rootPackage.wireit.build.dependencies.map((d) => d.replace(/^\.\//, '').replace(/:build$/, '')))
-const c2nVersion = readJson<{ version: string }>(join(repoRoot, 'lerna.json')).version
+// Every published package shares the root package.json's version (scripts/release.mjs).
+const c2nVersion = readJson<{ version: string }>(join(repoRoot, 'package.json')).version
 
 const docPages: DocPage[] = []
 for (const [dir, section] of [

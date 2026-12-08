@@ -99,7 +99,7 @@ The `component-lab` skill then reruns every target (regressions first), builds t
 The lab keeps its history in the repository: `lab/runs/` holds one JSON file per recorded run, committed with the
 code it tested. A record has:
 
-- **the library under test:** `lerna.json` version, commit, branch, and whether component sources had local edits;
+- **the library under test:** released version (the root `package.json`'s), commit, branch, and whether component sources had local edits;
 - **the runner:** personas, repeat count, journeys, and whether it was a **full** run (every persona and journey);
 - **the build:** for a target built from a spec, a snapshot of its build report's outcomes (`R1: met`, …) at the time;
 - **results:** each journey × persona with its runs and passes, and every finding with its key, status (new or known)

@@ -80,7 +80,6 @@
         "../../umbrella/package.json",
         "../skill/skills/c2n-components/references/*.md",
         "!../skill/skills/c2n-components/references/component-catalog.md",
-        "../../../lerna.json",
         "../../../package.json"
       ],
       "output": [

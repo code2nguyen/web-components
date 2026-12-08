@@ -3,7 +3,7 @@
  * - `skills/c2n-components/references/component-catalog.md` from `@c2n/mcp`'s registry (a compact discovery index
  *   for when the MCP server is not connected),
  * - the portable and Claude plugin manifests plus their `@c2n/mcp@<version>` pins from `package.json`
- *   (lerna runs this through the `version` lifecycle script during `lerna publish`).
+ *   (`scripts/release.mjs version` runs this through the root `version` script).
  *
  * Node 24 type stripping: erasable TypeScript only.
  */

@@ -40,8 +40,7 @@
   "scripts": {
     "build": "wireit",
     "prepack": "node scripts/build-skill.ts",
-    "test": "node --test scripts/install.test.ts",
-    "version": "node scripts/build-skill.ts && git add .claude-plugin/plugin.json .mcp.json mcp.json plugin.json skills"
+    "test": "node --test scripts/install.test.ts"
   },
   "wireit": {
     "build": {
