@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import type { Flow, FlowEdge, FlowNode } from '../src/flow'
 import { test, expect, accessible } from '../../../../tests/component-fixture'
+import { layout } from './layout'
 
 const NODES: FlowNode[] = [
   { id: 'idea', label: 'Idea' },
@@ -37,7 +38,6 @@ async function between(page: Page, source: string, target: string) {
   return { x: (a.x + a.width + b.x) / 2, y: (a.y + a.height / 2 + b.y + b.height / 2) / 2 }
 }
 const item = (page: Page, value: string) => page.locator(`c2-menu-item[value="${value}"]`)
-const layout = (page: Page) => host(page).evaluate((element: Flow) => element.getLayout())
 const recorded = (page: Page, type?: string) =>
   host(page).evaluate((element, type) => ((element as unknown as { recorded: Recorded[] }).recorded ?? []).filter((r) => !type || r.type === type), type)
 
@@ -120,6 +120,9 @@ test.describe('without editable', () => {
     await node(page, 'draft').dblclick()
     await expect(editor(page)).toHaveCount(0)
     await node(page, 'draft').focus()
+    // Playwright's WebKit still goes back in history on a Backspace outside a text field, which a read-only flow rightly
+    // leaves alone: stop that default once the flow has seen the key.
+    await page.evaluate(() => document.addEventListener('keydown', (event) => event.key === 'Backspace' && event.preventDefault()))
     for (const key of ['n', 'c', 'e', 'F2', 'Delete', 'Backspace']) await page.keyboard.press(key)
     await page.keyboard.press('Enter')
     await expect(editor(page)).toHaveCount(0)
@@ -882,7 +885,11 @@ test.describe('actions', () => {
     expect(await recorded(page, 'node-add')).toHaveLength(1)
   })
 
-  test('addNode() from the toolbar goes beside the node the keyboard was on, even though the button took focus', async ({ page, renderScenario }) => {
+  test('addNode() from the toolbar goes beside the node the keyboard was on, even though the button took focus', async ({
+    page,
+    renderScenario,
+    browserName,
+  }) => {
     await renderScenario(withActions('editable'))
     await wire(page)
     await host(page).evaluate((element: Flow) => {
@@ -909,9 +916,11 @@ test.describe('actions', () => {
     await page.mouse.click(view.x + 24, view.y + view.height - 24)
     await expect(host(page)).toHaveJSProperty('selected', null)
     // Focus leaves the flow for a control outside it (the added node had taken it): the next add goes to the middle
-    // of the view again. A click on bare page does not move focus in every browser, so use a focusable target.
+    // of the view again. Neither a click on bare page nor one on a button (Safari) moves focus in every browser.
     await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<button id="outside">Outside</button>'))
-    await page.locator('#outside').click()
+    // WebKit does not focus a clicked button: the outside control is focused directly there.
+    if (browserName === 'webkit') await page.locator('#outside').focus()
+    else await page.locator('#outside').click()
     await expect(page.locator('#outside')).toBeFocused()
     expect(await host(page).evaluate((element: Flow) => element.shadowRoot!.activeElement)).toBeNull()
     await page.getByRole('button', { name: 'Add node' }).click()
@@ -923,6 +932,90 @@ test.describe('actions', () => {
     expect(Math.abs(added.y - middle.y)).toBeLessThan(view.height / 8)
     // Beside `review` would be just below it, now near the top of the view.
     expect(added.y - review.y).toBeGreaterThan(view.height / 4)
+  })
+
+  test('a toolbar press released outside the flow, then focus outside it, forgets the node the keyboard was on', async ({ page, renderScenario }) => {
+    await renderScenario(withActions('editable'))
+    await wire(page)
+    await page.evaluate(() => document.body.insertAdjacentHTML('afterbegin', '<input id="away" aria-label="Away">'))
+    await host(page).evaluate((element: Flow) => {
+      element.querySelector('button')!.addEventListener('click', () => element.addNode())
+    })
+    await node(page, 'review').focus()
+    // Pressed, dragged off and released elsewhere: no `click`. The button took focus, or (Safari) focus went nowhere.
+    const button = (await page.getByRole('button', { name: 'Add node' }).boundingBox())!
+    const away = (await page.locator('#away').boundingBox())!
+    await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(away.x + away.width / 2, away.y + away.height / 2, { steps: 8 })
+    await page.mouse.up()
+    // Then the user works outside the flow, and adds from the toolbar: not beside `review` (same column, just below it).
+    await page.locator('#away').click()
+    await page.keyboard.type('x')
+    await page.getByRole('button', { name: 'Add node' }).click()
+    await expect(node(page, 'new-1')).toBeVisible()
+    const positions = await layout(page)
+    expect(positions['new-1'].x === positions.review.x && positions['new-1'].y > positions.review.y).toBe(false)
+  })
+
+  for (const inShadowRoot of [false, true])
+    test(`a toolbar control that moves focus within the toolbar still adds beside the node the keyboard was on${inShadowRoot ? ', in an app’s shadow root' : ''}`, async ({
+      page,
+      renderScenario,
+    }) => {
+      await renderScenario(withActions('editable'))
+      // An app that renders the flow in its own shadow root: the document hears its events retargeted to the app.
+      if (inShadowRoot)
+        await host(page).evaluate((element: Flow) => {
+          const app = document.createElement('div')
+          element.before(app)
+          app.attachShadow({ mode: 'open' }).append(element)
+        })
+      await wire(page)
+      // A toolbar control that hands focus to another one (a menu opening on its first item) before it adds.
+      await host(page).evaluate((element: Flow) => {
+        element.querySelector('button')!.addEventListener('click', () =>
+          // In a later task, as a menu focuses its first item once its popover has opened.
+          setTimeout(() => {
+            element.querySelector<HTMLButtonElement>('button:last-of-type')!.focus()
+            element.addNode()
+          }, 50),
+        )
+      })
+      await node(page, 'review').focus()
+      await page.getByRole('button', { name: 'Add node' }).click()
+      await expect(node(page, 'new-1')).toBeVisible()
+      const positions = await layout(page)
+      expect(positions['new-1'].x).toBe(positions.review.x)
+      expect(positions['new-1'].y).toBeGreaterThan(positions.review.y)
+    })
+
+  test('a press on toolbar text, not a control, forgets the node the keyboard was on', async ({ page, renderScenario }) => {
+    await renderScenario(withActions('editable'))
+    await wire(page)
+    await host(page).evaluate((element: Flow) => element.insertAdjacentHTML('beforeend', '<span slot="actions" id="label">Pipeline</span>'))
+    await node(page, 'review').focus()
+    await page.locator('#label').click()
+    // Focus left the flow for nowhere, and no control was pressed: an `addNode()` from outside goes to the view.
+    await host(page).evaluate((element: Flow) => element.addNode())
+    await expect(node(page, 'new-1')).toBeVisible()
+    const positions = await layout(page)
+    expect(positions['new-1'].x === positions.review.x && positions['new-1'].y > positions.review.y).toBe(false)
+  })
+
+  test('a toolbar press after focus had left for nowhere does not add beside the node the user left', async ({ page, renderScenario }) => {
+    await renderScenario(withActions('editable'))
+    await wire(page)
+    await host(page).evaluate((element: Flow) => {
+      element.querySelector('button')!.addEventListener('click', () => element.addNode())
+    })
+    await node(page, 'review').focus()
+    // Focus goes nowhere (a click on bare page does the same), then the toolbar button is pressed.
+    await node(page, 'review').evaluate((element: HTMLElement) => element.blur())
+    await page.getByRole('button', { name: 'Add node' }).click()
+    await expect(node(page, 'new-1')).toBeVisible()
+    const positions = await layout(page)
+    expect(positions['new-1'].x === positions.review.x && positions['new-1'].y > positions.review.y).toBe(false)
   })
 
   test('no-double-click-add: double-clicking empty canvas adds nothing, N and addNode() still do', async ({ page, renderScenario }) => {
