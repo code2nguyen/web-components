@@ -194,3 +194,35 @@ test('an input naming it by commandfor and the submit and untyped buttons of a f
   expect(box.y).toBeGreaterThan(anchor.y)
   expect(await page.locator('c2-button').evaluate((el) => (el as HTMLElement).ariaExpanded)).toBeNull()
 })
+
+test('an overlay moved right after it opens stays closed: the open toggle event still queued is stale by then', async ({ page, renderScenario }) => {
+  await renderScenario(`<section></section>${markup}`)
+  const host = page.locator('c2-overlay')
+  // Opened by its trigger and moved in one task: the popover's `toggle` event (newState "open") is delivered after the
+  // move, which hid the popover without an event of its own.
+  await host.evaluate(async (overlay) => {
+    const toggled = new Promise((resolve) => overlay.addEventListener('toggle', resolve, { once: true }))
+    overlay.ownerDocument.querySelector<HTMLButtonElement>('#anchor')!.click()
+    overlay.ownerDocument.querySelector('section')!.append(overlay)
+    await toggled
+  })
+  await expect(host).not.toBeVisible()
+  await page.getByRole('button', { name: 'Open menu' }).click()
+  await expect(page.getByRole('button', { name: 'Action', exact: true })).toBeVisible()
+})
+
+test('an overlay opened by its property and moved right away is closed, and opens again by its property', async ({ page, renderScenario }) => {
+  await renderScenario(`<section></section>${markup}`)
+  const host = page.locator('c2-overlay')
+  await host.evaluate(async (overlay) => {
+    const toggled = new Promise((resolve) => overlay.addEventListener('toggle', resolve, { once: true }))
+    ;(overlay as HTMLElement & { open: boolean }).open = true
+    await (overlay as HTMLElement & { updateComplete: Promise<boolean> }).updateComplete
+    overlay.ownerDocument.querySelector('section')!.append(overlay)
+    await toggled
+  })
+  await expect(host).not.toBeVisible()
+  await expect(host).toHaveJSProperty('open', false)
+  await host.evaluate((overlay) => ((overlay as HTMLElement & { open: boolean }).open = true))
+  await expect(page.getByRole('button', { name: 'Action', exact: true })).toBeVisible()
+})
