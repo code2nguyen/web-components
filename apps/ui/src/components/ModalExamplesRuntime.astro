@@ -1,0 +1,101 @@
+---
+/**
+ * Plays the application's part in the modal gallery: the Session timeout card runs `@c2n/core`'s `SessionTimeout`
+ * model for a short session, opens the card's warning before it expires, and announces the sign-out through the
+ * shared live region. Only activity inside the card counts, and the session is the card's own (no other tab joins it).
+ */
+---
+
+<script>
+  import { SessionTimeout } from '@c2n/core/session-timeout.js'
+  import { announce } from '@c2n/core/live-region.js'
+
+  const initialized = new WeakSet<Element>()
+  // The sessions of the cards on the page: a client-side navigation away stops them all.
+  const cards = new Map<SessionTimeout, { card: HTMLElement; visibility: IntersectionObserver }>()
+  function stop(session: SessionTimeout) {
+    session.disconnect()
+    cards.get(session)?.visibility.disconnect()
+    cards.delete(session)
+  }
+  document.addEventListener('astro:before-swap', () => {
+    for (const session of [...cards.keys()]) stop(session)
+  })
+
+  function setup(card: HTMLElement) {
+    if (initialized.has(card)) return
+    const warning = card.querySelector<HTMLElement & { open: boolean }>('c2-modal')
+    const countdown = card.querySelector<HTMLElement & { date: Date | undefined }>('c2-countdown')
+    const status = card.querySelector<HTMLElement>('[data-session="status"]')
+    const start = card.querySelector<HTMLElement>('[data-session="start"]')
+    if (!warning || !countdown || !status || !start) return
+    initialized.add(card)
+
+    // A 20-second session that warns for its last 15: idle for 5 seconds to see the warning.
+    const session = new SessionTimeout({ timeout: 20_000, warnBefore: 15_000, channel: false })
+    let started = false
+
+    const draw = () => {
+      warning.open = started && session.state === 'warning'
+      if (started) countdown.date = session.expiresAt
+      start.hidden = started && session.state !== 'expired'
+      if (!started) status.textContent = 'Not signed in'
+      else if (session.state === 'expired') status.textContent = 'You have been signed out'
+      else status.textContent = 'Signed in. Stop clicking, typing and using the mouse wheel in this card for 5 seconds.'
+    }
+    session.addEventListener('change', draw)
+    session.addEventListener('expire', () => announce('You have been signed out'))
+
+    card.addEventListener('click', (event) => {
+      const action = (event.target as Element | null)?.closest('[data-session]')?.getAttribute('data-session')
+      if (action === 'start') {
+        // The button hides once signed in: focus goes to the status, so the warning returns it there when it closes.
+        status.tabIndex = -1
+        // Each sign-in starts a new session, its activity watched in the card only.
+        // Started first: connecting a stopped session judges its old clock, and would announce its expiry.
+        session.start()
+        session.connect(card)
+        started = true
+        draw()
+        status.focus()
+      }
+      if (action === 'stay') session.extend()
+      if (action === 'sign-out') session.expire()
+    })
+    // A reader who scrolled away is reading something else: the demo stops rather than open its warning over the page.
+    const visibility = new IntersectionObserver((entries) => {
+      // The latest entry: one callback may carry a leave and a return.
+      const entry = entries[entries.length - 1]
+      if (entry.isIntersecting || !started) return
+      session.disconnect()
+      started = false
+      draw()
+    })
+    visibility.observe(card)
+    cards.set(session, { card, visibility })
+    draw()
+  }
+
+  function setupAll() {
+    document.querySelectorAll<HTMLElement>('[data-modal-example="session"]').forEach(setup)
+  }
+
+  // The studio and the code toggle may draw the card again: wire the new copy, and stop the sessions of cards gone.
+  // Watched only while the page has a card, and only during that page's visit.
+  const redraws = new MutationObserver((records) => {
+    // Only nodes added or removed: the cards' own text redraws (the status) need nothing.
+    if (!records.some((record) => record.addedNodes.length || record.removedNodes.length)) return
+    // Nor the cards' own changes, or the live region's announcements.
+    if (records.every((record) => record.target instanceof Element && record.target.closest('[data-modal-example], [data-c2-live-region]'))) return
+    setupAll()
+    for (const [session, { card }] of [...cards]) if (!card.isConnected) stop(session)
+  })
+  function watch() {
+    setupAll()
+    redraws.disconnect()
+    if (cards.size) redraws.observe(document.body, { childList: true, subtree: true })
+  }
+  watch()
+  document.addEventListener('astro:page-load', watch)
+  document.addEventListener('astro:before-swap', () => redraws.disconnect())
+</script>

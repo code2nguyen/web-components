@@ -4,9 +4,12 @@ description: 'Ready-made looks for c2-modal: dividers, alerts, bottom sheets, to
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import ModalExamplesRuntime from '../../components/ModalExamplesRuntime.astro'
 
 import { Modal } from '@c2n/components/modal'
 import { Button } from '@c2n/components/button'
+import { Countdown } from '@c2n/components/countdown'
 
 ## Presets
 
@@ -188,3 +191,88 @@ Assigned title, body, and footer nodes take ordinary classes. Use the documented
 ```
 
 </GalleryGrid>
+
+## Session timeout
+
+<ModalExamplesRuntime />
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Session timeout
+<style>
+  .session-timeout {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .session-timeout p {
+    margin: 0;
+  }
+  .session-timeout__clock {
+    --c2-countdown--font-size: 28px;
+    --c2-countdown--font-weight: 600;
+  }
+</style>
+<div class="session-timeout" data-modal-example="session">
+  <p data-session="status">Not signed in</p>
+  <c2-button data-session="start">Sign in for 20 seconds</c2-button>
+  <c2-modal alert no-escape no-backdrop-close hide-close>
+    <span slot="title">You will be signed out soon</span>
+    <p>You have not done anything for a while. To protect your account, you will be signed out when the time below runs out.</p>
+    <c2-countdown class="session-timeout__clock" display="clock" units="minutes seconds" aria-label="Time left"></c2-countdown>
+    <c2-button slot="footer" data-session="stay">Stay signed in</c2-button>
+    <c2-button slot="footer" data-session="sign-out">Sign out</c2-button>
+  </c2-modal>
+</div>
+```
+
+</GalleryGrid>
+
+The Session timeout card runs `SessionTimeout` from `@c2n/core`, the model behind the "You will be signed out" warning of a bank, a government service or an admin console. It watches the page's activity, warns `warnBefore` milliseconds before `timeout` of inactivity runs out, then expires the session; during the warning the page's activity no longer counts, so a stray mouse move cannot dismiss it unread: Stay signed in keeps the session, and so does activity in another of the app's tabs that is still active. The app's tabs share one clock over a `BroadcastChannel`: activity in one keeps the others alive, and Stay signed in or Sign out in one does it in all of them. The card's session is its own and counts only activity inside it. `announce()` from `@c2n/core/live-region.js` tells screen reader users that they were signed out. In a Lit component, `SessionTimeoutController` redraws the host when the state changes and gives the warning's text, translated under `session-timeout`:
+
+```ts tag=CodeBlock
+import { LitElement, html } from 'lit'
+import { customElement } from '@c2n/core/element-helper.js'
+import { SessionTimeoutController, type SessionExtendDetail } from '@c2n/core/controllers/session-timeout.js'
+import { announce } from '@c2n/core/live-region.js'
+import '@c2n/components/modal'
+import '@c2n/components/countdown'
+import '@c2n/components/button'
+
+@customElement('app-shell')
+class AppShell extends LitElement {
+  private readonly session = new SessionTimeoutController(this, { timeout: 15 * 60_000, warnBefore: 2 * 60_000 })
+
+  constructor() {
+    super()
+    // Every tab hears `extend`: only the one where the user chose to stay refreshes the server's session.
+    this.session.model.addEventListener('extend', (event) => {
+      if (!(event as CustomEvent<SessionExtendDetail>).detail.remote) void fetch('/session/refresh', { method: 'POST' })
+    })
+    // Typing in a long form sends no request: tell the server about the activity now and then. The server hears of it
+    // once a minute at most, so `timeout` above is a minute under the server's idle timeout (16 minutes here).
+    let refreshed = 0
+    this.session.model.addEventListener('activity', () => {
+      if (Date.now() - refreshed < 60_000) return
+      refreshed = Date.now()
+      void fetch('/session/refresh', { method: 'POST' })
+    })
+    // The page stays (it shows the sign-in form in render), so the announcement has time to be read.
+    this.session.model.addEventListener('expire', () => announce(this.session.t('signedOut')))
+  }
+
+  render() {
+    const s = this.session
+    // Signing back in starts a new session in this tab.
+    if (s.state === 'expired') return html`<sign-in-form @signed-in=${() => s.model.start()}></sign-in-form>`
+    return html`<c2-modal ?open=${s.state === 'warning'} alert no-escape no-backdrop-close hide-close>
+      <span slot="title">${s.t('title')}</span>
+      <p>${s.t('message')}</p>
+      <c2-countdown display="clock" units="minutes seconds" .date=${s.expiresAt} aria-label=${s.t('timeLeft')}></c2-countdown>
+      <c2-button slot="footer" @click=${() => s.model.extend()}>${s.t('stay')}</c2-button>
+      <c2-button slot="footer" @click=${() => s.model.expire()}>${s.t('signOut')}</c2-button>
+    </c2-modal>`
+  }
+}
+```

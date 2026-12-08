@@ -64,7 +64,9 @@
     "lit": "3.3.3"
   },
   "devDependencies": {
+    "@c2n/button": "workspace:*",
     "@c2n/config": "workspace:*",
+    "@c2n/countdown": "workspace:*",
     "@c2n/sass": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:",

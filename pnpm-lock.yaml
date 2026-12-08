@@ -4925,9 +4925,15 @@ importers:
         specifier: 3.3.3
         version: 3.3.3
     devDependencies:
+      '@c2n/button':
+        specifier: workspace:*
+        version: link:../button
       '@c2n/config':
         specifier: workspace:*
         version: link:../../tools/config
+      '@c2n/countdown':
+        specifier: workspace:*
+        version: link:../countdown
       '@c2n/sass':
         specifier: workspace:*
         version: link:../../tools/sass
