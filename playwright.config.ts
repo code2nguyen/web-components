@@ -1,6 +1,11 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig, devices } from '@playwright/test'
 
+// The worker processes, started after this file is read, take Node's default locale from the environment: on a
+// machine set to French, a suite's server-side render (format-number's hydration test) formats in French. CI's Linux
+// runners are English; pin the same everywhere. The browsers' locale is Playwright's own (`en-US`).
+process.env.LC_ALL = 'en_US.UTF-8'
+
 export default defineConfig({
   testDir: '.',
   testMatch: ['packages/components/*/test/*.spec.ts', 'packages/umbrella/test/*.spec.ts', 'tests/style-contracts/*.spec.ts'],

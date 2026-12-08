@@ -208,6 +208,8 @@ test('the context menu, the ⋯ button and the menu key run actions on the selec
   await option(host, 'Kick-off notes.docx').click()
   await page.keyboard.press('Shift+F10')
   await expect.poll(() => menuValues(menu)).toEqual(['download', 'rename', 'delete'])
+  // The menu takes focus a frame after it opens: an Escape before that closes it and the late focus move is lost.
+  await expect(menu.locator('c2-menu-item[value="download"]')).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(option(host, 'Kick-off notes.docx')).toBeFocused()
   await page.keyboard.press('Delete')

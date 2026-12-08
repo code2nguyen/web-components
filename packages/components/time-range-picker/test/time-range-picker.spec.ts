@@ -9,6 +9,8 @@ const open = async (page: Page) => {
   await page.locator('c2-time-range-picker #trigger').click()
   const dialog = page.getByRole('dialog', { name: 'Choose a time range' })
   await expect(dialog).toBeVisible()
+  // Focus reaches the search after the popover's `toggle` event, a task later: a key pressed before lands on the trigger.
+  await expect(dialog.getByRole('textbox', { name: 'Search quick ranges' })).toBeFocused()
   return dialog
 }
 

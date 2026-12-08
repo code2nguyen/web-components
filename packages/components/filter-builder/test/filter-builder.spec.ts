@@ -1,6 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixture'
+import { accessible } from '../../../../tests/component-fixture'
 
 const tree = (page: Page) => page.getByRole('status', { name: 'Tree' })
 const chips = (page: Page) => page.locator('c2-filter-builder c2-chip.chip')
@@ -238,8 +238,8 @@ test('a narrow bar becomes a Filters button with a sheet of editable conditions'
 for (const state of ['default', 'applied', 'compact']) {
   test(`${state} has no axe violations`, async ({ page, scenario }) => {
     await scenario(state)
-    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
-    expect(results.violations).toEqual([])
+    // After the popover's fade-in: axe measures the colour it sees, mid-fade a lighter one.
+    await accessible(page)
   })
 }
 
@@ -247,8 +247,8 @@ test('the open field picker has no axe violations', async ({ page, scenario }) =
   await scenario('applied')
   await addButton(page).click()
   await expect(search(page)).toBeFocused()
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
-  expect(results.violations).toEqual([])
+  // After the popover's fade-in: axe measures the colour it sees, mid-fade a lighter one.
+  await accessible(page)
 })
 
 test('the whole flow works from the keyboard and focus returns to the chip', async ({ page, scenario }) => {
@@ -422,7 +422,7 @@ test('labels translate the tree layout', async ({ page, scenario }) => {
 for (const state of ['tree-group', 'tree-then']) {
   test(`${state} has no axe violations`, async ({ page, scenario }) => {
     await scenario(state)
-    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
-    expect(results.violations).toEqual([])
+    // After the popover's fade-in: axe measures the colour it sees, mid-fade a lighter one.
+    await accessible(page)
   })
 }

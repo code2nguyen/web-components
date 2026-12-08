@@ -356,8 +356,13 @@ test('the in-text highlight keeps the input metrics and scrolls with a long quer
       return { scroll: element.scrollLeft, shift: 0 - new DOMMatrix(getComputedStyle(text).transform).m41 }
     })
   await expect.poll(async () => (await offsets()).scroll).toBeGreaterThan(0)
-  const { scroll, shift } = await offsets()
-  expect(shift).toBe(scroll)
+  // The copy follows the input on its `scroll` event, a frame after the input scrolled: it catches up, never drifts.
+  await expect
+    .poll(async () => {
+      const { scroll, shift } = await offsets()
+      return shift - scroll
+    })
+    .toBe(0)
   await page.keyboard.press('Home')
   await expect.poll(async () => (await offsets()).shift).toBe(0)
 })
