@@ -92,13 +92,25 @@ test('applies a typed absolute range and remembers it', async ({ page, renderSce
   const to = dialog.getByRole('textbox', { name: 'To' })
   await expect(from).toHaveValue('now-1h')
   await from.fill('2026-10-20T09:00')
-  await expect(dialog.locator('#draft-from-resolved')).toHaveText('Oct 20, 2026, 9:00:00 AM')
+  // The browser's own medium date and time style: WebKit writes "Oct 20, 2026 at 9:00:00 AM", the others "…, 9:00:00 AM".
+  const resolved = await page.evaluate(() =>
+    new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'medium' }).format(Date.UTC(2026, 9, 20, 9)),
+  )
+  expect(resolved).toMatch(/^Oct 20, 2026(,| at) 9:00:00\sAM$/)
+  await expect(dialog.locator('#draft-from-resolved')).toHaveText(resolved)
   await to.fill('2026-10-20T17:30')
   await to.press('Enter')
 
   await expect(dialog).toBeHidden()
   await expect(host).toHaveAttribute('data-events', JSON.stringify([{ from: '2026-10-20T09:00', to: '2026-10-20T17:30', timeZone: 'UTC' }]))
-  await expect(host.locator('#trigger .label')).toHaveText('Oct 20, 9:00 AM → 5:30 PM')
+  // The start with its day, the end (same day) as a time; WebKit again writes "Oct 20 at 9:00 AM".
+  const label = await page.evaluate(() => {
+    const format = (options: Intl.DateTimeFormatOptions, instant: number) =>
+      new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit', ...options }).format(instant)
+    return `${format({ month: 'short', day: 'numeric' }, Date.UTC(2026, 9, 20, 9))} → ${format({}, Date.UTC(2026, 9, 20, 17, 30))}`
+  })
+  expect(label).toMatch(/^Oct 20(,| at) 9:00\sAM → 5:30\sPM$/)
+  await expect(host.locator('#trigger .label')).toHaveText(label)
   await expect(host.locator('#trigger .time-zone')).toHaveText('UTC')
 
   const again = await open(page)

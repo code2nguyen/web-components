@@ -107,7 +107,7 @@ async function connect(page: Page, from: string, to: { x: number; y: number }, r
 }
 
 test.describe('without editable', () => {
-  test('a read-only flow has no handles, no edge targets and ignores the editing gestures and keys', async ({ page, renderScenario }) => {
+  test('a read-only flow has no handles, no edge targets and ignores the editing gestures and keys', async ({ page, renderScenario, browserName }) => {
     await renderScenario(flow({ attributes: '' }))
     await wire(page, false)
     const before = await layout(page)
@@ -122,7 +122,8 @@ test.describe('without editable', () => {
     await node(page, 'draft').focus()
     // Playwright's WebKit still goes back in history on a Backspace outside a text field, which a read-only flow rightly
     // leaves alone: stop that default once the flow has seen the key.
-    await page.evaluate(() => document.addEventListener('keydown', (event) => event.key === 'Backspace' && event.preventDefault()))
+    if (browserName === 'webkit')
+      await page.evaluate(() => document.addEventListener('keydown', (event) => event.key === 'Backspace' && event.preventDefault()))
     for (const key of ['n', 'c', 'e', 'F2', 'Delete', 'Backspace']) await page.keyboard.press(key)
     await page.keyboard.press('Enter')
     await expect(editor(page)).toHaveCount(0)
