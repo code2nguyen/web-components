@@ -202,6 +202,12 @@ jobs:
       - name: Show what every package would publish
         run: pnpm exec lerna exec --no-private --concurrency 1 -- pnpm pack --dry-run
 
+      # `pnpm pack` replaces `workspace:` ranges itself, after `prepack`; `lerna publish` replaces them before it, so a
+      # `prepack` that regenerates package.json undoes Lerna's rewrite (@c2n/components@1.0.33 shipped `workspace:*`).
+      # This replays Lerna's order on every public package and fails on a range npm cannot install.
+      - name: Every package publishes installable dependency ranges
+        run: pnpm run check:publish-manifests
+
       - name: Configure git author for the version commit
         if: ${{ !inputs.dry_run }}
         run: |

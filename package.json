@@ -54,7 +54,8 @@
     "test:style-contracts": "playwright test tests/style-contracts",
     "verify:style-contracts": "node scripts/verify-style-contracts.mjs",
     "check:bundle-size": "pnpm --dir packages/umbrella run size",
-    "check:example-theme": "node packages/tools/mcp/scripts/theme-examples.ts --check"
+    "check:example-theme": "node packages/tools/mcp/scripts/theme-examples.ts --check",
+    "check:publish-manifests": "node scripts/check-publish-manifests.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
