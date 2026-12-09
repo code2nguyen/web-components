@@ -128,3 +128,32 @@ test('a custom validity message is announced once reported', async ({ page, rend
   await picker(page).evaluate((element: Picker & { setCustomValidity(message: string): void }) => element.setCustomValidity(''))
   await expect.poll(() => axInvalid(page, 'group', 'Height')).not.toBe('true')
 })
+
+test("a page's silent form.checkValidity() leaves a custom validity message unannounced", async ({ page, renderScenario, browserName }) => {
+  test.skip(browserName !== 'chromium', 'reads the accessibility tree over CDP')
+  await renderScenario(`<form lang="en"><c2-wheel-picker label="Height" columns='${HEIGHT}'></c2-wheel-picker><button>Save</button></form>`)
+  await picker(page).evaluate((element: Picker & { setCustomValidity(message: string): void }) => element.setCustomValidity('Too short'))
+  await page.locator('form').evaluate((form: HTMLFormElement) => form.checkValidity())
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)))
+  expect(await axInvalid(page, 'group', 'Height')).not.toBe('true')
+})
+
+test('a failed submit announces a custom validity message', async ({ page, renderScenario, browserName }) => {
+  test.skip(browserName !== 'chromium', 'reads the accessibility tree over CDP')
+  await renderScenario(`<form lang="en"><c2-wheel-picker label="Height" columns='${HEIGHT}'></c2-wheel-picker><button>Save</button></form>`)
+  await picker(page).evaluate((element: Picker & { setCustomValidity(message: string): void }) => element.setCustomValidity('Too short'))
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect.poll(() => axInvalid(page, 'group', 'Height')).toBe('true')
+})
+
+test('reportValidity() right after insertion, before the first render, draws the error before it returns', async ({ page, renderScenario }) => {
+  await renderScenario('<form></form>')
+  const result = await page.locator('form').evaluate((form: HTMLFormElement) => {
+    const element = document.createElement('c2-wheel-picker') as HTMLElement & { setCustomValidity(message: string): void; reportValidity(): boolean }
+    element.setCustomValidity('Pick a later time')
+    form.append(element)
+    const valid = element.reportValidity()
+    return { valid, drawn: !!element.shadowRoot?.querySelector('[aria-invalid="true"]') }
+  })
+  expect(result).toEqual({ valid: false, drawn: true })
+})

@@ -4,6 +4,7 @@ import { live } from 'lit/directives/live.js'
 import { property, arrayPropertyConverter } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
+import { observeSubmitAttempts, onReportedInvalid } from '@c2n/core/submit-attempt.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
 import { disabledByAncestor, redispatchEvent } from '@c2n/core/dom-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
@@ -138,7 +139,7 @@ export class CardInput extends LitElement {
   @state() private cvcDigits = ''
   /** Parts that lost focus once: only their problems show. */
   @state() private touched = new Set<Segment>()
-  /** Set by `reportValidity()`: from then on a missing card is announced too. */
+  /** Set by a submit attempt or `reportValidity()`: from then on a missing card is announced too. */
   @state() private validityShown = false
   @state() private disabledByForm = false
   /** The detected brand's name, in a polite live region: announced once per change. */
@@ -152,8 +153,9 @@ export class CardInput extends LitElement {
   constructor() {
     super()
     this.internals.role = 'group'
-    // A failed submit shows every problem, as if each part had been left.
-    this.addEventListener('invalid', () => (this.touched = new Set<Segment>(['number', 'expiry', 'cvc'])))
+    // A failed submit or report shows every problem, as if each part had been left, and announces it. A page's silent
+    // `form.checkValidity()` fires `invalid` too, and shows nothing.
+    this.addEventListener('invalid', (event) => onReportedInvalid(event, this.showReported))
   }
 
   /** A page kept in the back/forward cache must not keep the card: it is cleared as the page is stored. */
@@ -163,6 +165,7 @@ export class CardInput extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback()
+    observeSubmitAttempts(this)
     window.addEventListener('pagehide', this.handlePageHide)
   }
 
@@ -232,11 +235,19 @@ export class CardInput extends LitElement {
   }
 
   reportValidity() {
-    // Reported, so announced: unlike the `invalid` event, which a page's `form.checkValidity()` fires as well.
+    // Reported, so announced from now on, as before any change; the parts are touched only if the report fails.
+    this.validityShown = true
+    // Drawn before the browser moves the focus in, even if the report goes unrecognised.
+    if (this.isConnected) this.performUpdate()
+    return this.internals.reportValidity()
+  }
+
+  /** A failed report or submit: every problem shows, as if each part had been left, and is announced. */
+  private readonly showReported = () => {
+    this.touched = new Set<Segment>(['number', 'expiry', 'cvc'])
     this.validityShown = true
     // Drawn now, so the control is marked invalid when the report moves the focus into it.
-    this.performUpdate()
-    return this.internals.reportValidity()
+    if (this.isConnected) this.performUpdate()
   }
 
   setCustomValidity(message: string) {
@@ -303,7 +314,7 @@ export class CardInput extends LitElement {
     return !!(this.numberDigits || this.expiryDigits || this.cvcDigits)
   }
 
-  /** The error `reportValidity()` reported, when no part has one of its own. */
+  /** The error a submit attempt or `reportValidity()` reported, when no part has one of its own. */
   private reportedError(): { segment: Segment; message: string } | null {
     if (!this.validityShown || this.effectiveDisabled) return null
     if (this.customValidityMessage) return { segment: 'number', message: this.customValidityMessage }
@@ -314,7 +325,7 @@ export class CardInput extends LitElement {
 
   /**
    * Whether the error is shown, on the host and on the field alike: a part's error, an enclosing field's error, or a
-   * missing card or custom message once `reportValidity()` reported it.
+   * missing card or custom message once a submit attempt or `reportValidity()` reported it.
    */
   private get errorShown(): boolean {
     return (!!this.firstError() || !!this.reportedError() || this.field.invalid) && !this.effectiveDisabled
@@ -477,7 +488,7 @@ export class CardInput extends LitElement {
 
   override render() {
     const disabled = this.effectiveDisabled
-    // A missing card or custom message reported by `reportValidity()` shows on the number, where the focus goes.
+    // A missing card or custom message reported by a submit attempt or `reportValidity()` shows on the number, where the focus goes.
     // A reported custom message comes first, as in the validity; then a part's own error.
     const error = (this.validityShown && this.customValidityMessage ? this.reportedError() : null) ?? this.firstError() ?? this.reportedError()
     const invalid = this.errorShown

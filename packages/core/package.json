@@ -64,6 +64,10 @@
       "types": "./dist/shortcut-helper.d.ts",
       "default": "./dist/shortcut-helper.js"
     },
+    "./submit-attempt.js": {
+      "types": "./dist/submit-attempt.d.ts",
+      "default": "./dist/submit-attempt.js"
+    },
     "./sync-status.js": {
       "types": "./dist/sync-status.d.ts",
       "default": "./dist/sync-status.js"

@@ -276,3 +276,15 @@ test('a translation reads its own unit words and writes the long format in its l
   await page.keyboard.press('Tab')
   await expect(message(field(page))).toHaveText('Saisissez une durée comme 1 h 30 min')
 })
+
+test("a page's silent form.checkValidity() shows no message; a submit attempt does", async ({ page, renderScenario }) => {
+  await renderScenario(`<form><c2-duration-input name="a" aria-label="Estimate" required></c2-duration-input><button>Save</button></form>`)
+  // A page that enables its submit button from the form's validity checks it on load.
+  await page.locator('form').evaluate(async (form: HTMLFormElement) => {
+    form.checkValidity()
+    await new Promise((resolve) => setTimeout(resolve))
+  })
+  await expect(message(field(page))).toHaveCount(0)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(message(field(page))).toHaveText('Enter a duration')
+})

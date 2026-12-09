@@ -55,3 +55,14 @@ test('the intro is the first paragraph of prose, past a multi-line import block'
   assert.equal(introOf('Press\n<kbd>Enter</kbd> to commit the value.\n- first\n- second'), 'Press <kbd>Enter</kbd> to commit the value.')
   assert.equal(introOf('Intro text.\n<UsageBlock />'), 'Intro text.')
 })
+
+test("a quoted value is unescaped: '' in single quotes, a backslash in double quotes", () => {
+  const { frontmatter } = parseFrontmatter(`---\ndescription: 'Formatted for the reader''s language.'\ntitle: "A \\"quoted\\" word"\nplain: It's plain\n---\n`)
+  assert.equal(frontmatter.description, "Formatted for the reader's language.")
+  assert.equal(frontmatter.title, 'A "quoted" word')
+  const escapes = parseFrontmatter('---\ndescription: "a\\tb \\u00e9 \\/ \\\\ \\q"\n---\n').frontmatter.description
+  assert.equal(escapes, 'a\tb é / \\ \\q')
+  // A code point past Unicode's last is kept as written, not thrown on.
+  assert.equal(parseFrontmatter('---\ntitle: "\\UFFFFFFFF"\n---\n').frontmatter.title, '\\UFFFFFFFF')
+  assert.equal(frontmatter.plain, "It's plain")
+})

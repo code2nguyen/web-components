@@ -195,3 +195,31 @@ test('a reported custom message is the error shown, as in the validity', async (
   })
   await expect(card(page).locator('[part="error"]')).toHaveText('Card declined')
 })
+
+test("a page's silent form.checkValidity() shows nothing; a failed submit shows and announces the missing card", async ({
+  page,
+  renderScenario,
+  browserName,
+}) => {
+  await renderScenario(`<form lang="en"><c2-card-input required label="Card"></c2-card-input><button>Pay</button></form>`)
+  // A page that enables its submit button from the form's validity checks it on load.
+  await page.locator('form').evaluate(async (form: HTMLFormElement) => {
+    form.checkValidity()
+    await new Promise((resolve) => setTimeout(resolve))
+  })
+  await expect(card(page).locator('[part="field"]')).not.toHaveClass(/field--invalid/)
+  await page.getByRole('button', { name: 'Pay' }).click()
+  await expect(card(page).locator('[part="field"]')).toHaveClass(/field--invalid/)
+  if (browserName === 'chromium') await expect.poll(() => axInvalid(page, 'group', 'Card')).toBe('true')
+})
+
+test('reportValidity() right after insertion, before the first render, reports a required card-input with no value', async ({ page, renderScenario }) => {
+  await renderScenario('<form></form>')
+  const result = await page.locator('form').evaluate((form: HTMLFormElement) => {
+    const element = document.createElement('c2-card-input') as HTMLElement & { required: boolean; reportValidity(): boolean }
+    element.required = true
+    form.append(element)
+    return element.reportValidity()
+  })
+  expect(result).toBe(false)
+})

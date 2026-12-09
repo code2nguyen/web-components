@@ -60,6 +60,359 @@ test('shows the error when a form submit finds the control invalid', async ({ pa
   await expect(supporting(page)).toHaveText('Fill in this field.')
 })
 
+/** Runs the page's silent check, then lets the task and any update it scheduled finish. */
+const checkSilently = (page: Page) =>
+  page.locator('form').evaluate(async (form: HTMLFormElement) => {
+    const valid = form.checkValidity()
+    await new Promise((resolve) => setTimeout(resolve))
+    await Promise.all([...form.querySelectorAll('c2-form-field')].map((element) => (element as FormField).updateComplete))
+    return valid
+  })
+
+test("a page's silent form.checkValidity() shows no error; the submit attempt after it does", async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<form><c2-form-field label="Full name"><c2-text-field name="fullName" required></c2-text-field></c2-form-field>
+      <c2-form-field label="City"><input name="city" required></c2-form-field><button>Save</button></form>`,
+  )
+  // A page that enables its submit button from the form's validity checks on load and on every edit.
+  expect(await checkSilently(page)).toBe(false)
+  await expect(field(page).first()).not.toHaveState('user-invalid')
+  await expect(field(page).nth(1)).not.toHaveState('user-invalid')
+  await expect(supporting(page).first()).not.toHaveText('Fill in this field.')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(field(page).first()).toHaveState('user-invalid')
+  await expect(field(page).nth(1)).toHaveState('user-invalid')
+})
+
+test('Enter in a native input is a submit attempt', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<form><c2-form-field label="Full name"><input name="fullName"></c2-form-field>
+      <c2-form-field label="City"><c2-text-field name="city" required></c2-text-field></c2-form-field><button>Save</button></form>`,
+  )
+  await page.locator('input[name="fullName"]').press('Enter')
+  await expect(field(page).nth(1)).toHaveState('user-invalid')
+  await expect(field(page).first()).not.toHaveState('user-invalid')
+})
+
+test("the page's own form.reportValidity() or requestSubmit() shows the errors", async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<form><c2-form-field label="Full name"><c2-text-field name="fullName" required></c2-text-field></c2-form-field>
+      <c2-form-field label="City"><c2-text-field name="city" required></c2-text-field></c2-form-field></form>`,
+  )
+  // A wizard's Next button, which is no submit button, checks its step with a report.
+  await page.locator('form').evaluate((form: HTMLFormElement) => form.reportValidity())
+  await expect(field(page).first()).toHaveState('user-invalid')
+  await expect(field(page).nth(1)).toHaveState('user-invalid')
+  await expect(page.getByRole('textbox', { name: 'Full name' })).toBeFocused()
+})
+
+test('a silent check on change, then the focus moving into a failing field, shows no error', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<form><c2-form-field label="Name"><c2-text-field name="name"></c2-text-field></c2-form-field>
+      <c2-form-field label="Email"><c2-text-field name="email" required></c2-text-field></c2-form-field>
+      <c2-form-field label="City"><c2-text-field name="city" required></c2-text-field></c2-form-field><button>Save</button></form>`,
+  )
+  await page.locator('form').evaluate((form: HTMLFormElement) => form.addEventListener('change', () => form.checkValidity()))
+  await page.getByRole('textbox', { name: 'Name' }).fill('Ada')
+  await page.getByRole('textbox', { name: 'Email' }).click()
+  await page.keyboard.type('a')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('textbox', { name: 'City' })).toBeFocused()
+  await expect(field(page).nth(2)).not.toHaveState('user-invalid')
+})
+
+test('Enter that submits nothing is no submit attempt', async ({ page, renderScenario }) => {
+  // Two text inputs and no submit button: Enter does not submit the form.
+  await renderScenario(
+    `<form><c2-form-field label="First"><input name="first"></c2-form-field><c2-form-field label="Last"><input name="last"></c2-form-field>
+      <c2-form-field label="City"><c2-text-field name="city" required></c2-text-field></c2-form-field></form>`,
+  )
+  await page.locator('form').evaluate((form: HTMLFormElement) => form.addEventListener('change', () => form.checkValidity()))
+  await page.locator('input[name="first"]').fill('Ada')
+  await page.locator('input[name="first"]').press('Enter')
+  await page.locator('input[name="last"]').focus()
+  await expect(field(page).nth(2)).not.toHaveState('user-invalid')
+})
+
+test("a report whose first failing control is a native input, or already has the focus, shows every field's error", async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<form><c2-form-field label="Code"><input name="code" required></c2-form-field>
+      <c2-form-field label="City"><c2-text-field name="city" required></c2-text-field></c2-form-field></form>`,
+  )
+  await page.locator('input[name="code"]').focus()
+  await page.locator('form').evaluate((form: HTMLFormElement) => form.requestSubmit())
+  await expect(field(page).first()).toHaveState('user-invalid')
+  await expect(field(page).nth(1)).toHaveState('user-invalid')
+})
+
+test("a control's own reportValidity() shows its field's error", async ({ page, renderScenario }) => {
+  await renderScenario(`<form><c2-form-field label="City"><c2-text-field name="city" required></c2-text-field></c2-form-field></form>`)
+  await page.getByRole('textbox', { name: 'City' }).focus()
+  await page.locator('c2-text-field').evaluate((element) => (element as HTMLElement & { reportValidity(): boolean }).reportValidity())
+  await expect(field(page)).toHaveState('user-invalid')
+})
+
+test('a failed submit shows the errors when a handler stops the click from propagating', async ({ page, renderScenario }) => {
+  // A modal that keeps its clicks from closing it, or a framework's `@click.stop`.
+  await renderScenario(
+    `<div onclick="event.stopPropagation()"><form><c2-form-field label="City"><c2-text-field name="city" required></c2-text-field></c2-form-field><button>Save</button></form></div>`,
+  )
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(field(page)).toHaveState('user-invalid')
+})
+
+test("a check in the submit button's own click handler, or a cancelled click, shows no error", async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<form><c2-form-field label="City"><c2-text-field name="city" required></c2-text-field></c2-form-field>
+      <button onclick="this.form.checkValidity(); event.preventDefault()">Save</button></form>`,
+  )
+  await page.getByRole('button', { name: 'Save' }).click()
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)))
+  await expect(field(page)).not.toHaveState('user-invalid')
+})
+
+test('Enter in the only input of a form without a submit button is a submit attempt', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<form><c2-form-field label="Code"><input name="code" required></c2-form-field>
+      <c2-form-field label="City"><c2-text-field name="city" required></c2-text-field></c2-form-field></form>`,
+  )
+  await page.locator('input[name="code"]').press('Enter')
+  await expect(field(page).first()).toHaveState('user-invalid')
+  await expect(field(page).nth(1)).toHaveState('user-invalid')
+})
+
+test('a check the page runs in its submit handler after a valid submit shows no error', async ({ page, renderScenario }) => {
+  await renderScenario(`<form><c2-form-field label="City"><input name="city" required value="Lyon"></c2-form-field><button>Save</button></form>`)
+  // Save, empty the field for the next entry, and disable Save until it is valid again.
+  await page.locator('form').evaluate((form: HTMLFormElement) =>
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      form.querySelector('input')!.value = ''
+      form.querySelector('button')!.disabled = !form.checkValidity()
+    }),
+  )
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled()
+  await expect(field(page)).not.toHaveState('user-invalid')
+})
+
+test('a check in the submit handler of a form inside a shadow root shows no error after a valid submit', async ({ page, renderScenario }) => {
+  await renderScenario(`<div id="app"></div>`)
+  // An app whose own components render the form in their shadow roots (Lit, Stencil, Angular ShadowDom).
+  await page.evaluate(() => {
+    const root = document.getElementById('app')!.attachShadow({ mode: 'open' })
+    root.innerHTML = `<form><c2-form-field label="City"><input name="city" required value="Lyon"></c2-form-field><button>Save</button></form>`
+    const form = root.querySelector('form')!
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      form.querySelector('input')!.value = ''
+      form.querySelector('button')!.disabled = !form.checkValidity()
+    })
+  })
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled()
+  await expect(field(page)).not.toHaveState('user-invalid')
+})
+
+test('a failed submit of a form inside a closed shadow root shows the errors', async ({ page, renderScenario }) => {
+  await renderScenario(`<div id="app"></div>`)
+  const box = await page.evaluate(async () => {
+    const root = document.getElementById('app')!.attachShadow({ mode: 'closed' })
+    root.innerHTML = `<form><c2-form-field label="City"><c2-text-field name="city" required></c2-text-field></c2-form-field><button>Save</button></form>`
+    ;(window as unknown as { appRoot: ShadowRoot }).appRoot = root
+    // Measure once the field has rendered and moved the button.
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    const { x, y, width, height } = root.querySelector('button')!.getBoundingClientRect()
+    return { x: x + width / 2, y: y + height / 2 }
+  })
+  await page.mouse.click(box.x, box.y)
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { appRoot: ShadowRoot }).appRoot.querySelector('c2-form-field')!.matches(':state(user-invalid)')))
+    .toBe(true)
+})
+
+test("a standalone control's report in a shadow root does not show the error of a field a form check reaches meanwhile", async ({ page, renderScenario }) => {
+  await renderScenario(`<div id="app"></div>`)
+  await page.evaluate(() => {
+    const root = document.getElementById('app')!.attachShadow({ mode: 'open' })
+    root.innerHTML = `<form><c2-form-field label="Name"><c2-text-field name="name"></c2-text-field></c2-form-field>
+      <c2-text-field name="query" aria-label="Query" required></c2-text-field>
+      <c2-form-field label="City"><c2-text-field name="city" required></c2-text-field></c2-form-field></form>`
+    const form = root.querySelector('form')!
+    form.addEventListener('change', () => form.checkValidity())
+  })
+  await page.getByRole('textbox', { name: 'Name' }).fill('Ada')
+  await page.locator('c2-text-field[name="query"]').evaluate((element) => (element as HTMLElement & { reportValidity(): boolean }).reportValidity())
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)))
+  await expect(field(page).nth(1)).not.toHaveState('user-invalid')
+})
+
+test('a click on a component inside a submit button counts as a submit attempt', async ({ page, renderScenario, browserName }) => {
+  test.skip(browserName === 'firefox', 'Firefox runs only the inner button, which has no form: nothing submits')
+  await renderScenario(
+    `<form><c2-form-field label="City"><c2-text-field name="city" required></c2-text-field></c2-form-field><button><span id="icon"></span> Save</button></form>`,
+  )
+  await page.evaluate(() => {
+    // An icon component that renders a plain button of its own in its shadow root.
+    document.getElementById('icon')!.attachShadow({ mode: 'open' }).innerHTML = `<button type="submit">★</button>`
+  })
+  await page.getByRole('button', { name: '★', exact: true }).click()
+  await expect(field(page)).toHaveState('user-invalid')
+})
+
+test("one control's report shows its own error, not those of a form check the page runs meanwhile", async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<form><c2-form-field label="Email"><input name="email" required></c2-form-field>
+      <c2-form-field label="City"><c2-text-field name="city" required></c2-text-field></c2-form-field></form>`,
+  )
+  await page.locator('form').evaluate((form: HTMLFormElement) => {
+    // A page that checks the whole form whenever a field is reported.
+    form.querySelector('input')!.addEventListener('invalid', () => form.checkValidity(), { once: true })
+    form.querySelector('input')!.reportValidity()
+  })
+  await expect(field(page).first()).toHaveState('user-invalid')
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)))
+  await expect(field(page).nth(1)).not.toHaveState('user-invalid')
+  // A c2 control's report goes through ElementInternals: its own field shows the error.
+  await page.locator('c2-text-field').evaluate((element) => (element as HTMLElement & { reportValidity(): boolean }).reportValidity())
+  await expect(field(page).nth(1)).toHaveState('user-invalid')
+})
+
+test("a standalone control's report does not show the error of a field a form check reaches meanwhile", async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<form><c2-form-field label="Name"><c2-text-field name="name"></c2-text-field></c2-form-field>
+      <c2-text-field name="query" aria-label="Query" required></c2-text-field>
+      <c2-form-field label="City"><c2-text-field name="city" required></c2-text-field></c2-form-field></form>`,
+  )
+  await page.locator('form').evaluate((form: HTMLFormElement) => form.addEventListener('change', () => form.checkValidity()))
+  await page.getByRole('textbox', { name: 'Name' }).fill('Ada')
+  // The report moves the focus to Query, so Name fires change, whose handler checks the whole form.
+  await page.locator('c2-text-field[name="query"]').evaluate((element) => (element as HTMLElement & { reportValidity(): boolean }).reportValidity())
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)))
+  await expect(field(page).nth(1)).not.toHaveState('user-invalid')
+})
+
+test('a novalidate form that checks itself in its submit handler shows the errors', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<form novalidate><c2-form-field label="Email"><c2-text-field name="email" required></c2-text-field></c2-form-field><button>Send</button></form>`,
+  )
+  await page.locator('form').evaluate((form: HTMLFormElement) =>
+    form.addEventListener('submit', (event) => {
+      if (!form.checkValidity()) event.preventDefault()
+    }),
+  )
+  await page.getByRole('button', { name: 'Send' }).click()
+  await expect(field(page)).toHaveState('user-invalid')
+})
+
+test('a control tied to the form by its form attribute shows its error on submit', async ({ page, renderScenario }) => {
+  await renderScenario(`<div id="host"></div>`)
+  await page.evaluate(() => {
+    // A form-associated control with no form getter of its own, outside the form it names.
+    class TestRequired extends HTMLElement {
+      static formAssociated = true
+      internals = this.attachInternals()
+      get validity() {
+        return this.internals.validity
+      }
+      get validationMessage() {
+        return this.internals.validationMessage
+      }
+      checkValidity() {
+        return this.internals.checkValidity()
+      }
+      connectedCallback() {
+        this.internals.setValidity({ valueMissing: true }, 'Fill in this field.', this)
+        this.tabIndex = 0
+      }
+    }
+    customElements.define('test-required', TestRequired)
+    document.getElementById('host')!.innerHTML = `<form id="order"><button>Order</button></form>
+      <c2-form-field label="Quantity"><test-required form="order"></test-required></c2-form-field>`
+  })
+  await page.getByRole('button', { name: 'Order' }).click()
+  await expect(field(page)).toHaveState('user-invalid')
+})
+
+test('a check a framework runs after a novalidate form submitted, in a later frame, shows no error', async ({ page, renderScenario }) => {
+  await renderScenario(`<form novalidate><c2-form-field label="Email"><input name="email" required value="a@b.c"></c2-form-field><button>Send</button></form>`)
+  await page.locator('form').evaluate((form: HTMLFormElement) =>
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      // A framework's reset: no native reset event, and its re-render checks after the dispatch.
+      form.querySelector('input')!.value = ''
+      requestAnimationFrame(() => (form.querySelector('button')!.disabled = !form.checkValidity()))
+    }),
+  )
+  await page.getByRole('button', { name: 'Send' }).click()
+  await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled()
+  await expect(field(page)).not.toHaveState('user-invalid')
+})
+
+test('Enter in the only text input of a form that also has a date input shows the errors', async ({ page, renderScenario }) => {
+  // A date picker does not block implicit submission: Enter in Name submits, and the browser validates.
+  await renderScenario(
+    `<form><c2-form-field label="Name"><input name="name" required></c2-form-field><c2-form-field label="Born"><input type="date" name="born" required></c2-form-field></form>`,
+  )
+  await page.locator('input[name="name"]').press('Enter')
+  await expect(field(page).first()).toHaveState('user-invalid')
+})
+
+test('a check a keypress handler runs before cancelling the Enter shows no error', async ({ page, renderScenario }) => {
+  await renderScenario(`<form><c2-form-field label="Search"><input name="q" required></c2-form-field></form>`)
+  await page.locator('form').evaluate((form: HTMLFormElement) =>
+    form.querySelector('input')!.addEventListener('keypress', (event) => {
+      if (event.key !== 'Enter') return
+      // The page enables its search button from a check, then handles the Enter itself.
+      form.checkValidity()
+      event.preventDefault()
+    }),
+  )
+  await page.locator('input[name="q"]').press('Enter')
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)))
+  await expect(field(page)).not.toHaveState('user-invalid')
+})
+
+test('a check the submit handler runs after a formnovalidate Save draft shows no error', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<form><c2-form-field label="Email"><input name="email" required></c2-form-field><button formnovalidate>Save draft</button><button>Send</button></form>`,
+  )
+  await page.locator('form').evaluate((form: HTMLFormElement) =>
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      form.dataset.complete = String(form.checkValidity())
+    }),
+  )
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(page.locator('form')).toHaveAttribute('data-complete', 'false')
+  await expect(field(page)).not.toHaveState('user-invalid')
+})
+
+test('a novalidate form that saves, resets and checks again in its submit handler shows no error', async ({ page, renderScenario }) => {
+  await renderScenario(`<form novalidate><c2-form-field label="Email"><input name="email" required value="a@b.c"></c2-form-field><button>Send</button></form>`)
+  await page.locator('form').evaluate((form: HTMLFormElement) =>
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      if (!form.checkValidity()) return
+      form.querySelector('input')!.defaultValue = ''
+      form.reset()
+      form.querySelector('button')!.disabled = !form.checkValidity()
+    }),
+  )
+  await page.getByRole('button', { name: 'Send' }).click()
+  await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled()
+  await expect(field(page)).not.toHaveState('user-invalid')
+})
+
+test('requestSubmit() from a plain button shows the errors', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<form><c2-form-field label="City"><c2-text-field name="city" required></c2-text-field></c2-form-field></form>
+      <button type="button" onclick="document.querySelector('form').requestSubmit()">Send</button>`,
+  )
+  await page.getByRole('button', { name: 'Send' }).click()
+  await expect(field(page)).toHaveState('user-invalid')
+})
+
 test('a slotted error with data-match is used for its validity key only', async ({ page, renderScenario }) => {
   await renderScenario(`<c2-form-field label="Email">
       <c2-text-field type="email" required></c2-text-field>

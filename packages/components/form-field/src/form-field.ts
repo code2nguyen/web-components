@@ -4,6 +4,7 @@ import { property, SlotReplayController } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { ISLAND_WRAPPER_SELECTOR, isFormControl, isIslandWrapper as isIsland, SlotPresenceController } from '@c2n/core/dom-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
+import { observeSubmitAttempts, onReportedInvalid } from '@c2n/core/submit-attempt.js'
 import {
   FIELD_CONNECT_EVENT,
   fieldConsumerOf,
@@ -88,7 +89,8 @@ let warnedNative = false
  * instead. A native control is named by slotted light-DOM `label` and `hint` elements only.
  *
  * Errors follow "reward early, punish late": nothing shows while the field is untouched or being typed in for the
- * first time. An error shows on submit (the control's `invalid` event), on `validate()`, or on blur or input when
+ * first time. An error shows on a submit attempt (the control's `invalid` event while the form is submitted or reported; a
+ * page's silent `form.checkValidity()` fires it too, and shows nothing), on `validate()`, or on blur or input when
  * `validate-on` asks for it, and from then on the field re-checks on every input, so the error clears as soon as the
  * value is fixed. The message is, in order: a server error set by `c2-form`, `error-text`, a slotted `error` element
  * whose `data-match` names the failing validity key, a slotted `error` element without `data-match`, the built-in
@@ -173,7 +175,7 @@ export class FormField extends LitElement {
   @property({ type: String }) necessity: FormFieldNecessity | undefined = undefined
 
   /**
-   * When an error first shows: `submit` (default; the control's `invalid` event or `validate()`), `blur` (when focus
+   * When an error first shows: `submit` (default; a submit attempt, `reportValidity()` or `validate()`), `blur` (when focus
    * leaves an edited control) or `input` (on every edit). Unset, it follows the enclosing `c2-form`, then `submit`.
    */
   @property({ attribute: 'validate-on' }) validateOn: FormFieldValidateOn | undefined = undefined
@@ -242,6 +244,7 @@ export class FormField extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback()
+    observeSubmitAttempts(this)
     this.ownerForm = this.closest('form')
     this.ownerForm?.addEventListener('reset', this.handleFormReset)
     // A control that upgraded before this field announced itself to nobody: claim it now.
@@ -413,9 +416,12 @@ export class FormField extends LitElement {
     void this.refresh()
   }
 
-  private handleInvalid = () => {
-    this.showErrors = true
-    void this.refresh()
+  /** A page's silent `form.checkValidity()` fires `invalid` too: only a submit attempt or a report shows the error. */
+  private handleInvalid = (event: Event) => {
+    onReportedInvalid(event, () => {
+      this.showErrors = true
+      void this.refresh()
+    })
   }
 
   /** The control updates its validity in its own update cycle: wait for it before reading. */
