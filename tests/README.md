@@ -54,11 +54,15 @@ On macOS, Firefox and WebKit follow the platform's key bindings and date formats
 
 ## CI and scale
 
-`component-tests.yml` runs on pull requests to `develop` or `main` in three stages:
+`component-tests.yml` runs on pull requests to `develop` or `main` in these jobs:
 
 1. **plan** runs `scripts/run-changed-component-tests.mjs --plan` against the pull request's base commit and prints the suites the change reaches and a shard count: one shard per 15 suites, at most four. A manual run plans every suite.
-2. **build** runs `pnpm install --frozen-lockfile`, the root build, the umbrella build, `docs:check` and the committed-manifest check once, and hands the `dist/` and `types/` folders to the test jobs as an artifact.
-3. **test** runs one job per browser and shard (`test (chromium)`, `test (chromium, 2/4)`, …) with `--shard`. The first shard of each browser also type-checks and runs the style-contract diagnostics. Each job uploads its report and failure traces for seven days.
+2. **build** runs `pnpm install --frozen-lockfile`, the root build and the umbrella build, and hands the `dist/` and `types/` folders to the test and diagnostic jobs as an artifact. It does nothing else: the test jobs wait for **plan** and **build**, and nothing else holds them up. Turborepo restores the packages whose inputs did not change from the GitHub Actions cache.
+3. **checks** runs beside **build**: it builds through the same cache, then type-checks the test infrastructure (`test:type-check`) and runs the repository checks (`docs:check`, reachability, publish manifests, app markup, lifecycle, agent docs, the committed-manifest check, the lab and slot-styling freshness checks and the static style-contract diagnostic).
+4. **test** runs one job per browser and shard (`test (chromium)`, `test (chromium, 2/4)`, …) with `--shard`, and only the suites. Each job uploads its report and failure traces for seven days.
+5. **diagnostics** runs one job per browser beside the test jobs: the style-contract browser diagnostic, and in Chromium the configuration-panel diagnostic. Both steps are `continue-on-error`: a diagnostic failure is reported without failing the run, but a setup failure (install, browser download, artifact) still fails the job.
+
+The test and diagnostic jobs cache the Playwright browser binaries per runner image, Playwright version and browser (the diagnostic jobs save them); on a hit they install only the system libraries (`playwright install-deps`).
 
 CI uses four workers (the runners have four vCPUs), retries a failure once, and fails on a focused test (`test.only`).
 
