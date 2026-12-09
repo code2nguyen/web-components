@@ -291,7 +291,7 @@ class TaskView implements NodeView {
  * only when the writing surface uses it.
  *
  * @tag c2-notepad
- * @slot header - Printed heading at the top of the sheet, e.g. a title or a date.
+ * @slot header - Printed heading at the top of the sheet: a title, a date, or the note's tags as a `c2-chip-group` of `c2-chip`s.
  * @slot margin - Content placed in the left margin column, such as a badge or a doodle.
  * @slot toolbar - Extra buttons appended to the selection toolbar.
  * @slot actions - Buttons at the top of the sheet, in the row of the "Paper" and "Tear off" buttons, e.g. a delete or a share button for the note. `actions-placement` puts them before (default) or after those buttons. A slotted `c2-icon-button` is shrunk to the height of that row.
@@ -342,7 +342,8 @@ class TaskView implements NodeView {
  * @cssproperty {pixel} [--c2-notepad__pad--padding-top=12px] - Space above the sheet, where the spiral's coils stand. The legal pad, the sticky note and the index card, which have no spiral, set it to 0, so their sheet starts at the top of the element; set it to 0 too when you hide the spiral of a notebook.
  * @cssproperty {pixel} [--c2-notepad__pad--padding-bottom=0px] - Space under the sheet. A `tearable` pad sets it to 8px, where the sheets underneath show; set it to 0 with `--c2-notepad__stack--display: none`.
  * @cssproperty {display} [--c2-notepad__stack--display=block] - Sheets drawn under the page of a `tearable` pad; none to show the page alone.
- * @cssproperty {opacity} [--c2-notepad__controls--opacity=1] - Opacity of the "Paper" button, the "Tear off" button and the `actions` slot while the notepad is neither hovered nor focused. Set it to 0 to show them only on the note being pointed at or written in (on a touch screen, once the writer taps into it), and while the paper picker is open.
+ * @cssproperty {opacity} [--c2-notepad__controls--opacity=1] - Opacity of the "Paper" button, the "Tear off" button and the `actions` slot while the notepad is neither hovered nor focused. Set it to 0 to show them only on the note being pointed at or written in (on a touch screen, once the writer taps into it), and while the paper picker is open. With `floating-controls`, the controls are hidden at rest whatever its value.
+ * @cssproperty {background} [--c2-notepad__controls--background] - Background of the controls with `floating-controls`. Unset, it is the paper the writer picked, so they cover the end of the header cleanly on every paper.
  * @cssproperty {color} [--c2-notepad__link--color=inherit] - Colour of a web address written on the page. Unset, the ink it is written in.
  * @cssproperty {text-decoration} [--c2-notepad__link--text-decoration=underline dotted] - Line that marks a web address as a link.
  * @cssproperty {color} [--c2-notepad__ink-blue--color=#2848b8]
@@ -456,11 +457,15 @@ export class Notepad extends LitElement {
   @property({ type: Boolean, attribute: 'paper-picker', reflect: true }) paperPicker = false
   /** Side of the "Paper" and "Tear off" buttons the `actions` slot sits on: `start` (before them, the default) or `end` (after them). The keyboard order follows. */
   @property({ attribute: 'actions-placement' }) actionsPlacement: NotepadActionsPlacement = 'start'
+  /** Floats the "Paper" and "Tear off" buttons and the `actions` over the end of the header row instead of beside it, so a header with tags gets the whole row. Hidden at rest, they show while the note is pointed at or focused, and step aside while the pointer or the keyboard focus is on the header, so the tags under them stay reachable: a mouse reaches the controls from the writing area, a keyboard with Tab. An interaction mode, not a look, hence an attribute. */
+  @property({ type: Boolean, attribute: 'floating-controls' }) floatingControls = false
 
   @state() private format: NotepadFormat = emptyFormat()
   @state() private disabledByForm = false
   /** Focus came from a pointer, so the keyboard focus ring stays off. */
   @state() private pointerFocus = false
+  /** The keyboard focus is in the header: floating controls step aside so they do not cover it. A click on a tag is not. */
+  @state() private headerKeyboardFocus = false
   /** Colour group whose flyout was opened by a click, a tap or the keyboard (hover opens it through CSS). */
   @state() private openGroup: 'ink' | 'highlight' | null = null
   /** Group whose colour was just picked by pointer: its hover flyout stays shut until the pointer leaves. */
@@ -1640,8 +1645,15 @@ export class Notepad extends LitElement {
         <div class="sheet" part="sheet">
           <div class="holes" aria-hidden="true"></div>
           ${this.tearable ? html`<div class="perforation" aria-hidden="true"></div>` : nothing}
-          <div class="top">
-            <div class="header" ?hidden=${!this.slotPresence.has('header')}><slot name="header" @slotchange=${this.slotPresence.handleSlotChange}></slot></div>
+          <div class="top ${this.floatingControls ? 'floating' : ''} ${this.headerKeyboardFocus ? 'header-keyboard-focus' : ''}">
+            <div
+              class="header"
+              ?hidden=${!this.slotPresence.has('header')}
+              @focusin=${(event: FocusEvent) => (this.headerKeyboardFocus = (event.composedPath()[0] as Element).matches(':focus-visible'))}
+              @focusout=${() => (this.headerKeyboardFocus = false)}
+            >
+              <slot name="header" @slotchange=${this.slotPresence.handleSlotChange}></slot>
+            </div>
             <div class="controls ${this.paperMenuOpen ? 'open' : ''}">
               ${this.actionsPlacement === 'end' ? builtIns : nothing}
               <div class="actions" part="actions" ?hidden=${!this.slotPresence.has('actions')}>

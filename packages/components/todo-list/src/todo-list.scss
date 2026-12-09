@@ -2,6 +2,7 @@
 @use '@c2n/sass/css-variable' as css with (
   $prefix: c2-todo-list,
   $theme: (
+    subheading--margin-top: 0px,
     container--background-color: #ffffff,
     container--color: #18181b,
     container--border: 1px solid #e4e4e7,
@@ -137,6 +138,15 @@ svg {
   align-items: center;
   gap: 12px;
   min-width: 0;
+}
+
+// The `subheading` row: as wide as the header, a block that a chip group or a paragraph fills.
+.subheading {
+  min-width: 0;
+  margin-block-start: css.cssVar(subheading--margin-top);
+  &[hidden] {
+    display: none;
+  }
 }
 
 .titles {
@@ -279,6 +289,11 @@ svg {
     position: relative;
     flex-wrap: wrap;
     justify-content: center;
+    text-align: center;
+  }
+  // Text centred under the centred heading. The row stays a block, so a chip group keeps the whole width to fit its
+  // chips in.
+  .subheading {
     text-align: center;
   }
 
@@ -1146,8 +1161,6 @@ svg {
     background-color: css.cssVar(chip--background-color);
   }
 }
-
-
 
 .panel-title {
   flex: 1;

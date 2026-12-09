@@ -339,7 +339,8 @@
   gap: 12px;
   min-height: 28px;
   // Clear of the spiral coils and the punched holes, which cover the top 18px of the sheet.
-  padding-block-start: css.cssVar(top--padding-top);
+  --_top-padding: #{css.cssVar(top--padding-top)};
+  padding-block-start: var(--_top-padding);
   // The headline of an index card, across the whole sheet under the header row.
   background: linear-gradient(to top, #{css.cssVar(headline--color)} 0 1.5px, transparent 1.5px);
   padding-inline: calc(var(--_inset) + 12px) 16px;
@@ -358,7 +359,7 @@
 :host([tearable]) .top {
   // The perforation runs 17-19px down the sheet: a pad with a small top padding (a sticky note) still keeps its
   // controls below it.
-  padding-block-start: max(#{css.cssVar(top--padding-top)}, 22px);
+  --_top-padding: max(#{css.cssVar(top--padding-top)}, 22px);
 }
 .perforation {
   position: absolute;
@@ -382,6 +383,41 @@
 :host(:focus-within) .controls,
 .controls.open {
   opacity: 1;
+}
+
+// `floating-controls`: the controls float over the end of the header row, which then takes the whole row. They are as
+// tall as the row (below the spiral, above the headline), so the tags under them are covered whole, and painted with
+// the paper. Hidden at rest, they let clicks through; shown while the note is pointed at or focused, they step aside
+// while the pointer or the focus is on the header, so the tags at its end (a chip group's "+N") stay reachable.
+.top.floating {
+  // The row keeps the height the controls gave it (18px and their 2px margin), with no header to hold it open.
+  min-height: calc(var(--_top-padding) + 20px);
+  .controls {
+    position: absolute;
+    // Down to the bottom of the row, so a pointer coming up from the writing area reaches them before the header.
+    inset-block: var(--_top-padding) 0;
+    margin-block-end: 0;
+    inset-inline-end: 16px;
+    isolation: isolate;
+    // The paper they are painted with stops above the index card's headline.
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 1.5px;
+      z-index: -1;
+      // Not in `$theme`: its default is the private paper colour, like `toolbar--background`'s.
+      background: var(--c2-notepad__controls--background, var(--_paper));
+    }
+  }
+}
+// Stepping aside: while the pointer is on the header, or while the keyboard focus is in it (a tag a mouse clicked keeps
+// the focus, and the controls must still show once the pointer leaves the header). A control that has the focus always
+// shows.
+:host(:not(:hover, :focus-within)) .top.floating .controls:not(.open),
+.top.floating:has(.header:hover) .controls:not(.open, :focus-within),
+.top.floating.header-keyboard-focus:has(.header:focus-within) .controls:not(.open, :focus-within) {
+  opacity: 0;
+  pointer-events: none;
 }
 .actions {
   display: flex;

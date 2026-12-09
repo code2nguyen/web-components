@@ -672,6 +672,21 @@
       "fixture": "<c2-split-panel style=\"width: 400px; height: 200px\"><div slot=\"start\">Start</div><div slot=\"end\">End</div></c2-split-panel>",
       "settledWhen": "c2-split-panel [part~=\"divider\"]",
       "modules": ["/packages/components/split-panel/src/split-panel.ts"]
+    },
+    {
+      "id": "todo-list-subheading",
+      "tag": "c2-todo-list",
+      "fixture": "<c2-todo-list heading=\"Trip\" tasks='[{\"label\":\"Pack\",\"done\":true},{\"label\":\"Book\"}]'><span slot=\"subheading\">Shared with Anna</span></c2-todo-list>",
+      "settledWhen": "c2-todo-list .subheading:not([hidden])",
+      "modules": ["/packages/components/todo-list/src/todo-list.ts"]
+    },
+    {
+      "id": "notepad-tagged-header",
+      "tag": "c2-notepad",
+      "fixture": "<c2-notepad label=\"Notes\" style=\"width: 320px\" paper-picker tearable floating-controls><span slot=\"header\">work · ideas</span></c2-notepad>",
+      "settledWhen": "c2-notepad .controls",
+      "hoverTarget": "c2-notepad",
+      "modules": ["/packages/components/notepad/src/notepad.ts"]
     }
   ],
   "cases": [
@@ -8852,6 +8867,35 @@
       "assertion": "geometry",
       "geometryMetric": "width",
       "valueSyntax": "width",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "todo-list-subheading-margin-top-base",
+      "tag": "c2-todo-list",
+      "name": "--c2-todo-list__subheading--margin-top",
+      "context": "todo-list-subheading",
+      "state": "base",
+      "value": "24px",
+      "target": "c2-todo-list .subheading",
+      "assertion": "geometry",
+      "valueSyntax": "width",
+      "geometryMetric": "y",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "notepad-controls-background-hover",
+      "tag": "c2-notepad",
+      "name": "--c2-notepad__controls--background",
+      "context": "notepad-tagged-header",
+      "state": "hover",
+      "value": "rgb(231, 17, 73)",
+      "target": "c2-notepad .controls",
+      "assertion": "pseudo-style",
+      "pseudo": "::before",
+      "declaration": "background-color",
+      "syntaxRationale": "A colour is the plain case of the background value; the rule sets the background shorthand, whose colour the browser reports as background-color.",
       "browsers": ["chromium"],
       "reset": "remove-property"
     }

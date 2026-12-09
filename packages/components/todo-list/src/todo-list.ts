@@ -8,7 +8,7 @@ import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
-import { isComposingKey } from '@c2n/core/dom-helper.js'
+import { isComposingKey, SlotPresenceController } from '@c2n/core/dom-helper.js'
 import '@c2n/reorder-list'
 import '@c2n/tabs'
 import '@c2n/progress'
@@ -570,6 +570,8 @@ interface Toast {
  * @tag c2-todo-list
  *
  * @slot actions - Extra controls at the end of the header. `actions-placement` puts them before (default) or after the customize button.
+ * @slot subheading - A full-width row under the heading (and under the progress bar of `progress="bar"`), inside the list's padding: its tags as a `c2-chip-group` of `c2-chip`s, a description, who it is shared with. Hidden while empty. In the `progress="hero"` look its text is centred; a chip group keeps the row's whole width and starts at its left.
+ * @csspart subheading - The wrapper of the `subheading` slot.
  * @slot empty - Content shown when the list has no tasks at all. Defaults to a short sentence.
  *
  * @event {CustomEvent<TodoTaskEventDetail>} task-toggle - A task was checked or unchecked. `detail.task` is the updated task.
@@ -583,6 +585,7 @@ interface Toast {
  * @event {CustomEvent<TodoLookChangeEventDetail>} look-change - The viewer changed the look in the customize panel, or reset it.
  * @event {CustomEvent<TodoHeadingChangeEventDetail>} heading-change - The viewer renamed the list (`heading-editable`). `heading` is already updated.
  *
+ * @cssproperty {length} [--c2-todo-list__subheading--margin-top=0px] - Extra space above the `subheading` row, added to the container gap; a negative value brings it closer to the heading.
  * @cssproperty {color} [--c2-todo-list__container--background-color=#ffffff] - Background of the list.
  * @cssproperty {color} [--c2-todo-list__container--color=#18181b] - Text colour of the heading and tasks.
  * @cssproperty {border} [--c2-todo-list__container--border=1px solid #e4e4e7] - Border of the list.
@@ -747,6 +750,7 @@ export class TodoList extends LitElement {
   private hydrating = false
 
   private readonly msg = new LocalizeController(this, todoListMessages)
+  private readonly slots = new SlotPresenceController(this, ['subheading'])
 
   /**
    * Swiping a row left reveals Archive and Delete, swiping it right checks it. The list cancels the inner list's own
@@ -1409,6 +1413,9 @@ export class TodoList extends LitElement {
       <section class=${classMap(classes)} style=${styleMap(containerStyle)}>
         ${this.renderHeader(progress, percent, closed, total, meta)}
         ${progress === 'bar' ? html`<c2-progress class="bar" value=${percent} label=${this.msg.t('tasksDone', closed, total)}></c2-progress>` : nothing}
+        <div class="subheading" part="subheading" ?hidden=${!this.slots.has('subheading')}>
+          <slot name="subheading" @slotchange=${this.slots.handleSlotChange}></slot>
+        </div>
         <div class="view">
           ${total > 0 ? this.renderFilteredTasks(active, total, closed) : this.renderTasks(active)} ${this.readonly ? nothing : this.renderAdd()}
           ${this.renderArchive()}

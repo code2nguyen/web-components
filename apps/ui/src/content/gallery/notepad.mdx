@@ -9,6 +9,8 @@ import { IconButton } from '@c2n/components/icon-button'
 import { FeatherTrashIcon as FeatherTrash } from '@c2n/feather-icons/icons/trash.js'
 import { FeatherBookmarkIcon as FeatherBookmark } from '@c2n/feather-icons/icons/bookmark.js'
 import { Button } from '@c2n/components/button'
+import { ChipGroup } from '@c2n/components/chip-group'
+import { Chip } from '@c2n/components/chip'
 
 <GalleryGrid columns="2">
 
@@ -164,6 +166,23 @@ Pick up the dry cleaning"></c2-notepad>
     <c2-icon-button class="note-action" slot="actions" aria-label="Delete note"><c2-feather-trash></c2-feather-trash></c2-icon-button>
   </c2-notepad>
 </div>
+```
+
+```html tag=MdxCodeBlock,label=Tags in the header with controls on hover
+<style>
+  .tagged-note {
+    width: 280px;
+    max-width: 100%;
+  }
+</style>
+<c2-notepad class="tagged-note" pad="index-card" paper-picker floating-controls actions-placement="end" label="Idea" value="Night paper for the **dark theme**">
+  <c2-chip-group slot="header" aria-label="Tags">
+    <c2-chip>design</c2-chip>
+    <c2-chip>theme</c2-chip>
+    <c2-chip>v2</c2-chip>
+  </c2-chip-group>
+  <c2-icon-button slot="actions" aria-label="Pin note"><c2-feather-bookmark></c2-feather-bookmark></c2-icon-button>
+</c2-notepad>
 ```
 
 ```html tag=MdxCodeBlock,label=Brand inks
