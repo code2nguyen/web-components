@@ -44,9 +44,26 @@ test('draws one band per series, sized by time, with the baseline quiet and the 
 test('its built-in text follows its language', async ({ page, scenario }) => {
   await scenario('lang')
   const subject = page.locator('c2-state-timeline')
-  await expect(subject.getByRole('rowheader', { name: /^Worker\s*, actuellement Aucune donnée, 1 h hors Operational$/ })).toBeVisible()
-  await expect(subject.locator('[part="legend"] li').last()).toHaveText('Aucune donnée 1 h')
+  // Durations are written with the language's units too: "1 heure", a plural the translation picks.
+  await expect(subject.getByRole('rowheader', { name: /^Worker\s*, actuellement Aucune donnée, 1 heure hors Operational$/ })).toBeVisible()
+  await expect(subject.locator('[part="legend"] li').last()).toHaveText('Aucune donnée 1 heure')
   await expect(subject.locator('[role="gridcell"][aria-label^="Worker : Aucune donnée, "]').first()).toBeAttached()
+})
+
+test('formatDuration rounds before choosing its unit and writes digits in the language', async ({ page, scenario }) => {
+  await scenario()
+  // The module path goes in as an argument: the page's Vite server resolves it, not the spec's type-check.
+  const written = await page.evaluate(async (module) => {
+    const { formatDuration, englishDurationUnits } = await import(/* @vite-ignore */ module)
+    return [
+      formatDuration(999.6),
+      formatDuration(5_400_000),
+      formatDuration(3_600_000, 1000, englishDurationUnits, 'ar-EG'),
+      // The two units are joined by the `pair` message, so a language can join them without a space.
+      formatDuration(5_400_000, 1000, { ...englishDurationUnits, pair: (larger: string, smaller: string) => `${larger}${smaller}` }),
+    ]
+  }, '/packages/components/state-timeline/src/state-timeline.ts')
+  baseExpect(written).toEqual(['1 s', '1 h 30 min', '١ h', '1 h30 min'])
 })
 
 test('its accessible name follows a language change', async ({ page, scenario }) => {
