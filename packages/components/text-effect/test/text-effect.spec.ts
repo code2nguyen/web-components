@@ -26,11 +26,16 @@ test('rotate cycles the words in a box as wide as the widest, so the line never 
   const width = () => effect(page).evaluate((element) => Math.round(element.getBoundingClientRect().width))
   const first = await width()
   const seen = new Set<string>()
+  // Sampled more often than a word stays (150 ms): the default back-off settles on one-second steps, which can keep
+  // landing on the same two words on a slow runner.
   await expect
-    .poll(async () => {
-      seen.add((await shown(page).locator('.word:not(.out)').textContent()) ?? '')
-      return seen.size
-    })
+    .poll(
+      async () => {
+        seen.add((await shown(page).locator('.word:not(.out)').textContent()) ?? '')
+        return seen.size
+      },
+      { intervals: [40] },
+    )
     .toBe(3)
   expect(await width()).toBe(first)
   // The box reserves "together", the widest word.
