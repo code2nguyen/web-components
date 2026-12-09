@@ -2,6 +2,44 @@
   "repository": "https://github.com/code2nguyen/web-components",
   "releases": [
     {
+      "version": "1.0.34",
+      "date": "2026-12-09",
+      "sections": [
+        {
+          "type": "feat",
+          "title": "Features",
+          "items": [
+            {
+              "scopes": ["core"],
+              "text": "Add a session timeout model and a shared live region announcer",
+              "hash": "c42bab0"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "title": "Fixes",
+          "items": [
+            {
+              "scopes": ["flow"],
+              "text": "Add from the toolbar beside the focused node in Safari",
+              "hash": "b95a608"
+            },
+            {
+              "scopes": ["overlay"],
+              "text": "Keep a menu or overlay closed when it is moved right after opening",
+              "hash": "262255a"
+            },
+            {
+              "scopes": ["components"],
+              "text": "Publish exact @c2n/* versions instead of workspace:*",
+              "hash": "44f0e8f"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.0.33",
       "date": "2026-12-04",
       "sections": [
