@@ -16,12 +16,14 @@ test('installs and updates every project-scoped agent configuration', () => {
     const first = installProject({ projectRoot })
     const second = installProject({ projectRoot })
 
-    assert.equal(first.skills.length, 3)
+    assert.equal(first.skills.length, 6)
     assert.deepEqual(second.agents, ['claude', 'codex', 'antigravity', 'copilot'])
     assert.equal(second.mcp, 'npx')
     assert.match(readFileSync(join(projectRoot, '.claude/skills/c2n-components/SKILL.md'), 'utf8'), /^name: c2n-components$/m)
     assert.match(readFileSync(join(projectRoot, '.agents/skills/c2n-components/SKILL.md'), 'utf8'), /^name: c2n-components$/m)
     assert.equal(existsSync(join(projectRoot, '.agents/skills/c2n-components/references/component-catalog.md')), true)
+    assert.match(readFileSync(join(projectRoot, '.claude/skills/c2n-upgrade/SKILL.md'), 'utf8'), /^name: c2n-upgrade$/m)
+    assert.match(readFileSync(join(projectRoot, '.github/skills/c2n-upgrade/SKILL.md'), 'utf8'), /^name: c2n-upgrade$/m)
     assert.equal(existsSync(join(projectRoot, '.agents/skills/c2n-components/references/components-cheatsheet.md')), false)
 
     const claude = JSON.parse(readFileSync(join(projectRoot, '.mcp.json'), 'utf8'))
@@ -50,7 +52,7 @@ test('can install the skill without MCP configuration', () => {
   const projectRoot = mkdtempSync(join(tmpdir(), 'c2n-skill-'))
   try {
     const result = installProject({ projectRoot, agents: ['codex'], includeMcp: false })
-    assert.equal(result.skills.length, 1)
+    assert.equal(result.skills.length, 2)
     assert.deepEqual(result.configs, [])
   } finally {
     rmSync(projectRoot, { recursive: true, force: true })
@@ -162,6 +164,20 @@ test('runs the project-installed MCP server when there is one, so starting it ne
     assert.match(readFileSync(join(projectRoot, '.codex/config.toml'), 'utf8'), /command = "node"\nargs = \["node_modules\/@c2n\/mcp\/dist\/cli\.js"\]/)
 
     assert.equal(installProject({ projectRoot, agents: ['claude'], mcp: 'npx' }).mcp, 'npx')
+  } finally {
+    rmSync(projectRoot, { recursive: true, force: true })
+  }
+})
+
+test('refuses to replace a different skill under a c2n name, and copies nothing then', () => {
+  const projectRoot = mkdtempSync(join(tmpdir(), 'c2n-skill-'))
+  try {
+    mkdirSync(join(projectRoot, '.agents/skills/c2n-upgrade'), { recursive: true })
+    writeFileSync(join(projectRoot, '.agents/skills/c2n-upgrade/SKILL.md'), '---\nname: my-upgrade\n---\n')
+    assert.throws(() => installProject({ projectRoot, includeMcp: false }), /Refusing to replace a different skill/)
+    // Claude's location comes first, and is not written either.
+    assert.equal(existsSync(join(projectRoot, '.claude/skills/c2n-components')), false)
+    assert.equal(existsSync(join(projectRoot, 'CLAUDE.md')), false)
   } finally {
     rmSync(projectRoot, { recursive: true, force: true })
   }
