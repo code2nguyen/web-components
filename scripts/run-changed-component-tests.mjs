@@ -344,12 +344,31 @@ function manifestImpacts(base, files) {
   return impacts
 }
 
-/** Suites per CI shard: a full run (about 100 suites) spreads over four jobs per browser, a component PR stays in one. */
-const SUITES_PER_SHARD = 15
-const MAX_SHARDS = 4
+/**
+ * How CI spreads the suites over shards, per browser. Firefox and WebKit run the same suites about twice as slowly as
+ * Chromium (a full run: 11–14 min per shard against 5–8 min over four shards each), so they get smaller shards and more
+ * of them. Up to 8 suites (most component PRs) stay in one shard per browser. The maxima keep a full run within the 20
+ * jobs a free GitHub plan runs at once: 16 test jobs, 3 diagnostic jobs and `checks` make 20, so jobs of the other
+ * pull request workflows still running wait a few minutes, which costs less than four more minutes per Firefox shard.
+ */
+export const SHARDING = {
+  chromium: { suitesPerShard: 15, maxShards: 4 },
+  firefox: { suitesPerShard: 8, maxShards: 6 },
+  webkit: { suitesPerShard: 8, maxShards: 6 },
+}
 
-export function shardCount(suites) {
-  return Math.max(1, Math.min(MAX_SHARDS, Math.ceil(suites / SUITES_PER_SHARD)))
+export function shardCount(suites, browser = 'chromium') {
+  if (!Object.hasOwn(SHARDING, browser)) throw new Error(`No sharding for browser "${browser}": use ${Object.keys(SHARDING).join(', ')}`)
+  const { suitesPerShard, maxShards } = SHARDING[browser]
+  return Math.max(1, Math.min(maxShards, Math.ceil(suites / suitesPerShard)))
+}
+
+/** The CI test matrix: one `{ browser, shard, total }` entry per job. */
+export function shardMatrix(suites) {
+  return Object.keys(SHARDING).flatMap((browser) => {
+    const total = shardCount(suites, browser)
+    return Array.from({ length: total }, (_, index) => ({ browser, shard: index + 1, total }))
+  })
 }
 
 function parseArguments(args) {
@@ -402,8 +421,8 @@ function main() {
   const everything = hasGlobalTestImpact(files, options)
 
   if (plan) {
-    // `--plan` prints what CI should run: the suites and how many shards to split them over.
-    console.log(JSON.stringify({ everything, directories, shards: Array.from({ length: shardCount(directories.length) }, (_, index) => index + 1) }))
+    // `--plan` prints what CI should run: the suites and the browser and shard of every test job.
+    console.log(JSON.stringify({ everything, directories, matrix: shardMatrix(directories.length) }))
     return 0
   }
 
