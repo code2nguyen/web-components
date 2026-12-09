@@ -9,6 +9,7 @@ import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/
 import { disabledByAncestor, redispatchEvent } from '@c2n/core/dom-helper.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
 import { LocalizeController } from '@c2n/core/localize.js'
+import { observeSubmitAttempts, onReportedInvalid } from '@c2n/core/submit-attempt.js'
 import { DURATION_UNITS, formatDurationText, parseDurationText, unitSeconds, type DurationFormat, type DurationUnit } from './duration.js'
 import { durationInputMessages } from './messages.js'
 import styles from './duration-input.scss?inline'
@@ -188,7 +189,8 @@ export class DurationInput extends LitElement {
 
   constructor() {
     super()
-    this.addEventListener('invalid', () => (this.touched = true))
+    // A failed submit shows the error; a page's silent `form.checkValidity()` does not.
+    this.addEventListener('invalid', (event) => onReportedInvalid(event, () => (this.touched = true)))
   }
 
   get form() {
@@ -213,6 +215,7 @@ export class DurationInput extends LitElement {
 
   override connectedCallback() {
     super.connectedCallback()
+    observeSubmitAttempts(this)
     if (!this.defaultCaptured) {
       this.defaultValue = secondsConverter.fromAttribute(this.getAttribute('value'))
       this.defaultCaptured = true
