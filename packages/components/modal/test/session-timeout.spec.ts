@@ -117,7 +117,8 @@ test('the controller shares a model made by another copy of @c2n/core instead of
 
 test.describe('live region', () => {
   test.beforeEach(async ({ page, renderScenario }) => {
-    await page.clock.install({ time: NOW.getTime() })
+    // Installed a second early: the installed clock runs until pauseAt, which cannot go back to NOW once it has passed.
+    await page.clock.install({ time: NOW.getTime() - 1000 })
     await page.clock.pauseAt(NOW)
     await renderScenario('<p>Results</p>')
   })

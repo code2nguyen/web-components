@@ -13,14 +13,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Picks the suites the change reaches (scripts/run-changed-component-tests.mjs) and how many shards to spread them
-  # over: a component PR stays in one shard per browser, a full run takes four.
+  # Picks the suites the change reaches (scripts/run-changed-component-tests.mjs) and the browser and shard of every
+  # test job: up to 8 suites stay in one shard per browser; a full run takes four in Chromium and six in Firefox and
+  # WebKit, which run the suites about twice as slowly.
   plan:
     runs-on: ubuntu-latest
     outputs:
       directories: ${{ steps.plan.outputs.directories }}
-      shards: ${{ steps.plan.outputs.shards }}
-      shard_total: ${{ steps.plan.outputs.shard_total }}
+      matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -37,10 +37,11 @@ jobs:
           node -e '
             const { appendFileSync } = require("node:fs")
             const plan = require("./plan.json")
-            appendFileSync(process.env.GITHUB_OUTPUT, `directories=${plan.directories.join(" ")}\nshards=${JSON.stringify(plan.shards)}\nshard_total=${plan.shards.length}\n`)
+            appendFileSync(process.env.GITHUB_OUTPUT, `directories=${plan.directories.join(" ")}\nmatrix=${JSON.stringify(plan.matrix)}\n`)
+            const shards = ["chromium", "firefox", "webkit"].map((browser) => `${plan.matrix.filter((job) => job.browser === browser).length} ${browser}`).join(", ")
             const list = plan.directories.map((directory) => `- \`${directory}\``).join("\n") || "_No suite reached._"
             const scope = plan.everything ? "Shared test input changed: every suite runs." : "The suites this change reaches:"
-            appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${plan.directories.length} suites, ${plan.shards.length} shard(s) per browser\n\n${scope}\n\n${list}\n`)
+            appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${plan.directories.length} suites; shards: ${shards}\n\n${scope}\n\n${list}\n`)
           '
 
   # Builds once for every browser and shard, and does nothing else: the test jobs wait for this job only. The suites run
@@ -140,13 +141,12 @@ jobs:
   test:
     needs: [plan, build]
     # The first shard keeps the name the job had before sharding.
-    name: ${{ format('test ({0}{1})', matrix.browser, matrix.shard != 1 && format(', {0}/{1}', matrix.shard, needs.plan.outputs.shard_total) || '') }}
+    name: ${{ format('test ({0}{1})', matrix.browser, matrix.shard != 1 && format(', {0}/{1}', matrix.shard, matrix.total) || '') }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
-        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
       # pnpm itself, at the version of the root `packageManager` field; setup-node then caches its store.
@@ -185,7 +185,7 @@ jobs:
         if: needs.plan.outputs.directories != ''
         env:
           DIRECTORIES: ${{ needs.plan.outputs.directories }}
-          SHARD: ${{ matrix.shard }}/${{ needs.plan.outputs.shard_total }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.total }}
         # The directories are word-split on purpose: one argument per suite.
         run: pnpm exec playwright test $DIRECTORIES --project=${{ matrix.browser }} --shard=$SHARD --pass-with-no-tests
       - uses: actions/upload-artifact@v4
