@@ -7,12 +7,14 @@ import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/
 import {
   buildModel,
   flatten,
+  formatCount,
   formatDuration,
   search,
   ticks,
   type TraceModel,
   type TraceNode,
   type TraceRow,
+  type TraceDurationUnits,
   type TraceSpan,
   type TraceTimeUnit,
 } from './trace-model.js'
@@ -159,6 +161,14 @@ export class TraceWaterfall extends LitElement {
   @property({ type: String }) label = ''
 
   private readonly msg = new LocalizeController(this, traceWaterfallMessages)
+  /** The duration units of the element's messages, in its language when the units are written. */
+  private readonly units: TraceDurationUnits = {
+    microseconds: (amount, text) => this.msg.t('microseconds', amount, text),
+    milliseconds: (amount, text) => this.msg.t('milliseconds', amount, text),
+    seconds: (amount, text) => this.msg.t('seconds', amount, text),
+    minutes: (amount, text) => this.msg.t('minutes', amount, text),
+    pair: (minutes, seconds) => this.msg.t('pair', minutes, seconds),
+  }
 
   /** Spans opened or closed by the user. */
   @state() private overrides = new Map<string, boolean>()
@@ -222,9 +232,9 @@ export class TraceWaterfall extends LitElement {
     return html`
       <div class="waterfall">
         <div class="header" part="header" aria-hidden="true">
-          <div class="name-header">${this.model.nodes.size} ${this.model.nodes.size === 1 ? 'span' : 'spans'}</div>
+          <div class="name-header">${this.msg.t('spans', this.model.nodes.size, formatCount(this.model.nodes.size, this.msg.locale))}</div>
           <div class="axis">
-            ${ticks(total).map((at, i, all) => html`<span class="tick ${i === 0 ? 'first' : i === all.length - 1 ? 'last' : ''}" style="--at: ${this.share(at)}">${formatDuration(at)}</span>`)}
+            ${ticks(total).map((at, i, all) => html`<span class="tick ${i === 0 ? 'first' : i === all.length - 1 ? 'last' : ''}" style="--at: ${this.share(at)}">${this.duration(at)}</span>`)}
           </div>
         </div>
         <div
@@ -245,6 +255,11 @@ export class TraceWaterfall extends LitElement {
     `
   }
 
+  /** A duration in the element's language: `formatDuration` with the units of its messages. */
+  private duration(ms: number): string {
+    return formatDuration(ms, this.units, this.msg.locale)
+  }
+
   /** Where `ms` falls on the axis, from 0 to 1. */
   private share(ms: number): number {
     return this.model.total > 0 ? ms / this.model.total : 0
@@ -259,7 +274,7 @@ export class TraceWaterfall extends LitElement {
     const width = this.model.total > 0 ? this.share(node.duration) : 1
     const placement = start + width <= LABEL_FLIP ? '' : start > 0.2 ? 'before' : 'inside'
     const series = (Math.max(0, node.serviceIndex) % SERIES) + 1
-    const duration = formatDuration(node.duration)
+    const duration = this.duration(node.duration)
     const matched = this.searchMatches.has(node.key)
     const dimmed = this.searching && !matched
     const classes = [
@@ -301,7 +316,7 @@ export class TraceWaterfall extends LitElement {
         <div class="track">
           <span class="bar" part="bar" style="--start: ${start}; --width: ${width}"></span>
           <span class="duration ${placement}" part="duration" style="--start: ${start}; --width: ${width}"
-            >${duration}<span class="offset"> at ${formatDuration(node.offset)}</span></span
+            >${duration}<span class="offset"> ${this.msg.t('offset', this.duration(node.offset))}</span></span
           >
         </div>
       </div>
