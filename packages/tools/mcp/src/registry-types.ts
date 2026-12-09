@@ -4,7 +4,7 @@
  */
 export interface Registry {
   schemaVersion: 1
-  /** lerna.json version of the published packages. */
+  /** The published packages' shared version (the root package.json's). */
   c2nVersion: string
   categories: string[]
   /** Keyed by component id (the docs page id: `button`, `feather-icons`, `line-chart`). */

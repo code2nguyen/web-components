@@ -58,7 +58,7 @@ jobs:
       - name: Check the @c2n/components bundle size
         run: pnpm run check:bundle-size
 
-      # Published packages write the toolchain versions out (lerna keeps `catalog:`): they must match the catalog.
+      # Published packages write the toolchain versions out: they must match the catalog.
       - name: Published packages pin the catalog's toolchain versions
         run: node --test scripts/catalog-pins.test.mjs
 

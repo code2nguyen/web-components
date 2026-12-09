@@ -70,6 +70,7 @@ const STEPS = [
   ['check:reachability', 'pnpm run check:reachability'],
   ['check:app-markup', 'pnpm run check:app-markup'],
   ['lab readiness', 'node lab/scripts/readiness.mjs --check'],
+  ['check:publish-manifests', 'pnpm run check:publish-manifests'],
   ['mcp tests', 'pnpm --dir packages/tools/mcp test'],
   ['skill installer tests', 'pnpm --dir packages/tools/skill test'],
   ['theme generator tests', 'pnpm --dir packages/tools/theme test'],

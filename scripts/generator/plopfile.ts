@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { insertIntoJson, insertIntoText, registries } from './sorted-lists.js'
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const { version: packageVersion } = JSON.parse(readFileSync(resolve(repositoryRoot, 'lerna.json'), 'utf8')) as { version: string }
+const { version: packageVersion } = JSON.parse(readFileSync(resolve(repositoryRoot, 'package.json'), 'utf8')) as { version: string }
 
 type Registry = keyof typeof registries
 type RegisterConfig = { registry: Registry; template?: string; key?: string; value?: unknown }

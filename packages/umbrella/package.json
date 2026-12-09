@@ -25,7 +25,7 @@
   "scripts": {
     "build": "wireit",
     "type-check": "wireit",
-    "prepack": "pnpm run build",
+    "prepack": "node scripts/bundle.ts",
     "size": "wireit",
     "size:update": "pnpm run build && node scripts/check-size.ts --update",
     "size:add": "pnpm run build && node scripts/check-size.ts --add"

@@ -259,7 +259,7 @@ function emitPackageJson(entries: UmbrellaEntry[], umbrellaDir: string, packageD
     const manifest = readPackage(entry.pkg)
     for (const [dependency, range] of Object.entries(manifest.dependencies ?? {})) {
       if (bundled.has(dependency)) continue
-      // The workspace copy: `lerna publish` replaces `workspace:*` with the exact version it publishes.
+      // The workspace copy: `pnpm publish` replaces `workspace:*` with the exact version it publishes.
       const version = dependency.startsWith('@c2n/') ? 'workspace:*' : range
       if (dependencies[dependency] !== undefined && dependencies[dependency] !== version) {
         throw new Error(`${entry.pkg} needs ${dependency}@${version}, but ${pinnedBy[dependency]} needs ${dependencies[dependency]}`)
@@ -287,8 +287,8 @@ function emitPackageJson(entries: UmbrellaEntry[], umbrellaDir: string, packageD
   // the generator checks against, so an example app at that version shares the very instance it augments.
   const generator = readJson(join(dirname(fileURLToPath(import.meta.url)), '../../package.json'))
   for (const framework of ['@types/react', '@vue/runtime-dom', 'vue']) devDependencies[framework] = generator.devDependencies![framework]
-  // `scripts/bundle.ts` and `scripts/type-check.ts` run Vite and TypeScript: the catalog's versions, written out because
-  // `lerna publish` does not rewrite `catalog:` (scripts/catalog-pins.test.mjs keeps them equal).
+  // `scripts/bundle.ts` and `scripts/type-check.ts` run Vite and TypeScript: the catalog's versions, written out like
+  // every published package's toolchain (scripts/catalog-pins.test.mjs keeps them equal).
   const { catalog = {} } = readWorkspace()
   for (const tool of ['typescript', 'vite']) {
     if (!catalog[tool]) throw new Error(`[framework-types] pnpm-workspace.yaml has no catalog entry for ${tool}`)

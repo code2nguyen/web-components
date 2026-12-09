@@ -1,4 +1,4 @@
-import lerna from '../../../../lerna.json'
+import repository from '../../../../package.json'
 
-/** All publishable packages use Lerna's fixed version. */
-export const packageVersion = lerna.version
+/** Every published package shares one version, kept in the root package.json (`scripts/release.mjs`). */
+export const packageVersion = repository.version

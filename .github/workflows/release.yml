@@ -1,7 +1,8 @@
 name: Release to npm
 
 # Manual only: publishing is deliberate. Run it from the Actions tab, pick the bump, and every public package is
-# versioned together (fixed versioning, see the `version` field in lerna.json). The component packages are private
+# versioned together (one version, the `version` field of the root package.json, bumped by scripts/release.mjs). The
+# component packages are private
 # workspaces: they ship inside @c2n/components, so a release publishes about a dozen packages.
 # A real release writes its version commit to `release/v<version>` and opens a PR back to the selected
 # source branch. Merge that PR before starting the next version. If any step fails, rerun the same run:
@@ -38,8 +39,7 @@ permissions:
   # The workflow pushes an unprotected release branch and opens the version PR itself.
   contents: write
   pull-requests: write
-  # npm provenance: lerna turns it on by itself for a public repo running in GitHub Actions, but only
-  # if it can mint an OIDC token. Without this the publish still works, just unattested. The same token logs
+  # npm provenance (NPM_CONFIG_PROVENANCE on the publish step) needs an OIDC token. The same token logs
   # `mcp-publisher` in to the MCP Registry as the repository owner.
   id-token: write
 
@@ -59,7 +59,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          # lerna reads the tag history to work out the last release; a shallow clone hides it.
+          # The changelog reads the tag history to work out the last release; a shallow clone hides it.
           fetch-depth: 0
 
       # pnpm itself, at the version of the root `packageManager` field; setup-node then caches its store.
@@ -80,25 +80,17 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Lerna's normal publish command versions, commits, tags, pushes and publishes as one operation. A protected
-      # source branch can reject that push after the tag has already reached GitHub, leaving every rerun stuck on
-      # "tag already exists". Resolve the target without running version lifecycle scripts, then resume from either
-      # durable checkpoint. The actual versioning happens after the MCP registry it consumes has been built.
+      # Versioning, committing, tagging, pushing and publishing are separate steps, so a protected source branch that
+      # rejects a push cannot leave a rerun stuck on "tag already exists". Resolve the target without running the
+      # version script, then resume from either durable checkpoint. The actual versioning happens after the MCP
+      # registry it stamps has been built.
       - name: Resolve release attempt
         id: release
         env:
           BUMP: ${{ inputs.bump }}
         run: |
           source_branch="$GITHUB_REF_NAME"
-          current_version="$(node -p "require('./lerna.json').version")"
-          version="$(node -e '
-            const semver = require("semver")
-            const prerelease = semver.prerelease(process.argv[1])
-            const preid = typeof prerelease?.[0] === "string" ? prerelease[0] : "alpha"
-            const next = semver.inc(process.argv[1], process.argv[2], preid)
-            if (!next) process.exit(1)
-            console.log(next)
-          ' "$current_version" "$BUMP")"
+          version="$(node scripts/release.mjs next "$BUMP")"
           release_branch="release/v$version"
           checkpoint='new'
 
@@ -111,7 +103,11 @@ jobs:
           fi
 
           if [ "$checkpoint" != 'new' ]; then
-            actual_version="$(node -p "require('./lerna.json').version")"
+            if [ ! -f scripts/release.mjs ]; then
+              echo "::error::The release checkpoint predates scripts/release.mjs (Lerna). Rerun this release from a commit that still has the Lerna release workflow."
+              exit 1
+            fi
+            actual_version="$(node scripts/release.mjs current)"
             if [ "$actual_version" != "$version" ]; then
               echo "Checkpoint version $actual_version does not match requested version $version" >&2
               exit 1
@@ -186,21 +182,22 @@ jobs:
           BUMP: ${{ inputs.bump }}
           VERSION: ${{ steps.release.outputs.version }}
         run: |
-          pnpm exec lerna version "$BUMP" --no-private --exact --yes --force-publish --no-push --no-git-tag-version
-          actual_version="$(node -p "require('./lerna.json').version")"
+          node scripts/release.mjs version "$BUMP"
+          actual_version="$(node scripts/release.mjs current)"
           if [ "$actual_version" != "$VERSION" ]; then
-            echo "Lerna produced version $actual_version; expected $VERSION" >&2
+            echo "Versioning produced $actual_version; expected $VERSION" >&2
             exit 1
           fi
-          # Some generated public metadata embeds its package version. Regenerate it after Lerna updates package.json.
+          # Some generated public metadata embeds its package version. Regenerate it now that package.json has it.
           pnpm run build:tools
           # Files everything since the last release under this version (CHANGELOG.md + the docs site's changelog data).
           pnpm run changelog --next "$VERSION"
 
-      # Each package ships only what its `files` field lists, and `dist/` is built above and never
-      # committed — so this is the one place a missing entry shows up before it reaches the registry.
-      - name: Show what every package would publish
-        run: pnpm exec lerna exec --no-private --concurrency 1 -- pnpm pack --dry-run
+      # Packs every public package as `pnpm publish` will and fails when a `files` entry packed nothing (`dist/` is built
+      # above and never committed) or a packed package.json still has a range only this repository resolves
+      # (@c2n/components@1.0.33 shipped `workspace:*`).
+      - name: Pack every public package
+        run: pnpm run check:publish-manifests
 
       - name: Configure git author for the version commit
         if: ${{ !inputs.dry_run }}
@@ -217,8 +214,8 @@ jobs:
           git commit -m "chore(release): publish v$VERSION"
 
       # The original v0.0.7 workflow generated framework metadata before versioning. Rebuilding that immutable tag
-      # therefore repairs a stale version comment. Commit build output only in the runner so Lerna gets a clean tree;
-      # publication still records the immutable release tag below as gitHead.
+      # therefore repairs a stale version comment. Commit build output only in the runner so the publish starts from a
+      # committed tree.
       - name: Checkpoint repaired output for an existing tag
         if: ${{ !inputs.dry_run && steps.release.outputs.checkpoint == 'tag' }}
         env:
@@ -244,16 +241,13 @@ jobs:
         if: ${{ !inputs.dry_run }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          CHECKPOINT: ${{ steps.release.outputs.checkpoint }}
-          VERSION: ${{ steps.release.outputs.version }}
-        # `from-package` queries npm and publishes only versions that are still absent. This makes both a partial
-        # registry failure and a failure in a later GitHub step safe to rerun.
-        run: |
-          git_head="$(git rev-parse HEAD)"
-          if [ "$CHECKPOINT" = 'tag' ]; then
-            git_head="$(git rev-list -n 1 "v$VERSION")"
-          fi
-          pnpm exec lerna publish from-package --dist-tag ${{ inputs.dist_tag }} --git-head "$git_head" --no-private --yes
+          # Signed provenance statements, from the OIDC token `id-token: write` lets the job mint.
+          NPM_CONFIG_PROVENANCE: 'true'
+          DIST_TAG: ${{ inputs.dist_tag }}
+        # `pnpm -r publish` skips private packages and every version npm already has, so a partial registry failure
+        # and a failure in a later step are both safe to rerun. It replaces `workspace:` and `catalog:` ranges with
+        # versions while it packs, after the pack scripts. `--no-git-checks`: the checkout is a detached release commit.
+        run: pnpm -r publish --tag "$DIST_TAG" --access public --no-git-checks --report-summary
 
       # Lists this @c2n/mcp version in the MCP Registry (packages/tools/mcp/server.json, version stamped by the
       # root `version` script). The registry checks the published package's `mcpName`, so this runs after npm.
@@ -306,10 +300,10 @@ jobs:
           git checkout --force -B "$RELEASE_BRANCH" "origin/$SOURCE_BRANCH"
           pnpm install --frozen-lockfile
           pnpm run build:tools
-          pnpm exec lerna version "$BUMP" --no-private --exact --yes --force-publish --no-push --no-git-tag-version
-          actual_version="$(node -p "require('./lerna.json').version")"
+          node scripts/release.mjs version "$BUMP"
+          actual_version="$(node scripts/release.mjs current)"
           if [ "$actual_version" != "$VERSION" ]; then
-            echo "Lerna produced version $actual_version; expected $VERSION" >&2
+            echo "Versioning produced $actual_version; expected $VERSION" >&2
             exit 1
           fi
           pnpm run build:tools
@@ -386,5 +380,8 @@ jobs:
             echo "- dist-tag: \`${{ inputs.dist_tag }}\`"
             echo "- dry run: \`${{ inputs.dry_run }}\`"
             echo "- checkpoint: \`${{ steps.release.outputs.checkpoint }}\`"
-            echo "- version now in lerna.json: \`$(node -p "require('./lerna.json').version")\`"
+            echo "- version now in package.json: \`$(node scripts/release.mjs current)\`"
+            if [ -f pnpm-publish-summary.json ]; then
+              echo "- published: $(node -p "require('./pnpm-publish-summary.json').publishedPackages.map((p) => p.name + '@' + p.version).join(', ') || 'nothing new'")"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"

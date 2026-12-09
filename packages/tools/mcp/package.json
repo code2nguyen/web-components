@@ -48,7 +48,7 @@
     "preinspect": "pnpm run build:registry",
     "inspect": "pnpm dlx @modelcontextprotocol/inspector node src/cli.ts",
     "presmoke": "pnpm run build",
-    "prepack": "pnpm run build",
+    "prepack": "node scripts/build-registry.ts && tsc -p tsconfig.json",
     "smoke": "node scripts/smoke.ts",
     "check:reachability": "node scripts/check-reachability.ts",
     "theme:examples": "node scripts/theme-examples.ts",
@@ -80,7 +80,6 @@
         "../../umbrella/package.json",
         "../skill/skills/c2n-components/references/*.md",
         "!../skill/skills/c2n-components/references/component-catalog.md",
-        "../../../lerna.json",
         "../../../package.json"
       ],
       "output": [

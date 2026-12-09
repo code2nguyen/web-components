@@ -70,6 +70,10 @@ jobs:
         run: pnpm --dir packages/tools/mcp run build:registry && node lab/scripts/readiness.mjs --check
       - name: Every component is reachable through MCP and llms.txt
         run: pnpm run check:reachability
+      # Packs every public package as the release does and fails on a `workspace:` or `catalog:` range left in a packed
+      # package.json (@c2n/components@1.0.33 shipped one): caught on the pull request, not at the next release.
+      - name: Every package publishes installable dependency ranges
+        run: pnpm run check:publish-manifests
       - name: c2 markup in the docs site, example apps and lab builds has no errors
         run: pnpm run check:app-markup
       - name: Lifecycle rules (no reactive writes in firstUpdated, no slotchange-only slot state); known violations only shrink

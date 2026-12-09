@@ -47,3 +47,6 @@ packages/components/.note-panel/
 
 # pnpm run check:pr: one log per step
 .check-pr/
+
+# Written by `pnpm -r publish --report-summary` in the release job.
+pnpm-publish-summary.json

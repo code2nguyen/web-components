@@ -30,7 +30,7 @@ enablePrePostScripts: true
 
 # The shared toolchain, pinned once. A package that runs one of these tools lists it as `"<name>": "catalog:"`:
 # pnpm only puts a package's own dependencies' binaries on its PATH. Published packages (not `private`) write the
-# version out instead: `lerna publish` replaces `workspace:*` but not `catalog:`, which would reach the registry.
+# version out instead (scripts/catalog-pins.test.mjs keeps them equal to this catalog).
 # Bump those with the catalog.
 catalog:
   '@eslint/js': 10.0.1
