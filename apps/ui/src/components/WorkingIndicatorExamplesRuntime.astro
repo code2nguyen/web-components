@@ -1,0 +1,20 @@
+---
+/**
+ * Plays the application's part in the working-indicator gallery: the French of the Language section's cards, under `lang="fr"`.
+ */
+---
+
+<script>
+  import { addTranslations } from '@c2n/core/localize.js'
+
+  addTranslations({
+    fr: {
+      'working-indicator': {
+        label: 'En cours',
+        elapsedSeconds: '{1} s',
+        elapsedMinutes: '{1} min {2} s',
+        elapsedHours: '{1} h {2}',
+      },
+    },
+  })
+</script>

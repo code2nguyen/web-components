@@ -110,11 +110,19 @@ in the studio to start from it.
 
 <TraceWaterfallExamplesRuntime />
 
-The empty state and the names of the span tree and of a failed span's mark are message tokens: an app translates them once with `addTranslations`, and each waterfall speaks the language of its nearest `lang`.
+The empty state, the span count, the duration units, the "at" before a span's start and the names of the span tree and of a failed span's mark are message tokens: an app translates them once with `addTranslations`, and each waterfall speaks the language of its nearest `lang`.
 
-<GalleryGrid>
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=En français,description=The empty state in the language of the page,useWhen=The application is translated
+```html tag=MdxCodeBlock,label=En français,description=The span count, the duration units and the decimal comma in the language of the page,useWhen=The application is translated
+<c2-trace-waterfall
+  lang="fr"
+  client:only="lit"
+  spans='[{"id":"a","name":"POST /commande","service":"web","start":0,"duration":1250},{"id":"b","parentId":"a","name":"stock.verifier","service":"stock","start":2.5,"duration":12.4},{"id":"c","parentId":"a","name":"paiement.debiter","service":"paiement","start":20,"duration":980,"status":"error"}]'
+></c2-trace-waterfall>
+```
+
+```html tag=MdxCodeBlock,label=Vide,description=The empty state in the language of the page,useWhen=The application is translated
 <div lang="fr">
   <c2-trace-waterfall client:only="lit" spans="[]"></c2-trace-waterfall>
 </div>
@@ -131,6 +139,12 @@ addTranslations({
       label: 'Trace',
       empty: 'Aucun span',
       error: 'Erreur',
+      spans: { one: '{1} opération', other: '{1} opérations' },
+      offset: 'à {0}',
+      microseconds: '{1} µs',
+      milliseconds: '{1} ms',
+      seconds: '{1} s',
+      minutes: { one: '{1} minute', other: '{1} minutes' },
     },
   },
 })

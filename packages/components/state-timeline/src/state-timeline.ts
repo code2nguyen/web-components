@@ -22,6 +22,7 @@ import {
   stackLabels,
   stateTotals,
   timeOutsideBaseline,
+  type DurationUnits,
   type PlacedSegment,
   type ResolvedState,
   type TimelineModel,
@@ -39,7 +40,7 @@ import type {
 } from './state-timeline-types.js'
 
 export type * from './state-timeline-types.js'
-export { formatDuration } from './state-timeline-model.js'
+export { formatDuration, englishDurationUnits, type DurationUnits } from './state-timeline-model.js'
 
 /** Events fired by `c2-state-timeline`. */
 export interface StateTimelineEventMap {
@@ -194,6 +195,16 @@ export class StateTimeline extends LitElement {
   // server never rendered, and React reports it as a hydration mismatch. An author-set attribute still wins.
   private readonly internals = this.attachInternals()
   private readonly msg = new LocalizeController(this, stateTimelineMessages, () => this.locale)
+  /** The duration units of the element's messages, in its language when the units are written. */
+  readonly #units: DurationUnits = {
+    days: (amount, text) => this.msg.t('days', amount, text),
+    hours: (amount, text) => this.msg.t('hours', amount, text),
+    minutes: (amount, text) => this.msg.t('minutes', amount, text),
+    seconds: (amount, text) => this.msg.t('seconds', amount, text),
+    milliseconds: (amount, text) => this.msg.t('milliseconds', amount, text),
+    lessThan: (duration) => this.msg.t('lessThan', duration),
+    pair: (larger, smaller) => this.msg.t('pair', larger, smaller),
+  }
 
   /** The bands, as an array or a JSON attribute. Assign a new array to change the data. */
   @property({ converter: jsonPropertyConverter }) series: StateTimelineSeries[] = []
@@ -510,6 +521,11 @@ export class StateTimeline extends LitElement {
     return span > 0 ? ((time - this.#model.start) / span) * 100 : 0
   }
 
+  /** A duration in the element's language: `formatDuration` with the units of its messages. */
+  #duration(ms: number, step?: number): string {
+    return formatDuration(ms, step, this.#units, this.msg.locale)
+  }
+
   #tone(state: ResolvedState | null | undefined): string {
     return state ? `tone-${state.tone}` : 'is-empty'
   }
@@ -518,7 +534,7 @@ export class StateTimeline extends LitElement {
     const label = placed.state?.label ?? this.msg.t('noData')
     const active = rowIndex === this.active.row && position === this.active.position
     const baseline = placed.state?.baseline ?? false
-    const described = this.msg.t('segment', label, `${format.format(placed.start)} – ${format.format(placed.end)}`, formatDuration(placed.end - placed.start))
+    const described = this.msg.t('segment', label, `${format.format(placed.start)} – ${format.format(placed.end)}`, this.#duration(placed.end - placed.start))
     const name = row.label ? this.msg.t('inSeries', row.label, described) : described
     const left = this.#percent(placed.from)
     const classes = {
@@ -546,7 +562,7 @@ export class StateTimeline extends LitElement {
   #renderRow(row: TimelineRow, rowIndex: number, format: Intl.DateTimeFormat, summary: boolean) {
     const last = row.segments[row.segments.length - 1]
     const outside = timeOutsideBaseline(row)
-    const outsideText = outside > 0 ? formatDuration(outside) : '—'
+    const outsideText = outside > 0 ? this.#duration(outside) : '—'
     const baseline = this.#baseline
     const spoken = [
       last ? this.msg.t('now', last.state?.label ?? this.msg.t('noData')) : '',
@@ -579,14 +595,14 @@ export class StateTimeline extends LitElement {
             return html`<div class=${classMap({ 'tooltip-row': true, 'is-exception': exception, 'is-focus': moment.focus?.row === index })}>
               <span class=${classMap({ swatch: true, [this.#tone(placed?.state)]: true })}></span>
               <span class="tooltip-name">${entry.series.label} · ${segment ? segment.label : this.msg.t('noData')}</span>
-              <span class="tooltip-left">${segment && left > 0 && exception ? this.msg.t('left', formatDuration(left, step)) : ''}</span>
+              <span class="tooltip-left">${segment && left > 0 && exception ? this.msg.t('left', this.#duration(left, step)) : ''}</span>
             </div>`
           })}
           ${
             context.focus
               ? html`<div class="tooltip-focus">
                   ${context.focus.series.label} · ${context.focus.label}: ${format.format(context.focus.start)} – ${format.format(context.focus.end)},
-                  ${formatDuration(context.focus.duration)}
+                  ${this.#duration(context.focus.duration)}
                 </div>`
               : nothing
           }`
@@ -606,10 +622,10 @@ export class StateTimeline extends LitElement {
         (entry) =>
           html`<li>
             <span class=${classMap({ swatch: true, [`tone-${entry.tone}`]: true })}></span>${entry.label}
-            ${entry.baseline ? nothing : html`<b>${formatDuration(totals.get(entry.key)!)}</b>`}
+            ${entry.baseline ? nothing : html`<b>${this.#duration(totals.get(entry.key)!)}</b>`}
           </li>`,
       )}
-      ${totals.has(null) ? html`<li><span class="swatch is-empty"></span>${this.msg.t('noData')} <b>${formatDuration(totals.get(null)!)}</b></li>` : nothing}
+      ${totals.has(null) ? html`<li><span class="swatch is-empty"></span>${this.msg.t('noData')} <b>${this.#duration(totals.get(null)!)}</b></li>` : nothing}
     </ul>`
   }
 

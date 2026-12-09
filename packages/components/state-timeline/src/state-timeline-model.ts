@@ -1,3 +1,4 @@
+import { stateTimelineMessages } from './messages.js'
 import type {
   StateTimelineMarker,
   StateTimelineSegment,
@@ -264,31 +265,76 @@ export function rangeFormatter(start: number, end: number, locale?: string): Int
 }
 
 /**
- * "2 d 3 h", "1 h 15 min", "45 s", "250 ms": the two largest non-zero units, rounded to `step` milliseconds (one second
- * by default). A positive duration shorter than the step reads "< 1 min" (or the step's unit).
+ * How a duration's amounts read: one function per unit, taking the amount as a number (to pick a plural by) and as
+ * text written in the language, and the text for "less than" one unit.
  */
-export function formatDuration(ms: number, step = SECOND): string {
-  if (!(ms > 0)) return '0 s'
-  if (step <= SECOND && ms < SECOND) return `${Math.round(ms)} ms`
-  if (ms < step / 2) return step >= MINUTE ? '< 1 min' : '< 1 s'
+export interface DurationUnits {
+  days: (amount: number, text: string) => string
+  hours: (amount: number, text: string) => string
+  minutes: (amount: number, text: string) => string
+  seconds: (amount: number, text: string) => string
+  milliseconds: (amount: number, text: string) => string
+  lessThan: (duration: string) => string
+  pair: (larger: string, smaller: string) => string
+}
+
+const english = stateTimelineMessages.en
+
+/** The units in English, the element's own messages: "2 d", "3 h", "15 min", "45 s", "250 ms", "< 1 min". */
+export const englishDurationUnits: DurationUnits = {
+  days: english.days,
+  hours: english.hours,
+  minutes: english.minutes,
+  seconds: english.seconds,
+  milliseconds: english.milliseconds,
+  lessThan: english.lessThan,
+  pair: english.pair,
+}
+
+const integerFormats = new Map<string, Intl.NumberFormat>()
+
+/** A whole number in `locale`'s digits, without grouping. */
+function integer(value: number, locale: string): string {
+  let format = integerFormats.get(locale)
+  if (!format) {
+    try {
+      format = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, useGrouping: false })
+    } catch {
+      format = new Intl.NumberFormat('en', { maximumFractionDigits: 0, useGrouping: false })
+    }
+    integerFormats.set(locale, format)
+  }
+  return format.format(value)
+}
+
+/**
+ * "2 d 3 h", "1 h 15 min", "45 s", "250 ms": the two largest non-zero units, rounded to `step` milliseconds (one second
+ * by default). A positive duration shorter than the step reads "< 1 min" (or the step's unit). `units` writes each
+ * amount and `locale` its digits, English by default; the element passes its translated messages and its language.
+ */
+export function formatDuration(ms: number, step = SECOND, units: DurationUnits = englishDurationUnits, locale = 'en'): string {
+  const write = (unit: (amount: number, text: string) => string, amount: number) => unit(amount, integer(amount, locale))
+  if (!(ms > 0)) return write(units.seconds, 0)
+  if (step <= SECOND && Math.round(ms) < SECOND) return write(units.milliseconds, Math.round(ms))
+  if (ms < step / 2) return units.lessThan(step >= MINUTE ? write(units.minutes, 1) : write(units.seconds, 1))
   if (step > SECOND) ms = Math.round(ms / step) * step
-  const units: Array<[number, string]> = [
-    [DAY, 'd'],
-    [HOUR, 'h'],
-    [MINUTE, 'min'],
-    [SECOND, 's'],
+  const sizes: Array<[number, (amount: number, text: string) => string]> = [
+    [DAY, units.days],
+    [HOUR, units.hours],
+    [MINUTE, units.minutes],
+    [SECOND, units.seconds],
   ]
   let rest = Math.round(ms / SECOND) * SECOND
   const parts: string[] = []
-  for (const [size, name] of units) {
+  for (const [size, unit] of sizes) {
     if (parts.length === 2) break
     const amount = Math.floor(rest / size)
     if (amount > 0) {
-      parts.push(`${amount} ${name}`)
+      parts.push(write(unit, amount))
       rest -= amount * size
     } else if (parts.length) break
   }
-  return parts.join(' ')
+  return parts.length === 2 ? units.pair(parts[0], parts[1]) : parts.join('')
 }
 
 /**
