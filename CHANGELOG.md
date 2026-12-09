@@ -3,6 +3,39 @@
 All `@c2n/*` packages are versioned together. This file is generated from the commit history by
 `pnpm run changelog` — do not edit it by hand.
 
+## [1.0.35](https://github.com/code2nguyen/web-components/releases/tag/v1.0.35) — 2026-12-09
+
+### Breaking changes
+
+- **time-slot-picker:** Let a day without free times be picked, to say it has none ([f3185d5](https://github.com/code2nguyen/web-components/commit/f3185d5))
+
+  days between the first and last slot with no free time, including days slots leaves out, are no longer disabled in the row of days, and the arrow keys no longer skip them. To keep a day closed (a weekly closing day), list it in disabled-dates.
+
+### Features
+
+- **notepad:** Add floating-controls, so a header with tags gets the whole row ([1855adc](https://github.com/code2nguyen/web-components/commit/1855adc))
+- **todo-list:** Add a subheading slot, a full-width row under the heading for tags or a description ([b7a1601](https://github.com/code2nguyen/web-components/commit/b7a1601))
+- **skill:** Add the c2n-upgrade skill, which moves an app to a newer c2n version ([af4fded](https://github.com/code2nguyen/web-components/commit/af4fded))
+- **mcp:** Add get_changes and c2n-mcp changes: what changed between two versions, for an upgrade ([c71dc30](https://github.com/code2nguyen/web-components/commit/c71dc30))
+- **core:** Tell a submit attempt or a report from a page's silent form.checkValidity() ([7f8a75b](https://github.com/code2nguyen/web-components/commit/7f8a75b))
+
+### Fixes
+
+- **todo-list:** Reorder tasks in the To do and Done tabs, and keep the focus in the list as a task leaves a tab ([a4f2faf](https://github.com/code2nguyen/web-components/commit/a4f2faf))
+- **mcp:** Show an apostrophe in component descriptions, not a doubled one ([51c4525](https://github.com/code2nguyen/web-components/commit/51c4525))
+- **form:** Show the errors summary only for a failed submit, not for a check a click or valid-submit handler runs ([172ed6c](https://github.com/code2nguyen/web-components/commit/172ed6c))
+- **json-form:** Show errors and move the focus on a submit attempt, not when the page only calls form.checkValidity() ([a8ac8a3](https://github.com/code2nguyen/web-components/commit/a8ac8a3))
+- **wheel-picker:** Announce a custom validity message after a failed submit ([635e955](https://github.com/code2nguyen/web-components/commit/635e955))
+- **time-slot-picker:** Announce a required picker with no time as invalid after a failed submit ([d9aec34](https://github.com/code2nguyen/web-components/commit/d9aec34))
+- **address-field:** Show the errors on a submit attempt, not when the page only calls form.checkValidity() ([2ca0cb1](https://github.com/code2nguyen/web-components/commit/2ca0cb1))
+- **duration-input:** Show the message on a submit attempt, not when the page only calls form.checkValidity() ([32f3e3e](https://github.com/code2nguyen/web-components/commit/32f3e3e))
+- **date-input:** Show c2-date-fields' message on a submit attempt, not when the page only calls form.checkValidity() ([d4d5ddc](https://github.com/code2nguyen/web-components/commit/d4d5ddc))
+- **card-input:** Show and announce a missing card after a failed submit, not after a page's form.checkValidity() ([80c0a23](https://github.com/code2nguyen/web-components/commit/80c0a23))
+- **form-field:** Show errors on a submit attempt, not when the page only calls form.checkValidity() ([dce3e4b](https://github.com/code2nguyen/web-components/commit/dce3e4b))
+- **working-indicator:** Translate the default label and the elapsed counter ([23fb258](https://github.com/code2nguyen/web-components/commit/23fb258))
+- **trace-waterfall:** Translate the span count, the offset and the duration units ([4d3e78e](https://github.com/code2nguyen/web-components/commit/4d3e78e))
+- **state-timeline:** Write durations with translatable units ([c5c906e](https://github.com/code2nguyen/web-components/commit/c5c906e))
+
 ## [1.0.34](https://github.com/code2nguyen/web-components/releases/tag/v1.0.34) — 2026-12-09
 
 ### Features
