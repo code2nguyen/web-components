@@ -1,5 +1,14 @@
 // The docs pages' frontmatter as build-registry reads it: one value per key, a block list gathered into a flow list.
 
+const ESCAPES: Record<string, string> = { n: '\n', t: '\t', r: '\r', '0': '\0', b: '\b', f: '\f', '"': '"', '\\': '\\', '/': '/', ' ': ' ' }
+
+/** A YAML double-quoted scalar's escapes: `\n`, `\t`, `\"`, `\\`, `\/`, `\xXX`, `\uXXXX`, `\UXXXXXXXX`. */
+function unescapeDouble(value: string): string {
+  return value.replace(/\\(x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|.)/g, (escape, code: string) =>
+    code.length > 1 ? (parseInt(code.slice(1), 16) <= 0x10ffff ? String.fromCodePoint(parseInt(code.slice(1), 16)) : escape) : (ESCAPES[code] ?? escape),
+  )
+}
+
 export function parseFrontmatter(source: string): { frontmatter: Record<string, string>; body: string } {
   const match = /^---\n([\s\S]*?)\n---\n?/.exec(source)
   if (!match) return { frontmatter: {}, body: source }
@@ -18,7 +27,10 @@ export function parseFrontmatter(source: string): { frontmatter: Record<string, 
     }
     const kv = /^([a-zA-Z_-]+):\s*(.*)$/.exec(line.trim())
     if (!kv) continue
-    frontmatter[kv[1]] = kv[2].replace(/^(['"])(.*)\1$/, '$2')
+    // A single-quoted YAML scalar writes an apostrophe as `''`; a double-quoted one escapes with a backslash.
+    const single = /^'(.*)'$/.exec(kv[2])
+    const double = /^"(.*)"$/.exec(kv[2])
+    frontmatter[kv[1]] = single ? single[1].replace(/''/g, "'") : double ? unescapeDouble(double[1]) : kv[2]
     listKey = kv[2] === '' ? kv[1] : undefined
   }
   return { frontmatter, body: source.slice(match[0].length) }
