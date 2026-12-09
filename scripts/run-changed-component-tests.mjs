@@ -27,13 +27,13 @@ const globalImpactPatterns = [
   /^packages\/tools\/(?:config|sass)\//,
 ]
 // The root manifest and the lockfile only reach the suites through the installed dependencies; `rootManifestImpact`
-// tells a dependency change from the bookkeeping a new component adds (a wireit entry, new lockfile entries).
+// tells a dependency change from the bookkeeping a new component adds (new lockfile entries, a new core export).
 const rootManifestPattern = /^(?:package\.json|pnpm-lock\.yaml|packages\/core\/package\.json)$/
 const corePattern = /^packages\/core\//
 const coreSourcePattern = /^packages\/core\/src\/(.+)\.ts$/
 const iconPackagePattern = /^packages\/icons\/([^/]+)(?:\/|$)/
 const scannedExtensions = /\.(?:ts|tsx|js|mjs|html|scss|css)$/
-const skippedDirectories = new Set(['node_modules', 'dist', 'types', '.wireit'])
+const skippedDirectories = new Set(['node_modules', 'dist', 'types', '.turbo'])
 const specifierPattern = /@c2n\/([a-z0-9-]+)((?:\/[\w.-]+)*)/g
 const relativeImportPattern = /(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g
 
@@ -183,7 +183,7 @@ export function parseLockfile(text) {
 
 /**
  * Whether a change to the root `package.json`, `pnpm-lock.yaml` or core's `package.json` can reach the suites.
- * The root manifest counts unless only its `wireit.build` dependency list changed; the lockfile counts when an installed package
+ * The root manifest always counts (a new component no longer touches it); the lockfile counts when an installed package
  * (an entry of its `packages` or `snapshots`) changed or went away, or a dependency a workspace package already had now
  * resolves to another version or is gone (an upgrade can add the new version beside the old one). A new component only
  * adds packages, importers and dependencies, which leaves the others alone; core's manifest counts unless it only
@@ -200,11 +200,7 @@ export function rootManifestImpact(file, before, after) {
     return true
   }
   if (!old || !current) return true
-  if (file === 'package.json') {
-    delete old.wireit?.build?.dependencies
-    delete current.wireit?.build?.dependencies
-    return JSON.stringify(old) !== JSON.stringify(current)
-  }
+  if (file === 'package.json') return JSON.stringify(old) !== JSON.stringify(current)
   if (file === 'packages/core/package.json') {
     // A new module adds an export; the suites only see changed or removed ones.
     const exports = current.exports ?? {}

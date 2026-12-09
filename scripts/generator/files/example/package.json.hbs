@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "wireit",
+    "build": "vite build",
     "dev": "vite"
   },
   "dependencies": {
@@ -14,13 +14,5 @@
     "@c2n/config": "workspace:*",
     "@types/node": "catalog:",
     "vite": "catalog:"
-  },
-  "wireit": {
-    "build": {
-      "dependencies": ["../../../packages/umbrella:build"],
-      "command": "vite build",
-      "files": ["src/**", "index.html", "vite.config.ts", "tsconfig*.json", "package.json"],
-      "output": ["dist"]
-    }
   }
 }

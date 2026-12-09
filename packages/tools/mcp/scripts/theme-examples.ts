@@ -28,7 +28,8 @@ import { themeExampleCss, type ThemeColor } from './gallery.ts'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
 const tokensFile = join(repoRoot, 'packages/tools/theme/dist/tokens.json')
-if (!existsSync(tokensFile)) throw new Error('packages/tools/theme/dist/tokens.json is missing: run `pnpm --dir packages/tools/theme run build` first')
+if (!existsSync(tokensFile))
+  throw new Error('packages/tools/theme/dist/tokens.json is missing: run `pnpm exec turbo run build --filter=@c2n/theme` (every component first) first')
 const { tokens } = JSON.parse(readFileSync(tokensFile, 'utf8')) as { tokens: ThemeColor[] }
 const check = process.argv.includes('--check')
 

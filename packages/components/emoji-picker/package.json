@@ -42,24 +42,9 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "wireit",
-    "build:only": "vite build",
-    "type-check": "wireit",
+    "build": "vite build",
+    "type-check": "tsc -p tsconfig.lib.json --composite false",
     "generate": "node scripts/emoji-data-generator/index.ts"
-  },
-  "wireit": {
-    "type-check": {
-      "dependencies": [
-        "../../core:build"
-      ],
-      "command": "tsc -p tsconfig.lib.json --composite false"
-    },
-    "build": {
-      "dependencies": [
-        "type-check"
-      ],
-      "command": "vite build"
-    }
   },
   "dependencies": {
     "@c2n/core": "workspace:*",

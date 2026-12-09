@@ -14,7 +14,7 @@
  * The two `.d.ts` files live in the package they describe: a single aggregate file would have to import from
  * every `@c2n` package, and a consumer who installed three of them would not be able to compile it.
  *
- * Run with `pnpm --dir packages/tools/framework-types run build` (plain node on Node 24 type stripping, so keep this
+ * Run with `pnpm exec turbo run build --filter=@c2n/framework-types`, which builds every component first (plain node on Node 24 type stripping, so keep this
  * to erasable TypeScript syntax only). Output is formatted with the repo's prettier config, and the per-package
  * files are committed alongside `custom-elements.json`.
  */

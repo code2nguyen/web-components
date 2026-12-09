@@ -5,26 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "ng serve",
-    "build": "wireit",
+    "build": "ng build",
     "test:browser": "playwright test --config playwright.config.ts"
-  },
-  "wireit": {
-    "build": {
-      "dependencies": [
-        "../../../packages/adapters/angular:build",
-        "../../../packages/umbrella:build",
-        "../../../packages/core:build"
-      ],
-      "files": [
-        "src/**",
-        "angular.json",
-        "tsconfig*.json"
-      ],
-      "output": [
-        "dist/**"
-      ],
-      "command": "ng build"
-    }
   },
   "dependencies": {
     "@angular/common": "22.1.6",

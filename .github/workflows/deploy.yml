@@ -29,8 +29,8 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      # Set up GitHub Actions caching for Wireit.
-      - uses: google/wireit@setup-github-actions-caching/v2
+      # Turborepo's remote cache, served from the GitHub Actions cache.
+      - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
 
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile

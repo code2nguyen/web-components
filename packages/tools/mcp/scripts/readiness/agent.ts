@@ -171,7 +171,7 @@ async function main() {
 // Run as a script: paths compared as paths (a URL would percent-encode a space), and a missing registry said out loud.
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (!existsSync(join(packageRoot, 'data/registry.json'))) {
-    console.error('No data/registry.json: run `pnpm --dir packages/tools/mcp run build:registry` first.')
+    console.error('No data/registry.json: run `pnpm run build:registry` first.')
     process.exit(1)
   }
   await main()

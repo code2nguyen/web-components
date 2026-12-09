@@ -10,7 +10,7 @@
  * - `custom-elements.json`: the manifests of the inlined packages merged into one, each module path prefixed with
  *   its package's name.
  *
- * Run after the component packages are built (`pnpm --dir packages/umbrella run build` takes care of the order).
+ * Run after the component packages are built (`pnpm run build:umbrella` takes care of the order; `pnpm --dir packages/umbrella run build` does not).
  * Plain node on Node 24 type stripping, so keep this to erasable TypeScript syntax only.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'

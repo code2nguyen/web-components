@@ -1,0 +1,20 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build", "@c2n/framework-types#build"],
+      "outputs": ["dist/**", "custom-elements.json"],
+      "inputs": ["$TURBO_DEFAULT$", "!src/**"]
+    },
+    "type-check": {
+      "dependsOn": ["build"],
+      "outputs": [],
+      "inputs": ["$TURBO_DEFAULT$", "!src/**"]
+    },
+    "size": {
+      "dependsOn": ["build"],
+      "cache": false
+    }
+  }
+}

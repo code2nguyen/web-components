@@ -35,8 +35,8 @@ Commit them with the change they measure, so the next run compares against it.
 
 ## Run
 
-1. **Build what changed**, so the manifests are fresh: the changed packages (`pnpm --dir packages/components/<name> run build`)
-   or everything (`pnpm run build`, wireit-cached). Docs-only changes need no build. The script rebuilds the registry
+1. **Build what changed**, so the manifests are fresh: the changed packages (`pnpm exec turbo run build --filter=@c2n/<name>`)
+   or everything (`pnpm run build`, cached by Turborepo). Docs-only changes need no build. The script rebuilds the registry
    itself.
 2. **Score**:
    - `pnpm run mcp:readiness` — **changed-only** (default): the components whose package (outside `test/`), docs page or

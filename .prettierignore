@@ -8,7 +8,7 @@ node_modules/
 *.tsbuildinfo
 .DS_Store
 .vscode/
-.wireit
+.turbo
 /temp
 .idea
 .claude/settings.local.json

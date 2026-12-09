@@ -44,5 +44,5 @@ The components under `src/icons/` are generated from the `feather-icons` npm pac
 
 ```bash
 pnpm --dir packages/icons/feather-icons run generate
-pnpm --dir packages/icons/feather-icons run build
+pnpm exec turbo run build --filter=@c2n/feather-icons
 ```

@@ -5,7 +5,8 @@
       "command": "node",
       "args": ["packages/tools/mcp/src/cli.ts"],
       "env": {
-        "C2N_MCP_LOG": "lab/.armed/mcp-calls.jsonl"
+        "C2N_MCP_LOG": "lab/.armed/mcp-calls.jsonl",
+        "C2N_PROJECT_ROOT": "lab/apps"
       }
     }
   }

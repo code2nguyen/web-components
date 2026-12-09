@@ -1,8 +1,8 @@
 /**
  * Builds `data/registry.json` for `@c2n/mcp` from the repository sources:
  *
- * - every `custom-elements.json` of `packages/components/*` and `packages/icons/*` that is in the
- *   root wireit build list (tags, attributes, slots, events, CSS variables, composition)
+ * - every `custom-elements.json` of `packages/components/*` and `packages/icons/*` that the root `build` builds:
+ *   the packages there with a `build` script (tags, attributes, slots, events, CSS variables, composition)
  * - the docs pages `apps/ui/src/content/{components,icons}/*.mdx` (title, description, category,
  *   the UsageBlock rows) and `apps/ui/src/content/gallery/*.mdx` (styled variants). One page is one entry, so a
  *   package documented on several pages (`@c2n/chart`) yields one entry per page over its own elements.
@@ -10,7 +10,7 @@
  * - `@c2n/theme` `dist/tokens.json` (tokens + variable → token mapping)
  * - the skill's reference guides (embedded so `npx @c2n/mcp` works offline)
  *
- * Run with `pnpm --dir packages/tools/mcp run build:registry` (Node 24 type stripping: erasable TypeScript only).
+ * Run with `pnpm run build:registry` (Node 24 type stripping: erasable TypeScript only).
  * The output is an ignored build artifact included in the published package. No timestamp is written so local builds
  * remain deterministic.
  */
@@ -65,6 +65,8 @@ interface PackageJson {
   main?: string
   exports?: Record<string, unknown>
   customElements?: string
+  scripts?: Record<string, string>
+  c2n?: { status?: string }
 }
 
 interface DocPage {
@@ -188,8 +190,6 @@ function modulePathFor(pkg: PackageJson, modulePath: string, perElement: boolean
 // Sources
 // ---------------------------------------------------------------------------------------------------------------------
 
-const rootPackage = readJson<{ wireit: { build: { dependencies: string[] } } }>(join(repoRoot, 'package.json'))
-const buildList = new Set(rootPackage.wireit.build.dependencies.map((d) => d.replace(/^\.\//, '').replace(/:build$/, '')))
 // Every published package shares the root package.json's version (scripts/release.mjs).
 const c2nVersion = readJson<{ version: string }>(join(repoRoot, 'package.json')).version
 
@@ -243,11 +243,12 @@ const problems: string[] = []
 const packageDirs = [...listDirs(join(repoRoot, 'packages/components')), ...listDirs(join(repoRoot, 'packages/icons'))]
 
 for (const dir of packageDirs.sort()) {
-  const relDir = dir.slice(repoRoot.length + 1)
-  if (!buildList.has(relDir)) continue
   const pkgJsonFile = join(dir, 'package.json')
   if (!existsSync(pkgJsonFile)) continue
   const pkg = readJson<PackageJson>(pkgJsonFile)
+  // The root `build` runs `build` in every package of these directories: one without is not built, so it is not in the
+  // registry either; nor is a work-in-progress package (`"c2n": { "status": "wip" }`), built or not.
+  if (!pkg.scripts?.build || pkg.c2n?.status === 'wip') continue
   const manifestFile = join(dir, pkg.customElements ?? 'custom-elements.json')
   if (!existsSync(manifestFile)) {
     problems.push(`${pkg.name}: no custom-elements.json (build the package)`)

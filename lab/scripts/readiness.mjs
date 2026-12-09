@@ -32,7 +32,7 @@ let cachedRegistry
 /** The MCP registry (git-ignored, built by `build:registry`), read on first use so importing this module needs none. */
 function registry() {
   if (!cachedRegistry) {
-    if (!existsSync(registryFile)) throw new Error('No MCP registry: run `pnpm --dir packages/tools/mcp run build:registry` first.')
+    if (!existsSync(registryFile)) throw new Error('No MCP registry: run `pnpm run build:registry` first.')
     cachedRegistry = JSON.parse(readFileSync(registryFile, 'utf8'))
   }
   return cachedRegistry

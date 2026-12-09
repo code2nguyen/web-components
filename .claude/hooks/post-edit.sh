@@ -51,7 +51,8 @@ esac
 case "$rel" in
   apps/examples/* | lab/apps/* | apps/ui/src/*)
     if [ -f packages/tools/mcp/data/registry.json ]; then
-      printf '%s' "$payload" | node packages/tools/mcp/src/cli.ts validate --hook --errors-only
+      # The project root is lab/apps, the workspace package that declares @c2n/components: the repo root does not.
+      printf '%s' "$payload" | C2N_PROJECT_ROOT=lab/apps node packages/tools/mcp/src/cli.ts validate --hook --errors-only
       # 2 is "findings for the agent"; anything else is the validator failing (an old Node, a stale registry), not the edit.
       [ $? -eq 2 ] && findings=1
     fi

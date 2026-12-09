@@ -112,7 +112,8 @@ export function installedPackage(name: string): InstalledInfo | null {
   let info: InstalledInfo | null
   try {
     // Only a project that declares the umbrella and not the package itself imports through the umbrella: this repo's
-    // workspaces resolve `@c2n/components` too, and their packages depend on `@c2n/<name>` directly.
+    // workspaces resolve `@c2n/components` too, and their packages depend on `@c2n/<name>` directly. (The repo's own
+    // server, hook and `check:app-markup` run with `C2N_PROJECT_ROOT=lab/apps`, which declares the umbrella.)
     const declared = declaredDependencies(root)
     const umbrella = name !== UMBRELLA && declared.has(UMBRELLA) && !declared.has(name) ? umbrellaOf(root, name) : undefined
     // The umbrella bundles the package, so its own package.json and merged manifest stand in for the package's.

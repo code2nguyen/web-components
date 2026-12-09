@@ -78,7 +78,7 @@ async function writeFormatted(file: string, content: string): Promise<void> {
 const catalog = join(packageRoot, 'skills/c2n-components/references/component-catalog.md')
 await writeFormatted(catalog, renderCatalog())
 
-// plugin.json is written in full (wireit removes declared outputs before running this script).
+// plugin.json is written in full (a build-cache restore replaces the declared outputs as a whole).
 const pluginJson = {
   name: 'c2n',
   description:

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build", "@c2n/framework-types#build", "@c2n/theme#build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/components/*/package.json",
+        "$TURBO_ROOT$/packages/icons/*/custom-elements.json",
+        "$TURBO_ROOT$/apps/ui/src/content/**/*.mdx",
+        "$TURBO_ROOT$/apps/ui/src/data/component-presets.ts",
+        "$TURBO_ROOT$/apps/ui/src/data/component-previews.ts",
+        "$TURBO_ROOT$/packages/umbrella/package.json",
+        "$TURBO_ROOT$/packages/tools/skill/skills/c2n-components/references/*.md",
+        "!$TURBO_ROOT$/packages/tools/skill/skills/c2n-components/references/component-catalog.md",
+        "$TURBO_ROOT$/package.json"
+      ],
+      "outputs": ["data/registry.json", "dist/**"]
+    },
+    "build:registry": {
+      "dependsOn": ["^build", "@c2n/framework-types#build", "@c2n/theme#build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/components/*/package.json",
+        "$TURBO_ROOT$/packages/icons/*/custom-elements.json",
+        "$TURBO_ROOT$/apps/ui/src/content/**/*.mdx",
+        "$TURBO_ROOT$/apps/ui/src/data/component-presets.ts",
+        "$TURBO_ROOT$/apps/ui/src/data/component-previews.ts",
+        "$TURBO_ROOT$/packages/umbrella/package.json",
+        "$TURBO_ROOT$/packages/tools/skill/skills/c2n-components/references/*.md",
+        "!$TURBO_ROOT$/packages/tools/skill/skills/c2n-components/references/component-catalog.md",
+        "$TURBO_ROOT$/package.json"
+      ],
+      "outputs": ["data/registry.json"]
+    }
+  }
+}
