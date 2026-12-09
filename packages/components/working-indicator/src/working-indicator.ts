@@ -5,6 +5,8 @@ import { customElement } from '@c2n/core/element-helper.js'
 import { SlotPresenceController } from '@c2n/core/dom-helper.js'
 import { classMap } from 'lit/directives/class-map.js'
 import { styleMap } from 'lit/directives/style-map.js'
+import { LocalizeController } from '@c2n/core/localize.js'
+import { workingIndicatorMessages } from './messages.js'
 import styles from './working-indicator.scss?inline'
 
 export type WorkingIndicatorIndicator = 'glyph' | 'dots' | 'ring' | 'pulse' | 'orbit' | 'none'
@@ -21,15 +23,41 @@ const GLYPHS = ['·', '✢', '✷', '✶', '✻', '✽', '✻', '✶', '✷', '�
 /** Keyframes whose iterations advance `messages` (the fade, and its still twin under reduced motion). Other animations bubble the same event. */
 const ROTATE_ANIMATIONS = new Set(['c2-working-indicator-rotate', 'c2-working-indicator-hold'])
 
-const DEFAULT_LABEL = 'Working'
+/** How the elapsed counter reads: one function per range, as the element's messages write it. */
+export interface ElapsedUnits {
+  elapsedSeconds: (seconds: number, text: string) => string
+  elapsedMinutes: (minutes: number, text: string, seconds: string) => string
+  elapsedHours: (hours: number, text: string, minutes: string) => string
+}
 
-/** `12s`, `1m 05s`, `1h 02m`. */
-export function formatElapsed(totalSeconds: number): string {
+const digitFormats = new Map<string, Intl.NumberFormat>()
+
+/** `value` in `locale`'s digits with at least `digits` of them, no grouping; English when `locale` is not a valid tag. */
+function digitsOf(value: number, digits: number, locale: string): string {
+  const key = `${locale}|${digits}`
+  let format = digitFormats.get(key)
+  if (!format) {
+    try {
+      format = new Intl.NumberFormat(locale, { minimumIntegerDigits: digits, useGrouping: false })
+    } catch {
+      format = new Intl.NumberFormat('en', { minimumIntegerDigits: digits, useGrouping: false })
+    }
+    digitFormats.set(key, format)
+  }
+  return format.format(value)
+}
+
+/**
+ * `12s`, `1m 05s`, `1h 02m`. `units` writes each range and `locale` its digits, English by default; the element passes
+ * its translated messages and its language.
+ */
+export function formatElapsed(totalSeconds: number, units: ElapsedUnits = workingIndicatorMessages.en, locale = 'en'): string {
   const seconds = Math.max(0, Math.floor(totalSeconds))
-  if (seconds < 60) return `${seconds}s`
+  if (seconds < 60) return units.elapsedSeconds(seconds, digitsOf(seconds, 1, locale))
   const minutes = Math.floor(seconds / 60)
-  if (minutes < 60) return `${minutes}m ${String(seconds % 60).padStart(2, '0')}s`
-  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`
+  if (minutes < 60) return units.elapsedMinutes(minutes, digitsOf(minutes, 1, locale), digitsOf(seconds % 60, 2, locale))
+  const hours = Math.floor(minutes / 60)
+  return units.elapsedHours(hours, digitsOf(hours, 1, locale), digitsOf(minutes % 60, 2, locale))
 }
 
 /**
@@ -77,7 +105,7 @@ export function formatElapsed(totalSeconds: number): string {
 export class WorkingIndicator extends LitElement {
   static override styles = unsafeCSS(styles)
 
-  /** Text of the line. Defaults to "Working" when neither `messages` nor slotted content is given. */
+  /** Text of the line. Defaults to the `label` message ("Working" in English) when neither `messages` nor slotted content is given. */
   @property() label = ''
 
   /** Labels to rotate through while running, e.g. `["Scheming","Pondering"]`. Overrides `label` while running. */
@@ -111,6 +139,13 @@ export class WorkingIndicator extends LitElement {
   @property({ type: Number }) max = 100
 
   private readonly internals = this.attachInternals()
+  private readonly msg = new LocalizeController(this, workingIndicatorMessages)
+  /** The elapsed counter's ranges in the element's language. */
+  private readonly elapsedUnits: ElapsedUnits = {
+    elapsedSeconds: (seconds, text) => this.msg.t('elapsedSeconds', seconds, text),
+    elapsedMinutes: (minutes, text, seconds) => this.msg.t('elapsedMinutes', minutes, text, seconds),
+    elapsedHours: (hours, text, minutes) => this.msg.t('elapsedHours', hours, text, minutes),
+  }
   private readonly slotPresence = new SlotPresenceController(this, ['', 'meta'])
 
   private messageIndex = 0
@@ -132,7 +167,7 @@ export class WorkingIndicator extends LitElement {
     if (finished && this.doneLabel) return this.doneLabel
     const messages = this.messages?.filter((message) => typeof message === 'string' && message) ?? []
     if (messages.length && !finished) return messages[this.messageIndex % messages.length]
-    return this.label || messages[0] || DEFAULT_LABEL
+    return this.label || messages[0] || this.msg.t('label')
   }
 
   override connectedCallback() {
@@ -254,7 +289,7 @@ export class WorkingIndicator extends LitElement {
     const textStyle = fraction === undefined ? nothing : styleMap({ '--c2-working-indicator-fill': `${(1 - fraction) * 100}%` })
     // The visible label is hidden from assistive technology (letters split by `wave`, rotating text) and a stable
     // copy announces it instead: the running label, then the outcome.
-    const announced = finished || !this.messages?.length ? label : this.label || DEFAULT_LABEL
+    const announced = finished || !this.messages?.length ? label : this.label || this.msg.t('label')
     return html`
       <div
         class=${classMap({
@@ -282,7 +317,7 @@ export class WorkingIndicator extends LitElement {
         </span>
         <span class="visually-hidden">${slotted ? nothing : announced}</span>
         <span class="meta" part="meta" ?hidden=${!this.elapsed && !hasMeta}>
-          ${this.elapsed ? html`<span class="elapsed" part="elapsed" aria-hidden="true">${formatElapsed(this.seconds)}</span>` : nothing}
+          ${this.elapsed ? html`<span class="elapsed" part="elapsed" aria-hidden="true">${formatElapsed(this.seconds, this.elapsedUnits, this.msg.locale)}</span>` : nothing}
           <span class="meta-text"><slot name="meta" @slotchange=${this.handleSlotChange}></slot></span>
         </span>
       </div>
