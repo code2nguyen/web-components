@@ -675,6 +675,24 @@ test('a choice row is drawn and announced as a radio without writing type or che
     expect(await row(page, value).evaluate((element) => [element.hasAttribute('type'), element.hasAttribute('checked')])).toEqual([false, false])
 })
 
+test('a menu moved right after it opens stays closed: the open toggle event still queued is stale by then', async ({ page, renderScenario }) => {
+  await renderScenario(`<section></section><c2-menu aria-label="Share">${trigger}<c2-menu-item value="a">A</c2-menu-item></c2-menu>`)
+  const button = page.getByRole('button', { name: 'Actions' })
+  // Opened and moved in one task: the popover's `toggle` event (newState "open") is delivered after the move.
+  await page.locator('c2-menu').evaluate(async (menu) => {
+    const overlay = menu.shadowRoot!.querySelector('c2-overlay')!
+    const toggled = new Promise((resolve) => overlay.addEventListener('toggle', resolve, { once: true }))
+    ;(menu as HTMLElement & { show(): void }).show()
+    await (menu as HTMLElement & { updateComplete: Promise<boolean> }).updateComplete
+    menu.ownerDocument.querySelector('section')!.append(menu)
+    await toggled
+  })
+  await expect(page.getByRole('menu', { name: 'Share' })).not.toBeVisible()
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await button.click()
+  await expect(page.getByRole('menu', { name: 'Share' })).toBeVisible()
+})
+
 test('a menu moved while open comes back closed, and its trigger opens it on the first press', async ({ page, renderScenario }) => {
   await renderScenario(`<section></section><c2-menu aria-label="Share">${trigger}<c2-menu-item value="a">A</c2-menu-item></c2-menu>`)
   const button = page.getByRole('button', { name: 'Actions' })
