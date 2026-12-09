@@ -3,6 +3,7 @@ import { state } from 'lit/decorators.js'
 import { property, jsonPropertyConverter, itemListPropertyConverter, readDisabledDates } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
+import { observeSubmitAttempts, onReportedInvalid } from '@c2n/core/submit-attempt.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
 import { formatDate, isTimeZone, parseDate, wallClockAt, zoneLabel } from '@c2n/core/zoned-time.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
@@ -196,7 +197,7 @@ export class TimeSlotPicker extends LitElement {
   @state() private disabledByForm = false
   @state() private announcement = ''
 
-  /** Set by `reportValidity()`; until then a failed constraint is not announced (an enclosing field's error still is). */
+  /** Set by a submit attempt or `reportValidity()`; until then a failed constraint is not announced (an enclosing field's error still is). */
   @state() private validityShown = false
 
   private readonly internals = this.attachInternals()
@@ -219,6 +220,7 @@ export class TimeSlotPicker extends LitElement {
   constructor() {
     super()
     this.internals.role = 'group'
+    this.addEventListener('invalid', (event) => onReportedInvalid(event, this.showReported))
   }
 
   get form() {
@@ -246,11 +248,15 @@ export class TimeSlotPicker extends LitElement {
   }
 
   reportValidity() {
-    // Reported, so announced: unlike the `invalid` event, which a page's `form.checkValidity()` fires as well.
+    this.showReported()
+    return this.internals.reportValidity()
+  }
+
+  /** Reported, so announced: a submit attempt or `reportValidity()`, not a page's silent `form.checkValidity()`. */
+  private readonly showReported = () => {
     this.validityShown = true
     // Drawn now, so the control is marked invalid when the report moves the focus into it.
-    this.performUpdate()
-    return this.internals.reportValidity()
+    if (this.isConnected) this.performUpdate()
   }
 
   setCustomValidity(message: string) {
@@ -271,6 +277,11 @@ export class TimeSlotPicker extends LitElement {
 
   formStateRestoreCallback(state: string | File | FormData | null) {
     if (typeof state === 'string') this.value = state
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback()
+    observeSubmitAttempts(this)
   }
 
   override disconnectedCallback(): void {
@@ -386,7 +397,7 @@ export class TimeSlotPicker extends LitElement {
 
   /**
    * Whether the error is shown, on the host and on the times alike: an enclosing field's error, or a failed constraint
-   * once `reportValidity()` reported it, as for a native control.
+   * once a submit attempt or `reportValidity()` reported it, as for a native control.
    */
   private get errorShown(): boolean {
     const fails = !!this.customValidityMessage || (this.required && (!this.value || this.valueClosed))
@@ -403,7 +414,7 @@ export class TimeSlotPicker extends LitElement {
     this.internals.setValidity(flags, message, anchor)
     // Stated explicitly: with a role on the host, Chrome otherwise reads `invalid` from the validity, so a required or
     // custom-invalid control would be announced as invalid on load. Invalid is the error the field shows, or the
-    // failed constraint once `reportValidity()` reported it (see `errorShown`).
+    // failed constraint once a submit attempt or `reportValidity()` reported it (see `errorShown`).
     this.internals.ariaInvalid = this.errorShown ? 'true' : 'false'
   }
 

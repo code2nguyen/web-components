@@ -222,3 +222,34 @@ test('a value whose slot is no longer loaded is still dropped when its day close
     )
     .toEqual({ valid: false, submitted: null })
 })
+
+test("a page's silent form.checkValidity() leaves a required picker with no value unannounced", async ({ page, renderScenario, browserName }) => {
+  test.skip(browserName !== 'chromium', 'reads the accessibility tree over CDP')
+  await renderScenario(
+    `<form lang="en-GB"><c2-time-slot-picker required label="Time" time-zone="UTC" slots='${SLOTS}'></c2-time-slot-picker><button>Book</button></form>`,
+  )
+  await page.locator('form').evaluate((form: HTMLFormElement) => form.checkValidity())
+  await expect(page.getByRole('listbox', { name: /^Morning/ })).not.toHaveAttribute('aria-invalid', 'true')
+  expect(await axInvalid(page, 'group', 'Time')).not.toBe('true')
+})
+
+test('a failed submit announces a required picker with no value as invalid', async ({ page, renderScenario, browserName }) => {
+  test.skip(browserName !== 'chromium', 'reads the accessibility tree over CDP')
+  await renderScenario(
+    `<form lang="en-GB"><c2-time-slot-picker required label="Time" time-zone="UTC" slots='${SLOTS}'></c2-time-slot-picker><button>Book</button></form>`,
+  )
+  await page.getByRole('button', { name: 'Book' }).click()
+  await expect.poll(() => axInvalid(page, 'group', 'Time')).toBe('true')
+  await expect(page.getByRole('listbox', { name: /^Morning/ })).toHaveAttribute('aria-invalid', 'true')
+})
+
+test('reportValidity() right after insertion, before the first render, reports a required time-slot-picker with no value', async ({ page, renderScenario }) => {
+  await renderScenario('<form></form>')
+  const result = await page.locator('form').evaluate((form: HTMLFormElement) => {
+    const element = document.createElement('c2-time-slot-picker') as HTMLElement & { required: boolean; reportValidity(): boolean }
+    element.required = true
+    form.append(element)
+    return element.reportValidity()
+  })
+  expect(result).toBe(false)
+})
