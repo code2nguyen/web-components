@@ -3,6 +3,7 @@ import { query, state } from 'lit/decorators.js'
 import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { isComposingKey } from '@c2n/core/dom-helper.js'
+import { observeSubmitAttempts, onReportedInvalid, whileSilent } from '@c2n/core/submit-attempt.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { formMessages } from './messages'
@@ -229,6 +230,7 @@ export class Form extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback()
+    observeSubmitAttempts(this)
     window.addEventListener('beforeunload', this.handleBeforeUnload)
   }
 
@@ -324,16 +326,22 @@ export class Form extends LitElement {
     setTimeout(() => (this.submitIntent = false))
   }
 
-  /** The browser fires `invalid` on every control that fails, before it would submit: one batch per attempt. */
+  /**
+   * The browser fires `invalid` on every control that fails, before it would submit: one batch per attempt. A check
+   * the page runs meanwhile (in a click or `valid-submit` handler) fires it too, and is no failed submit.
+   */
   private handleInvalid = (event: Event) => {
     if (!this.submitIntent) return
-    // No browser bubble: the fields show the errors.
-    event.preventDefault()
-    if (this.failureScheduled) return
-    this.failureScheduled = true
-    queueMicrotask(() => {
-      this.failureScheduled = false
-      void this.fail(this.collectErrors())
+    // Only for an attempt it recognises: when detection misses one, the browser's bubble still tells the user.
+    onReportedInvalid(event, () => {
+      // No browser bubble: the fields show the errors.
+      event.preventDefault()
+      if (this.failureScheduled) return
+      this.failureScheduled = true
+      queueMicrotask(() => {
+        this.failureScheduled = false
+        void this.fail(this.collectErrors())
+      })
     })
   }
 
@@ -368,7 +376,9 @@ export class Form extends LitElement {
         pending = promise
       },
     }
-    this.dispatchEvent(new CustomEvent<ValidSubmitEventDetail>('valid-submit', { detail }))
+    // A check a `valid-submit` handler runs (after saving and resetting) is no failed submit, also in a `novalidate`
+    // form (Angular's default), whose own `submit` handlers still count as part of the attempt.
+    whileSilent(form, () => this.dispatchEvent(new CustomEvent<ValidSubmitEventDetail>('valid-submit', { detail })))
     if (pending) await this.waitFor(pending, submitter)
   }
 
