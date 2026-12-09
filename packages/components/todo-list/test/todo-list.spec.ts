@@ -1126,3 +1126,57 @@ test('shows its text in the nearest lang and follows a lang change', async ({ pa
   await expect(tabs.first()).toContainText('All')
   await expect(list.getByRole('button', { name: 'Customize look' })).toBeVisible()
 })
+
+test('the subheading slot is a full-width row under the heading, hidden while empty', async ({ page, scenario }) => {
+  await scenario('subheading')
+  const list = page.locator('c2-todo-list')
+  const row = list.locator('[part~="subheading"]')
+  const group = list.locator('c2-chip-group')
+  await expect(row).toBeVisible()
+  // The chip group's first update and the measurement after it, so its "+N" chip is where it will stay.
+  await group.evaluate(async (element) => {
+    await (element as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  })
+  // Under the heading, as wide as the header row: four short tags fit, none collapses into "+N".
+  const header = (await list.locator('.header').boundingBox())!
+  const box = (await row.boundingBox())!
+  expect(box.y).toBeGreaterThanOrEqual(header.y + header.height - 1)
+  expect(box.width).toBeGreaterThanOrEqual(header.width - 1)
+  await expect(group.locator('c2-chip').last()).toBeVisible()
+  await expect(group.locator('[part~="overflow"]')).toBeHidden()
+
+  // Taken out, the row leaves no gap; put back, it shows again.
+  const removed = await group.evaluate((element) => {
+    const parent = element.parentElement!
+    element.remove()
+    return parent.id
+  })
+  expect(removed).toBe('subject')
+  await expect(row).toBeHidden()
+  await list.evaluate((element) => {
+    const tag = document.createElement('span')
+    tag.slot = 'subheading'
+    tag.textContent = 'Shared with Anna'
+    element.append(tag)
+  })
+  await expect(row).toBeVisible()
+  await expect(list.locator('span[slot="subheading"]')).toBeVisible()
+})
+
+test('in the hero look, an empty subheading row stays hidden and a filled one is as wide as the list', async ({ page, scenario }) => {
+  await scenario('hero')
+  const list = page.locator('c2-todo-list')
+  // Not laid out at all: an empty block would still take the container's gap.
+  await expect.poll(() => list.locator('[part~="subheading"]').evaluate((row) => getComputedStyle(row).display)).toBe('none')
+  await list.evaluate((list) => {
+    const note = document.createElement('span')
+    note.slot = 'subheading'
+    note.textContent = 'Shared with Anna'
+    list.append(note)
+  })
+  const row = list.locator('[part~="subheading"]')
+  await expect(row).toBeVisible()
+  const header = (await list.locator('.header').boundingBox())!
+  expect((await row.boundingBox())!.width).toBeGreaterThanOrEqual(header.width - 1)
+})

@@ -1,6 +1,9 @@
 // The app's languages: French and Vietnamese, added as an app would.
 import './translations.js'
 import '../src/todo-list'
+// A list's tags under its heading, as an app writes them.
+import '../../chip-group/src/chip-group'
+import '../../chip/src/chip'
 import type { TodoList, TodoListLook, TodoTask } from '../src/todo-list'
 
 const params = new URLSearchParams(location.search)
@@ -58,6 +61,7 @@ const setups: Record<string, Setup> = {
   untitled: { heading: '', attributes: 'customizable heading-editable', tasks: [] },
   'actions-start': { heading: 'This week', attributes: 'customizable', tasks: week },
   'actions-end': { heading: 'This week', attributes: 'customizable actions-placement="end"', tasks: week },
+  subheading: { heading: 'This week', attributes: 'customizable', tasks: week },
   // Rendered inside `<div lang="fr">`, for the localization test.
   lang: { heading: 'This week', attributes: 'customizable', tasks: week },
 }
@@ -65,7 +69,11 @@ const setup = setups[scenario] ?? setups.default
 
 const listMarkup = `<c2-todo-list id="subject" heading="${setup.heading}" ${setup.attributes}>${
   scenario === 'empty' ? '<span slot="empty">Nothing planned yet.</span>' : ''
-}${scenario.startsWith('actions-') ? '<button slot="actions" id="extra" type="button">Share</button>' : ''}</c2-todo-list>`
+}${scenario.startsWith('actions-') ? '<button slot="actions" id="extra" type="button">Share</button>' : ''}${
+  scenario === 'subheading'
+    ? '<c2-chip-group slot="subheading" aria-label="Tags"><c2-chip>work</c2-chip><c2-chip>errands</c2-chip><c2-chip>family</c2-chip><c2-chip>health</c2-chip></c2-chip-group>'
+    : ''
+}</c2-todo-list>`
 main.innerHTML = scenario === 'lang' ? `<div lang="fr">${listMarkup}</div>` : listMarkup
 
 const subject = document.querySelector<TodoList>('#subject')!

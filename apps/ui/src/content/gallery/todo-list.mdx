@@ -6,6 +6,8 @@ import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 
 import { TodoList } from '@c2n/components/todo-list'
+import { ChipGroup } from '@c2n/components/chip-group'
+import { Chip } from '@c2n/components/chip'
 
 ## Looks
 
@@ -146,6 +148,28 @@ customize panel applies the same kinds of values for the viewer.
   palettes='[{"name":"Brand","accent":"#4f46e5","pens":["#1f2937","#4f46e5","#b91c1c"],"dark":{"accent":"#a5b4fc","pens":["#e5e7eb","#a5b4fc","#fca5a5"]}},{"name":"Forest","accent":"#15803d","highlights":["#86efac"],"strength":30}]'
   tasks='[{"label":"Hero copy","ink":2,"done":true},{"label":"Legal sign-off","highlight":1,"due":"Thu"},{"label":"Fix the pricing typo","ink":3,"urgent":true,"due":"Today"},{"label":"Press kit","highlight":2}]'
 ></c2-todo-list>
+```
+
+```html tag=MdxCodeBlock,label=Tags under the heading
+<style>
+  .todo-tagged {
+    width: 100%;
+    max-width: 400px;
+    /* The tags closer to the heading they describe. */
+    --c2-todo-list__subheading--margin-top: -6px;
+  }
+</style>
+<c2-todo-list
+  class="todo-tagged"
+  heading="Move to Lyon"
+  tasks='[{"label":"Book the van","done":true},{"label":"Change the address at the bank"},{"label":"Pack the books","note":"12 boxes"},{"label":"Cancel the gym"}]'
+>
+  <c2-chip-group slot="subheading" aria-label="Tags">
+    <c2-chip>home</c2-chip>
+    <c2-chip>shared with Anna</c2-chip>
+    <c2-chip>June</c2-chip>
+  </c2-chip-group>
+</c2-todo-list>
 ```
 
 </GalleryGrid>
