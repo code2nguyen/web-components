@@ -3,7 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "build": {
-      "dependsOn": ["^build", "@c2n/framework-types#build"],
+      "dependsOn": ["^build", "@c2n/framework-types#build", "@c2n/theme#build"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/packages/components/*/package.json",
@@ -19,7 +19,7 @@
       "outputs": ["data/registry.json", "dist/**"]
     },
     "build:registry": {
-      "dependsOn": ["^build", "@c2n/framework-types#build"],
+      "dependsOn": ["^build", "@c2n/framework-types#build", "@c2n/theme#build"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/packages/components/*/package.json",

@@ -44,7 +44,7 @@ by an expression) carries that name in the template: the manifest plugin also de
 look-alike such as `data-part="…"` has slipped through before.
 
 `pnpm run check:reachability` needs a built registry (`pnpm run build:registry`, which builds every
-package first and takes minutes): run it only for a new component or a change to its docs frontmatter, and say so if
+component and the theme first through Turborepo, or restores them from its cache: minutes on a cold cache): run it only for a new component or a change to its docs frontmatter, and say so if
 you skip it.
 
 ## 4. Review against the rules

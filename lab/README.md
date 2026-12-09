@@ -56,8 +56,7 @@ short, the shortfalls filed under each component, and coverage (capabilities no 
 names: what to write the next spec about). `--check` exits 1 on an unknown tag, a missing report row or a bad outcome.
 
 A lab app is plain files served by Vite from the repository root (`pnpm exec vite lab/apps/<id>/<direction>`), importing
-`@c2n/components/*` like any consumer: build the umbrella first (`pnpm run build:umbrella`, or any example
-app's build). They get it from `lab/apps/package.json`, a workspace package that depends on `@c2n/components`. Pick a port outside the browsers' unsafe-port list (4190 is on it).
+`@c2n/components/*` like any consumer: build the umbrella first (`pnpm run build:umbrella`, which builds the components it bundles first). They get it from `lab/apps/package.json`, a workspace package that depends on `@c2n/components`. Pick a port outside the browsers' unsafe-port list (4190 is on it).
 
 ## AI readiness
 

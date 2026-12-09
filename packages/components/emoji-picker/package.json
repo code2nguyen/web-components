@@ -43,7 +43,6 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:only": "vite build",
     "type-check": "tsc -p tsconfig.lib.json --composite false",
     "generate": "node scripts/emoji-data-generator/index.ts"
   },

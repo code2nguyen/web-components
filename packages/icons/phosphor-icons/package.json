@@ -55,7 +55,6 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:only": "vite build",
     "generate": "node scripts/icon-generator/index.ts",
     "type-check": "tsc -p tsconfig.lib.json --composite false"
   },

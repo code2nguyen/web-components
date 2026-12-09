@@ -55,7 +55,6 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:only": "vite build",
     "type-check": "tsc -p tsconfig.lib.json --composite false"
   },
   "dependencies": {
