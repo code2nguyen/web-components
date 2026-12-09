@@ -58,7 +58,7 @@ Then:
 - Theme once: import \`@c2n/components/theme.css\` at the app root and set \`--c2-theme--*\` tokens on \`:root\`.
 - Before finishing, ${validate} and fix what it reports. Mark a deliberate native element with a \`c2n-ignore\` comment.
 - When you notice c2n itself could be better (a component bug, a missing feature or component, a workaround or hack you had to write, docs or an MCP answer that is wrong), mark any workaround with a \`c2n-workaround: <reason>\` comment and ask the developer whether to report it: once per problem, at the end of the task unless it blocks you. If they agree, draft the issue with ${report}. Never submit an issue yourself: the developer reviews and submits it.
-- The \`c2n-components\` skill (\`${skill}\`) has the full workflow.
+- The \`c2n-components\` skill (\`${skill}\`) has the full workflow. To move the app to a newer c2n version, follow the \`c2n-upgrade\` skill beside it: it migrates breaking changes and retires the \`c2n-workaround\`s the new version fixes.
 ${instructionsEnd}`
 }
 
@@ -112,14 +112,20 @@ function copyDirectory(source, destination) {
   }
 }
 
-function installSkill(projectRoot, relativeDirectory) {
-  const destination = join(projectRoot, relativeDirectory, 'c2n-components')
-  const existingSkill = join(destination, 'SKILL.md')
-  if (existsSync(existingSkill) && !/^name:\s*c2n-components\s*$/m.test(readFileSync(existingSkill, 'utf8'))) {
-    throw new Error(`Refusing to replace a different skill at ${destination}`)
+/** Every skill the package ships: `c2n-components` (build with c2n) and `c2n-upgrade` (move an app to a newer c2n). */
+const skillNames = readdirSync(join(packageRoot, 'skills')).filter((name) => existsSync(join(packageRoot, 'skills', name, 'SKILL.md')))
+
+/** Copies every skill into every location, after checking them all: a refusal leaves the project as it was. */
+function installSkills(projectRoot, locations) {
+  const targets = locations.flatMap((location) => skillNames.map((name) => ({ name, destination: join(projectRoot, location, name) })))
+  for (const { name, destination } of targets) {
+    const existingSkill = join(destination, 'SKILL.md')
+    if (existsSync(existingSkill) && !new RegExp(`^name:\\s*${name}\\s*$`, 'm').test(readFileSync(existingSkill, 'utf8'))) {
+      throw new Error(`Refusing to replace a different skill at ${destination}`)
+    }
   }
-  copyDirectory(join(packageRoot, 'skills/c2n-components'), destination)
-  return destination
+  for (const { name, destination } of targets) copyDirectory(join(packageRoot, 'skills', name), destination)
+  return targets.map(({ destination }) => destination)
 }
 
 function mergeJsonServer(file, server, key = 'mcpServers') {
@@ -167,9 +173,12 @@ export function installProject({ projectRoot = process.cwd(), agents = allAgents
   const server = { type: 'stdio', ...command }
   const installedSkills = new Set()
 
-  if (selected.includes('claude')) installedSkills.add(installSkill(root, '.claude/skills'))
-  if (selected.includes('codex') || selected.includes('antigravity')) installedSkills.add(installSkill(root, '.agents/skills'))
-  if (selected.includes('copilot')) installedSkills.add(installSkill(root, '.github/skills'))
+  const locations = [
+    selected.includes('claude') && '.claude/skills',
+    (selected.includes('codex') || selected.includes('antigravity')) && '.agents/skills',
+    selected.includes('copilot') && '.github/skills',
+  ].filter(Boolean)
+  for (const destination of installSkills(root, locations)) installedSkills.add(destination)
 
   const configs = []
   if (includeMcp && selected.includes('claude')) {

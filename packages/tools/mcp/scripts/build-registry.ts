@@ -14,6 +14,7 @@
  * The output is an ignored build artifact included in the published package. No timestamp is written so local builds
  * remain deterministic.
  */
+import { REPO_SCOPES, SITE_SCOPES } from '../../../../scripts/generate-changelog.mjs'
 import { flowList, introOf, parseFrontmatter, PLACEHOLDER_INTENT } from './frontmatter.ts'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
@@ -22,7 +23,20 @@ import { publicProperties, scriptApi, type ManifestMember } from '../src/install
 import { parseCssVarName } from '../src/lib/css-var-name.ts'
 import { exampleSlug, summarizeExample, themeExampleCss } from './gallery.ts'
 import { dedent, usageRows } from './usage.ts'
-import type { ComponentEntry, CssProperty, ElementEntry, Example, GuideTopic, Preset, Registry, ThemeEntry, ThemeToken } from '../src/registry-types.ts'
+import type {
+  ChangeItem,
+  ChangeRelease,
+  ChangeType,
+  ComponentEntry,
+  CssProperty,
+  ElementEntry,
+  Example,
+  GuideTopic,
+  Preset,
+  Registry,
+  ThemeEntry,
+  ThemeToken,
+} from '../src/registry-types.ts'
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const repoRoot = resolve(packageRoot, '../../..')
@@ -225,6 +239,21 @@ const themeData = existsSync(themeTokensFile)
   ? readJson<{ tokens: Omit<ThemeToken, 'usedBy'>[]; mapping: Record<string, string> }>(themeTokensFile)
   : (console.warn('[build-registry] packages/tools/theme/dist/tokens.json missing (build @c2n/theme first); theme mapping left empty'),
     { tokens: [], mapping: {} })
+
+// The releases, newest first, without what an app being upgraded does not use: the docs-site section, a breaking
+// change scoped to the site only (which the changelog files under breaking changes), and this repository's tooling.
+const ignoredScopes = new Set([...SITE_SCOPES, ...REPO_SCOPES])
+const changelog = readJson<{ releases: { version: string; date: string; sections: { type: string; items: ChangeItem[] }[] }[] }>(
+  join(uiRoot, 'data/changelog.json'),
+)
+const changes: ChangeRelease[] = changelog.releases.map((release) => ({
+  version: release.version,
+  date: release.date,
+  sections: release.sections
+    .filter((section): section is { type: ChangeType; items: ChangeItem[] } => section.type !== 'site')
+    .map(({ type, items }) => ({ type, items: items.filter((item) => !(item.scopes.length && item.scopes.every((scope) => ignoredScopes.has(scope)))) }))
+    .filter((section) => section.items.length > 0),
+}))
 
 const guides = Object.fromEntries(
   GUIDES.map((topic) => [topic, readFileSync(join(repoRoot, 'packages/tools/skill/skills/c2n-components/references', `${topic}.md`), 'utf8')]),
@@ -512,6 +541,7 @@ const registry: Registry = {
   packageIndex: Object.fromEntries(Object.entries(packageIndex).sort(([a], [b]) => a.localeCompare(b))),
   theme,
   guides,
+  changes,
 }
 
 if (problems.length) {

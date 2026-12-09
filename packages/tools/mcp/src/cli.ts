@@ -6,13 +6,16 @@ import { flushLogs } from './call-log.ts'
 import { createServer } from './server.ts'
 
 const args = process.argv.slice(2)
-if (args[0] === 'validate') {
+if (args[0] === 'changes') {
+  const { runChanges } = await import('./changes-cli.ts')
+  process.exitCode = runChanges(args.slice(1))
+} else if (args[0] === 'validate') {
   // exitCode rather than exit(): piped stdout and stderr must flush before the process ends.
   const { runValidate } = await import('./validate-cli.ts')
   process.exitCode = await runValidate(args.slice(1))
 } else if (args.includes('--help') || args.includes('-h')) {
   console.log(
-    'c2n-mcp — c2n web-component documentation and generation tools over stdio\n\nUsage: c2n-mcp [--help] [--version]\n       c2n-mcp validate [paths…] [--strict] [--format json|text] | --hook [--errors-only]',
+    'c2n-mcp — c2n web-component documentation and generation tools over stdio\n\nUsage: c2n-mcp [--help] [--version]\n       c2n-mcp validate [paths…] [--strict] [--format json|text] | --hook [--errors-only]\n       c2n-mcp changes --from <version> [--to <version>] [--tags c2-table,c2-select] [--format json|text]',
   )
 } else if (args.includes('--version') || args.includes('-v')) {
   const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }

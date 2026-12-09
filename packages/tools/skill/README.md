@@ -23,12 +23,14 @@ npx c2n-skill install --agent codex,antigravity --no-mcp
 
 Generated project files:
 
-| Agent       | Skill                            | MCP configuration         |
-| ----------- | -------------------------------- | ------------------------- |
-| Claude      | `.claude/skills/c2n-components/` | `.mcp.json`               |
-| Codex       | `.agents/skills/c2n-components/` | `.codex/config.toml`      |
-| Antigravity | `.agents/skills/c2n-components/` | `.agents/mcp_config.json` |
-| Copilot     | `.github/skills/c2n-components/` | `.vscode/mcp.json`        |
+| Agent       | Skills                                           | MCP configuration         |
+| ----------- | ------------------------------------------------ | ------------------------- |
+| Claude      | `.claude/skills/c2n-components/`, `c2n-upgrade/` | `.mcp.json`               |
+| Codex       | `.agents/skills/c2n-components/`, `c2n-upgrade/` | `.codex/config.toml`      |
+| Antigravity | `.agents/skills/c2n-components/`, `c2n-upgrade/` | `.agents/mcp_config.json` |
+| Copilot     | `.github/skills/c2n-components/`, `c2n-upgrade/` | `.vscode/mcp.json`        |
+
+Two skills are installed: `c2n-components` builds and themes UI with the `c2-*` elements, and `c2n-upgrade` moves the app to a newer c2n version.
 
 The installer also merges a short c2n rules block into the instructions file each agent reads in every session — `CLAUDE.md` (Claude), `AGENTS.md` (Codex), `.github/copilot-instructions.md` (Copilot). That block is what makes the agent use `c2-*` elements instead of native `<button>`, `<input>`, `<select>`, `<dialog>`… when a request does not mention c2n: the skill and the MCP server only help once the agent decides to use them. Only the text between the `c2n:start`/`c2n:end` markers is managed; re-running the installer replaces it and leaves the rest of the file alone.
 
@@ -45,6 +47,8 @@ With the rules block installed, ordinary requests ("build the settings form") sh
 ```text
 Use the c2n skill and MCP server to build this settings form. Check each component API before writing markup, load @c2n/theme once, and create application variants for repeated styles.
 ```
+
+To upgrade c2n, ask for it ("upgrade c2n to the latest version"), or invoke `c2n-upgrade` by name. The agent records a baseline (versions, the components the app uses, its `c2n-workaround` and `c2n-ignore` comments, the `validate` findings, build and tests), reads what changed with `npx -y @c2n/mcp@<new> changes --from <old>` (breaking changes with their migration notes, fixes, features), upgrades every `@c2n/*` package and re-runs this installer, migrates the breaking changes, validates again, removes each workaround the new version makes unnecessary once its replacement is proven, and ends with a ranked list of improvements the new version makes possible.
 
 You can also invoke the installed `c2n-components` skill by name in clients that support explicit skill invocation. The agent should consult MCP first and inspect the installed package manifest when MCP is unavailable.
 

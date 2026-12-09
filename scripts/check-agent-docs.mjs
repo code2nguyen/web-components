@@ -49,7 +49,7 @@ const guides = [...new Set(['CLAUDE.md', ...nestedGuides, ...agentDocs, ...skill
 const TOP_LEVEL = new Set(readdirSync(root).filter((name) => name !== 'node_modules' && name !== '.git'))
 const PLACEHOLDER = /[<>*{}…$]|\.\.\.|\s/
 // Paths a guide names in another project, not this one: what `c2n-skill install` writes into a consumer's repo.
-const OUTSIDE_REPO = new Set(['.github/skills', '.github/copilot-instructions.md'])
+const OUTSIDE_REPO = new Set(['.github/skills', '.github/copilot-instructions.md', '.agents/mcp_config.json'])
 const isVendored = (text) => /^\s*author:\s*['"]?github-spec-kit/m.test(text)
 
 function isIgnored(path) {

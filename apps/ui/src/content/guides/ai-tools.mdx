@@ -59,12 +59,14 @@ npx c2n-skill install
 
 The installer defaults to all supported agents. It copies project-scoped skills and merges the c2n MCP server into existing configuration without replacing other servers.
 
-| Agent              | Skill location                   | MCP configuration         |
-| ------------------ | -------------------------------- | ------------------------- |
-| Claude Code        | `.claude/skills/c2n-components/` | `.mcp.json`               |
-| Codex              | `.agents/skills/c2n-components/` | `.codex/config.toml`      |
-| Google Antigravity | `.agents/skills/c2n-components/` | `.agents/mcp_config.json` |
-| GitHub Copilot     | `.github/skills/c2n-components/` | `.vscode/mcp.json`        |
+| Agent              | Skill location                                       | MCP configuration         |
+| ------------------ | ---------------------------------------------------- | ------------------------- |
+| Claude Code        | `.claude/skills/c2n-components/`, `.../c2n-upgrade/` | `.mcp.json`               |
+| Codex              | `.agents/skills/c2n-components/`, `.../c2n-upgrade/` | `.codex/config.toml`      |
+| Google Antigravity | `.agents/skills/c2n-components/`, `.../c2n-upgrade/` | `.agents/mcp_config.json` |
+| GitHub Copilot     | `.github/skills/c2n-components/`, `.../c2n-upgrade/` | `.vscode/mcp.json`        |
+
+Two skills: `c2n-components` builds and themes the interface, and `c2n-upgrade` moves the application to a newer c2n version (see [Upgrade c2n](#upgrade-c2n)).
 
 The installer also adds a short c2n rules block to the instructions file each agent loads in every session (`CLAUDE.md` for Claude Code, `AGENTS.md` for Codex, `.github/copilot-instructions.md` for GitHub Copilot): use a `c2-*` element instead of a native control even when the request does not mention c2n, check each component with `get_component` before using it, build the child elements a container expects, restyle only through documented CSS variables, and run `validate_markup` before finishing. With `--no-mcp` the block names the fallbacks instead: the installed `node_modules/@c2n/components/custom-elements.json` for the API and `npx -y @c2n/mcp validate src` for the check. Re-running the installer replaces that block in place and leaves the rest of the file alone. Use Copilot's agent mode, where it can call MCP tools.
 
@@ -98,6 +100,23 @@ npx c2n-skill install --agent copilot --mcp local
 `--mcp auto` (the default) picks the local copy whenever `node_modules/@c2n/mcp` exists; `--mcp npx` forces the download.
 
 Re-run the installer after upgrading `@c2n/skill`; c2n-owned files are refreshed while unrelated MCP entries are preserved. Restart the agent after installation so it reloads project skills and MCP configuration.
+
+## Upgrade c2n
+
+Ask the agent to upgrade c2n (for example "upgrade c2n to the latest version"), and the `c2n-upgrade` skill takes the application from the version it has to the new one:
+
+1. It records a baseline: the `c2-*` tags the application uses, its `c2n-workaround` and `c2n-ignore` comments, the `validate` findings, the build and the tests.
+2. It lists what changed for those components with the new version's command, breaking changes first with their migration notes:
+
+   ```bash tag=CodeBlock
+   npx -y @c2n/mcp@latest changes --from 1.0.30 --tags c2-table,c2-select
+   ```
+
+   The MCP tool `get_changes` gives the same list from a running server that knows the new version.
+
+3. It upgrades every `@c2n/*` package and re-runs `c2n-skill install`, applies the breaking changes, then validates, builds and tests again: a finding that was not in the baseline is the upgrade's to fix.
+4. It retires each workaround a fix or a feature made unnecessary, and each `c2n-ignore` a component now covers.
+5. It ends with ranked improvements the new version makes possible: new features of the components in use, new components that replace application code, theme tokens, accessibility and language support.
 
 ## Verify the setup
 

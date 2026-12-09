@@ -138,7 +138,8 @@
             {
               "scopes": ["components"],
               "text": "Remove c2-chatbot and the open-packages directory",
-              "hash": "53d4708"
+              "hash": "53d4708",
+              "note": "@c2n/components no longer ships c2-chatbot or the @c2n/components/chatbot entry. Build a chat from c2-chat-message-list, c2-chat-message and c2-chat-input."
             }
           ]
         },
@@ -1435,12 +1436,14 @@
             {
               "scopes": ["table"],
               "text": "C2-tree-table variant split from c2-group-table [table-11]",
-              "hash": "8a01995"
+              "hash": "8a01995",
+              "note": "`children-field`, `expanded-rows`, `tree-expanded`, `loadChildren`, `expandRow()`, `collapseRow()`, `row-toggle` and `children-error` move from `c2-group-table` to `c2-tree-table`."
             },
             {
               "scopes": ["table"],
               "text": "Move groups and trees to c2-group-table, keep c2-table flat [table-split-1]",
-              "hash": "0eea1b4"
+              "hash": "0eea1b4",
+              "note": "`c2-table` no longer groups or nests rows. Its `group-by`, `group-display`, `expanded-groups`, `groups-collapsed`, `empty-group-label`, `children-field`, `expanded-rows`, `tree-expanded`, `loadChildren` and `renderGroup`, the `grouped` getter, `getGroups()`, `expandGroup()`, `collapseGroup()`, `expandAll()`, `collapseAll()`, `expandRow()` and `collapseRow()`, the `group-toggle`, `row-toggle` and `children-error` events, the `group:{groupKey}` slot and the group and tree parts are now `c2-group-table`'s. Replace `<c2-table>` with `<c2-group-table>` where you use them, and import `@c2n/components/table/group-table`."
             }
           ]
         },
@@ -1944,7 +1947,8 @@
             {
               "scopes": ["state-timeline"],
               "text": "Give each tone and series slot its own segment label colour",
-              "hash": "5aa2cbd"
+              "hash": "5aa2cbd",
+              "note": "--c2-state-timeline__segment--color no longer applies to success and warning segments; set --c2-state-timeline__tone-success__label--color / tone-warning__label--color instead."
             }
           ]
         },
@@ -2996,7 +3000,8 @@
             {
               "scopes": ["mermaid"],
               "text": "Make mermaid an optional peer dependency",
-              "hash": "f2f741d"
+              "hash": "f2f741d",
+              "note": "apps that draw Mermaid diagrams (c2-mermaid, or mermaid fences in c2-markdown) must install mermaid themselves: npm install mermaid."
             }
           ]
         },
@@ -3355,7 +3360,8 @@
             {
               "scopes": ["mask-input"],
               "text": "Search only the group choices when fitting a mask",
-              "hash": "33f0a38"
+              "hash": "33f0a38",
+              "note": "`[` and `]` in a mask now wrap an optional group; write `\\[` and `\\]` for literal brackets."
             }
           ]
         },
@@ -4977,22 +4983,26 @@
             {
               "scopes": ["components"],
               "text": "Publish @c2n/components as the only component package",
-              "hash": "9490c75"
+              "hash": "9490c75",
+              "note": "@c2n/<name> packages are no longer published. Import @c2n/components/<name> instead."
             },
             {
               "scopes": ["steps", "chart", "avatar"],
               "text": "No host writes on first render",
-              "hash": "ff2b634"
+              "hash": "ff2b634",
+              "note": "- c2-step: [status=x] → :state(x); [collapsed], [last], [grouped], [has-children], [entering], [settling] → the :state() of the same name; [marker=x] → :state(marker-x). status and collapsed no longer reflect (authors may still set them), and the host no longer gets an inline --level style. c2-steps hears status changes from an internal event instead of observing the reflected attribute.\n- Charts: [data-chart-ready] → :state(ready); [data-chart-engine=x] → :state(engine-x). c2-chart-tooltip no longer sets its own hidden attribute (it did so from its constructor): :not(:state(open)).\n- c2-avatar inside c2-avatar-group: [data-c2-avatar-group-hidden] → :state(group-hidden).\nTests gain a toHaveState matcher.\n- c2-list.padding-top-0 / .padding-bottom-0 → c2-list:state(padding-top-0) / :state(padding-bottom-0)\n- c2-list-item[joined-before] / [joined-after] (as set by c2-list) → :state(joined-before) / :state(joined-after)\n- c2-tab[selected] → c2-tab:state(selected); c2-tabs assigns tabs and the selected panel to its slots itself (manual slot assignment), so no slot attribute is written; authored slot attributes still work, and a server-rendered strip falls back to writing slot as before\n- c2-timeline-item[last] / [split] → :state(last) / :state(split)\n- c2-menu[has-trigger] → :state(has-trigger); a submenu no longer gains placement=\"right-start\" and rows no longer gain reserve-indicator"
             },
             {
               "scopes": ["text-field"],
               "text": "Expose state as custom states instead of host classes",
-              "hash": "6a0de84"
+              "hash": "6a0de84",
+              "note": "c2-text-field no longer adds focus-within, error, read-only and disabled classes to its own host, which made a server-rendered host differ from the hydrated one and could clobber an app's classes. Style c2-text-field:state(focus-within), :state(error), :state(read-only) and :state(disabled) instead. color-select, the one internal consumer, now uses :focus-within."
             },
             {
               "scopes": ["table"],
               "text": "Name cell slots by display line and report rendered rows",
-              "hash": "7a4ff4d"
+              "hash": "7a4ff4d",
+              "note": "cell-slot children are named cell:{line}:{field}, where line is the cell's display line (after sort, filter and grouping, page offset included), instead of cell:{rowKey}:{field}. Render them from range-change: detail.rows (also renderedRange.rows) lists each rendered data row as { line, key, row }. After a sort, filter or page change the same line holds another row and range-change fires again, so re-render from it. A child whose line is outside the rendered window is left unassigned, so a framework only renders the window.\nThe React trading dashboard and the Next.js observability tables now render their slot children from range-change."
             }
           ]
         },
@@ -5473,17 +5483,20 @@
             {
               "scopes": ["todo-list"],
               "text": "Take custom backgrounds and palettes, stored by position",
-              "hash": "76eefa9"
+              "hash": "76eefa9",
+              "note": "`look.background` and `look.palette` (and `look-change`) now carry positions instead of names."
             },
             {
               "scopes": ["notepad"],
               "text": "Take custom ink and highlighter lists, stored by position",
-              "hash": "5011b91"
+              "hash": "5011b91",
+              "note": "values, tasks and `format-change` now carry positions instead of colour names."
             },
             {
               "scopes": ["separator"],
               "text": "Rename @c2n/seperator to @c2n/separator",
-              "hash": "37674f3"
+              "hash": "37674f3",
+              "note": "`@c2n/seperator` is now `@c2n/separator`, `c2-seperator` is `c2-separator`, the `Seperator` class is `Separator`, every `--c2-seperator*` variable is `--c2-separator*`, and `part=\"seperator\"` is `part=\"separator\"`. `@c2n/components/seperator` is now `@c2n/components/separator`. There is no deprecated alias."
             }
           ]
         },
@@ -6693,7 +6706,8 @@
             {
               "scopes": [],
               "text": "Framework integration for React, Vue and Angular",
-              "hash": "3502f6d"
+              "hash": "3502f6d",
+              "note": "`selection-change` no longer bubbles on `c2-list`, `c2-select`, `c2-table`, `c2-tabs` and `c2-virtual-list`, and `c2-tabs` fires `selection-change` rather than `change`."
             }
           ]
         },
