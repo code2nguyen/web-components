@@ -126,6 +126,21 @@ test.describe('validation', () => {
     await expect(host(page).locator('c2-form-field[data-json-path="/code"]')).toHaveAttribute('error-text', '')
   })
 
+  test("a page's silent form.checkValidity() shows no error and keeps the focus where it is", async ({ page, renderScenario }) => {
+    await renderScenario(`<form><c2-json-form name="profile"></c2-json-form><button>Send</button></form>`)
+    await props(host(page), { schema: profile, value: {} })
+    // A page that enables its submit button from the form's validity checks it on load, with the focus elsewhere.
+    await page.getByRole('button', { name: 'Send' }).focus()
+    await page.locator('form').evaluate(async (form: HTMLFormElement) => {
+      form.checkValidity()
+      await new Promise((resolve) => setTimeout(resolve))
+    })
+    await expect(host(page).locator('c2-form-field[data-json-path="/name"]')).toHaveAttribute('error-text', '')
+    await expect(page.getByRole('button', { name: 'Send' })).toBeFocused()
+    await page.getByRole('button', { name: 'Send' }).click()
+    await expect(host(page).locator('c2-form-field[data-json-path="/name"]')).toHaveAttribute('error-text', 'Fill in this field.')
+  })
+
   test('inside a form it submits JSON under its name and blocks an invalid submit', async ({ page, renderScenario }) => {
     await renderScenario(`<form><c2-json-form name="profile"></c2-json-form><button>Send</button></form>`)
     await props(host(page), { schema: profile, value: {} })
