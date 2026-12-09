@@ -3,6 +3,7 @@ import { state } from 'lit/decorators.js'
 import { property, arrayPropertyConverter, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
+import { observeSubmitAttempts, onReportedInvalid } from '@c2n/core/submit-attempt.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import '@c2n/form-field'
@@ -157,7 +158,8 @@ export class AddressField extends LitElement {
 
   constructor() {
     super()
-    this.addEventListener('invalid', () => (this.showAll = true))
+    // A failed submit shows every error; a page's silent `form.checkValidity()` does not.
+    this.addEventListener('invalid', (event) => onReportedInvalid(event, () => (this.showAll = true)))
   }
 
   /** The address, with every part as a string. */
@@ -213,6 +215,7 @@ export class AddressField extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback()
+    observeSubmitAttempts(this)
     // No starting country filled in yet: a reset fills it in, from `countries` and `country` as they are then.
     this.defaultValue ??= normalize(this.value)
   }

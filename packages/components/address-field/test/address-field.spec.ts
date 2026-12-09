@@ -337,3 +337,15 @@ test('regression: inside a c2-form-field that shows the message, the parts keep 
   await expect.poll(() => errors(field(page))).toEqual([])
   await expect(field(page).locator('[data-part="city"]')).toHaveAttribute('error', '')
 })
+
+test("a page's silent form.checkValidity() shows no message; a submit attempt does", async ({ page, renderScenario }) => {
+  await renderScenario(`<form><c2-address-field name="ship" required></c2-address-field><button>Pay</button></form>`)
+  // A page that enables its submit button from the form's validity checks it on load.
+  await page.locator('form').evaluate(async (form: HTMLFormElement) => {
+    form.checkValidity()
+    await new Promise((resolve) => setTimeout(resolve))
+  })
+  expect(await errors(field(page))).toEqual([])
+  await page.getByRole('button', { name: 'Pay' }).click()
+  await expect.poll(async () => (await errors(field(page))).length).toBeGreaterThan(0)
+})
