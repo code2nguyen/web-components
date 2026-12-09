@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, devices } from '@playwright/test'
 
@@ -5,6 +6,21 @@ import { defineConfig, devices } from '@playwright/test'
 // machine set to French, a suite's server-side render (format-number's hydration test) formats in French. CI's Linux
 // runners are English; pin the same everywhere. The browsers' locale is Playwright's own (`en-US`).
 process.env.LC_ALL = 'en_US.UTF-8'
+
+// Tests that fail in Firefox or WebKit on macOS only. Most come from the platform's key bindings (Home does not move the
+// caret, WebKit's Tab skips buttons and links unless keyboard navigation is on) and date formats; some from WebKit on
+// macOS not focusing a clicked button, which can be a real Safari bug in the component (tests/README.md). CI runs
+// Linux, where they pass, so a local Mac run leaves them out. The list only shrinks: a test fixed for macOS, or a
+// component fixed for Safari, leaves it. Run them anyway with C2N_MACOS_KNOWN_FAILURES=run.
+function macosKnownFailures(browser: 'firefox' | 'webkit'): RegExp[] | undefined {
+  if (process.platform !== 'darwin' || process.env.C2N_MACOS_KNOWN_FAILURES === 'run') return undefined
+  const known: Record<string, Record<string, string[]>> = JSON.parse(readFileSync(new URL('./tests/macos-known-failures.json', import.meta.url), 'utf8'))
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  // Playwright matches grep against the file, the describe titles and the test title joined by spaces, then the tags.
+  return Object.entries(known[browser] ?? {}).flatMap(([file, titles]) =>
+    titles.map((title) => new RegExp(`${escape(`${file} ${title.split(' › ').join(' ')}`)}(?: @\\S+)*$`)),
+  )
+}
 
 export default defineConfig({
   testDir: '.',
@@ -32,6 +48,7 @@ export default defineConfig({
     },
     {
       name: 'firefox',
+      grepInvert: macosKnownFailures('firefox'),
       use: {
         ...devices['Desktop Firefox'],
         // Lets Web Audio run in CI, as it does in Chromium and WebKit: the media suites feed an oscillator stream into an
@@ -42,7 +59,7 @@ export default defineConfig({
         },
       },
     },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    { name: 'webkit', grepInvert: macosKnownFailures('webkit'), use: { ...devices['Desktop Safari'] } },
     {
       name: 'reorder-touch',
       testMatch: ['packages/components/reorder-list/test/*.spec.ts'],
