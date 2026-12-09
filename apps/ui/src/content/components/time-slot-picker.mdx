@@ -54,7 +54,7 @@ import '@c2n/components/time-slot-picker'
 
 ### Days
 
-The day shown is `date` (`YYYY-MM-DD`). By default it is the day of the value, else the first day from today with a free time. Days with a free time carry a dot. Days between the first and last slot with none are disabled, and the arrow keys step over them. On a day with no free time, the picker says so and offers the next day that has one. Showing another day fires `date-change`.
+The day shown is `date` (`YYYY-MM-DD`). By default it is the day of the value, else the first day from today with a free time. Days with a free time carry a dot. A day without one, whether its times are all taken or `slots` lists none, has no dot but can still be picked: the picker says it has no times and offers the next day that has one. Only `disabled-dates` closes a day so that it cannot be picked, so list a weekly closing day there to keep it apart from a full one. Showing another day fires `date-change`.
 
 `disabled-dates` closes days whatever `slots` lists for them, such as a weekly closing day or a holiday: days, or `{ date, label }` objects whose label is read with the day, as on `c2-date-strip`. A closed day offers no times, and a value on a day closed afterwards is neither submitted nor counted by `required`. To pick the day with another control, such as a month calendar, hide the row of days with `::part(days) { display: none }` and set `date` from that control.
 

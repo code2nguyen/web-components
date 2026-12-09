@@ -65,12 +65,6 @@ function formatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.Da
   return format
 }
 
-function addDays(day: string, amount: number): string {
-  const parsed = parseDate(day)!
-  const date = new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day + amount))
-  return formatDate({ year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() })
-}
-
 /** Noon UTC of a `YYYY-MM-DD` day: formatted in UTC, it is that day whatever the browser's zone. */
 function dayInstant(day: string): Date {
   const parsed = parseDate(day)!
@@ -87,9 +81,10 @@ function periodOf(minutes: number): Period {
  *
  * `slots` lists the times, each an ISO `start` (with its offset), an optional `end`, and `available: false` for one
  * that is taken. They are shown in `time-zone` (the browser's zone by default) and filed under their day in that zone.
- * Days with a free time carry a dot; days between the first and last slot without one are disabled. `disabled-dates`
- * closes days outright (a weekly closing day, a holiday), each with an optional reason read with the day; a closed day
- * offers no times even when `slots` lists some. A day with no free time offers a jump to the next one that has.
+ * Days with a free time carry a dot. A day without one, whether its times are all taken or `slots` lists none, can
+ * still be picked: it says it has no times and offers a jump to the next day that has. Only `disabled-dates` closes days
+ * so that they cannot be picked (a weekly closing day, a holiday), each with an optional reason read with the day; a
+ * closed day offers no times even when `slots` lists some.
  *
  * To pick the day with another control (a month calendar), hide the row of days with `::part(days) { display: none }`
  * and set `date` from that control: the times follow it.
@@ -217,8 +212,6 @@ export class TimeSlotPicker extends LitElement {
   private closed = new Set<string>()
   /** The closed days with their reasons, as the row of days takes them; rebuilt with `byDay`. */
   private closedDays: DateStripDisabledDate[] = []
-  /** What the row of days disables once loaded: the closed days, then the booked ones; rebuilt with `byDay`. */
-  private stripDisabled: DateStripDisabledDate[] = []
   /** The day shown while `date` is not set. */
   private defaultDate = ''
   private announcementTimer: ReturnType<typeof setTimeout> | undefined
@@ -349,12 +342,6 @@ export class TimeSlotPicker extends LitElement {
     this.closedDays = [...readDisabledDates(this.disabledDates)].map(([date, label]) => (label ? { date, label } : { date }))
     this.closed = new Set(this.closedDays.map((entry) => entry.date))
     this.freeDays = [...this.byDay.keys()].filter((day) => !this.closed.has(day) && this.byDay.get(day)!.some((slot) => slot.available)).sort()
-    this.stripDisabled = [
-      ...this.closedDays,
-      ...this.bookedDays()
-        .filter((day) => !this.closed.has(day))
-        .map((date) => ({ date })),
-    ]
   }
 
   /** The slots of a day, sorted by time; none on a closed day. */
@@ -395,18 +382,6 @@ export class TimeSlotPicker extends LitElement {
       this.markerCache = { days: this.freeDays, locale, markers: this.freeDays.map((date) => ({ date, label })) }
     }
     return this.markerCache.markers
-  }
-
-  /** Days between the first and last day with slots that have no free time: known to be fully booked. */
-  private bookedDays(): string[] {
-    const known = [...this.byDay.keys()].sort()
-    if (!known.length) return []
-    const free = new Set(this.freeDays)
-    const booked: string[] = []
-    for (let day = known[0], guard = 0; day <= known[known.length - 1] && guard < 400; day = addDays(day, 1), guard++) {
-      if (!free.has(day)) booked.push(day)
-    }
-    return booked
   }
 
   /**
@@ -603,7 +578,7 @@ export class TimeSlotPicker extends LitElement {
             part="days"
             .value=${this.shownDate}
             .markers=${this.dayMarkers()}
-            .disabledDates=${this.loading ? this.closedDays : this.stripDisabled}
+            .disabledDates=${this.closedDays}
             .min=${this.min}
             .max=${this.max}
             .label=${this.msg.t('day')}
