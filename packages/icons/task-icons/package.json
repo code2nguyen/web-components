@@ -1,6 +1,6 @@
 {
   "name": "@c2n/task-icons",
-  "version": "1.0.33",
+  "version": "1.0.34",
   "type": "module",
   "main": "dist/index.js",
   "sideEffects": true,
@@ -59,24 +59,9 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "wireit",
-    "build:only": "vite build",
+    "build": "vite build",
     "generate": "node scripts/task-icon-generator/index.ts",
-    "type-check": "wireit"
-  },
-  "wireit": {
-    "type-check": {
-      "dependencies": [
-        "../../core:build"
-      ],
-      "command": "tsc -p tsconfig.lib.json --composite false"
-    },
-    "build": {
-      "dependencies": [
-        "type-check"
-      ],
-      "command": "vite build"
-    }
+    "type-check": "tsc -p tsconfig.lib.json --composite false"
   },
   "dependencies": {
     "@c2n/core": "workspace:*",

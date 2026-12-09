@@ -1,15 +1,20 @@
 name: Release to npm
 
 # Manual only: publishing is deliberate. Run it from the Actions tab, pick the bump, and every public package is
-# versioned together (fixed versioning, see the `version` field in lerna.json). The component packages are private
+# versioned together (one version, the `version` field of the root package.json, bumped by scripts/release.mjs). The
+# component packages are private
 # workspaces: they ship inside @c2n/components, so a release publishes about a dozen packages.
 # A real release writes its version commit to `release/v<version>` and opens a PR back to the selected
-# source branch. Merge that PR before starting the next version. If any step fails, rerun the same run:
-# it resumes the release branch or tag and publishes only packages that are still missing from npm.
+# source branch. Merge that PR before starting the next version. If any step fails, rerun the same run: it resumes the
+# release branch or tag and publishes only packages that are still missing from npm. A new run with the same bump,
+# from the same branch, resumes too, but only while the version PR is unmerged (it recomputes the version).
 #
-# Requires a repository secret named NPM_TOKEN: an npm **automation** token (Access Tokens ->
-# Generate New Token -> Automation). A classic "publish" token is refused when the account or the
-# @c2n scope enforces 2FA, because automation tokens are the only kind that bypass the OTP prompt.
+# npm trusted publishing, no npm token: every public package names this repository, this workflow file
+# (release.yml) and the `release` environment as its trusted publisher on npmjs.com, and npm exchanges the job's
+# OIDC token (`id-token: write`) for a short-lived publish token. npm restricts tokens that bypass 2FA, so a stored
+# token now stops at a one-time-password prompt (EOTP). npm sets a trusted publisher only on a package that exists:
+# a new public package's first version is published by hand (an npm login with 2FA), then its trusted publisher is set
+# on npmjs.com before the next release.
 on:
   workflow_dispatch:
     inputs:
@@ -38,9 +43,9 @@ permissions:
   # The workflow pushes an unprotected release branch and opens the version PR itself.
   contents: write
   pull-requests: write
-  # npm provenance: lerna turns it on by itself for a public repo running in GitHub Actions, but only
-  # if it can mint an OIDC token. Without this the publish still works, just unattested. The same token logs
-  # `mcp-publisher` in to the MCP Registry as the repository owner.
+  # The OIDC token is how npm authenticates the publish (trusted publishing): without it every release fails to
+  # publish. It also signs the npm provenance statements and logs `mcp-publisher` in to the MCP Registry as the
+  # repository owner.
   id-token: write
 
 # Two releases at once would race on tags and on the registry.
@@ -51,15 +56,14 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
-    # NPM_TOKEN lives on this environment, and an environment secret is only injected into a job that
-    # declares the environment. Any protection rule set on it (required reviewer, wait timer, allowed
-    # branches) therefore gates the release too.
+    # npm's trusted publisher names this environment, so only a job that declares it can publish. Any protection rule
+    # set on it (required reviewer, wait timer, allowed branches) therefore gates the release too.
     environment: release
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          # lerna reads the tag history to work out the last release; a shallow clone hides it.
+          # The changelog reads the tag history to work out the last release; a shallow clone hides it.
           fetch-depth: 0
 
       # pnpm itself, at the version of the root `packageManager` field; setup-node then caches its store.
@@ -70,35 +74,35 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 24
-          # No dependency cache in the job that holds the npm token: it installs from the registry, checked against the lockfile.
-          # Writes the .npmrc that maps the registry to NODE_AUTH_TOKEN.
+          # No dependency cache in the job that publishes: it installs from the registry, checked against the lockfile.
+          # Writes the .npmrc for the registry; npm fills in the token from the trusted-publishing exchange.
           registry-url: 'https://registry.npmjs.org'
 
-      # Set up GitHub Actions caching for Wireit.
-      - uses: google/wireit@setup-github-actions-caching/v2
+      # pnpm 10 hands each packed tarball to the runner's `npm publish`, and npm does the trusted-publishing exchange
+      # from 11.5.1 on. Checked first, and in dry runs too, so an older npm fails in seconds, before anything is built, pushed or published.
+      - name: npm supports trusted publishing
+        run: |
+          version="$(npm --version)"
+          node -e 'const [a, b, c] = process.argv[1].split("-")[0].split(".").map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)' "$version" ||
+            { echo "::error::npm $version cannot use trusted publishing (needs 11.5.1 or later)."; exit 1; }
+          echo "npm $version"
+
+      # No build cache either: what this job publishes is built here, from the checked-out sources.
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Lerna's normal publish command versions, commits, tags, pushes and publishes as one operation. A protected
-      # source branch can reject that push after the tag has already reached GitHub, leaving every rerun stuck on
-      # "tag already exists". Resolve the target without running version lifecycle scripts, then resume from either
-      # durable checkpoint. The actual versioning happens after the MCP registry it consumes has been built.
+      # Versioning, committing, tagging, pushing and publishing are separate steps, so a protected source branch that
+      # rejects a push cannot leave a rerun stuck on "tag already exists". Resolve the target without running the
+      # version script, then resume from either durable checkpoint. The actual versioning happens after the MCP
+      # registry it stamps has been built.
       - name: Resolve release attempt
         id: release
         env:
           BUMP: ${{ inputs.bump }}
         run: |
           source_branch="$GITHUB_REF_NAME"
-          current_version="$(node -p "require('./lerna.json').version")"
-          version="$(node -e '
-            const semver = require("semver")
-            const prerelease = semver.prerelease(process.argv[1])
-            const preid = typeof prerelease?.[0] === "string" ? prerelease[0] : "alpha"
-            const next = semver.inc(process.argv[1], process.argv[2], preid)
-            if (!next) process.exit(1)
-            console.log(next)
-          ' "$current_version" "$BUMP")"
+          version="$(node scripts/release.mjs next "$BUMP")"
           release_branch="release/v$version"
           checkpoint='new'
 
@@ -111,7 +115,11 @@ jobs:
           fi
 
           if [ "$checkpoint" != 'new' ]; then
-            actual_version="$(node -p "require('./lerna.json').version")"
+            if [ ! -f scripts/release.mjs ]; then
+              echo "::error::The release checkpoint predates scripts/release.mjs (Lerna). Its workflow published with an npm token, which npm now stops at a one-time-password prompt: finish it by hand (a local publish with an npm 2FA login) or abandon it."
+              exit 1
+            fi
+            actual_version="$(node scripts/release.mjs current)"
             if [ "$actual_version" != "$version" ]; then
               echo "Checkpoint version $actual_version does not match requested version $version" >&2
               exit 1
@@ -131,7 +139,7 @@ jobs:
         if: ${{ steps.release.outputs.checkpoint != 'new' }}
         run: |
           if [ ! -f pnpm-lock.yaml ]; then
-            echo "::error::The release checkpoint predates pnpm (no pnpm-lock.yaml). Rerun this release from a commit that still has the npm release workflow."
+            echo "::error::The release checkpoint predates pnpm (no pnpm-lock.yaml). Its workflow published with an npm token, which npm now stops at a one-time-password prompt: finish it by hand (a local publish with an npm 2FA login) or abandon it."
             exit 1
           fi
           pnpm install --frozen-lockfile
@@ -186,21 +194,22 @@ jobs:
           BUMP: ${{ inputs.bump }}
           VERSION: ${{ steps.release.outputs.version }}
         run: |
-          pnpm exec lerna version "$BUMP" --no-private --exact --yes --force-publish --no-push --no-git-tag-version
-          actual_version="$(node -p "require('./lerna.json').version")"
+          node scripts/release.mjs version "$BUMP"
+          actual_version="$(node scripts/release.mjs current)"
           if [ "$actual_version" != "$VERSION" ]; then
-            echo "Lerna produced version $actual_version; expected $VERSION" >&2
+            echo "Versioning produced $actual_version; expected $VERSION" >&2
             exit 1
           fi
-          # Some generated public metadata embeds its package version. Regenerate it after Lerna updates package.json.
+          # Some generated public metadata embeds its package version. Regenerate it now that package.json has it.
           pnpm run build:tools
           # Files everything since the last release under this version (CHANGELOG.md + the docs site's changelog data).
           pnpm run changelog --next "$VERSION"
 
-      # Each package ships only what its `files` field lists, and `dist/` is built above and never
-      # committed — so this is the one place a missing entry shows up before it reaches the registry.
-      - name: Show what every package would publish
-        run: pnpm exec lerna exec --no-private --concurrency 1 -- pnpm pack --dry-run
+      # Packs every public package as `pnpm publish` will and fails when a `files` entry packed nothing (`dist/` is built
+      # above and never committed) or a packed package.json still has a range only this repository resolves
+      # (@c2n/components@1.0.33 shipped `workspace:*`).
+      - name: Pack every public package
+        run: pnpm run check:publish-manifests
 
       - name: Configure git author for the version commit
         if: ${{ !inputs.dry_run }}
@@ -217,8 +226,8 @@ jobs:
           git commit -m "chore(release): publish v$VERSION"
 
       # The original v0.0.7 workflow generated framework metadata before versioning. Rebuilding that immutable tag
-      # therefore repairs a stale version comment. Commit build output only in the runner so Lerna gets a clean tree;
-      # publication still records the immutable release tag below as gitHead.
+      # therefore repairs a stale version comment. Commit build output only in the runner so the publish starts from a
+      # committed tree.
       - name: Checkpoint repaired output for an existing tag
         if: ${{ !inputs.dry_run && steps.release.outputs.checkpoint == 'tag' }}
         env:
@@ -241,19 +250,24 @@ jobs:
         run: git push origin "HEAD:refs/heads/$RELEASE_BRANCH"
 
       - name: Publish missing packages
+        id: publish
         if: ${{ !inputs.dry_run }}
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          CHECKPOINT: ${{ steps.release.outputs.checkpoint }}
-          VERSION: ${{ steps.release.outputs.version }}
-        # `from-package` queries npm and publishes only versions that are still absent. This makes both a partial
-        # registry failure and a failure in a later GitHub step safe to rerun.
+          # Signed provenance statements, from the same OIDC token (trusted publishing adds them by default too).
+          NPM_CONFIG_PROVENANCE: 'true'
+          DIST_TAG: ${{ inputs.dist_tag }}
+        # `pnpm -r publish` skips private packages and every version npm already has, so a partial registry failure
+        # and a failure in a later step are both safe to rerun. It replaces `workspace:` and `catalog:` ranges with
+        # versions while it packs, after the pack scripts. `--no-git-checks`: the checkout is a detached release commit.
+        run: pnpm -r publish --tag "$DIST_TAG" --access public --no-git-checks --report-summary
+
+      # A package whose trusted publisher is missing or names another workflow or environment does not get a token: npm
+      # then sends setup-node's placeholder and answers E404 or E401, which reads like a missing package.
+      - name: Explain a failed publish
+        if: ${{ failure() && steps.publish.outcome == 'failure' }}
         run: |
-          git_head="$(git rev-parse HEAD)"
-          if [ "$CHECKPOINT" = 'tag' ]; then
-            git_head="$(git rev-list -n 1 "v$VERSION")"
-          fi
-          pnpm exec lerna publish from-package --dist-tag ${{ inputs.dist_tag }} --git-head "$git_head" --no-private --yes
+          packages="$(pnpm -r ls --depth -1 --json | node -e 'const list = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(list.filter((p) => !p.private).map((p) => p.name).sort().join(", "))')"
+          echo "::error::An E404 or E401 above usually means npm trusted publishing is not set up for that package: on npmjs.com, each public package (${packages}) needs a trusted publisher naming this repository, the workflow release.yml and the environment release. A package that was never published must be published once by hand first (npm sets a trusted publisher only on an existing package). Packages already published stay; rerunning this run publishes the rest."
 
       # Lists this @c2n/mcp version in the MCP Registry (packages/tools/mcp/server.json, version stamped by the
       # root `version` script). The registry checks the published package's `mcpName`, so this runs after npm.
@@ -306,10 +320,10 @@ jobs:
           git checkout --force -B "$RELEASE_BRANCH" "origin/$SOURCE_BRANCH"
           pnpm install --frozen-lockfile
           pnpm run build:tools
-          pnpm exec lerna version "$BUMP" --no-private --exact --yes --force-publish --no-push --no-git-tag-version
-          actual_version="$(node -p "require('./lerna.json').version")"
+          node scripts/release.mjs version "$BUMP"
+          actual_version="$(node scripts/release.mjs current)"
           if [ "$actual_version" != "$VERSION" ]; then
-            echo "Lerna produced version $actual_version; expected $VERSION" >&2
+            echo "Versioning produced $actual_version; expected $VERSION" >&2
             exit 1
           fi
           pnpm run build:tools
@@ -386,5 +400,8 @@ jobs:
             echo "- dist-tag: \`${{ inputs.dist_tag }}\`"
             echo "- dry run: \`${{ inputs.dry_run }}\`"
             echo "- checkpoint: \`${{ steps.release.outputs.checkpoint }}\`"
-            echo "- version now in lerna.json: \`$(node -p "require('./lerna.json').version")\`"
+            echo "- version now in package.json: \`$(node scripts/release.mjs current)\`"
+            if [ -f pnpm-publish-summary.json ]; then
+              echo "- published: $(node -p "require('./pnpm-publish-summary.json').publishedPackages.map((p) => p.name + '@' + p.version).join(', ') || 'nothing new'")"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"

@@ -20,7 +20,7 @@ scripts/generator/plopfile.js
 scripts/generator/sorted-lists.js
 scripts/generator/tsconfig.tsbuildinfo
 **/tsconfig.node.tsbuildinfo
-**/.wireit
+**/.turbo
 **/.angular/
 apps/ui/public/demo/
 /playwright-report/
@@ -47,3 +47,6 @@ packages/components/.note-panel/
 
 # pnpm run check:pr: one log per step
 .check-pr/
+
+# Written by `pnpm -r publish --report-summary` in the release job.
+pnpm-publish-summary.json

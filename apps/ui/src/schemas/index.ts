@@ -97,7 +97,7 @@ export const EXAMPLE_FRAMEWORK_LABELS: Record<ExampleFramework, string> = {
 /**
  * Example apps (`apps/examples/<id>/app.config.json`): complete applications that consume the published
  * packages the way an outside project would. The metadata lives with the app, not in the docs site, so
- * adding an example is a directory drop plus a wireit entry.
+ * adding an example is a directory drop plus its build in `apps/ui/turbo.json`.
  */
 export const exampleSchema = z.object({
   title: z.string(),

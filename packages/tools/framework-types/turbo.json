@@ -1,0 +1,10 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["type-check", "@c2n/theme#build", "@c2n/angular#build"],
+      "cache": false
+    }
+  }
+}

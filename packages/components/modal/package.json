@@ -41,30 +41,17 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "wireit",
-    "build:only": "vite build",
-    "type-check": "wireit"
-  },
-  "wireit": {
-    "type-check": {
-      "dependencies": [
-        "../../core:build"
-      ],
-      "command": "tsc -p tsconfig.lib.json --composite false"
-    },
-    "build": {
-      "dependencies": [
-        "type-check"
-      ],
-      "command": "vite build"
-    }
+    "build": "vite build",
+    "type-check": "tsc -p tsconfig.lib.json --composite false"
   },
   "dependencies": {
     "@c2n/core": "workspace:*",
     "lit": "3.3.3"
   },
   "devDependencies": {
+    "@c2n/button": "workspace:*",
     "@c2n/config": "workspace:*",
+    "@c2n/countdown": "workspace:*",
     "@c2n/sass": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:",

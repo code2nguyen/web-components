@@ -488,9 +488,18 @@ test('overflow="menu" with stretched tabs folds and unfolds as the strip changes
 
 test('overflow="scroll" keeps a scroll the user made when a tab resizes', async ({ page, renderScenario }) => {
   await renderScenario(crowded())
-  await strip(page).evaluate((header) => header.scrollTo({ left: header.scrollWidth, behavior: 'instant' }))
+  // The strip's first edge report brings the selected tab into view once layout has settled, undoing a scroll made
+  // before it: scroll until the scroll holds across a frame, as a person scrolling after that would see.
+  await expect
+    .poll(() =>
+      strip(page).evaluate(async (header) => {
+        header.scrollTo({ left: header.scrollWidth, behavior: 'instant' })
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        return header.scrollLeft
+      }),
+    )
+    .toBeGreaterThan(100)
   const scrolled = await strip(page).evaluate((header) => header.scrollLeft)
-  expect(scrolled).toBeGreaterThan(100)
   // A tab growing is not a reason to jump back to the selected (first) tab.
   await page.locator('c2-tab[for="c"]').evaluate((tab) => (tab.textContent = 'Section C, renamed'))
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))

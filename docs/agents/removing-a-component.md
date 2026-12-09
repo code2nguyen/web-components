@@ -16,9 +16,8 @@ repository root.
 
 1. Delete `packages/components/<name>/`, its docs page `apps/ui/src/content/components/<name>.mdx` and its gallery
    `apps/ui/src/content/gallery/<name>.mdx`.
-2. Remove `"./packages/components/<name>:build"` from the root `package.json` `wireit.build.dependencies`, and the
-   component's `:build` from `packages/tools/theme/package.json`. Remove it from any sibling's `wireit` dependencies
-   too (`git grep -n '<name>:build'`).
+2. Remove `@c2n/<name>#build` from the `dependsOn` list in `packages/tools/theme/turbo.json`. Remove it from any sibling's `package.json`
+   dependencies too (`git grep -n '"@c2n/<name>"'`).
 3. Remove `@c2n/<name>` from `apps/ui/package.json` and from `packages/umbrella/package.json` `devDependencies`, and
    its import and `normalizedManifests` entry from `apps/ui/src/store/component-manifests.ts`, its side-effect import
    from `apps/ui/src/data/component-modules.ts`, and its entries in `component-previews.ts` and

@@ -50,12 +50,12 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      # Wireit caches the component builds both jobs share.
-      - uses: google/wireit@setup-github-actions-caching/v2
+      # Turborepo caches the component builds the jobs share, through the GitHub Actions cache.
+      - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
       - run: pnpm install --frozen-lockfile
-      # The app's wireit build depends on (and so builds) every component package it imports.
+      # Turborepo builds the app after every package it depends on (and restores the unchanged ones from the cache).
       - name: Build ${{ matrix.example }} and its component packages
-        run: pnpm --dir apps/examples/${{ matrix.example }} run build
+        run: pnpm exec turbo run build --filter=./apps/examples/${{ matrix.example }}
       - run: pnpm exec playwright install --with-deps chromium
       - name: Run the ${{ matrix.example }} browser suite
         run: ${{ matrix.test }}

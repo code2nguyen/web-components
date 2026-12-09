@@ -587,6 +587,8 @@ export class Menu extends LitElement {
 
   private handleOverlayToggle = (event: Event) => {
     const isOpen = (event as ToggleEvent).newState === 'open'
+    // A stale event (the menu was moved while opening, see `c2-overlay`): `disconnectedCallback` already closed it.
+    if ((event.currentTarget as HTMLElement).matches(':popover-open') !== isOpen) return
     this.open = isOpen
     if (isOpen) this.hasOpened = true
 

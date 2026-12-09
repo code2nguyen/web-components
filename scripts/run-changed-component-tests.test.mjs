@@ -10,6 +10,7 @@ import {
   rootManifestImpact,
   selectComponentTestDirectories,
   shardCount,
+  shardMatrix,
 } from './run-changed-component-tests.mjs'
 
 const suites = ['packages/components/button/test', 'packages/components/chat-input/test', 'packages/components/select/test']
@@ -112,11 +113,10 @@ test('root manifests run everything unless the change cannot reach the suites', 
   }
 })
 
-test('rootManifestImpact: the wireit build list, new lockfile packages, workspace links and new core exports do not count', () => {
-  const root = (extra) => JSON.stringify({ name: 'root', devDependencies: { vite: '7.0.0' }, wireit: { build: { dependencies: ['a'] } }, ...extra })
-  assert.equal(rootManifestImpact('package.json', root(), root({ wireit: { build: { dependencies: ['a', 'b'] } } })), false)
+test('rootManifestImpact: new lockfile packages, workspace links and new core exports do not count', () => {
+  const root = (extra) => JSON.stringify({ name: 'root', devDependencies: { vite: '7.0.0' }, ...extra })
+  assert.equal(rootManifestImpact('package.json', root(), root()), false)
   assert.equal(rootManifestImpact('package.json', root(), root({ devDependencies: { vite: '7.1.0' } })), true)
-  assert.equal(rootManifestImpact('package.json', root(), root({ wireit: { build: { dependencies: ['a'], files: ['x'] } } })), true)
   assert.equal(rootManifestImpact('package.json', undefined, root()), true)
 
   // A pnpm-lock.yaml in miniature: the root importer, one `packages` and one `snapshots` entry per resolved package.
@@ -171,12 +171,33 @@ test('rootManifestImpact: the wireit build list, new lockfile packages, workspac
   assert.equal(rootManifestImpact('packages/core/package.json', core(domHelper), core(domHelper, { dependencies: { lit: '3' } })), true)
 })
 
-test('shardCount spreads a full run over four shards and keeps a small one in one', () => {
-  assert.equal(shardCount(0), 1)
-  assert.equal(shardCount(3), 1)
+test('shardCount gives Firefox and WebKit smaller shards than Chromium, and keeps a small run in one', () => {
+  for (const browser of ['chromium', 'firefox', 'webkit']) {
+    assert.equal(shardCount(0, browser), 1)
+    assert.equal(shardCount(3, browser), 1)
+  }
   assert.equal(shardCount(15), 1)
   assert.equal(shardCount(16), 2)
   assert.equal(shardCount(202), 4)
+  assert.equal(shardCount(8, 'firefox'), 1)
+  assert.equal(shardCount(9, 'firefox'), 2)
+  assert.equal(shardCount(202, 'firefox'), 6)
+  assert.equal(shardCount(202, 'webkit'), 6)
+  assert.throws(() => shardCount(20, 'Firefox'), /No sharding for browser "Firefox"/)
+})
+
+test('shardMatrix lists one job per browser and shard, within 20 jobs on a full run', () => {
+  assert.deepEqual(shardMatrix(2), [
+    { browser: 'chromium', shard: 1, total: 1 },
+    { browser: 'firefox', shard: 1, total: 1 },
+    { browser: 'webkit', shard: 1, total: 1 },
+  ])
+  const full = shardMatrix(202)
+  assert.equal(full.length, 16)
+  const shards = (browser) => full.filter((job) => job.browser === browser).map((job) => `${job.shard}/${job.total}`)
+  assert.deepEqual(shards('chromium'), ['1/4', '2/4', '3/4', '4/4'])
+  assert.deepEqual(shards('firefox'), ['1/6', '2/6', '3/6', '4/6', '5/6', '6/6'])
+  assert.deepEqual(shards('webkit'), ['1/6', '2/6', '3/6', '4/6', '5/6', '6/6'])
 })
 
 test('buildImportGraph reads package names, @c2n specifiers and core imports from the source tree', () => {

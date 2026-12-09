@@ -27,13 +27,13 @@ const globalImpactPatterns = [
   /^packages\/tools\/(?:config|sass)\//,
 ]
 // The root manifest and the lockfile only reach the suites through the installed dependencies; `rootManifestImpact`
-// tells a dependency change from the bookkeeping a new component adds (a wireit entry, new lockfile entries).
+// tells a dependency change from the bookkeeping a new component adds (new lockfile entries, a new core export).
 const rootManifestPattern = /^(?:package\.json|pnpm-lock\.yaml|packages\/core\/package\.json)$/
 const corePattern = /^packages\/core\//
 const coreSourcePattern = /^packages\/core\/src\/(.+)\.ts$/
 const iconPackagePattern = /^packages\/icons\/([^/]+)(?:\/|$)/
 const scannedExtensions = /\.(?:ts|tsx|js|mjs|html|scss|css)$/
-const skippedDirectories = new Set(['node_modules', 'dist', 'types', '.wireit'])
+const skippedDirectories = new Set(['node_modules', 'dist', 'types', '.turbo'])
 const specifierPattern = /@c2n\/([a-z0-9-]+)((?:\/[\w.-]+)*)/g
 const relativeImportPattern = /(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g
 
@@ -183,7 +183,7 @@ export function parseLockfile(text) {
 
 /**
  * Whether a change to the root `package.json`, `pnpm-lock.yaml` or core's `package.json` can reach the suites.
- * The root manifest counts unless only its `wireit.build` dependency list changed; the lockfile counts when an installed package
+ * The root manifest always counts (a new component no longer touches it); the lockfile counts when an installed package
  * (an entry of its `packages` or `snapshots`) changed or went away, or a dependency a workspace package already had now
  * resolves to another version or is gone (an upgrade can add the new version beside the old one). A new component only
  * adds packages, importers and dependencies, which leaves the others alone; core's manifest counts unless it only
@@ -200,11 +200,7 @@ export function rootManifestImpact(file, before, after) {
     return true
   }
   if (!old || !current) return true
-  if (file === 'package.json') {
-    delete old.wireit?.build?.dependencies
-    delete current.wireit?.build?.dependencies
-    return JSON.stringify(old) !== JSON.stringify(current)
-  }
+  if (file === 'package.json') return JSON.stringify(old) !== JSON.stringify(current)
   if (file === 'packages/core/package.json') {
     // A new module adds an export; the suites only see changed or removed ones.
     const exports = current.exports ?? {}
@@ -348,12 +344,31 @@ function manifestImpacts(base, files) {
   return impacts
 }
 
-/** Suites per CI shard: a full run (about 100 suites) spreads over four jobs per browser, a component PR stays in one. */
-const SUITES_PER_SHARD = 15
-const MAX_SHARDS = 4
+/**
+ * How CI spreads the suites over shards, per browser. Firefox and WebKit run the same suites about twice as slowly as
+ * Chromium (a full run: 11–14 min per shard against 5–8 min over four shards each), so they get smaller shards and more
+ * of them. Up to 8 suites (most component PRs) stay in one shard per browser. The maxima keep a full run within the 20
+ * jobs a free GitHub plan runs at once: 16 test jobs, 3 diagnostic jobs and `checks` make 20, so jobs of the other
+ * pull request workflows still running wait a few minutes, which costs less than four more minutes per Firefox shard.
+ */
+export const SHARDING = {
+  chromium: { suitesPerShard: 15, maxShards: 4 },
+  firefox: { suitesPerShard: 8, maxShards: 6 },
+  webkit: { suitesPerShard: 8, maxShards: 6 },
+}
 
-export function shardCount(suites) {
-  return Math.max(1, Math.min(MAX_SHARDS, Math.ceil(suites / SUITES_PER_SHARD)))
+export function shardCount(suites, browser = 'chromium') {
+  if (!Object.hasOwn(SHARDING, browser)) throw new Error(`No sharding for browser "${browser}": use ${Object.keys(SHARDING).join(', ')}`)
+  const { suitesPerShard, maxShards } = SHARDING[browser]
+  return Math.max(1, Math.min(maxShards, Math.ceil(suites / suitesPerShard)))
+}
+
+/** The CI test matrix: one `{ browser, shard, total }` entry per job. */
+export function shardMatrix(suites) {
+  return Object.keys(SHARDING).flatMap((browser) => {
+    const total = shardCount(suites, browser)
+    return Array.from({ length: total }, (_, index) => ({ browser, shard: index + 1, total }))
+  })
 }
 
 function parseArguments(args) {
@@ -406,8 +421,8 @@ function main() {
   const everything = hasGlobalTestImpact(files, options)
 
   if (plan) {
-    // `--plan` prints what CI should run: the suites and how many shards to split them over.
-    console.log(JSON.stringify({ everything, directories, shards: Array.from({ length: shardCount(directories.length) }, (_, index) => index + 1) }))
+    // `--plan` prints what CI should run: the suites and the browser and shard of every test job.
+    console.log(JSON.stringify({ everything, directories, matrix: shardMatrix(directories.length) }))
     return 0
   }
 

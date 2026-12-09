@@ -1,0 +1,10 @@
+{
+  "name": "@c2n/lab-apps",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The lab's own apps (lab/apps/<id>/default), served by plain Vite: this package gives them @c2n/components the way an outside app gets it.",
+  "type": "module",
+  "dependencies": {
+    "@c2n/components": "workspace:*"
+  }
+}

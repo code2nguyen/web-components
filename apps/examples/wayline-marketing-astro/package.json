@@ -5,45 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "wireit",
-    "type-check": "wireit",
+    "build": "astro build",
+    "type-check": "tsc -p tsconfig.json",
     "preview": "astro preview",
     "test:browser": "playwright test --config playwright.config.ts"
-  },
-  "wireit": {
-    "type-check": {
-      "dependencies": [
-        "../../../packages/core:build",
-        "../../../packages/umbrella:build",
-        "../../../packages/icons/feather-icons:build"
-      ],
-      "files": [
-        "src/**/*.ts",
-        "test/**",
-        "astro.config.ts",
-        "playwright.config.ts",
-        "tsconfig.json",
-        "package.json"
-      ],
-      "output": [],
-      "command": "tsc -p tsconfig.json"
-    },
-    "build": {
-      "dependencies": [
-        "type-check"
-      ],
-      "files": [
-        "src/**",
-        "public/**",
-        "astro.config.ts",
-        "tsconfig.json",
-        "package.json"
-      ],
-      "output": [
-        "dist/**"
-      ],
-      "command": "astro build"
-    }
   },
   "dependencies": {
     "@c2n/components": "workspace:*",

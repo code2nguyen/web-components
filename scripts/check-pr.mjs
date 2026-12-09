@@ -6,7 +6,7 @@
  * Every step runs even after one fails, its output goes to `.check-pr/<step>.log` (not under `test-results/`, which
  * Playwright empties when the browser step starts), and the run ends with one table of results and timings; the exit
  * code is 1 when any step failed. `--fast` skips the builds and the browser suites; the registry and the size check
- * still rebuild whatever their wireit graphs find stale, so it is quicker, not build-free.
+ * still build, through Turborepo, whatever has no cached build for its current inputs, so it is quicker, not build-free.
  *
  * "Generated files" regenerates what CI regenerates and fails when a generated path then differs from HEAD (modified
  * or new), as CI's `git diff --exit-code` would: commit what the generators wrote before pushing.
@@ -47,7 +47,7 @@ const generatedChanges = () =>
 /** [name, command, { build?, browser?, generated? }]: a build or browser step is skipped under --fast; a generated step is followed by the HEAD comparison. */
 const STEPS = [
   ['build', 'pnpm run build', { build: true }],
-  ['build umbrella', 'pnpm --dir packages/umbrella run build', { build: true }],
+  ['build umbrella', 'pnpm run build:umbrella', { build: true }],
   ['ui:build', 'pnpm run ui:build', { build: true }],
   ['build:tools', 'pnpm run build:tools', { build: true }],
   ['lint', 'pnpm run lint'],
@@ -65,11 +65,12 @@ const STEPS = [
   ['check:agent-docs', 'pnpm run check:agent-docs'],
   ['check:lifecycle', 'pnpm run check:lifecycle'],
   // What reachability, app markup, the lab and the gap matrix read: rebuilt even with --fast, as component-tests.yml does
-  // (its wireit graph rebuilds a component package whose sources changed, so --fast is not build-free).
-  ['build:registry', 'pnpm --dir packages/tools/mcp run build:registry'],
+  // (Turborepo rebuilds a package whose inputs changed, and restores the rest from its cache).
+  ['build:registry', 'pnpm run build:registry'],
   ['check:reachability', 'pnpm run check:reachability'],
   ['check:app-markup', 'pnpm run check:app-markup'],
   ['lab readiness', 'node lab/scripts/readiness.mjs --check'],
+  ['check:publish-manifests', 'pnpm run check:publish-manifests'],
   ['mcp tests', 'pnpm --dir packages/tools/mcp test'],
   ['skill installer tests', 'pnpm --dir packages/tools/skill test'],
   ['theme generator tests', 'pnpm --dir packages/tools/theme test'],

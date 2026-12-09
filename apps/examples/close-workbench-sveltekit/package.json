@@ -8,45 +8,11 @@
   },
   "scripts": {
     "dev": "vite dev",
-    "build": "wireit",
-    "type-check": "wireit",
+    "build": "vite build",
+    "type-check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test:unit": "node --test test/unit/*.test.ts",
     "test:browser": "playwright test --config playwright.config.ts",
     "preview": "vite preview"
-  },
-  "wireit": {
-    "type-check": {
-      "dependencies": [
-        "../../../packages/core:build",
-        "../../../packages/umbrella:build",
-        "../../../packages/icons/feather-icons:build"
-      ],
-      "files": [
-        "src/**",
-        "test/**",
-        "vite.config.ts",
-        "tsconfig.json",
-        "package.json"
-      ],
-      "output": [],
-      "command": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
-    },
-    "build": {
-      "dependencies": [
-        "type-check"
-      ],
-      "files": [
-        "src/**",
-        "static/**",
-        "vite.config.ts",
-        "tsconfig.json",
-        "package.json"
-      ],
-      "output": [
-        "dist/**"
-      ],
-      "command": "vite build"
-    }
   },
   "dependencies": {
     "@c2n/components": "workspace:*",

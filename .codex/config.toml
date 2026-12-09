@@ -2,4 +2,5 @@
 command = "node"
 args = ["packages/tools/mcp/src/cli.ts"]
 # Logs every call while lab/.armed/mcp-calls.jsonl exists (lab/scripts/readiness.mjs --arm), as .mcp.json does.
-env = { C2N_MCP_LOG = "lab/.armed/mcp-calls.jsonl" }
+# C2N_PROJECT_ROOT: lab/apps declares @c2n/components (the repo root does not), as in .mcp.json.
+env = { C2N_MCP_LOG = "lab/.armed/mcp-calls.jsonl", C2N_PROJECT_ROOT = "lab/apps" }

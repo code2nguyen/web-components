@@ -83,7 +83,7 @@ test('the border shorthand reaches every side, with and without @c2n/theme, and 
   await host.evaluate((element) => element.style.setProperty('--c2-details--border', '3px solid rgb(1, 2, 3)'))
   await expectSides({ top: shorthand, right: shorthand, bottom: shorthand, left: shorthand })
 
-  test.skip(!existsSync(THEME_CSS), 'build @c2n/theme first (pnpm --dir packages/tools/theme run build)')
+  test.skip(!existsSync(THEME_CSS), 'build @c2n/theme first (pnpm exec turbo run build --filter=@c2n/theme)')
   await page.addStyleTag({ path: THEME_CSS })
   await expectSides({ top: shorthand, right: shorthand, bottom: shorthand, left: shorthand })
 

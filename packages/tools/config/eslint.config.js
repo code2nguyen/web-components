@@ -18,7 +18,7 @@ export default tseslint.config(
       '**/types/**',
       '**/node_modules/**',
       '**/.astro/**',
-      '**/.wireit/**',
+      '**/.turbo/**',
       '**/custom-elements.json',
       'apps/ui/public/demo/**',
       'playwright-report/**',

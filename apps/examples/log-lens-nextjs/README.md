@@ -55,7 +55,7 @@ The palette lives in `app/globals.css` as `--ll-*` tokens, bridged onto `--c2-th
 
 ```bash
 pnpm --dir apps/examples/log-lens-nextjs run dev
-pnpm --dir apps/examples/log-lens-nextjs run build      # static export into out/
+pnpm exec turbo run build --filter=./apps/examples/log-lens-nextjs # static export into out/
 pnpm --dir apps/examples/log-lens-nextjs run test:unit  # parser, pattern mining, story, divergence, differences
 pnpm --dir apps/examples/log-lens-nextjs run preview    # serve out/ at /web-components/demo/log-lens-nextjs/
 ```

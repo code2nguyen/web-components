@@ -5,42 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "build": "wireit",
-    "type-check": "wireit",
+    "build": "next build",
+    "type-check": "tsc --noEmit",
     "test:unit": "node --test test/unit/*.test.ts",
     "preview": "node test/serve-static.mjs"
-  },
-  "wireit": {
-    "type-check": {
-      "dependencies": [
-        "../../../packages/core:build",
-        "../../../packages/umbrella:build",
-        "../../../packages/icons/feather-icons:build"
-      ],
-      "command": "tsc --noEmit"
-    },
-    "build": {
-      "dependencies": [
-        "type-check"
-      ],
-      "files": [
-        "app/**",
-        "components/**",
-        "features/**",
-        "lib/**",
-        "public/**",
-        "types/**",
-        "app.config.json",
-        "next.config.ts",
-        "next-env.d.ts",
-        "package.json",
-        "tsconfig.json"
-      ],
-      "output": [
-        "out/**"
-      ],
-      "command": "next build"
-    }
   },
   "dependencies": {
     "@c2n/components": "workspace:*",

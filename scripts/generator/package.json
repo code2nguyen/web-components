@@ -18,7 +18,8 @@
   },
   "dependencies": {
     "typescript": "6.0.3",
-    "plop": "^4.0.5"
+    "plop": "^4.0.5",
+    "prettier": "3.9.6"
   },
   "devDependencies": {
     "@types/node": "catalog:"

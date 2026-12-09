@@ -51,24 +51,8 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "wireit",
-    "build:only": "vite build",
-    "type-check": "wireit"
-  },
-  "wireit": {
-    "type-check": {
-      "dependencies": [
-        "../../core:build",
-        "../overlay:build"
-      ],
-      "command": "tsc -p tsconfig.lib.json --composite false"
-    },
-    "build": {
-      "dependencies": [
-        "type-check"
-      ],
-      "command": "vite build"
-    }
+    "build": "vite build",
+    "type-check": "tsc -p tsconfig.lib.json --composite false"
   },
   "dependencies": {
     "@c2n/core": "workspace:*",

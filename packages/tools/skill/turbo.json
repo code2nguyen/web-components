@@ -1,0 +1,18 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["@c2n/mcp#build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!skills/c2n-components/references/component-catalog.md",
+        "!.claude-plugin/plugin.json",
+        "!.mcp.json",
+        "!mcp.json",
+        "!plugin.json"
+      ],
+      "outputs": ["skills/c2n-components/references/component-catalog.md", ".claude-plugin/plugin.json", ".mcp.json", "mcp.json", "plugin.json"]
+    }
+  }
+}

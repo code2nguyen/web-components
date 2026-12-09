@@ -662,6 +662,10 @@ export class Flow extends LitElement {
   private focusAdded: Set<string> | null = null
   /** The node that last had focus, while focus stays in the flow or its toolbar; see `lastFocusedNode()`. */
   private lastFocusedId: string | null = null
+  /** A `mousedown` on the toolbar (a light-DOM child) is moving focus: see `handleHostFocusOut`. */
+  private pressOnChild = false
+  /** A toolbar press blurred `lastFocusedId` without focusing anything (Safari): see `keepUntilFocusMoves()`. */
+  private keepLastFocused: AbortController | null = null
   private newNodeDrag: { pointerId: number; startX: number; startY: number; moved: boolean } | null = null
   private readonly slotPresence = new SlotPresenceController(this, ['actions'])
   /** A keyboard delete: where focus goes once the application has removed the node. */
@@ -682,6 +686,8 @@ export class Flow extends LitElement {
     }
     // On the host, not the stage: focus can also leave from the slotted toolbar, which the stage never hears about.
     this.addEventListener('focusout', this.handleHostFocusOut)
+    this.addEventListener('focusin', this.handleHostFocusIn)
+    this.addEventListener('mousedown', this.handleHostMouseDown, { capture: true })
   }
 
   override connectedCallback() {
@@ -704,6 +710,10 @@ export class Flow extends LitElement {
     this.stageObserver = this.nodeObserver = null
     cancelAnimationFrame(this.tween)
     this.clearCardTimers()
+    // A kept node is one focus has already left: removed, the flow has nothing to keep it for.
+    if (this.keepLastFocused) this.lastFocusedId = null
+    this.keepLastFocused?.abort()
+    this.keepLastFocused = null
     this.stopCardPositioning()
     this.endNewNodeDrag()
   }
@@ -2032,7 +2042,69 @@ export class Flow extends LitElement {
    */
   private handleHostFocusOut = (event: FocusEvent) => {
     const next = event.relatedTarget as Node | null
-    if (!(next && (next === this || this.contains(next) || this.renderRoot.contains(next)))) this.lastFocusedId = null
+    if (next && (next === this || this.contains(next) || this.renderRoot.contains(next))) return
+    if (!next && this.pressOnChild) this.keepUntilFocusMoves()
+    else this.lastFocusedId = null
+  }
+
+  /** Focus is back in the flow or its toolbar: a toolbar press that had sent it nowhere has nothing left to forget. */
+  private handleHostFocusIn = () => {
+    this.keepLastFocused?.abort()
+    this.keepLastFocused = null
+  }
+
+  /**
+   * Marks a press on the toolbar while the browser moves focus, its default action. `mousedown`, not `pointerdown`: on
+   * a touch screen the browser moves focus at the compatibility `mousedown` that follows `pointerup`. Only a control in
+   * the toolbar counts: not its padding or labels, the shadow canvas, slotted node bodies or cards.
+   */
+  private handleHostMouseDown = (event: MouseEvent) => {
+    if (!this.pressesToolbarControl(event)) return
+    this.pressOnChild = true
+    setTimeout(() => (this.pressOnChild = false))
+  }
+
+  /**
+   * Where the event's path enters the flow's own `actions` toolbar (the slotted child), or -1. The composed path, not
+   * the target: a listener on the document, in an app whose own shadow root holds the flow, gets the app as target.
+   */
+  private toolbarIndex(event: Event): number {
+    return event.composedPath().findIndex((node) => node instanceof Element && node.parentElement === this && node.slot === 'actions')
+  }
+
+  /** The press lands on a control of the toolbar (a button, which Safari does not focus), not on its padding or text. */
+  private pressesToolbarControl(event: Event): boolean {
+    const toolbar = this.toolbarIndex(event)
+    if (toolbar < 0) return false
+    const path = event.composedPath()
+    // The slotted element is a control only as one itself: a focusable wrapper (`role="toolbar" tabindex="-1"`) is not.
+    if ((path[toolbar] as Element).matches('button, a[href], input, select, textarea, summary, [role="button"]')) return true
+    return path
+      .slice(0, toolbar)
+      .some((node) => node instanceof Element && node.matches('button, a[href], input, select, textarea, summary, [role="button"], [tabindex]'))
+  }
+
+  /**
+   * Safari does not focus a clicked button: a press on a toolbar button blurs the node without focusing anything, and
+   * the node should still count for what the button does, an `addNode()` in its `click` or after a menu it opens took
+   * focus. It counts until focus goes somewhere else: into the page outside the flow, to a press anywhere but the
+   * toolbar, or away with the window. Focus back in the flow or the toolbar keeps it (`handleHostFocusIn`).
+   */
+  private keepUntilFocusMoves() {
+    this.keepLastFocused?.abort()
+    const keep = (this.keepLastFocused = new AbortController())
+    const forget = () => {
+      keep.abort()
+      if (this.keepLastFocused !== keep) return
+      this.keepLastFocused = null
+      this.lastFocusedId = null
+    }
+    const options = { capture: true, signal: keep.signal }
+    // Through the composed path: the document hears an event from a shadow root retargeted to its host.
+    this.ownerDocument.addEventListener('focusin', (event) => !event.composedPath().includes(this) && forget(), options)
+    this.ownerDocument.addEventListener('mousedown', (event) => this.toolbarIndex(event) < 0 && forget(), options)
+    // Not captured: a capturing listener on the window would also hear every element's `blur`.
+    this.ownerDocument.defaultView?.addEventListener('blur', forget, { signal: keep.signal })
   }
 
   // ---------------------------------------------------------------------------------------------------------------

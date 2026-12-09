@@ -1,7 +1,7 @@
 /**
  * Alphabetical insertion into the hand-kept registries a new component is added to.
  *
- * Every component PR adds one line to the same lists (the root wireit build, the docs app's manifest imports, previews,
+ * Every component PR adds one line to the same lists (the theme's build dependencies in its turbo.json, the docs app's manifest imports, previews,
  * module imports, dependencies). Prepending each line after the list's opening made two open PRs touch the same spot,
  * which git reports as a conflict; a sorted list puts `confirm-dialog` and `password-field` in different places, so
  * they merge on their own. Keep these lists sorted when editing them by hand: an insertion is only as stable as the
@@ -10,6 +10,15 @@
  * Erasable TypeScript only: the plopfile compiles it, and Node runs it unbuilt to re-sort the lists.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
+import { format, resolveConfig } from 'prettier'
+
+/**
+ * Writes a registry file in the repository's Prettier style. `insertIntoJson` prints JSON with `JSON.stringify`, which is
+ * Prettier's style for a `package.json` but not for a `turbo.json` (Prettier keeps a short array such as `["//"]` on one line).
+ */
+export async function writeFormatted(file: string, text: string): Promise<void> {
+  writeFileSync(file, await format(text, { ...(await resolveConfig(file)), filepath: file }))
+}
 
 /** A list inside a source file: the lines after `after`, each item starting with a line matching `item`. */
 export interface TextList {
@@ -126,9 +135,8 @@ export const registries = {
   },
   uiDependencies: { file: 'apps/ui/package.json', path: ['dependencies'] },
   umbrellaDevDependencies: { file: 'packages/umbrella/package.json', path: ['devDependencies'] },
-  rootBuild: { file: 'package.json', path: ['wireit', 'build', 'dependencies'] },
-  examplesBuild: { file: 'package.json', path: ['wireit', 'examples:build', 'dependencies'] },
-  themeBuild: { file: 'packages/tools/theme/package.json', path: ['wireit', 'build', 'dependencies'] },
+  examplesBuild: { file: 'apps/ui/turbo.json', path: ['tasks', 'build', 'dependsOn'] },
+  themeBuild: { file: 'packages/tools/theme/turbo.json', path: ['tasks', 'build', 'dependsOn'] },
 } satisfies Record<string, { file: string; list: TextList } | { file: string; path: JsonList }>
 
 /** `node scripts/generator/sorted-lists.ts [root]` re-sorts every registry in place, e.g. after a hand edit. */
@@ -137,6 +145,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const registry of Object.values(registries)) {
     const file = `${root.replace(/\/$/, '')}/${registry.file}`
     const text = readFileSync(file, 'utf8')
-    writeFileSync(file, 'list' in registry ? sortTextList(text, registry.list) : sortJsonList(text, registry.path))
+    await writeFormatted(file, 'list' in registry ? sortTextList(text, registry.list) : sortJsonList(text, registry.path))
   }
 }

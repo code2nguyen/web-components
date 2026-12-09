@@ -135,7 +135,20 @@ test('a strip moved in the DOM keeps fading its edges', async ({ page, renderSce
   const list = page.locator('c2-tab-nav').locator('.list')
   await expect(list).toHaveClass(/more-end/)
   await page.locator('c2-tab-nav').evaluate((element) => document.getElementById('a')!.append(element))
-  await list.evaluate((element) => (element.scrollLeft = element.scrollWidth))
+  // Reconnected, the strip's first edge report brings the current tab back into view once layout has settled, which
+  // would undo a scroll made before it: wait until the strip has held still for a few frames, as a person scrolling
+  // after that would see, then scroll to the end.
+  await list.evaluate(async (element) => {
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    let still = 0
+    let last = -1
+    for (let attempt = 0; attempt < 120 && still < 5; attempt++) {
+      await frame()
+      still = element.scrollLeft === last ? still + 1 : 0
+      last = element.scrollLeft
+    }
+    element.scrollLeft = element.scrollWidth
+  })
   await expect(list).toHaveClass(/more-start/)
   await expect(list).not.toHaveClass(/more-end/)
 })

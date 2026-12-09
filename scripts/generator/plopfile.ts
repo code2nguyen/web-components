@@ -1,11 +1,11 @@
 import type { ActionConfig, NodePlopAPI } from 'plop'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { insertIntoJson, insertIntoText, registries } from './sorted-lists.js'
+import { insertIntoJson, insertIntoText, registries, writeFormatted } from './sorted-lists.js'
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const { version: packageVersion } = JSON.parse(readFileSync(resolve(repositoryRoot, 'lerna.json'), 'utf8')) as { version: string }
+const { version: packageVersion } = JSON.parse(readFileSync(resolve(repositoryRoot, 'package.json'), 'utf8')) as { version: string }
 
 type Registry = keyof typeof registries
 type RegisterConfig = { registry: Registry; template?: string; key?: string; value?: unknown }
@@ -16,7 +16,7 @@ export default function (plop: NodePlopAPI) {
   // Adds an entry to one of the registries every new component joins, at its alphabetical place, so two component PRs
   // open at once touch different lines (see sorted-lists.ts). `template` is the line of a source list or the string of
   // a JSON array; a JSON object such as `dependencies` takes `key` and `value` instead.
-  plop.setActionType('register', (answers, config) => {
+  plop.setActionType('register', async (answers, config) => {
     const { registry, template, key, value } = config as unknown as RegisterConfig
     const target = registries[registry]
     const file = resolve(repositoryRoot, target.file)
@@ -26,7 +26,7 @@ export default function (plop: NodePlopAPI) {
       'list' in target
         ? insertIntoText(text, target.list, render(template!))
         : insertIntoJson(text, target.path, key === undefined ? render(template!) : [render(key), value])
-    writeFileSync(file, next)
+    await writeFormatted(file, next)
     return `${target.file}: ${registry}`
   })
 
@@ -45,7 +45,8 @@ export default function (plop: NodePlopAPI) {
         templateFiles: 'files/example/**/*.*',
         skipIfExists: true,
       },
-      register({ registry: 'examplesBuild', template: './apps/examples/{{ dashCase name }}:build' }),
+      // The docs site copies every example's build, so its build runs after the new example's.
+      register({ registry: 'examplesBuild', template: '@c2n/example-{{ dashCase name }}#build' }),
     ],
   })
 
@@ -104,9 +105,9 @@ export default function (plop: NodePlopAPI) {
           skipIfExists: true,
         },
 
-        register({ registry: 'rootBuild', template: './packages/components/{{ dashCase name }}:build' }),
-        // @c2n/theme reads every component manifest, so its build must run after the new component's build.
-        register({ registry: 'themeBuild', template: '../../components/{{ dashCase name }}:build' }),
+        // @c2n/theme reads every component manifest, so its build must run after the new component's build. The root
+        // `build` picks the new package up by its directory (`--filter=./packages/components/*`).
+        register({ registry: 'themeBuild', template: '@c2n/{{ dashCase name }}#build' }),
       ]
     },
   })

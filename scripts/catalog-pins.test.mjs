@@ -1,5 +1,5 @@
-// Published packages cannot use `catalog:` (`lerna publish` rewrites `workspace:*`, not `catalog:`), so they write the
-// toolchain versions out. This keeps those copies equal to the catalog in pnpm-workspace.yaml, so a catalog bump that
+// Published packages write the toolchain versions out rather than `catalog:` (a rule from when Lerna published them
+// and left `catalog:` in place; `pnpm publish` would resolve it, but the written-out version is what npm shows too). This keeps those copies equal to the catalog in pnpm-workspace.yaml, so a catalog bump that
 // misses one fails here instead of leaving two versions of TypeScript or Vite in the build.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'

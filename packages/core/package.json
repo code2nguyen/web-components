@@ -1,6 +1,6 @@
 {
   "name": "@c2n/core",
-  "version": "1.0.33",
+  "version": "1.0.34",
   "scripts": {
     "dev": "tsc -p tsconfig.json -w",
     "build": "tsc -p tsconfig.json"
@@ -48,9 +48,17 @@
       "types": "./dist/lit-helper.d.ts",
       "default": "./dist/lit-helper.js"
     },
+    "./live-region.js": {
+      "types": "./dist/live-region.d.ts",
+      "default": "./dist/live-region.js"
+    },
     "./pan-zoom.js": {
       "types": "./dist/pan-zoom.d.ts",
       "default": "./dist/pan-zoom.js"
+    },
+    "./session-timeout.js": {
+      "types": "./dist/session-timeout.d.ts",
+      "default": "./dist/session-timeout.js"
     },
     "./shortcut-helper.js": {
       "types": "./dist/shortcut-helper.d.ts",
@@ -111,6 +119,10 @@
     "./controllers/sync-status.js": {
       "types": "./dist/controllers/sync-status.d.ts",
       "default": "./dist/controllers/sync-status.js"
+    },
+    "./controllers/session-timeout.js": {
+      "types": "./dist/controllers/session-timeout.d.ts",
+      "default": "./dist/controllers/session-timeout.js"
     },
     "./locale-helper.js": {
       "types": "./dist/locale-helper.d.ts",

@@ -13,14 +13,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Picks the suites the change reaches (scripts/run-changed-component-tests.mjs) and how many shards to spread them
-  # over: a component PR stays in one shard per browser, a full run takes four.
+  # Picks the suites the change reaches (scripts/run-changed-component-tests.mjs) and the browser and shard of every
+  # test job: up to 8 suites stay in one shard per browser; a full run takes four in Chromium and six in Firefox and
+  # WebKit, which run the suites about twice as slowly.
   plan:
     runs-on: ubuntu-latest
     outputs:
       directories: ${{ steps.plan.outputs.directories }}
-      shards: ${{ steps.plan.outputs.shards }}
-      shard_total: ${{ steps.plan.outputs.shard_total }}
+      matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -37,15 +37,16 @@ jobs:
           node -e '
             const { appendFileSync } = require("node:fs")
             const plan = require("./plan.json")
-            appendFileSync(process.env.GITHUB_OUTPUT, `directories=${plan.directories.join(" ")}\nshards=${JSON.stringify(plan.shards)}\nshard_total=${plan.shards.length}\n`)
+            appendFileSync(process.env.GITHUB_OUTPUT, `directories=${plan.directories.join(" ")}\nmatrix=${JSON.stringify(plan.matrix)}\n`)
+            const shards = ["chromium", "firefox", "webkit"].map((browser) => `${plan.matrix.filter((job) => job.browser === browser).length} ${browser}`).join(", ")
             const list = plan.directories.map((directory) => `- \`${directory}\``).join("\n") || "_No suite reached._"
             const scope = plan.everything ? "Shared test input changed: every suite runs." : "The suites this change reaches:"
-            appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${plan.directories.length} suites, ${plan.shards.length} shard(s) per browser\n\n${scope}\n\n${list}\n`)
+            appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${plan.directories.length} suites; shards: ${shards}\n\n${scope}\n\n${list}\n`)
           '
 
-  # Builds once for every browser and shard. The suites run against source, but the type-check resolves `@c2n/*`
-  # through each package's `exports` (the generated, git-ignored `dist/*.d.ts`), and the `@c2n/components` suite loads
-  # the umbrella bundle and its merged manifest.
+  # Builds once for every browser and shard, and does nothing else: the test jobs wait for this job only. The suites run
+  # against source, but `details`' theme test reads the built `@c2n/theme` and the `@c2n/components` suite loads the
+  # umbrella bundle and its merged manifest. The checks run beside it, in `checks`.
   build:
     runs-on: ubuntu-latest
     steps:
@@ -56,20 +57,55 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      # Turborepo's remote cache, served from the GitHub Actions cache: a package whose inputs did not change since an
+      # earlier run restores its build instead of rebuilding it.
+      - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
+      - run: pnpm run build:umbrella
+      - name: Pack the build output
+        run: |
+          find packages -name node_modules -prune -o -type d \( -name dist -o -name types \) -print -prune > build-output.txt
+          echo packages/umbrella/custom-elements.json >> build-output.txt
+          tar -czf build-output.tgz -T build-output.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-output
+          path: build-output.tgz
+          retention-days: 1
+
+  # The repository checks, beside `build` rather than after it. They build through Turborepo too: with a warm cache
+  # both jobs restore the same outputs; on a cold one they build in parallel, which costs runner minutes, not time.
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+      # The test infrastructure and scenarios resolve `@c2n/*` through each package's `exports` (the built `types/`).
+      - run: pnpm run test:type-check
       - name: The scaffolded component matches the documented skeleton and conventions
         run: pnpm run check:component-template
       - name: Published packages pin the catalog's toolchain versions
         run: node --test scripts/catalog-pins.test.mjs
-      - run: pnpm --dir packages/umbrella run build
+      - run: pnpm run build:umbrella
       - run: pnpm run docs:check
       # A component or validator change that breaks a lab build's markup makes its report's generated section stale:
       # caught here, on the pull request, not after the merge (`node lab/scripts/readiness.mjs --all` regenerates them).
       - name: Lab reports' AI readiness sections are up to date
-        run: pnpm --dir packages/tools/mcp run build:registry && node lab/scripts/readiness.mjs --check
+        run: pnpm run build:registry && node lab/scripts/readiness.mjs --check
       - name: Every component is reachable through MCP and llms.txt
         run: pnpm run check:reachability
+      # Packs every public package as the release does and fails on a `workspace:` or `catalog:` range left in a packed
+      # package.json (@c2n/components@1.0.33 shipped one): caught on the pull request, not at the next release.
+      - name: Every package publishes installable dependency ranges
+        run: pnpm run check:publish-manifests
       - name: c2 markup in the docs site, example apps and lab builds has no errors
         run: pnpm run check:app-markup
       - name: Lifecycle rules (no reactive writes in firstUpdated, no slotchange-only slot state); known violations only shrink
@@ -101,27 +137,16 @@ jobs:
           name: style-contract-static-report
           path: test-results/style-contracts/style-contract-static-report.json
           retention-days: 7
-      - name: Pack the build output
-        run: |
-          find packages -name node_modules -prune -o -type d \( -name dist -o -name types \) -print -prune > build-output.txt
-          echo packages/umbrella/custom-elements.json >> build-output.txt
-          tar -czf build-output.tgz -T build-output.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: build-output
-          path: build-output.tgz
-          retention-days: 1
 
   test:
     needs: [plan, build]
     # The first shard keeps the name the job had before sharding.
-    name: ${{ format('test ({0}{1})', matrix.browser, matrix.shard != 1 && format(', {0}/{1}', matrix.shard, needs.plan.outputs.shard_total) || '') }}
+    name: ${{ format('test ({0}{1})', matrix.browser, matrix.shard != 1 && format(', {0}/{1}', matrix.shard, matrix.total) || '') }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
-        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
       # pnpm itself, at the version of the root `packageManager` field; setup-node then caches its store.
@@ -135,23 +160,32 @@ jobs:
         with:
           name: build-output
       - run: tar -xzf build-output.tgz && rm build-output.tgz
-      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
-      - if: matrix.shard == 1
-        run: pnpm run test:type-check
-      - name: Style-contract browser diagnostic
-        if: matrix.shard == 1
-        continue-on-error: true
-        run: pnpm run test:style-contracts --project=${{ matrix.browser }} --output=test-results/style-contracts-${{ matrix.browser }} --reporter=list
-      - name: Configuration-panel diagnostic
-        if: matrix.browser == 'chromium' && matrix.shard == 1
-        continue-on-error: true
-        run: pnpm exec playwright test --config apps/ui/playwright.config.ts apps/ui/test/style-panel.spec.ts --project=chromium --output=apps/ui/test-results/style-panel --reporter=list
+      - &playwright-version
+        id: playwright
+        # ImageOS (ubuntu24, …) is a runner variable, not in the `env` context: read it here.
+        run: echo "key=$ImageOS-$(pnpm exec playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      # The browser binaries, per runner image (Playwright downloads a build per Ubuntu release), Playwright version and
+      # browser: a hit skips the download, and only the system libraries install. The diagnostics job saves them, even
+      # when a step fails (actions/cache's own post step saves on success only).
+      - &playwright-cache
+        uses: actions/cache/restore@v4
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ steps.playwright.outputs.key }}-${{ matrix.browser }}
+      - &playwright-install
+        id: playwright-install
+        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+      - &playwright-deps
+        run: pnpm exec playwright install-deps ${{ matrix.browser }}
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
       # scripts/style-contract-ci.test.mjs checks this step by name.
       - name: Test changed component packages
         if: needs.plan.outputs.directories != ''
         env:
           DIRECTORIES: ${{ needs.plan.outputs.directories }}
-          SHARD: ${{ matrix.shard }}/${{ needs.plan.outputs.shard_total }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.total }}
         # The directories are word-split on purpose: one argument per suite.
         run: pnpm exec playwright test $DIRECTORIES --project=${{ matrix.browser }} --shard=$SHARD --pass-with-no-tests
       - uses: actions/upload-artifact@v4
@@ -161,5 +195,56 @@ jobs:
           path: |
             playwright-report/
             test-results/
-            apps/ui/test-results/
+          retention-days: 7
+
+  # The full-inventory diagnostics, in their own jobs so they no longer hold up the first test shard of each browser.
+  # They never fail the run (continue-on-error) until the inventory reaches zero failures.
+  diagnostics:
+    needs: build
+    name: diagnostics (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-output
+      - run: tar -xzf build-output.tgz && rm build-output.tgz
+      - *playwright-version
+      - *playwright-cache
+      - *playwright-install
+      - *playwright-deps
+      - name: Style-contract browser diagnostic
+        continue-on-error: true
+        run: pnpm run test:style-contracts --project=${{ matrix.browser }} --output=test-results/style-contracts-${{ matrix.browser }} --reporter=list
+      - name: Configuration-panel diagnostic
+        if: matrix.browser == 'chromium'
+        continue-on-error: true
+        run: pnpm exec playwright test --config apps/ui/playwright.config.ts apps/ui/test/style-panel.spec.ts --project=chromium --output=apps/ui/test-results/style-panel --reporter=list
+      # The diagnostics job saves the browsers, once per browser (the test shards would race for the same key), and only a
+      # complete download: never a half-installed browser that every later run would restore.
+      - name: Save the Playwright browsers
+        if: ${{ !cancelled() && steps.playwright-install.outcome == 'success' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.playwright-cache.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: diagnostics-${{ matrix.browser }}
+          # Both steps use the list reporter: their traces and screenshots are all there is.
+          path: |
+            test-results/style-contracts-${{ matrix.browser }}/
+            apps/ui/test-results/style-panel/
+          if-no-files-found: ignore
           retention-days: 7

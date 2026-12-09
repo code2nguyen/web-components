@@ -10,6 +10,8 @@ const FIELDS = JSON.stringify([
 
 const events = async (page: Page) => JSON.parse((await page.locator('c2-query-input').getAttribute('data-events')) ?? '[]')
 const options = (page: Page) => page.getByRole('option')
+// The key that moves the caret to the start of a text field: on macOS, Home scrolls instead in Firefox and WebKit.
+const LINE_START = process.platform === 'darwin' ? 'Meta+ArrowLeft' : 'Home'
 const chips = (page: Page) => page.locator('c2-query-input c2-chip.filter')
 /** The toggle button of the chip whose text is `text`: its accessible name is the chip's text. */
 const chipToggle = (page: Page, text: string) => page.getByRole('button', { name: text, exact: true })
@@ -177,7 +179,7 @@ test('the value list follows the key under the caret', async ({ page, renderScen
   await expect(page.locator('#suggestions-label')).toHaveText('Service')
   await expect(options(page).locator('.option-label')).toHaveText(['web', 'api', 'billing worker'])
   // Back into the first term's value: the list switches to env's values, filtered by what is left of the caret.
-  await page.keyboard.press('Home')
+  await page.keyboard.press(LINE_START)
   for (let step = 0; step < 'env:p'.length; step++) await page.keyboard.press('ArrowRight')
   await expect(page.locator('#suggestions-label')).toHaveText('env')
   await expect(options(page).locator('.option-label')).toHaveText(['prod'])
@@ -233,7 +235,7 @@ test('completing a key in the middle of the text keeps the rest', async ({ page,
   await renderScenario(`<c2-query-input fields='${FIELDS}' aria-label="Query"></c2-query-input>`)
   const input = page.getByRole('combobox', { name: 'Query' })
   await input.fill('sta:ok env:prod')
-  await input.press('Home')
+  await input.press(LINE_START)
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowRight')
   await expect(options(page).locator('.option-label')).toHaveText(['status'])
@@ -356,8 +358,13 @@ test('the in-text highlight keeps the input metrics and scrolls with a long quer
       return { scroll: element.scrollLeft, shift: 0 - new DOMMatrix(getComputedStyle(text).transform).m41 }
     })
   await expect.poll(async () => (await offsets()).scroll).toBeGreaterThan(0)
-  const { scroll, shift } = await offsets()
-  expect(shift).toBe(scroll)
-  await page.keyboard.press('Home')
+  // The copy follows the input on its `scroll` event, a frame after the input scrolled: it catches up, never drifts.
+  await expect
+    .poll(async () => {
+      const { scroll, shift } = await offsets()
+      return shift - scroll
+    })
+    .toBe(0)
+  await page.keyboard.press(LINE_START)
   await expect.poll(async () => (await offsets()).shift).toBe(0)
 })

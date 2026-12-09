@@ -3,6 +3,18 @@
 All `@c2n/*` packages are versioned together. This file is generated from the commit history by
 `pnpm run changelog` — do not edit it by hand.
 
+## [1.0.34](https://github.com/code2nguyen/web-components/releases/tag/v1.0.34) — 2026-12-09
+
+### Features
+
+- **core:** Add a session timeout model and a shared live region announcer ([c42bab0](https://github.com/code2nguyen/web-components/commit/c42bab0))
+
+### Fixes
+
+- **flow:** Add from the toolbar beside the focused node in Safari ([b95a608](https://github.com/code2nguyen/web-components/commit/b95a608))
+- **overlay:** Keep a menu or overlay closed when it is moved right after opening ([262255a](https://github.com/code2nguyen/web-components/commit/262255a))
+- **components:** Publish exact @c2n/* versions instead of workspace:* ([44f0e8f](https://github.com/code2nguyen/web-components/commit/44f0e8f))
+
 ## [1.0.33](https://github.com/code2nguyen/web-components/releases/tag/v1.0.33) — 2026-12-04
 
 ### Features

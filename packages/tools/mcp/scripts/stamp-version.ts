@@ -1,9 +1,9 @@
 /**
- * Rewrites `c2nVersion` in the generated `data/registry.json` to the version in `lerna.json`, and the two versions
+ * Rewrites `c2nVersion` in the generated `data/registry.json` to the version in the root `package.json`, and the two versions
  * in the committed `server.json` (the MCP Registry entry, which must name a published `@c2n/mcp` version).
  *
- * `lerna version` writes the new version into `lerna.json` and every `package.json`, then runs the `version`
- * lifecycle script of each package. Rebuilding the whole registry there is too heavy, so the release workflow
+ * `node scripts/release.mjs version <bump>` writes the new version into the root and every public `package.json`, then
+ * runs the root `version` script, which runs this. Rebuilding the whole registry there is too heavy, so the release workflow
  * builds it before versioning and this script stamps the new version in place before regenerating the committed
  * skill catalog and plugin manifests.
  *
@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url'
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const repoRoot = resolve(packageRoot, '../../..')
 
-const version: string = JSON.parse(readFileSync(join(repoRoot, 'lerna.json'), 'utf8')).version
+const version: string = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8')).version
 const registryFile = join(packageRoot, 'data/registry.json')
 const registry = JSON.parse(readFileSync(registryFile, 'utf8')) as { c2nVersion: string }
 
