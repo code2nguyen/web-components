@@ -179,7 +179,9 @@ export interface TodoTaskEventDetail {
 }
 
 export interface TodoTaskReorderEventDetail extends TodoTaskEventDetail {
+  /** The task's index among the unarchived tasks before the move. */
   fromIndex: number
+  /** Its index among them after the move; the archived tasks follow them in `tasks`. */
   toIndex: number
 }
 
@@ -576,7 +578,7 @@ interface Toast {
  * @event {CustomEvent<TodoTaskEventDetail>} task-archive - A task was moved to the archive.
  * @event {CustomEvent<TodoTaskEventDetail>} task-restore - An archived task was restored, or an archive was undone.
  * @event {CustomEvent<TodoTaskEventDetail>} task-change - A task's label, note, icon, highlight, pen or won't-do state changed.
- * @event {CustomEvent<TodoTaskReorderEventDetail>} task-reorder - A task was dragged, or moved with the keyboard, to a new position.
+ * @event {CustomEvent<TodoTaskReorderEventDetail>} task-reorder - A task was dragged, or moved with the keyboard, to a new position. In the To do and Done tabs it moves among the tasks the tab shows, and the others keep their places; `fromIndex` and `toIndex` count the unarchived tasks, which come first in `tasks`.
  * @event {CustomEvent<TodoTasksChangeEventDetail>} tasks-change - Fired after every change to the tasks with the new list, for two-way binding.
  * @event {CustomEvent<TodoLookChangeEventDetail>} look-change - The viewer changed the look in the customize panel, or reset it.
  * @event {CustomEvent<TodoHeadingChangeEventDetail>} heading-change - The viewer renamed the list (`heading-editable`). `heading` is already updated.
@@ -901,12 +903,23 @@ export class TodoList extends LitElement {
 
   private toggleTask(task: TodoTask): void {
     if (this.readonly) return
-    this.replaceTask(task, { done: !task.done, dropped: false }, (detail) => new CustomEvent('task-toggle', { detail }))
+    const index = this.shown().findIndex((item) => item.id === task.id)
+    const changed = this.replaceTask(task, { done: !task.done, dropped: false }, (detail) => new CustomEvent('task-toggle', { detail }))
+    this.focusIfLeft(changed, index)
   }
 
   private toggleDropped(task: TodoTask): void {
     if (this.readonly) return
-    this.replaceTask(task, { dropped: !task.dropped, done: false }, (detail) => new CustomEvent('task-change', { detail }))
+    const index = this.shown().findIndex((item) => item.id === task.id)
+    const changed = this.replaceTask(task, { dropped: !task.dropped, done: false }, (detail) => new CustomEvent('task-change', { detail }))
+    this.focusIfLeft(changed, index)
+  }
+
+  /** A task the change took out of the filter tab (checked in To do, reopened in Done): its row closes and the focus goes to the next one. */
+  private focusIfLeft(task: TodoTask, index: number): void {
+    if (index < 0 || this.shown().some((item) => item.id === task.id)) return
+    this.closeRow(task)
+    this.focusAfterRemoval(index)
   }
 
   private patchTask(task: TodoTask, patch: Partial<TodoTask>): void {
@@ -924,7 +937,8 @@ export class TodoList extends LitElement {
 
   private archiveTask(task: TodoTask): void {
     if (this.readonly) return
-    const index = this.visibleTasks().findIndex((item) => item.id === task.id)
+    // The row's position in the tab, where the focus goes once it has left.
+    const index = this.shown().findIndex((item) => item.id === task.id)
     this.closeRow(task)
     const archived = this.replaceTask(task, { archived: true }, (detail) => new CustomEvent('task-archive', { detail }))
     this.focusAfterRemoval(index)
@@ -938,7 +952,7 @@ export class TodoList extends LitElement {
   private removeTask(task: TodoTask): void {
     if (this.readonly) return
     const position = this.tasks.findIndex((item) => item.id === task.id)
-    const index = this.visibleTasks().findIndex((item) => item.id === task.id)
+    const index = this.shown().findIndex((item) => item.id === task.id)
     this.closeRow(task)
     this.commitTasks(
       this.tasks.filter((item) => item.id !== task.id),
@@ -969,9 +983,26 @@ export class TodoList extends LitElement {
     const byId = new Map(this.tasks.map((task) => [task.id, task]))
     const ordered = event.detail.order.map((item) => byId.get(item.key)).filter((task): task is TodoTask => !!task)
     const moved = byId.get(event.detail.item.key)
-    if (!moved) return
-    const tasks = [...ordered, ...this.tasks.filter((task) => task.archived)]
-    const { fromIndex, toIndex } = event.detail
+    // Out of step with the tasks (they changed during the drag): the rows go back to the tasks' order.
+    const restore = (): void => {
+      ;(event.currentTarget as HTMLElement & { value: string[] }).value = this.shown().flatMap((task) => task.id ?? [])
+    }
+    if (!moved) return restore()
+    // One move among the unarchived tasks, past the shown tasks it passed and no further: moved down, it goes just after
+    // the shown task it now follows; moved up, just before the one it now precedes. So the tasks a filter tab hides (done
+    // ones in To do, open ones in Done) keep their places. As in the All tab, `fromIndex`/`toIndex` count the unarchived
+    // tasks and the archived ones stay at the end.
+    const at = ordered.indexOf(moved)
+    const down = at > this.shown().indexOf(moved)
+    const anchor = down ? ordered[at - 1] : ordered[at + 1]
+    const unarchived = this.visibleTasks()
+    const fromIndex = unarchived.indexOf(moved)
+    const rest = unarchived.filter((task) => task !== moved)
+    const anchorAt = anchor ? rest.indexOf(anchor) : -1
+    if (anchorAt < 0 || fromIndex < 0) return restore()
+    const toIndex = anchorAt + (down ? 1 : 0)
+    rest.splice(toIndex, 0, moved)
+    const tasks = [...rest, ...this.tasks.filter((task) => task.archived)]
     this.tasks = tasks
     this.persist()
     this.dispatchEvent(new CustomEvent<TodoTaskReorderEventDetail>('task-reorder', { detail: { task: moved, tasks, fromIndex, toIndex } }))
@@ -1323,6 +1354,11 @@ export class TodoList extends LitElement {
     return this.tasks.filter((task) => !task.archived)
   }
 
+  /** The tasks the selected filter tab lists, in order. */
+  private shown(tasks = this.visibleTasks()): TodoTask[] {
+    return tasks.filter((task) => (this.filter === 'active' ? !task.done && !task.dropped : this.filter === 'done' ? task.done || task.dropped : true))
+  }
+
   private iconOf(task: TodoTask): TaskIconName | undefined {
     return task.icon && isTaskIconName(task.icon) ? task.icon : undefined
   }
@@ -1523,13 +1559,11 @@ export class TodoList extends LitElement {
     if (active.length === 0) {
       return html`<div class="empty"><slot name="empty">${this.msg.t('emptyList')}</slot></div>`
     }
-    const visible = active.filter((task) =>
-      this.filter === 'active' ? !task.done && !task.dropped : this.filter === 'done' ? task.done || task.dropped : true,
-    )
+    const visible = this.shown(active)
     if (visible.length === 0) {
       return html`<p class="empty">${this.filter === 'done' ? this.msg.t('nothingDone') : this.msg.t('everythingDone')}</p>`
     }
-    const reorderable = !this.readonly && this.filter === 'all' && visible.length > 1
+    const reorderable = !this.readonly && visible.length > 1
     return html`
       <c2-reorder-list
         class="tasks"
