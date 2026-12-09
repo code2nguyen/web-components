@@ -1180,3 +1180,18 @@ test('in the hero look, an empty subheading row stays hidden and a filled one is
   const header = (await list.locator('.header').boundingBox())!
   expect((await row.boundingBox())!.width).toBeGreaterThanOrEqual(header.width - 1)
 })
+
+test('with progress="bar", the subheading row sits under the bar', async ({ page, scenario }) => {
+  await scenario('bar')
+  const list = page.locator('c2-todo-list')
+  await list.evaluate((list) => {
+    const note = document.createElement('span')
+    note.slot = 'subheading'
+    note.textContent = 'Shared with Anna'
+    list.append(note)
+  })
+  const row = list.locator('[part~="subheading"]')
+  await expect(row).toBeVisible()
+  const bar = (await list.locator('c2-progress.bar').boundingBox())!
+  expect((await row.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1)
+})
