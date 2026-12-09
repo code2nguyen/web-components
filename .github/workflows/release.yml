@@ -5,12 +5,16 @@ name: Release to npm
 # component packages are private
 # workspaces: they ship inside @c2n/components, so a release publishes about a dozen packages.
 # A real release writes its version commit to `release/v<version>` and opens a PR back to the selected
-# source branch. Merge that PR before starting the next version. If any step fails, rerun the same run:
-# it resumes the release branch or tag and publishes only packages that are still missing from npm.
+# source branch. Merge that PR before starting the next version. If any step fails, rerun the same run: it resumes the
+# release branch or tag and publishes only packages that are still missing from npm. A new run with the same bump,
+# from the same branch, resumes too, but only while the version PR is unmerged (it recomputes the version).
 #
-# Requires a repository secret named NPM_TOKEN: an npm **automation** token (Access Tokens ->
-# Generate New Token -> Automation). A classic "publish" token is refused when the account or the
-# @c2n scope enforces 2FA, because automation tokens are the only kind that bypass the OTP prompt.
+# npm trusted publishing, no npm token: every public package names this repository, this workflow file
+# (release.yml) and the `release` environment as its trusted publisher on npmjs.com, and npm exchanges the job's
+# OIDC token (`id-token: write`) for a short-lived publish token. npm restricts tokens that bypass 2FA, so a stored
+# token now stops at a one-time-password prompt (EOTP). npm sets a trusted publisher only on a package that exists:
+# a new public package's first version is published by hand (an npm login with 2FA), then its trusted publisher is set
+# on npmjs.com before the next release.
 on:
   workflow_dispatch:
     inputs:
@@ -39,8 +43,9 @@ permissions:
   # The workflow pushes an unprotected release branch and opens the version PR itself.
   contents: write
   pull-requests: write
-  # npm provenance (NPM_CONFIG_PROVENANCE on the publish step) needs an OIDC token. The same token logs
-  # `mcp-publisher` in to the MCP Registry as the repository owner.
+  # The OIDC token is how npm authenticates the publish (trusted publishing): without it every release fails to
+  # publish. It also signs the npm provenance statements and logs `mcp-publisher` in to the MCP Registry as the
+  # repository owner.
   id-token: write
 
 # Two releases at once would race on tags and on the registry.
@@ -51,9 +56,8 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
-    # NPM_TOKEN lives on this environment, and an environment secret is only injected into a job that
-    # declares the environment. Any protection rule set on it (required reviewer, wait timer, allowed
-    # branches) therefore gates the release too.
+    # npm's trusted publisher names this environment, so only a job that declares it can publish. Any protection rule
+    # set on it (required reviewer, wait timer, allowed branches) therefore gates the release too.
     environment: release
     steps:
       - name: Checkout
@@ -70,9 +74,18 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 24
-          # No dependency cache in the job that holds the npm token: it installs from the registry, checked against the lockfile.
-          # Writes the .npmrc that maps the registry to NODE_AUTH_TOKEN.
+          # No dependency cache in the job that publishes: it installs from the registry, checked against the lockfile.
+          # Writes the .npmrc for the registry; npm fills in the token from the trusted-publishing exchange.
           registry-url: 'https://registry.npmjs.org'
+
+      # pnpm 10 hands each packed tarball to the runner's `npm publish`, and npm does the trusted-publishing exchange
+      # from 11.5.1 on. Checked first, and in dry runs too, so an older npm fails in seconds, before anything is built, pushed or published.
+      - name: npm supports trusted publishing
+        run: |
+          version="$(npm --version)"
+          node -e 'const [a, b, c] = process.argv[1].split("-")[0].split(".").map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)' "$version" ||
+            { echo "::error::npm $version cannot use trusted publishing (needs 11.5.1 or later)."; exit 1; }
+          echo "npm $version"
 
       # No build cache either: what this job publishes is built here, from the checked-out sources.
 
@@ -103,7 +116,7 @@ jobs:
 
           if [ "$checkpoint" != 'new' ]; then
             if [ ! -f scripts/release.mjs ]; then
-              echo "::error::The release checkpoint predates scripts/release.mjs (Lerna). Rerun this release from a commit that still has the Lerna release workflow."
+              echo "::error::The release checkpoint predates scripts/release.mjs (Lerna). Its workflow published with an npm token, which npm now stops at a one-time-password prompt: finish it by hand (a local publish with an npm 2FA login) or abandon it."
               exit 1
             fi
             actual_version="$(node scripts/release.mjs current)"
@@ -126,7 +139,7 @@ jobs:
         if: ${{ steps.release.outputs.checkpoint != 'new' }}
         run: |
           if [ ! -f pnpm-lock.yaml ]; then
-            echo "::error::The release checkpoint predates pnpm (no pnpm-lock.yaml). Rerun this release from a commit that still has the npm release workflow."
+            echo "::error::The release checkpoint predates pnpm (no pnpm-lock.yaml). Its workflow published with an npm token, which npm now stops at a one-time-password prompt: finish it by hand (a local publish with an npm 2FA login) or abandon it."
             exit 1
           fi
           pnpm install --frozen-lockfile
@@ -237,16 +250,24 @@ jobs:
         run: git push origin "HEAD:refs/heads/$RELEASE_BRANCH"
 
       - name: Publish missing packages
+        id: publish
         if: ${{ !inputs.dry_run }}
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          # Signed provenance statements, from the OIDC token `id-token: write` lets the job mint.
+          # Signed provenance statements, from the same OIDC token (trusted publishing adds them by default too).
           NPM_CONFIG_PROVENANCE: 'true'
           DIST_TAG: ${{ inputs.dist_tag }}
         # `pnpm -r publish` skips private packages and every version npm already has, so a partial registry failure
         # and a failure in a later step are both safe to rerun. It replaces `workspace:` and `catalog:` ranges with
         # versions while it packs, after the pack scripts. `--no-git-checks`: the checkout is a detached release commit.
         run: pnpm -r publish --tag "$DIST_TAG" --access public --no-git-checks --report-summary
+
+      # A package whose trusted publisher is missing or names another workflow or environment does not get a token: npm
+      # then sends setup-node's placeholder and answers E404 or E401, which reads like a missing package.
+      - name: Explain a failed publish
+        if: ${{ failure() && steps.publish.outcome == 'failure' }}
+        run: |
+          packages="$(pnpm -r ls --depth -1 --json | node -e 'const list = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(list.filter((p) => !p.private).map((p) => p.name).sort().join(", "))')"
+          echo "::error::An E404 or E401 above usually means npm trusted publishing is not set up for that package: on npmjs.com, each public package (${packages}) needs a trusted publisher naming this repository, the workflow release.yml and the environment release. A package that was never published must be published once by hand first (npm sets a trusted publisher only on an existing package). Packages already published stay; rerunning this run publishes the rest."
 
       # Lists this @c2n/mcp version in the MCP Registry (packages/tools/mcp/server.json, version stamped by the
       # root `version` script). The registry checks the published package's `mcpName`, so this runs after npm.
