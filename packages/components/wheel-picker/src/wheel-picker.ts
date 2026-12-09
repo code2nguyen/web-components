@@ -3,6 +3,7 @@ import { state } from 'lit/decorators.js'
 import { property, jsonPropertyConverter, arrayPropertyConverter } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
+import { observeSubmitAttempts, onReportedInvalid } from '@c2n/core/submit-attempt.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { wheelPickerMessages } from './messages'
@@ -143,7 +144,7 @@ export class WheelPicker extends LitElement {
 
   @state() private disabledByForm = false
 
-  /** Set by `reportValidity()`; until then a failed constraint is not announced (an enclosing field's error still is). */
+  /** Set by a submit attempt or `reportValidity()`; until then a failed constraint is not announced (an enclosing field's error still is). */
   @state() private validityShown = false
 
   private readonly internals = this.attachInternals()
@@ -165,6 +166,7 @@ export class WheelPicker extends LitElement {
   constructor() {
     super()
     this.internals.role = 'group'
+    this.addEventListener('invalid', (event) => onReportedInvalid(event, this.showReported))
   }
 
   get form() {
@@ -188,11 +190,15 @@ export class WheelPicker extends LitElement {
   }
 
   reportValidity() {
-    // Reported, so announced: unlike the `invalid` event, which a page's `form.checkValidity()` fires as well.
+    this.showReported()
+    return this.internals.reportValidity()
+  }
+
+  /** Reported, so announced: a submit attempt or `reportValidity()`, not a page's silent `form.checkValidity()`. */
+  private readonly showReported = () => {
     this.validityShown = true
     // Drawn now, so the control is marked invalid when the report moves the focus into it.
-    this.performUpdate()
-    return this.internals.reportValidity()
+    if (this.isConnected) this.performUpdate()
   }
 
   setCustomValidity(message: string) {
@@ -217,6 +223,7 @@ export class WheelPicker extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback()
+    observeSubmitAttempts(this)
     this.resizeObserver?.observe(this)
   }
 
@@ -300,7 +307,7 @@ export class WheelPicker extends LitElement {
 
   /**
    * Whether the error is shown, on the host and on the wheels alike: an enclosing field's error, or a custom validity
-   * message once `reportValidity()` reported it, as for a native control.
+   * message once a submit attempt or `reportValidity()` reported it, as for a native control.
    */
   private get errorShown(): boolean {
     return (this.field.invalid || (this.validityShown && !!this.customValidityMessage)) && !this.effectiveDisabled
@@ -314,7 +321,7 @@ export class WheelPicker extends LitElement {
     this.internals.setValidity(flags, this.customValidityMessage, anchor)
     // Stated explicitly: with a role on the host, Chrome otherwise reads `invalid` from the validity, so a custom-invalid
     // control would be announced as invalid on load. Invalid is the error the field shows, or the
-    // failed constraint once `reportValidity()` reported it (see `errorShown`).
+    // failed constraint once a submit attempt or `reportValidity()` reported it (see `errorShown`).
     this.internals.ariaInvalid = this.errorShown ? 'true' : 'false'
   }
 
