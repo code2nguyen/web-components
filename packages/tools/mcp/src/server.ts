@@ -1,7 +1,7 @@
 /** The c2n MCP server: tools and resources over the bundled registry. */
 import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
-import { importPath, installedPackage, projectRoot, umbrellaInstalled, withInstalledApi, withInstalledComponents } from './installed.ts'
+import { importPath, installedPackage, projectRoot, umbrellaInstalled, umbrellaVersion, withInstalledApi, withInstalledComponents } from './installed.ts'
 import { FEEDBACK_KINDS, buildIssueDraft, detectFramework, findDuplicates, renderFeedbackReport, type FeedbackEnvironment } from './feedback.ts'
 import { generateCode, type CodeFormat } from './lib/generate-code.ts'
 import { formatFindings, validateMarkup } from './lib/validate.ts'
@@ -21,6 +21,7 @@ import {
   truncate,
 } from './render.ts'
 import { searchComponents, searchExamples } from './search.ts'
+import { changesAnswer } from './changes.ts'
 import { deferLog, logCall } from './call-log.ts'
 
 const GUIDE_TOPICS = ['workflow', 'theming', 'variant-components', 'frameworks'] as const
@@ -567,6 +568,40 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
       const report = { draft, env, duplicates, reproFindings, unknownComponent: !resolved }
       if (format === 'json') return json(report)
       return text(renderFeedbackReport(report))
+    },
+  )
+
+  server.registerTool(
+    'get_changes',
+    {
+      title: 'Get changes between versions',
+      description:
+        "What changed in c2n after one version, up to another: breaking changes with their migration notes, fixes, features. For upgrading an app: pass the version it had as `from`, and the components it uses as `tags` to keep only what concerns them. `from` defaults to the project's installed @c2n/components, `to` to this server's version.",
+      inputSchema: {
+        from: z
+          .string()
+          .optional()
+          .describe(
+            'The version the app had before the upgrade, e.g. 1.0.30 (default: the installed @c2n/components, so pass it once the packages are upgraded)',
+          ),
+        to: z.string().optional().describe("The version upgraded to (default: this server's version)"),
+        tags: z.array(z.string()).optional().describe('Components to keep, by tag, id or package (c2-table, table, @c2n/table); all when absent'),
+        format: formatSchema,
+      },
+      annotations: readOnly,
+    },
+    ({ from, to, tags, format }) => {
+      // Whole sections are left out to fit, never cut mid-item: a cut JSON document does not parse.
+      // Markdown reads into the agent's context as is: half the JSON budget, which carries keys and indentation.
+      const max = format === 'json' ? JSON_MAX_CHARS : JSON_MAX_CHARS / 2
+      const answer = changesAnswer(registry, { from: from ?? umbrellaVersion(), to, tags, format, max })
+      // A query it cannot answer (no or a malformed version, one newer than this server) is an error; up to date is not.
+      const isError = !answer.result && !answer.upToDate
+      const reply =
+        format === 'json'
+          ? json(answer.result ?? (answer.upToDate ? { upToDate: true, message: answer.text } : { error: answer.text }))
+          : text(answer.text, JSON_MAX_CHARS)
+      return isError ? { ...reply, isError } : reply
     },
   )
 

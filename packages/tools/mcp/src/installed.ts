@@ -321,6 +321,18 @@ export function importPath(modulePath: string, pkg: string, installed: Installed
   return installed?.via && (modulePath === pkg || modulePath.startsWith(`${pkg}/`)) ? `${UMBRELLA}/${pkg.slice('@c2n/'.length)}` : modulePath
 }
 
+/** The installed `@c2n/components` version, from its `package.json` alone (not its manifest). */
+export function umbrellaVersion(): string | undefined {
+  const root = projectRoot()
+  if (!declaredDependencies(root).has(UMBRELLA)) return undefined
+  const path = findPackageJson(root, UMBRELLA)
+  try {
+    return path ? readJson<{ version?: string }>(path).version : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /** The project's `@c2n/components`, when its `package.json` declares it. */
 export function umbrellaInstalled(): InstalledInfo | null {
   return declaredDependencies(projectRoot()).has(UMBRELLA) ? installedPackage(UMBRELLA) : null

@@ -13,7 +13,9 @@
  * releases. The Release workflow runs `pnpm run changelog --next <version>` before committing the version, which
  * files everything since the last release under the version being cut.
  *
- * Commits are read as Conventional Commits (`feat(table): …`). Housekeeping types (chore, ci, test, …) are dropped.
+ * Commits are read as Conventional Commits (`feat(table): …`). A breaking change keeps the text of its
+ * `BREAKING CHANGE:` footer as its `note`: what changed for an app and how to migrate, which `@c2n/mcp`'s `get_changes`
+ * hands to an agent upgrading an app. Housekeeping types (chore, ci, test, …) are dropped.
  * Older free-form subjects are kept when they read as a sentence ("Add c2-banner component") and classified by their
  * first word; one-word subjects such as "update" or "wip" are noise and dropped.
  *
@@ -48,11 +50,66 @@ const KEPT_TYPES = new Map([
   ['perf', 'perf'],
   ['revert', 'improve'],
 ])
-const SITE_SCOPES = new Set(['ui', 'docs', 'demo', 'examples', 'gallery', 'nextjs', 'site'])
+export const SITE_SCOPES = new Set(['ui', 'docs', 'demo', 'examples', 'gallery', 'nextjs', 'site'])
 // Scopes that only concern the repository's own tooling.
 const INTERNAL_SCOPES = new Set(['ci', 'release', 'deps', 'test'])
+/** Scopes of this repository's own tooling: in the changelog, but of no concern to an app upgrading (`get_changes`). */
+export const REPO_SCOPES = new Set(['lab', 'generator', 'changelog', 'cem', 'scripts', 'agents', 'hooks'])
 const CONVENTIONAL = /^(?<type>[a-z]+)(?:\((?<scope>[^)]*)\))?(?<bang>!)?:\s*(?<text>.+)$/
 const NOISE = /^(wip|stash|merge|update[ds]?|updating|upate|testing|clean|prepare|tmp|temp)\b/i
+
+/**
+ * Git trailers that end a footer: any `<Who>-by:` (`Co-Authored-By:`, `Tested-by:`) and the other trailers in use. A
+ * prose line starting `range-change: …` or `Read-only: …` does not.
+ */
+const TRAILER =
+  /^(([A-Za-z]+-)*[A-Za-z]+-by:\s+(.*[<@].*|[A-Z][\w'.-]*( [A-Z][\w'.-]*)*)$|(Claude-Session|Change-Id|See-Also|Refs?|Closes|Fixes|Resolves|Cc|Link):\s|(Refs?|Closes|Fixes|Resolves) #\d)/i
+
+/**
+ * The text of every `BREAKING CHANGE:` footer, each up to the next footer token (a git trailer or another `BREAKING
+ * CHANGE:`), blank lines included as Conventional Commits defines it. Wrapped lines join into one; a paragraph and a
+ * list item (`- `, `* `) start a line of their own.
+ */
+export function breakingNote(body = '') {
+  const lines = body.split(/\r?\n/)
+  const notes = []
+  for (let start = 0; start < lines.length; start++) {
+    if (!/^BREAKING[ -]CHANGE:/.test(lines[start])) continue
+    const note = []
+    let paragraph = true
+    for (let at = start; at < lines.length; at++) {
+      const text = (at === start ? lines[at].replace(/^BREAKING[ -]CHANGE:/, '') : lines[at]).trim()
+      if (at > start && (TRAILER.test(text) || /^BREAKING[ -]CHANGE:/.test(lines[at]))) break
+      if (text === '') {
+        paragraph = true
+        continue
+      }
+      if (paragraph || /^([-*]|\d+[.)]) /.test(text)) note.push(text)
+      else note[note.length - 1] += ` ${text}`
+      paragraph = false
+    }
+    if (note.length) notes.push(note.join('\n'))
+  }
+  return notes.join('\n')
+}
+
+/**
+ * Markdown outside code spans: `<name>` would read as an HTML tag and vanish, so escape the angle brackets; a package
+ * name (`@c2n/table`) goes in a code span, or the GitHub release body would mention the `@c2n` account.
+ */
+function escapeMarkdown(text) {
+  return text
+    .split(/(`[^`]*`)/)
+    .map((part) =>
+      /^`[^`]*`$/.test(part)
+        ? part
+        : part
+            .replace(/</g, '\\<')
+            .replace(/>/g, '\\>')
+            .replace(/@[\w-]+\/[\w./{}\\<>-]*[\w}>]/g, (name) => `\`${name.replace(/\\</g, '<').replace(/\\>/g, '>')}\``),
+    )
+    .join('')
+}
 
 /**
  * Turns one commit into a changelog entry, or `null` when it is housekeeping.
@@ -88,7 +145,8 @@ export function parseCommit({ hash, subject, body = '' }) {
   text = text.replace(/\s*\(#\d+\)$/, '').replace(/\.$/, '')
   // Capitalise the sentence, but not a leading file or package name (`llms.txt`, `vue.d.ts`).
   if (!/^\S*[./@]/.test(text)) text = text.charAt(0).toUpperCase() + text.slice(1)
-  return { type, scopes, text, hash: hash.slice(0, 7) }
+  const note = type === 'breaking' ? breakingNote(body) : ''
+  return { type, scopes, text, hash: hash.slice(0, 7), ...(note && { note }) }
 }
 
 /**
@@ -96,15 +154,25 @@ export function parseCommit({ hash, subject, body = '' }) {
  * in a follow-up with the same subject).
  */
 export function groupEntries(entries) {
-  const seen = new Set()
+  const seen = new Map()
   const sections = []
   for (const { type, title } of SECTIONS) {
     const items = []
     for (const entry of entries) {
       const key = entry.text.toLowerCase()
-      if (entry.type !== type || seen.has(key)) continue
-      seen.add(key)
-      items.push({ scopes: entry.scopes, text: entry.text, hash: entry.hash })
+      if (entry.type !== type) continue
+      const kept = seen.get(key)
+      if (kept) {
+        // The follow-up may carry the migration note the first commit lacked, or another one.
+        // Only the lines it adds: a follow-up often repeats the earlier note.
+        const keptLines = kept.note?.split('\n') ?? []
+        const added = entry.note?.split('\n').filter((line) => !keptLines.includes(line)) ?? []
+        if (added.length) kept.note = [...keptLines, ...added].join('\n')
+        continue
+      }
+      const item = { scopes: entry.scopes, text: entry.text, hash: entry.hash, ...(entry.note && { note: entry.note }) }
+      seen.set(key, item)
+      items.push(item)
     }
     if (items.length > 0) sections.push({ type, title, items })
   }
@@ -127,6 +195,13 @@ export function renderMarkdown(releases) {
       for (const item of section.items) {
         const scope = item.scopes.length > 0 ? `**${item.scopes.join(', ')}:** ` : ''
         lines.push(`- ${scope}${item.text} ([${item.hash}](${REPO_URL}/commit/${item.hash}))`)
+        if (item.note) {
+          // A paragraph after a list item needs a blank line, or it reads as part of that item.
+          const note = escapeMarkdown(item.note)
+            .split('\n')
+            .flatMap((line, at) => (at > 0 && !/^([-*]|\d+[.)]) /.test(line) ? ['', `  ${line}`] : [`  ${line}`]))
+          lines.push('', ...note, '')
+        }
       }
       lines.push('')
     }
