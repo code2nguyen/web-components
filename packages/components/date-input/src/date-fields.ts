@@ -6,6 +6,7 @@ import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/
 import { disabledByAncestor, redispatchEvent, SlotPresenceController } from '@c2n/core/dom-helper.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
 import { LocalizeController } from '@c2n/core/localize.js'
+import { observeSubmitAttempts, onReportedInvalid } from '@c2n/core/submit-attempt.js'
 import { live } from 'lit/directives/live.js'
 import { dateFieldsMessages } from './date-fields-messages.js'
 import styles from './date-fields.scss?inline'
@@ -130,7 +131,8 @@ export class DateFields extends LitElement {
 
   constructor() {
     super()
-    this.addEventListener('invalid', () => (this.touched = true))
+    // A failed submit shows the error; a page's silent `form.checkValidity()` does not.
+    this.addEventListener('invalid', (event) => onReportedInvalid(event, () => (this.touched = true)))
   }
 
   get form() {
@@ -148,6 +150,7 @@ export class DateFields extends LitElement {
 
   override connectedCallback() {
     super.connectedCallback()
+    observeSubmitAttempts(this)
     this.defaultValue ??= this.getAttribute('value') ?? ''
   }
 
