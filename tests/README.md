@@ -50,6 +50,8 @@ The full `pnpm run verify:style-contracts` command currently fails closed with e
 
 For keyboard navigation, destructure the shared `tab` fixture and use `tab()` / `tab(true)` for forward/backward traversal. It uses Option+Tab on macOS WebKit, which otherwise skips buttons under the default OS settings; other browsers use Tab. This sends real keyboard input without modifying system preferences or component tabindex. See [Apple's Safari keyboard shortcuts](https://support.apple.com/guide/safari/cpsh003/mac).
 
+On macOS, Firefox and WebKit follow the platform's key bindings and date formats (Home does not move the caret, WebKit's Tab skips buttons and links), and about 120 tests fail there while they pass on CI's Linux runners. Most were written before the `tab` fixture; some fail because WebKit on macOS does not focus a clicked button, as Safari does not, and those can be real Safari bugs in the component (`c2-flow` had one): `select`, `float-button`, `toggletip`, `master-detail`, `chart`, `state-timeline` and `floating-panel` entries are worth a look before they are taken as test issues. `playwright.config.ts` leaves the tests listed in `tests/macos-known-failures.json` out of a Mac's Firefox and WebKit runs (`C2N_MACOS_KNOWN_FAILURES=run` keeps them). The list only shrinks: fix a test for macOS (the `tab` fixture, `Meta+ArrowLeft` for Home) and remove its entry; never add a test to it.
+
 ## CI and scale
 
 `component-tests.yml` runs on pull requests to `develop` or `main` in three stages:

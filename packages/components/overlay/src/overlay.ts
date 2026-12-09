@@ -176,8 +176,11 @@ export class Overlay extends LitElement {
     else this.stopPositioning()
   }
 
-  private handleToggle = (event: Event) => {
-    this.open = (event as ToggleEvent).newState === 'open'
+  private handleToggle = () => {
+    // `toggle` is queued, so it can arrive after the state changed again: shown, then moved in the DOM, whose removal
+    // hides the popover without an event. Follow the popover's state, not the event's: acting on a stale "open" would
+    // show it again, and an `open` left true could not reopen it.
+    this.open = this.matches(':popover-open')
     this.syncTriggers()
   }
 

@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import type { Flow, FlowEdge, FlowLayout, FlowNode } from '../src/flow'
 import { test, expect, watch, accessible, isApple } from '../../../../tests/component-fixture'
+import { layout } from './layout'
 
 const NODES: FlowNode[] = [
   { id: 'checkout', label: 'Checkout', status: 'success', meta: '4s' },
@@ -34,7 +35,10 @@ function flow({
 const host = (page: Page) => page.locator('c2-flow')
 const node = (page: Page, id: string) => page.locator(`c2-flow .node[data-node-id="${id}"]`)
 const item = (page: Page, value: string) => page.locator(`c2-menu-item[value="${value}"]`)
-const layout = (page: Page) => host(page).evaluate((element: Flow) => element.getLayout())
+/**
+ * The layout once it has settled: the nodes are measured again (ResizeObserver) after they render and the fonts load,
+ * which moves them, so a read straight after a render can see the first, unmeasured layout.
+ */
 const stored = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), KEY)
 const events = async (locator: Locator) => JSON.parse((await locator.getAttribute('data-events')) ?? '[]')
 

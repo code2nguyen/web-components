@@ -1,0 +1,196 @@
+{
+  "firefox": {
+    "packages/components/badge/test/badge.spec.ts": ["anchor offsets move an anchored badge, and a circular anchor keeps its inset default until set"],
+    "packages/components/choice-matrix/test/input-matrix.spec.ts": ["Enter and the arrows travel like a sheet, skipping disabled cells"],
+    "packages/components/inline-edit/test/inline-edit.spec.ts": ["multiline: Enter adds a line, Ctrl+Enter commits, and the read view keeps the break"],
+    "packages/components/mask-input/test/mask-input.spec.ts": [
+      "backspace across a literal deletes the character before it",
+      "typing in the middle shifts the following characters"
+    ],
+    "packages/components/money-input/test/money-input.spec.ts": ["keeps the caret in place when a grouping separator appears"],
+    "packages/components/page-editor/test/page-editor.spec.ts": [
+      "Backspace at the start of a list item or heading makes it text first",
+      "the + button on an empty line opens the block menu, and colours apply to the line"
+    ],
+    "packages/components/rich-text-editor/test/rich-text-editor.spec.ts": [
+      "the toolbar sits at the bottom with the footer slots, or floats over the selection"
+    ],
+    "packages/components/selection-toolbar/test/selection-toolbar.spec.ts": [
+      "a data-prompt control turns the toolbar into a prompt at the same anchor, which keeps the selection until Escape"
+    ],
+    "packages/components/table/test/table-hooks.spec.ts": ["an input rendered in a cell keeps its own arrow keys"],
+    "packages/components/tag-input/test/tag-input.spec.ts": ["reject-invalid keeps invalid text in the input"],
+    "packages/components/wheel-picker/test/wheel-picker.spec.ts": ["the keys step rows, skip disabled ones, and fire input then change"]
+  },
+  "webkit": {
+    "packages/components/button-group/test/button-group.spec.ts": [
+      "a single-selection group is a radio group, a multiple-selection group a group of toggle buttons",
+      "a single-selection group is one Tab stop, on the pressed item",
+      "a toolbar moves focus across mixed controls without selecting, and keeps one Tab stop"
+    ],
+    "packages/components/chart/test/boxplot-chart.spec.ts": ["keyboard: horizontal swaps the arrows; a single series reads without a series name"],
+    "packages/components/chart/test/sunburst-chart.spec.ts": ["a real click on a segment zooms through the animated morph without errors"],
+    "packages/components/choice-matrix/test/choice-matrix.spec.ts": [
+      "radio rows take one column each, the arrows move along a row, and required asks for every row"
+    ],
+    "packages/components/choice-matrix/test/input-matrix.spec.ts": ["Enter and the arrows travel like a sheet, skipping disabled cells"],
+    "packages/components/choice-matrix/test/record-merge.spec.ts": ["\"Use all\" takes every field from one record; primary and a missing fields list"],
+    "packages/components/citation/test/citation-list.spec.ts": ["the keyboard opens the list, and focusing a card highlights the markers that cite it"],
+    "packages/components/citation/test/citation.spec.ts": [
+      "Escape from a link inside a slotted preview closes the card and returns focus to the marker",
+      "keyboard focus opens the preview and Escape closes it"
+    ],
+    "packages/components/comment-thread/test/comment-thread.spec.ts": [
+      "a cancelled reply is not announced; deleting a reply returns focus to the reply box",
+      "deleting asks first, then fires comment-delete and removes the reply"
+    ],
+    "packages/components/confirm-dialog/test/confirm-dialog.input.spec.ts": ["prompt › resolves with the typed value; the initial value is selected"],
+    "packages/components/confirm-dialog/test/confirm-dialog.spec.ts": ["show resolves true when the user confirms, as a labelled and described alertdialog"],
+    "packages/components/date-strip/test/date-strip.spec.ts": ["a disabled strip is out of the tab order, and the keys do not move onto a day outside max"],
+    "packages/components/description-list/test/description-list.spec.ts": ["column-selectable turns the column names into toggle buttons that select a column"],
+    "packages/components/distribution-bar/test/distribution-bar.spec.ts": [
+      "a data change lets go of the hovered part, and a resize moves the bubble with its segment",
+      "interactive: legend entries are buttons and segments clickable, both firing item-click",
+      "without interactive, a click fires nothing and nothing takes focus"
+    ],
+    "packages/components/float-button/test/float-button.spec.ts": [
+      "Tab leaves the dial, skipping hidden and visible actions, and closes it",
+      "a click opens the dial, a second click closes it, and toggle reports both",
+      "keyboard: Enter opens on the first action, arrows skip disabled ones, Escape returns focus"
+    ],
+    "packages/components/floating-panel/test/floating-panel.spec.ts": [
+      "minimise, maximise, restore and close › Maximise fills the window less 8px, and Restore returns to the last rect",
+      "minimise, maximise, restore and close › Minimise docks the panel to the bottom edge with only Restore and Close, its body inert",
+      "minimise, maximise, restore and close › show() fires open, focuses the first field, and close() returns focus to the opener"
+    ],
+    "packages/components/form-field/test/form-field.spec.ts": ["validate-on=\"blur\" shows the error when focus leaves an edited control"],
+    "packages/components/form/test/form-list.spec.ts": ["remove, duplicate and move act on their row and renumber the names"],
+    "packages/components/highlight/test/text-annotator.spec.ts": ["a selection overlapping spans of its label merges them into one"],
+    "packages/components/indicator/test/indicator.spec.ts": [
+      "without a count or label it is a dot pinned to the top-end corner, and the wrapped element stays usable"
+    ],
+    "packages/components/inline-edit/test/inline-edit.spec.ts": [
+      "a slotted c2-select commits on pick and the read view shows the option label",
+      "a veto while leaving the field keeps the draft open without taking focus back",
+      "multiline: Enter adds a line, Ctrl+Enter commits, and the read view keeps the break"
+    ],
+    "packages/components/list-item/test/list-group.spec.ts": ["the header opens and closes the group from the pointer and the keyboard"],
+    "packages/components/list/test/list.spec.ts": [
+      "a list with no enabled row is not a tab stop",
+      "disabling an existing list removes its keyboard tab stop",
+      "writes no tabindex on its rows until the list is first used"
+    ],
+    "packages/components/marquee/test/marquee.spec.ts": [
+      "pointer focus leaves the strip moving under the pointer",
+      "under reduced motion the strip takes keyboard focus, so a row with nothing focusable still scrolls"
+    ],
+    "packages/components/mask-input/test/mask-input.spec.ts": [
+      "backspace across a literal deletes the character before it",
+      "input follows each edit and change fires once per committed value",
+      "typing in the middle shifts the following characters"
+    ],
+    "packages/components/master-detail/test/master-detail.spec.ts": [
+      "a back button in a detail component's shadow root closes the detail",
+      "closing from the toolbar slot returns focus to the record",
+      "follows its own width across the breakpoint and keeps the open record",
+      "overlay: the detail slides over the inert list; Escape and the backdrop close it",
+      "split: shows the placeholder until a record opens beside the list"
+    ],
+    "packages/components/mind-map/test/mind-map.spec.ts": [
+      "tab and focus › editable: Tab adds a subtopic, so Escape then Tab leaves; Tab from outside comes back to the selection",
+      "tab and focus › read-only: Tab leaves, and the editing keys do nothing"
+    ],
+    "packages/components/money-input/test/money-input.spec.ts": ["keeps the caret in place when a grouping separator appears"],
+    "packages/components/month-planner/test/month-planner.spec.ts": ["first day of the week › follows the convention of ar-EG-u-nu-latn"],
+    "packages/components/page-editor/test/page-editor.spec.ts": [
+      "Backspace at the start of a list item or heading makes it text first",
+      "the + button on an empty line opens the block menu, and colours apply to the line"
+    ],
+    "packages/components/password-field/test/password-field-generator.spec.ts": ["each opening and Generate another draw a new suggestion"],
+    "packages/components/popconfirm/test/popconfirm.spec.ts": ["a click outside cancels without moving focus back"],
+    "packages/components/quick-time-menu/test/quick-time-menu.spec.ts": [
+      "the keyboard opens the menu, moves through the rows and picks; typeahead jumps by first letter",
+      "the menu lists each preset with the time it resolves to; a pick sets the value, fires the events and shows the time"
+    ],
+    "packages/components/reaction-bar/test/reaction-bar.spec.ts": [
+      "the add button opens the quick reactions; one adds a reaction, closes the popup and returns focus"
+    ],
+    "packages/components/recurrence-editor/test/recurrence-editor.spec.ts": [
+      "cron format: reads and writes cron, offers only what cron can say, and shows the time row"
+    ],
+    "packages/components/rich-text-editor/test/rich-text-editor.spec.ts": [
+      "Mod+K edits a link; an unsafe address is refused",
+      "Tab leaves the field, except in a list, where Escape gives it back",
+      "the toolbar sits at the bottom with the footer slots, or floats over the selection"
+    ],
+    "packages/components/scroll-area/test/scroll-area.spec.ts": [
+      "the controls stay out of the tab order: the area is the one tab stop, and its keys scroll it"
+    ],
+    "packages/components/search-field/test/search-field.spec.ts": ["the recent-searches Clear button is reachable from the keyboard"],
+    "packages/components/select/test/select.search.spec.ts": [
+      "a cancelled search-change leaves the filtering to the app, with loading in between",
+      "a child added in a named slot keeps the right options hidden, and modified arrows skip hidden ones",
+      "creatable offers a Create row that fires create-option",
+      "no match shows the empty message, replaceable through its slot",
+      "the panel text follows the nearest lang",
+      "typing a search fires no input or change on the select, and opening counts the options again",
+      "without the new attributes, the dropdown renders no search field, message or footer"
+    ],
+    "packages/components/select/test/select.spec.ts": ["clicking the trigger of an open dropdown closes it"],
+    "packages/components/selection-toolbar/test/selection-toolbar.spec.ts": [
+      "Alt+F10 then Enter on a data-prompt control opens the prompt from the keyboard; its name follows the language",
+      "a data-prompt control turns the toolbar into a prompt at the same anchor, which keeps the selection until Escape",
+      "in the prompt, Escape during an IME composition stays, and Alt+F10 keeps where focus returns to"
+    ],
+    "packages/components/side-nav/test/side-nav.spec.ts": ["a pointer opening focuses the drawer panel, not its first control"],
+    "packages/components/state-timeline/test/state-timeline.spec.ts": [
+      "draws one band per series, sized by time, with the baseline quiet and the exceptions labelled",
+      "hovering draws a time line and the tooltip lists every band at that moment",
+      "moves between segments and bands with the arrow keys behind a single tab stop",
+      "without states or a range, it spans the data and colours each value on its own"
+    ],
+    "packages/components/steps/test/steps.lessons.spec.ts": [
+      "a locked step in an interactive list is neither a button nor selectable",
+      "the keyboard skips a locked lesson"
+    ],
+    "packages/components/steps/test/steps.links.spec.ts": [
+      "a focused link draws its focus ring and underlines its label",
+      "the links are in the tab order and Enter follows one"
+    ],
+    "packages/components/sticky/test/sticky.spec.ts": ["show-when-hidden › keeps the focused stand-in in view until focus leaves it"],
+    "packages/components/table/test/table-editing.spec.ts": ["select and checkbox editors: the cell shows the label, a checkbox toggles in place"],
+    "packages/components/table/test/table-flowsheet.spec.ts": [
+      "the readings column becomes a column per time across the rows, in time order, with the day over the first time of each day"
+    ],
+    "packages/components/table/test/table-hooks.spec.ts": [
+      "a slotted cell action works with mouse and keyboard whatever the upgrade order",
+      "an input rendered in a cell keeps its own arrow keys"
+    ],
+    "packages/components/table/test/table-status.spec.ts": ["weekday and timeZoneName add to the default date style; year, month and day replace it"],
+    "packages/components/table/test/table.spec.ts": ["redistributes an interactive cell slot after property-driven rows and columns update"],
+    "packages/components/tag-input/test/tag-input.spec.ts": ["reject-invalid keeps invalid text in the input"],
+    "packages/components/terminal/test/terminal.spec.ts": [
+      "Tab completes: one match fills the line, several are listed and the common start is filled; an empty line lets Tab move on"
+    ],
+    "packages/components/toggletip/test/toggletip.spec.ts": [
+      "Escape closes and returns focus to the button, from the button or from inside the bubble",
+      "Escape does not reach an enclosing dialog, and a moved toggletip starts closed",
+      "a press opens the bubble, announces its content and marks the button expanded"
+    ],
+    "packages/components/tour/test/beacon.spec.ts": ["the dots are reached with Tab and opened with the keyboard"],
+    "packages/components/tour/test/tour.spec.ts": [
+      "Done on the last step fires finish, closes and returns focus",
+      "Escape and the close button skip the tour on the current step",
+      "Escape skips the tour while focus is on the page",
+      "Next moves through the steps, spotlighting each target and placing the panel beside it"
+    ],
+    "packages/components/transcript/test/transcript.spec.ts": ["the segments are one tab stop: arrows move, Enter plays from the one focused"],
+    "packages/components/tree-select/test/tree-select.spec.ts": [
+      "picking the selected row again keeps it, and leaf-only expands a branch instead of picking it",
+      "search keeps the matches and their ancestors, and Enter picks the first match",
+      "takes part in forms: values, required validity and reset"
+    ],
+    "packages/components/video-player/test/video-player.spec.ts": ["a control clicked with the mouse keeps its focus but no longer keeps the controls up"],
+    "packages/components/week-planner/test/week-planner.spec.ts": ["first day of the week › follows the convention of ar-EG-u-nu-latn"]
+  }
+}
