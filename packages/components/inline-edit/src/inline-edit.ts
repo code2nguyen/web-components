@@ -164,7 +164,10 @@ export class InlineEdit extends LitElement {
   /** Shows save and cancel buttons next to the field while editing. */
   @property({ type: Boolean }) controls = false
 
-  /** Selects the whole text when the built-in field opens. Set `select-on-edit="false"` to put the caret at the end. */
+  /**
+   * Selects the whole text when the built-in field opens. To put the caret at the end instead, write
+   * `select-on-edit="false"` (the literal `"false"` reads as false) or set the property to `false`.
+   */
   @property({ type: Boolean, attribute: 'select-on-edit' }) selectOnEdit = true
 
   // Validation
