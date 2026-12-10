@@ -21,8 +21,8 @@
       import './translations.ts'
       import '../src/notepad.ts'
       // A note's tags in the header, as an app writes them.
+      // chip-group registers c2-chip itself: a second import of its source would define it twice.
       import '../../chip-group/src/chip-group.ts'
-      import '../../chip/src/chip.ts'
       document.documentElement.dataset.modulesReady = 'true'
     </script>
   </head>

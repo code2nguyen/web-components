@@ -222,7 +222,7 @@ test('is accessible after a failed submit', async ({ page, renderScenario }) => 
 })
 
 for (const novalidate of [false, true])
-  test(`a check a valid-submit handler runs after emptying the form shows no error${novalidate ? ' (novalidate form)' : ''}`, async ({
+  test(`a valid-submit handler that empties the form and checks it shows no error${novalidate ? ' (novalidate form)' : ''}`, async ({
     page,
     renderScenario,
   }) => {
