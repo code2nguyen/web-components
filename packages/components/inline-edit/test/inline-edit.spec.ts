@@ -448,3 +448,11 @@ test('the built-in labels and validation message follow the nearest lang', async
   await page.locator('div[lang]').evaluate((el) => el.setAttribute('lang', 'de'))
   await expect(host).toHaveJSProperty('validationMessage', 'Please fill in this field.')
 })
+
+test('select-on-edit="false" puts the caret at the end instead of selecting the text', async ({ page, renderScenario }) => {
+  await renderScenario(field('select-on-edit="false"'))
+  expect(await page.locator('c2-inline-edit').evaluate((element) => (element as HTMLElement & { selectOnEdit: boolean }).selectOnEdit)).toBe(false)
+  await page.getByRole('button', { name: 'Project name: Apollo' }).click()
+  await page.keyboard.type(' 2')
+  await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('Apollo 2')
+})

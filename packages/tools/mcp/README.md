@@ -51,7 +51,7 @@ Restart the agent after adding its MCP configuration, then ask it to use the c2n
 | `get_theme`          | The `--c2-theme--*` tokens, install/mapping snippets; per-component mapping with `tag`                                                                                 |
 | `generate_variant`   | CSS class / HTML + style / Lit subclass / JSON from overrides, a preset or a gallery card                                                                              |
 | `validate_markup`    | Checks markup/CSS you wrote: native controls to replace, unknown tags/attributes/slots/events/variables                                                                |
-| `report_issue`       | Drafts a GitHub issue for a component problem (version, framework, checked repro, existing issues) and a pre-filled form link; never submits                           |
+| `report_issue`       | Drafts a GitHub issue for a component problem (version, framework, checked repro and how it was run, existing issues) and a pre-filled form link; never submits        |
 | `get_changes`        | What changed after a version, up to another: breaking changes with their migration notes, fixes, features; filtered to the components the app uses (`tags`)            |
 | `get_workflow_guide` | `workflow`, `theming`, `variant-components`, `frameworks`                                                                                                              |
 

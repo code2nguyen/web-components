@@ -6,6 +6,10 @@
   "bin": {
     "c2n-skill": "bin/install.js"
   },
+  "exports": {
+    "./install": "./bin/install.js",
+    "./*": "./*"
+  },
   "files": [
     ".claude-plugin",
     ".mcp.json",

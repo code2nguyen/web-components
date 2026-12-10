@@ -64,9 +64,9 @@ For each breaking change of step 2:
 For each `c2n-workaround:` comment of step 1.4:
 
 1. Read its reason and find the c2n problem it names: the component and what was wrong.
-2. Look for the fix: the fixes and features of step 2 for that component, then the upgraded API (`get_component` or the manifest) for an attribute, slot, event or variable that now covers the need.
+2. Run the check kept beside it (the test, or the page it names; without one, the documented markup against the real element) on the new version: a workaround whose problem no longer shows is fixed, whatever the changelog says. Then look for the fix: the fixes and features of step 2 for that component, then the upgraded API (`get_component` or the manifest) for an attribute, slot, event or variable that now covers the need.
 3. **Fixed:** replace the workaround with the plain c2n usage the `c2n-components` skill describes, delete the comment, and verify the behaviour the workaround protected (the test that covers it, or the screen). A workaround is removed only once its replacement is proven.
-4. **Not fixed:** keep it and its comment. If it was never reported, offer to draft an issue with `report_issue` (the `c2n-components` skill, §9): the developer reviews and submits it.
+4. **Not fixed:** keep it and its comment. If it was never reported, offer to draft an issue with `report_issue` (the `c2n-components` skill, §9), with what the check showed in `confirmed` (a bug or gap only while the check still fails; a papercut with what the common case still costs): the developer reviews and submits it.
 
 Do the same for each `c2n-ignore`: if a `c2-*` element now covers the native element kept there (`search_components` with what the element does, or a "Add c2-…" feature in step 2), replace it and remove the comment; otherwise leave it.
 

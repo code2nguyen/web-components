@@ -85,6 +85,7 @@ const issue = textOf(
       expected: 'The bar fills the column',
       actual: 'It is as wide as its label',
       repro: '<c2-table rowz="[]"></c2-table>',
+      confirmed: 'Opened the page: the bar is 48px wide in a 200px column.',
       searchExisting: false,
     },
   }),
@@ -92,6 +93,7 @@ const issue = textOf(
 assert(issue.includes('## c2-table: renderCell node does not fill the cell'), 'report_issue should title the draft with the tag')
 assert(issue.includes('issues/new?template=component-feedback.yml'), 'report_issue should link the issue form')
 assert(issue.includes('Check the reproduction first'), 'report_issue should validate the reproduction')
+assert(issue.includes('the bar is 48px wide') && !issue.includes('**Unconfirmed:**'), 'report_issue should take how the reproduction was run')
 
 const presets = textOf(await client.callTool({ name: 'get_presets', arguments: { tag: 'c2-button' } }))
 assert(presets.includes('```css'), 'get_presets should return css blocks')

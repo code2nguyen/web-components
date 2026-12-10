@@ -8,17 +8,33 @@ Install the package, then let its project-scoped installer copy the skill and me
 
 ```bash
 npm i -D @c2n/skill
-npx c2n-skill install
+npx @c2n/skill install
 ```
+
+Always name the scoped package (`npx @c2n/skill install`): `c2n-skill` is only its command, and `npx c2n-skill` run where `@c2n/skill` is not installed (a production install, a fresh checkout) would download whatever package holds that unscoped name.
+
+To re-run it after every install (any `@c2n/skill` released after 1.0.35), as a `postinstall` script that does nothing when `@c2n/skill` is absent (`npm ci --omit=dev`) and fails when the installer itself fails:
+
+```json
+{
+  "scripts": {
+    "postinstall": "node -e \"import('@c2n/skill/install').then((c2n) => c2n.run(['install']), (error) => { if (error.code !== 'ERR_MODULE_NOT_FOUND') throw error; console.warn('c2n: @c2n/skill with ./install not installed, skipped') })\""
+  }
+}
+```
+
+Pass it the options the first install used, such as `c2n.run(['install', '--agent', 'claude'])`: without them it installs for every agent.
+
+The installer leaves alone what an earlier install already wrote: the skill folders while the package ships the same files (a hash of them is kept in each folder's `.c2n-skill`), and a configuration file or rules block that says the same once formatting is ignored. An app that formats them with Prettier's default settings (on commit, say) does not see them modified after each install; a setting that rewraps prose, such as `proseWrap: "always"`, still makes the rules block differ. A file an earlier install copied (from the first release after 1.0.35 on) and the new release no longer ships is removed; files you add to a skill folder stay.
 
 The default installs all supported agents. Select one or disable MCP configuration when needed:
 
 ```bash
-npx c2n-skill install --agent claude
-npx c2n-skill install --agent codex
-npx c2n-skill install --agent antigravity
-npx c2n-skill install --agent copilot
-npx c2n-skill install --agent codex,antigravity --no-mcp
+npx @c2n/skill install --agent claude
+npx @c2n/skill install --agent codex
+npx @c2n/skill install --agent antigravity
+npx @c2n/skill install --agent copilot
+npx @c2n/skill install --agent codex,antigravity --no-mcp
 ```
 
 Generated project files:
