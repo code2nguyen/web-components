@@ -180,11 +180,15 @@ pick ones that suit a calm, dense admin UI, and turn them into app variants.
 
 While it builds, the agent watches for places where c2n itself could be better: a component bug, a feature or
 component the app needs and c2n lacks, a workaround or hack it had to write, documentation or an MCP answer that is
-wrong. It marks each workaround with a `c2n-workaround: <reason>` comment and asks you whether to report what it found,
+wrong. Before it works around or reports a bug or a documented behaviour that does not work (a gap), it runs the
+documented markup against the real element (a test, or the page in a browser) and sees it fail: a guess from reading
+the built code is not a finding. A missing feature or a papercut (it works, at a cost) has no failure to see. It marks each
+workaround with a `c2n-workaround: <reason>` comment and asks you whether to report what it found,
 once per problem, at the end of the task (right away only when the problem blocks it).
 
 If you agree, the MCP tool `report_issue` writes the draft: it fills in the installed `@c2n/components` version and
-the framework, checks the reproduction with `validate_markup`, looks for existing issues and returns a link that opens
+the framework, checks the reproduction with `validate_markup`, records how the agent says it ran a bug's or gap's
+reproduction (or marks the draft unconfirmed), looks for existing issues and returns a link that opens
 the [component feedback form](https://github.com/code2nguyen/web-components/issues/new?template=component-feedback.yml)
 already filled in. The agent never submits anything: you open the link, check that the reproduction holds nothing
 private (application code, internal URLs, names, data) and submit it yourself. Each report shows what a component is
