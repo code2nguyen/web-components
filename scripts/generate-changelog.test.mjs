@@ -104,6 +104,10 @@ test('a duplicate entry adds its migration note once, and the markdown escapes t
   // A trailer the list does not name still ends the note.
   assert.equal(breakingNote('BREAKING CHANGE: rename foo\nTested-by: Someone <x@y>'), 'rename foo')
   assert.equal(breakingNote('BREAKING CHANGE: no longer reflects.\nRead-only: use :state(read-only).'), 'no longer reflects. Read-only: use :state(read-only).')
+  assert.equal(
+    breakingNote('BREAKING CHANGE: the old API is gone.\nReplaced-by: New API\nCo-Authored-By: A <a@b.c>'),
+    'the old API is gone. Replaced-by: New API',
+  )
   // The footer runs to the next trailer, over blank lines; a stray backtick does not hide a tag from escaping.
   assert.equal(
     breakingNote('BREAKING CHANGE: c2-foo is c2-bar.\n\nReplace --c2-foo-* with\n--c2-bar-*.\n\nCo-Authored-By: X <x@y>'),
@@ -116,6 +120,8 @@ test('a duplicate entry adds its migration note once, and the markdown escapes t
   // A follow-up that repeats a line and adds one adds only that one.
   assert.equal(groupEntries([entry('m', '- a\n- b'), entry('n', '- a\n- c')])[0].items[0].note, '- a\n- b\n- c')
   assert.equal(breakingNote('BREAKING CHANGE: x\nReplaced-by: c2-y, which reads the same.'), 'x Replaced-by: c2-y, which reads the same.')
+  // With an address, it is a trailer again.
+  assert.equal(breakingNote('BREAKING CHANGE: gone.\nReplaced-by: Alice Smith <alice@example.com>'), 'gone.')
   assert.equal(breakingNote('BREAKING CHANGE: migrate:\n1. rename x\n2. rename y'), 'migrate:\n1. rename x\n2. rename y')
   // A package name in a note is code, not a mention.
   assert.match(

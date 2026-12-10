@@ -58,12 +58,14 @@ test('formatDuration rounds before choosing its unit and writes digits in the la
     return [
       formatDuration(999.6),
       formatDuration(5_400_000),
+      // The unit below the largest is zero: what lies further down is too fine to write.
+      formatDuration(3_630_000),
       formatDuration(3_600_000, 1000, englishDurationUnits, 'ar-EG'),
       // The two units are joined by the `pair` message, so a language can join them without a space.
       formatDuration(5_400_000, 1000, { ...englishDurationUnits, pair: (larger: string, smaller: string) => `${larger}${smaller}` }),
     ]
   }, '/packages/components/state-timeline/src/state-timeline.ts')
-  baseExpect(written).toEqual(['1 s', '1 h 30 min', '١ h', '1 h30 min'])
+  baseExpect(written).toEqual(['1 s', '1 h 30 min', '1 h', '١ h', '1 h30 min'])
 })
 
 test('its accessible name follows a language change', async ({ page, scenario }) => {

@@ -5,7 +5,7 @@
 import { changesAnswer } from './changes.ts'
 import { loadRegistry } from './registry.ts'
 
-export const CHANGES_USAGE = `Usage: c2n-mcp changes --from <version> [--to <version>] [--tags c2-table,c2-select] [--format json|text]
+export const CHANGES_USAGE = `Usage: c2n-mcp changes --from <version> [--to <version>] [--tags c2-table,c2-select] [--format json|text|markdown]
 
 Lists what changed in c2n after --from, up to --to (default: this package's version): breaking changes with their
 migration notes, fixes and features. --tags keeps the changes to those components (by tag, id or package).`
@@ -18,7 +18,10 @@ export function runChanges(args: string[]): number {
       console.log(CHANGES_USAGE)
       return 0
     }
-    const [name, inline] = arg.split('=', 2)
+    // `--from=1.0.30`: the value is everything after the first `=`.
+    const equals = arg.indexOf('=')
+    const name = equals < 0 ? arg : arg.slice(0, equals)
+    const inline = equals < 0 ? undefined : arg.slice(equals + 1)
     if (!['--from', '--to', '--tags', '--format'].includes(name)) {
       console.error(`Unknown option ${arg}\n\n${CHANGES_USAGE}`)
       return 2
@@ -31,9 +34,9 @@ export function runChanges(args: string[]): number {
     }
     options[name.slice(2)] = value
   }
-  // `markdown` is the MCP tool's name for the text format.
+  // `text` (the default) prints the notes as written; `markdown` escapes `<` for a Markdown renderer, as the MCP tool's answer does.
   if (options.format && !['json', 'text', 'markdown'].includes(options.format)) {
-    console.error(`--format must be json or text (markdown)\n\n${CHANGES_USAGE}`)
+    console.error(`--format must be json, text or markdown\n\n${CHANGES_USAGE}`)
     return 2
   }
   if (!options.from) {
@@ -46,7 +49,7 @@ export function runChanges(args: string[]): number {
         .map((tag) => tag.trim())
         .filter(Boolean)
     : undefined
-  const answer = changesAnswer(loadRegistry(), { from: options.from, to: options.to, tags })
+  const answer = changesAnswer(loadRegistry(), { from: options.from, to: options.to, tags, format: options.format ?? 'text' })
   if (!answer.result) {
     // Already on the newest version this package knows: an answer, not an error.
     const json = options.format === 'json'

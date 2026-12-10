@@ -208,7 +208,7 @@ test("a page's silent form.checkValidity() shows no message; a submit attempt do
     form.checkValidity()
     await new Promise((resolve) => setTimeout(resolve))
   })
-  await expect(host.locator('.supporting-text')).not.toHaveText('Enter a date')
+  await expect(host.locator('.supporting-text')).toBeHidden()
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(host.locator('.supporting-text')).toHaveText('Enter a date')
 })

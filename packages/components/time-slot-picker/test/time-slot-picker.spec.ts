@@ -67,6 +67,12 @@ test('a day with no free time offers the next one; showing a day fires date-chan
   expect(await events(page)).toEqual([{ date: '2026-10-14' }, { date: '2026-10-16' }])
 })
 
+test('the next available day stays within min', async ({ page, renderScenario }) => {
+  // The 14th has free times but lies before min: the offer skips to the 16th.
+  await renderScenario(scenario('date="2026-10-13" min="2026-10-15"'))
+  await expect(page.getByRole('button', { name: /Next available: Friday,? 16 October/ })).toBeVisible()
+})
+
 test('the times have one tab stop; the arrows move across groups and step over taken times; Enter picks', async ({ page, renderScenario }) => {
   await renderScenario(scenario())
   await page.getByRole('option', { name: /^0?9:00$/ }).focus()
