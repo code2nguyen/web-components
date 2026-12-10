@@ -35,7 +35,7 @@ When c2n MCP tools are available:
 7. `generate_variant` when a selected preset or gallery look repeats: it validates names and emits the class / HTML / Lit code.
 8. `report_issue` when the developer agrees to report something c2n could improve (§9): it drafts the issue, the developer submits it.
 9. `get_workflow_guide` for the workflow, theming, variant or framework guide text.
-10. `get_changes` for what changed between two c2n versions. To upgrade the app's c2n packages, follow the `c2n-upgrade` skill instead of this one.
+10. `get_changes` for what changed between two c2n versions. It knows only the releases up to the running server's version (a newer `to` is refused with the `npx -y @c2n/mcp@<to> changes` command that knows it), and a long answer leaves out whole sections to fit, which its last line names: for the complete list run that command. To upgrade the app's c2n packages, follow the `c2n-upgrade` skill instead of this one.
 
 ### 2a. Find the look in the gallery
 
