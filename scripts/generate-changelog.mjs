@@ -60,10 +60,11 @@ const NOISE = /^(wip|stash|merge|update[ds]?|updating|upate|testing|clean|prepar
 
 /**
  * Git trailers that end a footer: any `<Who>-by:` (`Co-Authored-By:`, `Tested-by:`) and the other trailers in use. A
- * prose line starting `range-change: …` or `Read-only: …` does not.
+ * prose line starting `range-change: …` or `Read-only: …` does not, nor does `Replaced-by: New API` (a migration naming
+ * what replaces an API): `Replaced-by:` and `Superseded-by:` end a footer only with an address (`Alice <a@b.c>`).
  */
 const TRAILER =
-  /^(([A-Za-z]+-)*[A-Za-z]+-by:\s+(.*[<@].*|[A-Z][\w'.-]*( [A-Z][\w'.-]*)*)$|(Claude-Session|Change-Id|See-Also|Refs?|Closes|Fixes|Resolves|Cc|Link):\s|(Refs?|Closes|Fixes|Resolves) #\d)/i
+  /^((Replaced|Superseded)-by:\s+.*[<@].*$|(?!(Replaced|Superseded)-by:)([A-Za-z]+-)*[A-Za-z]+-by:\s+(.*[<@].*|[A-Z][\w'.-]*( [A-Z][\w'.-]*)*)$|(Claude-Session|Change-Id|See-Also|Refs?|Closes|Fixes|Resolves|Cc|Link):\s|(Refs?|Closes|Fixes|Resolves) #\d)/i
 
 /**
  * The text of every `BREAKING CHANGE:` footer, each up to the next footer token (a git trailer or another `BREAKING
