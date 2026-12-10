@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { installProject } from '../bin/install.js'
+
+/** Every file under `directory`, relative to it. */
+function listFiles(directory: string, prefix = ''): string[] {
+  return readdirSync(join(directory, prefix), { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? listFiles(directory, join(prefix, entry.name)) : [join(prefix, entry.name)],
+  )
+}
 
 const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 
@@ -178,6 +186,211 @@ test('refuses to replace a different skill under a c2n name, and copies nothing 
     // Claude's location comes first, and is not written either.
     assert.equal(existsSync(join(projectRoot, '.claude/skills/c2n-components')), false)
     assert.equal(existsSync(join(projectRoot, 'CLAUDE.md')), false)
+  } finally {
+    rmSync(projectRoot, { recursive: true, force: true })
+  }
+})
+
+test('writes what Prettier keeps, and leaves a file the app reformatted alone when nothing in it changed', async () => {
+  const prettier = await import('prettier')
+  const projectRoot = mkdtempSync(join(tmpdir(), 'c2n-skill-'))
+  try {
+    writeFileSync(join(projectRoot, 'CLAUDE.md'), '# App\n')
+    // The app's own settings, sorted keys and a bracket inside a string included.
+    mkdirSync(join(projectRoot, '.claude'), { recursive: true })
+    writeFileSync(join(projectRoot, '.claude/settings.json'), '{ "permissions": { "allow": ["Read(src/[id].ts)"] } }\n')
+    installProject({ projectRoot })
+    const files = [
+      '.mcp.json',
+      '.agents/mcp_config.json',
+      '.vscode/mcp.json',
+      '.claude/settings.json',
+      'CLAUDE.md',
+      'AGENTS.md',
+      '.github/copilot-instructions.md',
+    ]
+    // Prettier's defaults, as in an app with no configuration of its own.
+    const format = (file: string) => prettier.format(readFileSync(join(projectRoot, file), 'utf8'), { filepath: file })
+    for (const file of files) assert.equal(await format(file), readFileSync(join(projectRoot, file), 'utf8'), `${file} as Prettier writes it`)
+
+    // The app formats everything it committed (its own Prettier, on commit), every shipped skill file included, then installs again.
+    const skills = ['.claude/skills', '.agents/skills', '.github/skills'].flatMap((location) =>
+      ['c2n-components', 'c2n-upgrade'].flatMap((name) => listFiles(join(projectRoot, location, name)).map((file) => join(location, name, file))),
+    )
+    const formattable = skills.filter((file) => /\.(md|ya?ml|json)$/.test(file))
+    assert.ok(formattable.some((file) => file.endsWith('.yaml')) && formattable.some((file) => file.endsWith('frameworks.md')))
+    for (const file of [...files, ...formattable]) writeFileSync(join(projectRoot, file), await format(file))
+    const formatted = new Map([...files, ...formattable].map((file) => [file, readFileSync(join(projectRoot, file), 'utf8')]))
+    installProject({ projectRoot })
+    for (const [file, text] of formatted) assert.equal(readFileSync(join(projectRoot, file), 'utf8'), text, `${file} left as the app formatted it`)
+
+    // A real change is still written, whatever the key order of the rest.
+    writeFileSync(join(projectRoot, '.mcp.json'), '{ "mcpServers": { "c2n": { "command": "old" } } }\n')
+    installProject({ projectRoot })
+    assert.equal(JSON.parse(readFileSync(join(projectRoot, '.mcp.json'), 'utf8')).mcpServers.c2n.command, 'npx')
+  } finally {
+    rmSync(projectRoot, { recursive: true, force: true })
+  }
+})
+
+test('leaves the c2n MCP entry alone when only its key order differs', () => {
+  const projectRoot = mkdtempSync(join(tmpdir(), 'c2n-skill-'))
+  try {
+    installProject({ projectRoot, agents: ['claude'] })
+    const file = join(projectRoot, '.mcp.json')
+    const { mcpServers } = JSON.parse(readFileSync(file, 'utf8'))
+    const sorted = `{"mcpServers":{"c2n":{"args":${JSON.stringify(mcpServers.c2n.args)},"command":"npx","type":"stdio"}}}\n`
+    writeFileSync(file, sorted)
+    installProject({ projectRoot, agents: ['claude'] })
+    assert.equal(readFileSync(file, 'utf8'), sorted)
+  } finally {
+    rmSync(projectRoot, { recursive: true, force: true })
+  }
+})
+
+test('replaces only the first rules block, so an older installer and this one agree on the marker', () => {
+  const projectRoot = mkdtempSync(join(tmpdir(), 'c2n-skill-'))
+  try {
+    installProject({ projectRoot, agents: ['codex'] })
+    const file = join(projectRoot, 'AGENTS.md')
+    const block = readFileSync(file, 'utf8')
+    // The marker every release wrote: an older installer still finds this block and replaces it in place.
+    assert.match(block, /<!-- c2n:start \(managed by `npx c2n-skill install`, edits inside are replaced\) -->/)
+    const old = '<!-- c2n:start (managed by `npx c2n-skill install`, edits inside are replaced) -->\nold rules\n<!-- c2n:end -->\n'
+    writeFileSync(file, `${block}\n${old}`)
+    const before = readFileSync(file, 'utf8')
+    installProject({ projectRoot, agents: ['codex'] })
+    installProject({ projectRoot, agents: ['codex'] })
+    assert.equal(readFileSync(file, 'utf8'), before)
+  } finally {
+    rmSync(projectRoot, { recursive: true, force: true })
+  }
+})
+
+test('copies the skills again when the package ships other files, and restores a missing one', () => {
+  const projectRoot = mkdtempSync(join(tmpdir(), 'c2n-skill-'))
+  try {
+    installProject({ projectRoot, agents: ['claude'], includeMcp: false })
+    const folder = join(projectRoot, '.claude/skills/c2n-components')
+    const skill = join(folder, 'SKILL.md')
+    const shipped = readFileSync(skill, 'utf8')
+    // An install from another release: its stamp names other files, so every file is copied over.
+    writeFileSync(skill, shipped.replace(/^description: /m, 'description:  '))
+    writeFileSync(join(folder, '.c2n-skill'), 'from another release\n')
+    installProject({ projectRoot, agents: ['claude'], includeMcp: false })
+    assert.equal(readFileSync(skill, 'utf8'), shipped)
+    // An older installer run since copied its own files and left the stamp: the wording differs, so they are replaced.
+    writeFileSync(skill, shipped.replace('# c2n components', '# c2n components (an older release)'))
+    installProject({ projectRoot, agents: ['claude'], includeMcp: false })
+    assert.equal(readFileSync(skill, 'utf8'), shipped)
+    // Only punctuation differs (`__` against `--` in a variable name): still another release's text.
+    const theming = join(folder, 'references/theming.md')
+    const shippedTheming = readFileSync(theming, 'utf8')
+    assert.match(shippedTheming, /__/)
+    writeFileSync(theming, shippedTheming.replace('__', '--'))
+    installProject({ projectRoot, agents: ['claude'], includeMcp: false })
+    assert.equal(readFileSync(theming, 'utf8'), shippedTheming)
+    // A file an earlier release copied and this one no longer ships is taken out; one the app added stays, and so
+    // does a file outside the folder that a stamp names.
+    writeFileSync(join(folder, 'references/old-guide.md'), 'Outdated.\n')
+    writeFileSync(join(folder, 'references/our-conventions.md'), 'Ours.\n')
+    writeFileSync(join(projectRoot, 'keep.md'), 'Keep.\n')
+    writeFileSync(join(folder, '.c2n-skill'), 'from another release\nSKILL.md\nreferences/old-guide.md\n../../../keep.md\n')
+    installProject({ projectRoot, agents: ['claude'], includeMcp: false })
+    assert.equal(existsSync(join(folder, 'references/old-guide.md')), false)
+    assert.equal(existsSync(join(folder, 'references/our-conventions.md')), true)
+    assert.equal(existsSync(join(projectRoot, 'keep.md')), true)
+    // A symlinked folder inside the skill folder does not lead a stamp's entry outside it.
+    mkdirSync(join(projectRoot, 'outside'))
+    writeFileSync(join(projectRoot, 'outside/precious.md'), 'Mine.\n')
+    symlinkSync(join(projectRoot, 'outside'), join(folder, 'linked'))
+    writeFileSync(join(folder, '.c2n-skill'), 'from another release\nlinked/precious.md\n')
+    installProject({ projectRoot, agents: ['claude'], includeMcp: false })
+    assert.equal(existsSync(join(projectRoot, 'outside/precious.md')), true)
+    rmSync(join(folder, 'references/theming.md'))
+    installProject({ projectRoot, agents: ['claude'], includeMcp: false })
+    assert.equal(existsSync(join(folder, 'references/theming.md')), true)
+  } finally {
+    rmSync(projectRoot, { recursive: true, force: true })
+  }
+})
+
+test('leaves a reformatted .codex/config.toml alone when the server did not change', () => {
+  const projectRoot = mkdtempSync(join(tmpdir(), 'c2n-skill-'))
+  try {
+    installProject({ projectRoot, agents: ['codex'] })
+    const file = join(projectRoot, '.codex/config.toml')
+    const restyled = readFileSync(file, 'utf8')
+      .replace('args = [', 'args = [ ')
+      .replace(/(args = .*)\]$/m, '$1 ]')
+    writeFileSync(file, restyled)
+    installProject({ projectRoot, agents: ['codex'] })
+    assert.equal(readFileSync(file, 'utf8'), restyled)
+  } finally {
+    rmSync(projectRoot, { recursive: true, force: true })
+  }
+})
+
+test("leaves a skill folder that is the package's own (a symlink to it) as it is, stamp included", () => {
+  const projectRoot = mkdtempSync(join(tmpdir(), 'c2n-skill-'))
+  try {
+    const source = fileURLToPath(new URL('../skills/c2n-components', import.meta.url))
+    mkdirSync(join(projectRoot, '.claude/skills'), { recursive: true })
+    symlinkSync(source, join(projectRoot, '.claude/skills/c2n-components'))
+    installProject({ projectRoot, agents: ['claude'], includeMcp: false })
+    assert.equal(existsSync(join(source, '.c2n-skill')), false)
+    assert.equal(lstatSync(join(projectRoot, '.claude/skills/c2n-components')).isSymbolicLink(), true)
+  } finally {
+    rmSync(projectRoot, { recursive: true, force: true })
+  }
+})
+
+test('rewrites the rules block when only its line breaks changed, and names the scoped command in it', () => {
+  const projectRoot = mkdtempSync(join(tmpdir(), 'c2n-skill-'))
+  try {
+    installProject({ projectRoot, agents: ['codex'] })
+    const file = join(projectRoot, 'AGENTS.md')
+    const written = readFileSync(file, 'utf8')
+    assert.match(written, /Refresh this block and the c2n skills with `npx @c2n\/skill install`/)
+    // The list run into one paragraph: the same words, but no longer a list.
+    writeFileSync(file, written.replace(/\n- /g, ' - '))
+    installProject({ projectRoot, agents: ['codex'] })
+    assert.equal(readFileSync(file, 'utf8'), written)
+    // A list item nested under the one before: the same words, another structure.
+    writeFileSync(file, written.replace(/\n- /, '\n  - '))
+    installProject({ projectRoot, agents: ['codex'] })
+    assert.equal(readFileSync(file, 'utf8'), written)
+  } finally {
+    rmSync(projectRoot, { recursive: true, force: true })
+  }
+})
+
+test('refuses a rules block whose end marker is gone, instead of replacing what follows it on the next install', () => {
+  const projectRoot = mkdtempSync(join(tmpdir(), 'c2n-skill-'))
+  try {
+    const file = join(projectRoot, 'AGENTS.md')
+    writeFileSync(file, '# App\n\n<!-- c2n:start (managed by `npx c2n-skill install`, edits inside are replaced) -->\nrules\n\n## Deploy notes\n')
+    assert.throws(() => installProject({ projectRoot, agents: ['codex'] }), /no <!-- c2n:end --> line/)
+    // Checked before anything is written.
+    assert.equal(existsSync(join(projectRoot, '.agents/skills')), false)
+    assert.match(readFileSync(file, 'utf8'), /## Deploy notes\n$/)
+  } finally {
+    rmSync(projectRoot, { recursive: true, force: true })
+  }
+})
+
+test('reads a stamp a Windows checkout wrote with CRLF line endings', () => {
+  const projectRoot = mkdtempSync(join(tmpdir(), 'c2n-skill-'))
+  try {
+    installProject({ projectRoot, agents: ['claude'], includeMcp: false })
+    const folder = join(projectRoot, '.claude/skills/c2n-components')
+    const stamp = join(folder, '.c2n-skill')
+    writeFileSync(stamp, readFileSync(stamp, 'utf8').replace(/\n/g, '\r\n'))
+    const skill = join(folder, 'SKILL.md')
+    const restyled = readFileSync(skill, 'utf8').replace(/\n\n/, '\n\n\n')
+    writeFileSync(skill, restyled)
+    installProject({ projectRoot, agents: ['claude'], includeMcp: false })
+    assert.equal(readFileSync(skill, 'utf8'), restyled)
   } finally {
     rmSync(projectRoot, { recursive: true, force: true })
   }
