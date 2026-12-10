@@ -124,8 +124,9 @@ export interface ChangesResult {
   releases: ChangeRelease[]
 }
 
+// An item with no scope ("Address code review findings") names no component, so a filtered answer leaves it out.
 function keeps(item: ChangeItem, scopes: Set<string> | undefined): boolean {
-  if (!scopes || item.scopes.length === 0) return true
+  if (!scopes) return true
   return item.scopes.some((scope) => scopes.has(scope) || SHARED_SCOPES.has(scope))
 }
 
@@ -147,15 +148,22 @@ export function selectChanges(changes: ChangeRelease[], query: ChangesQuery): Ch
   return { from: query.from, to, releases }
 }
 
-function renderItem(item: ChangeItem, version: string): string {
+/** `<` outside a code span (of any number of backticks) escaped, so a Markdown renderer shows `@c2n/<name>` instead of reading `<name>` as HTML. */
+function escapeHtml(text: string): string {
+  return text.replace(/(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)|</g, (match, ticks?: string) => (ticks ? match : '\\<'))
+}
+
+function renderItem(item: ChangeItem, version: string, plain: boolean): string {
+  const escape = plain ? (text: string) => text : escapeHtml
   const scope = item.scopes.length ? `**${item.scopes.join(', ')}:** ` : ''
-  const line = `- ${version} ${scope}${item.text}`
+  const line = `- ${version} ${scope}${escape(item.text)}`
   // Every line of the note stays inside the item: a note may be a list of its own.
-  return item.note ? `${line}\n  Migration: ${item.note.split('\n').join('\n    ')}` : line
+  return item.note ? `${line}\n  Migration: ${escape(item.note).split('\n').join('\n    ')}` : line
 }
 
 /** Breaking changes first (with their migration notes), then fixes, features and the rest; newest release first. */
-export function renderChanges(result: ChangesResult, filtered?: string[]): string {
+/** `plain`: for a terminal, so `<` is not escaped for a Markdown renderer. */
+export function renderChanges(result: ChangesResult, filtered?: string[], plain = false): string {
   const { from, to, releases } = result
   const lines = [`# c2n changes after ${from}, up to ${to}`]
   if (filtered)
@@ -166,7 +174,7 @@ export function renderChanges(result: ChangesResult, filtered?: string[]): strin
   if (releases.length === 0) return [...lines, '', 'No change in these versions concerns them.'].join('\n')
   for (const { type, title } of SECTION_ORDER) {
     const items = releases.flatMap((release) =>
-      release.sections.filter((section) => section.type === type).flatMap((section) => section.items.map((item) => renderItem(item, release.version))),
+      release.sections.filter((section) => section.type === type).flatMap((section) => section.items.map((item) => renderItem(item, release.version, plain))),
     )
     if (items.length) lines.push('', `## ${title} (${items.length})`, '', ...items)
   }
@@ -231,7 +239,7 @@ export function changesAnswer(registry: Registry, query: { from?: string; to?: s
   const full = selectChanges(registry.changes ?? [], { from, to, scopes: filter?.scopes, allBreaking: true })
   const unknownTags = filter?.unknown ?? []
   const render = (result: ChangesResult, omitted: OmittedChanges[]) => {
-    let answer = renderChanges(result, filter ? tags!.filter((tag) => !unknownTags.includes(tag)) : undefined)
+    let answer = renderChanges(result, filter ? tags!.filter((tag) => !unknownTags.includes(tag)) : undefined, query.format === 'text')
     if (unknownTags.length)
       answer += `\n\nUnknown to ${registry.c2nVersion}, perhaps removed or renamed: ${unknownTags.join(', ')}. Their changes are kept by name; every breaking change is listed, renames included.`
     if (omitted.length) {

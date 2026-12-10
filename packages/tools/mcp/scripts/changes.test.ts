@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { test } from 'node:test'
 import { runChanges } from '../src/changes-cli.ts'
 import { changesAnswer, compareVersions, renderChanges, selectChanges } from '../src/changes.ts'
@@ -9,8 +10,17 @@ const releases: ChangeRelease[] = [
     version: '1.0.3',
     date: '2026-12-09',
     sections: [
-      { type: 'breaking', items: [{ scopes: ['table'], text: 'Move groups to c2-group-table', hash: 'a', note: 'Replace <c2-table> with <c2-group-table>.' }] },
-      { type: 'fix', items: [{ scopes: ['select'], text: 'Close on Escape', hash: 'b' }] },
+      {
+        type: 'breaking',
+        items: [{ scopes: ['table'], text: 'Move groups to c2-group-table', hash: 'a', note: 'Replace <c2-table> with `<c2-group-table>` (or ``<c2-x>``).' }],
+      },
+      {
+        type: 'fix',
+        items: [
+          { scopes: ['select'], text: 'Close on Escape', hash: 'b' },
+          { scopes: [], text: 'Address code review findings', hash: 'e' },
+        ],
+      },
     ],
   },
   { version: '1.0.2', date: '2026-12-01', sections: [{ type: 'feat', items: [{ scopes: ['core'], text: 'Add a live region', hash: 'c' }] }] },
@@ -54,9 +64,14 @@ test('lists the releases after from, up to and including to', () => {
 
 test('a component filter keeps its changes and the shared ones', () => {
   const answer = changesAnswer(registry, { from: '1.0.1', tags: ['c2-table'] })
-  assert.match(answer.text, /Move groups to c2-group-table\n {2}Migration: Replace <c2-table> with <c2-group-table>\./)
+  assert.match(answer.text, /Move groups to c2-group-table\n {2}Migration: Replace \\<c2-table> with `<c2-group-table>` \(or ``<c2-x>``\)\./)
   assert.match(answer.text, /Add a live region/)
   assert.doesNotMatch(answer.text, /Close on Escape/)
+  // An item with no scope names no component: only an unfiltered answer lists it.
+  assert.doesNotMatch(answer.text, /Address code review findings/)
+  assert.match(changesAnswer(registry, { from: '1.0.1' }).text, /Address code review findings/)
+  // A terminal gets the note as written.
+  assert.match(changesAnswer(registry, { from: '1.0.1', tags: ['c2-table'], format: 'text' }).text, /Migration: Replace <c2-table> with/)
   assert.doesNotMatch(answer.text, /Old fix/)
 })
 
@@ -211,13 +226,28 @@ test('the changes command: option errors exit 2, an answer exits 0', () => {
     assert.equal(runChanges(['--from', '--to', '1.0.5']), 2)
     assert.match(output.pop()!, /^err:--from needs a value/)
     assert.equal(runChanges(['--from', '1.0.0', '--format', 'yaml']), 2)
-    assert.match(output.pop()!, /^err:--format must be json or text/)
+    assert.match(output.pop()!, /^err:--format must be json, text or markdown/)
     assert.equal(runChanges(['--to', '1.0.5']), 2)
     assert.match(output.pop()!, /^err:--from is required/)
-    assert.equal(runChanges(['--from', '999.0.0', '--format', 'json']), 0)
-    assert.equal(JSON.parse(output.pop()!.slice('out:'.length)).upToDate, true)
+    // The value is everything after the first `=`, not cut at a second one.
+    assert.equal(runChanges(['--format=json=x', '--from=1.0.0']), 2)
+    assert.match(output.pop()!, /^err:--format must be/)
   } finally {
     console.log = log
     console.error = error
+  }
+})
+
+// It reads the git-ignored registry, which CI builds after running these tests.
+const built = new URL('../data/registry.json', import.meta.url)
+test('the changes command answers from the built registry', { skip: !existsSync(built) && 'data/registry.json not built' }, () => {
+  const output: string[] = []
+  const log = console.log
+  console.log = (line: string) => output.push(line)
+  try {
+    assert.equal(runChanges(['--from=999.0.0', '--format', 'json']), 0)
+    assert.equal(JSON.parse(output.pop()!).upToDate, true)
+  } finally {
+    console.log = log
   }
 })
