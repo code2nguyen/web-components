@@ -18,6 +18,14 @@ async function paste(page: Page, data: Record<string, string>) {
   }, data)
 }
 
+/** Waits for a chip group's first update and the measurement after it, so its "+N" chip is where it will stay. */
+async function settled(group: import('@playwright/test').Locator) {
+  await group.evaluate(async (element) => {
+    await (element as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  })
+}
+
 test('typing writes Markdown into value and fires input, then change on blur', async ({ page, renderScenario }) => {
   await renderScenario('<c2-notepad label="Notes"></c2-notepad><button>After</button>')
   const host = page.locator('c2-notepad')
@@ -826,4 +834,188 @@ test('in forced colors, focus draws a system-colour outline round the sheet, who
   await expect(sheet).toHaveCSS('outline-style', 'none')
   await surface(page).click()
   await expect(sheet).toHaveCSS('outline-style', 'solid')
+})
+
+test('floating controls leave the header the whole row; hidden, they let clicks through to it', async ({ page, renderScenario }) => {
+  const markup = (attributes: string) => `
+    <c2-notepad label="Notes" style="width: 320px; --c2-notepad__controls--opacity: 0" paper-picker actions-placement="end" tearable ${attributes}>
+      <c2-chip-group slot="header" aria-label="Tags"><c2-chip>work</c2-chip><c2-chip>ideas</c2-chip><c2-chip>later</c2-chip></c2-chip-group>
+      <button slot="actions">Move</button><button slot="actions">More</button>
+    </c2-notepad><button>Elsewhere</button>`
+  const header = () => page.locator('c2-notepad').evaluate((pad) => pad.shadowRoot!.querySelector('.header')!.getBoundingClientRect().width)
+  // The header row's content box: what the header gets when nothing shares the row.
+  const row = () =>
+    page.locator('c2-notepad').evaluate((pad) => {
+      const top = pad.shadowRoot!.querySelector('.top')!
+      const style = getComputedStyle(top)
+      return top.clientWidth - parseFloat(style.paddingInlineStart) - parseFloat(style.paddingInlineEnd)
+    })
+
+  // As it ships, the controls take their width from the header, even while a page hides them.
+  await renderScenario(markup(''))
+  expect(await header()).toBeLessThan(120)
+
+  await renderScenario(markup('floating-controls'))
+  expect(await header()).toBeGreaterThanOrEqual((await row()) - 1)
+  const group = page.locator('c2-chip-group')
+  await settled(group)
+  await expect(group.locator('c2-chip').last()).toBeVisible()
+  await expect(group.locator('[part~="overflow"]')).toBeHidden()
+
+  // Hidden, a click on the Paper button's spot reaches the header under it.
+  await page.getByRole('button', { name: 'Elsewhere' }).hover()
+  const hit = await page.locator('c2-notepad').evaluate((pad) => {
+    const root = pad.shadowRoot!
+    const box = root.querySelector('.controls button')!.getBoundingClientRect()
+    const inner = root.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+    return inner?.closest('.header, c2-chip-group') && !inner.closest('.controls, [slot="actions"]') ? 'header' : (inner?.outerHTML.slice(0, 60) ?? 'nothing')
+  })
+  expect(hit).toBe('header')
+
+  // Pointed at from the writing area, they show over the end of the header and take clicks.
+  await page.locator('c2-notepad').hover({ position: { x: 60, y: 140 } })
+  const clicked = page
+    .getByRole('button', { name: 'More' })
+    .evaluate((button) => new Promise<boolean>((resolve) => button.addEventListener('click', () => resolve(true), { once: true })))
+  await page.getByRole('button', { name: 'More' }).click()
+  expect(await clicked).toBe(true)
+})
+
+test('floating controls step aside for the header under them, and cover it whole while shown', async ({ page, renderScenario, tab }) => {
+  await renderScenario(`
+    <c2-notepad label="Notes" style="width: 360px" pad="index-card" paper-picker tearable floating-controls>
+      <c2-chip-group slot="header" aria-label="Tags">
+        <c2-chip>work</c2-chip><c2-chip>ideas</c2-chip><c2-chip selectable>later</c2-chip><c2-chip selectable>someday</c2-chip>
+      </c2-chip-group>
+    </c2-notepad><button>Elsewhere</button>`)
+  const pad = page.locator('c2-notepad')
+  const last = page.locator('c2-chip', { hasText: 'someday' })
+  const controls = () =>
+    pad.evaluate((pad) => {
+      const box = pad.shadowRoot!.querySelector('.controls')!
+      return { opacity: Number(getComputedStyle(box).opacity), ...box.getBoundingClientRect().toJSON() }
+    })
+  await settled(page.locator('c2-chip-group'))
+  // Hidden at rest, and the last tag sits under them.
+  expect((await controls()).opacity).toBe(0)
+  const tag = await last.boundingBox()
+  const box = await controls()
+  expect(tag!.x + tag!.width).toBeGreaterThan(box.x)
+
+  // Pointed at from the writing area, they show and cover the tags under them from top to bottom.
+  await pad.hover({ position: { x: 40, y: 140 } })
+  await expect.poll(async () => (await controls()).opacity).toBe(1)
+  const shown = await controls()
+  expect(shown.y).toBeLessThanOrEqual(tag!.y)
+  expect(shown.y + shown.height).toBeGreaterThanOrEqual(tag!.y + tag!.height)
+  // Their paper ends above the index card's headline, which runs under the whole row.
+  const paper = await pad.evaluate((pad) => {
+    const top = pad.shadowRoot!.querySelector('.top')!.getBoundingClientRect()
+    const controls = pad.shadowRoot!.querySelector('.controls')!.getBoundingClientRect()
+    return { top: top.bottom, controls: controls.bottom - parseFloat(getComputedStyle(pad.shadowRoot!.querySelector('.controls')!, '::before').bottom) }
+  })
+  expect(paper.controls).toBeLessThanOrEqual(paper.top - 1.5)
+
+  // On the header, they step aside: the tag under them takes the click.
+  await page.locator('c2-chip', { hasText: 'work' }).hover()
+  await expect.poll(async () => (await controls()).opacity).toBe(0)
+  const clicked = last.evaluate((chip) => new Promise<boolean>((resolve) => chip.addEventListener('click', () => resolve(true), { once: true })))
+  await last.click()
+  expect(await clicked).toBe(true)
+
+  // A tag the keyboard focuses under them is not hidden by them, wherever the pointer rests on the note.
+  await pad.hover({ position: { x: 40, y: 140 } })
+  await page.locator('c2-chip', { hasText: 'later' }).focus()
+  await tab()
+  await expect(last).toBeFocused()
+  await expect.poll(async () => (await controls()).opacity).toBe(0)
+
+  // The focused tag removed, the focus falls back to the page: the controls come back.
+  await last.evaluate((chip) => chip.remove())
+  await pad.hover({ position: { x: 60, y: 150 } })
+  await expect.poll(async () => (await controls()).opacity).toBe(1)
+})
+
+test('without floating-controls, the controls keep their look and stay up on the header', async ({ page, renderScenario }) => {
+  await renderScenario(`
+    <c2-notepad label="Notes" style="width: 360px; --c2-notepad__controls--opacity: 0" paper-picker>
+      <span slot="header">Thursday sync</span>
+    </c2-notepad>`)
+  const controls = () =>
+    page.locator('c2-notepad').evaluate((pad) => {
+      const style = getComputedStyle(pad.shadowRoot!.querySelector('.controls')!)
+      return { opacity: Number(style.opacity), background: style.backgroundColor, position: style.position }
+    })
+  expect(await controls()).toEqual({ opacity: 0, background: 'rgba(0, 0, 0, 0)', position: 'static' })
+  // Pointed at on the header, the controls show as before.
+  await page.getByText('Thursday sync').hover()
+  await expect.poll(async () => (await controls()).opacity).toBe(1)
+})
+
+test('floating controls keep the header row open when the header is empty', async ({ page, renderScenario }) => {
+  const measure = async (attributes: string) => {
+    await renderScenario(`<c2-notepad label="Notes" style="width: 360px" paper-picker tearable ${attributes}></c2-notepad>`)
+    const pad = page.locator('c2-notepad')
+    await pad.hover({ position: { x: 40, y: 140 } })
+    return pad.evaluate((pad) => {
+      const root = pad.shadowRoot!
+      const controls = root.querySelector('.controls')!.getBoundingClientRect()
+      const button = root.querySelector('.controls button')!.getBoundingClientRect()
+      return {
+        top: root.querySelector('.top')!.getBoundingClientRect().height,
+        controls: { top: controls.top, bottom: controls.bottom },
+        button: { top: button.top, bottom: button.bottom },
+      }
+    })
+  }
+  const ships = await measure('')
+  const floating = await measure('floating-controls')
+  // The writing starts where it did, and the controls' paper holds the whole Paper button.
+  expect(Math.abs(floating.top - ships.top)).toBeLessThanOrEqual(2)
+  expect(floating.controls.top).toBeLessThanOrEqual(floating.button.top)
+  expect(floating.controls.bottom).toBeGreaterThanOrEqual(floating.button.bottom)
+})
+
+test('floating controls show while one of them has the focus, and after a click on a tag once the pointer leaves the header', async ({
+  page,
+  renderScenario,
+}) => {
+  await renderScenario(`
+    <c2-notepad label="Notes" style="width: 360px" paper-picker floating-controls>
+      <c2-chip-group slot="header" aria-label="Tags"><c2-chip tabindex="0">work</c2-chip><c2-chip>ideas</c2-chip></c2-chip-group>
+    </c2-notepad>`)
+  const pad = page.locator('c2-notepad')
+  const opacity = () => pad.evaluate((pad) => Number(getComputedStyle(pad.shadowRoot!.querySelector('.controls')!).opacity))
+  const work = page.locator('c2-chip', { hasText: 'work' })
+
+  // The pointer rests on the tags while the focus moves to the Paper button: the focused button shows.
+  await work.hover()
+  await work.focus()
+  await page.getByRole('button', { name: 'Paper' }).focus()
+  await expect.poll(opacity).toBe(1)
+
+  // A click on a tag leaves the focus in the header; pointed at from the writing area, the controls still show and
+  // take clicks.
+  await work.click()
+  await pad.hover({ position: { x: 60, y: 140 } })
+  await expect.poll(opacity).toBe(1)
+  await page.getByRole('button', { name: 'Paper' }).click()
+  await expect(page.getByRole('button', { name: 'Paper' })).toHaveAttribute('aria-expanded', 'true')
+})
+
+test('floating controls are reached by a pointer moving up from the writing area', async ({ page, renderScenario }) => {
+  await renderScenario(`
+    <c2-notepad label="Notes" style="width: 360px" pad="index-card" paper-picker floating-controls>
+      <c2-chip-group slot="header" aria-label="Tags"><c2-chip>work</c2-chip><c2-chip>ideas</c2-chip><c2-chip>later</c2-chip></c2-chip-group>
+    </c2-notepad>`)
+  const paper = page.getByRole('button', { name: 'Paper' })
+  const box = (await paper.boundingBox())!
+  const x = box.x + box.width / 2
+  // From the writing area below the button, straight up onto it, one pixel at a time.
+  await page.mouse.move(x, box.y + box.height + 60)
+  await page.mouse.move(x, box.y + box.height / 2, { steps: 240 })
+  await expect.poll(() => page.locator('c2-notepad').evaluate((pad) => Number(getComputedStyle(pad.shadowRoot!.querySelector('.controls')!).opacity))).toBe(1)
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect(paper).toHaveAttribute('aria-expanded', 'true')
 })

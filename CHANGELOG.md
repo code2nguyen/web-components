@@ -3,6 +3,39 @@
 All `@c2n/*` packages are versioned together. This file is generated from the commit history by
 `pnpm run changelog` — do not edit it by hand.
 
+## [1.0.35](https://github.com/code2nguyen/web-components/releases/tag/v1.0.35) — 2026-12-09
+
+### Breaking changes
+
+- **time-slot-picker:** Let a day without free times be picked, to say it has none ([f3185d5](https://github.com/code2nguyen/web-components/commit/f3185d5))
+
+  days between the first and last slot with no free time, including days slots leaves out, are no longer disabled in the row of days, and the arrow keys no longer skip them. To keep a day closed (a weekly closing day), list it in disabled-dates.
+
+### Features
+
+- **notepad:** Add floating-controls, so a header with tags gets the whole row ([1855adc](https://github.com/code2nguyen/web-components/commit/1855adc))
+- **todo-list:** Add a subheading slot, a full-width row under the heading for tags or a description ([b7a1601](https://github.com/code2nguyen/web-components/commit/b7a1601))
+- **skill:** Add the c2n-upgrade skill, which moves an app to a newer c2n version ([af4fded](https://github.com/code2nguyen/web-components/commit/af4fded))
+- **mcp:** Add get_changes and c2n-mcp changes: what changed between two versions, for an upgrade ([c71dc30](https://github.com/code2nguyen/web-components/commit/c71dc30))
+- **core:** Tell a submit attempt or a report from a page's silent form.checkValidity() ([7f8a75b](https://github.com/code2nguyen/web-components/commit/7f8a75b))
+
+### Fixes
+
+- **todo-list:** Reorder tasks in the To do and Done tabs, and keep the focus in the list as a task leaves a tab ([a4f2faf](https://github.com/code2nguyen/web-components/commit/a4f2faf))
+- **mcp:** Show an apostrophe in component descriptions, not a doubled one ([51c4525](https://github.com/code2nguyen/web-components/commit/51c4525))
+- **form:** Show the errors summary only for a failed submit, not for a check a click or valid-submit handler runs ([172ed6c](https://github.com/code2nguyen/web-components/commit/172ed6c))
+- **json-form:** Show errors and move the focus on a submit attempt, not when the page only calls form.checkValidity() ([a8ac8a3](https://github.com/code2nguyen/web-components/commit/a8ac8a3))
+- **wheel-picker:** Announce a custom validity message after a failed submit ([635e955](https://github.com/code2nguyen/web-components/commit/635e955))
+- **time-slot-picker:** Announce a required picker with no time as invalid after a failed submit ([d9aec34](https://github.com/code2nguyen/web-components/commit/d9aec34))
+- **address-field:** Show the errors on a submit attempt, not when the page only calls form.checkValidity() ([2ca0cb1](https://github.com/code2nguyen/web-components/commit/2ca0cb1))
+- **duration-input:** Show the message on a submit attempt, not when the page only calls form.checkValidity() ([32f3e3e](https://github.com/code2nguyen/web-components/commit/32f3e3e))
+- **date-input:** Show c2-date-fields' message on a submit attempt, not when the page only calls form.checkValidity() ([d4d5ddc](https://github.com/code2nguyen/web-components/commit/d4d5ddc))
+- **card-input:** Show and announce a missing card after a failed submit, not after a page's form.checkValidity() ([80c0a23](https://github.com/code2nguyen/web-components/commit/80c0a23))
+- **form-field:** Show errors on a submit attempt, not when the page only calls form.checkValidity() ([dce3e4b](https://github.com/code2nguyen/web-components/commit/dce3e4b))
+- **working-indicator:** Translate the default label and the elapsed counter ([23fb258](https://github.com/code2nguyen/web-components/commit/23fb258))
+- **trace-waterfall:** Translate the span count, the offset and the duration units ([4d3e78e](https://github.com/code2nguyen/web-components/commit/4d3e78e))
+- **state-timeline:** Write durations with translatable units ([c5c906e](https://github.com/code2nguyen/web-components/commit/c5c906e))
+
 ## [1.0.34](https://github.com/code2nguyen/web-components/releases/tag/v1.0.34) — 2026-12-09
 
 ### Features
@@ -42,6 +75,8 @@ All `@c2n/*` packages are versioned together. This file is generated from the co
 ### Breaking changes
 
 - **components:** Remove c2-chatbot and the open-packages directory ([53d4708](https://github.com/code2nguyen/web-components/commit/53d4708))
+
+  `@c2n/components` no longer ships c2-chatbot or the `@c2n/components/chatbot` entry. Build a chat from c2-chat-message-list, c2-chat-message and c2-chat-input.
 
 ### Features
 
@@ -336,7 +371,12 @@ All `@c2n/*` packages are versioned together. This file is generated from the co
 ### Breaking changes
 
 - **table:** C2-tree-table variant split from c2-group-table [table-11] ([8a01995](https://github.com/code2nguyen/web-components/commit/8a01995))
+
+  `children-field`, `expanded-rows`, `tree-expanded`, `loadChildren`, `expandRow()`, `collapseRow()`, `row-toggle` and `children-error` move from `c2-group-table` to `c2-tree-table`.
+
 - **table:** Move groups and trees to c2-group-table, keep c2-table flat [table-split-1] ([0eea1b4](https://github.com/code2nguyen/web-components/commit/0eea1b4))
+
+  `c2-table` no longer groups or nests rows. Its `group-by`, `group-display`, `expanded-groups`, `groups-collapsed`, `empty-group-label`, `children-field`, `expanded-rows`, `tree-expanded`, `loadChildren` and `renderGroup`, the `grouped` getter, `getGroups()`, `expandGroup()`, `collapseGroup()`, `expandAll()`, `collapseAll()`, `expandRow()` and `collapseRow()`, the `group-toggle`, `row-toggle` and `children-error` events, the `group:{groupKey}` slot and the group and tree parts are now `c2-group-table`'s. Replace `<c2-table>` with `<c2-group-table>` where you use them, and import `@c2n/components/table/group-table`.
 
 ### Features
 
@@ -452,6 +492,8 @@ All `@c2n/*` packages are versioned together. This file is generated from the co
 ### Breaking changes
 
 - **state-timeline:** Give each tone and series slot its own segment label colour ([5aa2cbd](https://github.com/code2nguyen/web-components/commit/5aa2cbd))
+
+  --c2-state-timeline__segment--color no longer applies to success and warning segments; set --c2-state-timeline__tone-success__label--color / tone-warning__label--color instead.
 
 ### Fixes
 
@@ -704,6 +746,8 @@ All `@c2n/*` packages are versioned together. This file is generated from the co
 
 - **mermaid:** Make mermaid an optional peer dependency ([f2f741d](https://github.com/code2nguyen/web-components/commit/f2f741d))
 
+  apps that draw Mermaid diagrams (c2-mermaid, or mermaid fences in c2-markdown) must install mermaid themselves: npm install mermaid.
+
 ### Features
 
 - **sticky:** Add c2-sticky and share stuck detection with c2-header ([2f11f4f](https://github.com/code2nguyen/web-components/commit/2f11f4f))
@@ -789,6 +833,8 @@ All `@c2n/*` packages are versioned together. This file is generated from the co
 ### Breaking changes
 
 - **mask-input:** Search only the group choices when fitting a mask ([33f0a38](https://github.com/code2nguyen/web-components/commit/33f0a38))
+
+  `[` and `]` in a mask now wrap an optional group; write `\[` and `\]` for literal brackets.
 
 ### Features
 
@@ -1201,9 +1247,31 @@ All `@c2n/*` packages are versioned together. This file is generated from the co
 
 - **components:** Export element subpaths without the .js extension ([5d06804](https://github.com/code2nguyen/web-components/commit/5d06804))
 - **components:** Publish @c2n/components as the only component package ([9490c75](https://github.com/code2nguyen/web-components/commit/9490c75))
+
+  `@c2n/<name>` packages are no longer published. Import `@c2n/components/<name>` instead.
+
 - **steps, chart, avatar:** No host writes on first render ([ff2b634](https://github.com/code2nguyen/web-components/commit/ff2b634))
+
+  - c2-step: [status=x] → :state(x); [collapsed], [last], [grouped], [has-children], [entering], [settling] → the :state() of the same name; [marker=x] → :state(marker-x). status and collapsed no longer reflect (authors may still set them), and the host no longer gets an inline --level style. c2-steps hears status changes from an internal event instead of observing the reflected attribute.
+  - Charts: [data-chart-ready] → :state(ready); [data-chart-engine=x] → :state(engine-x). c2-chart-tooltip no longer sets its own hidden attribute (it did so from its constructor): :not(:state(open)).
+  - c2-avatar inside c2-avatar-group: [data-c2-avatar-group-hidden] → :state(group-hidden).
+
+  Tests gain a toHaveState matcher.
+  - c2-list.padding-top-0 / .padding-bottom-0 → c2-list:state(padding-top-0) / :state(padding-bottom-0)
+  - c2-list-item[joined-before] / [joined-after] (as set by c2-list) → :state(joined-before) / :state(joined-after)
+  - c2-tab[selected] → c2-tab:state(selected); c2-tabs assigns tabs and the selected panel to its slots itself (manual slot assignment), so no slot attribute is written; authored slot attributes still work, and a server-rendered strip falls back to writing slot as before
+  - c2-timeline-item[last] / [split] → :state(last) / :state(split)
+  - c2-menu[has-trigger] → :state(has-trigger); a submenu no longer gains placement="right-start" and rows no longer gain reserve-indicator
+
 - **text-field:** Expose state as custom states instead of host classes ([6a0de84](https://github.com/code2nguyen/web-components/commit/6a0de84))
+
+  c2-text-field no longer adds focus-within, error, read-only and disabled classes to its own host, which made a server-rendered host differ from the hydrated one and could clobber an app's classes. Style c2-text-field:state(focus-within), :state(error), :state(read-only) and :state(disabled) instead. color-select, the one internal consumer, now uses :focus-within.
+
 - **table:** Name cell slots by display line and report rendered rows ([7a4ff4d](https://github.com/code2nguyen/web-components/commit/7a4ff4d))
+
+  cell-slot children are named cell:{line}:{field}, where line is the cell's display line (after sort, filter and grouping, page offset included), instead of cell:{rowKey}:{field}. Render them from range-change: detail.rows (also renderedRange.rows) lists each rendered data row as { line, key, row }. After a sort, filter or page change the same line holds another row and range-change fires again, so re-render from it. A child whose line is outside the rendered window is left unassigned, so a framework only renders the window.
+
+  The React trading dashboard and the Next.js observability tables now render their slot children from range-change.
 
 ### Features
 
@@ -1325,8 +1393,16 @@ All `@c2n/*` packages are versioned together. This file is generated from the co
 ### Breaking changes
 
 - **todo-list:** Take custom backgrounds and palettes, stored by position ([76eefa9](https://github.com/code2nguyen/web-components/commit/76eefa9))
+
+  `look.background` and `look.palette` (and `look-change`) now carry positions instead of names.
+
 - **notepad:** Take custom ink and highlighter lists, stored by position ([5011b91](https://github.com/code2nguyen/web-components/commit/5011b91))
+
+  values, tasks and `format-change` now carry positions instead of colour names.
+
 - **separator:** Rename @c2n/seperator to @c2n/separator ([37674f3](https://github.com/code2nguyen/web-components/commit/37674f3))
+
+  `@c2n/seperator` is now `@c2n/separator`, `c2-seperator` is `c2-separator`, the `Seperator` class is `Separator`, every `--c2-seperator*` variable is `--c2-separator*`, and `part="seperator"` is `part="separator"`. `@c2n/components/seperator` is now `@c2n/components/separator`. There is no deprecated alias.
 
 ### Features
 
@@ -1645,6 +1721,8 @@ All `@c2n/*` packages are versioned together. This file is generated from the co
 ### Breaking changes
 
 - Framework integration for React, Vue and Angular ([3502f6d](https://github.com/code2nguyen/web-components/commit/3502f6d))
+
+  `selection-change` no longer bubbles on `c2-list`, `c2-select`, `c2-table`, `c2-tabs` and `c2-virtual-list`, and `c2-tabs` fires `selection-change` rather than `change`.
 
 ### Features
 

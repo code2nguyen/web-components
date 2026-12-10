@@ -32,6 +32,7 @@ declare module 'react' {
         'paper-color'?: Attribute
         'paper-picker'?: Attribute
         'actions-placement'?: Attribute
+        'floating-controls'?: Attribute
         inks?: Notepad['inks'] | string
         highlights?: Notepad['highlights'] | string
       }

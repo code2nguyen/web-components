@@ -1,0 +1,7 @@
+interface:
+  display_name: 'c2n Upgrade'
+  short_description: 'Upgrade an application to a newer c2n version'
+  default_prompt: 'Use $c2n-upgrade to upgrade the @c2n packages of this application, migrate breaking changes, retire c2n workarounds and propose improvements.'
+
+policy:
+  allow_implicit_invocation: true

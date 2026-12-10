@@ -14,6 +14,8 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { TodoList, todoListIcons } from '@c2n/components/todo-list'
 import { IconButton } from '@c2n/components/icon-button'
+import { ChipGroup } from '@c2n/components/chip-group'
+import { Chip } from '@c2n/components/chip'
 import { FeatherShare2Icon as FeatherShare_2 } from '@c2n/feather-icons/icons/share-2.js'
 
 `c2-todo-list` is a task list that feels like a paper one. Tasks are plain text. Checking one draws an ink tick (or a
@@ -23,7 +25,7 @@ twenty named [list icons](#list-icons) (or suggested from the heading: Groceries
 [`@c2n/task-icons`](../../icons/task-icons), a highlighter for what matters, or a pen colour for its text.
 
 Type a note after a dash in the add field (“Oat milk - 2 L barista”). Drag a
-row up or down to reorder it. Swipe it left for **Archive** and **Delete**, or right for **Done** (both come from
+row up or down to reorder it, in any tab: in To do and Done, a task moves among the tasks that tab shows, and the others keep their places. Swipe it left for **Archive** and **Delete**, or right for **Done** (both come from
 [`c2-reorder-list`](../reorder-list)); tap the row, swipe it back or press Escape to close it without doing anything.
 On a desktop the same actions are in the row's ⋯ menu (or a right-click) and on the keys **E**, **Delete**, **X**
 (won't do), **F2** (edit) and **I** (icon). The menu also changes the task's **Highlight** and **Text colour** from a
@@ -127,6 +129,9 @@ was just created can ask for its name at once. `readonly` turns it back into pla
 The `actions` slot puts your own controls in the header, such as a menu or a share button. They sit before the palette
 button by default; `actions-placement="end"` puts them after it.
 
+The `subheading` slot is a full-width row under the heading, for what describes the list rather than acts on it: its
+tags in a [`c2-chip-group`](../chip-group), a description, or who it is shared with. It is hidden while empty.
+
 ```html tag=UsageBlock,package=@c2n/todo-list
 <style>
   .todo-header {
@@ -146,6 +151,19 @@ button by default; `actions-placement="end"` puts them after it.
     <c2-icon-button slot="actions" aria-label="Share the list">
       <c2-feather-share-2></c2-feather-share-2>
     </c2-icon-button>
+  </c2-todo-list>
+</div>
+<div data-label="Tags under the heading">
+  <c2-todo-list
+    class="todo-header"
+    heading="Move to Lyon"
+    tasks='[{"label":"Book the van","done":true},{"label":"Change the address at the bank"},{"label":"Pack the books","note":"12 boxes"}]'
+  >
+    <c2-chip-group slot="subheading" aria-label="Tags">
+      <c2-chip>home</c2-chip>
+      <c2-chip>shared with Anna</c2-chip>
+      <c2-chip>June</c2-chip>
+    </c2-chip-group>
   </c2-todo-list>
 </div>
 <div data-label="Untitled, ready to name">

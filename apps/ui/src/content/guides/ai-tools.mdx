@@ -54,17 +54,29 @@ From the root of the application that will use c2n:
 
 ```bash tag=CodeBlock
 npm install --save-dev @c2n/skill
-npx c2n-skill install
+npx @c2n/skill install
 ```
+
+Name the scoped package: `c2n-skill` is only its command, and `npx c2n-skill` run where `@c2n/skill` is not installed (a production install, a fresh checkout) would download whatever package holds that unscoped name. To re-run the installer after every install (any `@c2n/skill` released after 1.0.35), add a `postinstall` script that does nothing when `@c2n/skill` is absent (`npm ci --omit=dev`) and still fails when the installer fails:
+
+```json tag=CodeBlock
+"postinstall": "node -e \"import('@c2n/skill/install').then((c2n) => c2n.run(['install']), (error) => { if (error.code !== 'ERR_MODULE_NOT_FOUND') throw error; console.warn('c2n: @c2n/skill with ./install not installed, skipped') })\""
+```
+
+Pass it the options the first install used, such as `c2n.run(['install', '--agent', 'claude'])`: without them it installs for every agent.
+
+The installer leaves alone what an earlier install already wrote: the skill folders while the package ships the same files (a hash of them is kept in each folder's `.c2n-skill`), and a configuration file or rules block that says the same once formatting is ignored. An app that formats them with Prettier's default settings (on commit, say) does not see them modified after each install; a setting that rewraps prose, such as `proseWrap: "always"`, still makes the rules block differ. A file an earlier install copied (from the first release after 1.0.35 on) and the new release no longer ships is removed; files you add to a skill folder stay.
 
 The installer defaults to all supported agents. It copies project-scoped skills and merges the c2n MCP server into existing configuration without replacing other servers.
 
-| Agent              | Skill location                   | MCP configuration         |
-| ------------------ | -------------------------------- | ------------------------- |
-| Claude Code        | `.claude/skills/c2n-components/` | `.mcp.json`               |
-| Codex              | `.agents/skills/c2n-components/` | `.codex/config.toml`      |
-| Google Antigravity | `.agents/skills/c2n-components/` | `.agents/mcp_config.json` |
-| GitHub Copilot     | `.github/skills/c2n-components/` | `.vscode/mcp.json`        |
+| Agent              | Skill location                                       | MCP configuration         |
+| ------------------ | ---------------------------------------------------- | ------------------------- |
+| Claude Code        | `.claude/skills/c2n-components/`, `.../c2n-upgrade/` | `.mcp.json`               |
+| Codex              | `.agents/skills/c2n-components/`, `.../c2n-upgrade/` | `.codex/config.toml`      |
+| Google Antigravity | `.agents/skills/c2n-components/`, `.../c2n-upgrade/` | `.agents/mcp_config.json` |
+| GitHub Copilot     | `.github/skills/c2n-components/`, `.../c2n-upgrade/` | `.vscode/mcp.json`        |
+
+Two skills: `c2n-components` builds and themes the interface, and `c2n-upgrade` moves the application to a newer c2n version (see [Upgrade c2n](#upgrade-c2n)).
 
 The installer also adds a short c2n rules block to the instructions file each agent loads in every session (`CLAUDE.md` for Claude Code, `AGENTS.md` for Codex, `.github/copilot-instructions.md` for GitHub Copilot): use a `c2-*` element instead of a native control even when the request does not mention c2n, check each component with `get_component` before using it, build the child elements a container expects, restyle only through documented CSS variables, and run `validate_markup` before finishing. With `--no-mcp` the block names the fallbacks instead: the installed `node_modules/@c2n/components/custom-elements.json` for the API and `npx -y @c2n/mcp validate src` for the check. Re-running the installer replaces that block in place and leaves the rest of the file alone. Use Copilot's agent mode, where it can call MCP tools.
 
@@ -73,17 +85,17 @@ For Claude Code it also registers a `PostToolUse` hook in `.claude/settings.json
 Install for only one agent when the project does not need every configuration:
 
 ```bash tag=CodeBlock
-npx c2n-skill install --agent claude
-npx c2n-skill install --agent codex
-npx c2n-skill install --agent antigravity
-npx c2n-skill install --agent copilot
+npx @c2n/skill install --agent claude
+npx @c2n/skill install --agent codex
+npx @c2n/skill install --agent antigravity
+npx @c2n/skill install --agent copilot
 ```
 
 Comma-separated agents and a different project directory are supported. Use `--no-mcp` when only the offline skill is wanted.
 
 ```bash tag=CodeBlock
-npx c2n-skill install --agent codex,antigravity --project ./my-app
-npx c2n-skill install --agent codex --no-mcp
+npx @c2n/skill install --agent codex,antigravity --project ./my-app
+npx @c2n/skill install --agent codex --no-mcp
 ```
 
 ### Behind a proxy or VPN
@@ -92,12 +104,29 @@ By default every configuration starts the server with `npx -y @c2n/mcp@<version>
 
 ```bash tag=CodeBlock
 npm install --save-dev @c2n/skill @c2n/mcp
-npx c2n-skill install --agent copilot --mcp local
+npx @c2n/skill install --agent copilot --mcp local
 ```
 
 `--mcp auto` (the default) picks the local copy whenever `node_modules/@c2n/mcp` exists; `--mcp npx` forces the download.
 
 Re-run the installer after upgrading `@c2n/skill`; c2n-owned files are refreshed while unrelated MCP entries are preserved. Restart the agent after installation so it reloads project skills and MCP configuration.
+
+## Upgrade c2n
+
+Ask the agent to upgrade c2n (for example "upgrade c2n to the latest version"), and the `c2n-upgrade` skill takes the application from the version it has to the new one:
+
+1. It records a baseline: the `c2-*` tags the application uses, its `c2n-workaround` and `c2n-ignore` comments, the `validate` findings, the build and the tests.
+2. It lists what changed for those components with the new version's command, breaking changes first with their migration notes:
+
+   ```bash tag=CodeBlock
+   npx -y @c2n/mcp@latest changes --from 1.0.30 --tags c2-table,c2-select
+   ```
+
+   The MCP tool `get_changes` gives the same list from a running server that knows the new version.
+
+3. It upgrades every `@c2n/*` package and re-runs `npx @c2n/skill install`, applies the breaking changes, then validates, builds and tests again: a finding that was not in the baseline is the upgrade's to fix.
+4. It retires each workaround a fix or a feature made unnecessary, and each `c2n-ignore` a component now covers.
+5. It ends with ranked improvements the new version makes possible: new features of the components in use, new components that replace application code, theme tokens, accessibility and language support.
 
 ## Verify the setup
 
@@ -117,7 +146,7 @@ npx -y @c2n/mcp --version
 
 In VS Code, run **MCP: List Servers**, select `c2n` and choose **Show Output** to see why a server failed to start.
 
-If that succeeds, restart the agent and check that its project root is the directory containing the generated configuration. Run `npx c2n-skill install` again if configuration was deleted or the package was upgraded.
+If that succeeds, restart the agent and check that its project root is the directory containing the generated configuration. Run `npx @c2n/skill install` again if configuration was deleted or the package was upgraded.
 
 ## A productive first prompt
 
@@ -151,11 +180,15 @@ pick ones that suit a calm, dense admin UI, and turn them into app variants.
 
 While it builds, the agent watches for places where c2n itself could be better: a component bug, a feature or
 component the app needs and c2n lacks, a workaround or hack it had to write, documentation or an MCP answer that is
-wrong. It marks each workaround with a `c2n-workaround: <reason>` comment and asks you whether to report what it found,
+wrong. Before it works around or reports a bug or a documented behaviour that does not work (a gap), it runs the
+documented markup against the real element (a test, or the page in a browser) and sees it fail: a guess from reading
+the built code is not a finding. A missing feature or a papercut (it works, at a cost) has no failure to see. It marks each
+workaround with a `c2n-workaround: <reason>` comment and asks you whether to report what it found,
 once per problem, at the end of the task (right away only when the problem blocks it).
 
 If you agree, the MCP tool `report_issue` writes the draft: it fills in the installed `@c2n/components` version and
-the framework, checks the reproduction with `validate_markup`, looks for existing issues and returns a link that opens
+the framework, checks the reproduction with `validate_markup`, records how the agent says it ran a bug's or gap's
+reproduction (or marks the draft unconfirmed), looks for existing issues and returns a link that opens
 the [component feedback form](https://github.com/code2nguyen/web-components/issues/new?template=component-feedback.yml)
 already filled in. The agent never submits anything: you open the link, check that the reproduction holds nothing
 private (application code, internal URLs, names, data) and submit it yourself. Each report shows what a component is

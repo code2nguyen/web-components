@@ -63,7 +63,7 @@ jobs:
         run: node --test scripts/catalog-pins.test.mjs
 
       - name: Check docs examples follow the theme in light and dark
-        run: pnpm run check:example-theme && pnpm --dir packages/tools/mcp test
+        run: pnpm run check:example-theme
 
       - name: Check component documentation coverage
         run: pnpm run docs:check
@@ -101,6 +101,10 @@ jobs:
 
       - name: Build tools (MCP registry, skill catalog)
         run: pnpm run build:tools
+
+      # After the registry build: the tests that read data/registry.json skip without it.
+      - name: Test the MCP server
+        run: pnpm --dir packages/tools/mcp test
 
       - name: Smoke test the MCP server
         run: pnpm run mcp:smoke

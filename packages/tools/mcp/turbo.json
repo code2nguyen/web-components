@@ -14,6 +14,8 @@
         "$TURBO_ROOT$/packages/umbrella/package.json",
         "$TURBO_ROOT$/packages/tools/skill/skills/c2n-components/references/*.md",
         "!$TURBO_ROOT$/packages/tools/skill/skills/c2n-components/references/component-catalog.md",
+        "$TURBO_ROOT$/apps/ui/src/data/changelog.json",
+        "$TURBO_ROOT$/scripts/generate-changelog.mjs",
         "$TURBO_ROOT$/package.json"
       ],
       "outputs": ["data/registry.json", "dist/**"]
@@ -30,6 +32,8 @@
         "$TURBO_ROOT$/packages/umbrella/package.json",
         "$TURBO_ROOT$/packages/tools/skill/skills/c2n-components/references/*.md",
         "!$TURBO_ROOT$/packages/tools/skill/skills/c2n-components/references/component-catalog.md",
+        "$TURBO_ROOT$/apps/ui/src/data/changelog.json",
+        "$TURBO_ROOT$/scripts/generate-changelog.mjs",
         "$TURBO_ROOT$/package.json"
       ],
       "outputs": ["data/registry.json"]

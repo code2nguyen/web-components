@@ -1,3 +1,4 @@
+import { traceWaterfallMessages } from './messages.js'
 /** Outcome of a span, following the OpenTelemetry status codes. */
 export type TraceSpanStatus = 'ok' | 'error' | 'unset'
 
@@ -182,19 +183,80 @@ export function search(model: TraceModel, query: string): { matches: Set<string>
   return { matches, ancestors }
 }
 
-function trim(value: number, digits: number): string {
-  return String(Number(value.toFixed(digits)))
+/** How a duration's amounts read, one function per unit, taking the amount as a number (to pick a plural by) and as text written in the language. */
+export interface TraceDurationUnits {
+  microseconds: (amount: number, text: string) => string
+  milliseconds: (amount: number, text: string) => string
+  seconds: (amount: number, text: string) => string
+  minutes: (amount: number, text: string) => string
+  pair: (minutes: string, seconds: string) => string
 }
 
-/** Formats milliseconds the way trace viewers do: `850µs`, `12.4ms`, `1.25s`, `2m 5s`. */
-export function formatDuration(ms: number): string {
-  if (!Number.isFinite(ms) || ms <= 0) return '0ms'
-  if (ms < 1) return `${trim(ms * 1000, ms < 0.01 ? 2 : 0)}µs`
-  if (ms < 1000) return `${trim(ms, ms < 10 ? 2 : ms < 100 ? 1 : 0)}ms`
-  if (ms < 60_000) return `${trim(ms / 1000, 2)}s`
-  const minutes = Math.floor(ms / 60_000)
-  const seconds = Math.round((ms % 60_000) / 1000)
-  return seconds ? `${minutes}m ${seconds}s` : `${minutes}m`
+const english = traceWaterfallMessages.en
+
+/** The units in English, the element's own messages, as trace viewers write them: `850µs`, `12.4ms`, `1.25s`, `2m`. */
+const englishTraceDurationUnits: TraceDurationUnits = {
+  microseconds: english.microseconds,
+  milliseconds: english.milliseconds,
+  seconds: english.seconds,
+  minutes: english.minutes,
+  pair: english.pair,
+}
+
+const numberFormats = new Map<string, Intl.NumberFormat>()
+
+/** A number format for `locale` with at most `digits` decimals and no grouping, English when `locale` is not a valid tag. */
+function numberFormat(locale: string, digits: number): Intl.NumberFormat {
+  const key = `${locale}|${digits}`
+  let format = numberFormats.get(key)
+  if (!format) {
+    try {
+      format = new Intl.NumberFormat(locale, { maximumFractionDigits: digits, useGrouping: false })
+    } catch {
+      format = new Intl.NumberFormat('en', { maximumFractionDigits: digits, useGrouping: false })
+    }
+    numberFormats.set(key, format)
+  }
+  return format
+}
+
+const countFormats = new Map<string, Intl.NumberFormat>()
+
+/** A whole number, such as the span count, in `locale`'s digits and grouping; English when `locale` is not a valid tag. */
+export function formatCount(count: number, locale = 'en'): string {
+  let format = countFormats.get(locale)
+  if (!format) {
+    try {
+      format = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 })
+    } catch {
+      format = new Intl.NumberFormat('en', { maximumFractionDigits: 0 })
+    }
+    countFormats.set(locale, format)
+  }
+  return format.format(count)
+}
+
+/** `unit` with `value` rounded to at most `digits` decimals, written in `locale`'s digits and decimal separator. */
+function write(unit: (amount: number, text: string) => string, value: number, digits: number, locale: string): string {
+  const format = numberFormat(locale, digits)
+  const amount = Number(value.toFixed(digits))
+  return unit(amount, format.format(amount))
+}
+
+/**
+ * Formats milliseconds the way trace viewers do: `850µs`, `12.4ms`, `1.25s`, `2m 5s`. `units` writes each amount and
+ * `locale` its number, English by default; the element passes its translated messages and its language. Each unit is
+ * chosen after rounding, so 59,999ms reads `1m`, not `60s`.
+ */
+export function formatDuration(ms: number, units: TraceDurationUnits = englishTraceDurationUnits, locale = 'en'): string {
+  if (!Number.isFinite(ms) || ms <= 0) return write(units.milliseconds, 0, 0, locale)
+  // Below 10µs two decimals, then whole microseconds up to what rounds to 1000µs.
+  if (ms < 0.9995) return write(units.microseconds, ms * 1000, ms < 0.01 ? 2 : 0, locale)
+  if (ms < 999.5) return write(units.milliseconds, ms, ms < 10 ? 2 : ms < 100 ? 1 : 0, locale)
+  if (ms < 59_995) return write(units.seconds, ms / 1000, 2, locale)
+  const total = Math.round(ms / 1000)
+  const minutes = write(units.minutes, Math.floor(total / 60), 0, locale)
+  return total % 60 ? units.pair(minutes, write(units.seconds, total % 60, 0, locale)) : minutes
 }
 
 /** Positions of the axis labels: `count` equal steps from 0 to `total`, inclusive. */

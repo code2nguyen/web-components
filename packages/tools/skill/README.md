@@ -8,27 +8,45 @@ Install the package, then let its project-scoped installer copy the skill and me
 
 ```bash
 npm i -D @c2n/skill
-npx c2n-skill install
+npx @c2n/skill install
 ```
+
+Always name the scoped package (`npx @c2n/skill install`): `c2n-skill` is only its command, and `npx c2n-skill` run where `@c2n/skill` is not installed (a production install, a fresh checkout) would download whatever package holds that unscoped name.
+
+To re-run it after every install (any `@c2n/skill` released after 1.0.35), as a `postinstall` script that does nothing when `@c2n/skill` is absent (`npm ci --omit=dev`) and fails when the installer itself fails:
+
+```json
+{
+  "scripts": {
+    "postinstall": "node -e \"import('@c2n/skill/install').then((c2n) => c2n.run(['install']), (error) => { if (error.code !== 'ERR_MODULE_NOT_FOUND') throw error; console.warn('c2n: @c2n/skill with ./install not installed, skipped') })\""
+  }
+}
+```
+
+Pass it the options the first install used, such as `c2n.run(['install', '--agent', 'claude'])`: without them it installs for every agent.
+
+The installer leaves alone what an earlier install already wrote: the skill folders while the package ships the same files (a hash of them is kept in each folder's `.c2n-skill`), and a configuration file or rules block that says the same once formatting is ignored. An app that formats them with Prettier's default settings (on commit, say) does not see them modified after each install; a setting that rewraps prose, such as `proseWrap: "always"`, still makes the rules block differ. A file an earlier install copied (from the first release after 1.0.35 on) and the new release no longer ships is removed; files you add to a skill folder stay.
 
 The default installs all supported agents. Select one or disable MCP configuration when needed:
 
 ```bash
-npx c2n-skill install --agent claude
-npx c2n-skill install --agent codex
-npx c2n-skill install --agent antigravity
-npx c2n-skill install --agent copilot
-npx c2n-skill install --agent codex,antigravity --no-mcp
+npx @c2n/skill install --agent claude
+npx @c2n/skill install --agent codex
+npx @c2n/skill install --agent antigravity
+npx @c2n/skill install --agent copilot
+npx @c2n/skill install --agent codex,antigravity --no-mcp
 ```
 
 Generated project files:
 
-| Agent       | Skill                            | MCP configuration         |
-| ----------- | -------------------------------- | ------------------------- |
-| Claude      | `.claude/skills/c2n-components/` | `.mcp.json`               |
-| Codex       | `.agents/skills/c2n-components/` | `.codex/config.toml`      |
-| Antigravity | `.agents/skills/c2n-components/` | `.agents/mcp_config.json` |
-| Copilot     | `.github/skills/c2n-components/` | `.vscode/mcp.json`        |
+| Agent       | Skills                                           | MCP configuration         |
+| ----------- | ------------------------------------------------ | ------------------------- |
+| Claude      | `.claude/skills/c2n-components/`, `c2n-upgrade/` | `.mcp.json`               |
+| Codex       | `.agents/skills/c2n-components/`, `c2n-upgrade/` | `.codex/config.toml`      |
+| Antigravity | `.agents/skills/c2n-components/`, `c2n-upgrade/` | `.agents/mcp_config.json` |
+| Copilot     | `.github/skills/c2n-components/`, `c2n-upgrade/` | `.vscode/mcp.json`        |
+
+Two skills are installed: `c2n-components` builds and themes UI with the `c2-*` elements, and `c2n-upgrade` moves the app to a newer c2n version.
 
 The installer also merges a short c2n rules block into the instructions file each agent reads in every session — `CLAUDE.md` (Claude), `AGENTS.md` (Codex), `.github/copilot-instructions.md` (Copilot). That block is what makes the agent use `c2-*` elements instead of native `<button>`, `<input>`, `<select>`, `<dialog>`… when a request does not mention c2n: the skill and the MCP server only help once the agent decides to use them. Only the text between the `c2n:start`/`c2n:end` markers is managed; re-running the installer replaces it and leaves the rest of the file alone.
 
@@ -45,6 +63,8 @@ With the rules block installed, ordinary requests ("build the settings form") sh
 ```text
 Use the c2n skill and MCP server to build this settings form. Check each component API before writing markup, load @c2n/theme once, and create application variants for repeated styles.
 ```
+
+To upgrade c2n, ask for it ("upgrade c2n to the latest version"), or invoke `c2n-upgrade` by name. The agent records a baseline (versions, the components the app uses, its `c2n-workaround` and `c2n-ignore` comments, the `validate` findings, build and tests), reads what changed with `npx -y @c2n/mcp@<new> changes --from <old>` (breaking changes with their migration notes, fixes, features), upgrades every `@c2n/*` package and re-runs this installer, migrates the breaking changes, validates again, removes each workaround the new version makes unnecessary once its replacement is proven, and ends with a ranked list of improvements the new version makes possible.
 
 You can also invoke the installed `c2n-components` skill by name in clients that support explicit skill invocation. The agent should consult MCP first and inspect the installed package manifest when MCP is unavailable.
 

@@ -45,6 +45,11 @@ export interface FeedbackInput {
   repro?: string
   /** How the reproduction is read (`repro.tsx`), which also names its code block's language. */
   reproFilename?: string
+  /**
+   * How the reproduction was run against the real element (a test, the page in a browser) and what it showed. Without
+   * it a bug or gap report is unconfirmed: reading the built code is not a reproduction.
+   */
+  confirmed?: string
 }
 
 export interface FeedbackEnvironment {
@@ -65,6 +70,8 @@ export interface FeedbackDraft {
   url: string
   /** Fields cut to keep `url` under `MAX_URL_LENGTH`. */
   shortened: string[]
+  /** A bug or gap report whose reproduction was not said to have been run. */
+  unconfirmed: boolean
 }
 
 /** The project's UI framework, read from its `package.json` dependencies: the first match wins (Next.js before React). */
@@ -143,6 +150,24 @@ export function shellQuote(value: string) {
   return `'${value.replace(/'/g, `'\\''`)}'`
 }
 
+/**
+ * A bug or gap says the element does something wrong: without a run it is only a reading of the code. A feature
+ * request, a papercut (it works, at a cost) or a docs report has no failure to see.
+ */
+function isUnconfirmed(input: FeedbackInput) {
+  return (input.kind === 'bug' || input.kind === 'gap') && !input.confirmed?.trim()
+}
+
+function confirmation(input: FeedbackInput) {
+  if (input.confirmed?.trim()) return input.confirmed.trim()
+  return isUnconfirmed(input) ? 'Not run: unconfirmed.' : undefined
+}
+
+/** How long `value` is in the link. */
+function encoded(value: string) {
+  return new URLSearchParams({ x: value }).toString().length
+}
+
 /** The issue text and the link that opens the issue form with every field filled in. */
 export function buildIssueDraft(input: FeedbackInput, env: FeedbackEnvironment): FeedbackDraft {
   const title = issueTitle(env.tag, input.title)
@@ -157,6 +182,8 @@ export function buildIssueDraft(input: FeedbackInput, env: FeedbackEnvironment):
     section('What happened', input.actual),
     section('Workaround', input.workaround),
     input.repro?.trim() ? `### Minimal reproduction\n\n${fence(input.repro.trim(), fenceLanguage(input.reproFilename))}\n` : '',
+    // After the reproduction, as the issue form orders its fields.
+    section('How it was confirmed', confirmation(input)),
     '---\n_Drafted by a coding agent with the c2n MCP server (`report_issue`), reviewed by the developer before submitting._',
   ]
     .filter(Boolean)
@@ -173,6 +200,9 @@ export function buildIssueDraft(input: FeedbackInput, env: FeedbackEnvironment):
     actual: input.actual.trim(),
     workaround: input.workaround?.trim() ?? '',
     repro: input.repro?.trim() ?? '',
+    // Cut longest-first like the others, never below MIN_KEPT, and replaced whole only after them: the short
+    // "Not run: unconfirmed." marker always stays.
+    confirmed: confirmation(input) ?? '',
   }
   let linkTitle = title
   const link = () => {
@@ -183,7 +213,7 @@ export function buildIssueDraft(input: FeedbackInput, env: FeedbackEnvironment):
   const shortened: string[] = []
   const kept: Record<string, string> = {}
   let url = link()
-  const cuttable = ['repro', 'workaround', 'actual', 'expected', 'building']
+  const cuttable = ['repro', 'workaround', 'actual', 'expected', 'building', 'confirmed']
   while (url.length > MAX_URL_LENGTH) {
     const longest = cuttable
       .filter((key) => (kept[key] ?? fields[key]).length > MIN_KEPT)
@@ -202,7 +232,8 @@ export function buildIssueDraft(input: FeedbackInput, env: FeedbackEnvironment):
   // and as a last resort the title, so the link always opens the form.
   for (const key of cuttable) {
     if (url.length <= MAX_URL_LENGTH) break
-    if (!fields[key]) continue
+    // A field that encodes no longer than the note would only grow (the "Not run: unconfirmed." marker stays).
+    if (!fields[key] || encoded(fields[key]) <= encoded(PASTE_NOTE)) continue
     fields[key] = PASTE_NOTE
     if (!shortened.includes(key)) shortened.push(key)
     url = link()
@@ -212,7 +243,7 @@ export function buildIssueDraft(input: FeedbackInput, env: FeedbackEnvironment):
     shortened.push('title')
     url = link()
   }
-  return { title, body, url, shortened }
+  return { title, body, url, shortened, unconfirmed: isUnconfirmed(input) }
 }
 
 export interface DuplicateIssue {
@@ -267,6 +298,11 @@ export function renderFeedbackReport(report: FeedbackReport): string {
   const out: string[] = []
   if (report.unknownComponent) {
     out.push(`> **Check the component name:** \`${env.tag}\` is not a c2n element or package. Use \`search_components\` to find its tag.\n`)
+  }
+  if (draft.unconfirmed) {
+    out.push(
+      '> **Unconfirmed:** nothing says the reproduction was run. For a bug or gap, run the documented markup against the real element (a test, or the page in a browser) and see it fail, then pass `confirmed` with how it was run and what it showed. Reading the built code is not a reproduction: c2n wraps Lit\'s decorators (`property` from `@c2n/core/lit-helper.js` reads `"false"` as false), so follow the imports. If it does not fail, it is not a bug: drop the report and the `c2n-workaround`, or report what was hard as a papercut, and something c2n never documented as a feature.\n',
+    )
   }
   const errors = reproFindings.filter((finding) => finding.severity === 'error')
   if (errors.length) {

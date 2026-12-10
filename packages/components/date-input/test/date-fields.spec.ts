@@ -199,3 +199,16 @@ test('takes its name and error from an enclosing form field', async ({ page, ren
   await expect(host.locator('.supporting-text')).toBeHidden()
   await expect(field(host, 'Day')).toHaveAttribute('aria-invalid', 'true')
 })
+
+test("a page's silent form.checkValidity() shows no message; a submit attempt does", async ({ page, renderScenario }) => {
+  await renderScenario('<form><c2-date-fields name="d" order="dmy" required aria-label="Date"></c2-date-fields><button>Save</button></form>')
+  const host = page.locator('c2-date-fields')
+  // A page that enables its submit button from the form's validity checks it on load.
+  await page.locator('form').evaluate(async (form: HTMLFormElement) => {
+    form.checkValidity()
+    await new Promise((resolve) => setTimeout(resolve))
+  })
+  await expect(host.locator('.supporting-text')).toBeHidden()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(host.locator('.supporting-text')).toHaveText('Enter a date')
+})

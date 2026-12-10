@@ -4,6 +4,7 @@ import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
+import { observeSubmitAttempts, onReportedInvalid } from '@c2n/core/submit-attempt.js'
 import { createState, renderUiElement, type CategoryStep, type EngineHost } from './engine'
 import { jsonFormMessages } from './messages'
 import type { JsonFormRenderer } from './registry'
@@ -224,6 +225,7 @@ export class JsonForm extends LitElement {
 
   override connectedCallback() {
     super.connectedCallback()
+    observeSubmitAttempts(this)
     this.addEventListener('invalid', this.handleInvalid)
     this.templated = this.hasTemplate()
   }
@@ -443,9 +445,12 @@ export class JsonForm extends LitElement {
     this.templated = this.hasTemplate()
   }
 
-  private handleInvalid = () => {
-    this.submitted = true
-    void this.focusFirstError()
+  /** A failed submit or report shows every error; a page's silent `form.checkValidity()` fires `invalid` too, and shows nothing. */
+  private handleInvalid = (event: Event) => {
+    onReportedInvalid(event, () => {
+      this.submitted = true
+      void this.focusFirstError()
+    })
   }
 }
 

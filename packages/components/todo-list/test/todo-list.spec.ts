@@ -6,6 +6,18 @@ import { test, expect } from './fixture'
 const tasksOf = (list: Locator) =>
   list.evaluate((element: TodoList) => element.tasks.map(({ id, label, done, dropped, archived }) => ({ id, label, done, dropped, archived })))
 const labels = (list: Locator) => list.locator('.task .label-text')
+/** Keeps the last `task-reorder`'s indexes on the element, for `lastReorder` to read. */
+const recordReorder = (list: Locator) =>
+  list.evaluate((element) =>
+    element.addEventListener('task-reorder', (event) => {
+      const { fromIndex, toIndex } = (event as CustomEvent<{ fromIndex: number; toIndex: number }>).detail
+      element.dataset.lastReorder = JSON.stringify({ fromIndex, toIndex })
+    }),
+  )
+const lastReorder = async (list: Locator) => {
+  await expect(list).toHaveAttribute('data-last-reorder')
+  return JSON.parse((await list.getAttribute('data-last-reorder'))!) as { fromIndex: number; toIndex: number }
+}
 /** A custom property as the list's container resolves it. */
 const cssVar = (list: Locator, name: string) =>
   list.locator('.container').evaluate((element, name) => getComputedStyle(element).getPropertyValue(name).trim(), name)
@@ -320,6 +332,120 @@ test('reorders tasks by dragging the grip', async ({ page, scenario }) => {
   await expect(list).toHaveAttribute('data-events', 'task-reorder tasks-change')
 })
 
+test('reorders tasks in the To do tab; the tasks it hides keep their places', async ({ page, scenario }) => {
+  await scenario()
+  const list = page.locator('c2-todo-list')
+  await list.locator('c2-tabs.filters c2-tab').nth(1).click()
+  await expect(labels(list)).toHaveText(['Dentist appointment', 'Renew passport', 'Book the train to Lyon', 'Birthday present for Anna'])
+  await recordReorder(list)
+  const moved = list.locator('[data-reorder-key="b"]')
+  const target = (await list.locator('[data-reorder-key="e"]').boundingBox())!
+
+  await moved.hover()
+  const grip = (await moved.locator('.grip').boundingBox())!
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + 30, { steps: 4 })
+  await page.mouse.move(grip.x + grip.width / 2, target.y + target.height - 4, { steps: 8 })
+  await page.mouse.up()
+
+  await expect(labels(list)).toHaveText(['Renew passport', 'Book the train to Lyon', 'Dentist appointment', 'Birthday present for Anna'])
+  // b goes just before f, the next task the tab shows; the done (a) and dropped (d) tasks it hides keep their order.
+  await expect.poll(async () => (await tasksOf(list)).map((task) => task.id)).toEqual(['a', 'c', 'd', 'e', 'b', 'f', 'g'])
+  await expect(list).toHaveAttribute('data-events', 'task-reorder tasks-change')
+  // Indexes among the unarchived tasks: one splice out and one in replays the move.
+  expect(await lastReorder(list)).toEqual({ fromIndex: 1, toIndex: 4 })
+})
+
+test('reorders tasks in the Done tab, and with the keyboard in To do', async ({ page, scenario }) => {
+  await scenario()
+  const list = page.locator('c2-todo-list')
+  const tabs = list.locator('c2-tabs.filters c2-tab')
+  await recordReorder(list)
+  // Done shows a (done) and d (dropped): a drag of d above a moves it just before a in the whole list.
+  await tabs.nth(2).click()
+  await expect(labels(list)).toHaveText(['Send the Q3 report to Léa', 'Call the plumber about the leak'])
+  const moved = list.locator('[data-reorder-key="d"]')
+  const target = (await list.locator('[data-reorder-key="a"]').boundingBox())!
+  await moved.hover()
+  const grip = (await moved.locator('.grip').boundingBox())!
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(grip.x + grip.width / 2, grip.y - 20, { steps: 4 })
+  await page.mouse.move(grip.x + grip.width / 2, target.y + 4, { steps: 8 })
+  await page.mouse.up()
+  await expect.poll(async () => (await tasksOf(list)).map((task) => task.id)).toEqual(['d', 'a', 'b', 'c', 'e', 'f', 'g'])
+  expect(await lastReorder(list)).toEqual({ fromIndex: 3, toIndex: 0 })
+
+  // To do, by keyboard: pick up b, move it down past c, drop it.
+  await tabs.nth(1).click()
+  await expect(labels(list)).toHaveText(['Dentist appointment', 'Renew passport', 'Book the train to Lyon', 'Birthday present for Anna'])
+  await list.locator('c2-reorder-list [part~="item"]').first().focus()
+  await page.keyboard.press('Space')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Space')
+  await expect.poll(async () => (await tasksOf(list)).map((task) => task.id)).toEqual(['d', 'a', 'c', 'b', 'e', 'f', 'g'])
+  expect(await lastReorder(list)).toEqual({ fromIndex: 2, toIndex: 3 })
+})
+
+test('a reorder keeps the archived tasks after the others, and counts only the unarchived ones', async ({ page, scenario }) => {
+  await scenario()
+  const list = page.locator('c2-todo-list')
+  await recordReorder(list)
+  // The app's array holds the archived task between two others, as before this change.
+  await list.evaluate((element) => {
+    const host = element as HTMLElement & { tasks: { id: string; label: string; archived?: boolean }[] }
+    host.tasks = [
+      { id: 'a', label: 'First' },
+      { id: 'g', label: 'Archived', archived: true },
+      { id: 'b', label: 'Second' },
+      { id: 'c', label: 'Third' },
+    ]
+  })
+  await list.locator('c2-reorder-list [part~="item"]').nth(2).focus()
+  await page.keyboard.press('Space')
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('Space')
+  await expect.poll(async () => (await tasksOf(list)).map((task) => task.id)).toEqual(['a', 'c', 'b', 'g'])
+  expect(await lastReorder(list)).toEqual({ fromIndex: 2, toIndex: 1 })
+})
+
+test('a task moved down one row in To do passes that row only, not the hidden tasks after it', async ({ page, scenario }) => {
+  await scenario()
+  const list = page.locator('c2-todo-list')
+  await recordReorder(list)
+  await list.locator('c2-tabs.filters c2-tab').nth(1).click()
+  // To do lists b, c, e, f; d (dropped) sits between c and e in the whole list.
+  await expect(labels(list)).toHaveText(['Dentist appointment', 'Renew passport', 'Book the train to Lyon', 'Birthday present for Anna'])
+  await list.locator('c2-reorder-list [part~="item"]').first().focus()
+  await page.keyboard.press('Space')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Space')
+  await expect.poll(async () => (await tasksOf(list)).map((task) => task.id)).toEqual(['a', 'c', 'b', 'd', 'e', 'f', 'g'])
+  expect(await lastReorder(list)).toEqual({ fromIndex: 1, toIndex: 2 })
+})
+
+test('in the To do tab, checking a task moves the focus to the row that takes its place', async ({ page, scenario }) => {
+  await scenario()
+  const list = page.locator('c2-todo-list')
+  await list.locator('c2-tabs.filters c2-tab').nth(1).click()
+  await list.locator('[data-reorder-key="c"] .mark').focus()
+  await page.keyboard.press('Space')
+  await expect(labels(list)).toHaveText(['Dentist appointment', 'Book the train to Lyon', 'Birthday present for Anna'])
+  await expect(list.locator('[data-reorder-key="e"] .mark')).toBeFocused()
+})
+
+test('in the To do tab, Delete moves the focus to the row that takes the deleted one’s place', async ({ page, scenario }) => {
+  await scenario()
+  const list = page.locator('c2-todo-list')
+  await list.locator('c2-tabs.filters c2-tab').nth(1).click()
+  // To do lists b, c, e, f; a (done) comes before b in the whole list.
+  await list.locator('[data-reorder-key="b"] .mark').focus()
+  await page.keyboard.press('Delete')
+  await expect(labels(list)).toHaveText(['Renew passport', 'Book the train to Lyon', 'Birthday present for Anna'])
+  await expect(list.locator('[data-reorder-key="c"] .mark')).toBeFocused()
+})
+
 test('a press on the menu or the icon picker never drags the task under it', async ({ page, scenario }) => {
   await scenario()
   const list = page.locator('c2-todo-list')
@@ -377,7 +503,6 @@ test('filters tasks by state', async ({ page, scenario }) => {
   await hostExpect(tabs.first()).toHaveHostAria('aria-selected', 'true')
   await tabs.nth(1).click()
   await expect(labels(list)).toHaveText(['Dentist appointment', 'Renew passport', 'Book the train to Lyon', 'Birthday present for Anna'])
-  await expect(list.locator('.grip')).toHaveCount(0)
   await hostExpect(tabs.nth(1)).toHaveHostAria('aria-selected', 'true')
   // Arrow keys move along the strip, as in any tab list.
   await page.keyboard.press('ArrowRight')
@@ -1000,4 +1125,73 @@ test('shows its text in the nearest lang and follows a lang change', async ({ pa
   await expect(list.locator('.meta')).toHaveText('2 of 6 done · 1 urgent')
   await expect(tabs.first()).toContainText('All')
   await expect(list.getByRole('button', { name: 'Customize look' })).toBeVisible()
+})
+
+test('the subheading slot is a full-width row under the heading, hidden while empty', async ({ page, scenario }) => {
+  await scenario('subheading')
+  const list = page.locator('c2-todo-list')
+  const row = list.locator('[part~="subheading"]')
+  const group = list.locator('c2-chip-group')
+  await expect(row).toBeVisible()
+  // The chip group's first update and the measurement after it, so its "+N" chip is where it will stay.
+  await group.evaluate(async (element) => {
+    await (element as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  })
+  // Under the heading, as wide as the header row: four short tags fit, none collapses into "+N".
+  const header = (await list.locator('.header').boundingBox())!
+  const box = (await row.boundingBox())!
+  expect(box.y).toBeGreaterThanOrEqual(header.y + header.height - 1)
+  expect(box.width).toBeGreaterThanOrEqual(header.width - 1)
+  await expect(group.locator('c2-chip').last()).toBeVisible()
+  await expect(group.locator('[part~="overflow"]')).toBeHidden()
+
+  // Taken out, the row leaves no gap; put back, it shows again.
+  const removed = await group.evaluate((element) => {
+    const parent = element.parentElement!
+    element.remove()
+    return parent.id
+  })
+  expect(removed).toBe('subject')
+  await expect(row).toBeHidden()
+  await list.evaluate((element) => {
+    const tag = document.createElement('span')
+    tag.slot = 'subheading'
+    tag.textContent = 'Shared with Anna'
+    element.append(tag)
+  })
+  await expect(row).toBeVisible()
+  await expect(list.locator('span[slot="subheading"]')).toBeVisible()
+})
+
+test('in the hero look, an empty subheading row stays hidden and a filled one is as wide as the list', async ({ page, scenario }) => {
+  await scenario('hero')
+  const list = page.locator('c2-todo-list')
+  // Not laid out at all: an empty block would still take the container's gap.
+  await expect.poll(() => list.locator('[part~="subheading"]').evaluate((row) => getComputedStyle(row).display)).toBe('none')
+  await list.evaluate((list) => {
+    const note = document.createElement('span')
+    note.slot = 'subheading'
+    note.textContent = 'Shared with Anna'
+    list.append(note)
+  })
+  const row = list.locator('[part~="subheading"]')
+  await expect(row).toBeVisible()
+  const header = (await list.locator('.header').boundingBox())!
+  expect((await row.boundingBox())!.width).toBeGreaterThanOrEqual(header.width - 1)
+})
+
+test('with progress="bar", the subheading row sits under the bar', async ({ page, scenario }) => {
+  await scenario('bar')
+  const list = page.locator('c2-todo-list')
+  await list.evaluate((list) => {
+    const note = document.createElement('span')
+    note.slot = 'subheading'
+    note.textContent = 'Shared with Anna'
+    list.append(note)
+  })
+  const row = list.locator('[part~="subheading"]')
+  await expect(row).toBeVisible()
+  const bar = (await list.locator('c2-progress.bar').boundingBox())!
+  expect((await row.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1)
 })

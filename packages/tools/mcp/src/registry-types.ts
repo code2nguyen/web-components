@@ -15,6 +15,25 @@ export interface Registry {
   packageIndex: Record<string, string>
   theme: ThemeEntry
   guides: Record<GuideTopic, string>
+  /** Every release, newest first, from the generated changelog: what `get_changes` lists. Docs-site changes left out. */
+  changes?: ChangeRelease[]
+}
+
+export type ChangeType = 'breaking' | 'feat' | 'fix' | 'perf' | 'improve'
+
+export interface ChangeItem {
+  /** Package directories the commit names (`table`), or `components`, `core`, `theme` for what every component shares. */
+  scopes: string[]
+  text: string
+  hash: string
+  /** A breaking change's migration note, from its `BREAKING CHANGE:` footer. */
+  note?: string
+}
+
+export interface ChangeRelease {
+  version: string
+  date: string
+  sections: { type: ChangeType; items: ChangeItem[] }[]
 }
 
 export type GuideTopic = 'workflow' | 'theming' | 'variant-components' | 'frameworks'

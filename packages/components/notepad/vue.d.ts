@@ -28,6 +28,7 @@ declare module 'vue' {
         'paper-color'?: unknown
         'paper-picker'?: unknown
         'actions-placement'?: unknown
+        'floating-controls'?: unknown
         onPageTear?: (event: EventOf<Notepad, 'page-tear'>) => void
         onChange?: (event: EventOf<Notepad, 'change'>) => void
         onInput?: (event: EventOf<Notepad, 'input'>) => void

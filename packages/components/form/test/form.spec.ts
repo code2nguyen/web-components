@@ -220,3 +220,52 @@ test('is accessible after a failed submit', async ({ page, renderScenario }) => 
   await expect(summary(page)).toBeFocused()
   await accessible(page)
 })
+
+for (const novalidate of [false, true])
+  test(`a valid-submit handler that empties the form and checks it shows no error${novalidate ? ' (novalidate form)' : ''}`, async ({
+    page,
+    renderScenario,
+  }) => {
+    await renderScenario(
+      `<c2-form><form${novalidate ? ' novalidate' : ''}><c2-form-field label="City"><input name="city" required value="Lyon"></c2-form-field><button>Save</button></form></c2-form>`,
+    )
+    // Save, empty the field for the next entry, and disable Save until it is valid again.
+    await page.locator('c2-form').evaluate((element) =>
+      element.addEventListener('valid-submit', () => {
+        const form = element.querySelector('form')!
+        form.querySelector('input')!.value = ''
+        form.querySelector('button')!.disabled = !form.checkValidity()
+      }),
+    )
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await expect(page.locator('c2-form-field')).not.toHaveState('user-invalid')
+  })
+
+test("a novalidate form's own submit handler that checks it shows the errors and the summary", async ({ page, renderScenario }) => {
+  // Angular's default: novalidate, and (ngSubmit) returns early when the form is invalid.
+  await renderScenario(
+    `<c2-form><form novalidate><c2-form-field label="City"><input name="city" required></c2-form-field><c2-form-field label="Zip"><input name="zip" required></c2-form-field><button>Save</button></form></c2-form>`,
+  )
+  await page.locator('form').evaluate((form: HTMLFormElement) => form.addEventListener('submit', () => form.checkValidity()))
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.locator('c2-form-field').first()).toHaveState('user-invalid')
+  await expect(page.locator('c2-form')).toHaveState('invalid')
+  await expect(summary(page).locator('[part="summary-heading"]')).toHaveText('There are 2 problems with this form')
+})
+
+test('a report a valid-submit handler makes still shows its error', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-form><form><c2-form-field label="Email"><input name="email" required value="a@b.c"></c2-form-field><button>Save</button></form></c2-form>`,
+  )
+  // The server says the address is taken: the page reports it.
+  await page.locator('c2-form').evaluate((element) =>
+    element.addEventListener('valid-submit', () => {
+      const form = element.querySelector('form')!
+      form.querySelector('input')!.setCustomValidity('Email taken')
+      form.reportValidity()
+    }),
+  )
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.locator('c2-form-field')).toHaveState('user-invalid')
+})

@@ -11,6 +11,11 @@ const spans = [
   { id: 'c2', parentId: 'b4', name: 'INSERT orders', service: 'postgres', start: 620, duration: 40 },
 ]
 
+const long = [
+  { id: 'r', name: 'batch', start: 0, duration: 125_000 },
+  { id: 's', parentId: 'r', name: 'step', start: 2.5, duration: 1250 },
+]
+
 const waterfall = (attributes = '', data: unknown = spans) =>
   `<c2-trace-waterfall label="Checkout" spans='${JSON.stringify(data)}' ${attributes}></c2-trace-waterfall>`
 
@@ -20,10 +25,44 @@ const box = async (page: Page, name: string, part: string) => (await span(page, 
 
 test('its built-in text follows the language of the page', async ({ page, renderScenario }) => {
   await renderScenario(
-    `<div lang="fr"><c2-trace-waterfall spans='${JSON.stringify(spans)}'></c2-trace-waterfall><c2-trace-waterfall id="empty"></c2-trace-waterfall></div>`,
+    `<div lang="fr"><c2-trace-waterfall spans='${JSON.stringify(spans)}'></c2-trace-waterfall><c2-trace-waterfall id="empty"></c2-trace-waterfall><c2-trace-waterfall id="long" spans='${JSON.stringify(long)}'></c2-trace-waterfall></div>`,
   )
-  await expect(page.locator('c2-trace-waterfall').first().getByRole('img', { name: 'Erreur' }).first()).toBeAttached()
+  const first = page.locator('c2-trace-waterfall').first()
+  await expect(first.getByRole('img', { name: 'Erreur' }).first()).toBeAttached()
   await expect(page.locator('#empty .empty')).toHaveText('Aucun span')
+  // The span count, the units and the offset are translated, and numbers take the language's decimal comma.
+  await expect(first.locator('.name-header')).toHaveText('7 opérations')
+  await expect(span(page, 'payments.charge').locator('[part="duration"]')).toHaveText('400 ms à 200 ms')
+  await expect(page.locator('#long .tick').last()).toHaveText('2 minutes et 5 s')
+  // A translated unit picks its plural by the number.
+  await expect(page.locator('#long .tick').nth(2)).toHaveText('1 minute et 3 s')
+  await expect(page.locator('#long [part="duration"]').last()).toHaveText('1,25 s à 2,5 ms')
+  // A large count is grouped as the language writes it.
+  await page.evaluate(() => {
+    const many = Array.from({ length: 1200 }, (_, i) => ({ id: `s${i}`, name: `s${i}`, start: 0, duration: 1 }))
+    document.querySelector<HTMLElement & { spans: unknown }>('#long')!.spans = many
+  })
+  await expect(page.locator('#long .name-header')).toHaveText(/^1\s200 opérations$/)
+})
+
+test('an invalid lang falls back to English digits instead of failing to render', async ({ page, renderScenario }) => {
+  await renderScenario(`<div lang="not_a_tag">${waterfall()}</div>`)
+  await expect(page.locator('.name-header')).toHaveText('7 spans')
+  await expect(page.locator('.tick')).toHaveText(['0ms', '200ms', '400ms', '600ms', '800ms'])
+})
+
+test('rounds a duration before choosing its unit', async ({ page, renderScenario }) => {
+  const near = [
+    { id: 'r', name: 'root', start: 0, duration: 119_600 },
+    { id: 'a', parentId: 'r', name: 'almost a minute', start: 0, duration: 59_999 },
+    { id: 'b', parentId: 'r', name: 'almost a second', start: 0, duration: 999.6 },
+    { id: 'c', parentId: 'r', name: 'almost a millisecond', start: 0, duration: 0.9996 },
+  ]
+  await renderScenario(waterfall('', near))
+  await expect(span(page, 'root').locator('[part="duration"]')).toHaveText('2m at 0ms')
+  await expect(span(page, 'almost a minute').locator('[part="duration"]')).toHaveText('1m at 0ms')
+  await expect(span(page, 'almost a second').locator('[part="duration"]')).toHaveText('1s at 0ms')
+  await expect(span(page, 'almost a millisecond').locator('[part="duration"]')).toHaveText('1ms at 0ms')
 })
 
 test('draws the span tree with every bar placed on one time axis', async ({ page, renderScenario }) => {

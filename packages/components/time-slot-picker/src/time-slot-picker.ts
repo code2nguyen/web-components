@@ -3,6 +3,7 @@ import { state } from 'lit/decorators.js'
 import { property, jsonPropertyConverter, itemListPropertyConverter, readDisabledDates } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
+import { observeSubmitAttempts, onReportedInvalid } from '@c2n/core/submit-attempt.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
 import { formatDate, isTimeZone, parseDate, wallClockAt, zoneLabel } from '@c2n/core/zoned-time.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
@@ -65,12 +66,6 @@ function formatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.Da
   return format
 }
 
-function addDays(day: string, amount: number): string {
-  const parsed = parseDate(day)!
-  const date = new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day + amount))
-  return formatDate({ year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() })
-}
-
 /** Noon UTC of a `YYYY-MM-DD` day: formatted in UTC, it is that day whatever the browser's zone. */
 function dayInstant(day: string): Date {
   const parsed = parseDate(day)!
@@ -87,9 +82,10 @@ function periodOf(minutes: number): Period {
  *
  * `slots` lists the times, each an ISO `start` (with its offset), an optional `end`, and `available: false` for one
  * that is taken. They are shown in `time-zone` (the browser's zone by default) and filed under their day in that zone.
- * Days with a free time carry a dot; days between the first and last slot without one are disabled. `disabled-dates`
- * closes days outright (a weekly closing day, a holiday), each with an optional reason read with the day; a closed day
- * offers no times even when `slots` lists some. A day with no free time offers a jump to the next one that has.
+ * Days with a free time carry a dot. A day without one, whether its times are all taken or `slots` lists none, can
+ * still be picked: it says it has no times and offers a jump to the next day that has (within `min`–`max`, the range the
+ * row of days shows). Only `disabled-dates` closes days so that they cannot be picked (a weekly closing day, a holiday), each with an optional reason read with the day; a
+ * closed day offers no times even when `slots` lists some.
  *
  * To pick the day with another control (a month calendar), hide the row of days with `::part(days) { display: none }`
  * and set `date` from that control: the times follow it.
@@ -201,7 +197,7 @@ export class TimeSlotPicker extends LitElement {
   @state() private disabledByForm = false
   @state() private announcement = ''
 
-  /** Set by `reportValidity()`; until then a failed constraint is not announced (an enclosing field's error still is). */
+  /** Set by a submit attempt or `reportValidity()`; until then a failed constraint is not announced (an enclosing field's error still is). */
   @state() private validityShown = false
 
   private readonly internals = this.attachInternals()
@@ -217,8 +213,6 @@ export class TimeSlotPicker extends LitElement {
   private closed = new Set<string>()
   /** The closed days with their reasons, as the row of days takes them; rebuilt with `byDay`. */
   private closedDays: DateStripDisabledDate[] = []
-  /** What the row of days disables once loaded: the closed days, then the booked ones; rebuilt with `byDay`. */
-  private stripDisabled: DateStripDisabledDate[] = []
   /** The day shown while `date` is not set. */
   private defaultDate = ''
   private announcementTimer: ReturnType<typeof setTimeout> | undefined
@@ -226,6 +220,7 @@ export class TimeSlotPicker extends LitElement {
   constructor() {
     super()
     this.internals.role = 'group'
+    this.addEventListener('invalid', (event) => onReportedInvalid(event, this.showReported))
   }
 
   get form() {
@@ -253,11 +248,15 @@ export class TimeSlotPicker extends LitElement {
   }
 
   reportValidity() {
-    // Reported, so announced: unlike the `invalid` event, which a page's `form.checkValidity()` fires as well.
+    this.showReported()
+    return this.internals.reportValidity()
+  }
+
+  /** Reported, so announced: a submit attempt or `reportValidity()`, not a page's silent `form.checkValidity()`. */
+  private readonly showReported = () => {
     this.validityShown = true
     // Drawn now, so the control is marked invalid when the report moves the focus into it.
-    this.performUpdate()
-    return this.internals.reportValidity()
+    if (this.isConnected) this.performUpdate()
   }
 
   setCustomValidity(message: string) {
@@ -278,6 +277,11 @@ export class TimeSlotPicker extends LitElement {
 
   formStateRestoreCallback(state: string | File | FormData | null) {
     if (typeof state === 'string') this.value = state
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback()
+    observeSubmitAttempts(this)
   }
 
   override disconnectedCallback(): void {
@@ -349,12 +353,6 @@ export class TimeSlotPicker extends LitElement {
     this.closedDays = [...readDisabledDates(this.disabledDates)].map(([date, label]) => (label ? { date, label } : { date }))
     this.closed = new Set(this.closedDays.map((entry) => entry.date))
     this.freeDays = [...this.byDay.keys()].filter((day) => !this.closed.has(day) && this.byDay.get(day)!.some((slot) => slot.available)).sort()
-    this.stripDisabled = [
-      ...this.closedDays,
-      ...this.bookedDays()
-        .filter((day) => !this.closed.has(day))
-        .map((date) => ({ date })),
-    ]
   }
 
   /** The slots of a day, sorted by time; none on a closed day. */
@@ -397,21 +395,9 @@ export class TimeSlotPicker extends LitElement {
     return this.markerCache.markers
   }
 
-  /** Days between the first and last day with slots that have no free time: known to be fully booked. */
-  private bookedDays(): string[] {
-    const known = [...this.byDay.keys()].sort()
-    if (!known.length) return []
-    const free = new Set(this.freeDays)
-    const booked: string[] = []
-    for (let day = known[0], guard = 0; day <= known[known.length - 1] && guard < 400; day = addDays(day, 1), guard++) {
-      if (!free.has(day)) booked.push(day)
-    }
-    return booked
-  }
-
   /**
    * Whether the error is shown, on the host and on the times alike: an enclosing field's error, or a failed constraint
-   * once `reportValidity()` reported it, as for a native control.
+   * once a submit attempt or `reportValidity()` reported it, as for a native control.
    */
   private get errorShown(): boolean {
     const fails = !!this.customValidityMessage || (this.required && (!this.value || this.valueClosed))
@@ -428,7 +414,7 @@ export class TimeSlotPicker extends LitElement {
     this.internals.setValidity(flags, message, anchor)
     // Stated explicitly: with a role on the host, Chrome otherwise reads `invalid` from the validity, so a required or
     // custom-invalid control would be announced as invalid on load. Invalid is the error the field shows, or the
-    // failed constraint once `reportValidity()` reported it (see `errorShown`).
+    // failed constraint once a submit attempt or `reportValidity()` reported it (see `errorShown`).
     this.internals.ariaInvalid = this.errorShown ? 'true' : 'false'
   }
 
@@ -562,7 +548,7 @@ export class TimeSlotPicker extends LitElement {
     }
     const list = this.slotsOn(this.shownDate)
     if (!list.some((placed) => placed.available)) {
-      const next = this.freeDays.find((day) => day > this.shownDate && (!parseDate(this.max) || day <= this.max))
+      const next = this.freeDays.find((day) => day > this.shownDate && (!parseDate(this.min) || day >= this.min) && (!parseDate(this.max) || day <= this.max))
       return html`<div class="empty" part="empty">
         <span>${this.msg.t('noTimes', this.longDate(this.shownDate))}</span>
         ${
@@ -603,7 +589,7 @@ export class TimeSlotPicker extends LitElement {
             part="days"
             .value=${this.shownDate}
             .markers=${this.dayMarkers()}
-            .disabledDates=${this.loading ? this.closedDays : this.stripDisabled}
+            .disabledDates=${this.closedDays}
             .min=${this.min}
             .max=${this.max}
             .label=${this.msg.t('day')}

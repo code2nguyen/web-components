@@ -1,5 +1,43 @@
 // The docs pages' frontmatter as build-registry reads it: one value per key, a block list gathered into a flow list.
 
+// YAML 1.2's double-quoted escapes, besides the `\xXX`, `\uXXXX` and `\UXXXXXXXX` code points.
+const ESCAPES: Record<string, string> = {
+  '0': '\0',
+  a: '\x07',
+  b: '\b',
+  t: '\t',
+  '\t': '\t',
+  n: '\n',
+  v: '\v',
+  f: '\f',
+  r: '\r',
+  e: '\x1b',
+  ' ': ' ',
+  '"': '"',
+  '/': '/',
+  '\\': '\\',
+  N: '\x85',
+  _: '\xa0',
+  L: '\u2028',
+  P: '\u2029',
+}
+
+/**
+ * A YAML double-quoted scalar's escapes. A surrogate pair (`\uD83D\uDE00`) is one character; an unknown escape, or a
+ * code point that is no Unicode scalar value (a lone surrogate, past `U+10FFFF`), is kept as written.
+ */
+function unescapeDouble(value: string): string {
+  return value.replace(
+    /\\(u[dD][89abAB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|.)/g,
+    (escape, code: string) => {
+      if (code.length === 1) return ESCAPES[code] ?? escape
+      if (code.length === 11) return String.fromCharCode(parseInt(code.slice(1, 5), 16), parseInt(code.slice(7), 16))
+      const point = parseInt(code.slice(1), 16)
+      return point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff) ? escape : String.fromCodePoint(point)
+    },
+  )
+}
+
 export function parseFrontmatter(source: string): { frontmatter: Record<string, string>; body: string } {
   const match = /^---\n([\s\S]*?)\n---\n?/.exec(source)
   if (!match) return { frontmatter: {}, body: source }
@@ -18,7 +56,10 @@ export function parseFrontmatter(source: string): { frontmatter: Record<string, 
     }
     const kv = /^([a-zA-Z_-]+):\s*(.*)$/.exec(line.trim())
     if (!kv) continue
-    frontmatter[kv[1]] = kv[2].replace(/^(['"])(.*)\1$/, '$2')
+    // A single-quoted YAML scalar writes an apostrophe as `''`; a double-quoted one escapes with a backslash.
+    const single = /^'(.*)'$/.exec(kv[2])
+    const double = /^"(.*)"$/.exec(kv[2])
+    frontmatter[kv[1]] = single ? single[1].replace(/''/g, "'") : double ? unescapeDouble(double[1]) : kv[2]
     listKey = kv[2] === '' ? kv[1] : undefined
   }
   return { frontmatter, body: source.slice(match[0].length) }

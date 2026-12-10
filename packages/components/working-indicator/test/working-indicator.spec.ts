@@ -141,3 +141,29 @@ test('in a narrow box the meta text gives way before the label', async ({ page, 
   expect(await clipped('.meta-text')).toBe(true)
   expect((await indicator.boundingBox())!.width).toBeLessThanOrEqual(200)
 })
+
+test('its default label and elapsed counter follow the language of the page', async ({ page, renderScenario }) => {
+  // Fixed, not installed: time does not advance on a slow runner, so the counter reads the same until it is checked.
+  await page.clock.setFixedTime(new Date('2026-01-01T10:00:00Z'))
+  const started = new Date('2026-01-01T09:58:55Z').getTime()
+  await renderScenario(
+    `<div lang="fr"><c2-working-indicator elapsed started="${started}"></c2-working-indicator><c2-working-indicator id="hours" elapsed started="${started - 3_600_000}"></c2-working-indicator></div>`,
+  )
+  const indicator = host(page).first()
+  await expect(visibleText(indicator)).toHaveText('En cours')
+  await expect(announced(indicator)).toHaveText('En cours')
+  await expect(indicator.locator('[part="elapsed"]')).toHaveText('1 min 05 s')
+  await expect(page.locator('#hours [part="elapsed"]')).toHaveText('1 h 01')
+  // English stays the default elsewhere on the page.
+  await page.evaluate(() => document.querySelector('main div')!.setAttribute('lang', 'en'))
+  await expect(visibleText(indicator)).toHaveText('Working')
+  await expect(indicator.locator('[part="elapsed"]')).toHaveText('1m 05s')
+})
+
+test('the elapsed counter writes its digits in the language of the page', async ({ page, renderScenario }) => {
+  // Fixed, not installed: time does not advance on a slow runner, so the counter reads the same until it is checked.
+  await page.clock.setFixedTime(new Date('2026-01-01T10:00:00Z'))
+  const started = new Date('2026-01-01T09:58:55Z').getTime()
+  await renderScenario(`<c2-working-indicator lang="ar-EG" elapsed started="${started}"></c2-working-indicator>`)
+  await expect(host(page).locator('[part="elapsed"]')).toHaveText('١m ٠٥s')
+})

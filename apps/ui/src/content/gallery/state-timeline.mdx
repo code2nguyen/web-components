@@ -125,7 +125,7 @@ sets the density.
 
 <StateTimelineExamplesRuntime />
 
-The stretch with no data, the tooltip and the names each band and segment read are message tokens: an app translates them once with `addTranslations`, and each timeline speaks the language of its nearest `lang`, which also formats its times.
+The stretch with no data, the tooltip, the duration units and the names each band and segment read are message tokens: an app translates them once with `addTranslations`, and each timeline speaks the language of its nearest `lang`, which also formats its times.
 
 <GalleryGrid min={9999}>
 
@@ -156,6 +156,13 @@ addTranslations({
       outside: '{0} hors {1}',
       noTime: 'aucun temps',
       left: 'encore {0}',
+      days: '{1} j',
+      hours: '{1} h',
+      minutes: '{1} min',
+      seconds: '{1} s',
+      milliseconds: '{1} ms',
+      lessThan: 'moins de {0}',
+      pair: '{0} et {1}',
     },
   },
 })

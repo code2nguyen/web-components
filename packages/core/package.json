@@ -1,6 +1,6 @@
 {
   "name": "@c2n/core",
-  "version": "1.0.34",
+  "version": "1.0.35",
   "scripts": {
     "dev": "tsc -p tsconfig.json -w",
     "build": "tsc -p tsconfig.json"
@@ -63,6 +63,10 @@
     "./shortcut-helper.js": {
       "types": "./dist/shortcut-helper.d.ts",
       "default": "./dist/shortcut-helper.js"
+    },
+    "./submit-attempt.js": {
+      "types": "./dist/submit-attempt.d.ts",
+      "default": "./dist/submit-attempt.js"
     },
     "./sync-status.js": {
       "types": "./dist/sync-status.d.ts",

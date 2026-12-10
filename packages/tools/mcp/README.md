@@ -51,7 +51,8 @@ Restart the agent after adding its MCP configuration, then ask it to use the c2n
 | `get_theme`          | The `--c2-theme--*` tokens, install/mapping snippets; per-component mapping with `tag`                                                                                 |
 | `generate_variant`   | CSS class / HTML + style / Lit subclass / JSON from overrides, a preset or a gallery card                                                                              |
 | `validate_markup`    | Checks markup/CSS you wrote: native controls to replace, unknown tags/attributes/slots/events/variables                                                                |
-| `report_issue`       | Drafts a GitHub issue for a component problem (version, framework, checked repro, existing issues) and a pre-filled form link; never submits                           |
+| `report_issue`       | Drafts a GitHub issue for a component problem (version, framework, checked repro and how it was run, existing issues) and a pre-filled form link; never submits        |
+| `get_changes`        | What changed after a version, up to another: breaking changes with their migration notes, fixes, features; filtered to the components the app uses (`tags`)            |
 | `get_workflow_guide` | `workflow`, `theming`, `variant-components`, `frameworks`                                                                                                              |
 
 Gallery cards are served with a generated summary of what they change and CSS whose colours follow the `--c2-theme--*` tokens wherever a literal equals a token's value (`var(--c2-theme--color-outline, #d4d4d8)`), so a copied card follows the application's theme and dark mode. Each card also links light and dark PNG captures hosted with the docs site (`gallery-shots/<component>/<slug>.<theme>.png`, written by `apps/ui/scripts/gallery-shots.mjs` in the Pages deploy).
@@ -67,6 +68,15 @@ npx -y @c2n/mcp validate --hook         # Claude Code PostToolUse hook: reads th
 ```
 
 It reports native `<button>`/`<input>`/`<select>`/`<textarea>`/`<dialog>`/`<details>`/`<progress>` elements that a `c2-*` element replaces, unknown `c2-*` tags, attributes, slots and `--c2-*` variables (with "did you mean"), events a `c2-*` element does not fire (with its event list), a static camelCase attribute the element ignores (`rowKey` for `row-key`), and box styling on a `c2-*` host (`border`, `padding`, `background`, `box-shadow`, `outline`; a radius alone is fine). A line holding `c2n-ignore`, or the line after a comment holding it, is skipped. In hook mode the findings go to stderr with exit code 2, which Claude Code hands back to the agent; `npx -y @c2n/skill install` registers that hook in `.claude/settings.json`.
+
+## Changes between versions
+
+`get_changes` is also a CLI. An agent upgrading an app asks the version it upgrades to, which knows releases an older running server does not:
+
+```bash
+npx -y @c2n/mcp@1.0.40 changes --from 1.0.30 --tags c2-table,c2-select   # breaking changes (with migration), fixes, features
+npx -y @c2n/mcp changes --from 1.0.30 --format json
+```
 
 Resources: `c2n://components`, `c2n://components/{tag}`, `c2n://theme`, `c2n://guide/{topic}`.
 

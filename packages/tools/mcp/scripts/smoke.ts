@@ -23,7 +23,7 @@ const client = new Client({ name: 'c2n-smoke', version: '0.0.0' })
 await client.connect(new StdioClientTransport({ command: process.execPath, args: [entry], cwd: packageRoot }))
 
 const { tools } = await client.listTools()
-assert(tools.length === 11, `expected 11 tools, got ${tools.length}: ${tools.map((t) => t.name).join(', ')}`)
+assert(tools.length === 12, `expected 12 tools, got ${tools.length}: ${tools.map((t) => t.name).join(', ')}`)
 
 const list = textOf(await client.callTool({ name: 'list_components', arguments: {} }))
 assert(list.includes('c2-button') && list.includes('@c2n/button'), 'list_components lacks c2-button')
@@ -85,6 +85,7 @@ const issue = textOf(
       expected: 'The bar fills the column',
       actual: 'It is as wide as its label',
       repro: '<c2-table rowz="[]"></c2-table>',
+      confirmed: 'Opened the page: the bar is 48px wide in a 200px column.',
       searchExisting: false,
     },
   }),
@@ -92,6 +93,7 @@ const issue = textOf(
 assert(issue.includes('## c2-table: renderCell node does not fill the cell'), 'report_issue should title the draft with the tag')
 assert(issue.includes('issues/new?template=component-feedback.yml'), 'report_issue should link the issue form')
 assert(issue.includes('Check the reproduction first'), 'report_issue should validate the reproduction')
+assert(issue.includes('the bar is 48px wide') && !issue.includes('**Unconfirmed:**'), 'report_issue should take how the reproduction was run')
 
 const presets = textOf(await client.callTool({ name: 'get_presets', arguments: { tag: 'c2-button' } }))
 assert(presets.includes('```css'), 'get_presets should return css blocks')
@@ -127,6 +129,16 @@ assert(
   validation.includes('native-element') && validation.includes('`row-key`') && validation.includes("import '@c2n/components/table'"),
   'validate_markup should flag the native button and the camelCase attribute',
 )
+
+const registryVersion = loadRegistry().c2nVersion
+const changes = textOf(await client.callTool({ name: 'get_changes', arguments: { from: '1.0.0', to: registryVersion, tags: ['c2-table'] } }))
+assert(
+  changes.includes('## Breaking changes') && changes.includes('Migration:'),
+  `get_changes should list breaking changes with migration notes:\n${changes.slice(0, 400)}`,
+)
+// The tag filter: a fix to another component is left out (every breaking change stays, whatever its scope).
+const fixes = changes.split('## Fixes')[1]?.split('\n## ')[0] ?? ''
+assert(!/\*\*steps:\*\*/.test(fixes), `get_changes tags should leave out other components' fixes:\n${fixes.slice(0, 400)}`)
 
 const guide = textOf(await client.callTool({ name: 'get_workflow_guide', arguments: { topic: 'variant-components' } }))
 assert(guide.includes('::part'), 'guide text missing')

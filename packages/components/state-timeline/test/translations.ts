@@ -12,6 +12,13 @@ addTranslations({
       outside: '{0} hors {1}',
       noTime: 'aucun temps',
       left: 'encore {0}',
+      days: '{1} j',
+      hours: { one: '{1} heure', other: '{1} heures' },
+      minutes: '{1} min',
+      seconds: '{1} s',
+      milliseconds: '{1} ms',
+      lessThan: 'moins de {0}',
+      pair: '{0} et {1}',
     },
   },
 })

@@ -23,12 +23,16 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-10-14T08:00:00Z'))
 })
 
-test('shows the first free day, its times grouped by period in the zone, taken ones named as such, booked days disabled', async ({ page, renderScenario }) => {
+test('shows the first free day, its times grouped by period in the zone, taken ones named as such, booked days without a dot', async ({
+  page,
+  renderScenario,
+}) => {
   await renderScenario(scenario())
   await expect(picker(page)).toHaveHostAria('role', 'group')
   await expect(picker(page)).toHaveHostAria('aria-label', 'Choose a time')
   await expect(page.getByRole('option', { name: /^Wednesday,? 14 October 2026/ })).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByRole('option', { name: /^Thursday,? 15 October 2026/ })).toHaveAttribute('aria-disabled', 'true')
+  // The 15th is fully booked: no dot, but it can still be picked (see the next test).
+  await expect(page.getByRole('option', { name: /^Thursday,? 15 October 2026$/ })).not.toHaveAttribute('aria-disabled', 'true')
   await expect(page.getByRole('option', { name: /^Friday,? 16 October 2026, times available$/ })).toBeVisible()
   await expect(page.getByRole('listbox', { name: 'Morning' }).getByRole('option')).toHaveText([/^0?9:00$/, /^0?9:30$/])
   await expect(page.getByRole('listbox', { name: 'Afternoon' }).getByRole('option')).toHaveText([/^14:00$/])
@@ -63,6 +67,12 @@ test('a day with no free time offers the next one; showing a day fires date-chan
   expect(await events(page)).toEqual([{ date: '2026-10-14' }, { date: '2026-10-16' }])
 })
 
+test('the next available day stays within min', async ({ page, renderScenario }) => {
+  // The 14th has free times but lies before min: the offer skips to the 16th.
+  await renderScenario(scenario('date="2026-10-13" min="2026-10-15"'))
+  await expect(page.getByRole('button', { name: /Next available: Friday,? 16 October/ })).toBeVisible()
+})
+
 test('the times have one tab stop; the arrows move across groups and step over taken times; Enter picks', async ({ page, renderScenario }) => {
   await renderScenario(scenario())
   await page.getByRole('option', { name: /^0?9:00$/ }).focus()
@@ -85,8 +95,20 @@ test('times are filed under their day in the time zone shown; show-end shows the
     /18:30\s*–\s*19:00/,
     /23:00\s*–\s*23:30/,
   ])
-  // Its only time on the 15th is taken, so the 15th is booked.
-  await expect(page.getByRole('option', { name: /^Thursday,? 15 October 2026/ })).toHaveAttribute('aria-disabled', 'true')
+  // Its only time on the 15th is taken, so the 15th is booked: picked, it says so and offers the next free day.
+  await page.getByRole('option', { name: /^Thursday,? 15 October 2026$/ }).click()
+  await expect(picker(page).locator('[part="empty"]')).toContainText(/No times on Thursday,? 15 October/)
+})
+
+test('a fully booked day can be picked: it says there are no times and offers the next free day', async ({ page, renderScenario }) => {
+  await renderScenario(scenario())
+  await watch(picker(page), 'date-change')
+  await page.getByRole('option', { name: /^Thursday,? 15 October 2026$/ }).click()
+  await expect(picker(page).locator('[part="empty"]')).toContainText(/No times on Thursday,? 15 October/)
+  await expect(picker(page).locator('[role="status"]')).toHaveText(/No times on Thursday,? 15 October/)
+  expect(await events(page)).toEqual([{ date: '2026-10-15' }])
+  await page.getByRole('button', { name: /Next available: Friday,? 16 October/ }).click()
+  await expect(page.getByRole('listbox', { name: /Friday,? 16 October/ }).first()).toBeVisible()
 })
 
 test('loading shows a busy list; text follows the language', async ({ page, renderScenario }) => {
@@ -205,4 +227,35 @@ test('a value whose slot is no longer loaded is still dropped when its day close
       })),
     )
     .toEqual({ valid: false, submitted: null })
+})
+
+test("a page's silent form.checkValidity() leaves a required picker with no value unannounced", async ({ page, renderScenario, browserName }) => {
+  test.skip(browserName !== 'chromium', 'reads the accessibility tree over CDP')
+  await renderScenario(
+    `<form lang="en-GB"><c2-time-slot-picker required label="Time" time-zone="UTC" slots='${SLOTS}'></c2-time-slot-picker><button>Book</button></form>`,
+  )
+  await page.locator('form').evaluate((form: HTMLFormElement) => form.checkValidity())
+  await expect(page.getByRole('listbox', { name: /^Morning/ })).not.toHaveAttribute('aria-invalid', 'true')
+  expect(await axInvalid(page, 'group', 'Time')).not.toBe('true')
+})
+
+test('a failed submit announces a required picker with no value as invalid', async ({ page, renderScenario, browserName }) => {
+  test.skip(browserName !== 'chromium', 'reads the accessibility tree over CDP')
+  await renderScenario(
+    `<form lang="en-GB"><c2-time-slot-picker required label="Time" time-zone="UTC" slots='${SLOTS}'></c2-time-slot-picker><button>Book</button></form>`,
+  )
+  await page.getByRole('button', { name: 'Book' }).click()
+  await expect.poll(() => axInvalid(page, 'group', 'Time')).toBe('true')
+  await expect(page.getByRole('listbox', { name: /^Morning/ })).toHaveAttribute('aria-invalid', 'true')
+})
+
+test('reportValidity() right after insertion, before the first render, reports a required time-slot-picker with no value', async ({ page, renderScenario }) => {
+  await renderScenario('<form></form>')
+  const result = await page.locator('form').evaluate((form: HTMLFormElement) => {
+    const element = document.createElement('c2-time-slot-picker') as HTMLElement & { required: boolean; reportValidity(): boolean }
+    element.required = true
+    form.append(element)
+    return element.reportValidity()
+  })
+  expect(result).toBe(false)
 })

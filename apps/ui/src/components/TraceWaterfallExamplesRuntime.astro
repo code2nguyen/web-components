@@ -1,6 +1,6 @@
 ---
 /**
- * Plays the application's part in the trace-waterfall gallery: the French of the En français card, under `lang="fr"`.
+ * Plays the application's part in the trace-waterfall gallery: the French of the Language section's cards, under `lang="fr"`.
  */
 ---
 
@@ -13,6 +13,13 @@
         label: 'Trace',
         empty: 'Aucun span',
         error: 'Erreur',
+        spans: { one: '{1} opération', other: '{1} opérations' },
+        offset: 'à {0}',
+        microseconds: '{1} µs',
+        milliseconds: '{1} ms',
+        seconds: '{1} s',
+        minutes: { one: '{1} minute', other: '{1} minutes' },
+        pair: '{0} et {1}',
       },
     },
   })

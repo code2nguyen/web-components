@@ -82,7 +82,7 @@ await writeFormatted(catalog, renderCatalog())
 const pluginJson = {
   name: 'c2n',
   description:
-    'Build UI with the c2n web components (c2-* Lit elements from @c2n/*): theme once with @c2n/theme, use the tags directly, turn repeated looks into variant components. Bundles the @c2n/mcp server.',
+    'Build UI with the c2n web components (c2-* Lit elements from @c2n/*): theme once with @c2n/theme, use the tags directly, turn repeated looks into variant components; upgrade an app to a newer c2n, migrating breaking changes and retiring workarounds. Bundles the @c2n/mcp server.',
   version,
   author: { name: 'code2nguyen' },
   homepage: 'https://code2nguyen.github.io/web-components/',
@@ -105,7 +105,8 @@ await writeFormatted(
           interface: {
             displayName: 'c2n Web Components',
             shortDescription: 'Build and theme applications with c2n components',
-            longDescription: 'Component APIs, examples, theme guidance and reusable workflows for applications built with @c2n web components.',
+            longDescription:
+              'Component APIs, examples, theme guidance, reusable workflows and version upgrades for applications built with @c2n web components.',
             developerName: 'code2nguyen',
             category: 'Developer Tools',
             capabilities: ['Read'],
