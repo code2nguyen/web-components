@@ -73,6 +73,11 @@ body:
       label: Minimal reproduction
       description: The smallest markup, CSS or script that shows it.
       render: html
+  - type: textarea
+    id: confirmed
+    attributes:
+      label: How it was confirmed
+      description: For a bug or something documented that does not work, how you ran the reproduction against the real element (a test, the page in a browser) and what it showed. No paths, internal URLs, names or data.
   - type: checkboxes
     id: drafted
     attributes:

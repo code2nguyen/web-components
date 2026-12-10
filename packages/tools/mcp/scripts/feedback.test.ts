@@ -149,3 +149,60 @@ test('the suggested gh command quotes the title so the shell expands nothing in 
   const report = renderFeedbackReport({ draft, env, duplicates: [], reproFindings: [], unknownComponent: false })
   assert.ok(report.includes("--title 'c2-table: `renderCell` $(whoami)'"))
 })
+
+test('a bug or gap report says how its reproduction was run, or is marked unconfirmed', () => {
+  for (const kind of ['bug', 'gap'] as const) {
+    // Not run: the draft, the form and the report all say so, so a reading of the code is not taken for a bug.
+    const bug = { ...input, kind }
+    const unconfirmed = buildIssueDraft(bug, env)
+    assert.equal(unconfirmed.unconfirmed, true)
+    assert.match(unconfirmed.body, /### How it was confirmed\n\nNot run: unconfirmed\./)
+    assert.equal(new URL(unconfirmed.url).searchParams.get('confirmed'), 'Not run: unconfirmed.')
+    const report = renderFeedbackReport({ draft: unconfirmed, env, duplicates: [], reproFindings: [], unknownComponent: false })
+    assert.match(report, /\*\*Unconfirmed:\*\* nothing says the reproduction was run/)
+    assert.match(report, /Reading the built code is not a reproduction/)
+
+    const run = 'A Playwright test: the cell measured 48px wide, the column 200px.'
+    const confirmed = buildIssueDraft({ ...bug, confirmed: run }, env)
+    assert.equal(confirmed.unconfirmed, false)
+    assert.ok(confirmed.body.includes(`### How it was confirmed\n\n${run}`))
+    assert.equal(new URL(confirmed.url).searchParams.get('confirmed'), run)
+    assert.doesNotMatch(renderFeedbackReport({ draft: confirmed, env, duplicates: [], reproFindings: [], unknownComponent: false }), /Unconfirmed/)
+
+    // A long report has its other fields cut, never whether it was run.
+    const long = buildIssueDraft({ ...bug, actual: 'x'.repeat(9000) }, env)
+    assert.ok(long.shortened.includes('actual'))
+    assert.equal(new URL(long.url).searchParams.get('confirmed'), 'Not run: unconfirmed.')
+    // A long account of the run is cut like the rest, so the link still opens the form.
+    for (const text of ['Playwright output: ' + 'x'.repeat(8000), '表'.repeat(1500)]) {
+      const draft = buildIssueDraft({ ...bug, confirmed: text }, env)
+      assert.ok(draft.url.length <= MAX_URL_LENGTH, `${draft.url.length}`)
+      assert.ok(draft.shortened.includes('confirmed'))
+      assert.ok(!draft.shortened.includes('title'))
+      assert.ok(draft.body.includes(text))
+    }
+
+    // Text that encodes long empties whole fields and the title, never the short marker.
+    const cjk = buildIssueDraft(
+      {
+        ...bug,
+        title: '表'.repeat(1000),
+        building: '表'.repeat(3000),
+        expected: '表'.repeat(3000),
+        actual: '表'.repeat(3000),
+        workaround: '表'.repeat(3000),
+        repro: '表'.repeat(3000),
+      },
+      env,
+    )
+    assert.ok(cjk.url.length <= MAX_URL_LENGTH)
+    assert.equal(new URL(cjk.url).searchParams.get('confirmed'), 'Not run: unconfirmed.')
+  }
+
+  // A feature request, a papercut or a docs report has no failure to see.
+  for (const kind of ['feature', 'papercut', 'docs'] as const) {
+    const draft = buildIssueDraft({ ...input, kind }, env)
+    assert.equal(draft.unconfirmed, false, kind)
+    assert.doesNotMatch(draft.body, /How it was confirmed/, kind)
+  }
+})

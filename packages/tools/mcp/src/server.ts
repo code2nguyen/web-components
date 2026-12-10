@@ -111,7 +111,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
         'adapt the chosen card to the application tokens (its remaining colour literals are accents to swap), and start a variant from it with generate_variant `example`.',
         'When a look repeats, call generate_variant (css | html | lit) instead of repeating inline styles.',
         'Before finishing, call validate_markup on the markup and CSS you wrote and fix what it reports.',
-        'When you notice c2n itself could be better (a component bug, a missing feature or component, a workaround or hack you had to write, docs or an answer of this server that is wrong), mark any workaround with a `c2n-workaround: <reason>` comment and ask the developer whether to report it: once per problem, at the end of the task unless it blocks you. If they agree, draft it with report_issue; they review and submit it, you never do.',
+        'When you notice c2n itself could be better (a component bug, a missing feature or component, a workaround or hack you had to write, docs or an answer of this server that is wrong), mark any workaround with a `c2n-workaround: <reason>` comment (for a component bug, or documented behaviour that does not work, only after running the documented markup against the real element, in a test or the page, and seeing it fail: reading the built code is not a reproduction; a missing feature needs no run) and ask the developer whether to report it: once per problem, at the end of the task unless it blocks you. If they agree, draft it with report_issue; they review and submit it, you never do.',
         'get_workflow_guide explains the application workflow, theming, variant components and framework notes.',
       ].join(' '),
     },
@@ -521,7 +521,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
     {
       title: 'Draft a component issue',
       description:
-        'Drafts a GitHub issue about c2n met while building an app: a component bug, something documented that does not work, a missing feature or component, an API that made the common case hard, a mismatch between get_component and the behaviour, or a workaround you had to write (plain HTML instead of a c2-* element, a CSS or timing hack). Fills in the installed version and the framework, checks the reproduction with validate_markup, looks for existing issues that name the component (only its tag is sent to GitHub), and returns the draft plus a link that opens the pre-filled issue form. It never submits anything: show the draft to the developer, who reviews it and submits it. Keep the reproduction minimal and free of application code, internal URLs, names and data. Ask the developer first whether they want to report it, and call it only when they agree.',
+        'Drafts a GitHub issue about c2n met while building an app: a component bug, something documented that does not work, a missing feature or component, an API that made the common case hard, a mismatch between get_component and the behaviour (a bug), or a workaround you had to write (plain HTML instead of a c2-* element, a CSS or timing hack). Fills in the installed version and the framework, checks the reproduction with validate_markup, looks for existing issues that name the component (only its tag is sent to GitHub), and returns the draft plus a link that opens the pre-filled issue form. For a bug or gap, run the reproduction first and say how in `confirmed`: a bug or gap report built from reading the code alone is marked unconfirmed. It never submits anything: show the draft to the developer, who reviews it and submits it. Keep the reproduction minimal and free of application code, internal URLs, names and data. Ask the developer first whether they want to report it, and call it only when they agree.',
       inputSchema: {
         component: z.string().min(1).describe('The element or package the problem is in: `c2-table`, `table` or `@c2n/table`'),
         kind: z
@@ -536,6 +536,12 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
         workaround: z.string().optional().describe('What was done instead, if anything'),
         repro: z.string().optional().describe('The smallest markup, CSS or script that shows it (checked with validate_markup)'),
         reproFilename: z.string().optional().describe('File name that sets how the reproduction is read (`repro.tsx`, `repro.css`); HTML by default'),
+        confirmed: z
+          .string()
+          .optional()
+          .describe(
+            'How the reproduction was run against the real element (a test, the page in a browser) and what it showed, in a sentence or two without paths, internal URLs, names or data (it is published with the issue). Run it before reporting: reading the built code is not a reproduction. Without it, a report of something wrong is marked unconfirmed',
+          ),
         searchExisting: z
           .boolean()
           .default(true)
@@ -544,7 +550,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    async ({ component, kind, title, building, expected, actual, workaround, repro, reproFilename, searchExisting, format }) => {
+    async ({ component, kind, title, building, expected, actual, workaround, repro, reproFilename, confirmed, searchExisting, format }) => {
       const installedApi = withInstalledApi(registry)
       const resolved = resolveElement(installedApi, component)
       // A package reached through the umbrella reports the umbrella's version (`via`); without either, the umbrella's.
@@ -562,7 +568,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
         registryVersion: registry.c2nVersion,
         framework: detectFramework(projectRoot()),
       }
-      const draft = buildIssueDraft({ component, kind, title, building, expected, actual, workaround, repro, reproFilename }, env)
+      const draft = buildIssueDraft({ component, kind, title, building, expected, actual, workaround, repro, reproFilename, confirmed }, env)
       const reproFindings = repro?.trim() ? validateMarkup(installedApi, repro, reproFilename).findings : []
       const duplicates = searchExisting ? await findDuplicates(env.tag) : undefined
       const report = { draft, env, duplicates, reproFindings, unknownComponent: !resolved }
