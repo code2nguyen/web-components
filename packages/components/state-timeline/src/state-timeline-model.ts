@@ -308,9 +308,11 @@ function integer(value: number, locale: string): string {
 }
 
 /**
- * "2 d 3 h", "1 h 15 min", "45 s", "250 ms": the two largest non-zero units, rounded to `step` milliseconds (one second
- * by default). A positive duration shorter than the step reads "< 1 min" (or the step's unit). `units` writes each
- * amount and `locale` its digits, English by default; the element passes its translated messages and its language.
+ * "2 d 3 h", "1 h 15 min", "45 s", "250 ms": the largest non-zero unit, then the unit right below it when that one is
+ * not zero ("1 h" for an hour and 30 seconds: a unit further down is too fine to matter). With a `step` of one second
+ * or less (the default), a duration under a second reads in milliseconds. With a longer step, the duration is rounded
+ * to it, and one under half a step reads "< 1 min" (or "< 1 s"). `units` writes each amount and `locale` its digits,
+ * English by default; the element passes its translated messages and its language.
  */
 export function formatDuration(ms: number, step = SECOND, units: DurationUnits = englishDurationUnits, locale = 'en'): string {
   const write = (unit: (amount: number, text: string) => string, amount: number) => unit(amount, integer(amount, locale))
