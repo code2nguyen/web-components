@@ -83,8 +83,8 @@ function periodOf(minutes: number): Period {
  * `slots` lists the times, each an ISO `start` (with its offset), an optional `end`, and `available: false` for one
  * that is taken. They are shown in `time-zone` (the browser's zone by default) and filed under their day in that zone.
  * Days with a free time carry a dot. A day without one, whether its times are all taken or `slots` lists none, can
- * still be picked: it says it has no times and offers a jump to the next day that has. Only `disabled-dates` closes days
- * so that they cannot be picked (a weekly closing day, a holiday), each with an optional reason read with the day; a
+ * still be picked: it says it has no times and offers a jump to the next day that has (within `min`–`max`, the range the
+ * row of days shows). Only `disabled-dates` closes days so that they cannot be picked (a weekly closing day, a holiday), each with an optional reason read with the day; a
  * closed day offers no times even when `slots` lists some.
  *
  * To pick the day with another control (a month calendar), hide the row of days with `::part(days) { display: none }`
@@ -548,7 +548,7 @@ export class TimeSlotPicker extends LitElement {
     }
     const list = this.slotsOn(this.shownDate)
     if (!list.some((placed) => placed.available)) {
-      const next = this.freeDays.find((day) => day > this.shownDate && (!parseDate(this.max) || day <= this.max))
+      const next = this.freeDays.find((day) => day > this.shownDate && (!parseDate(this.min) || day >= this.min) && (!parseDate(this.max) || day <= this.max))
       return html`<div class="empty" part="empty">
         <span>${this.msg.t('noTimes', this.longDate(this.shownDate))}</span>
         ${
