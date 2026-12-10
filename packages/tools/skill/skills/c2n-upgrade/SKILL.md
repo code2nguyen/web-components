@@ -31,7 +31,7 @@ Record these before changing anything, in a scratch note you keep for the report
 npx -y @c2n/mcp@<to> changes --from <from> --tags <tags from step 1.3, comma-separated>
 ```
 
-Run the `to` version: it knows the releases an older server does not. The c2n MCP tool `get_changes` (same arguments) answers too when the running server is at least `to`, but a long answer leaves out whole sections to fit (it says which); the command never does. The answer lists, newest first:
+When step 1.3 found no `c2-*` tag, leave `--tags` out: the answer then lists every change. Run the `to` version: it knows the releases an older server does not. The c2n MCP tool `get_changes` (same arguments) answers too when the running server is at least `to`, but a long answer leaves out whole sections to fit (it says which); the command never does. The answer lists, newest first:
 
 - **Breaking changes**, each with its migration note: what changed for an app and what to write instead. Each one that touches the app is step 4's work.
 - **Fixes**: a fix to a component the app works around may make the workaround unnecessary (step 6).
