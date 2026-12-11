@@ -207,7 +207,7 @@ The trigger is the `--c2-select__button--*` family: a border per side, radius pe
 
 ## Icons
 
-`button-prefix-icon` and `button-suffix-icon` take any inline SVG or icon component; the default chevron flips while the dropdown is open.
+`button-prefix-icon` and `button-suffix-icon` take any inline SVG or icon component; the default chevron flips while the dropdown is open. A `hidden` element in `button-suffix-icon` removes the arrow.
 
 <GalleryGrid>
 
@@ -243,6 +243,20 @@ The trigger is the `--c2-select__button--*` family: a border per side, radius pe
     <path d="m7 15 5 5 5-5"></path>
     <path d="m7 9 5-5 5 5"></path>
   </svg>
+  <c2-list-item value="light">Light</c2-list-item>
+  <c2-list-item value="dark">Dark</c2-list-item>
+  <c2-list-item value="system">System</c2-list-item>
+</c2-select>
+```
+
+```html tag=MdxCodeBlock,label=No arrow
+<style>
+  .no-arrow {
+    width: 190px;
+  }
+</style>
+<c2-select value="light" class="no-arrow" client:only="lit">
+  <span slot="button-suffix-icon" hidden></span>
   <c2-list-item value="light">Light</c2-list-item>
   <c2-list-item value="dark">Dark</c2-list-item>
   <c2-list-item value="system">System</c2-list-item>
