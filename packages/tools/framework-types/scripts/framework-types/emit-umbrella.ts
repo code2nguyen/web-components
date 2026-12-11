@@ -244,6 +244,8 @@ function emitPackageJson(entries: UmbrellaEntry[], umbrellaDir: string, packageD
   exports['./react'] = { types: './dist/react.d.ts', default: './dist/react.js' }
   exports['./vue'] = { types: './dist/vue.d.ts', default: './dist/vue.js' }
   for (const stylesheet of THEME_STYLESHEETS) exports[`./${stylesheet}`] = `./${stylesheet}`
+  // One per bundled component package, written by `scripts/bundle.ts`: `@c2n/components/theme/button.css`.
+  exports['./theme/*.css'] = './dist/theme/*.css'
   exports['./custom-elements.json'] = './custom-elements.json'
   exports['./package.json'] = './package.json'
 

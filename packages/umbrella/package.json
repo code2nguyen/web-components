@@ -1274,6 +1274,7 @@
     "./theme.css": "./theme.css",
     "./base.css": "./base.css",
     "./tokens.css": "./tokens.css",
+    "./theme/*.css": "./dist/theme/*.css",
     "./custom-elements.json": "./custom-elements.json",
     "./package.json": "./package.json"
   },

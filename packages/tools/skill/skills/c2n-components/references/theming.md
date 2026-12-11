@@ -13,6 +13,16 @@
 import '@c2n/components/theme.css' // tokens + base theme, once
 ```
 
+For a smaller CSS bundle in an app that uses only a few components, replace `theme.css` with the tokens and one stylesheet per component package used, all `@import`ed from one global stylesheet (imported one by one from JavaScript, a bundler processes each separately and can repeat shared mappings):
+
+```css
+@import '@c2n/components/tokens.css';
+@import '@c2n/components/theme/button.css';
+@import '@c2n/components/theme/select.css'; /* also themes the list and overlay c2-select renders */
+```
+
+Every `@c2n/components/<name>` has a `@c2n/components/theme/<name>.css` (it maps nothing for a component with nothing to theme). A component that no imported stylesheet covers (directly, or as one rendered inside an imported component) keeps its built-in look and ignores the tokens and dark mode, so keep the list in step with the component imports; default to `theme.css`.
+
 ```css
 :root {
   --c2-theme--color-primary: #7c3aed;
