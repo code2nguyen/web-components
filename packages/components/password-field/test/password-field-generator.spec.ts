@@ -279,6 +279,21 @@ test('the regenerate and copy buttons of the generator are hidden through their 
   await renderScenario('<c2-password-field generator></c2-password-field>')
   await page.getByRole('button', { name: 'Generate password' }).click()
   await expect(suggestion(page)).toHaveText(/^.{16}$/)
+  // A popup is measured once its opening animation has run: wait until the box stops moving.
+  {
+    let last = ''
+    await expect
+      .poll(
+        async () => {
+          const box = JSON.stringify(await page.locator('c2-password-field').locator('[part="generator-copy"]').boundingBox())
+          const still = box === last
+          last = box
+          return still
+        },
+        { intervals: [100] },
+      )
+      .toBe(true)
+  }
   const host = page.locator('c2-password-field')
   const regenerate = host.locator('[part="generator-regenerate"]')
   const copy = host.locator('[part="generator-copy"]')

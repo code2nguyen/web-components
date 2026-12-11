@@ -261,6 +261,21 @@ test('the chevron and the search icon hide through their parts, leaving no room 
   await countryButton(page).click()
   const search = page.getByRole('combobox', { name: 'Search countries' })
   await expect(searchIcon).toBeVisible()
+  // A popup is measured once its opening animation has run: wait until the box stops moving.
+  {
+    let last = ''
+    await expect
+      .poll(
+        async () => {
+          const box = JSON.stringify(await search.boundingBox())
+          const still = box === last
+          last = box
+          return still
+        },
+        { intervals: [100] },
+      )
+      .toBe(true)
+  }
   const searchStart = (await search.boundingBox())!.x
 
   await page.addStyleTag({ content: '.bare::part(chevron-icon), .bare::part(search-icon) { display: none }' })

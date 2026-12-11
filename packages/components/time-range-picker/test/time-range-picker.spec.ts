@@ -300,6 +300,21 @@ test('every built-in glyph and button is a part an app can hide, and none leaves
   expect(refresh.x - (range.x + range.width)).toBeCloseTo(8, 0)
 
   await open(page)
+  // A popup is measured once its opening animation has run: wait until the box stops moving.
+  {
+    let last = ''
+    await expect
+      .poll(
+        async () => {
+          const box = JSON.stringify(await host.locator('.search input').boundingBox())
+          const still = box === last
+          last = box
+          return still
+        },
+        { intervals: [100] },
+      )
+      .toBe(true)
+  }
   await expect(part('search-icon')).toBeHidden()
   const search = await box('.search')
   const input = await box('.search input')

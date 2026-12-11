@@ -712,6 +712,21 @@ test('the indicator column is hidden through ::part(indicator) and reserves no s
   <c2-menu-item value="reset">Reset</c2-menu-item>
 </c2-menu>`)
   await page.getByRole('button', { name: 'Actions' }).click()
+  // A popup is measured once its opening animation has run: wait until the box stops moving.
+  {
+    let last = ''
+    await expect
+      .poll(
+        async () => {
+          const box = JSON.stringify(await row(page, 'sidebar').locator('.indicator').boundingBox())
+          const still = box === last
+          last = box
+          return still
+        },
+        { intervals: [100] },
+      )
+      .toBe(true)
+  }
   for (const value of ['sidebar', 'reset']) {
     const indicator = row(page, value).locator('.indicator')
     const content = row(page, value).locator('.content')

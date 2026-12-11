@@ -44,6 +44,21 @@ test('the copy button, the link row, the close button and the handle are hidden 
   const handle = host.locator('c2-sheet').locator('[part~="handle"]')
   const targets = host.locator('.targets')
   for (const part of [copy, close, handle, row]) await expect(part).toBeVisible()
+  // A popup is measured once its opening animation has run: wait until the box stops moving.
+  {
+    let last = ''
+    await expect
+      .poll(
+        async () => {
+          const box = JSON.stringify(await row.boundingBox())
+          const still = box === last
+          last = box
+          return still
+        },
+        { intervals: [100] },
+      )
+      .toBe(true)
+  }
 
   await host.evaluate((element) => element.classList.add('no-copy'))
   await expect(copy).toBeHidden()

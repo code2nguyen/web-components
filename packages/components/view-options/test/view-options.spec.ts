@@ -344,6 +344,21 @@ test('the built-in icons and sort buttons hide through their parts and leave no 
   await expect(part('remove-sort-button')).toHaveCount(2)
   await expect(part('add-sort-button')).toBeVisible()
   await expect(part('add-sort-icon')).toBeVisible()
+  // The panel is measured once its opening animation has run: wait until the row stops changing.
+  {
+    let last = ''
+    await expect
+      .poll(
+        async () => {
+          const box = JSON.stringify(await host(page).locator('.sort').first().boundingBox())
+          const still = box === last
+          last = box
+          return still
+        },
+        { intervals: [100] },
+      )
+      .toBe(true)
+  }
   const sortWidth = await width(host(page).locator('.sort').first())
   const fieldWidth = await width(select(page, 'sort-field').first())
   const sortsHeight = await host(page)
