@@ -1,0 +1,17 @@
+{
+  "description": "Check c2n markup after Claude Code edits in applications that use c2n components",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/validate.mjs\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

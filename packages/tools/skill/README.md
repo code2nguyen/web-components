@@ -1,6 +1,19 @@
 # @c2n/skill
 
-Portable Agent Skill and MCP configuration for building applications with the `c2-*` elements from `@c2n/*`. The same package supports Claude Code, Codex, Google Antigravity and GitHub Copilot (VS Code).
+Build application UI with the `c2-*` elements from `@c2n/*`. The `c2n-components` skill teaches the agent the UI workflow; the matching MCP server supplies component APIs, examples, and theme tokens. The package supports Claude Code, Codex, Google Antigravity and GitHub Copilot (VS Code).
+
+## Claude Code plugin
+
+Inside Claude Code, install both skills and the MCP server with two commands:
+
+```text
+/plugin marketplace add code2nguyen/web-components
+/plugin install c2n@c2n
+```
+
+Install `@c2n/components` in the application, restart Claude Code, and ask it to build a screen with the `c2n-components` skill. The plugin supplies agent guidance and component facts; the application still needs the component package. Its edit hook checks c2n markup in projects that declare c2n components.
+
+For a skill-only installation through the skills CLI, run `npx skills add code2nguyen/web-components --skill c2n-components -a claude-code`. Add the MCP server separately if you use that route.
 
 ## Install in a project
 
@@ -68,22 +81,15 @@ To upgrade c2n, ask for it ("upgrade c2n to the latest version"), or invoke `c2n
 
 You can also invoke the installed `c2n-components` skill by name in clients that support explicit skill invocation. The agent should consult MCP first and inspect the installed package manifest when MCP is unavailable.
 
-## Plugin installation
+## Plugin layout
 
 The package root contains the portable Agent Plugins `plugin.json`, `mcp.json` and `skills/` layout used by Codex-compatible plugin hosts. Claude compatibility remains under `.claude-plugin/plugin.json` and `.mcp.json`.
-
-From this repository, Claude Code can install the marketplace plugin:
-
-```text
-/plugin marketplace add code2nguyen/web-components
-/plugin install c2n@c2n
-```
 
 The MCP server starts through the exact matching `@c2n/mcp` release. For an MCP-only setup, run `npx -y @c2n/mcp` from any stdio MCP client.
 
 See the [AI tools guide](https://code2nguyen.github.io/web-components/guides/ai-tools) for installation, verification, manual configuration and troubleshooting in each supported agent.
 
-For Claude Code the installer also adds a `PostToolUse` hook to `.claude/settings.json`: after each `Write`, `Edit` or `MultiEdit` of a markup, script or stylesheet file (HTML, JSX/TSX, Vue, Svelte, Astro, MDX, JS/TS, CSS/SCSS/Less), `c2n-mcp validate --hook` checks that file and hands the findings (native controls to replace, unknown tags, attributes, slots or variables) back to the agent, which fixes them in the same turn. Other files are not checked, and other hooks in the settings file are kept. Skip it with `--no-hook`; run the same check in CI with `npx -y @c2n/mcp validate src --strict`, which fails on warnings (such as a native control) as well as errors.
+For Claude Code the installer also adds a `PostToolUse` hook to `.claude/settings.json`: after each `Write`, `Edit` or `MultiEdit` of a markup, script or stylesheet file (HTML, JSX/TSX, Vue, Svelte, Astro, MDX, JS/TS, CSS/SCSS/Less), `c2n-mcp validate --hook` checks that file and hands the findings (native controls to replace, unknown tags, attributes, slots or variables) back to the agent, which fixes them in the same turn. Other files are not checked, and other hooks in the settings file are kept. Skip the installer hook with `--no-hook`. The Claude plugin includes its own hook; it runs only for applications declaring c2n components and yields to the project hook when both are installed. Run the same check in CI with `npx -y @c2n/mcp validate src --strict`, which fails on warnings (such as a native control) as well as errors.
 
 ## What the skill does
 

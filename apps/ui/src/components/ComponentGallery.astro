@@ -17,11 +17,25 @@ const groups = COMPONENT_CATEGORIES.map((category) => ({
   {
     groups.map((group) => (
       <section class="gallery__group">
-        <h3 class="gallery__group-title" id={`gallery-${group.category.toLowerCase().replace(/\s+/g, '-')}`}>
+        <h2 class="gallery__group-title" id={group.category.toLowerCase().replace(/\s+/g, '-')}>
           {group.category}
           <span class="gallery__count">{group.items.length}</span>
-        </h3>
+        </h2>
         <div class="gallery__grid">
+          {group.category === 'Chart' && (
+            <SiteCard hydrate="defined" flush class="gallery__card">
+              <div slot="media" class="gallery__canvas">
+                <Fragment set:html={componentPreviews['line-chart'] ?? ''} />
+              </div>
+              <a class="gallery__link" href={`${base}/components/chart`}>
+                <span class="gallery__title">
+                  Chart overview
+                  <c2-feather-arrow-right class="site-card__arrow" />
+                </span>
+                <span class="gallery__desc">Shared data, engines, legends, tooltips, events, states and theming.</span>
+              </a>
+            </SiteCard>
+          )}
           {group.items.map((component) => (
             <SiteCard hydrate="defined" flush class="gallery__card">
               <div slot="media" class="gallery__canvas">

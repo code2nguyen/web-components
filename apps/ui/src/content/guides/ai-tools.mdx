@@ -13,9 +13,26 @@ c2n provides two complementary tools for coding agents:
 
 When MCP is unavailable, the skill uses a compact bundled catalog for component discovery and reads installed packages' `custom-elements.json` manifests for exact, version-correct APIs. MCP can also run by itself, but installing both gives an agent the component facts and the conventions for applying them well.
 
-## Add the c2n MCP server
+## Claude Code: install the UI-building plugin
 
-The quickest start is one command in your agent's own CLI. It registers `@c2n/mcp`, which `npx` downloads and runs on demand, so nothing is added to the project's dependencies.
+Run these commands inside Claude Code. The plugin installs `c2n-components`, `c2n-upgrade`, and the matching MCP server together:
+
+```text tag=CodeBlock
+/plugin marketplace add code2nguyen/web-components
+/plugin install c2n@c2n
+```
+
+Install the components in the application with `npm install @c2n/components`. Restart Claude Code, then ask it to build a screen with the `c2n-components` skill. The plugin provides the workflow and component facts; `@c2n/components` provides the elements the application ships. Its edit hook checks c2n markup in projects that declare c2n components.
+
+The [skills CLI](https://www.skills.sh/docs/cli) also installs the UI-building skill into Claude Code. This route installs the skill alone, so add the MCP server separately if you want live component APIs:
+
+```bash tag=CodeBlock
+npx skills add code2nguyen/web-components --skill c2n-components -a claude-code
+```
+
+## Add the c2n MCP server alone
+
+For a client that only needs the server, register `@c2n/mcp` through its CLI. `npx` downloads and runs it on demand, so nothing is added to the project's dependencies.
 
 Claude Code:
 
@@ -24,13 +41,6 @@ claude mcp add --transport stdio c2n -- npx -y @c2n/mcp
 ```
 
 Add `--scope project` to write it to the project's `.mcp.json` and share it with the team; without it the server is registered for you only.
-
-Claude Code can also install c2n as a plugin, which bundles the skill and the MCP server together. Run these two commands inside Claude Code:
-
-```text tag=CodeBlock
-/plugin marketplace add code2nguyen/web-components
-/plugin install c2n@c2n
-```
 
 Codex:
 

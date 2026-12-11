@@ -1,0 +1,508 @@
+---
+import logoRef from '../assets/logo.svg?raw'
+import { rawElement } from '../utils/raw-element'
+
+const editorExample = '<c2-card>\n  <h2 slot="header">Hello</h2>\n  <c2-button>Ship it</c2-button>\n</c2-card>'
+const flowMarkup = rawElement('c2-flow', {
+  class: 'showcase__flow',
+  editable: true,
+  'aria-label': 'Design to build flow',
+  nodes: [
+    { id: 'design', label: 'Design', status: 'success' },
+    { id: 'build', label: 'Build', status: 'running' },
+  ],
+  edges: [{ source: 'design', target: 'build' }],
+})
+---
+
+<div class="showcase" aria-label="Live examples of c2n components">
+  <div class="showcase__tile showcase__tile--intro">
+    <span class="showcase__label">The interface kit</span>
+    <strong>One system.<br />Every screen.</strong>
+    <p>Compose accessible, themeable elements into the app you have in mind.</p>
+    <span class="showcase__mark" aria-hidden="true"><Fragment set:html={logoRef} /></span>
+  </div>
+
+  <div class="showcase__tile">
+    <span class="showcase__label">Inputs</span>
+    <div class="showcase__fields">
+      <c2-text-field aria-label="Email" placeholder="name@example.com"></c2-text-field>
+      <c2-select aria-label="Project" value="design">
+        <c2-list-item value="design">Design workspace</c2-list-item>
+        <c2-list-item value="engineering">Engineering workspace</c2-list-item>
+        <c2-list-item value="research">Research workspace</c2-list-item>
+      </c2-select>
+      <c2-checkbox checked>Send me updates</c2-checkbox>
+      <c2-switch class="showcase__switch" checked>Live preview</c2-switch>
+      <c2-slider value="65" aria-label="Example slider"></c2-slider>
+      <div class="showcase__button-variants">
+        <c2-button class="showcase__button">Save</c2-button>
+        <c2-button class="showcase__button showcase__button--outline">Preview</c2-button>
+        <c2-button class="showcase__button showcase__button--ghost">Reset</c2-button>
+      </div>
+    </div>
+  </div>
+
+  <div class="showcase__tile">
+    <span class="showcase__label">Data display</span>
+    <c2-card class="showcase__card">
+      <strong slot="header">Project workspace</strong>
+      <span>Everything your team needs in one place.</span>
+    </c2-card>
+    <div class="showcase__badges">
+      <c2-badge tone="success">Shipped</c2-badge>
+      <c2-badge tone="warning">In review</c2-badge>
+      <c2-status-light tone="success" pulse>Live</c2-status-light>
+    </div>
+    <div class="showcase__display-extras">
+      <c2-qr-code value="https://github.com/code2nguyen/web-components" size="72" aria-label="c2n project QR code"></c2-qr-code>
+      <div class="showcase__avatars" aria-label="Project contributors">
+        <c2-avatar name="Maya" src="/web-components/media/avatars/maya.jpg"></c2-avatar>
+        <c2-avatar name="Jordan" src="/web-components/media/avatars/jordan.jpg"></c2-avatar>
+        <c2-avatar name="Lin" src="/web-components/media/avatars/lin.jpg"></c2-avatar>
+      </div>
+    </div>
+  </div>
+
+  <div class="showcase__tile">
+    <span class="showcase__label">Editors</span>
+    <c2-code-editor class="showcase__editor" language="html" line-numbers value={editorExample}></c2-code-editor>
+    <Fragment set:html={flowMarkup} />
+  </div>
+
+  <div class="showcase__tile">
+    <span class="showcase__label">Area chart</span>
+    <c2-area-chart
+      class="showcase__chart"
+      label-field="day"
+      curve="smooth"
+      legend="none"
+      data='[{"day":"Mon","visits":180},{"day":"Tue","visits":240},{"day":"Wed","visits":205},{"day":"Thu","visits":315},{"day":"Fri","visits":285},{"day":"Sat","visits":380},{"day":"Sun","visits":420}]'
+    >
+      <c2-chart-series field="visits" label="Visits"></c2-chart-series>
+    </c2-area-chart>
+  </div>
+
+  <div class="showcase__tile">
+    <span class="showcase__label">Donut chart</span>
+    <c2-pie-chart
+      class="showcase__chart showcase__chart--donut"
+      label-field="channel"
+      inner-radius="0.57"
+      outer-radius="0.82"
+      legend="none"
+      labels="none"
+      data='[{"channel":"Direct","visits":46},{"channel":"Search","visits":32},{"channel":"Social","visits":22}]'
+    >
+      <c2-chart-series field="visits" label="Visits"></c2-chart-series>
+    </c2-pie-chart>
+  </div>
+
+  <div class="showcase__tile">
+    <span class="showcase__label">Progress display</span>
+    <div class="showcase__progress">
+      <div class="showcase__progress-bars">
+        <c2-progress value="72" show-value>Build complete</c2-progress>
+        <c2-progress value="48" show-value>Assets processed</c2-progress>
+      </div>
+      <c2-progress variant="circular" value="72" show-value label="Readiness"></c2-progress>
+    </div>
+    <c2-progress
+      class="showcase__milestone"
+      value="3"
+      max="4"
+      show-value
+      marks='[{"value":1,"label":"Draft"},{"value":2,"label":"Review"},{"value":3,"label":"Build"},{"value":4,"label":"Ship"}]'
+    >
+      Release checklist
+      <span slot="value">3 of 4</span>
+    </c2-progress>
+  </div>
+
+  <div class="showcase__tile">
+    <span class="showcase__label">Statistics</span>
+    <c2-stat class="showcase__stat" value="24.8k" label="Weekly visits" tone="positive">
+      <c2-badge slot="trend" tone="success">+12.4%</c2-badge>
+    </c2-stat>
+    <c2-rate class="showcase__rate" aria-label="Example rating" value="4.5" allow-half></c2-rate>
+    <div class="showcase__trend">
+      <span>Last 7 days</span>
+      <c2-sparkline aria-label="Weekly visits trend" type="area" tone="positive" data="[12.2,15.4,14.7,18.3,20.1,19.5,24.8]"></c2-sparkline>
+    </div>
+  </div>
+
+  <div class="showcase__tile showcase__tile--wide">
+    <span class="showcase__label">Grouped table</span>
+    <c2-group-table
+      class="showcase__table"
+      row-key="id"
+      group-by="team"
+      rows='[{"id":"1","name":"Ada Lovelace","team":"Design","status":"Active"},{"id":"2","name":"Grace Hopper","team":"Engineering","status":"Active"}]'
+    >
+      <c2-table-column field="name" header="Name" width="2fr"></c2-table-column>
+      <c2-table-column field="team" header="Team" hidden></c2-table-column>
+      <c2-table-column field="status" header="Status"></c2-table-column>
+    </c2-group-table>
+  </div>
+
+  <div class="showcase__tile showcase__tile--wide">
+    <span class="showcase__label">Pivot table</span>
+    <c2-pivot-table
+      class="showcase__pivot"
+      rows="region"
+      columns="quarter"
+      totals="columns"
+      values='[{"field":"orders","label":"Orders"}]'
+      data='[{"region":"Europe","quarter":"Q1","orders":948},{"region":"Europe","quarter":"Q2","orders":1007},{"region":"Europe","quarter":"Q3","orders":1046},{"region":"Europe","quarter":"Q4","orders":1155},{"region":"Americas","quarter":"Q1","orders":812},{"region":"Americas","quarter":"Q2","orders":923},{"region":"Americas","quarter":"Q3","orders":974},{"region":"Americas","quarter":"Q4","orders":1086},{"region":"Asia Pacific","quarter":"Q1","orders":685},{"region":"Asia Pacific","quarter":"Q2","orders":702},{"region":"Asia Pacific","quarter":"Q3","orders":736},{"region":"Asia Pacific","quarter":"Q4","orders":784},{"region":"Africa","quarter":"Q1","orders":416},{"region":"Africa","quarter":"Q2","orders":473},{"region":"Africa","quarter":"Q3","orders":501},{"region":"Africa","quarter":"Q4","orders":534}]'
+    ></c2-pivot-table>
+  </div>
+</div>
+
+<style lang="scss">
+  .showcase {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border: 1px solid var(--site-color-outline-variant);
+    border-radius: var(--site-radius-lg);
+    overflow: hidden;
+    background: var(--site-color-outline-variant);
+    gap: 1px;
+
+    &__tile {
+      min-width: 0;
+      min-height: 210px;
+      padding: 16px;
+      background: var(--site-color-surface);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+      overflow: hidden;
+    }
+    &__tile:nth-child(-n + 4) {
+      min-height: 300px;
+    }
+    &__label {
+      color: var(--site-color-on-surface-muted);
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    &__tile--intro {
+      background: linear-gradient(145deg, var(--site-color-primary-container), var(--site-color-surface) 76%);
+      strong {
+        font-size: clamp(1.2rem, 1.7vw, 1.5rem);
+        line-height: 1.12;
+        letter-spacing: -0.035em;
+      }
+      p {
+        margin: 0;
+        max-width: 18rem;
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--site-color-on-surface-variant);
+      }
+    }
+    &__mark {
+      display: block;
+      flex: none;
+      align-self: center;
+      margin-top: auto;
+      width: 116px;
+      height: 116px;
+      :global(svg) {
+        display: block;
+        width: 100%;
+        height: 100%;
+        animation: showcase-rotate 18s linear infinite;
+      }
+    }
+    &__fields,
+    &__badges,
+    &__avatars {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+    &__fields {
+      flex-direction: column;
+      align-items: stretch;
+      c2-select {
+        width: 100%;
+        --c2-select__button--padding: 7px 10px 7px 10px;
+      }
+      c2-slider {
+        width: 100%;
+      }
+    }
+    &__switch {
+      --c2-switch__track__checked--color: #8b5cf6;
+      --c2-switch__label--font-size: 13px;
+    }
+    &__button-variants {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      width: 100%;
+    }
+    &__button {
+      --c2-button__container--height: 28px;
+      --c2-button__container--padding-left: 10px;
+      --c2-button__container--padding-right: 10px;
+      --c2-button__container--font-size: 12px;
+    }
+    &__button--outline {
+      --c2-button__container--background-color: transparent;
+      --c2-button__container--color: var(--site-color-on-surface);
+      --c2-button__container--border: 1px solid var(--site-color-outline-variant);
+      --c2-button__container__hover--background-color: var(--site-color-surface-container-2);
+    }
+    &__button--ghost {
+      --c2-button__container--background-color: transparent;
+      --c2-button__container--color: var(--site-color-primary);
+      --c2-button__container__hover--background-color: var(--site-color-primary-container);
+    }
+    &__avatars {
+      gap: 7px;
+    }
+    &__card {
+      width: 100%;
+      --c2-card--background: linear-gradient(135deg, var(--site-color-primary-container), var(--site-color-surface) 85%);
+      --c2-card--border: 1px solid var(--site-color-outline-variant);
+      --c2-card--border-top-left-radius: 12px;
+      --c2-card--border-top-right-radius: 12px;
+      --c2-card--border-bottom-left-radius: 12px;
+      --c2-card--border-bottom-right-radius: 12px;
+    }
+    &__display-extras {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      c2-qr-code {
+        flex: none;
+      }
+      .showcase__avatars {
+        width: auto;
+        gap: 4px;
+      }
+    }
+    &__editor {
+      width: 100%;
+      --c2-code-editor--min-height: 130px;
+      --c2-code-editor--font-size: 11px;
+      --c2-code-editor--line-height: 1.4;
+      --c2-code-editor--border-radius: 10px;
+      --c2-code-editor--color: var(--site-color-on-surface);
+      --c2-code-editor__theme--token-tag: var(--site-color-primary);
+      --c2-code-editor__theme--token-string: var(--site-color-on-surface);
+      --c2-code-editor__theme--token-punctuation: var(--site-color-on-surface-variant);
+    }
+    :global(.showcase__flow) {
+      width: 100%;
+      --c2-flow--height: 112px;
+      --c2-flow__node--width: 84px;
+      --c2-flow__node--padding-top: 6px;
+      --c2-flow__node--padding-right: 8px;
+      --c2-flow__node--padding-bottom: 6px;
+      --c2-flow__node--padding-left: 8px;
+      --c2-flow__label--font-size: 11px;
+      --c2-flow__rank--gap: 24px;
+      --c2-flow__node--gap: 8px;
+    }
+    &__rate {
+      --c2-rate__icon--size: 27px;
+      --c2-rate__icon__filled--color: #f59e0b;
+    }
+    &__trend {
+      width: 100%;
+      display: grid;
+      gap: 5px;
+      color: var(--site-color-on-surface-muted);
+      font-size: 11px;
+      c2-sparkline {
+        width: 100%;
+        --c2-chart--width: 100%;
+        --c2-chart--height: 55px;
+      }
+    }
+    &__stat {
+      width: 100%;
+      --c2-stat--padding: 0;
+      --c2-stat--border: none;
+      --c2-stat--box-shadow: none;
+      --c2-stat__value--font-size: 28px;
+    }
+    &__progress {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+      &-bars {
+        flex: 1;
+        min-width: 0;
+        display: grid;
+        gap: 16px;
+      }
+      > c2-progress {
+        --c2-progress--size: 58px;
+        --c2-progress--height: 6px;
+      }
+    }
+    &__milestone {
+      width: 100%;
+      --c2-progress--height: 5px;
+      --c2-progress__indicator--background-color: #16a34a;
+      --c2-progress__mark__reached--background-color: #16a34a;
+      --c2-progress__mark--size: 9px;
+      --c2-progress__mark-label--font-size: 10px;
+      --c2-progress__label--font-size: 12px;
+      --c2-progress__value--font-size: 12px;
+    }
+    &__chart {
+      width: 100%;
+      height: 160px;
+      --c2-chart--width: 100%;
+      --c2-chart--height: 160px;
+      --c2-chart--padding: 0;
+      --c2-chart--border-top: none;
+      --c2-chart--border-right: none;
+      --c2-chart--border-bottom: none;
+      --c2-chart--border-left: none;
+      --c2-chart--background: transparent;
+      --c2-chart__series-1--color: var(--site-color-primary);
+      --c2-chart__area--opacity: 0.24;
+    }
+    &__chart--donut {
+      --c2-chart__series-1--color: var(--site-color-primary);
+      --c2-chart__series-2--color: #8b5cf6;
+      --c2-chart__series-3--color: #16a34a;
+    }
+    &__tile--wide {
+      grid-column: span 2;
+      min-height: 0;
+    }
+    &__table {
+      width: 100%;
+      height: 190px;
+    }
+    &__pivot {
+      width: 100%;
+      height: 190px;
+      max-width: 100%;
+      --c2-pivot-table--font-size: 13px;
+      --c2-pivot-table__cell--padding: 8px 13px;
+      --c2-pivot-table--max-height: none;
+      &::part(scroll) {
+        box-sizing: border-box;
+        width: 100%;
+        height: 100%;
+      }
+      &::part(table) {
+        width: 100%;
+      }
+    }
+    c2-avatar {
+      --c2-avatar--size: 34px;
+    }
+    :is(
+      c2-button,
+      c2-text-field,
+      c2-select,
+      c2-list-item,
+      c2-checkbox,
+      c2-slider,
+      c2-switch,
+      c2-card,
+      c2-badge,
+      c2-status-light,
+      c2-qr-code,
+      c2-avatar,
+      c2-code-editor,
+      c2-flow,
+      c2-rate,
+      c2-progress,
+      c2-stat,
+      c2-sparkline,
+      c2-area-chart,
+      c2-pie-chart,
+      c2-group-table,
+      c2-table-column,
+      c2-pivot-table
+    ):not(:defined) {
+      visibility: hidden;
+    }
+  }
+
+  @media (max-width: 999.98px) {
+    .showcase {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 479.98px) {
+    .showcase {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .showcase__tile {
+      min-height: 0;
+    }
+    .showcase__tile:nth-child(-n + 4) {
+      min-height: 0;
+    }
+    .showcase__mark {
+      width: 92px;
+      height: 92px;
+    }
+    .showcase__tile--wide {
+      grid-column: auto;
+    }
+    .showcase__pivot {
+      height: auto;
+      --c2-pivot-table--font-size: 11px;
+      --c2-pivot-table__cell--padding: 5px 5px;
+      &::part(scroll) {
+        height: auto;
+      }
+    }
+  }
+
+  @keyframes showcase-rotate {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .showcase__mark :global(svg) {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  import '@c2n/components/avatar'
+  import '@c2n/components/badge'
+  import '@c2n/components/button'
+  import '@c2n/components/card'
+  import '@c2n/components/checkbox'
+  import '@c2n/components/chart/area-chart'
+  import '@c2n/components/chart/chart-series'
+  import '@c2n/components/chart/pie-chart'
+  import '@c2n/components/chart/sparkline'
+  import '@c2n/components/code-editor'
+  import '@c2n/components/flow'
+  import '@c2n/components/pivot-table'
+  import '@c2n/components/progress'
+  import '@c2n/components/qr-code'
+  import '@c2n/components/rate'
+  import '@c2n/components/select'
+  import '@c2n/components/slider'
+  import '@c2n/components/stat'
+  import '@c2n/components/status-light'
+  import '@c2n/components/switch'
+  import '@c2n/components/table/group-table'
+  import '@c2n/components/text-field'
+</script>
