@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { THEME_LAYER, renderBaseCss, renderTokensCss } from './emit.ts'
+import { THEME_LAYER, renderBaseCss, renderComponentBaseCss, renderTokensCss } from './emit.ts'
 import type { TokenDef } from '../../src/tokens.ts'
 
 const tokens = [{ name: '--c2-theme--color-primary', light: '#2563eb', dark: '#60a5fa' }] as TokenDef[]
@@ -52,4 +52,39 @@ test('base.css keeps the component mapping inside the theme layer', () => {
   const { inside, outside } = splitLayer(css)
   assert.equal(outside.trim(), '')
   assert.match(inside, /--c2-button__container--background-color: var\(--c2-theme--color-primary, #2563eb\);/)
+})
+
+test('per-component CSS preserves only that package’s mappings', () => {
+  const classified = [
+    {
+      cssVar: { pkg: '@c2n/button', name: '--c2-button__container--background-color' },
+      result: { kind: 'mapped', token: '--c2-theme--color-primary', value: 'var(--c2-theme--color-primary, #2563eb)', rule: 'R2' },
+    },
+    {
+      cssVar: { pkg: '@c2n/switch', name: '--c2-switch__track--color' },
+      result: { kind: 'mapped', token: '--c2-theme--color-outline', value: 'var(--c2-theme--color-outline, #d4d4d8)', rule: 'R2' },
+    },
+  ] as Parameters<typeof renderBaseCss>[0]
+  const css = renderComponentBaseCss(classified, '@c2n/button')
+  const { inside } = splitLayer(css)
+  assert.match(inside, /--c2-button__container--background-color:/)
+  assert.doesNotMatch(inside, /--c2-switch__track--color:/)
+})
+
+test('per-component CSS includes transitive runtime component dependencies', () => {
+  const classified = [
+    { cssVar: { pkg: '@c2n/context-menu', name: '--c2-context-menu--color' }, result: { kind: 'mapped', value: 'red' } },
+    { cssVar: { pkg: '@c2n/menu', name: '--c2-menu--color' }, result: { kind: 'mapped', value: 'blue' } },
+    { cssVar: { pkg: '@c2n/list', name: '--c2-list--color' }, result: { kind: 'mapped', value: 'green' } },
+    { cssVar: { pkg: '@c2n/button', name: '--c2-button--color' }, result: { kind: 'mapped', value: 'yellow' } },
+  ] as Parameters<typeof renderBaseCss>[0]
+  const dependencies = new Map([
+    ['@c2n/context-menu', ['@c2n/menu']],
+    ['@c2n/menu', ['@c2n/list']],
+  ])
+  const css = renderComponentBaseCss(classified, '@c2n/context-menu', new Map(), dependencies)
+  assert.match(css, /--c2-context-menu--color:/)
+  assert.match(css, /--c2-menu--color:/)
+  assert.match(css, /--c2-list--color:/)
+  assert.doesNotMatch(css, /--c2-button--color:/)
 })

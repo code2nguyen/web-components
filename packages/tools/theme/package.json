@@ -5,7 +5,7 @@
   "type": "module",
   "main": "dist/tokens.js",
   "sideEffects": [
-    "*.css"
+    "**/*.css"
   ],
   "exports": {
     ".": {
@@ -19,6 +19,7 @@
     "./theme.css": "./dist/theme.css",
     "./tokens.css": "./dist/tokens.css",
     "./base.css": "./dist/base.css",
+    "./components/*.css": "./dist/components/*.css",
     "./tokens.json": "./dist/tokens.json",
     "./report.json": "./dist/report.json"
   },

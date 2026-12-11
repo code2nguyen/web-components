@@ -107,6 +107,26 @@ ${layered(blocks.join('\n\n'))}
 `
 }
 
+/** The same mappings as base.css, limited to one component package and its runtime component dependencies. */
+export function renderComponentBaseCss(
+  classified: ClassifiedVar[],
+  pkg: string,
+  covered: ReadonlyMap<string, string> = new Map(),
+  dependencies: ReadonlyMap<string, readonly string[]> = new Map(),
+): string {
+  const included = new Set<string>()
+  function include(name: string): void {
+    if (included.has(name)) return
+    included.add(name)
+    for (const dependency of dependencies.get(name) ?? []) include(dependency)
+  }
+  include(pkg)
+  return renderBaseCss(
+    classified.filter(({ cssVar }) => included.has(cssVar.pkg)),
+    covered,
+  )
+}
+
 export interface TokensJson {
   tokens: TokenDef[]
   /** Component variable name → primary token it follows. */
