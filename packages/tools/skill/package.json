@@ -1,7 +1,7 @@
 {
   "name": "@c2n/skill",
   "version": "1.0.35",
-  "description": "Portable agent skill and MCP tooling for building applications with c2n web components",
+  "description": "UI-building agent skill and component API tooling for c2n web components",
   "type": "module",
   "bin": {
     "c2n-skill": "bin/install.js"
@@ -14,6 +14,7 @@
     ".claude-plugin",
     ".mcp.json",
     "bin",
+    "hooks",
     "mcp.json",
     "plugin.json",
     "skills",
@@ -44,7 +45,7 @@
   "scripts": {
     "build": "node scripts/build-skill.ts",
     "prepack": "node scripts/build-skill.ts",
-    "test": "node --test scripts/install.test.ts"
+    "test": "node --test scripts/*.test.ts"
   },
   "devDependencies": {
     "@c2n/config": "workspace:*",

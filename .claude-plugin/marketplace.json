@@ -4,12 +4,12 @@
     "name": "code2nguyen"
   },
   "metadata": {
-    "description": "c2n Lit web components: a Claude Code skill for the application workflow plus the @c2n/mcp server"
+    "description": "Build application UI with c2n web components: a Claude Code skill backed by component APIs and examples"
   },
   "plugins": [
     {
       "name": "c2n",
-      "description": "Apply c2n (c2-*) web components, @c2n/theme tokens and variant components in any project; bundles the @c2n/mcp server.",
+      "description": "Build and theme application UI with the c2n-components skill, c2-* web components and live component APIs.",
       "source": "./packages/tools/skill",
       "category": "development",
       "homepage": "https://code2nguyen.github.io/web-components/"

@@ -32,6 +32,7 @@ apps/ui/public/demo/
 **/playwright-report/
 **/test-results/
 /packages/tools/mcp/data/registry.json
+showcase
 
 # Built by packages/umbrella/scripts/bundle.ts
 packages/umbrella/custom-elements.json
