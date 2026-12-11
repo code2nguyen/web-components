@@ -52,7 +52,7 @@ npm install @c2n/theme
 @import '@c2n/theme/components/switch.css';
 ```
 
-Add a mapping import when you use another component package. Each file includes mappings for its internal component dependencies, so selected components keep the full theme's appearance and dark-mode behaviour. This changes only the CSS bundle; the component JavaScript is the same.
+Add a mapping import when you use another component package. Each file includes mappings for its internal component dependencies, so selected components keep the full theme's appearance and dark-mode behaviour. This changes only the CSS bundle; the component JavaScript is the same. A package with no themed variable, such as an icon set or `c2-visually-hidden`, has no mapping file and needs no import.
 
 ## How the layers stack
 

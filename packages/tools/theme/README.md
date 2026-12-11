@@ -23,15 +23,15 @@ import '@c2n/theme/theme.css' // tokens + base theme
 
 ## Files
 
-| Export                             | Content                                                                                                                                     |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@c2n/theme/theme.css`             | `tokens.css` + `base.css`                                                                                                                   |
-| `@c2n/theme/tokens.css`            | Token defaults: light on `:root`, dark under `[data-theme='dark']` / `.c2-dark` and as the `prefers-color-scheme: dark` fallback            |
-| `@c2n/theme/base.css`              | `--c2-<component>…: var(--c2-theme--…, <default>)` for every mapped component variable. Use it alone if your app already defines the tokens |
-| `@c2n/theme/components/<name>.css` | The same base mappings for one component package. Import only the packages your app uses to reduce CSS size                                 |
-| `@c2n/theme/tokens.js`             | The token table as TypeScript (`tokens`, `TokenDef`)                                                                                        |
-| `@c2n/theme/tokens.json`           | Tokens + the `component variable → token` mapping                                                                                           |
-| `@c2n/theme/report.json`           | Coverage per package and the list of variables left unmapped                                                                                |
+| Export                             | Content                                                                                                                                                      |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@c2n/theme/theme.css`             | `tokens.css` + `base.css`                                                                                                                                    |
+| `@c2n/theme/tokens.css`            | Token defaults: light on `:root`, dark under `[data-theme='dark']` / `.c2-dark` and as the `prefers-color-scheme: dark` fallback                             |
+| `@c2n/theme/base.css`              | `--c2-<component>…: var(--c2-theme--…, <default>)` for every mapped component variable. Use it alone if your app already defines the tokens                  |
+| `@c2n/theme/components/<name>.css` | The same base mappings for one component package. Import only the packages your app uses to reduce CSS size. Packages without a mapped variable have no file |
+| `@c2n/theme/tokens.js`             | The token table as TypeScript (`tokens`, `TokenDef`)                                                                                                         |
+| `@c2n/theme/tokens.json`           | Tokens + the `component variable → token` mapping                                                                                                            |
+| `@c2n/theme/report.json`           | Coverage per package and the list of variables left unmapped                                                                                                 |
 
 ## Smaller app bundles
 

@@ -89,15 +89,77 @@ export function discoverPackages(): DiscoveredPackage[] {
   return result
 }
 
-/** Component packages that may render inside each package at runtime. */
-export function componentDependencies(packages: DiscoveredPackage[]): Map<string, string[]> {
+interface DependencyFields {
+  dependencies?: Record<string, string>
+  peerDependencies?: Record<string, string>
+  optionalDependencies?: Record<string, string>
+}
+
+/**
+ * The `c2-*` tags a built module writes as markup (`<c2-list-item`), each mapped to the package that defines it.
+ * Comments are dropped first: the build keeps JSDoc, whose usage examples show tags the module does not render.
+ */
+export function renderedPackages(source: string, tagOwners: ReadonlyMap<string, string>): Set<string> {
+  const result = new Set<string>()
+  // Only comments that start a line: a `/*` inside a string (`accept = "image/*"`) must not swallow the markup after it.
+  const code = source.replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, '').replace(/^[ \t]*\/\/.*$/gm, '')
+  for (const [, tag] of code.matchAll(/<(c2-[a-z0-9-]+)[\s>/]/g)) {
+    const owner = tagOwners.get(tag)
+    if (owner) result.add(owner)
+  }
+  return result
+}
+
+function manifestTags(manifestPath: string): string[] {
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { modules?: { declarations?: { tagName?: string }[] }[] }
+  return (manifest.modules ?? []).flatMap((module) => (module.declarations ?? []).flatMap(({ tagName }) => (tagName ? [tagName] : [])))
+}
+
+function builtSources(dir: string): string[] {
+  const dist = join(dir, 'dist')
+  if (!existsSync(dist)) return []
+  return (readdirSync(dist, { recursive: true }) as string[]).filter((file) => file.endsWith('.js')).map((file) => readFileSync(join(dist, file), 'utf8'))
+}
+
+/**
+ * Component packages that may render inside each package at runtime: the ones its `package.json` names (in
+ * `dependencies`, `peerDependencies` or `optionalDependencies`) plus the ones whose tags its built `dist/` writes as
+ * markup, so a per-component theme file still covers a sibling that a package renders without declaring it.
+ * `onUndeclared` hears about those, since the package then relies on the application to register the sibling.
+ */
+export function componentDependencies(
+  packages: DiscoveredPackage[],
+  onUndeclared: (pkg: string, rendered: string[]) => void = () => {},
+): Map<string, string[]> {
   const names = new Set(packages.map((pkg) => pkg.name))
-  return new Map(
+  const tagOwners = new Map(packages.flatMap(({ name, manifestPath }) => manifestTags(manifestPath).map((tag) => [tag, name] as const)))
+  const declared = new Map(
     packages.map(({ name, dir }) => {
-      const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { dependencies?: Record<string, string> }
-      return [name, Object.keys(pkg.dependencies ?? {}).filter((dependency) => names.has(dependency))]
+      const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as DependencyFields
+      const fields = { ...pkg.optionalDependencies, ...pkg.peerDependencies, ...pkg.dependencies }
+      return [name, Object.keys(fields).filter((dependency) => names.has(dependency) && dependency !== name)]
     }),
   )
+  const reachable = (pkg: string): Set<string> => {
+    const seen = new Set<string>()
+    const visit = (name: string) => {
+      if (seen.has(name)) return
+      seen.add(name)
+      for (const dependency of declared.get(name) ?? []) visit(dependency)
+    }
+    visit(pkg)
+    return seen
+  }
+  const result = new Map<string, string[]>()
+  for (const { name, dir } of packages) {
+    const rendered = new Set<string>()
+    for (const source of builtSources(dir)) for (const owner of renderedPackages(source, tagOwners)) if (owner !== name) rendered.add(owner)
+    const covered = reachable(name)
+    const undeclared = [...rendered].filter((owner) => !covered.has(owner)).sort()
+    if (undeclared.length > 0) onUndeclared(name, undeclared)
+    result.set(name, [...new Set([...declared.get(name)!, ...undeclared])])
+  }
+  return result
 }
 
 export function parseVarName(name: string): Pick<CssVar, 'prefix' | 'parts' | 'states' | 'property'> | undefined {

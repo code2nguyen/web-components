@@ -82,11 +82,14 @@ ${layered(values)}
 `
 }
 
+const BASE_HEADER = `Base theme: maps every @c2n component CSS variable onto the --c2-theme--* tokens, keeping the component's
+ * original default as the innermost fallback.`
+
 /**
  * `covered` lists the longhand variables left out because they fall through to a shorthand variable that is mapped
  * to the same value (see `shorthands.ts`); writing them would make the shorthand unreachable.
  */
-export function renderBaseCss(classified: ClassifiedVar[], covered: ReadonlyMap<string, string> = new Map()): string {
+export function renderBaseCss(classified: ClassifiedVar[], covered: ReadonlyMap<string, string> = new Map(), header = BASE_HEADER): string {
   const byPackage = new Map<string, [string, string][]>()
   for (const { cssVar, result } of classified) {
     if (result.kind !== 'mapped' || covered.has(cssVar.name)) continue
@@ -99,21 +102,15 @@ export function renderBaseCss(classified: ClassifiedVar[], covered: ReadonlyMap<
     .map(([pkg, entries]) => `/* ${pkg} */\n:root,\n:host {\n${declarations(entries)}\n}`)
   return `${GENERATED}
 /*
- * Base theme: maps every @c2n component CSS variable onto the --c2-theme--* tokens, keeping the component's
- * original default as the innermost fallback. It sits in the \`${THEME_LAYER}\` cascade layer, so setting a component
+ * ${header} It sits in the \`${THEME_LAYER}\` cascade layer, so setting a component
  * variable yourself in an unlayered rule always wins.
  */
 ${layered(blocks.join('\n\n'))}
 `
 }
 
-/** The same mappings as base.css, limited to one component package and its runtime component dependencies. */
-export function renderComponentBaseCss(
-  classified: ClassifiedVar[],
-  pkg: string,
-  covered: ReadonlyMap<string, string> = new Map(),
-  dependencies: ReadonlyMap<string, readonly string[]> = new Map(),
-): string {
+/** A package and every component package it may render at runtime, transitively. */
+export function dependencyClosure(pkg: string, dependencies: ReadonlyMap<string, readonly string[]> = new Map()): Set<string> {
   const included = new Set<string>()
   function include(name: string): void {
     if (included.has(name)) return
@@ -121,10 +118,111 @@ export function renderComponentBaseCss(
     for (const dependency of dependencies.get(name) ?? []) include(dependency)
   }
   include(pkg)
+  return included
+}
+
+/**
+ * The dependency cycles among `packages` (each as the packages along it, the first repeated at the end). An entry in a
+ * cycle imports an entry that imports it back, which bundlers do not all resolve the same way.
+ */
+export function dependencyCycles(packages: Iterable<string>, dependencies: ReadonlyMap<string, readonly string[]>): string[][] {
+  const scope = new Set(packages)
+  const cycles: string[][] = []
+  const state = new Map<string, 'visiting' | 'done'>()
+  const path: string[] = []
+  const visit = (pkg: string) => {
+    if (state.get(pkg) === 'done') return
+    if (state.get(pkg) === 'visiting') {
+      cycles.push([...path.slice(path.indexOf(pkg)), pkg])
+      return
+    }
+    state.set(pkg, 'visiting')
+    path.push(pkg)
+    for (const dependency of dependencies.get(pkg) ?? []) if (scope.has(dependency) && dependency !== pkg) visit(dependency)
+    path.pop()
+    state.set(pkg, 'done')
+  }
+  for (const pkg of scope) visit(pkg)
+  return cycles
+}
+
+/** The packages with at least one variable that base.css writes: the ones that get a `components/<name>.own.css`. */
+export function themedPackages(classified: ClassifiedVar[], covered: ReadonlyMap<string, string> = new Map()): Set<string> {
+  const result = new Set<string>()
+  for (const { cssVar, result: classification } of classified) {
+    if (classification.kind === 'mapped' && !covered.has(cssVar.name)) result.add(cssVar.pkg)
+  }
+  return result
+}
+
+/**
+ * The packages whose `components/<name>.css` imports something: those with a themed package among themselves and the
+ * components they render. An entry imports only these, so it does not pull in a file that themes nothing.
+ */
+export function entryPackages(
+  packages: readonly string[],
+  themed: ReadonlySet<string>,
+  dependencies: ReadonlyMap<string, readonly string[]> = new Map(),
+): Set<string> {
+  return new Set(packages.filter((pkg) => [...dependencyClosure(pkg, dependencies)].some((name) => themed.has(name))))
+}
+
+const shortName = (pkg: string) => pkg.slice('@c2n/'.length)
+
+/**
+ * `components/<name>.own.css`: the mappings of one package, none of its dependencies'. Applications import the
+ * entry (`renderComponentEntryCss`) instead, and the package's `exports` keep this file private; `undefined` for a
+ * package with no mapped variable.
+ */
+export function renderComponentOwnCss(classified: ClassifiedVar[], pkg: string, covered: ReadonlyMap<string, string> = new Map()): string | undefined {
+  const mappings = classified.filter(({ cssVar }) => cssVar.pkg === pkg)
+  if (!themedPackages(mappings, covered).has(pkg)) return undefined
   return renderBaseCss(
-    classified.filter(({ cssVar }) => included.has(cssVar.pkg)),
+    mappings,
     covered,
+    `Base-theme mappings of ${pkg} alone, imported by components/${shortName(pkg)}.css: import that file, which also
+ * brings in the components ${pkg} renders.`,
   )
+}
+
+/**
+ * `components/<name>.css`, the file applications import: no mapping of its own, only an `@import` of the entry of
+ * each component the package renders, then of its own `.own.css`. Every package's mappings exist once, so a bundler
+ * that resolves the imports includes a shared dependency once however many entries reach it. Every package gets
+ * one, even with nothing to theme (`@c2n/format-date`): the import path of a component's stylesheet must not appear
+ * or vanish from one release to the next as its variables change.
+ */
+export function renderComponentEntryCss(
+  pkg: string,
+  themed: ReadonlySet<string>,
+  entries: ReadonlySet<string>,
+  dependencies: ReadonlyMap<string, readonly string[]> = new Map(),
+): string {
+  const imports = [...new Set(dependencies.get(pkg) ?? [])]
+    .filter((dependency) => dependency !== pkg && entries.has(dependency))
+    .sort()
+    .map((dependency) => `@import './${shortName(dependency)}.css';`)
+  if (themed.has(pkg)) imports.push(`@import './${shortName(pkg)}.own.css';`)
+  if (imports.length === 0) {
+    return `${GENERATED}
+/*
+ * Base theme for ${pkg}: nothing to map. Neither this package nor a component it renders has a variable
+ * the theme maps onto the --c2-theme--* tokens. The file exists so that every component has a stylesheet to import.
+ */
+`
+  }
+  const covers = themed.has(pkg)
+    ? `the CSS variables of ${pkg} and of the components it renders`
+    : `the CSS variables of the components ${pkg} renders (it has none of its own)`
+  return `${GENERATED}
+/*
+ * Base theme for ${pkg}: maps ${covers}
+ * onto the --c2-theme--* tokens, in the \`${THEME_LAYER}\` cascade layer. Other components need their own components/<name>.css, or base.css.
+ * Each package's mappings live once, in its .own.css: import the entries from one stylesheet and a bundler includes a
+ * shared dependency once.
+ */
+${imports.join('\n')}
+`
 }
 
 export interface TokensJson {
