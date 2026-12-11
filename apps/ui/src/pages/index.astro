@@ -1,82 +1,41 @@
 ---
 import { getCollection } from 'astro:content'
 import Main from '../layouts/Main.astro'
-import ComponentGallery from '../components/ComponentGallery.astro'
-import { componentPreviews } from '../data/component-previews'
+import HomeShowcase from '../components/HomeShowcase.astro'
 import SiteButton from '../components/ui/SiteButton.astro'
-import SiteCard from '../components/ui/SiteCard.astro'
-import { FeatherArrowRightIcon, FeatherCpuIcon, FeatherLayersIcon, FeatherSlidersIcon } from '../components/ui/icons'
+import { FeatherArrowRightIcon } from '../components/ui/icons'
 
 const base = import.meta.env.BASE_URL
 const componentCount = (await getCollection('components')).length
-// Gallery cards are the fences on each component's gallery page; rounded down so the hero reads "700+", not "786".
 const variantCount = (await getCollection('gallery')).reduce((n, entry) => n + (entry.body?.match(/tag=MdxCodeBlock/g)?.length ?? 0), 0)
-const roundDown = (n: number, step: number) => Math.floor(n / step) * step
-const iconSets = (await getCollection('icons')).sort((a, b) => a.data.title.localeCompare(b.data.title))
+const roundedVariants = Math.floor(variantCount / 100) * 100
 ---
 
-<Main title="c2n web components" section="overview">
+<Main
+  title="c2n web components · Build UI with coding agents"
+  description={`Explore ${componentCount} web components that work across frameworks, with tools that help coding agents use them.`}
+  section="overview"
+>
   <div class="home">
-    <section class="hero">
-      <p class="eyebrow">c2n web components</p>
-      <h1 class="hero__title">Every building block your AI needs to ship a web app.</h1>
-      <p class="hero__lead">
-        {roundDown(componentCount, 10)}+ components and {roundDown(variantCount, 100)}+ ready-made variants, built with AI and for AI. Your coding agent reads
-        the exact API of every element over MCP, then composes it into real apps. Works in any stack, themed with a few CSS variables.
-      </p>
-      <div class="hero__actions">
+    <section class="home__hero" aria-labelledby="home-title">
+      <h1 id="home-title">Build UI with your coding agent.</h1>
+      <p class="home__lead">Explore {componentCount} web components that work across frameworks, with tools that help coding agents use them.</p>
+      <div class="home__actions">
         <SiteButton href={`${base}/components/`} variant="primary">
           Browse components
           <FeatherArrowRightIcon client:load slot="suffix-icon" />
         </SiteButton>
-        <SiteButton href={`${base}/getting-started/`} variant="ghost">Get started</SiteButton>
+        <SiteButton href={`${base}/guides/ai-tools/`} variant="subtle" class="home__action--ai">AI guide</SiteButton>
       </div>
-      <ul class="hero__facts">
-        <li>
-          <FeatherLayersIcon client:load class="hero__fact-icon" />
-          {roundDown(componentCount, 10)}+ components, {roundDown(variantCount, 100)}+ variants
-        </li>
-        <li>
-          <FeatherCpuIcon client:load class="hero__fact-icon" />
-          MCP server and agent skill
-        </li>
-        <li>
-          <FeatherSlidersIcon client:load class="hero__fact-icon" />
-          Any framework, themed with CSS variables
-        </li>
-      </ul>
-    </section>
 
-    <section class="section" id="components" aria-labelledby="components-title">
-      <div class="section__header">
-        <h2 id="components-title">Components</h2>
-        <p>Every preview below is the real component. Open one to see its examples, API and an interactive theming panel.</p>
-      </div>
-      <ComponentGallery />
-    </section>
+      <HomeShowcase />
 
-    <section class="section" id="icons" aria-labelledby="icons-title">
-      <div class="section__header">
-        <h2 id="icons-title">Icons</h2>
-        <p>Icon sets ship as separate packages. Every icon is a web component that inherits <code>currentColor</code>.</p>
-      </div>
-      <ul class="icon-teaser">
-        {
-          iconSets.map((set) => (
-            <li>
-              <SiteCard href={`${base}/icons/${set.id}`} class="icon-teaser__card">
-                <span class="icon-teaser__preview">
-                  <Fragment set:html={componentPreviews[set.id] ?? ''} />
-                </span>
-                <span class="icon-teaser__text">
-                  <span class="icon-teaser__title">{set.data.title}</span>
-                  <span class="icon-teaser__desc">{set.data.description}</span>
-                </span>
-                <FeatherArrowRightIcon client:load class="icon-teaser__arrow" />
-              </SiteCard>
-            </li>
-          ))
-        }
+      <ul class="home__facts" aria-label="What c2n offers">
+        <li><c2-badge class="home__fact--blue">{componentCount} components</c2-badge></li>
+        <li><c2-badge tone="info">{roundedVariants}+ gallery variants</c2-badge></li>
+        <li><c2-badge class="home__fact--purple">Framework agnostic</c2-badge></li>
+        <li><c2-badge tone="success">MCP native</c2-badge></li>
+        <li><c2-badge tone="warning">Themeable</c2-badge></li>
       </ul>
     </section>
   </div>
@@ -84,137 +43,64 @@ const iconSets = (await getCollection('icons')).sort((a, b) => a.data.title.loca
 
 <style lang="scss">
   .home {
-    max-width: var(--site-page-max-width);
+    max-width: 1160px;
     margin: 0 auto;
-    padding: 0 var(--site-gutter) 96px;
-  }
+    padding: clamp(20px, 3vw, 36px) var(--site-gutter) 48px;
 
-  .hero {
-    padding: 96px 0 72px;
-    max-width: 760px;
-    &__title {
-      margin: 12px 0 20px;
-      font-size: clamp(2.2rem, 5vw, 3.4rem);
-      line-height: 1.08;
+    &__hero {
+      padding: 0;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(2.15rem, 4vw, 3.25rem);
+      line-height: 1.1;
       font-weight: 700;
-      letter-spacing: -0.03em;
+      letter-spacing: -0.05em;
       text-wrap: balance;
     }
     &__lead {
-      margin: 0 0 32px;
-      font-size: 1.15rem;
-      line-height: 1.6;
+      margin: 0 0 16px;
+      font-size: clamp(0.95rem, 1.4vw, 1.1rem);
+      line-height: 1.5;
       color: var(--site-color-on-surface-variant);
-      max-width: 620px;
+      text-wrap: balance;
+    }
+    &__facts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 0;
+      margin: 16px 0 0;
+      list-style: none;
+      li {
+        display: flex;
+      }
+      c2-badge {
+        --c2-badge--height: 28px;
+        --c2-badge--padding-left: 11px;
+        --c2-badge--padding-right: 11px;
+        --c2-badge--font-size: 12px;
+      }
+      .home__fact--blue {
+        --c2-badge--background: light-dark(#e8f1ff, #18385f);
+        --c2-badge--color: light-dark(#174ea6, #b6d7ff);
+      }
+      .home__fact--purple {
+        --c2-badge--background: light-dark(#f3e8ff, #2d1842);
+        --c2-badge--color: light-dark(#6b21a8, #d8b4fe);
+      }
     }
     &__actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 12px;
-      flex-wrap: wrap;
-    }
-    &__facts {
-      list-style: none;
-      margin: 40px 0 0;
-      padding: 0;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px 28px;
-      font-size: 14px;
-      color: var(--site-color-on-surface-variant);
-      li {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        :global(.hero__fact-icon) {
-          color: var(--site-color-primary);
-          --c2-feather-icon--size: 16px;
-        }
+      margin-bottom: 24px;
+      :global(.home__action--ai) {
+        --c2-link-button__container--background-color: light-dark(#ede9fe, #321a4e);
+        --c2-link-button__container--color: light-dark(#5b21b6, #e9d5ff);
+        --c2-link-button__container__hover--background-color: light-dark(#ddd6fe, #47256a);
+        --c2-link-button__container__hover--color: light-dark(#4c1d95, #f3e8ff);
       }
-    }
-  }
-
-  .section {
-    padding: 56px 0 0;
-    scroll-margin-top: var(--site-header-height);
-    &__header {
-      margin-bottom: 32px;
-      max-width: 620px;
-      h2 {
-        margin: 0 0 8px;
-        font-size: 1.75rem;
-        letter-spacing: -0.02em;
-        font-weight: 700;
-      }
-      p {
-        margin: 0;
-        color: var(--site-color-on-surface-variant);
-      }
-    }
-  }
-
-  .icon-teaser {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 16px;
-    li {
-      display: flex;
-    }
-    :global(.icon-teaser__card) {
-      flex: 1;
-      --c2-card--padding-top: 12px;
-      --c2-card--padding-right: 16px;
-      --c2-card--padding-bottom: 12px;
-      --c2-card--padding-left: 12px;
-      --c2-card__hover--background: var(--site-color-surface-container-1);
-      --c2-card__hover--box-shadow: none;
-      // The card body is the link content: lay the three parts out as a row.
-      :global(a),
-      :global(.c2-card) {
-        display: grid;
-        grid-template-columns: 120px 1fr auto;
-        align-items: center;
-        gap: 16px;
-      }
-    }
-    :global(.icon-teaser__arrow) {
-      color: var(--site-color-on-surface-muted);
-      --c2-feather-icon--size: 16px;
-    }
-    &__preview {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 64px;
-      border-radius: var(--site-radius-md);
-      background-color: var(--site-color-surface-container-2);
-      color: var(--site-color-on-surface);
-      :global(.preview-row) {
-        gap: 10px !important;
-        --c2-feather-icon--size: 20px;
-        font-size: 20px !important;
-      }
-    }
-    &__text {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    &__title {
-      font-weight: 600;
-      color: var(--site-color-on-surface);
-    }
-    &__desc {
-      font-size: 13px;
-      color: var(--site-color-on-surface-variant);
-    }
-  }
-
-  @media (max-width: 959.98px) {
-    .hero {
-      padding: 56px 0 40px;
     }
   }
 </style>

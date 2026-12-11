@@ -36,6 +36,24 @@ Then override the tokens that differ in your brand:
 }
 ```
 
+## Smaller CSS bundles
+
+The full `theme.css` includes mappings for every component. If your app uses only a few packages, install `@c2n/theme` directly and import the tokens plus each package's mapping file:
+
+```bash tag=CodeBlock
+npm install @c2n/theme
+```
+
+```css tag=CodeBlock
+@import '@c2n/theme/tokens.css';
+@import '@c2n/theme/components/button.css';
+@import '@c2n/theme/components/text-field.css';
+@import '@c2n/theme/components/textarea.css';
+@import '@c2n/theme/components/switch.css';
+```
+
+Add a mapping import when you use another component package. Each file includes mappings for its internal component dependencies, so selected components keep the full theme's appearance and dark-mode behaviour. This changes only the CSS bundle; the component JavaScript is the same.
+
 ## How the layers stack
 
 1. **Tokens** — `--c2-theme--<name>`. Shared colours, type, shape, focus ring, motion and elevation. Defined by `tokens.css`, overridden by your app.

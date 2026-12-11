@@ -1,112 +1,76 @@
 ---
 import { getCollection } from 'astro:content'
 import Main from '../../layouts/Main.astro'
-import DocComponentLayout from '../../layouts/DocComponentLayout.astro'
-import SiteCard from '../../components/ui/SiteCard.astro'
+import ComponentGallery from '../../components/ComponentGallery.astro'
 import { COMPONENT_CATEGORIES } from '../../schemas'
-import { importPathFor } from '../../utils/import-path'
 
-const base = import.meta.env.BASE_URL
-const components = (await getCollection('components')).sort((a, b) => a.data.title.localeCompare(b.data.title))
-const groups = COMPONENT_CATEGORIES.map((category) => ({
-  category,
-  items: components.filter((component) => component.data.category === category),
-})).filter((group) => group.items.length > 0)
-
-const headings = groups.map((group) => ({ depth: 2, slug: group.category.toLowerCase().replace(/\s+/g, '-'), text: group.category }))
+const components = await getCollection('components')
+const groups = COMPONENT_CATEGORIES.filter((category) => components.some((component) => component.data.category === category))
+const slug = (category: string) => category.toLowerCase().replace(/\s+/g, '-')
 ---
 
-<Main title="Components · c2n web components" withSidebar section="components">
-  <DocComponentLayout headings={headings}>
-    <h1>Components</h1>
-    <p>
-      {components.length} components, all in one npm package, <code>@c2n/components</code>: each card names the entry to import. Every component is themed
-      through CSS custom properties and documented with live, editable examples.
-    </p>
-    {
-      groups.map((group) => (
-        <section>
-          <h2 id={group.category.toLowerCase().replace(/\s+/g, '-')}>{group.category}</h2>
-          <ul class="component-index">
-            {group.category === 'Chart' && (
-              <li>
-                <SiteCard hydrate="defined" href={`${base}/components/chart`} class="component-index__card component-index__card--overview">
-                  <span class="component-index__title">
-                    Chart overview
-                    <c2-feather-arrow-right class="site-card__arrow" />
-                  </span>
-                  <span class="component-index__desc">Shared data, engines, legends, tooltips, realtime updates, events, states and theming.</span>
-                  <code class="component-index__pkg">@c2n/components/chart</code>
-                </SiteCard>
-              </li>
-            )}
-            {group.items.map((component) => (
-              <li>
-                <SiteCard hydrate="defined" href={`${base}/components/${component.id}`} class="component-index__card">
-                  <span class="component-index__title">
-                    {component.data.title}
-                    <c2-feather-arrow-right class="site-card__arrow" />
-                  </span>
-                  <span class="component-index__desc">{component.data.description}</span>
-                  <code class="component-index__pkg">{importPathFor(component.data.package ?? `@c2n/${component.id}`, component.id)}</code>
-                </SiteCard>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))
-    }
-  </DocComponentLayout>
+<Main title="Components · c2n web components" section="components">
+  <div class="component-page">
+    <header class="component-page__header">
+      <p class="eyebrow">Component directory</p>
+      <h1>Components</h1>
+      <p>
+        Explore {components.length} live components. Each preview is the real element; open one for its usage, gallery, API and theming controls. Install them all
+        from
+        <code>@c2n/components</code>, then import only the entries your app uses.
+      </p>
+    </header>
+    <nav class="component-page__categories" aria-label="Component categories">
+      {groups.map((category) => <a href={`#${slug(category)}`}>{category}</a>)}
+    </nav>
+    <ComponentGallery />
+  </div>
 </Main>
 
 <style lang="scss">
-  .component-index {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 12px;
+  .component-page {
+    max-width: var(--site-page-max-width);
+    margin: 0 auto;
+    padding: 48px var(--site-gutter) 96px;
 
-    li {
+    &__header {
+      max-width: 760px;
+      h1 {
+        margin: 8px 0 12px;
+        font-size: clamp(2.2rem, 5vw, 3.2rem);
+        line-height: 1.1;
+        letter-spacing: -0.035em;
+      }
+      p:last-child {
+        margin: 0;
+        color: var(--site-color-on-surface-variant);
+        font-size: 1.05rem;
+      }
+      code {
+        color: var(--site-color-on-surface);
+      }
+    }
+    &__categories {
       display: flex;
-    }
-    :global(.component-index__card) {
-      flex: 1;
-      --c2-card--border-top-left-radius: var(--site-radius-md);
-      --c2-card--border-top-right-radius: var(--site-radius-md);
-      --c2-card--border-bottom-left-radius: var(--site-radius-md);
-      --c2-card--border-bottom-right-radius: var(--site-radius-md);
-      --c2-card--padding-bottom: 14px;
-      --c2-card__hover--background: var(--site-color-surface-container-1);
-      --c2-card__hover--box-shadow: none;
-    }
-    :global(.component-index__card--overview) {
-      --c2-card--border-top: 1px solid var(--site-color-primary);
-      --c2-card--border-right: 1px solid var(--site-color-primary);
-      --c2-card--border-bottom: 1px solid var(--site-color-primary);
-      --c2-card--border-left: 1px solid var(--site-color-primary);
-      --c2-card--background: var(--site-color-primary-soft);
-    }
-    &__title {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-weight: 600;
-      color: var(--site-color-on-surface);
-    }
-    &__desc {
-      display: block;
-      margin: 6px 0;
-      font-size: 13px;
-      color: var(--site-color-on-surface-variant);
-      flex: 1;
-    }
-    &__pkg {
-      font-size: 11.5px;
-      color: var(--site-color-on-surface-muted);
-      background: transparent !important;
-      padding: 0 !important;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 28px 0 48px;
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 30px;
+        padding: 4px 11px;
+        border: 1px solid var(--site-color-outline-variant);
+        border-radius: 999px;
+        color: var(--site-color-on-surface-variant);
+        background: var(--site-color-surface-container-1);
+        font-size: 12px;
+        text-decoration: none;
+        &:hover {
+          color: var(--site-color-primary);
+          border-color: var(--site-color-primary);
+        }
+      }
     }
   }
 </style>

@@ -1,0 +1,30 @@
+{
+  "description": "Prepare a fresh checkout and check files Codex edits with the shared Claude/Codex rules.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$(git rev-parse --show-toplevel)/.codex/hooks/session-start.sh\"",
+            "statusMessage": "Preparing c2n workspace"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^apply_patch$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/.codex/hooks/post-edit.mjs\"",
+            "timeout": 30,
+            "statusMessage": "Checking edited files"
+          }
+        ]
+      }
+    ]
+  }
+}

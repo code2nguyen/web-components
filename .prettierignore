@@ -31,3 +31,7 @@ scripts/generator/files/**/*.hbs
 
 # Claude Code worktrees: separate checkouts, formatted from inside themselves
 .claude/worktrees/
+
+# Verbatim inputs and generated outputs from the independent booking comparison.
+showcase/booking-demo/independent/PROMPT.md
+showcase/booking-demo/independent/apps/

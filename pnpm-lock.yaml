@@ -126,6 +126,25 @@ importers:
         specifier: 'catalog:'
         version: 8.2.2(@types/node@26.4.1)(esbuild@0.28.2)(sass@1.104.0)(yaml@2.9.0)
 
+  apps/examples/agent-booking-html:
+    dependencies:
+      '@c2n/components':
+        specifier: workspace:*
+        version: link:../../../packages/umbrella
+    devDependencies:
+      '@c2n/config':
+        specifier: workspace:*
+        version: link:../../../packages/tools/config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.4.1
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.2.2(@types/node@26.4.1)(esbuild@0.28.2)(sass@1.104.0)(yaml@2.9.0)
+
   apps/examples/basic-form-html:
     dependencies:
       '@c2n/components':
