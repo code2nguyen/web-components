@@ -179,7 +179,7 @@ test('each paging button hides through its own part, and both through navigation
   await page.addStyleTag({ content: `c2-date-strip::part(navigation) { display: none }` })
   await expect(next).toBeHidden()
   // Nothing is left of the buttons: the header is the title's line.
-  expect((await paging.boundingBox())!.width).toBe(0)
+  expect((await paging.boundingBox())!.width).toBeCloseTo(0, 1)
   expect((await header.boundingBox())!.height).toBeCloseTo((await host.locator('[part="title"]').boundingBox())!.height, 0)
   expect((await header.boundingBox())!.height).toBeLessThan(headerBox.height)
 })

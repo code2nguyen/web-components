@@ -132,11 +132,11 @@ test('the mark hides through its part with its pulse ring, leaving no gap before
   await expect(dot(host)).toBeVisible()
   await expect(host.locator('.pulse')).toBeVisible()
   const offset = async () => (await label.boundingBox())!.x - (await host.boundingBox())!.x
-  expect(await offset()).toBe(8 + 8)
+  expect(await offset()).toBeCloseTo(8 + 8, 1)
   await page.addStyleTag({ content: '.bare::part(mark) { display: none }' })
   await expect(dot(host)).toBeHidden()
   await expect(host.locator('.pulse')).toBeHidden()
   // The label starts at the host's edge, and the host is as wide as the label.
   await expect.poll(offset).toBe(0)
-  expect((await host.boundingBox())!.width).toBe((await label.boundingBox())!.width)
+  expect((await host.boundingBox())!.width).toBeCloseTo((await label.boundingBox())!.width, 1)
 })

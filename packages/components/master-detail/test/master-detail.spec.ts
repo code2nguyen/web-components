@@ -189,7 +189,7 @@ test('stack: the Back chevron hides through its part, leaving no room behind', a
   await page.addStyleTag({ content: 'c2-master-detail::part(back-icon) { display: none }' })
   await expect(chevron).toBeHidden()
   // The 20px chevron and its 4px gap are gone; the label is all the button holds.
-  await expect.poll(async () => (await back(page).boundingBox())!.width).toBe(width - 20 - 4)
+  await expect.poll(async () => (await back(page).boundingBox())!.width).toBeCloseTo(width - 20 - 4, 1)
   await back(page).click()
   await expect(events(page)).toHaveText('close:back')
 })

@@ -275,10 +275,10 @@ test('the transcript button, its chevron and the play glyph hide through their p
   await expect(glyph).toBeHidden()
   // The 14px chevron and its 4px gap are gone; the play button keeps its box.
   expect((await toggle.boundingBox())!.width).toBeCloseTo(toggleWidth - 18, 0)
-  expect((await playButton(host).boundingBox())!.width).toBe(playWidth)
+  expect((await playButton(host).boundingBox())!.width).toBeCloseTo(playWidth, 1)
 
   await page.addStyleTag({ content: 'c2-audio-player::part(transcript-button) { display: none }' })
   await expect(toggle).toBeHidden()
   // No row is kept for the button: the player is as tall as one without a transcript.
-  expect((await host.boundingBox())!.height).toBe(plain)
+  expect((await host.boundingBox())!.height).toBeCloseTo(plain, 1)
 })

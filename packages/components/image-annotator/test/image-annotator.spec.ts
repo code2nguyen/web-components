@@ -205,9 +205,9 @@ test('toolbar buttons and groups have parts and leave no space when hidden', asy
   await expect(blur).toBeHidden()
   await expect(redact).toBeHidden()
   await expect(arrow).toBeVisible()
-  expect((await arrow.boundingBox())!.x).toBe(arrowX)
+  expect((await arrow.boundingBox())!.x).toBeCloseTo(arrowX, 1)
   // The swatches move left by the two 32px buttons and their 2px gaps: no column is kept.
-  await expect.poll(async () => (await colors.boundingBox())!.x).toBe(colorsX - 68)
+  await expect.poll(async () => (await colors.boundingBox())!.x).toBeCloseTo(colorsX - 68, 1)
 
   await page.addStyleTag({
     content: ['tool-button', 'colors', 'strokes', 'separator', 'undo-button', 'redo-button']

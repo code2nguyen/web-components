@@ -222,7 +222,7 @@ test('the checks of the Resolve button and of the resolved line are hidden throu
   await page.addStyleTag({ content: 'c2-comment-thread::part(resolve-icon), c2-comment-thread::part(resolved-icon) { display: none }' })
   await expect(resolveIcon).toBeHidden()
   // The button lost the icon and the 4px gap after it.
-  await expect.poll(async () => Math.round(width - (await resolve.boundingBox())!.width)).toBe(Math.round(icon + 4))
+  await expect.poll(async () => width - (await resolve.boundingBox())!.width).toBeCloseTo(icon + 4, 0)
 
   await resolve.click()
   const line = thread(page).locator('.resolved-line')

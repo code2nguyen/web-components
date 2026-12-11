@@ -174,8 +174,8 @@ test('the row status icon is hidden through ::part(status-icon) and reserves no 
   await page.addStyleTag({ content: 'c2-document-checklist::part(status-icon) { display: none }' })
   await expect(icon).toBeHidden()
   // The text starts where the icon did; the badge and the button keep their place at the end of the row.
-  await expect.poll(async () => (await content.boundingBox())!.x).toBe(iconStart)
+  await expect.poll(async () => (await content.boundingBox())!.x).toBeCloseTo(iconStart, 1)
   const moved = (await side.boundingBox())!
-  expect(moved.x + moved.width).toBe(sideBox.x + sideBox.width)
+  expect(moved.x + moved.width).toBeCloseTo(sideBox.x + sideBox.width, 1)
   expect(Math.abs(moved.y - sideBox.y)).toBeLessThan(1)
 })

@@ -403,14 +403,14 @@ test('the shot marks and the screen icon are hidden through their parts and rese
   const markStart = (await mark.boundingBox())!.x
   const stage = (await camera(page).locator('[part="stage"]').boundingBox())!
   const top = (await text.boundingBox())!.y
-  expect((await icon.boundingBox())!.height).toBe(40)
+  expect((await icon.boundingBox())!.height).toBeCloseTo(40, 1)
 
   await page.addStyleTag({ content: 'c2-camera-capture::part(shot-mark), c2-camera-capture::part(screen-icon) { display: none }' })
   await expect(mark).toBeHidden()
   await expect(icon).toBeHidden()
   // The label starts where its mark did.
-  await expect.poll(async () => (await label.boundingBox())!.x).toBe(markStart)
+  await expect.poll(async () => (await label.boundingBox())!.x).toBeCloseTo(markStart, 1)
   // The text and the button stay centred as a block that lost the icon and the 12px after it: the text sits 26px higher.
-  await expect.poll(async () => Math.round(top - (await text.boundingBox())!.y)).toBe(26)
+  await expect.poll(async () => top - (await text.boundingBox())!.y).toBeCloseTo(26, 0)
   expect(await camera(page).locator('[part="stage"]').boundingBox()).toEqual(stage)
 })

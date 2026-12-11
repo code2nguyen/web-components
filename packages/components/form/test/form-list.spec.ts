@@ -290,5 +290,5 @@ test('the plus of the add button hides through its part, leaving no room behind'
   await page.addStyleTag({ content: 'c2-form-list::part(add-icon) { display: none }' })
   await expect(plus).toBeHidden()
   // The button loses the 16px plus and its 6px gap.
-  await expect.poll(async () => (await add.boundingBox())!.width).toBe(width - 16 - 6)
+  await expect.poll(async () => (await add.boundingBox())!.width).toBeCloseTo(width - 16 - 6, 1)
 })

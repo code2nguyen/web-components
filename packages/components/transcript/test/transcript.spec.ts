@@ -310,6 +310,6 @@ test('the Jump to current arrow hides through ::part(jump-icon), and the compact
   })
   await expect(icon).toBeHidden()
   // The 14px arrow and the button's 4px gap.
-  await expect.poll(async () => Math.round(width - (await jump.boundingBox())!.width)).toBe(18)
+  await expect.poll(async () => width - (await jump.boundingBox())!.width).toBeCloseTo(18, 0)
   expect(await lead()).toEqual({ display: 'none', width: 0 })
 })

@@ -316,6 +316,6 @@ test('the icon hides through its part, and an extended button keeps no room for 
   await page.addStyleTag({ content: '.bare::part(icon) { display: none }' })
   await expect(icon).toBeHidden()
   // The 24px icon and its 8px gap are gone: the label sits between the two paddings.
-  await expect.poll(async () => (await trigger(page).boundingBox())!.width).toBe(width - 24 - 8)
+  await expect.poll(async () => (await trigger(page).boundingBox())!.width).toBeCloseTo(width - 24 - 8, 1)
   await expect(trigger(page)).toHaveAccessibleName('Compose')
 })

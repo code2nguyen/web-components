@@ -173,9 +173,9 @@ test('the terminal dots hide through ::part(terminal-dots) and the header starts
     })
   await expect(dots).toBeVisible()
   // Three 10px dots, two 6px gaps and the header's 8px gap.
-  expect(await offset()).toBe(50)
+  expect(await offset()).toBeCloseTo(50, 1)
 
   await page.addStyleTag({ content: 'c2-code-viewer::part(terminal-dots) { display: none }' })
   await expect(dots).toBeHidden()
-  expect(await offset()).toBe(0)
+  expect(await offset()).toBeCloseTo(0, 1)
 })

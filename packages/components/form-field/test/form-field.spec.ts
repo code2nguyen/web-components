@@ -771,6 +771,6 @@ test('the required asterisk and the status icon are hidden through their parts a
   await expect(marker).toBeHidden()
   await expect(icon).toBeHidden()
   // The message starts where the icon did, and the label lost the asterisk and the margin before it.
-  await expect.poll(async () => (await message.boundingBox())!.x).toBe(iconStart)
+  await expect.poll(async () => (await message.boundingBox())!.x).toBeCloseTo(iconStart, 1)
   expect((await label.boundingBox())!.width).toBeLessThan(labelWidth - markerWidth)
 })

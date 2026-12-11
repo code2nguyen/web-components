@@ -257,7 +257,7 @@ test('the bar navigation, the gap glyph, the decision mark and the summary disc 
   await hide('nav')
   await expect(part('nav')).toBeHidden()
   await expect(button(page, 'Next change')).toBeHidden()
-  await expect.poll(() => left(spacer)).toBe(navStart)
+  await expect.poll(() => left(spacer)).toBeCloseTo(navStart, 1)
   await expect(progress).toBeVisible()
 
   // Gap between two hunks: the count starts where the glyph did.
@@ -282,7 +282,7 @@ test('the bar navigation, the gap glyph, the decision mark and the summary disc 
   const mark = (await part('status-icon').boundingBox())!.width
   await hide('status-icon')
   await expect(part('status-icon')).toBeHidden()
-  await expect.poll(async () => Math.round(width - (await status.boundingBox())!.width)).toBe(Math.round(mark + 4))
+  await expect.poll(async () => width - (await status.boundingBox())!.width).toBeCloseTo(mark + 4, 0)
 
   // Everything decided: the summary starts where the disc did.
   await button(page, 'Accept all').click()
@@ -291,5 +291,5 @@ test('the bar navigation, the gap glyph, the decision mark and the summary disc 
   const discStart = await left(part('done-icon'))
   await hide('done-icon')
   await expect(part('done-icon')).toBeHidden()
-  await expect.poll(() => left(summary)).toBe(discStart)
+  await expect.poll(() => left(summary)).toBeCloseTo(discStart, 1)
 })

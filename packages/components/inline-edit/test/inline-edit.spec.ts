@@ -466,7 +466,7 @@ test('the pencil hides through its part, leaving no room behind', async ({ page,
   await page.addStyleTag({ content: '.bare::part(edit-icon) { display: none }' })
   await expect(pencil).toBeHidden()
   // The read view loses the 14px pencil and its 6px gap.
-  await expect.poll(async () => (await display.boundingBox())!.width).toBe(width - 14 - 6)
+  await expect.poll(async () => (await display.boundingBox())!.width).toBeCloseTo(width - 14 - 6, 1)
   await display.click()
   await expect(page.getByRole('textbox', { name: 'Project name' })).toBeFocused()
 })

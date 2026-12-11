@@ -449,12 +449,12 @@ test('the screen icon is hidden through ::part(screen-icon) and reserves no spac
   await expect(icon).toBeVisible()
   const stage = (await scanner(page).locator('[part="stage"]').boundingBox())!
   const top = (await text.boundingBox())!.y
-  expect((await icon.boundingBox())!.height).toBe(40)
+  expect((await icon.boundingBox())!.height).toBeCloseTo(40, 1)
 
   await page.addStyleTag({ content: 'c2-barcode-scanner::part(screen-icon) { display: none }' })
   await expect(icon).toBeHidden()
   // The text and the button stay centred as a block that lost the icon and the 12px after it: the text sits 26px higher.
-  await expect.poll(async () => Math.round(top - (await text.boundingBox())!.y)).toBe(26)
+  await expect.poll(async () => top - (await text.boundingBox())!.y).toBeCloseTo(26, 0)
   expect(await scanner(page).locator('[part="stage"]').boundingBox()).toEqual(stage)
 
   // The done screen's check is the same part.

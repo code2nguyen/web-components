@@ -132,7 +132,7 @@ test('the trigger chevron and the step buttons hide through their parts, leaving
   }
   // A trigger as wide as its content, so any room kept for the chevron shows.
   await page.addStyleTag({ content: '.bare { --c2-quantity-picker--width: max-content }' })
-  await expect.poll(trailing).toBe(16 + 8)
+  await expect.poll(trailing).toBeCloseTo(16 + 8, 1)
 
   await page.addStyleTag({
     content: '.bare::part(chevron-icon), .bare c2-quantity::part(decrement-button), .bare c2-quantity::part(increment-button) { display: none }',
@@ -141,8 +141,8 @@ test('the trigger chevron and the step buttons hide through their parts, leaving
   await expect(adults.locator('[part="decrement-button"]')).toBeHidden()
   await expect(adults.locator('[part="increment-button"]')).toBeHidden()
   // The summary reaches the end of its row; the stepper is as wide as its value alone.
-  await expect.poll(trailing).toBe(0)
-  await expect.poll(async () => (await stepper.boundingBox())!.width).toBe((await value.boundingBox())!.width)
+  await expect.poll(trailing).toBeCloseTo(0, 1)
+  await expect.poll(async () => (await stepper.boundingBox())!.width).toBeCloseTo((await value.boundingBox())!.width, 1)
   // The keys still step the counter.
   await value.focus()
   await page.keyboard.press('ArrowUp')

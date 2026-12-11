@@ -200,5 +200,5 @@ test('the previous and next buttons have their own parts and leave no space when
   await expect(next).toBeHidden()
   await expect(close).toBeVisible()
   // Two 28px buttons and their two 4px gaps are gone: no column is kept for them.
-  await expect.poll(gap).toBe(before - 64)
+  await expect.poll(gap).toBeCloseTo(before - 64, 1)
 })

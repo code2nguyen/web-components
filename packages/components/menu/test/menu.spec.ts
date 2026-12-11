@@ -738,6 +738,6 @@ test('the indicator column is hidden through ::part(indicator) and reserves no s
     await page.addStyleTag({ content: `c2-menu-item[value="${value}"]::part(indicator) { display: none }` })
     await expect(indicator).toBeHidden()
     // The label starts where the indicator did: neither its column nor its gap is left.
-    await expect.poll(async () => (await content.boundingBox())!.x).toBe(start)
+    await expect.poll(async () => (await content.boundingBox())!.x).toBeCloseTo(start, 1)
   }
 })

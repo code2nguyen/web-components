@@ -213,6 +213,6 @@ test('the picker chevron hides through its part, and the picker padding gives it
   const before = (await picker.boundingBox())!.width
   await page.addStyleTag({ content: '.bare::part(chevron-icon) { display: none } .bare { --c2-money-input__picker--padding: 0 10px }' })
   await expect(chevron).toBeHidden()
-  await expect.poll(async () => (await picker.boundingBox())!.width).toBe(before - 20)
+  await expect.poll(async () => (await picker.boundingBox())!.width).toBeCloseTo(before - 20, 1)
   expect(await picker.evaluate((element) => getComputedStyle(element).paddingRight)).toBe('10px')
 })

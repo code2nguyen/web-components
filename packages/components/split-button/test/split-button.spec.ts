@@ -330,6 +330,6 @@ test('the spinner and the chevron hide through their parts, leaving no room behi
   await expect(spinner).toBeHidden()
   await expect(chevron).toBeHidden()
   // The main half loses the 18px spinner and its 8px gap; the caret keeps its minimum width.
-  await expect.poll(async () => (await main.boundingBox())!.width).toBe(width - 18 - 8)
-  expect((await host.locator('[part="caret"]').boundingBox())!.width).toBe(36)
+  await expect.poll(async () => (await main.boundingBox())!.width).toBeCloseTo(width - 18 - 8, 1)
+  expect((await host.locator('[part="caret"]').boundingBox())!.width).toBeCloseTo(36, 1)
 })

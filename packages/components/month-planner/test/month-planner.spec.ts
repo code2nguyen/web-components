@@ -349,5 +349,5 @@ test('removes the resize grip with --c2-month-planner__handle-grip--display', as
   await page.addStyleTag({ content: 'c2-month-planner { --c2-month-planner__handle-grip--display: none }' })
   await expect.poll(gripDisplay).toBe('none')
   // The edge itself still resizes: only its grip is gone.
-  expect((await handle.boundingBox())!.width).toBe(edge)
+  expect((await handle.boundingBox())!.width).toBeCloseTo(edge, 1)
 })

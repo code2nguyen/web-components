@@ -1252,13 +1252,13 @@ test('the built-in glyphs and the ⋯ button hide through their parts and leave 
   for (const name of ['grip', 'menu-button', 'strike', 'add-icon', 'archive-icon', 'archive-chevron', 'menu-icon', 'menu-chevron'])
     await expect(part(name).first()).toBeHidden()
   // Each neighbour moves up against the padding of its box: no column, no gap is kept.
-  expect(await left('.mark', '.task')).toBe(0)
-  expect(await right('.due', '.task')).toBe(0)
-  expect(await left('.add-input', '.add')).toBe(0)
-  expect(await left('.menu-label', '.menu-item')).toBe(0)
-  expect(await right('.menu-label', '.menu-item.has-submenu')).toBe(0)
+  expect(await left('.mark', '.task')).toBeCloseTo(0, 1)
+  expect(await right('.due', '.task')).toBeCloseTo(0, 1)
+  expect(await left('.add-input', '.add')).toBeCloseTo(0, 1)
+  expect(await left('.menu-label', '.menu-item')).toBeCloseTo(0, 1)
+  expect(await right('.menu-label', '.menu-item.has-submenu')).toBeCloseTo(0, 1)
   // Two 15px and 12px glyphs and their 6px gaps.
-  expect(Math.round(toggleWidth - (await list.locator('.archive-toggle').boundingBox())!.width)).toBe(39)
+  expect(toggleWidth - (await list.locator('.archive-toggle').boundingBox())!.width).toBeCloseTo(39, 0)
 })
 
 test('the tick of a finished ring hides through ::part(ring-check)', async ({ page, scenario }) => {

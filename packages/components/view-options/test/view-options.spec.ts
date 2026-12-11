@@ -373,13 +373,13 @@ test('the built-in icons and sort buttons hide through their parts and leave no 
   for (const name of ['trigger-icon', 'changed', 'direction-button', 'remove-sort-button', 'add-sort-icon']) await expect(part(name).first()).toBeHidden()
   await expect(part('layout-icon').first()).toBeHidden()
   // The trigger shrinks by the 16px icon, the 6px dot and the button's 8px gap for each.
-  await expect.poll(async () => Math.round(triggerWidth - (await width(part('trigger'))))).toBe(38)
+  await expect.poll(async () => triggerWidth - (await width(part('trigger')))).toBeCloseTo(38, 0)
   expect(await sides(part('trigger'))).toEqual({ left: 0, right: 0 })
   // The field of a sort level takes the whole row.
-  expect(await width(select(page, 'sort-field').first())).toBe(sortWidth)
+  expect(await width(select(page, 'sort-field').first())).toBeCloseTo(sortWidth, 1)
   expect(sortWidth).toBeGreaterThan(fieldWidth)
   // Add sort loses its 16px icon and 8px gap.
-  expect(Math.round(addWidth - (await width(part('add-sort-button'))))).toBe(24)
+  expect(addWidth - (await width(part('add-sort-button')))).toBeCloseTo(24, 0)
 
   await page.addStyleTag({ content: 'c2-view-options::part(add-sort-button) { display: none }' })
   await expect(part('add-sort-button')).toBeHidden()

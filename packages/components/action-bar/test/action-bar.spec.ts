@@ -201,7 +201,7 @@ test('the divider and the clear button are hidden through their parts, leaving n
   await expect(clearButton(page)).toBeHidden()
   // One gap is left between the count and the actions, and the bar shrinks by the divider, the button and their gaps.
   expect(await gap()).toBe(8)
-  expect(Math.round(width - (await surface(page).boundingBox())!.width)).toBe(13 + 28 + 12)
+  expect(width - (await surface(page).boundingBox())!.width).toBeCloseTo(13 + 28 + 12, 0)
 })
 
 test('on a phone the actions get a full-width row of their own, under the count and the clear button', async ({ page, renderScenario }) => {

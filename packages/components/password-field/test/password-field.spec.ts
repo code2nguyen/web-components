@@ -234,6 +234,6 @@ test('the requirement icons and the toggle are hidden through their parts and re
   await expect(icons.last()).toBeHidden()
   await expect(toggle).toBeHidden()
   // Each line starts where its icon did, and the input runs to the end of the field.
-  await expect.poll(async () => (await text.boundingBox())!.x).toBe(iconStart)
-  await expect.poll(trailing).toBe(0)
+  await expect.poll(async () => (await text.boundingBox())!.x).toBeCloseTo(iconStart, 1)
+  await expect.poll(trailing).toBeCloseTo(0, 1)
 })

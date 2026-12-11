@@ -158,5 +158,5 @@ test('the swap and New rate buttons and the New rate icon hide through their par
   await page.locator('#plain').evaluate((element) => element.classList.add('no-icon'))
   await expect(page.locator('#plain [part="refresh-icon"]')).toBeHidden()
   // 16px icon + the button's 8px gap.
-  await expect.poll(async () => Math.round(width - (await refresh.boundingBox())!.width)).toBe(24)
+  await expect.poll(async () => width - (await refresh.boundingBox())!.width).toBeCloseTo(24, 0)
 })

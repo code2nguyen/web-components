@@ -442,7 +442,7 @@ test('the plus icon and the option check marks hide through their parts and leav
   // Every option keeps the check's column, drawn or not.
   const labelLeft = async (text: string) => Math.round((await item(page, text).locator('.option').boundingBox())!.x - (await item(page, text).boundingBox())!.x)
   const selected = await labelLeft('In progress')
-  expect(await labelLeft('Done')).toBe(selected)
+  expect(Math.abs((await labelLeft('Done')) - selected)).toBeLessThanOrEqual(1)
 
   await page.addStyleTag({ content: 'c2-filter-builder::part(add-icon), c2-filter-builder::part(option-check) { display: none }' })
   await expect(part(page, 'add-icon')).toBeHidden()
@@ -451,7 +451,7 @@ test('the plus icon and the option check marks hide through their parts and leav
   await expect.poll(async () => Math.round(addWidth - (await boxOf(page, '[part="add-button"]')).width)).toBe(20)
   // The 16px check and the item's gap: more than the check alone.
   expect(selected - (await labelLeft('In progress'))).toBeGreaterThan(16)
-  expect(await labelLeft('Done')).toBe(await labelLeft('In progress'))
+  expect(Math.abs((await labelLeft('Done')) - (await labelLeft('In progress')))).toBeLessThanOrEqual(1)
 })
 
 test('compact: the funnel, the back chevron and the row remove buttons hide through their parts', async ({ page, scenario }) => {

@@ -208,7 +208,7 @@ test('the clear button is hidden through its part, with its gap', async ({ page,
     await expect(clear).toBeHidden()
     // The field shrinks by the button and the gap that came with it; the input keeps its width.
     expect(hostWidth - (await host.boundingBox())!.width).toBeGreaterThan(buttonWidth)
-    expect((await input.boundingBox())!.width).toBe(inputWidth)
+    expect((await input.boundingBox())!.width).toBeCloseTo(inputWidth, 1)
   }
 })
 

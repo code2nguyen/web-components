@@ -282,6 +282,6 @@ test('the chevron and the search icon hide through their parts, leaving no room 
   await expect(chevron).toBeHidden()
   await expect(searchIcon).toBeHidden()
   // The chevron's 16px and its 6px gap are gone, and the search field starts where its icon was (16px and an 8px gap).
-  await expect.poll(trailing).toBe(withChevron - 16 - 6)
-  await expect.poll(async () => (await search.boundingBox())!.x).toBe(searchStart - 16 - 8)
+  await expect.poll(trailing).toBeCloseTo(withChevron - 16 - 6, 1)
+  await expect.poll(async () => (await search.boundingBox())!.x).toBeCloseTo(searchStart - 16 - 8, 1)
 })

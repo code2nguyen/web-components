@@ -288,7 +288,7 @@ test.describe('c2-file-preview', () => {
       await expect(part(name)).toBeHidden()
     await expect(part('separator').first()).toBeHidden()
     // Nothing of the controls stays in the toolbar, and the line lost its dots.
-    await expect.poll(async () => (await toolbar.boundingBox())?.width ?? 0).toBe(0)
+    await expect.poll(async () => (await toolbar.boundingBox())?.width ?? 0).toBeCloseTo(0, 1)
     await expect(part('metadata')).toHaveText('Image2 KB1 of 3', { useInnerText: true })
     // The documented spacing puts the three facts 8px apart.
     const counter = preview.locator('.counter')

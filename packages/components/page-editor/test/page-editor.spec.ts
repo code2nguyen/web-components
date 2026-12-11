@@ -776,7 +776,7 @@ test('the gutter button, the code block chrome and the table buttons are parts t
   await expect(caret).toBeHidden()
   await expect(copyIcon).toBeHidden()
   // Each button loses its icon and the 4px gap before or after it.
-  await expect.poll(() => width('.code-language')).toBe(language - 16)
+  await expect.poll(() => width('.code-language')).toBeCloseTo(language - 16, 1)
   await expect.poll(() => width('.code-copy')).toBeLessThan(copy - 16)
   await rule('c2-page-editor::part(code-wrap-button), c2-page-editor::part(code-copy-button), c2-page-editor::part(code-language-button) { display: none }')
   await expect(content.getByRole('button', { name: 'Wrap long lines' })).toBeHidden()

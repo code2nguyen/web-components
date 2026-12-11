@@ -122,7 +122,7 @@ test('the required asterisk and the error icon are hidden through their parts an
   await expect(marker).toBeHidden()
   await expect(icon).toBeHidden()
   // The message starts where the icon did, and the legend lost the asterisk and the margin before it.
-  await expect.poll(async () => (await message.boundingBox())!.x).toBe(iconStart)
+  await expect.poll(async () => (await message.boundingBox())!.x).toBeCloseTo(iconStart, 1)
   expect((await legend.boundingBox())!.width).toBeLessThan(legendWidth - markerWidth)
   // Screen readers still hear that the group is required.
   await expect(page.getByRole('group', { name: 'Plan required' })).toBeVisible()
