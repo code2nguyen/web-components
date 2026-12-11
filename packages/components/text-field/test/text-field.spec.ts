@@ -190,6 +190,28 @@ test('c2-text-field-clear offers one clear button for an initial value, and it c
   await expect(clear).toHaveCount(0)
 })
 
+test('the clear button is hidden through its part, with its gap', async ({ page, renderScenario }) => {
+  await renderScenario(
+    '<style>.no-clear::part(clear-button) { display: none }</style>' +
+      '<c2-text-field aria-label="Search" value="query" clearable></c2-text-field><c2-text-field-clear aria-label="Filter" value="query"></c2-text-field-clear>',
+  )
+  for (const tag of ['c2-text-field', 'c2-text-field-clear']) {
+    const host = page.locator(tag)
+    const clear = host.getByRole('button', { name: 'Clear', exact: true })
+    const input = host.getByRole('textbox')
+    await expect(clear).toBeVisible()
+    const hostWidth = (await host.boundingBox())!.width
+    const inputWidth = (await input.boundingBox())!.width
+    const buttonWidth = (await clear.boundingBox())!.width
+
+    await host.evaluate((element) => element.classList.add('no-clear'))
+    await expect(clear).toBeHidden()
+    // The field shrinks by the button and the gap that came with it; the input keeps its width.
+    expect(hostWidth - (await host.boundingBox())!.width).toBeGreaterThan(buttonWidth)
+    expect((await input.boundingBox())!.width).toBeCloseTo(inputWidth, 1)
+  }
+})
+
 test('c2-text-field-clear hides its clear button while the field is read-only or disabled', async ({ page, renderScenario }) => {
   await renderScenario('<c2-text-field-clear aria-label="Code" value="A1" readonly></c2-text-field-clear>')
   const host = page.locator('c2-text-field-clear')

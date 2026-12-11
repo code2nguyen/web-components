@@ -209,6 +209,8 @@ function seedExamples(): void {
     // Start with content visible at the beginning, including the metadata of the tall trace.
     viewer.setFilter(null)
     if (viewer.dataset.logViewerDemo === 'matches') viewer.setFilter({ attributes: { level: ['WARN', 'ERROR'] } }, 'highlight')
+    // A card that shows the find bar opens it on a query; `find()` leaves the focus where it is.
+    if (viewer.dataset.logViewerFind) viewer.find(viewer.dataset.logViewerFind).catch(() => undefined) // if the find modules fail to load, the card keeps its find bar closed
   })
 }
 

@@ -70,6 +70,8 @@ export interface NavigationMenu {
  * @slot default - The items: `c2-navigation-menu-item` elements.
  * @slot mobile-trigger - Replaces the button shown in `mobile` mode.
  *
+ * @csspart mobile-icon - The three-line icon in the built-in `mobile` button. Hide it with `::part(mobile-icon) { display: none }`; the button keeps its `--c2-navigation-menu__mobile-trigger--size`.
+ *
  * @event {CustomEvent<ValueChangeEventDetail>} value-change - Fired after the open panel changes. `detail.value` is the `value` of the open item, or `''` when the bar closed.
  *
  * @cssproperty {pixel} [--c2-navigation-menu--gap=4px] - Space between the items.
@@ -655,7 +657,7 @@ export class NavigationMenu extends LitElement {
   }
 
   private renderMobileIcon() {
-    return svg`<svg class="mobile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>`
+    return svg`<svg class="mobile-icon" part="mobile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>`
   }
 
   private renderBar() {

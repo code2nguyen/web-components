@@ -70,6 +70,28 @@ test('removing an editable avatar restores its initials and emits avatar-remove'
   await expect(avatar).toHaveJSProperty('src', undefined)
 })
 
+test('the remove button and the edit overlay are hidden through their parts', async ({ page, renderScenario }) => {
+  await renderScenario(
+    '<style>.plain::part(remove-button), .plain::part(edit-overlay) { display: none }</style>' +
+      '<c2-avatar editable name="Ada Lovelace" initial-count="2" src="data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'10\' height=\'10\'></svg>" style="--c2-avatar--size:72px"></c2-avatar>',
+  )
+  const avatar = page.locator('c2-avatar')
+  const remove = page.getByRole('button', { name: 'Remove Ada Lovelace avatar' })
+  const overlay = avatar.locator('.edit-overlay')
+  const trigger = page.getByRole('button', { name: 'Change Ada Lovelace avatar' })
+  await expect(remove).toBeVisible()
+  await trigger.hover()
+  await expect(overlay).toHaveCSS('opacity', '1')
+  const box = await avatar.boundingBox()
+
+  await avatar.evaluate((element) => element.classList.add('plain'))
+  await expect(remove).toBeHidden()
+  await expect(overlay).toBeHidden()
+  // Both float over the avatar, so it keeps its size, and it still opens the file picker.
+  expect(await avatar.boundingBox()).toEqual(box)
+  await expect(trigger).toBeEnabled()
+})
+
 test('editable avatars reject unsupported or oversized files', async ({ page, renderScenario }) => {
   await renderScenario('<c2-avatar editable name="Ada Lovelace" accept="image/png" max-size="4"></c2-avatar>')
   const avatar = page.locator('c2-avatar')

@@ -914,3 +914,33 @@ test('new data rebuilds the options once, and a breadcrumb change lays the label
   // Without the breadcrumb strip the rings move back up to the middle of the plot.
   expect(result.moved).toBeLessThan(result.centre)
 })
+
+test('the breadcrumb separator and the back arrow of the hole can be hidden, leaving no space', async ({ page }) => {
+  await open(page, 'root')
+  const chart = page.locator('c2-sunburst-chart')
+  await expect(chart).toHaveState('ready')
+  const crumbs = chart.locator('.sunburst-breadcrumb li')
+  await expect(crumbs).toHaveText(['All', 'Engineering'])
+  const separator = () => crumbs.nth(1).evaluate((element) => getComputedStyle(element, '::before').display)
+  // From the end of the first entry to the start of the second entry's text.
+  const between = () =>
+    crumbs.evaluateAll(
+      ([first, second]) => second.querySelector('[part="breadcrumb-item"]')!.getBoundingClientRect().left - first.getBoundingClientRect().right,
+    )
+  expect(await separator()).not.toBe('none')
+  expect(await between()).toBeGreaterThan(16)
+  const arrow = chart.locator('[part="center-back-icon"]')
+  const back = chart.locator('.sunburst-center-back')
+  await expect(arrow).toBeVisible()
+  await expect(back).toHaveText('↑ Back to All')
+  const width = (await back.boundingBox())!.width
+
+  await page.addStyleTag({
+    content: 'c2-sunburst-chart { --c2-chart__breadcrumb-separator--display: none } c2-sunburst-chart::part(center-back-icon) { display: none }',
+  })
+  await expect.poll(separator).toBe('none')
+  await expect.poll(between).toBe(0)
+  await expect(arrow).toBeHidden()
+  await expect.poll(async () => (await back.boundingBox())!.width).toBeLessThan(width)
+  await expect(chart.getByRole('button', { name: 'Back to All' })).toBeVisible()
+})

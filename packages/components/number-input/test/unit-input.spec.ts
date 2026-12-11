@@ -195,3 +195,15 @@ test('new units drop the remembered conversion; exponent steps and a null step a
   })
   expect(converted).toEqual({ value: '0.454', step: '1e-3', kgStep: 'none' })
 })
+
+test('the picker chevron hides through its part, and the picker padding gives its room back', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-unit-input class="bare" aria-label="Eggs" value="24" ${packs}></c2-unit-input>`)
+  const chevron = page.locator('c2-unit-input [part="chevron-icon"]')
+  const picker = page.getByRole('combobox', { name: 'Unit' })
+  await expect(chevron).toBeVisible()
+  const before = (await picker.boundingBox())!.width
+  await page.addStyleTag({ content: '.bare::part(chevron-icon) { display: none } .bare { --c2-unit-input__picker--padding: 0 10px }' })
+  await expect(chevron).toBeHidden()
+  await expect.poll(async () => (await picker.boundingBox())!.width).toBeCloseTo(before - 20, 1)
+  expect(await picker.evaluate((element) => getComputedStyle(element).paddingRight)).toBe('10px')
+})

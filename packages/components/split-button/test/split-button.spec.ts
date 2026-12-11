@@ -314,3 +314,22 @@ test('clicking the caret does not bubble a click out of the host', async ({ page
   await expect(row(page, 'schedule')).toBeVisible()
   await expect(page.locator('c2-split-button')).toHaveAttribute('data-clicks', '0')
 })
+
+test('the spinner and the chevron hide through their parts, leaving no room behind', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-split-button class="bare" running>Deploy<c2-menu-item slot="menu" value="staging">Deploy to staging</c2-menu-item></c2-split-button>`,
+  )
+  const host = page.locator('c2-split-button')
+  const spinner = host.locator('[part="running-icon"]')
+  const chevron = host.locator('[part="caret-icon"]')
+  const main = host.locator('[part="main"]')
+  await expect(spinner).toBeVisible()
+  await expect(chevron).toBeVisible()
+  const width = (await main.boundingBox())!.width
+  await page.addStyleTag({ content: '.bare::part(running-icon), .bare::part(caret-icon) { display: none }' })
+  await expect(spinner).toBeHidden()
+  await expect(chevron).toBeHidden()
+  // The main half loses the 18px spinner and its 8px gap; the caret keeps its minimum width.
+  await expect.poll(async () => (await main.boundingBox())!.width).toBeCloseTo(width - 18 - 8, 1)
+  expect((await host.locator('[part="caret"]').boundingBox())!.width).toBeCloseTo(36, 1)
+})

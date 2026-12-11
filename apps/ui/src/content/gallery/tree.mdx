@@ -166,6 +166,22 @@ Curated looks for `c2-tree`. Open any card in the studio to start from it. The c
 ></c2-tree>
 ```
 
+```html tag=MdxCodeBlock,label=No twisty
+<style>
+  .plain-outline::part(item-toggle) {
+    display: none;
+  }
+</style>
+<c2-tree
+  client:only="lit"
+  class="plain-outline"
+  expand-on-click
+  aria-label="Chapter outline"
+  expanded-items="intro;setup"
+  items='[{"value":"intro","label":"Introduction","children":[{"value":"why","label":"Why it matters"},{"value":"who","label":"Who it is for"}]},{"value":"setup","label":"Setting up","children":[{"value":"install","label":"Install"}]},{"value":"next","label":"Next steps"}]'
+></c2-tree>
+```
+
 </GalleryGrid>
 
 ## Slots

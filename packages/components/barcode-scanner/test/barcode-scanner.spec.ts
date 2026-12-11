@@ -441,3 +441,25 @@ test('the icons of the light button can be replaced', async ({ page, renderScena
   await expect(page.getByRole('button', { name: 'Light' })).toBeVisible()
   await expect(page.locator('#bulb')).toBeVisible()
 })
+
+test('the screen icon is hidden through ::part(screen-icon) and reserves no space', async ({ page, renderScenario }) => {
+  await render(page, renderScenario, '<c2-barcode-scanner></c2-barcode-scanner>')
+  const icon = scanner(page).locator('[part="screen-icon"]')
+  const text = scanner(page).locator('.screen__text')
+  await expect(icon).toBeVisible()
+  const stage = (await scanner(page).locator('[part="stage"]').boundingBox())!
+  const top = (await text.boundingBox())!.y
+  expect((await icon.boundingBox())!.height).toBeCloseTo(40, 1)
+
+  await page.addStyleTag({ content: 'c2-barcode-scanner::part(screen-icon) { display: none }' })
+  await expect(icon).toBeHidden()
+  // The text and the button stay centred as a block that lost the icon and the 12px after it: the text sits 26px higher.
+  await expect.poll(async () => top - (await text.boundingBox())!.y).toBeCloseTo(26, 0)
+  expect(await scanner(page).locator('[part="stage"]').boundingBox()).toEqual(stage)
+
+  // The done screen's check is the same part.
+  await page.getByRole('button', { name: 'Start camera' }).click()
+  await expect(scanner(page)).toHaveState('done')
+  await expect(scanner(page).locator('[part="value"]')).toBeVisible()
+  await expect(scanner(page).locator('[part="screen-icon"]')).toBeHidden()
+})

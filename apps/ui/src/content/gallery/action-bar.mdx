@@ -214,6 +214,32 @@ floats over.
 </div>
 ```
 
+```html tag=MdxCodeBlock,label=No divider or clear button
+<style>
+  .ab-frame-bare {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    box-sizing: border-box;
+    width: 100%;
+    height: 112px;
+    padding-bottom: 16px;
+    border: 1px dashed color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 18%, var(--c2-theme--color-surface, #ffffff));
+    border-radius: 8px;
+  }
+  .ab-bare::part(divider),
+  .ab-bare::part(clear-button) {
+    display: none;
+  }
+</style>
+<div class="ab-frame-bare">
+  <c2-action-bar class="ab-bare" count="3">
+    <c2-button>Archive</c2-button>
+    <c2-button>Delete</c2-button>
+  </c2-action-bar>
+</div>
+```
+
 </GalleryGrid>
 
 ## Floating toolbar

@@ -179,3 +179,17 @@ test('lays out from the default breakpoint before it is measured', async ({ page
   })
   expect(columns).toBe(2)
 })
+
+test('stack: the Back chevron hides through its part, leaving no room behind', async ({ page, scenario }) => {
+  await scenario('stack')
+  await item(page, 'Priya Natarajan').click()
+  const chevron = page.locator('c2-master-detail [part="back-icon"]')
+  await expect(chevron).toBeVisible()
+  const width = (await back(page).boundingBox())!.width
+  await page.addStyleTag({ content: 'c2-master-detail::part(back-icon) { display: none }' })
+  await expect(chevron).toBeHidden()
+  // The 20px chevron and its 4px gap are gone; the label is all the button holds.
+  await expect.poll(async () => (await back(page).boundingBox())!.width).toBeCloseTo(width - 20 - 4, 1)
+  await back(page).click()
+  await expect(events(page)).toHaveText('close:back')
+})

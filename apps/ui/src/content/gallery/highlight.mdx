@@ -135,6 +135,31 @@ return formatUser(user)</c2-highlight>
 </div>
 ```
 
+```html tag=MdxCodeBlock,label=No step buttons
+<style>
+  .find-bare {
+    display: grid;
+    gap: 10px;
+    max-width: 420px;
+  }
+  /* Enter and Shift+Enter still step through the matches. */
+  .find-bare c2-find-bar::part(previous),
+  .find-bare c2-find-bar::part(next),
+  .find-bare c2-find-bar::part(close) {
+    display: none;
+  }
+  .find-bare p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+</style>
+<div class="find-bare">
+  <c2-find-bar for="find-bare-text" value="order"></c2-find-bar>
+  <p><c2-highlight id="find-bare-text">Order #2210 shipped. The order before it is still waiting, and a third order was cancelled.</c2-highlight></p>
+</div>
+```
+
 ```html tag=MdxCodeBlock,label=Find and replace
 <style>
   .find-replace {

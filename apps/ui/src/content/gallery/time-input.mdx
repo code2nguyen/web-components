@@ -35,6 +35,18 @@ Each treatment changes only the public CSS variables: the field's `background`, 
 <c2-time-input class="soft" aria-label="Meeting time" value="09:30"></c2-time-input>
 ```
 
+```html tag=MdxCodeBlock,label=No clock button
+<style>
+  .no-clock {
+    width: 160px;
+  }
+  .no-clock::part(clock-button) {
+    display: none;
+  }
+</style>
+<c2-time-input class="no-clock" aria-label="Meeting time" value="09:30"></c2-time-input>
+```
+
 </GalleryGrid>
 
 ## Slots

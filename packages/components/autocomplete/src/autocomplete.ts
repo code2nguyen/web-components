@@ -128,6 +128,7 @@ let autocompleteId = 0
  *
  * @csspart pick - The `c2-chip` of each picked item in `multiple` mode.
  * @csspart create-option - The "create" row of a `creatable` autocomplete.
+ * @csspart clear-button - The built-in clear button, shown while the input has text. Hide it with `::part(clear-button) { display: none }`.
  *
  * @cssproperty {pixel} [--c2-autocomplete--min-height=40px]
  * @cssproperty {padding} [--c2-autocomplete--padding=8px 10px]
@@ -1013,7 +1014,7 @@ export class Autocomplete extends LitElement {
         />
         ${
           this.value && !this.effectiveDisabled && !this.readonly
-            ? html`<button class="clear" type="button" aria-label=${this.msg.t('clear')} tabindex="-1" @click=${this.handleClear}>
+            ? html`<button class="clear" part="clear-button" type="button" aria-label=${this.msg.t('clear')} tabindex="-1" @click=${this.handleClear}>
                 <slot name="clear-icon">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                     <path d="m6 6 12 12M18 6 6 18"></path>

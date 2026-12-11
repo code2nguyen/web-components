@@ -49,6 +49,8 @@ export interface MenuItem {
  * @slot shortcut - Keyboard hint, aligned to the end of the row.
  * @slot submenu - A nested `c2-menu` opened by hover, click, Enter or ArrowRight (ArrowLeft right to left).
  *
+ * @csspart indicator - The check mark / radio dot column of a checkable row, also the empty column the menu reserves on plain rows beside a checkable one. Hide it with `::part(indicator) { display: none }`: the column and its gap go with it.
+ *
  * @event {CustomEvent<MenuSelectEventDetail>} menu-select - Fired after the row is activated by a click, Enter or Space. Cancelable; a row with a submenu never fires it.
  * @event {CustomEvent<{ checked: boolean; value: string }>} checked-change - Fired after the `checked` state of a `checkbox` / `radio` row changes.
  *
@@ -293,7 +295,7 @@ export class MenuItem extends LitElement {
       type === 'radio'
         ? svg`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5"></circle></svg>`
         : svg`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"></path></svg>`
-    return html`<span class="indicator" ?data-checked=${this.effectiveChecked}>${type === 'item' ? nothing : glyph}</span>`
+    return html`<span class="indicator" part="indicator" ?data-checked=${this.effectiveChecked}>${type === 'item' ? nothing : glyph}</span>`
   }
 
   private renderSubmenuIcon() {

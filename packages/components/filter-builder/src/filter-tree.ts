@@ -146,7 +146,16 @@ let sheet: CSSStyleSheet | undefined
 /** Where a drag started: the builder's shadow root and the row's path. One drag runs at a time. */
 let drag: { root: ShadowRoot; path: number[] } | null = null
 
-const plusIcon = html`<svg slot="prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+const plusIcon = html`<svg
+  slot="prefix-icon"
+  part="add-icon"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  aria-hidden="true"
+>
   <path d="M12 5v14M5 12h14" />
 </svg>`
 const gripIcon = html`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -230,6 +239,7 @@ export function renderTree(host: TreeHost) {
       <span class="joiner" aria-hidden="true">${index ? (op === 'or' ? labels.or : labels.and) : labels.where}</span>
       <c2-button
         class="handle"
+        part="handle"
         aria-label=${`${labels.move} ${nodeName(node)}`}
         aria-keyshortcuts="ArrowUp ArrowDown"
         ?disabled=${host.disabled}
@@ -283,6 +293,7 @@ export function renderTree(host: TreeHost) {
           path.length
             ? html`<c2-button
                 class="remove-group"
+                part="remove-group-button"
                 aria-label=${`${labels.removeGroup} ${name}`}
                 ?disabled=${host.disabled}
                 @click=${() => {
@@ -301,6 +312,7 @@ export function renderTree(host: TreeHost) {
       <div class="rules" part="rules">${group.rules.map((node, index) => renderRow(node, [...path, index], group.op))}</div>
       <div
         class="group-actions"
+        part="group-actions"
         @dragover=${(event: DragEvent) => {
           if (drag?.root !== host.shadowRoot) return
           event.preventDefault()
@@ -312,6 +324,7 @@ export function renderTree(host: TreeHost) {
       >
         <c2-button
           class="add-rule"
+          part="add-condition-button"
           data-path=${id}
           ?disabled=${host.disabled}
           aria-haspopup="dialog"
@@ -320,6 +333,7 @@ export function renderTree(host: TreeHost) {
         >
         <c2-button
           class="add-group"
+          part="add-group-button"
           ?disabled=${host.disabled}
           @click=${() => set({ ...group, rules: [...group.rules, { op: 'and', rules: [] }] }, `.add-rule[data-path="${key([...path, group.rules.length])}"]`)}
           >${plusIcon}${labels.addGroup}</c2-button

@@ -305,3 +305,49 @@ test('moves the today marker on at midnight, on the next render', async ({ page,
   await planner.getByRole('button', { name: 'Previous month' }).click()
   await expect(planner.locator('.date.today')).toHaveText('16')
 })
+
+test('hides the title chevron, the navigation and the picker year buttons through their parts', async ({ page, scenario }) => {
+  await scenario()
+  const planner = page.locator('c2-month-planner')
+  const titleButton = planner.locator('.title-button')
+  const chevron = planner.locator('[part="title-icon"]')
+  const navigation = planner.locator('[part="navigation"]')
+  await expect(chevron).toBeVisible()
+  await expect(planner.locator('[part="previous-button"]')).toBeVisible()
+  await expect(planner.locator('[part="today-button"]')).toBeVisible()
+  await expect(planner.locator('[part="next-button"]')).toBeVisible()
+  const titleWithChevron = (await titleButton.boundingBox())!.width
+
+  await page.addStyleTag({
+    content: 'c2-month-planner::part(title-icon), c2-month-planner::part(previous-button), c2-month-planner::part(next-button) { display: none }',
+  })
+  await expect(chevron).toBeHidden()
+  await expect(planner.locator('[part="previous-button"]')).toBeHidden()
+  await expect(planner.locator('[part="next-button"]')).toBeHidden()
+  // The chevron's 16px and its 6px gap are gone, and the group is as wide as the button left in it.
+  expect((await titleButton.boundingBox())!.width).toBeCloseTo(titleWithChevron - 22, 0)
+  const today = planner.locator('[part="today-button"]')
+  expect((await navigation.boundingBox())!.width).toBeCloseTo((await today.boundingBox())!.width, 0)
+
+  await page.addStyleTag({
+    content: 'c2-month-planner::part(navigation), c2-month-planner::part(picker-previous-button), c2-month-planner::part(picker-next-button) { display: none }',
+  })
+  await expect(navigation).toBeHidden()
+  await titleButton.click()
+  await expect(planner.getByRole('dialog')).toBeVisible()
+  await expect(planner.locator('[part="picker-previous-button"]')).toBeHidden()
+  await expect(planner.locator('[part="picker-next-button"]')).toBeHidden()
+  await expect(planner.locator('.picker-year-label')).toBeVisible()
+})
+
+test('removes the resize grip with --c2-month-planner__handle-grip--display', async ({ page, scenario }) => {
+  await scenario('editable')
+  const handle = page.locator('c2-month-planner .handle').first()
+  const gripDisplay = () => handle.evaluate((el) => getComputedStyle(el, '::after').display)
+  expect(await gripDisplay()).toBe('block')
+  const edge = (await handle.boundingBox())!.width
+  await page.addStyleTag({ content: 'c2-month-planner { --c2-month-planner__handle-grip--display: none }' })
+  await expect.poll(gripDisplay).toBe('none')
+  // The edge itself still resizes: only its grip is gone.
+  expect((await handle.boundingBox())!.width).toBeCloseTo(edge, 1)
+})

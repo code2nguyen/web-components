@@ -56,6 +56,20 @@ Each treatment changes only the public CSS variables. The field's `background`, 
 <c2-date-time-picker class="compact" aria-label="Due" value="2026-10-14T17:00"></c2-date-time-picker>
 ```
 
+```html tag=MdxCodeBlock,label=No calendar button
+<style>
+  .no-button {
+    width: 100%;
+    max-width: 280px;
+  }
+  .no-button::part(calendar-button),
+  .no-button::part(navigation) {
+    display: none;
+  }
+</style>
+<c2-date-time-picker class="no-button" aria-label="Departure" value="2026-10-14T09:30"></c2-date-time-picker>
+```
+
 ```html tag=MdxCodeBlock,label=Time zones
 <style>
   .zones {

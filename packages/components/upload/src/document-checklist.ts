@@ -85,6 +85,7 @@ const ICONS: Record<DocumentStatus, string> = {
  * @csspart actions - The region wrapping the `actions` slot.
  * @csspart rows - The list of requirements.
  * @csspart row - Each requirement row.
+ * @csspart status-icon - The round status icon at the start of a row. Hide it with `::part(status-icon) { display: none }`: its column and gap go with it.
  * @csspart status - The status badge of a row.
  * @csspart files - The files of a row.
  * @csspart row-actions - The region of a row holding `renderActions` output and the upload button.
@@ -328,7 +329,7 @@ export class DocumentChecklist extends Upload {
   }
 
   private renderStatusIcon(status: DocumentStatus) {
-    return svg`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" class=${status === 'needed' ? 'icon-ring icon-ring--open' : 'icon-ring'} />${ICONS[status] ? svg`<path d=${ICONS[status]} />` : nothing}</svg>`
+    return svg`<svg part="status-icon" class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" class=${status === 'needed' ? 'icon-ring icon-ring--open' : 'icon-ring'} />${ICONS[status] ? svg`<path d=${ICONS[status]} />` : nothing}</svg>`
   }
 
   private renderDates(requirement: DocumentRequirement, status: DocumentStatus) {

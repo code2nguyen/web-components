@@ -89,6 +89,21 @@ import { Switch } from '@c2n/components/switch'
 </c2-fieldset>
 ```
 
+```html tag=MdxCodeBlock,label=No error icon
+<style>
+  .plain-group { width: 360px; }
+  .plain-group::part(error-icon),
+  .plain-group::part(required-indicator) {
+    display: none;
+  }
+</style>
+<c2-fieldset class="plain-group" legend="Topics" required error-text="Choose at least one topic.">
+  <c2-checkbox name="topics" value="design">Design</c2-checkbox>
+  <c2-checkbox name="topics" value="engineering">Engineering</c2-checkbox>
+  <c2-checkbox name="topics" value="research">Research</c2-checkbox>
+</c2-fieldset>
+```
+
 </GalleryGrid>
 
 ## Slots

@@ -129,6 +129,15 @@ const MAX_TYPED_AMOUNT = 9999
  * @event {CustomEvent<TimeRangeRefreshDetail>} refresh - Fired by the refresh button and on each auto-refresh tick, with the instants the range covers then.
  * @event {CustomEvent<{ value: string }>} refresh-interval-change - Fired when the auto-refresh interval is chosen in the control; `detail.value` is the interval, empty when off.
  *
+ * @csspart trigger-icon - The clock (a relative range) or calendar (an absolute one) at the start of the trigger. Hide it with `::part(trigger-icon) { display: none }`.
+ * @csspart chevron - The chevron at the end of the trigger. Hide it with `::part(chevron) { display: none }`.
+ * @csspart shift-back-button - The `nav` button that moves the range one span earlier. Hide it with `::part(shift-back-button) { display: none }`.
+ * @csspart shift-forward-button - The `nav` button that moves the range one span later. Hide it with `::part(shift-forward-button) { display: none }`.
+ * @csspart zoom-out-button - The `nav` button that doubles the span. Hide it with `::part(zoom-out-button) { display: none }`.
+ * @csspart refresh-button - The refresh button before the auto-refresh interval. Hide it with `::part(refresh-button) { display: none }`.
+ * @csspart interval-chevron - The chevron of the auto-refresh interval. Hide it with `::part(interval-chevron) { display: none }`, and set `--c2-time-range-picker__interval-chevron--space` to `0` to give back the space it sits in.
+ * @csspart search-icon - The magnifier before the quick-range search in the popup. Hide it with `::part(search-icon) { display: none }`.
+ *
  * @cssproperty {pixel} [--c2-time-range-picker--gap=8px] - Space between the trigger, the zoom button and the refresh control.
  * @cssproperty {pixel} [--c2-time-range-picker__control--height=36px]
  * @cssproperty {border} [--c2-time-range-picker__control--border=1px solid #bcbcc6]
@@ -156,6 +165,7 @@ const MAX_TYPED_AMOUNT = 9999
  * @cssproperty {border} [--c2-time-range-picker__refresh__active--border=1px solid #0265dc] - The refresh control while auto-refresh runs.
  * @cssproperty {color} [--c2-time-range-picker__refresh__active--background=#edf1fe]
  * @cssproperty {color} [--c2-time-range-picker__refresh__active--color=#0265dc]
+ * @cssproperty {pixel} [--c2-time-range-picker__interval-chevron--space=18px] - Space kept after the auto-refresh interval for its chevron. Set it to `0` when the `interval-chevron` part is hidden.
  * @cssproperty {color} [--c2-time-range-picker__live--color=#16a34a] - The dot shown while auto-refresh runs.
  * @cssproperty {pixel} [--c2-time-range-picker__popup--width=720px] - Capped by the viewport; below 640px wide the two columns stack.
  * @cssproperty {color} [--c2-time-range-picker__popup--background=#ffffff]
@@ -542,14 +552,14 @@ export class TimeRangePicker extends LitElement {
   // ---- render ------------------------------------------------------------------------------------------------------
 
   private renderClock() {
-    return html`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+    return html`<svg class="icon" part="trigger-icon" viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="12" cy="12" r="9"></circle>
       <path d="M12 7v5l3 2"></path>
     </svg>`
   }
 
   private renderCalendarIcon() {
-    return html`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+    return html`<svg class="icon" part="trigger-icon" viewBox="0 0 24 24" aria-hidden="true">
       <rect x="3" y="5" width="18" height="16" rx="2"></rect>
       <path d="M3 10h18M8 3v4M16 3v4"></path>
     </svg>`
@@ -574,7 +584,7 @@ export class TimeRangePicker extends LitElement {
       ${absolute ? this.renderCalendarIcon() : this.renderClock()}
       <span class="label">${label}</span>
       ${zoneChip ? html`<span class="time-zone">${zoneChip}</span>` : nothing}
-      <svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+      <svg class="icon chevron" part="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
     </button>`
   }
 
@@ -582,6 +592,7 @@ export class TimeRangePicker extends LitElement {
     const back = direction < 0
     return html`<button
       class="segment icon-button ${back ? 'shift-back' : 'shift-forward'}"
+      part=${back ? 'shift-back-button' : 'shift-forward-button'}
       type="button"
       aria-label=${this.msg.t(back ? 'shiftBack' : 'shiftForward')}
       title=${this.msg.t(back ? 'shiftBack' : 'shiftForward')}
@@ -606,6 +617,7 @@ export class TimeRangePicker extends LitElement {
     return html`<div class=${classMap({ control: true, refresh: true, active })}>
       <button
         class="segment icon-button refresh-now"
+        part="refresh-button"
         type="button"
         aria-label=${this.msg.t('refresh')}
         title=${this.msg.t('refresh')}
@@ -628,7 +640,7 @@ export class TimeRangePicker extends LitElement {
           <option value="" ?selected=${!active}>${this.msg.t('refreshOff')}</option>
           ${intervals.map((interval) => html`<option value=${interval} ?selected=${interval === this.refreshInterval}>${short(interval)}</option>`)}
         </select>
-        <svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        <svg class="icon chevron" part="interval-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
       </label>
     </div>`
   }
@@ -669,7 +681,7 @@ export class TimeRangePicker extends LitElement {
         </section>
         <section class="quick" aria-labelledby="quick-title">
           <label class="search">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <svg class="icon" part="search-icon" viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="11" cy="11" r="7"></circle>
               <path d="m20 20-4-4"></path>
             </svg>
@@ -780,6 +792,7 @@ export class TimeRangePicker extends LitElement {
           this.nav
             ? html`<button
                 class="control icon-button zoom-out"
+                part="zoom-out-button"
                 type="button"
                 aria-label=${this.msg.t('zoomOut')}
                 title=${this.msg.t('zoomOut')}

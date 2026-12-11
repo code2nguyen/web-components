@@ -150,3 +150,22 @@ test('a data: placeholder shows under click-to-load', async ({ page, renderScena
   await renderScenario(`<c2-image loading="click" src="https://img.test/x.png" alt="With preview" placeholder-src="${data}"></c2-image>`)
   expect(await page.locator('c2-image').evaluate((element) => element.shadowRoot!.querySelector<HTMLImageElement>('.lqip')?.src.startsWith('data:'))).toBe(true)
 })
+
+test('the click-to-load icon hides through ::part(load-icon) and leaves no gap', async ({ page, renderScenario }) => {
+  await images(page)
+  await renderScenario(`<style>.bare::part(load-icon) { display: none }</style>
+    <c2-image id="plain" loading="click" src="https://img.test/a.png" width="400" height="300"></c2-image>
+    <c2-image id="bare" class="bare" loading="click" src="https://img.test/b.png" width="400" height="300"></c2-image>`)
+  const box = (id: string, selector: string) =>
+    page.locator(id).evaluate((element, inner) => {
+      const rect = element.shadowRoot!.querySelector(inner)!.getBoundingClientRect()
+      return { center: rect.top + rect.height / 2, height: rect.height }
+    }, selector)
+
+  await expect(page.locator('#plain [part="load-icon"]')).toBeVisible()
+  expect((await box('#plain', '.load-label')).center).toBeGreaterThan((await box('#plain', '.load-button')).center + 4)
+
+  await expect(page.locator('#bare [part="load-icon"]')).toBeHidden()
+  // Alone in the column, the label sits on the button's centre: neither the icon nor its gap is reserved.
+  expect(Math.abs((await box('#bare', '.load-label')).center - (await box('#bare', '.load-button')).center)).toBeLessThan(1)
+})

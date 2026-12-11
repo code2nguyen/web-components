@@ -43,6 +43,28 @@ A bug report, a review in the brand colours, and a compact read-only view. The c
 ></c2-image-annotator>
 ```
 
+```html tag=MdxCodeBlock,label=Bare toolbar
+<style>
+  /* A reviewer who only points, marks and numbers: the other tools, the stroke widths and their separator are hidden. */
+  .marking-annotator::part(line-button),
+  .marking-annotator::part(ellipse-button),
+  .marking-annotator::part(pen-button),
+  .marking-annotator::part(text-button),
+  .marking-annotator::part(blur-button),
+  .marking-annotator::part(redact-button),
+  .marking-annotator::part(strokes),
+  .marking-annotator::part(strokes-separator) {
+    display: none;
+  }
+</style>
+<c2-image-annotator
+  class="marking-annotator"
+  tool="rect"
+  src="/web-components/images/image-invoice-screen.svg"
+  shapes='[{"id":"a","type":"rect","x":186,"y":162,"w":124,"h":34,"color":"#e11d48","stroke":4},{"id":"b","type":"number","x":182,"y":160,"w":0,"h":0,"n":1,"color":"#e11d48","stroke":4}]'
+></c2-image-annotator>
+```
+
 ```html tag=MdxCodeBlock,label=Ticket view
 <style>
   .ticket-annotator {

@@ -74,6 +74,25 @@ carry the accent.
 ></c2-scheduler>
 ```
 
+```html tag=MdxCodeBlock,label=No arrows
+<style>
+  .no-arrows::part(previous-button),
+  .no-arrows::part(next-button),
+  .no-arrows::part(group-icon) {
+    display: none;
+  }
+</style>
+<c2-scheduler
+  class="no-arrows"
+  date="2026-11-09"
+  day-start="08:00"
+  day-end="15:00"
+  locale="en-GB"
+  resources='[{"id":"ana","label":"Ana Ruiz","group":"Design"},{"id":"kenji","label":"Kenji Ono","group":"Design"},{"id":"aurora","label":"Aurora","group":"Rooms"}]'
+  events='[{"id":"1","resource":"ana","start":"2026-11-09T09:00","end":"2026-11-09T10:30","title":"Kick-off"},{"id":"2","resource":"kenji","start":"2026-11-09T09:30","end":"2026-11-09T11:30","title":"Interviews"},{"id":"3","resource":"aurora","start":"2026-11-09T10:00","end":"2026-11-09T11:00","title":"Stand-up"}]'
+></c2-scheduler>
+```
+
 </GalleryGrid>
 
 ## Absence calendar

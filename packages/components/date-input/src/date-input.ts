@@ -48,6 +48,7 @@ export interface DateInput {
  * @event {InputEvent} input - Re-dispatched from the inner date input whenever the value changes.
  * @event {Event} change - Re-dispatched from the inner date input when the value is committed.
  *
+ * @csspart calendar-button - The calendar button at the end of the field, which opens the picker. Hide it with `::part(calendar-button) { display: none }` (with `picker="calendar"`, Alt+ArrowDown still opens the calendar). The button is the only pointer way to open the picker: keep it where people use a mouse or touch.
  * @csspart calendar - The calendar popover's surface (`picker="calendar"`).
  * @csspart calendar-actions - The row at the bottom of the calendar popover. It wraps the `calendar-actions` slot: the built-in Today and Clear buttons show as the slot's fallback, and assigned content replaces them in the same row.
  *
@@ -361,6 +362,7 @@ export class DateInput extends LitElement {
         />
         <button
           class="calendar-button"
+          part="calendar-button"
           type="button"
           tabindex="-1"
           aria-label=${this.msg.t('openCalendar')}

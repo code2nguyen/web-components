@@ -257,3 +257,66 @@ test('is accessible closed and open', async ({ page, renderScenario }) => {
   await open(page)
   await accessible(page)
 })
+
+test('every built-in glyph and button is a part an app can hide, and none leaves space behind', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-time-range-picker nav refresh-intervals="10s 1m"></c2-time-range-picker>')
+  const host = page.locator('c2-time-range-picker')
+  const part = (name: string) => host.locator(`[part="${name}"]`)
+  const box = async (selector: string) => (await host.locator(selector).boundingBox())!
+  const bar = ['trigger-icon', 'chevron', 'shift-back-button', 'shift-forward-button', 'zoom-out-button', 'refresh-button', 'interval-chevron']
+  for (const name of bar) await expect(part(name)).toBeVisible()
+  // The dividers belong to the buttons: 34px square plus the 1px rule.
+  expect((await box('.shift-back')).width).toBeCloseTo(35, 0)
+  expect((await box('.shift-forward')).width).toBeCloseTo(34, 0)
+  const intervalBefore = await box('.interval')
+
+  const dialog = await open(page)
+  await expect(part('search-icon')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+
+  await page.addStyleTag({
+    content: `${[...bar, 'search-icon'].map((name) => `c2-time-range-picker::part(${name})`).join(', ')} { display: none }
+      c2-time-range-picker { --c2-time-range-picker__interval-chevron--space: 0 }`,
+  })
+  for (const name of bar) await expect(part(name)).toBeHidden()
+
+  // The trigger is the whole range control: its label starts and ends at the trigger's own padding (12px and 10px).
+  const range = await box('.control.range')
+  const trigger = await box('#trigger')
+  const label = await box('#trigger .label')
+  expect(trigger.width).toBeCloseTo(range.width - 2, 0)
+  expect(label.x - trigger.x).toBeCloseTo(12, 0)
+  expect(trigger.x + trigger.width - (label.x + label.width)).toBeCloseTo(10, 0)
+  // No divider stays beside a hidden button.
+  await expect(host.locator('#trigger')).toHaveCSS('border-left-width', '0px')
+  await expect(host.locator('.interval')).toHaveCSS('border-left-width', '0px')
+
+  // The refresh control is the interval alone, 18px narrower without the chevron's space, and nothing follows the range but it.
+  const interval = await box('.interval')
+  const refresh = await box('.control.refresh')
+  expect(interval.width).toBeCloseTo(intervalBefore.width - 18, 0)
+  expect(refresh.width).toBeCloseTo(interval.width + 2, 0)
+  expect(refresh.x - (range.x + range.width)).toBeCloseTo(8, 0)
+
+  await open(page)
+  // A popup is measured once its opening animation has run: wait until the box stops moving.
+  {
+    let last = ''
+    await expect
+      .poll(
+        async () => {
+          const box = JSON.stringify(await host.locator('.search input').boundingBox())
+          const still = box === last
+          last = box
+          return still
+        },
+        { intervals: [100] },
+      )
+      .toBe(true)
+  }
+  await expect(part('search-icon')).toBeHidden()
+  const search = await box('.search')
+  const input = await box('.search input')
+  expect(input.x - search.x).toBeCloseTo(11, 0)
+})

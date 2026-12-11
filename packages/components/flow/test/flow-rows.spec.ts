@@ -533,3 +533,21 @@ test.describe('editable', () => {
     ])
   })
 })
+
+test('the row grip is a part and leaves no space when hidden', async ({ page, renderScenario }) => {
+  await render(page, renderScenario, flow({ attributes: 'editable edge-type="step"' }))
+  const target = row(page, 'orders', 'customer_id')
+  const grip = target.locator('.row-grip')
+  const label = target.locator('.row-label')
+  await target.hover()
+  await expect(grip).toBeVisible()
+  await expect(grip).toHaveCSS('opacity', '1')
+  const shown = (await box(label)).x - (await box(target)).x
+  await page.addStyleTag({ content: 'c2-flow::part(row-grip) { display: none }' })
+  await expect(grip).toBeHidden()
+  // The label sits at the row's own padding: the grip's width and its gap are gone.
+  const padding = await target.evaluate((element) => Number.parseFloat(getComputedStyle(element).paddingLeft))
+  const zoom = await target.evaluate((element: HTMLElement) => element.getBoundingClientRect().width / element.offsetWidth)
+  await expect.poll(async () => ((await box(label)).x - (await box(target)).x) / zoom).toBeCloseTo(padding, 0)
+  expect((await box(label)).x - (await box(target)).x).toBeLessThan(shown)
+})

@@ -64,4 +64,18 @@ Looks for `c2-facet-list`. The row height and the selected colour do most of the
 </div>
 ```
 
+```html tag=MdxCodeBlock,label=No chevron
+<style>
+  .facet-column {
+    width: 220px;
+  }
+  .facet-plain::part(chevron) {
+    display: none;
+  }
+</style>
+<div class="facet-column">
+  <c2-facet-list class="facet-plain" label="Plan" include="pro" values='[{"value":"free","label":"Free","count":5400},{"value":"pro","label":"Pro","count":1260},{"value":"team","label":"Team","count":310}]'></c2-facet-list>
+</div>
+```
+
 </GalleryGrid>

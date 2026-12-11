@@ -91,7 +91,9 @@ function addDays(date: Date, amount: number): Date {
  *
  * @csspart header - The row with the month and the paging buttons.
  * @csspart title - The month (or months) of the days shown.
- * @csspart navigation - A paging button.
+ * @csspart navigation - A paging button. Hide both with `::part(navigation) { display: none }`.
+ * @csspart previous-button - The previous paging button. Hide it with `::part(previous-button) { display: none }`.
+ * @csspart next-button - The next paging button. Hide it with `::part(next-button) { display: none }`.
  * @csspart days - The row of days.
  * @csspart day - One day of the strip: its weekday, day number and dot.
  * @csspart weekday - A day's weekday name.
@@ -462,7 +464,7 @@ export class DateStrip extends LitElement {
           <span class="paging">
             <button
               class="navigation"
-              part="navigation"
+              part="navigation previous-button"
               type="button"
               aria-label=${this.msg.t('previous')}
               ?disabled=${!this.canPage(-1)}
@@ -472,7 +474,7 @@ export class DateStrip extends LitElement {
             </button>
             <button
               class="navigation"
-              part="navigation"
+              part="navigation next-button"
               type="button"
               aria-label=${this.msg.t('next')}
               ?disabled=${!this.canPage(1)}

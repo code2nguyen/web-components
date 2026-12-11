@@ -194,3 +194,30 @@ test('the ruler ticks every matching region and the current match', async ({ pag
   // 10,000 matching entries draw at most one tick per three pixels.
   expect(await viewer.locator('[part="ruler"] span').count()).toBeLessThanOrEqual(480 / 3 + 1)
 })
+
+test('every find bar control has a part and leaves no space when hidden', async ({ page, scenario }) => {
+  await scenario('many')
+  const viewer = page.locator('c2-log-viewer')
+  await viewer.evaluate((element) => (element as LogViewer).find('entry 99'))
+  const bar = viewer.getByRole('search', { name: 'Find in log' })
+  const controls = ['.find-case', '.find-divider', '.find-previous', '.find-next', '.find-close']
+  for (const control of controls) await expect(viewer.locator(control)).toBeVisible()
+  const count = viewer.locator('.find-count')
+  await expect(count).toHaveText(/ of 111$/)
+  // From the counter's right edge to the bar's: the toggle, the divider and the three buttons, with their gaps.
+  const trailing = async () => {
+    const [outer, inner] = [(await bar.boundingBox())!, (await count.boundingBox())!]
+    return outer.x + outer.width - (inner.x + inner.width)
+  }
+  expect(await trailing()).toBeGreaterThan(4 * 28)
+  await page.addStyleTag({
+    content: ['find-case', 'find-divider', 'find-previous', 'find-next', 'find-close']
+      .map((part) => `c2-log-viewer::part(${part}) { display: none }`)
+      .join('\n'),
+  })
+  for (const control of controls) await expect(viewer.locator(control)).toBeHidden()
+  // Only the bar's own padding and border remain after the counter.
+  await expect.poll(trailing).toBeLessThanOrEqual(8)
+  await page.addStyleTag({ content: 'c2-log-viewer::part(find-count) { display: none }' })
+  await expect(count).toBeHidden()
+})

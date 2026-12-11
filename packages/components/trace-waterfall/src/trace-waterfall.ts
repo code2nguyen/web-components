@@ -94,6 +94,8 @@ export interface TraceWaterfall {
  * @csspart header - The row holding the column title and the time axis.
  * @csspart row - The row of one span: its name and its bar.
  * @csspart name - The name cell of a span: indentation, toggle, name and service.
+ * @csspart twisty - The box at the start of every name cell that holds the expand arrow of a span with children (empty on a leaf, so names line up). Hide it with `::part(twisty) { display: none }`: its width and gap go with it, and the arrow keys still fold a span, but no pointer does.
+ * @csspart error-mark - The dot before the name of a span in error. Hide it with `::part(error-mark) { display: none }`; the bar keeps its error colour, which is then the only sign of the error (the dot carries the "Error" label for assistive technology).
  * @csspart bar - The duration bar of a span.
  * @csspart duration - The duration label next to a bar.
  *
@@ -299,7 +301,7 @@ export class TraceWaterfall extends LitElement {
       style="--level: ${row.level}"
     >
       <div class="name" part="name">
-        <span class="twisty ${branch ? 'branch' : ''}" data-toggle aria-hidden="true">
+        <span class="twisty ${branch ? 'branch' : ''}" part="twisty" data-toggle aria-hidden="true">
           ${
             branch
               ? html`<svg viewBox="0 0 16 16" width="12" height="12">
@@ -308,7 +310,7 @@ export class TraceWaterfall extends LitElement {
               : nothing
           }
         </span>
-        ${error ? html`<span class="error-mark" role="img" aria-label=${this.msg.t('error')}></span>` : nothing}
+        ${error ? html`<span class="error-mark" part="error-mark" role="img" aria-label=${this.msg.t('error')}></span>` : nothing}
         <span class="label" title=${span.name}>${this.highlight(String(span.name ?? ''))}</span>
         ${span.service ? html`<span class="service">${this.highlight(span.service)}</span>` : nothing}
       </div>

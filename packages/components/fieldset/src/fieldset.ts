@@ -84,6 +84,8 @@ function isControl(element: Element): element is Disableable {
  * @csspart legend - The legend text.
  * @csspart description - The description line.
  * @csspart error - The error line.
+ * @csspart required-indicator - The asterisk after the legend of a required group. Hide it with `::part(required-indicator) { display: none }`.
+ * @csspart error-icon - The round icon before the error message. Hide it with `::part(error-icon) { display: none }`.
  * @csspart content - The wrapper around the grouped controls.
  */
 @customElement('c2-fieldset')
@@ -179,7 +181,7 @@ export class Fieldset extends LitElement {
   private handleSlotChange = () => this.requestUpdate()
 
   private renderIcon() {
-    return html`<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+    return html`<svg class="icon" part="error-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
       <circle cx="8" cy="8" r="8" fill="currentColor"></circle>
       <rect class="glyph" x="7.1" y="3.5" width="1.8" height="5.6" rx="0.9"></rect>
       <circle class="glyph" cx="8" cy="11.6" r="1.1"></circle>
@@ -197,7 +199,7 @@ export class Fieldset extends LitElement {
         <span class="legend" part="legend"
           ><slot name="legend" @slotchange=${this.handleSlotChange}>${this.legend || nothing}</slot>${
             this.required && hasLegend
-              ? html`<span class="required" aria-hidden="true">*</span><span class="visually-hidden">${this.msg.t('required')}</span>`
+              ? html`<span class="required" part="required-indicator" aria-hidden="true">*</span><span class="visually-hidden">${this.msg.t('required')}</span>`
               : nothing
           }</span
         >

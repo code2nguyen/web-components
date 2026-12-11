@@ -68,9 +68,14 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
   padding-block: 4px;
   padding-inline-start: 12px;
+}
+
+// The space before the action is the action's own, so a hidden button leaves none behind.
+.swap,
+.refresh {
+  margin-inline-start: 8px;
 }
 
 .lines {

@@ -416,3 +416,29 @@ test('large-title: no scroll animation without it or with reduced motion', async
   // The heading and the bar (the hidden leading and badge boxes have none).
   expect(await animations()).toBe((await scrollDriven(page)) ? 2 : 0)
 })
+
+test('hides the back chevrons through their parts and leaves no space', async ({ page, renderScenario }) => {
+  await renderScenario(navBar('sticky'))
+  const host = page.locator('c2-page-header')
+  const link = host.locator('[part="parent-link"]')
+  const icon = host.locator('[part="parent-icon"]')
+  await expect(icon).toBeVisible()
+  const linkWidth = (await link.boundingBox())!.width
+  await page.addStyleTag({ content: 'c2-page-header::part(parent-icon) { display: none }' })
+  await expect(icon).toBeHidden()
+  // The 18px chevron and its 2px gap are gone: the link is as wide as its label.
+  expect((await link.boundingBox())!.width).toBeCloseTo(linkWidth - 20, 0)
+  expect((await link.boundingBox())!.width).toBeCloseTo((await link.locator('span').boundingBox())!.width, 0)
+
+  await scrollPhone(page, 400)
+  await expect(host).toHaveState('condensed')
+  const back = host.locator('[part="condensed-parent-link"]')
+  const title = host.locator('.condensed-title')
+  await expect(back).toBeVisible()
+  await expect(host.locator('[part="condensed-parent-icon"]')).toBeVisible()
+  const titleLeft = (await title.boundingBox())!.x
+  await page.addStyleTag({ content: 'c2-page-header::part(condensed-parent-link) { display: none }' })
+  await expect(back).toBeHidden()
+  // The title takes the place of the 32px link and of the 8px gap after it.
+  expect((await title.boundingBox())!.x).toBeCloseTo(titleLeft - 40, 0)
+})

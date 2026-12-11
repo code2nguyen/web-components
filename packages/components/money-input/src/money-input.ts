@@ -81,6 +81,8 @@ function currencyList(list: readonly string[] | string | null | undefined): stri
  * @slot chevron-icon - Replaces the chevron of the currency picker.
  * @slot supporting-text - Rich helper content below the field. `help` and `error-text` are plain-text shortcuts.
  *
+ * @csspart chevron-icon - The box of the currency picker's chevron, placed over the right end of the picker. Hide it with `::part(chevron-icon) { display: none }`, and reset `--c2-money-input__picker--padding` (`0 10px`) to give its room back.
+ *
  * @event {InputEvent} input - Re-dispatched from the amount field on every edit; also fired when a picked currency changes the value.
  * @event {Event} change - The value was committed: the field lost focus or Enter was pressed after an edit, or a picked currency changed the value.
  * @event {CustomEvent<MoneyInputCurrencyChangeDetail>} currency-change - The user picked another currency. Does not bubble; listen on the element.
@@ -433,7 +435,7 @@ export class MoneyInput extends LitElement {
       >
         ${currencies.map((code) => html`<option value=${code} title=${currencyName(locale, code)} .selected=${code === current}>${code}</option>`)}
       </select>
-      <span class="chevron" aria-hidden="true">
+      <span class="chevron" part="chevron-icon" aria-hidden="true">
         <slot name="chevron-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="m6 9 6 6 6-6"></path>

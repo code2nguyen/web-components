@@ -572,6 +572,15 @@ interface Toast {
  * @slot actions - Extra controls at the end of the header. `actions-placement` puts them before (default) or after the customize button.
  * @slot subheading - A full-width row under the heading (and under the progress bar of `progress="bar"`), inside the list's padding: its tags as a `c2-chip-group` of `c2-chip`s, a description, who it is shared with. Hidden while empty. In the `progress="hero"` look its text is centred; a chip group keeps the row's whole width and starts at its left.
  * @csspart subheading - The wrapper of the `subheading` slot.
+ * @csspart ring-check - The tick drawn inside the progress ring once every task is closed. Hide it with `::part(ring-check) { display: none }`.
+ * @csspart grip - The drag grip at the start of each task while the list can be reordered. Hide it with `::part(grip) { display: none }`: the row still drags from any spot that is not a control.
+ * @csspart strike - The hand-drawn line through the name of a done task. Hide it with `::part(strike) { display: none }`.
+ * @csspart menu-button - The "…" button at the end of each task that opens its menu. Hide it with `::part(menu-button) { display: none }`: the menu still opens from the context menu and the keyboard.
+ * @csspart menu-icon - The icon before each action of a task's menu. Hide it with `::part(menu-icon) { display: none }`.
+ * @csspart menu-chevron - The chevron after the Highlight and Text colour entries of a task's menu, which open a submenu. Hide it with `::part(menu-chevron) { display: none }`.
+ * @csspart add-icon - The plus icon at the start of the add field. Hide it with `::part(add-icon) { display: none }`.
+ * @csspart archive-icon - The box icon before the "Archived" toggle. Hide it with `::part(archive-icon) { display: none }`.
+ * @csspart archive-chevron - The chevron after the "Archived" toggle, turned while the archived tasks are shown. Hide it with `::part(archive-chevron) { display: none }`.
  * @slot empty - Content shown when the list has no tasks at all. Defaults to a short sentence.
  *
  * @event {CustomEvent<TodoTaskEventDetail>} task-toggle - A task was checked or unchecked. `detail.task` is the updated task.
@@ -1444,7 +1453,7 @@ export class TodoList extends LitElement {
                 <span slot="value" class=${classMap({ 'ring-value': true, 'with-icon': !!icon && progress === 'ring' })} aria-hidden="true">
                   ${
                     total > 0 && closed === total
-                      ? html`<svg class="ring-check pen" viewBox="0 0 24 24"><path d=${TICK}></path></svg>`
+                      ? html`<svg class="ring-check pen" part="ring-check" viewBox="0 0 24 24"><path d=${TICK}></path></svg>`
                       : progress === 'hero'
                         ? html`${percent}<small>%</small>`
                         : icon
@@ -1628,7 +1637,7 @@ export class TodoList extends LitElement {
         >
           ${
             reorderable
-              ? html`<span class="grip" title=${this.msg.t('dragToReorder')} aria-hidden="true"
+              ? html`<span class="grip" part="grip" title=${this.msg.t('dragToReorder')} aria-hidden="true"
                   ><svg viewBox="0 0 24 24">
                     <circle cx="9" cy="6" r="1.4"></circle>
                     <circle cx="15" cy="6" r="1.4"></circle>
@@ -1688,7 +1697,7 @@ export class TodoList extends LitElement {
                       ><span class="label-text"
                         >${task.label}${
                           task.done
-                            ? html`<svg class="strike" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+                            ? html`<svg class="strike" part="strike" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
                                 <path d=${STRIKE} vector-effect="non-scaling-stroke"></path>
                               </svg>`
                             : nothing
@@ -1710,6 +1719,7 @@ export class TodoList extends LitElement {
               ? nothing
               : html`<button
                   class=${classMap({ more: true, open: this.menuId === id })}
+                  part="menu-button"
                   type="button"
                   aria-label=${this.msg.t('actionsFor', task.label)}
                   aria-haspopup="menu"
@@ -1743,7 +1753,7 @@ export class TodoList extends LitElement {
         @mouseenter=${() => (this.submenu = undefined)}
         @click=${() => this.runMenu(task, action)}
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d=${path}></path></svg>
+        <svg part="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d=${path}></path></svg>
         <span class="menu-label">${label}</span>
         ${key ? html`<kbd>${key}</kbd>` : nothing}
       </button>
@@ -1773,7 +1783,7 @@ export class TodoList extends LitElement {
           aria-hidden="true"
         ></span>
         <span class="menu-label">${label}</span>
-        <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+        <svg class="chevron" part="menu-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
       </button>
     `
     return html`
@@ -2251,7 +2261,7 @@ export class TodoList extends LitElement {
   private renderAdd() {
     return html`
       <form class="add" @submit=${this.addTask}>
-        <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        <svg class="add-icon" part="add-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
         <input
           class="add-input"
           type="text"
@@ -2276,9 +2286,11 @@ export class TodoList extends LitElement {
           aria-expanded=${this.showArchived ? 'true' : 'false'}
           @click=${() => (this.showArchived = !this.showArchived)}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4.5h17v4h-17zM5 8.5v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-10M10 12.5h4"></path></svg>
+          <svg part="archive-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3.5 4.5h17v4h-17zM5 8.5v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-10M10 12.5h4"></path>
+          </svg>
           <span>${this.msg.t('archivedCount', archived.length)}</span>
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+          <svg class="chevron" part="archive-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
         </button>
         ${
           this.showArchived

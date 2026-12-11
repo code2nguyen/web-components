@@ -139,6 +139,13 @@ export interface LogViewer {
  * @csspart highlight - Matching visible entry or plain text slice in highlight mode
  * @csspart active - The active entry (tabular) or its plain text slice
  * @csspart find-bar - The find bar, built from c2-search-field and c2-icon-button
+ * @csspart find-field - The find bar's search field (a `c2-search-field`).
+ * @csspart find-count - The "3 of 12" counter of the find bar. Hide it with `::part(find-count) { display: none }`.
+ * @csspart find-case - The match case toggle of the find bar. Hide it with `::part(find-case) { display: none }`.
+ * @csspart find-divider - The line between the match case toggle and the step buttons. Hide it with `::part(find-divider) { display: none }`.
+ * @csspart find-previous - The "Previous match" button of the find bar. Hide it with `::part(find-previous) { display: none }`.
+ * @csspart find-next - The "Next match" button of the find bar. Hide it with `::part(find-next) { display: none }`.
+ * @csspart find-close - The close button of the find bar. Hide it with `::part(find-close) { display: none }`.
  * @csspart find-match - A find match in the text; the current one also has the `current` part
  * @csspart current - The current find match, or its tick on the ruler
  * @csspart ruler - Find match ticks along the right edge
@@ -1196,6 +1203,7 @@ export class LogViewer extends LitElement {
     return html`<div part="find-bar" role="search" aria-label=${this.msg.t('find')} @keydown=${this.findBarKeys}>
       <c2-search-field
         class="find-field"
+        part="find-field"
         escape="none"
         debounce="0"
         .value=${this.findQuery}
@@ -1203,9 +1211,10 @@ export class LogViewer extends LitElement {
         aria-label=${this.msg.t('find')}
         @input=${(event: Event) => this.setFindQuery((event.currentTarget as SearchField).value)}
       ></c2-search-field>
-      <span class="find-count" ?data-empty=${Boolean(this.findQuery) && !this.findTotal} aria-hidden="true">${counter}</span>
+      <span class="find-count" part="find-count" ?data-empty=${Boolean(this.findQuery) && !this.findTotal} aria-hidden="true">${counter}</span>
       <c2-icon-button
         class="find-case"
+        part="find-case"
         toggle
         ?selected=${this.matchCase}
         aria-label=${this.msg.t('matchCase')}
@@ -1216,14 +1225,32 @@ export class LogViewer extends LitElement {
           <text x="12" y="16.5" text-anchor="middle" font-size="12.5" font-weight="600" font-family="system-ui, sans-serif" fill="currentColor">Aa</text>
         </svg>
       </c2-icon-button>
-      <span class="find-divider" aria-hidden="true"></span>
-      <c2-icon-button class="find-previous" aria-label=${this.msg.t('previousMatch')} tooltip=${this.msg.t('previousMatch')} @click=${() => this.stepFind(-1)}>
+      <span class="find-divider" part="find-divider" aria-hidden="true"></span>
+      <c2-icon-button
+        class="find-previous"
+        part="find-previous"
+        aria-label=${this.msg.t('previousMatch')}
+        tooltip=${this.msg.t('previousMatch')}
+        @click=${() => this.stepFind(-1)}
+      >
         ${icon('m18 15-6-6-6 6')}
       </c2-icon-button>
-      <c2-icon-button class="find-next" aria-label=${this.msg.t('nextMatch')} tooltip=${this.msg.t('nextMatch')} @click=${() => this.stepFind(1)}>
+      <c2-icon-button
+        class="find-next"
+        part="find-next"
+        aria-label=${this.msg.t('nextMatch')}
+        tooltip=${this.msg.t('nextMatch')}
+        @click=${() => this.stepFind(1)}
+      >
         ${icon('m6 9 6 6 6-6')}
       </c2-icon-button>
-      <c2-icon-button class="find-close" aria-label=${this.msg.t('closeFind')} tooltip=${this.msg.t('closeFind')} @click=${() => this.closeFind()}>
+      <c2-icon-button
+        class="find-close"
+        part="find-close"
+        aria-label=${this.msg.t('closeFind')}
+        tooltip=${this.msg.t('closeFind')}
+        @click=${() => this.closeFind()}
+      >
         ${icon('M18 6 6 18M6 6l12 12')}
       </c2-icon-button>
     </div>`

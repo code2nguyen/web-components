@@ -299,6 +299,58 @@ test('disabled ignores the shortcut and leaves the query out of the form', async
   expect(await page.locator('form').evaluate((form) => new FormData(form as HTMLFormElement).has('q'))).toBe(false)
 })
 
+test('the search icon, the spinner, the clear button and the recent icons are hidden through their parts, with their gaps', async ({
+  page,
+  renderScenario,
+}) => {
+  await renderScenario(
+    `<style>
+      .bare::part(search-icon), .bare::part(spinner), .bare::part(clear-button), .bare::part(recent-icon), .bare::part(clear-recent-button) { display: none }
+    </style><c2-search-field aria-label="Issues" value="label" recent="label:bug;label:docs"></c2-search-field>`,
+  )
+  const host = page.locator('c2-search-field')
+  const field = host.locator('.field')
+  const input = host.locator('input')
+  const icon = host.locator('.icon')
+  const spinner = host.locator('.spinner')
+  const clear = page.getByRole('button', { name: 'Clear search' })
+  const option = host.locator('.option').first()
+  const recentIcon = option.locator('.option-icon')
+  const clearRecent = page.getByRole('button', { name: 'Clear recent searches' })
+  // The space between the content box of `outer` and `inner`, at the start and at the end.
+  const insets = async (outer: typeof field, inner: typeof field) =>
+    outer.evaluate(
+      (box, content) => {
+        const [a, b, style] = [box.getBoundingClientRect(), content!.getBoundingClientRect(), getComputedStyle(box)]
+        const start = b.left - a.left - parseFloat(style.paddingLeft) - parseFloat(style.borderLeftWidth)
+        const end = a.right - b.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth)
+        return [Math.round(start), Math.round(end)]
+      },
+      await inner.elementHandle(),
+    )
+
+  await input.focus()
+  for (const part of [icon, clear, recentIcon, clearRecent]) await expect(part).toBeVisible()
+  const [start, end] = await insets(field, input)
+  expect(start).toBeGreaterThan(0)
+  expect(end).toBeGreaterThan(0)
+  expect((await insets(option, option.locator('.option-text')))[0]).toBeGreaterThan(0)
+
+  await host.evaluate((element) => element.classList.add('bare'))
+  for (const part of [icon, clear, recentIcon, clearRecent]) await expect(part).toBeHidden()
+  // The input fills the field from padding to padding, and a recent search starts at its row's padding.
+  expect(await insets(field, input)).toEqual([0, 0])
+  expect((await insets(option, option.locator('.option-text')))[0]).toBe(0)
+
+  // The spinner that replaces the icon while loading goes the same way.
+  await props(host, { loading: true })
+  await expect(host).toHaveState('loading')
+  await expect(spinner).toBeHidden()
+  expect(await insets(field, input)).toEqual([0, 0])
+  await host.evaluate((element) => element.classList.remove('bare'))
+  await expect(spinner).toBeVisible()
+})
+
 test('loading swaps the icon for a spinner and marks the field busy', async ({ page, renderScenario }) => {
   await renderScenario('<c2-search-field></c2-search-field>')
   const host = page.locator('c2-search-field')

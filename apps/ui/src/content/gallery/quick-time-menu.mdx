@@ -78,6 +78,26 @@ Looks for `c2-quick-time-menu`. The trigger variables (`__trigger--*`, `__trigge
 <c2-quick-time-menu class="qtm-compact" label="Due"></c2-quick-time-menu>
 ```
 
+```html tag=MdxCodeBlock,label=No icons or check
+<style>
+  .qtm-plain {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    width: 280px;
+  }
+  .qtm-plain c2-quick-time-menu::part(trigger-icon),
+  .qtm-plain c2-quick-time-menu::part(check),
+  .qtm-plain c2-quick-time-menu::part(custom-icon) {
+    display: none;
+  }
+</style>
+<div class="qtm-plain">
+  <c2-quick-time-menu label="Snooze"></c2-quick-time-menu>
+  <c2-quick-time-menu inline label="Remind me" now="2026-11-09T13:12:00Z" time-zone="Europe/Paris" value="2026-11-10T09:00"></c2-quick-time-menu>
+</div>
+```
+
 </GalleryGrid>
 
 ## Slots

@@ -109,6 +109,9 @@ const ANNOUNCE_DELAY = 700
  *
  * @csspart field - Each labelled amount field.
  * @csspart lines - The fee and rate lines between the fields.
+ * @csspart swap-button - The button that swaps the two currencies, holding the `swap-icon` slot. Hide it with `::part(swap-button) { display: none }`.
+ * @csspart refresh-button - The "New rate" button that replaces the swap button once the rate has expired. Hide it with `::part(refresh-button) { display: none }` when the application asks for a new rate itself (on `rate-expire`): it is the only built-in way to do so.
+ * @csspart refresh-icon - The arrow icon before the text of the "New rate" button. Hide it with `::part(refresh-icon) { display: none }`.
  *
  * @internalcomponent c2-money-input
  * @internalcomponent c2-icon-button
@@ -491,13 +494,13 @@ export class FxConverter extends LitElement {
     const lines = [this.renderFee(from), this.renderRate()].filter((line) => line !== nothing)
     const toLabel = this.toLabel || this.msg.t(this.fixed === 'to' ? 'toExactLabel' : 'toLabel')
     const action = this.expired
-      ? html`<c2-button class="refresh" ?disabled=${this.disabled} @click=${this.refresh}>
-          <svg slot="prefix-icon" viewBox="0 0 24 24" aria-hidden="true">
+      ? html`<c2-button class="refresh" part="refresh-button" ?disabled=${this.disabled} @click=${this.refresh}>
+          <svg slot="prefix-icon" part="refresh-icon" viewBox="0 0 24 24" aria-hidden="true">
             ${svg`<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"></path><path d="M21 3v5h-5"></path>`}
           </svg>
           ${this.msg.t('newRate')}
         </c2-button>`
-      : html`<c2-icon-button class="swap" aria-label=${this.msg.t('swap')} ?disabled=${this.disabled || this.readOnly} @click=${this.swap}>
+      : html`<c2-icon-button class="swap" part="swap-button" aria-label=${this.msg.t('swap')} ?disabled=${this.disabled || this.readOnly} @click=${this.swap}>
           <slot name="swap-icon">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               ${svg`<path d="M7 4v16"></path><path d="m3 8 4-4 4 4"></path><path d="M17 20V4"></path><path d="m21 16-4 4-4-4"></path>`}

@@ -139,6 +139,8 @@ const chevron = html`<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden
  * @csspart scroller - The scrolling area holding the list and the timeline.
  * @csspart empty - Region wrapping the `empty` slot, shown only while there are no tasks. It styles the fallback text; assigned content keeps its own styles.
  * @csspart row - A row of the task list.
+ * @csspart toggle - The box at the start of every row of the task list that holds a group's chevron (empty on a task, so names line up). Hide it with `::part(toggle) { display: none }`: its width and gap go with it, and the arrow keys still fold a group, but no pointer does.
+ * @csspart milestone-mark - The cell at the end of a milestone's row in the task list, which holds the "◆" glyph where a task shows its duration. Hide it with `::part(milestone-mark) { display: none }`.
  * @csspart bar - A task's bar.
  * @csspart progress - The completed share of a bar.
  * @csspart milestone - A milestone's diamond.
@@ -673,10 +675,14 @@ export class Gantt extends LitElement {
             @pointerleave=${() => this.#setHover(null)}
           >
             <div class="cell-name" role="gridcell">
-              ${row.group ? html`<span class="toggle" aria-hidden="true">${chevron}</span>` : html`<span class="toggle" aria-hidden="true"></span>`}
+              ${
+                row.group
+                  ? html`<span class="toggle" part="toggle" aria-hidden="true">${chevron}</span>`
+                  : html`<span class="toggle" part="toggle" aria-hidden="true"></span>`
+              }
               <span class="label">${label}</span>
             </div>
-            <div class="cell-days" role="gridcell">${row.milestone ? '◆' : this.#days(row)}</div>
+            <div class="cell-days" part=${row.milestone ? 'milestone-mark' : nothing} role="gridcell">${row.milestone ? '◆' : this.#days(row)}</div>
           </div>`
         },
       )}

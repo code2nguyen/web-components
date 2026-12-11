@@ -92,6 +92,22 @@ header colours and the active-cell outline do most of the work. Open any card in
 ></c2-spreadsheet>
 ```
 
+```html tag=MdxCodeBlock,label=No menu icons,description=The built-in right-click menu as plain text rows. Right-click a cell to open it.
+<style>
+  .sheet-plain-menu::part(menu-icon) {
+    display: none;
+  }
+</style>
+<c2-spreadsheet
+  class="sheet-plain-menu"
+  label="Stock"
+  rows="5"
+  context-menu
+  columns='[{"label":"Product","width":180},{"label":"In stock","width":110,"format":"number"},{"label":"Ordered","width":110,"format":"number"}]'
+  data='[["Kettle",14,6],["Toaster",3,12],["Blender",9,0],["Total","=SUM(B1:B3)","=SUM(C1:C3)"]]'
+></c2-spreadsheet>
+```
+
 </GalleryGrid>
 
 ## Language

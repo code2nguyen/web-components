@@ -146,7 +146,8 @@ interface Group {
  * @csspart speaker - A speaker's name.
  * @csspart time - A timestamp button.
  * @csspart segment - The paragraph of one spoken segment.
- * @csspart jump - The "Jump to current" button.
+ * @csspart jump - The "Jump to current" button. Hide it with `::part(jump) { display: none }`.
+ * @csspart jump-icon - The arrow before the text of the "Jump to current" button. Hide it with `::part(jump-icon) { display: none }`.
  *
  * @cssproperty {length} [--c2-transcript--padding=12px] - Space inside the scroll box.
  * @cssproperty {length} [--c2-transcript__group--gap=18px] - Space between speaker groups.
@@ -172,6 +173,7 @@ interface Group {
  * @cssproperty {color} [--c2-transcript__jump--color=#18181b]
  * @cssproperty {border} [--c2-transcript__jump--border=1px solid #e4e4e7]
  * @cssproperty {box-shadow} [--c2-transcript__jump--box-shadow=0 2px 8px rgba(0, 0, 0, 0.15)]
+ * @cssproperty {display} [--c2-transcript__speaker-dot--display=inline-block] - `none` hides the coloured dot before each speaker name in the `compact` layout, with its space.
  * @cssproperty {color} [--c2-transcript__speaker-1--color=#1d4ed8]
  * @cssproperty {color} [--c2-transcript__speaker-2--color=#b45309]
  * @cssproperty {color} [--c2-transcript__speaker-3--color=#7e22ce]
@@ -713,7 +715,7 @@ export class Transcript extends LitElement {
       ${
         this.paused && this.active >= 0
           ? html`<button class="jump" part="jump" type="button" @click=${this.jump}>
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10m-4-4 4 4 4-4" /></svg>${this.msg.t('jump')}
+              <svg part="jump-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10m-4-4 4 4 4-4" /></svg>${this.msg.t('jump')}
             </button>`
           : nothing
       }

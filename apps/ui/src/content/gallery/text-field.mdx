@@ -478,6 +478,18 @@ Icons, adornment text, the clear button, helper text, the counter and a `c2-labe
 <c2-text-field-clear aria-label="Coupon code" value="SPRING-24" style="width: 220px"></c2-text-field-clear>
 ```
 
+```html tag=MdxCodeBlock,label=No clear button
+<style>
+  .no-clear {
+    width: 220px;
+  }
+  .no-clear::part(clear-button) {
+    display: none;
+  }
+</style>
+<c2-text-field-clear aria-label="Coupon code" value="SPRING-24" class="no-clear"></c2-text-field-clear>
+```
+
 </GalleryGrid>
 
 ## Slots

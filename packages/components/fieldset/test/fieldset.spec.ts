@@ -104,3 +104,26 @@ test('lists its controls in elements', async ({ page, renderScenario }) => {
   const names = await fieldset(page).evaluate((element: Fieldset) => element.elements.map((control) => control.localName))
   expect(names).toEqual(['c2-checkbox', 'c2-checkbox', 'input'])
 })
+
+test('the required asterisk and the error icon are hidden through their parts and reserve no space', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-fieldset legend="Plan" required error-text="Choose a plan."><c2-checkbox>Pro</c2-checkbox></c2-fieldset>`)
+  const marker = fieldset(page).locator('[part="required-indicator"]')
+  const icon = fieldset(page).locator('[part="error-icon"]')
+  const legend = fieldset(page).locator('[part="legend"]')
+  const message = fieldset(page).locator('[part="error"] > span:not(.visually-hidden)')
+  await expect(marker).toBeVisible()
+  await expect(icon).toBeVisible()
+  const legendWidth = (await legend.boundingBox())!.width
+  const markerWidth = (await marker.boundingBox())!.width
+  const iconStart = (await icon.boundingBox())!.x
+  expect((await message.boundingBox())!.x).toBeGreaterThan(iconStart)
+
+  await page.addStyleTag({ content: 'c2-fieldset::part(required-indicator), c2-fieldset::part(error-icon) { display: none }' })
+  await expect(marker).toBeHidden()
+  await expect(icon).toBeHidden()
+  // The message starts where the icon did, and the legend lost the asterisk and the margin before it.
+  await expect.poll(async () => (await message.boundingBox())!.x).toBeCloseTo(iconStart, 1)
+  expect((await legend.boundingBox())!.width).toBeLessThan(legendWidth - markerWidth)
+  // Screen readers still hear that the group is required.
+  await expect(page.getByRole('group', { name: 'Plan required' })).toBeVisible()
+})

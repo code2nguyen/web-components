@@ -55,6 +55,8 @@
     image--border-radius: 2px,
     image__selected--outline: 2px solid rgba(2, 101, 220, 0.7),
     image-handle--background: rgb(2, 101, 220),
+    image-handle--display: block,
+    paper-menu-arrow--display: block,
     image-missing--background: rgba(60, 50, 30, 0.08),
     toolbar__button__active--background: rgba(60, 50, 30, 0.14),
     perforation--color: #b9bfc8,
@@ -690,7 +692,7 @@
 
 .image-block.is-selected .image-handle:not([hidden]),
 .image-block.is-resizing .image-handle:not([hidden]) {
-  display: block;
+  display: css.cssVar(image-handle--display);
 }
 
 .image-missing {
@@ -1213,6 +1215,7 @@
   // The arrow points at the Paper button, as on a tooltip.
   &::after {
     content: '';
+    display: css.cssVar(paper-menu-arrow--display);
     position: absolute;
     top: -8px;
     left: var(--_arrow-x, 50%);

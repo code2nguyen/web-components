@@ -181,3 +181,24 @@ for (const state of ['value', 'replace']) {
     expect(results.violations).toEqual([])
   })
 }
+
+test('the previous and next buttons have their own parts and leave no space when hidden', async ({ page, scenario }) => {
+  await scenario('value')
+  const previous = page.getByRole('button', { name: 'Previous match' })
+  const next = page.getByRole('button', { name: 'Next match' })
+  const close = page.getByRole('button', { name: 'Close' })
+  // Wide enough for the row to stay on one line, so the distances below are horizontal.
+  await page.addStyleTag({ content: 'c2-find-bar { display: block; width: 600px }' })
+  await expect(previous).toBeVisible()
+  await expect(next).toBeVisible()
+  const input = page.getByRole('textbox', { name: 'Find' })
+  // From the field's right edge to the close button: the count, the two toggles, then the buttons.
+  const gap = async () => (await close.boundingBox())!.x - ((await input.boundingBox())!.x + (await input.boundingBox())!.width)
+  const before = await gap()
+  await page.addStyleTag({ content: 'c2-find-bar::part(previous), c2-find-bar::part(next) { display: none }' })
+  await expect(previous).toBeHidden()
+  await expect(next).toBeHidden()
+  await expect(close).toBeVisible()
+  // Two 28px buttons and their two 4px gaps are gone: no column is kept for them.
+  await expect.poll(gap).toBeCloseTo(before - 64, 1)
+})

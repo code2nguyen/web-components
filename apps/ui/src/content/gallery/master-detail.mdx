@@ -96,6 +96,33 @@ Looks for `c2-master-detail`. `--c2-master-detail__master--width` and `--c2-mast
 </c2-master-detail>
 ```
 
+```html tag=MdxCodeBlock,label=No back icon
+<style>
+  .md-no-icon {
+    width: 100%;
+    max-width: 300px;
+    height: 220px;
+    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    border-radius: 8px;
+    --c2-master-detail__back--padding: 0 12px;
+  }
+  .md-no-icon::part(back-icon) {
+    display: none;
+  }
+  .md-no-icon-body {
+    padding: 16px;
+    font-size: 14px;
+  }
+</style>
+<c2-master-detail class="md-no-icon" open>
+  <c2-list slot="master" aria-label="Invoices">
+    <c2-list-item value="207">Invoice #207</c2-list-item>
+    <c2-list-item value="206">Invoice #206</c2-list-item>
+  </c2-list>
+  <div slot="detail" class="md-no-icon-body">Invoice #207 · Due Friday</div>
+</c2-master-detail>
+```
+
 </GalleryGrid>
 
 ## Slots

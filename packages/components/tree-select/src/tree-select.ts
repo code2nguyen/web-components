@@ -87,6 +87,11 @@ interface Entry {
  *
  * @csspart field - The trigger box holding the chips, the trigger button, the clear button and the chevron.
  * @csspart panel - The dropdown surface.
+ * @csspart chevron - The chevron at the end of the trigger. Hide it with `::part(chevron) { display: none }`.
+ * @csspart clear-button - The button of a `clearable` select that empties the selection. Hide it with `::part(clear-button) { display: none }`.
+ * @csspart chip-remove-button - The remove button of each chip of a multiple select. Hide it with `::part(chip-remove-button) { display: none }`, and set `--c2-tree-select__chip--padding` to an even value (`0 8px`): its default leaves less space on the button's side.
+ * @csspart search-icon - The magnifier before the search field. Hide it with `::part(search-icon) { display: none }`.
+ * @csspart search-clear-button - The button that empties the search field. Hide it with `::part(search-clear-button) { display: none }`.
  *
  * @cssproperty {pixel} [--c2-tree-select__button--min-height=36px] - Minimum height of the trigger.
  * @cssproperty {padding} [--c2-tree-select__button--padding=5px 10px 5px 12px] - Space inside the trigger.
@@ -913,6 +918,7 @@ export class TreeSelect extends LitElement {
                 ? html`<button
                     type="button"
                     class="chip-remove"
+                    part="chip-remove-button"
                     tabindex="-1"
                     aria-label=${this.msg.t('remove', labels[at]!)}
                     @click=${() => this.removeValue(value)}
@@ -930,7 +936,7 @@ export class TreeSelect extends LitElement {
   private renderSearch() {
     if (!this.searchable) return nothing
     return html`<div class="search">
-      ${svg`<svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5L14 14"></path></svg>`}
+      ${svg`<svg class="search-icon" part="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5L14 14"></path></svg>`}
       <input
         class="search-input"
         type="text"
@@ -945,7 +951,9 @@ export class TreeSelect extends LitElement {
       />
       ${
         this.searchQuery
-          ? html`<button type="button" class="search-clear" aria-label=${this.msg.t('clearSearch')} @click=${this.clearSearch}>${closeIcon()}</button>`
+          ? html`<button type="button" class="search-clear" part="search-clear-button" aria-label=${this.msg.t('clearSearch')} @click=${this.clearSearch}>
+              ${closeIcon()}
+            </button>`
           : nothing
       }
     </div>`
@@ -1040,8 +1048,8 @@ export class TreeSelect extends LitElement {
         >
           ${this.renderTriggerText(index, labels)}
         </button>
-        ${showClear ? html`<button type="button" class="clear" tabindex="-1" aria-label=${this.msg.t('clearSelection')} @click=${this.clear}>${closeIcon()}</button>` : nothing}
-        ${svg`<svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>`}
+        ${showClear ? html`<button type="button" class="clear" part="clear-button" tabindex="-1" aria-label=${this.msg.t('clearSelection')} @click=${this.clear}>${closeIcon()}</button>` : nothing}
+        ${svg`<svg class="chevron" part="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>`}
       </div>
       <c2-overlay
         id="menu-overlay"

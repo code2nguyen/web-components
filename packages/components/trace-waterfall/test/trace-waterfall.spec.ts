@@ -231,3 +231,24 @@ test('shows the empty slot without spans', async ({ page, renderScenario }) => {
   await expect(page.getByText('No trace selected')).toBeVisible()
   await expect(page.getByRole('tree')).toHaveCount(0)
 })
+
+test('the twisty and the error mark hide through their parts and give their space back', async ({ page, renderScenario }) => {
+  await renderScenario(waterfall())
+  const branch = span(page, 'cart.load')
+  const failed = span(page, 'payments.charge')
+  await expect(branch.locator('[part="twisty"] svg')).toBeVisible()
+  await expect(failed.locator('[part="error-mark"]')).toBeVisible()
+  const twisty = await box(page, 'payments.charge', 'twisty')
+  const labelLeft = (await failed.locator('.label').boundingBox())!.x
+  // The 16px twisty, the 6px dot and the 4px gap after each.
+  expect(labelLeft).toBeCloseTo(twisty.x + 30, 0)
+
+  await page.addStyleTag({ content: 'c2-trace-waterfall::part(twisty), c2-trace-waterfall::part(error-mark) { display: none }' })
+  await expect(branch.locator('[part="twisty"]')).toBeHidden()
+  await expect(failed.locator('[part="error-mark"]')).toBeHidden()
+  expect((await failed.locator('.label').boundingBox())!.x).toBeCloseTo(twisty.x, 0)
+  // A span with children still folds from the keyboard.
+  await branch.focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect(branch).toHaveAttribute('aria-expanded', 'false')
+})

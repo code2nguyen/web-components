@@ -46,6 +46,9 @@ export interface ActionBar {
  * @slot label - Replaces the "N selected" text, for example to name what is selected ("3 orders selected").
  * @slot clear-icon - Replaces the clear button's × icon.
  *
+ * @csspart divider - The rule between the count and the actions. Hide it with `::part(divider) { display: none }`, which also takes its gap away (`--c2-action-bar__divider--border-left: none` leaves the gap of an empty item).
+ * @csspart clear-button - The built-in clear button. Hide it with `::part(clear-button) { display: none }`; Escape still fires `clear` while the focus is in the bar; offer your own way to clear the selection for pointer users. The container's end padding is `--c2-action-bar__container--padding`.
+ *
  * @event {Event} clear - The clear button was activated or Escape was pressed in the bar. Empty the selection in response; the bar does not change `count` itself. Does not bubble.
  *
  * @cssproperty {string} [--c2-action-bar--position=sticky] - `sticky` follows the bottom of the scroll container; `fixed` pins the bar to the viewport.
@@ -293,7 +296,7 @@ export class ActionBar extends LitElement {
           toolbar
             ? nothing
             : html`<span class="label"><slot name="label">${this.msg.t('selected', this.shownCount)}</slot></span>
-                <span class="divider" aria-hidden="true"></span>`
+                <span class="divider" part="divider" aria-hidden="true"></span>`
         }
         <div class=${classMap({ actions: true, 'fade-start': this.overflow.start, 'fade-end': this.overflow.end })} @scroll=${this.measureOverflow}>
           <slot @slotchange=${this.observeActions}></slot>
@@ -301,7 +304,7 @@ export class ActionBar extends LitElement {
         ${
           toolbar
             ? nothing
-            : html`<button type="button" class="clear" aria-label=${this.msg.t('clear')} @click=${this.clear}>
+            : html`<button type="button" class="clear" part="clear-button" aria-label=${this.msg.t('clear')} @click=${this.clear}>
                 <slot name="clear-icon"
                   ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                     <path d="m6 6 12 12M6 18 18 6"></path></svg

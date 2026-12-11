@@ -409,3 +409,37 @@ test('a chart under a malformed lang still draws its rows and tooltip', async ({
   await barOf(page, 'vis').hover()
   await expect(page.locator('c2-gantt .tooltip')).toContainText('35%')
 })
+
+test('the group toggle and the milestone mark hide through their parts and give their space back', async ({ page, renderScenario }) => {
+  await renderScenario(dataChart())
+  const group = rowOf(page, 'design')
+  const task = rowOf(page, 'ia')
+  const milestone = rowOf(page, 'review')
+  await expect(group.locator('[part="toggle"] svg')).toBeVisible()
+  await expect(milestone.locator('[part="milestone-mark"]')).toHaveText('◆')
+  await expect(milestone.locator('[part="milestone-mark"]')).toBeVisible()
+  // Only a milestone's cell carries the part: a task keeps its duration.
+  await expect(page.locator('c2-gantt [part="milestone-mark"]')).toHaveCount(1)
+  const toggle = (await task.locator('[part="toggle"]').boundingBox())!
+  const nameRight = async () => {
+    const box = (await milestone.locator('.cell-name').boundingBox())!
+    return box.x + box.width
+  }
+  const rowRight = async () => {
+    const box = (await milestone.boundingBox())!
+    return box.x + box.width
+  }
+  expect(await nameRight()).toBeLessThan(await rowRight())
+
+  await page.addStyleTag({ content: 'c2-gantt::part(toggle), c2-gantt::part(milestone-mark) { display: none }' })
+  await expect(group.locator('[part="toggle"]')).toBeHidden()
+  await expect(milestone.locator('[part="milestone-mark"]')).toBeHidden()
+  // The label starts where the 16px box was, and the name cell runs to the end of the milestone's row.
+  expect((await task.locator('.label').boundingBox())!.x).toBeCloseTo(toggle.x, 0)
+  expect(await nameRight()).toBeCloseTo(await rowRight(), 0)
+  await expect(task.locator('.cell-days')).toHaveText('5')
+  // A group still folds from the keyboard.
+  await group.focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect(group).toHaveAttribute('aria-expanded', 'false')
+})

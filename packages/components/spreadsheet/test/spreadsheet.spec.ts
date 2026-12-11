@@ -671,3 +671,27 @@ test('is accessible and writes no attributes on its host', async ({ page, render
   await page.keyboard.press('Enter')
   await accessible(page)
 })
+
+test('the icons of the built-in menu are a part and leave no space when hidden', async ({ page, renderScenario }) => {
+  await renderScenario(budget.replace('<c2-spreadsheet ', '<c2-spreadsheet context-menu '))
+  const item = (value: string) => page.locator(`c2-spreadsheet c2-menu-item[value="${value}"]`)
+  await cell(page, 'B1').click({ button: 'right' })
+  const icons = page.locator('c2-spreadsheet c2-menu-item svg[part="menu-icon"]')
+  await expect(item('bold')).toBeVisible()
+  await expect(icons.first()).toBeVisible()
+  expect(await icons.count()).toBeGreaterThan(4)
+  // Where the label's text starts inside its row.
+  const labelStart = () =>
+    item('row-above').evaluate((element) => {
+      const text = Array.from(element.childNodes).find((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim())!
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      return Math.round(range.getBoundingClientRect().left - element.getBoundingClientRect().left)
+    })
+  const before = await labelStart()
+  await page.addStyleTag({ content: 'c2-spreadsheet::part(menu-icon) { display: none }' })
+  for (const icon of await icons.all()) await expect(icon).toBeHidden()
+  await expect(item('row-above')).toBeVisible()
+  // The label moves left by the icon and its gap: nothing is reserved.
+  await expect.poll(labelStart).toBeLessThanOrEqual(before - 16)
+})

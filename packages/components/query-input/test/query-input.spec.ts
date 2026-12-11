@@ -32,6 +32,49 @@ test('standalone key:value terms become chips; grouped terms and free text stay 
   await expect(host).not.toHaveState('invalid')
 })
 
+test("the search icon, the clear button and the chips' remove buttons are hidden through their parts, with their gaps", async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<style>.bare::part(search-icon), .bare::part(clear-button), .bare::part(filter-remove-button) { display: none }</style>
+    <c2-query-input value="service:web env:prod" aria-label="Query"></c2-query-input>`,
+  )
+  const host = page.locator('c2-query-input')
+  const field = host.locator('.field')
+  const content = host.locator('.content')
+  const icon = host.locator('.field > .icon')
+  const clear = page.getByRole('button', { name: 'Clear query' })
+  const remove = page.getByRole('button', { name: 'Remove filter service:web' })
+  const chip = chips(page).first()
+  // The space between the content box of `outer` and `inner`, at the start and at the end.
+  const insets = async (outer: typeof field, inner: typeof field) =>
+    outer.evaluate(
+      (box, target) => {
+        const [a, b, style] = [box.getBoundingClientRect(), target!.getBoundingClientRect(), getComputedStyle(box)]
+        const start = b.left - a.left - parseFloat(style.paddingLeft) - parseFloat(style.borderLeftWidth)
+        const end = a.right - b.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth)
+        return [Math.round(start), Math.round(end)]
+      },
+      await inner.elementHandle(),
+    )
+
+  for (const part of [icon, clear, remove]) await expect(part).toBeVisible()
+  const [start, end] = await insets(field, content)
+  expect(start).toBeGreaterThan(0)
+  expect(end).toBeGreaterThan(0)
+  const chipWidth = (await chip.boundingBox())!.width
+  const removeWidth = (await remove.boundingBox())!.width
+
+  await host.evaluate((element) => element.classList.add('bare'))
+  for (const part of [icon, clear, remove]) await expect(part).toBeHidden()
+  // The chips and the text fill the field from padding to padding.
+  expect(await insets(field, content)).toEqual([0, 0])
+  // A chip shrinks by its ×, less the 4px the × reached into the chip's padding, plus the gap before it: its label
+  // ends at the chip's own padding.
+  expect(chipWidth - (await chip.boundingBox())!.width).toBeCloseTo(removeWidth, 0)
+  const pill = chip.locator('[part="chip"]')
+  const label = chip.locator('[part="action"]')
+  expect((await insets(pill, label))[1]).toBe(0)
+})
+
 test('a chip switches off and on, and is left out of the query while off', async ({ page, renderScenario }) => {
   await renderScenario(`<c2-query-input name="q" value="service:web env:prod timeout" aria-label="Query"></c2-query-input>`)
   const host = page.locator('c2-query-input')

@@ -98,6 +98,7 @@ export function formatElapsed(totalSeconds: number, units: ElapsedUnits = workin
  * @cssproperty {time} [--c2-working-indicator__ellipsis--animation-duration=1.4s] - One cycle of the trailing dots.
  * @cssproperty {color} [--c2-working-indicator__meta--color=#71717a] - Colour of the elapsed time and the meta text.
  * @cssproperty {font-size} [--c2-working-indicator__meta--font-size=12px]
+ * @cssproperty {display} [--c2-working-indicator__separator--display=inline] - `none` hides the "·" drawn between the elapsed time and the meta text, with its space.
  * @cssproperty {color} [--c2-working-indicator__done--color=#16a34a] - Colour of the done mark.
  * @cssproperty {color} [--c2-working-indicator__error--color=#dc2626] - Colour of the error mark.
  */

@@ -59,6 +59,8 @@ export interface NavigationMenuItem {
  * @slot suffix-icon - Icon after the label. Defaults to a chevron that flips while the panel is open.
  * @slot panel - The panel content: `c2-navigation-menu-link` rows, or any markup you lay out yourself.
  *
+ * @csspart chevron - The built-in chevron of an item with a panel: after the label in the bar (while the `suffix-icon` slot is empty), and at the end of a collapsible group heading in `mobile` mode. Hide it with `c2-navigation-menu-item::part(chevron) { display: none }`.
+ *
  * @event {CustomEvent<PanelToggleEventDetail>} panel-toggle - Fired after the panel opens or closes, including when the browser light-dismisses it.
  *
  * @cssproperty {pixel} [--c2-navigation-menu-item--min-height=36px]
@@ -286,8 +288,9 @@ export class NavigationMenuItem extends LitElement {
     this.dispatchEvent(new CustomEvent<PanelToggleEventDetail>('panel-toggle', { bubbles: true, composed: true, detail: { open, value: this.value } }))
   }
 
-  private renderChevron() {
-    return svg`<svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"></path></svg>`
+  /** `part` is left off in the mobile heading, where the chevron's wrapper carries it. */
+  private renderChevron(part: string | typeof nothing = 'chevron') {
+    return svg`<svg class="chevron" part=${part} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"></path></svg>`
   }
 
   private renderInner() {
@@ -311,7 +314,7 @@ export class NavigationMenuItem extends LitElement {
           aria-controls="panel"
         >
           ${label}
-          <span class="heading-chevron">${this.renderChevron()}</span>
+          <span class="heading-chevron" part="chevron">${this.renderChevron(nothing)}</span>
         </button>`
       : html`<div class="heading" id="trigger">${label}</div>`
 

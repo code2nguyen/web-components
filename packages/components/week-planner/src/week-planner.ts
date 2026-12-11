@@ -293,8 +293,14 @@ function placeDay(items: { event: WeekPlannerEvent; from: number; to: number }[]
  * @slot heading - Title at the start of the header, in place of the `heading` text. It names the planner unless `heading` or `aria-label` is set.
  * @slot actions - Controls at the end of the header, before the previous/next arrows, e.g. an "Add event" button.
  *
+ * @csspart header - The row above the grid: the heading, the week title or switch, the actions and the arrows. Hide it with `::part(header) { display: none }`.
  * @csspart heading - Heading region wrapping the `heading` slot and the `heading` text fallback; assigned content keeps its own styles.
  * @csspart actions - Actions region wrapping the `actions` slot at the end of the header, before the previous/next arrows; assigned controls keep their own styles.
+ * @csspart navigation - The previous/next arrows at the end of the header: the day arrows of a narrow planner, or the week arrows and the Today button of a dated one (`date`). Hide them with `::part(navigation) { display: none }`; when the header holds nothing else, hide `header` so its margin goes too.
+ * @csspart previous-button - The previous arrow (days, or weeks with `date`). Hide it with `::part(previous-button) { display: none }`.
+ * @csspart next-button - The next arrow (days, or weeks with `date`). Hide it with `::part(next-button) { display: none }`.
+ * @csspart today-button - The Today button between the week arrows (`date`). Hide it with `::part(today-button) { display: none }`.
+ * @csspart now - The line at the current time in today's column. Hide it with `::part(now) { display: none }`.
  * @csspart event - Each event block.
  * @csspart range - Each painted range block in a day column. A range whose `value` is a plain word (letters, digits, `-`, `_`) also exports `range-<value>`, e.g. `::part(range-peak)`, to colour a category.
  * @csspart cursor - With `paint`, the keyboard's cursor cell in the grid, shown while it has focus.
@@ -324,6 +330,7 @@ function placeDay(items: { event: WeekPlannerEvent; from: number; to: number }[]
  * @cssproperty {font-weight} [--c2-week-planner__day-header__today--font-weight=600]
  * @cssproperty {color} [--c2-week-planner__day__today--background=rgba(2, 101, 220, 0.05)] - Tint of today's column.
  * @cssproperty {color} [--c2-week-planner__now--color=#dc2626] - Line at the current time.
+ * @cssproperty {display} [--c2-week-planner__now-dot--display=block] - The dot at the start of the line at the current time. `none` hides it.
  * @cssproperty {color} [--c2-week-planner__event--background=rgb(2, 101, 220)] - Block colour of an event without its own `color`.
  * @cssproperty {color} [--c2-week-planner__event--color=#ffffff]
  * @cssproperty {border-radius} [--c2-week-planner__event--border-radius=4px]
@@ -835,11 +842,18 @@ export class WeekPlanner extends LitElement {
   }
 
   private renderNavigation() {
-    return html`<div class="navigation">
-      <button class="nav" type="button" aria-label=${this.msg.t('previous')} ?disabled=${this.atStart} @click=${() => this.scrollDays(-1)}>
+    return html`<div class="navigation" part="navigation">
+      <button
+        class="nav"
+        part="previous-button"
+        type="button"
+        aria-label=${this.msg.t('previous')}
+        ?disabled=${this.atStart}
+        @click=${() => this.scrollDays(-1)}
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
       </button>
-      <button class="nav" type="button" aria-label=${this.msg.t('next')} ?disabled=${this.atEnd} @click=${() => this.scrollDays(1)}>
+      <button class="nav" part="next-button" type="button" aria-label=${this.msg.t('next')} ?disabled=${this.atEnd} @click=${() => this.scrollDays(1)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
       </button>
     </div>`
@@ -849,12 +863,12 @@ export class WeekPlanner extends LitElement {
     // On a narrow strip the arrow moves by days until it reaches the edge of the week.
     const previous = this.overflowing && !this.atStart ? this.msg.t('previous') : this.msg.t('previousWeek')
     const next = this.overflowing && !this.atEnd ? this.msg.t('next') : this.msg.t('nextWeek')
-    return html`<div class="week-navigation">
-      <button class="nav" type="button" aria-label=${previous} @click=${() => this.page(-1)}>
+    return html`<div class="week-navigation" part="navigation">
+      <button class="nav" part="previous-button" type="button" aria-label=${previous} @click=${() => this.page(-1)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
       </button>
-      <button class="nav today-button" type="button" @click=${() => this.showWeek(new Date())}>${this.todayLabel()}</button>
-      <button class="nav" type="button" aria-label=${next} @click=${() => this.page(1)}>
+      <button class="nav today-button" part="today-button" type="button" @click=${() => this.showWeek(new Date())}>${this.todayLabel()}</button>
+      <button class="nav" part="next-button" type="button" aria-label=${next} @click=${() => this.page(1)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
       </button>
     </div>`
@@ -1043,7 +1057,7 @@ export class WeekPlanner extends LitElement {
       aria-labelledby=${labelledByHeading ? 'heading' : nothing}
     >
       <div class="body">
-        <header class="header ${dated ? 'dated' : ''} ${dated || usesParity || hasHeading || hasActions ? '' : 'navigation-only'}">
+        <header part="header" class="header ${dated ? 'dated' : ''} ${dated || usesParity || hasHeading || hasActions ? '' : 'navigation-only'}">
           <h2 class="title" part="heading" id="heading" ?hidden=${!hasHeading}>
             <slot name="heading" @slotchange=${this.slotPresence.handleSlotChange}>${this.heading || nothing}</slot>
           </h2>
@@ -1102,7 +1116,7 @@ export class WeekPlanner extends LitElement {
                   }
                   ${
                     today && nowOffset >= 0 && nowOffset <= hours
-                      ? html`<div class="now" style=${styleMap({ '--from': String(nowOffset) })} aria-hidden="true"></div>`
+                      ? html`<div class="now" part="now" style=${styleMap({ '--from': String(nowOffset) })} aria-hidden="true"></div>`
                       : nothing
                   }
                 </div>`

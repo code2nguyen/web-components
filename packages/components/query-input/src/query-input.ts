@@ -145,6 +145,10 @@ interface Suggestion {
  * @slot clear-icon - Replaces the cross of the clear button.
  * @slot suffix-icon - Icon or control at the end of the field, after the clear button (a help link, a run button).
  *
+ * @csspart search-icon - The wrapper of the `search-icon` slot at the start of the field. Hide it with `::part(search-icon) { display: none }`.
+ * @csspart clear-button - The clear button, shown while there is a query. Hide it with `::part(clear-button) { display: none }`.
+ * @csspart filter-remove-button - The × of each filter chip (`c2-chip`'s `remove-button` part). Hide it with `::part(filter-remove-button) { display: none }`; Backspace and Delete on a chip still remove it; by pointer only the clear button does, and it removes every chip with the text.
+ *
  * @event {Event} input - Re-dispatched from the inner input on every keystroke; also fired when a suggestion, a chip or the clear button changes the value.
  * @event {Event} change - Re-dispatched from the inner input when the value is committed; also fired when a suggestion, a chip or the clear button changes the value.
  * @event {CustomEvent<QueryInputSearchDetail>} search - The query to run, with its parsed `terms` and every chip in `filters`: on Enter, when a chip is switched or removed, and with an empty value when cleared. Does not bubble; listen on the element.
@@ -770,6 +774,7 @@ export class QueryInput extends LitElement {
     const classes = ['filter', chip.active ? '' : 'inactive', chip.negated ? 'negated' : '', this.isInvalidKey(chip.key) ? 'invalid' : ''].join(' ')
     return html`<c2-chip
       class=${classes}
+      exportparts="remove-button: filter-remove-button"
       selectable
       removable
       remove-label=${this.msg.t('removeFilter')}
@@ -794,7 +799,7 @@ export class QueryInput extends LitElement {
 
   private renderClearButton() {
     if ((!this.value && !this.draft && !this.chips.length) || this.effectiveDisabled) return nothing
-    return html`<button class="clear" type="button" aria-label=${this.msg.t('clear')} tabindex="-1" @click=${this.handleClearClick}>
+    return html`<button class="clear" part="clear-button" type="button" aria-label=${this.msg.t('clear')} tabindex="-1" @click=${this.handleClearClick}>
       <slot name="clear-icon">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="10"></circle>
@@ -837,7 +842,7 @@ export class QueryInput extends LitElement {
     const open = this.open
     const name = this.ariaLabel || this.formField.label || this.placeholder || this.msg.t('label')
     return html`<div class="field" @click=${this.handleFieldClick}>
-        <span class="icon" aria-hidden="true">
+        <span class="icon" part="search-icon" aria-hidden="true">
           <slot name="search-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="11" cy="11" r="7"></circle>

@@ -72,6 +72,7 @@ interface PointerDrag {
  * @csspart tile - Each image tile.
  * @csspart image - The thumbnail image of a tile.
  * @csspart badge - The badge in a tile's corner (the cover badge, or what `renderBadge` returns).
+ * @csspart remove-button - The round button in a tile's corner that removes the image, or cancels its upload. Hide it with `::part(remove-button) { display: none }`.
  * @csspart overlay - The progress or error layer over a tile while it uploads or after it failed.
  * @csspart add - The add tile.
  * @csspart add-label - The label region of the add tile, wrapping the `add-label` slot.
@@ -474,6 +475,7 @@ export class ImageUploader extends Upload {
         }
         <button
           type="button"
+          part="remove-button"
           class="action remove"
           aria-label=${this.strings.t(item.status === 'uploading' ? 'cancel' : 'remove', name)}
           ?disabled=${this.effectiveDisabled}

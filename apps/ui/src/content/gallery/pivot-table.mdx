@@ -54,4 +54,15 @@ A sales summary, a compact cross-tab, a retention cohort, a branded report and a
 <c2-pivot-table class="pivot-statement" rows="section;account" totals="rows" expand-depth="2" invert-signs='{"section":["5000 Cost of sales","6000 Operating expenses"]}' values='[{"field":"actual","label":"Actual","format":{"style":"currency","currency":"EUR","currencySign":"accounting","maximumFractionDigits":0}},{"field":"budget","label":"Budget","format":{"style":"currency","currency":"EUR","currencySign":"accounting","maximumFractionDigits":0}},{"field":"variance","label":"Variance","compute":"difference","of":["actual","budget"],"format":{"style":"currency","currency":"EUR","currencySign":"accounting","maximumFractionDigits":0}},{"field":"variance_pct","label":"Var. %","compute":"percent-difference","of":["actual","budget"]}]' data='[{"section":"4000 Revenue","account":"Product sales","actual":1240000,"budget":1180000},{"section":"4000 Revenue","account":"Subscriptions","actual":860000,"budget":900000},{"section":"4000 Revenue","account":"Services","actual":215000,"budget":190000},{"section":"5000 Cost of sales","account":"Hosting","actual":182000,"budget":170000},{"section":"5000 Cost of sales","account":"Support staff","actual":240000,"budget":250000},{"section":"6000 Operating expenses","account":"Salaries","actual":910000,"budget":880000},{"section":"6000 Operating expenses","account":"Marketing","actual":305000,"budget":260000},{"section":"6000 Operating expenses","account":"Rent","actual":96000,"budget":96000},{"section":"6000 Operating expenses","account":"Software","actual":64000,"budget":70000}]'></c2-pivot-table>
 ```
 
+```html tag=MdxCodeBlock,label=No twisty
+<style>
+  .pivot-plain::part(toggle),
+  .pivot-plain::part(sort-arrow),
+  .pivot-plain::part(chip-menu) {
+    display: none;
+  }
+</style>
+<c2-pivot-table class="pivot-plain" configurable rows="region;country" columns="quarter" values='[{"field":"revenue"}]' data='[{"region":"Europe","country":"Germany","quarter":"Q1","revenue":412000},{"region":"Europe","country":"Germany","quarter":"Q2","revenue":438000},{"region":"Europe","country":"France","quarter":"Q1","revenue":356000},{"region":"Europe","country":"France","quarter":"Q2","revenue":371000},{"region":"Americas","country":"USA","quarter":"Q1","revenue":1204000},{"region":"Americas","country":"USA","quarter":"Q2","revenue":1318000},{"region":"Americas","country":"Canada","quarter":"Q2","revenue":254000}]'></c2-pivot-table>
+```
+
 </GalleryGrid>

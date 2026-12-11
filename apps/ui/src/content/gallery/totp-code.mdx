@@ -70,6 +70,16 @@ The secret field's `--c2-secret-field__*` variables set the box, the label and t
 <c2-totp-code class="thick" label="Deploy key" secret="KRSXG5CTMVRXEZLUKN2XAZLSKNSWG4TFOQ" revealed></c2-totp-code>
 ```
 
+```html tag=MdxCodeBlock,label=No copy button or countdown
+<style>
+  .totp-plain::part(copy-button),
+  .totp-plain::part(countdown) {
+    display: none;
+  }
+</style>
+<c2-totp-code class="totp-plain" label="Kiosk sign-in" secret="JBSWY3DPEHPK3PXP" revealed></c2-totp-code>
+```
+
 ```html tag=MdxCodeBlock,label=Account list
 <style>
   .accounts {

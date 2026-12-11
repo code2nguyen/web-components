@@ -49,6 +49,24 @@ Each card is a `c2-file-preview` showing one kind of file, or a set of them. The
 ></c2-file-preview>
 ```
 
+```html tag=MdxCodeBlock,label=Bare frame,description=A set of images without the zoom controls, the download link, the previous and next buttons and the dots of the header,useWhen=The page around the preview has its own controls
+<style>
+  .file-preview-bare::part(toolbar),
+  .file-preview-bare::part(nav-button),
+  .file-preview-bare::part(separator) {
+    display: none;
+  }
+  .file-preview-bare::part(metadata) {
+    display: flex;
+    gap: 8px;
+  }
+</style>
+<c2-file-preview
+  class="file-preview-bare"
+  items='[{"name":"mountains.svg","src":"/web-components/images/image-mountains.svg","size":"3 KB"},{"name":"workspace.svg","src":"/web-components/images/image-workspace.svg","size":"4 KB"}]'
+></c2-file-preview>
+```
+
 ```html tag=MdxCodeBlock,label=No preview,description=A type the browser cannot show offers its download,useWhen=Archives, office documents and binaries
 <style>
   .file-preview-none {

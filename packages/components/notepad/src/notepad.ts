@@ -306,6 +306,8 @@ class TaskView implements NodeView {
  * @csspart sheet - The paper sheet.
  * @csspart writing - The editable writing surface.
  * @csspart toolbar - The selection formatting toolbar.
+ * @csspart separator - The line between the emphasis buttons and the colour buttons of the toolbar. Hide it with `::part(separator) { display: none }`.
+ * @csspart color-caret - The caret beside the swatch of the ink and highlighter buttons of the toolbar. Hide it with `::part(color-caret) { display: none }`: the swatch is then centred in the button, which keeps its minimum width.
  * @csspart tear-button - The "Tear off" button of a tearable pad.
  * @csspart paper-button - The "Paper" button that opens the paper picker.
  * @csspart paper-menu - The paper picker: pads, rulings and paper colours.
@@ -357,6 +359,8 @@ class TaskView implements NodeView {
  * @cssproperty {border-radius} [--c2-notepad__image--border-radius=2px]
  * @cssproperty {outline} [--c2-notepad__image__selected--outline=2px solid rgba(2, 101, 220, 0.7)] - Around a selected image.
  * @cssproperty {color} [--c2-notepad__image-handle--background=rgb(2, 101, 220)] - The resize handle of a selected image.
+ * @cssproperty {display} [--c2-notepad__image-handle--display=block] - `none` removes the resize handle of a selected image: the bar and its drag area. The image is still resized from the keyboard.
+ * @cssproperty {display} [--c2-notepad__paper-menu-arrow--display=block] - `none` removes the arrow of the paper picker that points at the "Paper" button.
  * @cssproperty {color} [--c2-notepad__image-missing--background=rgba(60, 50, 30, 0.08)] - Placeholder of an image that cannot be drawn on this device.
  * @cssproperty {color} [--c2-notepad__toolbar--background] - The washi tape of the selection toolbar and the paper picker. Unset, it is cut from the page's paper, a shade towards its ink, so it follows the paper colour; set it for one tape on every paper.
  * @cssproperty {color} [--c2-notepad__toolbar--color] - Text and icons on the tape. Unset, the page's ink.
@@ -1560,7 +1564,7 @@ export class Notepad extends LitElement {
         title=${label}
       >
         ${current ? swatch(current) : ink ? html`<span class="ink default"></span>` : html`<span class="hi none"></span>`}
-        <svg class="caret" viewBox="0 0 10 6" aria-hidden="true">
+        <svg class="caret" part="color-caret" viewBox="0 0 10 6" aria-hidden="true">
           <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
       </button>
@@ -1683,7 +1687,7 @@ export class Notepad extends LitElement {
         ${markButton('bold', this.msg.t('bold'), html`<b>B</b>`, 'Ctrl+B')} ${markButton('italic', this.msg.t('italic'), html`<i>I</i>`, 'Ctrl+I')}
         ${markButton('underline', this.msg.t('underline'), html`<u>U</u>`, 'Ctrl+U')}
         ${markButton('strike', this.msg.t('strikethrough'), html`<s>S</s>`, 'Ctrl+Shift+X')}
-        ${hasEmphasis && (allowed.has('ink') || allowed.has('highlight')) ? html`<span class="sep" aria-hidden="true"></span>` : nothing}
+        ${hasEmphasis && (allowed.has('ink') || allowed.has('highlight')) ? html`<span class="sep" part="separator" aria-hidden="true"></span>` : nothing}
         ${this.renderColorGroup('ink')} ${this.renderColorGroup('highlight')}
         <slot name="toolbar"></slot>
       </div>

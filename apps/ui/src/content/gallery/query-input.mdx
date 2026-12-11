@@ -84,6 +84,17 @@ The box is one set of variables (`--c2-query-input--border`, `--c2-query-input--
 <c2-query-input class="toolbar-filter" value="assignee:me" placeholder="Filter: assignee:me priority:high" aria-label="Filter"></c2-query-input>
 ```
 
+```html tag=MdxCodeBlock,label=No icons
+<style>
+  .no-icons::part(search-icon),
+  .no-icons::part(clear-button),
+  .no-icons::part(filter-remove-button) {
+    display: none;
+  }
+</style>
+<c2-query-input class="no-icons" value="service:web -status:>=500 env:prod" aria-label="Query"></c2-query-input>
+```
+
 </GalleryGrid>
 
 ## Slots

@@ -96,6 +96,19 @@ card in the studio to start from it.
 ></c2-schema-tree>
 ```
 
+```html tag=MdxCodeBlock,label=No twisty
+<style>
+  .schema-plain::part(twisty),
+  .schema-plain::part(actions) {
+    display: none;
+  }
+</style>
+<c2-schema-tree
+  class="schema-plain"
+  schema='{"type":"object","required":["host"],"properties":{"host":{"type":"string","format":"hostname"},"port":{"type":"integer","default":8080},"tls":{"type":"object","properties":{"cert":{"type":"string"},"key":{"type":"string","writeOnly":true}}}}}'
+></c2-schema-tree>
+```
+
 ```html tag=MdxCodeBlock,label=En français
 <style>
   .schema-french {
@@ -143,7 +156,7 @@ addTranslations({
 </style>
 <div class="schema-tree-states">
   <c2-schema-tree
- 
+
   >
     <div slot="empty">Load a schema to browse its fields.</div>
   </c2-schema-tree>

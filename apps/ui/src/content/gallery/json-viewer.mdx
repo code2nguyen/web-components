@@ -75,6 +75,20 @@ variables (`__row--height`, `__row--indent`) do most of the work. Open any card 
 ></c2-json-viewer>
 ```
 
+```html tag=MdxCodeBlock,label=No twisty
+<style>
+  .json-plain::part(twisty),
+  .json-plain::part(actions) {
+    display: none;
+  }
+</style>
+<c2-json-viewer
+  class="json-plain"
+  expand-depth="3"
+  data='{"order":{"id":"A-1042","total":129.5,"paid":true},"customer":{"name":"Ada","tags":["vip","eu"]}}'
+></c2-json-viewer>
+```
+
 </GalleryGrid>
 
 ## Slots

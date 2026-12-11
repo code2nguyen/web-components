@@ -68,6 +68,44 @@ schedule: daily
 ></c2-diff-viewer>
 ```
 
+```html tag=MdxCodeBlock,label=No arrow or fold icon
+<style>
+  .diff-plain::part(arrow),
+  .diff-plain::part(fold-icon) {
+    display: none;
+  }
+</style>
+<c2-diff-viewer
+  class="diff-plain"
+  line-numbers
+  context="1"
+  original-label="plan v3"
+  modified-label="plan v4"
+  original="name: shop
+start_url: https://shop.example/list
+selectors:
+  item: .card
+  price: .price
+  stock: .availability
+pagination:
+  next: a.next
+  max_pages: 5
+schedule: daily
+"
+  modified="name: shop
+start_url: https://shop.example/list
+selectors:
+  item: article.product
+  price: .price
+  stock: .availability
+pagination:
+  next: a.next
+  max_pages: 5
+schedule: daily
+"
+></c2-diff-viewer>
+```
+
 ```html tag=MdxCodeBlock,label=Side by side
 <c2-diff-viewer
   mode="split"

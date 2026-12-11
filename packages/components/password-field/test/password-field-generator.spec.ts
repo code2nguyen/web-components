@@ -274,3 +274,41 @@ test('the open generator has no accessibility violations', async ({ page, render
   await expect(page.getByRole('slider', { name: 'Words' })).toBeVisible()
   await accessible(page)
 })
+
+test('the regenerate and copy buttons of the generator are hidden through their parts and reserve no space', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-password-field generator></c2-password-field>')
+  await page.getByRole('button', { name: 'Generate password' }).click()
+  await expect(suggestion(page)).toHaveText(/^.{16}$/)
+  // A popup is measured once its opening animation has run: wait until the box stops moving.
+  {
+    let last = ''
+    await expect
+      .poll(
+        async () => {
+          const box = JSON.stringify(await page.locator('c2-password-field').locator('[part="generator-copy"]').boundingBox())
+          const still = box === last
+          last = box
+          return still
+        },
+        { intervals: [100] },
+      )
+      .toBe(true)
+  }
+  const host = page.locator('c2-password-field')
+  const regenerate = host.locator('[part="generator-regenerate"]')
+  const copy = host.locator('[part="generator-copy"]')
+  await expect(regenerate).toBeVisible()
+  await expect(copy).toBeVisible()
+  const copyBox = (await copy.boundingBox())!
+  const textEnd = async () => {
+    const box = (await suggestion(page).boundingBox())!
+    return box.x + box.width
+  }
+  expect(await textEnd()).toBeLessThan((await regenerate.boundingBox())!.x + 1)
+
+  await page.addStyleTag({ content: 'c2-password-field::part(generator-regenerate), c2-password-field::part(generator-copy) { display: none }' })
+  await expect(regenerate).toBeHidden()
+  await expect(copy).toBeHidden()
+  // The suggestion takes the whole preview, up to where the copy button ended.
+  await expect.poll(textEnd).toBeCloseTo(copyBox.x + copyBox.width, 0)
+})

@@ -15,6 +15,7 @@
     ellipsis--animation-duration: 1.4s,
     meta--color: #71717a,
     meta--font-size: 12px,
+    separator--display: inline,
     done--color: #16a34a,
     error--color: #dc2626,
   )
@@ -326,6 +327,7 @@
 
 .has-separator .meta-text::before {
   content: '·';
+  display: css.cssVar(separator--display);
   margin-right: 0.5em;
 }
 

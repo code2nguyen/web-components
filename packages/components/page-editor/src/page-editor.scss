@@ -34,6 +34,7 @@
     image--border-radius: 6px,
     image__selected--outline: 2px solid rgb(2, 101, 220),
     image-handle--background: rgb(2, 101, 220),
+    image-handle--display: block,
     image-missing--background: #f4f4f5,
     image-missing--color: #71717a,
     // One unquoted string, so 'SF Mono' keeps its quotes when the list is interpolated into the fallback.
@@ -282,7 +283,7 @@ hr {
 
 .image-block.is-selected .image-handle:not([hidden]),
 .image-block.is-resizing .image-handle:not([hidden]) {
-  display: block;
+  display: css.cssVar(image-handle--display);
 }
 
 .image-missing {

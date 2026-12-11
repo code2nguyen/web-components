@@ -102,6 +102,19 @@ Curated looks for `c2-avatar`. Open any card in the studio to start from it. `--
 <c2-avatar editable name="Elisa Jasmin" src="/web-components/chat.avif" class="editable-photo" client:only="lit"></c2-avatar>
 ```
 
+```html tag=MdxCodeBlock,label=No remove button,description=Editable photo without the built-in remove button or the hover overlay,useWhen=The page has its own commands for removing or changing the photo
+<style>
+  .editable-plain {
+    --c2-avatar--size: 72px;
+  }
+  .editable-plain::part(remove-button),
+  .editable-plain::part(edit-overlay) {
+    display: none;
+  }
+</style>
+<c2-avatar editable name="Elisa Jasmin" src="/web-components/chat.avif" class="editable-plain" client:only="lit"></c2-avatar>
+```
+
 ```html tag=MdxCodeBlock,label=Editable fallback,description=Initials remain useful before a profile photo is chosen,useWhen=Photo upload is optional during onboarding
 <style>
   .editable-fallback {

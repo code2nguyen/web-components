@@ -88,6 +88,41 @@ console.log(orders.length) // 42
 &#96;&#96;&#96;"></c2-page-editor>
 ```
 
+```html tag=MdxCodeBlock,label=Bare page,description=No + in the gutter and no gutter. The code block keeps its language name and Copy as plain text and the table has no buttons under it and no icons in its right-click menu.
+<style>
+  .bare-page {
+    width: 440px;
+    max-width: 100%;
+    /* The gutter of the + button is the left padding. */
+    --c2-page-editor__content--padding: 8px 16px;
+    --c2-page-editor__image-handle--display: none;
+  }
+  .bare-page::part(plus-button),
+  .bare-page::part(code-language-caret),
+  .bare-page::part(code-wrap-button),
+  .bare-page::part(code-copy-icon),
+  .bare-page::part(table-tools),
+  .bare-page::part(menu-icon) {
+    display: none;
+  }
+</style>
+<c2-page-editor class="bare-page" label="Release checklist" value="### Release checklist
+
+Run the build, then tag it:
+
+&#96;&#96;&#96;sh
+pnpm run build
+git tag v1.4.0
+&#96;&#96;&#96;
+
+| Step | Owner |
+| --- | --- |
+| Changelog | Ana |
+| Announcement | Ben |
+
+"></c2-page-editor>
+```
+
 </GalleryGrid>
 
 ## Slots

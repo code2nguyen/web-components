@@ -177,7 +177,9 @@ const alert = svg`<path d="M12 7.5v5.5M12 16.5v.5" />`
  * @csspart picker - The field picker of a column (a `c2-select`).
  * @csspart preview - The preview: summary, table and pager.
  * @csspart table - The preview table.
+ * @csspart field-icon - The check or alert icon before each required field of the summary. Hide it with `::part(field-icon) { display: none }`.
  * @csspart pager - The preview's page range and buttons.
+ * @csspart page-button - The previous and next buttons of the pager. Hide them with `::part(page-button) { display: none }` to keep the range alone and page from your own controls.
  * @csspart state - Container for the `empty`, `loading` or `error` slot, which replaces its built-in message.
  *
  * @cssproperty {width} [--c2-import-mapper--width=100%] - The mapper lays its columns out from its own width, so it has no width from its content: it fills its container unless given one.
@@ -208,6 +210,7 @@ const alert = svg`<path d="M12 7.5v5.5M12 16.5v.5" />`
  * @cssproperty {background-color} [--c2-import-mapper__sample--background-color=#f4f4f5]
  * @cssproperty {border-radius} [--c2-import-mapper__sample--border-radius=4px]
  * @cssproperty {color} [--c2-import-mapper__arrow--color=#a1a1aa]
+ * @cssproperty {display} [--c2-import-mapper__arrow--display=block] - `none` removes the arrow between the samples and the picker of each column, with its column and gap.
  * @cssproperty {pixel} [--c2-import-mapper__picker--width=220px]
  * @cssproperty {color} [--c2-import-mapper__column__skipped--color=#71717a] - The header of a column that is not imported.
  * @cssproperty {font-size} [--c2-import-mapper__badge--font-size=12px]
@@ -635,7 +638,7 @@ export class ImportMapper extends LitElement {
                 ${required.map((field) => {
                   const ok = mapped.has(field.key)
                   return html`<li class="field ${ok ? 'field--mapped' : 'field--missing'}">
-                    <svg class="field__icon" viewBox="0 0 24 24" aria-hidden="true">${ok ? check : alert}</svg
+                    <svg class="field__icon" part="field-icon" viewBox="0 0 24 24" aria-hidden="true">${ok ? check : alert}</svg
                     ><span aria-hidden="true">${field.label || field.key}</span
                     ><span class="visually-hidden">${field.label || field.key}, ${this.msg.t(ok ? 'mapped' : 'notMapped')}</span>
                   </li>`
@@ -785,6 +788,7 @@ export class ImportMapper extends LitElement {
               <button
                 type="button"
                 class="page-button"
+                part="page-button"
                 aria-label=${this.msg.t('previousPage')}
                 title=${this.msg.t('previousPage')}
                 ?disabled=${page <= 0 || loading}
@@ -795,6 +799,7 @@ export class ImportMapper extends LitElement {
               <button
                 type="button"
                 class="page-button"
+                part="page-button"
                 aria-label=${this.msg.t('nextPage')}
                 title=${this.msg.t('nextPage')}
                 ?disabled=${page >= pages - 1 || loading}

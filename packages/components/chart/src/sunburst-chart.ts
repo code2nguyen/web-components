@@ -160,6 +160,7 @@ function arcPath(cx: number, cy: number, arc: SunburstArc): string {
  * @csspart center - The hole: the box around the `center` slot, a button while zoomed.
  * @csspart breadcrumb - The path to the current centre, shown while zoomed.
  * @csspart breadcrumb-item - One entry of the breadcrumb; every entry but the last is a button.
+ * @csspart center-back-icon - The "↑" before the way back in the hole's text while zoomed. Hide it with `::part(center-back-icon) { display: none }`.
  *
  * @cssproperty {pixel} [--c2-chart__segment--gap=1.5px] - Space between two segments, drawn in the surface colour.
  * @cssproperty {pixel} [--c2-chart__segment--border-radius=2px] - Corner radius of a segment.
@@ -168,6 +169,7 @@ function arcPath(cx: number, cy: number, arc: SunburstArc): string {
  * @cssproperty {color} [--c2-chart__center--background=#f4f4f5] - Fill of the hole while zoomed, when it is the button that goes back up.
  * @cssproperty {color} [--c2-chart__breadcrumb--color=#0265dc] - Colour of the breadcrumb's links.
  * @cssproperty {font-size} [--c2-chart__breadcrumb--font-size=14px] - Font size of the breadcrumb.
+ * @cssproperty {display} [--c2-chart__breadcrumb-separator--display=inline] - The "›" between two entries of the breadcrumb. `none` hides it with its margins: space the entries with `::part(breadcrumb-item)`.
  * @cssproperty {color} [--c2-chart__neutral--color=#d4d4d8] - Colour of a segment whose `color-field` value is zero; the scale runs from it to the positive and negative colours.
  * @cssproperty {opacity} [--c2-chart__series__dimmed--opacity=0.25] - Opacity the other segments keep while one is hovered or highlighted.
  * @cssproperty {border} [--c2-chart__plot__focus--outline=2px solid rgba(2, 101, 220, 0.4)] - Focus ring of the plot, the chart's tab stop.
@@ -547,7 +549,7 @@ export class SunburstChart extends EchartsChartBase {
     const name = view ? view.label : this.msg.t('total')
     const size = Math.max(11, Math.min(28, diameter * 0.17))
     return html`<span class="sunburst-center-text" aria-hidden=${backTo ? 'true' : 'false'}>
-      ${backTo && diameter >= 104 ? html`<span class="sunburst-center-back">↑ ${this.msg.t('back', backTo)}</span>` : nothing}
+      ${backTo && diameter >= 104 ? html`<span class="sunburst-center-back"><span part="center-back-icon">↑ </span>${this.msg.t('back', backTo)}</span>` : nothing}
       ${diameter >= 76 ? html`<span class="sunburst-center-label">${name}</span>` : nothing}
       <span class="sunburst-center-value" style="font-size:${size.toFixed(1)}px">${this.#format(value)}</span>
     </span>`

@@ -65,6 +65,7 @@ type SplitRow = { kind: 'pair'; left?: DiffLine; right?: DiffLine } | FoldRow
  * @csspart header - Header row above the lines, shown when `original-label` or `modified-label` is set.
  * @csspart original-label - Name of the original text in the header.
  * @csspart modified-label - Name of the modified text in the header.
+ * @csspart arrow - The "→" between the two labels in the unified header. Hide it with `::part(arrow) { display: none }`.
  * @csspart stats - Counts of added and removed lines in the header.
  * @csspart body - Scrolling area holding the table of lines.
  * @csspart line - Every row of lines (not the fold rows).
@@ -73,6 +74,7 @@ type SplitRow = { kind: 'pair'; left?: DiffLine; right?: DiffLine } | FoldRow
  * @csspart content - Every cell holding a line's text.
  * @csspart word - A run of changed words inside a changed line.
  * @csspart fold - The button standing for a run of folded unchanged lines.
+ * @csspart fold-icon - The expand icon before the text of each fold button. Hide it with `::part(fold-icon) { display: none }`.
  * @csspart no-newline - Note after a last line that ends without a line break.
  * @csspart empty - "No changes" message shown when both texts are identical.
  *
@@ -311,7 +313,7 @@ export class DiffViewer extends LitElement {
     }
     return html`<div class="header" part="header">
       <span class="header-side">
-        ${original}${this.originalLabel && this.modifiedLabel ? html`<span class="arrow" aria-hidden="true">→</span>` : nothing}${modified}${stats}
+        ${original}${this.originalLabel && this.modifiedLabel ? html`<span class="arrow" part="arrow" aria-hidden="true">→</span>` : nothing}${modified}${stats}
       </span>
     </div>`
   }
@@ -415,7 +417,7 @@ export class DiffViewer extends LitElement {
     return html`<tr class="fold-row">
       <td colspan=${columns}>
         <button type="button" class="fold" part="fold" @click=${() => this.expand(row)}>
-          <svg class="fold-icon" viewBox="0 0 16 16" aria-hidden="true">
+          <svg class="fold-icon" part="fold-icon" viewBox="0 0 16 16" aria-hidden="true">
             <path
               d="M8 1.5v5M8 14.5v-5M5.5 4 8 1.5 10.5 4M5.5 12 8 14.5 10.5 12"
               fill="none"

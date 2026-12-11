@@ -83,3 +83,23 @@ test('has no detectable accessibility violations', async ({ page, scenario }) =>
   await scenario('half')
   await accessible(page)
 })
+
+test('the empty stars hide through their part: the filled ones stay and each box keeps its hit target', async ({ page, scenario }) => {
+  await scenario()
+  const host = page.locator('c2-rate')
+  await host.locator('.item').nth(2).click()
+  await expect(host).toHaveJSProperty('value', 3)
+  await expect(host.locator('[part="item"]')).toHaveCount(5)
+  await expect(host.locator('[part="star"]').nth(4)).toBeVisible()
+  await expect(host.locator('[part="star-filled"]').nth(0)).toBeVisible()
+  const width = (await host.boundingBox())!.width
+
+  await page.addStyleTag({ content: `c2-rate::part(star) { display: none }` })
+  for (const index of [0, 4]) await expect(host.locator('[part="star"]').nth(index)).toBeHidden()
+  await expect(host.locator('[part="star-filled"]').nth(2)).toBeVisible()
+  // The boxes are the control: the rating keeps its size and a hidden star still takes a click.
+  expect((await host.boundingBox())!.width).toBeCloseTo(width, 1)
+  await host.locator('.item').nth(4).click()
+  await expect(host).toHaveJSProperty('value', 5)
+  await expect(host.locator('[part="star-filled"]').nth(4)).toBeVisible()
+})

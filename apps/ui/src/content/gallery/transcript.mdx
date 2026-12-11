@@ -54,4 +54,18 @@ A meeting recap, a podcast page and a captions panel. The segment and word highl
 <c2-transcript class="captions" layout="compact" speakers='{"ana":{"name":"Ana Ruiz"},"marcus":{"name":"Marcus Lee"},"priya":{"name":"Priya Shah"}}' segments='[{"speaker":"ana","start":0,"text":"Can everyone hear me?"},{"speaker":"marcus","start":3,"text":"Loud and clear."},{"speaker":"priya","start":5,"text":"Yes. Starting with the numbers from","interim":true}]'></c2-transcript>
 ```
 
+```html tag=MdxCodeBlock,label=No speaker dot
+<style>
+  .captions-plain {
+    width: 320px;
+    --c2-transcript--font-size: 13px;
+    --c2-transcript__speaker-dot--display: none;
+  }
+  .captions-plain::part(jump-icon) {
+    display: none;
+  }
+</style>
+<c2-transcript class="captions-plain" layout="compact" speakers='{"ana":{"name":"Ana Ruiz"},"marcus":{"name":"Marcus Lee"},"priya":{"name":"Priya Shah"}}' segments='[{"speaker":"ana","start":0,"text":"Can everyone hear me?"},{"speaker":"marcus","start":3,"text":"Loud and clear."},{"speaker":"priya","start":5,"text":"Yes. Starting with the numbers from","interim":true}]'></c2-transcript>
+```
+
 </GalleryGrid>

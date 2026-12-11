@@ -123,6 +123,7 @@ const torchIcon = svg`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
  * @csspart idle - The region of the idle screen, wrapping the `idle` slot and its default content.
  * @csspart error - The region of the error screen, wrapping the `error` slot and its default content.
  * @csspart done - The region of the done screen, wrapping the `done` slot and its default content.
+ * @csspart screen-icon - The large icon of the built-in idle, error and done screens. Hide it with `::part(screen-icon) { display: none }`.
  * @csspart value - The value of the code on the done screen.
  * @csspart format - The format of the code on the done screen.
  *
@@ -646,7 +647,7 @@ export class BarcodeScanner extends LitElement {
                 ${
                   this.slotted('idle')
                     ? nothing
-                    : html`<span class="screen__icon">${scanIcon}</span>
+                    : html`<span class="screen__icon" part="screen-icon">${scanIcon}</span>
                         <p class="screen__text">${this.msg.t('idle')}</p>
                         <button class="button button--accept" part="button" type="button" @click=${() => this.start()}>${this.msg.t('start')}</button>`
                 }
@@ -662,7 +663,7 @@ export class BarcodeScanner extends LitElement {
                 ${
                   this.slotted('error')
                     ? nothing
-                    : html`<span class="screen__icon">${alertIcon}</span>
+                    : html`<span class="screen__icon" part="screen-icon">${alertIcon}</span>
                         <p class="screen__text">${this.errorText()}</p>
                         <button class="button" part="button" type="button" @click=${() => this.start()}>${this.msg.t('retry')}</button>`
                 }
@@ -677,7 +678,7 @@ export class BarcodeScanner extends LitElement {
                 ${
                   this.slotted('done')
                     ? nothing
-                    : html`<span class="screen__icon screen__icon--done">${checkIcon}</span>
+                    : html`<span class="screen__icon screen__icon--done" part="screen-icon">${checkIcon}</span>
                         <p class="value" part="value">${last?.value ?? ''}</p>
                         ${last?.format ? html`<p class="format" part="format">${FORMAT_NAMES[last.format] ?? last.format}</p>` : nothing}
                         <button class="button button--accept" part="button" type="button" @click=${() => this.start()}>${this.msg.t('scanAgain')}</button>`
