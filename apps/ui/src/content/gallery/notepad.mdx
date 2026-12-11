@@ -216,6 +216,25 @@ Pick up the dry cleaning"></c2-notepad>
 Click an address to open it."></c2-notepad>
 ```
 
+```html tag=MdxCodeBlock,label=Bare toolbar,description=Select a word for the toolbar and press Paper for the picker. No separator and no carets on the colour buttons and no arrow on the picker.
+<style>
+  .bare-notes {
+    width: 320px;
+    max-width: 100%;
+    --c2-notepad__paper-menu-arrow--display: none;
+    --c2-notepad__image-handle--display: none;
+  }
+  .bare-notes::part(separator),
+  .bare-notes::part(color-caret) {
+    display: none;
+  }
+</style>
+<c2-notepad class="bare-notes" label="Packing list" paper-picker value="Packing list
+- [x] Passport
+- [ ] Charger and **adapter**
+Select a word to format it."></c2-notepad>
+```
+
 </GalleryGrid>
 
 ## Slots

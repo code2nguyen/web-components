@@ -35,6 +35,15 @@ to watch them upload.
 </c2-image-uploader>
 ```
 
+```html tag=MdxCodeBlock,label=No remove button,description=Tiles without the round remove button in their corner,useWhen=Images are removed from a detail view or a toolbar of your own
+<style>
+  .keep-uploader::part(remove-button) {
+    display: none;
+  }
+</style>
+<c2-image-uploader client:only="lit" class="keep-uploader" data-upload-demo data-seed="facade.svg,kitchen.svg" multiple max-files="6" aria-label="Inspection record"></c2-image-uploader>
+```
+
 ```html tag=MdxCodeBlock,label=Upload states,description=A photo uploading and one that failed with a retry button,useWhen=Uploads are slow or the connection drops
 <c2-image-uploader
   client:only="lit"

@@ -63,4 +63,19 @@ The first four examples use the component's built-in appearance, with no CSS var
 <c2-log-viewer class="commerce-light" data-log-viewer-demo="commerce" wrap aria-label="Online store checkout and order logs"></c2-log-viewer>
 ```
 
+```html tag=MdxCodeBlock,label=Bare find bar
+<style>
+  .server-find { width: 100%; height: 300px; }
+  /* Only the field and the counter stay: Enter, Shift+Enter and Escape still step and close. */
+  .server-find::part(find-case),
+  .server-find::part(find-divider),
+  .server-find::part(find-previous),
+  .server-find::part(find-next),
+  .server-find::part(find-close) {
+    display: none;
+  }
+</style>
+<c2-log-viewer class="server-find" data-log-viewer-demo="server" data-log-viewer-find="checkout" wrap aria-label="Server log with a bare find bar"></c2-log-viewer>
+```
+
 </GalleryGrid>

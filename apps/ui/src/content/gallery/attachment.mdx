@@ -34,6 +34,16 @@ Use classes for assigned thumbnail, name, metadata, and action nodes. The matchi
 <c2-attachment name="invoice.csv" type="CSV" size="84 KB" status="error" removable></c2-attachment>
 ```
 
+```html tag=MdxCodeBlock,label=No buttons,description=A failed upload without the built-in retry and remove buttons or the dot between type and size,useWhen=The surrounding form owns retry and removal
+<style>
+  .attachment-bare::part(actions),
+  .attachment-bare::part(separator) {
+    display: none;
+  }
+</style>
+<c2-attachment class="attachment-bare" name="invoice.csv" type="CSV" size="84 KB" status="error" removable></c2-attachment>
+```
+
 ```html tag=MdxCodeBlock,label=Compact,description=Dense attachment row for constrained surfaces,useWhen=Several files must fit in a compact list
 <style>
   .compact {

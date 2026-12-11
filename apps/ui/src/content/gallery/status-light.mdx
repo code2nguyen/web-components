@@ -116,6 +116,19 @@ Curated looks for `c2-status-light`. Open any card in the studio to start from i
 </div>
 ```
 
+```html tag=MdxCodeBlock,label=No dot
+<style>
+  .no-dot {
+    --c2-status-light--color: light-dark(#15803d, #4ade80);
+    --c2-status-light--font-weight: 600;
+  }
+  .no-dot::part(mark) {
+    display: none;
+  }
+</style>
+<c2-status-light class="no-dot" tone="success">Live</c2-status-light>
+```
+
 ```html tag=MdxCodeBlock,label=Bold caps
 <style>
   .caps {

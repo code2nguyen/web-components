@@ -35,6 +35,22 @@ Each example has a simulated upload transport. Press a row's button, or drop a f
 ></c2-document-checklist>
 ```
 
+```html tag=MdxCodeBlock,label=No status icon,description=Rows without the round icon: the badge alone states the status,useWhen=The icon repeats what the badge says
+<style>
+  .plain-checklist::part(status-icon) {
+    display: none;
+  }
+</style>
+<c2-document-checklist
+  client:only="lit"
+  class="plain-checklist"
+  data-upload-demo
+  today="2026-11-15"
+  aria-label="Tenancy documents"
+  requirements='[{"id":"identity","label":"Proof of identity","status":"approved","expires":"2031-03-03"},{"id":"address","label":"Proof of address","status":"in-review"},{"id":"payslip","label":"Payslip","status":"rejected","reason":"the scan is blurry"},{"id":"guarantor","label":"Guarantor letter","optional":true}]'
+></c2-document-checklist>
+```
+
 ```html tag=MdxCodeBlock,label=Uploads in progress,description=A row with several files and a file still uploading,useWhen=A document has several pages or parts
 <c2-document-checklist
   client:only="lit"

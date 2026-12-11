@@ -54,6 +54,20 @@ Curated looks for `c2-code-viewer`. Open any card in the studio to start from it
 </c2-code-viewer>
 ```
 
+```html tag=MdxCodeBlock,label=No terminal dots
+<style>
+  .terminal-plain {
+    width: 240px;
+  }
+  .terminal-plain::part(terminal-dots) {
+    display: none;
+  }
+</style>
+<c2-code-viewer class="terminal-plain" variant="terminal" language="bash" theme="vitesse-dark" code="npm install\nnpm run ui">
+  <span slot="title">~/web-components</span>
+</c2-code-viewer>
+```
+
 ```html tag=MdxCodeBlock,label=Numbered
 <style>
   .numbered {

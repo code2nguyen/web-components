@@ -111,6 +111,34 @@ import { Button } from '@c2n/components/button'
 </c2-form-list>
 ```
 
+```html tag=MdxCodeBlock,label=No plus icon
+<style>
+  .no-plus {
+    width: 100%;
+  }
+  .no-plus::part(add-icon) {
+    display: none;
+  }
+  .no-plus-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+</style>
+<c2-form-list client:only="lit" class="no-plus" name="tags" max="5" add-label="Add a tag">
+  <template>
+    <div class="no-plus-row">
+      <c2-text-field name="tag" aria-label="Tag" placeholder="e.g. urgent"></c2-text-field>
+      <c2-icon-button data-action="remove" aria-label="Remove tag"><c2-feather-x></c2-feather-x></c2-icon-button>
+    </div>
+  </template>
+  <div class="no-plus-row">
+    <c2-text-field name="tag" aria-label="Tag" value="billing"></c2-text-field>
+    <c2-icon-button data-action="remove" aria-label="Remove tag"><c2-feather-x></c2-feather-x></c2-icon-button>
+  </div>
+</c2-form-list>
+```
+
 ```html tag=MdxCodeBlock,label=Empty state and own footer
 <style>
   .guests c2-form-field,

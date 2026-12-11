@@ -93,6 +93,21 @@ Looks for `c2-video-tile`. The speaking outline, the name pill and the camera-of
 <c2-video-tile class="vt-violet" name="Mia Chen" hand-raised speaking level="0.6"></c2-video-tile>
 ```
 
+```html tag=MdxCodeBlock,label=No status icons
+<style>
+  .vt-bare {
+    width: 100%;
+  }
+  .vt-bare::part(mic-off),
+  .vt-bare::part(hand-badge),
+  .vt-bare::part(pin-badge),
+  .vt-bare::part(signal) {
+    display: none;
+  }
+</style>
+<c2-video-tile class="vt-bare" name="Noor Haddad" muted hand-raised pinned connection="poor"></c2-video-tile>
+```
+
 </GalleryGrid>
 
 ## Slots

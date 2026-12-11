@@ -28,6 +28,15 @@ Looks and jobs for `c2-barcode-scanner`. The window's shape and colours, the sca
 <c2-barcode-scanner class="scanner-product" formats="ean_13;upc_a" data-barcode-scanner-example="product"></c2-barcode-scanner>
 ```
 
+```html tag=MdxCodeBlock,label=No screen icon
+<style>
+  .scanner-plain::part(screen-icon) {
+    display: none;
+  }
+</style>
+<c2-barcode-scanner class="scanner-plain" formats="ean_13;upc_a" data-barcode-scanner-example="product"></c2-barcode-scanner>
+```
+
 ```html tag=MdxCodeBlock,label=Inventory count
 <style>
   .scanner-count {

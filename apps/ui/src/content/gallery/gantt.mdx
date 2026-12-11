@@ -105,6 +105,22 @@ swaps the hue. Density comes from `__row--height` and `__bar--height`, and the z
 </c2-gantt>
 ```
 
+```html tag=MdxCodeBlock,label=No chevron or milestone mark
+<style>
+  .gantt-plain::part(toggle),
+  .gantt-plain::part(milestone-mark) {
+    display: none;
+  }
+</style>
+<c2-gantt class="gantt-plain" aria-label="Docs relaunch" today="2026-10-01">
+  <c2-gantt-task task-id="design" label="Design">
+    <c2-gantt-task task-id="ia" start="2026-09-28" end="2026-10-02" progress="0.8">Information architecture</c2-gantt-task>
+    <c2-gantt-task task-id="vis" start="2026-10-05" end="2026-10-16" progress="0.35" dependencies="ia">Visual design</c2-gantt-task>
+  </c2-gantt-task>
+  <c2-gantt-task task-id="review" start="2026-10-16" milestone dependencies="vis">Design review</c2-gantt-task>
+</c2-gantt>
+```
+
 </GalleryGrid>
 
 ## Slots

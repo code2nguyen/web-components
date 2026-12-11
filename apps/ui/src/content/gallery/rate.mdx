@@ -75,6 +75,15 @@ import { Rate } from '@c2n/components/rate'
 <c2-rate class="rate-readonly" aria-label="Review score" value="4.5" allow-half readonly></c2-rate>
 ```
 
+```html tag=MdxCodeBlock,label=No empty stars
+<style>
+  .rate-filled-only::part(star) {
+    display: none;
+  }
+</style>
+<c2-rate class="rate-filled-only" aria-label="Review score" value="3" readonly></c2-rate>
+```
+
 ```html tag=MdxCodeBlock,label=Clearable
 <c2-rate aria-label="Clearable rating" value="3" clearable></c2-rate>
 ```

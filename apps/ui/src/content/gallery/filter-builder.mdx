@@ -105,6 +105,16 @@ With `groups`, the same fields and editors are laid out as a tree of AND/OR grou
 <c2-filter-builder class="outlined-groups" groups fields='[{"id":"status","label":"Status","type":"enum","options":[{"value":"todo","label":"To do","color":"#a1a1aa"},{"value":"doing","label":"In progress","color":"#0265dc"},{"value":"review","label":"In review","color":"#d97706"},{"value":"done","label":"Done","color":"#16a34a"}]},{"id":"assignee","label":"Assignee","type":"person","options":[{"value":"ana","label":"Ana Ng"},{"value":"ben","label":"Ben Kowalski"},{"value":"carla","label":"Carla Ruiz"}]},{"id":"labels","label":"Labels","type":"multi","options":[{"value":"bug","label":"Bug","color":"#dc2626"},{"value":"feature","label":"Feature","color":"#7c3aed"},{"value":"regression","label":"Regression","color":"#ea580c"}]},{"id":"title","label":"Title","type":"text"},{"id":"estimate","label":"Estimate","type":"number","unit":"pts"},{"id":"blocked","label":"Blocked","type":"boolean"}]' value='{"op":"and","rules":[{"field":"status","operator":"in","value":["doing","review"]},{"op":"or","rules":[{"field":"labels","operator":"has_any","value":["bug","regression"]},{"field":"estimate","operator":"gt","value":5}]},{"op":"and","not":true,"rules":[{"field":"assignee","operator":"eq","value":"ana"},{"field":"blocked","operator":"is_true"}]}]}'></c2-filter-builder>
 ```
 
+```html tag=MdxCodeBlock,label=No drag handle or plus icon
+<style>
+  .plain-rules::part(handle),
+  .plain-rules::part(add-icon) {
+    display: none;
+  }
+</style>
+<c2-filter-builder class="plain-rules" groups fields='[{"id":"status","label":"Status","type":"enum","options":[{"value":"todo","label":"To do","color":"#a1a1aa"},{"value":"doing","label":"In progress","color":"#0265dc"},{"value":"review","label":"In review","color":"#d97706"},{"value":"done","label":"Done","color":"#16a34a"}]},{"id":"assignee","label":"Assignee","type":"person","options":[{"value":"ana","label":"Ana Ng"},{"value":"ben","label":"Ben Kowalski"},{"value":"carla","label":"Carla Ruiz"}]},{"id":"labels","label":"Labels","type":"multi","options":[{"value":"bug","label":"Bug","color":"#dc2626"},{"value":"feature","label":"Feature","color":"#7c3aed"},{"value":"regression","label":"Regression","color":"#ea580c"}]},{"id":"title","label":"Title","type":"text"},{"id":"estimate","label":"Estimate","type":"number","unit":"pts"},{"id":"blocked","label":"Blocked","type":"boolean"}]' value='{"op":"and","rules":[{"field":"status","operator":"in","value":["doing","review"]},{"op":"or","rules":[{"field":"labels","operator":"has_any","value":["bug","regression"]},{"field":"estimate","operator":"gt","value":5}]},{"op":"and","not":true,"rules":[{"field":"assignee","operator":"eq","value":"ana"},{"field":"blocked","operator":"is_true"}]}]}'></c2-filter-builder>
+```
+
 </GalleryGrid>
 
 `describe()` returns the sentence for any tree, and `filter-change` reports the tree with its groups, a negated group carrying `not: true`:

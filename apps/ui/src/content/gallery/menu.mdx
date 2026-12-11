@@ -173,6 +173,19 @@ The rows are your own `c2-menu-item` children, so every `--c2-menu-item--*` vari
 <c2-menu class="checkable" aria-label="Checkable" keep-open client:only="lit"><c2-button slot="trigger">Open</c2-button><h6>Panels</h6><c2-menu-item type="checkbox" value="sidebar" checked>Sidebar</c2-menu-item><c2-menu-item type="checkbox" value="terminal">Terminal</c2-menu-item><hr /><h6>Density</h6><c2-menu-item type="radio" name="density" value="comfortable" checked>Comfortable</c2-menu-item><c2-menu-item type="radio" name="density" value="compact">Compact</c2-menu-item></c2-menu>
 ```
 
+```html tag=MdxCodeBlock,label=No check mark
+<style>
+  .no-check c2-menu-item::part(indicator) {
+    display: none;
+  }
+  .no-check c2-menu-item[checked] {
+    --c2-menu-item--font-weight: 600;
+    --c2-menu-item--background: var(--c2-theme--color-primary-container, #edf1fe);
+  }
+</style>
+<c2-menu class="no-check" aria-label="No check mark" keep-open client:only="lit"><c2-button slot="trigger">Open</c2-button><h6>Density</h6><c2-menu-item type="radio" name="density" value="comfortable" checked>Comfortable</c2-menu-item><c2-menu-item type="radio" name="density" value="compact">Compact</c2-menu-item><hr /><c2-menu-item value="reset">Reset view</c2-menu-item></c2-menu>
+```
+
 ```html tag=MdxCodeBlock,label=Spacious
 <style>
   .spacious {

@@ -48,6 +48,23 @@ A project drive, a media library, a single-pane picker and a branded workspace. 
 <c2-file-browser class="file-browser-brand" folder="design" locale="en-US" root-label="Studio" value="brand" items='[{"id":"design","name":"Design","kind":"folder"},{"id":"eng","name":"Engineering","kind":"folder"},{"id":"icons","name":"Icons","parent":"design","kind":"folder","modified":"2026-10-30"},{"id":"brand","name":"Brand guide.pdf","parent":"design","kind":"file","size":8200000,"modified":"2026-11-02"},{"id":"tokens","name":"tokens.json","parent":"design","kind":"file","size":9000,"modified":"2026-11-01"},{"id":"deck","name":"Pitch deck.pptx","parent":"design","kind":"file","size":14500000,"modified":"2026-10-21"}]'></c2-file-browser>
 ```
 
+```html tag=MdxCodeBlock,label=Bare list
+<style>
+  .file-browser-bare {
+    --c2-file-browser__more--width: 0px;
+  }
+  .file-browser-bare::part(file-icon),
+  .file-browser-bare::part(check),
+  .file-browser-bare::part(more-button),
+  .file-browser-bare::part(sort-arrow),
+  .file-browser-bare::part(tools),
+  .file-browser-bare::part(clear-button) {
+    display: none;
+  }
+</style>
+<c2-file-browser class="file-browser-bare" folder="reports" locale="en-US" root-label="Finance" value="r2" actions='[{"id":"download","label":"Download","multiple":true},{"id":"rename","label":"Rename"}]' items='[{"id":"reports","name":"Reports","kind":"folder"},{"id":"archive","name":"Archive","parent":"reports","kind":"folder","modified":"2026-09-30"},{"id":"r1","name":"Q3 summary.pdf","parent":"reports","kind":"file","size":2400000,"modified":"2026-10-04"},{"id":"r2","name":"Forecast 2027.xlsx","parent":"reports","kind":"file","size":318000,"modified":"2026-11-01"},{"id":"r3","name":"Board notes.docx","parent":"reports","kind":"file","size":46000,"modified":"2026-10-28"}]'></c2-file-browser>
+```
+
 </GalleryGrid>
 
 ## Slots

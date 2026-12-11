@@ -102,6 +102,20 @@ Each card is a small bar; hover or click a trigger to see its panel. `--c2-navig
 <c2-navigation-menu class="no-indicator" aria-label="No indicator" client:only="lit"><c2-navigation-menu-item value="products">Products<div class="stack" slot="panel"><c2-navigation-menu-link href="#a">Analytics</c2-navigation-menu-link><c2-navigation-menu-link href="#b">Warehouse</c2-navigation-menu-link></div></c2-navigation-menu-item><c2-navigation-menu-item value="docs" href="#docs">Docs</c2-navigation-menu-item><c2-navigation-menu-item value="pricing" href="#pricing" current>Pricing</c2-navigation-menu-item></c2-navigation-menu>
 ```
 
+```html tag=MdxCodeBlock,label=No chevron
+<style>
+  .no-chevron c2-navigation-menu-item::part(chevron) {
+    display: none;
+  }
+  .no-chevron .stack {
+    display: grid;
+    gap: 2px;
+    width: 200px;
+  }
+</style>
+<c2-navigation-menu class="no-chevron" aria-label="No chevron" client:only="lit"><c2-navigation-menu-item value="products">Products<div class="stack" slot="panel"><c2-navigation-menu-link href="#a">Analytics</c2-navigation-menu-link><c2-navigation-menu-link href="#b">Warehouse</c2-navigation-menu-link></div></c2-navigation-menu-item><c2-navigation-menu-item value="solutions">Solutions<div class="stack" slot="panel"><c2-navigation-menu-link href="#c">Retail</c2-navigation-menu-link><c2-navigation-menu-link href="#d">Finance</c2-navigation-menu-link></div></c2-navigation-menu-item><c2-navigation-menu-item value="pricing" href="#pricing" current>Pricing</c2-navigation-menu-item></c2-navigation-menu>
+```
+
 </GalleryGrid>
 
 ## Panel

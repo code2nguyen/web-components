@@ -30,6 +30,17 @@ Curated looks for `c2-working-indicator`. Open any card in the studio to start f
 </c2-working-indicator>
 ```
 
+```html tag=MdxCodeBlock,label=No separator
+<style>
+  .no-separator {
+    --c2-working-indicator__separator--display: none;
+  }
+</style>
+<c2-working-indicator class="no-separator" label="Scheming" elapsed>
+  <span slot="meta">esc to interrupt</span>
+</c2-working-indicator>
+```
+
 ```html tag=MdxCodeBlock,label=Minimal dots
 <style>
   .minimal {

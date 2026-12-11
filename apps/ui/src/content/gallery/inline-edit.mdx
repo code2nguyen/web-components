@@ -59,6 +59,15 @@ The read view and the field share one box, so padding, radius and the font carry
 <c2-inline-edit class="visible-pencil" label="Display name" value="Ada Lovelace"></c2-inline-edit>
 ```
 
+```html tag=MdxCodeBlock,label=No pencil
+<style>
+  .no-pencil::part(edit-icon) {
+    display: none;
+  }
+</style>
+<c2-inline-edit class="no-pencil" label="Team name" value="Platform"></c2-inline-edit>
+```
+
 ```html tag=MdxCodeBlock,label=Save and cancel
 <style>
   .save-cancel {
