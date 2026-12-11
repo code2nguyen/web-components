@@ -130,6 +130,8 @@ const alertIcon = svg`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
  * @csspart preview - The photo under review.
  * @csspart shots - The list of required shots.
  * @csspart shot - One shot of the list.
+ * @csspart shot-mark - The round mark before a shot of the list: its number, then a check once the shot is taken. Hide it with `::part(shot-mark) { display: none }`.
+ * @csspart screen-icon - The large icon of the built-in idle and error screens. Hide it with `::part(screen-icon) { display: none }`.
  * @csspart controls - The bar under the picture.
  * @csspart actions - The wrapper of the `actions` slot.
  * @csspart shutter - The button that takes the photo.
@@ -700,7 +702,7 @@ export class CameraCapture extends LitElement {
         const done = !!this.taken[i]
         const current = !finished && i === this.current
         return html`<li class="shot ${current ? 'shot--current' : ''} ${done ? 'shot--done' : ''}" part="shot" aria-current=${current ? 'step' : nothing}>
-          <span class="shot__mark" aria-hidden="true">${done ? checkIcon : i + 1}</span>
+          <span class="shot__mark" part="shot-mark" aria-hidden="true">${done ? checkIcon : i + 1}</span>
           <span class="shot__label">${shot.label}</span>
           ${done ? html`<span class="visually-hidden">${this.msg.t('shotDone')}</span>` : nothing}
         </li>`
@@ -747,7 +749,7 @@ export class CameraCapture extends LitElement {
                 ${
                   this.slotted('idle')
                     ? nothing
-                    : html`<span class="screen__icon">${cameraIcon}</span>
+                    : html`<span class="screen__icon" part="screen-icon">${cameraIcon}</span>
                         <p class="screen__text">${this.msg.t('idle')}</p>
                         <button class="button button--accept" part="button accept" type="button" @click=${() => this.start()}>${this.msg.t('start')}</button>`
                 }
@@ -763,7 +765,7 @@ export class CameraCapture extends LitElement {
                 ${
                   this.slotted('error')
                     ? nothing
-                    : html`<span class="screen__icon">${alertIcon}</span>
+                    : html`<span class="screen__icon" part="screen-icon">${alertIcon}</span>
                         <p class="screen__text">${this.errorText()}</p>
                         <button class="button" part="button" type="button" @click=${() => this.start()}>${this.msg.t('retry')}</button>`
                 }

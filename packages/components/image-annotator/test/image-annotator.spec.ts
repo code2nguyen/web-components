@@ -185,3 +185,37 @@ test('regressions: clicking away keeps typed text, a text is one undo step, a bl
   expect(pixel).toEqual([0, 0, 0])
   await expect(annotator(page).locator('g.shape').last()).toHaveAttribute('data-id', 'r')
 })
+
+test('toolbar buttons and groups have parts and leave no space when hidden', async ({ page, renderScenario }) => {
+  // Wide enough for the toolbar to stay on one line, so the distances below are horizontal.
+  await open(page, renderScenario, '', 800)
+  const element = annotator(page)
+  const toolbar = element.getByRole('toolbar')
+  const arrow = tool(element, 'arrow')
+  const blur = tool(element, 'blur')
+  const redact = tool(element, 'redact')
+  const colors = element.getByRole('radiogroup', { name: 'Colour' })
+  const strokes = element.getByRole('radiogroup', { name: 'Stroke width' })
+  const undo = element.getByRole('button', { name: 'Undo' })
+  for (const control of [arrow, blur, redact, colors, strokes, undo]) await expect(control).toBeVisible()
+  const arrowX = (await arrow.boundingBox())!.x
+  const colorsX = (await colors.boundingBox())!.x
+
+  await page.addStyleTag({ content: 'c2-image-annotator::part(blur-button), c2-image-annotator::part(redact-button) { display: none }' })
+  await expect(blur).toBeHidden()
+  await expect(redact).toBeHidden()
+  await expect(arrow).toBeVisible()
+  expect((await arrow.boundingBox())!.x).toBe(arrowX)
+  // The swatches move left by the two 32px buttons and their 2px gaps: no column is kept.
+  await expect.poll(async () => (await colors.boundingBox())!.x).toBe(colorsX - 68)
+
+  await page.addStyleTag({
+    content: ['tool-button', 'colors', 'strokes', 'separator', 'undo-button', 'redo-button']
+      .map((part) => `c2-image-annotator::part(${part}) { display: none }`)
+      .join('\n'),
+  })
+  for (const control of [arrow, colors, strokes, undo]) await expect(control).toBeHidden()
+  await expect(toolbar.locator('.separator').first()).toBeHidden()
+  // Nothing but the toolbar's own padding and border is left.
+  await expect.poll(async () => (await toolbar.boundingBox())!.height).toBeLessThanOrEqual(12)
+})

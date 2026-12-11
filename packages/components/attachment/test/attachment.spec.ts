@@ -101,3 +101,33 @@ test('an upload under a malformed lang still draws its progress', async ({ page,
   await scenario('uploading-bad-lang')
   await expect(page.locator('c2-attachment')).toContainText('40%')
 })
+
+test('the retry and remove buttons and the metadata separator hide through their parts, leaving no space', async ({ page, scenario }) => {
+  await scenario('error')
+  const attachment = page.locator('c2-attachment')
+  const part = (name: string) => attachment.locator(`[part="${name}"]`)
+  for (const name of ['retry-button', 'remove-button', 'separator']) await expect(part(name)).toBeVisible()
+  const right = async (name: string) => (await part(name).boundingBox())!.x + (await part(name).boundingBox())!.width
+  const width = (await attachment.boundingBox())!.width
+  const size = attachment.locator('[part="metadata"] span').last()
+  const sizeLeft = (await size.boundingBox())!.x
+
+  await page.addStyleTag({ content: `c2-attachment::part(retry-button), c2-attachment::part(separator) { display: none }` })
+  await expect(part('retry-button')).toBeHidden()
+  await expect(part('separator')).toBeHidden()
+  // The remove button is the whole region: the attachment is narrower by the 28px button and its 4px gap, and the size
+  // closes up on the type.
+  expect((await part('remove-button').boundingBox())!.x).toBeCloseTo((await part('actions').boundingBox())!.x, 0)
+  expect(await right('remove-button')).toBeCloseTo(await right('actions'), 0)
+  expect((await attachment.boundingBox())!.width).toBeCloseTo(width - 32, 0)
+  expect((await size.boundingBox())!.x).toBeLessThan(sizeLeft)
+  const type = (await attachment.locator('[part="metadata"] span').first().boundingBox())!
+  expect((await size.boundingBox())!.x).toBeCloseTo(type.x + type.width + 4, 0)
+
+  // Both buttons gone: hiding the region removes the gap before it too.
+  await page.addStyleTag({ content: `c2-attachment::part(remove-button), c2-attachment::part(actions) { display: none }` })
+  await expect(part('remove-button')).toBeHidden()
+  const padding = await attachment.locator('.attachment').evaluate((element) => parseFloat(getComputedStyle(element).paddingRight))
+  const box = (await attachment.locator('.attachment').boundingBox())!
+  expect(await right('content')).toBeCloseTo(box.x + box.width - padding - 1, 0)
+})

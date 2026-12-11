@@ -111,3 +111,40 @@ test('inside a form: each named counter submits its count, reset restores the st
   await expect.poll(entries).toEqual([])
   await expect(page.getByRole('button', { name: 'Increase Infants' })).toBeDisabled()
 })
+
+test('the trigger chevron and the step buttons hide through their parts, leaving no room behind', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-quantity-picker class="bare" label="Guests">${GUESTS}</c2-quantity-picker><c2-quantity-picker class="bare" label="Tickets" inline>${GUESTS}</c2-quantity-picker>`,
+  )
+  const chevron = picker(page).first().locator('[part="chevron-icon"]')
+  const text = picker(page).first().locator('.trigger .text')
+  const adults = picker(page).nth(1).locator('c2-quantity').first()
+  const stepper = adults.locator('[part="stepper"]')
+  const value = adults.getByRole('spinbutton')
+  await expect(chevron).toBeVisible()
+  await expect(adults.locator('[part="decrement-button"]')).toBeVisible()
+  await expect(adults.locator('[part="increment-button"]')).toBeVisible()
+  // Room in the trigger's value row after the summary: the 8px gap and the 16px chevron.
+  const trailing = async () => {
+    const row = (await picker(page).first().locator('.trigger .value').boundingBox())!
+    const summary = (await text.boundingBox())!
+    return row.x + row.width - (summary.x + summary.width)
+  }
+  // A trigger as wide as its content, so any room kept for the chevron shows.
+  await page.addStyleTag({ content: '.bare { --c2-quantity-picker--width: max-content }' })
+  await expect.poll(trailing).toBe(16 + 8)
+
+  await page.addStyleTag({
+    content: '.bare::part(chevron-icon), .bare c2-quantity::part(decrement-button), .bare c2-quantity::part(increment-button) { display: none }',
+  })
+  await expect(chevron).toBeHidden()
+  await expect(adults.locator('[part="decrement-button"]')).toBeHidden()
+  await expect(adults.locator('[part="increment-button"]')).toBeHidden()
+  // The summary reaches the end of its row; the stepper is as wide as its value alone.
+  await expect.poll(trailing).toBe(0)
+  await expect.poll(async () => (await stepper.boundingBox())!.width).toBe((await value.boundingBox())!.width)
+  // The keys still step the counter.
+  await value.focus()
+  await page.keyboard.press('ArrowUp')
+  await expect(value).toHaveAttribute('aria-valuenow', '3')
+})

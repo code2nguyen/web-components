@@ -1195,3 +1195,79 @@ test('with progress="bar", the subheading row sits under the bar', async ({ page
   const bar = (await list.locator('c2-progress.bar').boundingBox())!
   expect((await row.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1)
 })
+
+test('the built-in glyphs and the ⋯ button hide through their parts and leave no space', async ({ page, scenario }) => {
+  await scenario()
+  const list = page.locator('c2-todo-list')
+  const part = (name: string) => list.locator(`[part="${name}"]`)
+  const left = (selector: string, within: string) =>
+    list.evaluate(
+      (element, [inner, outer]) => {
+        const box = element.shadowRoot!.querySelector(outer)!
+        const style = getComputedStyle(box)
+        return Math.round(
+          box.querySelector(inner)!.getBoundingClientRect().left -
+            box.getBoundingClientRect().left -
+            parseFloat(style.paddingLeft) -
+            parseFloat(style.borderLeftWidth),
+        )
+      },
+      [selector, within],
+    )
+  const right = (selector: string, within: string) =>
+    list.evaluate(
+      (element, [inner, outer]) => {
+        const box = element.shadowRoot!.querySelector(outer)!
+        const style = getComputedStyle(box)
+        return Math.round(box.getBoundingClientRect().right - parseFloat(style.paddingRight) - box.querySelector(inner)!.getBoundingClientRect().right)
+      },
+      [selector, within],
+    )
+
+  // By default: a grip and a ⋯ button on each of the six rows, a line through the done task, icons around the add
+  // field and the Archived toggle.
+  await expect(part('grip')).toHaveCount(6)
+  await expect(part('menu-button')).toHaveCount(6)
+  await expect(part('strike')).toHaveCount(1)
+  await expect(part('strike')).toBeVisible()
+  await expect(part('add-icon')).toBeVisible()
+  await expect(part('archive-icon')).toBeVisible()
+  await expect(part('archive-chevron')).toBeVisible()
+  expect(await left('.mark', '.task')).toBeGreaterThan(0)
+  expect(await left('.add-input', '.add')).toBe(28)
+  expect(await right('.due', '.task')).toBeGreaterThan(28)
+  const toggleWidth = (await list.locator('.archive-toggle').boundingBox())!.width
+
+  await list.getByRole('button', { name: 'Actions for Dentist appointment' }).click()
+  await expect(part('menu-icon')).toHaveCount(5)
+  await expect(part('menu-chevron')).toHaveCount(2)
+  expect(await left('.menu-label', '.menu-item')).toBe(26)
+  expect(await right('.menu-label', '.menu-item.has-submenu')).toBe(22)
+
+  await page.addStyleTag({
+    content: ['grip', 'menu-button', 'strike', 'add-icon', 'archive-icon', 'archive-chevron', 'menu-icon', 'menu-chevron']
+      .map((name) => `c2-todo-list::part(${name}) { display: none }`)
+      .join('\n'),
+  })
+  for (const name of ['grip', 'menu-button', 'strike', 'add-icon', 'archive-icon', 'archive-chevron', 'menu-icon', 'menu-chevron'])
+    await expect(part(name).first()).toBeHidden()
+  // Each neighbour moves up against the padding of its box: no column, no gap is kept.
+  expect(await left('.mark', '.task')).toBe(0)
+  expect(await right('.due', '.task')).toBe(0)
+  expect(await left('.add-input', '.add')).toBe(0)
+  expect(await left('.menu-label', '.menu-item')).toBe(0)
+  expect(await right('.menu-label', '.menu-item.has-submenu')).toBe(0)
+  // Two 15px and 12px glyphs and their 6px gaps.
+  expect(Math.round(toggleWidth - (await list.locator('.archive-toggle').boundingBox())!.width)).toBe(39)
+})
+
+test('the tick of a finished ring hides through ::part(ring-check)', async ({ page, scenario }) => {
+  await scenario('all-done')
+  const check = page.locator('c2-todo-list [part="ring-check"]')
+  await expect(check).toBeVisible()
+  const ring = await page.locator('c2-todo-list c2-progress.ring').boundingBox()
+  await page.addStyleTag({ content: 'c2-todo-list::part(ring-check) { display: none }' })
+  await expect(check).toBeHidden()
+  // The ring keeps its own size: the tick sat inside it.
+  expect(await page.locator('c2-todo-list c2-progress.ring').boundingBox()).toEqual(ring)
+})

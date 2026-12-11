@@ -115,7 +115,7 @@ function toBase(amount: number, factor: number) {
  * @csspart unit - The unit's label after the number, when `units` holds a single unit.
  * @csspart equivalent - The number in the base unit (`= 24 ea`), shown while another unit is selected.
  * @csspart picker - The box around the unit picker.
- * @csspart chevron-icon - The box of the picker's chevron, placed over the right end of the picker.
+ * @csspart chevron-icon - The box of the picker's chevron, placed over the right end of the picker. Hide it with `::part(chevron-icon) { display: none }`, and reset `--c2-unit-input__picker--padding` (`0 10px`) to give its room back.
  *
  * @event {CustomEvent<UnitInputUnitChangeDetail>} unit-change - The user picked another unit. Does not bubble; listen on the element.
  *

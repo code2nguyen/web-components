@@ -704,3 +704,25 @@ test('a menu moved while open comes back closed, and its trigger opens it on the
   await button.click()
   await expect(page.getByRole('menu', { name: 'Share' })).toBeVisible()
 })
+
+test('the indicator column is hidden through ::part(indicator) and reserves no space', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-menu aria-label="View">
+  ${trigger}
+  <c2-menu-item type="checkbox" value="sidebar" checked>Sidebar</c2-menu-item>
+  <c2-menu-item value="reset">Reset</c2-menu-item>
+</c2-menu>`)
+  await page.getByRole('button', { name: 'Actions' }).click()
+  for (const value of ['sidebar', 'reset']) {
+    const indicator = row(page, value).locator('.indicator')
+    const content = row(page, value).locator('.content')
+    // The checked row draws its mark; the plain row keeps the column the menu reserved.
+    await expect(indicator).toBeVisible()
+    const start = (await indicator.boundingBox())!.x
+    expect((await content.boundingBox())!.x).toBeGreaterThan(start)
+
+    await page.addStyleTag({ content: `c2-menu-item[value="${value}"]::part(indicator) { display: none }` })
+    await expect(indicator).toBeHidden()
+    // The label starts where the indicator did: neither its column nor its gap is left.
+    await expect.poll(async () => (await content.boundingBox())!.x).toBe(start)
+  }
+})

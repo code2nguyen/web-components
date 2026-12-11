@@ -44,6 +44,8 @@ export interface TextField {
  * @slot help-icon - Icon shown beside the field, outside the border, e.g. a tooltip trigger.
  * @slot supporting-text - Rich helper content below the field. `help` and `error-text` are the plain-text shortcuts.
  *
+ * @csspart clear-button - The clear button of a `clearable` field, shown while it has a value. Hide it with `::part(clear-button) { display: none }`.
+ *
  * @event {InputEvent} input - Re-dispatched from the inner input on every keystroke; `value` is already updated.
  * @event {Event} change - Re-dispatched from the inner input when the value is committed (blur or Enter).
  * @event {Event} clear - Fired after the clear button emptied the field (an `input` and a `change` event follow).
@@ -365,7 +367,7 @@ export class TextField extends LitElement {
 
   protected renderClearButton() {
     if (!this.offersClear || !this.value || this.effectiveDisabled || this.readOnly) return nothing
-    return html`<button class="clear-button" type="button" aria-label=${this.msg.t('clear')} tabindex="-1" @click=${this.handleClear}>
+    return html`<button class="clear-button" part="clear-button" type="button" aria-label=${this.msg.t('clear')} tabindex="-1" @click=${this.handleClear}>
       <slot name="clear-icon">${this.renderDefaultClearIcon()}</slot>
     </button>`
   }

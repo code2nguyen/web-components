@@ -90,3 +90,16 @@ test('numeric values are read as text, and a selected value past max-items stays
   expect(await names(page)).toEqual(['200, 9K', '404, 300', '500, 12'])
   await expect(page.getByRole('checkbox', { name: '500, 12' })).toBeChecked()
 })
+
+test('the title chevron is a part an app can hide, and the title then starts at the edge', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-facet-list label="Service" ${VALUES}></c2-facet-list>`)
+  const title = facet(page).locator('[part="title"]')
+  const chevron = facet(page).locator('[part="chevron"]')
+  const textStart = async () => (await title.locator('span').boundingBox())!.x - (await title.boundingBox())!.x
+  await expect(chevron).toBeVisible()
+  // 14px of chevron and the 4px gap after it.
+  expect(await textStart()).toBeCloseTo(18, 0)
+  await page.addStyleTag({ content: 'c2-facet-list::part(chevron) { display: none }' })
+  await expect(chevron).toBeHidden()
+  expect(await textStart()).toBeCloseTo(0, 0)
+})

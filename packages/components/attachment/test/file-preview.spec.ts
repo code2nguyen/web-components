@@ -265,4 +265,78 @@ test.describe('c2-file-preview', () => {
     await expect(preview).toHaveAttribute('data-events', '[null]')
     expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('')
   })
+
+  test('the zoom controls, the download link, the previous/next buttons and the separators hide through their parts', async ({ page, scenario }) => {
+    await scenario('fp-image')
+    const preview = page.locator('c2-file-preview')
+    const part = (name: string) => preview.locator(`[part~="${name}"]`)
+    await expect(preview.getByRole('img', { name: 'cover.svg' })).toBeVisible()
+    await expect(part('zoom')).toHaveCount(4)
+    for (const name of ['zoom-out-button', 'zoom-level', 'zoom-in-button', 'zoom-fit-button', 'download-button', 'previous-button', 'next-button'])
+      await expect(part(name)).toBeVisible()
+    await expect(part('separator')).toHaveCount(2)
+    await expect(part('separator').first()).toBeVisible()
+    const toolbar = preview.locator('[part="toolbar"]')
+    const heading = preview.locator('.heading')
+    const header = (await preview.locator('[part="header"]').boundingBox())!
+
+    await page.addStyleTag({
+      content: `c2-file-preview::part(zoom), c2-file-preview::part(download-button), c2-file-preview::part(nav-button),
+        c2-file-preview::part(separator) { display: none }`,
+    })
+    for (const name of ['zoom-out-button', 'zoom-level', 'zoom-in-button', 'zoom-fit-button', 'download-button', 'previous-button', 'next-button'])
+      await expect(part(name)).toBeHidden()
+    await expect(part('separator').first()).toBeHidden()
+    // Nothing of the controls stays in the toolbar, and the line lost its dots.
+    await expect.poll(async () => (await toolbar.boundingBox())?.width ?? 0).toBe(0)
+    await expect(part('metadata')).toHaveText('Image2 KB1 of 3', { useInnerText: true })
+    // The documented spacing puts the three facts 8px apart.
+    const counter = preview.locator('.counter')
+    const tight = (await counter.boundingBox())!.x
+    await page.addStyleTag({ content: `c2-file-preview::part(metadata) { display: flex; gap: 8px }` })
+    await expect.poll(async () => (await counter.boundingBox())!.x).toBeCloseTo(tight + 16, 0)
+    // With every control hidden, hiding the toolbar gives its gap back: the name runs to the header's padding.
+    await page.addStyleTag({ content: `c2-file-preview::part(toolbar) { display: none }` })
+    await expect(toolbar).toBeHidden()
+    const padding = await preview.locator('[part="header"]').evaluate((element) => parseFloat(getComputedStyle(element).paddingRight))
+    const headingBox = (await heading.boundingBox())!
+    expect(headingBox.x + headingBox.width).toBeCloseTo(header.x + header.width - padding, 0)
+    // The keyboard still pages; the labelled download of a file with no preview hides with the same part.
+    await preview.evaluate((element: HTMLElement & { index: number }) => (element.index = 2))
+    await expect(preview.getByText('No preview is available for this file.')).toBeVisible()
+    await expect(preview.locator('.download.labelled')).toBeHidden()
+  })
+
+  test('the icon of the labelled download and the close button of a modal preview hide through their parts', async ({ page, scenario }) => {
+    await scenario('fp-image')
+    const preview = page.locator('c2-file-preview')
+    await preview.evaluate((element: HTMLElement & { index: number }) => (element.index = 2))
+    const link = preview.locator('.download.labelled')
+    await expect(link.locator('[part="download-icon"]')).toBeVisible()
+    const width = (await link.boundingBox())!.width
+    await page.addStyleTag({ content: `c2-file-preview::part(download-icon), c2-file-preview::part(close-button) { display: none }` })
+    await expect(link.locator('[part="download-icon"]')).toBeHidden()
+    // The link is its label inside 12px paddings and a 1px border: neither the icon nor its 6px gap stays.
+    const label = (await link.locator('span').boundingBox())!.width
+    expect((await link.boundingBox())!.width).toBeLessThan(width - 20)
+    expect((await link.boundingBox())!.width).toBeCloseTo(label + 26, 0)
+
+    await scenario('fp-modal')
+    const modal = page.locator('c2-file-preview')
+    await modal.evaluate((element: HTMLElement & { showModal(): Promise<void> }) => element.showModal())
+    const dialog = page.getByRole('dialog', { name: 'Preview of notes.txt' })
+    await expect(dialog).toBeVisible()
+    const close = modal.locator('[part="close-button"]')
+    await expect(close).toBeVisible()
+    const download = modal.locator('[part="download-button"]')
+    const before = (await download.boundingBox())!.x
+    await page.addStyleTag({ content: `c2-file-preview::part(close-button) { display: none }` })
+    await expect(close).toBeHidden()
+    // The download link ends the toolbar; Escape still closes.
+    const toolbar = (await modal.locator('[part="toolbar"]').boundingBox())!
+    expect((await download.boundingBox())!.x).toBeGreaterThan(before)
+    expect((await download.boundingBox())!.x + (await download.boundingBox())!.width).toBeCloseTo(toolbar.x + toolbar.width, 0)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+  })
 })

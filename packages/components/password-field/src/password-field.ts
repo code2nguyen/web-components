@@ -176,8 +176,12 @@ const counts = (requirement: PasswordRequirement, builtIn: unknown) => !!(requir
  * @slot generate-icon - Replaces the wand of the generate button (`generator`).
  * @slot generator-actions - Buttons of your own in the generator popover, before Use password: save to a vault, for example.
  *
+ * @csspart toggle - The show/hide button at the end of the field. Hide it with `::part(toggle) { display: none }`, or do not render it at all with `hide-toggle`.
+ * @csspart requirement-icon - The check or circle before each line of the requirement checklist. Hide it with `::part(requirement-icon) { display: none }`.
  * @csspart generate - The generate button at the end of the field (`generator`), beside the show/hide toggle. It wraps the `generate-icon` slot: the built-in wand shows as the slot's fallback, and an assigned icon replaces it in the same button.
  * @csspart generator - The generator popover's surface: the suggestion, its strength, the options and the actions.
+ * @csspart generator-regenerate - The button of the generator popover that draws another suggestion (a `c2-icon-button`). Hide it with `::part(generator-regenerate) { display: none }`.
+ * @csspart generator-copy - The button of the generator popover that copies the suggestion (a `c2-copy-button`). Hide it with `::part(generator-copy) { display: none }`.
  * @csspart generator-actions - The row at the bottom of the generator popover. It wraps the `generator-actions` slot, whose assigned buttons sit before the built-in Use password button in the same row.
  *
  * @event {InputEvent} input - Re-dispatched from the inner input on every keystroke; `value` is already updated.
@@ -608,6 +612,7 @@ export class PasswordField extends LitElement {
     if (this.hideToggle) return nothing
     return html`<button
       class="toggle"
+      part="toggle"
       type="button"
       aria-label=${this.toggleLabel || this.msg.t('toggle')}
       aria-pressed=${this.revealed ? 'true' : 'false'}
@@ -669,7 +674,7 @@ export class PasswordField extends LitElement {
       ${requirements.map(
         (requirement) =>
           html`<li class="requirement ${requirement.met ? 'met' : ''}" data-requirement=${requirement.id}>
-            <span class="requirement-icon" aria-hidden="true">
+            <span class="requirement-icon" part="requirement-icon" aria-hidden="true">
               ${
                 requirement.met
                   ? html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">

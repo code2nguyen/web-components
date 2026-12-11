@@ -239,3 +239,57 @@ test('keys typed in slotted content keep their meaning; a shortcut with nothing 
   expect(await decisions(page)).toEqual(['accepted', null, null])
   expect(await kept()).toEqual(['Alt+ArrowUp'])
 })
+
+test('the bar navigation, the gap glyph, the decision mark and the summary disc are hidden through their parts and reserve no space', async ({
+  page,
+  renderScenario,
+}) => {
+  await render(page, renderScenario)
+  const part = (name: string) => review(page).locator(`[part="${name}"]`).first()
+  const left = async (locator: Locator) => (await locator.boundingBox())!.x
+  const hide = (name: string) => page.addStyleTag({ content: `c2-change-review::part(${name}) { display: none }` })
+
+  // Review bar: the Reject all button is pushed to the end, so the progress keeps its place and the nav leaves no hole.
+  await expect(part('nav')).toBeVisible()
+  const progress = bar(page).locator('.progress')
+  const spacer = bar(page).locator('.spacer')
+  const navStart = await left(part('nav'))
+  await hide('nav')
+  await expect(part('nav')).toBeHidden()
+  await expect(button(page, 'Next change')).toBeHidden()
+  await expect.poll(() => left(spacer)).toBe(navStart)
+  await expect(progress).toBeVisible()
+
+  // Gap between two hunks: the count starts where the glyph did.
+  const gap = review(page).locator('.gap').first()
+  await expect(part('gap-icon')).toHaveText('⋯')
+  const glyphStart = await left(part('gap-icon'))
+  await hide('gap-icon')
+  await expect(part('gap-icon')).toBeHidden()
+  const textStart = () =>
+    gap.evaluate((element) => {
+      const range = document.createRange()
+      range.selectNodeContents(element.lastChild!)
+      return [...range.getClientRects()].find((rect) => rect.width > 0)!.left
+    })
+  await expect.poll(async () => Math.abs((await textStart()) - glyphStart)).toBeLessThan(1)
+
+  // A decided hunk: the word starts where the mark did.
+  await button(page, 'Accept change 1').click()
+  const status = hunk(page, 1).locator('.status')
+  await expect(part('status-icon')).toHaveText('✓')
+  const width = (await status.boundingBox())!.width
+  const mark = (await part('status-icon').boundingBox())!.width
+  await hide('status-icon')
+  await expect(part('status-icon')).toBeHidden()
+  await expect.poll(async () => Math.round(width - (await status.boundingBox())!.width)).toBe(Math.round(mark + 4))
+
+  // Everything decided: the summary starts where the disc did.
+  await button(page, 'Accept all').click()
+  const summary = bar(page).locator('.summary')
+  await expect(part('done-icon')).toBeVisible()
+  const discStart = await left(part('done-icon'))
+  await hide('done-icon')
+  await expect(part('done-icon')).toBeHidden()
+  await expect.poll(() => left(summary)).toBe(discStart)
+})

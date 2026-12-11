@@ -70,6 +70,7 @@
     event__dragging--box-shadow: 0 8px 24px rgba(24, 24, 27, 0.08),
     handle--width: 6px,
     handle--color: #ffffff,
+    handle-grip--display: block,
     band--color: color-mix(in srgb, currentColor 10%, transparent),
     band-label--color: #52525b,
     band-label--font-size: 11px,
@@ -590,6 +591,7 @@
 
     // A short grip, shown while the pointer is on the edge.
     &::after {
+      display: css.cssVar(handle-grip--display);
       position: absolute;
       top: 25%;
       bottom: 25%;

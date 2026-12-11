@@ -159,3 +159,23 @@ test('has no detectable accessibility violations', async ({ page, renderScenario
     .evaluate((element: DocumentChecklist) => element.addFiles([new File(['a'], 'a.pdf', { type: 'application/pdf' })], 'statements'))
   await accessible(page)
 })
+
+test('the row status icon is hidden through ::part(status-icon) and reserves no space', async ({ page, renderScenario }) => {
+  await renderScenario(`<div style="width: 640px">${markup()}</div>`)
+  const checklist = page.locator('c2-document-checklist')
+  const icon = row(checklist, 'payslip').locator('[part="status-icon"]')
+  const content = row(checklist, 'payslip').locator('.content')
+  const side = row(checklist, 'payslip').locator('[part="row-actions"]')
+  await expect(icon).toBeVisible()
+  const iconStart = (await icon.boundingBox())!.x
+  const sideBox = (await side.boundingBox())!
+  expect((await content.boundingBox())!.x).toBeGreaterThan(iconStart)
+
+  await page.addStyleTag({ content: 'c2-document-checklist::part(status-icon) { display: none }' })
+  await expect(icon).toBeHidden()
+  // The text starts where the icon did; the badge and the button keep their place at the end of the row.
+  await expect.poll(async () => (await content.boundingBox())!.x).toBe(iconStart)
+  const moved = (await side.boundingBox())!
+  expect(moved.x + moved.width).toBe(sideBox.x + sideBox.width)
+  expect(Math.abs(moved.y - sideBox.y)).toBeLessThan(1)
+})

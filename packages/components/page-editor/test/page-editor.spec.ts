@@ -742,3 +742,87 @@ test('a table frame ends with its last column, and a table wider than the page s
   await expect.poll(async () => (await frame.boundingBox())!.width).toBeLessThanOrEqual(content!.width)
   expect(await page.locator('c2-page-editor .table-sheet .scroller').evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true)
 })
+
+test('the gutter button, the code block chrome and the table buttons are parts that leave no space when hidden', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-page-editor label="Notes" value="Intro&#10;&#10;\`\`\`js&#10;const answer = 42&#10;\`\`\`&#10;&#10;| A | B |&#10;| --- | --- |&#10;| 1 | 2 |"></c2-page-editor>`,
+  )
+  const content = page$(page)
+  const rule = (css: string) => page.addStyleTag({ content: css })
+  const width = async (selector: string) => (await content.locator(selector).boundingBox())!.width
+  const height = async (selector: string) => (await content.locator(selector).boundingBox())!.height
+
+  // The `+` of the gutter, shown beside an empty line, and the gutter itself: the documented left padding.
+  await content.locator('p').first().click()
+  await page.keyboard.press('End')
+  await page.keyboard.press('Enter')
+  const plus = page.getByRole('button', { name: 'Insert a block' }).first()
+  await expect(plus).toBeVisible()
+  const paragraph = content.locator('p').first()
+  const inset = async () => (await paragraph.boundingBox())!.x - (await content.boundingBox())!.x
+  expect(await inset()).toBe(40)
+  await rule('c2-page-editor::part(plus-button) { display: none } c2-page-editor { --c2-page-editor__content--padding: 8px 16px }')
+  await expect(plus).toBeHidden()
+  await expect.poll(inset).toBe(16)
+
+  // The code block: the caret of the language button, the icon of Copy, the two tools, then the whole header.
+  await content.locator('.code-text').click()
+  const caret = content.locator('.code-language svg')
+  const copyIcon = content.locator('.code-copy svg')
+  await expect(caret).toBeVisible()
+  await expect(copyIcon).toBeVisible()
+  const [language, copy] = [await width('.code-language'), await width('.code-copy')]
+  await rule('c2-page-editor::part(code-language-caret), c2-page-editor::part(code-copy-icon) { display: none }')
+  await expect(caret).toBeHidden()
+  await expect(copyIcon).toBeHidden()
+  // Each button loses its icon and the 4px gap before or after it.
+  await expect.poll(() => width('.code-language')).toBe(language - 16)
+  await expect.poll(() => width('.code-copy')).toBeLessThan(copy - 16)
+  await rule('c2-page-editor::part(code-wrap-button), c2-page-editor::part(code-copy-button), c2-page-editor::part(code-language-button) { display: none }')
+  await expect(content.getByRole('button', { name: 'Wrap long lines' })).toBeHidden()
+  await expect(content.getByRole('button', { name: 'Copy code' })).toBeHidden()
+  await expect(content.locator('.code-language')).toBeHidden()
+  const block = await height('.code-block')
+  await rule('c2-page-editor::part(code-header) { display: none }')
+  await expect(content.locator('.code-header')).toBeHidden()
+  await expect.poll(() => height('.code-block')).toBeLessThan(block - 20)
+
+  // The buttons under a table.
+  await cell(page, 'A1').click()
+  const newRow = content.getByRole('button', { name: 'New row' })
+  const newColumn = content.getByRole('button', { name: 'New column' })
+  await expect(newRow).toBeVisible()
+  const row = (await newRow.boundingBox())!.width
+  await rule('c2-page-editor::part(table-tool-icon) { display: none }')
+  await expect(newRow.locator('svg')).toBeHidden()
+  await expect.poll(async () => (await newRow.boundingBox())!.width).toBeLessThan(row - 16)
+  await rule('c2-page-editor::part(table-add-column-button) { display: none }')
+  await expect(newColumn).toBeHidden()
+  await expect(newRow).toBeVisible()
+  const table = await height('.table-block')
+  await rule('c2-page-editor::part(table-tools) { display: none }')
+  await expect(newRow).toBeHidden()
+  await expect.poll(() => height('.table-block')).toBeLessThan(table - 26)
+})
+
+test('the icons of a table menu are a part and leave no space when hidden', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-page-editor label="Notes" value="| A | B |&#10;| --- | --- |&#10;| 1 | 2 |"></c2-page-editor>`)
+  await expect(cell(page, 'A1')).toHaveText('1')
+  await cell(page, 'A1').click({ button: 'right' })
+  const item = menuItem(page, 'row-below')
+  const icons = page.locator('c2-page-editor c2-menu-item svg[part="menu-icon"]')
+  await expect(item).toBeVisible()
+  await expect(icons.first()).toBeVisible()
+  const labelStart = () =>
+    item.evaluate((element) => {
+      const text = Array.from(element.childNodes).find((child) => child.nodeType === Node.TEXT_NODE && child.textContent!.trim())!
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      return Math.round(range.getBoundingClientRect().left - element.getBoundingClientRect().left)
+    })
+  const before = await labelStart()
+  await page.addStyleTag({ content: 'c2-page-editor::part(menu-icon) { display: none }' })
+  for (const icon of await icons.all()) await expect(icon).toBeHidden()
+  await expect(item).toBeVisible()
+  await expect.poll(labelStart).toBeLessThanOrEqual(before - 16)
+})

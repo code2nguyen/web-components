@@ -26,6 +26,8 @@ export const QUANTITY_SYNC = 'c2-quantity-sync'
  * @slot increment-icon - The + button's icon.
  *
  * @csspart stepper - The − value + group.
+ * @csspart decrement-button - The − button. Hide it with `::part(decrement-button) { display: none }`; the arrow keys still step the value, but no pointer does.
+ * @csspart increment-button - The + button. Hide it with `::part(increment-button) { display: none }`; the arrow keys still step the value, but no pointer does.
  *
  * @cssproperty {padding} [--c2-quantity--padding=12px 0]
  * @cssproperty {pixel} [--c2-quantity--gap=12px]
@@ -168,6 +170,7 @@ export class Quantity extends LitElement {
       <div class="stepper" part="stepper">
         <button
           class="step"
+          part="decrement-button"
           type="button"
           tabindex="-1"
           aria-label=${this.msg.t('decrease', label)}
@@ -191,6 +194,7 @@ export class Quantity extends LitElement {
         >
         <button
           class="step"
+          part="increment-button"
           type="button"
           tabindex="-1"
           aria-label=${this.msg.t('increase', label)}

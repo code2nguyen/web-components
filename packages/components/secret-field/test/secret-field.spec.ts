@@ -66,6 +66,38 @@ test('regenerate fires an event only when the field is regenerable', async ({ pa
   await expect(value(page)).toHaveText('acme_hook_new999')
 })
 
+test('each button is hidden through its part, and the value takes its room', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<style>
+      .no-copy::part(copy-button), .no-buttons::part(reveal-button), .no-buttons::part(regenerate-button), .no-buttons::part(actions) { display: none }
+      c2-secret-field { display: block; width: 420px }
+    </style><c2-secret-field label="Signing secret" value="${KEY}" regenerable></c2-secret-field>`,
+  )
+  const host = page.locator('c2-secret-field')
+  const copy = host.locator('c2-copy-button')
+  const reveal = show(page)
+  const regenerate = page.getByRole('button', { name: 'Regenerate secret' })
+  const actions = host.locator('.actions')
+  for (const button of [reveal, copy, regenerate]) await expect(button).toBeVisible()
+  const width = (await actions.boundingBox())!.width
+  const copyWidth = (await copy.boundingBox())!.width
+
+  await host.evaluate((element) => element.classList.add('no-copy'))
+  await expect(copy).toBeHidden()
+  await expect(reveal).toBeVisible()
+  await expect(regenerate).toBeVisible()
+  // The row shrinks by the button and the gap that came with it.
+  expect(width - (await actions.boundingBox())!.width).toBeGreaterThan(copyWidth)
+
+  await host.evaluate((element) => element.classList.add('no-buttons'))
+  for (const button of [reveal, regenerate, actions]) await expect(button).toBeHidden()
+  // Nothing is left after the value but the field's own padding.
+  const box = host.locator('.field')
+  const padding = await box.evaluate((element) => parseFloat(getComputedStyle(element).paddingRight) + parseFloat(getComputedStyle(element).borderRightWidth))
+  const [outer, inner] = [await box.boundingBox(), await value(page).boundingBox()]
+  expect(outer!.x + outer!.width - (inner!.x + inner!.width)).toBeCloseTo(padding, 0)
+})
+
 test('a secret too short to keep its ends is masked entirely', async ({ page, renderScenario }) => {
   await renderScenario('<c2-secret-field label="PIN" value="1234"></c2-secret-field>')
   await expect(value(page)).toContainText('•'.repeat(12))

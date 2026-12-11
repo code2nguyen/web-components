@@ -191,6 +191,8 @@ const MODAL_OVERLAYS = new Set(['c2-modal', 'c2-sheet', 'c2-confirm-dialog'])
  * @event {CustomEvent} toast-dismiss - A toast was removed; detail contains id, toast and reason.
  * @event {CustomEvent} toast-action - Action activated; detail contains id and toast. The toast is then dismissed.
  * @csspart stack - The live-region container that positions and stacks visible toasts.
+ * @csspart toast-icon - The leading icon of each toast the region shows (`c2-toast`'s `icon` part). Hide it with `::part(toast-icon) { display: none }`, or per toast with the `noIcon` option.
+ * @csspart toast-close - The dismiss button of each toast the region shows (`c2-toast`'s `close` part). Hide it with `::part(toast-close) { display: none }`, or per toast with `dismissible: false`. A toast that does not close by itself (`duration: 0`) then needs an action of its own to close it.
  *
  * @cssproperty {pixel} [--c2-toast-region__container--width=360px]
  * @cssproperty {pixel} [--c2-toast-region__container--gap=12px]
@@ -437,6 +439,7 @@ export class ToastRegion extends LitElement {
           (item) =>
             html`<c2-toast
               managed
+              exportparts="icon: toast-icon, close: toast-close"
               data-toast-id=${item.id}
               ?inert=${this.controller.isClosing(item.id)}
               .message=${item.message}

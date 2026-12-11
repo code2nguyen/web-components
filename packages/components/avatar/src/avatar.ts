@@ -57,6 +57,8 @@ export interface Avatar {
  * @slot badge - Small element pinned to the bottom-right corner (a count, an icon). Replaces the `status` dot.
  * @slot edit-icon - Icon shown over an editable avatar. Defaults to a camera.
  * @slot remove-icon - Icon shown in the remove action. Defaults to a close mark.
+ * @csspart edit-overlay - The scrim with the edit icon shown over an editable avatar on hover and focus. Hide it with `::part(edit-overlay) { display: none }`.
+ * @csspart remove-button - The built-in remove button at the corner of an editable avatar that has an image. Hide it with `::part(remove-button) { display: none }`: it is the only built-in way to clear the image.
  *
  * @event {Event} error - Fired when the `src` image fails to load; the initials are shown instead.
  * @event {CustomEvent<AvatarChangeDetail>} avatar-change - Fired after an editable avatar accepts a local image. Upload `detail.file` and use `detail.previewUrl` for the immediate preview.
@@ -350,7 +352,7 @@ export class Avatar extends LitElement {
               @click=${this.browse}
             >
               ${this.renderVisual(source, true)}
-              <span class="edit-overlay" aria-hidden="true">
+              <span class="edit-overlay" part="edit-overlay" aria-hidden="true">
                 <slot name="edit-icon">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M14.5 4h-5L8 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3l-1.5-2z"></path>
@@ -366,7 +368,14 @@ export class Avatar extends LitElement {
       </slot>
       ${
         this.editable && showImage
-          ? html`<button type="button" class="remove-action" ?disabled=${this.disabled} aria-label=${this.msg.t('remove', subject)} @click=${this.removeImage}>
+          ? html`<button
+              type="button"
+              class="remove-action"
+              part="remove-button"
+              ?disabled=${this.disabled}
+              aria-label=${this.msg.t('remove', subject)}
+              @click=${this.removeImage}
+            >
               <slot name="remove-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
               </slot>

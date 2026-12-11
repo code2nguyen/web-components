@@ -470,3 +470,19 @@ test('an icon inline in pasted text, or an image only the copying application ca
   await expect(block(page)).toHaveCount(0)
   expect(await page.evaluate(() => (window as unknown as { store: { uploads: string[] } }).store.uploads)).toEqual([])
 })
+
+test('the resize handle of a selected image can be removed with its display variable', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-notepad label="Notes"></c2-notepad>`)
+  await withStore(page)
+  await pasteImage(page)
+  await expect.poll(() => value(page)).toBe('![](app:1)')
+  const handle = block(page).locator('.image-handle')
+  await block(page).locator('img').click()
+  await expect(block(page)).toHaveClass(/is-selected/)
+  await expect(handle).toBeVisible()
+  const frame = (await block(page).locator('.image-frame').boundingBox())!
+  await page.addStyleTag({ content: 'c2-notepad { --c2-notepad__image-handle--display: none }' })
+  await expect(handle).toBeHidden()
+  // The handle hangs over the image's edge: the image keeps its box.
+  expect((await block(page).locator('.image-frame').boundingBox())!).toEqual(frame)
+})

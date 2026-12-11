@@ -494,3 +494,19 @@ test('an emoji sized by its style is left out of a paste, and a wide, short bann
   })
   await expect.poll(() => value(page)).toBe('Thanks team\n\n![Banner|600](https://example.com/banner.png)')
 })
+
+test('the resize handle of a selected image can be removed with its display variable', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-page-editor label="Notes"></c2-page-editor>`)
+  await withStore(page)
+  await pasteImage(page)
+  await expect.poll(() => value(page)).toBe('![](app:1)')
+  const handle = block(page).locator('.image-handle')
+  await block(page).locator('img').click()
+  await expect(block(page)).toHaveClass(/is-selected/)
+  await expect(handle).toBeVisible()
+  const frame = (await block(page).locator('.image-frame').boundingBox())!
+  await page.addStyleTag({ content: 'c2-page-editor { --c2-page-editor__image-handle--display: none }' })
+  await expect(handle).toBeHidden()
+  // The handle hangs over the image's edge: the image keeps its box.
+  expect((await block(page).locator('.image-frame').boundingBox())!).toEqual(frame)
+})

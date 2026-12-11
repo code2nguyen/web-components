@@ -152,3 +152,34 @@ test('a day closed after it was picked is not submitted and does not answer requ
   await strip(page).evaluate((element: DateStrip) => (element.disabledDates = ['2026-10-15']))
   await expect.poll(state).toEqual({ valid: false, submitted: null, message: 'The chosen day is no longer available. Please choose another.' })
 })
+
+test('each paging button hides through its own part, and both through navigation, leaving no space', async ({ page, renderScenario }) => {
+  await renderScenario(`<div lang="en-GB" style="width: 360px"><c2-date-strip></c2-date-strip></div>`)
+  const host = strip(page)
+  const previous = host.locator('[part~="previous-button"]')
+  const next = host.locator('[part~="next-button"]')
+  const header = host.locator('[part="header"]')
+  const paging = host.locator('.paging')
+  await expect(previous).toBeVisible()
+  await expect(next).toBeVisible()
+  await expect(host.locator('[part~="navigation"]')).toHaveCount(2)
+  // The default look: 2px between the buttons, which end the header.
+  const size = (await next.boundingBox())!.width
+  const headerBox = (await header.boundingBox())!
+  expect((await next.boundingBox())!.x - (await previous.boundingBox())!.x).toBeCloseTo(size + 2, 0)
+  expect((await next.boundingBox())!.x + size).toBeCloseTo(headerBox.x + headerBox.width, 0)
+  expect((await paging.boundingBox())!.width).toBeCloseTo(2 * size + 2 + 8, 0)
+
+  await page.addStyleTag({ content: `c2-date-strip::part(previous-button) { display: none }` })
+  await expect(previous).toBeHidden()
+  await expect(next).toBeVisible()
+  expect((await next.boundingBox())!.x + size).toBeCloseTo(headerBox.x + headerBox.width, 0)
+  expect((await paging.boundingBox())!.width).toBeCloseTo(size + 2, 0)
+
+  await page.addStyleTag({ content: `c2-date-strip::part(navigation) { display: none }` })
+  await expect(next).toBeHidden()
+  // Nothing is left of the buttons: the header is the title's line.
+  expect((await paging.boundingBox())!.width).toBe(0)
+  expect((await header.boundingBox())!.height).toBeCloseTo((await host.locator('[part="title"]').boundingBox())!.height, 0)
+  expect((await header.boundingBox())!.height).toBeLessThan(headerBox.height)
+})

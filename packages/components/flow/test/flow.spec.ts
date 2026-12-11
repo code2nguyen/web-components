@@ -663,3 +663,37 @@ test('a node takes its shape, its own colours and an icon before its label', asy
   await page.waitForTimeout(400)
   await host(page).screenshot({ path: test.info().outputPath('flow-shapes.png') })
 })
+
+test('the context menu icons and the hover card marker are parts that leave no space when hidden', async ({ page, renderScenario }) => {
+  await renderScenario(flow({ attributes: 'open-delay="0" close-delay="0"' }))
+  const card = page.locator('c2-flow .card')
+  const marker = card.locator('.card-head > .status')
+  const title = card.locator('.card-title')
+  await node(page, 'test').hover()
+  await expect(marker).toBeVisible()
+  const head = (await card.locator('.card-head').boundingBox())!
+  expect((await title.boundingBox())!.x).toBeGreaterThan(head.x + 16)
+  await page.addStyleTag({ content: 'c2-flow::part(card-marker) { display: none }' })
+  await expect(marker).toBeHidden()
+  // The title starts where the head does: neither the marker's width nor its gap stays.
+  await expect.poll(async () => (await title.boundingBox())!.x - (await card.locator('.card-head').boundingBox())!.x).toBeLessThan(1)
+  // The marker of the node itself is another hook (`--c2-flow__marker--display`).
+  await expect(node(page, 'test').locator('.body > .status')).toBeVisible()
+
+  await rightClickCanvas(page)
+  const layout = item(page, 'flow:auto-layout')
+  const icons = page.locator('c2-flow c2-menu-item svg[part="menu-icon"]')
+  await expect(layout).toBeVisible()
+  await expect(layout.locator('svg[part="menu-icon"]')).toBeVisible()
+  const labelStart = () =>
+    layout.evaluate((element) => {
+      const text = Array.from(element.childNodes).find((child) => child.nodeType === Node.TEXT_NODE && child.textContent!.trim())!
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      return Math.round(range.getBoundingClientRect().left - element.getBoundingClientRect().left)
+    })
+  const before = await labelStart()
+  await page.addStyleTag({ content: 'c2-flow::part(menu-icon) { display: none }' })
+  for (const icon of await icons.all()) await expect(icon).toBeHidden()
+  await expect.poll(labelStart).toBeLessThanOrEqual(before - 16)
+})

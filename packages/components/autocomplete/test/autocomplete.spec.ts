@@ -121,6 +121,29 @@ test('reuses the last successful remote results when reopening an unchanged quer
   await expect(host).toHaveAttribute('data-request-count', '2')
 })
 
+test('the clear button is hidden through its part, with its gap', async ({ page, scenario }) => {
+  await scenario('local')
+  const host = page.locator('c2-autocomplete')
+  const input = page.getByRole('combobox', { name: 'Search destinations' })
+  const clear = page.getByRole('button', { name: 'Clear' })
+  await input.fill('par')
+  await expect(clear).toBeVisible()
+  const field = host.locator('.field')
+  // What is left between the end of the input and the end of the field.
+  const trailing = async () => {
+    const [outer, text] = [await field.boundingBox(), await input.boundingBox()]
+    return outer!.x + outer!.width - (text!.x + text!.width)
+  }
+  const padding = await field.evaluate((element) => parseFloat(getComputedStyle(element).paddingRight) + parseFloat(getComputedStyle(element).borderRightWidth))
+  const buttonWidth = (await clear.boundingBox())!.width
+  expect(await trailing()).toBeGreaterThan(padding + buttonWidth)
+
+  await page.addStyleTag({ content: 'c2-autocomplete::part(clear-button) { display: none }' })
+  await expect(clear).toBeHidden()
+  // Neither the button's width nor its gap stays: the input ends at the field's padding.
+  expect(await trailing()).toBeCloseTo(padding, 0)
+})
+
 test('supports pointer selection, clear, query events and form submission', async ({ page, scenario }) => {
   await scenario('form')
   const host = page.locator('c2-autocomplete')

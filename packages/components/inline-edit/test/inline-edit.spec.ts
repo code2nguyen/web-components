@@ -456,3 +456,17 @@ test('select-on-edit="false" puts the caret at the end instead of selecting the 
   await page.keyboard.type(' 2')
   await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('Apollo 2')
 })
+
+test('the pencil hides through its part, leaving no room behind', async ({ page, renderScenario }) => {
+  await renderScenario(field('class="bare"'))
+  const pencil = page.locator('c2-inline-edit [part="edit-icon"]')
+  const display = page.getByRole('button', { name: 'Project name: Apollo' })
+  await expect(pencil).toBeVisible()
+  const width = (await display.boundingBox())!.width
+  await page.addStyleTag({ content: '.bare::part(edit-icon) { display: none }' })
+  await expect(pencil).toBeHidden()
+  // The read view loses the 14px pencil and its 6px gap.
+  await expect.poll(async () => (await display.boundingBox())!.width).toBe(width - 14 - 6)
+  await display.click()
+  await expect(page.getByRole('textbox', { name: 'Project name' })).toBeFocused()
+})

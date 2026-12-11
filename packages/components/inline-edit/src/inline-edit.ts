@@ -78,6 +78,8 @@ const supportsFieldSizing = !isServer && typeof CSS !== 'undefined' && CSS.suppo
  * @slot save-icon - Replaces the check mark of the save button (`controls`).
  * @slot cancel-icon - Replaces the cross of the cancel button (`controls`).
  *
+ * @csspart edit-icon - The box of the `edit-icon` slot (the pencil) after the value. Hide it with `::part(edit-icon) { display: none }`; its gap goes with it.
+ *
  * @event {Event} edit-start - Fired before the editor opens. Cancelable: `preventDefault()` keeps the read view.
  * @event {CustomEvent<InlineEditCommitEventDetail>} edit-commit - Fired when a changed draft is committed, before `value` updates. Cancelable: `preventDefault()` keeps the editor open with the draft.
  * @event {Event} edit-cancel - Fired when editing ends without committing (Escape, the cancel button, or blur with `blur-action="cancel"`).
@@ -647,7 +649,7 @@ export class InlineEdit extends LitElement {
       @dblclick=${this.handleDisplayDblclick}
     >
       ${content}
-      <span class="edit-icon" aria-hidden="true">
+      <span class="edit-icon" part="edit-icon" aria-hidden="true">
         <slot name="edit-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 20h9"></path>

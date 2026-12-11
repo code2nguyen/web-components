@@ -177,6 +177,15 @@ function arrowHead(shape: AnnotatorShape): [number, number][] {
  * @slot detail - The app's card for the active shape (a `c2-comment-thread`, an extracted field), shown beside it. Replaces what `renderDetail` draws.
  *
  * @csspart toolbar - The row of drawing tools and actions.
+ * @csspart tool-button - Every drawing tool button of the toolbar. Each also carries a part of its own: `select-button`, `arrow-button`, `line-button`, `rect-button`, `ellipse-button`, `pen-button`, `text-button`, `number-button`, `blur-button`, `redact-button`. Hide one with `::part(blur-button) { display: none }`.
+ * @csspart colors - The colour swatches of the toolbar. Hide them with `::part(colors) { display: none }`.
+ * @csspart strokes - The stroke width choices of the toolbar. Hide them with `::part(strokes) { display: none }`.
+ * @csspart separator - The two lines between the toolbar's groups. The one before the swatches also carries `colors-separator`, the one before the stroke widths `strokes-separator`. Hide them with `::part(separator) { display: none }`.
+ * @csspart colors-separator - The line before the colour swatches. Hide it with `::part(colors-separator) { display: none }`.
+ * @csspart strokes-separator - The line before the stroke widths. Hide it with `::part(strokes-separator) { display: none }`.
+ * @csspart delete-button - The toolbar button that deletes the active shape. Hide it with `::part(delete-button) { display: none }`.
+ * @csspart undo-button - The toolbar's undo button. Hide it with `::part(undo-button) { display: none }`.
+ * @csspart redo-button - The toolbar's redo button. Hide it with `::part(redo-button) { display: none }`.
  * @csspart stage - The image and its shapes.
  * @csspart image - The image being annotated.
  * @csspart detail - The card container beside the active shape, wrapping the `detail` slot; with nothing assigned, it holds what `renderDetail` draws as the slot's fallback.
@@ -1051,6 +1060,7 @@ export class ImageAnnotator extends LitElement {
       ${TOOLS.map(
         (tool) =>
           html`<c2-icon-button
+            part="tool-button ${tool}-button"
             toggle
             ?selected=${this.tool === tool}
             aria-label=${this.msg.t(tool)}
@@ -1063,8 +1073,8 @@ export class ImageAnnotator extends LitElement {
             >${icon(tool)}</c2-icon-button
           >`,
       )}
-      <span class="separator"></span>
-      <span class="swatches" role="radiogroup" aria-label=${this.msg.t('color')}>
+      <span class="separator" part="separator colors-separator"></span>
+      <span class="swatches" part="colors" role="radiogroup" aria-label=${this.msg.t('color')}>
         ${this.colors.map(
           (color, index) =>
             html`<button
@@ -1082,8 +1092,8 @@ export class ImageAnnotator extends LitElement {
             ></button>`,
         )}
       </span>
-      <span class="separator"></span>
-      <span class="widths" role="radiogroup" aria-label=${this.msg.t('stroke')}>
+      <span class="separator" part="separator strokes-separator"></span>
+      <span class="widths" part="strokes" role="radiogroup" aria-label=${this.msg.t('stroke')}>
         ${widths.map(
           ([width, name]) =>
             html`<button
@@ -1104,15 +1114,29 @@ export class ImageAnnotator extends LitElement {
       <span class="grow"></span>
       ${
         this.active
-          ? html`<c2-icon-button aria-label=${this.msg.t('delete')} tooltip=${this.msg.t('delete')} @click=${() => this.active && this.removeShape(this.active)}
+          ? html`<c2-icon-button
+              part="delete-button"
+              aria-label=${this.msg.t('delete')}
+              tooltip=${this.msg.t('delete')}
+              @click=${() => this.active && this.removeShape(this.active)}
               >${icon('delete')}</c2-icon-button
             >`
           : nothing
       }
-      <c2-icon-button aria-label=${this.msg.t('undo')} tooltip=${this.msg.t('undo')} ?disabled=${!this.history.length} @click=${() => this.step('undo')}
+      <c2-icon-button
+        part="undo-button"
+        aria-label=${this.msg.t('undo')}
+        tooltip=${this.msg.t('undo')}
+        ?disabled=${!this.history.length}
+        @click=${() => this.step('undo')}
         >${icon('undo')}</c2-icon-button
       >
-      <c2-icon-button aria-label=${this.msg.t('redo')} tooltip=${this.msg.t('redo')} ?disabled=${!this.future.length} @click=${() => this.step('redo')}
+      <c2-icon-button
+        part="redo-button"
+        aria-label=${this.msg.t('redo')}
+        tooltip=${this.msg.t('redo')}
+        ?disabled=${!this.future.length}
+        @click=${() => this.step('redo')}
         >${icon('redo')}</c2-icon-button
       >
     </div>`

@@ -90,11 +90,16 @@ const KEY = '\u001f'
  *
  * @csspart field-list - The field list beside the grid.
  * @csspart chip - A field in the field list.
+ * @csspart chip-menu - The options menu of a field chip, with its chevron button. Hide it with `::part(chip-menu) { display: none }`; the chip still moves by drag and drop, but its aggregate can no longer be changed, its "Move to" and "Remove" commands are gone, and the keyboard can no longer move it.
+ * @csspart chip-menu-button - The chevron button that opens a field chip's menu.
+ * @csspart chip-menu-icon - The chevron inside that button.
  * @csspart scroll - The box the grid scrolls in.
  * @csspart table - The native `<table>` of the grid.
  * @csspart header - A column header.
  * @csspart row-header - A row header.
  * @csspart cell - A value cell.
+ * @csspart sort-arrow - The arrow after the label of the sorted column header. Hide it with `::part(sort-arrow) { display: none }`.
+ * @csspart toggle - The box at the start of every row header that holds a group's expand arrow (empty on a leaf, so labels line up). Hide it with `::part(toggle) { display: none }`: its width goes with it.
  *
  * @cssproperty {length} [--c2-pivot-table--max-height=none] - The grid scrolls past this height, its headers sticky.
  * @cssproperty {font-size} [--c2-pivot-table--font-size=13px]
@@ -603,6 +608,7 @@ export class PivotTable extends LitElement {
       <span class="chip-label">${this.fieldLabel(field)}</span>
       ${value ? html`<span class="chip-aggregate">${this.msg.t(value.compute ?? value.aggregate ?? 'sum')}</span>` : nothing}
       <c2-menu
+        part="chip-menu"
         @menu-select=${(event: CustomEvent<{ value: string }>) => {
           const choice = event.detail.value
           if (AGGREGATES.includes(choice as PivotAggregate)) this.setAggregate(index, choice as PivotAggregate)
@@ -610,8 +616,8 @@ export class PivotTable extends LitElement {
           else this.move(field, choice as Zone)
         }}
       >
-        <button slot="trigger" class="chip-menu" type="button" aria-label=${this.msg.t('fieldOptions', this.fieldLabel(field))}>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+        <button slot="trigger" class="chip-menu" part="chip-menu-button" type="button" aria-label=${this.msg.t('fieldOptions', this.fieldLabel(field))}>
+          <svg part="chip-menu-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
         </button>
         ${commands.filter(([target]) => target !== zone && this.canMove(field, target as Zone)).map(([target, text]) => html`<c2-menu-item value=${target}>${text}</c2-menu-item>`)}
         ${
@@ -689,7 +695,7 @@ export class PivotTable extends LitElement {
         aria-sort=${sorted === 'desc' ? 'descending' : sorted === 'asc' ? 'ascending' : 'none'}
       >
         <button type="button" class="sort" @click=${() => this.sortBy(column)} aria-label=${this.msg.t('sortBy', text)}>
-          ${text}${sorted ? html`<span class="arrow" aria-hidden="true">${sorted === 'desc' ? '↓' : '↑'}</span>` : nothing}
+          ${text}${sorted ? html`<span class="arrow" part="sort-arrow" aria-hidden="true">${sorted === 'desc' ? '↓' : '↑'}</span>` : nothing}
         </button>
       </th>`
     }
@@ -785,7 +791,9 @@ export class PivotTable extends LitElement {
           if (group && row.node) this.toggle(row.node)
         }}
       >
-        ${group ? html`<span class="toggle" aria-hidden="true">${open ? '▾' : '▸'}</span>` : html`<span class="toggle"></span>`}${this.rowLabel(row)}
+        ${
+          group ? html`<span class="toggle" part="toggle" aria-hidden="true">${open ? '▾' : '▸'}</span>` : html`<span class="toggle" part="toggle"></span>`
+        }${this.rowLabel(row)}
       </th>
       ${this.dataColumns.map((column, columnIndex) => this.renderCell(row, index, column, columnIndex))}
     </tr>`

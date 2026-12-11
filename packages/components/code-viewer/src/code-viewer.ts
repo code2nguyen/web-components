@@ -114,6 +114,7 @@ export interface CodeViewer {
  * @csspart header - Header region containing the title, terminal controls, and copy action.
  * @csspart title - Title boundary exposing the `title` slot.
  * @csspart body - Code body region containing the default slot or rendered-source fallback and inline copy action.
+ * @csspart terminal-dots - The three window-control dots at the start of the header of the `terminal` variant. Hide them with `::part(terminal-dots) { display: none }`.
  * @csspart copy-button - Copy action containing the `copy-icon` or `copied-icon` fallback.
  *
  * @event {CustomEvent<{ code: string }>} code-copy - Fired after the copy button put the code on the clipboard.
@@ -383,7 +384,9 @@ export class CodeViewer extends LitElement {
         <div part="header" class="c2-code-viewer-header" ?hidden=${!hasTitle && !terminal}>
           ${
             terminal
-              ? html`<span class="terminal-dots" aria-hidden="true"><i class="close"></i><i class="minimize"></i><i class="maximize"></i></span>`
+              ? html`<span class="terminal-dots" part="terminal-dots" aria-hidden="true"
+                  ><i class="close"></i><i class="minimize"></i><i class="maximize"></i
+                ></span>`
               : nothing
           }
           <slot part="title" name="title" @slotchange=${this.handleSlotChange}></slot>

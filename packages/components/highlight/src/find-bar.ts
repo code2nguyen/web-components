@@ -75,7 +75,9 @@ const CLOSE = svg`<path d="M18 6 6 18M6 6l12 12" />`
  * @csspart count - The "3 of 12" count, a polite live region.
  * @csspart toggle - The match case and whole word toggle buttons.
  * @csspart button - Every icon button: previous, next and close.
- * @csspart close - The close button, which also carries the `button` part.
+ * @csspart previous - The "Previous match" button, which also carries the `button` part. Hide it with `::part(previous) { display: none }`.
+ * @csspart next - The "Next match" button, which also carries the `button` part. Hide it with `::part(next) { display: none }`.
+ * @csspart close - The close button, which also carries the `button` part. Hide it with `::part(close) { display: none }`.
  * @csspart actions - Wrapper of the `actions` slot.
  * @csspart replace-row - The replace row, shown with the `replace` attribute.
  * @csspart replace-input - The replacement input.
@@ -418,8 +420,8 @@ export class FindBar extends LitElement {
           ${this.toggle(this.msg.t('matchCase'), this.matchCase, this.msg.t('matchCaseGlyph'), () => (this.matchCase = !this.matchCase))}
           ${this.toggle(this.msg.t('wholeWord'), this.wholeWord, this.msg.t('wholeWordGlyph'), () => (this.wholeWord = !this.wholeWord))}
         </div>
-        ${this.iconButton('button', this.msg.t('previous'), PREVIOUS, () => this.previous(), none)}
-        ${this.iconButton('button', this.msg.t('next'), NEXT, () => this.next(), none)}
+        ${this.iconButton('button previous', this.msg.t('previous'), PREVIOUS, () => this.previous(), none)}
+        ${this.iconButton('button next', this.msg.t('next'), NEXT, () => this.next(), none)}
         <div class="c2-find-bar__actions" part="actions" ?hidden=${!this.slots.has('actions')}>
           <slot name="actions" @slotchange=${this.slots.handleSlotChange}></slot>
         </div>

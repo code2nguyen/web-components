@@ -28,6 +28,7 @@
     day-header__today--font-weight: 600,
     day__today--background: rgba(2, 101, 220, 0.05),
     now--color: #dc2626,
+    now-dot--display: block,
     event--background: rgb(2, 101, 220),
     event--color: #ffffff,
     event--border-radius: 4px,
@@ -535,6 +536,7 @@
   pointer-events: none;
 
   &::before {
+    display: css.cssVar(now-dot--display);
     position: absolute;
     top: -3px;
     left: -4px;

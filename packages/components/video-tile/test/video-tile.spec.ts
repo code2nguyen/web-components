@@ -182,3 +182,35 @@ test('regressions: the inner video is muted as a property, a muted tile stops sp
   await props(tile(page), { handRaised: true })
   await expect.poll(() => page.evaluate(() => (window as unknown as { said: string[] }).said)).toEqual(['Ana Ruiz raised a hand', 'Ana Ruiz raised a hand'])
 })
+
+test('the mic-off glyph, the hand and pin badges and the connection bars hide through their parts, leaving no space', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-video-tile name="Ana Ruiz" muted hand-raised pinned connection="poor"><span slot="badge">Host</span></c2-video-tile>`)
+  const part = (name: string) => tile(page).locator(`[part="${name}"]`)
+  for (const name of ['mic-off', 'hand-badge', 'pin-badge', 'signal']) await expect(part(name)).toBeVisible()
+  const pill = part('name')
+  const label = pill.locator('.label')
+  const widthBefore = (await pill.boundingBox())!.width
+  const badge = page.locator('[slot="badge"]')
+  const badgeBefore = (await badge.boundingBox())!.x
+
+  await page.addStyleTag({
+    content: `c2-video-tile::part(mic-off), c2-video-tile::part(hand-badge), c2-video-tile::part(pin-badge), c2-video-tile::part(signal) { display: none }`,
+  })
+  for (const name of ['mic-off', 'hand-badge', 'pin-badge', 'signal']) await expect(part(name)).toBeHidden()
+  // The pill is its padding around the name alone: neither the 14px glyph nor its gap stays.
+  const pillBox = (await pill.boundingBox())!
+  const labelBox = (await label.boundingBox())!
+  expect(pillBox.width).toBeLessThan(widthBefore - 14)
+  expect(pillBox.width).toBeCloseTo(labelBox.width + 16, 0)
+  // The app's own badge takes the first place of the row.
+  const tileBox = (await tile(page).boundingBox())!
+  expect((await badge.boundingBox())!.x).toBeLessThan(badgeBefore)
+  expect((await badge.boundingBox())!.x).toBeCloseTo(tileBox.x + 8, 0)
+
+  // The meter of an unmuted participant hides the same way.
+  await props(tile(page), { muted: false })
+  await expect(part('meter')).toBeVisible()
+  await page.addStyleTag({ content: `c2-video-tile::part(meter) { display: none }` })
+  await expect(part('meter')).toBeHidden()
+  expect((await pill.boundingBox())!.width).toBeCloseTo((await label.boundingBox())!.width + 16, 0)
+})

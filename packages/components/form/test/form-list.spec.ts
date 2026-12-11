@@ -280,3 +280,15 @@ test('is accessible with rows', async ({ page, renderScenario }) => {
   await renderScenario(contacts('name="contacts" min="1"', authored('Ada')))
   await accessible(page)
 })
+
+test('the plus of the add button hides through its part, leaving no room behind', async ({ page, renderScenario }) => {
+  await renderScenario(contacts())
+  const plus = list(page).locator('[part="add-icon"]')
+  const add = list(page).locator('[part="add"]')
+  await expect(plus).toBeVisible()
+  const width = (await add.boundingBox())!.width
+  await page.addStyleTag({ content: 'c2-form-list::part(add-icon) { display: none }' })
+  await expect(plus).toBeHidden()
+  // The button loses the 16px plus and its 6px gap.
+  await expect.poll(async () => (await add.boundingBox())!.width).toBe(width - 16 - 6)
+})

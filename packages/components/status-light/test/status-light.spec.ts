@@ -124,3 +124,19 @@ test('a long label truncates inside a narrow container', async ({ page, renderSc
   await expect(dot(host)).toBeVisible()
   expect((await dot(host).boundingBox())!.width).toBe(8)
 })
+
+test('the mark hides through its part with its pulse ring, leaving no gap before the label', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-status-light class="bare" tone="success" pulse>Live</c2-status-light>')
+  const host = page.locator('c2-status-light')
+  const label = host.locator('[part="label"]')
+  await expect(dot(host)).toBeVisible()
+  await expect(host.locator('.pulse')).toBeVisible()
+  const offset = async () => (await label.boundingBox())!.x - (await host.boundingBox())!.x
+  expect(await offset()).toBe(8 + 8)
+  await page.addStyleTag({ content: '.bare::part(mark) { display: none }' })
+  await expect(dot(host)).toBeHidden()
+  await expect(host.locator('.pulse')).toBeHidden()
+  // The label starts at the host's edge, and the host is as wide as the label.
+  await expect.poll(offset).toBe(0)
+  expect((await host.boundingBox())!.width).toBe((await label.boundingBox())!.width)
+})

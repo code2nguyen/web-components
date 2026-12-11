@@ -655,3 +655,45 @@ test('the empty text follows the language of the page', async ({ page, renderSce
   await renderScenario('<div lang="fr"><c2-tree aria-label="Fichiers"></c2-tree></div>')
   await expect(page.locator('c2-tree .empty')).toHaveText('Aucun élément')
 })
+
+test('the toggle and the drag handle hide through their parts, in markup and in a tree built from items, and give their space back', async ({
+  page,
+  renderScenario,
+}) => {
+  const items = [
+    { value: 'src', label: 'src', children: [{ value: 'app', label: 'app.ts' }] },
+    { value: 'readme', label: 'README.md' },
+  ]
+  await renderScenario(
+    `<c2-tree id="data" aria-label="Data" reorderable drag-kind="file" expanded-items="src" items='${JSON.stringify(items)}'></c2-tree>
+     <c2-tree id="markup" aria-label="Markup" reorderable drag-kind="file" expanded-items="src">${files}</c2-tree>`,
+  )
+  for (const id of ['data', 'markup']) {
+    const leaf = page.locator(`#${id} c2-tree-item[value="readme"]`)
+    const branch = page.locator(`#${id} c2-tree-item[value="src"]`)
+    await expect(branch.locator('[part="toggle"]').first()).toBeVisible()
+    await expect(leaf.locator('[part="drag-handle"]')).toBeVisible()
+    const row = (await leaf.locator('[part="row"]').boundingBox())!
+    const handle = (await leaf.locator('[part="drag-handle"]').boundingBox())!
+    const toggle = (await leaf.locator('[part="toggle"]').boundingBox())!
+    const labelLeft = (await leaf.locator('[part="label"]').boundingBox())!.x
+    // A leaf keeps the toggle's box: the label starts after the handle and the box.
+    expect(labelLeft).toBeGreaterThanOrEqual(handle.x + handle.width + toggle.width)
+
+    await page.addStyleTag({
+      content:
+        id === 'data'
+          ? '#data::part(item-toggle), #data::part(item-drag-handle) { display: none }'
+          : '#markup c2-tree-item::part(toggle), #markup c2-tree-item::part(drag-handle) { display: none }',
+    })
+    await expect(branch.locator('[part="toggle"]').first()).toBeHidden()
+    await expect(leaf.locator('[part="toggle"]')).toBeHidden()
+    await expect(leaf.locator('[part="drag-handle"]')).toBeHidden()
+    // The label starts where the handle was, on the leaf too, and the row keeps its box.
+    expect((await leaf.locator('[part="label"]').boundingBox())!.x).toBeCloseTo(handle.x, 0)
+    expect((await leaf.locator('[part="row"]').boundingBox())!.x).toBeCloseTo(row.x, 0)
+  }
+  // The other exported parts reach the generated rows too.
+  await page.addStyleTag({ content: '#data::part(item-label) { color: rgb(1, 2, 3) }' })
+  await expect(page.locator('#data c2-tree-item[value="readme"] [part="label"]')).toHaveCSS('color', 'rgb(1, 2, 3)')
+})

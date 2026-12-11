@@ -161,3 +161,21 @@ test('explicit color-scheme values ignore the page and the OS', async ({ page, r
   await expect(frame(page, 'light')).toHaveCSS('background-color', LIGHT_BG)
   await expect(frame(page, 'dark')).toHaveCSS('background-color', DARK_BG)
 })
+
+test('the terminal dots hide through ::part(terminal-dots) and the header starts at its padding', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-code-viewer variant="terminal" language="bash" code="curl https://example.com"></c2-code-viewer>')
+  const dots = page.locator('c2-code-viewer [part="terminal-dots"]')
+  const offset = () =>
+    page.locator('c2-code-viewer').evaluate((element) => {
+      const header = element.shadowRoot!.querySelector('.c2-code-viewer-header')!
+      const title = element.shadowRoot!.querySelector('slot[name="title"]')!
+      return Math.round(title.getBoundingClientRect().left - header.getBoundingClientRect().left - parseFloat(getComputedStyle(header).paddingLeft))
+    })
+  await expect(dots).toBeVisible()
+  // Three 10px dots, two 6px gaps and the header's 8px gap.
+  expect(await offset()).toBe(50)
+
+  await page.addStyleTag({ content: 'c2-code-viewer::part(terminal-dots) { display: none }' })
+  await expect(dots).toBeHidden()
+  expect(await offset()).toBe(0)
+})

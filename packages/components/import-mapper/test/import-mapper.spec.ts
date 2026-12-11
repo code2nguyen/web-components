@@ -408,3 +408,59 @@ test('draws its text in the nearest language', async ({ page, renderScenario }) 
   await expect(mapper(page).locator('[part="column"]').nth(4)).toContainText('Non importée')
   await expect(mapper(page).locator('c2-select[aria-label="Importer la colonne « Notes » comme"]')).toHaveCount(1)
 })
+
+test('the required-field icons and the arrows are hidden through their hooks and reserve no space', async ({ page, renderScenario }) => {
+  await render(page, renderScenario)
+  const icon = mapper(page).locator('[part="field-icon"]').first()
+  const chip = mapper(page).locator('.field').first()
+  const column = mapper(page).locator('[part="column"]').first()
+  const arrow = column.locator('.arrow')
+  const samples = column.locator('.samples')
+  const select = column.locator('[part="picker"]')
+  const target = mapper(page).locator('.map__head > span').last()
+  await expect(icon).toBeVisible()
+  await expect(arrow).toBeVisible()
+  // As it ships: 12px from the samples to the arrow's 20px column, 12px more to the picker, and the heading over it.
+  const gap = async () => {
+    const [from, to] = [(await samples.boundingBox())!, (await select.boundingBox())!]
+    return Math.round(to.x - (from.x + from.width))
+  }
+  expect(await gap()).toBe(44)
+  expect((await target.boundingBox())!.x).toBe((await select.boundingBox())!.x)
+  const chipWidth = (await chip.boundingBox())!.width
+
+  await page.addStyleTag({
+    content: 'c2-import-mapper::part(field-icon) { display: none } c2-import-mapper { --c2-import-mapper__arrow--display: none }',
+  })
+  await expect(icon).toBeHidden()
+  await expect(arrow).toBeHidden()
+  // One gap is left between the samples and the picker, and the heading still sits over the picker.
+  await expect.poll(gap).toBe(12)
+  expect((await target.boundingBox())!.x).toBe((await select.boundingBox())!.x)
+  // The chip lost the icon and its gap (18px) and got the 4px the icon stood out by: its text is padded evenly.
+  expect(Math.round(chipWidth - (await chip.boundingBox())!.width)).toBe(14)
+  const padding = await chip.evaluate((element) => [getComputedStyle(element).paddingLeft, getComputedStyle(element).paddingRight])
+  expect(padding).toEqual(['10px', '10px'])
+})
+
+test('the pager buttons are hidden through ::part(page-button) and reserve no space', async ({ page, renderScenario }) => {
+  await render(page, renderScenario, 'view="preview"')
+  await props(mapper(page), { pageSize: 2 })
+  const pager = mapper(page).locator('[part="pager"]')
+  const range = pager.locator('.muted')
+  const buttons = pager.locator('[part="page-button"]')
+  await expect(buttons).toHaveCount(2)
+  await expect(buttons.first()).toBeVisible()
+  const end = async (box: Promise<{ x: number; width: number } | null>) => {
+    const { x, width } = (await box)!
+    return x + width
+  }
+  // As it ships: 12px between the range and the first button.
+  expect(Math.round((await buttons.first().boundingBox())!.x - (await end(range.boundingBox())))).toBe(12)
+
+  await page.addStyleTag({ content: 'c2-import-mapper::part(page-button) { display: none }' })
+  await expect(buttons.first()).toBeHidden()
+  await expect(buttons.last()).toBeHidden()
+  // The range runs to the end of the pager.
+  await expect.poll(() => end(range.boundingBox())).toBe(await end(pager.boundingBox()))
+})

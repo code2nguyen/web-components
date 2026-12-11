@@ -244,12 +244,18 @@ td.hot {
   display: inline-flex;
   gap: 4px;
   align-items: center;
-  padding: 2px 4px 2px 10px;
+  padding: 2px 10px;
   border: css.cssVar(chip--border);
   border-radius: 999px;
   background-color: css.cssVar(chip--background-color);
   font-size: 12px;
   cursor: grab;
+}
+
+// The menu button sits closer to the chip's edge than the label does; the offset is the menu's, so a chip without it is
+// padded evenly.
+.chip c2-menu {
+  margin-inline-end: -6px;
 }
 
 .chip-aggregate {

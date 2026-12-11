@@ -310,3 +310,73 @@ test('the open panel has no accessibility violations', async ({ page, renderScen
   await openPanel(page)
   await accessible(page)
 })
+
+test('the built-in icons and sort buttons hide through their parts and leave no space', async ({ page, renderScenario }) => {
+  await renderScenario(
+    issues(
+      `default-value='{"layout":"list"}' value='{"layout":"board","orderBy":[{"field":"priority","direction":"desc"},{"field":"status","direction":"asc"}]}'`,
+    ),
+  )
+  const part = (name: string) => host(page).locator(`[part~="${name}"]`)
+  const width = (locator: ReturnType<typeof part>) => locator.evaluate((element) => element.getBoundingClientRect().width)
+  /** Free space on each side of the label inside a c2-button: equal once nothing is reserved for an icon. */
+  const sides = (button: ReturnType<typeof part>) =>
+    button.evaluate((element) => {
+      const inner = element.shadowRoot!.querySelector('button')!
+      const box = inner.getBoundingClientRect()
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      const text = Array.from(range.getClientRects()).filter((rect) => rect.width > 0 && rect.height > 4)
+      const style = getComputedStyle(inner)
+      return {
+        left: Math.round(Math.min(...text.map((rect) => rect.left)) - box.left - parseFloat(style.paddingLeft) - parseFloat(style.borderLeftWidth)),
+        right: Math.round(box.right - Math.max(...text.map((rect) => rect.right)) - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth)),
+      }
+    })
+
+  await expect(part('trigger-icon')).toBeVisible()
+  await expect(part('changed')).toBeVisible()
+  const triggerWidth = await width(part('trigger'))
+  await openPanel(page)
+  await expect(part('layout-icon')).toHaveCount(3)
+  await expect(part('layout-icon').first()).toBeVisible()
+  await expect(part('direction-button')).toHaveCount(2)
+  await expect(part('remove-sort-button')).toHaveCount(2)
+  await expect(part('add-sort-button')).toBeVisible()
+  await expect(part('add-sort-icon')).toBeVisible()
+  const sortWidth = await width(host(page).locator('.sort').first())
+  const fieldWidth = await width(select(page, 'sort-field').first())
+  const sortsHeight = await host(page)
+    .locator('.sorts')
+    .evaluate((element) => element.getBoundingClientRect().height)
+  const addWidth = await width(part('add-sort-button'))
+
+  await page.addStyleTag({
+    content: `c2-view-options::part(trigger-icon), c2-view-options::part(changed), c2-view-options::part(layout-icon),
+      c2-view-options::part(direction-button), c2-view-options::part(remove-sort-button), c2-view-options::part(add-sort-icon) { display: none }`,
+  })
+  for (const name of ['trigger-icon', 'changed', 'direction-button', 'remove-sort-button', 'add-sort-icon']) await expect(part(name).first()).toBeHidden()
+  await expect(part('layout-icon').first()).toBeHidden()
+  // The trigger shrinks by the 16px icon, the 6px dot and the button's 8px gap for each.
+  await expect.poll(async () => Math.round(triggerWidth - (await width(part('trigger'))))).toBe(38)
+  expect(await sides(part('trigger'))).toEqual({ left: 0, right: 0 })
+  // The field of a sort level takes the whole row.
+  expect(await width(select(page, 'sort-field').first())).toBe(sortWidth)
+  expect(sortWidth).toBeGreaterThan(fieldWidth)
+  // Add sort loses its 16px icon and 8px gap.
+  expect(Math.round(addWidth - (await width(part('add-sort-button'))))).toBe(24)
+
+  await page.addStyleTag({ content: 'c2-view-options::part(add-sort-button) { display: none }' })
+  await expect(part('add-sort-button')).toBeHidden()
+  // The list of sort levels ends at its last level: the button's row and the 6px gap above it are gone.
+  const lastSortBottom = await host(page).evaluate((element) => {
+    const sorts = element.shadowRoot!.querySelector('.sorts')!
+    return Math.round(sorts.getBoundingClientRect().bottom - sorts.querySelector('.sort:last-of-type')!.getBoundingClientRect().bottom)
+  })
+  expect(lastSortBottom).toBe(0)
+  expect(sortsHeight).toBeGreaterThan(
+    await host(page)
+      .locator('.sorts')
+      .evaluate((element) => element.getBoundingClientRect().height),
+  )
+})

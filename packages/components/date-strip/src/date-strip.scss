@@ -45,7 +45,6 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
   margin-bottom: 8px;
 }
 
@@ -57,9 +56,10 @@
   white-space: nowrap;
 }
 
+// The gaps live on the buttons (8px after the title, 2px between them), so a button hidden through its part leaves
+// nothing behind.
 .paging {
   display: inline-flex;
-  gap: 2px;
 }
 
 .navigation {
@@ -69,9 +69,15 @@
   width: css.cssVar(navigation--size);
   height: css.cssVar(navigation--size);
   margin: 0;
+  margin-inline-start: 2px;
   padding: 0;
   border: 0;
   border-radius: 999px;
+
+  &:first-child {
+    margin-inline-start: 8px;
+  }
+
   background: none;
   color: inherit;
   cursor: pointer;

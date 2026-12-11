@@ -181,6 +181,18 @@ const glyph = (text: string) => html`<span class="glyph" aria-hidden="true">${te
  * @csspart slash-menu - The menu opened by `/` and the `+` button.
  * @csspart palette - The text and background colour picker.
  * @csspart format-bar - The format bar shown above the keyboard on touch screens.
+ * @csspart plus-button - The `+` button in the gutter beside the block the pointer or the caret is on. Hide it with `::part(plus-button) { display: none }`; the gutter it sits in is the left padding of `--c2-page-editor__content--padding`, which the application resets with it. `/` still opens the menu.
+ * @csspart code-header - The row above a code block: its language button, its tools and its keyboard hint. Hide it with `::part(code-header) { display: none }`.
+ * @csspart code-language-button - The button of a code block that names its language and opens the language picker. Hide it with `::part(code-language-button) { display: none }`: the language of a block can then no longer be changed.
+ * @csspart code-language-caret - The caret after the language name of a code block. Hide it with `::part(code-language-caret) { display: none }`.
+ * @csspart code-wrap-button - The "Wrap lines" button of a code block. Hide it with `::part(code-wrap-button) { display: none }`: line wrapping can then no longer be switched.
+ * @csspart code-copy-button - The "Copy" button of a code block. Hide it with `::part(code-copy-button) { display: none }`.
+ * @csspart code-copy-icon - The icon before the label of the "Copy" button. Hide it with `::part(code-copy-icon) { display: none }`.
+ * @csspart table-tools - The row under a table that holds its "New row" and "New column" buttons. Hide it with `::part(table-tools) { display: none }`: rows and columns are still added from the table's menu.
+ * @csspart table-add-row-button - The "New row" button under a table. Hide it with `::part(table-add-row-button) { display: none }`.
+ * @csspart table-add-column-button - The "New column" button under a table. Hide it with `::part(table-add-column-button) { display: none }`.
+ * @csspart table-tool-icon - The `+` before the label of the "New row" and "New column" buttons. Hide it with `::part(table-tool-icon) { display: none }`.
+ * @csspart menu-icon - The icon before each row of a table's right-click menu. Hide them with `::part(menu-icon) { display: none }`: the rows keep no space for them.
  *
  * @cssproperty {length} [--c2-page-editor__content--padding=8px 16px 8px 40px] - The left padding is the gutter that holds the `+` button.
  * @cssproperty {length} [--c2-page-editor__content--min-height=120px]
@@ -210,6 +222,7 @@ const glyph = (text: string) => html`<span class="glyph" aria-hidden="true">${te
  * @cssproperty {border-radius} [--c2-page-editor__image--border-radius=6px]
  * @cssproperty {outline} [--c2-page-editor__image__selected--outline=2px solid rgb(2, 101, 220)] - Around a selected image.
  * @cssproperty {color} [--c2-page-editor__image-handle--background=rgb(2, 101, 220)] - The resize handle of a selected image.
+ * @cssproperty {display} [--c2-page-editor__image-handle--display=block] - `none` removes the resize handle of a selected image: the bar and its drag area. The image is still resized with Alt+ArrowLeft and Alt+ArrowRight.
  * @cssproperty {color} [--c2-page-editor__image-missing--background=#f4f4f5] - Placeholder of an image that cannot be drawn on this device.
  * @cssproperty {color} [--c2-page-editor__image-missing--color=#71717a]
  * @cssproperty {font-family} [--c2-page-editor__code--font-family=ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace]
@@ -1866,6 +1879,7 @@ export class PageEditor extends LitElement {
           <button
             type="button"
             class="plus"
+            part="plus-button"
             tabindex="-1"
             aria-label=${this.msg.t('insertBlock')}
             title=${this.msg.t('insertBlock')}

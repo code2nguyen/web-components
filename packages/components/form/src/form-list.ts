@@ -91,6 +91,7 @@ const keys = new WeakMap<Element, string>()
  * @csspart rows - The wrapper of the default slot.
  * @csspart footer - The wrapper of the `footer` slot.
  * @csspart add - The default "Add another" button.
+ * @csspart add-icon - The plus in the default "Add another" button. Hide it with `::part(add-icon) { display: none }`; its gap goes with it.
  * @csspart empty - The wrapper of the `empty` slot.
  */
 @customElement('c2-form-list')
@@ -494,7 +495,7 @@ export class FormList extends LitElement {
       <div class="footer" part="footer">
         <slot name="footer">
           <button class="add" part="add" type="button" ?disabled=${atMax || !this.hasTemplate} @click=${() => this.addRow()}>
-            <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M8 3v10M3 8h10" /></svg>
+            <svg part="add-icon" aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M8 3v10M3 8h10" /></svg>
             <span>${label}</span>
           </button>
         </slot>

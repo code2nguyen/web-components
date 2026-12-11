@@ -278,3 +278,19 @@ test('the schema mode loads only when a schema tree is given a schema', async ({
   await expect(page.getByRole('treeitem')).toHaveCount(2)
   expect(await loaded()).toBe(true)
 })
+
+test('the twisty and the copy buttons hide through their parts and give their space back', async ({ page, renderScenario }) => {
+  await renderScenario(tree())
+  const row = line(page, 'address')
+  const leaf = line(page, 'email')
+  const key = leaf.locator('[part~="key"]')
+  await expect(row.locator('[part="twisty"] svg')).toBeVisible()
+  await row.hover()
+  await expect(row.locator('[part="actions"]')).toBeVisible()
+  const twisty = (await leaf.locator('[part="twisty"]').boundingBox())!
+
+  await page.addStyleTag({ content: 'c2-schema-tree::part(twisty), c2-schema-tree::part(actions) { display: none }' })
+  await expect(row.locator('[part="twisty"]')).toBeHidden()
+  await expect(row.locator('[part="actions"]')).toBeHidden()
+  expect((await key.boundingBox())!.x).toBeCloseTo(twisty.x, 0)
+})

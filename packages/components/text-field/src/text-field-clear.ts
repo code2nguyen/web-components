@@ -14,6 +14,8 @@ import { TextField } from './text-field'
  *
  * @slot clear-icon - Replaces the default cross icon.
  *
+ * @csspart clear-button - The clear button, shown while the field has a value. Hide it with `::part(clear-button) { display: none }`.
+ *
  * @cssproperty {pixel} [--c2-text-field-clear__clear-icon--size=24px] - Width and height of the clear button. Unset, `--c2-text-field__clear-icon--size` applies when the app set it.
  * @cssproperty {color} [--c2-text-field-clear__clear-icon--color=rgb(70, 70, 70)] - Colour of the clear button at rest. Unset, `--c2-text-field__clear-icon--color` applies when the app set it. Hover and focus use `--c2-text-field__clear-icon__hover--color` and `--c2-text-field__clear-icon__focus--outline`.
  */

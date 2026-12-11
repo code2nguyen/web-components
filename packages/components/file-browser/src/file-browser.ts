@@ -182,6 +182,21 @@ function collatorFor(locale: string): Intl.Collator {
  * @csspart content - The scrolling list or grid.
  * @csspart item - Each item of the list or grid.
  * @csspart selection-bar - The bar shown while items are selected.
+ * @csspart file-icon - The file-type icon before each name. Hide it with `::part(file-icon) { display: none }`.
+ * @csspart thumb - The thumbnail box of a grid tile. Hide it with `::part(thumb) { display: none }`.
+ * @csspart thumb-icon - The large file-type icon in the thumbnail box of a tile that has no `thumbnail`. Hide it with `::part(thumb-icon) { display: none }`; the box keeps its place, hide `thumb` to remove it.
+ * @csspart check - The selection check box of each item (`selection="multiple"`). Hide it with `::part(check) { display: none }`.
+ * @csspart more-button - The "⋯" button of each list row. Hide it with `::part(more-button) { display: none }`, and set `--c2-file-browser__more--width: 0px` to give its column back to the name.
+ * @csspart sort-arrow - The direction arrow in the sorted column's header. Hide it with `::part(sort-arrow) { display: none }`.
+ * @csspart tools - The sort and view controls of the toolbar together. Hide them with `::part(tools) { display: none }`.
+ * @csspart sort - The sort button with its menu. Hide it with `::part(sort) { display: none }`.
+ * @csspart sort-button - The button that opens the sort menu.
+ * @csspart sort-button-arrow - The direction arrow in the sort button. Hide it with `::part(sort-button-arrow) { display: none }`.
+ * @csspart view-switch - The list/grid buttons. Hide them with `::part(view-switch) { display: none }`.
+ * @csspart list-view-button - The list view button.
+ * @csspart grid-view-button - The grid view button.
+ * @csspart up-button - The Up button shown before the breadcrumbs below the narrow width. Hide it with `::part(up-button) { display: none }`.
+ * @csspart clear-button - The close button that clears the selection, at the end of the selection bar. Hide it with `::part(clear-button) { display: none }`.
  *
  * @event {CustomEvent<FileBrowserFolderChangeDetail>} folder-change - The user opened another folder.
  * @event {CustomEvent<FileBrowserItemDetail>} item-open - The user opened a file (double-click or Enter).
@@ -228,6 +243,7 @@ function collatorFor(locale: string): Intl.Collator {
  * @cssproperty {color} [--c2-file-browser__icon__presentation--color=#ea580c]
  * @cssproperty {color} [--c2-file-browser__icon__code--color=#7c3aed]
  * @cssproperty {color} [--c2-file-browser__icon__file--color=#71717a] - Text and unknown files.
+ * @cssproperty {pixel} [--c2-file-browser__more--width=36px] - The last column of the list, which holds each row's "⋯" button. `0px` removes it.
  */
 @customElement('c2-file-browser')
 export class FileBrowser extends LitElement {
@@ -1073,7 +1089,7 @@ export class FileBrowser extends LitElement {
   // ---------------------------------------------------------------------------------------------------- render
 
   private renderIcon(category: FileCategory, large = false) {
-    return html`<span class="icon icon-${category} ${large ? 'large' : ''}">${fileIcon(category)}</span>`
+    return html`<span class="icon icon-${category} ${large ? 'large' : ''}" part=${large ? 'thumb-icon' : 'file-icon'}>${fileIcon(category)}</span>`
   }
 
   private renderName(entry: FileBrowserItem) {
@@ -1100,7 +1116,7 @@ export class FileBrowser extends LitElement {
   }
 
   private renderCheck(selected: boolean) {
-    return this.selection === 'multiple' ? html`<span class="check" aria-hidden="true">${selected ? checkmark : nothing}</span>` : nothing
+    return this.selection === 'multiple' ? html`<span class="check" part="check" aria-hidden="true">${selected ? checkmark : nothing}</span>` : nothing
   }
 
   private renderOption(entry: FileBrowserItem, cursor: string) {
@@ -1110,7 +1126,7 @@ export class FileBrowser extends LitElement {
     const date = this.formatDate(entry.modified)
     const content =
       this.view === 'grid'
-        ? html`<span class="thumb">
+        ? html`<span class="thumb" part="thumb">
               ${
                 entry.thumbnail && category !== 'folder'
                   ? html`<img src=${entry.thumbnail} alt="" loading="lazy" draggable="false" />`
@@ -1132,6 +1148,7 @@ export class FileBrowser extends LitElement {
                 this.actions.length
                   ? html`<span
                       class="more"
+                      part="more-button"
                       aria-hidden="true"
                       title=${this.msg.t('more', entry.name)}
                       @click=${(event: MouseEvent) => this.onMore(event, entry)}
@@ -1170,7 +1187,7 @@ export class FileBrowser extends LitElement {
         aria-label=${this.msg.t('sortBy', label, direction)}
         @click=${() => this.onHeaderSort(sort)}
       >
-        <span>${label}</span>${active ? (this.sortDirection === 'asc' ? arrowUp : arrowDown) : nothing}
+        <span>${label}</span>${active ? sortArrow(this.sortDirection === 'asc', 'sort-arrow') : nothing}
       </button>`
     }
     return html`<div class="columns">
@@ -1227,7 +1244,9 @@ export class FileBrowser extends LitElement {
             ${action.label}
           </button>`,
       )}
-      <button type="button" class="bar-clear" aria-label=${this.msg.t('clearSelection')} @click=${() => this.select([])}>${closeIcon}</button>
+      <button type="button" class="bar-clear" part="clear-button" aria-label=${this.msg.t('clearSelection')} @click=${() => this.select([])}>
+        ${closeIcon}
+      </button>
     </div>`
   }
 
@@ -1278,7 +1297,7 @@ export class FileBrowser extends LitElement {
       ${this.narrow ? nothing : this.renderTree()}
       <div class="main">
         <div class="toolbar" part="toolbar">
-          ${this.narrow && this.folder ? html`<c2-button class="up" aria-label=${this.msg.t('up')} @click=${() => this.up()}>${backIcon}</c2-button>` : nothing}
+          ${this.narrow && this.folder ? html`<c2-button class="up" part="up-button" aria-label=${this.msg.t('up')} @click=${() => this.up()}>${backIcon}</c2-button>` : nothing}
           <c2-breadcrumb class="trail" aria-label=${this.msg.t('path')}>${this.renderTrail()}</c2-breadcrumb>
           <c2-search-field
             class="search"
@@ -1288,10 +1307,10 @@ export class FileBrowser extends LitElement {
             debounce="150"
             @search=${this.onSearch}
           ></c2-search-field>
-          <div class="tools">
-            <c2-menu class="sort-menu" aria-label=${this.msg.t('sort')} @menu-select=${this.onSortSelect}>
-              <c2-button slot="trigger" class="sort-trigger" aria-label=${this.msg.t('sortedBy', sortLabel, direction)}
-                >${sortLabel}${this.sortDirection === 'asc' ? arrowUp : arrowDown}</c2-button
+          <div class="tools" part="tools">
+            <c2-menu class="sort-menu" part="sort" aria-label=${this.msg.t('sort')} @menu-select=${this.onSortSelect}>
+              <c2-button slot="trigger" class="sort-trigger" part="sort-button" aria-label=${this.msg.t('sortedBy', sortLabel, direction)}
+                >${sortLabel}${sortArrow(this.sortDirection === 'asc', 'sort-button-arrow')}</c2-button
               >
               ${(['name', 'modified', 'size', 'kind'] as const).map(
                 (sort) =>
@@ -1303,6 +1322,7 @@ export class FileBrowser extends LitElement {
             </c2-menu>
             <c2-button-group
               class="views"
+              part="view-switch"
               appearance="segmented"
               size="s"
               selection="single"
@@ -1310,8 +1330,8 @@ export class FileBrowser extends LitElement {
               aria-label=${this.msg.t('view')}
               @change=${this.onView}
             >
-              <c2-button value="list" aria-label=${this.msg.t('listView')}>${listIcon}</c2-button>
-              <c2-button value="grid" aria-label=${this.msg.t('gridView')}>${gridIcon}</c2-button>
+              <c2-button value="list" part="list-view-button" aria-label=${this.msg.t('listView')}>${listIcon}</c2-button>
+              <c2-button value="grid" part="grid-view-button" aria-label=${this.msg.t('gridView')}>${gridIcon}</c2-button>
             </c2-button-group>
           </div>
         </div>
@@ -1348,12 +1368,10 @@ const moreIcon = html`<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="
   <circle cx="8" cy="8" r="1.3" />
   <circle cx="12.5" cy="8" r="1.3" />
 </svg>`
-const arrowUp = html`<svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-  <path d="M8 13V3M4 7l4-4 4 4" />
-</svg>`
-const arrowDown = html`<svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-  <path d="M8 3v10M4 9l4 4 4-4" />
-</svg>`
+const sortArrow = (up: boolean, part: string) =>
+  html`<svg class="arrow" part=${part} viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+    <path d=${up ? 'M8 13V3M4 7l4-4 4 4' : 'M8 3v10M4 9l4 4 4-4'} />
+  </svg>`
 const listIcon = html`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
   <path d="M2 4h12M2 8h12M2 12h12" />
 </svg>`

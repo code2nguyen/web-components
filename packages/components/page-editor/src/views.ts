@@ -19,7 +19,7 @@ import { COLORS, type PageEditorColor, type TableAlign, type TableAttrs, type Ta
 const SWATCH =
   'display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: 4px; font-size: 13px; font-weight: 600; line-height: 1;'
 
-const menuIcon = (body: TemplateResult) => html`<svg slot="prefix-icon" viewBox="0 0 20 20" aria-hidden="true">${body}</svg>`
+const menuIcon = (body: TemplateResult) => html`<svg slot="prefix-icon" part="menu-icon" viewBox="0 0 20 20" aria-hidden="true">${body}</svg>`
 const line = (d: string) => svg`<path d=${d} fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />`
 const box = (x: number, y: number, width: number, height: number) =>
   svg`<rect x=${x} y=${y} width=${width} height=${height} rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6" />`
@@ -44,10 +44,10 @@ const TABLE_ICONS = {
 const CHECK = html`<svg viewBox="0 0 16 16" aria-hidden="true">
   <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
 </svg>`
-const CARET = html`<svg viewBox="0 0 12 12" aria-hidden="true">
+const CARET = html`<svg part="code-language-caret" viewBox="0 0 12 12" aria-hidden="true">
   <path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
 </svg>`
-const COPY = html`<svg viewBox="0 0 16 16" aria-hidden="true">
+const COPY = html`<svg part="code-copy-icon" viewBox="0 0 16 16" aria-hidden="true">
   <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4" />
   <path d="M3.5 10.5h-.5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
 </svg>`
@@ -72,7 +72,7 @@ const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
   return node
 }
 
-const PLUS = html`<svg viewBox="0 0 16 16" aria-hidden="true">
+const PLUS = html`<svg part="table-tool-icon" viewBox="0 0 16 16" aria-hidden="true">
   <path d="M8 3.5v9M3.5 8h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
 </svg>`
 
@@ -204,19 +204,24 @@ export class CodeBlockView implements NodeView, Localizable {
   ) {
     this.node = node
     this.dom = element('div', 'code-block')
-    this.header = element('div', 'code-header', { contenteditable: 'false' })
-    this.languageButton = element('button', 'code-language', { type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' })
+    this.header = element('div', 'code-header', { contenteditable: 'false', part: 'code-header' })
+    this.languageButton = element('button', 'code-language', {
+      type: 'button',
+      'aria-haspopup': 'dialog',
+      'aria-expanded': 'false',
+      part: 'code-language-button',
+    })
     this.languageButton.addEventListener('click', () => this.toggleMenu())
     this.hint = element('div', 'code-hint', { contenteditable: 'false', 'aria-hidden': 'true' })
     const tools = element('div', 'code-tools')
-    this.wrapButton = element('button', 'code-tool', { type: 'button', 'aria-pressed': 'false' })
+    this.wrapButton = element('button', 'code-tool', { type: 'button', 'aria-pressed': 'false', part: 'code-wrap-button' })
     this.wrapButton.replaceChildren(icon(WRAP))
     this.wrapButton.addEventListener('click', () => {
       const wrap = !this.dom.classList.contains('wrap')
       this.dom.classList.toggle('wrap', wrap)
       this.wrapButton.setAttribute('aria-pressed', String(wrap))
     })
-    this.copyButton = element('button', 'code-tool code-copy', { type: 'button' })
+    this.copyButton = element('button', 'code-tool code-copy', { type: 'button', part: 'code-copy-button' })
     this.copyButton.addEventListener('click', () => this.copy())
     tools.append(this.wrapButton, this.copyButton)
     this.header.append(this.languageButton, tools)
@@ -486,6 +491,8 @@ export class TableView implements NodeView, Localizable {
     this.node = node
     this.dom = element('div', 'table-block', { contenteditable: 'false' })
     this.menu = document.createElement('c2-context-menu')
+    // The menu's rows are drawn in its shadow root: their icons are reached from the page through this.
+    this.menu.setAttribute('exportparts', 'menu-icon')
     this.sheet = document.createElement('c2-spreadsheet')
     this.sheet.className = 'table-sheet'
     // No selection left behind once neither the focus nor the menu is in the table.
@@ -497,10 +504,10 @@ export class TableView implements NodeView, Localizable {
     this.sheet.addEventListener('column-rename', () => this.write())
     this.sheet.addEventListener('style-change', () => this.write())
 
-    this.tools = element('div', 'table-tools')
-    this.addRow = element('button', 'table-tool', { type: 'button' })
+    this.tools = element('div', 'table-tools', { part: 'table-tools' })
+    this.addRow = element('button', 'table-tool', { type: 'button', part: 'table-add-row-button' })
     this.addRow.addEventListener('click', () => void this.grow('row'))
-    this.addColumn = element('button', 'table-tool', { type: 'button' })
+    this.addColumn = element('button', 'table-tool', { type: 'button', part: 'table-add-column-button' })
     this.addColumn.addEventListener('click', () => void this.grow('column'))
     this.tools.append(this.addRow, this.addColumn)
     this.dom.append(this.menu, this.tools)

@@ -108,6 +108,8 @@ const changeEvent = { bubbles: true, composed: true, cancelable: true }
  * @csspart mention - An `@mention` in a comment's text.
  * @csspart action - Every small button (Resolve, Edit, Delete, Cancel, Show earlier replies).
  * @csspart resolve-action - The Resolve / Reopen button on the first comment.
+ * @csspart resolve-icon - The check inside the Resolve / Reopen button. Hide it with `::part(resolve-icon) { display: none }`.
+ * @csspart resolved-icon - The check before the "Resolved · N replies" line of a resolved thread. Hide it with `::part(resolved-icon) { display: none }`.
  * @csspart edit-action - The Edit button (a pencil icon) on one's own comment.
  * @csspart delete-action - The Delete button (a trash icon) on one's own comment.
  * @csspart cancel-action - The Cancel button of the reply box and of a comment being edited.
@@ -383,7 +385,8 @@ export class CommentThread extends LitElement {
             ${
               root && !this.readonly && !this.noResolve && this.currentUser?.name
                 ? html`<button class="action resolve" part="action resolve-action" type="button" @click=${() => this.toggleResolved()}>
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.2 3L13 4.5" /></svg>${this.msg.t(this.resolved ? 'reopen' : 'resolve')}
+                    <svg part="resolve-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.2 3L13 4.5" /></svg
+                    >${this.msg.t(this.resolved ? 'reopen' : 'resolve')}
                   </button>`
                 : nothing
             }
@@ -502,7 +505,8 @@ export class CommentThread extends LitElement {
         ${
           this.resolved
             ? html`<div class="resolved-line">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.2 3L13 4.5" /></svg>${this.msg.t('resolvedLine', replies.length)}
+                <svg part="resolved-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.2 3L13 4.5" /></svg
+                >${this.msg.t('resolvedLine', replies.length)}
               </div>`
             : this.renderReplies(replies)
         }

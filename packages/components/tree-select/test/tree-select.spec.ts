@@ -342,3 +342,53 @@ test('open on a read-only select does not stay set', async ({ page, renderScenar
   await expect(trigger(page)).toHaveAttribute('aria-expanded', 'false')
   await expect(tree(page)).not.toBeVisible()
 })
+
+test('the chevron, the clear button, the chip remove buttons and the search glyphs are parts an app can hide, and they leave no space', async ({
+  page,
+  renderScenario,
+}) => {
+  await renderScenario(
+    `<c2-tree-select class="single" aria-label="Team" clearable searchable value="legal" ${items}></c2-tree-select>
+     <c2-tree-select class="multi" aria-label="Teams" multiple value="legal" ${items}></c2-tree-select>`,
+  )
+  const single = page.locator('c2-tree-select.single')
+  const button = single.locator('#button')
+  const field = single.locator('#field')
+  const chip = page.locator('c2-tree-select.multi .chip')
+  const width = async (locator: typeof button) => (await locator.boundingBox())!.width
+  const right = async (locator: typeof button) => {
+    const box = (await locator.boundingBox())!
+    return box.x + box.width
+  }
+
+  await expect(single.locator('[part="chevron"]')).toBeVisible()
+  await expect(single.locator('[part="clear-button"]')).toBeVisible()
+  await expect(chip.locator('[part="chip-remove-button"]')).toBeVisible()
+  const chipWidth = await width(chip)
+  // 20px button + 2px gap in the chip.
+  const removeWidth = await width(chip.locator('[part="chip-remove-button"]'))
+
+  await button.click()
+  const search = page.getByRole('textbox', { name: 'Search' })
+  await search.fill('pla')
+  await expect(single.locator('[part="search-icon"]')).toBeVisible()
+  await expect(single.locator('[part="search-clear-button"]')).toBeVisible()
+  const searchBox = (await single.locator('.search').boundingBox())!
+
+  await page.addStyleTag({
+    content: `c2-tree-select::part(chevron), c2-tree-select::part(clear-button), c2-tree-select::part(chip-remove-button),
+      c2-tree-select::part(search-icon), c2-tree-select::part(search-clear-button) { display: none }`,
+  })
+  for (const part of ['chevron', 'clear-button', 'search-icon', 'search-clear-button']) await expect(single.locator(`[part="${part}"]`)).toBeHidden()
+  await expect(chip.locator('[part="chip-remove-button"]')).toBeHidden()
+
+  // The search input takes the whole row, minus the row's own padding (12px, then 8px).
+  const inputBox = (await search.boundingBox())!
+  expect(inputBox.x - searchBox.x).toBeCloseTo(12, 0)
+  expect(searchBox.x + searchBox.width - (inputBox.x + inputBox.width)).toBeCloseTo(8, 0)
+
+  // The trigger button reaches the field's end padding (10px) and border (1px): no gap is kept for the hidden icons.
+  expect((await right(field)) - (await right(button))).toBeCloseTo(11, 0)
+  // The chip loses the button and the gap before it.
+  expect(chipWidth - (await width(chip))).toBeCloseTo(removeWidth + 2, 0)
+})

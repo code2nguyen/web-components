@@ -577,3 +577,56 @@ test('without a locale it follows the nearest lang and redraws when it changes',
   await lang.evaluate((el) => el.setAttribute('lang', 'vi'))
   await expect(page.getByRole('region', { name: 'Planning de la semaine', exact: true })).toBeVisible()
 })
+
+test('the day arrows hide through their parts, and the header with them when it holds nothing else', async ({ page, scenario }) => {
+  await scenario('narrow')
+  const planner = page.locator('c2-week-planner')
+  const previous = planner.locator('[part="previous-button"]')
+  const next = planner.locator('[part="next-button"]')
+  await expect(previous).toBeVisible()
+  await expect(next).toBeVisible()
+  const frame = planner.locator('.frame')
+  const top = (await frame.boundingBox())!.y
+  const nextX = (await next.boundingBox())!.x
+
+  await page.addStyleTag({ content: `c2-week-planner::part(previous-button) { display: none }` })
+  await expect(previous).toBeHidden()
+  // The remaining arrow stays at the end of the header.
+  expect((await next.boundingBox())!.x).toBeCloseTo(nextX, 0)
+  await page.addStyleTag({ content: `c2-week-planner::part(navigation), c2-week-planner::part(header) { display: none }` })
+  await expect(next).toBeHidden()
+  await expect(planner.locator('[part="header"]')).toBeHidden()
+  // Neither the arrows' row nor its margin stays above the grid.
+  const plannerBox = (await planner.locator('.body').boundingBox())!
+  expect((await frame.boundingBox())!.y).toBeLessThan(top - 20)
+  expect((await frame.boundingBox())!.y).toBeCloseTo(plannerBox.y, 0)
+})
+
+test('the week arrows and Today hide through their parts; the now line and its dot hide through a part and a variable', async ({ page, scenario }) => {
+  await scenario('dated')
+  const planner = page.locator('c2-week-planner')
+  const navigation = planner.locator('[part="navigation"]')
+  const today = planner.locator('[part="today-button"]')
+  const now = planner.locator('[part="now"]')
+  for (const name of ['previous-button', 'today-button', 'next-button']) await expect(planner.locator(`[part="${name}"]`)).toBeVisible()
+  await expect(now).toHaveCount(1)
+  const dot = () => now.evaluate((element) => getComputedStyle(element, '::before').display)
+  expect(await dot()).toBe('block')
+  const width = (await navigation.boundingBox())!.width
+  const todayWidth = (await today.boundingBox())!.width
+  const title = planner.locator('.week-title')
+  const titleWidth = (await title.boundingBox())!.width
+
+  await page.addStyleTag({ content: `c2-week-planner { --c2-week-planner__now-dot--display: none } c2-week-planner::part(today-button) { display: none }` })
+  await expect(today).toBeHidden()
+  expect(await dot()).toBe('none')
+  await expect(now).toBeVisible()
+  // The two arrows close up: the Today button and one 2px gap are gone.
+  expect((await navigation.boundingBox())!.width).toBeCloseTo(width - todayWidth - 2, 0)
+
+  await page.addStyleTag({ content: `c2-week-planner::part(navigation), c2-week-planner::part(now) { display: none }` })
+  await expect(navigation).toBeHidden()
+  await expect(now).toBeHidden()
+  // The week title takes the arrows' place.
+  expect((await title.boundingBox())!.width).toBeGreaterThan(titleWidth + width - 1)
+})

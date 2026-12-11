@@ -121,7 +121,7 @@ function byteFormat(locale: string, unit: 'byte' | 'kilobyte' | 'megabyte', digi
  * @slot action - Replaces the dynamic label of the compact upload button.
  * @slot empty - Optional content shown below the drop zone while no files are selected.
  * @csspart dropzone - Interactive drop-zone region containing the icon, prompt, and hint.
- * @csspart drop-icon - Icon boundary wrapping the `drop-icon` slot and fallback icon.
+ * @csspart drop-icon - Icon boundary wrapping the `drop-icon` slot and fallback icon. Hide it with `c2-upload::part(drop-icon) { display: none }`, in the drop zone and in the `compact` button alike.
  * @csspart prompt - Instruction region wrapping the `prompt` slot and fallback prompt.
  * @csspart hint - Supporting-text region wrapping the `hint` slot and generated fallback hint.
  * @csspart action - Compact picker label boundary wrapping the `action` slot and fallback label.

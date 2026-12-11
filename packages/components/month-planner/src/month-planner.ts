@@ -231,6 +231,13 @@ function byDayOrder(a: DatedEvent, b: DatedEvent): number {
  *
  * @csspart heading - Heading region wrapping the `heading` slot and the `heading` text fallback; assigned content keeps its own styles.
  * @csspart actions - Actions region wrapping the `actions` slot at the end of the header, before the month navigation; assigned controls keep their own styles.
+ * @csspart title-icon - The chevron after the month title, with `month-picker`. Hide it with `::part(title-icon) { display: none }`.
+ * @csspart navigation - The group of the previous, today and next buttons at the end of the header. Hide the three with `::part(navigation) { display: none }`.
+ * @csspart previous-button - The previous month button. Hide it with `::part(previous-button) { display: none }`.
+ * @csspart today-button - The button that returns to the current month. Hide it with `::part(today-button) { display: none }`.
+ * @csspart next-button - The next month button. Hide it with `::part(next-button) { display: none }`.
+ * @csspart picker-previous-button - The previous year button of the month picker. Hide it with `::part(picker-previous-button) { display: none }`.
+ * @csspart picker-next-button - The next year button of the month picker. Hide it with `::part(picker-next-button) { display: none }`.
  * @csspart event - Each event bar (one per week the event covers).
  * @csspart band - Each background event's shaded band on the grid, behind the days it covers (one per week).
  * @csspart band-label - Each background event's title row on the grid, under the day numbers and above the bars (one per week).
@@ -305,6 +312,7 @@ function byDayOrder(a: DatedEvent, b: DatedEvent): number {
  * @cssproperty {opacity} [--c2-month-planner__event__dragging--opacity=0.88] - The bar being dragged or resized.
  * @cssproperty {box-shadow} [--c2-month-planner__event__dragging--box-shadow=0 8px 24px rgba(24, 24, 27, 0.08)] - The bar being dragged or resized.
  * @cssproperty {pixel} [--c2-month-planner__handle--width=6px] - Width of the start and end edges that resize a bar, with `editable`.
+ * @cssproperty {display} [--c2-month-planner__handle-grip--display=block] - The short grip drawn on a resize edge under the pointer; `none` removes it, the edge still resizes.
  * @cssproperty {color} [--c2-month-planner__handle--color=#ffffff] - Grip shown on a resize edge under the pointer; a bar with its own `textColor` uses that instead.
  * @cssproperty {color} [--c2-month-planner__band--color=color-mix(in srgb, currentColor 10%, transparent)] - Shade of a background event without a `color` of its own.
  * @cssproperty {color} [--c2-month-planner__band-label--color=#52525b] - Title of a band, on its row under the day numbers.
@@ -565,11 +573,23 @@ export class MonthPlanner extends LitElement {
       @focusout=${this.handlePickerFocusout}
     >
       <div class="picker-year">
-        <button class="nav" type="button" aria-label=${this.msg.t('previousYear')} @click=${() => this.movePickerFocus(this.pickerFocus - 12)}>
+        <button
+          class="nav"
+          part="picker-previous-button"
+          type="button"
+          aria-label=${this.msg.t('previousYear')}
+          @click=${() => this.movePickerFocus(this.pickerFocus - 12)}
+        >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
         </button>
         <span class="picker-year-label" aria-live="polite">${year}</span>
-        <button class="nav" type="button" aria-label=${this.msg.t('nextYear')} @click=${() => this.movePickerFocus(this.pickerFocus + 12)}>
+        <button
+          class="nav"
+          part="picker-next-button"
+          type="button"
+          aria-label=${this.msg.t('nextYear')}
+          @click=${() => this.movePickerFocus(this.pickerFocus + 12)}
+        >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
         </button>
       </div>
@@ -1061,7 +1081,7 @@ export class MonthPlanner extends LitElement {
                   @click=${() => (this.pickerOpen ? this.closePicker() : this.openPicker())}
                 >
                   ${title}
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                  <svg part="title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
                 </button>`
               : title
           }
@@ -1070,12 +1090,26 @@ export class MonthPlanner extends LitElement {
           <div class="actions" part="actions" ?hidden=${!this.slotPresence.has('actions')}>
             <slot name="actions" @slotchange=${this.slotPresence.handleSlotChange}></slot>
           </div>
-          <div class="navigation">
-            <button class="nav" type="button" aria-label=${this.msg.t('previousMonth')} @click=${() => this.showMonth(beginningOfMonth(this.visibleMonth, -1))}>
+          <div class="navigation" part="navigation">
+            <button
+              class="nav"
+              part="previous-button"
+              type="button"
+              aria-label=${this.msg.t('previousMonth')}
+              @click=${() => this.showMonth(beginningOfMonth(this.visibleMonth, -1))}
+            >
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
             </button>
-            <button class="nav today-button" type="button" @click=${() => this.showMonth(beginningOfMonth(new Date()))}>${this.todayLabel()}</button>
-            <button class="nav" type="button" aria-label=${this.msg.t('nextMonth')} @click=${() => this.showMonth(beginningOfMonth(this.visibleMonth, 1))}>
+            <button class="nav today-button" part="today-button" type="button" @click=${() => this.showMonth(beginningOfMonth(new Date()))}>
+              ${this.todayLabel()}
+            </button>
+            <button
+              class="nav"
+              part="next-button"
+              type="button"
+              aria-label=${this.msg.t('nextMonth')}
+              @click=${() => this.showMonth(beginningOfMonth(this.visibleMonth, 1))}
+            >
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
             </button>
           </div>

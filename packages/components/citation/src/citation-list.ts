@@ -69,6 +69,7 @@ export interface CitationList {
  * @csspart summary - The toggle region: the stack of icons, the count and the chevron.
  * @csspart icons - The stack of site icons inside the toggle.
  * @csspart icon - One site's icon in the stack: its favicon, or the site's first letter when it has none.
+ * @csspart chevron - The chevron at the end of the toggle. Hide it with `::part(chevron) { display: none }`.
  * @csspart count - The toggle's text region. It wraps the `summary` slot, whose fallback is the "Used 3 sources" count; assigned content takes its place.
  * @csspart list - The region of source cards shown while the list is open.
  * @csspart source - One source card region: a link to the source when it has an address.
@@ -199,7 +200,7 @@ export class CitationList extends LitElement {
       <summary part="summary">
         <span class="icons" part="icons" aria-hidden="true">${this.renderIcons(sources)}</span>
         <span class="count" part="count"><slot name="summary">${this.msg.t('summary', sources.length)}</slot></span>
-        <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
+        <svg class="chevron" part="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
       </summary>
       <ul class="list" part="list" aria-label=${this.msg.t('label')}>
         ${sources.map((source, position) => this.renderCard(source, position))}

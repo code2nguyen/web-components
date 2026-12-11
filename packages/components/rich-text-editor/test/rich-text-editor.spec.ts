@@ -487,3 +487,51 @@ test('in forced colors, focus draws a system-colour outline round the field, sin
   await expect(container).toHaveCSS('outline-style', 'solid')
   await expect(container).toHaveCSS('outline-width', '2px')
 })
+
+test('the separators and the link buttons are parts that leave no space when hidden', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-rich-text-editor label="Comment" value="Read the [plan](https://example.com/plan)" style="width: 520px"></c2-rich-text-editor>`)
+  const bullet = host(page).locator('.tool[data-format="bullet"]')
+  const separators = host(page).locator('.toolbar .separator')
+  await expect(separators.first()).toBeVisible()
+  const bulletX = (await bullet.boundingBox())!.x
+  await page.addStyleTag({ content: 'c2-rich-text-editor::part(separator) { display: none }' })
+  await expect(separators.first()).toBeHidden()
+  // The tools after a separator move up by its width and gap.
+  await expect.poll(async () => (await bullet.boundingBox())!.x).toBeLessThan(bulletX)
+
+  // The link popover: its remove and save buttons.
+  await text$(page).click()
+  await page.keyboard.press('ControlOrMeta+End')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ControlOrMeta+k')
+  const remove = page.getByRole('button', { name: 'Remove link' })
+  const save = page.getByRole('button', { name: 'Save' })
+  await expect(remove).toBeVisible()
+  await expect(save).toBeVisible()
+  const popover = host(page).locator('.link-popover')
+  const address = page.getByRole('textbox', { name: 'Link address' })
+  // From the address field's right edge to the popover's.
+  const trailing = async () => {
+    const [outer, inner] = [(await popover.boundingBox())!, (await address.boundingBox())!]
+    return outer.x + outer.width - (inner.x + inner.width)
+  }
+  expect(await trailing()).toBeGreaterThan(64)
+  await page.addStyleTag({ content: 'c2-rich-text-editor::part(link-remove-button), c2-rich-text-editor::part(link-save-button) { display: none }' })
+  await expect(remove).toBeHidden()
+  await expect(save).toBeHidden()
+  // The field fills the popover up to its padding: no room is kept for the two buttons.
+  await expect.poll(trailing).toBeLessThanOrEqual(10)
+})
+
+test('a hidden More button leaves the arrow keys on the tools that show', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<style>c2-rich-text-editor::part(more-button) { display: none }</style><c2-rich-text-editor label="Comment" value="Word" style="width: 220px"></c2-rich-text-editor>`,
+  )
+  const tools = host(page).locator('.tool[data-format]:not([hidden])')
+  await expect(toolbar(page).getByRole('button', { name: 'More formatting', includeHidden: true })).toBeHidden()
+  await expect.poll(() => tools.count()).toBeGreaterThan(1)
+  await tools.last().focus()
+  await page.keyboard.press('ArrowRight')
+  // Past the last tool the focus wraps to the first one, not onto the hidden button.
+  await expect(tools.first()).toBeFocused()
+})

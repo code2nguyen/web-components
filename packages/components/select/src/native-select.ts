@@ -79,7 +79,7 @@ const fromElement = (option: HTMLOptionElement): Option => ({ value: option.valu
  * @csspart field - The box around the select and its icons: border, background, radius.
  * @csspart select - The native `<select>`; its padding is the text's inset.
  * @csspart prefix-icon - The wrapper of the `prefix-icon` slot.
- * @csspart suffix-icon - The wrapper of the `suffix-icon` slot (the chevron).
+ * @csspart suffix-icon - The wrapper of the `suffix-icon` slot (the chevron). Hide it with `::part(suffix-icon) { display: none }`, and set `--c2-native-select__suffix-icon--space: 0px` to give its room back to the text.
  *
  * @event {Event} input - Re-dispatched from the inner select when the user picks an option; `value` is already updated.
  * @event {Event} change - Re-dispatched from the inner select after `input`.
@@ -114,6 +114,7 @@ const fromElement = (option: HTMLOptionElement): Option => ({ value: option.valu
  *
  * @cssproperty {pixel} [--c2-native-select__icon--size=16px] - The prefix icon and the chevron.
  * @cssproperty {color} [--c2-native-select__icon--color=#71717a]
+ * @cssproperty {pixel} --c2-native-select__suffix-icon--space - Room the select keeps free for the chevron: the icon size plus the gap unless set. `0px` once the chevron is hidden; the prefix icon is not affected.
  */
 @customElement('c2-native-select')
 export class NativeSelect extends LitElement {

@@ -116,7 +116,11 @@ const glyphs = {
  * @event {Event} open - Fired after the sheet has opened.
  * @event {Event} close - Fired after the sheet has closed.
  *
+ * @csspart close-button - The sheet's close button. Hide it with `::part(close-button) { display: none }`; Escape, the backdrop and a swipe still close the sheet.
+ * @csspart handle - The grab handle of a top or bottom sheet. Hide it with `::part(handle) { display: none }`; the header still drags.
+ * @csspart link-row - The row holding the link field and the copy button. Hide both with `::part(link-row) { display: none }`.
  * @csspart link - The read-only link field.
+ * @csspart copy-button - The `c2-copy-button` beside the link field. Hide it with `::part(copy-button) { display: none }`; the link field takes its room.
  * @csspart targets - The row of targets.
  * @csspart target - The link (or button) of one share target.
  * @csspart tile - A target's round tile.
@@ -269,10 +273,17 @@ export class ShareSheet extends LitElement {
     const url = safeUrl(this.url)
     // A link that is not http(s) is not offered at all, not even to copy.
     const shown = url
-    return html`<c2-sheet .open=${this.open} side=${this.side} swipe-close @close=${this.handleSheetToggle} @open=${this.handleSheetToggle}>
+    return html`<c2-sheet
+      .open=${this.open}
+      side=${this.side}
+      swipe-close
+      exportparts="close: close-button, handle"
+      @close=${this.handleSheetToggle}
+      @open=${this.handleSheetToggle}
+    >
       <span slot="title">${this.msg.t('heading', this.heading)}</span>
       <div class="body">
-        <div class="link-row">
+        <div class="link-row" part="link-row">
           <input
             class="link"
             part="link"
@@ -283,6 +294,7 @@ export class ShareSheet extends LitElement {
             @focus=${(event: FocusEvent) => (event.target as HTMLInputElement).select()}
           />
           <c2-copy-button
+            part="copy-button"
             .value=${shown}
             reveal="always"
             label=${this.msg.t('copy')}

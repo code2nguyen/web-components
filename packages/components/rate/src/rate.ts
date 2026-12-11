@@ -35,6 +35,10 @@ export interface Rate {
  * @event {Event} input - Fired with `rate-change` for form and framework bindings.
  * @event {Event} change - Fired with `rate-change` after the value is committed.
  *
+ * @csspart item - The box of each star: its hit target, `--c2-rate__icon--size` wide.
+ * @csspart star - The empty star drawn behind each rating step. Hide it with `::part(star) { display: none }`: only the filled stars show, each box keeping its place as the hit target.
+ * @csspart star-filled - The filled star drawn over each step, clipped to the value. Hide it with `::part(star-filled) { display: none }`.
+ *
  * @cssproperty {pixel} [--c2-rate__icon--size=24px] - Width and height of the icon.
  * @cssproperty {pixel} [--c2-rate__container--gap=4px]
  * @cssproperty {color} [--c2-rate__icon--color=#e4e4e7]
@@ -231,8 +235,8 @@ export class Rate extends LitElement {
     return Math.max(0, Math.min(1, value - index)) * 100
   }
 
-  private renderStar(className: string) {
-    return html`<svg class=${className} viewBox="0 0 24 24" aria-hidden="true">
+  private renderStar(className: string, part: string) {
+    return html`<svg class=${className} part=${part} viewBox="0 0 24 24" aria-hidden="true">
       <path d="m12 2.8 2.82 5.72 6.31.92-4.57 4.45 1.08 6.29L12 17.21l-5.64 2.97 1.08-6.29-4.57-4.45 6.31-.92L12 2.8Z"></path>
     </svg>`
   }
@@ -261,12 +265,13 @@ export class Rate extends LitElement {
           return html`
             <span
               class="item ${previewing ? 'item--preview' : ''}"
+              part="item"
               data-index=${index}
               @pointermove=${(event: PointerEvent) => this.handlePointerMove(event, index)}
               @click=${(event: PointerEvent) => this.handleClick(event, index)}
             >
-              ${this.renderStar('star star--empty')}
-              <span class="fill" style=${styleMap({ width: `${fill}%` })}>${this.renderStar('star star--filled')}</span>
+              ${this.renderStar('star star--empty', 'star')}
+              <span class="fill" style=${styleMap({ width: `${fill}%` })}>${this.renderStar('star star--filled', 'star-filled')}</span>
             </span>
           `
         })}

@@ -189,9 +189,10 @@ c2-overlay:not(:popover-open) .menu {
 
 .item {
   display: grid;
-  grid-template-columns: css.cssVar(icon--size) minmax(0, 1fr) auto;
+  // The first column is as wide as the check or the icon in it, and the 8px between the columns are margins of the
+  // check, the icon and the time: a row whose check an application hides (`::part(check)`) keeps no space for it.
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
   min-height: css.cssVar(item--min-height);
   padding: 0 css.cssVar(item--padding-inline);
   border-radius: css.cssVar(item--border-radius);
@@ -210,6 +211,12 @@ c2-overlay:not(:popover-open) .menu {
   @include focus.forced-colors-ring(2px, -2px);
 }
 
+.item .check,
+.item .icon {
+  grid-column: 1;
+  margin-inline-end: 8px;
+}
+
 .item .check {
   visibility: hidden;
   color: css.cssVar(check--color);
@@ -224,12 +231,15 @@ c2-overlay:not(:popover-open) .menu {
 }
 
 .item .text {
+  grid-column: 2;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .time {
+  grid-column: 3;
+  margin-inline-start: 8px;
   color: css.cssVar(time--color);
   font-size: css.cssVar(time--font-size);
   font-variant-numeric: tabular-nums;
@@ -239,13 +249,13 @@ c2-overlay:not(:popover-open) .menu {
 // Too narrow for a label and its time side by side: the time moves under the label rather than both being cut.
 @container (max-width: 240px) {
   .item {
-    grid-template-columns: css.cssVar(icon--size) minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
     padding-block: 6px;
-    row-gap: 0;
   }
 
   .time {
     grid-column: 2;
+    margin-inline-start: 0;
   }
 }
 

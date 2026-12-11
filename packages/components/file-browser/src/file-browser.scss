@@ -34,6 +34,7 @@
     icon__presentation--color: #ea580c,
     icon__code--color: #7c3aed,
     icon__file--color: #71717a,
+    more--width: 36px,
   )
 );
 
@@ -196,7 +197,7 @@ svg {
 .columns,
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 132px 84px 128px 36px;
+  grid-template-columns: minmax(0, 1fr) 132px 84px 128px css.cssVar(more--width);
   align-items: center;
 }
 
@@ -308,7 +309,7 @@ svg {
 }
 
 .narrow .row {
-  grid-template-columns: minmax(0, 1fr) 36px;
+  grid-template-columns: minmax(0, 1fr) css.cssVar(more--width);
 }
 
 .narrow .row .modified,
@@ -325,7 +326,7 @@ svg {
 @container (max-width: 560px) {
   .columns,
   .row {
-    grid-template-columns: minmax(0, 1fr) 132px 84px 36px;
+    grid-template-columns: minmax(0, 1fr) 132px 84px css.cssVar(more--width);
   }
 
   .kind {
@@ -336,7 +337,7 @@ svg {
 @container (max-width: 440px) {
   .columns,
   .row {
-    grid-template-columns: minmax(0, 1fr) 36px;
+    grid-template-columns: minmax(0, 1fr) css.cssVar(more--width);
   }
 
   .columns .modified,

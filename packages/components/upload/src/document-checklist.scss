@@ -136,7 +136,8 @@ slot[name='header'] {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
-  gap: 4px css.cssVar(row--gap);
+  // The column gap is carried by the icon and the side region themselves, so a hidden icon leaves nothing behind.
+  gap: 4px 0;
   padding: css.cssVar(row--padding);
 
   & + & {
@@ -172,9 +173,11 @@ slot[name='header'] {
 }
 
 .icon {
+  grid-column: 1;
   width: css.cssVar(icon--size);
   height: css.cssVar(icon--size);
   margin-top: 1px;
+  margin-inline-end: css.cssVar(row--gap);
   fill: none;
   stroke: var(--status-color);
   stroke-width: 2;
@@ -187,6 +190,7 @@ slot[name='header'] {
 }
 
 .content {
+  grid-column: 2;
   display: grid;
   gap: 2px;
   min-width: 0;
@@ -227,11 +231,13 @@ slot[name='header'] {
 }
 
 .side {
+  grid-column: 3;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
   gap: 8px;
+  margin-inline-start: css.cssVar(row--gap);
 }
 
 .status {
@@ -274,6 +280,7 @@ c2-attachment {
   .side {
     grid-column: 2;
     justify-content: flex-start;
+    margin-inline-start: 0;
   }
 
   .files {

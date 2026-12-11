@@ -41,7 +41,10 @@ type Text = LocalizeController<(typeof totpCodeMessages)['en']>
  * @event {Event} regenerate - With `regenerable`, the user asked for a new secret.
  *
  * @csspart group - Each half of the shown code.
- * @csspart countdown - The ring showing the time left.
+ * @csspart countdown - The ring showing the time left. Hide it with `::part(countdown) { display: none }`.
+ * @csspart reveal-button - The show/hide button. Hide it with `::part(reveal-button) { display: none }` (or the `hide-reveal` attribute, which also keeps the code from being shown).
+ * @csspart copy-button - The copy button. Hide it with `::part(copy-button) { display: none }`.
+ * @csspart regenerate-button - The regenerate button of a `regenerable` code. Hide it with `::part(regenerate-button) { display: none }`.
  *
  * @cssproperty {pixel} [--c2-totp-code__group--gap=8px] - Space between the two halves.
  * @cssproperty {pixel} [--c2-totp-code__countdown--size=18px] - Width and height of the countdown.

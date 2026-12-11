@@ -102,6 +102,9 @@ const clearIcon = svg`<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"></path>`
  * @csspart trigger - The built-in trigger button.
  * @csspart clear - The clear button beside the trigger.
  * @csspart menu - The surface holding the list or the date and time panel.
+ * @csspart trigger-icon - The clock in the built-in trigger. Hide it with `::part(trigger-icon) { display: none }`.
+ * @csspart check - The check column of each preset row, drawn on the row that matches the value. Hide it with `::part(check) { display: none }`: the rows then start at their padding.
+ * @csspart custom-icon - The calendar on the row that opens the date and time panel. Hide it with `::part(custom-icon) { display: none }`.
  *
  * @cssproperty {pixel} [--c2-quick-time-menu__trigger--min-height=36px]
  * @cssproperty {pixel} [--c2-quick-time-menu__trigger--padding-inline=12px]
@@ -538,7 +541,7 @@ export class QuickTimeMenu extends LitElement {
             @click=${() => this.pickRow(row)}
             @focus=${() => (this.active = index)}
           >
-            <svg class="check" viewBox="0 0 16 16" aria-hidden="true">${checkIcon}</svg>
+            <svg class="check" part="check" viewBox="0 0 16 16" aria-hidden="true">${checkIcon}</svg>
             <span class="text">${row.preset.label}</span>
             <span class="time" aria-hidden="true">${row.time}</span>
           </div>`,
@@ -552,7 +555,7 @@ export class QuickTimeMenu extends LitElement {
         @click=${this.openPanel}
         @focus=${() => (this.active = rows.length)}
       >
-        <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">${calendarIcon}</svg>
+        <svg class="icon" part="custom-icon" viewBox="0 0 16 16" aria-hidden="true">${calendarIcon}</svg>
         <span class="text">${this.msg.t('custom')}</span>
       </div>
     </div>`
@@ -608,7 +611,7 @@ export class QuickTimeMenu extends LitElement {
             this.handleTriggerKeyDown(event)
           }}
         >
-          <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">${clockIcon}</svg>
+          <svg class="icon" part="trigger-icon" viewBox="0 0 16 16" aria-hidden="true">${clockIcon}</svg>
           <span class="text">${time || this.labelText /* modern-web-ignore: empty-text-child-part labelText falls back to a message */}</span>
         </button></slot
       >${

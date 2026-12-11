@@ -123,3 +123,40 @@ test('picking a currency fires one change, also when the amount does not move', 
   await page.getByRole('combobox', { name: 'You send currency' }).selectOption('USD')
   await expect.poll(async () => (await events(page)).length).toBe(2)
 })
+
+test('the swap and New rate buttons and the New rate icon hide through their parts, leaving no space', async ({ page, renderScenario }) => {
+  await renderScenario(`<style>
+      .bare::part(swap-button), .bare::part(refresh-button) { display: none }
+      .no-icon::part(refresh-icon) { display: none }
+    </style>
+    <c2-fx-converter id="plain" ${EUR_USD} amount="100000"></c2-fx-converter>
+    <c2-fx-converter id="bare" class="bare" ${EUR_USD} amount="100000"></c2-fx-converter>`)
+  const linesEnd = (id: string) =>
+    page.locator(id).evaluate((element) => {
+      const root = element.shadowRoot!
+      const middle = root.querySelector('.middle')!.getBoundingClientRect()
+      return Math.round(middle.right - root.querySelector('.lines')!.getBoundingClientRect().right)
+    })
+
+  await expect(page.locator('#plain').getByRole('button', { name: 'Swap currencies' })).toBeVisible()
+  expect(await linesEnd('#plain')).toBeGreaterThan(8)
+  await expect(page.locator('#bare [part="swap-button"]')).toBeHidden()
+  // The lines reach the end of the row: neither the button's column nor its gap stays.
+  expect(await linesEnd('#bare')).toBe(0)
+
+  // Expired: the New rate button takes the swap button's place.
+  const past = String(Date.now() - 1000)
+  await props(page.locator('#plain'), { rateExpires: past })
+  await props(page.locator('#bare'), { rateExpires: past })
+  const refresh = page.locator('#plain').getByRole('button', { name: 'New rate' })
+  await expect(refresh).toBeVisible()
+  await expect(page.locator('#plain [part="refresh-icon"]')).toBeVisible()
+  await expect(page.locator('#bare [part="refresh-button"]')).toBeHidden()
+  expect(await linesEnd('#bare')).toBe(0)
+
+  const width = (await refresh.boundingBox())!.width
+  await page.locator('#plain').evaluate((element) => element.classList.add('no-icon'))
+  await expect(page.locator('#plain [part="refresh-icon"]')).toBeHidden()
+  // 16px icon + the button's 8px gap.
+  await expect.poll(async () => Math.round(width - (await refresh.boundingBox())!.width)).toBe(24)
+})

@@ -37,6 +37,7 @@ const texts: Record<string, [string, string, string?]> = {
   newline: ['a\nb', 'a\nb\n', 'line-numbers'],
   crlf: ['a\r\nb\r\n', 'a\nb\n'],
   fold: [long.join('\n') + '\n', longModified.join('\n') + '\n', 'line-numbers label="Plan changes"'],
+  'fold-labels': [long.join('\n') + '\n', longModified.join('\n') + '\n', 'original-label="Before" modified-label="After"'],
   'fold-split': [long.join('\n') + '\n', longModified.join('\n') + '\n', 'mode="split" line-numbers'],
   'context-0': [long.join('\n') + '\n', longModified.join('\n') + '\n', 'context="0"'],
   'context-all': [long.join('\n') + '\n', longModified.join('\n') + '\n', 'context="-1"'],

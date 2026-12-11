@@ -204,3 +204,15 @@ test('an IME Enter (isComposing or keyCode 229) does not commit; a plain Enter d
   await expect(input).toHaveValue('12.50')
   await expect(host).toHaveAttribute('data-events', '[null]')
 })
+
+test('the picker chevron hides through its part, and the picker padding gives its room back', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-money-input class="bare" aria-label="Amount" locale="en-US" value="1050" currencies="USD;EUR"></c2-money-input>')
+  const chevron = page.locator('c2-money-input [part="chevron-icon"]')
+  const picker = page.getByRole('combobox', { name: 'Currency' })
+  await expect(chevron).toBeVisible()
+  const before = (await picker.boundingBox())!.width
+  await page.addStyleTag({ content: '.bare::part(chevron-icon) { display: none } .bare { --c2-money-input__picker--padding: 0 10px }' })
+  await expect(chevron).toBeHidden()
+  await expect.poll(async () => (await picker.boundingBox())!.width).toBe(before - 20)
+  expect(await picker.evaluate((element) => getComputedStyle(element).paddingRight)).toBe('10px')
+})

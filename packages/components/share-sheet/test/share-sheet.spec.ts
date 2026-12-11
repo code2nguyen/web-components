@@ -30,6 +30,40 @@ test('opens as a dialog named by its heading, with the link and the targets as e
   await accessible(page)
 })
 
+test('the copy button, the link row, the close button and the handle are hidden through their parts', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<style>
+      .no-copy::part(copy-button), .no-chrome::part(close-button), .no-chrome::part(handle), .no-link::part(link-row) { display: none }
+    </style>${scenario('open')}`,
+  )
+  const host = sheet(page)
+  const link = page.getByRole('textbox', { name: 'Link' })
+  const row = host.locator('.link-row')
+  const copy = host.locator('c2-copy-button')
+  const close = host.locator('c2-sheet').locator('[part~="close"]')
+  const handle = host.locator('c2-sheet').locator('[part~="handle"]')
+  const targets = host.locator('.targets')
+  for (const part of [copy, close, handle, row]) await expect(part).toBeVisible()
+
+  await host.evaluate((element) => element.classList.add('no-copy'))
+  await expect(copy).toBeHidden()
+  // The link field takes the whole row: neither the button nor its gap stays.
+  expect((await link.boundingBox())!.width).toBeCloseTo((await row.boundingBox())!.width, 0)
+
+  await host.evaluate((element) => element.classList.add('no-chrome'))
+  await expect(close).toBeHidden()
+  await expect(handle).toBeHidden()
+
+  const top = (await targets.boundingBox())!.y
+  const rowTop = (await row.boundingBox())!.y
+  await host.evaluate((element) => element.classList.add('no-link'))
+  await expect(row).toBeHidden()
+  // The targets move up to where the link row started; the sheet hugs the bottom edge, so compare within the body.
+  const body = host.locator('.body')
+  expect((await targets.boundingBox())!.y - (await body.boundingBox())!.y).toBeCloseTo(0, 0)
+  expect(top).toBeGreaterThan(rowTop)
+})
+
 test('a target fires a cancelable share; targets follows the list; a non-http link offers no target', async ({ page, renderScenario }) => {
   await renderScenario(scenario('open targets="reddit;telegram;nope"'))
   await watch(sheet(page), 'share')

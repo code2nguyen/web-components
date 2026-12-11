@@ -1,6 +1,6 @@
 import { html, svg, type TemplateResult } from 'lit'
 
-const icon = (body: TemplateResult) => html`<svg slot="prefix-icon" viewBox="0 0 20 20" aria-hidden="true">${body}</svg>`
+const icon = (body: TemplateResult) => html`<svg slot="prefix-icon" part="menu-icon" viewBox="0 0 20 20" aria-hidden="true">${body}</svg>`
 const line = (d: string) => svg`<path d=${d} fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />`
 const box = (x: number, y: number, width: number, height: number) =>
   svg`<rect x=${x} y=${y} width=${width} height=${height} rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6" />`

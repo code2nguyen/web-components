@@ -35,6 +35,40 @@ test('a timed toast dismisses using the browser clock', async ({ page, renderSce
   await page.clock.fastForward(1100)
   await expect(page.getByText('Temporary', { exact: true })).not.toBeVisible()
 })
+test("a region's toasts hide their icon and dismiss button through the region's parts, leaving no gap", async ({ page, renderScenario }) => {
+  await renderScenario(
+    '<style>.plain::part(toast-icon), .plain::part(toast-close) { display: none }</style><c2-toast-region inline animation-duration="0"></c2-toast-region>',
+  )
+  const region = page.locator('c2-toast-region')
+  await region.evaluate((el) => {
+    const target = el as HTMLElement & { show(options: object): string }
+    target.show({ id: 'saved', message: 'Saved', duration: 0, dismissible: true })
+  })
+  const toast = region.locator('c2-toast')
+  const icon = toast.locator('.icon')
+  const close = page.getByRole('button', { name: 'Dismiss notification' })
+  const content = toast.locator('.content')
+  await expect(icon).toBeVisible()
+  await expect(close).toBeVisible()
+
+  await region.evaluate((element) => element.classList.add('plain'))
+  await expect(icon).toBeHidden()
+  await expect(close).toBeHidden()
+  // The message spans the card from padding to padding: no icon column, no button, no gaps.
+  const card = toast.locator('.toast')
+  const inner = await card.evaluate((element) => {
+    const style = getComputedStyle(element)
+    return (
+      element.getBoundingClientRect().width -
+      parseFloat(style.paddingLeft) -
+      parseFloat(style.paddingRight) -
+      parseFloat(style.borderLeftWidth) -
+      parseFloat(style.borderRightWidth)
+    )
+  })
+  expect((await content.boundingBox())!.width).toBeCloseTo(inner, 0)
+})
+
 test('an action placed at the end sits on the message line, before the dismiss button', async ({ page, renderScenario }) => {
   await renderScenario('<c2-toast-region inline animation-duration="0"></c2-toast-region>')
   const region = page.locator('c2-toast-region')

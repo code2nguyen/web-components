@@ -27,7 +27,7 @@ export interface VideoTile {
   removeEventListener: TypedRemoveEventListener<VideoTile, VideoTileEventMap>
 }
 
-const micOffIcon = html`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+const micOffIcon = html`<svg class="icon" part="mic-off" viewBox="0 0 24 24" aria-hidden="true">
   <line x1="1" y1="1" x2="23" y2="23"></line>
   <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path>
   <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path>
@@ -76,6 +76,11 @@ const pinIcon = html`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
  * @csspart video - The inner `<video>`.
  * @csspart name - The name pill.
  * @csspart surface - The camera-off surface around the avatar.
+ * @csspart mic-off - The struck-through microphone in the name pill of a `muted` participant. Hide it with `::part(mic-off) { display: none }`.
+ * @csspart meter - The three-bar microphone meter in the name pill. Hide it with `::part(meter) { display: none }`.
+ * @csspart hand-badge - The raised-hand badge, top left. Hide it with `::part(hand-badge) { display: none }`.
+ * @csspart pin-badge - The pin badge, top left. Hide it with `::part(pin-badge) { display: none }`.
+ * @csspart signal - The connection bars of a `fair` or `poor` connection, top right. Hide it with `::part(signal) { display: none }`.
  *
  * @internalcomponent c2-avatar
  * @internalcomponent c2-audio-visualizer
@@ -280,6 +285,7 @@ export class VideoTile extends LitElement {
     const audio = this.stream?.getAudioTracks().length ? this.stream : null
     return html`<c2-audio-visualizer
       class="meter"
+      part="meter"
       bars="3"
       .stream=${audio}
       .level=${audio ? undefined : this.level}
@@ -304,12 +310,13 @@ export class VideoTile extends LitElement {
             </div>`
       }
       <div class="badges">
-        ${this.handRaised ? html`<span class="badge hand">${handIcon}</span>` : nothing} ${this.pinned ? html`<span class="badge">${pinIcon}</span>` : nothing}
+        ${this.handRaised ? html`<span class="badge hand" part="hand-badge">${handIcon}</span>` : nothing}
+        ${this.pinned ? html`<span class="badge" part="pin-badge">${pinIcon}</span>` : nothing}
         <slot name="badge"></slot>
       </div>
       <div class="corner">
         <div class="actions"><slot name="actions"></slot></div>
-        ${showSignal ? html`<span class="signal ${this.connection}" aria-hidden="true"><i></i><i></i><i></i></span>` : nothing}
+        ${showSignal ? html`<span class="signal ${this.connection}" part="signal" aria-hidden="true"><i></i><i></i><i></i></span>` : nothing}
       </div>
       <div class="name" part="name"><span class="label">${this.displayName}</span>${this.renderMic()}</div>
       <span class="announce" aria-live="polite">${this.announcement}</span>
