@@ -3,7 +3,6 @@ import { accessible, expect, slotPresenceMatrix } from '../../../../tests/compon
 import type { Autocomplete } from '../src/autocomplete'
 import { test } from './fixture'
 
-// Suggestion rows state their role through ElementInternals, which getByRole cannot see: find them by tag.
 const options = (page: Page) => page.locator('c2-autocomplete c2-list-item')
 
 test('header presence reconciles initially and after later mutations', async ({ page, renderScenario }) => {
@@ -92,8 +91,11 @@ test('loads remote suggestions and aborts a stale request', async ({ page, scena
   const host = page.locator('c2-autocomplete')
   const input = page.getByRole('combobox')
 
+  await input.fill('paris')
+  await expect(input).toHaveAttribute('aria-activedescendant', /option-0$/)
   await input.fill('p')
   await expect(page.getByRole('status')).toHaveText('Loading suggestions…')
+  await expect(input).not.toHaveAttribute('aria-activedescendant')
   await input.fill('par')
   await expect(host).toHaveAttribute('data-aborted', 'p')
   await expect(options(page)).toHaveCount(3)
@@ -286,4 +288,27 @@ test('the built-in text follows the nearest lang', async ({ page, renderScenario
   await page.locator('div[lang]').evaluate((el) => el.setAttribute('lang', 'de'))
   await expect(page.getByRole('status')).toHaveText('No suggestions found.')
   await expect(list).toHaveAttribute('aria-label', 'Ville suggestions')
+})
+
+test('names remote options and tracks keyboard focus inside a modal', async ({ page, scenario }) => {
+  await scenario('remote')
+  await page.locator('form').evaluate((form) => {
+    const dialog = document.createElement('dialog')
+    form.before(dialog)
+    dialog.append(form)
+    dialog.showModal()
+  })
+  const input = page.getByRole('combobox')
+  await input.fill('paris')
+  const list = page.getByRole('listbox', { name: /Search destinations/ })
+  await expect(list).toHaveAttribute('id', (await input.getAttribute('aria-controls'))!)
+  const texas = list.getByRole('option', { name: /Paris.*Texas/ })
+  await expect(texas).toBeVisible()
+  await expect(list.locator('[tabindex="0"]')).toHaveCount(0)
+  await input.press('ArrowDown')
+  await expect(input).toBeFocused()
+  await expect(input).toHaveAttribute('aria-activedescendant', (await texas.getAttribute('id'))!)
+  await input.press('Enter')
+  await expect(page.locator('c2-autocomplete')).toHaveJSProperty('value', 'paris-texas')
+  await expect(input).not.toHaveAttribute('aria-activedescendant')
 })
