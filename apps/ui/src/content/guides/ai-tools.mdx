@@ -13,6 +13,16 @@ c2n provides two complementary tools for coding agents:
 
 When MCP is unavailable, the skill uses a compact bundled catalog for component discovery and reads installed packages' `custom-elements.json` manifests for exact, version-correct APIs. MCP can also run by itself, but installing both gives an agent the component facts and the conventions for applying them well.
 
+## Install both skills with the skills CLI
+
+Use the [skills CLI](https://skills.sh/docs/cli) for `c2n-components` (building and theming UI) and `c2n-upgrade` (migrating an app to a newer c2n release). Run this from your project root and select your agent if prompted.
+
+```bash tag=CodeBlock
+npx skills add code2nguyen/web-components --skill c2n-components --skill c2n-upgrade
+```
+
+This installs only the skills. For live component APIs, [configure `@c2n/mcp` separately](#add-the-c2n-mcp-server-alone). Skip this command if you use the Claude Code plugin or the `@c2n/skill` installer.
+
 ## Claude Code: install the UI-building plugin
 
 Run these commands inside Claude Code. The plugin installs `c2n-components`, `c2n-upgrade`, and the matching MCP server together:
@@ -23,12 +33,6 @@ Run these commands inside Claude Code. The plugin installs `c2n-components`, `c2
 ```
 
 Install the components in the application with `npm install @c2n/components`. Restart Claude Code, then ask it to build a screen with the `c2n-components` skill. The plugin provides the workflow and component facts; `@c2n/components` provides the elements the application ships. Its edit hook checks c2n markup in projects that declare c2n components.
-
-The [skills CLI](https://www.skills.sh/docs/cli) also installs the UI-building skill into Claude Code. This route installs the skill alone, so add the MCP server separately if you want live component APIs:
-
-```bash tag=CodeBlock
-npx skills add code2nguyen/web-components --skill c2n-components -a claude-code
-```
 
 ## Add the c2n MCP server alone
 
