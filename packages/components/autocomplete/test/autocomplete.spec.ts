@@ -292,7 +292,9 @@ test('ArrowUp on a closed panel opens it on the last option, scrolled into view'
   await expect(input).toHaveAttribute('aria-expanded', 'false')
   await input.press('ArrowUp')
   await expect(input).toHaveAttribute('aria-expanded', 'true')
-  await expect(options(page).last()).toBeInViewport()
+  const last = options(page).last()
+  await expect(input).toHaveAttribute('aria-activedescendant', (await last.getAttribute('id'))!)
+  await expect(last).toBeInViewport()
 })
 
 test('a short list keeps the header and footer in a space a full list would not', async ({ page, renderScenario }) => {
