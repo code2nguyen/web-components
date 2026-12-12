@@ -204,9 +204,15 @@ select.value = ['FR']
 select.open = true
 ```
 
+## Keyboard
+
+- Enter, Space, ArrowDown or ArrowUp on the trigger opens the dropdown on the selected option (else the first enabled one). An arrow pressed right after opening already moves from it, skipping disabled options.
+- In the open list, the arrows move between enabled options, Home and End go to the first and last, and typing a letter jumps to a matching option. Enter or Space picks the focused option.
+- A pick in single-select mode, or Escape, closes the dropdown and returns focus to the trigger. Reopening starts from the option just picked. Tab leaves the select and closes the dropdown.
+- With `searchable`, focus goes to the search field when the dropdown opens; ArrowDown moves to the first match.
+
 ## Search, groups and actions
 
-- **Keyboard.** With the first option selected, press Enter to open, ArrowDown to move to the next enabled option and Enter to select it. Focus returns to the trigger in single-select mode. Reopen to continue from that option. Home and End move to the first and last enabled options.
 - **Groups.** An `<h3>` (any heading level) or an `<hr>` among the options is a group heading or a divider. The list skips them for selection and the keyboard; style them with the `--c2-list__heading--*` and `--c2-list__divider--*` variables on the select.
 - **Search.** `searchable` puts a filter field above the options. It takes focus when the dropdown opens and hides the options whose text does not contain what was typed (case and accents ignored), and a heading with nothing left in its group. ArrowDown moves to the first match and Enter picks it; ArrowUp from the first match returns to the field, and typing on an option goes on in the field. The search lives only while the dropdown is open. When nothing matches, the `empty` slot (default "No matching options") shows.
 - **Server search.** Every keystroke fires `search-change` with `detail.query`. Cancel it to filter yourself: the select then shows every option it holds, so replace them with the server's answer, and set `loading` meanwhile (the `loading` slot, default "Loading…").
