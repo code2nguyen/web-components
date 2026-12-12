@@ -903,9 +903,17 @@ export class Autocomplete extends LitElement {
   }
 
   private renderStatus() {
-    if (this.loading) return html`<div class="status" role="status"><slot name="loading">${this.msg.t('loading')}</slot></div>`
-    if (this.loadError) return html`<div class="status status--error" role="status"><slot name="error">${this.msg.t('loadError')}</slot></div>`
-    if (!this.results.length && !this.showCreate) return html`<div class="status" role="status"><slot name="empty">${this.msg.t('empty')}</slot></div>`
+    // Out of the tab order, though it scrolls (Firefox makes a scroller with no focusable child a tab stop), and a press
+    // on it keeps focus in the input, as one on an option does: focus stays on the combobox.
+    const keepFocus = (event: PointerEvent) => event.preventDefault()
+    if (this.loading)
+      return html`<div class="status" role="status" tabindex="-1" @pointerdown=${keepFocus}><slot name="loading">${this.msg.t('loading')}</slot></div>`
+    if (this.loadError)
+      return html`<div class="status status--error" role="status" tabindex="-1" @pointerdown=${keepFocus}>
+        <slot name="error">${this.msg.t('loadError')}</slot>
+      </div>`
+    if (!this.results.length && !this.showCreate)
+      return html`<div class="status" role="status" tabindex="-1" @pointerdown=${keepFocus}><slot name="empty">${this.msg.t('empty')}</slot></div>`
     return nothing
   }
 
@@ -977,10 +985,12 @@ export class Autocomplete extends LitElement {
     }
     if (changed.has('suggestions') && !this.dataSource && this.focused && this.value.trim().length >= this.minQueryLength) void this.load()
     if (changed.has('open') && this.overlay && this.overlay.open !== this.open) this.overlay.open = this.open
-    // `open` too: the active option has no id while the panel is closed, so one set before the panel opened is scrolled
-    // to once it does.
     if ((changed.has('activeIndex') || changed.has('open')) && this.open && this.activeIndex >= 0) {
-      this.renderRoot.querySelector<HTMLElement>(`#${this.activeOptionId}`)?.scrollIntoView({ block: 'nearest' })
+      const scroll = () => this.renderRoot.querySelector<HTMLElement>(`#${this.activeOptionId}`)?.scrollIntoView({ block: 'nearest' })
+      // Opening: the overlay shows its popover in its own update, after this one, and lays it out in the next frame
+      // (Firefox does not scroll an option that is not laid out yet). An option made active while open scrolls at once.
+      if (changed.has('open')) void this.overlay?.updateComplete.then(() => requestAnimationFrame(scroll))
+      else scroll()
     }
     this.syncFormState()
   }
