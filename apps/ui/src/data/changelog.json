@@ -2,6 +2,84 @@
   "repository": "https://github.com/code2nguyen/web-components",
   "releases": [
     {
+      "version": "1.0.37",
+      "date": "2026-12-12",
+      "sections": [
+        {
+          "type": "fix",
+          "title": "Fixes",
+          "items": [
+            {
+              "scopes": ["autocomplete"],
+              "text": "Keep a scrolling status out of the tab order and scroll to the active option once open",
+              "hash": "d153154"
+            },
+            {
+              "scopes": ["mcp"],
+              "text": "Keep the matched line on a search hit missing from the installed version",
+              "hash": "6485f4c"
+            },
+            {
+              "scopes": ["mcp"],
+              "text": "Say when a search hit's package is not installed",
+              "hash": "74042b3"
+            },
+            {
+              "scopes": ["list"],
+              "text": "Drop the rows' tab stop when a combobox takes over focus",
+              "hash": "2885536"
+            },
+            {
+              "scopes": ["autocomplete"],
+              "text": "Scroll a long status message and the active option into view",
+              "hash": "9ba678e"
+            },
+            {
+              "scopes": ["select"],
+              "text": "Move an early arrow key without a synthetic keydown",
+              "hash": "879d6f7"
+            },
+            {
+              "scopes": ["list"],
+              "text": "Make a row focused by script the current row",
+              "hash": "00cdcc7"
+            },
+            {
+              "scopes": ["select"],
+              "text": "Reopen on the option reached with an early arrow key",
+              "hash": "3db12fc"
+            },
+            {
+              "scopes": ["mcp"],
+              "text": "Surface specialized fields and their installed APIs in search",
+              "hash": "fe70d1d"
+            },
+            {
+              "scopes": ["autocomplete"],
+              "text": "Expose suggestion roles and keep focus on the combobox",
+              "hash": "530a2fc"
+            },
+            {
+              "scopes": ["select"],
+              "text": "Keep the first arrow key pressed immediately after opening",
+              "hash": "7a4cfb6"
+            }
+          ]
+        },
+        {
+          "type": "site",
+          "title": "Docs site & examples",
+          "items": [
+            {
+              "scopes": ["examples"],
+              "text": "Delegate Svelte button activation without suppressing warnings",
+              "hash": "bde9b5d"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.0.36",
       "date": "2026-12-12",
       "sections": [
