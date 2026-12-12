@@ -417,6 +417,18 @@ export class Select extends LitElement {
       return
     }
     event.preventDefault()
+    // The popover opens synchronously, but its toggle event hands focus to the list in a later task.
+    // An arrow that reaches the trigger in between is already navigation, not another request to open.
+    if (!this.searchable && this.menu.matches(':popover-open') && !this.readonly && !this.effectiveDisabled) {
+      const current = this.focusedOption()
+      if (!current) return
+      // Let the list initialize its roving tabindex before moving it, just as on a normal open.
+      current.focus()
+      const rows = this.visibleRows()
+      const next = rows[rows.indexOf(current) + (event.code === 'ArrowDown' ? 1 : -1)]
+      if (next) this.focusRow(next)
+      return
+    }
     this.toggle(true)
   }
 

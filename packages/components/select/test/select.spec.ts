@@ -122,6 +122,30 @@ const focused = (page: Page) =>
     return active?.localName === 'c2-list-item' ? active.textContent?.trim() : active?.localName
   })
 
+for (const [key, start, target, value] of [
+  ['ArrowDown', 'a', 'Berry', 'b'],
+  ['ArrowUp', 'b', 'Apple', 'a'],
+]) {
+  test(`${key} immediately after opening moves from the preselected option before toggle fires`, async ({ page, renderScenario, tab }) => {
+    await renderScenario(`<c2-select value="${start}">
+      <c2-list-item value="a">Apple</c2-list-item>
+      <c2-list-item value="x" disabled>Apricot</c2-list-item>
+      <c2-list-item value="b">Berry</c2-list-item>
+    </c2-select>`)
+    await tab()
+    // Keep trigger activation and the next key in one task so the native toggle event cannot run between them.
+    await page.getByRole('button').evaluate((trigger: HTMLButtonElement, key) => {
+      trigger.click()
+      trigger.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true }))
+    }, key)
+    await expect.poll(() => focused(page)).toBe(target)
+    await expect(option(page, target)).toHaveJSProperty('tabIndex', 0)
+    await page.keyboard.press('Enter')
+    await expect(page.locator('c2-select')).toHaveJSProperty('value', [value])
+    await expect.poll(() => focused(page)).toBe('c2-select')
+  })
+}
+
 test('an option is picked with the keyboard alone, and focus returns to the trigger', async ({ page, renderScenario, tab }) => {
   await renderScenario(`<c2-select placeholder="Choose fruit">${rows}<c2-list-item value="c">Cherry</c2-list-item></c2-select><button>After</button>`)
   const host = page.locator('c2-select')
