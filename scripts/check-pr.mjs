@@ -44,7 +44,10 @@ const GENERATED = [
 const generatedChanges = () =>
   spawnSync('git', ['status', '--porcelain', '--untracked-files=all', '--', ...GENERATED], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }).stdout.trim()
 
-/** [name, command, { build?, browser?, generated? }]: a build or browser step is skipped under --fast; a generated step is followed by the HEAD comparison. */
+/**
+ * [name, command, { build?, browser?, generated?, after? }]: a build or browser step is skipped under --fast; a generated step is followed by the
+ * HEAD comparison; a step with `after` reads that step's output, so it fails without running when that step did not pass (it would read a stale build).
+ */
 const STEPS = [
   ['build', 'pnpm run build', { build: true }],
   ['build umbrella', 'pnpm run build:umbrella', { build: true }],
@@ -62,6 +65,8 @@ const STEPS = [
   ['check:docs-mdx', 'pnpm run check:docs-mdx'],
   ['docs:check', 'pnpm run docs:check'],
   ['check:dogfood', 'pnpm run check:dogfood'],
+  // Reads apps/ui/dist, so it runs only after this run's ui:build (skipped with --fast, like the build).
+  ['check:inert', 'pnpm run check:inert', { build: true, after: 'ui:build' }],
   ['check:agent-docs', 'pnpm run check:agent-docs'],
   ['check:lifecycle', 'pnpm run check:lifecycle'],
   // What reachability, app markup, the lab and the gap matrix read: rebuilt even with --fast, as component-tests.yml does
@@ -83,6 +88,15 @@ const results = []
 for (const [name, command, options = {}] of STEPS) {
   if (fast && (options.build || options.browser)) {
     results.push({ name, status: 'skipped', seconds: 0 })
+    continue
+  }
+  const prerequisite = options.after && results.find((result) => result.name === options.after)
+  if (prerequisite && prerequisite.status !== 'ok') {
+    const log = join(logDir, `${name.replace(/[^a-z0-9]+/gi, '-')}.log`)
+    mkdirSync(logDir, { recursive: true })
+    writeFileSync(log, `$ ${command}\nnot run: ${options.after} did not pass\n`)
+    results.push({ name, status: 'FAILED', seconds: 0, log })
+    console.log(`[check:pr] ${name} … FAILED (not run: ${options.after} did not pass)`)
     continue
   }
   process.stdout.write(`[check:pr] ${name} … `)

@@ -55,6 +55,11 @@ jobs:
           # GOOGLE_MAPS_API_KEY repository secret, when set, takes its place.
           PUBLIC_GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY || 'AIzaSyB9u7tyP1OSxruJJeVvksagghg-3pGHI6Y' }}
 
+      # A c2-* tag written plainly in an .astro file is server-rendered behind defer-hydration, which nothing removes
+      # outside an island: the element never hydrates (a chart that never draws, a copy button that copies nothing).
+      - name: No c2-* element in the built site is left inert behind defer-hydration
+        run: pnpm run check:inert
+
       - name: Check the @c2n/components bundle size
         run: pnpm run check:bundle-size
 
