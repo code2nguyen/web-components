@@ -274,6 +274,7 @@ export class List extends LitElement {
    */
   private handleFocusIn = (event: FocusEvent): void => {
     const row = this.items.find((item) => item.contains(event.target as Node))
+    if (this.externalFocus) return
     if (row && !row.disabled) this.focusedItem = row
     if (this.rovingActive) this.writeRovingTabindex()
     else this.activateRoving()
@@ -402,6 +403,12 @@ export class List extends LitElement {
     // Frameworks (and Astro islands) may set `value` as a `;`-separated string property instead of an attribute.
     if (changedProperties.has('value') && typeof this.value === 'string') {
       this.value = arrayPropertyConverter.fromAttribute(this.value)
+    }
+    // A composing combobox took over focus after the list was used: the rows give up their tab stop, or Tab would leave
+    // the combobox's input for a row. Removing the attribute, not writing -1: the rows were never meant to be focusable.
+    if (changedProperties.has('externalFocus') && this.externalFocus && this.rovingActive) {
+      this.rovingActive = false
+      for (const item of this.items) item.removeAttribute('tabindex')
     }
   }
 
