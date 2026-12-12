@@ -48,7 +48,7 @@ const registry: Registry = {
   tagIndex: { 'c2-line-chart': 'line-chart', 'c2-chart-series': 'line-chart', 'c2-bar-chart': 'bar-chart', 'c2-button': 'button' },
   packageIndex: { '@c2n/chart': 'line-chart', '@c2n/button': 'button' },
   theme: { package: '@c2n/theme', install: { npm: '', imports: [] }, tokens: [], mapping: {}, darkMode: '' },
-  guides: { workflow: '', theming: '', 'variant-components': '', frameworks: '' },
+  guides: { workflow: '', theming: '', 'variant-components': '', frameworks: '', reporting: '' },
 }
 
 function project(

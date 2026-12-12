@@ -53,7 +53,7 @@ Restart the agent after adding its MCP configuration, then ask it to use the c2n
 | `validate_markup`    | Checks markup/CSS you wrote: native controls to replace, unknown tags/attributes/slots/events/variables                                                                |
 | `report_issue`       | Drafts a GitHub issue for a component problem (version, framework, checked repro and how it was run, existing issues) and a pre-filled form link; never submits        |
 | `get_changes`        | What changed after a version, up to another: breaking changes with their migration notes, fixes, features; filtered to the components the app uses (`tags`)            |
-| `get_workflow_guide` | `workflow`, `theming`, `variant-components`, `frameworks`                                                                                                              |
+| `get_workflow_guide` | `workflow`, `theming`, `variant-components`, `frameworks`, `reporting`                                                                                                 |
 
 Gallery cards are served with a generated summary of what they change and CSS whose colours follow the `--c2-theme--*` tokens wherever a literal equals a token's value (`var(--c2-theme--color-outline, #d4d4d8)`), so a copied card follows the application's theme and dark mode. Each card also links light and dark PNG captures hosted with the docs site (`gallery-shots/<component>/<slug>.<theme>.png`, written by `apps/ui/scripts/gallery-shots.mjs` in the Pages deploy).
 

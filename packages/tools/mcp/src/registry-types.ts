@@ -36,7 +36,7 @@ export interface ChangeRelease {
   sections: { type: ChangeType; items: ChangeItem[] }[]
 }
 
-export type GuideTopic = 'workflow' | 'theming' | 'variant-components' | 'frameworks'
+export type GuideTopic = 'workflow' | 'theming' | 'variant-components' | 'frameworks' | 'reporting'
 
 export interface ComponentEntry {
   id: string

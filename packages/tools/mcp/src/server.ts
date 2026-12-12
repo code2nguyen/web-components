@@ -24,7 +24,7 @@ import { searchComponents, searchExamples } from './search.ts'
 import { changesAnswer } from './changes.ts'
 import { deferLog, logCall } from './call-log.ts'
 
-const GUIDE_TOPICS = ['workflow', 'theming', 'variant-components', 'frameworks'] as const
+const GUIDE_TOPICS = ['workflow', 'theming', 'variant-components', 'frameworks', 'reporting'] as const
 const readOnly = { readOnlyHint: true, openWorldHint: false } as const
 
 function text(value: string, max?: number) {
@@ -112,7 +112,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
         'When a look repeats, call generate_variant (css | html | lit) instead of repeating inline styles.',
         'Before finishing, call validate_markup on the markup and CSS you wrote and fix what it reports.',
         'When you notice c2n itself could be better (a component bug, a missing feature or component, a workaround or hack you had to write, docs or an answer of this server that is wrong), mark any workaround with a `c2n-workaround: <reason>` comment (for a component bug, or documented behaviour that does not work, only after running the documented markup against the real element, in a test or the page, and seeing it fail: reading the built code is not a reproduction; a missing feature needs no run) and ask the developer whether to report it: once per problem, at the end of the task unless it blocks you. If they agree, draft it with report_issue; they review and submit it, you never do.',
-        'get_workflow_guide explains the application workflow, theming, variant components and framework notes.',
+        'get_workflow_guide explains the application workflow, theming, variant components, framework notes and how to confirm and report what c2n could improve.',
       ].join(' '),
     },
   )
@@ -616,7 +616,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
     {
       title: 'Get workflow guide',
       description:
-        'The c2n application workflow guides: `workflow` (theme once, use tags, name what repeats), `theming`, `variant-components`, `frameworks` (plain HTML, Lit, Astro, React, Vue, SSR).',
+        'The c2n application workflow guides: `workflow` (theme once, use tags, name what repeats), `theming`, `variant-components`, `frameworks` (plain HTML, Lit, Astro, React, Vue, SSR), `reporting` (confirming and reporting what c2n could improve).',
       inputSchema: { topic: z.enum(GUIDE_TOPICS).default('workflow') },
       annotations: readOnly,
     },
