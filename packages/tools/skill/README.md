@@ -99,7 +99,7 @@ For Claude Code the installer also adds a `PostToolUse` hook to `.claude/setting
 2. Gets facts from the MCP tools (`get_component`, `get_examples`, `get_theme`), falling back to a compact component catalog for discovery and the installed `custom-elements.json` files for exact APIs.
 3. Themes once with `@c2n/theme`, uses the tags directly, and turns every repeated pattern into a CSS-class variant, a wrapper component, a Lit subclass or a composed component.
 
-`references/` holds the workflow, theming, variant and framework guides. `component-catalog.md` is a generated discovery index, not an API reference; installed component manifests provide version-correct API facts when MCP is unavailable.
+`SKILL.md` is a short index: the workflow, the rules specific to c2n and which reference to read when. `references/` holds the workflow, theming, variant, framework and reporting guides, also served by the MCP tool `get_workflow_guide`. `component-catalog.md` is a generated discovery index, not an API reference; installed component manifests provide version-correct API facts when MCP is unavailable.
 
 ## Development
 
