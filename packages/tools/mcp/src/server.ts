@@ -99,7 +99,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
       instructions: [
         'c2n web components (Lit custom elements, tag prefix c2-, npm scope @c2n).',
         'In a project that uses them, build every control and widget from a c2-* element rather than a native element or a hand-rolled one (c2-button, not <button>; c2-text-field, c2-select, c2-modal, c2-table, …), even when the request does not mention c2n;',
-        'Use search_components by intent before settling on a generic field or custom composition. Prefer a specialized component unless you can demonstrate a limitation in the installed version.',
+        'use search_components by intent before settling on a generic field or a custom composition, and prefer a specialized component unless you can demonstrate a limitation in the installed version.',
         'Their APIs change between releases, so never write a c2-* tag, attribute, slot, event or --c2-* variable from memory:',
         'call get_component for every component before using it, and use only the names it returns.',
         'Start with list_components or search_components, then get_component for the API and get_examples for markup.',
@@ -265,7 +265,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
                   return lines.join('\n  ')
                 }
                 const events = (api ?? element).events.map((event) => event.name)
-                lines.push(`\`import '${path}'\`${installed ? ` (installed ${installed.version})` : ''}`)
+                lines.push(`\`import '${path}'\`${installed ? ` (installed ${installed.version})` : ` (not installed: \`${component.install.npm}\`)`}`)
                 if (events.length) lines.push(`events: ${events.join(', ')}`)
               }
               lines.push(`matched: ${matches.join(', ')}`)
