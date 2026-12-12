@@ -3,6 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/%40c2n%2Fcomponents?label=%40c2n%2Fcomponents)](https://www.npmjs.com/package/@c2n/components)
 [![Component tests](https://github.com/code2nguyen/web-components/actions/workflows/component-tests.yml/badge.svg)](https://github.com/code2nguyen/web-components/actions/workflows/component-tests.yml)
 [![npm downloads](https://img.shields.io/npm/dm/%40c2n%2Fcomponents?label=downloads)](https://www.npmjs.com/package/@c2n/components)
+[![skills.sh](https://skills.sh/b/code2nguyen/web-components)](https://skills.sh/code2nguyen/web-components)
 [![License](https://img.shields.io/github/license/code2nguyen/web-components)](LICENSE)
 
 **Every building block your AI needs to ship a web app.** 100+ components and 700+ ready-made variants, built with AI and for AI. Your coding agent reads the exact API of every element over MCP and composes it into real apps, in plain HTML, React, Vue, Angular, Astro or anything that speaks the DOM.
