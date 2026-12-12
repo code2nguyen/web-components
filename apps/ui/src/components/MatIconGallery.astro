@@ -2,6 +2,7 @@
 import { materialIconNames } from '../data/material-icon-names'
 import MdxCodeBlock from './MdxCodeBlock.astro'
 import SiteTextField from './ui/SiteTextField.astro'
+import { rawElement } from '../utils/raw-element'
 
 const items = materialIconNames.map((name) => ({
   name,
@@ -24,7 +25,7 @@ const studioCode = '<c2-mat-icon>home</c2-mat-icon>'
           <Fragment set:html={markup} />
           <span class="mat-icon-gallery__label">{name}</span>
         </button>
-        <c2-copy-button class="mat-icon-gallery__copy" pin value={markup} label={`Copy ${name} HTML`} />
+        <Fragment set:html={rawElement('c2-copy-button', { class: 'mat-icon-gallery__copy', pin: true, value: markup, label: `Copy ${name} HTML` })} />
       </div>
     ))
   }
@@ -99,7 +100,7 @@ const studioCode = '<c2-mat-icon>home</c2-mat-icon>'
     color: var(--site-color-on-surface);
     cursor: pointer;
   }
-  .mat-icon-gallery__copy {
+  :global(.mat-icon-gallery__copy) {
     z-index: 1;
     --c2-copy-button__pin--offset-x: 5px;
     --c2-copy-button__pin--offset-y: 5px;

@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content'
 import Main from '../../layouts/Main.astro'
+import DocComponentLayout from '../../layouts/DocComponentLayout.astro'
 import ComponentGallery from '../../components/ComponentGallery.astro'
 import { COMPONENT_CATEGORIES } from '../../schemas'
 
@@ -9,30 +10,28 @@ const groups = COMPONENT_CATEGORIES.filter((category) => components.some((compon
 const slug = (category: string) => category.toLowerCase().replace(/\s+/g, '-')
 ---
 
-<Main title="Components · c2n web components" section="components">
-  <div class="component-page">
-    <header class="component-page__header">
-      <p class="eyebrow">Component directory</p>
-      <h1>Components</h1>
-      <p>
-        Explore {components.length} live components. Each preview is the real element; open one for its usage, gallery, API and theming controls. Install them all
-        from
-        <code>@c2n/components</code>, then import only the entries your app uses.
-      </p>
-    </header>
-    <nav class="component-page__categories" aria-label="Component categories">
-      {groups.map((category) => <a href={`#${slug(category)}`}>{category}</a>)}
-    </nav>
-    <ComponentGallery />
-  </div>
+<Main title="Components · c2n web components" withSidebar section="components">
+  <DocComponentLayout section="components" wide>
+    <div class="component-page">
+      <header class="component-page__header">
+        <p class="eyebrow">Component directory</p>
+        <h1>Components</h1>
+        <p>
+          Explore {components.length} live components. Each preview is the real element; open one for its usage, gallery, API and theming controls. Install them all
+          from{' '}<code>@c2n/components</code>, then import only the entries your app uses.
+        </p>
+      </header>
+      <nav class="component-page__categories" aria-label="Component categories">
+        {groups.map((category) => <a href={`#${slug(category)}`}>{category}</a>)}
+      </nav>
+      <ComponentGallery />
+    </div>
+  </DocComponentLayout>
 </Main>
 
 <style lang="scss">
+  // Inside the docs layout, which gives the page its width, gutter and padding.
   .component-page {
-    max-width: var(--site-page-max-width);
-    margin: 0 auto;
-    padding: 48px var(--site-gutter) 96px;
-
     &__header {
       max-width: 760px;
       h1 {

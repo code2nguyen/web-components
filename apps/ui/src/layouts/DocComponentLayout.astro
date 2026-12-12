@@ -18,8 +18,20 @@ interface Props {
   view?: 'docs' | 'gallery' | 'api'
   /** Number of gallery cards; undefined hides the Gallery tab. */
   galleryCount?: number
+  /** Drops the table-of-contents column and the prose wrapper (its width cap and type), so the content spans the rest of the page: the component directory. */
+  wide?: boolean
 }
-const { componentId, currentId = componentId, section = 'components', headings = [], title, description, view = 'docs', galleryCount } = Astro.props
+const {
+  componentId,
+  currentId = componentId,
+  section = 'components',
+  headings = [],
+  title,
+  description,
+  view = 'docs',
+  galleryCount,
+  wide = false,
+} = Astro.props
 ---
 
 {
@@ -31,7 +43,7 @@ const { componentId, currentId = componentId, section = 'components', headings =
     <SiteSidebar section={section} currentId={currentId} drawer />
   </nav>
 
-  <div class="docs">
+  <div class:list={['docs', { 'docs--wide': wide }]}>
     <aside class="docs__sidebar" id="docs-sidebar">
       <SiteSidebar section={section} currentId={currentId} />
     </aside>
@@ -52,7 +64,7 @@ const { componentId, currentId = componentId, section = 'components', headings =
     </aside>
 
     <article class="docs__content">
-      <div class="prose">
+      <div class:list={[{ prose: !wide }]}>
         {
           title && (
             <header class="docs__header">
@@ -206,6 +218,15 @@ const { componentId, currentId = componentId, section = 'components', headings =
         border-width: 0 0 0 1px;
         box-shadow: none;
       }
+    }
+  }
+
+  // The component directory: no table of contents, so the content takes the aside's column too. Before the media
+  // queries, so the small-screen single column still wins.
+  .docs--wide {
+    grid-template-columns: var(--site-sidebar-width) minmax(0, 1fr);
+    .docs__aside {
+      display: none;
     }
   }
 

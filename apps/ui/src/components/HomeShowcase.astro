@@ -2,7 +2,22 @@
 import logoRef from '../assets/logo.svg?raw'
 import { rawElement } from '../utils/raw-element'
 
+// Every c2-* element in the showcase is written as raw HTML (`set:html`, `rawElement`). Written as plain tags,
+// `@astrojs/lit` server-renders them, drops their JSON and non-reflected attributes, and marks them
+// `defer-hydration`, which nothing removes outside an island: they would stay inert (no charts, no highlighting, no
+// interaction). Raw markup ships them as plain elements that the <script> below upgrades. The raw elements carry no
+// Astro scope class, hence the global style block (every selector sits under `.showcase`).
+
 const editorExample = '<c2-card>\n  <h2 slot="header">Hello</h2>\n  <c2-button>Ship it</c2-button>\n</c2-card>'
+// Raw markup like the charts: server-rendered, the editor shipped as inert text behind `defer-hydration`, so its
+// syntax highlighting (which runs in the browser) never started.
+const editorMarkup = rawElement('c2-code-editor', {
+  class: 'showcase__editor',
+  language: 'html',
+  'line-numbers': true,
+  'aria-label': 'Example markup',
+  value: editorExample,
+})
 const flowMarkup = rawElement('c2-flow', {
   class: 'showcase__flow',
   editable: true,
@@ -13,6 +28,77 @@ const flowMarkup = rawElement('c2-flow', {
   ],
   edges: [{ source: 'design', target: 'build' }],
 })
+// The charts draw on the client only. Written as plain tags, `@astrojs/lit` would server-render them empty, set
+// `data`, `legend` and `labels` as properties (gone from the HTML) and mark them `defer-hydration`, which nothing
+// removes outside an island, so they would never draw. Raw markup ships them as plain elements (see utils/raw-element.ts).
+const visitsSeries = rawElement('c2-chart-series', { field: 'visits', label: 'Visits' })
+const areaChartMarkup = rawElement(
+  'c2-area-chart',
+  {
+    class: 'showcase__chart',
+    'label-field': 'day',
+    curve: 'smooth',
+    legend: 'none',
+    data: [
+      { day: 'Mon', visits: 180 },
+      { day: 'Tue', visits: 240 },
+      { day: 'Wed', visits: 205 },
+      { day: 'Thu', visits: 315 },
+      { day: 'Fri', visits: 285 },
+      { day: 'Sat', visits: 380 },
+      { day: 'Sun', visits: 420 },
+    ],
+  },
+  visitsSeries,
+)
+const donutChartMarkup = rawElement(
+  'c2-pie-chart',
+  {
+    class: 'showcase__chart showcase__chart--donut',
+    'label-field': 'channel',
+    'inner-radius': 0.57,
+    'outer-radius': 0.82,
+    legend: 'none',
+    labels: 'none',
+    data: [
+      { channel: 'Direct', visits: 46 },
+      { channel: 'Search', visits: 32 },
+      { channel: 'Social', visits: 22 },
+    ],
+  },
+  visitsSeries,
+)
+const tableMarkup = rawElement(
+  'c2-table',
+  {
+    class: 'showcase__table',
+    'row-key': 'id',
+    stripe: true,
+    rows: [
+      { id: '1', name: 'Ada Lovelace', team: 'Design', status: 'Active' },
+      { id: '2', name: 'Grace Hopper', team: 'Engineering', status: 'Active' },
+      { id: '3', name: 'Alan Turing', team: 'Research', status: 'Away' },
+      { id: '4', name: 'Radia Perlman', team: 'Networks', status: 'Active' },
+    ],
+  },
+  [
+    rawElement('c2-table-column', { field: 'name', header: 'Name', width: '2fr' }),
+    rawElement('c2-table-column', { field: 'team', header: 'Team', width: '1.4fr' }),
+    rawElement('c2-table-column', { field: 'status', header: 'Status', width: '1fr' }),
+  ].join(''),
+)
+// Server-rendered, the stat cannot know its icon slot is empty and draws the empty icon box.
+const statMarkup = rawElement(
+  'c2-stat',
+  { class: 'showcase__stat', value: '24.8k', label: 'Weekly visits', tone: 'positive' },
+  rawElement('c2-badge', { slot: 'trend', tone: 'success' }, '+12.4%'),
+)
+const sparklineMarkup = rawElement('c2-sparkline', {
+  'aria-label': 'Weekly visits trend',
+  type: 'area',
+  tone: 'positive',
+  data: [12.2, 15.4, 14.7, 18.3, 20.1, 19.5, 24.8],
+})
 ---
 
 <div class="showcase" aria-label="Live examples of c2n components">
@@ -21,11 +107,16 @@ const flowMarkup = rawElement('c2-flow', {
     <strong>One system.<br />Every screen.</strong>
     <p>Compose accessible, themeable elements into the app you have in mind.</p>
     <span class="showcase__mark" aria-hidden="true"><Fragment set:html={logoRef} /></span>
+    <div class="showcase__install">
+      <span>Install once, use anywhere</span>
+      <code>npm i @c2n/components</code>
+    </div>
   </div>
 
   <div class="showcase__tile">
     <span class="showcase__label">Inputs</span>
-    <div class="showcase__fields">
+    <Fragment
+      set:html={`<div class="showcase__fields">
       <c2-text-field aria-label="Email" placeholder="name@example.com"></c2-text-field>
       <c2-select aria-label="Project" value="design">
         <c2-list-item value="design">Design workspace</c2-list-item>
@@ -40,12 +131,14 @@ const flowMarkup = rawElement('c2-flow', {
         <c2-button class="showcase__button showcase__button--outline">Preview</c2-button>
         <c2-button class="showcase__button showcase__button--ghost">Reset</c2-button>
       </div>
-    </div>
+    </div>`}
+    />
   </div>
 
   <div class="showcase__tile">
     <span class="showcase__label">Data display</span>
-    <c2-card class="showcase__card">
+    <Fragment
+      set:html={`<c2-card class="showcase__card">
       <strong slot="header">Project workspace</strong>
       <span>Everything your team needs in one place.</span>
     </c2-card>
@@ -53,54 +146,40 @@ const flowMarkup = rawElement('c2-flow', {
       <c2-badge tone="success">Shipped</c2-badge>
       <c2-badge tone="warning">In review</c2-badge>
       <c2-status-light tone="success" pulse>Live</c2-status-light>
-    </div>
+    </div>`}
+    />
     <div class="showcase__display-extras">
-      <c2-qr-code value="https://github.com/code2nguyen/web-components" size="72" aria-label="c2n project QR code"></c2-qr-code>
+      <Fragment set:html={`<c2-qr-code value="https://github.com/code2nguyen/web-components" size="72" aria-label="c2n project QR code"></c2-qr-code>`} />
       <div class="showcase__avatars" aria-label="Project contributors">
-        <c2-avatar name="Maya" src="/web-components/media/avatars/maya.jpg"></c2-avatar>
+        <Fragment
+          set:html={`<c2-avatar name="Maya" src="/web-components/media/avatars/maya.jpg"></c2-avatar>
         <c2-avatar name="Jordan" src="/web-components/media/avatars/jordan.jpg"></c2-avatar>
-        <c2-avatar name="Lin" src="/web-components/media/avatars/lin.jpg"></c2-avatar>
+        <c2-avatar name="Lin" src="/web-components/media/avatars/lin.jpg"></c2-avatar>`}
+        />
       </div>
     </div>
   </div>
 
   <div class="showcase__tile">
     <span class="showcase__label">Editors</span>
-    <c2-code-editor class="showcase__editor" language="html" line-numbers value={editorExample}></c2-code-editor>
+    <Fragment set:html={editorMarkup} />
     <Fragment set:html={flowMarkup} />
   </div>
 
   <div class="showcase__tile">
     <span class="showcase__label">Area chart</span>
-    <c2-area-chart
-      class="showcase__chart"
-      label-field="day"
-      curve="smooth"
-      legend="none"
-      data='[{"day":"Mon","visits":180},{"day":"Tue","visits":240},{"day":"Wed","visits":205},{"day":"Thu","visits":315},{"day":"Fri","visits":285},{"day":"Sat","visits":380},{"day":"Sun","visits":420}]'
-    >
-      <c2-chart-series field="visits" label="Visits"></c2-chart-series>
-    </c2-area-chart>
+    <Fragment set:html={areaChartMarkup} />
   </div>
 
   <div class="showcase__tile">
     <span class="showcase__label">Donut chart</span>
-    <c2-pie-chart
-      class="showcase__chart showcase__chart--donut"
-      label-field="channel"
-      inner-radius="0.57"
-      outer-radius="0.82"
-      legend="none"
-      labels="none"
-      data='[{"channel":"Direct","visits":46},{"channel":"Search","visits":32},{"channel":"Social","visits":22}]'
-    >
-      <c2-chart-series field="visits" label="Visits"></c2-chart-series>
-    </c2-pie-chart>
+    <Fragment set:html={donutChartMarkup} />
   </div>
 
   <div class="showcase__tile">
     <span class="showcase__label">Progress display</span>
-    <div class="showcase__progress">
+    <Fragment
+      set:html={`<div class="showcase__progress">
       <div class="showcase__progress-bars">
         <c2-progress value="72" show-value>Build complete</c2-progress>
         <c2-progress value="48" show-value>Assets processed</c2-progress>
@@ -116,49 +195,41 @@ const flowMarkup = rawElement('c2-flow', {
     >
       Release checklist
       <span slot="value">3 of 4</span>
-    </c2-progress>
+    </c2-progress>`}
+    />
   </div>
 
   <div class="showcase__tile">
     <span class="showcase__label">Statistics</span>
-    <c2-stat class="showcase__stat" value="24.8k" label="Weekly visits" tone="positive">
-      <c2-badge slot="trend" tone="success">+12.4%</c2-badge>
-    </c2-stat>
-    <c2-rate class="showcase__rate" aria-label="Example rating" value="4.5" allow-half></c2-rate>
+    <Fragment set:html={statMarkup} />
+    <Fragment set:html={`<c2-rate class="showcase__rate" aria-label="Example rating" value="4.5" allow-half></c2-rate>`} />
     <div class="showcase__trend">
       <span>Last 7 days</span>
-      <c2-sparkline aria-label="Weekly visits trend" type="area" tone="positive" data="[12.2,15.4,14.7,18.3,20.1,19.5,24.8]"></c2-sparkline>
+      <Fragment set:html={sparklineMarkup} />
     </div>
   </div>
 
   <div class="showcase__tile showcase__tile--wide">
-    <span class="showcase__label">Grouped table</span>
-    <c2-group-table
-      class="showcase__table"
-      row-key="id"
-      group-by="team"
-      rows='[{"id":"1","name":"Ada Lovelace","team":"Design","status":"Active"},{"id":"2","name":"Grace Hopper","team":"Engineering","status":"Active"}]'
-    >
-      <c2-table-column field="name" header="Name" width="2fr"></c2-table-column>
-      <c2-table-column field="team" header="Team" hidden></c2-table-column>
-      <c2-table-column field="status" header="Status"></c2-table-column>
-    </c2-group-table>
+    <span class="showcase__label">Data table</span>
+    <Fragment set:html={tableMarkup} />
   </div>
 
   <div class="showcase__tile showcase__tile--wide">
     <span class="showcase__label">Pivot table</span>
-    <c2-pivot-table
+    <Fragment
+      set:html={`<c2-pivot-table
       class="showcase__pivot"
       rows="region"
       columns="quarter"
       totals="columns"
       values='[{"field":"orders","label":"Orders"}]'
       data='[{"region":"Europe","quarter":"Q1","orders":948},{"region":"Europe","quarter":"Q2","orders":1007},{"region":"Europe","quarter":"Q3","orders":1046},{"region":"Europe","quarter":"Q4","orders":1155},{"region":"Americas","quarter":"Q1","orders":812},{"region":"Americas","quarter":"Q2","orders":923},{"region":"Americas","quarter":"Q3","orders":974},{"region":"Americas","quarter":"Q4","orders":1086},{"region":"Asia Pacific","quarter":"Q1","orders":685},{"region":"Asia Pacific","quarter":"Q2","orders":702},{"region":"Asia Pacific","quarter":"Q3","orders":736},{"region":"Asia Pacific","quarter":"Q4","orders":784},{"region":"Africa","quarter":"Q1","orders":416},{"region":"Africa","quarter":"Q2","orders":473},{"region":"Africa","quarter":"Q3","orders":501},{"region":"Africa","quarter":"Q4","orders":534}]'
-    ></c2-pivot-table>
+    ></c2-pivot-table>`}
+    />
   </div>
 </div>
 
-<style lang="scss">
+<style lang="scss" is:global>
   .showcase {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -191,6 +262,20 @@ const flowMarkup = rawElement('c2-flow', {
     }
     &__tile--intro {
       background: linear-gradient(145deg, var(--site-color-primary-container), var(--site-color-surface) 76%);
+      /* Label across the top, then the heading and text on the left with the logo beside them. */
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: auto auto auto 1fr;
+      align-content: start;
+      align-items: start;
+      column-gap: 12px;
+      > .showcase__label {
+        grid-column: 1 / -1;
+      }
+      > strong,
+      > p {
+        grid-column: 1;
+      }
       strong {
         font-size: clamp(1.2rem, 1.7vw, 1.5rem);
         line-height: 1.12;
@@ -204,14 +289,37 @@ const flowMarkup = rawElement('c2-flow', {
         color: var(--site-color-on-surface-variant);
       }
     }
+    &__install {
+      grid-column: 1 / -1;
+      align-self: end;
+      display: grid;
+      gap: 6px;
+      width: 100%;
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--site-color-on-surface-muted);
+      code {
+        display: block;
+        padding: 8px 10px;
+        border: 1px solid var(--site-color-outline-variant);
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--site-color-surface) 70%, transparent);
+        color: var(--site-color-on-surface);
+        font-family: var(--site-font-mono, ui-monospace, monospace);
+        font-size: 12px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
     &__mark {
       display: block;
-      flex: none;
-      align-self: center;
-      margin-top: auto;
-      width: 116px;
-      height: 116px;
-      :global(svg) {
+      grid-column: 2;
+      grid-row: 2 / span 2;
+      align-self: start;
+      width: 72px;
+      height: 72px;
+      svg {
         display: block;
         width: 100%;
         height: 100%;
@@ -290,7 +398,7 @@ const flowMarkup = rawElement('c2-flow', {
         gap: 4px;
       }
     }
-    &__editor {
+    .showcase__editor {
       width: 100%;
       --c2-code-editor--min-height: 130px;
       --c2-code-editor--font-size: 11px;
@@ -298,10 +406,11 @@ const flowMarkup = rawElement('c2-flow', {
       --c2-code-editor--border-radius: 10px;
       --c2-code-editor--color: var(--site-color-on-surface);
       --c2-code-editor__theme--token-tag: var(--site-color-primary);
-      --c2-code-editor__theme--token-string: var(--site-color-on-surface);
+      --c2-code-editor__theme--token-string: light-dark(#15803d, #4ade80);
+      --c2-code-editor__theme--token-property: light-dark(#7c3aed, #c4b5fd);
       --c2-code-editor__theme--token-punctuation: var(--site-color-on-surface-variant);
     }
-    :global(.showcase__flow) {
+    .showcase__flow {
       width: 100%;
       --c2-flow--height: 112px;
       --c2-flow__node--width: 84px;
@@ -329,8 +438,9 @@ const flowMarkup = rawElement('c2-flow', {
         --c2-chart--height: 55px;
       }
     }
-    &__stat {
+    .showcase__stat {
       width: 100%;
+      --c2-stat--background: transparent;
       --c2-stat--padding: 0;
       --c2-stat--border: none;
       --c2-stat--box-shadow: none;
@@ -362,7 +472,7 @@ const flowMarkup = rawElement('c2-flow', {
       --c2-progress__label--font-size: 12px;
       --c2-progress__value--font-size: 12px;
     }
-    &__chart {
+    .showcase__chart {
       width: 100%;
       height: 160px;
       --c2-chart--width: 100%;
@@ -376,7 +486,7 @@ const flowMarkup = rawElement('c2-flow', {
       --c2-chart__series-1--color: var(--site-color-primary);
       --c2-chart__area--opacity: 0.24;
     }
-    &__chart--donut {
+    .showcase__chart--donut {
       --c2-chart__series-1--color: var(--site-color-primary);
       --c2-chart__series-2--color: #8b5cf6;
       --c2-chart__series-3--color: #16a34a;
@@ -385,16 +495,19 @@ const flowMarkup = rawElement('c2-flow', {
       grid-column: span 2;
       min-height: 0;
     }
-    &__table {
+    .showcase__table {
       width: 100%;
-      height: 190px;
+      height: 172px;
+      --c2-table__header--height: 34px;
+      --c2-table__row--height: 32px;
+      --c2-table__cell--font-size: 13px;
     }
     &__pivot {
       width: 100%;
       height: 190px;
       max-width: 100%;
       --c2-pivot-table--font-size: 13px;
-      --c2-pivot-table__cell--padding: 8px 13px;
+      --c2-pivot-table__cell--padding: 6px 13px;
       --c2-pivot-table--max-height: none;
       &::part(scroll) {
         box-sizing: border-box;
@@ -429,7 +542,7 @@ const flowMarkup = rawElement('c2-flow', {
       c2-sparkline,
       c2-area-chart,
       c2-pie-chart,
-      c2-group-table,
+      c2-table,
       c2-table-column,
       c2-pivot-table
     ):not(:defined) {
@@ -453,8 +566,8 @@ const flowMarkup = rawElement('c2-flow', {
       min-height: 0;
     }
     .showcase__mark {
-      width: 92px;
-      height: 92px;
+      width: 56px;
+      height: 56px;
     }
     .showcase__tile--wide {
       grid-column: auto;
@@ -476,7 +589,7 @@ const flowMarkup = rawElement('c2-flow', {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .showcase__mark :global(svg) {
+    .showcase__mark svg {
       animation: none;
     }
   }
@@ -503,6 +616,6 @@ const flowMarkup = rawElement('c2-flow', {
   import '@c2n/components/stat'
   import '@c2n/components/status-light'
   import '@c2n/components/switch'
-  import '@c2n/components/table/group-table'
+  import '@c2n/components/table'
   import '@c2n/components/text-field'
 </script>
