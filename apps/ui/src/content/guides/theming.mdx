@@ -38,21 +38,18 @@ Then override the tokens that differ in your brand:
 
 ## Smaller CSS bundles
 
-The full `theme.css` includes mappings for every component. If your app uses only a few packages, install `@c2n/theme` directly and import the tokens plus each package's mapping file:
-
-```bash tag=CodeBlock
-npm install @c2n/theme
-```
+`theme.css` maps the variables of every component, about 22 kB once compressed. An app that uses a handful of components can import the tokens and a stylesheet per component instead, from the same package:
 
 ```css tag=CodeBlock
-@import '@c2n/theme/tokens.css';
-@import '@c2n/theme/components/button.css';
-@import '@c2n/theme/components/text-field.css';
-@import '@c2n/theme/components/textarea.css';
-@import '@c2n/theme/components/switch.css';
+@import '@c2n/components/tokens.css';
+@import '@c2n/components/theme/button.css';
+@import '@c2n/components/theme/text-field.css';
+@import '@c2n/components/theme/select.css';
 ```
 
-Add a mapping import when you use another component package. Each file includes mappings for its internal component dependencies, so selected components keep the full theme's appearance and dark-mode behaviour. This changes only the CSS bundle; the component JavaScript is the same.
+Each `theme/<name>.css` covers that component and the components it renders (`select.css` also themes the list and the overlay inside it), so the components keep the full theme's appearance and dark-mode behaviour. A component's mappings exist once in the package and these stylesheets import each other, so a shared dependency is included once however many of them reach it; with four simple components the theme is about 1.5 kB compressed, with a dozen composite ones about 5.5 kB. Add an import when you add a component: a component that none of your imports covers, neither directly nor as one rendered inside an imported component, keeps its built-in look and does not follow the tokens or dark mode. A component with nothing to theme, such as `c2-visually-hidden`, has a stylesheet that maps nothing, so the import is harmless. This changes only the CSS bundle; the component JavaScript is the same.
+
+Put the `@import`s in one stylesheet, as above, and let your bundler resolve them (Vite, esbuild, webpack, Angular CLI), as for `theme.css`: a bundler handles each stylesheet imported from JavaScript on its own, so importing several entries from JavaScript can repeat a shared dependency. Past a few dozen components the saving fades: import `theme.css` instead.
 
 ## How the layers stack
 

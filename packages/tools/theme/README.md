@@ -23,29 +23,28 @@ import '@c2n/theme/theme.css' // tokens + base theme
 
 ## Files
 
-| Export                             | Content                                                                                                                                     |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@c2n/theme/theme.css`             | `tokens.css` + `base.css`                                                                                                                   |
-| `@c2n/theme/tokens.css`            | Token defaults: light on `:root`, dark under `[data-theme='dark']` / `.c2-dark` and as the `prefers-color-scheme: dark` fallback            |
-| `@c2n/theme/base.css`              | `--c2-<component>…: var(--c2-theme--…, <default>)` for every mapped component variable. Use it alone if your app already defines the tokens |
-| `@c2n/theme/components/<name>.css` | The same base mappings for one component package. Import only the packages your app uses to reduce CSS size                                 |
-| `@c2n/theme/tokens.js`             | The token table as TypeScript (`tokens`, `TokenDef`)                                                                                        |
-| `@c2n/theme/tokens.json`           | Tokens + the `component variable → token` mapping                                                                                           |
-| `@c2n/theme/report.json`           | Coverage per package and the list of variables left unmapped                                                                                |
+| Export                             | Content                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@c2n/theme/theme.css`             | `tokens.css` + `base.css`                                                                                                                                                                                                                                                                                                                                                                                      |
+| `@c2n/theme/tokens.css`            | Token defaults: light on `:root`, dark under `[data-theme='dark']` / `.c2-dark` and as the `prefers-color-scheme: dark` fallback                                                                                                                                                                                                                                                                               |
+| `@c2n/theme/base.css`              | `--c2-<component>…: var(--c2-theme--…, <default>)` for every mapped component variable. Use it alone if your app already defines the tokens                                                                                                                                                                                                                                                                    |
+| `@c2n/theme/components/<name>.css` | The base theme for one component package and the components it renders: `@import`s of their stylesheets and of `<name>.own.css`, which holds that package's mappings once. Re-exported as `@c2n/components/theme/<name>.css`. A package with nothing mapped among itself and the components it renders gets a file that maps nothing, so the path exists for every component. `<name>.own.css` is not exported |
+| `@c2n/theme/tokens.js`             | The token table as TypeScript (`tokens`, `TokenDef`)                                                                                                                                                                                                                                                                                                                                                           |
+| `@c2n/theme/tokens.json`           | Tokens + the `component variable → token` mapping                                                                                                                                                                                                                                                                                                                                                              |
+| `@c2n/theme/report.json`           | Coverage per package and the list of variables left unmapped                                                                                                                                                                                                                                                                                                                                                   |
 
 ## Smaller app bundles
 
-The full `theme.css` includes mappings for every component package. For an app using a few components, import the tokens and only those packages' base mappings instead:
+The full `theme.css` maps the variables of every component package (about 22 kB with brotli). An app that uses a few components imports the tokens and those components' stylesheets instead, through `@c2n/components` (`npm install @c2n/components`, the package that ships the components and brings in this one) so the theme cannot drift from the components:
 
 ```css
-@import '@c2n/theme/tokens.css';
-@import '@c2n/theme/components/button.css';
-@import '@c2n/theme/components/text-field.css';
-@import '@c2n/theme/components/textarea.css';
-@import '@c2n/theme/components/switch.css';
+@import '@c2n/components/tokens.css';
+@import '@c2n/components/theme/button.css';
+@import '@c2n/components/theme/text-field.css';
+@import '@c2n/components/theme/select.css';
 ```
 
-Install `@c2n/theme` as a direct dependency when using these imports. Add a mapping file when you add a component package. Each file also includes mappings for component packages it uses internally, so composite components keep the full theme's appearance and dark-mode behaviour. This only reduces CSS; component JavaScript is unchanged.
+`components/<name>.css` holds no mapping itself: it `@import`s the stylesheet of each component package the package renders, then `<name>.own.css` with the package's own mappings, so composite components keep the full theme's appearance and dark-mode behaviour. Every package's mappings exist once, in its `.own.css`, and a bundler includes an imported file once, so importing `select.css` and `autocomplete.css` does not repeat the list both of them render. Four simple components come to about 1.5 kB with brotli, a dozen composite ones to about 5.5 kB. Past a few dozen, use `theme.css`. The `.own.css` files are not exported: they leave out the components a package renders. Put the `@import`s in one stylesheet and let a bundler resolve them, as for `theme.css`; stylesheets imported one by one from JavaScript are processed separately and can repeat a shared dependency. This only reduces CSS; component JavaScript is unchanged.
 
 ## Dark mode
 

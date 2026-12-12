@@ -20,6 +20,7 @@
     "./tokens.css": "./dist/tokens.css",
     "./base.css": "./dist/base.css",
     "./components/*.css": "./dist/components/*.css",
+    "./components/*.own.css": null,
     "./tokens.json": "./dist/tokens.json",
     "./report.json": "./dist/report.json"
   },

@@ -9,7 +9,9 @@
  *                 per-side variable that falls through to a component shorthand mapped to the same value
  *                 (`shorthands.ts`), so the shorthand stays settable
  * - `theme.css`   tokens.css + base.css
- * - `components/<name>.css` the base-theme mappings for one component package
+ * - `components/<name>.css` the base theme for one component package and the components it renders: only
+ *                 `@import`s of their entries and of `<name>.own.css`, which holds that package's mappings once
+ *                 (a comment only for a package with nothing mapped among them, so every package has the path)
  * - `tokens.json` tokens + the variable → token mapping (consumed by the docs site and the MCP server)
  * - `report.json` coverage per package and the list of unmapped variables
  *
@@ -24,7 +26,19 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tokens } from '../../src/tokens.ts'
 import { classify } from './classify.ts'
-import { buildReport, buildTokensJson, formatCss, renderBaseCss, renderComponentBaseCss, renderTokensCss, type ClassifiedVar } from './emit.ts'
+import {
+  buildReport,
+  buildTokensJson,
+  dependencyCycles,
+  entryPackages,
+  formatCss,
+  renderBaseCss,
+  renderComponentEntryCss,
+  renderComponentOwnCss,
+  renderTokensCss,
+  themedPackages,
+  type ClassifiedVar,
+} from './emit.ts'
 import { componentDependencies, discoverPackages, readCssVars, readFallbackChains } from './manifests.ts'
 import { coveredByShorthand } from './shorthands.ts'
 
@@ -34,7 +48,9 @@ const distDir = join(packageRoot, 'dist')
 async function main(): Promise<void> {
   const packages = discoverPackages()
   if (packages.length === 0) throw new Error('[theme-generator] no @c2n packages with a custom-elements.json found; run the root build first')
-  const dependencies = componentDependencies(packages)
+  const dependencies = componentDependencies(packages, (pkg, rendered) =>
+    console.warn(`[theme-generator] ${pkg} renders ${rendered.join(', ')} without depending on it; add it to its package.json`),
+  )
 
   const { vars, unparsed } = readCssVars(packages)
   const byPrefix = new Map<string, typeof vars>()
@@ -55,10 +71,26 @@ async function main(): Promise<void> {
   const componentDir = join(distDir, 'components')
   rmSync(componentDir, { recursive: true, force: true })
   mkdirSync(componentDir, { recursive: true })
+  // Each package's mappings are written once, to `<name>.own.css`; `<name>.css` only imports its dependencies'
+  // entries and its own file, so importing several entries does not repeat a shared dependency.
+  const themed = themedPackages(classified, covered)
+  const entries = entryPackages(
+    packages.map(({ name }) => name),
+    themed,
+    dependencies,
+  )
+  for (const cycle of dependencyCycles(entries, dependencies)) {
+    console.warn(`[theme-generator] components/*.css import each other in a cycle: ${cycle.join(' -> ')}; break it in the packages' dependencies`)
+  }
   for (const pkg of packages) {
     const name = pkg.name.slice('@c2n/'.length)
+    const own = renderComponentOwnCss(classified, pkg.name, covered)
+    if (own !== undefined) {
+      const file = join(componentDir, `${name}.own.css`)
+      writeFileSync(file, await formatCss(file, own))
+    }
     const file = join(componentDir, `${name}.css`)
-    writeFileSync(file, await formatCss(file, renderComponentBaseCss(classified, pkg.name, covered, dependencies)))
+    writeFileSync(file, await formatCss(file, renderComponentEntryCss(pkg.name, themed, entries, dependencies)))
   }
 
   const report = buildReport(classified, unparsed, covered)
@@ -79,7 +111,9 @@ async function main(): Promise<void> {
   )
   if (covered.size) console.log(`[theme-generator] ${covered.size} longhand variables fall through to their shorthand: ${[...covered.keys()].join(', ')}`)
   if (unparsed.length) console.warn(`[theme-generator] ${unparsed.length} variable names did not match the grammar:\n  ${unparsed.join('\n  ')}`)
-  console.log(`[theme-generator] wrote tokens.css, base.css, theme.css, ${packages.length} component CSS files, tokens.json, report.json to ${distDir}`)
+  console.log(
+    `[theme-generator] wrote tokens.css, base.css, theme.css, ${packages.length} component CSS entries (${packages.length - entries.size} with nothing to map), tokens.json, report.json to ${distDir}`,
+  )
 }
 
 main().catch((error) => {
