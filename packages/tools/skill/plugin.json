@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "c2n",
   "description": "Build and theme application UI with c2n web components. The c2n-components skill guides component selection, theming, and reusable variants; c2n-upgrade handles migrations. Includes the @c2n/mcp component API server.",
-  "version": "1.0.35",
+  "version": "1.0.36",
   "author": {
     "name": "code2nguyen"
   },

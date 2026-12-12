@@ -1,6 +1,6 @@
 {
   "name": "@c2n/skill",
-  "version": "1.0.35",
+  "version": "1.0.36",
   "description": "UI-building agent skill and component API tooling for c2n web components",
   "type": "module",
   "bin": {
