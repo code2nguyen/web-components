@@ -99,7 +99,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
       instructions: [
         'c2n web components (Lit custom elements, tag prefix c2-, npm scope @c2n).',
         'In a project that uses them, build every control and widget from a c2-* element rather than a native element or a hand-rolled one (c2-button, not <button>; c2-text-field, c2-select, c2-modal, c2-table, …), even when the request does not mention c2n;',
-        'call search_components before concluding no component fits.',
+        'use search_components by intent before settling on a generic field or a custom composition, and prefer a specialized component unless you can demonstrate a limitation in the installed version.',
         'Their APIs change between releases, so never write a c2-* tag, attribute, slot, event or --c2-* variable from memory:',
         'call get_component for every component before using it, and use only the names it returns.',
         'Start with list_components or search_components, then get_component for the API and get_examples for markup.',
@@ -250,10 +250,27 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
       return text(
         `${hits.length} result(s) for "${query}"\n\n` +
           hits
-            .map(
-              (h) =>
-                `- **${h.component.title}** ${h.component.tagPattern ? `\`${h.component.tagPattern}\`` : h.component.elements.map((e) => `\`${e.tag}\``).join(', ')} (${h.component.package}) — ${h.component.description}${h.intent ? `\n  use it to: ${h.intent}` : ''}\n  matched: ${h.matches.join(', ')}`,
-            )
+            .map(({ component, intent, matches }, index) => {
+              const tags = component.tagPattern ? `\`${component.tagPattern}\`` : component.elements.map((e) => `\`${e.tag}\``).join(', ')
+              const lines = [`- **${component.title}** ${tags} (${component.package}) — ${component.description}`]
+              if (intent) lines.push(`use it to: ${intent}`)
+              // Keep the list compact. Show the main tag's API even when its package also declares helper tags.
+              const element = component.elements.find((entry) => entry.tag === `c2-${component.id}`)
+              if (index === 0 && !component.tagPattern && element) {
+                const installed = installedPackage(component.package)
+                const path = importPath(element.modulePath, component.package, installed)
+                const api = installed?.elements?.get(element.tag)
+                if (installed?.elements && !api) {
+                  lines.push('Absent from the installed manifest. Check the installed version before using this tag.')
+                } else {
+                  const events = (api ?? element).events.map((event) => event.name)
+                  lines.push(`\`import '${path}'\`${installed ? ` (installed ${installed.version})` : ` (not installed: \`${component.install.npm}\`)`}`)
+                  if (events.length) lines.push(`events: ${events.join(', ')}`)
+                }
+              }
+              lines.push(`matched: ${matches.join(', ')}`)
+              return lines.join('\n  ')
+            })
             .join('\n'),
       )
     },

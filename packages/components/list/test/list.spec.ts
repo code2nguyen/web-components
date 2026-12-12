@@ -99,6 +99,23 @@ test('a row focused by script becomes the current row: the tab stop and the arro
   await page.keyboard.press('Shift+Tab')
   await expect(option(page, 'Cherry')).toBeFocused()
 })
+test('a list whose focus a combobox manages has no tab stop, even when it takes that over after the list was used', async ({ page, renderScenario }) => {
+  await renderScenario(`<button>Before</button><c2-list aria-label="Fruit" value="a">${rows}</c2-list><button>After</button>`)
+  const tabindexes = () => page.locator('c2-list-item').evaluateAll((items) => items.map((item) => item.getAttribute('tabindex')))
+  await page.getByRole('button', { name: 'Before' }).focus()
+  await page.keyboard.press('Tab')
+  await expect(option(page, 'Apple')).toBeFocused()
+  expect(await tabindexes()).toEqual(['0', '-1', '-1'])
+  await page.getByRole('button', { name: 'Before' }).focus()
+  await page.locator('c2-list').evaluate(async (list) => {
+    const element = list as HTMLElement & { externalFocus: boolean; updateComplete: Promise<unknown> }
+    element.externalFocus = true
+    await element.updateComplete
+  })
+  await expect.poll(tabindexes).toEqual([null, null, null])
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'After' })).toBeFocused()
+})
 test('states its semantics without writing host attributes, so server-rendered markup hydrates unchanged', async ({ page, renderScenario }) => {
   await renderScenario(`<c2-list aria-label="Fruit">${rows}</c2-list>`)
   const host = page.locator('c2-list')

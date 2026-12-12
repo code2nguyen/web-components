@@ -59,10 +59,11 @@ test('widening the date window catches the late mobile deposit', async ({ page }
 
 test('a manual match survives a reload', async ({ page }) => {
   await open(page, './reconcile/')
+  await expect(page.getByRole('button', { name: 'Match selected' })).toBeDisabled()
   await page.locator('c2-table[aria-label="Bank statement lines"]').getByText('MOBILE DEPOSIT').click()
   await page.locator('c2-table[aria-label="Ledger entries"]').getByText('Receipt Lindqvist Catering · INV-1059').click()
   await expect(page.getByText('The two sides agree: 9 days apart, no shared reference.')).toBeVisible()
-  await page.getByRole('button', { name: 'Match selected' }).click()
+  await page.getByRole('button', { name: 'Match selected' }).press('Enter')
   await expect(page.getByText(/^43 matches/)).toBeVisible()
 
   await page.reload()

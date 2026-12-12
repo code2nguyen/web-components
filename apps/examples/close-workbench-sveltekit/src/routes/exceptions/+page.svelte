@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { activate } from '#lib/activate.ts'
   import { resolve } from '$app/paths'
   import { html } from '@c2n/core/lit-helper.js'
   import type { Kanban, KanbanEventMap, KanbanRenderContext } from '@c2n/components/kanban'
@@ -214,14 +215,14 @@
       {#if next === 'journal'}
         <c2-link-button href={resolve('/journal')}>Post it from the journal →</c2-link-button>
       {:else if next}
-        <c2-button onclick={() => moveOpen(next)}>Move to {COLUMNS.find((column) => column.id === next)?.label}</c2-button>
+        <c2-button use:activate={() => moveOpen(next)}>Move to {COLUMNS.find((column) => column.id === next)?.label}</c2-button>
       {/if}
       {#if workbench.isPosted(open)}
         <span class="muted">Its entry is posted.</span>
       {:else if workbench.stageOf(open) === 'new'}
-        <c2-button class="button-quiet" onclick={() => moveOpen('investigating')}>Mark as investigating</c2-button>
+        <c2-button class="button-quiet" use:activate={() => moveOpen('investigating')}>Mark as investigating</c2-button>
       {:else}
-        <c2-button class="button-quiet" onclick={() => moveOpen('new')}>Back to Unreviewed</c2-button>
+        <c2-button class="button-quiet" use:activate={() => moveOpen('new')}>Back to Unreviewed</c2-button>
       {/if}
     </div>
   {/if}
