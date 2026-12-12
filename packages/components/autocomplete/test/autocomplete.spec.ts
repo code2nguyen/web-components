@@ -261,14 +261,15 @@ test('a long empty message scrolls inside a short panel instead of being cut off
   await page.getByRole('combobox', { name: 'People' }).fill('nowhere')
   const status = page.locator('c2-autocomplete').locator('.status')
   await expect(status).toBeVisible()
-  const scroll = () =>
-    status.evaluate((element) => {
-      element.scrollTop = element.scrollHeight
-      return { overflows: element.scrollHeight > element.clientHeight, scrolled: element.scrollTop > 0 }
-    })
-  await expect.poll(scroll).toEqual({ overflows: true, scrolled: true })
-  await page.getByText('Help line 12').scrollIntoViewIfNeeded()
-  await expect(page.getByText('Help line 12')).toBeInViewport()
+  await expect.poll(() => status.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
+  // The user's wheel, not a script: a clipped (`overflow: hidden`) message would not move under it.
+  const box = (await status.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(async () => {
+    await page.mouse.wheel(0, 400)
+    await expect(page.getByText('Help line 12')).toBeInViewport({ timeout: 500 })
+  }).toPass()
+  expect(await status.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
 })
 
 test('Tab from the input leaves the autocomplete even while a long message scrolls in the panel', async ({ page, renderScenario }) => {
