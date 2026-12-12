@@ -64,8 +64,11 @@ const rowOf = (element: Element): ListItem | undefined => findWrapped(element, (
  * a grid/flex cell) and the trigger fills it.
  *
  * Keyboard: Enter, Space, ArrowDown or ArrowUp on the trigger opens the dropdown and moves focus to the selected
- * option (else the first). The list then takes arrows, Home/End and typeahead; Enter or Space picks. Picking (single
- * select) or Escape closes it and returns focus to the trigger; Tab leaves the select and closes the dropdown.
+ * option (else the first); without `searchable`, an arrow pressed before the dropdown finishes opening already moves
+ * from that option, and with it, focus goes to the search field and an early ArrowDown on to the first match. The
+ * list then takes arrows, Home/End and typeahead; Enter or Space picks, and reopening starts from the option picked.
+ * Picking (single select) or Escape closes it and returns focus to the trigger; Tab leaves the select and closes the
+ * dropdown.
  *
  * Groups: `<h3>` (any heading level) and `<hr>` among the options are group headings and dividers; the list skips
  * them for selection and keyboard. They are styled by the `--c2-list__heading--*` and `--c2-list__divider--*`
@@ -417,7 +420,36 @@ export class Select extends LitElement {
       return
     }
     event.preventDefault()
+    if (this.menu.matches(':popover-open') && !this.readonly && !this.effectiveDisabled) {
+      // The popover opens synchronously, but its toggle event (which sets `open` and hands focus to the list) runs in
+      // a later task. An arrow that reaches the trigger in between is already navigation, not another request to open.
+      if (!this.open) this.navigateBeforeToggle(event)
+      // Already open (the app set `open` while focus was elsewhere): an arrow on the trigger enters the dropdown, on
+      // the selected option, as it does when it opens it.
+      else (this.searchable ? this.searchInput : this.focusedOption())?.focus()
+      return
+    }
     this.toggle(true)
+  }
+
+  /**
+   * Applies an arrow pressed on the trigger after the dropdown opened but before its toggle event ran. Without
+   * `searchable`, focus moves from the current option to the next or previous enabled one, as the list would move it
+   * (the list follows focus, so a later Enter, Tab or reopen starts from there). With `searchable`, it goes to the
+   * search field, as the toggle event would have sent focus there first, and ArrowDown on to the first match.
+   */
+  private navigateBeforeToggle(event: KeyboardEvent): void {
+    if (this.searchable) {
+      this.searchInput?.focus()
+      if (event.key === 'ArrowDown') this.handleSearchKeydown(event)
+      return
+    }
+    const current = this.focusedOption()
+    if (!current) return
+    const rows = this.visibleRows()
+    const index = rows.indexOf(current)
+    const next = index < 0 ? current : (rows[index + (event.key === 'ArrowDown' ? 1 : -1)] ?? current)
+    this.focusRow(next)
   }
 
   /** Opens the dropdown when closed and closes it when open; pass `true` or `false` to force one. While `disabled` or `readonly` it never opens, and closes a dropdown left open. */

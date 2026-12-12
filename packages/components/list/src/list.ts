@@ -196,7 +196,7 @@ export class List extends LitElement {
     this.addEventListener(SWIPE_CONTAINER_EVENT, this.stopOwnSwipeEvent)
     // Capture, so the rows are focusable before the press's default action decides where focus goes.
     this.addEventListener('pointerdown', this.activateRoving, { capture: true })
-    this.addEventListener('focusin', this.activateRoving)
+    this.addEventListener('focusin', this.handleFocusIn)
     this.addEventListener(LIST_ITEM_FOCUS_REQUEST_EVENT, this.activateRoving)
   }
 
@@ -204,7 +204,7 @@ export class List extends LitElement {
     this.removeEventListener(SWIPE_REQUEST_EVENT, this.handleSwipeRequest)
     this.removeEventListener(SWIPE_CONTAINER_EVENT, this.stopOwnSwipeEvent)
     this.removeEventListener('pointerdown', this.activateRoving, { capture: true })
-    this.removeEventListener('focusin', this.activateRoving)
+    this.removeEventListener('focusin', this.handleFocusIn)
     this.removeEventListener(LIST_ITEM_FOCUS_REQUEST_EVENT, this.activateRoving)
     super.disconnectedCallback()
   }
@@ -265,6 +265,18 @@ export class List extends LitElement {
     if (this.externalFocus || this.rovingActive) return
     this.rovingActive = true
     this.writeRovingTabindex()
+  }
+
+  /**
+   * Focus reached a row, by whatever means (the keyboard, a press, or `focus()` from a component built on the list, such
+   * as `c2-select`): that row becomes the current one, so the roving tabindex, a later arrow key and a selection all
+   * continue from it.
+   */
+  private handleFocusIn = (event: FocusEvent): void => {
+    const row = this.items.find((item) => item.contains(event.target as Node))
+    if (row && !row.disabled) this.focusedItem = row
+    if (this.rovingActive) this.writeRovingTabindex()
+    else this.activateRoving()
   }
 
   /** Tab reached the focus entry: the list hands focus to its current row and the entry goes away. */
