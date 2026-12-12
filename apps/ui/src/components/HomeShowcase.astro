@@ -13,6 +13,52 @@ const flowMarkup = rawElement('c2-flow', {
   ],
   edges: [{ source: 'design', target: 'build' }],
 })
+// The charts draw on the client only. Written as plain tags, `@astrojs/lit` would server-render them empty, set
+// `data`, `legend` and `labels` as properties (gone from the HTML) and mark them `defer-hydration`, which nothing
+// removes outside an island, so they would never draw. Raw markup ships them as plain elements (see utils/raw-element.ts).
+const visitsSeries = rawElement('c2-chart-series', { field: 'visits', label: 'Visits' })
+const areaChartMarkup = rawElement(
+  'c2-area-chart',
+  {
+    class: 'showcase__chart',
+    'label-field': 'day',
+    curve: 'smooth',
+    legend: 'none',
+    data: [
+      { day: 'Mon', visits: 180 },
+      { day: 'Tue', visits: 240 },
+      { day: 'Wed', visits: 205 },
+      { day: 'Thu', visits: 315 },
+      { day: 'Fri', visits: 285 },
+      { day: 'Sat', visits: 380 },
+      { day: 'Sun', visits: 420 },
+    ],
+  },
+  visitsSeries,
+)
+const donutChartMarkup = rawElement(
+  'c2-pie-chart',
+  {
+    class: 'showcase__chart showcase__chart--donut',
+    'label-field': 'channel',
+    'inner-radius': 0.57,
+    'outer-radius': 0.82,
+    legend: 'none',
+    labels: 'none',
+    data: [
+      { channel: 'Direct', visits: 46 },
+      { channel: 'Search', visits: 32 },
+      { channel: 'Social', visits: 22 },
+    ],
+  },
+  visitsSeries,
+)
+const sparklineMarkup = rawElement('c2-sparkline', {
+  'aria-label': 'Weekly visits trend',
+  type: 'area',
+  tone: 'positive',
+  data: [12.2, 15.4, 14.7, 18.3, 20.1, 19.5, 24.8],
+})
 ---
 
 <div class="showcase" aria-label="Live examples of c2n components">
@@ -72,30 +118,12 @@ const flowMarkup = rawElement('c2-flow', {
 
   <div class="showcase__tile">
     <span class="showcase__label">Area chart</span>
-    <c2-area-chart
-      class="showcase__chart"
-      label-field="day"
-      curve="smooth"
-      legend="none"
-      data='[{"day":"Mon","visits":180},{"day":"Tue","visits":240},{"day":"Wed","visits":205},{"day":"Thu","visits":315},{"day":"Fri","visits":285},{"day":"Sat","visits":380},{"day":"Sun","visits":420}]'
-    >
-      <c2-chart-series field="visits" label="Visits"></c2-chart-series>
-    </c2-area-chart>
+    <Fragment set:html={areaChartMarkup} />
   </div>
 
   <div class="showcase__tile">
     <span class="showcase__label">Donut chart</span>
-    <c2-pie-chart
-      class="showcase__chart showcase__chart--donut"
-      label-field="channel"
-      inner-radius="0.57"
-      outer-radius="0.82"
-      legend="none"
-      labels="none"
-      data='[{"channel":"Direct","visits":46},{"channel":"Search","visits":32},{"channel":"Social","visits":22}]'
-    >
-      <c2-chart-series field="visits" label="Visits"></c2-chart-series>
-    </c2-pie-chart>
+    <Fragment set:html={donutChartMarkup} />
   </div>
 
   <div class="showcase__tile">
@@ -127,7 +155,7 @@ const flowMarkup = rawElement('c2-flow', {
     <c2-rate class="showcase__rate" aria-label="Example rating" value="4.5" allow-half></c2-rate>
     <div class="showcase__trend">
       <span>Last 7 days</span>
-      <c2-sparkline aria-label="Weekly visits trend" type="area" tone="positive" data="[12.2,15.4,14.7,18.3,20.1,19.5,24.8]"></c2-sparkline>
+      <Fragment set:html={sparklineMarkup} />
     </div>
   </div>
 
@@ -323,7 +351,7 @@ const flowMarkup = rawElement('c2-flow', {
       gap: 5px;
       color: var(--site-color-on-surface-muted);
       font-size: 11px;
-      c2-sparkline {
+      :global(c2-sparkline) {
         width: 100%;
         --c2-chart--width: 100%;
         --c2-chart--height: 55px;
@@ -362,7 +390,7 @@ const flowMarkup = rawElement('c2-flow', {
       --c2-progress__label--font-size: 12px;
       --c2-progress__value--font-size: 12px;
     }
-    &__chart {
+    :global(.showcase__chart) {
       width: 100%;
       height: 160px;
       --c2-chart--width: 100%;
@@ -376,7 +404,7 @@ const flowMarkup = rawElement('c2-flow', {
       --c2-chart__series-1--color: var(--site-color-primary);
       --c2-chart__area--opacity: 0.24;
     }
-    &__chart--donut {
+    :global(.showcase__chart--donut) {
       --c2-chart__series-1--color: var(--site-color-primary);
       --c2-chart__series-2--color: #8b5cf6;
       --c2-chart__series-3--color: #16a34a;
