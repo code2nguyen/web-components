@@ -155,6 +155,40 @@ binding on a tag that has not upgraded yet silently falls back to an attribute.
   editor at `@c2n/framework-types`' `dist/html-custom-data.json` for attribute completion, and take event detail
   types from each package's event map.
 
+### Button activation in Svelte
+
+Svelte cannot see the native button inside `c2-button`. If `onclick` triggers accessibility warnings, put this
+action in `activate.ts`. It listens once for pointer and keyboard clicks. Keep compiler warnings enabled and
+avoid a second role, tab stop or key handler. For submission, use `type="submit"` and handle the form's
+`onsubmit` once.
+
+```ts
+/** A c2-button's inner button already turns Enter and Space into clicks. */
+export function activate(node: HTMLElement, handler: (event: MouseEvent) => void) {
+  const click = (event: MouseEvent) => {
+    if (!node.matches(':disabled, [disabled], :state(disabled)')) handler(event)
+  }
+  node.addEventListener('click', click)
+  return {
+    update(next: typeof handler) {
+      handler = next
+    },
+    destroy() {
+      node.removeEventListener('click', click)
+    },
+  }
+}
+```
+
+```svelte
+<script lang="ts">
+  import { activate } from './activate'
+  let count = $state(0)
+</script>
+
+<c2-button use:activate={() => count++}>Add one ({count})</c2-button>
+```
+
 ## Table cells
 
 `renderCell` cannot return framework markup (it is handed to Lit). To build one with a Lit template, take `html`

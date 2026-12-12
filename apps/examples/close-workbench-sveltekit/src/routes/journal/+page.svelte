@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { activate } from '#lib/activate.ts'
   import { resolve } from '$app/paths'
   import type { Spreadsheet, SpreadsheetEventMap } from '@c2n/components/spreadsheet'
 
@@ -62,7 +63,7 @@
     </div>
     <div class="toolbar">
       {#if edited}
-        <c2-button class="button-quiet" onclick={() => workbench.discardDraft()}>
+        <c2-button class="button-quiet" use:activate={() => workbench.discardDraft()}>
           <c2-feather-refresh-cw slot="prefix-icon"></c2-feather-refresh-cw>
           Rebuild from the board
         </c2-button>
