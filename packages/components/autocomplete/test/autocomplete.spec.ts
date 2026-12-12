@@ -271,6 +271,30 @@ test('a long empty message scrolls inside a short panel instead of being cut off
   await expect(page.getByText('Help line 12')).toBeInViewport()
 })
 
+test('Tab from the input leaves the autocomplete even while a long message scrolls in the panel', async ({ page, renderScenario }) => {
+  await page.setViewportSize({ width: 400, height: 260 })
+  await renderScenario(`<c2-autocomplete aria-label="People" show-empty suggestions='["Ada","Alan","Grace"]'>
+    <div slot="empty">${Array.from({ length: 12 }, (_, i) => `<p>Help line ${i + 1}</p>`).join('')}</div>
+  </c2-autocomplete><button>After</button>`)
+  await page.getByRole('combobox', { name: 'People' }).fill('nowhere')
+  await expect(page.locator('c2-autocomplete').locator('.status')).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'After' })).toBeFocused()
+})
+
+test('ArrowUp on a closed panel opens it on the last option, scrolled into view', async ({ page, renderScenario }) => {
+  await page.setViewportSize({ width: 400, height: 400 })
+  const names = Array.from({ length: 40 }, (_, i) => `Name ${String(i + 1).padStart(2, '0')}`)
+  await renderScenario(`<c2-autocomplete aria-label="People" min-query-length="0" suggestions='${JSON.stringify(names)}'></c2-autocomplete>`)
+  const input = page.getByRole('combobox', { name: 'People' })
+  await input.focus()
+  await input.press('Escape')
+  await expect(input).toHaveAttribute('aria-expanded', 'false')
+  await input.press('ArrowUp')
+  await expect(input).toHaveAttribute('aria-expanded', 'true')
+  await expect(options(page).last()).toBeInViewport()
+})
+
 test('a short list keeps the header and footer in a space a full list would not', async ({ page, renderScenario }) => {
   await page.setViewportSize({ width: 400, height: 240 })
   await renderScenario(`<c2-autocomplete aria-label="People" suggestions='["Ada","Alan","Grace"]'>
