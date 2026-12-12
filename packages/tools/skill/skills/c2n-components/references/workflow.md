@@ -1,42 +1,100 @@
 # The c2n application workflow
 
-Build screens from `@c2n/*` web components with as little code as possible. Three layers, applied in this order.
+Build screens from `@c2n/*` web components with as little code as possible: **theme once, use the tags directly, name what repeats.** This guide holds the detail of that workflow, section by section.
 
-## 1. Theme once
+## 1. Detect the project
 
-- Install `@c2n/components`, the one published component package. It brings in `@c2n/theme` and re-exports its stylesheets, so import them through it (`@c2n/components/theme.css`) and each component through its entry (`@c2n/components/<name>`). Icon sets are separate packages.
-- Import `@c2n/components/theme.css` once at the application root (tokens + base theme). If the app already owns a token system, import only `@c2n/components/base.css` and bridge your tokens onto the `--c2-theme--*` names.
-- Override the tokens that differ from the defaults on `:root` (light) and under your dark-mode selector. About 35 tokens (`--c2-theme--color-primary`, `--c2-theme--radius-md`, `--c2-theme--font-family`, `--c2-theme--focus-ring`, …) drive every component.
-- Never set component variables globally when a token exists for the job.
+The workflow expects a JavaScript project and Node.js 20 or newer. Inspect the project's `package.json` with the available filesystem or shell tools. Identify installed `@c2n/*` packages, the framework and the package manager (the `packageManager` field, else the lockfile; in a workspace it sits at the workspace root) before changing dependencies or source files.
 
-## 2. Use the tags directly
+Then look for what already exists before adding anything:
 
-- Register an element with a side-effect import (`import '@c2n/components/button'`) at the application entry, or in the module that renders it. An entry registers every element it groups (`@c2n/components/table` defines `c2-table` and `c2-table-column`); avoid the bare `@c2n/components` barrel, which registers the whole library.
-- Write plain markup: `<c2-button>Save</c2-button>`. Attributes, slots and events come from the component API (MCP `get_component`, or `node_modules/@c2n/components/custom-elements.json`). Yarn Plug'n'Play has no `node_modules`: there, print one element's declaration with `yarn node -e "for (const m of require('@c2n/components/custom-elements.json').modules) for (const d of m.declarations ?? []) if (d.tagName === 'c2-button') console.log(JSON.stringify(d, null, 1))"`, run from the package that depends on `@c2n/components` (in a workspace, `yarn workspace <that package> node -e …`).
-- Retrieve `get_examples` next: begin from the unmodified Default sample, then choose a look from the docs gallery: `view: "index"` lists every card with a summary and screenshot, `search_examples` finds a look across components, and `label: "<slug>"` fetches one. Copy its theme-following CSS, swap any remaining colour literal for your tokens, and start a variant from it with `generate_variant` `example`. Use `get_presets` when structured values are more useful than a complete pattern.
-- Icons are components: `c2-feather-<name>` from `@c2n/feather-icons/icons/<name>.js`, sized and coloured through `--c2-feather-icon--size|color|stroke-width`.
+- a theme: `--c2-theme--` in the CSS, or an import of `@c2n/components/theme.css` (or `base.css`, or `@c2n/theme` directly);
+- a variants directory: `src/components/ui/`, `src/ui/`, files that `extends … from '@c2n/`, or classes setting `--c2-…` variables;
+- the CSS entry point and the dark-mode switch (`data-theme`, a class, `prefers-color-scheme`).
+
+Reuse an existing variant or token bridge over creating a new one.
+
+## 2. Get the facts
+
+When the c2n MCP tools are available:
+
+1. `list_components` or `search_components` to pick the component for the need. Search with the need as the requirement states it ("let users turn a setting on or off"), not only a widget name you guess; each hit's "use it to" line says what it is for, and `get_component` lists them all, which is how to choose between siblings.
+2. `get_component` for attributes, slots, events, documented CSS parts and CSS variables (grouped by semantic target and state, with the theme token each follows), the child elements a container expects and the import lines.
+3. `get_examples` for real markup. Start with the default example, then pick a look from the docs gallery (below). Preserve any accessibility note returned with an example.
+4. `get_presets` when a curated visual treatment is useful. A preset is structured CSS-variable and attribute data suitable for generation; a gallery example is broader usage and composition context.
+5. `get_theme` **before writing any CSS**, so overrides go on tokens when a token exists.
+6. `validate_markup` on what you wrote, before finishing (§7).
+7. `generate_variant` when a selected preset or gallery look repeats: it validates names and emits the class / HTML / Lit code.
+8. `report_issue` when the developer agrees to report something c2n could improve (`references/reporting.md`, or `get_workflow_guide` `reporting`): it drafts the issue, the developer submits it.
+9. `get_workflow_guide` for this guide (`workflow`), the `theming`, `variant-components`, `frameworks` and `reporting` guides, and the `dashboard`, `forms`, `data-tables` and `admin-panel` recipes; each `references/<topic>.md` this guide names is the topic of that name.
+10. `get_changes` for what changed between two c2n versions. It knows only the releases up to the running server's version (a newer `to` is refused with the `npx -y @c2n/mcp@<to> changes --from <from>` command that knows it), and a long answer leaves out whole sections to fit, which its last line names: for the complete list run that command. To upgrade the app's c2n packages, follow the `c2n-upgrade` skill instead.
+
+### Find the look in the gallery
+
+Each component has a gallery of designed looks on the docs site. Start from one instead of inventing CSS:
+
+- `get_examples` with `view: "index"` lists every card of a component on one page: label, slug, a summary of what it changes and a screenshot link (light; swap `.light.png` for `.dark.png`). Open the screenshots when you can read images.
+- `search_examples` finds a look across all components by style or situation ("compact", "glass", "pill", "underline", "KPI").
+- Fetch the chosen card with `get_examples` `label: "<slug>"`. Its CSS already uses `var(--c2-theme--…, literal)` wherever a colour belongs to the theme; a literal left over is the card's own accent, so replace it with the application's token (usually `--c2-theme--color-primary…`) rather than pasting it.
+- When the look repeats, `generate_variant` with `example: "<slug>"` turns the card into a class or Lit subclass under the app's prefix.
+
+### Without the MCP server
+
+Use `references/component-catalog.md` only to identify a likely package. Then read the installed version's attributes, slots, events, CSS parts and CSS properties from `node_modules/@c2n/components/custom-elements.json` of the package that depends on `@c2n/components`. Yarn Plug'n'Play has no `node_modules`: there, print one element's declaration with `yarn node -e "for (const m of require('@c2n/components/custom-elements.json').modules) for (const d of m.declarations ?? []) if (d.tagName === 'c2-button') console.log(JSON.stringify(d, null, 1))"`, run from the package that depends on `@c2n/components` (in a workspace, `yarn workspace <that package> node -e …`). If the package is not installed, use https://code2nguyen.github.io/web-components/. Never infer an API from the catalog or invent a variable, attribute, slot or event name. Check what you wrote with `npx -y @c2n/mcp validate <files or folders>` (§7).
+
+## 3. Theme once
+
+Read `references/theming.md` (`get_workflow_guide` `theming`) for the tokens and the bridge.
+
+- Install the components with the project's own package manager — `npm install @c2n/components`, `pnpm add @c2n/components`, `yarn add @c2n/components` or `bun add @c2n/components`, whichever the `packageManager` field in `package.json` or the lockfile names (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock` or `bun.lockb`; in a workspace it sits at the workspace root): `npm install` in a pnpm, Yarn or Bun project writes a second lockfile. `@c2n/components` is the one published component package and includes the theme (it brings in `@c2n/theme` and re-exports its stylesheets). Not included: icon sets and the optional chart/code-editor engines (`uplot`, `echarts`, CodeMirror) — install those separately. Code that imports `lit` or `@c2n/core` itself (a Lit variant or composition, `html` for a table cell) needs them as direct dependencies too, at the versions `@c2n/components` depends on (its `package.json`): pnpm and Yarn Plug'n'Play refuse an import the package does not declare.
+- Import `@c2n/components/theme.css` once at the application root (`main.ts`, root layout, global stylesheet): tokens and base theme. If the app already has design tokens, import `@c2n/components/base.css` alone and bridge the app's tokens onto the `--c2-theme--*` names on `:root`.
+- Override the tokens that differ from the defaults on `:root` (light) and under the app's dark selector. About 35 tokens (`--c2-theme--color-primary`, `--c2-theme--radius-md`, `--c2-theme--font-family`, `--c2-theme--focus-ring`, …) drive every component.
+- Never set component variables globally when a token covers the job.
+
+## 4. Use the tags directly
+
+- Register an element with a side-effect import (`import '@c2n/components/button'`) at the application entry, or in the module that renders it. An entry registers every element it groups (`@c2n/components/table` defines `c2-table` and `c2-table-column`; `@c2n/components/chart` every chart element); avoid the bare `@c2n/components` barrel, which registers the whole library. `@c2n/components/react` and `/vue` type every tag. The MCP server prints the matching import lines.
+- Write plain markup: `<c2-button>Save</c2-button>`, with the attributes, slots and events of the component API (§2).
+- Icons are components: `c2-feather-<name>` from `@c2n/feather-icons/icons/<name>.js` (or the Phosphor set), imported one by one, sized and coloured through `--c2-feather-icon--size|color|stroke-width`.
 - A component that appears once with the themed default look needs nothing else.
 
-## 3. Name what repeats
+## 5. Name what repeats
 
-The decision rule, cheapest first:
+Read `references/variant-components.md` (`get_workflow_guide` `variant-components`) when creating one. The decision rule, cheapest first:
 
-| Situation                                                                         | Do this                                                                                                      |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| The element appears once, default look is fine                                    | plain tag                                                                                                    |
-| Same look repeats, markup is otherwise plain                                      | **CSS-class variant**: a class that sets `--c2-<component>__…` variables                                     |
-| Same look **and** the same attributes / slots / accessible name repeat            | **wrapper component** in your framework (Astro/React/Vue/Lit) that renders the c2 element                    |
-| The variant must be its own tag (used from strings, other Lit templates, shipped) | **Lit subclass** of the component with the variables baked into `static styles`                              |
-| Several c2 components plus some logic repeat                                      | **composed component**: children's variables set on `:host`/a class, attributes forwarded, events re-emitted |
-| No c2 component fits                                                              | app-level component styled with the same `--c2-theme--*` tokens; avoid patching installed packages locally   |
+| Situation                                                                         | Do this                                                                                                                             |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| The element appears once, default look is fine                                    | plain tag                                                                                                                           |
+| Same look repeats, markup is otherwise plain                                      | **CSS-class variant**: a class that sets `--c2-<component>__…` variables (in the app's variants stylesheet)                         |
+| Same look **and** the same attributes / slots / accessible name repeat            | **wrapper component** in your framework (Astro/React/Vue/Lit) that renders the c2 element                                           |
+| The variant must be its own tag (used from strings, other Lit templates, shipped) | **Lit subclass**: `class X extends Button { static override styles = [Button.styles, css\`:host{…}\`] }`, defined as `app-*`        |
+| Several c2 components plus some logic repeat                                      | **composed component**: children's variables set on `:host`/a class, attributes forwarded, events re-emitted                        |
+| No c2 component fits (kbd hint, count pill, …)                                    | app-level component styled with the same `--c2-theme--*` tokens; avoid patching installed `@c2n/*` packages for app-local behaviour |
 
-Every variant lives in one directory (`src/components/ui/`, `src/ui/`…), one file per variant, under the app's own prefix (`app-*`, `site-*`, `my-*`), never `c2-*`.
+Naming: the app's prefix (`app-*`, `site-*`, `my-*`), kebab-case with a hyphen, never `c2-*`. One file per variant in one directory (`src/components/ui/`, `src/ui/`…), exported from a barrel, with a short header comment (what it wraps, which variables it fixes, where it is used).
 
-## 4. Verify
+## 6. Conventions
 
-- Every element used is registered (no `HTMLUnknownElement`, no empty tags).
-- The theme is imported exactly once (`@c2n/components/theme.css`, or `@c2n/components/base.css` when the app maps its own tokens); tokens overridden on `:root` and the dark selector.
-- Prefer CSS custom properties. Every `::part()` selector must name a CSS part documented by `get_component`; no repeated inline `style="--c2-…"`.
-- Every variable, attribute, slot and event name exists in the component API.
+- Prefer variables set on the host element, a class or an ancestor. Use `::part()` only when `get_component` documents that native CSS part and variables cannot express the change. Do not repeat inline `style="--c2-…"`.
+- Grammar `--c2-<component>__<part>[__<state>]--<property>`; states `hover | active | focus | selected | disabled | open | error | read-only`. Never put `border`, `padding`, `background`, `color` or size rules on a `c2-*` host: they draw a second box around the component's own.
+- Style consumer-owned slotted nodes with their own classes. Use a documented host `::part()` only for the component-owned wrapper, fallback, or state region. Put part selectors in global CSS under Vue scoped styles or Angular Emulated encapsulation, and never assume a part crosses a nested component's shadow root.
+- Boolean attributes are present or absent (`disabled`, `running`, `selected`), and `disabled="false"` reads as false rather than true, so a value bound by a framework behaves; slots by name (`prefix-icon`, `suffix-icon`, `header`, `footer`, `description`…).
+- Array and object properties (`rows`, `columns`, `items`, `options`, `series`, `steps`) take the value itself, or a JSON string in the attribute _and_ on the property — `JSON.stringify(rows)` is one binding that survives server rendering.
+- An attribute is the property lowercased unless the component renamed it: `readOnly` is `readonly`, `rowKey` is `row-key`. Manifests give the real attribute as `name` and the property as `fieldName`.
+- A container expects its child elements (`c2-dashboard` holds `c2-dash-card`, `c2-tabs` holds `c2-tab`): `get_component` lists them under "Children".
+- Composed components set child variables from the parent (`--c2-text-field--border-top: none` on the wrapper class) and re-emit events (`redispatchEvent` from `@c2n/core/dom-helper.js` in Lit).
+- Icons: use the registered Feather or Phosphor icon tag and its published module; theme through the icon package's shared variables.
+- Dark mode only through tokens; SSR or static HTML guards unregistered tags with `c2-x:not(:defined) { visibility: hidden }`.
+- Framework bindings (React properties and events, Vue's `isCustomElement` and `.prop`, Angular's schema, Astro islands, server rendering): `references/frameworks.md` (`get_workflow_guide` `frameworks`).
+
+## 7. Verify
+
+- Run `validate_markup` on every file you wrote, passing its `filename` so CSS and JSX/Vue/Angular syntax are read as such (or `npx -y @c2n/mcp validate <files or folders>` without MCP), and fix what it reports: native controls with a `c2-*` replacement; unknown `c2-*` tags and unknown attributes, slots, events and `--c2-*` variables of c2 elements; box styling on a `c2-*` host. It does not check other tags. A deliberate native element gets a `c2n-ignore` comment.
+- Every element used is registered (no empty tags, no `HTMLUnknownElement`); the theme (`@c2n/components/theme.css` or `base.css`) imported exactly once, tokens overridden on `:root` and the dark selector.
+- Every variable, attribute, slot, event and `::part()` name exists in `get_component` / the manifest; no repeated inline variable styles; repeated looks became variants.
 - Variant tags contain a hyphen and do not start with `c2-`.
-- Light and dark both look right; build, lint and type-check pass.
+- Light and dark both checked; the project's build, lint and type-check pass.
+
+## 8. Report
+
+List the packages added, where the theme is imported and which tokens are set, each variant created (name → base tag, file), composed components, and the gaps left as plain app components. Then ask about anything c2n could improve (`references/reporting.md`, or `get_workflow_guide` `reporting`).

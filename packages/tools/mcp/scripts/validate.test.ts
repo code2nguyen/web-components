@@ -89,7 +89,17 @@ const registry: Registry = {
     mapping: {},
     darkMode: '',
   },
-  guides: { workflow: '', theming: '', 'variant-components': '', frameworks: '' },
+  guides: {
+    workflow: '',
+    theming: '',
+    'variant-components': '',
+    frameworks: '',
+    reporting: '',
+    dashboard: '',
+    forms: '',
+    'data-tables': '',
+    'admin-panel': '',
+  },
 }
 const rules = (source: string, filename?: string) => validateMarkup(registry, source, filename).findings.map((f: Finding) => `${f.line}:${f.rule}`)
 
