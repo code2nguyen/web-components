@@ -182,6 +182,18 @@ try {
       env: { ...process.env, C2N_PROJECT_ROOT: project } as Record<string, string>,
     }),
   )
+  for (const [query, id, detail] of [
+    ['hide and reveal a login password', 'password-field', 'reveal-change'],
+    ['clear a customer search with Escape', 'search-field', 'search'],
+    ['preserve invalid decimal text', 'text-field', 'sanitize'],
+  ]) {
+    const result = textOf(await umbrellaClient.callTool({ name: 'search_components', arguments: { query, limit: 1 } }))
+    assert(result.includes(`\`c2-${id}\``) && result.includes(`import '@c2n/components/${id}'`), `Wrong first result for ${query}: ${result}`)
+    assert(
+      id === 'text-field' ? result.includes(detail) : result.split('events: ')[1]?.split('\n')[0].split(', ').includes(detail),
+      `Missing ${detail} for ${query}`,
+    )
+  }
   const column = textOf(await umbrellaClient.callTool({ name: 'get_component', arguments: { tag: 'c2-table-column', include: ['attributes'] } }))
   // Two docs pages document @c2n/table (c2-table, c2-group-table), so each element is imported from its own entry, as a chart's are.
   assert(
