@@ -2,6 +2,12 @@
 import logoRef from '../assets/logo.svg?raw'
 import { rawElement } from '../utils/raw-element'
 
+// Every c2-* element in the showcase is written as raw HTML (`set:html`, `rawElement`). Written as plain tags,
+// `@astrojs/lit` server-renders them, drops their JSON and non-reflected attributes, and marks them
+// `defer-hydration`, which nothing removes outside an island: they would stay inert (no charts, no highlighting, no
+// interaction). Raw markup ships them as plain elements that the <script> below upgrades. The raw elements carry no
+// Astro scope class, hence the global style block (every selector sits under `.showcase`).
+
 const editorExample = '<c2-card>\n  <h2 slot="header">Hello</h2>\n  <c2-button>Ship it</c2-button>\n</c2-card>'
 // Raw markup like the charts: server-rendered, the editor shipped as inert text behind `defer-hydration`, so its
 // syntax highlighting (which runs in the browser) never started.
@@ -109,7 +115,8 @@ const sparklineMarkup = rawElement('c2-sparkline', {
 
   <div class="showcase__tile">
     <span class="showcase__label">Inputs</span>
-    <div class="showcase__fields">
+    <Fragment
+      set:html={`<div class="showcase__fields">
       <c2-text-field aria-label="Email" placeholder="name@example.com"></c2-text-field>
       <c2-select aria-label="Project" value="design">
         <c2-list-item value="design">Design workspace</c2-list-item>
@@ -124,12 +131,14 @@ const sparklineMarkup = rawElement('c2-sparkline', {
         <c2-button class="showcase__button showcase__button--outline">Preview</c2-button>
         <c2-button class="showcase__button showcase__button--ghost">Reset</c2-button>
       </div>
-    </div>
+    </div>`}
+    />
   </div>
 
   <div class="showcase__tile">
     <span class="showcase__label">Data display</span>
-    <c2-card class="showcase__card">
+    <Fragment
+      set:html={`<c2-card class="showcase__card">
       <strong slot="header">Project workspace</strong>
       <span>Everything your team needs in one place.</span>
     </c2-card>
@@ -137,13 +146,16 @@ const sparklineMarkup = rawElement('c2-sparkline', {
       <c2-badge tone="success">Shipped</c2-badge>
       <c2-badge tone="warning">In review</c2-badge>
       <c2-status-light tone="success" pulse>Live</c2-status-light>
-    </div>
+    </div>`}
+    />
     <div class="showcase__display-extras">
-      <c2-qr-code value="https://github.com/code2nguyen/web-components" size="72" aria-label="c2n project QR code"></c2-qr-code>
+      <Fragment set:html={`<c2-qr-code value="https://github.com/code2nguyen/web-components" size="72" aria-label="c2n project QR code"></c2-qr-code>`} />
       <div class="showcase__avatars" aria-label="Project contributors">
-        <c2-avatar name="Maya" src="/web-components/media/avatars/maya.jpg"></c2-avatar>
+        <Fragment
+          set:html={`<c2-avatar name="Maya" src="/web-components/media/avatars/maya.jpg"></c2-avatar>
         <c2-avatar name="Jordan" src="/web-components/media/avatars/jordan.jpg"></c2-avatar>
-        <c2-avatar name="Lin" src="/web-components/media/avatars/lin.jpg"></c2-avatar>
+        <c2-avatar name="Lin" src="/web-components/media/avatars/lin.jpg"></c2-avatar>`}
+        />
       </div>
     </div>
   </div>
@@ -166,7 +178,8 @@ const sparklineMarkup = rawElement('c2-sparkline', {
 
   <div class="showcase__tile">
     <span class="showcase__label">Progress display</span>
-    <div class="showcase__progress">
+    <Fragment
+      set:html={`<div class="showcase__progress">
       <div class="showcase__progress-bars">
         <c2-progress value="72" show-value>Build complete</c2-progress>
         <c2-progress value="48" show-value>Assets processed</c2-progress>
@@ -182,13 +195,14 @@ const sparklineMarkup = rawElement('c2-sparkline', {
     >
       Release checklist
       <span slot="value">3 of 4</span>
-    </c2-progress>
+    </c2-progress>`}
+    />
   </div>
 
   <div class="showcase__tile">
     <span class="showcase__label">Statistics</span>
     <Fragment set:html={statMarkup} />
-    <c2-rate class="showcase__rate" aria-label="Example rating" value="4.5" allow-half></c2-rate>
+    <Fragment set:html={`<c2-rate class="showcase__rate" aria-label="Example rating" value="4.5" allow-half></c2-rate>`} />
     <div class="showcase__trend">
       <span>Last 7 days</span>
       <Fragment set:html={sparklineMarkup} />
@@ -202,18 +216,20 @@ const sparklineMarkup = rawElement('c2-sparkline', {
 
   <div class="showcase__tile showcase__tile--wide">
     <span class="showcase__label">Pivot table</span>
-    <c2-pivot-table
+    <Fragment
+      set:html={`<c2-pivot-table
       class="showcase__pivot"
       rows="region"
       columns="quarter"
       totals="columns"
       values='[{"field":"orders","label":"Orders"}]'
       data='[{"region":"Europe","quarter":"Q1","orders":948},{"region":"Europe","quarter":"Q2","orders":1007},{"region":"Europe","quarter":"Q3","orders":1046},{"region":"Europe","quarter":"Q4","orders":1155},{"region":"Americas","quarter":"Q1","orders":812},{"region":"Americas","quarter":"Q2","orders":923},{"region":"Americas","quarter":"Q3","orders":974},{"region":"Americas","quarter":"Q4","orders":1086},{"region":"Asia Pacific","quarter":"Q1","orders":685},{"region":"Asia Pacific","quarter":"Q2","orders":702},{"region":"Asia Pacific","quarter":"Q3","orders":736},{"region":"Asia Pacific","quarter":"Q4","orders":784},{"region":"Africa","quarter":"Q1","orders":416},{"region":"Africa","quarter":"Q2","orders":473},{"region":"Africa","quarter":"Q3","orders":501},{"region":"Africa","quarter":"Q4","orders":534}]'
-    ></c2-pivot-table>
+    ></c2-pivot-table>`}
+    />
   </div>
 </div>
 
-<style lang="scss">
+<style lang="scss" is:global>
   .showcase {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -303,7 +319,7 @@ const sparklineMarkup = rawElement('c2-sparkline', {
       align-self: start;
       width: 72px;
       height: 72px;
-      :global(svg) {
+      svg {
         display: block;
         width: 100%;
         height: 100%;
@@ -382,7 +398,7 @@ const sparklineMarkup = rawElement('c2-sparkline', {
         gap: 4px;
       }
     }
-    :global(.showcase__editor) {
+    .showcase__editor {
       width: 100%;
       --c2-code-editor--min-height: 130px;
       --c2-code-editor--font-size: 11px;
@@ -394,7 +410,7 @@ const sparklineMarkup = rawElement('c2-sparkline', {
       --c2-code-editor__theme--token-property: light-dark(#7c3aed, #c4b5fd);
       --c2-code-editor__theme--token-punctuation: var(--site-color-on-surface-variant);
     }
-    :global(.showcase__flow) {
+    .showcase__flow {
       width: 100%;
       --c2-flow--height: 112px;
       --c2-flow__node--width: 84px;
@@ -416,13 +432,13 @@ const sparklineMarkup = rawElement('c2-sparkline', {
       gap: 5px;
       color: var(--site-color-on-surface-muted);
       font-size: 11px;
-      :global(c2-sparkline) {
+      c2-sparkline {
         width: 100%;
         --c2-chart--width: 100%;
         --c2-chart--height: 55px;
       }
     }
-    :global(.showcase__stat) {
+    .showcase__stat {
       width: 100%;
       --c2-stat--background: transparent;
       --c2-stat--padding: 0;
@@ -456,7 +472,7 @@ const sparklineMarkup = rawElement('c2-sparkline', {
       --c2-progress__label--font-size: 12px;
       --c2-progress__value--font-size: 12px;
     }
-    :global(.showcase__chart) {
+    .showcase__chart {
       width: 100%;
       height: 160px;
       --c2-chart--width: 100%;
@@ -470,7 +486,7 @@ const sparklineMarkup = rawElement('c2-sparkline', {
       --c2-chart__series-1--color: var(--site-color-primary);
       --c2-chart__area--opacity: 0.24;
     }
-    :global(.showcase__chart--donut) {
+    .showcase__chart--donut {
       --c2-chart__series-1--color: var(--site-color-primary);
       --c2-chart__series-2--color: #8b5cf6;
       --c2-chart__series-3--color: #16a34a;
@@ -479,7 +495,7 @@ const sparklineMarkup = rawElement('c2-sparkline', {
       grid-column: span 2;
       min-height: 0;
     }
-    :global(.showcase__table) {
+    .showcase__table {
       width: 100%;
       height: 172px;
       --c2-table__header--height: 34px;
@@ -573,7 +589,7 @@ const sparklineMarkup = rawElement('c2-sparkline', {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .showcase__mark :global(svg) {
+    .showcase__mark svg {
       animation: none;
     }
   }
