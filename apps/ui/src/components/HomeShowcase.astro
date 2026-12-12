@@ -53,6 +53,31 @@ const donutChartMarkup = rawElement(
   },
   visitsSeries,
 )
+const tableMarkup = rawElement(
+  'c2-table',
+  {
+    class: 'showcase__table',
+    'row-key': 'id',
+    stripe: true,
+    rows: [
+      { id: '1', name: 'Ada Lovelace', team: 'Design', status: 'Active' },
+      { id: '2', name: 'Grace Hopper', team: 'Engineering', status: 'Active' },
+      { id: '3', name: 'Alan Turing', team: 'Research', status: 'Away' },
+      { id: '4', name: 'Radia Perlman', team: 'Networks', status: 'Active' },
+    ],
+  },
+  [
+    rawElement('c2-table-column', { field: 'name', header: 'Name', width: '2fr' }),
+    rawElement('c2-table-column', { field: 'team', header: 'Team', width: '1.4fr' }),
+    rawElement('c2-table-column', { field: 'status', header: 'Status', width: '1fr' }),
+  ].join(''),
+)
+// Server-rendered, the stat cannot know its icon slot is empty and draws the empty icon box.
+const statMarkup = rawElement(
+  'c2-stat',
+  { class: 'showcase__stat', value: '24.8k', label: 'Weekly visits', tone: 'positive' },
+  rawElement('c2-badge', { slot: 'trend', tone: 'success' }, '+12.4%'),
+)
 const sparklineMarkup = rawElement('c2-sparkline', {
   'aria-label': 'Weekly visits trend',
   type: 'area',
@@ -67,6 +92,10 @@ const sparklineMarkup = rawElement('c2-sparkline', {
     <strong>One system.<br />Every screen.</strong>
     <p>Compose accessible, themeable elements into the app you have in mind.</p>
     <span class="showcase__mark" aria-hidden="true"><Fragment set:html={logoRef} /></span>
+    <div class="showcase__install">
+      <span>Install once, use anywhere</span>
+      <code>npm i @c2n/components</code>
+    </div>
   </div>
 
   <div class="showcase__tile">
@@ -149,9 +178,7 @@ const sparklineMarkup = rawElement('c2-sparkline', {
 
   <div class="showcase__tile">
     <span class="showcase__label">Statistics</span>
-    <c2-stat class="showcase__stat" value="24.8k" label="Weekly visits" tone="positive">
-      <c2-badge slot="trend" tone="success">+12.4%</c2-badge>
-    </c2-stat>
+    <Fragment set:html={statMarkup} />
     <c2-rate class="showcase__rate" aria-label="Example rating" value="4.5" allow-half></c2-rate>
     <div class="showcase__trend">
       <span>Last 7 days</span>
@@ -160,17 +187,8 @@ const sparklineMarkup = rawElement('c2-sparkline', {
   </div>
 
   <div class="showcase__tile showcase__tile--wide">
-    <span class="showcase__label">Grouped table</span>
-    <c2-group-table
-      class="showcase__table"
-      row-key="id"
-      group-by="team"
-      rows='[{"id":"1","name":"Ada Lovelace","team":"Design","status":"Active"},{"id":"2","name":"Grace Hopper","team":"Engineering","status":"Active"}]'
-    >
-      <c2-table-column field="name" header="Name" width="2fr"></c2-table-column>
-      <c2-table-column field="team" header="Team" hidden></c2-table-column>
-      <c2-table-column field="status" header="Status"></c2-table-column>
-    </c2-group-table>
+    <span class="showcase__label">Data table</span>
+    <Fragment set:html={tableMarkup} />
   </div>
 
   <div class="showcase__tile showcase__tile--wide">
@@ -222,7 +240,7 @@ const sparklineMarkup = rawElement('c2-sparkline', {
       /* Label across the top, then the heading and text on the left with the logo beside them. */
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-rows: auto auto 1fr;
+      grid-template-rows: auto auto auto 1fr;
       align-content: start;
       align-items: start;
       column-gap: 12px;
@@ -244,6 +262,29 @@ const sparklineMarkup = rawElement('c2-sparkline', {
         font-size: 12px;
         line-height: 1.45;
         color: var(--site-color-on-surface-variant);
+      }
+    }
+    &__install {
+      grid-column: 1 / -1;
+      align-self: end;
+      display: grid;
+      gap: 6px;
+      width: 100%;
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--site-color-on-surface-muted);
+      code {
+        display: block;
+        padding: 8px 10px;
+        border: 1px solid var(--site-color-outline-variant);
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--site-color-surface) 70%, transparent);
+        color: var(--site-color-on-surface);
+        font-family: var(--site-font-mono, ui-monospace, monospace);
+        font-size: 12px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
     }
     &__mark {
@@ -371,8 +412,9 @@ const sparklineMarkup = rawElement('c2-sparkline', {
         --c2-chart--height: 55px;
       }
     }
-    &__stat {
+    :global(.showcase__stat) {
       width: 100%;
+      --c2-stat--background: transparent;
       --c2-stat--padding: 0;
       --c2-stat--border: none;
       --c2-stat--box-shadow: none;
@@ -427,16 +469,19 @@ const sparklineMarkup = rawElement('c2-sparkline', {
       grid-column: span 2;
       min-height: 0;
     }
-    &__table {
+    :global(.showcase__table) {
       width: 100%;
-      height: 190px;
+      height: 172px;
+      --c2-table__header--height: 34px;
+      --c2-table__row--height: 32px;
+      --c2-table__cell--font-size: 13px;
     }
     &__pivot {
       width: 100%;
       height: 190px;
       max-width: 100%;
       --c2-pivot-table--font-size: 13px;
-      --c2-pivot-table__cell--padding: 8px 13px;
+      --c2-pivot-table__cell--padding: 6px 13px;
       --c2-pivot-table--max-height: none;
       &::part(scroll) {
         box-sizing: border-box;
@@ -471,7 +516,7 @@ const sparklineMarkup = rawElement('c2-sparkline', {
       c2-sparkline,
       c2-area-chart,
       c2-pie-chart,
-      c2-group-table,
+      c2-table,
       c2-table-column,
       c2-pivot-table
     ):not(:defined) {
@@ -545,6 +590,6 @@ const sparklineMarkup = rawElement('c2-sparkline', {
   import '@c2n/components/stat'
   import '@c2n/components/status-light'
   import '@c2n/components/switch'
-  import '@c2n/components/table/group-table'
+  import '@c2n/components/table'
   import '@c2n/components/text-field'
 </script>
