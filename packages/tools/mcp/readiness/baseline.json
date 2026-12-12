@@ -1,13 +1,13 @@
 {
-  "commit": "dc5b922264e1e1223017f71e5e7576465447afd7",
-  "c2nVersion": "1.0.36",
+  "commit": "2b396f69d6d47652ebd42da60365e19fb7429925",
+  "c2nVersion": "1.0.37",
   "overall": 98.4,
   "score": 99.2,
   "dimensions": {
     "identity": 100,
     "api": 98.9,
     "examples": 98,
-    "composition": 99.4,
+    "composition": 99.5,
     "framework": 100,
     "validation": 99.8
   },
@@ -186,7 +186,7 @@
     "mermaid": {"score":99.2,"grade":"A","dimensions":{"identity":100,"api":100,"examples":96.1,"composition":100,"framework":100,"validation":100},"checks":{"examples/attributes-shown":83.3}},
     "meter": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "mind-map": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
-    "modal": {"score":94.2,"grade":"A","dimensions":{"identity":100,"api":97.8,"examples":98.9,"composition":66.7,"framework":100,"validation":100},"checks":{"api/slots-described":75,"examples/attributes-shown":95.2,"composition/related-documented":0}},
+    "modal": {"score":99.2,"grade":"A","dimensions":{"identity":100,"api":97.8,"examples":98.9,"composition":100,"framework":100,"validation":100},"checks":{"api/slots-described":75,"examples/attributes-shown":95.2}},
     "money-input": {"score":99.4,"grade":"A","dimensions":{"identity":100,"api":100,"examples":97.1,"composition":100,"framework":100,"validation":100},"checks":{"examples/attributes-shown":87.7}},
     "month-picker": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "month-planner": {"score":98.8,"grade":"A","dimensions":{"identity":100,"api":95.2,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":50}},

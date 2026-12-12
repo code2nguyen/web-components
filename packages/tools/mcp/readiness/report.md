@@ -1,4 +1,4 @@
-# AI readiness — c2n 1.0.36
+# AI readiness — c2n 1.0.37
 
 > Given a user requirement, can an AI independently find the correct c2n component, understand its API, generate valid code and use it correctly?
 
@@ -15,7 +15,7 @@ Component readiness 50% · discovery 20% · agent run 30%.
 | Identity and purpose — Does the AI understand what the component does and when to use it? | 15% | 100 | `████████████████████` |
 | API documentation — Are properties, types, defaults, slots, events and CSS variables documented? | 25% | 98.9 | `████████████████████` |
 | Usage examples — Are there valid, realistic code examples covering the API? | 20% | 98 | `████████████████████` |
-| Composition knowledge — Does the AI understand compatible children, slots and related components? | 15% | 99.4 | `████████████████████` |
+| Composition knowledge — Does the AI understand compatible children, slots and related components? | 15% | 99.5 | `████████████████████` |
 | Framework integration — Does it know how to import, configure and use the component in each framework? | 15% | 100 | `████████████████████` |
 | Validation — Can generated usage be checked against the real API and compiled? | 10% | 99.8 | `████████████████████` |
 
@@ -29,9 +29,9 @@ Library points lost per check (averaged over components). Fix the top rows first
 | --- | --- | ---: | ---: |
 | Usage examples | Attributes demonstrated in examples | 80 | 0.38 |
 | API documentation | get_component answers in full in one response | 48 | 0.2 |
-| Composition knowledge | Other components it is shown with are named in its docs | 5 | 0.07 |
-| API documentation | Slots described | 8 | 0.03 |
+| Composition knowledge | Other components it is shown with are named in its docs | 4 | 0.06 |
 | API documentation | Attribute defaults stated | 48 | 0.03 |
+| API documentation | Slots described | 8 | 0.03 |
 | API documentation | Attributes typed | 32 | 0.02 |
 | Validation | Validator knows its properties (property bindings checkable) | 3 | 0.02 |
 | Composition knowledge | Named slots used in an example | 1 | 0.01 |
@@ -114,7 +114,6 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | symbols | 92 A | 100 | 100 | 60 | 100 | 100 | 100 |
 | tabs | 94 A | 100 | 100 | 100 | 60 | 100 | 100 |
-| modal | 94.2 A | 100 | 98 | 99 | 67 | 100 | 100 |
 | code-viewer | 95 A | 100 | 100 | 100 | 67 | 100 | 100 |
 | candlestick-chart | 96.2 A | 100 | 95 | 87 | 100 | 100 | 100 |
 | group-table | 96.3 A | 100 | 96 | 87 | 100 | 100 | 100 |
@@ -204,6 +203,7 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | image-uploader | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | in-view | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | mermaid | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
+| modal | 99.2 A | 100 | 98 | 99 | 100 | 100 | 100 |
 | overlay | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | pan-zoom | 99.2 A | 100 | 97 | 100 | 100 | 100 | 100 |
 | promo-code-field | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
@@ -391,12 +391,6 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 
 - **Composition knowledge · Other components it is shown with are named in its docs** (0%): 1/1 missing: c2-code-viewer
 
-### modal — 94.2 (A)
-
-- **API documentation · Slots described** (75%): 1/4 missing: (default)
-- **Usage examples · Attributes demonstrated in examples** (95%): 57% shown; not: open, label, no-scroll-lock
-- **Composition knowledge · Other components it is shown with are named in its docs** (0%): 1/1 missing: c2-countdown
-
 ### code-viewer — 95 (A)
 
 - **Composition knowledge · Other components it is shown with are named in its docs** (0%): 1/1 missing: c2-tab
@@ -534,4 +528,8 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 - **API documentation · Attributes typed** (97%): 1/35 missing: aria-label
 - **API documentation · Attribute defaults stated** (97%): 1/35 missing: aria-label
 - **Usage examples · Attributes demonstrated in examples** (69%): 41% shown; not: renderer, revision, series, x-field, x-type, legend-action
+
+### emoji-picker — 97.5 (A)
+
+- **Usage examples · Attributes demonstrated in examples** (48%): 29% shown; not: emojis, max-recents, storage-key, query, label
 

@@ -1,57 +1,19 @@
-# AI readiness — changes since 783ce13
+# AI readiness — changes since fe70d1d
 
-Full run: every component scored; the 8 whose result moved are listed. Full report: [report.md](report.md).
+Full run: every component scored; the 1 whose result moved are listed. Full report: [report.md](report.md).
 
 **AI readiness 98.4/100** (0) · component readiness 99.2 (0) · discovery 93.9 · held-out 78.3 (0) · agent 100 · lab requirements 73.3 (0, 23 requirements)
 
 | Component | Score | Change | Got better | Got worse |
 | --- | ---: | ---: | --- | --- |
-| modal | 94.2 A | -3.9 | examples/attributes-shown | composition/related-documented |
-| month-planner | 98.8 A | -1.2 | — | api/fits |
-| page-editor | 98.5 A | -1.2 | — | api/fits |
-| gantt | 98.9 A | -1.1 | — | api/fits |
-| tree-select | 97.9 A | -1.1 | — | api/fits |
-| tree | 98.9 A | +0.2 | examples/attributes-shown | — |
-| inline-edit | 97.5 A | +0.5 | — | — |
-| quick-time-menu | 99.2 A | +1.7 | examples/attributes-shown | — |
+| modal | 99.2 A | +5 | composition/related-documented | — |
 
 ## What is still missing
 
-### modal — 94.2 (A)
+### modal — 99.2 (A)
 
 - **API documentation · Slots described** (75%): 1/4 missing: (default)
 - **Usage examples · Attributes demonstrated in examples** (95%): 57% shown; not: open, label, no-scroll-lock
-- **Composition knowledge · Other components it is shown with are named in its docs** (0%): 1/1 missing: c2-countdown
-
-### month-planner — 98.8 (A)
-
-- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-
-### page-editor — 98.5 (A)
-
-- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **Usage examples · Attributes demonstrated in examples** (93%): 56% shown; not: name, aria-label, disabled, required
-
-### gantt — 98.9 (A)
-
-- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-
-### tree-select — 97.9 (A)
-
-- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **Usage examples · Attributes demonstrated in examples** (79%): 48% shown; not: items, open, selection-propagation, value-display, max-chips, search-placeholder
-
-### tree — 98.9 (A)
-
-- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-
-### inline-edit — 97.5 (A)
-
-- **Composition knowledge · Other components it is shown with are named in its docs** (50%): 1/2 missing: c2-list-item
-
-### quick-time-menu — 99.2 (A)
-
-- **Usage examples · Attributes demonstrated in examples** (83%): 50% shown; not: morning, evening, min, max, clearable, required
 
 ## Lab requirements
 
