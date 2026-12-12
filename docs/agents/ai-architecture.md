@@ -43,7 +43,7 @@ Start with the change you want to make. Paths below are relative to the reposito
 - Compare `README.md`, `packages/tools/skill/README.md` and `apps/ui/src/content/guides/ai-tools.mdx`. Keep the skills-only example separate from setup that configures MCP.
 - Review `apps/ui/src/pages/llms.txt.ts` for install commands, tool names and documentation links. This endpoint combines hand-written guidance with a generated map.
 - Review `apps/ui/src/pages/llms-full.txt.ts` when skill content changes. It imports the UI skill, references and catalog directly. Check imports and section links when adding or renaming a reference. It does not include the upgrade skill.
-- Run `pnpm run check:ai-docs` for the default CLI example across the four installation sources. It derives the expected flags from the public skill directories. The existing `pnpm run check:agent-docs` also runs this check. Review alternative commands and prose manually.
+- Run `pnpm run check:ai-docs` for the default CLI example across the four documentation pages: `README.md`, `packages/tools/skill/README.md`, `apps/ui/src/content/guides/ai-tools.mdx` and `apps/ui/src/pages/llms.txt.ts` (which gives the non-interactive form, `-a <agent> -y`, for agents running it without a terminal). The check matches one exact line: the skills sorted by name, the command not wrapped. It derives the expected flags from the public skill directories. The existing `pnpm run check:agent-docs` also runs this check. Review alternative commands and prose manually.
 
 ## Verify the affected outputs
 
