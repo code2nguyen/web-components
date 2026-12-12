@@ -219,6 +219,20 @@ const sparklineMarkup = rawElement('c2-sparkline', {
     }
     &__tile--intro {
       background: linear-gradient(145deg, var(--site-color-primary-container), var(--site-color-surface) 76%);
+      /* Label across the top, then the heading and text on the left with the logo beside them. */
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: auto auto 1fr;
+      align-content: start;
+      align-items: start;
+      column-gap: 12px;
+      > .showcase__label {
+        grid-column: 1 / -1;
+      }
+      > strong,
+      > p {
+        grid-column: 1;
+      }
       strong {
         font-size: clamp(1.2rem, 1.7vw, 1.5rem);
         line-height: 1.12;
@@ -234,11 +248,11 @@ const sparklineMarkup = rawElement('c2-sparkline', {
     }
     &__mark {
       display: block;
-      flex: none;
-      align-self: center;
-      margin-top: auto;
-      width: 116px;
-      height: 116px;
+      grid-column: 2;
+      grid-row: 2 / span 2;
+      align-self: start;
+      width: 72px;
+      height: 72px;
       :global(svg) {
         display: block;
         width: 100%;
@@ -481,8 +495,8 @@ const sparklineMarkup = rawElement('c2-sparkline', {
       min-height: 0;
     }
     .showcase__mark {
-      width: 92px;
-      height: 92px;
+      width: 56px;
+      height: 56px;
     }
     .showcase__tile--wide {
       grid-column: auto;
