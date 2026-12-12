@@ -2,6 +2,135 @@
   "repository": "https://github.com/code2nguyen/web-components",
   "releases": [
     {
+      "version": "1.0.36",
+      "date": "2026-12-12",
+      "sections": [
+        {
+          "type": "feat",
+          "title": "Features",
+          "items": [
+            {
+              "scopes": ["mcp"],
+              "text": "Serve the dashboard, forms, data-tables and admin-panel recipes through get_workflow_guide",
+              "hash": "ee11d01"
+            },
+            {
+              "scopes": ["skill"],
+              "text": "Add dashboard, forms, data-table and admin-panel recipes to the c2n-components skill",
+              "hash": "29eb136"
+            },
+            {
+              "scopes": ["mcp"],
+              "text": "Serve the reporting guide through get_workflow_guide",
+              "hash": "1d40a3b"
+            },
+            {
+              "scopes": ["skill"],
+              "text": "Shorten the c2n rules block, fit it to each agent, and write it once when CLAUDE.md imports AGENTS.md",
+              "hash": "f78cefb"
+            },
+            {
+              "scopes": ["components"],
+              "text": "Every built-in icon and button can be hidden through a documented part",
+              "hash": "748ce2a"
+            },
+            {
+              "scopes": ["mcp"],
+              "text": "Report_issue asks how a bug's reproduction was run, and marks a bug or gap report without that as unconfirmed",
+              "hash": "e435225"
+            },
+            {
+              "scopes": ["skill"],
+              "text": "Export the installer as @c2n/skill/install, for a postinstall that skips when the package is absent, and name the scoped package in every install command",
+              "hash": "56c837d"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "title": "Fixes",
+          "items": [
+            {
+              "scopes": ["skill"],
+              "text": "Use the project's package manager and support Yarn Plug'n'Play in the c2n skills",
+              "hash": "955f69d"
+            },
+            {
+              "scopes": ["skill"],
+              "text": "Name the project's package manager when --mcp local finds no @c2n/mcp",
+              "hash": "cb0cde0"
+            },
+            {
+              "scopes": ["core"],
+              "text": "Declare the MIT license in @c2n/core and @c2n/sass",
+              "hash": "2404d5a"
+            },
+            {
+              "scopes": ["skill"],
+              "text": "Leave a file the app's formatter restyled alone when an install changes nothing in it, and write what Prettier keeps",
+              "hash": "36de18e"
+            },
+            {
+              "scopes": ["time-slot-picker"],
+              "text": "Offer a next available day no earlier than min, and say what min and max bound",
+              "hash": "13a2c03"
+            },
+            {
+              "scopes": ["changelog"],
+              "text": "Keep a Replaced-by: line inside a breaking change's migration note",
+              "hash": "64adceb"
+            },
+            {
+              "scopes": ["mcp"],
+              "text": "Get_changes for named components leaves out changes that name none, and keeps <name> in a migration note visible",
+              "hash": "0e8b1cf"
+            },
+            {
+              "scopes": ["mcp"],
+              "text": "Read a docs page's surrogate pair escape as one character, keep a lone one as written, and read YAML's other escapes",
+              "hash": "dcbc7da"
+            }
+          ]
+        },
+        {
+          "type": "site",
+          "title": "Docs site & examples",
+          "items": [
+            {
+              "scopes": ["ui"],
+              "text": "Keep the docs sidebar on the components directory and show cards by title",
+              "hash": "3395a2f"
+            },
+            {
+              "scopes": ["ui"],
+              "text": "Make the copy buttons on the icon pages copy the icon's markup",
+              "hash": "0f1a503"
+            },
+            {
+              "scopes": ["ui"],
+              "text": "Make every component in the home showcase interactive",
+              "hash": "0b592ba"
+            },
+            {
+              "scopes": ["ui"],
+              "text": "Highlight the code editor's syntax on the home showcase",
+              "hash": "cdde955"
+            },
+            {
+              "scopes": ["ui"],
+              "text": "Show a plain data table and a clean statistic on the home showcase, and an install command in the intro",
+              "hash": "536fd98"
+            },
+            {
+              "scopes": ["ui"],
+              "text": "Draw the area, donut and sparkline charts on the home page",
+              "hash": "e3f815d"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.0.35",
       "date": "2026-12-09",
       "sections": [

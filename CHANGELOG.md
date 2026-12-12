@@ -3,6 +3,38 @@
 All `@c2n/*` packages are versioned together. This file is generated from the commit history by
 `pnpm run changelog` — do not edit it by hand.
 
+## [1.0.36](https://github.com/code2nguyen/web-components/releases/tag/v1.0.36) — 2026-12-12
+
+### Features
+
+- **mcp:** Serve the dashboard, forms, data-tables and admin-panel recipes through get_workflow_guide ([ee11d01](https://github.com/code2nguyen/web-components/commit/ee11d01))
+- **skill:** Add dashboard, forms, data-table and admin-panel recipes to the c2n-components skill ([29eb136](https://github.com/code2nguyen/web-components/commit/29eb136))
+- **mcp:** Serve the reporting guide through get_workflow_guide ([1d40a3b](https://github.com/code2nguyen/web-components/commit/1d40a3b))
+- **skill:** Shorten the c2n rules block, fit it to each agent, and write it once when CLAUDE.md imports AGENTS.md ([f78cefb](https://github.com/code2nguyen/web-components/commit/f78cefb))
+- **components:** Every built-in icon and button can be hidden through a documented part ([748ce2a](https://github.com/code2nguyen/web-components/commit/748ce2a))
+- **mcp:** Report_issue asks how a bug's reproduction was run, and marks a bug or gap report without that as unconfirmed ([e435225](https://github.com/code2nguyen/web-components/commit/e435225))
+- **skill:** Export the installer as @c2n/skill/install, for a postinstall that skips when the package is absent, and name the scoped package in every install command ([56c837d](https://github.com/code2nguyen/web-components/commit/56c837d))
+
+### Fixes
+
+- **skill:** Use the project's package manager and support Yarn Plug'n'Play in the c2n skills ([955f69d](https://github.com/code2nguyen/web-components/commit/955f69d))
+- **skill:** Name the project's package manager when --mcp local finds no @c2n/mcp ([cb0cde0](https://github.com/code2nguyen/web-components/commit/cb0cde0))
+- **core:** Declare the MIT license in @c2n/core and @c2n/sass ([2404d5a](https://github.com/code2nguyen/web-components/commit/2404d5a))
+- **skill:** Leave a file the app's formatter restyled alone when an install changes nothing in it, and write what Prettier keeps ([36de18e](https://github.com/code2nguyen/web-components/commit/36de18e))
+- **time-slot-picker:** Offer a next available day no earlier than min, and say what min and max bound ([13a2c03](https://github.com/code2nguyen/web-components/commit/13a2c03))
+- **changelog:** Keep a Replaced-by: line inside a breaking change's migration note ([64adceb](https://github.com/code2nguyen/web-components/commit/64adceb))
+- **mcp:** Get_changes for named components leaves out changes that name none, and keeps <name> in a migration note visible ([0e8b1cf](https://github.com/code2nguyen/web-components/commit/0e8b1cf))
+- **mcp:** Read a docs page's surrogate pair escape as one character, keep a lone one as written, and read YAML's other escapes ([dcbc7da](https://github.com/code2nguyen/web-components/commit/dcbc7da))
+
+### Docs site & examples
+
+- **ui:** Keep the docs sidebar on the components directory and show cards by title ([3395a2f](https://github.com/code2nguyen/web-components/commit/3395a2f))
+- **ui:** Make the copy buttons on the icon pages copy the icon's markup ([0f1a503](https://github.com/code2nguyen/web-components/commit/0f1a503))
+- **ui:** Make every component in the home showcase interactive ([0b592ba](https://github.com/code2nguyen/web-components/commit/0b592ba))
+- **ui:** Highlight the code editor's syntax on the home showcase ([cdde955](https://github.com/code2nguyen/web-components/commit/cdde955))
+- **ui:** Show a plain data table and a clean statistic on the home showcase, and an install command in the intro ([536fd98](https://github.com/code2nguyen/web-components/commit/536fd98))
+- **ui:** Draw the area, donut and sparkline charts on the home page ([e3f815d](https://github.com/code2nguyen/web-components/commit/e3f815d))
+
 ## [1.0.35](https://github.com/code2nguyen/web-components/releases/tag/v1.0.35) — 2026-12-09
 
 ### Breaking changes
