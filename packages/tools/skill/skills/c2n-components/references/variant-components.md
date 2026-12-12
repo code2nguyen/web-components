@@ -58,7 +58,7 @@ Forward unknown props as attributes (`{...rest}`) so callers keep the full c2 AP
 
 ## Shape 3: Lit subclass
 
-When the variant must be a tag of its own. The docs studio's Code tab and MCP `generate_variant` produce this:
+When the variant must be a tag of its own. The docs studio's Code tab and MCP `generate_variant` produce this. It imports `lit`, so add `lit` to the application's dependencies at the version `@c2n/components` depends on (and `@c2n/core` at the version of `@c2n/components` when it imports a helper from there): pnpm and Yarn Plug'n'Play refuse an import the package does not declare.
 
 ```ts
 import { css } from 'lit'
