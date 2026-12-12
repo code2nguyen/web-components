@@ -177,6 +177,84 @@ test('runs the project-installed MCP server when there is one, so starting it ne
   }
 })
 
+test("names the project's own package manager when --mcp local finds no @c2n/mcp", () => {
+  const workspace = mkdtempSync(join(tmpdir(), 'c2n-skill-'))
+  try {
+    const projectRoot = join(workspace, 'apps/web')
+    mkdirSync(projectRoot, { recursive: true })
+    writeFileSync(join(projectRoot, 'package.json'), '{"name":"web"}\n')
+    const local = () => installProject({ projectRoot, agents: ['copilot'], mcp: 'local' })
+    assert.throws(local, /npm i -D @c2n\/mcp@/)
+
+    // A workspace package: the lockfile sits at the workspace root.
+    writeFileSync(join(workspace, 'pnpm-lock.yaml'), '')
+    assert.throws(local, /pnpm add -D @c2n\/mcp@/)
+    rmSync(join(workspace, 'pnpm-lock.yaml'))
+
+    writeFileSync(join(workspace, 'yarn.lock'), '')
+    assert.throws(local, /yarn add -D @c2n\/mcp@/)
+    writeFileSync(join(workspace, '.pnp.cjs'), '')
+    assert.throws(local, /Plug'n'Play.*nodeLinker: node-modules/)
+
+    // A workspace package that declares Yarn itself: .pnp.cjs is still found at the workspace root.
+    writeFileSync(join(projectRoot, 'package.json'), '{"name":"web","packageManager":"yarn@4.5.0"}\n')
+    assert.throws(local, /Plug'n'Play/)
+    rmSync(join(workspace, '.pnp.cjs'))
+    rmSync(join(workspace, 'yarn.lock'))
+
+    // At a pnpm workspace's root, pnpm needs -w.
+    writeFileSync(join(workspace, 'pnpm-lock.yaml'), '')
+    writeFileSync(join(workspace, 'pnpm-workspace.yaml'), 'packages: [apps/*]\n')
+    assert.throws(() => installProject({ projectRoot: workspace, agents: ['copilot'], mcp: 'local' }), /pnpm add -Dw @c2n\/mcp@/)
+    rmSync(join(workspace, 'pnpm-lock.yaml'))
+
+    // At a Yarn workspace's root, Yarn 1 needs -W; a lockfile above a workspace's root says nothing.
+    writeFileSync(join(workspace, 'yarn.lock'), '')
+    writeFileSync(join(workspace, 'package.json'), '{"workspaces":["apps/*"]}\n')
+    assert.throws(() => installProject({ projectRoot: workspace, agents: ['copilot'], mcp: 'local' }), /yarn add -D -W @c2n\/mcp@/)
+    // Yarn 2 and later (.yarnrc.yml, or a __metadata header in yarn.lock) add to the root as they are, and have no -W.
+    writeFileSync(join(workspace, '.yarnrc.yml'), 'nodeLinker: node-modules\n')
+    assert.throws(() => installProject({ projectRoot: workspace, agents: ['copilot'], mcp: 'local' }), /: yarn add -D @c2n\/mcp@/)
+    rmSync(join(workspace, '.yarnrc.yml'))
+    writeFileSync(join(workspace, 'yarn.lock'), '__metadata:\n  version: 8\n')
+    assert.throws(() => installProject({ projectRoot: workspace, agents: ['copilot'], mcp: 'local' }), /: yarn add -D @c2n\/mcp@/)
+    writeFileSync(join(workspace, 'yarn.lock'), '')
+    // pnpm-workspace.yaml names pnpm even before a lockfile is written.
+    rmSync(join(workspace, 'yarn.lock'))
+    assert.throws(() => installProject({ projectRoot: workspace, agents: ['copilot'], mcp: 'local' }), /pnpm add -Dw @c2n\/mcp@/)
+    // pnpm's workspace is pnpm-workspace.yaml, not the workspaces field.
+    rmSync(join(workspace, 'pnpm-workspace.yaml'))
+    writeFileSync(join(workspace, 'pnpm-lock.yaml'), '')
+    assert.throws(() => installProject({ projectRoot: workspace, agents: ['copilot'], mcp: 'local' }), /: pnpm add -D @c2n\/mcp@/)
+    rmSync(join(workspace, 'pnpm-lock.yaml'))
+    writeFileSync(join(projectRoot, 'package.json'), '{"name":"web"}\n')
+    const outside = join(workspace, 'yarn.lock')
+    mkdirSync(join(workspace, 'inner/apps/web'), { recursive: true })
+    writeFileSync(join(workspace, 'inner/package.json'), '{"workspaces":["apps/*"]}\n')
+    writeFileSync(outside, '')
+    assert.throws(() => installProject({ projectRoot: join(workspace, 'inner/apps/web'), agents: ['copilot'], mcp: 'local' }), /npm i -D @c2n\/mcp@/)
+    rmSync(outside)
+    rmSync(join(workspace, 'package.json'))
+
+    // A lockfile above the repository (.git) says nothing about a project inside it.
+    const standalone = join(workspace, 'standalone')
+    mkdirSync(join(standalone, '.git'), { recursive: true })
+    writeFileSync(join(standalone, 'package.json'), '{"name":"standalone"}\n')
+    writeFileSync(join(workspace, 'yarn.lock'), '')
+    assert.throws(() => installProject({ projectRoot: standalone, agents: ['copilot'], mcp: 'local' }), /npm i -D @c2n\/mcp@/)
+    rmSync(join(workspace, 'yarn.lock'))
+
+    // The packageManager field wins over a lockfile further up.
+    writeFileSync(join(workspace, 'yarn.lock'), '')
+    writeFileSync(join(projectRoot, 'package.json'), '{"name":"web","packageManager":"bun@1.2.0"}\n')
+    assert.throws(local, /bun add -d @c2n\/mcp@/)
+    rmSync(join(workspace, 'yarn.lock'))
+    assert.ok(!existsSync(join(projectRoot, '.vscode')), 'a refused install writes nothing')
+  } finally {
+    rmSync(workspace, { recursive: true, force: true })
+  }
+})
+
 test('refuses to replace a different skill under a c2n name, and copies nothing then', () => {
   const projectRoot = mkdtempSync(join(tmpdir(), 'c2n-skill-'))
   try {

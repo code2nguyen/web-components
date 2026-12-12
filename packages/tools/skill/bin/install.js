@@ -319,6 +319,59 @@ function mergeCodexServer(file, command) {
  */
 const localServer = 'node_modules/@c2n/mcp/dist/cli.js'
 
+const lockfiles = [
+  ['pnpm-lock.yaml', 'pnpm'],
+  ['yarn.lock', 'yarn'],
+  ['bun.lock', 'bun'],
+  ['bun.lockb', 'bun'],
+  ['package-lock.json', 'npm'],
+]
+const addDev = { npm: 'npm i -D', pnpm: 'pnpm add -D', yarn: 'yarn add -D', bun: 'bun add -d' }
+
+/** Whether the `package.json` in `directory` declares workspaces: the root of an npm, Yarn or Bun workspace. */
+function declaresWorkspaces(directory) {
+  try {
+    return Boolean(JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')).workspaces)
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The project's package manager and whether it runs Yarn Plug'n'Play (no `node_modules`): the nearest `packageManager`
+ * field, else lockfile, at or above the project, since a workspace package has its lockfile at the workspace root.
+ * The walk stops at the folder holding a lockfile (where Yarn also writes `.pnp.cjs`), a workspace's root or the
+ * repository's `.git`, so a stray lockfile further up says nothing. npm when nothing says otherwise.
+ */
+function packageManagerOf(projectRoot) {
+  let manager
+  let version
+  let pnp = false
+  let yarnrc = false
+  for (let directory = resolve(projectRoot); ; directory = dirname(directory)) {
+    const manifest = join(directory, 'package.json')
+    if (!manager && existsSync(manifest)) {
+      try {
+        ;[, manager, version] = /^(npm|pnpm|yarn|bun)@(\d+)?/.exec(JSON.parse(readFileSync(manifest, 'utf8')).packageManager ?? '') ?? []
+      } catch {
+        // A package.json that does not parse says nothing about the package manager.
+      }
+    }
+    const lockfile = lockfiles.find(([file]) => existsSync(join(directory, file)))?.[1]
+    manager ??= lockfile
+    pnp ||= existsSync(join(directory, '.pnp.cjs')) || existsSync(join(directory, '.pnp.js'))
+    // Yarn 2 and later read .yarnrc.yml and write a `__metadata` header into yarn.lock; Yarn 1 does neither.
+    yarnrc ||= existsSync(join(directory, '.yarnrc.yml')) || (lockfile === 'yarn' && /^__metadata:/m.test(readFileSync(join(directory, 'yarn.lock'), 'utf8')))
+    const pnpmWorkspace = existsSync(join(directory, 'pnpm-workspace.yaml'))
+    manager ??= pnpmWorkspace ? 'pnpm' : undefined
+    const top = pnpmWorkspace || declaresWorkspaces(directory)
+    if (lockfile || top || existsSync(join(directory, '.git')) || dirname(directory) === directory) break
+  }
+  // Yarn 1 (classic): a `yarn@1` packageManager, or no `.yarnrc.yml`, which every later Yarn reads.
+  const classic = manager === 'yarn' && (version ? version === '1' : !yarnrc)
+  return { manager: manager ?? 'npm', pnp: manager === 'yarn' && pnp, classic }
+}
+
 export function installProject({ projectRoot = process.cwd(), agents = allAgents, includeMcp = true, includeHook = true, mcp = 'auto' } = {}) {
   const selected = [...new Set(agents)]
   for (const agent of selected) {
@@ -330,7 +383,21 @@ export function installProject({ projectRoot = process.cwd(), agents = allAgents
   const packageJson = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'))
   const local = mcp === 'local' || (mcp === 'auto' && existsSync(join(root, localServer)))
   if (local && (includeMcp || includeHook) && !existsSync(join(root, localServer))) {
-    throw new Error(`--mcp local needs @c2n/mcp in the project: npm i -D @c2n/mcp@${packageJson.version}`)
+    const { manager, pnp, classic } = packageManagerOf(root)
+    if (pnp) {
+      throw new Error(
+        `--mcp local needs @c2n/mcp in node_modules, which Yarn Plug'n'Play does not create: set nodeLinker: node-modules in .yarnrc.yml and run yarn install, or use --mcp npx`,
+      )
+    }
+    // At a workspace's root, pnpm (whose workspace is pnpm-workspace.yaml) refuses `add` without -w, and Yarn 1
+    // without -W; later Yarns add to the root as they are and have no -W.
+    const add =
+      manager === 'pnpm' && existsSync(join(root, 'pnpm-workspace.yaml'))
+        ? 'pnpm add -Dw'
+        : manager === 'yarn' && classic && declaresWorkspaces(root)
+          ? 'yarn add -D -W'
+          : addDev[manager]
+    throw new Error(`--mcp local needs @c2n/mcp in the project: ${add} @c2n/mcp@${packageJson.version}`)
   }
   const command = local ? { command: 'node', args: [localServer] } : { command: 'npx', args: ['-y', `@c2n/mcp@${packageJson.version}`] }
   const server = { type: 'stdio', ...command }
