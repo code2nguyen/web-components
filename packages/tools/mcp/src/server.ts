@@ -262,11 +262,11 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
                 const api = installed?.elements?.get(element.tag)
                 if (installed?.elements && !api) {
                   lines.push('Absent from the installed manifest. Check the installed version before using this tag.')
-                  return lines.join('\n  ')
+                } else {
+                  const events = (api ?? element).events.map((event) => event.name)
+                  lines.push(`\`import '${path}'\`${installed ? ` (installed ${installed.version})` : ` (not installed: \`${component.install.npm}\`)`}`)
+                  if (events.length) lines.push(`events: ${events.join(', ')}`)
                 }
-                const events = (api ?? element).events.map((event) => event.name)
-                lines.push(`\`import '${path}'\`${installed ? ` (installed ${installed.version})` : ` (not installed: \`${component.install.npm}\`)`}`)
-                if (events.length) lines.push(`events: ${events.join(', ')}`)
               }
               lines.push(`matched: ${matches.join(', ')}`)
               return lines.join('\n  ')
