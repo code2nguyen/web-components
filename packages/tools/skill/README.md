@@ -24,9 +24,11 @@ npm i -D @c2n/skill
 npx @c2n/skill install
 ```
 
+With pnpm, Yarn or Bun, add it with that package manager instead (`pnpm add -D @c2n/skill`, `yarn add -D @c2n/skill`, `bun add -d @c2n/skill`) and run it with `pnpm exec c2n-skill install`, `yarn c2n-skill install` or `bun run c2n-skill install`: `npm install` in those projects writes a second lockfile. The `npx -y @c2n/mcp` commands the installer writes into agent configurations work with any of them, because `npx` ships with Node.js and downloads into npm's own cache. Under Yarn Plug'n'Play there is no `node_modules`: `--mcp local` needs `nodeLinker: node-modules` in `.yarnrc.yml`, while the skills read an installed `custom-elements.json` manifest with `yarn node`, from the package that depends on `@c2n/components`.
+
 Always name the scoped package (`npx @c2n/skill install`): `c2n-skill` is only its command, and `npx c2n-skill` run where `@c2n/skill` is not installed (a production install, a fresh checkout) would download whatever package holds that unscoped name.
 
-To re-run it after every install (any `@c2n/skill` released after 1.0.35), as a `postinstall` script that does nothing when `@c2n/skill` is absent (`npm ci --omit=dev`) and fails when the installer itself fails:
+To re-run it after every install (any `@c2n/skill` released after 1.0.35), as a `postinstall` script that does nothing when `@c2n/skill` is absent (`npm ci --omit=dev`, `pnpm install --prod`) and fails when the installer itself fails:
 
 ```json
 {
@@ -61,7 +63,7 @@ Generated project files:
 
 Two skills are installed: `c2n-components` builds and themes UI with the `c2-*` elements, and `c2n-upgrade` moves the app to a newer c2n version.
 
-The installer also merges a short c2n rules block into the instructions file each agent reads in every session — `CLAUDE.md` (Claude), `AGENTS.md` (Codex), `.github/copilot-instructions.md` (Copilot). That block is what makes the agent use `c2-*` elements instead of native `<button>`, `<input>`, `<select>`, `<dialog>`… when a request does not mention c2n: the skill and the MCP server only help once the agent decides to use them. Only the text between the `c2n:start`/`c2n:end` markers is managed; re-running the installer replaces it and leaves the rest of the file alone.
+The installer also merges a short c2n rules block into the instructions file each agent reads in every session — `CLAUDE.md` (Claude), `AGENTS.md` (Codex), `.github/copilot-instructions.md` (Copilot). That block is what makes the agent use `c2-*` elements instead of native `<button>`, `<input>`, `<select>`, `<dialog>`… when a request does not mention c2n: the skill and the MCP server only help once the agent decides to use them. It holds only the rules that must apply even when the skill is not loaded (use `c2-*` elements, follow the skill, take the API from `get_component`, check the result, reproduce a c2n bug before working around it); the rest stays in the skill. The check line fits the agent reading the file: `CLAUDE.md` names the validate hook when it is installed; otherwise, and in `AGENTS.md` and `copilot-instructions.md`, the block asks for `validate_markup` before finishing. Only the text between the `c2n:start`/`c2n:end` markers is managed; re-running the installer replaces it and leaves the rest of the file alone. When `CLAUDE.md` imports `AGENTS.md` (an `@AGENTS.md` outside code and comments) or is a link to it, one block in `AGENTS.md` serves both agents: it names every c2n skill folder there is, asks for the check before finishing, and names the MCP tools with their fallbacks. A block an earlier install left in `CLAUDE.md` is removed, so Claude Code does not read the rules twice.
 
 The MCP configurations start the server with `npx -y @c2n/mcp@<version>`. Behind a proxy that download can fail silently when the agent starts it; install `@c2n/mcp` as a dev dependency and the installer points every configuration at `node_modules/@c2n/mcp` instead (`--mcp auto`, the default, or force it with `--mcp local`).
 
