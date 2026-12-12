@@ -11,30 +11,36 @@
 
 ## Build with an AI agent
 
-In Claude Code, install the c2n UI-building plugin:
+Install the components in your application.
+
+```bash
+npm install @c2n/components
+```
+
+### Install both skills with the skills CLI
+
+Use the [skills CLI](https://skills.sh/docs/cli) for `c2n-components` (building and theming UI) and `c2n-upgrade` (migrating an app to a newer c2n release). Run this from your project root and select your agent if prompted.
+
+```bash
+npx skills add code2nguyen/web-components --skill c2n-components --skill c2n-upgrade
+```
+
+This installs only the skills. For live component APIs, configure `@c2n/mcp` separately. Skip this command if you use the Claude Code plugin or the `@c2n/skill` installer.
+
+### Install the skills and MCP server together
+
+In Claude Code, install the c2n plugin.
 
 ```text
 /plugin marketplace add code2nguyen/web-components
 /plugin install c2n@c2n
 ```
 
-The plugin gives Claude Code the `c2n-components` skill, the upgrade skill, and the component API server. In the application, add the components themselves:
-
-```bash
-npm install @c2n/components
-```
-
-If you want the skill and MCP configuration committed to an npm application instead, install them in that project:
+For a project setup you can commit to an npm application, use the package installer. This example configures Claude Code.
 
 ```bash
 npm install --save-dev @c2n/skill @c2n/mcp
 npx @c2n/skill install --agent claude --mcp local
-```
-
-The skill is also available through the skills CLI (skill only; add `@c2n/mcp` separately for live component APIs):
-
-```bash
-npx skills add code2nguyen/web-components --skill c2n-components -a claude-code
 ```
 
 For Codex, use the same npm installer with its agent option:

@@ -2,6 +2,16 @@
 
 Build application UI with the `c2-*` elements from `@c2n/*`. The `c2n-components` skill teaches the agent the UI workflow; the matching MCP server supplies component APIs, examples, and theme tokens. The package supports Claude Code, Codex, Google Antigravity and GitHub Copilot (VS Code).
 
+## Install both skills with the skills CLI
+
+Use the [skills CLI](https://skills.sh/docs/cli) for `c2n-components` (building and theming UI) and `c2n-upgrade` (migrating an app to a newer c2n release). Run this from your project root and select your agent if prompted.
+
+```bash
+npx skills add code2nguyen/web-components --skill c2n-components --skill c2n-upgrade
+```
+
+This installs only the skills. For live component APIs, configure `@c2n/mcp` separately. Skip this command if you use the Claude Code plugin or the `@c2n/skill` installer.
+
 ## Claude Code plugin
 
 Inside Claude Code, install both skills and the MCP server with two commands:
@@ -13,11 +23,9 @@ Inside Claude Code, install both skills and the MCP server with two commands:
 
 Install `@c2n/components` in the application, restart Claude Code, and ask it to build a screen with the `c2n-components` skill. The plugin supplies agent guidance and component facts; the application still needs the component package. Its edit hook checks c2n markup in projects that declare c2n components.
 
-For a skill-only installation through the skills CLI, run `npx skills add code2nguyen/web-components --skill c2n-components -a claude-code`. Add the MCP server separately if you use that route.
-
 ## Install in a project
 
-Install the package, then let its project-scoped installer copy the skill and merge the MCP server without replacing unrelated configuration:
+Install the package, then let its project-scoped installer copy both skills and merge the MCP server without replacing unrelated configuration:
 
 ```bash
 npm i -D @c2n/skill
