@@ -26,7 +26,7 @@ When the c2n MCP tools are available:
 6. `validate_markup` on what you wrote, before finishing (§7).
 7. `generate_variant` when a selected preset or gallery look repeats: it validates names and emits the class / HTML / Lit code.
 8. `report_issue` when the developer agrees to report something c2n could improve (`references/reporting.md`, or `get_workflow_guide` `reporting`): it drafts the issue, the developer submits it.
-9. `get_workflow_guide` for this guide (`workflow`) and the `theming`, `variant-components`, `frameworks` and `reporting` guides; each `references/<topic>.md` this guide names is the topic of that name.
+9. `get_workflow_guide` for this guide (`workflow`), the `theming`, `variant-components`, `frameworks` and `reporting` guides, and the `dashboard`, `forms`, `data-tables` and `admin-panel` recipes; each `references/<topic>.md` this guide names is the topic of that name.
 10. `get_changes` for what changed between two c2n versions. It knows only the releases up to the running server's version (a newer `to` is refused with the `npx -y @c2n/mcp@<to> changes --from <from>` command that knows it), and a long answer leaves out whole sections to fit, which its last line names: for the complete list run that command. To upgrade the app's c2n packages, follow the `c2n-upgrade` skill instead.
 
 ### Find the look in the gallery

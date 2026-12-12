@@ -1,6 +1,6 @@
 ---
 name: c2n-components
-description: Build and theme applications with the `c2-*` web components from `@c2n/*`. Use for ANY UI work in a project that depends on `@c2n/components` or other `@c2n/*` packages — pages, forms, inputs, buttons, dialogs, tables, menus, navigation — even when the request does not mention c2n, so that `c2-*` elements are used instead of native HTML elements or hand-rolled widgets. Also use when adopting c2n, mapping `@c2n/theme` tokens, or creating application-owned variants and compositions.
+description: Build and theme applications with the `c2-*` web components from `@c2n/*`. Use for ANY UI work in a project that depends on `@c2n/components` or other `@c2n/*` packages — pages, forms, inputs, buttons, dialogs, tables and data grids, dashboards, admin panels, menus, navigation — even when the request does not mention c2n, so that `c2-*` elements are used instead of native HTML elements or hand-rolled widgets. Also use when adopting c2n, mapping `@c2n/theme` tokens, or creating application-owned variants and compositions.
 license: MIT
 ---
 
@@ -39,5 +39,7 @@ Without the MCP server, `references/workflow.md` (§2, "Without the MCP server")
 | `references/frameworks.md`         | React, Vue, Angular, Svelte, Astro, Lit bindings; events; server rendering               |
 | `references/reporting.md`          | c2n has a bug, a gap or a papercut, or lacks a feature: the workaround and how to report |
 | `references/component-catalog.md`  | no MCP server: find the likely component                                                 |
+
+Recipes for common screens name the components to look up and how they fit together: `references/dashboard.md` (KPIs, charts, panels over a time range), `references/forms.md` (validation, server errors, unsaved changes, steps), `references/data-tables.md` (sorting, filtering, selection, bulk actions, server data) and `references/admin-panel.md` (app frame, navigation, list and record pages). Read the one that matches the screen before step 2.
 
 To upgrade the app's c2n packages, use the `c2n-upgrade` skill.

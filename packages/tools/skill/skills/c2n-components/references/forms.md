@@ -1,0 +1,32 @@
+# Recipe: forms
+
+Sign-up, settings, checkout, a record editor: anything that collects input and submits it. Follow the usual workflow (`SKILL.md`, or `get_workflow_guide` `workflow`); this recipe names the components to look up and how they fit together. Call `get_component` for each one before writing it.
+
+## Components
+
+| Need                                | Component                                                                                                                                    |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| The form                            | `c2-form` around a native `<form>`: validation timing, an error summary, server errors, dirty tracking, async submit                         |
+| Label, hint, error, counter         | `c2-form-field` around each control                                                                                                          |
+| A group of controls under a legend  | `c2-fieldset`                                                                                                                                |
+| Rows the user adds ("Add another")  | `c2-form-list`, its row in a `<template>`                                                                                                    |
+| Text, numbers, dates                | `c2-text-field`, `c2-textarea`, `c2-number-input`, `c2-date-input`, `c2-date-time-picker`, `c2-time-input`                                   |
+| Choices                             | `c2-select` (with `c2-list-item` options), `c2-autocomplete`, `c2-radio-group`, `c2-checkbox-group`, `c2-switch`, `c2-tag-input`             |
+| Specialised fields                  | `c2-password-field`, `c2-phone-input`, `c2-money-input`, `c2-address-field`, `c2-otp-input`, `c2-upload` (`search_components` for the rest)  |
+| Unsaved changes on a settings page  | `c2-save-bar`                                                                                                                                |
+| Several steps                       | `c2-steps` across the top, one `c2-form` per step or one form with the steps' fields shown in turn; `c2-questionnaire` for choice-only flows |
+| A form generated from a JSON Schema | `c2-json-form`                                                                                                                               |
+| The outcome                         | `c2-toast` for a saved message, `c2-banner` or `c2-status-panel` for a failure that needs more than a line                                   |
+
+## Build it
+
+1. Put one native `<form>` in `c2-form`, and each control in a `c2-form-field`. Give each control a `name`: `FormData`, server errors and the error summary all find a control by it.
+2. Use the controls' own constraints (`required`, `min`, `pattern`, … as `get_component` lists them) instead of a validation library. `c2-form` shows every error on a submit attempt and focuses the summary or the one invalid control; set `validate-on` only when errors should show earlier.
+3. Handle `valid-submit`, not `submit`: the page does not navigate, and `detail.waitUntil(promise)` keeps the form busy while the app saves. Show the server's field errors with the form's `errors` (keyed by control `name`) or a rejected `waitUntil`.
+4. Lay out with the form's own grid (`--c2-form--columns`, and `--c2-form-field--grid-column: 1 / -1` for a full-width field), and put the buttons, `c2-button` with `type="submit"`, in a row of their own.
+5. On a settings page that saves as a whole, show a `c2-save-bar` while the form is dirty (`c2-form`'s `dirty-change`), and save or reset on its `save` and `discard` events.
+6. In a framework, bind values with the framework notes in `references/frameworks.md` (`get_workflow_guide` `frameworks`): each control is form-associated, so it also works with no binding at all through `FormData`.
+
+## Start from
+
+`search_examples` with the form's purpose ("sign up", "settings", "address"), and `get_examples` with `view: "index"` for `c2-form` and `c2-form-field`. A complete one: the Basic Form example app (plain HTML), at `https://code2nguyen.github.io/web-components/examples/basic-form-html`.

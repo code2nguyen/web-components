@@ -30,6 +30,10 @@
     "skill",
     "mcp",
     "web components",
+    "dashboard",
+    "forms",
+    "data-table",
+    "admin-panel",
     "c2n"
   ],
   "license": "MIT",
