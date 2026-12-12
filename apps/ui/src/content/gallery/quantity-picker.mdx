@@ -61,6 +61,34 @@ Looks for `c2-quantity-picker`. The picker styles the trigger, the panel and the
 </c2-quantity-picker>
 ```
 
+```html tag=MdxCodeBlock,label=No chevron
+<style>
+  .qp-no-chevron::part(chevron-icon) {
+    display: none;
+  }
+</style>
+<c2-quantity-picker class="qp-no-chevron" label="Guests">
+  <c2-quantity name="adults" value="2" min="1" singular="adult" plural="adults">Adults<span slot="hint">Ages 13 or above</span></c2-quantity>
+  <c2-quantity name="children" singular="child" plural="children">Children<span slot="hint">Ages 2–12</span></c2-quantity>
+</c2-quantity-picker>
+```
+
+```html tag=MdxCodeBlock,label=No step buttons
+<style>
+  .qp-keys {
+    width: 100%;
+  }
+  .qp-keys c2-quantity::part(decrement-button),
+  .qp-keys c2-quantity::part(increment-button) {
+    display: none;
+  }
+</style>
+<c2-quantity-picker class="qp-keys" label="Seats" inline>
+  <c2-quantity name="window" value="2" singular="window seat" plural="window seats">Window<span slot="hint">Arrow keys change the count</span></c2-quantity>
+  <c2-quantity name="aisle" value="1" singular="aisle seat" plural="aisle seats">Aisle</c2-quantity>
+</c2-quantity-picker>
+```
+
 </GalleryGrid>
 
 ## Slots

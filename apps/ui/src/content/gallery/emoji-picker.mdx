@@ -26,6 +26,15 @@ Looks for `c2-emoji-picker`. Width, height and `--c2-emoji-picker__emoji--size` 
 <c2-emoji-picker client:only="lit" class="emoji-compact"></c2-emoji-picker>
 ```
 
+```html tag=MdxCodeBlock,label=No search icon
+<style>
+  .emoji-plain-search::part(search-icon) {
+    display: none;
+  }
+</style>
+<c2-emoji-picker client:only="lit" class="emoji-plain-search"></c2-emoji-picker>
+```
+
 ```html tag=MdxCodeBlock,label=Floating
 <style>
   .emoji-floating {

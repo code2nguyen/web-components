@@ -40,6 +40,7 @@ export interface DescriptionGroup {
  * @csspart heading - The heading row, containing the `label` and `actions` parts.
  * @csspart label - Heading containing the label slot (fallback: the `label` attribute); with `collapsible`, inside the disclosure button.
  * @csspart toggle - The disclosure button of a `collapsible` section, holding the chevron and the label.
+ * @csspart chevron - The open and closed mark before the label of a `collapsible` section. Hide it with `::part(chevron) { display: none }`.
  * @csspart actions - Wrapper of the actions slot at the end of the heading row, outside the disclosure button. Hidden while the slot is empty.
  * @csspart grid - Grid containing the default slot, the section's items, laid out with the list's column variables.
  *
@@ -113,7 +114,7 @@ export class DescriptionGroup extends LitElement {
                   aria-controls=${this.#contentId}
                   @click=${() => this.#setCollapsed(!this.collapsed)}
                 >
-                  <span class="chevron" aria-hidden="true"></span>${label}
+                  <span class="chevron" part="chevron" aria-hidden="true"></span>${label}
                 </button>`
               : label
           }</span

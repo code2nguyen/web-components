@@ -68,6 +68,19 @@ The symbol, picker and input variables do most of the work: `__input--text-align
 <c2-money-input class="checkout" aria-label="Tip" locale="en-US" value="500" help="Optional tip for the courier."></c2-money-input>
 ```
 
+```html tag=MdxCodeBlock,label=No chevron
+<style>
+  .no-chevron {
+    width: 260px;
+    --c2-money-input__picker--padding: 0 10px;
+  }
+  .no-chevron::part(chevron-icon) {
+    display: none;
+  }
+</style>
+<c2-money-input class="no-chevron" aria-label="Transfer amount" locale="en-US" value="250000" currencies="USD;EUR;GBP"></c2-money-input>
+```
+
 </GalleryGrid>
 
 ## Slots

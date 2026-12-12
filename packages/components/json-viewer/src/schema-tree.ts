@@ -63,6 +63,10 @@ function loadSchemaModule(): Promise<SchemaModule> {
  * @csspart constraints - The constraints after the marks: bounds, lengths, pattern, default.
  * @csspart enum - The allowed values after the constraints.
  * @csspart description - The description at the end of a line.
+ * @csspart twisty - The box at the start of every line that holds the expand arrow of a branch (empty on a leaf, so keys line up). Hide it with `::part(twisty) { display: none }`: its width and gap go with it.
+ * @csspart actions - The copy buttons at the end of a line, shown on hover and focus. Hide both with `::part(actions) { display: none }`; the `C` and `P` keys still copy.
+ * @csspart copy-path-button - The "copy path" button of a line. Hide it with `::part(copy-path-button) { display: none }`.
+ * @csspart copy-value-button - The "copy value" button of a line. Hide it with `::part(copy-value-button) { display: none }`.
  *
  * @cssproperty {color} [--c2-schema-tree__type--color=#0550ae] - Text colour of the type badge.
  * @cssproperty {color} [--c2-schema-tree__type--background-color=#f4f4f5] - Background of the type badge.

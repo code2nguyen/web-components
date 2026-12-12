@@ -1,0 +1,7 @@
+{
+  "extends": "@c2n/config/tsconfig.node.json",
+  "include": ["vite.config.ts"],
+  "compilerOptions": {
+    "tsBuildInfoFile": "./types/.tsbuildinfo.node"
+  }
+}

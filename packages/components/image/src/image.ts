@@ -87,6 +87,7 @@ function hostOf(src: string): string {
  * @csspart placeholder - Loading surface region shown until the image has loaded, containing the `placeholder` slot or its shimmer fallback.
  * @csspart fallback - Error surface containing the `fallback` slot or the default icon and alternative text.
  * @csspart load-button - Click-to-load placeholder button containing the `load-label` slot, the alternative text and the host.
+ * @csspart load-icon - Image icon above the label of the click-to-load button. Hide it with `::part(load-icon) { display: none }`.
  *
  * @event {Event} load - The image has loaded (re-dispatched from the inner image).
  * @event {Event} error - The image failed to load (re-dispatched); the fallback shows.
@@ -259,7 +260,7 @@ export class Image extends LitElement {
   private renderLoadButton() {
     const host = hostOf(this.src)
     return html`<button class="load-button" part="load-button" type="button" @click=${this.handleActivate}>
-      <span class="icon">${imageIcon}</span>
+      <span class="icon" part="load-icon">${imageIcon}</span>
       <span class="load-label"><slot name="load-label">${this.msg.t('load')}</slot>${host ? html`<span class="host"> · ${host}</span>` : nothing}</span>
       ${this.alt ? html`<span class="alt">${this.alt}</span>` : nothing}
     </button>`

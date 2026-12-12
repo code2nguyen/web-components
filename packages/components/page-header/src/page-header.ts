@@ -119,6 +119,8 @@ function foldOrder(actions: Action[]): Action[] {
  * @csspart base - The `<header>` element containing every region.
  * @csspart context - Container wrapping the `breadcrumb` slot; hidden below 600px.
  * @csspart parent - Container wrapping the `parent` slot, whose fallback is the link derived from the breadcrumb; shown below 600px.
+ * @csspart parent-link - The link to the parent page derived from the breadcrumb, shown below 600px.
+ * @csspart parent-icon - The back chevron of the derived parent link. Hide it with `::part(parent-icon) { display: none }`.
  * @csspart title-row - The row containing the title area and the actions.
  * @csspart leading - Box wrapping the `leading` slot; it sizes the slotted visual.
  * @csspart actions - Container wrapping the `actions` slot, the More actions button and the primary action.
@@ -126,6 +128,8 @@ function foldOrder(actions: Action[]): Action[] {
  * @csspart navigation - Container wrapping the `navigation` slot.
  * @csspart toolbar - Container wrapping the `toolbar` slot.
  * @csspart condensed - The condensed bar of a sticky page header.
+ * @csspart condensed-parent-link - The back link of the condensed bar, which holds only the chevron. Hide it with `::part(condensed-parent-link) { display: none }`: the condensed bar then has no way back to the parent page.
+ * @csspart condensed-parent-icon - The back chevron inside the condensed bar's back link. It is the link's only content: hide `condensed-parent-link` instead, or the link stays as an empty box.
  *
  * @event {CustomEvent<CondensedChangeEventDetail>} condensed-change - A sticky page header's title scrolled out of view or back in. Does not bubble.
  * @event {CustomEvent<OverflowChangeEventDetail>} overflow-change - The set of actions folded into "More actions" changed. Does not bubble.
@@ -620,8 +624,22 @@ export class PageHeader extends LitElement {
     const link = this.parentLink
     if (!link || !this.collected) return nothing
     const name = this.msg.t('backTo', link.label)
-    return html`<a class="parent-link ${compact ? 'compact' : ''}" href=${link.href} aria-label=${name} title=${compact ? name : nothing}
-      ><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    return html`<a
+      class="parent-link ${compact ? 'compact' : ''}"
+      part=${compact ? 'condensed-parent-link' : 'parent-link'}
+      href=${link.href}
+      aria-label=${name}
+      title=${compact ? name : nothing}
+      ><svg
+        part=${compact ? 'condensed-parent-icon' : 'parent-icon'}
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
         ${BACK}</svg
       >${compact ? nothing : html`<span>${link.label}</span>`}</a
     >`

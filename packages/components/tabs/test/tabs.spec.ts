@@ -505,3 +505,18 @@ test('overflow="scroll" keeps a scroll the user made when a tab resizes', async 
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   expect(await strip(page).evaluate((header) => header.scrollLeft)).toBe(scrolled)
 })
+
+test('the chevron of the More trigger is a part an app can hide, and the trigger shrinks by its width and gap', async ({ page, renderScenario }) => {
+  await renderScenario(crowded('overflow="menu"', 420))
+  await expect(more(page)).toBeVisible()
+  const icon = more(page).locator('[part="more-icon"]')
+  await expect(icon).toBeVisible()
+  const before = (await more(page).boundingBox())!.width
+  const gap = await more(page).evaluate((button) => parseFloat(getComputedStyle(button).columnGap) || 0)
+  await page.addStyleTag({ content: 'c2-tabs::part(more-icon) { display: none }' })
+  await expect(icon).toBeHidden()
+  expect(before - (await more(page).boundingBox())!.width).toBeCloseTo(16 + gap, 0)
+  // The trigger still sits inside the strip.
+  const right = await page.locator('c2-tabs').evaluate((element) => element.getBoundingClientRect().right)
+  expect((await more(page).boundingBox())!.x + (await more(page).boundingBox())!.width).toBeLessThanOrEqual(right + 0.5)
+})

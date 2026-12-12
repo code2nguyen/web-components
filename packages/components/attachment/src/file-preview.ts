@@ -1,4 +1,5 @@
 import { LitElement, html, isServer, nothing, unsafeCSS, type PropertyValues } from 'lit'
+import { ifDefined } from 'lit/directives/if-defined.js'
 import { state } from 'lit/decorators.js'
 import { classMap } from 'lit/directives/class-map.js'
 import { styleMap } from 'lit/directives/style-map.js'
@@ -112,7 +113,8 @@ const readable = (url: URL) => url.protocol === 'data:' || url.origin === locati
 
 type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 
-const icon = (path: string) => html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d=${path} /></svg>`
+const icon = (path: string, part?: string) => html`<svg part=${ifDefined(part)} viewBox="0 0 24 24" aria-hidden="true"><path d=${path} /></svg>`
+const separator = html`<span part="separator"> · </span>`
 
 /**
  * Previews a file by type in one frame: an image with zoom, a video, an audio track, a PDF in the browser's own
@@ -129,10 +131,23 @@ const icon = (path: string) => html`<svg viewBox="0 0 24 24" aria-hidden="true">
  * @slot actions - Commands of the app, shown in the header before the download link.
  * @csspart frame - The preview frame, header and viewer.
  * @csspart header - Header with the file name, metadata, counter and toolbar.
- * @csspart toolbar - Header controls: zoom, the `actions` slot, download and close.
+ * @csspart toolbar - Header controls: zoom, the `actions` slot, download and close. Hide it with `::part(toolbar) { display: none }` when every control in it is hidden, so its gap goes too.
  * @csspart actions - Wrapper of the `actions` slot.
  * @csspart viewer - Region that shows the file.
  * @csspart dialog - The dialog, when opened with `showModal()`.
+ * @csspart metadata - The line under the name: the kind, the size and the counter.
+ * @csspart separator - Each " · " between the kind, the size and the counter. Hide them with `::part(separator) { display: none }`, and space the line with `::part(metadata) { display: flex; gap: 8px }`.
+ * @csspart zoom - The zoom controls of an image together: the three buttons and the percentage. Hide them with `::part(zoom) { display: none }`.
+ * @csspart zoom-out-button - The zoom out button.
+ * @csspart zoom-level - The zoom percentage between the buttons.
+ * @csspart zoom-in-button - The zoom in button.
+ * @csspart zoom-fit-button - The button that fits the image to the viewer again.
+ * @csspart download-button - The download link of the header, and the labelled one shown for a file with no preview. Hide it with `::part(download-button) { display: none }`. For a file with no preview it is the only way to get the file: offer your own link then.
+ * @csspart download-icon - The icon of the labelled download link. Hide it with `::part(download-icon) { display: none }`.
+ * @csspart nav-button - The previous and next buttons over the viewer, shown for a set of files. Hide them with `::part(nav-button) { display: none }` (the arrow keys still page).
+ * @csspart previous-button - The previous button.
+ * @csspart next-button - The next button.
+ * @csspart close-button - The close button of a `modal` preview. Hide it with `::part(close-button) { display: none }` (Escape still closes).
  *
  * @event {CustomEvent<{ index: number; item: FilePreviewItem }>} preview-change - Fired when the reader moves to another file.
  * @event {Event} close - Fired when the dialog closes.
@@ -535,12 +550,13 @@ export class FilePreview extends LitElement {
     const label = this.msg.t('download', item.name)
     return html`<a
       class=${labelled ? 'download labelled' : 'download'}
+      part="download-button"
       href=${href}
       download=${item.name}
       target="_blank"
       rel="noopener noreferrer"
       aria-label=${labelled ? nothing : label}
-      >${icon('M12 4v11m-5-5 5 5 5-5M5 20h14')}${labelled ? html`<span>${label}</span>` : nothing}</a
+      >${icon('M12 4v11m-5-5 5 5 5-5M5 20h14', labelled ? 'download-icon' : undefined)}${labelled ? html`<span>${label}</span>` : nothing}</a
     >`
   }
 
@@ -567,19 +583,22 @@ export class FilePreview extends LitElement {
       <header part="header" class="header">
         <div class="heading" aria-live="polite">
           <span class="title">${item.name}</span>
-          <span class="metadata"
-            >${this.msg.t(kind)}${item.size ? ` · ${item.size}` : nothing}${total > 1 ? html` · <span class="counter">${this.msg.t('counter', position + 1, total)}</span>` : nothing}</span
+          <span class="metadata" part="metadata"
+            ><span>${this.msg.t(kind)}</span
+            >${item.size ? html`${separator}<span>${item.size}</span>` : nothing}${total > 1 ? html`${separator}<span class="counter">${this.msg.t('counter', position + 1, total)}</span>` : nothing}</span
           >
         </div>
         <div part="toolbar" class="toolbar">
           ${
             kind === 'image' && !this.renderViewer
-              ? html`<button type="button" aria-label=${this.msg.t('zoomOut')} ?disabled=${this.zoom <= 1} @click=${this.zoomOut}>${icon('M5 12h14')}</button>
-                  <span class="zoom">${percent}</span>
-                  <button type="button" aria-label=${this.msg.t('zoomIn')} ?disabled=${this.zoom >= ZOOM_MAX} @click=${this.zoomIn}>
+              ? html`<button type="button" part="zoom zoom-out-button" aria-label=${this.msg.t('zoomOut')} ?disabled=${this.zoom <= 1} @click=${this.zoomOut}>
+                    ${icon('M5 12h14')}
+                  </button>
+                  <span class="zoom" part="zoom zoom-level">${percent}</span>
+                  <button type="button" part="zoom zoom-in-button" aria-label=${this.msg.t('zoomIn')} ?disabled=${this.zoom >= ZOOM_MAX} @click=${this.zoomIn}>
                     ${icon('M12 5v14M5 12h14')}
                   </button>
-                  <button type="button" aria-label=${this.msg.t('fit')} ?disabled=${this.zoom <= 1} @click=${this.resetZoom}>
+                  <button type="button" part="zoom zoom-fit-button" aria-label=${this.msg.t('fit')} ?disabled=${this.zoom <= 1} @click=${this.resetZoom}>
                     ${icon('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')}
                   </button>`
               : nothing
@@ -595,6 +614,7 @@ export class FilePreview extends LitElement {
             ? html`<button
                   type="button"
                   class="nav previous"
+                  part="nav-button previous-button"
                   aria-label=${this.msg.t('previous')}
                   aria-disabled=${position === 0 ? 'true' : 'false'}
                   @click=${this.previous}
@@ -604,6 +624,7 @@ export class FilePreview extends LitElement {
                 <button
                   type="button"
                   class="nav next"
+                  part="nav-button next-button"
                   aria-label=${this.msg.t('next')}
                   aria-disabled=${position === total - 1 ? 'true' : 'false'}
                   @click=${this.next}
@@ -617,7 +638,9 @@ export class FilePreview extends LitElement {
   }
 
   private renderClose() {
-    return html`<button type="button" class="close" aria-label=${this.msg.t('close')} autofocus @click=${this.close}>${icon('M18 6 6 18M6 6l12 12')}</button>`
+    return html`<button type="button" class="close" part="close-button" aria-label=${this.msg.t('close')} autofocus @click=${this.close}>
+      ${icon('M18 6 6 18M6 6l12 12')}
+    </button>`
   }
 
   override render() {

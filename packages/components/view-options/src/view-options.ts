@@ -66,10 +66,11 @@ const ICON_TAG = /^[a-z][a-z0-9]*(-[a-z0-9]+)+$/
 const BUILT_IN_LAYOUTS = ['list', 'board', 'table', 'gallery', 'calendar', 'timeline'] as const
 type BuiltInLayout = (typeof BUILT_IN_LAYOUTS)[number]
 
-const svg = (body: string) =>
+const svg = (body: string, part: string) =>
   html`<svg
     slot="prefix-icon"
     class="glyph"
+    part=${part}
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
@@ -82,19 +83,22 @@ const svg = (body: string) =>
   </svg>`
 
 const layoutIcons: Record<BuiltInLayout, ReturnType<typeof svg>> = {
-  list: svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+  list: svg('<path d="M4 6h16M4 12h16M4 18h16"/>', 'layout-icon'),
   board: svg(
     '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
+    'layout-icon',
   ),
-  table: svg('<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 10h18M3 15h18M9 4v16"/>'),
+  table: svg('<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 10h18M3 15h18M9 4v16"/>', 'layout-icon'),
   gallery: svg(
     '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>',
+    'layout-icon',
   ),
-  calendar: svg('<rect x="3" y="5" width="18" height="16" rx="1.5"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
-  timeline: svg('<path d="M4 6h9M8 12h12M4 18h7"/>'),
+  calendar: svg('<rect x="3" y="5" width="18" height="16" rx="1.5"/><path d="M3 10h18M8 3v4M16 3v4"/>', 'layout-icon'),
+  timeline: svg('<path d="M4 6h9M8 12h12M4 18h7"/>', 'layout-icon'),
 }
 const displayIcon = svg(
   '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  'trigger-icon',
 )
 const ascendingIcon = html`<svg
   viewBox="0 0 24 24"
@@ -121,7 +125,7 @@ const descendingIcon = html`<svg
 const removeIcon = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
   <path d="M6 6l12 12M18 6L6 18" />
 </svg>`
-const addIcon = svg('<path d="M12 5v14M5 12h14"/>')
+const addIcon = svg('<path d="M12 5v14M5 12h14"/>', 'add-sort-icon')
 
 /** `layouts="list board"` in markup, an array (or the same string) from script. */
 const layoutsConverter = {
@@ -185,6 +189,23 @@ function sameView(a: ViewOptionsValue, b: ViewOptionsValue): boolean {
  * @event {CustomEvent<ViewSaveEventDetail>} view-save - Fired by Save (`detail.id` the current view) and by Save as (`detail.id` `null`, with the typed `name`), with the value to store. The app saves it, then updates `views` and `view-id`. Does not bubble.
  * @event {CustomEvent<ViewRenameEventDetail>} view-rename - Fired by Rename with the view's `id` and its new `name`. Does not bubble.
  * @event {CustomEvent<ViewDeleteEventDetail>} view-delete - Fired by Delete with the view's `id`. The app confirms if it wants to, then removes it from `views`. Does not bubble.
+ *
+ * @csspart trigger - The default "Display" button, drawn when the `trigger` slot is empty. Hide it with `::part(trigger) { display: none }` when another control opens the panel through `open`.
+ * @csspart trigger-icon - The sliders icon before the text of the default trigger. Hide it with `::part(trigger-icon) { display: none }`.
+ * @csspart changed - The dot on the default trigger while the value differs from `default-value` or from the current view. Hide it with `::part(changed) { display: none }`.
+ * @csspart panel - The panel the trigger opens.
+ * @csspart section - Each block of the panel: views, layout, grouping and ordering, Show switches, display properties.
+ * @csspart views - The Views section (it also has the `section` part).
+ * @csspart heading - The heading of a section: Views, Show, Display properties.
+ * @csspart label - The label of a row: View, Grouping, Sub-grouping, Ordering.
+ * @csspart layout-icon - The icon before the name of each built-in layout in the layout switch. Hide it with `::part(layout-icon) { display: none }`.
+ * @csspart direction-button - The ascending/descending button of each sort level. Hide it with `::part(direction-button) { display: none }`.
+ * @csspart remove-sort-button - The "×" button of each sort level, shown when there are several. Hide it with `::part(remove-sort-button) { display: none }`.
+ * @csspart add-sort-button - The "Add sort" button under the sort levels. Hide it with `::part(add-sort-button) { display: none }`.
+ * @csspart add-sort-icon - The plus icon before the text of the "Add sort" button. Hide it with `::part(add-sort-icon) { display: none }`.
+ * @csspart modified - The "Modified" mark shown beside Revert while the current view has unsaved edits.
+ * @csspart view-actions - The row of view actions: Save, Save as, Rename, Delete, or the name field with its confirm and cancel buttons.
+ * @csspart footer - The footer holding Reset and "Set as default".
  *
  * @cssproperty {pixel} [--c2-view-options__panel--width=320px] - Width of the panel.
  * @cssproperty {color} [--c2-view-options__panel--background=#ffffff]
@@ -694,6 +715,7 @@ export class ViewOptions extends LitElement {
               </c2-select>
               <c2-icon-button
                 class="direction"
+                part="direction-button"
                 aria-label=${sort.direction === 'asc' ? ascending : descending}
                 tooltip=${sort.direction === 'asc' ? ascending : descending}
                 @click=${() => this.toggleDirection(level)}
@@ -701,7 +723,11 @@ export class ViewOptions extends LitElement {
               >
               ${
                 view.orderBy.length > 1
-                  ? html`<c2-icon-button class="remove-sort" aria-label=${this.msg.t('removeSort', level + 1)} @click=${() => this.removeSort(level)}
+                  ? html`<c2-icon-button
+                      class="remove-sort"
+                      part="remove-sort-button"
+                      aria-label=${this.msg.t('removeSort', level + 1)}
+                      @click=${() => this.removeSort(level)}
                       >${removeIcon}</c2-icon-button
                     >`
                   : nothing
@@ -709,7 +735,7 @@ export class ViewOptions extends LitElement {
             </div>`
           },
         )}
-        ${canAdd ? html`<c2-button class="add-sort" @click=${this.addSort}>${addIcon}${this.msg.t('addSort')}</c2-button>` : nothing}
+        ${canAdd ? html`<c2-button class="add-sort" part="add-sort-button" @click=${this.addSort}>${addIcon}${this.msg.t('addSort')}</c2-button>` : nothing}
       </div>
     </div>`
   }

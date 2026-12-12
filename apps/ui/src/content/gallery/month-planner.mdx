@@ -64,6 +64,26 @@ month reads.
 ></c2-month-planner>
 ```
 
+```html tag=MdxCodeBlock,label=No arrows
+<style>
+  .no-arrows::part(title-icon),
+  .no-arrows::part(previous-button),
+  .no-arrows::part(next-button) {
+    display: none;
+  }
+  .no-arrows {
+    --c2-month-planner__handle-grip--display: none;
+  }
+</style>
+<c2-month-planner
+  class="no-arrows"
+  month="2026-09"
+  locale="en-US"
+  editable
+  events='[{"title":"Vacation","start":"2026-09-10","end":"2026-09-18"},{"title":"Review","start":"2026-09-24"}]'
+></c2-month-planner>
+```
+
 ```html tag=MdxCodeBlock,label=Editable trip planner
 <style>
   .trip-planner {

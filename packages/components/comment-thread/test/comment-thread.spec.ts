@@ -211,3 +211,37 @@ test('a cancelled reply is not announced; deleting a reply returns focus to the 
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(page.getByRole('textbox', { name: 'Reply…' })).toBeFocused()
 })
+
+test('the checks of the Resolve button and of the resolved line are hidden through their parts and reserve no space', async ({ page, renderScenario }) => {
+  await renderScenario(scenario())
+  const resolveIcon = thread(page).locator('[part="resolve-icon"]')
+  const resolve = page.getByRole('button', { name: 'Resolve' })
+  await expect(resolveIcon).toBeVisible()
+  const width = (await resolve.boundingBox())!.width
+  const icon = (await resolveIcon.boundingBox())!.width
+  await page.addStyleTag({ content: 'c2-comment-thread::part(resolve-icon), c2-comment-thread::part(resolved-icon) { display: none }' })
+  await expect(resolveIcon).toBeHidden()
+  // The button lost the icon and the 4px gap after it.
+  await expect.poll(async () => width - (await resolve.boundingBox())!.width).toBeCloseTo(icon + 4, 0)
+
+  await resolve.click()
+  const line = thread(page).locator('.resolved-line')
+  await expect(line).toContainText('Resolved')
+  await expect(thread(page).locator('[part="resolved-icon"]')).toBeHidden()
+  // The text starts at the start of the line: neither the icon nor its gap is left.
+  const textOffset = () =>
+    line.evaluate((element) => {
+      const range = document.createRange()
+      range.selectNodeContents([...element.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim())!)
+      const text = [...range.getClientRects()].find((rect) => rect.width > 0)!
+      return Math.round(text.left - element.getBoundingClientRect().left)
+    })
+  expect(await textOffset()).toBe(0)
+  // With the rule gone, the icon and its 4px gap come back before the text.
+  await page
+    .locator('style')
+    .last()
+    .evaluate((style) => style.remove())
+  await expect(thread(page).locator('[part="resolved-icon"]')).toBeVisible()
+  expect(await textOffset()).toBe(18)
+})

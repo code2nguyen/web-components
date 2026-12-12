@@ -325,6 +325,7 @@ const ARROWS: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: 
  * @attr styles - Cell styles keyed by address (`{"D5": {"bold": true, "background": "yellow"}}`), as JSON. Edits write a new object to the `styles` property, so it always holds the current styles.
  *
  * @csspart resizer - The grab area at a column header's right edge.
+ * @csspart menu-icon - The icon before each row of the built-in right-click menu (`context-menu`). Hide them with `::part(menu-icon) { display: none }`: the rows keep no space for them.
  *
  * @cssproperty {color} [--c2-spreadsheet--background-color=#ffffff]
  * @cssproperty {color} [--c2-spreadsheet--color=#18181b]
@@ -943,6 +944,7 @@ export class Spreadsheet extends LitElement {
           this.contextMenu && !this.readonly
             ? html`<c2-context-menu
                 class="cell-menu"
+                exportparts="menu-icon"
                 .renderContextMenu=${this.renderCellMenu}
                 @context-menu-select=${this.onCellMenuSelect}
                 @toggle=${this.onCellMenuToggle}

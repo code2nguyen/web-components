@@ -98,6 +98,27 @@ test('masked by default, and copy still copies the current code', async ({ page,
   await expect(groups(page)).toHaveText(['287', '082'])
 })
 
+test('the copy button and the countdown are hidden through their parts', async ({ page, renderScenario }) => {
+  await at(page, 59)
+  await renderScenario(
+    `<style>.plain::part(copy-button), .plain::part(countdown) { display: none }</style><c2-totp-code label="Account" secret="${SHA1}" revealed></c2-totp-code>`,
+  )
+  const host = page.locator('c2-totp-code')
+  const copy = host.locator('c2-copy-button')
+  const actions = host.locator('.actions')
+  await expect(groups(page)).toHaveText(['287', '082'])
+  await expect(copy).toBeVisible()
+  await expect(countdown(page)).toBeVisible()
+  const width = (await actions.boundingBox())!.width
+  const copyWidth = (await copy.boundingBox())!.width
+
+  await host.evaluate((element) => element.classList.add('plain'))
+  await expect(copy).toBeHidden()
+  await expect(countdown(page)).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Show code' })).toBeVisible()
+  expect(width - (await actions.boundingBox())!.width).toBeGreaterThan(copyWidth)
+})
+
 test('an unreadable secret says the code is unavailable, with nothing to show or copy', async ({ page, renderScenario }) => {
   await renderScenario(`<c2-totp-code label="Account" secret="not base32!" revealed></c2-totp-code>`)
   await expect(code(page)).toHaveText('Code unavailable')

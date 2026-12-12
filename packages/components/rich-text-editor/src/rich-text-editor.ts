@@ -341,9 +341,14 @@ class MergeFieldView implements NodeView {
  *
  * @csspart container - The box around the toolbar, the text and the footer.
  * @csspart toolbar - The formatting toolbar region: its buttons, then the `toolbar-end` slot, which projects the app's own tools after them (it has no fallback content).
+ * @csspart separator - The line between two groups of tools. Hide them with `::part(separator) { display: none }`.
+ * @csspart more-button - The "More formatting" button that holds the tools a narrow toolbar has no room for. Hide it with `::part(more-button) { display: none }`: those tools are then reached by their shortcuts only.
  * @csspart content - The editable text.
  * @csspart footer - The row under the text: the `footer-start` slot, then the toolbar when it sits at the bottom, the counter, and the `footer-end` slot. Both slots project assigned content only, without fallback; the row is hidden while it has nothing to show.
  * @csspart link-popover - The popover that edits a link.
+ * @csspart link-input - The address field of the link popover.
+ * @csspart link-save-button - The "Save" button of the link popover. Hide it with `::part(link-save-button) { display: none }`: Enter still saves.
+ * @csspart link-remove-button - The button of the link popover that removes the link. Hide it with `::part(link-remove-button) { display: none }`.
  * @csspart merge-field - Each merge field chip in the text, the box that holds its label (or what `renderMergeField` draws). It carries the `ProseMirror-selectednode` class while the chip is selected.
  *
  * @event {Event} input - Fired on each edit, after `value` is updated.
@@ -1329,7 +1334,8 @@ export class RichTextEditor extends LitElement {
   // ---- toolbar ------------------------------------------------------------------------------------------------------
 
   private toolButtons(): HTMLElement[] {
-    return [...(this.toolbarEl?.querySelectorAll<HTMLElement>('.tool:not([hidden])') ?? [])]
+    // A button the application hides (`::part(more-button) { display: none }`) takes no part in the arrow keys.
+    return [...(this.toolbarEl?.querySelectorAll<HTMLElement>('.tool:not([hidden])') ?? [])].filter((tool) => getComputedStyle(tool).display !== 'none')
   }
 
   private focusToolbar(): boolean {
@@ -1517,7 +1523,7 @@ export class RichTextEditor extends LitElement {
       if (entry.kind === 'separator') {
         // A separator is drawn only before a visible tool.
         const hidden = toolIndex >= this.overflowFrom
-        return html`<span class="separator" aria-hidden="true" ?hidden=${hidden}></span>`
+        return html`<span class="separator" part="separator" aria-hidden="true" ?hidden=${hidden}></span>`
       }
       const position = toolIndex++
       const spec = TOOLS[entry.name]
@@ -1546,6 +1552,7 @@ export class RichTextEditor extends LitElement {
             slot="trigger"
             type="button"
             class="tool more"
+            part="more-button"
             tabindex=${roving === visibleCount ? '0' : '-1'}
             aria-label=${this.msg.t('moreFormatting')}
             title=${this.msg.t('moreFormatting')}
@@ -1607,11 +1614,26 @@ export class RichTextEditor extends LitElement {
         @keydown=${this.handleLinkKeydown}
         @focusout=${this.handleLinkFocusOut}
       >
-        <input class="link-input" type="text" inputmode="url" autocomplete="off" placeholder="https://" aria-label=${this.msg.t('linkAddress')} />
-        <button type="submit" class="link-save">${this.msg.t('linkSave')}</button>
+        <input
+          class="link-input"
+          part="link-input"
+          type="text"
+          inputmode="url"
+          autocomplete="off"
+          placeholder="https://"
+          aria-label=${this.msg.t('linkAddress')}
+        />
+        <button type="submit" class="link-save" part="link-save-button">${this.msg.t('linkSave')}</button>
         ${
           this.format.link
-            ? html`<button type="button" class="link-icon" aria-label=${this.msg.t('linkRemove')} title=${this.msg.t('linkRemove')} @click=${this.removeLink}>
+            ? html`<button
+                type="button"
+                class="link-icon"
+                part="link-remove-button"
+                aria-label=${this.msg.t('linkRemove')}
+                title=${this.msg.t('linkRemove')}
+                @click=${this.removeLink}
+              >
                 ${ICONS.close}
               </button>`
             : nothing

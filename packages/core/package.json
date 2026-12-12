@@ -6,6 +6,7 @@
     "build": "tsc -p tsconfig.json"
   },
   "author": "code2nguyen@gmail.com",
+  "license": "MIT",
   "type": "module",
   "exports": {
     "./css-helper.js": {

@@ -110,6 +110,10 @@ export interface JsonViewer {
  * @csspart row - One line of the tree: a key with its value or its fold toggle, or the "show more" line of a long list.
  * @csspart key - The key of a line.
  * @csspart value - The value of a leaf, or the size summary of a branch.
+ * @csspart twisty - The box at the start of every line that holds the expand arrow of a branch (empty on a leaf, so keys line up). Hide it with `::part(twisty) { display: none }`: its width and gap go with it.
+ * @csspart actions - The copy buttons at the end of a line, shown on hover and focus. Hide both with `::part(actions) { display: none }`; the `C` and `P` keys still copy.
+ * @csspart copy-path-button - The "copy path" button of a line. Hide it with `::part(copy-path-button) { display: none }`.
+ * @csspart copy-value-button - The "copy value" button of a line. Hide it with `::part(copy-value-button) { display: none }`.
  *
  * @event {CustomEvent<JsonViewerCopiedEventDetail>} copied - Fired after a path or value reached the clipboard.
  * @event {CustomEvent<{ error: unknown }>} copy-error - Fired when the clipboard write failed.
@@ -458,7 +462,7 @@ export class JsonViewer extends LitElement {
         tabindex=${focused ? 0 : -1}
         style=${style}
       >
-        <span class="twisty" aria-hidden="true"></span>
+        <span class="twisty" part="twisty" aria-hidden="true"></span>
         <span class="more-label">${this.msg.t('showMore', Math.min(row.more, this.pageStep), row.more)}</span>
       </div>`
     }
@@ -477,7 +481,7 @@ export class JsonViewer extends LitElement {
       tabindex=${focused ? 0 : -1}
       style=${style}
     >
-      <span class="twisty ${branch && row.size > 0 ? 'branch' : ''}" aria-hidden="true">
+      <span class="twisty ${branch && row.size > 0 ? 'branch' : ''}" part="twisty" aria-hidden="true">
         ${
           branch && row.size > 0
             ? html`<svg viewBox="0 0 16 16" width="12" height="12">
@@ -487,7 +491,9 @@ export class JsonViewer extends LitElement {
         }
       </span>
       ${this.renderKey(row)} ${this.renderValue(row)}
-      <span class="actions" aria-hidden="true"> ${this.renderAction('path', copied === 'path')} ${this.renderAction('value', copied === 'value')} </span>
+      <span class="actions" part="actions" aria-hidden="true">
+        ${this.renderAction('path', copied === 'path')} ${this.renderAction('value', copied === 'value')}
+      </span>
     </div>`
   }
 
@@ -519,7 +525,12 @@ export class JsonViewer extends LitElement {
 
   private renderAction(kind: 'path' | 'value', copied: boolean): TemplateResult {
     const label = kind === 'path' ? this.msg.t('copyPath') : this.msg.t('copyValue')
-    return html`<span class="action ${copied ? 'copied' : ''}" data-action=${kind} title=${copied ? this.msg.t('copied') : label}>
+    return html`<span
+      class="action ${copied ? 'copied' : ''}"
+      part=${kind === 'path' ? 'copy-path-button' : 'copy-value-button'}
+      data-action=${kind}
+      title=${copied ? this.msg.t('copied') : label}
+    >
       ${
         copied
           ? html`<svg viewBox="0 0 16 16" width="12" height="12">

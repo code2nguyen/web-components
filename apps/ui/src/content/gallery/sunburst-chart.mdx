@@ -50,6 +50,27 @@ import { Button } from '@c2n/components/button'
 </c2-sunburst-chart>
 ```
 
+```html tag=MdxCodeBlock,label=No separator or arrow
+<style>
+  .sunburst-plain {
+    width: 100%;
+    --c2-chart--height: 340px;
+    --c2-chart__hole--size: 34%;
+    --c2-chart__breadcrumb-separator--display: none;
+  }
+  /* The entries are spaced by their own margin once the separator is gone. */
+  .sunburst-plain::part(breadcrumb-item) {
+    margin-right: 12px;
+  }
+  .sunburst-plain::part(center-back-icon) {
+    display: none;
+  }
+</style>
+<c2-sunburst-chart class="sunburst-plain" label-field="name" value-prefix="$" value-suffix="M" root='["Engineering"]' data='[{"name":"Engineering","children":[{"name":"Platform","children":[{"name":"Compute","budget":1.1},{"name":"Storage","budget":0.6},{"name":"Network","budget":0.4}]},{"name":"Product","children":[{"name":"Web","budget":0.9},{"name":"Mobile","budget":0.8},{"name":"Design","budget":0.3}]},{"name":"Data","children":[{"name":"Warehouse","budget":0.6},{"name":"ML","budget":0.4}]}]},{"name":"Sales","children":[{"name":"Field","children":[{"name":"Enterprise","budget":1.0},{"name":"Mid-market","budget":0.6}]},{"name":"Inside","children":[{"name":"Renewals","budget":0.5},{"name":"Outbound","budget":0.4}]}]}]'>
+  <c2-chart-series field="budget" label="Budget"></c2-chart-series>
+</c2-sunburst-chart>
+```
+
 ```html tag=MdxCodeBlock,label=Revenue by region
 <style>
   .sunburst-region { width: 100%; --c2-chart--height: 340px; --c2-chart__hole--size: 22%; --c2-chart__series-1--color: #0f766e; --c2-chart__series-2--color: #4f46e5; --c2-chart__series-3--color: #c2410c; }

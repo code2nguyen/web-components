@@ -22,6 +22,30 @@ test('consumer-owned clock and supporting slots remain directly styleable', asyn
     .toEqual(Array(2).fill('rgb(1, 2, 3)'))
 })
 
+test('the clock button is hidden through its part, with its gap, and Alt+ArrowDown still opens the picker', async ({ page, renderScenario }) => {
+  await renderScenario('<style>.no-clock::part(clock-button) { display: none }</style><c2-time-input aria-label="Start time" value="09:30"></c2-time-input>')
+  const host = page.locator('c2-time-input')
+  const field = host.locator('.field')
+  const input = host.locator('input')
+  const clock = page.getByRole('button', { name: 'Open time picker' })
+  await expect(clock).toBeVisible()
+  // What is left between the end of the input and the end of the field.
+  const trailing = async () => {
+    const [outer, text] = [await field.boundingBox(), await input.boundingBox()]
+    return outer!.x + outer!.width - (text!.x + text!.width)
+  }
+  const padding = await field.evaluate((element) => parseFloat(getComputedStyle(element).paddingRight) + parseFloat(getComputedStyle(element).borderRightWidth))
+  expect(await trailing()).toBeGreaterThan(padding + (await clock.boundingBox())!.width)
+
+  await host.evaluate((element) => element.classList.add('no-clock'))
+  await expect(clock).toBeHidden()
+  expect(await trailing()).toBeCloseTo(padding, 0)
+
+  await input.focus()
+  await page.keyboard.press('Alt+ArrowDown')
+  await expect(host.locator('#picker')).toBeVisible()
+})
+
 test('publishes a 24-hour time through events and form data', async ({ page, renderScenario }) => {
   await renderScenario('<form><c2-time-input name="start" aria-label="Start time"></c2-time-input></form>')
   const host = page.locator('c2-time-input')

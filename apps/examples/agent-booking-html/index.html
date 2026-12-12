@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#e9ece8" />
+    <title>Book a session · Northline Studio</title>
+    <script>
+      ;(function () {
+        const theme = new URLSearchParams(location.search).get('theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      })()
+    </script>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <div class="site-shell">
+      <header class="topbar">
+        <a class="brand" href="#top" aria-label="Northline Studio home">
+          <span class="brand-mark" aria-hidden="true">N<span>✳</span></span>
+          <span>northline<span class="brand-dot">.</span></span>
+        </a>
+        <div class="topbar-right">
+          <span class="topbar-caption">Independent design studio · Paris & everywhere</span>
+          <c2-button id="theme-toggle" class="quiet-button" aria-label="Switch color theme">Dark mode</c2-button>
+        </div>
+      </header>
+
+      <main id="top" class="layout">
+        <section class="editorial" aria-labelledby="page-title">
+          <div class="editorial-content">
+            <div class="eyebrow"><span class="eyebrow-line"></span> YOUR NEXT BIG IDEA STARTS HERE</div>
+            <h1 id="page-title">Make space for<br /><em>what's next.</em></h1>
+            <p class="lead">Book a focused session with our team. We bring the right questions, fresh perspective, and a plan you can actually use.</p>
+            <div class="editorial-points">
+              <div><span class="point-number">01</span><span>Choose your focus</span></div>
+              <div><span class="point-number">02</span><span>Find a time that works</span></div>
+              <div><span class="point-number">03</span><span>Leave with momentum</span></div>
+            </div>
+          </div>
+          <div class="art" aria-hidden="true">
+            <div class="art-orbit orbit-one"></div>
+            <div class="art-orbit orbit-two"></div>
+            <div class="art-disc">
+              <span>GOOD<br />THINGS<br />TAKE<br />SHAPE ↗</span>
+            </div>
+            <span class="art-spark spark-one">✳</span>
+            <span class="art-spark spark-two">✦</span>
+          </div>
+          <div class="editorial-foot"><span>Thoughtful work. Tangible outcomes.</span><span>EST. 2021 — PARIS</span></div>
+        </section>
+
+        <section class="booking" aria-label="Book a studio session">
+          <div class="booking-topline">
+            <span class="availability-dot"></span> LIMITED SPOTS THIS MONTH <span class="booking-topline-right">BOOK ONLINE · 2 MIN</span>
+          </div>
+          <div class="booking-head">
+            <p class="overline">LET'S GET TO WORK</p>
+            <h2>Book your session</h2>
+            <p>Pick a starting point. We'll take it from there.</p>
+          </div>
+
+          <c2-steps id="progress" class="progress" orientation="horizontal" marker="number" current="0" aria-label="Booking progress">
+            <c2-step label="Session"></c2-step>
+            <c2-step label="Your details"></c2-step>
+            <c2-step label="Confirmed"></c2-step>
+          </c2-steps>
+
+          <div id="step-session" class="step-content">
+            <div class="section-heading">
+              <h3>What can we help with?</h3>
+              <span>01 / 02</span>
+            </div>
+            <c2-radio-group id="service" value="clarity" aria-label="Session type">
+              <c2-radio value="clarity" checked>
+                <span class="service-name">Clarity call <span class="service-duration">30 min</span></span>
+                <span slot="description">A fresh perspective on your next move.</span>
+              </c2-radio>
+              <c2-radio value="deep-dive">
+                <span class="service-name">Design deep dive <span class="service-duration">60 min</span></span>
+                <span slot="description">Untangle a specific product challenge.</span>
+              </c2-radio>
+              <c2-radio value="workshop">
+                <span class="service-name">Strategy workshop <span class="service-duration">90 min</span></span>
+                <span slot="description">Map the path forward together.</span>
+              </c2-radio>
+            </c2-radio-group>
+
+            <div class="section-heading slot-heading">
+              <h3>Pick your moment</h3>
+              <span>PARIS TIME</span>
+            </div>
+            <c2-time-slot-picker id="slots" label="Available appointment times" time-zone="Europe/Paris" group-by="none" required></c2-time-slot-picker>
+            <div class="step-actions">
+              <span class="secure-note">✳ Free to book · No payment required</span
+              ><c2-button id="continue" disabled>Continue <span slot="suffix-icon">↗</span></c2-button>
+            </div>
+          </div>
+
+          <div id="step-details" class="step-content" hidden>
+            <div class="section-heading">
+              <h3>Tell us about yourself</h3>
+              <span>02 / 02</span>
+            </div>
+            <p class="form-intro">Just the essentials. We'll send everything you need to prepare.</p>
+            <c2-form id="details-form" necessity="none">
+              <form id="contact-form">
+                <div class="field-grid">
+                  <c2-form-field label="Full name"
+                    ><c2-text-field id="full-name" name="name" autocomplete="name" placeholder="Alex Morgan" required></c2-text-field
+                  ></c2-form-field>
+                  <c2-form-field label="Email address"
+                    ><c2-text-field id="email" name="email" type="email" autocomplete="email" placeholder="alex@company.com" required></c2-text-field
+                  ></c2-form-field>
+                </div>
+                <c2-form-field label="What are you working on?" hint="A sentence or two is plenty." necessity="optional"
+                  ><c2-textarea id="project" name="project" placeholder="Tell us what brought you here…" rows="3"></c2-textarea
+                ></c2-form-field>
+                <div class="step-actions">
+                  <c2-button id="back" class="quiet-button" type="button">← Back</c2-button
+                  ><c2-button type="submit">Confirm booking <span slot="suffix-icon">↗</span></c2-button>
+                </div>
+              </form>
+            </c2-form>
+          </div>
+
+          <div id="step-confirmed" class="step-content confirmed" hidden>
+            <div class="success-mark" aria-hidden="true">✓</div>
+            <p class="overline">YOU'RE ALL SET</p>
+            <h3>See you soon,<br /><span id="guest-name">friend</span>.</h3>
+            <p id="confirmation-copy">Your session is booked. A confirmation would be sent to your inbox.</p>
+            <c2-card class="confirmation-card"
+              ><div>
+                <span class="summary-label">YOUR SESSION</span><strong id="confirmed-service">Clarity call</strong><span id="confirmed-time">—</span>
+              </div></c2-card
+            >
+            <c2-button id="book-another" class="quiet-button">Book another session</c2-button>
+          </div>
+
+          <div id="booking-summary" class="summary-bar" aria-live="polite">
+            <div><span class="summary-label">YOUR SESSION</span><strong id="summary-service">Clarity call</strong></div>
+            <div class="summary-time"><span class="summary-label">WHEN</span><strong id="summary-date">Select a time</strong></div>
+          </div>
+        </section>
+      </main>
+      <footer class="site-footer"><span>© 2026 Northline Studio</span><span>Designed for the curious, built for what's next.</span></footer>
+    </div>
+  </body>
+</html>

@@ -236,3 +236,14 @@ test('a card without an address highlights its markers on focus inside it, and k
   await open.blur()
   await expect.poll(() => highlighted(page)).toEqual([])
 })
+
+test('the toggle chevron is a part an app can hide, and the toggle shrinks by its width and gap', async ({ page, renderScenario }) => {
+  await renderScenario(ANSWER)
+  const chevron = list(page).locator('[part="chevron"]')
+  await expect(chevron).toBeVisible()
+  const before = (await summary(page).boundingBox())!.width
+  await page.addStyleTag({ content: 'c2-citation-list::part(chevron) { display: none }' })
+  await expect(chevron).toBeHidden()
+  // 14px of chevron and the 8px gap before it.
+  expect(before - (await summary(page).boundingBox())!.width).toBeCloseTo(22, 0)
+})

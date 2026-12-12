@@ -244,3 +244,44 @@ test('the picker scrolls its list to the selected country', async ({ page, rende
   await countryButton(page).click()
   await expect(page.getByRole('option', { name: /Zimbabwe/ })).toBeInViewport()
 })
+
+test('the chevron and the search icon hide through their parts, leaving no room behind', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-phone-input class="bare" country="FR"></c2-phone-input>')
+  const chevron = page.locator('c2-phone-input [part="chevron-icon"]')
+  const searchIcon = page.locator('c2-phone-input [part="search-icon"]')
+  const dialCode = page.locator('c2-phone-input .country .dial-code')
+  // Room between the calling code and the end of the country button: the gap and the chevron, then the button's own inset.
+  const trailing = async () => {
+    const button = (await countryButton(page).boundingBox())!
+    const code = (await dialCode.boundingBox())!
+    return button.x + button.width - (code.x + code.width)
+  }
+  await expect(chevron).toBeVisible()
+  const withChevron = await trailing()
+  await countryButton(page).click()
+  const search = page.getByRole('combobox', { name: 'Search countries' })
+  await expect(searchIcon).toBeVisible()
+  // A popup is measured once its opening animation has run: wait until the box stops moving.
+  {
+    let last = ''
+    await expect
+      .poll(
+        async () => {
+          const box = JSON.stringify(await search.boundingBox())
+          const still = box === last
+          last = box
+          return still
+        },
+        { intervals: [100] },
+      )
+      .toBe(true)
+  }
+  const searchStart = (await search.boundingBox())!.x
+
+  await page.addStyleTag({ content: '.bare::part(chevron-icon), .bare::part(search-icon) { display: none }' })
+  await expect(chevron).toBeHidden()
+  await expect(searchIcon).toBeHidden()
+  // The chevron's 16px and its 6px gap are gone, and the search field starts where its icon was (16px and an 8px gap).
+  await expect.poll(trailing).toBeCloseTo(withChevron - 16 - 6, 1)
+  await expect.poll(async () => (await search.boundingBox())!.x).toBeCloseTo(searchStart - 16 - 8, 1)
+})

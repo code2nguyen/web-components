@@ -206,3 +206,43 @@ test('the interface text and calendar follow the nearest lang', async ({ page, r
   await expect(dialog.getByRole('button', { name: 'Maintenant' })).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Mois suivant' })).toBeVisible()
 })
+
+test('the calendar button and the month buttons hide through their parts, leaving no space', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-date-time-picker lang="en-GB" value="2026-10-14T09:30" aria-label="Meeting"></c2-date-time-picker>')
+  const host = page.locator('c2-date-time-picker')
+  const button = host.locator('[part="calendar-button"]')
+  const input = host.locator('input[type="datetime-local"]')
+  const right = async (locator: Locator) => (await locator.boundingBox())!.x + (await locator.boundingBox())!.width
+  await expect(button).toBeVisible()
+  const field = host.locator('.field')
+  // By default the button and its gap follow the input.
+  expect(await right(input)).toBeCloseTo((await right(field)) - 9 - 26, 0)
+
+  await page.addStyleTag({ content: `c2-date-time-picker::part(calendar-button), c2-date-time-picker::part(navigation) { display: none }` })
+  await expect(button).toBeHidden()
+  // The input runs to the field's own padding (8px) and border: neither the 18px button nor its 8px gap stays.
+  expect(await right(input)).toBeCloseTo((await right(field)) - 9, 0)
+
+  // The keyboard still opens the popup, whose header is the month alone.
+  await input.focus()
+  await page.keyboard.press('Alt+ArrowDown')
+  const dialog = page.getByRole('dialog', { name: 'Meeting' })
+  await expect(dialog.locator('.day[data-date="2026-10-14"]')).toBeFocused()
+  await expect(dialog.locator('[part~="previous-month-button"]')).toBeHidden()
+  await expect(dialog.locator('[part~="next-month-button"]')).toBeHidden()
+  const header = (await dialog.locator('.month-header').boundingBox())!
+  const title = (await dialog.locator('.month-title').boundingBox())!
+  expect(title.x).toBeCloseTo(header.x, 0)
+  expect(header.height).toBeCloseTo(title.height, 0)
+  await page.keyboard.press('PageDown')
+  await expect(dialog.getByText('November 2026')).toBeVisible()
+})
+
+test('by default the popup shows its previous and next month buttons', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-date-time-picker lang="en-GB" value="2026-10-14T09:30" aria-label="Meeting"></c2-date-time-picker>')
+  await page.getByRole('button', { name: 'Open date and time picker' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Meeting' })
+  await expect(dialog.locator('[part~="previous-month-button"]')).toBeVisible()
+  await expect(dialog.locator('[part~="next-month-button"]')).toBeVisible()
+  await expect(dialog.locator('[part~="navigation"]')).toHaveCount(2)
+})

@@ -4,6 +4,11 @@ import workflow from '../../../../packages/tools/skill/skills/c2n-components/ref
 import theming from '../../../../packages/tools/skill/skills/c2n-components/references/theming.md?raw'
 import variants from '../../../../packages/tools/skill/skills/c2n-components/references/variant-components.md?raw'
 import frameworks from '../../../../packages/tools/skill/skills/c2n-components/references/frameworks.md?raw'
+import reporting from '../../../../packages/tools/skill/skills/c2n-components/references/reporting.md?raw'
+import dashboard from '../../../../packages/tools/skill/skills/c2n-components/references/dashboard.md?raw'
+import forms from '../../../../packages/tools/skill/skills/c2n-components/references/forms.md?raw'
+import dataTables from '../../../../packages/tools/skill/skills/c2n-components/references/data-tables.md?raw'
+import adminPanel from '../../../../packages/tools/skill/skills/c2n-components/references/admin-panel.md?raw'
 import catalog from '../../../../packages/tools/skill/skills/c2n-components/references/component-catalog.md?raw'
 
 export const prerender = true
@@ -20,6 +25,11 @@ const references: Record<string, { title: string; body: string }> = {
   'references/theming.md': { title: 'Theming', body: theming },
   'references/variant-components.md': { title: 'Variant and composed components', body: variants },
   'references/frameworks.md': { title: 'Frameworks', body: frameworks },
+  'references/reporting.md': { title: 'Reporting to c2n', body: reporting },
+  'references/dashboard.md': { title: 'Recipe: a dashboard', body: dashboard },
+  'references/forms.md': { title: 'Recipe: forms', body: forms },
+  'references/data-tables.md': { title: 'Recipe: data tables', body: dataTables },
+  'references/admin-panel.md': { title: 'Recipe: an admin panel', body: adminPanel },
   'references/component-catalog.md': { title: 'Component catalog', body: catalog },
 }
 

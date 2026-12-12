@@ -144,6 +144,8 @@ let warnedNative = false
  * @csspart label - The label text.
  * @csspart supporting-text - The line under the control holding the hint, error or warning and the counter.
  * @csspart counter - The character counter.
+ * @csspart required-indicator - The asterisk after the label of a required field. Hide it with `::part(required-indicator) { display: none }`.
+ * @csspart status-icon - The round icon before the error or warning message. Hide it with `::part(status-icon) { display: none }`.
  */
 @customElement('c2-form-field')
 export class FormField extends LitElement {
@@ -608,7 +610,7 @@ export class FormField extends LitElement {
   private renderMarker() {
     const necessity = this.effectiveNecessity
     if (necessity === 'required' && this.required) {
-      return html`<span class="required" aria-hidden="true">*</span>`
+      return html`<span class="required" part="required-indicator" aria-hidden="true">*</span>`
     }
     if (necessity === 'optional' && !this.required) {
       return html`<span class="optional" aria-hidden="true">${this.msg.t('optional')}</span>`
@@ -617,7 +619,7 @@ export class FormField extends LitElement {
   }
 
   private renderIcon() {
-    return html`<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+    return html`<svg class="icon" part="status-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
       <circle cx="8" cy="8" r="8" fill="currentColor"></circle>
       <rect class="glyph" x="7.1" y="3.5" width="1.8" height="5.6" rx="0.9"></rect>
       <circle class="glyph" cx="8" cy="11.6" r="1.1"></circle>

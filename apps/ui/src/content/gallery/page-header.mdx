@@ -159,6 +159,65 @@ Each card resets the site's global heading styles on its `h1` (`font: inherit`) 
 </div>
 ```
 
+```html tag=MdxCodeBlock,label=No back chevron
+<style>
+  .plain-back-pane {
+    max-width: 420px;
+    height: 280px;
+    overflow: auto;
+    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    border-radius: 14px;
+    background: var(--c2-theme--color-surface, #ffffff);
+  }
+  .plain-back {
+    --c2-page-header--padding-top: 12px;
+    --c2-page-header--padding-right: 16px;
+    --c2-page-header--padding-left: 16px;
+    --c2-page-header--background-color: var(--c2-theme--color-surface, #ffffff);
+  }
+  .plain-back::part(parent-icon),
+  .plain-back::part(condensed-parent-link) {
+    display: none;
+  }
+  .plain-back h1 {
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+  }
+  .plain-back-rows {
+    margin: 0;
+    padding: 0 16px 16px;
+    list-style: none;
+  }
+  .plain-back-rows li {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 14px;
+  }
+</style>
+<div class="plain-back-pane">
+  <c2-page-header client:only="lit" class="plain-back" sticky>
+    <c2-breadcrumb slot="breadcrumb">
+      <c2-link-button href="#">Settings</c2-link-button>
+      <c2-link-button>Alerts</c2-link-button>
+    </c2-breadcrumb>
+    <h1>Alerts</h1>
+    <c2-button slot="actions">Done</c2-button>
+  </c2-page-header>
+  <ul class="plain-back-rows">
+    <li>Payout approved</li>
+    <li>Payout rejected</li>
+    <li>Batch awaiting approval</li>
+    <li>New beneficiary added</li>
+    <li>Card spend over limit</li>
+    <li>Statement ready</li>
+    <li>Weekly cash summary</li>
+  </ul>
+</div>
+```
+
 ```html tag=MdxCodeBlock,label=Large title
 <style>
   .large-header {

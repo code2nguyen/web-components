@@ -90,6 +90,11 @@ const daysIn = ({ year, month }: Month) => new Date(Date.UTC(year, month, 0)).ge
  * @event {InputEvent} input - Fired whenever the value or the time zone changes, from typing or from the popup.
  * @event {Event} change - Fired when a change is committed: on blur after typing, or on each pick in the popup.
  *
+ * @csspart calendar-button - The calendar button at the end of the field, which opens the popup. Hide it with `::part(calendar-button) { display: none }` (Alt+ArrowDown still opens the popup). The button is the only pointer way to open the popup: keep it where people use a mouse or touch.
+ * @csspart navigation - The previous and next month buttons of the popup. Hide them with `::part(navigation) { display: none }` (Page Up and Page Down still change the month).
+ * @csspart previous-month-button - The previous month button.
+ * @csspart next-month-button - The next month button.
+ *
  * @cssproperty {pixel} [--c2-date-time-picker--min-height=36px]
  * @cssproperty {pixel} [--c2-date-time-picker--gap=8px]
  * @cssproperty {padding} [--c2-date-time-picker--padding=6px 8px 6px 12px]
@@ -533,11 +538,25 @@ export class DateTimePicker extends LitElement {
 
     return html`<div class="calendar">
       <div class="month-header">
-        <button class="navigation" type="button" aria-label=${this.msg.t('previousMonth')} ?disabled=${!this.canNavigate(-1)} @click=${() => this.navigate(-1)}>
+        <button
+          class="navigation"
+          part="navigation previous-month-button"
+          type="button"
+          aria-label=${this.msg.t('previousMonth')}
+          ?disabled=${!this.canNavigate(-1)}
+          @click=${() => this.navigate(-1)}
+        >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
         </button>
         <span class="month-title" aria-live="polite">${monthLabel}</span>
-        <button class="navigation" type="button" aria-label=${this.msg.t('nextMonth')} ?disabled=${!this.canNavigate(1)} @click=${() => this.navigate(1)}>
+        <button
+          class="navigation"
+          part="navigation next-month-button"
+          type="button"
+          aria-label=${this.msg.t('nextMonth')}
+          ?disabled=${!this.canNavigate(1)}
+          @click=${() => this.navigate(1)}
+        >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
         </button>
       </div>
@@ -677,6 +696,7 @@ export class DateTimePicker extends LitElement {
         }
         <button
           class="calendar-button"
+          part="calendar-button"
           type="button"
           tabindex="-1"
           aria-label=${this.msg.t('open')}

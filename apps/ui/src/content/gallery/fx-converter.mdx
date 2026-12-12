@@ -32,6 +32,19 @@ Looks for `c2-fx-converter`. The amount size, the rail and the rate colour do mo
 <c2-fx-converter class="fx-compact" from="GBP" to="USD" currencies="GBP;USD;EUR" amount="50000" rate="1.2741"></c2-fx-converter>
 ```
 
+```html tag=MdxCodeBlock,label=No swap button
+<style>
+  .fx-fixed-pair {
+    width: 100%;
+  }
+  .fx-fixed-pair::part(swap-button),
+  .fx-fixed-pair::part(refresh-button) {
+    display: none;
+  }
+</style>
+<c2-fx-converter class="fx-fixed-pair" from="EUR" to="USD" currencies="EUR;USD" amount="100000" rate="1.0842" fee="413"></c2-fx-converter>
+```
+
 ```html tag=MdxCodeBlock,label=Bold amounts
 <style>
   .fx-bold {

@@ -62,6 +62,27 @@ Every example is driven by nested `options`. Open a trigger to see each hierarch
 ></c2-cascader>
 ```
 
+```html tag=MdxCodeBlock,label=No chevrons or check
+<style>
+  .plain-cascader {
+    --c2-cascader__trigger--width: 280px;
+    --c2-cascader__trigger--padding: 6px 12px;
+  }
+  .plain-cascader::part(chevron),
+  .plain-cascader::part(option-chevron),
+  .plain-cascader::part(option-check) {
+    display: none;
+  }
+</style>
+<c2-cascader
+  class="plain-cascader"
+  aria-label="Choose a location"
+  placeholder="Choose a district"
+  value="zhejiang;hangzhou;west-lake"
+  options='[{"value":"zhejiang","label":"Zhejiang","children":[{"value":"hangzhou","label":"Hangzhou","children":[{"value":"west-lake","label":"West Lake"},{"value":"xiaoshan","label":"Xiaoshan"}]},{"value":"ningbo","label":"Ningbo"}]},{"value":"jiangsu","label":"Jiangsu","children":[{"value":"nanjing","label":"Nanjing","children":[{"value":"xuanwu","label":"Xuanwu"},{"value":"qinhuai","label":"Qinhuai"}]}]}]'
+></c2-cascader>
+```
+
 </GalleryGrid>
 
 ## Slots

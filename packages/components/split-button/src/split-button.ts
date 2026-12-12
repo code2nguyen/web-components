@@ -69,6 +69,8 @@ function rowText(item: MenuItem): string {
  *
  * @csspart main - The native button of the main action.
  * @csspart caret - The native button that opens the menu.
+ * @csspart running-icon - The rotating box of the `running-icon` slot (the spinner), drawn while `running`. Hide it with `::part(running-icon) { display: none }`.
+ * @csspart caret-icon - The box of the `caret-icon` slot (the chevron). Hide it with `::part(caret-icon) { display: none }`; the caret button keeps `--c2-split-button__caret--min-width`.
  *
  * @event {CustomEvent<SplitButtonActionDetail>} action - The main half was activated while available. Cancelable: cancelling it also cancels a form submit or reset.
  * @event {CustomEvent<MenuSelectEventDetail>} menu-select - A row was activated (from `c2-menu-item`, unchanged). In choice mode, `preventDefault()` keeps the current choice.
@@ -428,7 +430,7 @@ export class SplitButton extends LitElement {
 
   private renderMainContent() {
     const icon = this.running
-      ? html`<span class="running-icon">
+      ? html`<span class="running-icon" part="running-icon">
           <slot name="running-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false">
               <path d="M21 12a9 9 0 1 1-6.22-8.56"></path>
@@ -476,7 +478,7 @@ export class SplitButton extends LitElement {
           aria-label=${this.caretName}
           aria-describedby=${choice ? 'current-choice' : nothing}
         >
-          <span class="caret-icon"
+          <span class="caret-icon" part="caret-icon"
             ><slot name="caret-icon">
               ${svg`<svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"></path></svg>`}
             </slot></span

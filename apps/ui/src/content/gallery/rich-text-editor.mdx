@@ -36,6 +36,21 @@ import { Button } from '@c2n/components/button'
 </c2-rich-text-editor>
 ```
 
+```html tag=MdxCodeBlock,label=Bare toolbar
+<style>
+  .bare-editor {
+    width: 320px;
+  }
+  /* The separators and the link popover's buttons are hidden: Enter saves a link. `formats` chooses the tools. */
+  .bare-editor::part(separator),
+  .bare-editor::part(link-save-button),
+  .bare-editor::part(link-remove-button) {
+    display: none;
+  }
+</style>
+<c2-rich-text-editor class="bare-editor" label="Comment" formats="bold italic | link | bullet ordered" value="Notes for **Friday**: see the [plan](https://example.com/plan)."></c2-rich-text-editor>
+```
+
 ```html tag=MdxCodeBlock,label=Focus ring
 <style>
   .ring-editor {

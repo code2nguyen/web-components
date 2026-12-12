@@ -27,6 +27,19 @@ import { TextField } from '@c2n/components/text-field'
 </c2-form-field>
 ```
 
+```html tag=MdxCodeBlock,label=No status or required marker
+<style>
+  .plain-field { width: 280px; }
+  .plain-field::part(status-icon),
+  .plain-field::part(required-indicator) {
+    display: none;
+  }
+</style>
+<c2-form-field class="plain-field" label="Handle" error-text="That handle is taken. Try another one.">
+  <c2-text-field name="handle" value="admin" required></c2-text-field>
+</c2-form-field>
+```
+
 </GalleryGrid>
 
 <GalleryGrid columns="1">

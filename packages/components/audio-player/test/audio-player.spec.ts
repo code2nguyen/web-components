@@ -252,3 +252,33 @@ test('a new source on a slotted audio drops the old length until the new one is 
   await expect(waveform(swap)).toHaveAttribute('aria-valuemax', '0')
   await expect(waveform(swap)).toHaveAttribute('aria-valuetext', /^0:00 of 0:00$/)
 })
+
+test('the transcript button, its chevron and the play glyph hide through their parts, leaving no space', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-audio-player id="text" src="${NOTE}" label="note" peaks='${PEAKS}' duration="12" transcript="Hi team, quick update on the launch."></c2-audio-player>
+     <c2-audio-player id="plain" src="${NOTE}" label="plain" peaks='${PEAKS}' duration="12"></c2-audio-player>`,
+  )
+  const host = player(page, '#text')
+  const toggle = host.locator('[part="transcript-button"]')
+  const chevron = host.locator('[part="transcript-icon"]')
+  const glyph = host.locator('[part="play-icon"]')
+  await expect(toggle).toBeVisible()
+  await expect(chevron).toBeVisible()
+  await expect(glyph).toBeVisible()
+  const plain = (await player(page, '#plain').boundingBox())!.height
+  expect((await host.boundingBox())!.height).toBeGreaterThan(plain)
+  const toggleWidth = (await toggle.boundingBox())!.width
+  const playWidth = (await playButton(host).boundingBox())!.width
+
+  await page.addStyleTag({ content: 'c2-audio-player::part(transcript-icon), c2-audio-player::part(play-icon) { display: none }' })
+  await expect(chevron).toBeHidden()
+  await expect(glyph).toBeHidden()
+  // The 14px chevron and its 4px gap are gone; the play button keeps its box.
+  expect((await toggle.boundingBox())!.width).toBeCloseTo(toggleWidth - 18, 0)
+  expect((await playButton(host).boundingBox())!.width).toBeCloseTo(playWidth, 1)
+
+  await page.addStyleTag({ content: 'c2-audio-player::part(transcript-button) { display: none }' })
+  await expect(toggle).toBeHidden()
+  // No row is kept for the button: the player is as tall as one without a transcript.
+  expect((await host.boundingBox())!.height).toBeCloseTo(plain, 1)
+})

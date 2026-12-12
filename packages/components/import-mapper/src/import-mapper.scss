@@ -29,6 +29,7 @@
     sample--background-color: #f4f4f5,
     sample--border-radius: 4px,
     arrow--color: #a1a1aa,
+    arrow--display: block,
     picker--width: 220px,
     column__skipped--color: #71717a,
     badge--font-size: 12px,
@@ -158,7 +159,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 10px 2px 6px;
+  padding: 2px 10px;
   border-radius: css.cssVar(field--border-radius);
   font-size: 12px;
   font-weight: 500;
@@ -175,6 +176,8 @@
 }
 
 .field__icon {
+  // The icon sits closer to the edge than the text does; hidden, the text keeps an even padding.
+  margin-inline-start: -4px;
   width: 14px;
   height: 14px;
   fill: none;
@@ -216,9 +219,29 @@
 .map__head,
 .column {
   display: grid;
-  grid-template-columns: minmax(110px, 1fr) minmax(0, 1.4fr) 20px css.cssVar(picker--width);
+  // Source, samples, arrow and picker, 12px apart. The gaps are tracks of their own and the arrow carries the one
+  // after it, so the arrow hidden through `arrow--display` leaves a single gap between the samples and the picker.
+  grid-template-columns: minmax(110px, 1fr) 12px minmax(0, 1.4fr) 12px auto css.cssVar(picker--width);
   align-items: center;
-  gap: 12px;
+
+  > :nth-child(1) {
+    grid-column: 1;
+  }
+
+  > :nth-child(2) {
+    grid-column: 3;
+  }
+
+  > :nth-child(3) {
+    grid-column: 5;
+    display: css.cssVar(arrow--display);
+    width: 18px;
+    margin-inline-end: 14px;
+  }
+
+  > :nth-child(4) {
+    grid-column: 6;
+  }
 }
 
 .map__head {
@@ -302,7 +325,6 @@
 }
 
 .arrow {
-  width: 18px;
   height: 18px;
   fill: none;
   stroke: css.cssVar(arrow--color);
@@ -325,10 +347,14 @@
   .column {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
-  }
 
-  .arrow {
-    display: none;
+    > :nth-child(n) {
+      grid-column: 1;
+    }
+
+    > .arrow {
+      display: none;
+    }
   }
 }
 
@@ -412,8 +438,9 @@ td {
   font-size: 13px;
 }
 
-.pager .muted {
-  margin-inline-end: 6px;
+// The wider space between the range and the buttons belongs to the first button, so hidden buttons leave none.
+.pager .muted + .page-button {
+  margin-inline-start: 6px;
 }
 
 .page-button {

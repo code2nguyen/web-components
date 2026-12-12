@@ -84,7 +84,16 @@ const ICON_TAG = /^[a-z][a-z0-9]*(-[a-z0-9]+)+$/
 const VALUE_SEPARATOR = '\u0000'
 const LOAD_DEBOUNCE = 200
 
-const plusIcon = html`<svg slot="prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+const plusIcon = html`<svg
+  slot="prefix-icon"
+  part="add-icon"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  aria-hidden="true"
+>
   <path d="M12 5v14M5 12h14" />
 </svg>`
 const checkIcon = html`<svg
@@ -100,6 +109,7 @@ const checkIcon = html`<svg
 </svg>`
 const filterIcon = html`<svg
   slot="prefix-icon"
+  part="filters-icon"
   viewBox="0 0 24 24"
   fill="none"
   stroke="currentColor"
@@ -112,6 +122,7 @@ const filterIcon = html`<svg
 </svg>`
 const backIcon = html`<svg
   slot="prefix-icon"
+  part="sheet-back-icon"
   viewBox="0 0 24 24"
   fill="none"
   stroke="currentColor"
@@ -163,14 +174,26 @@ const backIcon = html`<svg
  * @csspart bar - The row holding the chips, the add button, the clear button and the `end` slot.
  * @csspart chips - The wrapping (or, when compact, scrolling) row of chips and buttons.
  * @csspart chip - Each condition chip (a `c2-chip`).
- * @csspart add-button - The "Filter" button that opens the field picker.
+ * @csspart add-button - The "Filter" button that opens the field picker, and with `compact` the "Add filter" button of the sheet. Hide it with `::part(add-button) { display: none }`: nothing else adds a condition, so do it only for a fixed set of filters.
+ * @csspart add-icon - The plus icon before the text of the "Filter" button and, with `groups`, of the "Add condition" and "Add group" buttons. Hide it with `::part(add-icon) { display: none }`.
  * @csspart clear-button - The "Clear" button shown while there are conditions.
+ * @csspart filters-button - With `compact`: the "Filters" button that opens the sheet. Hide it with `::part(filters-button) { display: none }` only to show a compact filter bar that cannot be edited: nothing else opens the sheet.
+ * @csspart filters-icon - With `compact`: the funnel icon before the text of the "Filters" button. Hide it with `::part(filters-icon) { display: none }`.
+ * @csspart option-check - The check mark before each option of a value list, visible on the selected ones. Hide it with `::part(option-check) { display: none }`: the column it keeps on every option goes with it.
  * @csspart popover - The surface of the field, operator and value editors.
  * @csspart sheet - The `c2-sheet` of the compact layout.
+ * @csspart sheet-back-button - With `compact`: the button at the top of a condition's editor that goes back to the list of conditions.
+ * @csspart sheet-back-icon - With `compact`: the chevron before the text of the back button. Hide it with `::part(sheet-back-icon) { display: none }`.
+ * @csspart sheet-remove-button - With `compact`: the "×" button at the end of each condition of the sheet. Hide it with `::part(sheet-remove-button) { display: none }`.
  * @csspart tree - With `groups`: the whole tree layout.
  * @csspart group - With `groups`: each group, the root included.
  * @csspart rules - With `groups`: the rows of a group.
  * @csspart row - With `groups`: one row, a condition or a nested group, with its connector and drag handle.
+ * @csspart handle - With `groups`: the drag handle (grip) of each row, which also moves the row with the arrow keys. Hide it with `::part(handle) { display: none }`: rows can then no longer be reordered, by pointer or keyboard.
+ * @csspart remove-group-button - With `groups`: the "×" button at the end of a nested group's head. Hide it with `::part(remove-group-button) { display: none }`.
+ * @csspart group-actions - With `groups`: the row under a group's rows holding its "Add condition" and "Add group" buttons. To remove both buttons, hide this row with `::part(group-actions) { display: none }`, so its gap goes too.
+ * @csspart add-condition-button - With `groups`: the "Add condition" button of each group. Hide it with `::part(add-condition-button) { display: none }`.
+ * @csspart add-group-button - With `groups`: the "Add group" button of each group. Hide it with `::part(add-group-button) { display: none }`.
  * @csspart sentence - With `groups`: the tree read as a sentence.
  * @csspart then - With `groups`: the wrapper of the `then` slot.
  *
@@ -950,7 +973,7 @@ export class FilterBuilder extends LitElement {
           const isSelected = selected.has(option.value)
           const custom = field.renderOption?.({ field, option, selected: isSelected, query: this.query })
           return html`<c2-command-item value=${option.value} keywords=${option.keywords ?? nothing} aria-checked=${String(isSelected)}>
-            <span slot="prefix-icon" class=${isSelected ? 'check is-selected' : 'check'}>${checkIcon}</span>
+            <span slot="prefix-icon" part="option-check" class=${isSelected ? 'check is-selected' : 'check'}>${checkIcon}</span>
             ${
               custom ??
               html`<span class="option">${this.renderVisual(field, option)}<span class="option-label">${option.label}</span></span
@@ -1065,7 +1088,7 @@ export class FilterBuilder extends LitElement {
       const node = editing.mode === 'fields' ? undefined : this.nodeAt(editing.path)
       const field = node && !isGroup(node) ? this.fieldOf(node.field) : undefined
       body = html`<div class="sheet-editor">
-        <c2-button class="back" @click=${this.sheetBack}>${backIcon}${field?.label ?? labels.addFilter}</c2-button>
+        <c2-button class="back" part="sheet-back-button" @click=${this.sheetBack}>${backIcon}${field?.label ?? labels.addFilter}</c2-button>
         ${
           field && node && !isGroup(node) && editing.mode !== 'fields'
             ? html`${this.renderOperatorPicker(field, node)}${isValueless(field, node.operator, labels) ? nothing : this.renderValueEditor(field, node)}`
@@ -1086,6 +1109,7 @@ export class FilterBuilder extends LitElement {
               <c2-button
                 slot="suffix-icon"
                 class="row-remove"
+                part="sheet-remove-button"
                 aria-label=${`${labels.remove} ${field.label}`}
                 @click=${(event: Event) => {
                   // The row opens the editor on click; the remove button is its own control.
@@ -1141,7 +1165,7 @@ export class FilterBuilder extends LitElement {
     return html`<div class=${this.compact ? 'bar is-compact' : 'bar'} part="bar">
         ${
           this.compact
-            ? html`<c2-button class="filters-button" ?disabled=${this.disabled} @click=${this.openSheet}
+            ? html`<c2-button class="filters-button" part="filters-button" ?disabled=${this.disabled} @click=${this.openSheet}
                 >${filterIcon}${labels.filters}${count ? html`<span class="count-badge">${count}</span>` : nothing}</c2-button
               >`
             : nothing

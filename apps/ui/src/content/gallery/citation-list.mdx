@@ -37,6 +37,18 @@ Each card is an answer with its `c2-citation` markers and a `c2-citation-list` t
 </div>
 ```
 
+```html tag=MdxCodeBlock,label=No chevron
+<style>
+  .citation-list-plain::part(chevron) {
+    display: none;
+  }
+</style>
+<c2-citation-list
+  class="citation-list-plain"
+  sources='[{"index":1,"href":"https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/","title":"Disclosure pattern","site":"W3C WAI","snippet":"A disclosure is a button that controls the visibility of a section of content."},{"index":2,"href":"https://developer.mozilla.org/en-US/docs/Web/HTML/Element/details","title":"The Details disclosure element","site":"MDN","snippet":"The details element creates a disclosure widget."}]'
+></c2-citation-list>
+```
+
 ```html tag=MdxCodeBlock,label=Given as JSON
 <c2-citation-list
   open

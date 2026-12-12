@@ -304,3 +304,18 @@ test('the open-icon slot replaces the icon while open', async ({ page, renderSce
   await expect.poll(() => shown('open-icon')).toBe(true)
   await expect.poll(() => shown('closed-icon')).toBe(false)
 })
+
+test('the icon hides through its part, and an extended button keeps no room for it', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-float-button class="bare" label="Compose"></c2-float-button>`)
+  await page.addStyleTag({ content: '.bare { --c2-float-button__label--display: inline }' })
+  const icon = page.locator('c2-float-button [part="icon"]')
+  const label = page.locator('c2-float-button [part="label"]')
+  await expect(icon).toBeVisible()
+  await expect(label).toBeVisible()
+  const width = (await trigger(page).boundingBox())!.width
+  await page.addStyleTag({ content: '.bare::part(icon) { display: none }' })
+  await expect(icon).toBeHidden()
+  // The 24px icon and its 8px gap are gone: the label sits between the two paddings.
+  await expect.poll(async () => (await trigger(page).boundingBox())!.width).toBeCloseTo(width - 24 - 8, 1)
+  await expect(trigger(page)).toHaveAccessibleName('Compose')
+})

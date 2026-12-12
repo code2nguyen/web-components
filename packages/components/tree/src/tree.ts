@@ -45,6 +45,8 @@ import type {
 const TYPEAHEAD_WINDOW = 600
 /** Caps the type-ahead scan so a keystroke cannot stall on a very large tree. */
 const TYPEAHEAD_SCAN_LIMIT = 2000
+/** The parts of the rows generated from `items`, which sit in the tree's shadow root: exported under an `item-` prefix. */
+const ITEM_PARTS = ['row', 'drag-handle', 'toggle', 'label', 'actions', 'group', 'checkbox'].map((part) => `${part}: item-${part}`).join(', ')
 
 /** Events fired by {@link Tree}, keyed for `addEventListener`. */
 export interface TreeEventMap {
@@ -122,6 +124,13 @@ export interface Tree {
  * @slotcomponent c2-tree-item
  *
  * @csspart tree - The scrolling container holding the rows.
+ * @csspart item-row - With `items`: each generated row, the `row` part of its `c2-tree-item`. Markup rows are styled with `c2-tree-item::part(row)`.
+ * @csspart item-toggle - With `items`: the disclosure toggle of each generated row (kept as an empty box on a leaf, so labels line up). Hide it with `::part(item-toggle) { display: none }`: its width and gap go with it. On markup rows, `c2-tree-item::part(toggle) { display: none }`.
+ * @csspart item-drag-handle - With `items` and a `drag-kind`: the grip at the start of each generated row. Hide it with `::part(item-drag-handle) { display: none }`. On markup rows, `c2-tree-item::part(drag-handle) { display: none }`.
+ * @csspart item-label - With `items`: the label box of each generated row.
+ * @csspart item-actions - With `items`: the trailing actions box of each generated row.
+ * @csspart item-checkbox - With `items`: the selection checkbox of each generated row.
+ * @csspart item-group - With `items`: the container of each generated row's children.
  * @csspart drop-indicator - The line marking where a dragged row will land, in a `reorderable` tree.
  *
  * @event {CustomEvent<TreeSelectionChangeEventDetail>} selection-change - Fired after the user changes the selection. Does not bubble: several components fire `selection-change`, so a listener belongs on the element itself.
@@ -826,6 +835,7 @@ export class Tree extends LitElement {
   #renderNode(node: TreeNode, level: number): unknown {
     const context = { node, level, expanded: this.expandedItems.includes(node.value), selected: this.value.includes(node.value) }
     return html`<c2-tree-item
+      exportparts=${ITEM_PARTS}
       .value=${node.value}
       .label=${node.label ?? ''}
       .data=${node.data}

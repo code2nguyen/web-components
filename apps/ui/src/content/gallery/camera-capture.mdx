@@ -40,6 +40,22 @@ Looks and jobs for `c2-camera-capture`. The guide's shape and colours, the stage
 ></c2-camera-capture>
 ```
 
+```html tag=MdxCodeBlock,label=No icons or marks
+<style>
+  .camera-plain::part(screen-icon),
+  .camera-plain::part(shot-mark) {
+    display: none;
+  }
+</style>
+<c2-camera-capture
+  class="camera-plain"
+  shots='[{"id":"front","label":"Front","guide":"card"},{"id":"back","label":"Back","guide":"card","hint":"Turn the card over."}]'
+  crop
+  data-camera-capture-example="shots"
+  data-camera-capture-scenes="card,card-back"
+></c2-camera-capture>
+```
+
 ```html tag=MdxCodeBlock,label=Receipt auto-capture
 <style>
   .camera-receipt {

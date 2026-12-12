@@ -268,3 +268,47 @@ test('a date alone as max allows any time that day; as min, from its start', asy
   // Only Tomorrow (10 November, 09:00) falls on that day.
   await expect(rows(page)).toHaveText([/Tomorrow\s*Tue 09:00/, /Pick a date and time…/])
 })
+
+test('the trigger clock, the row checks and the calendar of the custom row are parts an app can hide, with no column left', async ({
+  page,
+  renderScenario,
+}) => {
+  await renderScenario(
+    `<c2-quick-time-menu class="button" label="Snooze until" now="${NOW}" time-zone="${ZONE}"></c2-quick-time-menu>
+     <c2-quick-time-menu class="list" inline label="Remind me" now="${NOW}" time-zone="${ZONE}" value="2026-11-10T09:00"></c2-quick-time-menu>`,
+  )
+  const list = menu(page, 'c2-quick-time-menu.list')
+  const button = menu(page, 'c2-quick-time-menu.button').locator('.trigger')
+  const checked = list.locator('.item.checked')
+  const custom = list.locator('.item.custom')
+  const startSpace = async (outer: typeof button) => {
+    const box = (await outer.boundingBox())!
+    const text = (await outer.locator('.text').boundingBox())!
+    return text.x - box.x
+  }
+
+  await expect(button.locator('[part="trigger-icon"]')).toBeVisible()
+  await expect(checked.locator('[part="check"]')).toBeVisible()
+  await expect(custom.locator('[part="custom-icon"]')).toBeVisible()
+  // By default: the row's 10px padding, the 16px check or icon and 8px before the text.
+  expect(await startSpace(checked)).toBeCloseTo(34, 0)
+  expect(await startSpace(list.locator('.item:not(.checked)').first())).toBeCloseTo(34, 0)
+  expect(await startSpace(custom)).toBeCloseTo(34, 0)
+  const time = (await checked.locator('.time').boundingBox())!
+  const row = (await checked.boundingBox())!
+  expect(row.x + row.width - (time.x + time.width)).toBeCloseTo(10, 0)
+
+  await page.addStyleTag({
+    content: 'c2-quick-time-menu::part(trigger-icon), c2-quick-time-menu::part(check), c2-quick-time-menu::part(custom-icon) { display: none }',
+  })
+  await expect(button.locator('[part="trigger-icon"]')).toBeHidden()
+  await expect(checked.locator('[part="check"]')).toBeHidden()
+  await expect(custom.locator('[part="custom-icon"]')).toBeHidden()
+  // The texts start at the padding: 10px in a row, 12px and the 1px border in the trigger.
+  expect(await startSpace(checked)).toBeCloseTo(10, 0)
+  expect(await startSpace(custom)).toBeCloseTo(10, 0)
+  expect(await startSpace(button)).toBeCloseTo(13, 0)
+  // The time stays at the end of the row.
+  const timeAfter = (await checked.locator('.time').boundingBox())!
+  expect(timeAfter.x).toBeCloseTo(time.x, 0)
+})

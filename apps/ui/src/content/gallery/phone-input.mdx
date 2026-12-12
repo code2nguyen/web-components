@@ -86,6 +86,19 @@ The box is one set of variables (`--c2-phone-input--border`, `--c2-phone-input--
 <c2-phone-input class="filled" country="JP"></c2-phone-input>
 ```
 
+```html tag=MdxCodeBlock,label=No chevron or search icon
+<style>
+  .no-icons {
+    width: 250px;
+  }
+  .no-icons::part(chevron-icon),
+  .no-icons::part(search-icon) {
+    display: none;
+  }
+</style>
+<c2-phone-input class="no-icons" country="US"></c2-phone-input>
+```
+
 </GalleryGrid>
 
 ## Slots

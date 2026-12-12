@@ -317,7 +317,14 @@ function safeColor(value: string | undefined): string | null {
  * @event proposal-change - The proposal was moved or resized. `detail`: `{ start, end, busy, tentative }`, with the `id`s of the resources busy or tentative then; apply it to `proposal`.
  *
  * @csspart header - The header with the range, navigation and view switch.
+ * @csspart navigation - The group of the previous, today and next buttons in the header. Hide the three with `::part(navigation) { display: none }`.
+ * @csspart previous-button - The button that pages back. Hide it with `::part(previous-button) { display: none }`.
+ * @csspart today-button - The button that returns to today. Hide it with `::part(today-button) { display: none }`.
+ * @csspart next-button - The button that pages forward. Hide it with `::part(next-button) { display: none }`.
+ * @csspart views - The day, week and month switch in the header. Hide it with `::part(views) { display: none }`.
  * @csspart grid - The scrolling grid of resources and time.
+ * @csspart group-toggle - The button of a resource group's row: its chevron, name and count.
+ * @csspart group-icon - The chevron of a group's button. Hide it with `::part(group-icon) { display: none }`.
  * @csspart event - Each booking bar.
  * @csspart summary - The summary row drawn by `renderSummary`.
  * @csspart summary-cell - Each cell of the summary row.
@@ -1221,17 +1228,18 @@ export class Scheduler extends LitElement {
     const next = view === 'day' ? 'nextDay' : view === 'week' ? 'nextWeek' : 'nextMonth'
     return html`<div class="header" part="header">
       <h2 class="title" aria-live="polite">${this.rangeTitle(range)}</h2>
-      <div class="navigation">
-        <button class="nav" type="button" aria-label=${this.msg.t(previous)} @click=${() => this.page(-1)}>
+      <div class="navigation" part="navigation">
+        <button class="nav" part="previous-button" type="button" aria-label=${this.msg.t(previous)} @click=${() => this.page(-1)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
         </button>
-        <button class="nav today" type="button" @click=${this.goToday}>${this.msg.t('today')}</button>
-        <button class="nav" type="button" aria-label=${this.msg.t(next)} @click=${() => this.page(1)}>
+        <button class="nav today" part="today-button" type="button" @click=${this.goToday}>${this.msg.t('today')}</button>
+        <button class="nav" part="next-button" type="button" aria-label=${this.msg.t(next)} @click=${() => this.page(1)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
         </button>
       </div>
       <c2-button-group
         class="views"
+        part="views"
         appearance="segmented"
         size="s"
         aria-label=${this.msg.t('view')}
@@ -1490,8 +1498,14 @@ export class Scheduler extends LitElement {
             if (row.kind === 'group') {
               return html`<div class="row group" role="row">
                 <div class="group-cell" role="rowheader">
-                  <button class="group-toggle" type="button" aria-expanded=${row.collapsed ? 'false' : 'true'} @click=${() => this.toggleGroup(row.group)}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>${this.msg.t('group', row.group, row.count)}
+                  <button
+                    class="group-toggle"
+                    part="group-toggle"
+                    type="button"
+                    aria-expanded=${row.collapsed ? 'false' : 'true'}
+                    @click=${() => this.toggleGroup(row.group)}
+                  >
+                    <svg part="group-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>${this.msg.t('group', row.group, row.count)}
                   </button>
                 </div>
                 <div class="group-band" role="gridcell"></div>

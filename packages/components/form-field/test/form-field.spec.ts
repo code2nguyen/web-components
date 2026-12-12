@@ -751,3 +751,26 @@ test('an island still loading its control adopts nothing in the meantime, and a 
   await page.evaluate(() => document.getElementById('inner')!.append(document.createElement('input')))
   await expect.poll(() => control(1)).toBe('input')
 })
+
+test('the required asterisk and the status icon are hidden through their parts and reserve no space', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-form-field label="Handle" error-text="That handle is taken."><c2-text-field name="handle" value="admin" required></c2-text-field></c2-form-field>`,
+  )
+  const marker = field(page).locator('[part="required-indicator"]')
+  const icon = field(page).locator('[part="status-icon"]')
+  const label = field(page).locator('[part="label"]')
+  const message = field(page).locator('.message.error > span')
+  await expect(marker).toBeVisible()
+  await expect(icon).toBeVisible()
+  const labelWidth = (await label.boundingBox())!.width
+  const markerWidth = (await marker.boundingBox())!.width
+  const iconStart = (await icon.boundingBox())!.x
+  expect((await message.boundingBox())!.x).toBeGreaterThan(iconStart)
+
+  await page.addStyleTag({ content: 'c2-form-field::part(required-indicator), c2-form-field::part(status-icon) { display: none }' })
+  await expect(marker).toBeHidden()
+  await expect(icon).toBeHidden()
+  // The message starts where the icon did, and the label lost the asterisk and the margin before it.
+  await expect.poll(async () => (await message.boundingBox())!.x).toBeCloseTo(iconStart, 1)
+  expect((await label.boundingBox())!.width).toBeLessThan(labelWidth - markerWidth)
+})

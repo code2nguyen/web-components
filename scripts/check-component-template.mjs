@@ -1,6 +1,6 @@
 /**
  * The component the plop generator scaffolds (`scripts/generator/files/wc/src`) is the shape every new component
- * starts from, and `packages/components/CLAUDE.md` documents that shape as the convention. This gate keeps the two
+ * starts from, and `packages/components/AGENTS.md` documents that shape as the convention. This gate keeps the two
  * honest: it renders the templates with plop's own helpers into a throwaway package beside the real ones, then
  *
  * - type-checks it with the shared library config (`noUnusedLocals`, `noImplicitOverride`, …), and its scaffolded
@@ -9,7 +9,7 @@
  * - compiles its SCSS through `@c2n/sass`;
  * - rejects the patterns the conventions forbid (`property`/`customElement` from `lit/decorators.js`, a placeholder
  *   default such as `'Example property'`, a string literal rendered in the template);
- * - fails when a code line of the "Skeleton" block in `packages/components/CLAUDE.md` is missing from the rendered
+ * - fails when a code line of the "Skeleton" block in `packages/components/AGENTS.md` is missing from the rendered
  *   component, so the documented shape and the generated one stay the same.
  *
  * Needs `@c2n/core`'s declarations (`pnpm --dir packages/core run build`, which the root build runs first).
@@ -26,10 +26,10 @@ import { compile, NodePackageImporter } from 'sass'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const templateDir = join(root, 'scripts/generator/files/wc/src')
 const testTemplateDir = join(root, 'scripts/generator/files/wc-test')
-// The name the skeleton in packages/components/CLAUDE.md is written for; no real component has it.
+// The name the skeleton in packages/components/AGENTS.md is written for; no real component has it.
 const name = 'Note Panel'
 const id = 'note-panel'
-const guide = join(root, 'packages/components/CLAUDE.md')
+const guide = join(root, 'packages/components/AGENTS.md')
 // Beside the real component packages, so `@c2n/*`, `lit` and the shared tsconfig resolve exactly as they do there.
 const outDir = join(root, 'packages/components', `.${id}`)
 
@@ -102,14 +102,14 @@ try {
   for (const [pattern, why] of forbidden) if (pattern.test(source)) problems.push(`${id}.ts: ${why}`)
 
   const skeleton = /### Skeleton[\s\S]*?```ts\n([\s\S]*?)```/.exec(readFileSync(guide, 'utf8'))?.[1]
-  if (!skeleton) problems.push('packages/components/CLAUDE.md: no ```ts block under "### Skeleton"')
+  if (!skeleton) problems.push('packages/components/AGENTS.md: no ```ts block under "### Skeleton"')
   else {
     const rendered = new Set(source.split('\n').map((line) => line.trim()))
     const missing = skeleton
       .split('\n')
       .map((line) => line.trim())
       .filter((line) => line && !line.startsWith('//') && !rendered.has(line))
-    if (missing.length) problems.push(`packages/components/CLAUDE.md "Skeleton" lines the generator does not write:\n  ${missing.join('\n  ')}`)
+    if (missing.length) problems.push(`packages/components/AGENTS.md "Skeleton" lines the generator does not write:\n  ${missing.join('\n  ')}`)
   }
 } finally {
   rmSync(outDir, { recursive: true, force: true })

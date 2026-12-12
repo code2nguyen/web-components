@@ -263,3 +263,34 @@ test('reads its text in the page language', async ({ page, renderScenario }) => 
   await renderScenario(`<div lang="fr"><c2-json-viewer></c2-json-viewer></div>`)
   await expect(page.locator('c2-json-viewer')).toContainText('Aucune donnée')
 })
+
+test('the twisty and the copy buttons hide through their parts and give their space back', async ({ page, renderScenario }) => {
+  await renderScenario(viewer())
+  const row = line(page, 'address')
+  const leaf = line(page, 'name')
+  const key = leaf.locator('[part="key"]')
+  await expect(row.locator('[part="twisty"] svg')).toBeVisible()
+  await row.hover()
+  await expect(row.locator('[part="copy-path-button"]')).toBeVisible()
+  await expect(row.locator('[part="copy-value-button"]')).toBeVisible()
+  const keyLeft = (await key.boundingBox())!.x
+  const twisty = (await leaf.locator('[part="twisty"]').boundingBox())!
+  const actionsWidth = (await row.locator('[part="actions"]').boundingBox())!.width
+
+  await page.addStyleTag({ content: 'c2-json-viewer::part(twisty), c2-json-viewer::part(copy-path-button) { display: none }' })
+  await expect(row.locator('[part="twisty"]')).toBeHidden()
+  await expect(row.locator('[part="copy-path-button"]')).toBeHidden()
+  await expect(row.locator('[part="copy-value-button"]')).toBeVisible()
+  // The key starts where the twisty was: its 12px and the gap after it are gone, on leaves too.
+  expect((await key.boundingBox())!.x).toBeCloseTo(twisty.x, 0)
+  expect((await key.boundingBox())!.x).toBeLessThan(keyLeft - 12)
+  // One 20px button and the 2px gap between the two.
+  expect((await row.locator('[part="actions"]').boundingBox())!.width).toBeCloseTo(actionsWidth - 22, 0)
+  // A branch still folds from its line.
+  await row.click()
+  await expect(row).toHaveAttribute('aria-expanded', 'false')
+
+  await page.addStyleTag({ content: 'c2-json-viewer::part(actions) { display: none }' })
+  await row.hover()
+  await expect(row.locator('[part="actions"]')).toBeHidden()
+})

@@ -82,13 +82,13 @@ await writeFormatted(catalog, renderCatalog())
 const pluginJson = {
   name: 'c2n',
   description:
-    'Build UI with the c2n web components (c2-* Lit elements from @c2n/*): theme once with @c2n/theme, use the tags directly, turn repeated looks into variant components; upgrade an app to a newer c2n, migrating breaking changes and retiring workarounds. Bundles the @c2n/mcp server.',
+    'Build and theme application UI with c2n web components. The c2n-components skill guides component selection, theming, and reusable variants; c2n-upgrade handles migrations. Includes the @c2n/mcp component API server.',
   version,
   author: { name: 'code2nguyen' },
   homepage: 'https://code2nguyen.github.io/web-components/',
   repository: 'https://github.com/code2nguyen/web-components',
   license: 'MIT',
-  keywords: ['web components', 'lit', 'design system', 'theme', 'c2n'],
+  keywords: ['ui building', 'agent skill', 'web components', 'lit', 'design system', 'theme', 'c2n'],
 }
 await writeFormatted(join(packageRoot, '.claude-plugin/plugin.json'), JSON.stringify(pluginJson, null, 2) + '\n')
 
@@ -104,9 +104,9 @@ await writeFormatted(
         'com.openai': {
           interface: {
             displayName: 'c2n Web Components',
-            shortDescription: 'Build and theme applications with c2n components',
+            shortDescription: 'Build application UI with c2n components',
             longDescription:
-              'Component APIs, examples, theme guidance, reusable workflows and version upgrades for applications built with @c2n web components.',
+              'A UI-building skill with component APIs, examples, theme guidance, reusable workflows and version upgrades for applications built with @c2n web components.',
             developerName: 'code2nguyen',
             category: 'Developer Tools',
             capabilities: ['Read'],

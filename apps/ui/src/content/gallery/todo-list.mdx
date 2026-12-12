@@ -150,6 +150,28 @@ customize panel applies the same kinds of values for the viewer.
 ></c2-todo-list>
 ```
 
+```html tag=MdxCodeBlock,label=No built-in glyphs
+<style>
+  .todo-bare {
+    width: 100%;
+    max-width: 400px;
+  }
+  .todo-bare::part(grip),
+  .todo-bare::part(menu-button),
+  .todo-bare::part(strike),
+  .todo-bare::part(add-icon),
+  .todo-bare::part(archive-icon),
+  .todo-bare::part(archive-chevron) {
+    display: none;
+  }
+</style>
+<c2-todo-list
+  class="todo-bare"
+  heading="This week"
+  tasks='[{"label":"Send the Q3 report","done":true},{"label":"Dentist appointment","note":"Tue 9:30, Dr. Martin"},{"label":"Renew passport","due":"Today","urgent":true},{"label":"Pay the electricity bill","archived":true}]'
+></c2-todo-list>
+```
+
 ```html tag=MdxCodeBlock,label=Tags under the heading
 <style>
   .todo-tagged {

@@ -216,4 +216,17 @@ Every look is a set of `--c2-split-button__*` variables. The main half and the c
 </c2-split-button>
 ```
 
+```html tag=MdxCodeBlock,label=No spinner
+<style>
+  .no-spinner::part(running-icon) {
+    display: none;
+  }
+</style>
+<c2-split-button class="no-spinner" running>
+  Sending…
+  <c2-menu-item slot="menu" value="schedule">Schedule send</c2-menu-item>
+  <c2-menu-item slot="menu" value="archive">Send and archive</c2-menu-item>
+</c2-split-button>
+```
+
 </GalleryGrid>

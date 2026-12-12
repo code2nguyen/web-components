@@ -363,3 +363,48 @@ test('regressions: a record in two inverted groups flips once, a group may be na
   }, LEDGER)
   expect(out).toEqual({ twice: -600, shorthand: 600, share: -50 / 650 })
 })
+
+test('the row toggle, the sort arrow and the chip menu hide through their parts and give their space back', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-pivot-table configurable rows="region;country" values='[{"field":"revenue"}]' data='${json(SALES)}'></c2-pivot-table>`)
+  const host = table(page)
+  const group = host.locator('tbody tr[aria-expanded]').first()
+  const toggle = group.locator('[part="toggle"]')
+  await expect(toggle).toBeVisible()
+  await expect(toggle).toHaveText('▾')
+  const sortButton = host.locator('thead th.sortable button').first()
+  await sortButton.click()
+  const arrow = host.locator('[part="sort-arrow"]')
+  await expect(arrow).toBeVisible()
+  const sortWidth = (await sortButton.boundingBox())!.width
+  const chip = host.locator('.chip').first()
+  const chipWidth = (await chip.boundingBox())!.width
+  await expect(chip.locator('[part="chip-menu-button"]')).toBeVisible()
+  await expect(chip.locator('[part="chip-menu-icon"]')).toBeVisible()
+  // The label of a row header sits 14px after the start of the toggle.
+  const labelLeft = (header: Locator) =>
+    header.evaluate((th) => {
+      const range = document.createRange()
+      range.selectNodeContents([...th.childNodes].reverse().find((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim() !== '')!)
+      return range.getBoundingClientRect().left
+    })
+  const header = group.locator('th')
+  const toggleLeft = (await toggle.boundingBox())!.x
+  expect(await labelLeft(header)).toBeCloseTo(toggleLeft + 14, 0)
+
+  await page.addStyleTag({
+    content: 'c2-pivot-table::part(toggle), c2-pivot-table::part(sort-arrow), c2-pivot-table::part(chip-menu) { display: none }',
+  })
+  await expect(toggle).toBeHidden()
+  await expect(arrow).toBeHidden()
+  await expect(chip.locator('[part="chip-menu-button"]')).toBeHidden()
+  expect(await labelLeft(header)).toBeCloseTo(toggleLeft, 0)
+  expect((await sortButton.boundingBox())!.width).toBeLessThan(sortWidth - 4)
+  // The 20px button and its 4px gap are gone, and the chip is padded evenly around its label.
+  expect((await chip.boundingBox())!.width).toBeCloseTo(chipWidth - 18, 0)
+  const chipBox = (await chip.boundingBox())!
+  const label = (await chip.locator('.chip-label').boundingBox())!
+  expect(label.x - chipBox.x).toBeCloseTo(chipBox.x + chipBox.width - (label.x + label.width), 0)
+  // A group still folds from its header.
+  await header.click()
+  await expect(group).toHaveAttribute('aria-expanded', 'false')
+})

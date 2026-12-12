@@ -91,6 +91,28 @@ The button and each action have their own colour, size, radius and shadow variab
 </div>
 ```
 
+```html tag=MdxCodeBlock,label=No icon
+<style>
+  .stage {
+    contain: layout;
+    position: relative;
+    width: 260px;
+    height: 120px;
+  }
+  .label-only {
+    --c2-float-button__label--display: inline;
+    --c2-float-button__button--padding-inline: 20px;
+    --c2-float-button__button--border-radius: 16px;
+  }
+  .label-only::part(icon) {
+    display: none;
+  }
+</style>
+<div class="stage">
+  <c2-float-button class="label-only" label="Compose"></c2-float-button>
+</div>
+```
+
 ```html tag=MdxCodeBlock,label=Ink
 <style>
   .stage {

@@ -431,6 +431,28 @@ app does.
 </c2-description-list>
 ```
 
+```html tag=MdxCodeBlock,label=No chevron
+<style>
+  .dl-plain-sections {
+    --c2-description-item__label--width: 120px;
+    --c2-description-list__grid--columns: 1;
+    --c2-description-list__grid--row-gap: 10px;
+  }
+  .dl-plain-sections c2-description-group::part(chevron) {
+    display: none;
+  }
+</style>
+<c2-description-list class="dl-plain-sections" aria-label="Customer">
+  <c2-description-group label="Billing" collapsible>
+    <c2-description-item label="Plan">Business</c2-description-item>
+    <c2-description-item label="Card">Visa ending 4242</c2-description-item>
+  </c2-description-group>
+  <c2-description-group label="Notes" collapsible collapsed>
+    <c2-description-item label="Source">Referral from the Q3 webinar</c2-description-item>
+  </c2-description-group>
+</c2-description-list>
+```
+
 ```html tag=MdxCodeBlock,label=Fee breakdown
 <style>
   .dl-breakdown {

@@ -32,6 +32,18 @@ section padding do most of the work.
 <c2-view-options class="compact-view" max-sorts="1" fields='[{"id":"name","label":"Name","orderable":true,"property":true},{"id":"team","label":"Team","groupable":true,"property":true},{"id":"joined","label":"Joined","orderable":true,"property":true}]'></c2-view-options>
 ```
 
+```html tag=MdxCodeBlock,label=No icons
+<style>
+  .plain-view::part(trigger-icon),
+  .plain-view::part(changed),
+  .plain-view::part(layout-icon),
+  .plain-view::part(add-sort-icon) {
+    display: none;
+  }
+</style>
+<c2-view-options class="plain-view" layouts="list board table" default-value='{"groupBy":"status"}' value='{"layout":"board","groupBy":"status"}' fields='[{"id":"status","label":"Status","groupable":true,"orderable":true,"property":true},{"id":"priority","label":"Priority","groupable":true,"orderable":true,"property":true},{"id":"assignee","label":"Assignee","groupable":true,"property":true}]'></c2-view-options>
+```
+
 ```html tag=MdxCodeBlock,label=Soft panel
 <style>
   .soft-view {

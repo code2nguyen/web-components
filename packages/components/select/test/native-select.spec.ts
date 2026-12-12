@@ -213,6 +213,22 @@ test('a prefix icon is reserved room, and the suffix slot replaces the chevron',
   ).toBe(1)
 })
 
+test('the chevron hides through its part, and its room goes back to the text', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-native-select aria-label="With icon" class="bare"><svg slot="prefix-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"></circle></svg>${fruits}</c2-native-select>`,
+  )
+  const chevron = page.locator('c2-native-select [part="suffix-icon"]')
+  const padding = (side: 'paddingInlineStart' | 'paddingInlineEnd') =>
+    select(page, 'With icon').evaluate((element, side) => parseFloat(getComputedStyle(element)[side]), side)
+  await expect(chevron).toBeVisible()
+  expect(await padding('paddingInlineEnd')).toBe(10 + 16 + 8)
+  await page.addStyleTag({ content: '.bare::part(suffix-icon) { display: none } .bare { --c2-native-select__suffix-icon--space: 0px }' })
+  await expect(chevron).toBeHidden()
+  expect(await padding('paddingInlineEnd')).toBe(10)
+  // The prefix icon keeps its room.
+  expect(await padding('paddingInlineStart')).toBe(12 + 16 + 8)
+})
+
 test('the required message follows the nearest lang', async ({ page, renderScenario }) => {
   await renderScenario(`<div lang="fr"><c2-native-select aria-label="Fruit" placeholder="Fruit" required>${fruits}</c2-native-select></div>`)
   const host = page.locator('c2-native-select')

@@ -41,6 +41,18 @@ Each treatment keeps the native date picker and changes only the public CSS vari
 <c2-date-input class="soft" aria-label="Due date" value="2026-09-15"></c2-date-input>
 ```
 
+```html tag=MdxCodeBlock,label=No calendar button
+<style>
+  .no-button {
+    width: 220px;
+  }
+  .no-button::part(calendar-button) {
+    display: none;
+  }
+</style>
+<c2-date-input class="no-button" aria-label="Due date" value="2026-09-15"></c2-date-input>
+```
+
 </GalleryGrid>
 
 ## Calendar popover

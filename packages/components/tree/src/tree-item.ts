@@ -59,8 +59,8 @@ export interface TreeItem {
  * @slot toggle-icon - Replaces the default chevron. It is rotated by the component, so supply the collapsed orientation.
  *
  * @csspart row - The clickable row, excluding any nested children.
- * @csspart drag-handle - The grip at the start of the row in a tree with a `drag-kind`: the browser carries the row from it, to another tree, a list or a board; elsewhere, another window too, the drop is a copy.
- * @csspart toggle - The disclosure toggle.
+ * @csspart drag-handle - The grip at the start of the row in a tree with a `drag-kind`: the browser carries the row from it, to another tree, a list or a board; elsewhere, another window too, the drop is a copy. Hide it with `::part(drag-handle) { display: none }`.
+ * @csspart toggle - The disclosure toggle, kept as an empty box on a leaf so labels line up. Hide it with `::part(toggle) { display: none }`: its width and gap go with it, on leaves too. The arrow keys still expand a branch; set `expand-on-click` on the tree so a click on the row does too.
  * @csspart label - Text box containing the `label` slot or label-property fallback.
  * @csspart actions - Trailing box wrapping the assigned `actions` slot.
  * @csspart group - The container holding the nested children.

@@ -84,6 +84,7 @@ export interface FacetList {
  *
  * @csspart header - The row with the title and the Clear button.
  * @csspart title - The title, a button that opens and collapses the facet.
+ * @csspart chevron - The chevron before the title, which turns while the facet is open. Hide it with `::part(chevron) { display: none }`.
  * @csspart clear - The Clear button.
  * @csspart search - The field that filters the values.
  * @csspart value - One value's row.
@@ -253,7 +254,7 @@ export class FacetList extends LitElement {
     return html`
       <div class="header" part="header">
         <button class="title" part="title" type="button" aria-expanded=${this.open ? 'true' : 'false'} aria-controls="body" @click=${this.toggleOpen}>
-          <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg>
+          <svg class="chevron" part="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg>
           <span>${title}</span>
         </button>
         ${

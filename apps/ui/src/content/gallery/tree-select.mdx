@@ -82,4 +82,28 @@ with the `--c2-tree-item--*` variables on the same element.
 </c2-tree-select>
 ```
 
+```html tag=MdxCodeBlock,label=Bare trigger
+<style>
+  .bare {
+    width: 280px;
+    --c2-tree-select__chip--padding: 0 8px;
+  }
+  .bare::part(chevron),
+  .bare::part(clear-button),
+  .bare::part(chip-remove-button) {
+    display: none;
+  }
+</style>
+<c2-tree-select class="bare" aria-label="Labels" multiple clearable value="bug;ui" client:only="lit">
+  <c2-tree-item value="type" label="Type">
+    <c2-tree-item value="bug" label="Bug"></c2-tree-item>
+    <c2-tree-item value="feature" label="Feature"></c2-tree-item>
+  </c2-tree-item>
+  <c2-tree-item value="area" label="Area">
+    <c2-tree-item value="ui" label="UI"></c2-tree-item>
+    <c2-tree-item value="api" label="API"></c2-tree-item>
+  </c2-tree-item>
+</c2-tree-select>
+```
+
 </GalleryGrid>

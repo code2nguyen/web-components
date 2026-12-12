@@ -109,6 +109,7 @@ export interface Tabs {
  * @slotcomponent c2-tab
  *
  * @csspart more - The trigger of the menu of folded tabs (`overflow="menu"`), a native button.
+ * @csspart more-icon - The chevron in the `more` trigger. Hide it with `::part(more-icon) { display: none }`.
  *
  * @slot tab - The `<c2-tab>` children (assigned by the strip; no `slot` attribute needed).
  * @slot tab-content - The panel of the selected tab, in a server-rendered shadow root only (assigned from the child whose `id` matches `selected-tab`). Otherwise each panel is assigned to a wrapper of its own; no `slot` attribute is needed either way.
@@ -781,6 +782,7 @@ export class Tabs extends LitElement {
           <span>${this.msg.t('more')}</span>
           <svg
             class="more-icon"
+            part="more-icon"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"

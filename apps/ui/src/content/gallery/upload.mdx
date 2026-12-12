@@ -59,6 +59,18 @@ Each example has a simulated upload transport. Choose or drop local files to see
 <c2-upload class="compact-upload" data-upload-demo variant="compact" multiple max-files="4" aria-label="Attach supporting evidence"></c2-upload>
 ```
 
+```html tag=MdxCodeBlock,label=No icon,description=Compact button without its upload icon,useWhen=The label alone says what the button does
+<style>
+  .text-upload {
+    --c2-upload--width: 360px;
+  }
+  .text-upload::part(drop-icon) {
+    display: none;
+  }
+</style>
+<c2-upload class="text-upload" data-upload-demo variant="compact" multiple max-files="4" aria-label="Attach receipts"></c2-upload>
+```
+
 ```html tag=MdxCodeBlock,label=Custom compact button,description=Branded compact action with a custom icon and label,useWhen=The upload action belongs in a toolbar or import workflow
 <style>
   .import-upload {

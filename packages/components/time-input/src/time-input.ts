@@ -82,6 +82,8 @@ export interface TimeInput {
  * @slot clock-icon - Replaces the clock icon at the end of the field.
  * @slot supporting-text - Rich helper content below the field. `help` and `error-text` are plain-text shortcuts.
  *
+ * @csspart clock-button - The clock button at the end of the field, which opens the picker. Hide it with `::part(clock-button) { display: none }`: Alt+ArrowDown still opens the picker, but no pointer does, so keep it where people use a mouse or touch.
+ *
  * @event {InputEvent} input - Re-dispatched from the inner time input whenever the value changes.
  * @event {Event} change - Re-dispatched from the inner time input when the value is committed.
  *
@@ -615,6 +617,7 @@ export class TimeInput extends LitElement {
         />
         <button
           class="clock-button"
+          part="clock-button"
           type="button"
           tabindex="-1"
           aria-label=${this.msg.t('open')}

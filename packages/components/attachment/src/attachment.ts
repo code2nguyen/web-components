@@ -86,7 +86,10 @@ export interface Attachment {
  * @csspart content - Text and status region containing the name and metadata.
  * @csspart name - File-name region wrapping the `name` slot and fallback name.
  * @csspart metadata - Metadata region wrapping the `metadata` slot and type/size fallback.
- * @csspart actions - Actions region wrapping the `actions` slot and built-in action fallback.
+ * @csspart actions - Actions region wrapping the `actions` slot and built-in action fallback. Hide it with `::part(actions) { display: none }` to remove every built-in button and the gap before them.
+ * @csspart retry-button - The built-in retry button of a failed upload. Hide it with `::part(retry-button) { display: none }`.
+ * @csspart remove-button - The built-in remove (or cancel upload) button of a `removable` attachment. Hide it with `::part(remove-button) { display: none }`.
+ * @csspart separator - The "·" between the type and the size. Hide it with `::part(separator) { display: none }`.
  *
  * @event {CustomEvent<{ name: string }>} attachment-remove - Fired when the remove or cancel action is pressed.
  * @event {CustomEvent<{ name: string }>} attachment-retry - Fired when retry is pressed for a failed upload.
@@ -333,7 +336,13 @@ export class Attachment extends LitElement {
       <div class="default-actions">
         ${
           this.status === 'error'
-            ? html`<button type="button" aria-label=${this.msg.t('retry', this.nameOrFallback)} ?disabled=${this.disabled} @click=${this.emitRetry}>
+            ? html`<button
+                type="button"
+                part="retry-button"
+                aria-label=${this.msg.t('retry', this.nameOrFallback)}
+                ?disabled=${this.disabled}
+                @click=${this.emitRetry}
+              >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M20 6v5h-5M4 18v-5h5M6.1 9a7 7 0 0 1 11.8-2.6L20 11M4 13l2.1 4.6A7 7 0 0 0 17.9 15" />
                 </svg>
@@ -344,6 +353,7 @@ export class Attachment extends LitElement {
           this.removable
             ? html`<button
                 type="button"
+                part="remove-button"
                 aria-label=${this.msg.t(this.status === 'uploading' ? 'cancelUpload' : 'remove', this.nameOrFallback)}
                 ?disabled=${this.disabled}
                 @click=${this.emitRemove}
@@ -381,7 +391,7 @@ export class Attachment extends LitElement {
             this.status !== 'uploading' && (this.type || this.size)
               ? html`<div part="metadata" class="metadata">
                   <slot name="metadata"
-                    >${this.type ? html`<span>${this.type}</span>` : nothing}${this.type && this.size ? html`<span aria-hidden="true">·</span>` : nothing}${this.size ? html`<span>${this.size}</span>` : nothing}</slot
+                    >${this.type ? html`<span>${this.type}</span>` : nothing}${this.type && this.size ? html`<span part="separator" aria-hidden="true">·</span>` : nothing}${this.size ? html`<span>${this.size}</span>` : nothing}</slot
                   >
                 </div>`
               : html`<slot part="metadata" name="metadata"></slot>`

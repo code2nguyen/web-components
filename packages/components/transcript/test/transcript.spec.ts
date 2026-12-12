@@ -268,3 +268,48 @@ test('regression: a reader scroll that passes the segment playing does not resum
   }, passing)
   expect(after).toBe(passing)
 })
+
+test('the Jump to current arrow hides through ::part(jump-icon), and the compact speaker dot through its --display variable', async ({
+  page,
+  renderScenario,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const many = Array.from({ length: 30 }, (_value, index) => ({
+    speaker: 'ana',
+    start: index * 2,
+    end: index * 2 + 2,
+    text: `Line ${index} of the meeting, long enough to wrap now and then.`,
+  }))
+  await renderScenario(
+    `<c2-transcript layout="compact" current-time="40.5" speakers='${json(SPEAKERS)}' segments='${json(many)}' style="height: 220px"></c2-transcript>`,
+  )
+  const scroll = transcript(page).locator('[part="scroll"]')
+  await expect.poll(() => scroll.evaluate((element) => element.scrollTop)).toBeGreaterThan(400)
+  await scroll.evaluate((element) => {
+    element.dispatchEvent(new WheelEvent('wheel', { deltaY: -5000 }))
+    element.scrollTop = 0
+  })
+  const jump = transcript(page).locator('[part="jump"]')
+  const icon = transcript(page).locator('[part="jump-icon"]')
+  await expect(jump).toBeVisible()
+  await expect(icon).toBeVisible()
+  const width = (await jump.boundingBox())!.width
+  // Where the name's text starts inside the speaker name: the dot and its margin.
+  const lead = () =>
+    transcript(page).evaluate((element) => {
+      const name = element.shadowRoot!.querySelector('.name')!
+      const range = document.createRange()
+      range.selectNodeContents(name)
+      const text = Array.from(range.getClientRects()).at(-1)!
+      return { display: getComputedStyle(name, '::before').display, width: Math.round(name.getBoundingClientRect().width - text.width) }
+    })
+  expect(await lead()).toEqual({ display: 'inline-block', width: 14 })
+
+  await page.addStyleTag({
+    content: 'c2-transcript::part(jump-icon) { display: none } c2-transcript { --c2-transcript__speaker-dot--display: none }',
+  })
+  await expect(icon).toBeHidden()
+  // The 14px arrow and the button's 4px gap.
+  await expect.poll(async () => width - (await jump.boundingBox())!.width).toBeCloseTo(18, 0)
+  expect(await lead()).toEqual({ display: 'none', width: 0 })
+})

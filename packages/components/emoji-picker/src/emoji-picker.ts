@@ -99,6 +99,7 @@ interface Section {
  * @csspart picker - The picker's box.
  * @csspart header - The row holding the search field and the skin-tone control.
  * @csspart search - The search field's box, holding its icon and input.
+ * @csspart search-icon - The magnifier before the search input. Hide it with `::part(search-icon) { display: none }`.
  * @csspart search-input - The search input.
  * @csspart tone-button - The button showing the current skin tone, which opens the choice of tones.
  * @csspart tones - The row of six skin tones the tone button opens.
@@ -280,7 +281,7 @@ export class EmojiPicker extends LitElement {
     return html`<div class="picker" part="picker">
       <div class="header" part="header">
         <label class="search" part="search">
-          <svg class="search-icon" viewBox="0 0 16 16" aria-hidden="true">
+          <svg class="search-icon" part="search-icon" viewBox="0 0 16 16" aria-hidden="true">
             <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5" />
             <path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
           </svg>

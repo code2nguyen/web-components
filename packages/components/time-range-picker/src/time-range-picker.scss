@@ -32,6 +32,7 @@
     refresh__active--border: 1px solid #0265dc,
     refresh__active--background: #edf1fe,
     refresh__active--color: #0265dc,
+    interval-chevron--space: 18px,
     live--color: #16a34a,
     popup--width: 720px,
     popup--background: #ffffff,
@@ -160,10 +161,19 @@
     border-start-end-radius: inherit;
     border-end-end-radius: inherit;
   }
+}
 
-  & + & {
-    border-inline-start: css.cssVar(divider--border);
-  }
+// Each divider is drawn by the button it separates from the trigger or the interval, so a button the application hides
+// (`::part(shift-back-button)`) takes its divider with it. `content-box` keeps a leading button square beside the border the trigger or the interval used to draw; the forward
+// button keeps its rule inside its own square, as before.
+.shift-back,
+.refresh-now {
+  box-sizing: content-box;
+  border-inline-end: css.cssVar(divider--border);
+}
+
+.shift-forward {
+  border-inline-start: css.cssVar(divider--border);
 }
 
 button,
@@ -250,7 +260,7 @@ select {
   select {
     appearance: none;
     margin: 0;
-    padding: 0 18px 0 0;
+    padding: 0 css.cssVar(interval-chevron--space) 0 0;
     border: 0;
     border-radius: 2px;
     color: inherit;

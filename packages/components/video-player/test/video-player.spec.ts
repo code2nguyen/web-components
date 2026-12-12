@@ -345,3 +345,51 @@ test('every control icon is drawn: its shapes are SVG elements with a size, also
   expect(icons.length).toBeGreaterThan(3)
   expect(icons.filter((icon) => !icon.svgShapes || !icon.drawn)).toEqual([])
 })
+
+test('each bar button, the spinner and the error icon hide through their parts, and the bar closes up', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-video-player id="tour" label="Product tour">${VIDEO}</c2-video-player>
+     <c2-video-player id="broken" label="Broken" src="${MEDIA}/missing.webm"></c2-video-player>`,
+  )
+  await ready(page)
+  const tour = page.locator('#tour')
+  const part = (name: string) => tour.locator(`[part="${name}"]`)
+  await page.getByRole('button', { name: 'Play Product tour' }).click()
+  await expect(tour).toHaveState('playing')
+  await tour.evaluate((element) => (element as HTMLElement & { pause(): void }).pause())
+  const fullscreen = await page.evaluate(() => !!document.fullscreenEnabled)
+  const pip = await page.evaluate(() => !!document.pictureInPictureEnabled)
+  const always = ['play-button', 'volume', 'mute-button', 'volume-slider', 'captions-button', 'settings', 'settings-button']
+  const names = [...always, ...(pip ? ['pip-button'] : []), ...(fullscreen ? ['fullscreen-button'] : [])]
+  for (const name of names) await expect(part(name)).toBeVisible()
+  // The spinner shows while the video buffers.
+  await tour.evaluate((element) => ((element as unknown as { waiting: boolean }).waiting = true))
+  await expect(part('spinner')).toBeVisible()
+
+  const controls = (await tour.locator('.controls').boundingBox())!
+  const time = tour.locator('.time')
+  expect((await time.boundingBox())!.x).toBeGreaterThan(controls.x + 60)
+  await page.addStyleTag({
+    content: `#tour::part(play-button), #tour::part(volume), #tour::part(captions-button), #tour::part(settings), #tour::part(pip-button),
+      #tour::part(fullscreen-button), #tour::part(spinner) { display: none }`,
+  })
+  for (const name of [...names, 'spinner']) await expect(part(name)).toBeHidden()
+  // Nothing of the buttons stays: the time starts the bar, after its own 8px margin.
+  expect((await time.boundingBox())!.x).toBeCloseTo(controls.x + 8, 0)
+
+  const broken = page.locator('#broken')
+  const icon = broken.locator('[part="error-icon"]')
+  const message = broken.locator('.error .message')
+  const retry = broken.locator('.error .retry')
+  await expect(icon).toBeVisible()
+  const gap = async () => (await retry.boundingBox())!.y + (await retry.boundingBox())!.height - (await message.boundingBox())!.y
+  const iconTop = (await icon.boundingBox())!.y
+  const before = (await message.boundingBox())!.y
+  const textHeight = await gap()
+  await page.addStyleTag({ content: `#broken::part(error-icon) { display: none }` })
+  await expect(icon).toBeHidden()
+  // The text block is centred on its own: it moves up by half of the 32px icon and its 8px gap, and keeps its size.
+  expect((await message.boundingBox())!.y).toBeCloseTo(before - 20, 0)
+  expect((await message.boundingBox())!.y).toBeGreaterThan(iconTop)
+  expect(await gap()).toBeCloseTo(textHeight, 0)
+})

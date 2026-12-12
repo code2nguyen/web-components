@@ -81,6 +81,9 @@ function isoList(list: readonly string[] | string | null | undefined): string[] 
  * @slot chevron-icon - Replaces the chevron of the country button.
  * @slot search-icon - Replaces the magnifier of the country search field.
  *
+ * @csspart chevron-icon - The box of the country button's chevron. Hide it with `::part(chevron-icon) { display: none }`.
+ * @csspart search-icon - The box of the magnifier before the country search field. Hide it with `::part(search-icon) { display: none }`.
+ *
  * @event {Event} input - Re-dispatched from the number field on every keystroke; also fired when a country is picked and the value changes.
  * @event {Event} change - Re-dispatched from the number field when the number is committed; also fired when a country is picked and the value changes.
  * @event {CustomEvent<PhoneInputCountryChangeDetail>} country-change - The selected country changed, from the picker or from a typed or pasted `+` prefix. Does not bubble; listen on the element.
@@ -699,7 +702,7 @@ export class PhoneInput extends LitElement {
         @focusout=${this.handleFocusout}
       >
         <div class="search">
-          <span class="icon" aria-hidden="true">
+          <span class="icon" part="search-icon" aria-hidden="true">
             <slot name="search-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="11" cy="11" r="7"></circle>
@@ -779,7 +782,7 @@ export class PhoneInput extends LitElement {
               >
                 <span class="flag" aria-hidden="true">${flagEmoji(country.iso)}</span>
                 <span class="dial-code" aria-hidden="true">+${country.dialCode}</span>
-                <span class="icon chevron" aria-hidden="true">
+                <span class="icon chevron" part="chevron-icon" aria-hidden="true">
                   <slot name="chevron-icon">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <path d="m6 9 6 6 6-6"></path>

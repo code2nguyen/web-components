@@ -49,7 +49,17 @@ function registry(...components: ComponentEntry[]): Registry {
     tagIndex: Object.fromEntries(components.flatMap((c) => c.elements.map((e) => [e.tag, c.id]))),
     packageIndex: Object.fromEntries(components.map((c) => [c.package, c.id])),
     theme: { package: '@c2n/theme', install: { npm: '', imports: [] }, tokens: [], mapping: {}, darkMode: '' },
-    guides: { workflow: '', theming: '', 'variant-components': '', frameworks: '' },
+    guides: {
+      workflow: '',
+      theming: '',
+      'variant-components': '',
+      frameworks: '',
+      reporting: '',
+      dashboard: '',
+      forms: '',
+      'data-tables': '',
+      'admin-panel': '',
+    },
   }
 }
 

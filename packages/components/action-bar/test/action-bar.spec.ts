@@ -180,6 +180,30 @@ test('on a wide screen the count, the actions and the clear button share one row
   expect(Math.abs(label!.y + label!.height / 2 - (button!.y + button!.height / 2))).toBeLessThan(2)
 })
 
+test('the divider and the clear button are hidden through their parts, leaving no gap behind', async ({ page, renderScenario }) => {
+  const hooks = '<style>.bare::part(divider), .bare::part(clear-button) { display: none }</style>'
+  await renderScenario(hooks + narrowBar('<c2-button>Mark paid</c2-button>'))
+  const divider = bar(page).locator('.divider')
+  const label = bar(page).locator('.bar > span.label')
+  const actionsBox = bar(page).locator('.actions')
+  await expect(divider).toBeVisible()
+  await expect(clearButton(page)).toBeVisible()
+  const gap = async () => {
+    const [left, right] = [await label.boundingBox(), await actionsBox.boundingBox()]
+    return Math.round(right!.x - (left!.x + left!.width))
+  }
+  // 12px gap, the 1px rule, 12px gap, less the 4px the actions' scroll box reaches out for its focus rings.
+  expect(await gap()).toBe(21)
+  const width = (await surface(page).boundingBox())!.width
+
+  await bar(page).evaluate((element) => element.classList.add('bare'))
+  await expect(divider).toBeHidden()
+  await expect(clearButton(page)).toBeHidden()
+  // One gap is left between the count and the actions, and the bar shrinks by the divider, the button and their gaps.
+  expect(await gap()).toBe(8)
+  expect(width - (await surface(page).boundingBox())!.width).toBeCloseTo(13 + 28 + 12, 0)
+})
+
 test('on a phone the actions get a full-width row of their own, under the count and the clear button', async ({ page, renderScenario }) => {
   await page.setViewportSize({ width: 420, height: 640 })
   await renderScenario(narrowBar('<c2-button>Mark paid</c2-button><c2-button>Export CSV</c2-button><c2-button>Refund</c2-button>'))

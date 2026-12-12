@@ -53,4 +53,17 @@ Looks for `c2-video-player`. The accent colours the played part and the handle; 
 <c2-video-player class="video-compact" label="Lesson 3" src="/web-components/media/tour.webm" poster="/web-components/media/tour-poster.jpg"></c2-video-player>
 ```
 
+```html tag=MdxCodeBlock,label=Bare toolbar
+<style>
+  .video-bare::part(volume),
+  .video-bare::part(settings),
+  .video-bare::part(pip-button),
+  .video-bare::part(fullscreen-button),
+  .video-bare::part(spinner) {
+    display: none;
+  }
+</style>
+<c2-video-player class="video-bare" label="Teaser" src="/web-components/media/tour.webm" poster="/web-components/media/tour-poster.jpg"></c2-video-player>
+```
+
 </GalleryGrid>

@@ -73,6 +73,12 @@ const STORAGE_PREFIX = 'c2n-search-history:'
  * @slot suffix-icon - Icon or control at the end of the field, after the clear button and the shortcut hint (a filter toggle, for instance).
  * @slot recent-icon - Replaces the clock shown before each recent search. Drawn as a copy in each row (a page-level SVG symbol it uses comes along): style it with inline styles, attributes or inherited custom properties; page class rules, listeners and properties set on the slotted element do not reach the copies.
  *
+ * @csspart search-icon - The wrapper of the `search-icon` slot at the start of the field. Hide it with `::part(search-icon) { display: none }`.
+ * @csspart spinner - The spinner that takes the search icon's place while `loading`. Hide it with `::part(spinner) { display: none }`.
+ * @csspart clear-button - The clear button, shown while the field has a value. Hide it with `::part(clear-button) { display: none }`; Escape still clears.
+ * @csspart recent-icon - The icon before each recent search (the clock, or the copy of the `recent-icon` slot). Hide it with `::part(recent-icon) { display: none }`.
+ * @csspart clear-recent-button - The Clear button in the header of the recent searches. Hide it with `::part(clear-recent-button) { display: none }`.
+ *
  * @event {Event} input - Re-dispatched from the inner input on every keystroke; also fired when the clear button or a recent search changes the value.
  * @event {Event} change - Re-dispatched from the inner input when the value is committed; also fired when the clear button or a recent search changes the value.
  * @event {CustomEvent<SearchFieldSearchDetail>} search - The query to run: after the debounce while typing, at once on Enter, on a recent search, and with an empty value when cleared. Does not bubble; listen on the element.
@@ -555,8 +561,8 @@ export class SearchField extends LitElement {
   }
 
   private renderLeadingIcon() {
-    if (this.loading) return html`<span class="spinner" aria-hidden="true"></span>`
-    return html`<span class="icon" aria-hidden="true">
+    if (this.loading) return html`<span class="spinner" part="spinner" aria-hidden="true"></span>`
+    return html`<span class="icon" part="search-icon" aria-hidden="true">
       <slot name="search-icon">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="7"></circle>
@@ -568,7 +574,7 @@ export class SearchField extends LitElement {
 
   private renderClearButton() {
     if (!this.value || this.effectiveDisabled) return nothing
-    return html`<button class="clear" type="button" aria-label=${this.msg.t('clearSearch')} tabindex="-1" @click=${this.handleClearClick}>
+    return html`<button class="clear" part="clear-button" type="button" aria-label=${this.msg.t('clearSearch')} tabindex="-1" @click=${this.handleClearClick}>
       <slot name="clear-icon">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="10"></circle>
@@ -597,7 +603,7 @@ export class SearchField extends LitElement {
       >
         <div class="panel-header">
           <span id="recent-label">${this.recentLabel || this.msg.t('recent')}</span>
-          <button class="panel-action" type="button" aria-label=${this.msg.t('clearRecent')} @click=${this.handleClearRecentClick}>
+          <button class="panel-action" part="clear-recent-button" type="button" aria-label=${this.msg.t('clearRecent')} @click=${this.handleClearRecentClick}>
             ${this.msg.t('clear')}
           </button>
         </div>
@@ -612,7 +618,7 @@ export class SearchField extends LitElement {
                 @pointerenter=${() => (this.activeIndex = index)}
                 @click=${() => this.pick(item)}
               >
-                <span class="option-icon" aria-hidden="true">
+                <span class="option-icon" part="recent-icon" aria-hidden="true">
                   ${
                     this.recentIcon.assigned
                       ? this.recentIcon.copy(String(index))

@@ -90,6 +90,7 @@ const isMouse = (event: PointerEvent) => event.pointerType === 'mouse' && event.
  *
  * @csspart button - The native button.
  * @csspart label - The visible label of an extended button.
+ * @csspart icon - The box of the `icon` and `open-icon` slots (the plus by default). Hide it with `::part(icon) { display: none }` on an extended button, which then shows its label alone.
  * @csspart actions - The speed dial's menu container.
  *
  * @event {CustomEvent<FloatButtonSelectEventDetail>} action-select - An action was activated by a click, Enter or Space: `detail.value` and `detail.action`. Cancelable: `preventDefault()` keeps the dial open.
@@ -267,7 +268,7 @@ export class FloatButton extends LitElement {
           @click=${this.onButtonClick}
           @keydown=${this.onButtonKeyDown}
         >
-          <span class="icons">
+          <span class="icons" part="icon">
             <span class="icon">
               <slot name="icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">

@@ -123,6 +123,8 @@ the browser's: only its options' colours follow the field, in the browsers that 
 
 `prefix-icon` takes an inline SVG or an icon element, sized by `--c2-native-select__icon--size`; the select keeps that
 room free so the text never runs under it. `suffix-icon` replaces the chevron. Clicks pass through both to the select.
+`::part(suffix-icon) { display: none }` removes the chevron, and `--c2-native-select__suffix-icon--space: 0px` gives its
+room back to the text.
 
 <GalleryGrid>
 
@@ -157,6 +159,23 @@ room free so the text never runs under it. `suffix-icon` replaces the chevron. C
     <polyline points="7 15 12 20 17 15"></polyline>
     <polyline points="7 9 12 4 17 9"></polyline>
   </svg>
+</c2-native-select>
+```
+
+```html tag=MdxCodeBlock,label=No chevron
+<style>
+  .no-chevron {
+    width: 200px;
+    --c2-native-select__suffix-icon--space: 0px;
+  }
+  .no-chevron::part(suffix-icon) {
+    display: none;
+  }
+</style>
+<c2-native-select aria-label="Country" value="FR" class="no-chevron">
+  <option value="US">United States</option>
+  <option value="FR">France</option>
+  <option value="VN">Vietnam</option>
 </c2-native-select>
 ```
 

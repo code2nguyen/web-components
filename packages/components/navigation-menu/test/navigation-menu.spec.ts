@@ -778,3 +778,36 @@ test('a click in the first moments of the page is not taken for the second half 
   await trigger.click()
   await expect(panel).not.toBeVisible()
 })
+
+test('the chevron of a bar item and of a collapsible mobile heading is a part an app can hide, with no space left', async ({ page, renderScenario }) => {
+  await renderScenario(bar())
+  const item = page.locator('c2-navigation-menu-item[value="products"]')
+  const trigger = item.locator('#trigger')
+  const chevron = item.locator('[part="chevron"]')
+  await expect(chevron).toBeVisible()
+  const before = (await trigger.boundingBox())!.width
+  const chevronWidth = (await chevron.boundingBox())!.width
+  const gap = await trigger.evaluate((element) => parseFloat(getComputedStyle(element).columnGap) || 0)
+  await page.addStyleTag({ content: 'c2-navigation-menu-item::part(chevron) { display: none }' })
+  await expect(chevron).toBeHidden()
+  expect(before - (await trigger.boundingBox())!.width).toBeCloseTo(chevronWidth + gap, 0)
+
+  // The same rule takes the chevron, and its box, off a collapsible group heading.
+  await renderScenario(modes('mode="mobile" collapsible'))
+  await page.getByRole('button', { name: 'Menu' }).click()
+  const heading = page.locator('c2-navigation-menu-item[value="fixed-income"]')
+  await expect(heading.locator('#trigger')).toBeVisible()
+  await expect(heading.locator('[part="chevron"]')).toBeVisible()
+  await page.addStyleTag({ content: 'c2-navigation-menu-item::part(chevron) { display: none }' })
+  await expect(heading.locator('[part="chevron"]')).toBeHidden()
+  await expect(heading.locator('.heading-chevron')).toBeHidden()
+})
+
+test('the icon of the mobile button is a part an app can hide', async ({ page, renderScenario }) => {
+  await renderScenario(modes('mode="mobile"'))
+  const icon = page.locator('c2-navigation-menu [part="mobile-icon"]')
+  await expect(icon).toBeVisible()
+  await page.addStyleTag({ content: 'c2-navigation-menu::part(mobile-icon) { display: none }' })
+  await expect(icon).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible()
+})

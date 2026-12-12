@@ -374,3 +374,82 @@ test('keys typed in the author’s empty-slot content stay there: Backspace edit
   await crumb.click()
   await expect.poll(() => names(host)).toContain('Assets')
 })
+
+test('the icons, checks, ⋯ buttons, sort arrows and toolbar buttons hide through their parts, leaving no space', async ({ page, renderScenario }) => {
+  await renderScenario(markup())
+  const host = browser(page)
+  const part = (name: string) => host.locator(`[part="${name}"]`)
+  const row = option(host, 'Budget 2027.xlsx')
+  await row.click()
+  for (const name of ['file-icon', 'check', 'more-button']) await expect(row.locator(`[part="${name}"]`)).toBeVisible()
+  for (const name of ['sort-arrow', 'tools', 'sort', 'sort-button', 'sort-button-arrow', 'view-switch', 'list-view-button', 'grid-view-button', 'clear-button'])
+    await expect(part(name)).toBeVisible()
+  const left = async (locator: Locator) => (await locator.boundingBox())!.x
+  const right = async (locator: Locator) => (await locator.boundingBox())!.x + (await locator.boundingBox())!.width
+  const rowBox = (await row.boundingBox())!
+  const column = host.locator('.column.name-column')
+  const sortButton = part('sort-button')
+  const sortWidth = (await sortButton.boundingBox())!.width
+  const search = host.locator('c2-search-field')
+  const searchRight = await right(search)
+  const lastAction = host.locator('.selection-bar .bar-action').last()
+  const actionRight = await right(lastAction)
+
+  // The glyphs of a row and of the headers.
+  await page.addStyleTag({
+    content: `c2-file-browser { --c2-file-browser__more--width: 0px }
+      c2-file-browser::part(file-icon), c2-file-browser::part(check), c2-file-browser::part(more-button), c2-file-browser::part(sort-arrow),
+      c2-file-browser::part(sort-button-arrow), c2-file-browser::part(clear-button) { display: none }`,
+  })
+  for (const name of ['file-icon', 'check', 'more-button']) await expect(row.locator(`[part="${name}"]`)).toBeHidden()
+  for (const name of ['sort-arrow', 'sort-button-arrow', 'clear-button']) await expect(part(name)).toBeHidden()
+  // The name starts at the cell's padding, and the Kind column ends at the row's edge: no ⋯ column is left.
+  expect(await left(row.locator('.name'))).toBeCloseTo(rowBox.x + 12, 0)
+  expect(await right(row.locator('.cell.kind'))).toBeCloseTo(rowBox.x + rowBox.width, 0)
+  expect(await right(host.locator('.column.kind'))).toBeCloseTo(rowBox.x + rowBox.width, 0)
+  // The header is its label alone, the sort button lost the arrow and its gap, and the last action ends the bar.
+  expect(await right(column.locator('span'))).toBeCloseTo((await left(column)) + 12 + (await column.locator('span').boundingBox())!.width, 0)
+  // The button is its label inside 8px paddings and a 1px border: the arrow left nothing.
+  const labelWidth = await sortButton.evaluate((button) => button.shadowRoot!.querySelector('.label')!.getBoundingClientRect().width)
+  expect((await sortButton.boundingBox())!.width).toBeLessThan(sortWidth - 10)
+  expect((await sortButton.boundingBox())!.width).toBeCloseTo(labelWidth + 18, 0)
+  expect(await right(lastAction)).toBeGreaterThan(actionRight + 20)
+
+  // The toolbar's own buttons: one at a time, then the whole group.
+  await page.addStyleTag({ content: `c2-file-browser::part(view-switch) { display: none }` })
+  await expect(part('view-switch')).toBeHidden()
+  expect(await right(part('sort'))).toBeCloseTo((await right(part('toolbar'))) - 12, 0)
+  await page.addStyleTag({ content: `c2-file-browser::part(tools) { display: none }` })
+  await expect(part('tools')).toBeHidden()
+  await expect(part('sort')).toBeHidden()
+  expect(await right(search)).toBeGreaterThan(searchRight)
+  expect(await right(search)).toBeCloseTo((await right(part('toolbar'))) - 12, 0)
+})
+
+test('in the grid the thumbnail box and its icon hide through their parts; below the narrow width so does the Up button', async ({ page, renderScenario }) => {
+  await renderScenario(`<div style="width: 400px">${markup('view="grid"')}</div>`)
+  const host = browser(page)
+  const tile = option(host, 'Budget 2027.xlsx')
+  const up = host.locator('[part="up-button"]')
+  const trail = host.locator('c2-breadcrumb')
+  await expect(tile.locator('[part="thumb-icon"]')).toBeVisible()
+  await expect(tile.locator('[part="file-icon"]')).toBeVisible()
+  await expect(up).toBeVisible()
+  const height = (await tile.boundingBox())!.height
+  const thumb = (await tile.locator('[part="thumb"]').boundingBox())!.height
+  const trailLeft = (await trail.boundingBox())!.x
+
+  await page.addStyleTag({ content: `c2-file-browser::part(thumb-icon), c2-file-browser::part(up-button) { display: none }` })
+  await expect(tile.locator('[part="thumb-icon"]')).toBeHidden()
+  await expect(up).toBeHidden()
+  // The breadcrumbs start the toolbar.
+  expect((await trail.boundingBox())!.x).toBeLessThan(trailLeft)
+  expect((await trail.boundingBox())!.x).toBeCloseTo((await host.locator('[part="toolbar"]').boundingBox())!.x + 12, 0)
+
+  await page.addStyleTag({ content: `c2-file-browser::part(thumb), c2-file-browser::part(file-icon) { display: none }` })
+  await expect(tile.locator('[part="thumb"]')).toBeHidden()
+  // Neither the box nor its 6px gap stays, and the name starts the label.
+  await expect.poll(async () => (await tile.boundingBox())!.height).toBeLessThan(height - thumb - 5)
+  expect((await tile.locator('.label').boundingBox())!.y).toBeCloseTo((await tile.boundingBox())!.y + 7, 0)
+  expect((await tile.locator('.name').boundingBox())!.x).toBeCloseTo((await tile.boundingBox())!.x + 7, 0)
+})

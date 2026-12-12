@@ -9,6 +9,52 @@
 
 **[Docs & live demos](https://code2nguyen.github.io/web-components/)** · [Components](https://code2nguyen.github.io/web-components/docs) · [Examples](https://code2nguyen.github.io/web-components/examples) · [Theming](https://code2nguyen.github.io/web-components/guides/theming)
 
+## Build with an AI agent
+
+In Claude Code, install the c2n UI-building plugin:
+
+```text
+/plugin marketplace add code2nguyen/web-components
+/plugin install c2n@c2n
+```
+
+The plugin gives Claude Code the `c2n-components` skill, the upgrade skill, and the component API server. In the application, add the components themselves:
+
+```bash
+npm install @c2n/components
+```
+
+If you want the skill and MCP configuration committed to an npm application instead, install them in that project:
+
+```bash
+npm install --save-dev @c2n/skill @c2n/mcp
+npx @c2n/skill install --agent claude --mcp local
+```
+
+The skill is also available through the skills CLI (skill only; add `@c2n/mcp` separately for live component APIs):
+
+```bash
+npx skills add code2nguyen/web-components --skill c2n-components -a claude-code
+```
+
+For Codex, use the same npm installer with its agent option:
+
+```bash
+npx @c2n/skill install --agent codex --mcp local
+```
+
+Restart the agent in that application, then give it this prompt:
+
+```text
+Use the c2n-components skill and c2n MCP server to build an account settings form
+in this app. Include editable contact details, a notification preference,
+validation, and an unsaved-changes warning. Inspect each component's API and
+examples before writing markup, load the c2n theme once, validate the generated
+markup, and run the app's build. Fix any errors before finishing.
+```
+
+See a working [Account Form](https://code2nguyen.github.io/web-components/examples/basic-form-html) and its [source](apps/examples/basic-form-html). For other agents and setup options, use the [AI tools guide](https://code2nguyen.github.io/web-components/guides/ai-tools).
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/overview.dark.png">
   <img alt="A grid of c2n components: autocomplete, cascader, checkbox, code editor, color pickers, date input" src=".github/assets/overview.light.png">
@@ -78,21 +124,20 @@ Complete [example apps](https://code2nguyen.github.io/web-components/examples) i
 
 [![c2n Web Components MCP server](https://mcprush.com/badge/c2n-web-components-mcp/card.svg)](https://mcprush.com/to/c2n-web-components-mcp?ref=badge)
 
-```bash
-claude mcp add --transport stdio c2n -- npx -y @c2n/mcp
-```
-
-Or install the Claude Code plugin: `/plugin marketplace add code2nguyen/web-components` then `/plugin install c2n@c2n`.
+The [AI tools guide](https://code2nguyen.github.io/web-components/guides/ai-tools) covers GitHub Copilot, Google Antigravity, MCP-only setup and troubleshooting.
 
 ## Contributing
 
 ```bash
 pnpm install
 pnpm run ui                                    # build everything, start the docs site
+pnpm run ui:dev                                # start the docs site using existing builds
 pnpm --dir packages/components/button run dev     # work on one component
 pnpm test                                      # browser tests for changed components
 pnpm run generate                              # scaffold a new component
 ```
+
+The docs site opens at [http://localhost:4321/web-components/](http://localhost:4321/web-components/). If port 4321 is busy, use the URL Astro prints in the terminal.
 
 More in [`tests/README.md`](tests/README.md) and [`CLAUDE.md`](CLAUDE.md).
 

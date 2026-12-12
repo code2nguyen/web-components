@@ -89,6 +89,17 @@ export function discoverPackages(): DiscoveredPackage[] {
   return result
 }
 
+/** Component packages that may render inside each package at runtime. */
+export function componentDependencies(packages: DiscoveredPackage[]): Map<string, string[]> {
+  const names = new Set(packages.map((pkg) => pkg.name))
+  return new Map(
+    packages.map(({ name, dir }) => {
+      const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { dependencies?: Record<string, string> }
+      return [name, Object.keys(pkg.dependencies ?? {}).filter((dependency) => names.has(dependency))]
+    }),
+  )
+}
+
 export function parseVarName(name: string): Pick<CssVar, 'prefix' | 'parts' | 'states' | 'property'> | undefined {
   const match = NAME_PATTERN.exec(name)
   if (!match) return undefined

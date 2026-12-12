@@ -106,6 +106,17 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
  * @csspart seek - The seek bar.
  * @csspart preview - The time, chapter and thumbnail shown over the seek bar.
  * @csspart big-play - The play button over the poster.
+ * @csspart play-button - The play/pause button of the bar. Hide it with `::part(play-button) { display: none }`.
+ * @csspart volume - The mute button and the volume slider together. Hide both with `::part(volume) { display: none }`.
+ * @csspart mute-button - The mute button. Hide it with `::part(mute-button) { display: none }`.
+ * @csspart volume-slider - The volume slider beside the mute button. Hide it with `::part(volume-slider) { display: none }`.
+ * @csspart captions-button - The captions button, shown when the video has caption tracks. Hide it with `::part(captions-button) { display: none }`.
+ * @csspart settings - The settings button with its menu (speed, captions). Hide it with `::part(settings) { display: none }`.
+ * @csspart settings-button - The gear button that opens the settings menu.
+ * @csspart pip-button - The picture-in-picture button. Hide it with `::part(pip-button) { display: none }`.
+ * @csspart fullscreen-button - The fullscreen button. Hide it with `::part(fullscreen-button) { display: none }`.
+ * @csspart spinner - The spinner shown while the video buffers. Hide it with `::part(spinner) { display: none }`.
+ * @csspart error-icon - The alert icon of the error panel. Hide it with `::part(error-icon) { display: none }`.
  *
  * @event chapter-change - Playback entered another chapter. `detail` is `{ index, chapter }`.
  *
@@ -728,7 +739,7 @@ export class VideoPlayer extends LitElement {
 
   // ------------------------------------------------------------------------------------------------- rendering
 
-  private icon(name: string): TemplateResult {
+  private icon(name: string, part?: string): TemplateResult {
     // `svg`, not `html`: a fragment made with `html` is created in the HTML namespace, where `<path>` draws nothing once
     // the client renders it (the server's markup is parsed into the SVG namespace, which hid this).
     const paths: Record<string, SVGTemplateResult> = {
@@ -745,7 +756,7 @@ export class VideoPlayer extends LitElement {
       exitFull: svg`<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" />`,
       alert: svg`<circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5h.01" />`,
     }
-    return html`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name]}</svg>`
+    return html`<svg part=${ifDefined(part)} viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name]}</svg>`
   }
 
   private renderSeek(): TemplateResult {
@@ -830,15 +841,16 @@ export class VideoPlayer extends LitElement {
     // One text node, so a line break in the template never splits "0:00 / 0:24".
     const timeText = `${formatTime(this.time, withHours)} / ${formatTime(this.duration, withHours)}`
     return html`<div class="controls">
-      <button class="ctl play" type="button" aria-label=${this.msg.t(this.playing ? 'pause' : 'play')} @click=${this.togglePlay}>
+      <button class="ctl play" part="play-button" type="button" aria-label=${this.msg.t(this.playing ? 'pause' : 'play')} @click=${this.togglePlay}>
         ${this.icon(this.playing ? 'pause' : 'play')}
       </button>
-      <span class="volume">
-        <button class="ctl" type="button" aria-label=${this.msg.t(quiet ? 'unmute' : 'mute')} @click=${this.toggleMute}>
+      <span class="volume" part="volume">
+        <button class="ctl" part="mute-button" type="button" aria-label=${this.msg.t(quiet ? 'unmute' : 'mute')} @click=${this.toggleMute}>
           ${this.icon(quiet ? 'muted' : 'volume')}
         </button>
         <input
           class="volume-range"
+          part="volume-slider"
           type="range"
           min="0"
           max="1"
@@ -855,6 +867,7 @@ export class VideoPlayer extends LitElement {
         this.captionTracks.length
           ? html`<button
               class="ctl cc ${classMap({ on: this.activeCaption >= 0 })}"
+              part="captions-button"
               type="button"
               aria-pressed=${this.activeCaption >= 0 ? 'true' : 'false'}
               aria-label=${this.activeCaption >= 0 ? this.msg.t('captionsOff', caption?.label ?? '') : this.msg.t('captionsOn', caption?.label ?? '')}
@@ -864,8 +877,8 @@ export class VideoPlayer extends LitElement {
             </button>`
           : nothing
       }
-      <c2-menu class="settings-menu" aria-label=${this.msg.t('settings')} placement="top-end" @menu-select=${this.onMenuSelect}>
-        <button slot="trigger" class="ctl" type="button" aria-label=${this.msg.t('settings')}>${this.icon('gear')}</button>
+      <c2-menu class="settings-menu" part="settings" aria-label=${this.msg.t('settings')} placement="top-end" @menu-select=${this.onMenuSelect}>
+        <button slot="trigger" class="ctl" part="settings-button" type="button" aria-label=${this.msg.t('settings')}>${this.icon('gear')}</button>
         <h6>${this.msg.t('speed')}</h6>
         ${this.rates.map(
           (rate) =>
@@ -889,7 +902,7 @@ export class VideoPlayer extends LitElement {
       </c2-menu>
       ${
         this.pipSupported
-          ? html`<button class="ctl pip" type="button" aria-label=${this.msg.t(this.pip ? 'exitPip' : 'pip')} @click=${this.togglePip}>
+          ? html`<button class="ctl pip" part="pip-button" type="button" aria-label=${this.msg.t(this.pip ? 'exitPip' : 'pip')} @click=${this.togglePip}>
               ${this.icon('pip')}
             </button>`
           : nothing
@@ -898,6 +911,7 @@ export class VideoPlayer extends LitElement {
         this.fullscreenSupported
           ? html`<button
               class="ctl"
+              part="fullscreen-button"
               type="button"
               aria-label=${this.msg.t(this.fullscreen ? 'exitFullscreen' : 'fullscreen')}
               @click=${() => void this.toggleFullscreen()}
@@ -917,7 +931,7 @@ export class VideoPlayer extends LitElement {
       4: this.msg.t('errorSource'),
     }
     return html`<div class="error" role="alert">
-      ${this.icon('alert')}
+      ${this.icon('alert', 'error-icon')}
       <span class="message">${this.msg.t('error')}</span>
       <span class="detail">${reasons[this.errorCode] ?? reasons[4]}</span>
       <button class="retry" type="button" @click=${this.retry}>${this.msg.t('retry')}</button>
@@ -945,7 +959,7 @@ export class VideoPlayer extends LitElement {
             </button>`
           : nothing
       }
-      ${this.waiting && !error ? html`<div class="spinner" role="status" aria-label=${this.msg.t('loading')}></div>` : nothing}
+      ${this.waiting && !error ? html`<div class="spinner" part="spinner" role="status" aria-label=${this.msg.t('loading')}></div>` : nothing}
       ${error ? this.renderError() : nothing}
       <div class="chrome" part="controls">${this.renderSeek()} ${this.renderControls()}</div>
       <div class="announcement" role="status" aria-live="polite">${this.announcement}</div>

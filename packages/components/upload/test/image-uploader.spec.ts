@@ -171,3 +171,18 @@ test('has no detectable accessibility violations', async ({ page, renderScenario
   await expect(uploader.getByText('Upload failed')).toBeVisible()
   await accessible(page)
 })
+
+test('the remove button of a tile is hidden through ::part(remove-button)', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-image-uploader multiple auto-upload="false" aria-label="Listing photos"></c2-image-uploader>')
+  const uploader = page.locator('c2-image-uploader')
+  await uploader.locator('input[type="file"]').setInputFiles([image('front.png')])
+  const remove = uploader.getByRole('button', { name: 'Remove front.png' })
+  const tile = uploader.locator('[part="tile"]')
+  await expect(remove).toBeVisible()
+  const before = (await tile.boundingBox())!
+
+  await page.addStyleTag({ content: 'c2-image-uploader::part(remove-button) { display: none }' })
+  await expect(uploader.locator('[part="remove-button"]')).toBeHidden()
+  // The button floats over the image: the tile keeps its size.
+  expect(await tile.boundingBox()).toEqual(before)
+})

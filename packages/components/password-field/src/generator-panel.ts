@@ -283,8 +283,10 @@ export function createGeneratorPanel(field: PasswordField) {
             <span class="generator-label">${msg.t('suggestion')}</span>
             <div class="generator-preview">
               <span class="generator-text">${suggestion || (generator ? msg.t('noSuggestion') : nothing)}</span>
-              <c2-icon-button class="generator-regenerate" aria-label=${msg.t('regenerate')} @click=${() => regenerate()}>${refreshIcon}</c2-icon-button>
-              <c2-copy-button class="generator-copy" reveal="always" .value=${suggestion} label=${msg.t('copy')}></c2-copy-button>
+              <c2-icon-button class="generator-regenerate" part="generator-regenerate" aria-label=${msg.t('regenerate')} @click=${() => regenerate()}
+                >${refreshIcon}</c2-icon-button
+              >
+              <c2-copy-button class="generator-copy" part="generator-copy" reveal="always" .value=${suggestion} label=${msg.t('copy')}></c2-copy-button>
             </div>
             ${renderStrength()}
           </div>

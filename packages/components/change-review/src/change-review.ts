@@ -84,6 +84,10 @@ const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(n
  *
  * @csspart header - The label, file name and line counts.
  * @csspart bar - The review bar, or the summary once every hunk is decided.
+ * @csspart nav - The previous and next buttons of the review bar. Hide them with `::part(nav) { display: none }`; the keyboard shortcuts still move between changes.
+ * @csspart done-icon - The check disc of the summary shown once every change is decided. Hide it with `::part(done-icon) { display: none }`.
+ * @csspart status-icon - The ✓ or ✕ before "Accepted" or "Rejected" on a decided change. Hide it with `::part(status-icon) { display: none }`.
+ * @csspart gap-icon - The "⋯" before the count of unchanged lines between two changes. Hide it with `::part(gap-icon) { display: none }`.
  * @csspart hunk - One group of changed lines with its accept and reject controls, or Undo once decided.
  *
  * @cssproperty {background-color} [--c2-change-review--background-color=#ffffff]
@@ -424,7 +428,8 @@ export class ChangeReview extends LitElement {
       return html`<div class="hunk decided ${decision}" part="hunk" role="group" aria-label=${label} data-hunk=${index}>
         <div class="hunk-head">
           <span class="status ${decision}"
-            ><span aria-hidden="true">${decision === 'accepted' ? '✓' : '✕'}</span> ${this.msg.t(decision === 'accepted' ? 'accepted' : 'rejected')}</span
+            ><span part="status-icon" aria-hidden="true">${decision === 'accepted' ? '✓' : '✕'}</span>
+            ${this.msg.t(decision === 'accepted' ? 'accepted' : 'rejected')}</span
           >${title}
           <span class="actions">
             <button type="button" class="link" data-focus aria-label=${this.msg.t('undoChange', number)} @click=${() => this.undo(index)}>
@@ -484,7 +489,7 @@ export class ChangeReview extends LitElement {
     if (!open) {
       const { accepted, rejected } = this.counts()
       return html`<div class="bar done" part="bar">
-        <span class="check" aria-hidden="true">✓</span>
+        <span class="check" part="done-icon" aria-hidden="true">✓</span>
         <span class="summary"><b>${this.msg.t('allReviewed', total)}</b><span class="muted">${this.msg.t('summary', accepted, rejected)}</span></span>
         <span class="spacer"></span>
         <button type="button" class="button start-over" @click=${() => this.reset()}>${this.msg.t('startOver')}</button>
@@ -497,7 +502,7 @@ export class ChangeReview extends LitElement {
         ><b>${this.msg.t('progress', this.current + 1, total)}</b><span class="muted">· ${this.msg.t('left', open)}</span
         ><span class="meter" aria-hidden="true"><i style="width: ${(done / total) * 100}%"></i></span
       ></span>
-      <span class="nav"
+      <span class="nav" part="nav"
         ><button
           type="button"
           class="icon"
@@ -541,7 +546,9 @@ export class ChangeReview extends LitElement {
       <div class="body" @focusin=${this.onFocusIn}>
         ${this.renderBar()}
         ${this.review.rows.map((row) =>
-          row.kind === 'gap' ? html`<div class="gap" aria-hidden="true">⋯ ${this.msg.t('unchanged', row.count)}</div>` : this.renderHunk(row.hunk),
+          row.kind === 'gap'
+            ? html`<div class="gap" aria-hidden="true"><span part="gap-icon">⋯</span> ${this.msg.t('unchanged', row.count)}</div>`
+            : this.renderHunk(row.hunk),
         )}
       </div>
       <div class="visually-hidden" role="status" aria-live="polite">${this.announcement}</div>

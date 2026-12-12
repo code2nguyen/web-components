@@ -107,9 +107,12 @@ const chevronIcon = svg`<path d="M6 9l6 6 6-6" />`
  *
  * @csspart player - The row that holds the controls.
  * @csspart play - The play and pause button.
+ * @csspart play-icon - The play or pause glyph inside the play button. Hide it with `::part(play-icon) { display: none }`; the button keeps its size.
  * @csspart waveform - The waveform, which is the seek bar.
  * @csspart time - The elapsed and total time text (the error message when loading failed).
  * @csspart speed - The speed button.
+ * @csspart transcript-button - The button under the controls that shows or hides the transcript. Hide it with `::part(transcript-button) { display: none }`; the transcript then stays closed.
+ * @csspart transcript-icon - The chevron of the transcript button. Hide it with `::part(transcript-icon) { display: none }`.
  * @csspart transcript - The transcript box.
  *
  * @event {Event} play - The audio started playing.
@@ -700,7 +703,7 @@ export class AudioPlayer extends LitElement {
     const hasTranscript = !!this.transcript || this.hasTranscriptSlot
     const speed = this.speedText(this.rate)
     const play = html`<button type="button" class="play" part="play" aria-label=${action} ?disabled=${this.failed} @click=${() => this.toggle()}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">${this.playing ? pauseIcon : playIcon}</svg>
+      <svg part="play-icon" viewBox="0 0 24 24" aria-hidden="true">${this.playing ? pauseIcon : playIcon}</svg>
     </button>`
     const speedButton = html`<button
       type="button"
@@ -729,11 +732,12 @@ export class AudioPlayer extends LitElement {
             ? html`<button
                 type="button"
                 class="toggle"
+                part="transcript-button"
                 aria-expanded=${this.transcriptOpen ? 'true' : 'false'}
                 aria-controls="transcript"
                 @click=${() => (this.transcriptOpen = !this.transcriptOpen)}
               >
-                <svg viewBox="0 0 24 24" aria-hidden="true" class=${this.transcriptOpen ? 'open' : ''}>${chevronIcon}</svg>${
+                <svg part="transcript-icon" viewBox="0 0 24 24" aria-hidden="true" class=${this.transcriptOpen ? 'open' : ''}>${chevronIcon}</svg>${
                   this.transcriptOpen ? this.msg.t('hideTranscript') : this.msg.t('showTranscript')
                 }
               </button>`

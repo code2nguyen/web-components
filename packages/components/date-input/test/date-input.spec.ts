@@ -288,3 +288,31 @@ test('a keyboard edit fires change once by the time focus leaves, in every engin
   await page.locator('#after').focus()
   await expect(host).toHaveAttribute('data-changes', '1')
 })
+
+test('the calendar button hides through its part, leaving no space, and the keyboard still opens the calendar', async ({ page, renderScenario }) => {
+  await renderScenario(calendarField('value="2026-10-12"'))
+  const host = page.locator('c2-date-input')
+  const button = host.locator('[part="calendar-button"]')
+  const input = host.locator('input')
+  const right = async (locator: Locator) => (await locator.boundingBox())!.x + (await locator.boundingBox())!.width
+  await expect(button).toBeVisible()
+  const field = host.locator('.field')
+  const gap = await field.evaluate((element) => parseFloat(getComputedStyle(element).columnGap))
+  const size = (await button.boundingBox())!.width
+  const edgeOf = () =>
+    field.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return element.getBoundingClientRect().right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth)
+    })
+  // By default the button and its gap follow the input.
+  expect(await right(input)).toBeCloseTo((await edgeOf()) - size - gap, 0)
+
+  await page.addStyleTag({ content: `c2-date-input::part(calendar-button) { display: none }` })
+  await expect(button).toBeHidden()
+  // The input runs to the field's own padding and border: neither the button nor its gap stays.
+  expect(await right(input)).toBeCloseTo(await edgeOf(), 0)
+
+  await input.focus()
+  await page.keyboard.press('Alt+ArrowDown')
+  await expect(host.getByRole('dialog').getByRole('gridcell', { name: /October 12, 2026/ })).toBeFocused()
+})

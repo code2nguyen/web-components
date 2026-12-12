@@ -168,3 +168,18 @@ test('has no detectable accessibility violations', async ({ page, scenario }) =>
   await upload.locator('input[type="file"]').setInputFiles(pdf('accessible.pdf'))
   await accessible(page)
 })
+
+test('the icon of the compact button is hidden through ::part(drop-icon) and reserves no space', async ({ page, scenario }) => {
+  await scenario('compact')
+  const upload = page.locator('c2-upload')
+  const icon = upload.locator('[part="drop-icon"]')
+  const button = upload.locator('.compact-button')
+  await expect(icon).toBeVisible()
+  const iconBox = (await icon.boundingBox())!
+  const width = (await button.boundingBox())!.width
+
+  await page.addStyleTag({ content: 'c2-upload::part(drop-icon) { display: none }' })
+  await expect(icon).toBeHidden()
+  // The button narrows by more than the icon: its box and the gap after it are both gone.
+  await expect.poll(async () => (await button.boundingBox())!.width).toBeLessThan(width - iconBox.width)
+})

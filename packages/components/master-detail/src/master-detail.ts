@@ -79,6 +79,7 @@ export const MASTER_DETAIL_BACK_ATTRIBUTE = 'master-detail-back'
  * @csspart body - Scrolling box wrapping the `detail` slot, under the toolbar.
  * @csspart toolbar - Bar at the top of the detail in the stack and overlay layouts, wrapping the Back button and the `toolbar` slot.
  * @csspart back - The built-in Back button.
+ * @csspart back-icon - The box of the `back-icon` slot (the chevron) in the Back button. Hide it with `::part(back-icon) { display: none }`; its gap goes with it, and `--c2-master-detail__back--padding` (`0 12px`) evens the button's sides.
  * @csspart placeholder - Region of the detail column wrapping the `placeholder` slot.
  * @csspart backdrop - Shade over the master while the detail is open in the overlay layout.
  *
@@ -334,7 +335,7 @@ export class MasterDetail extends LitElement {
         >
           <div class="toolbar" part="toolbar">
             <button class="back" part="back" type="button" @click=${() => this.requestClose('back')}>
-              <span class="back-icon" aria-hidden="true">
+              <span class="back-icon" part="back-icon" aria-hidden="true">
                 <slot name="back-icon">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="m15 18-6-6 6-6"></path>

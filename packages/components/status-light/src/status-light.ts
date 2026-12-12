@@ -28,6 +28,7 @@ export type StatusLightTone = 'neutral' | 'primary' | 'info' | 'success' | 'warn
  * @slot - The status label, such as `Live` or `Failed`. Leave it empty for a bare dot and set `accessible-label`.
  * @slot dot - Replaces the dot with an icon or any other mark. An `<svg>` is sized by `--c2-status-light__icon--size` and coloured with the tone through `currentColor`.
  *
+ * @csspart mark - The box before the label holding the dot, its `pulse` ring and the `dot` slot. Hide it with `::part(mark) { display: none }` for a label alone; the gap goes with it.
  * @csspart dot - The coloured dot, drawn while the `dot` slot is empty.
  * @csspart label - The wrapper of the default slot.
  *
@@ -100,7 +101,7 @@ export class StatusLight extends LitElement {
     })
     return html`
       <span class=${classes}>
-        <span class="mark" aria-hidden="true">
+        <span class="mark" part="mark" aria-hidden="true">
           ${this.pulse ? html`<span class="pulse"></span>` : nothing}
           <span class="icon"
             ><slot name="dot"><span class="dot" part="dot"></span></slot

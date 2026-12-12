@@ -26,6 +26,7 @@
     jump--color: #18181b,
     jump--border: 1px solid #e4e4e7,
     jump--box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15),
+    speaker-dot--display: inline-block,
     speaker-1--color: #1d4ed8,
     speaker-2--color: #b45309,
     speaker-3--color: #7e22ce,
@@ -179,7 +180,7 @@ mark {
 
   // The speaker colours are avatar fills, too dark to read as text on a dark surface: a dot carries the colour.
   .name::before {
-    display: inline-block;
+    display: css.cssVar(speaker-dot--display);
     width: 8px;
     height: 8px;
     margin-inline-end: 6px;

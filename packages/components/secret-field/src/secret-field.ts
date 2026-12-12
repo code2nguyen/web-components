@@ -56,7 +56,10 @@ const MASK_LENGTH = 12
  * @csspart field - The box holding the value and the buttons.
  * @csspart value - The secret, masked or shown.
  * @csspart mask - The bullets standing for the hidden part.
- * @csspart actions - The row of buttons.
+ * @csspart actions - The row of buttons. With every button hidden, hide it too (`::part(actions) { display: none }`) so its gap goes.
+ * @csspart reveal-button - The show/hide button. Hide it with `::part(reveal-button) { display: none }` (or the `hide-reveal` attribute, which also keeps the secret from being shown).
+ * @csspart copy-button - The copy button. Hide it with `::part(copy-button) { display: none }`.
+ * @csspart regenerate-button - The regenerate button of a `regenerable` field. Hide it with `::part(regenerate-button) { display: none }`.
  * @csspart help - Container of the `help` slot; hidden while it is empty.
  *
  * @cssproperty {pixel} [--c2-secret-field--gap=6px] - Space between the label, the field and the help text.
@@ -186,6 +189,7 @@ export class SecretField extends LitElement {
                 ? nothing
                 : html`<c2-icon-button
                     class="action"
+                    part="reveal-button"
                     toggle
                     ?selected=${this.revealed}
                     ?disabled=${!this.value}
@@ -197,6 +201,7 @@ export class SecretField extends LitElement {
             }
             <c2-copy-button
               class="action"
+              part="copy-button"
               .value=${this.value}
               ?disabled=${!this.value}
               reveal="always"
@@ -207,7 +212,7 @@ export class SecretField extends LitElement {
             ></c2-copy-button>
             ${
               this.regenerable
-                ? html`<c2-icon-button class="action" aria-label=${this.msg.t('regenerate')} @click=${this.requestRegenerate}
+                ? html`<c2-icon-button class="action" part="regenerate-button" aria-label=${this.msg.t('regenerate')} @click=${this.requestRegenerate}
                     >${regenerateIcon}</c2-icon-button
                   >`
                 : nothing

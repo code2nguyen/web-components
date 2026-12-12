@@ -121,3 +121,16 @@ test('leaving an untouched field changes nothing, and a click elsewhere keeps th
   // The click moved the focus to the next edit; the first one's blur does not pull it back.
   await expect(page.getByRole('textbox', { name: 'Name' })).toBeFocused()
 })
+
+test('the chevron of a collapsible section is a part an app can hide, and the toggle is then its label alone', async ({ page, scenario }) => {
+  await scenario('sections')
+  const group = page.locator('c2-description-group').nth(1)
+  const chevron = group.locator('[part="chevron"]')
+  const toggle = group.locator('[part="toggle"]')
+  await expect(chevron).toBeVisible()
+  const before = (await toggle.boundingBox())!.width
+  await page.addStyleTag({ content: 'c2-description-group::part(chevron) { display: none }' })
+  await expect(chevron).toBeHidden()
+  // 16px of chevron and the 6px gap after it.
+  expect(before - (await toggle.boundingBox())!.width).toBeCloseTo(22, 0)
+})

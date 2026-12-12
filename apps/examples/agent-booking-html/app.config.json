@@ -1,0 +1,7 @@
+{
+  "title": "Studio Booking",
+  "description": "A complete three-step studio booking flow built by an agent with c2n: service choice, live appointment slots, contact details, and confirmation.",
+  "framework": "html",
+  "tags": ["booking", "forms", "agent-built"],
+  "order": 12
+}

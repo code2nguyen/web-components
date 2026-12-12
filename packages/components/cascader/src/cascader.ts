@@ -62,6 +62,10 @@ export interface Cascader {
  * @slot suffix-icon - Replaces the trigger chevron.
  * @slot empty - Replaces the message shown when `options` is empty.
  *
+ * @csspart chevron - The built-in trigger chevron, shown while the `suffix-icon` slot is empty. Hide it with `::part(chevron) { display: none }`.
+ * @csspart option-chevron - The chevron of each option that opens another column. Hide it with `::part(option-chevron) { display: none }`.
+ * @csspart option-check - The check of the selected leaf option. Hide it with `::part(option-check) { display: none }`.
+ *
  * @event {CustomEvent<CascaderChangeEventDetail>} cascader-change - Fired when a leaf, or a branch with `change-on-select`, is committed. Detail contains value, label and option paths plus whether the last option is a leaf.
  * @event {CustomEvent<{ open: boolean }>} open-change - Fired when the floating panel opens or closes.
  * @event {Event} input - Fired after `value` changes through user interaction.
@@ -381,7 +385,7 @@ export class Cascader extends LitElement {
   }
 
   private renderChevron(): unknown {
-    return svg`<svg class="trigger-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>`
+    return svg`<svg class="trigger-icon" part="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>`
   }
 
   private renderOption(option: CascaderOption, level: number): unknown {
@@ -406,9 +410,9 @@ export class Cascader extends LitElement {
         <span class="option-content">${this.itemRenderer?.({ option, level, active, selected }) ?? option.label}</span>
         ${
           hasChildren
-            ? svg`<svg class="option-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>`
+            ? svg`<svg class="option-chevron" part="option-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>`
             : selected
-              ? svg`<svg class="option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>`
+              ? svg`<svg class="option-check" part="option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>`
               : nothing
         }
       </button>

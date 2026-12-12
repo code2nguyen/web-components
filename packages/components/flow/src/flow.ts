@@ -373,6 +373,9 @@ const isSide = (value: unknown): value is FlowSide => typeof value === 'string' 
  * @event {CustomEvent<FlowEdgeEditDetail>} edge-edit - `editable` only: the user changed the label of the edge from `detail.source` to `detail.target` to `detail.label` with the inline editor; an empty `label` removes it. Does not bubble.
  *
  * @csspart actions - The toolbar around the `actions` slot.
+ * @csspart menu-icon - The icon before a row of the built-in context menu. Hide them with `::part(menu-icon) { display: none }`: the rows keep no space for them.
+ * @csspart row-grip - The grip an `editable` flow shows at the start of a hovered row. Hide it with `::part(row-grip) { display: none }`: the row's label moves to the row's padding, and rows are still moved with `R` or the context menu.
+ * @csspart card-marker - The status marker at the head of the default hover card. Hide it with `::part(card-marker) { display: none }`.
  *
  * @internalcomponent c2-context-menu
  * @internalcomponent c2-kbd
@@ -2338,6 +2341,7 @@ export class Flow extends LitElement {
   private menuIcon(icon: unknown) {
     return html`<svg
       slot="prefix-icon"
+      part="menu-icon"
       width="16"
       height="16"
       viewBox="0 0 16 16"
@@ -2601,8 +2605,8 @@ export class Flow extends LitElement {
     return { node, status: statusOf(node), selected: node.id === this.selected, direction: this.direction }
   }
 
-  private icon(status: FlowStatus) {
-    return html`<span class="status status--${status}" aria-hidden="true"><svg viewBox="0 0 16 16">${STATUS_ICONS[status]}</svg></span>`
+  private icon(status: FlowStatus, part?: string) {
+    return html`<span class="status status--${status}" part=${part ?? nothing} aria-hidden="true"><svg viewBox="0 0 16 16">${STATUS_ICONS[status]}</svg></span>`
   }
 
   private labelEditor(node: FlowNode, overlay: boolean) {
@@ -2656,7 +2660,7 @@ export class Flow extends LitElement {
           move?.row === row.id ? (move.pointer ? 'is-moving' : 'is-picked') : '',
         ]
         return html`<div class=${classes.filter(Boolean).join(' ')} data-flow-port=${row.id}>
-          ${this.editable && shown.length > 1 ? html`<span class="row-grip" title=${this.msg.t('dragToReorder')} aria-hidden="true"></span>` : nothing}
+          ${this.editable && shown.length > 1 ? html`<span class="row-grip" part="row-grip" title=${this.msg.t('dragToReorder')} aria-hidden="true"></span>` : nothing}
           ${icons ? html`<span class="row-icon" aria-hidden="true">${row.icon ?? nothing}</span>` : nothing}
           <span class="row-label">${row.label}</span>
           ${row.meta ? html`<span class="row-meta">${row.meta}</span>` : nothing}
@@ -2675,7 +2679,7 @@ export class Flow extends LitElement {
     const rows = [...(node.meta ? [[this.msg.t('duration'), node.meta] as [string, string]] : []), ...detailRows(node.details)]
     return html`<div class="card-content status--${status}">
       <div class="card-head">
-        ${this.icon(status)}
+        ${this.icon(status, 'card-marker')}
         <span class="text">
           <span class="card-title">${node.label}</span>
           ${node.description ? html`<span class="description">${node.description}</span>` : nothing}
@@ -3182,6 +3186,7 @@ export class Flow extends LitElement {
     )
     return html`
       <c2-context-menu
+        exportparts="menu-icon"
         menu-label=${this.msg.t('flowMenu')}
         ?disabled=${this.noContextMenu}
         .renderContextMenu=${this.buildMenu}

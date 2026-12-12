@@ -206,3 +206,34 @@ test('a checklist label follows translations added after the field rendered', as
   })
   await expect(page.getByRole('listitem')).toHaveText('Eine Ziffer, nicht erfüllt')
 })
+
+test('the requirement icons and the toggle are hidden through their parts and reserve no space', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-password-field requirements="length;number" value="abc1"></c2-password-field>')
+  const host = page.locator('c2-password-field')
+  const icons = host.locator('[part="requirement-icon"]')
+  const text = host.locator('.requirement > span:not(.requirement-icon)').first()
+  const toggle = host.locator('[part="toggle"]')
+  const input = host.locator('.input')
+  await expect(icons).toHaveCount(2)
+  await expect(icons.first()).toBeVisible()
+  await expect(toggle).toBeVisible()
+  const iconStart = (await icons.first().boundingBox())!.x
+  expect((await text.boundingBox())!.x).toBeGreaterThan(iconStart)
+  // Space between the end of the input and the inner edge of the field's box.
+  const trailing = () =>
+    input.evaluate((element) => {
+      const field = element.parentElement!
+      const style = getComputedStyle(field)
+      const inner = field.getBoundingClientRect().right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth)
+      return Math.round(inner - element.getBoundingClientRect().right)
+    })
+  expect(await trailing()).toBeGreaterThan(0)
+
+  await page.addStyleTag({ content: 'c2-password-field::part(requirement-icon), c2-password-field::part(toggle) { display: none }' })
+  await expect(icons.first()).toBeHidden()
+  await expect(icons.last()).toBeHidden()
+  await expect(toggle).toBeHidden()
+  // Each line starts where its icon did, and the input runs to the end of the field.
+  await expect.poll(async () => (await text.boundingBox())!.x).toBeCloseTo(iconStart, 1)
+  await expect.poll(trailing).toBeCloseTo(0, 1)
+})

@@ -167,3 +167,25 @@ test('the elapsed counter writes its digits in the language of the page', async 
   await renderScenario(`<c2-working-indicator lang="ar-EG" elapsed started="${started}"></c2-working-indicator>`)
   await expect(host(page).locator('[part="elapsed"]')).toHaveText('١m ٠٥s')
 })
+
+test('--c2-working-indicator__separator--display: none removes the "·" before the meta text and its space', async ({ page, renderScenario }) => {
+  await page.clock.install()
+  await renderScenario(`<style>.bare { --c2-working-indicator__separator--display: none }</style>
+    <c2-working-indicator id="plain" elapsed><span slot="meta">esc to interrupt</span></c2-working-indicator>
+    <c2-working-indicator id="bare" class="bare" elapsed><span slot="meta">esc to interrupt</span></c2-working-indicator>`)
+  const measure = (id: string) =>
+    page.locator(id).evaluate((element) => {
+      const text = element.shadowRoot!.querySelector('.meta-text')!
+      const slotted = element.querySelector('[slot="meta"]')!
+      return {
+        display: getComputedStyle(text, '::before').display,
+        // Space inside the meta text before the slotted content: the separator and its margin.
+        lead: Math.round(slotted.getBoundingClientRect().left - text.getBoundingClientRect().left),
+      }
+    })
+  await expect(page.locator('#plain [part="elapsed"]')).toHaveText('0s')
+  const plain = await measure('#plain')
+  expect(plain.display).not.toBe('none')
+  expect(plain.lead).toBeGreaterThan(6)
+  expect(await measure('#bare')).toEqual({ display: 'none', lead: 0 })
+})

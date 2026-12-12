@@ -125,4 +125,17 @@ Looks for `c2-image`. The box is styled through `--c2-image--width`, `--aspect-r
 </c2-image>
 ```
 
+```html tag=MdxCodeBlock,label=No load icon
+<style>
+  .image-plain-load {
+    --c2-image--width: 260px;
+    --c2-image--border-radius: 8px;
+  }
+  .image-plain-load::part(load-icon) {
+    display: none;
+  }
+</style>
+<c2-image class="image-plain-load" loading="click" src="/web-components/images/image-chart.svg" alt="Revenue by month" width="640" height="400"></c2-image>
+```
+
 </GalleryGrid>

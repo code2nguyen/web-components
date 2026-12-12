@@ -8,6 +8,7 @@
     center--background: #f4f4f5,
     breadcrumb--color: #0265dc,
     breadcrumb--font-size: 14px,
+    breadcrumb-separator--display: inline,
     neutral--color: #d4d4d8,
     plot__focus--outline: 2px solid rgba(2, 101, 220, 0.4),
   )
@@ -54,6 +55,7 @@
 
   // The separator is drawn, not read: the list already says where one entry ends.
   li + li::before {
+    display: css.cssVar(breadcrumb-separator--display);
     content: '›' / '';
     margin: 0 8px;
     color: var(--c2-chart__muted--color, #71717a);

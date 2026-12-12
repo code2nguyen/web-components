@@ -1019,3 +1019,36 @@ test('floating controls are reached by a pointer moving up from the writing area
   await page.mouse.up()
   await expect(paper).toHaveAttribute('aria-expanded', 'true')
 })
+
+test('the toolbar separator and colour carets are parts, and the paper arrow a variable, that leave no space when hidden', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-notepad label="Notes" paper-picker value="Pick up the cleaning"></c2-notepad>')
+  const host = page.locator('c2-notepad')
+  await page.getByRole('textbox', { name: 'Notes' }).click()
+  await page.keyboard.press('ControlOrMeta+End')
+  await selectBack(page, 'cleaning')
+  await expect(toolbar(page)).toBeVisible()
+  const separator = host.locator('.toolbar .sep')
+  const carets = host.locator('.toolbar .caret')
+  const trigger = host.locator('.toolbar .trigger').first()
+  await expect(separator).toBeVisible()
+  await expect(carets).toHaveCount(2)
+  await expect(carets.first()).toBeVisible()
+  const [bar, button] = [(await toolbar(page).boundingBox())!.width, (await trigger.boundingBox())!.width]
+  await page.addStyleTag({ content: 'c2-notepad::part(separator), c2-notepad::part(color-caret) { display: none }' })
+  await expect(separator).toBeHidden()
+  for (const caret of await carets.all()) await expect(caret).toBeHidden()
+  // Each trigger shrinks to the size of the other buttons, and the bar loses the separator and its margins too.
+  const bold = (await toolbar(page).getByRole('button', { name: 'Bold' }).boundingBox())!.width
+  await expect.poll(async () => (await trigger.boundingBox())!.width).toBeCloseTo(bold, 0)
+  expect((await trigger.boundingBox())!.width).toBeLessThan(button - 6)
+  await expect.poll(async () => (await toolbar(page).boundingBox())!.width).toBeLessThan(bar - 20)
+
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Paper' }).click()
+  const menu = page.getByRole('dialog', { name: 'Paper' })
+  await expect(menu).toBeVisible()
+  const arrow = () => menu.evaluate((element) => getComputedStyle(element, '::after').display)
+  expect(await arrow()).toBe('block')
+  await page.addStyleTag({ content: 'c2-notepad { --c2-notepad__paper-menu-arrow--display: none }' })
+  await expect.poll(arrow).toBe('none')
+})

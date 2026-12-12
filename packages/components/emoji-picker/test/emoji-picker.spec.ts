@@ -126,3 +126,22 @@ test('a set of its own replaces the default emoji, and the interface follows the
   await expect(page.locator('c2-emoji-picker button.emoji')).toHaveText([':shipit:'])
   await expect(page.getByRole('status')).toHaveText('1 émoji trouvé')
 })
+
+test('the search magnifier hides through ::part(search-icon) and the input starts at the field padding', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-emoji-picker></c2-emoji-picker>`)
+  const icon = picker(page).locator('[part="search-icon"]')
+  const inset = () =>
+    picker(page).evaluate((element) => {
+      const field = element.shadowRoot!.querySelector('.search')!
+      const style = getComputedStyle(field)
+      const start = field.getBoundingClientRect().left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft)
+      return Math.round(element.shadowRoot!.querySelector('.search-input')!.getBoundingClientRect().left - start)
+    })
+  await expect(icon).toBeVisible()
+  // The 14px icon and the field's 6px gap.
+  expect(await inset()).toBe(20)
+
+  await page.addStyleTag({ content: 'c2-emoji-picker::part(search-icon) { display: none }' })
+  await expect(icon).toBeHidden()
+  expect(await inset()).toBe(0)
+})

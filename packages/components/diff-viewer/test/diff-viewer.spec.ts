@@ -286,3 +286,32 @@ for (const state of ['default', 'split', 'identical', 'fold', 'scroll']) {
     await accessible(page)
   })
 }
+
+test('the header arrow and the fold icon hide through their parts and leave no gap', async ({ page, scenario }) => {
+  await scenario('fold-labels')
+  const host = page.locator('#subject')
+  const gaps = () =>
+    host.evaluate((el) => {
+      const root = el.shadowRoot!
+      const left = (selector: string) => root.querySelector(selector)!.getBoundingClientRect()
+      const fold = root.querySelector('.fold')!
+      const range = document.createRange()
+      range.selectNodeContents(Array.from(fold.childNodes).find((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim() !== '')!)
+      return {
+        labels: Math.round(left('[part="modified-label"]').left - left('[part="original-label"]').right),
+        foldText: Math.round(range.getBoundingClientRect().left - fold.getBoundingClientRect().left - parseFloat(getComputedStyle(fold).paddingLeft)),
+      }
+    })
+  await expect(host.locator('[part="arrow"]')).toBeVisible()
+  await expect(host.locator('[part="fold-icon"]').first()).toBeVisible()
+  const before = await gaps()
+  expect(before.labels).toBeGreaterThan(16)
+  // The 14px icon and the button's 8px gap.
+  expect(before.foldText).toBe(22)
+
+  await page.addStyleTag({ content: '#subject::part(arrow), #subject::part(fold-icon) { display: none }' })
+  await expect(host.locator('[part="arrow"]')).toBeHidden()
+  await expect(host.locator('[part="fold-icon"]').first()).toBeHidden()
+  // One 8px gap between the labels, and the fold text starts at the button's padding.
+  expect(await gaps()).toEqual({ labels: 8, foldText: 0 })
+})

@@ -35,6 +35,25 @@ Monitor arm,89.00,35"
 ></c2-import-mapper>
 ```
 
+```html tag=MdxCodeBlock,label=No icons or arrows
+<style>
+  .plain-mapper {
+    --c2-import-mapper__arrow--display: none;
+  }
+  .plain-mapper::part(field-icon) {
+    display: none;
+  }
+</style>
+<c2-import-mapper
+  class="plain-mapper"
+  label="Import suppliers"
+  fields='[{"key":"name","label":"Name","required":true},{"key":"vat","label":"VAT number","required":true},{"key":"city","label":"City"}]'
+  csv="Company name,Town
+Brightside Tools,Leeds
+Harbour Freight Co,Bristol"
+></c2-import-mapper>
+```
+
 ```html tag=MdxCodeBlock,label=Preview with errors
 <c2-import-mapper
   label="Import invoices"

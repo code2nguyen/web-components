@@ -115,7 +115,10 @@
   text-overflow: ellipsis;
   cursor: pointer;
   padding-block: css.cssVar(padding-block);
-  padding-inline: css.cssVar(padding-inline-start) calc(#{css.cssVar(padding-inline-end)} + #{css.cssVar(icon--size)} + #{css.cssVar(gap)});
+  // The chevron's room is a variable of its own, so an app that hides the chevron gives it back without touching the
+  // icon size or the gap, which the prefix icon also reads.
+  padding-inline: css.cssVar(padding-inline-start)
+    calc(#{css.cssVar(padding-inline-end)} + var(--c2-native-select__suffix-icon--space, calc(#{css.cssVar(icon--size)} + #{css.cssVar(gap)})));
 
   .prefix:not([hidden]) ~ & {
     padding-inline-start: calc(#{css.cssVar(padding-inline-start)} + #{css.cssVar(icon--size)} + #{css.cssVar(gap)});

@@ -69,6 +69,27 @@ The hour height sets how dense the week reads; the event and today-column variab
 ></c2-week-planner>
 ```
 
+```html tag=MdxCodeBlock,label=No arrows
+<style>
+  .week-fixed {
+    --c2-week-planner__now-dot--display: none;
+  }
+  .week-fixed::part(navigation) {
+    display: none;
+  }
+</style>
+<c2-week-planner
+  class="week-fixed"
+  date="2026-10-07"
+  week-start="monday"
+  heading="Conference week"
+  locale="en-US"
+  start-hour="8"
+  end-hour="13"
+  events='[{"title":"Keynote","date":"2026-10-05","start":"09:00","end":"10:30"},{"title":"Workshop","date":"2026-10-06","start":"10:00","end":"12:00"},{"title":"Panel","date":"2026-10-08","start":"09:00","end":"10:00"},{"title":"Closing","date":"2026-10-09","start":"11:00","end":"12:30"}]'
+></c2-week-planner>
+```
+
 ```html tag=MdxCodeBlock,label=Editable week
 <style>
   .editable-violet {

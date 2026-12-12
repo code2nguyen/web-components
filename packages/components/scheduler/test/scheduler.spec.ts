@@ -387,3 +387,37 @@ test('an editable row cancels a text selection from its own surface, not from a 
   })
   expect(prevented).toEqual({ lane: true, input: false })
 })
+
+test('the group chevron, the header navigation and the view switch hide through their parts and give their space back', async ({ page, renderScenario }) => {
+  await renderScenario(markup(''))
+  const host = scheduler(page)
+  const toggle = host.locator('[part="group-toggle"]').first()
+  const chevron = toggle.locator('[part="group-icon"]')
+  const navigation = host.locator('[part="navigation"]')
+  await expect(chevron).toBeVisible()
+  await expect(host.locator('[part="previous-button"]')).toBeVisible()
+  await expect(host.locator('[part="next-button"]')).toBeVisible()
+  await expect(host.locator('[part="views"]')).toBeVisible()
+  const toggleWidth = (await toggle.boundingBox())!.width
+  const titleWidth = async () => (await host.locator('.title').boundingBox())!.width
+  const title = await titleWidth()
+
+  await page.addStyleTag({ content: 'c2-scheduler::part(group-icon), c2-scheduler::part(previous-button), c2-scheduler::part(next-button) { display: none }' })
+  await expect(chevron).toBeHidden()
+  await expect(host.locator('[part="previous-button"]')).toBeHidden()
+  await expect(host.locator('[part="next-button"]')).toBeHidden()
+  // The 14px chevron and its 4px gap are gone; the navigation is as wide as the button left in it.
+  expect((await toggle.boundingBox())!.width).toBeCloseTo(toggleWidth - 18, 0)
+  expect((await navigation.boundingBox())!.width).toBeCloseTo((await host.locator('[part="today-button"]').boundingBox())!.width, 0)
+  // The group still folds from its name.
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+
+  await page.addStyleTag({ content: 'c2-scheduler::part(navigation), c2-scheduler::part(views) { display: none }' })
+  await expect(navigation).toBeHidden()
+  await expect(host.locator('[part="views"]')).toBeHidden()
+  // The title takes the whole header row.
+  const header = (await host.locator('[part="header"]').boundingBox())!
+  expect(await titleWidth()).toBeGreaterThan(title)
+  expect(await titleWidth()).toBeGreaterThan(header.width - 40)
+})

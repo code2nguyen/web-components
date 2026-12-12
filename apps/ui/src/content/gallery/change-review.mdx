@@ -89,4 +89,34 @@ cache: on
 ></c2-change-review>
 ```
 
+```html tag=MdxCodeBlock,label=No glyphs or arrows
+<style>
+  .plain-review::part(nav),
+  .plain-review::part(gap-icon),
+  .plain-review::part(status-icon),
+  .plain-review::part(done-icon) {
+    display: none;
+  }
+</style>
+<c2-change-review
+  class="plain-review"
+  file-name="release-notes.md"
+  context="1"
+  original="# Release 4.2
+Faster search.
+Bug fixes.
+New export menu.
+Thanks to every contributor.
+See the changelog for details.
+"
+  modified="# Release 4.2
+Search is twice as fast.
+Bug fixes.
+New export menu.
+Thanks to every contributor.
+See the full changelog for details.
+"
+></c2-change-review>
+```
+
 </GalleryGrid>

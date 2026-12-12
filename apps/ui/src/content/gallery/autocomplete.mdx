@@ -173,6 +173,27 @@ These examples exercise different capabilities instead of repeating the same dat
 ></c2-autocomplete>
 ```
 
+```html tag=MdxCodeBlock,label=No clear button
+<style>
+  .no-clear-picker {
+    width: 100%;
+  }
+  .no-clear-picker::part(clear-button) {
+    display: none;
+  }
+</style>
+<c2-autocomplete
+  client:only="lit"
+  class="no-clear-picker"
+  aria-label="Assign to"
+  value="Grace Hopper"
+  item-key="id"
+  label-field="name"
+  description-field="team"
+  suggestions='[{"id":"ada","name":"Ada Lovelace","team":"Platform"},{"id":"grace","name":"Grace Hopper","team":"Compilers"},{"id":"katherine","name":"Katherine Johnson","team":"Data"},{"id":"alan","name":"Alan Turing","team":"Research"}]'
+></c2-autocomplete>
+```
+
 ```html tag=MdxCodeBlock,label=Avatar chips (renderPick)
 <style>
   .avatar-picker {

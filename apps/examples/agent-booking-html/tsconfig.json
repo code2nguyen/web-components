@@ -1,0 +1,4 @@
+{
+  "extends": "@c2n/config/tsconfig.lib.json",
+  "include": ["src/**/*", "vite.config.ts"]
+}

@@ -42,6 +42,18 @@ Looks for `c2-share-sheet`. Press a card's button to open its sheet. The tiles a
 <c2-share-sheet id="share-card-3" class="share-soft" qr heading="Event ticket" url="https://example.com/tickets/42"></c2-share-sheet>
 ```
 
+```html tag=MdxCodeBlock,label=No copy button or close button
+<style>
+  .share-bare::part(copy-button),
+  .share-bare::part(close-button),
+  .share-bare::part(handle) {
+    display: none;
+  }
+</style>
+<c2-button onclick="document.getElementById('share-card-bare').show()">Share</c2-button>
+<c2-share-sheet id="share-card-bare" class="share-bare" heading="Trip to Lisbon" url="https://example.com/trips/lisbon"></c2-share-sheet>
+```
+
 </GalleryGrid>
 
 ## Slots

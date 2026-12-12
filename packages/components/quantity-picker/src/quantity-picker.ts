@@ -67,6 +67,7 @@ export interface QuantityPicker {
  *
  * @csspart trigger - The button that opens the panel.
  * @csspart panel - The panel of counters.
+ * @csspart chevron-icon - The trigger's built-in chevron. Hide it with `::part(chevron-icon) { display: none }`.
  *
  * @slotcomponent c2-quantity
  * @internalcomponent c2-overlay
@@ -347,7 +348,9 @@ export class QuantityPicker extends LitElement {
         ${this.label ? html`<span class="label" aria-hidden="true">${this.label}</span>` : nothing}
         <span class="value"
           ><span class="text">${text}</span
-          ><slot name="chevron-icon"><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">${svg`<path d="m6 9 6 6 6-6"></path>`}</svg></slot></span
+          ><slot name="chevron-icon"
+            ><svg class="chevron" part="chevron-icon" viewBox="0 0 24 24" aria-hidden="true">${svg`<path d="m6 9 6 6 6-6"></path>`}</svg></slot
+          ></span
         >
       </button>
       <c2-overlay id="panel" popover placement="bottom-start" free-width @toggle=${this.handleToggle}>

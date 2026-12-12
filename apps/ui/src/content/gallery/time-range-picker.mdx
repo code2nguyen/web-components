@@ -56,4 +56,21 @@ Curated looks for `c2-time-range-picker`. Open any card in the studio to start f
 <c2-time-range-picker from="2026-10-20T13:40" to="2026-10-20T14:25" time-zone="UTC"></c2-time-range-picker>
 ```
 
+```html tag=MdxCodeBlock,label=Bare toolbar
+<style>
+  .range-bare {
+    --c2-time-range-picker__trigger--padding: 0 12px;
+    --c2-time-range-picker__interval-chevron--space: 0;
+  }
+  .range-bare::part(trigger-icon),
+  .range-bare::part(chevron),
+  .range-bare::part(zoom-out-button),
+  .range-bare::part(refresh-button),
+  .range-bare::part(interval-chevron) {
+    display: none;
+  }
+</style>
+<c2-time-range-picker class="range-bare" nav from="now-6h" refresh-intervals="10s 30s 1m 5m" refresh-interval="30s"></c2-time-range-picker>
+```
+
 </GalleryGrid>
