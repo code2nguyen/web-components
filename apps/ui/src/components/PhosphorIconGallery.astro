@@ -3,6 +3,7 @@ import { phosphorIconNames, phosphorIconTag } from '@c2n/phosphor-icons'
 import MdxCodeBlock from './MdxCodeBlock.astro'
 import SiteSelect from './ui/SiteSelect.astro'
 import SiteTextField from './ui/SiteTextField.astro'
+import { rawElement } from '../utils/raw-element'
 
 const items = phosphorIconNames.map((name) => ({ name, markup: `<${phosphorIconTag(name)}></${phosphorIconTag(name)}>` }))
 const studioUid = 'phosphor-icon-gallery-studio'
@@ -43,7 +44,7 @@ const weights = [
           <Fragment set:html={markup} />
           <span class="phosphor-icon-gallery__label">{name}</span>
         </button>
-        <c2-copy-button class="phosphor-icon-gallery__copy" pin value={markup} label={`Copy ${name} HTML`} />
+        <Fragment set:html={rawElement('c2-copy-button', { class: 'phosphor-icon-gallery__copy', pin: true, value: markup, label: `Copy ${name} HTML` })} />
       </div>
     ))
   }
@@ -124,7 +125,7 @@ const weights = [
     color: var(--site-color-on-surface);
     cursor: pointer;
   }
-  .phosphor-icon-gallery__copy {
+  :global(.phosphor-icon-gallery__copy) {
     z-index: 1;
     --c2-copy-button__pin--offset-x: 5px;
     --c2-copy-button__pin--offset-y: 5px;
