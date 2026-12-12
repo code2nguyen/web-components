@@ -977,7 +977,9 @@ export class Autocomplete extends LitElement {
     }
     if (changed.has('suggestions') && !this.dataSource && this.focused && this.value.trim().length >= this.minQueryLength) void this.load()
     if (changed.has('open') && this.overlay && this.overlay.open !== this.open) this.overlay.open = this.open
-    if (changed.has('activeIndex') && this.activeIndex >= 0) {
+    // `open` too: the active option has no id while the panel is closed, so one set before the panel opened is scrolled
+    // to once it does.
+    if ((changed.has('activeIndex') || changed.has('open')) && this.open && this.activeIndex >= 0) {
       this.renderRoot.querySelector<HTMLElement>(`#${this.activeOptionId}`)?.scrollIntoView({ block: 'nearest' })
     }
     this.syncFormState()

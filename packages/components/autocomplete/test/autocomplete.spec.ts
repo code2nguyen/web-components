@@ -253,6 +253,24 @@ test('hides the header and footer when the panel has little room, and shows them
   await expect(footer).toBeVisible()
 })
 
+test('a long empty message scrolls inside a short panel instead of being cut off', async ({ page, renderScenario }) => {
+  await page.setViewportSize({ width: 400, height: 260 })
+  await renderScenario(`<c2-autocomplete aria-label="People" show-empty suggestions='["Ada","Alan","Grace"]'>
+    <div slot="empty">${Array.from({ length: 12 }, (_, i) => `<p>Help line ${i + 1}</p>`).join('')}</div>
+  </c2-autocomplete>`)
+  await page.getByRole('combobox', { name: 'People' }).fill('nowhere')
+  const status = page.locator('c2-autocomplete').locator('.status')
+  await expect(status).toBeVisible()
+  const scroll = () =>
+    status.evaluate((element) => {
+      element.scrollTop = element.scrollHeight
+      return { overflows: element.scrollHeight > element.clientHeight, scrolled: element.scrollTop > 0 }
+    })
+  await expect.poll(scroll).toEqual({ overflows: true, scrolled: true })
+  await page.getByText('Help line 12').scrollIntoViewIfNeeded()
+  await expect(page.getByText('Help line 12')).toBeInViewport()
+})
+
 test('a short list keeps the header and footer in a space a full list would not', async ({ page, renderScenario }) => {
   await page.setViewportSize({ width: 400, height: 240 })
   await renderScenario(`<c2-autocomplete aria-label="People" suggestions='["Ada","Alan","Grace"]'>
