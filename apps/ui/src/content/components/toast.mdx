@@ -8,6 +8,7 @@ intents:
   - 'Display temporary notifications that disappear on their own.'
   - 'Queue and stack several notifications at a screen corner.'
   - 'Notify the user of an error with an undo or retry action.'
+  - 'Offer Undo in a temporary confirmation after a bulk action.'
 ---
 
 import UsageBlock from '../../components/UsageBlock.astro'
@@ -16,7 +17,7 @@ import ToastManagerDemo from '../../components/ToastManagerDemo.astro'
 import { Toast, ToastRegion } from '@c2n/components/toast'
 import { Button } from '@c2n/components/button'
 
-`c2-toast` displays a notification. `c2-toast-region` manages multiple notifications: three are visible by default, and additional notifications wait in a FIFO queue. Each toast gets its full duration once it becomes visible, so a burst of messages does not expire before the user can read it.
+`c2-toast` displays a notification. To offer Undo, show a managed toast with `actionLabel: 'Undo'` and handle `toast-action` on the region: it dismisses the toast after the action and when its time runs out. On a standalone card, `action-label="Undo"` fires `toast-action`, and a button in the `action` slot handles its own click; a standalone card has no timer and stays until the app hides it. `c2-toast-region` manages multiple notifications: three are visible by default, and additional notifications wait in a FIFO queue. Each toast gets its full duration once it becomes visible, so a burst of messages does not expire before the user can read it.
 
 ## Import
 
