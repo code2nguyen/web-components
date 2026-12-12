@@ -62,7 +62,7 @@ Every route is prerendered by `@sveltejs/adapter-static`, so the HTML the server
 
 Two smaller things:
 
-- Svelte's a11y checks cannot tell that `<c2-button onclick>` is a real button inside its shadow root. `vite.config.ts` filters those two warnings for `c2-*` tags only.
+- Svelte's a11y checks cannot tell that `<c2-button onclick>` is a real button inside its shadow root, so the app binds its buttons with the `use:activate` action (`src/lib/activate.ts`) instead of `onclick`: the c2-button's inner button already turns Enter and Space into clicks, and no warning needs filtering.
 - SvelteKit 3 reads its configuration from the `sveltekit()` Vite plugin (there is no `svelte.config.js`), and `#lib` subpath imports in `package.json` replace `$lib`.
 
 The palette lives in `src/app.css` as `--cw-*` tokens, bridged onto `--c2-theme--*`. Components are styled only through their documented `--c2-*` variables and parts; `pnpm run check:css-contracts` and `c2n-mcp validate` check them.

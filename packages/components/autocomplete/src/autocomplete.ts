@@ -468,6 +468,7 @@ export class Autocomplete extends LitElement {
     const sequence = ++this.requestSequence
     this.requestController = controller
     this.pendingQuery = normalizedQuery
+    this.activeIndex = -1
     this.loading = true
     this.loadError = undefined
     this.results = []
@@ -508,7 +509,7 @@ export class Autocomplete extends LitElement {
   }
 
   private get activeOptionId() {
-    return this.activeIndex >= 0 ? `${this.listboxId}-option-${this.activeIndex}` : undefined
+    return this.open && this.activeIndex >= 0 ? `${this.listboxId}-option-${this.activeIndex}` : undefined
   }
 
   private textOf(value: unknown): string {
@@ -615,6 +616,7 @@ export class Autocomplete extends LitElement {
       void this.load()
       return
     }
+    this.activeIndex = -1
     this.loading = true
     this.results = []
     this.loadError = undefined
@@ -844,7 +846,7 @@ export class Autocomplete extends LitElement {
   private readonly measurePanelSpace = () => {
     const root = this.renderRoot
     const available = parseFloat(this.overlay?.style.getPropertyValue('--c2-overlay--available-height') ?? '')
-    const list = root.querySelector<HTMLElement>('.list')
+    const list = root.querySelector<HTMLElement>('.status, .list')
     if (!Number.isFinite(available) || !list) {
       this.compactPanel = false
       return
@@ -871,6 +873,7 @@ export class Autocomplete extends LitElement {
     const description = this.descriptionField ? this.textOf(getFieldValue(item, this.descriptionField)) : ''
     const customContent = this.renderItem?.({ item, index, search: this.value })
     return html`<c2-list-item
+      role="option"
       id=${`${this.listboxId}-option-${index}`}
       data-index=${index}
       .value=${this.keyOf(item, index)}
@@ -888,6 +891,7 @@ export class Autocomplete extends LitElement {
     const index = this.results.length
     const text = this.msg.t('create', this.value.trim())
     return html`<c2-list-item
+      role="option"
       id=${`${this.listboxId}-option-${index}`}
       class="create"
       part="create-option"
@@ -898,16 +902,19 @@ export class Autocomplete extends LitElement {
     >`
   }
 
-  private renderRows() {
+  private renderStatus() {
     if (this.loading) return html`<div class="status" role="status"><slot name="loading">${this.msg.t('loading')}</slot></div>`
     if (this.loadError) return html`<div class="status status--error" role="status"><slot name="error">${this.msg.t('loadError')}</slot></div>`
+    if (!this.results.length && !this.showCreate) return html`<div class="status" role="status"><slot name="empty">${this.msg.t('empty')}</slot></div>`
+    return nothing
+  }
+
+  private renderRows() {
     const create = this.showCreate ? this.renderCreateRow() : nothing
-    if (this.results.length === 0)
-      return create === nothing ? html`<div class="status" role="status"><slot name="empty">${this.msg.t('empty')}</slot></div>` : create
 
     const rows = this.results.map((item, index) => this.renderListItem(item, index))
     if (!this.showingRecent && create === nothing) return rows
-    return html`${this.showingRecent ? html`<h3>${this.msg.t('recent')}</h3>` : nothing}${rows}${create}`
+    return html`${this.showingRecent ? html`<h3 id="recent" aria-hidden="true">${this.msg.t('recent')}</h3>` : nothing}${rows}${create}`
   }
 
   private renderPicks() {
@@ -970,13 +977,16 @@ export class Autocomplete extends LitElement {
     }
     if (changed.has('suggestions') && !this.dataSource && this.focused && this.value.trim().length >= this.minQueryLength) void this.load()
     if (changed.has('open') && this.overlay && this.overlay.open !== this.open) this.overlay.open = this.open
-    if (changed.has('activeIndex') && this.activeIndex >= 0) {
+    // `open` too: the active option has no id while the panel is closed, so one set before the panel opened is scrolled
+    // to once it does.
+    if ((changed.has('activeIndex') || changed.has('open')) && this.open && this.activeIndex >= 0) {
       this.renderRoot.querySelector<HTMLElement>(`#${this.activeOptionId}`)?.scrollIntoView({ block: 'nearest' })
     }
     this.syncFormState()
   }
 
   override render() {
+    const status = this.renderStatus()
     const selectedValue =
       this.activeIndex === this.results.length && this.showCreate
         ? [CREATE_KEY]
@@ -1036,7 +1046,12 @@ export class Autocomplete extends LitElement {
           <header class="panel-header" ?hidden=${!this.slotPresence.has('header')}>
             <slot name="header" @slotchange=${this.slotPresence.handleSlotChange}></slot>
           </header>
+          ${status}
           <c2-list
+            .externalFocus=${true}
+            ?hidden=${status !== nothing}
+            aria-describedby=${ifDefined(this.showingRecent ? 'recent' : undefined)}
+            role="listbox"
             id=${this.listboxId}
             class="list"
             required
@@ -1044,7 +1059,7 @@ export class Autocomplete extends LitElement {
             .value=${selectedValue}
             @pointerdown=${(event: PointerEvent) => event.preventDefault()}
             @selection-change=${this.handleListSelection}
-            >${this.renderRows()}</c2-list
+            >${status === nothing ? this.renderRows() : nothing}</c2-list
           >
           <footer class="panel-footer" ?hidden=${!this.slotPresence.has('footer')}>
             <slot name="footer" @slotchange=${this.slotPresence.handleSlotChange}></slot>

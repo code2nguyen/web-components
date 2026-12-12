@@ -139,6 +139,9 @@ export class List extends LitElement {
   @query('slot')
   private listItemSlot!: HTMLSlotElement
 
+  /** @internal A composing combobox keeps focus on its input and uses aria-activedescendant. */
+  @state() externalFocus = false
+
   /** The row that currently holds the roving tabindex. */
   private focusedItem: ListItem | undefined = undefined
 
@@ -259,7 +262,7 @@ export class List extends LitElement {
 
   /** Writes the roving tabindex on the rows, once: the list is being used, so the page has hydrated. */
   private activateRoving = (): void => {
-    if (this.rovingActive) return
+    if (this.externalFocus || this.rovingActive) return
     this.rovingActive = true
     this.writeRovingTabindex()
   }
@@ -271,6 +274,7 @@ export class List extends LitElement {
    */
   private handleFocusIn = (event: FocusEvent): void => {
     const row = this.items.find((item) => item.contains(event.target as Node))
+    if (this.externalFocus) return
     if (row && !row.disabled) this.focusedItem = row
     if (this.rovingActive) this.writeRovingTabindex()
     else this.activateRoving()
@@ -296,7 +300,7 @@ export class List extends LitElement {
     if (this.disabled) return
     const target = event.target
     if (target instanceof ListItem && !target.disabled) {
-      this.setFocusedItem(target, false)
+      if (!this.externalFocus) this.setFocusedItem(target, false)
       this.select(target.value)
     }
   }
@@ -316,7 +320,7 @@ export class List extends LitElement {
   }
 
   private handleKeydown(event: KeyboardEvent) {
-    if (this.disabled) return
+    if (this.externalFocus || this.disabled) return
     // Keys typed into a control inside a row (Enter on a delete button, letters in a text field) belong to it.
     const row = this.items.find((item) => item.contains(event.target as Node))
     // A key pressed outside every row (on a swipe action beside its row, say) belongs to whatever has focus.
@@ -400,6 +404,12 @@ export class List extends LitElement {
     if (changedProperties.has('value') && typeof this.value === 'string') {
       this.value = arrayPropertyConverter.fromAttribute(this.value)
     }
+    // A composing combobox took over focus after the list was used: the rows give up their tab stop, or Tab would leave
+    // the combobox's input for a row. Removing the attribute, not writing -1: the rows were never meant to be focusable.
+    if (changedProperties.has('externalFocus') && this.externalFocus && this.rovingActive) {
+      this.rovingActive = false
+      for (const item of this.items) item.removeAttribute('tabindex')
+    }
   }
 
   protected override updated(changedProperties: PropertyValueMap<this>): void {
@@ -423,7 +433,9 @@ export class List extends LitElement {
   override render() {
     // The focus entry stands in for the roving tab stop until the list is first used (see `rovingActive`).
     const entry =
-      this.rovingActive || this.disabled || !this.hasEnabledRows ? nothing : html`<div class="focus-entry" tabindex="0" @focus=${this.handleEntryFocus}></div>`
+      this.externalFocus || this.rovingActive || this.disabled || !this.hasEnabledRows
+        ? nothing
+        : html`<div class="focus-entry" tabindex="0" @focus=${this.handleEntryFocus}></div>`
     return html`${entry}<slot @slotchange=${this.handleSlotChange} @click=${this.handleListItemClick} @keydown=${this.handleKeydown}></slot>`
   }
 }

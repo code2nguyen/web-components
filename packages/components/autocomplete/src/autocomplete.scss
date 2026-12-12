@@ -232,7 +232,11 @@ mark {
   font-weight: css.cssVar(highlight--font-weight);
 }
 
+// The loading, empty and error messages stand in for the list, so a long one scrolls inside the panel as the list does.
 .status {
+  min-height: 0;
+  flex: 0 1 auto;
+  overflow: auto;
   padding: css.cssVar(status--padding);
   color: css.cssVar(status--color);
   text-align: center;
