@@ -2,6 +2,7 @@
 import { featherIconNames, featherIconTag } from '@c2n/feather-icons'
 import MdxCodeBlock from './MdxCodeBlock.astro'
 import SiteTextField from './ui/SiteTextField.astro'
+import { rawElement } from '../utils/raw-element'
 
 // Icons are emitted as plain markup (not SSR'd through the Lit renderer) to keep the page light;
 // the client script below registers the elements so they render once the bundle loads.
@@ -24,7 +25,7 @@ const studioCode = `<${studioTag}></${studioTag}>`
           <Fragment set:html={markup} />
           <span class="feather-icon-gallery__label">{name}</span>
         </button>
-        <c2-copy-button class="feather-icon-gallery__copy" pin value={markup} label={`Copy ${name} HTML`} />
+        <Fragment set:html={rawElement('c2-copy-button', { class: 'feather-icon-gallery__copy', pin: true, value: markup, label: `Copy ${name} HTML` })} />
       </div>
     ))
   }
@@ -99,7 +100,7 @@ const studioCode = `<${studioTag}></${studioTag}>`
     color: var(--site-color-on-surface);
     cursor: pointer;
   }
-  .feather-icon-gallery__copy {
+  :global(.feather-icon-gallery__copy) {
     z-index: 1;
     --c2-copy-button__pin--offset-x: 5px;
     --c2-copy-button__pin--offset-y: 5px;

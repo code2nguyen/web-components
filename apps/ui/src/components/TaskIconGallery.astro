@@ -3,6 +3,7 @@ import { taskIconCatalog, taskIconCategories, taskIconTag } from '@c2n/task-icon
 import MdxCodeBlock from './MdxCodeBlock.astro'
 import SiteCard from './ui/SiteCard.astro'
 import SiteTextField from './ui/SiteTextField.astro'
+import { rawElement } from '../utils/raw-element'
 
 // Icons are emitted as plain markup (not SSR'd through the Lit renderer); the client script registers them.
 const categoryTitles: Record<(typeof taskIconCategories)[number], string> = {
@@ -58,7 +59,7 @@ const studioCode = `<${studioTag}></${studioTag}>`
               <span class="task-icon-gallery__title">{iconTitle}</span>
               <code class="task-icon-gallery__tag">{tag}</code>
             </SiteCard>
-            <c2-copy-button class="task-icon-gallery__copy" pin value={markup} label={`Copy ${name} HTML`} />
+            <Fragment set:html={rawElement('c2-copy-button', { class: 'task-icon-gallery__copy', pin: true, value: markup, label: `Copy ${name} HTML` })} />
           </div>
         ))}
       </div>
@@ -147,7 +148,7 @@ const studioCode = `<${studioTag}></${studioTag}>`
     background: transparent !important;
     padding: 0 !important;
   }
-  .task-icon-gallery__copy {
+  :global(.task-icon-gallery__copy) {
     z-index: 1;
     --c2-copy-button__pin--offset-x: 6px;
     --c2-copy-button__pin--offset-y: 6px;

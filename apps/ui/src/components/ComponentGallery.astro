@@ -32,7 +32,6 @@ const groups = COMPONENT_CATEGORIES.map((category) => ({
                   Chart overview
                   <c2-feather-arrow-right class="site-card__arrow" />
                 </span>
-                <span class="gallery__desc">Shared data, engines, legends, tooltips, events, states and theming.</span>
               </a>
             </SiteCard>
           )}
@@ -46,7 +45,6 @@ const groups = COMPONENT_CATEGORIES.map((category) => ({
                   {component.data.title}
                   <c2-feather-arrow-right class="site-card__arrow" />
                 </span>
-                <span class="gallery__desc">{component.data.description}</span>
               </a>
             </SiteCard>
           ))}
@@ -129,11 +127,6 @@ const groups = COMPONENT_CATEGORIES.map((category) => ({
       font-weight: 600;
       font-size: 15px;
       color: var(--site-color-on-surface);
-    }
-    &__desc {
-      font-size: 13px;
-      line-height: 1.5;
-      color: var(--site-color-on-surface-variant);
     }
   }
 </style>
