@@ -16,12 +16,27 @@ Start with the change you want to make. Paths below are relative to the reposito
 3. **Skills.** Edit the workflows under `packages/tools/skill/skills`. The `c2n-components` skill covers UI and theming. The `c2n-upgrade` skill handles migrations. The project directories `.agents/skills` and `.claude/skills` link to the same public skills and also expose contributor workflows. Keep one source per skill.
 4. **Generated outputs.** `packages/tools/skill/scripts/build-skill.ts` derives the discovery catalog from the registry and synchronizes plugin manifests and MCP configuration. The registry reads hand-written references and excludes the generated catalog to avoid a cycle. Check both tools' `turbo.json` inputs when adding a source. Regenerate outputs through the build.
 
+## Diagnose a missing or stale result
+
+- **Missing from search or the docs map.** Start with the package status and the page in the components or icons collection. The registry skips work in progress. Inspect the description and at least three real search intents. Placeholder intents are discarded. Check the umbrella export for a component and tag resolution for every element. Run `pnpm run build:registry` then `pnpm run check:reachability`. The latter checks shared inputs. Verify the rendered text separately.
+- **Different API in a consumer app.** Check the server version, installed package version and working directory. `packages/tools/mcp/src/installed.ts` resolves packages from `C2N_PROJECT_ROOT` or the current directory. Both `.codex/config.toml` and `.mcp.json` start the source server against `lab/apps`. Reproduce with the affected application's root. A fresh checkout needs dependencies and the generated registry. The Codex startup hook skips setup when both exist, so rebuild after input changes and restart the server.
+- **Validation disagrees with a lookup.** Trace `get_component` in `packages/tools/mcp/src/server.ts`. For a known component the JSON response includes registry fields and installed version metadata. Text rendering in `packages/tools/mcp/src/render.ts` uses installed manifest details when available. `validate_markup` uses `withInstalledApi`. Compare the installed manifest before changing component docs. A newer installed component can have API information without bundled examples.
+- **Missing workflow guide.** A new hand-written reference needs explicit registration. Compare `GuideTopic` in `packages/tools/mcp/src/registry-types.ts`, `GUIDES` in the registry builder, and `GUIDE_TOPICS` in the server. Check the raw import and section entry in `apps/ui/src/pages/llms-full.txt.ts` and exercise the topic in `packages/tools/mcp/scripts/smoke.ts`. The generated catalog belongs in the text endpoint only, outside the workflow topics.
+
 ## Choose an installation route
 
 - **Skills CLI.** The GitHub source provides both public skills. Select them explicitly to avoid installing contributor workflows. The CLI leaves MCP setup to the user. Preview discovery with `npx skills add code2nguyen/web-components --list`. CLI discovery, a successful install and a public skills.sh listing are separate observations. Verify a listing on the site before claiming it is live.
 - **Package installer.** `packages/tools/skill/bin/install.js` copies the packaged skills and merges project configuration for the selected agent. Check the package README for local versus on-demand MCP setup and agent-specific hooks.
 - **Claude Code plugin.** `.claude-plugin/marketplace.json` points to the plugin in `packages/tools/skill`. The plugin supplies skills and MCP. The application still installs `@c2n/components` separately.
 - **MCP alone.** Clients can run `@c2n/mcp` over stdio without installing the skills.
+
+## Know which change goes live
+
+| Destination                           | What updates it                                                                                                                                                                                                                                    |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GitHub skills                         | The ref selected by the skills CLI. Confirm the repository default branch for an unpinned install and verify the external listing independently.                                                                                                   |
+| Documentation and both text endpoints | PRs target `develop`. The Pages workflow in `.github/workflows/deploy.yml` runs on a push to `main`. Check its deployment before reporting a live change.                                                                                          |
+| npm and the public MCP Registry       | The manual `.github/workflows/release.yml` publishes packages and then attempts to register the server version from `packages/tools/mcp/server.json`. This public listing is separate from the local component data generated by `build:registry`. |
 
 ## Review documentation together
 
@@ -34,4 +49,4 @@ Start with the change you want to make. Paths below are relative to the reposito
 
 - For guide edits run `pnpm run check:docs-mdx`. Build the site with `pnpm run ui:build` and inspect the affected guide and text endpoints.
 - For registry or skill changes run `pnpm run build` then `pnpm run build:tools`. The tools build orders MCP before the skill. Review generated diffs, then run `pnpm run mcp:smoke` and `pnpm run check:reachability`. For installer changes run `pnpm --filter @c2n/skill test`.
-- For component discoverability use `pnpm run mcp:readiness` and review updated scores. Follow `docs/agents/release-and-changelog.md` for shared versioning and publishing. Follow the root PR checklist before opening a PR.
+- For component discoverability use `pnpm run mcp:readiness` and review updated scores. For changes to validation or lab apps, run `node lab/scripts/readiness.mjs --check` after building the registry to check the generated sections of lab reports. Follow `docs/agents/release-and-changelog.md` for shared versioning and publishing. Follow the root PR checklist before opening a PR.
