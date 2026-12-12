@@ -144,6 +144,15 @@ const guide = textOf(await client.callTool({ name: 'get_workflow_guide', argumen
 assert(guide.includes('::part'), 'guide text missing')
 const reporting = textOf(await client.callTool({ name: 'get_workflow_guide', arguments: { topic: 'reporting' } }))
 assert(reporting.includes('c2n-workaround'), 'reporting guide missing')
+for (const [topic, tag] of [
+  ['dashboard', 'c2-dashboard'],
+  ['forms', 'c2-form'],
+  ['data-tables', 'c2-table'],
+  ['admin-panel', 'c2-app-shell'],
+]) {
+  const recipe = textOf(await client.callTool({ name: 'get_workflow_guide', arguments: { topic } }))
+  assert(recipe.includes(tag), `${topic} recipe missing`)
+}
 
 const { resources } = await client.listResources()
 assert(

@@ -83,7 +83,17 @@ const registry: Registry = {
   tagIndex: Object.fromEntries(components.map((c) => [`c2-${c.id}`, c.id])),
   packageIndex: Object.fromEntries(components.map((c) => [c.package, c.id])),
   theme: { package: '@c2n/theme', install: { npm: '', imports: [] }, tokens: [], mapping: {}, darkMode: '' },
-  guides: { workflow: '', theming: '', 'variant-components': '', frameworks: '', reporting: '' },
+  guides: {
+    workflow: '',
+    theming: '',
+    'variant-components': '',
+    frameworks: '',
+    reporting: '',
+    dashboard: '',
+    forms: '',
+    'data-tables': '',
+    'admin-panel': '',
+  },
 }
 
 const needs: [query: string, id: string][] = [
