@@ -3,6 +3,15 @@ import logoRef from '../assets/logo.svg?raw'
 import { rawElement } from '../utils/raw-element'
 
 const editorExample = '<c2-card>\n  <h2 slot="header">Hello</h2>\n  <c2-button>Ship it</c2-button>\n</c2-card>'
+// Raw markup like the charts: server-rendered, the editor shipped as inert text behind `defer-hydration`, so its
+// syntax highlighting (which runs in the browser) never started.
+const editorMarkup = rawElement('c2-code-editor', {
+  class: 'showcase__editor',
+  language: 'html',
+  'line-numbers': true,
+  'aria-label': 'Example markup',
+  value: editorExample,
+})
 const flowMarkup = rawElement('c2-flow', {
   class: 'showcase__flow',
   editable: true,
@@ -141,7 +150,7 @@ const sparklineMarkup = rawElement('c2-sparkline', {
 
   <div class="showcase__tile">
     <span class="showcase__label">Editors</span>
-    <c2-code-editor class="showcase__editor" language="html" line-numbers value={editorExample}></c2-code-editor>
+    <Fragment set:html={editorMarkup} />
     <Fragment set:html={flowMarkup} />
   </div>
 
@@ -373,7 +382,7 @@ const sparklineMarkup = rawElement('c2-sparkline', {
         gap: 4px;
       }
     }
-    &__editor {
+    :global(.showcase__editor) {
       width: 100%;
       --c2-code-editor--min-height: 130px;
       --c2-code-editor--font-size: 11px;
@@ -381,7 +390,8 @@ const sparklineMarkup = rawElement('c2-sparkline', {
       --c2-code-editor--border-radius: 10px;
       --c2-code-editor--color: var(--site-color-on-surface);
       --c2-code-editor__theme--token-tag: var(--site-color-primary);
-      --c2-code-editor__theme--token-string: var(--site-color-on-surface);
+      --c2-code-editor__theme--token-string: light-dark(#15803d, #4ade80);
+      --c2-code-editor__theme--token-property: light-dark(#7c3aed, #c4b5fd);
       --c2-code-editor__theme--token-punctuation: var(--site-color-on-surface-variant);
     }
     :global(.showcase__flow) {
