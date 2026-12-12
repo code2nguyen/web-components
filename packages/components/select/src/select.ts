@@ -64,9 +64,11 @@ const rowOf = (element: Element): ListItem | undefined => findWrapped(element, (
  * a grid/flex cell) and the trigger fills it.
  *
  * Keyboard: Enter, Space, ArrowDown or ArrowUp on the trigger opens the dropdown and moves focus to the selected
- * option (else the first); an arrow pressed before the dropdown finishes opening already moves from that option. The
- * list then takes arrows, Home/End and typeahead; Enter or Space picks, and reopening starts from the option picked. Picking (single
- * select) or Escape closes it and returns focus to the trigger; Tab leaves the select and closes the dropdown.
+ * option (else the first); without `searchable`, an arrow pressed before the dropdown finishes opening already moves
+ * from that option, and with it, focus goes to the search field and an early ArrowDown on to the first match. The
+ * list then takes arrows, Home/End and typeahead; Enter or Space picks, and reopening starts from the option picked.
+ * Picking (single select) or Escape closes it and returns focus to the trigger; Tab leaves the select and closes the
+ * dropdown.
  *
  * Groups: `<h3>` (any heading level) and `<hr>` among the options are group headings and dividers; the list skips
  * them for selection and keyboard. They are styled by the `--c2-list__heading--*` and `--c2-list__divider--*`
@@ -432,9 +434,9 @@ export class Select extends LitElement {
 
   /**
    * Applies an arrow pressed on the trigger after the dropdown opened but before its toggle event ran. Without
-   * `searchable`, the key goes to the current option and through the list's own keyboard handling, so the list
-   * follows the move (a later Enter, Tab or reopen starts from the option the user reached). With `searchable`, it
-   * goes to the search field, as the toggle event would have sent focus there first.
+   * `searchable`, focus moves from the current option to the next or previous enabled one, as the list would move it
+   * (the list follows focus, so a later Enter, Tab or reopen starts from there). With `searchable`, it goes to the
+   * search field, as the toggle event would have sent focus there first, and ArrowDown on to the first match.
    */
   private navigateBeforeToggle(event: KeyboardEvent): void {
     if (this.searchable) {
@@ -444,17 +446,10 @@ export class Select extends LitElement {
     }
     const current = this.focusedOption()
     if (!current) return
-    current.focus()
-    const { key, code, shiftKey, ctrlKey, altKey, metaKey } = event
-    const forwarded = new KeyboardEvent('keydown', { key, code, shiftKey, ctrlKey, altKey, metaKey, bubbles: true, composed: true, cancelable: true })
-    // The list handles it inside its shadow root; the app already saw the real keydown, so the copy stops at the list.
-    const stop = (inner: Event) => inner === forwarded && inner.stopPropagation()
-    this.list?.addEventListener('keydown', stop)
-    try {
-      current.dispatchEvent(forwarded)
-    } finally {
-      this.list?.removeEventListener('keydown', stop)
-    }
+    const rows = this.visibleRows()
+    const index = rows.indexOf(current)
+    const next = index < 0 ? current : (rows[index + (event.key === 'ArrowDown' ? 1 : -1)] ?? current)
+    this.focusRow(next)
   }
 
   /** Opens the dropdown when closed and closes it when open; pass `true` or `false` to force one. While `disabled` or `readonly` it never opens, and closes a dropdown left open. */

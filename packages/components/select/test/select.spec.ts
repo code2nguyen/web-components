@@ -149,17 +149,18 @@ for (const [key, start, target, value] of [
   })
 }
 
-test('an arrow pressed before the toggle event reaches the app once', async ({ page, renderScenario, tab }) => {
+test('an arrow pressed before the toggle event reaches the app once, in the capture phase too', async ({ page, renderScenario, tab }) => {
   await renderScenario(`<c2-select value="a">${rows}</c2-select>`)
   await tab()
   const count = await page.getByRole('button').evaluate((trigger: HTMLButtonElement) => {
     let seen = 0
+    window.addEventListener('keydown', (event) => event.key === 'ArrowDown' && seen++, { capture: true })
     document.addEventListener('keydown', (event) => event.key === 'ArrowDown' && seen++)
     trigger.click()
     trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown', bubbles: true, composed: true, cancelable: true }))
     return seen
   })
-  expect(count).toBe(1)
+  expect(count).toBe(2)
   await expect.poll(() => focused(page)).toBe('Berry')
 })
 

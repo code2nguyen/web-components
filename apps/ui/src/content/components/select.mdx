@@ -206,10 +206,10 @@ select.open = true
 
 ## Keyboard
 
-- Enter, Space, ArrowDown or ArrowUp on the trigger opens the dropdown on the selected option (else the first enabled one). An arrow pressed right after opening already moves from it, skipping disabled options.
+- Enter, Space, ArrowDown or ArrowUp on the trigger opens the dropdown on the selected option (else the first enabled one). Without `searchable`, an arrow pressed right after opening already moves from it, skipping disabled options.
 - In the open list, the arrows move between enabled options, Home and End go to the first and last, and typing a letter jumps to a matching option. Enter or Space picks the focused option.
 - A pick in single-select mode, or Escape, closes the dropdown and returns focus to the trigger. Reopening starts from the option just picked. Tab leaves the select and closes the dropdown.
-- With `searchable`, focus goes to the search field when the dropdown opens; ArrowDown moves to the first match.
+- With `searchable`, focus goes to the search field when the dropdown opens, and ArrowDown, even pressed right after opening, moves to the first match.
 
 ## Search, groups and actions
 
