@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto'
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, lstatSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, lstatSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -24,46 +24,36 @@ const instructionFiles = {
 }
 
 /**
- * `mcp`: whether this install configured the c2n MCP server. Without it (`--no-mcp`) the rules name the fallbacks the
- * agent does have: the installed manifest for the API and the `@c2n/mcp validate` command for the check.
+ * The rules block: the few rules that must hold even in a session that never loads the skill, which has the rest.
+ * `mcp`: whether this install configured the c2n MCP server; without it (`--no-mcp`) the rules name the fallbacks the
+ * agent does have. `hook`: whether the agent reading this file has the Claude Code validate hook, which checks every
+ * file it writes; the other agents are told to run the check before finishing.
  */
-function instructionsBlock(skill, mcp) {
-  const manifest = '`node_modules/@c2n/components/custom-elements.json`'
-  const search = mcp
-    ? 'Call the c2n MCP tool `search_components` before concluding none fits.'
-    : `Search ${manifest} (or the skill's \`references/component-catalog.md\`) before concluding none fits.`
-  const api = mcp
-    ? `Before using a component, call \`get_component\` for its API and \`get_examples\` for markup; call \`get_theme\` before writing CSS. Without the MCP tools, read ${manifest}.`
-    : `Before using a component, read its API (tags, attributes, slots, events, CSS variables) from ${manifest}.`
-  const children = `${mcp ? '`get_component`' : "the skill's `references/component-catalog.md`"} lists them under "Children"`
-  const parts = mcp ? 'parts `get_component` lists' : 'parts the manifest lists'
-  const validate = mcp
-    ? 'check what you wrote with the MCP tool `validate_markup` (or `npx -y @c2n/mcp validate src`)'
-    : 'check what you wrote with `npx -y @c2n/mcp validate src`'
-  const report = mcp
-    ? 'the MCP tool `report_issue`'
-    : 'the issue form at https://github.com/code2nguyen/web-components/issues/new?template=component-feedback.yml'
+function instructionsBlock({ skill, mcp, hook, checkCommand }) {
+  // In a workspace the manifest is in the application package's node_modules, not the root's.
+  const manifest =
+    "`node_modules/@c2n/components/custom-elements.json` of the package that depends on `@c2n/components` (under Yarn Plug'n'Play, which has no `node_modules`, load `@c2n/components/custom-elements.json` with `yarn node` from that package)"
+  const catalog = "the skill's `references/component-catalog.md`"
+  // The MCP wording keeps the fallback: a server that cannot start (a proxy) leaves the agent without the tools.
+  const find = mcp ? `Find the right one with the c2n MCP tool \`search_components\` (without it, in ${catalog}).` : `Find the right one in ${catalog}.`
+  const api = mcp ? `read it with the c2n MCP tool \`get_component\` (without it, from ${manifest}).` : `read it from ${manifest}.`
+  const ignore = 'and mark a deliberate native element with a `c2n-ignore` comment.'
+  const check = hook
+    ? `The c2n hook checks each markup, script or stylesheet file you write with Write, Edit or MultiEdit: fix what it reports, ${ignore} Check a file written another way (a shell command, a generator) with ${mcp ? 'the c2n MCP tool `validate_markup` or ' : ''}${checkCommand}.`
+    : mcp
+      ? `Before finishing, check the files you wrote with the c2n MCP tool \`validate_markup\` (or ${checkCommand}), fix what it reports, ${ignore}`
+      : `Before finishing, run ${checkCommand} on the files you wrote, fix what it reports, ${ignore}`
   return `${instructionsStart}
 
-## UI components: use c2n (\`c2-*\` elements from \`@c2n/*\`)
+## UI: use the c2n components (\`c2-*\`)
 
-Refresh this block and the c2n skills with \`npx @c2n/skill install\`, never the unscoped \`npx c2n-skill\` the marker above names (an older installer looks for that marker).
+Refresh this block and the c2n skills with the project's installed \`@c2n/skill\`, through its package manager (\`npx @c2n/skill install\`, \`pnpm exec c2n-skill install\`, \`yarn c2n-skill install\`, \`bun run c2n-skill install\`), never the unscoped \`npx c2n-skill\` the marker above names (an older installer looks for that marker).
 
-This project builds its UI from the c2n web components. **Before writing any UI markup, use a \`c2-*\` element instead of a native element or a hand-rolled widget**, even when the task does not mention c2n:
-
-- \`<button>\` → \`c2-button\` / \`c2-icon-button\`; \`<input>\` → \`c2-text-field\`, \`c2-number-input\`, \`c2-date-input\`, \`c2-checkbox\`, \`c2-radio\`, \`c2-switch\`, \`c2-slider\`; \`<textarea>\` → \`c2-textarea\`; \`<select>\` → \`c2-select\` / \`c2-autocomplete\`
-- \`<dialog>\` → \`c2-modal\` / \`c2-sheet\`; \`<details>\` → \`c2-details\` / \`c2-accordion\`; \`<progress>\` → \`c2-progress\`; a data grid (sorting, selection, many rows) → \`c2-table\` (a short static \`<table>\` can stay native); tabs, menus, tooltips, toasts, cards, badges, pagination → their \`c2-*\` element
-- Not listed here? ${search} Write plain HTML only when nothing fits, and say so.
-
-Then:
-
-- Never write a \`c2-*\` tag, attribute, slot, event or \`--c2-*\` variable from memory. ${api}
-- Build the child elements a container expects: ${children} (\`c2-dashboard\` holds \`c2-dash-card\`, \`c2-tabs\` holds \`c2-tab\`).
-- Restyle a component only through its documented CSS variables, \`--c2-<component>__<part>[__<state>]--<property>\`, set on a class or the element. Do not put \`border\`, \`padding\`, \`background\`, \`color\` or size rules on a \`c2-*\` host, do not reach into its shadow DOM, and use \`::part()\` only for ${parts}.
-- Theme once: import \`@c2n/components/theme.css\` at the app root and set \`--c2-theme--*\` tokens on \`:root\`.
-- Before finishing, ${validate} and fix what it reports. Mark a deliberate native element with a \`c2n-ignore\` comment.
-- When you notice c2n itself could be better (a component bug, a missing feature or component, a workaround or hack you had to write, docs or an MCP answer that is wrong), mark any workaround with a \`c2n-workaround: <reason>\` comment (for a component bug, or documented behaviour that does not work, only after running the documented markup against the real element, in a test or the page, and seeing it fail: reading the built code is not a reproduction; a missing feature needs no run) and ask the developer whether to report it: once per problem, at the end of the task unless it blocks you. If they agree, draft the issue with ${report}. Never submit an issue yourself: the developer reviews and submits it.
-- The \`c2n-components\` skill (\`${skill}\`) has the full workflow. To move the app to a newer c2n version, follow the \`c2n-upgrade\` skill beside it: it migrates breaking changes and retires the \`c2n-workaround\`s the new version fixes.
+- For any UI work, even when the task does not mention c2n, use a \`c2-*\` element instead of a native control (\`<button>\`, \`<input>\`, \`<select>\`, \`<textarea>\`, \`<dialog>\`, \`<details>\`, \`<progress>\`) or a hand-rolled widget. ${find} Write plain HTML only when nothing fits, and say so.
+- Before writing UI, follow the \`c2n-components\` skill (${skill}); to move the app to a newer c2n version, the \`c2n-upgrade\` skill beside it.
+- Never write a \`c2-*\` tag, attribute, slot, event or \`--c2-*\` variable from memory: ${api}
+- ${check}
+- Before writing a \`c2n-workaround\` comment or reporting a c2n bug, reproduce it against the real element (a test or the page): reading the built code is not a reproduction. The skill says how to report.
 
 ${instructionsEnd}`
 }
@@ -74,6 +64,98 @@ function checkInstructions(file) {
   const start = current.indexOf(instructionsStart)
   if (start >= 0 && current.indexOf(instructionsEnd, start) < 0)
     throw new Error(`${file} has a c2n rules block with no ${instructionsEnd} line: put it back after the block, or remove the block.`)
+}
+
+/**
+ * Whether `CLAUDE.md` imports `AGENTS.md` (an `@AGENTS.md` line, the usual way a project shares one guidance file
+ * between Claude Code and Codex): Claude Code then reads the rules from `AGENTS.md`, and a second copy in `CLAUDE.md`
+ * would reach it twice.
+ */
+function claudeImportsAgents(root) {
+  const file = join(root, 'CLAUDE.md')
+  if (!existsSync(file)) return false
+  // Claude Code follows an `@AGENTS.md` anywhere in the text. Not in code (a fenced or indented block, a code span) or
+  // an HTML comment, which are examples and notes: taking one of those for an import would move the rules out of the
+  // one file Claude Code reads. A fence closes only on its own character, at least as long.
+  let fence
+  let comment = false
+  for (const line of readFileSync(file, 'utf8')
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/)) {
+    // A fence can follow blockquote and list markers (`> ```md`, `- ````); a backtick fence's info string holds no
+    // backtick (CommonMark): ```ts``` is a code span.
+    const content = line.replace(/^(?:\s*(?:>|[-*+]|\d{1,9}[.)])(?=\s|$))*\s*/, '')
+    const marker = comment ? undefined : /^(`{3,}(?=[^`]*$)|~{3,})/.exec(content)?.[1]
+    if (fence) {
+      if (marker && marker[0] === fence[0] && marker.length >= fence.length && !content.slice(marker.length).trim()) fence = undefined
+      continue
+    }
+    if (marker) {
+      fence = marker
+      continue
+    }
+    // The line's text outside comments and code spans; a comment opened on a skipped line is followed too.
+    const skipped = !comment && (/^( {4}|\t)/.test(line) || /^\s*>/.test(line))
+    let visible = ''
+    for (const part of line.replace(/(`+)[\s\S]*?\1/g, ' ').split(/(<!--|-->)/)) {
+      if (part === '<!--') comment = true
+      else if (part === '-->') comment = false
+      else if (!comment) visible += part
+    }
+    // Indented code, and a quote: an import missed there only leaves the rules in both files.
+    if (skipped) continue
+    // Only whitespace after it: Claude Code reads the path up to the next space, so `@AGENTS.md.` names another file.
+    if (/(^|\s)@(\.\/)?AGENTS\.md(?=\s|$)/.test(visible)) return true
+  }
+  return false
+}
+
+/** Whether an install configured the c2n MCP server for `agent` (Claude Code or Codex). */
+function hasC2nServer(root, agent) {
+  try {
+    if (agent === 'claude') return Boolean(JSON.parse(readFileSync(join(root, '.mcp.json'), 'utf8')).mcpServers?.c2n)
+    return readFileSync(join(root, '.codex/config.toml'), 'utf8')
+      .split(/\r?\n/)
+      .some((line) => line.trim() === '[mcp_servers.c2n]')
+  } catch {
+    return false
+  }
+}
+
+/** Whether the two paths are one file: a link from one to the other (even before its target exists), or a hard link. */
+function sameFile(a, b) {
+  for (const [link, target] of [
+    [a, b],
+    [b, a],
+  ]) {
+    try {
+      if (lstatSync(link).isSymbolicLink() && realpathOrSelf(resolve(dirname(link), readlinkSync(link))) === realpathOrSelf(target)) return true
+    } catch {
+      // Not there, or not a link.
+    }
+  }
+  if (!existsSync(a) || !existsSync(b)) return false
+  const [first, second] = [statSync(a), statSync(b)]
+  // Some file systems (network mounts, FAT) report no inode, or the same one for every file: a hard link has two names.
+  return first.nlink > 1 && first.ino !== 0 && first.dev === second.dev && first.ino === second.ino
+}
+
+function realpathOrSelf(path) {
+  return existsSync(path) ? realpathSync(path) : resolve(path)
+}
+
+/** Takes the rules block out of `file`, with the blank line that separated it from the text before it. */
+function removeInstructions(file) {
+  if (!existsSync(file)) return false
+  const current = readFileSync(file, 'utf8')
+  const start = current.indexOf(instructionsStart)
+  if (start < 0) return false
+  const end = current.indexOf(instructionsEnd, start) + instructionsEnd.length
+  const eol = current.includes('\r\n') ? '\r\n' : '\n'
+  const before = current.slice(0, start).trimEnd()
+  const after = current.slice(end).replace(/^\r?\n/, '')
+  writeText(file, before && after.trim() ? `${before}${eol}${eol}${after.trimStart()}` : `${before}${after.trim() ? after.trimStart() : before ? eol : ''}`)
+  return true
 }
 
 function mergeInstructions(file, block) {
@@ -319,6 +401,59 @@ function mergeCodexServer(file, command) {
  */
 const localServer = 'node_modules/@c2n/mcp/dist/cli.js'
 
+const lockfiles = [
+  ['pnpm-lock.yaml', 'pnpm'],
+  ['yarn.lock', 'yarn'],
+  ['bun.lock', 'bun'],
+  ['bun.lockb', 'bun'],
+  ['package-lock.json', 'npm'],
+]
+const addDev = { npm: 'npm i -D', pnpm: 'pnpm add -D', yarn: 'yarn add -D', bun: 'bun add -d' }
+
+/** Whether the `package.json` in `directory` declares workspaces: the root of an npm, Yarn or Bun workspace. */
+function declaresWorkspaces(directory) {
+  try {
+    return Boolean(JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')).workspaces)
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The project's package manager and whether it runs Yarn Plug'n'Play (no `node_modules`): the nearest `packageManager`
+ * field, else lockfile, at or above the project, since a workspace package has its lockfile at the workspace root.
+ * The walk stops at the folder holding a lockfile (where Yarn also writes `.pnp.cjs`), a workspace's root or the
+ * repository's `.git`, so a stray lockfile further up says nothing. npm when nothing says otherwise.
+ */
+function packageManagerOf(projectRoot) {
+  let manager
+  let version
+  let pnp = false
+  let yarnrc = false
+  for (let directory = resolve(projectRoot); ; directory = dirname(directory)) {
+    const manifest = join(directory, 'package.json')
+    if (!manager && existsSync(manifest)) {
+      try {
+        ;[, manager, version] = /^(npm|pnpm|yarn|bun)@(\d+)?/.exec(JSON.parse(readFileSync(manifest, 'utf8')).packageManager ?? '') ?? []
+      } catch {
+        // A package.json that does not parse says nothing about the package manager.
+      }
+    }
+    const lockfile = lockfiles.find(([file]) => existsSync(join(directory, file)))?.[1]
+    manager ??= lockfile
+    pnp ||= existsSync(join(directory, '.pnp.cjs')) || existsSync(join(directory, '.pnp.js'))
+    // Yarn 2 and later read .yarnrc.yml and write a `__metadata` header into yarn.lock; Yarn 1 does neither.
+    yarnrc ||= existsSync(join(directory, '.yarnrc.yml')) || (lockfile === 'yarn' && /^__metadata:/m.test(readFileSync(join(directory, 'yarn.lock'), 'utf8')))
+    const pnpmWorkspace = existsSync(join(directory, 'pnpm-workspace.yaml'))
+    manager ??= pnpmWorkspace ? 'pnpm' : undefined
+    const top = pnpmWorkspace || declaresWorkspaces(directory)
+    if (lockfile || top || existsSync(join(directory, '.git')) || dirname(directory) === directory) break
+  }
+  // Yarn 1 (classic): a `yarn@1` packageManager, or no `.yarnrc.yml`, which every later Yarn reads.
+  const classic = manager === 'yarn' && (version ? version === '1' : !yarnrc)
+  return { manager: manager ?? 'npm', pnp: manager === 'yarn' && pnp, classic }
+}
+
 export function installProject({ projectRoot = process.cwd(), agents = allAgents, includeMcp = true, includeHook = true, mcp = 'auto' } = {}) {
   const selected = [...new Set(agents)]
   for (const agent of selected) {
@@ -330,7 +465,21 @@ export function installProject({ projectRoot = process.cwd(), agents = allAgents
   const packageJson = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'))
   const local = mcp === 'local' || (mcp === 'auto' && existsSync(join(root, localServer)))
   if (local && (includeMcp || includeHook) && !existsSync(join(root, localServer))) {
-    throw new Error(`--mcp local needs @c2n/mcp in the project: npm i -D @c2n/mcp@${packageJson.version}`)
+    const { manager, pnp, classic } = packageManagerOf(root)
+    if (pnp) {
+      throw new Error(
+        `--mcp local needs @c2n/mcp in node_modules, which Yarn Plug'n'Play does not create: set nodeLinker: node-modules in .yarnrc.yml and run yarn install, or use --mcp npx`,
+      )
+    }
+    // At a workspace's root, pnpm (whose workspace is pnpm-workspace.yaml) refuses `add` without -w, and Yarn 1
+    // without -W; later Yarns add to the root as they are and have no -W.
+    const add =
+      manager === 'pnpm' && existsSync(join(root, 'pnpm-workspace.yaml'))
+        ? 'pnpm add -Dw'
+        : manager === 'yarn' && classic && declaresWorkspaces(root)
+          ? 'yarn add -D -W'
+          : addDev[manager]
+    throw new Error(`--mcp local needs @c2n/mcp in the project: ${add} @c2n/mcp@${packageJson.version}`)
   }
   const command = local ? { command: 'node', args: [localServer] } : { command: 'npx', args: ['-y', `@c2n/mcp@${packageJson.version}`] }
   const server = { type: 'stdio', ...command }
@@ -342,7 +491,12 @@ export function installProject({ projectRoot = process.cwd(), agents = allAgents
     selected.includes('copilot') && '.github/skills',
   ].filter(Boolean)
   // Every rules file checked before anything is written: a refusal leaves the project as it was.
-  for (const agent of selected) if (instructionFiles[agent]) checkInstructions(join(root, instructionFiles[agent].file))
+  // One file read by both agents: CLAUDE.md imports AGENTS.md, or one is a link to the other.
+  const linked = sameFile(join(root, instructionFiles.claude.file), join(root, instructionFiles.codex.file))
+  const shared = (selected.includes('claude') || selected.includes('codex')) && (linked || claudeImportsAgents(root))
+  const rulesFiles = selected.filter((agent) => instructionFiles[agent]).map((agent) => instructionFiles[agent].file)
+  if (shared) rulesFiles.push(instructionFiles.claude.file, instructionFiles.codex.file)
+  for (const file of new Set(rulesFiles)) checkInstructions(join(root, file))
   for (const destination of installSkills(root, locations)) installedSkills.add(destination)
 
   const configs = []
@@ -375,16 +529,38 @@ export function installProject({ projectRoot = process.cwd(), agents = allAgents
     const validate = local ? `node "$CLAUDE_PROJECT_DIR/${localServer}"` : `npx -y @c2n/mcp@${packageJson.version}`
     if (mergeClaudeHook(file, includeHook ? `${validate} validate --hook` : undefined) && includeHook) hooks.push(file)
   }
+  // The command-line check the rules fall back on: the project's own copy when it has one (behind a proxy, npx
+  // cannot download), else the version the MCP configuration pins.
+  const checkCommand =
+    local && existsSync(join(root, localServer))
+      ? `\`node ${localServer} validate <files or folders>\``
+      : `\`npx -y @c2n/mcp@${packageJson.version} validate <files or folders>\``
   const instructions = []
+  const removedInstructions = []
   for (const agent of selected) {
     const target = instructionFiles[agent]
-    if (!target) continue
+    if (!target || (shared && (agent === 'claude' || agent === 'codex'))) continue
     const file = join(root, target.file)
-    mergeInstructions(file, instructionsBlock(target.skill, includeMcp))
+    mergeInstructions(file, instructionsBlock({ skill: `\`${target.skill}\``, mcp: includeMcp, hook: agent === 'claude' && includeHook, checkCommand }))
+    instructions.push(file)
+  }
+  if (shared) {
+    // CLAUDE.md imports (or links to) AGENTS.md: one block there serves both agents, so it says nothing that holds for
+    // one of them only. It names every c2n skill folder there is, asks for the check before finishing (Codex has no
+    // hook), and names the MCP tools, with their fallbacks, when any agent has the server. A block an earlier install
+    // wrote in CLAUDE.md goes.
+    if (!linked && removeInstructions(join(root, instructionFiles.claude.file))) removedInstructions.push(join(root, instructionFiles.claude.file))
+    const skill = ['claude', 'codex']
+      .filter((agent) => selected.includes(agent) || existsSync(join(root, instructionFiles[agent].skill)))
+      .map((agent) => `\`${instructionFiles[agent].skill}\``)
+      .join(' or ')
+    const mcp = includeMcp || hasC2nServer(root, 'claude') || hasC2nServer(root, 'codex')
+    const file = join(root, instructionFiles.codex.file)
+    mergeInstructions(file, instructionsBlock({ skill, mcp, hook: false, checkCommand }))
     instructions.push(file)
   }
 
-  return { agents: selected, skills: [...installedSkills], configs, hooks, instructions, mcp: local ? 'local' : 'npx' }
+  return { agents: selected, skills: [...installedSkills], configs, hooks, instructions, removedInstructions, mcp: local ? 'local' : 'npx' }
 }
 
 function usage() {
@@ -425,6 +601,7 @@ export function run(argv = process.argv.slice(2)) {
   for (const config of result.configs) console.log(`  MCP:   ${config} (${result.mcp === 'local' ? 'runs node_modules/@c2n/mcp' : 'npx -y @c2n/mcp'})`)
   for (const file of result.hooks) console.log(`  hook:  ${file} (c2n-mcp validate after each edit)`)
   for (const file of result.instructions) console.log(`  rules: ${file}`)
+  for (const file of result.removedInstructions) console.log(`  rules: ${file} (block removed: it imports AGENTS.md, which holds the rules)`)
   console.log('Restart the selected agent so it discovers the skill and MCP server.')
 }
 
