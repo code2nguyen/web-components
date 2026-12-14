@@ -1,6 +1,6 @@
 {
   "name": "@c2n/symbols",
-  "version": "1.0.37",
+  "version": "1.0.38",
   "type": "module",
   "main": "dist/index.js",
   "sideEffects": true,

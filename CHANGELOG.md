@@ -3,6 +3,17 @@
 All `@c2n/*` packages are versioned together. This file is generated from the commit history by
 `pnpm run changelog` — do not edit it by hand.
 
+## [1.0.38](https://github.com/code2nguyen/web-components/releases/tag/v1.0.38) — 2026-12-14
+
+### Features
+
+- **notepad:** Add memo pad and expanded paper styling ([568ad5a](https://github.com/code2nguyen/web-components/commit/568ad5a))
+
+### Fixes
+
+- **notepad:** Address PR review feedback ([bb0909a](https://github.com/code2nguyen/web-components/commit/bb0909a))
+- **swipe-action:** Close the row when focus goes back from its actions to its content ([6681fcf](https://github.com/code2nguyen/web-components/commit/6681fcf))
+
 ## [1.0.37](https://github.com/code2nguyen/web-components/releases/tag/v1.0.37) — 2026-12-12
 
 ### Fixes
