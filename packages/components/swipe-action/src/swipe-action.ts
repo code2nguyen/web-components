@@ -88,9 +88,10 @@ const FULL_SWIPE_RATIO = 0.6
  * left to the page so a list still scrolls.
  *
  * Keyboard: by default the actions stay in the Tab order and in the accessibility tree while hidden, and focusing one
- * opens its side. Give an action `aria-keyshortcuts` (`Delete`, `E`, `Shift+Delete`) and that key runs it while focus
- * is on the row's content; a row with shortcuts takes its closed actions out of the Tab order, so a list of rows (each
- * wrapping a `c2-list-item` in a `c2-list`) stays one Tab stop with arrow keys between rows, as in `c2-reorder-list`.
+ * opens its side; focus moving back to the row's content (unless a drag there settles the row) or out of the row closes
+ * it. Give an action `aria-keyshortcuts` (`Delete`, `E`, `Shift+Delete`) and that key runs it while focus is on the
+ * row's content; a row with shortcuts takes its closed actions out of the Tab order, so a list of rows (each wrapping a
+ * `c2-list-item` in a `c2-list`) stays one Tab stop with arrow keys between rows, as in `c2-reorder-list`.
  * Name the shortcuts somewhere a screen reader reads them, such as the row's description. A `c2-list` lets its rows
  * swipe only with its `swipeable` attribute: without it a row inside the list stays still, and its actions are hidden
  * and inert.
@@ -183,6 +184,12 @@ export class SwipeAction extends LitElement {
   /** Set after a drag or a tap that closed the row, so the click that follows does not reach the content. */
   private swallowClick = false
 
+  /** True from a press on the content to the end of its task, which is when the browser moves focus for it. */
+  private pressing = false
+
+  /** Focus left the actions for the content during the press: the press closes the row when it ends without a drag. */
+  private closeOnRelease = false
+
   /** Reveals one side's actions. */
   show(side: SwipeActionSide): void {
     this.open = side
@@ -198,6 +205,7 @@ export class SwipeAction extends LitElement {
     this.addEventListener('keydown', this.handleKeydown)
     this.addEventListener('focusin', this.handleFocusIn)
     this.addEventListener('focusout', this.handleFocusOut)
+    this.addEventListener('pointerdown', this.handlePressStart, true)
     this.addEventListener(SWIPE_CONTAINER_EVENT, this.handleContainerSetting)
     // Moved while open (a keyed list reordering its rows): `updated` sees no change to `open`, so listen again here.
     if (this.open) document.addEventListener('pointerdown', this.handleOutsidePointerDown, true)
@@ -214,6 +222,7 @@ export class SwipeAction extends LitElement {
     this.removeEventListener('keydown', this.handleKeydown)
     this.removeEventListener('focusin', this.handleFocusIn)
     this.removeEventListener('focusout', this.handleFocusOut)
+    this.removeEventListener('pointerdown', this.handlePressStart, true)
     this.removeEventListener(SWIPE_CONTAINER_EVENT, this.handleContainerSetting)
     this.containerSwipeable = undefined
     document.removeEventListener('pointerdown', this.handleOutsidePointerDown, true)
@@ -328,6 +337,28 @@ export class SwipeAction extends LitElement {
     }
   }
 
+  /** Reads and clears `closeOnRelease`: it belongs to one press. */
+  private takeCloseOnRelease(): boolean {
+    const close = this.closeOnRelease
+    this.closeOnRelease = false
+    return close
+  }
+
+  /**
+   * Capture, so the press is known before a handler inside the content moves focus. Focus moving from an action to the
+   * content during the press is left to the press: a tap still only closes the row, and a drag does not close it first.
+   */
+  private handlePressStart = (event: PointerEvent): void => {
+    if (this.swipeOff || (event.pointerType === 'mouse' && event.button !== 0) || this.slotOf(event.target as Element)) return
+    this.closeOnRelease = false
+    this.pressing = true
+    setTimeout(() => {
+      this.pressing = false
+      // Content that stopped the press before the row saw it: no press will settle the row, so close it now.
+      if (!this.gesture && this.takeCloseOnRelease()) this.setOpen('')
+    })
+  }
+
   private handlePointerMove = (event: PointerEvent): void => {
     const gesture = this.gesture
     if (!gesture || gesture.pointerId !== event.pointerId) return
@@ -338,6 +369,7 @@ export class SwipeAction extends LitElement {
       if (Math.abs(dy) > Math.abs(dx)) {
         // A vertical drag belongs to the page.
         this.gesture = undefined
+        if (this.takeCloseOnRelease()) this.setOpen('')
         return
       }
       gesture.dragging = true
@@ -353,17 +385,21 @@ export class SwipeAction extends LitElement {
     const gesture = this.gesture
     if (!gesture || gesture.pointerId !== event.pointerId) return
     this.gesture = undefined
+    const closeOnRelease = this.takeCloseOnRelease()
     if (!gesture.dragging) {
       // A tap on an open row closes it instead of activating the content.
       if (this.open && event.type === 'pointerup') {
         this.swallowClick = true
         this.setOpen('')
-      }
+      } else if (closeOnRelease) this.setOpen('')
       return
     }
     const offset = this.dragOffset ?? 0
     this.dragOffset = null
-    if (event.type === 'pointercancel') return
+    if (event.type === 'pointercancel') {
+      if (closeOnRelease) this.setOpen('')
+      return
+    }
     this.swallowClick = true
     if (offset !== 0 && this.isArmed(offset)) {
       this.triggerFullSwipe(offset > 0 ? 'start' : 'end')
@@ -454,24 +490,39 @@ export class SwipeAction extends LitElement {
   private isFromContent(event: KeyboardEvent): boolean {
     const origin = event.composedPath()[0]
     if (origin instanceof HTMLElement && (origin.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(origin.tagName))) return false
-    let child = event.target as Element | null
-    while (child && child.parentElement !== this) child = child.parentElement
-    const slot = child?.getAttribute('slot')
-    return !!child && slot !== 'start' && slot !== 'end'
+    const target = event.target as Element
+    return target !== this && !this.slotOf(target)
   }
 
   /** Focus moving onto an action shows its side, so the hidden actions are usable from the keyboard. */
   private handleFocusIn = (event: FocusEvent): void => {
     if (this.swipeOff) return
-    let child = event.target as Element | null
-    while (child && child.parentElement !== this) child = child.parentElement
-    const slot = child?.getAttribute('slot')
-    if (slot === 'start' || slot === 'end') this.setOpen(slot)
+    const slot = this.slotOf(event.target as Element | null)
+    if (!slot) return
+    // Focus is back on an action: a close left to an earlier press no longer applies.
+    this.closeOnRelease = false
+    this.setOpen(slot)
   }
 
+  /**
+   * Focus leaving the row, or going back from an action to the row's content (Shift+Tab to the list's current row),
+   * hides the actions again: focus moving onto an action is what showed them.
+   */
   private handleFocusOut = (event: FocusEvent): void => {
+    if (!this.open) return
     const next = event.relatedTarget as Node | null
-    if (this.open && (!next || !this.contains(next))) this.setOpen('')
+    if (!next || !this.contains(next)) return this.setOpen('')
+    if (!this.slotOf(event.target as Element | null) || this.slotOf(next as Element)) return
+    if (this.pressing) this.closeOnRelease = true
+    else this.setOpen('')
+  }
+
+  /** The action side (`start` or `end`) a node inside the row belongs to, or `''` for the row's content. */
+  private slotOf(node: Element | null): '' | 'start' | 'end' {
+    let child = node
+    while (child && child.parentElement !== this) child = child.parentElement
+    const slot = child?.getAttribute('slot')
+    return slot === 'start' || slot === 'end' ? slot : ''
   }
 
   private handleOutsidePointerDown = (event: PointerEvent): void => {
