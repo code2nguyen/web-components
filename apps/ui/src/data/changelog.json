@@ -2,6 +2,39 @@
   "repository": "https://github.com/code2nguyen/web-components",
   "releases": [
     {
+      "version": "1.0.38",
+      "date": "2026-12-14",
+      "sections": [
+        {
+          "type": "feat",
+          "title": "Features",
+          "items": [
+            {
+              "scopes": ["notepad"],
+              "text": "Add memo pad and expanded paper styling",
+              "hash": "568ad5a"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "title": "Fixes",
+          "items": [
+            {
+              "scopes": ["notepad"],
+              "text": "Address PR review feedback",
+              "hash": "bb0909a"
+            },
+            {
+              "scopes": ["swipe-action"],
+              "text": "Close the row when focus goes back from its actions to its content",
+              "hash": "6681fcf"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.0.37",
       "date": "2026-12-12",
       "sections": [
