@@ -1,6 +1,6 @@
 ---
 title: 'Notepad'
-description: 'A rich-text notepad that looks like paper: handwriting on ruled lines, a formatting toolbar over the selection, checklists and tear-off pages.'
+description: 'Write on ruled paper or a colour-coded memo. Edit Markdown titles, lists, links and hashtags directly on the page.'
 category: 'Planning'
 intents:
   - 'Let users jot notes on a page that looks like ruled paper.'
@@ -39,6 +39,12 @@ The examples use icons from the separate `@c2n/feather-icons` package: `npm inst
   <c2-notepad class="note" paper-picker label="Meeting notes" placeholder="Write something…" value="Thursday sync
 Ship the notepad **behind a flag**
 Ask about the <span data-ink=&quot;red&quot;>night paper</span>"><span slot="header">Notes · Oct 1</span></c2-notepad>
+</div>
+<div data-label="Memo">
+  <c2-notepad class="note" pad="memo" paper-color="yellow" paper-picker label="AI Readiness" value="# AI Readiness
+- https://docs.factory.com/factory-app/quickstart
+- Review the onboarding guide
+#AI #research"></c2-notepad>
 </div>
 <div data-label="Checklist">
   <c2-notepad class="note" label="Groceries" value="- [x] Oat milk
@@ -83,7 +89,7 @@ The toolbar opens when a selection settles in the page and closes on Escape, whe
 
 In the toolbar, the arrow keys move between buttons and Escape goes back to the page. On the ink or highlighter button, ArrowDown or Enter opens its colours, the arrow keys move between them, and Escape closes them. `toolbar="none"` keeps the shortcuts and hides the strip. `marks="bold italic"` limits what can be applied, through the toolbar, the shortcuts and pasted content. Buttons slotted into `toolbar` are added at the end of the strip.
 
-Nothing changes the line height, so no format can push text off the ruled lines. That is why there are no headings or font sizes.
+Formatting keeps the line height fixed, so text stays on the ruled lines. Headings use the same line height, and the toolbar has no font-size control.
 
 ## Your own colours
 
@@ -168,9 +174,27 @@ notepad.value = '- [ ] Call the bank'
 
 `input` fires on every edit, after `value` is updated. `change` fires when the notepad loses focus with a changed value. Writing the emitted value straight back, as `v-model` does, keeps the caret where it is. `c2-notepad` is form-associated: it submits `value` under `name`, supports `required` and `maxlength` (which counts plain-text characters), resets with its form, and follows a disabled fieldset.
 
+## Memo titles and bullets
+
+Choose **Memo** in Paper or set `pad="memo"` for a compact note with blank paper by default. Type `# ` followed by a title on the first line. The title stays in the same editor as the body, so you can select across both and undo changes together. Press Enter to continue in the body or Backspace at the start of the title to remove its formatting.
+
+Every pad understands `# ` for a heading and `- ` for a bullet. Enter continues a list and Enter on an empty bullet ends it. Start a literal line with `\# ` or `\- ` in stored Markdown. Checklists still use `- [ ] `.
+
+A memo gives its first heading a coloured bar. Set `--c2-notepad__memo--background` and `--c2-notepad__memo--color` to customise it. With `paper-picker`, click the emoji to jump to the icon choices. The default is 📄. Set `paper-icon=""` to hide it. A slotted header keeps its own row and replaces the icon.
+
+## Hashtags
+
+Type `#research`, `#équipe` or `#dev-tools` on any pad. Tags stay editable in the Markdown. A space after `#` starts a heading at the beginning of a line. Fragments in links such as `https://example.com/#setup` stay part of the address.
+
+Read `notepad.hashtags` on `input` for the distinct tags in reading order, including the leading `#` and preserving case. Set `--c2-notepad__hashtag--color` and `--c2-notepad__hashtag--background` to change the ink and tint.
+
 ## Links
 
-A web address written on the page (`https://…`, `http://…` or `www.…`) is drawn as a link: a click, or Alt+Enter with the caret in it, opens it in a new tab, on a read-only page as well. Nothing is added to the value, where the address stays plain text, and editing it into something else removes the link. A link keeps the ink it is written in under a dotted line; `--c2-notepad__link--color` and `--c2-notepad__link--text-decoration` restyle it. `link-open` fires before the tab opens: cancel it to open `detail.href` your own way, such as inside the application.
+Every pad shows web addresses (`https://…`, `http://…` and `www.…`) in blue with a dotted underline. Hover to highlight a link. The address stays plain text in the value. Edit it into something else and the link disappears.
+
+Press Alt+Enter with the caret in a link to open it in a new tab. In an editable memo, click to edit and Ctrl-click or Cmd-click to open. On other pads and read-only pages, click to open.
+
+Set `--c2-notepad__link--color` and `--c2-notepad__link--text-decoration` to restyle links. Cancel `link-open` to handle `detail.href` in your app.
 
 ```ts tag=CodeBlock
 notepad.addEventListener('link-open', (event) => {
@@ -190,21 +214,24 @@ notepad.addEventListener('page-tear', (event) => archive.push(event.detail.value
 
 ## Choosing the paper
 
-Set `paper-picker` to add a "Paper" button at the top of the sheet. It behaves like a hover card: point at it and a small card opens under it, with an arrow pointing at the button. Click or tap the button to keep the card open; from the keyboard, Enter opens it with the focus on the current choice. The card has three groups:
+Set `paper-picker` to add a "Paper" button at the top of the sheet. It behaves like a hover card: point at it and a small card opens under it, with an arrow pointing at the button. Click or tap the button to keep the card open; from the keyboard, Enter opens it with the focus on the current choice. The card offers the following choices.
 
-- **Pad**: notebook (spiral binding, red margin), legal pad (canary paper, glued top, double margin, wide rules), sticky note (no binding, curled corner, larger writing, and a random tilt) and index card (white card, red headline, tight rules).
+- **Pad**: notebook (spiral binding, red margin), legal pad (canary paper, glued top, double margin, wide rules), sticky note (no binding, curled corner, larger writing, and a random tilt), index card (white card, red headline, tight rules) and memo (compact sheet with an editable title).
 - **Lines**: lined, grid, dot grid and blank.
-- **Paper**: six colours, each of which sets the sheet and its ink together. The first is the pad's own colour (white, canary, lemon, card or cream); the others are yellow, green, blue, pink and night, a dark sheet with light ink.
+- **Paper** offers the pad’s original colour, ten accents (yellow, pink, orange, green, blue, violet, red, teal, mint and lavender) and Night. Night stays dark in either theme.
+- **Icon** (Memo only) lets the writer choose an emoji or remove it. Switching pads keeps this choice.
 
-The three groups combine, so an index card can have a grid or a sticky note can be pink. The arrow keys move between choices and pick as they go (up and down move a whole row), and Escape closes the card.
+The groups combine, so an index card can have a grid or a sticky note can be pink. The arrow keys move between choices and pick as they go (up and down move a whole row), and Escape closes the card.
 
-The choice is held in three reflected properties, `pad`, `paper` and `paperColor` (`paper-color`), which you can also set yourself without the picker. The picker fires `paper-change` with all three, so the app can remember each writer's choice:
+The picker fires `paper-change` with `pad`, `paper` and `paperColor` (`paper-color`). On a memo it also includes `paperIcon` (`paper-icon`). You can set these properties without the picker. Store these preferences separately from the Markdown.
 
 ```ts tag=CodeBlock
-notepad.addEventListener('paper-change', (event) => savePreference(event.detail.pad, event.detail.paper, event.detail.paperColor))
+notepad.addEventListener('paper-change', (event) => savePreference(event.detail))
 ```
 
 A pad is only a preset of the paper's CSS variables: binding, corners, shadow, line spacing, margin and the size of the writing. A variable you set on the element, or on a class on it, still wins over the preset, so you can tune a pad without leaving it. A sticky note leans as if stuck on by hand, at a random angle between 1° and 4° either way, picked again each time the pad is switched to a sticky note; set `--c2-notepad__sheet--rotate` to choose the angle, or `0deg` to keep it straight. Each pad's colour has its own variable (`--c2-notepad__pad-legal--background`, `--c2-notepad__pad-sticky--background`, `--c2-notepad__pad-index-card--background`); the notebook uses `--c2-notepad__sheet--background`. Under `@c2n/theme` these darken with the surface in dark mode.
+
+Every pad shares the same ten colours. Light mode uses pale paper and dark ink. Dark mode uses deep tints and light ink. Memo titles use a brighter shade of the paper colour that softens in dark mode. Compare the [paper styles](/web-components/components/notepad/gallery/#paper-and-binding). Try the [live palette](/web-components/components/notepad/gallery/#memo-colours) and switch the site theme.
 
 The colours are still CSS variables: `--c2-notepad__paper-yellow--background` and `--c2-notepad__paper-yellow--color` (and the same pair for each colour) decide what each choice looks like. Under `@c2n/theme` the pastel papers darken with the surface in dark mode and their inks lighten.
 

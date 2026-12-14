@@ -29,6 +29,7 @@ declare module 'react' {
         maxlength?: Attribute
         'no-images'?: Attribute
         'error-text'?: Attribute
+        'paper-icon'?: Attribute
         'paper-color'?: Attribute
         'paper-picker'?: Attribute
         'actions-placement'?: Attribute

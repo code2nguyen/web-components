@@ -7,6 +7,12 @@
  */
 export type Override = { token: string; value?: string } | { exclude: string }
 
+// On a dark surface a light pastel mix turns grey. Use a smaller amount of the stronger hue.
+function notePaper(light: string, dark: string, amount = 23): Override {
+  const surface = 'var(--c2-theme--color-surface, #ffffff)'
+  return { token: 'color-surface', value: `light-dark(color-mix(in srgb, ${light} ${amount}%, ${surface}), color-mix(in srgb, ${dark} 12%, ${surface}))` }
+}
+
 const onPrimary = { token: 'color-on-primary' }
 
 export const overrides: Record<string, Override> = {
@@ -1108,7 +1114,7 @@ export const overrides: Record<string, Override> = {
   },
   '--c2-notepad__writing--color': {
     token: 'color-on-surface',
-    value: 'color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 80%, #2f4fb0)',
+    value: 'light-dark(color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 80%, #2f4fb0), var(--c2-theme--color-on-surface, #f4f4f5))',
   },
   '--c2-notepad__rule--color': {
     token: 'color-surface',
@@ -1141,24 +1147,41 @@ export const overrides: Record<string, Override> = {
     value: 'color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 14%, transparent)',
   },
   // Paper colours are a pastel of their hue on the surface, so they darken with it and keep the theme ink readable.
-  '--c2-notepad__paper-yellow--background': { token: 'color-surface', value: 'color-mix(in srgb, #f5d547 35%, var(--c2-theme--color-surface, #ffffff))' },
-  '--c2-notepad__paper-green--background': { token: 'color-surface', value: 'color-mix(in srgb, #bddcb2 35%, var(--c2-theme--color-surface, #ffffff))' },
-  '--c2-notepad__paper-blue--background': { token: 'color-surface', value: 'color-mix(in srgb, #b8ceee 35%, var(--c2-theme--color-surface, #ffffff))' },
-  '--c2-notepad__paper-pink--background': { token: 'color-surface', value: 'color-mix(in srgb, #f4b8c3 35%, var(--c2-theme--color-surface, #ffffff))' },
+  '--c2-notepad__paper-orange--background': notePaper('#f7922c', '#f7922c'),
+  '--c2-notepad__paper-orange--color': { token: 'color-on-surface', value: 'color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 90%, #f7922c)' },
+  '--c2-notepad__paper-violet--background': notePaper('#b197fc', '#9773ff'),
+  '--c2-notepad__paper-violet--color': { token: 'color-on-surface', value: 'color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 90%, #b197fc)' },
+  '--c2-notepad__paper-red--background': notePaper('#f66b6b', '#f66b6b'),
+  '--c2-notepad__paper-red--color': { token: 'color-on-surface', value: 'color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 90%, #f66b6b)' },
+  '--c2-notepad__paper-teal--background': notePaper('#45d9a9', '#23c2c1'),
+  '--c2-notepad__paper-teal--color': { token: 'color-on-surface', value: 'color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 90%, #45d9a9)' },
+  '--c2-notepad__paper-mint--background': notePaper('#63e6be', '#63e6be'),
+  '--c2-notepad__paper-mint--color': { token: 'color-on-surface', value: 'color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 90%, #63e6be)' },
+  '--c2-notepad__paper-lavender--background': notePaper('#d0bfff', '#d0bfff'),
+  '--c2-notepad__paper-lavender--color': { token: 'color-on-surface', value: 'color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 90%, #d0bfff)' },
+  '--c2-notepad__paper-yellow--background': notePaper('#f5d547', '#efae36', 35),
+  '--c2-notepad__paper-green--background': notePaper('#bddcb2', '#69db7c', 35),
+  '--c2-notepad__paper-blue--background': notePaper('#b8ceee', '#74c0fc', 35),
+  '--c2-notepad__paper-pink--background': notePaper('#f4b8c3', '#f783ac', 35),
   // Each paper's ink is the theme text colour with a touch of the paper's hue, so it follows light and dark mode.
   '--c2-notepad__paper-yellow--color': { token: 'color-on-surface', value: 'color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 85%, #966800)' },
   '--c2-notepad__paper-green--color': { token: 'color-on-surface', value: 'color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 85%, #39cc57)' },
   '--c2-notepad__paper-blue--color': { token: 'color-on-surface', value: 'color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 85%, #3390ff)' },
   '--c2-notepad__paper-pink--color': { token: 'color-on-surface', value: 'color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 85%, #ff4786)' },
+  '--c2-notepad__link--color': { exclude: 'blue follows the lightness of the surrounding ink' },
+  '--c2-notepad__hashtag--background': { exclude: 'tint follows hashtag ink' },
+  '--c2-notepad__hashtag--color': { exclude: 'follows the surrounding ink on each paper' },
+  '--c2-notepad__memo--background': { exclude: 'memo heading follows the paper colour' },
+  '--c2-notepad__memo--color': { exclude: 'paired with the memo heading in light and dark modes' },
   // Night paper is a dark sheet with light ink in either mode.
   '--c2-notepad__paper-night--background': { exclude: 'night paper is dark in both modes' },
   '--c2-notepad__paper-night--color': { exclude: 'night paper is dark in both modes' },
   '--c2-notepad__glue--background': { exclude: 'binding material colour' },
   // Each pad's own sheet colour is mixed into the surface like the pastel papers, so a legal pad or a sticky note
   // darkens with a dark theme instead of glowing on it.
-  '--c2-notepad__pad-legal--background': { token: 'color-surface', value: 'color-mix(in srgb, #f5d547 35%, var(--c2-theme--color-surface, #ffffff))' },
-  '--c2-notepad__pad-sticky--background': { token: 'color-surface', value: 'color-mix(in srgb, #ffd23f 40%, var(--c2-theme--color-surface, #ffffff))' },
-  '--c2-notepad__pad-index-card--background': { token: 'color-surface', value: 'color-mix(in srgb, var(--c2-theme--color-surface, #ffffff) 94%, #9ec1e8)' },
+  '--c2-notepad__pad-legal--background': notePaper('#f5d547', '#efae36', 35),
+  '--c2-notepad__pad-sticky--background': notePaper('#ffd23f', '#ffd23f', 40),
+  '--c2-notepad__pad-index-card--background': notePaper('#9ec1e8', '#74c0fc', 6),
   '--c2-notepad__headline--color': { exclude: 'transparent unless a pad draws it' },
   '--c2-notepad__writing--font-family': { exclude: 'the bundled handwriting face is the component identity' },
   '--c2-notepad__sheet--border-radius': { exclude: 'paper corner, not a control radius' },

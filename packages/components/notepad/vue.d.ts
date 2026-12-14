@@ -25,6 +25,7 @@ declare module 'vue' {
         maxlength?: unknown
         'no-images'?: unknown
         'error-text'?: unknown
+        'paper-icon'?: unknown
         'paper-color'?: unknown
         'paper-picker'?: unknown
         'actions-placement'?: unknown
