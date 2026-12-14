@@ -166,7 +166,7 @@ avoid a second role, tab stop or key handler. For submission, use `type="submit"
 /** A c2-button's inner button already turns Enter and Space into clicks. */
 export function activate(node: HTMLElement, handler: (event: MouseEvent) => void) {
   const click = (event: MouseEvent) => {
-    if (!node.matches(':disabled, [disabled], :state(disabled)')) handler(event)
+    if (!node.matches(':disabled, [disabled]:not([disabled="false"]):not([disabled="0"]), :state(disabled)')) handler(event)
   }
   node.addEventListener('click', click)
   return {
