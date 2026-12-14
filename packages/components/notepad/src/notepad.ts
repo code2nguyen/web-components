@@ -296,9 +296,10 @@ class TaskView implements NodeView {
  * its edge: drag it to resize the image (double-click it for the natural size), or use Alt+ArrowLeft and
  * Alt+ArrowRight. Copying a selected image puts the image itself on the clipboard.
  *
- * A web address written on the page (`https://…`, `http://…` or `www.…`) is drawn as a link: a click, or Alt+Enter
- * with the caret in it, opens it in a new tab, on a read-only page too. It stays plain text in the value. `link-open`
- * fires first; cancel it to open the address your own way.
+ * A web address written on the page (`https://…`, `http://…` or `www.…`) is drawn as a link. On an editable memo, a
+ * plain click places the caret; Ctrl/Cmd-click or middle-click opens the address. On other pads and read-only pages,
+ * a click opens it. Alt+Enter with the caret in a link also opens it in a new tab. The address stays plain text in the
+ * value. `link-open` fires first; cancel it to open the address your own way.
  *
  * The handwriting face is Patrick Hand (SIL Open Font License 1.1), bundled and registered with `document.fonts`
  * only when the writing surface uses it.
@@ -360,7 +361,7 @@ class TaskView implements NodeView {
  * @cssproperty {opacity} [--c2-notepad__controls--opacity=1] - Opacity of the "Paper" button, the "Tear off" button and the `actions` slot while the notepad is neither hovered nor focused. Set it to 0 to show them only on the note being pointed at or written in (on a touch screen, once the writer taps into it), and while the paper picker is open. With `floating-controls`, the controls are hidden at rest whatever its value.
  * @cssproperty {background} [--c2-notepad__controls--background] - Background of the controls with `floating-controls`. Unset, it is the paper the writer picked, so they cover the end of the header cleanly on every paper.
  * @cssproperty {color} [--c2-notepad__link--color=oklch(from currentColor clamp(0.45, l, 0.9) 0.13 255)] - Colour of a web address written on the page. Blue adapts to the surrounding ink.
- * @cssproperty {text-decoration} [--c2-notepad__link--text-decoration=none] - Text decoration for web addresses on every pad.
+ * @cssproperty {text-decoration} [--c2-notepad__link--text-decoration=underline dotted] - Text decoration for web addresses on every pad.
  * @cssproperty {color} [--c2-notepad__hashtag--color] - Inline hashtag ink. By default a violet shade following the surrounding ink.
  * @cssproperty {color} [--c2-notepad__hashtag--background] - Inline hashtag background. Defaults to a tint of the hashtag ink.
  * @cssproperty {color} [--c2-notepad__ink-blue--color=#2848b8]

@@ -45,7 +45,7 @@
     stack--display: block,
     controls--opacity: 1,
     link--color: string.unquote('oklch(from currentColor clamp(0.45, l, 0.9) 0.13 255)'),
-    link--text-decoration: none,
+    link--text-decoration: underline dotted,
     ink-blue--color: #2848b8,
     ink-black--color: #18181b,
     ink-red--color: #b8232b,

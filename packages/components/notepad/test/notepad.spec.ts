@@ -1128,7 +1128,8 @@ test('pasted headings and bullets preserve tasks, links and literal prefixes', a
   await watch(host, 'link-open')
   await host.evaluate((el) => el.addEventListener('link-open', (event) => event.preventDefault()))
   const link = host.locator('a.link')
-  await expect(link).toHaveCSS('text-decoration-line', 'none')
+  await expect(link).toHaveCSS('text-decoration-line', 'underline')
+  await expect(link).toHaveCSS('text-decoration-style', 'dotted')
   await expect(link).toHaveCSS('font-weight', '500')
   await link.hover()
   await expect(link).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
@@ -1224,11 +1225,18 @@ test('every pad shares paper tints and link styling across colour schemes', asyn
       els.map((el) => {
         const style = (selector: string) => getComputedStyle(el.shadowRoot!.querySelector(selector)!)
         const link = style('.link')
-        return { paper: style('.sheet').backgroundColor, ink: style('.writing').color, link: link.color, decoration: link.textDecorationLine }
+        return {
+          paper: style('.sheet').backgroundColor,
+          ink: style('.writing').color,
+          link: link.color,
+          decoration: link.textDecorationLine,
+          decorationStyle: link.textDecorationStyle,
+        }
       }),
     )
     expect(colors).toEqual(pads.map(() => colors[0]))
-    expect(colors[0].decoration).toBe('none')
+    expect(colors[0].decoration).toBe('underline')
+    expect(colors[0].decorationStyle).toBe('dotted')
     expect(colors[0].link).not.toBe(colors[0].ink)
     samples.push(colors[0])
   }
