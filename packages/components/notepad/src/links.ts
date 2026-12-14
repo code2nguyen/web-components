@@ -11,6 +11,8 @@ export interface TextLink {
 
 // An address ends at a space, and at the punctuation of a script written without spaces (`见https://a.com。然后`).
 const ADDRESS = /(?:https?:\/\/|www\.)[^\s<>\u3000-\u303f\uff00-\uff65]+/gi
+// A heading has a space after #. Words, URLs and repeated hashes cannot start a tag.
+const HASHTAG = /(?<![\p{L}\p{M}\p{N}_#])#[\p{L}\p{N}_][\p{L}\p{M}\p{N}_]*(?:-[\p{L}\p{N}_][\p{L}\p{M}\p{N}_]*)*/gu
 const TRAILING = /[.,;:!?'"*]$/
 
 /**
@@ -45,6 +47,24 @@ function safeWebAddress(address: string): string | null {
   }
 }
 
+function* tagsInLine(text: string, links = findLinks(text)) {
+  let index = 0
+  for (const match of text.matchAll(HASHTAG)) {
+    while (index < links.length && links[index].to <= match.index) index++
+    if (index < links.length && links[index].from < match.index + match[0].length) continue
+    yield match
+  }
+}
+
+/** Unique tags in reading order, preserving the spelling in the document. */
+export function hashtags(doc: ProseNode): string[] {
+  const tags = new Set<string>()
+  doc.forEach((block) => {
+    if (block.isTextblock) for (const match of tagsInLine(block.textContent)) tags.add(match[0])
+  })
+  return [...tags]
+}
+
 /** The links of a page, as links (`live`) and as the same marks with nothing to open (`plain`). */
 interface LinkSets {
   live: DecorationSet
@@ -59,7 +79,15 @@ function decorate(doc: ProseNode): LinkSets {
   doc.forEach((block, offset) => {
     if (!block.isTextblock) return
     // A line holds text only, so a position in its text is a position in the document.
-    for (const link of findLinks(block.textContent)) {
+    const text = block.textContent
+    const addresses = findLinks(text)
+    for (const match of tagsInLine(text, addresses)) {
+      const start = offset + 1 + match.index
+      const tag = Decoration.inline(start, start + match[0].length, { class: 'hashtag' })
+      live.push(tag)
+      plain.push(tag)
+    }
+    for (const link of addresses) {
       const from = offset + 1 + link.from
       const to = offset + 1 + link.to
       // Not draggable: a drag that starts on an address selects its text, as anywhere else on the page.
@@ -102,6 +130,6 @@ export function links(openable: () => boolean): Plugin<LinkSets> {
 export function linkAtCaret(state: EditorState): string | null {
   const { from, empty } = state.selection
   if (!empty) return null
-  const [link] = linksKey.getState(state)?.live.find(from, from) ?? []
+  const [link] = linksKey.getState(state)?.live.find(from, from, (spec) => !!spec.href) ?? []
   return (link?.spec as { href?: string } | undefined)?.href ?? null
 }

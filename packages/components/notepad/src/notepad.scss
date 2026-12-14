@@ -1,9 +1,11 @@
+@use 'sass:list';
 @use 'sass:string';
 @use '@c2n/sass/focus';
 @use '@c2n/sass/css-variable' as css with (
   $prefix: c2-notepad,
   $theme: (
-    sheet--background: #fdfcf7,
+    sheet--background: light-dark(#fdfcf7, #222227),
+    memo--color: light-dark(#211d14, #fff),
     sheet--border-radius: 3px,
     sheet--box-shadow: (
       0 1px 2px rgba(24, 24, 27, 0.12),
@@ -17,20 +19,20 @@
     sheet--max-height: none,
     texture--opacity: 0.5,
     rule--spacing: 28px,
-    rule--color: #c3d3ea,
+    rule--color: light-dark(#c3d3ea, #414656),
     grid--color: transparent,
     dot--color: transparent,
     margin--inset: 56px,
-    margin--color: #eba6a6,
+    margin--color: light-dark(#eba6a6, #664045),
     margin--gap: 0px,
     headline--color: transparent,
-    writing--color: #1e2a4a,
+    writing--color: light-dark(#1e2a4a, #f4f4f5),
     // One unquoted string, so the family names keep their quotes when the list is interpolated into the fallback.
     writing--font-family: string.unquote("'C2 Notepad Hand', 'Patrick Hand', 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive"),
     writing--font-size: 18px,
     placeholder--color: #8a909b,
     selection--background: rgba(255, 214, 64, 0.45),
-    header--color: #7a8494,
+    header--color: light-dark(#7a8494, #bbbcc6),
     header--font-size: 12px,
     spiral--display: block,
     spiral--color: #9aa0a8,
@@ -42,8 +44,8 @@
     pad--padding-bottom: 0px,
     stack--display: block,
     controls--opacity: 1,
-    link--color: inherit,
-    link--text-decoration: underline dotted,
+    link--color: string.unquote('oklch(from currentColor clamp(0.45, l, 0.9) 0.13 255)'),
+    link--text-decoration: none,
     ink-blue--color: #2848b8,
     ink-black--color: #18181b,
     ink-red--color: #b8232b,
@@ -68,11 +70,23 @@
     paper-blue--color: #1c2a4a,
     paper-pink--background: #fbe6ea,
     paper-pink--color: #3d1f2b,
+    paper-orange--background: #fff0df,
+    paper-orange--color: #482609,
+    paper-violet--background: #eee8ff,
+    paper-violet--color: #342059,
+    paper-red--background: #ffe6e6,
+    paper-red--color: #4a1919,
+    paper-teal--background: #daf6ef,
+    paper-teal--color: #0b3832,
+    paper-mint--background: #e2fbf2,
+    paper-mint--color: #133b31,
+    paper-lavender--background: #f4efff,
+    paper-lavender--color: #382954,
     paper-night--background: #232a33,
     paper-night--color: #e9e4d4,
-    pad-legal--background: #fbf1a6,
-    pad-sticky--background: #ffe680,
-    pad-index-card--background: #ffffff,
+    pad-legal--background: light-dark(#fbf1a6, #332a1b),
+    pad-sticky--background: light-dark(#ffe680, #382d1a),
+    pad-index-card--background: light-dark(#ffffff, #222934),
     error--color: #dc2626,
     focus--outline: 2px solid rgba(2, 101, 220, 0.4),
     disabled--opacity: 0.38,
@@ -146,6 +160,138 @@
   rotate: var(--c2-notepad__sheet--rotate, var(--_tilt, 0deg));
 }
 
+// Memo keeps the first heading inside the editable document, even under the paper controls.
+:host([pad='memo']) {
+  --c2-notepad__spiral--display: none;
+  --c2-notepad__pad--padding-top: 0px;
+  --c2-notepad__top--padding-top: 0px;
+  --c2-notepad__margin--inset: 0px;
+  --c2-notepad__sheet--border-radius: 12px;
+  --c2-notepad__sheet--min-height: 120px;
+  --c2-notepad__rule--spacing: 22px;
+  --c2-notepad__writing--font-family: system-ui, sans-serif;
+  --c2-notepad__writing--font-size: 14px;
+  --c2-notepad__texture--opacity: 0;
+  --_accent: #fad43c;
+  --_dark-accent: #755621;
+
+  .sheet {
+    container-type: inline-size;
+    // Keep an intrinsic width in flex and shrink-to-fit layouts while allowing a narrower parent.
+    contain-intrinsic-inline-size: 320px;
+    --_margin-c: transparent;
+  }
+  .perforation {
+    display: none;
+  }
+  .top {
+    min-height: 32px;
+    align-items: center;
+    padding: 6px 8px 4px 12px;
+  }
+  .paper-button,
+  .tear {
+    color: var(--_ink);
+    font:
+      500 12px/1.5 system-ui,
+      sans-serif;
+    letter-spacing: normal;
+  }
+  .controls {
+    margin-block-end: 0;
+  }
+  .writing {
+    padding-inline: 12px;
+  }
+  .writing > h1:first-child {
+    background-color: var(--c2-notepad__memo--background, light-dark(var(--_accent), var(--_dark-accent)));
+    color: css.cssVar(memo--color);
+    margin-inline: -12px;
+    padding: calc(var(--_rule) / 2) 12px;
+    margin-bottom: calc(var(--_rule) / 2);
+    font-size: 1.08em;
+  }
+  .sheet.memo-title {
+    max-height: css.cssVar(sheet--max-height);
+    overflow-y: auto;
+    .writing {
+      overflow: visible;
+      max-height: none;
+      flex: none;
+    }
+
+    &:has(.memo-icon) h1:first-child {
+      padding-inline-start: 40px;
+    }
+    // A slotted header has its own row. Otherwise the controls share the editable title bar.
+    .top {
+      position: absolute;
+      inset: 0 0 auto auto;
+      padding: 0 8px;
+      height: calc(2 * var(--_rule));
+      z-index: 3;
+      min-height: 0;
+    }
+    .controls {
+      position: static;
+    }
+    .controls::before {
+      display: none;
+    }
+    .paper-button,
+    .tear {
+      color: css.cssVar(memo--color);
+    }
+    h1:first-child {
+      padding-inline-end: calc(var(--_controls-width, 0px) + 16px);
+    }
+  }
+
+  @container (width < 340px) {
+    .paper-button {
+      font-size: 0;
+      gap: 0;
+      width: 26px;
+      height: 26px;
+    }
+    .paper-button svg {
+      width: 14px;
+      height: 14px;
+    }
+    .tear {
+      font-size: 11px;
+      padding-inline: 3px;
+    }
+  }
+}
+:host([pad='memo'][paper]:not([paper='blank'])) .writing > h1:first-child {
+  margin-bottom: var(--_rule);
+}
+:host([pad='memo']:not([paper])) .sheet {
+  --_rule-c: transparent;
+}
+.memo-icon {
+  display: grid;
+  position: absolute;
+  z-index: 3;
+  inset-inline-start: 6px;
+  inset-block-start: calc(var(--_rule) - 15px);
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  font: 14px/1 system-ui;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 6px;
+}
+button.memo-icon:enabled {
+  cursor: pointer;
+  &:hover {
+    background: rgb(0 0 0 / 8%);
+  }
+}
+
 // ---- paper: the writer's choice of ruling (`paper`) and colour (`paper-color`) -------------------------------------
 // The attributes only choose which layers are drawn and which colour variable the sheet takes; every colour is still
 // one of the documented variables.
@@ -166,25 +312,82 @@
   --_dot-c: #{css.cssVar(dot--color)};
   --_margin-c: #{css.cssVar(margin--color)};
 }
-:host([paper-color='yellow']) {
-  --_paper: #{css.cssVar(paper-yellow--background)};
-  --_ink: #{css.cssVar(paper-yellow--color)};
-}
-:host([paper-color='green']) {
-  --_paper: #{css.cssVar(paper-green--background)};
-  --_ink: #{css.cssVar(paper-green--color)};
-}
-:host([paper-color='blue']) {
-  --_paper: #{css.cssVar(paper-blue--background)};
-  --_ink: #{css.cssVar(paper-blue--color)};
-}
-:host([paper-color='pink']) {
-  --_paper: #{css.cssVar(paper-pink--background)};
-  --_ink: #{css.cssVar(paper-pink--color)};
-}
-:host([paper-color='night']) {
-  --_paper: #{css.cssVar(paper-night--background)};
-  --_ink: #{css.cssVar(paper-night--color)};
+// Accent pairs for the editable title. The picker shows the light accent in both themes.
+$papers: (
+  'yellow': (
+    #fad43c,
+    #755621,
+  ),
+  'pink': (
+    #f783ac,
+    #773c58,
+  ),
+  'orange': (
+    #f7922c,
+    #814624,
+  ),
+  'green': (
+    #69db7c,
+    #305f3c,
+  ),
+  'blue': (
+    #74c0fc,
+    #30567d,
+  ),
+  'violet': (
+    #b197fc,
+    #55448a,
+  ),
+  'red': (
+    #f66b6b,
+    #7c383e,
+  ),
+  'teal': (
+    #45d9a9,
+    #205f60,
+  ),
+  'mint': (
+    #63e6be,
+    #306452,
+  ),
+  'lavender': (
+    #d0bfff,
+    #615181,
+  ),
+  'night': (
+    #a7b9df,
+    #394761,
+  ),
+);
+@each $hue, $pair in $papers {
+  $paper: 'paper-#{$hue}--background';
+  $ink: 'paper-#{$hue}--color';
+  :host([paper-color='#{$hue}']) {
+    --_accent: #{list.nth($pair, 1)};
+    --_dark-accent: #{list.nth($pair, 2)};
+    @if $hue == 'night' {
+      --_paper: #{css.cssVar($paper)};
+      --_ink: #{css.cssVar($ink)};
+    } @else {
+      --_paper: var(--c2-notepad__#{$paper}, light-dark(#{css.get($paper)}, color-mix(in srgb, var(--_dark-accent) 30%, #151519)));
+      --_ink: var(--c2-notepad__#{$ink}, light-dark(#{css.get($ink)}, #f4f4f5));
+    }
+  }
+  .paper-menu .swatch[data-color='#{$hue}'] {
+    background-color: css.cssVar($paper);
+    color: css.cssVar($ink);
+    @if $hue != 'night' {
+      // Show the accent above a narrow strip of the actual paper.
+      &::before {
+        content: '';
+        align-self: start;
+        width: 100%;
+        height: 78%;
+        border-radius: 5px 5px 0 0;
+        background-color: list.nth($pair, 1);
+      }
+    }
+  }
 }
 // The washi tape of the toolbar and the paper picker is cut from the page's own paper, a shade towards its ink, so it
 // belongs to the note it sits on: cream on cream, dark on night paper, pink on pink. A colour set on the variables wins.
@@ -203,12 +406,12 @@
   --_margin-c: color-mix(in srgb, #{css.cssVar(margin--color)} 45%, var(--_paper));
 }
 :host([paper='grid']) .sheet {
-  --_grid-c: var(--_rule-c);
+  --_grid-c: #{css.cssVar(grid--color)};
 }
 :host([paper='dot']) .sheet {
   --_rule-c: transparent;
   --_margin-c: transparent;
-  --_dot-c: color-mix(in srgb, #{css.cssVar(rule--color)} 50%, var(--_ink));
+  --_dot-c: light-dark(color-mix(in srgb, #{css.cssVar(rule--color)} 50%, var(--_ink)), color-mix(in srgb, var(--_ink) 32%, var(--_paper)));
 }
 :host([paper='blank']) .sheet {
   --_rule-c: transparent;
@@ -455,7 +658,7 @@
     Menlo,
     monospace;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: none;
   &:hover,
   &[aria-expanded='true'] {
     background: rgba(24, 24, 27, 0.06);
@@ -465,8 +668,10 @@
     opacity: 0.6;
   }
   svg {
-    width: 12px;
-    height: 12px;
+    width: 1em;
+    height: 1em;
+    // Centre the page on the capital P. The icon-only button has a zero font size.
+    translate: 0 -0.06em;
   }
   &:focus-visible {
     outline: css.cssVar(focus--outline);
@@ -563,6 +768,20 @@
     outline: none;
   }
 
+  h1 {
+    font: inherit;
+    font-weight: 700;
+    margin: 0;
+  }
+  p[data-bullet] {
+    padding-inline-start: 1.25em;
+    &::before {
+      content: '•';
+      display: inline-block;
+      width: 1.25em;
+      margin-inline-start: -1.25em;
+    }
+  }
   p,
   .task {
     margin: 0;
@@ -585,7 +804,15 @@
   s {
     text-decoration-thickness: 1.5px;
   }
-  // A web address written on the page. It keeps the ink it is written in, so it reads on every paper.
+  .hashtag {
+    color: var(--c2-notepad__hashtag--color, oklch(from currentColor clamp(0.42, l, 0.94) 0.12 300));
+    background-color: var(--c2-notepad__hashtag--background, color-mix(in srgb, currentColor 11%, transparent));
+    padding-inline: 0.22em;
+    border-radius: 0.32em;
+    font-weight: 500;
+    box-decoration-break: clone;
+  }
+  // Link lightness follows the surrounding ink, including inside the memo title.
   .link {
     color: css.cssVar(link--color);
     text-decoration: css.cssVar(link--text-decoration);
@@ -593,6 +820,11 @@
     text-underline-offset: 4px;
     &[href] {
       cursor: pointer;
+      font-weight: 500;
+      &:hover {
+        background-color: color-mix(in srgb, currentColor 10%, transparent);
+        border-radius: 3px;
+      }
     }
     &:focus-visible {
       outline: 2px solid currentColor;
@@ -603,7 +835,7 @@
   // Each mark names its colour by position (`--_ink-<n>`, set by the component from its list); a position the
   // list does not have falls back to the page's ink.
   span[data-ink] {
-    --_mark-ink: var(--_mark-day);
+    --_mark-ink: light-dark(var(--_mark-day), var(--_mark-night));
     color: var(--_mark-ink, var(--_ink));
   }
   mark {
@@ -1023,6 +1255,17 @@
 }
 
 .paper-menu {
+  @media (height < 540px) {
+    &:popover-open {
+      max-height: calc(100dvh - 16px);
+      overflow-y: auto;
+      background: var(--_tape);
+      &::before,
+      &::after {
+        display: none;
+      }
+    }
+  }
   position: fixed;
   inset: auto;
   margin: 0;
@@ -1132,7 +1375,7 @@
     height: 32px;
     border-radius: 2px;
     box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
-    background-color: #{css.cssVar(sheet--background)};
+    background-color: css.cssVar(sheet--background);
     background-image:
       linear-gradient(to right, transparent 9px, #{css.cssVar(margin--color)} 9px 10px, transparent 10px),
       linear-gradient(to bottom, transparent 4px, #{css.cssVar(rule--color)} 4px 5px, transparent 5px);
@@ -1144,6 +1387,25 @@
       0 6px;
     background-repeat: no-repeat, repeat-y;
   }
+  .pad-thumb.memo {
+    border-radius: 5px;
+    background: linear-gradient(light-dark(var(--_accent, #fad43c), var(--_dark-accent, #755621)) 28%, var(--_paper) 28%);
+  }
+  .row.grid6 {
+    display: grid;
+    grid-template-columns: repeat(6, 28px);
+    gap: 4px;
+  }
+  .row.icons {
+    span {
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      font: 14px/1 system-ui;
+      border-radius: 4px;
+    }
+  }
   // Spiral coils along the top of the notebook.
   .pad-thumb.notebook::before {
     content: '';
@@ -1153,7 +1415,7 @@
     background: radial-gradient(circle, #6d737b 0 1.4px, transparent 1.8px) 0 0 / 6px 5px space no-repeat;
   }
   .pad-thumb.legal {
-    background-color: #{css.cssVar(pad-legal--background)};
+    background-color: css.cssVar(pad-legal--background);
     background-image:
       linear-gradient(#{css.cssVar(glue--background)} 0 5px, transparent 5px),
       linear-gradient(
@@ -1179,14 +1441,14 @@
     width: 32px;
     rotate: -4deg;
     border-radius: 0 0 1px 8px;
-    background-color: #{css.cssVar(pad-sticky--background)};
+    background-color: css.cssVar(pad-sticky--background);
     background-image: none;
     box-shadow:
       0 0 0 1px rgba(0, 0, 0, 0.12),
       0 4px 4px -2px rgba(0, 0, 0, 0.3);
   }
   .pad-thumb.index-card {
-    background-color: #{css.cssVar(pad-index-card--background)};
+    background-color: css.cssVar(pad-index-card--background);
     background-image:
       linear-gradient(transparent 7px, #{css.cssVar(margin--color)} 7px 8px, transparent 8px),
       linear-gradient(to bottom, transparent 4px, #{css.cssVar(rule--color)} 4px 5px, transparent 5px);
@@ -1202,14 +1464,14 @@
   .swatch {
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 30px;
-    border-radius: 2px;
-    background: var(--_swatch);
-    color: var(--_swatch-ink);
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    background: var(--_pad-paper);
+    color: css.cssVar(writing--color);
     box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
     font-family: css.cssVar(writing--font-family);
-    font-size: 16px;
+    font-size: 12px;
     line-height: 1;
   }
   // The arrow points at the Paper button, as on a tooltip.

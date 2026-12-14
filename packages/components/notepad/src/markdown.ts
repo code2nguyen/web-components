@@ -7,6 +7,7 @@ import { schema, highlightIndex, inkIndex } from './schema'
  * renderer:
  *
  * - one line of the page is one line of the value, so a blank line is a blank ruled line;
+ * - `# Title` is a heading and `- item` a bullet;
  * - `- [ ] task` / `- [x] done` are checklist lines;
  * - `![alt](src)` on a line of its own is an image, `![alt|320](src)` one resized to 320px;
  * - `**bold**`, `*italic*`, `~~strike~~` and `==highlight==` (the first highlighter) are the usual delimiters;
@@ -148,8 +149,16 @@ export function toMarkdown(page: ProseNode): string {
       lines.push((block.attrs.checked ? '- [x]' : '- [ ]') + (body ? ' ' + body : ''))
       return
     }
+    if (block.type === schema.nodes.heading) return void lines.push('# ' + body)
+    if (block.type === schema.nodes.bullet) {
+      // Keep a literal checkbox at the start of a bullet from becoming a task on reload.
+      if (TASK.test('- ' + body)) body = '\\' + body
+      lines.push('- ' + body)
+      return
+    }
     // A written line that happens to look like a checklist item stays a written line.
-    if (TASK.test(body)) body = body.replace('[', '\\[')
+    if (/^[#-] /.test(body)) body = '\\' + body
+    else if (TASK.test(body)) body = body.replace('[', '\\[')
     // And one that reads as an image stays text.
     else if (imageFromMarkdown(body)) body = body.replace('!', '\\!')
     lines.push(body)
@@ -281,6 +290,8 @@ export function fromMarkdown(markdown: string): ProseNode {
       if (image) return schema.nodes.image.create(image)
       const task = TASK.exec(line)
       if (task) return schema.nodes.task.create({ checked: task[1] !== ' ' }, parseInline(line.slice(task[0].length)))
+      if (line.startsWith('# ')) return schema.nodes.heading.create(null, parseInline(line.slice(2)))
+      if (line.startsWith('- ')) return schema.nodes.bullet.create(null, parseInline(line.slice(2)))
       return schema.nodes.line.create(null, parseInline(line))
     })
   return schema.nodes.doc.create(null, blocks)

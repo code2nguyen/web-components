@@ -48,18 +48,28 @@ const tagMark = (tags: string[], tag: string): MarkSpec => ({
 
 /**
  * A page is a list of lines. Every mark keeps the line height, so nothing a writer applies can push text off the
- * ruled lines: there are no headings, sizes or arbitrary colours, only the inks and highlighters of the component's lists, stored by
+ * ruled lines: there are no arbitrary sizes or colours, only the inks and highlighters of the component's lists, stored by
  * position. A mark draws its colour from `--_ink-<n>` / `--_highlight-<n>`, which the component sets from its lists,
  * so replacing a list recolours the page without touching the document.
  */
 export const schema = new Schema({
   nodes: {
-    doc: { content: '(line | task | image)+' },
+    doc: { content: '(line | heading | bullet | task | image)+' },
     line: {
       content: 'text*',
       marks: '_',
-      parseDOM: [{ tag: 'p' }, { tag: 'div' }, { tag: 'h1' }, { tag: 'h2' }, { tag: 'h3' }, { tag: 'h4' }, { tag: 'h5' }, { tag: 'h6' }, { tag: 'pre' }],
+      parseDOM: [{ tag: 'p' }, { tag: 'div' }, { tag: 'h2' }, { tag: 'h3' }, { tag: 'h4' }, { tag: 'h5' }, { tag: 'h6' }, { tag: 'pre' }],
       toDOM: () => ['p', 0],
+    },
+    heading: {
+      content: 'text*',
+      parseDOM: [{ tag: 'h1' }],
+      toDOM: () => ['h1', 0],
+    },
+    bullet: {
+      content: 'text*',
+      parseDOM: [{ tag: 'li' }, { tag: 'p[data-bullet]', priority: 60 }],
+      toDOM: () => ['p', { 'data-bullet': '' }, 0],
     },
     task: {
       content: 'text*',

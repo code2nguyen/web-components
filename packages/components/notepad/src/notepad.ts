@@ -12,14 +12,14 @@ import { EditorState, Plugin, TextSelection, type Command, type Transaction } fr
 import { Decoration, DecorationSet, EditorView, type NodeView } from 'prosemirror-view'
 import { keymap } from 'prosemirror-keymap'
 import { baseKeymap, chainCommands, setBlockType, splitBlockAs, toggleMark } from 'prosemirror-commands'
-import { history, redo, undo } from 'prosemirror-history'
+import { closeHistory, history, redo, undo } from 'prosemirror-history'
 import { InputRule, inputRules, textblockTypeInputRule, undoInputRule } from 'prosemirror-inputrules'
 import { fromMarkdown, toMarkdown } from './markdown'
 import { HIGHLIGHTS, INKS, MARK_NAMES, colorIndex, emptyFormat, formatOf, schema, type NotepadColor, type NotepadFormat, type NotepadMark } from './schema'
 import { NOTEPAD_FONT_FAMILY, loadNotepadFont } from './font'
 import { imageFiles, readPastedHtml, type ImageResolver, type ImageUploader } from '@c2n/core/image-helper.js'
 import { adoptPastedImages, copySelectedImage, ImageView, insertImages, resizeSelectedImage, savedImages, type ImageHost } from './images'
-import { linkAtCaret, links } from './links'
+import { hashtags, linkAtCaret, links } from './links'
 import { notepadMessages } from './messages'
 import styles from './notepad.scss?inline'
 
@@ -46,22 +46,38 @@ export interface NotepadPageTearEventDetail {
 }
 
 /** Kind of pad: each one is a preset of the binding, corners, shadow, spacing and paper colour variables. */
-export type NotepadPad = 'notebook' | 'legal' | 'sticky' | 'index-card'
+export type NotepadPad = 'notebook' | 'legal' | 'sticky' | 'index-card' | 'memo'
 /** Ruling of the page. */
 export type NotepadPaper = 'lined' | 'grid' | 'dot' | 'blank'
 /** Colour of the page; `default` is `--c2-notepad__sheet--background`. */
-export type NotepadPaperColor = 'default' | 'yellow' | 'green' | 'blue' | 'pink' | 'night'
+export type NotepadPaperColor = 'default' | 'yellow' | 'pink' | 'orange' | 'green' | 'blue' | 'violet' | 'red' | 'teal' | 'mint' | 'lavender' | 'night'
 /** Side of the "Paper" and "Tear off" buttons the `actions` slot sits on. */
 export type NotepadActionsPlacement = 'start' | 'end'
-export const PADS: readonly NotepadPad[] = ['notebook', 'legal', 'sticky', 'index-card']
+export const PADS: readonly NotepadPad[] = ['notebook', 'legal', 'sticky', 'index-card', 'memo']
+const MEMO_ICONS = ['📄', '📋', '💡', '✅', '⭐', '❤️', '🎯', '📌', '🚀', '🔥', '💻', '📅', '⚠️', '📝', '📚', '🔖', '💬', '']
 export const PAPERS: readonly NotepadPaper[] = ['lined', 'grid', 'dot', 'blank']
-export const PAPER_COLORS: readonly NotepadPaperColor[] = ['default', 'yellow', 'green', 'blue', 'pink', 'night']
+export const PAPER_COLORS: readonly NotepadPaperColor[] = [
+  'default',
+  'yellow',
+  'pink',
+  'orange',
+  'green',
+  'blue',
+  'violet',
+  'red',
+  'teal',
+  'mint',
+  'lavender',
+  'night',
+]
 
 /** Detail of `paper-change`. */
 export interface NotepadPaperChangeEventDetail {
   pad: NotepadPad
   paper: NotepadPaper
   paperColor: NotepadPaperColor
+  /** Present while the chosen pad is a memo. */
+  paperIcon?: string
 }
 
 export interface NotepadLinkOpenEventDetail {
@@ -138,12 +154,13 @@ const colorList = (
 }
 
 /** Messages naming the pads, rulings and paper colours of the picker. */
-const PAD_LABELS = { notebook: 'padNotebook', legal: 'padLegal', sticky: 'padSticky', 'index-card': 'padIndexCard' } as const satisfies Record<
+const PAD_LABELS = { memo: 'padMemo', notebook: 'padNotebook', legal: 'padLegal', sticky: 'padSticky', 'index-card': 'padIndexCard' } as const satisfies Record<
   NotepadPad,
   string
 >
 /** Name of the `default` paper colour, which is the pad's own colour. */
 const PAD_COLOR_LABELS = {
+  memo: 'colorNotebook',
   notebook: 'colorNotebook',
   legal: 'colorLegal',
   sticky: 'colorSticky',
@@ -152,21 +169,17 @@ const PAD_COLOR_LABELS = {
 const PAPER_LABELS = { lined: 'paperLined', grid: 'paperGrid', dot: 'paperDot', blank: 'paperBlank' } as const satisfies Record<NotepadPaper, string>
 const PAPER_COLOR_LABELS = {
   yellow: 'colorYellow',
+  pink: 'colorPink',
+  orange: 'colorOrange',
   green: 'colorGreen',
   blue: 'colorBlue',
-  pink: 'colorPink',
+  violet: 'colorViolet',
+  red: 'colorRed',
+  teal: 'colorTeal',
+  mint: 'colorMint',
+  lavender: 'colorLavender',
   night: 'colorNight',
 } as const satisfies Record<Exclude<NotepadPaperColor, 'default'>, string>
-/** Each paper colour is a pair: the sheet and the ink written on it. */
-const PAPER_SWATCHES: Record<NotepadPaperColor, string> = {
-  default: '--_swatch: var(--_pad-paper); --_swatch-ink: var(--c2-notepad__writing--color, #1e2a4a)',
-  yellow: '--_swatch: var(--c2-notepad__paper-yellow--background, #fcf0bf); --_swatch-ink: var(--c2-notepad__paper-yellow--color, #2b2410)',
-  green: '--_swatch: var(--c2-notepad__paper-green--background, #e8f3e4); --_swatch-ink: var(--c2-notepad__paper-green--color, #1d3324)',
-  blue: '--_swatch: var(--c2-notepad__paper-blue--background, #e6eef9); --_swatch-ink: var(--c2-notepad__paper-blue--color, #1c2a4a)',
-  pink: '--_swatch: var(--c2-notepad__paper-pink--background, #fbe6ea); --_swatch-ink: var(--c2-notepad__paper-pink--color, #3d1f2b)',
-  night: '--_swatch: var(--c2-notepad__paper-night--background, #232a33); --_swatch-ink: var(--c2-notepad__paper-night--color, #e9e4d4)',
-}
-/** Hover-card timing: a short delay before opening so passing over the button does not flash the card. */
 /** Range of the random tilt of a sticky note, in degrees either way. */
 const STICKY_TILT_MIN = 1
 const STICKY_TILT_MAX = 4
@@ -272,7 +285,7 @@ class TaskView implements NodeView {
  * The paper is presentation, so it is set entirely through CSS variables: set `--c2-notepad__grid--color` for graph
  * paper, `--c2-notepad__dot--color` (with `--c2-notepad__rule--color: transparent`) for a dot grid, and swap
  * `--c2-notepad__spiral--display` / `--c2-notepad__glue--display` for a glued legal pad. `pad` picks a ready-made
- * preset of those variables (notebook, legal pad, sticky note, index card); a variable set on the element
+ * preset of those variables (notebook, legal pad, sticky note, index card, memo); a variable set on the element
  * still wins over the preset.
  *
  * An image pasted (a screenshot, a copied image) or dropped (a file) goes between the lines, written `![alt](src)` on
@@ -300,7 +313,7 @@ class TaskView implements NodeView {
  * @event {CustomEvent<NotepadFormat>} format-change - Fired when the formatting at the selection changes. Does not bubble.
  * @event {CustomEvent<NotepadCheckChangeEventDetail>} check-change - Fired when a checklist item is ticked or unticked. Does not bubble.
  * @event {CustomEvent<NotepadPageTearEventDetail>} page-tear - Fired before a page is torn off; cancel it to keep the page. Does not bubble.
- * @event {CustomEvent<NotepadPaperChangeEventDetail>} paper-change - Fired when the writer picks another pad, ruling or paper colour in the paper picker. Does not bubble.
+ * @event {CustomEvent<NotepadPaperChangeEventDetail>} paper-change - Fired when the writer picks another pad, ruling, memo icon or paper colour in the paper picker. Does not bubble.
  * @event {CustomEvent<{ error: unknown }>} image-error - A pasted or dropped image could not be saved: `imageUpload` rejected. Its image is removed, but a pasted web image keeps its address. Does not bubble.
  * @event {CustomEvent<NotepadLinkOpenEventDetail>} link-open - Fired before a web address written on the page opens in a new tab; cancel it to keep the tab closed and open `detail.href` yourself. Does not bubble.
  * @csspart sheet - The paper sheet.
@@ -313,7 +326,7 @@ class TaskView implements NodeView {
  * @csspart paper-menu - The paper picker: pads, rulings and paper colours.
  * @csspart actions - Wrapper of the `actions` slot; assigned buttons keep their own styles.
  *
- * @cssproperty {color} [--c2-notepad__sheet--background=#fdfcf7] - Paper colour.
+ * @cssproperty {color} [--c2-notepad__sheet--background=light-dark(#fdfcf7, #222227)] - Paper colour.
  * @cssproperty {border-radius} [--c2-notepad__sheet--border-radius=3px]
  * @cssproperty {box-shadow} [--c2-notepad__sheet--box-shadow=0 1px 2px rgba(24, 24, 27, 0.12), 0 10px 24px rgba(24, 24, 27, 0.1)]
  * @cssproperty {box-shadow} [--c2-notepad__sheet__focus--box-shadow=0 1px 2px rgba(24, 24, 27, 0.14), 0 16px 32px rgba(24, 24, 27, 0.16)] - The sheet lifts while it has focus.
@@ -321,19 +334,19 @@ class TaskView implements NodeView {
  * @cssproperty {length} [--c2-notepad__sheet--max-height=none] - Past this height the page scrolls; the rules scroll with it.
  * @cssproperty {number} [--c2-notepad__texture--opacity=0.5] - Strength of the paper grain; 0 turns it off.
  * @cssproperty {pixel} [--c2-notepad__rule--spacing=28px] - Distance between ruled lines, which is also the line height (college ruled).
- * @cssproperty {color} [--c2-notepad__rule--color=#c3d3ea] - Horizontal rules; transparent for blank or dot paper.
+ * @cssproperty {color} [--c2-notepad__rule--color=light-dark(#c3d3ea, #414656)] - Horizontal rules; transparent for blank or dot paper.
  * @cssproperty {color} [--c2-notepad__grid--color=transparent] - Vertical rules; set it for graph paper.
  * @cssproperty {color} [--c2-notepad__dot--color=transparent] - Dot grid; set it for dotted paper.
  * @cssproperty {pixel} [--c2-notepad__margin--inset=56px] - Distance of the margin line from the left edge.
- * @cssproperty {color} [--c2-notepad__margin--color=#eba6a6] - Margin line; transparent to remove it.
+ * @cssproperty {color} [--c2-notepad__margin--color=light-dark(#eba6a6, #664045)] - Margin line; transparent to remove it.
  * @cssproperty {pixel} [--c2-notepad__margin--gap=0px] - Distance of a second margin line inside the first, as on a legal pad; 0 draws one line.
  * @cssproperty {color} [--c2-notepad__headline--color=transparent] - Rule under the top of the sheet, as on an index card.
- * @cssproperty {color} [--c2-notepad__writing--color=#1e2a4a] - Default ink.
+ * @cssproperty {color} [--c2-notepad__writing--color=light-dark(#1e2a4a, #f4f4f5)] - Default ink.
  * @cssproperty {font-family} [--c2-notepad__writing--font-family='C2 Notepad Hand', 'Patrick Hand', 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive]
  * @cssproperty {font-size} [--c2-notepad__writing--font-size=18px]
  * @cssproperty {color} [--c2-notepad__placeholder--color=#8a909b] - Placeholder, written in faint pencil.
  * @cssproperty {color} [--c2-notepad__selection--background=rgba(255, 214, 64, 0.45)] - Selected text.
- * @cssproperty {color} [--c2-notepad__header--color=#7a8494]
+ * @cssproperty {color} [--c2-notepad__header--color=light-dark(#7a8494, #bbbcc6)]
  * @cssproperty {font-size} [--c2-notepad__header--font-size=12px]
  * @cssproperty {display} [--c2-notepad__spiral--display=block] - Spiral binding; none to remove it.
  * @cssproperty {color} [--c2-notepad__spiral--color=#9aa0a8] - Colour of the spiral binding's flat coils.
@@ -346,8 +359,10 @@ class TaskView implements NodeView {
  * @cssproperty {display} [--c2-notepad__stack--display=block] - Sheets drawn under the page of a `tearable` pad; none to show the page alone.
  * @cssproperty {opacity} [--c2-notepad__controls--opacity=1] - Opacity of the "Paper" button, the "Tear off" button and the `actions` slot while the notepad is neither hovered nor focused. Set it to 0 to show them only on the note being pointed at or written in (on a touch screen, once the writer taps into it), and while the paper picker is open. With `floating-controls`, the controls are hidden at rest whatever its value.
  * @cssproperty {background} [--c2-notepad__controls--background] - Background of the controls with `floating-controls`. Unset, it is the paper the writer picked, so they cover the end of the header cleanly on every paper.
- * @cssproperty {color} [--c2-notepad__link--color=inherit] - Colour of a web address written on the page. Unset, the ink it is written in.
- * @cssproperty {text-decoration} [--c2-notepad__link--text-decoration=underline dotted] - Line that marks a web address as a link.
+ * @cssproperty {color} [--c2-notepad__link--color=oklch(from currentColor clamp(0.45, l, 0.9) 0.13 255)] - Colour of a web address written on the page. Blue adapts to the surrounding ink.
+ * @cssproperty {text-decoration} [--c2-notepad__link--text-decoration=none] - Text decoration for web addresses on every pad.
+ * @cssproperty {color} [--c2-notepad__hashtag--color] - Inline hashtag ink. By default a violet shade following the surrounding ink.
+ * @cssproperty {color} [--c2-notepad__hashtag--background] - Inline hashtag background. Defaults to a tint of the hashtag ink.
  * @cssproperty {color} [--c2-notepad__ink-blue--color=#2848b8]
  * @cssproperty {color} [--c2-notepad__ink-black--color=#18181b]
  * @cssproperty {color} [--c2-notepad__ink-red--color=#b8232b]
@@ -374,11 +389,25 @@ class TaskView implements NodeView {
  * @cssproperty {color} [--c2-notepad__paper-blue--color=#1c2a4a] - Ink colour for `paper-color="blue"`.
  * @cssproperty {color} [--c2-notepad__paper-pink--background=#fbe6ea] - Sheet colour for `paper-color="pink"`.
  * @cssproperty {color} [--c2-notepad__paper-pink--color=#3d1f2b] - Ink colour for `paper-color="pink"`.
+ * @cssproperty {color} [--c2-notepad__paper-orange--background=#fff0df] - Sheet colour for `paper-color="orange"`.
+ * @cssproperty {color} [--c2-notepad__paper-orange--color=#482609] - Ink colour for `paper-color="orange"`.
+ * @cssproperty {color} [--c2-notepad__paper-violet--background=#eee8ff] - Sheet colour for `paper-color="violet"`.
+ * @cssproperty {color} [--c2-notepad__paper-violet--color=#342059] - Ink colour for `paper-color="violet"`.
+ * @cssproperty {color} [--c2-notepad__paper-red--background=#ffe6e6] - Sheet colour for `paper-color="red"`.
+ * @cssproperty {color} [--c2-notepad__paper-red--color=#4a1919] - Ink colour for `paper-color="red"`.
+ * @cssproperty {color} [--c2-notepad__paper-teal--background=#daf6ef] - Sheet colour for `paper-color="teal"`.
+ * @cssproperty {color} [--c2-notepad__paper-teal--color=#0b3832] - Ink colour for `paper-color="teal"`.
+ * @cssproperty {color} [--c2-notepad__paper-mint--background=#e2fbf2] - Sheet colour for `paper-color="mint"`.
+ * @cssproperty {color} [--c2-notepad__paper-mint--color=#133b31] - Ink colour for `paper-color="mint"`.
+ * @cssproperty {color} [--c2-notepad__paper-lavender--background=#f4efff] - Sheet colour for `paper-color="lavender"`.
+ * @cssproperty {color} [--c2-notepad__paper-lavender--color=#382954] - Ink colour for `paper-color="lavender"`.
  * @cssproperty {color} [--c2-notepad__paper-night--background=#232a33] - Sheet colour for `paper-color="night"`.
  * @cssproperty {color} [--c2-notepad__paper-night--color=#e9e4d4] - Ink colour for `paper-color="night"`.
- * @cssproperty {color} [--c2-notepad__pad-legal--background=#fbf1a6] - Sheet colour of `pad="legal"`.
- * @cssproperty {color} [--c2-notepad__pad-sticky--background=#ffe680] - Sheet colour of `pad="sticky"`.
- * @cssproperty {color} [--c2-notepad__pad-index-card--background=#ffffff] - Sheet colour of `pad="index-card"`.
+ * @cssproperty {color} [--c2-notepad__pad-legal--background=light-dark(#fbf1a6, #332a1b)] - Sheet colour of `pad="legal"`.
+ * @cssproperty {color} [--c2-notepad__memo--background] - First-line heading background on a memo. Follows the paper colour.
+ * @cssproperty {color} [--c2-notepad__memo--color=light-dark(#211d14, #fff)] - Memo heading and control ink.
+ * @cssproperty {color} [--c2-notepad__pad-sticky--background=light-dark(#ffe680, #382d1a)] - Sheet colour of `pad="sticky"`.
+ * @cssproperty {color} [--c2-notepad__pad-index-card--background=light-dark(#ffffff, #222934)] - Sheet colour of `pad="index-card"`.
  * @cssproperty {color} [--c2-notepad__error--color=#dc2626] - Error note and margin of an invalid notepad.
  * @cssproperty {outline} [--c2-notepad__focus--outline=2px solid rgba(2, 101, 220, 0.4)]
  * @cssproperty {opacity} [--c2-notepad__disabled--opacity=0.38]
@@ -399,7 +428,7 @@ export class Notepad extends LitElement {
   /** Language the checklist boxes, which ProseMirror draws outside Lit, were last named in. */
   private boxLocale = ''
 
-  /** The page, in the notepad Markdown dialect: one line per line, `- [ ]` checklist items, `**bold**`, `*italic*`, `~~strike~~`, `==highlight==`, `<u>`, `<span data-ink>` and `<mark data-color>`. */
+  /** The page, in the notepad Markdown dialect: `# ` headings, `- ` bullets, `- [ ]` checklist items, `**bold**`, `*italic*`, `~~strike~~`, `==highlight==`, `<u>`, `<span data-ink>` and `<mark data-color>`. */
   @property() value = ''
   /** Name submitted with the form. */
   @property({ reflect: true }) name = ''
@@ -440,11 +469,23 @@ export class Notepad extends LitElement {
   @property({ type: Boolean, reflect: true }) tearable = false
   /** Number of the current page; it goes up by one each time a page is torn off. */
   @property({ type: Number }) page = 1
-  /** Kind of pad: `notebook`, `legal`, `sticky` or `index-card`. Each is a preset of the paper's CSS variables. The writer changes it through the paper picker. */
+  /** Kind of pad: `notebook`, `legal`, `sticky`, `index-card` or `memo`. Each is a preset of the paper's CSS variables. The writer changes it through the paper picker. */
   @property({ reflect: true }) pad: NotepadPad = 'notebook'
-  /** Ruling of the page: `lined`, `grid`, `dot` or `blank`. The writer changes it through the paper picker. */
-  @property({ reflect: true }) paper: NotepadPaper = 'lined'
-  /** Colour of the page and its ink: `default`, `yellow`, `green`, `blue`, `pink` or `night`. The writer changes it through the paper picker. */
+  private chosenPaper?: NotepadPaper
+  /**
+   * Ruling of the page: `lined`, `grid`, `dot` or `blank`. Memos default to blank until a ruling is chosen.
+   * @default 'lined'
+   */
+  @property({ reflect: true })
+  get paper(): NotepadPaper {
+    return this.chosenPaper ?? (this.pad === 'memo' ? 'blank' : 'lined')
+  }
+  set paper(value: NotepadPaper) {
+    this.chosenPaper = value
+  }
+  /** Emoji beside a memo's first-line heading. An empty string hides it. Stored separately from the Markdown. */
+  @property({ attribute: 'paper-icon', reflect: true }) paperIcon = '📄'
+  /** Colour of the page and its ink: `default`, `yellow`, `pink`, `orange`, `green`, `blue`, `violet`, `red`, `teal`, `mint`, `lavender` or `night`. The writer changes it through the paper picker. */
   @property({ attribute: 'paper-color', reflect: true }) paperColor: NotepadPaperColor = 'default'
   /**
    * The inks of the toolbar: each entry a CSS colour (`var()` included), or `{ value, name }` to give its swatch a
@@ -532,12 +573,17 @@ export class Notepad extends LitElement {
   get willValidate() {
     return this.internals.willValidate
   }
-  /** The page as plain text, one line per line, without formatting or checklist markers. */
+  /** The page as plain text, one line per line, without formatting or block markers. */
   get text(): string {
     const doc = this.view?.state.doc ?? fromMarkdown(this.value)
     const lines: string[] = []
     doc.forEach((block) => lines.push(block.textContent))
     return lines.join('\n')
+  }
+
+  /** Distinct hashtags in reading order, including the leading # and preserving case. URL fragments are excluded. */
+  get hashtags(): string[] {
+    return hashtags(this.view && this.value === this.serialized ? this.view.state.doc : fromMarkdown(this.value))
   }
 
   private get allowedMarks(): Set<NotepadMark> {
@@ -546,14 +592,17 @@ export class Notepad extends LitElement {
   }
 
   /**
-   * A click on a web address opens it: the main button, or the middle one. A click that ends a text selection (a
+   * An editable memo reserves an unmodified click for positioning the caret. Ctrl/Cmd-click or middle-click opens the address. A click that ends a text selection (a
    * drag, a double click) opens nothing, and no click is left to the browser.
    */
   private handleLinkClick(view: EditorView, event: MouseEvent): boolean {
     const link = (event.target as Element | null)?.closest?.('a.link[href]')
     if (!link || event.button > 1) return false
     event.preventDefault()
-    if (view.state.selection.empty && !this.selectsText()) this.openLink(link.getAttribute('href') ?? '')
+    if (this.pad === 'memo' && this.editable && event.button === 0) {
+      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.detail > 1) return true
+    } else if (!view.state.selection.empty || this.selectsText()) return true
+    this.openLink(link.getAttribute('href') ?? '')
     return true
   }
 
@@ -581,7 +630,26 @@ export class Notepad extends LitElement {
     super.attributeChangedCallback(name, oldValue, newValue)
   }
 
+  // The title remains in the editor. Reserve the actual width of the translated controls and slotted actions.
+  private controlsObserver?: ResizeObserver
+
+  override connectedCallback() {
+    super.connectedCallback()
+    if (this.hasUpdated) this.observeControls()
+  }
+
+  private observeControls() {
+    this.controlsObserver?.disconnect()
+    if (this.pad !== 'memo' || !this.isConnected) return
+    this.controlsObserver ??= new ResizeObserver(([entry]) => {
+      this.sheet.style.setProperty('--_controls-width', `${entry.borderBoxSize[0].inlineSize}px`)
+    })
+    this.controlsObserver.observe(this.renderRoot.querySelector('.controls')!)
+  }
+
   override disconnectedCallback() {
+    this.controlsObserver?.disconnect()
+    clearTimeout(this.hoverTimer)
     super.disconnectedCallback()
     this.hideToolbar()
     this.followViewport(false)
@@ -722,6 +790,13 @@ export class Notepad extends LitElement {
     return value
   }
 
+  protected override willUpdate(changed: PropertyValues<this>) {
+    // When no explicit ruling was picked, reflect the new pad's default along with the pad itself.
+    if (changed.has('pad') && !this.chosenPaper && this.hasUpdated) {
+      this.requestUpdate('paper', changed.get('pad') === 'memo' ? 'blank' : 'lined')
+    }
+  }
+
   protected override firstUpdated() {
     this.view = new EditorView(
       { mount: this.surface },
@@ -754,7 +829,25 @@ export class Notepad extends LitElement {
             return false
           },
           // Every click on a link is ours: left to the browser, a read-only page would open it past `link-open`.
-          click: (view, event) => this.handleLinkClick(view, event),
+          click: (view, event) => {
+            // A title-only memo still has a clickable writing area below its heading.
+            const { doc } = view.state
+            if (
+              this.pad === 'memo' &&
+              this.editable &&
+              event.target === view.dom &&
+              doc.childCount === 1 &&
+              doc.firstChild?.type === schema.nodes.heading &&
+              event.clientY >= view.dom.firstElementChild!.getBoundingClientRect().bottom &&
+              !this.selectsText()
+            ) {
+              const tr = view.state.tr.insert(doc.content.size, schema.nodes.line.create())
+              view.dispatch(tr.setSelection(TextSelection.atEnd(tr.doc)))
+              view.focus()
+              return true
+            }
+            return this.handleLinkClick(view, event)
+          },
           auxclick: (view, event) => this.handleLinkClick(view, event),
           copy: (view, event) => copySelectedImage(view, schema.nodes.image, event, false),
           cut: (view, event) => copySelectedImage(view, schema.nodes.image, event, true),
@@ -783,7 +876,8 @@ export class Notepad extends LitElement {
           }
           // Pasted onto an empty line, the pasted lines replace it whole, so a checklist item stays a checklist item.
           const { $from, empty } = view.state.selection
-          if (!empty || $from.parent.content.size > 0 || slice.content.firstChild?.type !== schema.nodes.task) return false
+          if (!empty || $from.parent.content.size > 0 || !slice.content.firstChild?.isTextblock || slice.content.firstChild.type === schema.nodes.line)
+            return false
           const tr = view.state.tr.replaceWith($from.before(), $from.after(), slice.content)
           view.dispatch(tr.scrollIntoView())
           return true
@@ -816,6 +910,10 @@ export class Notepad extends LitElement {
     }
     const view = this.view
     if (!view) return
+    if (changed.has('pad')) {
+      this.observeControls()
+      if (this.paperMenu?.matches(':popover-open')) this.placePaperMenu()
+    }
     this.renameBoxes()
     // Images drawn before the resolver was set are drawn again through it.
     if (changed.has('imageResolver') && changed.get('imageResolver') !== undefined) for (const image of this.imageViews) image.reload()
@@ -857,16 +955,18 @@ export class Notepad extends LitElement {
         this.allowedMarks.has(mark) ? toggleMark(schema.marks[mark])(state, dispatch) : false
     const task = schema.nodes.task
     const line = schema.nodes.line
-    const inTask: Command = (state) => state.selection.$from.parent.type === task
-    const enterTask: Command = (state, dispatch) => {
-      if (!inTask(state)) return false
-      // An empty checklist item ends the list, as in every notes app.
+    const { heading, bullet } = schema.nodes
+    const enterBlock: Command = (state, dispatch) => {
+      const type = state.selection.$from.parent.type
+      if (type === heading) return splitBlockAs(() => ({ type: line }))(state, dispatch)
+      if (type !== task && type !== bullet) return false
+      // An empty item ends the list, as in every notes app.
       if (state.selection.empty && state.selection.$from.parent.content.size === 0) return setBlockType(line)(state, dispatch)
-      return splitBlockAs(() => ({ type: task, attrs: { checked: false } }))(state, dispatch)
+      return splitBlockAs(() => (type === task ? { type, attrs: { checked: false } } : { type }))(state, dispatch)
     }
-    const backspaceTask: Command = (state, dispatch) => {
+    const backspaceBlock: Command = (state, dispatch) => {
       const { $from, empty } = state.selection
-      if (!empty || $from.parent.type !== task || $from.parentOffset > 0) return false
+      if (!empty || ![task, heading, bullet].includes($from.parent.type) || $from.parentOffset > 0) return false
       return setBlockType(line)(state, dispatch)
     }
     const toggleChecked: Command = (state, dispatch) => {
@@ -893,6 +993,8 @@ export class Notepad extends LitElement {
 
     const enabled = (mark: NotepadMark) => () => this.editable && this.allowedMarks.has(mark)
     const rules = [
+      textblockTypeInputRule(/^# $/, heading),
+      textblockTypeInputRule(/^- $/, bullet),
       textblockTypeInputRule(/^(?:[-*+]\s)?\[([ xX]?)\]\s$/, task, (match) => ({ checked: /x/i.test(match[1]) })),
       markRule(/()\*\*([^*\s](?:[^*]*[^*\s])?)\*\*$/, 2, () => schema.marks.bold.create(), enabled('bold')),
       markRule(/(^|[^*])\*([^*\s](?:[^*]*[^*\s])?)\*$/, 1, () => schema.marks.italic.create(), enabled('italic')),
@@ -904,7 +1006,7 @@ export class Notepad extends LitElement {
       props: {
         decorations: (state) => {
           const first = state.doc.firstChild
-          if (!this.placeholder || state.doc.childCount !== 1 || !first || first.content.size > 0) return null
+          if (first?.type !== line || !this.placeholder || state.doc.childCount !== 1 || first.content.size > 0) return null
           return DecorationSet.create(state.doc, [Decoration.node(0, first.nodeSize, { class: 'placeholder', 'data-placeholder': this.placeholder })])
         },
       },
@@ -941,8 +1043,8 @@ export class Notepad extends LitElement {
           return href ? this.openLink(href) : false
         },
         'Shift-Mod-l': toggleTaskLine,
-        Enter: enterTask,
-        Backspace: chainCommands(undoInputRule, backspaceTask),
+        Enter: enterBlock,
+        Backspace: chainCommands(undoInputRule, backspaceBlock),
         'Alt-F10': focusToolbar,
         'Alt-ArrowLeft': resizeSelectedImage(this.imageHost, -1),
         'Alt-ArrowRight': resizeSelectedImage(this.imageHost, 1),
@@ -988,6 +1090,13 @@ export class Notepad extends LitElement {
 
   private handleTransaction(tr: Transaction) {
     const view = this.view!
+    // A replacement across blocks is a separate undo step even immediately after typing.
+    if (
+      tr.docChanged &&
+      !view.state.selection.empty &&
+      (view.state.selection.$from.depth === 0 || !view.state.selection.$from.sameParent(view.state.selection.$to))
+    )
+      closeHistory(tr)
     view.updateState(view.state.apply(tr))
     if (tr.docChanged) {
       const markdown = toMarkdown(view.state.doc)
@@ -1036,11 +1145,11 @@ export class Notepad extends LitElement {
 
   /**
    * Pasted plain text is read as notepad Markdown. Its first and last lines join the line being written on, unless
-   * they are checklist items, which keep their own line.
+   * they have a block marker, which keeps them on their own line.
    */
   private parsePastedText(text: string): Slice {
     const content = fromMarkdown(text).content
-    const open = (node: ProseNode | null) => (node && node.type === schema.nodes.task ? 0 : 1)
+    const open = (node: ProseNode | null) => (node?.isTextblock && node.type !== schema.nodes.line ? 0 : 1)
     return new Slice(content, open(content.firstChild), open(content.lastChild))
   }
 
@@ -1311,7 +1420,7 @@ export class Notepad extends LitElement {
     // Room for the arrow between the button and the card.
     const below = box.bottom + 10
     const above = below + menu.offsetHeight > innerHeight - 8 && box.top - menu.offsetHeight - 10 >= 8
-    const y = above ? box.top - menu.offsetHeight - 10 : below
+    const y = above ? box.top - menu.offsetHeight - 10 : Math.max(8, Math.min(below, innerHeight - menu.offsetHeight - 8))
     menu.style.left = `${Math.round(x)}px`
     menu.style.top = `${Math.round(y)}px`
     menu.dataset.side = above ? 'top' : 'bottom'
@@ -1322,6 +1431,12 @@ export class Notepad extends LitElement {
     clearTimeout(this.hoverTimer)
     this.paperMenuPinned = false
     if (this.paperMenu?.matches(':popover-open')) this.paperMenu.hidePopover()
+  }
+
+  private openIcons() {
+    this.paperMenuPinned = true
+    this.openPaperMenu(false)
+    this.paperMenu?.querySelector<HTMLElement>('.icons [tabindex="0"]')?.focus()
   }
 
   private handlePaperButtonClick(event: MouseEvent) {
@@ -1353,20 +1468,25 @@ export class Notepad extends LitElement {
   }
 
   private choosePaper(choice: Partial<NotepadPaperChangeEventDetail>) {
-    const { pad = this.pad, paper = this.paper, paperColor = this.paperColor } = choice
-    if (pad === this.pad && paper === this.paper && paperColor === this.paperColor) return
+    const { pad = this.pad, paper = this.paper, paperColor = this.paperColor, paperIcon = this.paperIcon } = choice
+    if (pad === this.pad && paper === this.paper && paperColor === this.paperColor && paperIcon === this.paperIcon) return
     this.pad = pad
-    this.paper = paper
+    if (choice.paper) this.paper = paper
+    this.paperIcon = paperIcon
     this.paperColor = paperColor
-    this.dispatchEvent(new CustomEvent<NotepadPaperChangeEventDetail>('paper-change', { detail: { pad, paper, paperColor } }))
+    this.dispatchEvent(
+      new CustomEvent<NotepadPaperChangeEventDetail>('paper-change', {
+        detail: { pad, paper: this.paper, paperColor, ...(pad === 'memo' ? { paperIcon } : {}) },
+      }),
+    )
   }
 
   private handlePaperMenuKeydown(event: KeyboardEvent) {
     const radio = (event.target as Element).closest<HTMLElement>('[role=radio]')
     if (!radio) return
     const group = [...(radio.parentElement?.querySelectorAll<HTMLElement>('[role=radio]') ?? [])]
-    // The pads and the colours sit in rows of three: up and down move a whole row.
-    const columns = radio.parentElement?.classList.contains('grid3') ? 3 : 1
+    // Move a whole row in the pad, colour and icon grids.
+    const columns = radio.parentElement?.classList.contains('grid6') ? 6 : radio.parentElement?.classList.contains('grid3') ? 3 : 1
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowDown' ? columns : event.key === 'ArrowUp' ? -columns : 0
     if (!step) return
     event.preventDefault()
@@ -1424,7 +1544,7 @@ export class Notepad extends LitElement {
         )}
       </div>
       <span class="label" id="paper-colors">${this.msg.t('paperColors')}</span>
-      <div class="row grid3 colors" role="radiogroup" aria-labelledby="paper-colors">
+      <div class="row grid6 colors" role="radiogroup" aria-labelledby="paper-colors">
         ${PAPER_COLORS.map((color) => {
           const name = this.msg.t(color === 'default' ? PAD_COLOR_LABELS[this.pad] : PAPER_COLOR_LABELS[color])
           return html`<button
@@ -1436,11 +1556,34 @@ export class Notepad extends LitElement {
             tabindex=${this.paperColor === color ? 0 : -1}
             @click=${() => this.choosePaper({ paperColor: color })}
           >
-            <span class="swatch" style=${PAPER_SWATCHES[color]}>Aa</span>
+            <span class="swatch" data-color=${color}></span>
           </button>`
         })}
       </div>
+      ${this.pad === 'memo' ? this.renderIcons() : nothing}
     </div>`
+  }
+
+  private renderIcons() {
+    const current = MEMO_ICONS.includes(this.paperIcon) ? this.paperIcon : ''
+    return html`
+      <span class="label" id="memo-icons">${this.msg.t('icon')}</span>
+      <div class="row grid6 icons" role="radiogroup" aria-labelledby="memo-icons">
+        ${MEMO_ICONS.map(
+          (icon) =>
+            html`<button
+              type="button"
+              role="radio"
+              aria-label=${icon || this.msg.t('noIcon')}
+              aria-checked=${String(this.paperIcon === icon)}
+              tabindex=${current === icon ? 0 : -1}
+              @click=${() => this.choosePaper({ paperIcon: icon })}
+            >
+              <span>${icon || '∅'}</span>
+            </button>`,
+        )}
+      </div>
+    `
   }
 
   /** Stops the editing surface's own `input` / `beforeinput`: the element fires its own `input` with `value` up to date. */
@@ -1610,6 +1753,7 @@ export class Notepad extends LitElement {
     const hasEmphasis = ['bold', 'italic', 'underline', 'strike'].some((mark) => allowed.has(mark as NotepadMark))
     const showError = this.showsErrorNote
     const colorVars = this.colorVars()
+    const memoTitle = this.pad === 'memo' && this.value?.startsWith('# ') && !this.slotPresence.has('header')
     const paperButton = this.paperPicker
       ? html`<button
           class="paper-button"
@@ -1646,9 +1790,26 @@ export class Notepad extends LitElement {
         <div class="stack" aria-hidden="true"></div>
         <div class="spiral" aria-hidden="true"></div>
         <div class="glue" aria-hidden="true"></div>
-        <div class="sheet" part="sheet">
+        <div class="sheet ${memoTitle ? 'memo-title' : ''}" part="sheet">
           <div class="holes" aria-hidden="true"></div>
           ${this.tearable ? html`<div class="perforation" aria-hidden="true"></div>` : nothing}
+          ${
+            memoTitle && this.paperIcon
+              ? this.paperPicker
+                ? html`<button
+                    class="memo-icon"
+                    type="button"
+                    aria-label=${this.msg.t('icon')}
+                    aria-haspopup="dialog"
+                    aria-expanded=${String(this.paperMenuOpen)}
+                    ?disabled=${this.disabled || this.disabledByForm}
+                    @click=${this.openIcons}
+                  >
+                    ${this.paperIcon}
+                  </button>`
+                : html`<span class="memo-icon" aria-hidden="true">${this.paperIcon}</span>`
+              : nothing
+          }
           <div class="top ${this.floatingControls ? 'floating' : ''} ${this.headerKeyboardFocus ? 'header-keyboard-focus' : ''}">
             <div
               class="header"
