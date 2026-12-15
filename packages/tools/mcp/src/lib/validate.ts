@@ -1,12 +1,15 @@
 /**
  * Checks markup and CSS an agent wrote against the registry: native controls a `c2-*` element replaces, unknown
- * `c2-*` tags, attributes, slots, events and `--c2-*` variables, and box styling on a `c2-*` host. It is a tolerant
+ * `c2-*` tags, attributes, slots, events and `--c2-*` variables, box styling on a `c2-*` host, and what the composition
+ * grammar says of containers and their content (`validate-grammar.ts`). It is a tolerant
  * scanner rather than a parser, so the same pass reads HTML, JSX, Vue, Svelte, Astro, Angular and Lit templates.
  *
  * A line holding `c2n-ignore` (or the line after it) is skipped, for the native element that is deliberate.
  */
 import { resolveElement, suggest } from '../registry.ts'
 import type { ElementEntry, Registry } from '../registry-types.ts'
+import { checkTokenDrift, type DesignRule } from './validate-design.ts'
+import { checkGrammar, type GrammarNode, type GrammarRule } from './validate-grammar.ts'
 
 export type Severity = 'error' | 'warning'
 
@@ -14,7 +17,16 @@ export interface Finding {
   line: number
   column: number
   severity: Severity
-  rule: 'native-element' | 'unknown-element' | 'unknown-attribute' | 'unknown-slot' | 'unknown-event' | 'unknown-css-variable' | 'host-box-style'
+  rule:
+    | 'native-element'
+    | 'unknown-element'
+    | 'unknown-attribute'
+    | 'unknown-slot'
+    | 'unknown-event'
+    | 'unknown-css-variable'
+    | 'host-box-style'
+    | GrammarRule
+    | DesignRule
   message: string
 }
 
@@ -63,22 +75,39 @@ const GLOBAL_ATTRIBUTES = new Set(
     ' ',
   ),
 )
+/** Where a container reads one of its attributes: on a direct child (of one slot, when it names one) or anywhere inside it. */
+interface ContainerRead {
+  container: string
+  direct: boolean
+  slot?: string
+}
+const containerReads = new WeakMap<Registry, Map<string, ContainerRead[]>>()
 /**
  * Attributes a container reads off other elements, valid only where it reads them: `c2-app-shell` and `c2-side-nav`
  * toggle from a click on any descendant carrying theirs; `c2-page-header` folds and labels its actions by theirs, so
  * those count on a direct child in its `actions` slot only. They are not attributes of the element that carries them,
  * so its manifest does not list them, and anywhere else (`<c2-button primary>` on its own) they do nothing and stay
- * errors. Keep in step with the sources (`getAttribute`/`hasAttribute` on another element in `packages/components/*\/src`).
+ * errors. Read from the registry: each is an `@reads` line on the container's class (the composition grammar), so
+ * there is no list here to keep in step with the sources.
  */
-const CONTAINER_ATTRIBUTES = new Map<string, { container: string; slot?: string }>([
-  ['app-shell-toggle', { container: 'c2-app-shell' }],
-  ['side-nav-toggle', { container: 'c2-side-nav' }],
-  ['overflow-priority', { container: 'c2-page-header', slot: 'actions' }],
-  ['menu-label', { container: 'c2-page-header', slot: 'actions' }],
-  ['primary', { container: 'c2-page-header', slot: 'actions' }],
-])
+function containerAttributes(registry: Registry): Map<string, ContainerRead[]> {
+  let reads = containerReads.get(registry)
+  if (!reads) {
+    reads = new Map()
+    for (const component of Object.values(registry.components)) {
+      for (const element of component.elements) {
+        for (const read of element.grammar?.reads ?? []) {
+          const entry = { container: element.tag, direct: read.on === 'child', slot: read.slot }
+          reads.set(read.attribute, [...(reads.get(read.attribute) ?? []), entry])
+        }
+      }
+    }
+    containerReads.set(registry, reads)
+  }
+  return reads
+}
 
-/** Where an element sits: what `CONTAINER_ATTRIBUTES` needs to know. */
+/** Where an element sits: what a container's attribute needs to know. */
 interface Placement {
   ancestors: readonly string[]
   parent: string | undefined
@@ -128,13 +157,23 @@ export function validateMarkup(registry: Registry, source: string, filename = 's
 
   if (!isCss) {
     const stack: string[] = []
+    // The same walk as a tree, for the composition grammar: who contains whom, and where each element's content ends.
+    const open: GrammarNode[] = []
+    const nodes: GrammarNode[] = []
     for (const tag of scanTags(source, HTML_FILE.test(filename))) {
       if (tag.name.startsWith('/')) {
         const name = tag.name.slice(1)
-        const open = stack.lastIndexOf(name)
-        if (open >= 0) stack.length = open
+        const opened = stack.lastIndexOf(name)
+        if (opened >= 0) {
+          open[opened].contentEnd = tag.index
+          stack.length = opened
+          open.length = opened
+        }
         continue
       }
+      const node: GrammarNode = { tag, parent: open.at(-1), children: [] }
+      node.parent?.children.push(node)
+      nodes.push(node)
       const parent = stack.at(-1)
       if (tag.name.startsWith('c2-')) checkElement(registry, tag, parent, stack, jsx, svelte, report, used)
       else {
@@ -144,11 +183,20 @@ export function validateMarkup(registry: Registry, source: string, filename = 's
       }
       const style = tag.attributes.find((a) => a.name.toLowerCase() === 'style')
       if (style?.value && tag.name.startsWith('c2-')) checkDeclarations(style.value, style.index, `<${tag.name}>`, report)
-      if (!tag.selfClosing && !VOID.has(tag.name)) stack.push(tag.name)
+      if (!tag.selfClosing && !VOID.has(tag.name)) {
+        stack.push(tag.name)
+        open.push(node)
+      }
     }
+    // A fragment of a page (a snippet, a component's template) may sit in a container the file does not show.
+    const wholeDocument = HTML_FILE.test(filename) && /<(?:html|body)[\s>]/i.test(source)
+    checkGrammar(registry, nodes, source, wholeDocument, (index, rule, message, severity) => report(index, severity, rule, message))
   }
 
-  for (const block of cssBlocks(source, isCss)) checkCss(block.css, block.offset, report)
+  for (const block of cssBlocks(source, isCss)) {
+    checkCss(block.css, block.offset, report)
+    checkTokenDrift(registry, block.css, block.offset, (index, rule, message) => report(index, 'warning', rule, message))
+  }
 
   for (const match of source.matchAll(/--c2-[a-z0-9_-]*[a-z0-9]/g)) {
     const after = source.slice(match.index + match[0].length, match.index + match[0].length + 8)
@@ -211,7 +259,8 @@ function checkElement(
   const element = resolved.element
   const slot = tag.attributes.find((a) => a.name.toLowerCase() === 'slot')
   const placement: Placement = { ancestors, parent, slot: slot?.value }
-  for (const attribute of tag.attributes) checkAttribute(element, resolved.tag, attribute, placement, jsx, svelte, report)
+  const reads = containerAttributes(registry)
+  for (const attribute of tag.attributes) checkAttribute(element, resolved.tag, attribute, placement, reads, jsx, svelte, report)
   if (slot && parent?.startsWith('c2-')) checkSlot(registry, parent, slot, report)
 }
 
@@ -220,6 +269,7 @@ function checkAttribute(
   tag: string,
   attribute: Tag['attributes'][number],
   placement: Placement,
+  reads: Map<string, ContainerRead[]>,
   jsx: boolean,
   svelte: boolean,
   report: Report,
@@ -277,22 +327,23 @@ function checkAttribute(
   if (binding.kind === 'attribute' && attributes.includes(lower)) return
   if (binding.kind === 'property' && element.properties?.includes(name)) return
   // A container's attribute, written as an attribute (not `.primary=${…}`) where that container reads it.
-  const read = CONTAINER_ATTRIBUTES.get(lower)
+  const containers = reads.get(lower)
   // Vue's `:primary` sets the attribute too when the element has no such property (`key in el` is false).
   const asAttribute = binding.kind === 'attribute' || attribute.name === name || /^(:|v-bind:)/.test(attribute.name)
-  if (read && asAttribute) {
-    const placed = read.slot ? placement.parent === read.container && placement.slot === read.slot : placement.ancestors.includes(read.container)
-    if (placed) return
+  if (containers && asAttribute) {
+    const placed = (read: ContainerRead) =>
+      read.direct ? placement.parent === read.container && (!read.slot || placement.slot === read.slot) : placement.ancestors.includes(read.container)
+    if (containers.some(placed)) return
     // The shell and the side nav find their toggles at runtime (`composedPath()`), and an action slotted into
     // `actions` may be built in another template than its page header: when this file does not show the container,
     // say so as a warning rather than an error.
-    const elsewhere = read.slot ? placement.slot === read.slot && !placement.ancestors.includes(read.container) : true
+    const elsewhere = containers.find((read) => !placement.ancestors.includes(read.container) && (!read.slot || placement.slot === read.slot))
     if (elsewhere) {
       report(
         attribute.index,
         'warning',
         'unknown-attribute',
-        `\`${lower}\` works only on an element inside \`<${read.container}>\`, which this file does not show around it. Fine when the element is rendered inside one from another file.`,
+        `\`${lower}\` works only on an element inside \`<${elsewhere.container}>\`, which this file does not show around it. Fine when the element is rendered inside one from another file.`,
       )
       return
     }

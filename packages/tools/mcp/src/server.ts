@@ -24,7 +24,18 @@ import { searchComponents, searchExamples } from './search.ts'
 import { changesAnswer } from './changes.ts'
 import { deferLog, logCall } from './call-log.ts'
 
-const GUIDE_TOPICS = ['workflow', 'theming', 'variant-components', 'frameworks', 'reporting', 'dashboard', 'forms', 'data-tables', 'admin-panel'] as const
+const GUIDE_TOPICS = [
+  'workflow',
+  'theming',
+  'design',
+  'variant-components',
+  'frameworks',
+  'reporting',
+  'dashboard',
+  'forms',
+  'data-tables',
+  'admin-panel',
+] as const
 const readOnly = { readOnlyHint: true, openWorldHint: false } as const
 
 function text(value: string, max?: number) {
@@ -229,6 +240,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
           requested: new Set(include ?? []),
           installed,
           concrete: { tag: resolved.tag, modulePath: resolved.modulePath, className: resolved.className },
+          protocols: registry.protocols,
         }),
         COMPONENT_MAX_CHARS,
       )
@@ -496,7 +508,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
     {
       title: 'Validate markup',
       description:
-        'Checks HTML, JSX, Vue, Svelte, Astro, Angular or Lit markup and CSS you wrote against the installed c2n API: native controls a c2-* element replaces (<button>, <input>, <select>, <textarea>, <dialog>, <details>, <progress>), unknown c2-* tags, attributes, slots, events and --c2-* variables (with "did you mean"), and box styling on a c2-* host. Lists the imports that register the elements used. Call it on every file you write before finishing.',
+        'Checks HTML, JSX, Vue, Svelte, Astro, Angular or Lit markup and CSS you wrote against the installed c2n API: native controls a c2-* element replaces (<button>, <input>, <select>, <textarea>, <dialog>, <details>, <progress>), unknown c2-* tags, attributes, slots, events and --c2-* variables (with "did you mean"), box styling on a c2-* host, and composition the markup shows for certain (an element in the wrong container or content a container ignores, as errors; too many of a counted child or an id reference to the wrong kind of element, as warnings), and three design warnings: more marked elements than a container acts on (two primary actions in a page header), content a container discourages (a card in a card), and a colour or shadow literal in CSS where the theme has a token (token-drift, naming the var() to write). Lists the imports that register the elements used. Call it on every file you write before finishing.',
       inputSchema: {
         code: z.string().min(1).describe('The source to check: a component file, a template, a stylesheet or a snippet'),
         filename: z
@@ -633,7 +645,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
     {
       title: 'Get workflow guide',
       description:
-        'The c2n application workflow guides: `workflow` (theme once, use tags, name what repeats), `theming`, `variant-components`, `frameworks` (plain HTML, Lit, Astro, React, Vue, SSR), `reporting` (confirming and reporting what c2n could improve), and recipes for common screens: `dashboard`, `forms`, `data-tables`, `admin-panel`.',
+        'The c2n application workflow guides: `workflow` (theme once, use tags, name what repeats), `theming`, `design` (defaults for structure, emphasis, space, text, colour and states on a screen), `variant-components`, `frameworks` (plain HTML, Lit, Astro, React, Vue, SSR), `reporting` (confirming and reporting what c2n could improve), and recipes for common screens: `dashboard`, `forms`, `data-tables`, `admin-panel`.',
       inputSchema: { topic: z.enum(GUIDE_TOPICS).default('workflow') },
       annotations: readOnly,
     },

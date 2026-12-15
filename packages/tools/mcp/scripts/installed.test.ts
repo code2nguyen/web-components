@@ -51,6 +51,7 @@ const registry: Registry = {
   guides: {
     workflow: '',
     theming: '',
+    design: '',
     'variant-components': '',
     frameworks: '',
     reporting: '',

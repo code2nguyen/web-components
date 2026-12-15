@@ -1,4 +1,4 @@
-# AI readiness — c2n 1.0.37
+# AI readiness — c2n 1.0.38
 
 > Given a user requirement, can an AI independently find the correct c2n component, understand its API, generate valid code and use it correctly?
 
@@ -28,7 +28,7 @@ Library points lost per check (averaged over components). Fix the top rows first
 | Dimension | Check | Components | Points lost |
 | --- | --- | ---: | ---: |
 | Usage examples | Attributes demonstrated in examples | 80 | 0.38 |
-| API documentation | get_component answers in full in one response | 48 | 0.2 |
+| API documentation | get_component answers in full in one response | 48 | 0.19 |
 | Composition knowledge | Other components it is shown with are named in its docs | 4 | 0.06 |
 | API documentation | Attribute defaults stated | 48 | 0.03 |
 | API documentation | Slots described | 8 | 0.03 |
@@ -139,7 +139,6 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | emoji-picker | 97.5 A | 100 | 100 | 88 | 100 | 100 | 100 |
 | inline-edit | 97.5 A | 100 | 100 | 100 | 83 | 100 | 100 |
 | pyramid-chart | 97.5 A | 100 | 95 | 94 | 100 | 100 | 100 |
-| histogram-chart | 97.6 A | 100 | 95 | 94 | 100 | 100 | 100 |
 | treemap-chart | 97.6 A | 100 | 95 | 94 | 100 | 100 | 100 |
 | carousel | 97.7 A | 100 | 100 | 89 | 100 | 100 | 100 |
 | document-checklist | 97.7 A | 100 | 100 | 89 | 100 | 100 | 100 |
@@ -152,7 +151,6 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | icon-button | 97.9 A | 100 | 100 | 90 | 100 | 100 | 100 |
 | label | 97.9 A | 100 | 92 | 100 | 100 | 100 | 100 |
 | link-button | 97.9 A | 100 | 95 | 96 | 100 | 100 | 100 |
-| sunburst-chart | 97.9 A | 100 | 95 | 96 | 100 | 100 | 100 |
 | tab-nav | 97.9 A | 100 | 100 | 90 | 100 | 100 | 100 |
 | tree-select | 97.9 A | 100 | 96 | 95 | 100 | 100 | 100 |
 | chord-chart | 98 A | 100 | 95 | 96 | 100 | 100 | 100 |
@@ -173,6 +171,7 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | page-editor | 98.5 A | 100 | 96 | 98 | 100 | 100 | 100 |
 | description-list | 98.6 A | 100 | 95 | 100 | 100 | 100 | 100 |
 | text-field | 98.6 A | 100 | 95 | 100 | 100 | 100 | 100 |
+| histogram-chart | 98.7 A | 100 | 100 | 94 | 100 | 100 | 100 |
 | reorder-list | 98.7 A | 100 | 95 | 100 | 100 | 100 | 100 |
 | beacon | 98.8 A | 100 | 100 | 94 | 100 | 100 | 100 |
 | month-planner | 98.8 A | 100 | 95 | 100 | 100 | 100 | 100 |
@@ -192,6 +191,7 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | card | 99 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | delta | 99 A | 100 | 100 | 95 | 100 | 100 | 100 |
 | pagination | 99 A | 100 | 100 | 95 | 100 | 100 | 100 |
+| sunburst-chart | 99 A | 100 | 99 | 96 | 100 | 100 | 100 |
 | color-select | 99.1 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | markdown | 99.1 A | 100 | 99 | 96 | 100 | 100 | 100 |
 | schema-tree | 99.1 A | 100 | 96 | 100 | 100 | 100 | 100 |

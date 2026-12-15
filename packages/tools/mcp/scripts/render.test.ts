@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { installedPackage, typeText } from '../src/installed.ts'
-import { COMPONENT_MAX_CHARS, COMPONENT_SECTIONS, renderComponent, renderComponentFitted, type ComponentRenderOptions } from '../src/render.ts'
-import type { ComponentEntry } from '../src/registry-types.ts'
+import { COMPONENT_MAX_CHARS, COMPONENT_SECTIONS, renderComponent, renderComponentFitted, renderGrammar, type ComponentRenderOptions } from '../src/render.ts'
+import type { ComponentEntry, ElementEntry } from '../src/registry-types.ts'
 
 const badge: ComponentEntry = {
   id: 'badge',
@@ -253,4 +253,112 @@ test('get_component prints the docs intro under the description, and drops it fi
     { ...all, concrete: { tag: 'c2-badge-item', modulePath: '@c2n/badge', className: 'BadgeItem' } },
   )
   assert.ok(!secondary.includes(intro))
+})
+
+test('renderGrammar words each relationship of the composition grammar', () => {
+  const protocols = { field: { providers: ['c2-form-field'], consumers: ['c2-checkbox', 'c2-select', 'c2-switch', 'c2-text-field'] } }
+  const lines = renderGrammar(
+    {
+      accepts: [
+        { slot: 'default', match: [{ protocol: 'field' }, { native: 'input' }], min: 1, max: 1, closed: true },
+        { slot: 'footer', match: [{ tag: 'c2-pagination' }], min: 0, max: 1 },
+        { slot: 'panel', match: [{ any: true }], min: 0, max: null, note: 'the panels' },
+      ],
+      parents: [{ tags: ['c2-tabs', 'c2-tab-nav'] }, { tags: ['c2-list'], slot: 'item', depth: 3 }],
+      reads: [
+        { attribute: 'primary', on: 'child', slot: 'actions' },
+        { attribute: 'app-shell-toggle', on: 'descendant' },
+      ],
+      references: [{ attribute: 'for', match: [{ category: 'chart' }], requires: { legend: 'none' } }],
+      provides: ['field'],
+      consumes: ['field'],
+    },
+    protocols,
+  )
+  assert.deepEqual(lines, [
+    '- Put inside (default slot, exactly one, nothing else): an element that takes part in the field protocol (`c2-checkbox`, `c2-select`, `c2-switch`, … 4 in all) or a native `<input>`',
+    '- Put inside (`footer` slot, at most one): `c2-pagination`',
+    '- Put inside (`panel` slot): any content (the panels)',
+    '- Goes inside `c2-tabs` or `c2-tab-nav`. Does nothing on its own.',
+    '- Goes inside `c2-list`, in its `item` slot, at most 3 elements down. Does nothing on its own.',
+    '- Reads the `primary` attribute on the children of its `actions` slot: it means nothing elsewhere.',
+    '- Reads the `app-shell-toggle` attribute on any element inside it: it means nothing elsewhere.',
+    '- `for` holds the `id` of any chart component, which needs `legend="none"`.',
+    '- Provides the field protocol: an element that takes part gets its state from this one, so do not set it on both.',
+    '- Takes part in the field protocol: inside `c2-form-field` it takes its state from that element.',
+  ])
+})
+
+test('renderGrammar reads a slot as a whole: one sentence for what it lists, closed if any line closes it', () => {
+  const natives = ['hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'].map((native) => ({ native }))
+  assert.deepEqual(
+    renderGrammar({
+      accepts: [
+        { slot: 'default', match: [{ tag: 'c2-map-layer' }], min: 0, max: null },
+        { slot: 'default', match: [{ tag: 'c2-chart-series' }], min: 0, max: null, closed: true },
+        { slot: 'menu', match: [{ tag: 'c2-menu-item' }, ...natives], min: 0, max: null },
+      ],
+      references: [
+        { attribute: 'for', match: [{ tag: 'c2-google-map' }] },
+        { attribute: 'anchor', match: [{ any: true }] },
+      ],
+    }),
+    [
+      '- Put inside (default slot, nothing else): `c2-map-layer` or `c2-chart-series`',
+      '- Put inside (`menu` slot): `c2-menu-item`, a native `<hr>` or a native heading (`<h1>` to `<h6>`)',
+      '- `for` holds the `id` of a `c2-google-map`.',
+      '- `anchor` holds the `id` of another element.',
+    ],
+  )
+})
+
+test('get_component prints the grammar in Composition, for the main element and for a child asked by name', () => {
+  const element = (tag: string, grammar?: ElementEntry['grammar']): ElementEntry => ({
+    tag,
+    className: tag,
+    modulePath: `@c2n/tabs/${tag}.js`,
+    description: '',
+    attributes: [],
+    slots: [],
+    events: [],
+    cssParts: [],
+    cssProperties: [],
+    grammar,
+  })
+  const tabs = {
+    ...badge,
+    id: 'tabs',
+    title: 'Tabs',
+    package: '@c2n/tabs',
+    elements: [
+      element('c2-tabs', { accepts: [{ slot: 'default', match: [{ tag: 'c2-tab' }], min: 1, max: null }] }),
+      element('c2-tab', { parents: [{ tags: ['c2-tabs'] }] }),
+    ],
+    composition: { internal: [], slotted: ['c2-tab'], usedBy: [] },
+  } satisfies ComponentEntry
+  const everything = new Set(COMPONENT_SECTIONS)
+  const main = renderComponent(tabs, { include: everything, installed: null })
+  assert.match(main, /## Composition\n\n- Put inside \(default slot, at least one\): `c2-tab`\n- `c2-tab` goes inside `c2-tabs`\. Does nothing on its own\./)
+  assert.doesNotMatch(main, /Expects slotted/)
+  const child = renderComponent(tabs, {
+    include: everything,
+    installed: null,
+    concrete: { tag: 'c2-tab', modulePath: '@c2n/tabs/c2-tab.js', className: 'c2-tab' },
+  })
+  assert.match(child, /## Composition\n\n- Goes inside `c2-tabs`\. Does nothing on its own\./)
+})
+
+test('renderGrammar words a limit on a read attribute and what a container discourages', () => {
+  const lines = renderGrammar({
+    reads: [{ attribute: 'primary', on: 'child', slot: 'actions', max: 1 }],
+    avoids: [
+      { match: [{ tag: 'c2-card' }], on: 'descendant', reason: 'a card inside a card reads as nested boxes' },
+      { match: [{ tag: 'c2-table' }], on: 'child', reason: 'it needs the full width' },
+    ],
+  })
+  assert.deepEqual(lines, [
+    '- Reads the `primary` attribute on the children of its `actions` slot: it means nothing elsewhere. Set it on at most one.',
+    '- Avoid inside: `c2-card` (a card inside a card reads as nested boxes)',
+    '- Avoid directly inside: `c2-table` (it needs the full width)',
+  ])
 })
