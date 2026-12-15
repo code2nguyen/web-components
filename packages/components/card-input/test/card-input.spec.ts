@@ -123,7 +123,7 @@ test('a four-digit year is read as such; a code is cut to the new brand; Delete 
 test('with brands limited, a number of a network the field does not know is refused', async ({ page, renderScenario }) => {
   await renderScenario(`<c2-card-input brands="visa"></c2-card-input>`)
   // Passes the Luhn check, matches no brand.
-  await number(page).fill('9000000000000001')
+  await number(page).fill('9'.repeat(15) + '5')
   await expiry(page).focus()
   await expect(card(page).locator('[part="error"]')).toHaveText('This card type is not accepted.')
 })
