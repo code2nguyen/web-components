@@ -77,7 +77,7 @@ The surrounding text sets the font; `c2-marker` only adds the mark. `--c2-marker
     font-weight: 700;
   }
   .marker-price c2-marker {
-    --c2-marker__stroke--color: #dc2626;
+    --c2-marker__stroke--color: var(--c2-theme--color-error, #dc2626);
     --c2-marker__stroke--width: 3px;
     color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 65%, var(--c2-theme--color-surface, #ffffff));
     font-size: 20px;
