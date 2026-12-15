@@ -1439,7 +1439,7 @@ Alan Turing,alan@bletchley.org,,Call back"></c2-import-mapper>`,
     ],
   },
   'c2-mask-input': {
-    html: `<c2-mask-input mask="AA99 XXXX XXXX XXXX XXXX XXXX XXX" value="FR7630006000011234567890189" aria-label="IBAN" style="width: 320px"></c2-mask-input>`,
+    html: `<c2-mask-input mask="AA99 XXXX XXXX XXXX XXXX XXXX XXX" value="AB12CD34" aria-label="IBAN" style="width: 320px"></c2-mask-input>`,
     presets: [
       {
         name: 'Monospace',

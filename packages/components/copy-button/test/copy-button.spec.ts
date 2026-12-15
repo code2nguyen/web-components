@@ -17,7 +17,7 @@ test('for reads the current input value and excludes copy-button labels from par
   await page.getByRole('textbox').fill('edited')
   await page.getByRole('button', { name: 'Copy', exact: true }).click()
   await expect(page.locator('html')).toHaveAttribute('data-clipboard', 'edited')
-  await renderScenario('<div>Source text<c2-copy-button reveal="always">Do not copy me</c2-copy-button></div>')
+  await renderScenario('<div>Source text<c2-copy-button reveal="always">Copy control label</c2-copy-button></div>')
   await clipboard(page)
   await page.getByRole('button', { name: 'Copy', exact: true }).click()
   await expect(page.locator('html')).toHaveAttribute('data-clipboard', 'Source text')

@@ -62,19 +62,19 @@ test('typing in the middle shifts the following characters', async ({ page, rend
 })
 
 test('a pasted formatted or unformatted value is fitted to the mask', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-mask-input mask="+1 (999) 999-9999" aria-label="Phone"></c2-mask-input>')
-  const input = page.getByRole('textbox', { name: 'Phone' })
+  await renderScenario('<c2-mask-input mask="ID 1: 999-9999" aria-label="Reference"></c2-mask-input>')
+  const input = page.getByRole('textbox', { name: 'Reference' })
   await input.click()
-  await page.keyboard.insertText('5551234567')
-  await expect(input).toHaveValue('+1 (555) 123-4567')
-  // Typed after the leading literals, a 1 fills the first slot rather than matching the 1 of `+1` again.
+  await page.keyboard.insertText('2345678')
+  await expect(input).toHaveValue('ID 1: 234-5678')
+  // Typed after the leading literals, a 1 fills the first slot rather than matching the literal 1 again.
   await page.keyboard.press('ControlOrMeta+a')
   await page.keyboard.type('41')
-  await expect(input).toHaveValue('+1 (41')
+  await expect(input).toHaveValue('ID 1: 41')
   await page.keyboard.press('ControlOrMeta+a')
-  await page.keyboard.insertText('+1 (212) 555-0100')
-  await expect(input).toHaveValue('+1 (212) 555-0100')
-  expect(await value(page)).toBe('2125550100')
+  await page.keyboard.insertText('ID 1: 212-0100')
+  await expect(input).toHaveValue('ID 1: 212-0100')
+  expect(await value(page)).toBe('2120100')
 })
 
 test('include-literals keeps the formatted text in value and the form', async ({ page, renderScenario }) => {
