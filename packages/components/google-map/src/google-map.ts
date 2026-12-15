@@ -80,6 +80,7 @@ export interface GoogleMap {
  * @slot - `c2-google-map-marker` and `c2-google-map-route` elements. They render nothing in place.
  * @slotcomponent c2-google-map-marker
  * @slotcomponent c2-google-map-route
+ * @accepts default c2-google-map-marker | c2-google-map-route closed
  *
  * @event {CustomEvent<GoogleMapReadyEventDetail>} map-ready - Fired once the map exists. `detail.map` is the `google.maps.Map`.
  * @event {CustomEvent<GoogleMapClickEventDetail>} map-click - Fired when the user clicks the map. `detail` holds the `lat`/`lng`, and the `placeId` of a clicked point of interest.

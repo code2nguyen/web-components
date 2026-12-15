@@ -12,6 +12,7 @@ import styles from './menu-row.scss?inline'
  * not reserve the check-mark column of the menu's other rows.
  *
  * @tag c2-menu-row
+ * @parent c2-menu | c2-menubar-menu
  *
  * Name the row with an `aria-label`, such as "Colour".
  *

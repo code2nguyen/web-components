@@ -75,6 +75,7 @@ interface Dot {
  * @cssproperty {color} [--c2-beacon__backdrop--color=transparent] - Dimming of the page around an open tip; the tour's own default dims, a beacon does not.
  *
  * @slotcomponent c2-tour-step
+ * @accepts default c2-tour-step
  */
 @customElement('c2-beacon')
 export class Beacon extends Tour {

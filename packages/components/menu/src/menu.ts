@@ -54,6 +54,7 @@ const BUTTON_HOSTS = 'c2-button, c2-icon-button'
  * `c2-menu:state(has-trigger)` (and takes space in the flow as an inline box); without one it is `display: contents`.
  *
  * @tag c2-menu
+ * @references anchor *
  *
  * @slot default - The rows: `c2-menu-item` elements, plus `<hr>` separators, `<h1>`–`<h6>` group headings and `c2-menu-row` lines of small choices.
  * @slot trigger - The element that opens the menu. Omit it and point `anchor` at an element elsewhere on the page.
@@ -101,6 +102,7 @@ const BUTTON_HOSTS = 'c2-button, c2-icon-button'
  *
  * @slotcomponent c2-menu-item
  * @slotcomponent c2-menu-row
+ * @accepts default c2-menu-item | c2-menu-row | native:hr | native:h1 | native:h2 | native:h3 | native:h4 | native:h5 | native:h6
  */
 @customElement('c2-menu')
 export class Menu extends LitElement {

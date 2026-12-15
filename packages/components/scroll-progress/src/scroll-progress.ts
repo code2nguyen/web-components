@@ -24,6 +24,7 @@ const LOOKUP_FRAMES = 30
  * percents so a screen reader is not flooded.
  *
  * @tag c2-scroll-progress
+ * @references for *
  *
  * @slot - The centre of a ring (an icon, a "back to top" button).
  *

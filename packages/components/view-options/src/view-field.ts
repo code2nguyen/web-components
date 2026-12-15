@@ -11,6 +11,7 @@ export const VIEW_CHILD_CHANGE = 'c2-view-child-change'
  * the parent replaces every `c2-view-field` child.
  *
  * @tag c2-view-field
+ * @parent c2-view-options
  */
 @customElement('c2-view-field')
 export class ViewField extends LitElement {

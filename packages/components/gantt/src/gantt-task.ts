@@ -31,6 +31,7 @@ const IGNORED_TEXT = new Set(['script', 'style', 'template'])
  * tasks (an Astro island, a template's container) are looked through.
  *
  * @tag c2-gantt-task
+ * @parent c2-gantt | c2-gantt-task
  */
 @customElement('c2-gantt-task')
 export class GanttTask extends LitElement {

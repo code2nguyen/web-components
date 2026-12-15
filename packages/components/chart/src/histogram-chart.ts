@@ -80,6 +80,7 @@ interface CachedModel {
  * @tag c2-histogram-chart
  *
  * @slotcomponent c2-chart-series
+ * @accepts default c2-chart-series closed
  *
  * @cssproperty {pixel} [--c2-chart__bin--gap=1px] - Gap between neighbouring bins, in the surface colour. `0` joins them.
  * @cssproperty {color} [--c2-chart__overlay--color=#18181b] - Colour of the overlay line of a single series; with several, each takes its series colour.

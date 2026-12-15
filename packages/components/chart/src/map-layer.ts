@@ -54,6 +54,7 @@ export interface MapLayerConfig {
  * coordinates.
  *
  * @tag c2-map-layer
+ * @parent c2-map-chart
  */
 @customElement('c2-map-layer')
 export class MapLayer extends LitElement implements MapLayerConfig {

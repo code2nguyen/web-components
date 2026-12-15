@@ -140,6 +140,7 @@ interface RenderApi {
  * @tag c2-waterfall-chart
  *
  * @slotcomponent c2-chart-series
+ * @accepts default c2-chart-series closed
  *
  * @cssproperty {number} [--c2-chart__bar--border-radius=0] - Roundedness of a bar's corners, from 0 (square) to 0.5 (fully rounded).
  * @cssproperty {color} [--c2-chart__connector--color=#a1a1aa] - Colour of the line joining one bar to the next.

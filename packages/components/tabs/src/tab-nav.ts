@@ -24,6 +24,7 @@ import type { Tab } from './tab'
  * @tag c2-tab-nav
  *
  * @slotcomponent c2-tab
+ * @accepts default c2-tab 1..*
  *
  * @slot - The `<c2-tab href="…">` links.
  *

@@ -18,6 +18,7 @@ const elementReflection = !isServer && 'ariaControlsElements' in Element.prototy
  * its state and a button that opens a dialog or a menu says so.
  *
  * @tag c2-button
+ * @references commandfor *
  *
  * @slot default - Button label text.
  * @slot prefix-icon - Icon shown before the label. Replaced by `running-icon` while the button is running.

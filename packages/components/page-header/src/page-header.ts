@@ -104,6 +104,9 @@ function foldOrder(actions: Action[]): Action[] {
  * control and the primary action stays at the end of the bar. The scroll container is the nearest scrolling ancestor.
  *
  * @tag c2-page-header
+ * @reads primary on child actions max=1
+ * @reads overflow-priority on child actions
+ * @reads menu-label on child actions
  *
  * @slot breadcrumb - Where the page sits: usually a `c2-breadcrumb`. Hidden below 600px.
  * @slot parent - A link to the parent page, shown below 600px instead of the breadcrumb. Without it, the link is derived from the breadcrumb.

@@ -126,6 +126,7 @@ function rowText(item: MenuItem): string {
  *
  * @internalcomponent c2-menu
  * @slotcomponent c2-menu-item
+ * @accepts menu c2-menu-item | native:hr | native:h1 | native:h2 | native:h3 | native:h4 | native:h5 | native:h6
  */
 @customElement('c2-split-button')
 export class SplitButton extends LitElement {

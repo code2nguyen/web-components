@@ -165,6 +165,7 @@ export interface Tour {
  * @cssproperty {background-color} [--c2-tour__next__hover--background-color=rgb(1, 84, 184)]
  *
  * @slotcomponent c2-tour-step
+ * @accepts default c2-tour-step
  */
 @customElement('c2-tour')
 export class Tour extends LitElement {

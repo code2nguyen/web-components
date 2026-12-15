@@ -60,6 +60,7 @@ export interface Menubar {
  * @cssproperty {padding} [--c2-menubar--padding-left=4px]
  *
  * @slotcomponent c2-menubar-menu
+ * @accepts default c2-menubar-menu
  */
 @customElement('c2-menubar')
 export class Menubar extends LitElement {

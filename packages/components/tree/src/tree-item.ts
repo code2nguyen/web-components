@@ -51,6 +51,7 @@ export interface TreeItem {
  * stays out of the accessibility tree. The child elements themselves still exist in the DOM.
  *
  * @tag c2-tree-item
+ * @parent c2-tree | c2-tree-select | c2-tree-item
  *
  * @slot - The nested `c2-tree-item` children of this row.
  * @slot label - Rich label content, replacing the `label` attribute.

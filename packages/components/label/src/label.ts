@@ -12,6 +12,7 @@ let labelCount = 0
  * Typography inherits from the surrounding text until a `--c2-label__container--*` variable is set.
  *
  * @tag c2-label
+ * @references for *
  *
  * @slot default - Label text.
  * @slot required-indicator - Marker shown after the text when `required` is set. Defaults to an asterisk.

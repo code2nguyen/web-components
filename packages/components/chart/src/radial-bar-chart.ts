@@ -92,6 +92,7 @@ function darken(color: string, amount = 0.3): string {
  * @tag c2-radial-bar-chart
  *
  * @slotcomponent c2-chart-series
+ * @accepts default c2-chart-series closed
  *
  * @slot center - Content in the hole: a total, an icon.
  *

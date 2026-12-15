@@ -53,6 +53,7 @@ export interface RadioGroup {
  * @cssproperty {font-size} [--c2-radio-group__description--font-size=12px]
  * @cssproperty {opacity} [--c2-radio-group__header__disabled--opacity=0.38]
  * @slotcomponent c2-radio
+ * @accepts default c2-radio
  */
 @customElement('c2-radio-group')
 export class RadioGroup extends LitElement {

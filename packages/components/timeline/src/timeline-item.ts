@@ -24,6 +24,7 @@ export type TimelineLayout = 'stacked' | 'split'
  * on the last entry and `:state(split)` in a `layout="split"` timeline.
  *
  * @tag c2-timeline-item
+ * @parent c2-timeline
  *
  * @slot - The entry's content, below the label and timestamp: text, or a `c2-details` or `c2-accordion` that folds longer notes.
  * @slot label - Replaces the `label` text.

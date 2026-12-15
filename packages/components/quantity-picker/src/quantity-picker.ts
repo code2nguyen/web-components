@@ -70,6 +70,7 @@ export interface QuantityPicker {
  * @csspart chevron-icon - The trigger's built-in chevron. Hide it with `::part(chevron-icon) { display: none }`.
  *
  * @slotcomponent c2-quantity
+ * @accepts default c2-quantity
  * @internalcomponent c2-overlay
  * @internalcomponent c2-button
  *

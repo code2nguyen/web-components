@@ -62,6 +62,7 @@ export interface CitationList {
  * opens the list when it finds a source in it.
  *
  * @tag c2-citation-list
+ * @references for *
  *
  * @slot summary - Replaces the toggle's text ("Used 3 sources").
  * @slot footer - Action zone under the cards, such as a button that copies every source. Hidden when empty.

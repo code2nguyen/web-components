@@ -79,6 +79,7 @@ export interface ChatMessageList {
  * @cssproperty {font-weight} [--c2-chat-message-list__badge--font-weight=600]
  *
  * @slotcomponent c2-chat-message
+ * @accepts default c2-chat-message
  */
 @customElement('c2-chat-message-list')
 export class ChatMessageList extends LitElement {

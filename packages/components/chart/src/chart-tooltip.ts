@@ -21,6 +21,7 @@ import styles from './chart-tooltip.scss?inline'
  * server-rendered tooltip matches the hydrated one. An authored `hidden` still hides it.
  *
  * @tag c2-chart-tooltip
+ * @references for category:chart
  * @slot - Replaces the generated tooltip body. Use `renderTooltip` for data-driven custom content.
  * @csspart bubble - The tooltip surface.
  * @cssproperty {color} [--c2-chart__tooltip--background-color=#18181b] - Tooltip background.

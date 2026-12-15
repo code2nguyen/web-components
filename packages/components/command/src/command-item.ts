@@ -16,6 +16,7 @@ import styles from './command-item.scss?inline'
  * row is a link: activating it navigates unless the palette's `command-select` event is cancelled.
  *
  * @tag c2-command-item
+ * @parent c2-command | c2-command-group
  *
  * @slot default - The row label, also the text the palette matches. Falls back to `value` when empty.
  * @slot description - Secondary line under the label (muted, smaller). Not matched.

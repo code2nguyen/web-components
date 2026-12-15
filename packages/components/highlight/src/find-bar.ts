@@ -61,6 +61,7 @@ const CLOSE = svg`<path d="M18 6 6 18M6 6l12 12" />`
  * word, Escape closes. In the replace field, Enter replaces the current match and Ctrl+Enter (⌘+Enter) every match.
  *
  * @tag c2-find-bar
+ * @references for *
  *
  * @slot actions - Extra commands after the navigation buttons, such as a "Filter to matches" toggle. Hidden when empty.
  *

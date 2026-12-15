@@ -349,6 +349,8 @@ export interface Table {
  *
  * @slotcomponent c2-table-column
  * @slotcomponent c2-pagination
+ * @accepts default c2-table-column closed
+ * @accepts footer c2-pagination 0..1
  *
  * @event {CustomEvent<TableSelectionChangeEventDetail>} selection-change - Fired after the user changes the selection. `detail.value` is the array of selected row keys, `detail.rows` the matching rows, `detail.scope` how they were chosen (`rows`, `page`, `all`). Does not bubble: several components fire `selection-change`, so a listener belongs on the element itself rather than on an ancestor.
  * @event {CustomEvent<TableSortChangeEventDetail>} sort-change - Fired after the user clicks a sortable header. `detail.sort` is the new sort model, in priority order.

@@ -206,6 +206,7 @@ const rowOf = (element: Element): ListItem | undefined => findWrapped(element, (
  * @internalcomponent c2-overlay
  *
  * @slotcomponent c2-list-item
+ * @accepts default c2-list-item
  */
 @customElement('c2-select')
 export class Select extends LitElement {

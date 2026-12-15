@@ -13,6 +13,7 @@ import styles from './tour-step.scss?inline'
  * dimmed page: use one for a welcome or closing step.
  *
  * @tag c2-tour-step
+ * @parent c2-tour | c2-beacon
  *
  * @slot - The step's explanation: a sentence, a list, an image. It is the tour panel's accessible description.
  */

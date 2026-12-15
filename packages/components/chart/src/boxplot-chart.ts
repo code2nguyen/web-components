@@ -131,6 +131,7 @@ function humanize(field: string): string {
  * @tag c2-boxplot-chart
  *
  * @slotcomponent c2-chart-series
+ * @accepts default c2-chart-series closed
  *
  * @cssproperty {length} [--c2-chart__box--width=40%] - Width of a box: a percentage of the category's band, or a length. Boxes narrow so several series fit side by side.
  * @cssproperty {opacity} [--c2-chart__box--fill-opacity=0.22] - How strongly a box is tinted with its series colour over the chart surface. Hovering doubles it.

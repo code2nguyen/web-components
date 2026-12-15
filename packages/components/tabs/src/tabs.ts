@@ -107,6 +107,9 @@ export interface Tabs {
  * @tag c2-tabs
  *
  * @slotcomponent c2-tab
+ * @accepts default c2-tab
+ * @accepts tab c2-tab
+ * @accepts default * - the panels, each matched to its tab by `id`
  *
  * @csspart more - The trigger of the menu of folded tabs (`overflow="menu"`), a native button.
  * @csspart more-icon - The chevron in the `more` trigger. Hide it with `::part(more-icon) { display: none }`.

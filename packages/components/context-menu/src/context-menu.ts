@@ -106,6 +106,7 @@ function deepActiveElement(): HTMLElement | null {
  * @internalcomponent c2-menu
  *
  * @slotcomponent c2-menu
+ * @accepts menu c2-menu
  */
 @customElement('c2-context-menu')
 export class ContextMenu extends LitElement {
