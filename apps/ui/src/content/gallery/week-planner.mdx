@@ -118,6 +118,41 @@ The hour height sets how dense the week reads; the event and today-column variab
 ></c2-week-planner>
 ```
 
+```html tag=MdxCodeBlock,label=Dock bookings
+<style>
+  .dock-bookings {
+    --c2-week-planner__hour--height: 44px;
+    --c2-week-planner__event--background: light-dark(#e7e1d7, #4a4237);
+    --c2-week-planner__event--color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .dock-bookings::part(booking-line) {
+    display: block;
+    overflow: hidden;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dock-bookings::part(cold) {
+    padding: 0 4px;
+    border-radius: 2px;
+    background: light-dark(#cffafe, #155e75);
+    color: light-dark(#155e75, #cffafe);
+    font-weight: 600;
+  }
+</style>
+<c2-week-planner
+  class="dock-bookings"
+  data-week-planner-example="booking"
+  date="2026-10-07"
+  week-start="monday"
+  heading="Door 4"
+  locale="en-GB"
+  start-hour="6"
+  end-hour="12"
+  events='[{"id":"bk-104233","title":"BK-104233","date":"2026-10-05","start":"06:30","end":"08:00","carrier":"Kowalczyk Chłodnie","load":"Frozen"},{"id":"bk-104240","title":"BK-104240","date":"2026-10-07","start":"08:00","end":"09:30","carrier":"De Graaf Koeltransport","load":"Chilled"},{"id":"bk-104251","title":"BK-104251","date":"2026-10-08","start":"09:00","end":"11:00","carrier":"Yıldız Lojistik","load":"Ambient"}]'
+></c2-week-planner>
+```
+
 </GalleryGrid>
 
 ## Painted schedules
@@ -272,6 +307,20 @@ planner.renderRange = ({ range }: WeekPlannerRangeContext) => html`<strong part=
 planner.addEventListener('ranges-change', ({ detail }) => (planner.ranges = detail.ranges))
 // An action of your own in the `actions` slot:
 copyButton.addEventListener('click', () => planner.copyDay('mon', ['tue', 'wed', 'thu', 'fri']))
+```
+
+`renderEvent` draws the content of each event block from `{ event, start, end, dayName }`, as the "Dock bookings" card
+does: `event` is the object given in `events`, fields of the app's own included. The planner keeps the block, its
+colour, its `event` part, dragging and the keyboard, and names it by title, time and day, so start the content with the
+title and the time:
+
+```ts tag=CodeBlock
+import { html } from 'lit'
+import type { WeekPlannerEventContext } from '@c2n/components/week-planner'
+
+planner.renderEvent = ({ event, start, end }: WeekPlannerEventContext) =>
+  html`<span part="booking-line"><strong>${event.title}</strong> ${start}–${end}</span>
+    <span part="booking-line">${(event as typeof event & { carrier: string }).carrier}</span>`
 ```
 
 <WeekPlannerExamplesRuntime />

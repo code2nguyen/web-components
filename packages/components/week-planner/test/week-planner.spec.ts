@@ -632,3 +632,21 @@ test('the week arrows and Today hide through their parts; the now line and its d
   // The week title takes the arrows' place.
   expect((await title.boundingBox())!.width).toBeGreaterThan(titleWidth + width - 1)
 })
+
+test('renderEvent draws the content of each block; the planner keeps the block and its name', async ({ page, scenario }) => {
+  await scenario('every-week')
+  await page
+    .locator('c2-week-planner')
+    .evaluate((planner: HTMLElement & { renderEvent?: (context: { event: { title: string }; start: string; end: string }) => Node }) => {
+      planner.renderEvent = ({ event, start, end }) => {
+        const content = document.createElement('span')
+        content.className = 'custom'
+        content.textContent = `${event.title} ${start}–${end} · Frozen`
+        return content
+      }
+    })
+  const block = page.getByRole('button', { name: 'Workshop 10:00–12:00, Tuesday' })
+  await expect(block.locator('.custom')).toHaveText('Workshop 10:00–12:00 · Frozen')
+  await expect(block.locator('.event-title')).toHaveCount(0)
+  await expect(block).toHaveAttribute('part', 'event')
+})

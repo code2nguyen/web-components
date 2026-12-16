@@ -116,6 +116,24 @@ export interface WeekPlannerRangeContext {
 /** Draws the content of a painted range; the planner keeps the block, its place and its `part`. */
 export type WeekPlannerRangeRenderer = (context: WeekPlannerRangeContext) => unknown
 
+export interface WeekPlannerEventContext {
+  /** The event as given in `events`, with any field of the app's own. */
+  event: WeekPlannerEvent
+  /** The time the block starts on this day, `HH:MM` (an event over midnight starts at `00:00` on its second day). */
+  start: string
+  /** The time the block ends on this day, `HH:MM`. */
+  end: string
+  /** The day's full name in the planner's language. */
+  dayName: string
+}
+
+/**
+ * Draws the content of an event block, such as its reference, carrier and status on lines of their own, or a mark of
+ * a second colour. The planner keeps the block (a button), its place, colour, `part`, drag and keyboard handling, and
+ * its accessible name (title, time, day): start the content with the title and the time so the name matches it.
+ */
+export type WeekPlannerEventRenderer = (context: WeekPlannerEventContext) => unknown
+
 /** Events fired by {@link WeekPlanner}, keyed for `addEventListener`. */
 export interface WeekPlannerEventMap {
   'event-click': CustomEvent<WeekPlannerEventClickDetail>
@@ -410,6 +428,8 @@ export class WeekPlanner extends LitElement {
   @property({ attribute: 'paint-value' }) paintValue = ''
   /** Draws the content of each painted range from `{ range, dayName }`; by default its category (or "Available") and times. */
   @property({ attribute: false }) renderRange?: WeekPlannerRangeRenderer
+  /** Draws the content of each event block from `{ event, start, end, dayName }`; by default its title and times. */
+  @property({ attribute: false }) renderEvent?: WeekPlannerEventRenderer
   /** Step, in minutes, that `slot-click` times, drags, keyboard moves and painted cells snap to. */
   @property({ type: Number, attribute: 'snap-minutes' }) snapMinutes = 30
   /** Honours each event's `weeks` and shows the Odd week | Even week switch. Off by default: every event shows each week. */
@@ -910,7 +930,15 @@ export class WeekPlanner extends LitElement {
   }
 
   // The name starts with the title and time the block shows, then its day (WCAG 2.5.3, Label in Name).
-  private renderEvent(item: Placed, dayName: string, firstHour: number, column: number) {
+  /** The content of a block: the app's `renderEvent`, or the title and the times. */
+  private eventContent(event: WeekPlannerEvent, from: number, to: number, dayName: string) {
+    const start = formatMinutes(from)
+    const end = formatMinutes(to)
+    if (this.renderEvent) return this.renderEvent({ event, start, end, dayName })
+    return html`<span class="event-title">${event.title}</span> <span class="event-time">${start}–${end}</span>`
+  }
+
+  private drawEvent(item: Placed, dayName: string, firstHour: number, column: number) {
     const editable = this.editing
     const dragging = this.preview?.event === item.event
     return html`<button
@@ -937,10 +965,7 @@ export class WeekPlanner extends LitElement {
       @pointercancel=${(event: PointerEvent) => this.endPointer(event, false)}
       @keydown=${(event: KeyboardEvent) => this.handleEventKey(event, item, column)}
     >
-      <span class="event-body">
-        <span class="event-title">${item.event.title}</span>
-        <span class="event-time">${formatMinutes(item.from)}–${formatMinutes(item.to)}</span>
-      </span>
+      <span class="event-body">${this.eventContent(item.event, item.from, item.to, dayName)}</span>
       ${editable ? html`<span class="resize-handle" aria-hidden="true"></span>` : nothing}
     </button>`
   }
@@ -1106,12 +1131,11 @@ export class WeekPlanner extends LitElement {
                   ${editable ? this.renderAdd(column, dayName, placed, firstHour, firstHour + hours) : nothing}
                   ${spans[column.weekday].map((span) => this.drawRange(span, column.weekday, dayName, block(span.from, span.to)))}
                   ${hover?.column === index ? html`<div class="slot-hover" aria-hidden="true" style=${block(hover.from, paint ? cellEnd(hover.from, this.snap) : Math.min(1440, hover.from + 60))}></div>` : nothing}
-                  ${placed.map((item) => this.renderEvent(item, dayName, firstHour, index))}
+                  ${placed.map((item) => this.drawEvent(item, dayName, firstHour, index))}
                   ${
                     preview?.column === index
                       ? html`<div class="preview" aria-hidden="true" style=${block(preview.from, preview.to)}>
-                          <span class="event-title">${preview.event.title}</span>
-                          <span class="event-time">${formatMinutes(preview.from)}–${formatMinutes(preview.to)}</span>
+                          ${this.eventContent(preview.event, preview.from, preview.to, dayName)}
                         </div>`
                       : nothing
                   }
