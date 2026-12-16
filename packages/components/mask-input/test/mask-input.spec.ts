@@ -248,3 +248,16 @@ test('has no accessibility violations', async ({ page, renderScenario }) => {
   )
   await accessible(page)
 })
+
+test('Enter submits a form whose only text field it is, as a native input does', async ({ page, renderScenario }) => {
+  await renderScenario('<form><c2-mask-input name="field" aria-label="Plate"></c2-mask-input></form>')
+  await page.evaluate(() => {
+    const form = document.querySelector('form')!
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      form.dataset.submitted = 'true'
+    })
+  })
+  await page.getByRole('textbox', { name: 'Plate' }).press('Enter')
+  await expect(page.locator('form')).toHaveAttribute('data-submitted', 'true')
+})

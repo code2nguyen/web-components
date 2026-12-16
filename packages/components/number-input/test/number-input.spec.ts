@@ -88,3 +88,16 @@ test('disabled fieldsets exclude the value and step any disables controls', asyn
   await expect(page.getByRole('spinbutton')).toBeDisabled()
   await expect.poll(() => page.locator('form').evaluate((form) => new FormData(form as HTMLFormElement).has('rate'))).toBe(false)
 })
+
+test('Enter submits a form whose only text field it is, as a native input does', async ({ page, renderScenario }) => {
+  await renderScenario('<form><c2-number-input name="field" aria-label="Quantity"></c2-number-input></form>')
+  await page.evaluate(() => {
+    const form = document.querySelector('form')!
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      form.dataset.submitted = 'true'
+    })
+  })
+  await page.getByRole('spinbutton', { name: 'Quantity' }).press('Enter')
+  await expect(page.locator('form')).toHaveAttribute('data-submitted', 'true')
+})
