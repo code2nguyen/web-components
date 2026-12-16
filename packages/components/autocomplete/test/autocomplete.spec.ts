@@ -357,3 +357,31 @@ test('names remote options and tracks keyboard focus inside a modal', async ({ p
   await expect(page.locator('c2-autocomplete')).toHaveJSProperty('value', 'paris-texas')
   await expect(input).not.toHaveAttribute('aria-activedescendant')
 })
+
+test('selection-behavior="label" shows the label in the input and still reports the key', async ({ page, scenario }) => {
+  await scenario('local')
+  const host = page.locator('c2-autocomplete')
+  await host.evaluate((element: Autocomplete) => {
+    element.selectionBehavior = 'label'
+    element.name = 'destination'
+    const form = document.createElement('form')
+    element.before(form)
+    form.append(element)
+  })
+  const submitted = () => host.evaluate((element: Autocomplete) => new FormData(element.form!).get('destination'))
+  const input = page.getByRole('combobox', { name: 'Search destinations' })
+  await input.fill('airport')
+  await input.press('ArrowDown')
+  await input.press('Enter')
+  await expect(input).toHaveValue('Charles de Gaulle Airport')
+  await expect(host).toHaveAttribute('data-selected', /"value":"cdg"/)
+  await expect(host).toHaveJSProperty('selectedItem.value', 'cdg')
+  // The form gets the key while the input shows the picked label, and the text once it is edited.
+  await expect.poll(submitted).toBe('cdg')
+  await input.press('Backspace')
+  await expect.poll(submitted).toBe('Charles de Gaulle Airpor')
+  // pick() writes the label too.
+  await host.evaluate((element: Autocomplete) => element.pick({ value: 'lyon', label: 'Lyon' }))
+  await expect(input).toHaveValue('Lyon')
+  await expect.poll(submitted).toBe('lyon')
+})
