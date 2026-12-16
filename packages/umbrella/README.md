@@ -12,7 +12,7 @@ The components are built in this repository as separate workspace packages, but 
 
 | Import                      | What it gives you                                                           |
 | --------------------------- | --------------------------------------------------------------------------- |
-| `@c2n/components/<name>`    | One component: its classes and types, and it registers each of its elements |
+| `@c2n/components/<name>`    | The classes, types and registrations included in that entry                 |
 | `@c2n/components`           | Every component, registered at once                                         |
 | `@c2n/components/react`     | JSX types for every `c2-*` tag                                              |
 | `@c2n/components/vue`       | Volar template types for every `c2-*` tag                                   |
@@ -25,7 +25,7 @@ import '@c2n/components/select'
 import type { TableRow } from '@c2n/components/table'
 ```
 
-`<name>` is the component's name: `@c2n/components/text-field` for `c2-text-field`, `@c2n/components/chart` for every chart element.
+Look up the tag's declaration in `@c2n/components/custom-elements.json`. Its `importPath` gives the public entry that registers it. The module's `path` identifies the source file. Some companions have separate entries. For example, `import '@c2n/components/upload'` registers `c2-upload`, while `c2-image-uploader` needs `import '@c2n/components/upload/image-uploader'`.
 
 **Prefer the per-component entries in an application you ship.** Registering a custom element is a side effect, so no bundler can drop one that is never used: `import '@c2n/components'` puts every component in the bundle. The barrel suits prototypes, internal tools and a `<script type="module">` from a CDN.
 
