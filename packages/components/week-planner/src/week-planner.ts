@@ -909,6 +909,7 @@ export class WeekPlanner extends LitElement {
     </c2-button-group>`
   }
 
+  // The name starts with the title and time the block shows, then its day (WCAG 2.5.3, Label in Name).
   private renderEvent(item: Placed, dayName: string, firstHour: number, column: number) {
     const editable = this.editing
     const dragging = this.preview?.event === item.event
@@ -918,7 +919,7 @@ export class WeekPlanner extends LitElement {
       part="event"
       data-key=${this.keyOf(item.event)}
       data-slot=${this.slotOf(item.event)}
-      aria-label=${`${item.event.title}, ${dayName} ${formatMinutes(item.from)}–${formatMinutes(item.to)}`}
+      aria-label=${`${item.event.title} ${formatMinutes(item.from)}–${formatMinutes(item.to)}, ${dayName}`}
       title=${item.event.title}
       style=${styleMap({
         '--from': String(item.from / 60 - firstHour),
