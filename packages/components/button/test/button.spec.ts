@@ -153,3 +153,18 @@ test('submits and resets its associated form with native button types', async ({
     .poll(() => page.locator('c2-button#subject').evaluate((element) => (element as HTMLElement & { form: HTMLFormElement | null }).form?.id))
     .toBe('test-form')
 })
+
+test('click() activates the button as a native button: it submits its form, and does nothing while running', async ({ page, scenario }) => {
+  await scenario('form')
+  const save = page.locator('c2-button', { hasText: 'Save' })
+  await page.getByRole('textbox').fill('Updated rule')
+  await save.evaluate((element) => (element as HTMLElement).click())
+  await expect(page.getByRole('status')).toHaveText('Updated rule:save')
+  await page.getByRole('textbox').fill('Busy')
+  await save.evaluate(async (element) => {
+    element.toggleAttribute('running', true)
+    await (element as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete
+    ;(element as HTMLElement).click()
+  })
+  await expect(page.getByRole('status')).toHaveText('Updated rule:save')
+})
