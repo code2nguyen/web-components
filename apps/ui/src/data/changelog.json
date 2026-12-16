@@ -2,6 +2,65 @@
   "repository": "https://github.com/code2nguyen/web-components",
   "releases": [
     {
+      "version": "1.0.39",
+      "date": "2026-12-16",
+      "sections": [
+        {
+          "type": "feat",
+          "title": "Features",
+          "items": [
+            {
+              "scopes": ["mcp"],
+              "text": "Check composition and design in validate_markup, and add a design guide",
+              "hash": "0f56ad3"
+            },
+            {
+              "scopes": ["components"],
+              "text": "Declare what each container accepts and where each child belongs",
+              "hash": "63710e4"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "title": "Fixes",
+          "items": [
+            {
+              "scopes": ["mcp"],
+              "text": "Find searchable selects and undo notifications and return full Svelte guidance",
+              "hash": "adac8e9"
+            },
+            {
+              "scopes": ["side-nav"],
+              "text": "Document the drawer, panel, content and backdrop parts",
+              "hash": "f0c8891"
+            },
+            {
+              "scopes": ["security"],
+              "text": "Remove embedded key and sensitive examples",
+              "hash": "d02775e"
+            },
+            {
+              "scopes": ["skill"],
+              "text": "Honor disabled=false in Svelte guidance",
+              "hash": "b92465b"
+            }
+          ]
+        },
+        {
+          "type": "site",
+          "title": "Docs site & examples",
+          "items": [
+            {
+              "scopes": ["docs"],
+              "text": "Follow the theme in examples that hard-coded a token's value",
+              "hash": "9305490"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.0.38",
       "date": "2026-12-14",
       "sections": [
