@@ -32,6 +32,7 @@ export interface DescriptionGroup {
  * and follows the reader.
  *
  * @tag c2-description-group
+ * @parent c2-description-list
  *
  * @slot - The `c2-description-item` pairs of the section.
  * @slot label - Heading content, used instead of the `label` attribute.

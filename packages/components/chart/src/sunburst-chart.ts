@@ -152,6 +152,7 @@ function arcPath(cx: number, cy: number, arc: SunburstArc): string {
  * @tag c2-sunburst-chart
  *
  * @slotcomponent c2-chart-series
+ * @accepts default c2-chart-series closed
  *
  * @slot center - Replaces the text in the hole: the current centre's name and value.
  *

@@ -88,6 +88,7 @@ interface RenderApi {
  * @tag c2-pyramid-chart
  *
  * @slotcomponent c2-chart-series
+ * @accepts default c2-chart-series closed
  *
  * @cssproperty {border} [--c2-chart__slice--border=2px solid #ffffff] - Border drawn between adjacent levels.
  * @cssproperty {pixel} [--c2-chart__level--border-radius=4px] - Rounding of every level's corners, including the apex. `0` draws sharp corners.

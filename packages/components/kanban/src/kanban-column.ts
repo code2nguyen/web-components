@@ -48,6 +48,7 @@ let instanceCount = 0
  * the soft `limit`) unless the `header` slot replaces it.
  *
  * @tag c2-kanban-column
+ * @parent c2-kanban
  *
  * @slot header - Replaces the default header (label, count and limit) above the cards.
  * @slot footer - Content below the cards, such as an add-card control or a summary.

@@ -29,6 +29,7 @@ export { TimelineItem } from './timeline-item.js'
  * @slot - The `c2-timeline-item` entries, in order.
  *
  * @slotcomponent c2-timeline-item
+ * @accepts default c2-timeline-item
  */
 @customElement('c2-timeline')
 export class Timeline extends LitElement {

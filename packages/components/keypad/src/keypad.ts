@@ -49,6 +49,7 @@ const deleteIcon = svg`<path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-
  * for a value, a PIN must be complete, and it takes part in `c2-form-field`. `clear()` empties it.
  *
  * @tag c2-keypad
+ * @references for *
  *
  * @slot start - The bottom left key when there is no decimal key: a biometric button on a passcode screen.
  *

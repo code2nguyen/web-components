@@ -28,6 +28,18 @@ A list of records to scan, sort, filter, select and act on: orders, users, invoi
 5. With `selection="multiple"` and `checkbox-selection`, show a `c2-action-bar` while `selection-change` reports a selection. Run the bulk action on `getSelectedRows()` only when the table holds every row (`rows`). With a `dataSource`, add `bulk-select` so the user can choose every row, not only the loaded ones; `getSelectedRows()` returns only the loaded rows, so send the server the selected keys (`detail.value`), or, when `detail.scope` is `all`, the filter that selected them.
 6. Restyle rows and cells by state with `rowPart` and `cellPart` (`c2-table::part(row-failed)`), not by styling the table's internals.
 
+## Layout
+
+- Columns in the order a reader identifies and then judges a row: the name or number that identifies the record first (pin it when the table scrolls sideways), then status, then figures, then dates, the row's actions last.
+- Text aligns to the start, numbers and amounts to the end (`align`), with the unit in the header or the format, not repeated in each cell. A status is a `c2-badge` or `c2-status-light` with a word, not a colour alone.
+- Show the columns needed to choose a row, not every field: the rest belongs to the record's page or the detail panel, or behind `c2-view-options`.
+- The toolbar reads search first, then filters, with view options at the far end. The page's main action ("New order") is in the page header, marked `primary`; actions on selected rows are in the `c2-action-bar`, not in the header.
+- Several row actions fold into one `c2-menu` behind a `c2-icon-button` with an `aria-label`; at most one frequent action stays visible in the row.
+- Long cell text is clamped (`c2-truncate`) or wraps; it never pushes the table wider than its container.
+- The `empty` slot distinguishes no records yet (say what they are and offer to create one) from no match (name the filters and offer to clear them).
+
+For the decisions that are the same on every screen (emphasis, space, colour, states, wording), see `references/design.md` (`get_workflow_guide` `design`).
+
 ## Start from
 
 `search_examples` with the data ("orders table", "editable grid", "grouped rows"), and `get_examples` with `view: "index"` for `c2-table`: its gallery has dozens of cards. A complete one: the Orders Admin example app (Angular), at `https://code2nguyen.github.io/web-components/examples/orders-admin-angular`: a `c2-group-table` with view options and a bulk action bar.

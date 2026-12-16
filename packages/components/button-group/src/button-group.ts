@@ -109,7 +109,9 @@ const BUTTONS = new Set(['c2-button', 'c2-icon-button'])
  * the control through the `segmented-*` and `indicator-*` variables above; app-wide `c2-button` defaults will not leak
  * into the segmented surface.
  * @slotcomponent c2-button
+ * @accepts default c2-button
  * @slotcomponent c2-icon-button
+ * @accepts default c2-icon-button
  */
 @customElement('c2-button-group')
 export class ButtonGroup extends LitElement {

@@ -67,6 +67,7 @@ export type ChatMessageAlign = 'left' | 'right'
  * @cssproperty {pixel} [--c2-chat-message__footer--gap=8px]
  *
  * @slotcomponent c2-avatar
+ * @accepts avatar c2-avatar
  */
 @customElement('c2-chat-message')
 export class ChatMessage extends LitElement {

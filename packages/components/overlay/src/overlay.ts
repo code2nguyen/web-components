@@ -36,6 +36,7 @@ const POSITIONING_VARIABLES = ['--c2-overlay--offset-y', '--c2-overlay--offset-x
  * `--c2-overlay--available-width` custom properties (use them to cap a scrolling list).
  *
  * @tag c2-overlay
+ * @references anchor *
  *
  * @slot - Content of the overlay.
  *

@@ -19,6 +19,7 @@ import '@c2n/badge'
  * so a screen reader hears what a sighted user sees. A label hidden by the bar's `label-visibility` stays the name.
  *
  * @tag c2-bottom-nav-item
+ * @parent c2-bottom-nav
  *
  * @slot default - The label. Falls back to `label`.
  * @slot icon - The icon, sized by `--c2-bottom-nav-item__icon--size`.

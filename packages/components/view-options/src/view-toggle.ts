@@ -9,6 +9,7 @@ import { VIEW_CHILD_CHANGE } from './view-field'
  * `toggles` array set on the parent replaces every `c2-view-toggle` child.
  *
  * @tag c2-view-toggle
+ * @parent c2-view-options
  */
 @customElement('c2-view-toggle')
 export class ViewToggle extends LitElement {

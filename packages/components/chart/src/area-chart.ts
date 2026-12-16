@@ -28,6 +28,7 @@ export interface AreaChart {
  * @tag c2-area-chart
  *
  * @slotcomponent c2-chart-series
+ * @accepts default c2-chart-series closed
  *
  * @cssproperty {opacity} [--c2-chart__area--opacity=0.15] - Opacity of the fill under each line, unless `fill-opacity` is set.
  */

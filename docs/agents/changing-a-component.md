@@ -35,6 +35,7 @@ Read this before changing an existing component: one checklist per kind of chang
 - Never write `slot` on author children: manual assignment (`slotAssignment: 'manual'`, `assignSlot`). Slot state read only from `slotchange` misses server-rendered children: pair it with `SlotReplayController`.
 - `node scripts/generate-slot-styling-audit.mjs` adds the slot to `scripts/data/slot-styling-audit.json`; write its decision, run the generator again, commit the file (`pnpm run docs:check` checks it).
 - A "Slots" gallery card that fills it (AI readiness counts named slots shown in an example).
+- When the slot is for particular elements, say so in the composition grammar: `@accepts <slot> <child> [count] [closed]` on the class (required beside a `@slotcomponent`), and `@parent` on a new child element that does nothing outside this one (`packages/components/AGENTS.md`). `pnpm run check:app-markup` then holds every gallery card and example to it.
 
 ## Adding an event
 

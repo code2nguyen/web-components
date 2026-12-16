@@ -53,6 +53,7 @@ export interface NavigationMenuItem {
  * `collapsible` set, that heading is a button that opens and closes its group.
  *
  * @tag c2-navigation-menu-item
+ * @parent c2-navigation-menu
  *
  * @slot default - The label. Falls back to `label`.
  * @slot prefix-icon - Icon before the label.
@@ -143,6 +144,7 @@ export interface NavigationMenuItem {
  * @internalcomponent c2-overlay
  *
  * @slotcomponent c2-navigation-menu-link
+ * @accepts panel c2-navigation-menu-link | * - rows of links, or any markup you lay out yourself
  */
 @customElement('c2-navigation-menu-item')
 export class NavigationMenuItem extends LitElement {

@@ -32,6 +32,7 @@ export interface Sparkline {
  * @tag c2-sparkline
  *
  * @slotcomponent c2-chart-series
+ * @accepts default c2-chart-series closed
  *
  * @cssproperty {color} [--c2-chart__tone-positive--color=#16a34a] - Stroke when `tone` resolves to positive. Falls back to `--c2-chart__positive--color`.
  * @cssproperty {color} [--c2-chart__tone-negative--color=#dc2626] - Stroke when `tone` resolves to negative. Falls back to `--c2-chart__negative--color`.

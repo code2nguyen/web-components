@@ -12,6 +12,7 @@ import styles from './description-value.scss?inline'
  * always there for assistive technology, which reads it with the value.
  *
  * @tag c2-description-value
+ * @parent c2-description-item
  *
  * @slot - The value.
  *

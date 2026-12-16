@@ -36,6 +36,7 @@ const GLYPH_COLOR = '#ffffff'
  * ```
  *
  * @tag c2-google-map-marker
+ * @parent c2-google-map
  *
  * @event {CustomEvent<GoogleMapMarkerEventDetail>} marker-click - Fired when the user clicks or presses the marker. `detail` is its position.
  * @event {CustomEvent<GoogleMapMarkerEventDetail>} marker-drag-end - Fired when the user drops a `draggable` marker. `detail` is the new position, which `position` also holds.

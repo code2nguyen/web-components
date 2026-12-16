@@ -9,6 +9,7 @@ import styles from './float-button-action.scss?inline'
  * `tabindex`, places the chip on the side that suits its `direction` and fires `action-select` when it is activated.
  *
  * @tag c2-float-button-action
+ * @parent c2-float-button
  *
  * @slot - The icon (an inline `<svg>`, a `c2-feather-*` or a `c2-mat-icon` element).
  *

@@ -243,7 +243,7 @@ main > .container {
 
 .hero-frame {
   --c2-device-frame__browser--border-radius: 14px;
-  --c2-device-frame__frame--box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  --c2-device-frame__frame--box-shadow: var(--c2-theme--shadow-lg, 0 24px 60px rgba(0, 0, 0, 0.25));
 
   width: 100%;
   margin-top: 40px;
@@ -466,7 +466,7 @@ main > .container {
   border-radius: 999px;
   background: var(--site-surface);
   color: var(--site-text);
-  box-shadow: 0 8px 24px rgba(24, 24, 27, 0.08);
+  box-shadow: var(--c2-theme--shadow-md, 0 8px 24px rgba(24, 24, 27, 0.08));
   --c2-feather-icon--size: 22px;
 }
 
@@ -593,7 +593,7 @@ main > .container {
   padding: 12px;
   border-radius: 14px;
   background: var(--site-surface);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--c2-theme--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.18));
 }
 
 .approval p {

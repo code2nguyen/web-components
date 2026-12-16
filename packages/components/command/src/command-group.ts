@@ -8,6 +8,7 @@ import styles from './command-group.scss?inline'
  * included, while none of its rows matches the query.
  *
  * @tag c2-command-group
+ * @parent c2-command
  *
  * @slot default - The `c2-command-item` rows of the group.
  * @slot heading - Rich heading content; replaces the `heading` text.

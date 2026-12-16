@@ -40,6 +40,7 @@ export interface Tooltip {
  * Escape anywhere on the page and pressing on the target hide it.
  *
  * @tag c2-tooltip
+ * @references for *
  *
  * @slot - Tooltip content. Falls back to the target's `data-tooltip`.
  *

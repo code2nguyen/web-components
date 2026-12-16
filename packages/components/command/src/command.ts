@@ -116,6 +116,7 @@ export interface Command {
  * @slotcomponent c2-command-item
  * @slotcomponent c2-command-group
  * @slotcomponent c2-command-separator
+ * @accepts default c2-command-item | c2-command-group | c2-command-separator
  */
 @customElement('c2-command')
 export class Command extends LitElement {

@@ -1,0 +1,71 @@
+{
+  "$comment": "Requirements whose answer is several c2 elements wired together, for `readiness/wiring.ts`: the composition grammar's before and after. Written as a developer would, without naming a component. `tags`: the containers and children a correct answer uses.",
+  "tasks": [
+    {
+      "id": "tabs",
+      "requirement": "A settings area with three tabs, Profile, Security and Notifications, each showing its own panel of text",
+      "tags": ["c2-tabs", "c2-tab"]
+    },
+    {
+      "id": "table-pager",
+      "requirement": "A table of 200 invoices with sortable columns and a pager under the rows, 20 per page",
+      "tags": ["c2-table", "c2-table-column", "c2-pagination"]
+    },
+    {
+      "id": "form-fields",
+      "requirement": "A sign-up form with name, email and password, each with a label and a hint, showing its validation error under the field",
+      "tags": ["c2-form", "c2-form-field"]
+    },
+    {
+      "id": "chart-legend",
+      "requirement": "A line chart of monthly revenue for three products, with its legend placed in a separate sidebar beside the chart instead of inside it",
+      "tags": ["c2-line-chart", "c2-chart-series", "c2-chart-legend"]
+    },
+    {
+      "id": "header-actions",
+      "requirement": "The top of an order page: the title, one main action 'Ship order', and three secondary actions that fold into a menu when there is no room",
+      "tags": ["c2-page-header"]
+    },
+    {
+      "id": "split-button",
+      "requirement": "A 'Merge' button with a small dropdown beside it offering two other merge methods",
+      "tags": ["c2-split-button", "c2-menu-item"]
+    },
+    {
+      "id": "context-menu",
+      "requirement": "Right-clicking a file row opens a menu with Rename, Duplicate, a divider and Delete",
+      "tags": ["c2-context-menu", "c2-menu", "c2-menu-item"]
+    },
+    {
+      "id": "dashboard",
+      "requirement": "A dashboard of four panels the user can resize: two KPIs, a chart and a short table",
+      "tags": ["c2-dashboard", "c2-dash-card"]
+    },
+    {
+      "id": "nested-steps",
+      "requirement": "A progress list for a deployment with three stages, where the second stage has three sub-steps",
+      "tags": ["c2-steps", "c2-step"]
+    },
+    {
+      "id": "record-groups",
+      "requirement": "A customer record shown as label and value pairs, grouped under 'Contact' and 'Billing' headings",
+      "tags": ["c2-description-list", "c2-description-item"]
+    },
+    {
+      "id": "command-palette",
+      "requirement": "A command palette with commands grouped under 'Navigation' and 'Actions', and a divider between the groups",
+      "tags": ["c2-command", "c2-command-item"]
+    },
+    {
+      "id": "shell-toggle",
+      "requirement": "An application frame with a header and a side navigation that becomes a drawer on small screens, with a menu button in the header that opens it",
+      "tags": ["c2-app-shell"]
+    },
+    {
+      "id": "tooltip",
+      "requirement": "An icon-only delete button with a tooltip that explains it, linked to the button",
+      "tags": ["c2-tooltip", "c2-icon-button"]
+    },
+    { "id": "chat-thread", "requirement": "A chat thread of three messages, each with the sender's avatar and name", "tags": ["c2-chat-message", "c2-avatar"] }
+  ]
+}

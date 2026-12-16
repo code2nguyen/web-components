@@ -30,6 +30,7 @@ export interface RadarChart {
  * @tag c2-radar-chart
  *
  * @slotcomponent c2-chart-series
+ * @accepts default c2-chart-series closed
  *
  * @cssproperty {pixel} [--c2-chart__line--width=2px] - Stroke width of each profile's outline.
  * @cssproperty {pixel} [--c2-chart__point--radius=2.5px] - Radius of the marker on each spoke.

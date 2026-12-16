@@ -231,6 +231,7 @@ let mapCounter = 0
  * @tag c2-map-chart
  *
  * @slotcomponent c2-map-layer
+ * @accepts default c2-map-layer
  *
  * @event {CustomEvent<MapSelectionChangeEventDetail>} selection-change - Fired after the reader selects or deselects a region. `detail.value` holds the selected keys. Does not bubble. `input` and `change` fire alongside it.
  * @event {CustomEvent<MapViewChangeEventDetail>} view-change - Fired after the reader zooms or pans, or a zoom button is pressed. `detail.bounds` is the visible area in degrees. Does not bubble.

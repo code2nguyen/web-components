@@ -27,6 +27,8 @@ export interface Tab {
  * belongs in `<c2-tab-nav>` only: inside `<c2-tabs>` it is not supported, and `for` and `disabled` do not apply to it.
  *
  * @tag c2-tab
+ * @references for *
+ * @parent c2-tabs | c2-tab-nav
  *
  * @slot - Tab label. Defaults to the `label` attribute.
  *

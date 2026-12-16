@@ -1,0 +1,721 @@
+{
+  "before": {
+    "date": "2026-12-15",
+    "summary": {
+      "tasks": 14,
+      "complete": 14,
+      "firstDraftWiringBugs": 0,
+      "tasksWithFirstDraftBug": 0,
+      "finalWiringBugs": 0,
+      "tasksWithFinalBug": 0,
+      "finalOtherErrors": 0,
+      "calls": 109,
+      "costUsd": 6.37
+    },
+    "tasks": [
+      {
+        "id": "tabs",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "get_component",
+          "get_component",
+          "get_examples",
+          "get_theme",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.37196720000000005
+      },
+      {
+        "id": "table-pager",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "get_workflow_guide",
+          "get_component",
+          "search_components",
+          "get_component",
+          "get_component",
+          "get_examples",
+          "get_theme",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.4829468
+      },
+      {
+        "id": "form-fields",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "get_workflow_guide",
+          "search_components",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_examples",
+          "get_theme",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.5454104000000001
+      },
+      {
+        "id": "chart-legend",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "search_components",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_examples",
+          "get_examples",
+          "get_examples",
+          "get_examples",
+          "get_theme",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.6143523999999999
+      },
+      {
+        "id": "header-actions",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "search_components",
+          "get_component",
+          "get_examples",
+          "get_component",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.3612566
+      },
+      {
+        "id": "split-button",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "search_components",
+          "get_component",
+          "get_examples",
+          "get_component",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.3232434
+      },
+      {
+        "id": "context-menu",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "search_components",
+          "get_component",
+          "get_component",
+          "get_examples",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_theme",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.45838320000000005
+      },
+      {
+        "id": "dashboard",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "get_workflow_guide",
+          "list_components",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_theme",
+          "get_examples",
+          "get_examples",
+          "get_examples",
+          "get_examples",
+          "get_component",
+          "get_presets",
+          "get_presets",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.9834968000000002
+      },
+      {
+        "id": "nested-steps",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "search_components",
+          "get_component",
+          "get_examples",
+          "validate_markup",
+          "get_component",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.47684660000000006
+      },
+      {
+        "id": "record-groups",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "search_components",
+          "get_component",
+          "get_examples",
+          "validate_markup",
+          "get_theme"
+        ],
+        "validated": true,
+        "costUsd": 0.3621828
+      },
+      {
+        "id": "command-palette",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "search_components",
+          "get_component",
+          "get_examples",
+          "get_component",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.28929160000000004
+      },
+      {
+        "id": "shell-toggle",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "search_components",
+          "get_component",
+          "get_component",
+          "get_examples",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_theme",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.500905
+      },
+      {
+        "id": "tooltip",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "get_component",
+          "get_component",
+          "search_components",
+          "get_component",
+          "get_component",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.2713748
+      },
+      {
+        "id": "chat-thread",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "search_components",
+          "get_component",
+          "get_component",
+          "get_examples",
+          "get_component",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.3306844
+      }
+    ]
+  },
+  "after": {
+    "date": "2026-12-15",
+    "summary": {
+      "tasks": 14,
+      "complete": 14,
+      "firstDraftWiringBugs": 0,
+      "tasksWithFirstDraftBug": 0,
+      "finalWiringBugs": 0,
+      "tasksWithFinalBug": 0,
+      "finalOtherErrors": 0,
+      "calls": 102,
+      "costUsd": 5.99
+    },
+    "tasks": [
+      {
+        "id": "tabs",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "get_component",
+          "get_component",
+          "get_examples",
+          "get_theme",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.3440398
+      },
+      {
+        "id": "table-pager",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "get_workflow_guide",
+          "search_components",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_examples",
+          "get_component",
+          "get_theme",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.4612298
+      },
+      {
+        "id": "form-fields",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "get_workflow_guide",
+          "search_components",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_theme",
+          "get_examples",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.5305958000000001
+      },
+      {
+        "id": "chart-legend",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "search_components",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_examples",
+          "get_theme",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.5347818000000001
+      },
+      {
+        "id": "header-actions",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "search_components",
+          "get_component",
+          "get_examples",
+          "get_component",
+          "get_component",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.3827446
+      },
+      {
+        "id": "split-button",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "search_components",
+          "get_component",
+          "get_examples",
+          "validate_markup",
+          "get_component"
+        ],
+        "validated": true,
+        "costUsd": 0.2923356
+      },
+      {
+        "id": "context-menu",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "search_components",
+          "get_component",
+          "get_component",
+          "get_examples",
+          "get_component",
+          "get_component",
+          "get_component",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.4069048
+      },
+      {
+        "id": "dashboard",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 1
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "get_workflow_guide",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_component",
+          "search_components",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_theme",
+          "get_examples",
+          "get_examples",
+          "get_examples",
+          "get_examples",
+          "get_component",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 1.026293
+      },
+      {
+        "id": "nested-steps",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "search_components",
+          "get_component",
+          "get_examples",
+          "get_examples",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.2982144
+      },
+      {
+        "id": "record-groups",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "search_components",
+          "get_component",
+          "get_examples",
+          "validate_markup",
+          "get_theme"
+        ],
+        "validated": true,
+        "costUsd": 0.3450168
+      },
+      {
+        "id": "command-palette",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "search_components",
+          "get_component",
+          "get_examples",
+          "get_component",
+          "get_theme",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.3301528
+      },
+      {
+        "id": "shell-toggle",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "search_components",
+          "get_component",
+          "get_examples",
+          "get_component",
+          "get_component",
+          "get_component",
+          "get_theme",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.4794679999999999
+      },
+      {
+        "id": "tooltip",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "get_component",
+          "get_component",
+          "search_components",
+          "get_component",
+          "get_component",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.2974222
+      },
+      {
+        "id": "chat-thread",
+        "first": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "final": {
+          "complete": true,
+          "wiring": [],
+          "otherErrors": 0
+        },
+        "tools": [
+          "search_components",
+          "get_component",
+          "get_component",
+          "get_component",
+          "validate_markup"
+        ],
+        "validated": true,
+        "costUsd": 0.2653554
+      }
+    ]
+  }
+}

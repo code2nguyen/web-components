@@ -20,6 +20,7 @@ import styles from './chart-legend.scss?inline'
  * ```
  *
  * @tag c2-chart-legend
+ * @references for category:chart
  * @slot - Replaces the generated legend. Use `renderLegend` or `renderLegendItem` for data-driven custom content.
  * @csspart item - One interactive legend entry.
  * @csspart marker - The colour swatch inside an entry.

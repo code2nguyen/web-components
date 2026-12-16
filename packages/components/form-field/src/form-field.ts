@@ -104,6 +104,8 @@ let warnedNative = false
  * error is shown), `:state(warning)`, `:state(required)`, `:state(disabled)` and `:state(read-only)`.
  *
  * @tag c2-form-field
+ * @provides field
+ * @accepts default protocol:field | native:input | native:select | native:textarea 1
  *
  * @slot default - The control: one form-associated `c2-*` element (`c2-text-field`, `c2-textarea`, a `c2-select` of `c2-list-item` options, `c2-checkbox`, `c2-switch`, …) or a native input, select or textarea.
  * @slot label - Rich label content; replaces `label`.

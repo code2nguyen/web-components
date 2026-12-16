@@ -22,6 +22,7 @@ export const SERIES_TAG = 'c2-chart-series'
  * ```
  *
  * @tag c2-chart-series
+ * @parent c2-area-chart | c2-bar-chart | c2-boxplot-chart | c2-bubble-chart | c2-bullet-chart | c2-butterfly-chart | c2-candlestick-chart | c2-chord-chart | c2-gauge-chart | c2-histogram-chart | c2-line-chart | c2-overlap-chart | c2-pie-chart | c2-pyramid-chart | c2-radar-chart | c2-radial-bar-chart | c2-sankey-chart | c2-scatter-chart | c2-sparkline | c2-sunburst-chart | c2-treemap-chart | c2-waterfall-chart
  */
 @customElement('c2-chart-series')
 export class ChartSeries extends LitElement implements ChartSeriesConfig {

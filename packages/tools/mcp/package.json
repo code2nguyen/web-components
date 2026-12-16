@@ -54,7 +54,8 @@
     "theme:examples": "node scripts/theme-examples.ts",
     "test": "node --test scripts/*.test.ts",
     "readiness": "node scripts/readiness.ts",
-    "readiness:agent": "node scripts/readiness/agent.ts"
+    "readiness:agent": "node scripts/readiness/agent.ts",
+    "readiness:wiring": "node scripts/readiness/wiring.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.30.0",

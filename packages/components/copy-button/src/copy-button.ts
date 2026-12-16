@@ -44,6 +44,7 @@ export interface CopyButton {
  * a corner of the source where it stays put even while the source scrolls.
  *
  * @tag c2-copy-button
+ * @references for *
  *
  * @slot - Optional label beside the icon. Empty by default, which gives an icon-only button.
  * @slot copy-icon - Replaces the default copy icon.

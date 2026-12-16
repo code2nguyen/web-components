@@ -28,6 +28,17 @@ A back-office application: a navigation of sections, lists of records, a page pe
 5. Give each empty list, failed request and missing record a `c2-status-panel` with its next step, not a blank page.
 6. Theme the whole application once (`references/theming.md`, `get_workflow_guide` `theming`), so every page follows the same tokens and dark mode.
 
+## Layout
+
+- Keep the navigation short and stable: the sections a user works in, grouped under a few headings, the same on every page. Settings and the account go to the header's menu, not between the work sections.
+- Every page has the same skeleton, so the user finds things by position: `c2-page-header` (where am I, what is this, what can I do), then the content. The main action is always the header's `primary` one.
+- A list page gives its width to the table. A record page puts the record's fields in the main column and what accompanies it (metadata, history, related records) in the shell's `aside` slot or a narrower column.
+- A settings or edit page is a capped-width column of sections, not a full-width form.
+- Open a record the same way everywhere: a page for something the user works on for a while, a `c2-sheet` or `c2-master-detail` for a quick look or edit that keeps the list in view. Do not mix both for the same kind of record.
+- Outcomes appear in one place: a `c2-toast` for what just happened, a `c2-banner` at the top of the page for a condition that lasts (read-only mode, a failed sync).
+
+For the decisions that are the same on every screen (emphasis, space, colour, states, wording), see `references/design.md` (`get_workflow_guide` `design`).
+
 ## Start from
 
 `search_examples` with "app shell", "admin" or "settings", and `get_examples` with `view: "index"` for `c2-app-shell` and `c2-page-header`: their gallery cards are complete frames. The example apps show the pages inside a frame, not the frame: the Orders Admin app (Angular), at `https://code2nguyen.github.io/web-components/examples/orders-admin-angular`, for a list with bulk actions, and the Support Inbox (Vue), at `https://code2nguyen.github.io/web-components/examples/support-inbox-vue`, for a list of conversations beside the one it opens.

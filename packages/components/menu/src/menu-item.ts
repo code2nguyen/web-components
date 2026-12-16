@@ -41,6 +41,8 @@ export interface MenuItem {
  * (a property, not reflected: the menu never writes attributes on its rows).
  *
  * @tag c2-menu-item
+ * @parent c2-menu | c2-menubar-menu | c2-menu-row
+ * @parent c2-split-button | c2-overflow-list menu
  *
  * @slot default - The row label. Falls back to `label`, then `value`, when empty.
  * @slot description - Secondary line under the label (muted, smaller).

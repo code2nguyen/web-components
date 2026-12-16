@@ -15,6 +15,11 @@ export interface Registry {
   packageIndex: Record<string, string>
   theme: ThemeEntry
   guides: Record<GuideTopic, string>
+  /**
+   * The runtime contracts elements share (`field`, `pager`, `app-shell`…): who provides each and who consumes it.
+   * From the composition grammar; absent in a registry built before it.
+   */
+  protocols?: Record<string, Protocol>
   /** Every release, newest first, from the generated changelog: what `get_changes` lists. Docs-site changes left out. */
   changes?: ChangeRelease[]
 }
@@ -36,7 +41,8 @@ export interface ChangeRelease {
   sections: { type: ChangeType; items: ChangeItem[] }[]
 }
 
-export type GuideTopic = 'workflow' | 'theming' | 'variant-components' | 'frameworks' | 'reporting' | 'dashboard' | 'forms' | 'data-tables' | 'admin-panel'
+export type GuideTopic =
+  'workflow' | 'theming' | 'design' | 'variant-components' | 'frameworks' | 'reporting' | 'dashboard' | 'forms' | 'data-tables' | 'admin-panel'
 
 export interface ComponentEntry {
   id: string
@@ -73,6 +79,39 @@ export interface ComponentEntry {
   hasGallery: boolean
 }
 
+/** One alternative of what a slot, a parent or a reference accepts. */
+export type GrammarMatch = { tag: string } | { protocol: string } | { native: string } | { category: string } | { any: true }
+
+/**
+ * What an element expects of the elements around it, from the grammar tags on its class (`@accepts`, `@parent`,
+ * `@reads`, `@references`) and the protocols its source shows. See docs/planning/COMPOSITION-GRAMMAR.md.
+ */
+export interface ElementGrammar {
+  /** Per `slot="…"` value (`default` for none): what goes there, how many, and whether anything else may (`closed`). */
+  accepts?: { slot: string; match: GrammarMatch[]; min: number; max: number | null; closed?: boolean; note?: string }[]
+  /** The containers this element does nothing without. Absent: it works anywhere. */
+  parents?: { tags: string[]; slot?: string; depth?: number }[]
+  provides?: string[]
+  consumes?: string[]
+  /** Attributes this container reads off its content, valid only there. */
+  /** `max`: on how many elements at most the attribute means something (the container acts on the first ones). */
+  reads?: { attribute: string; on: 'child' | 'descendant'; slot?: string; max?: number }[]
+  /** Attributes that hold another element's `id`. */
+  references?: { attribute: string; match: GrammarMatch[]; requires?: Record<string, string> }[]
+  /** Content that works and is usually a mistake, with the reason: a design rule, never an error. */
+  avoids?: { match: GrammarMatch[]; on: 'child' | 'descendant'; reason: string }[]
+}
+
+export interface Protocol {
+  /** What the contract is for, from the doc comment of its module in `@c2n/core/contexts/`, when it has one. */
+  description?: string
+  /** `@c2n/core/contexts/field.js`, for a protocol the core defines. */
+  module?: string
+  /** Tags, sorted. */
+  providers: string[]
+  consumers: string[]
+}
+
 export interface ElementEntry {
   tag: string
   className: string
@@ -91,6 +130,8 @@ export interface ElementEntry {
   events: { name: string; type?: string; description?: string }[]
   cssParts: { name: string; description?: string }[]
   cssProperties: CssProperty[]
+  /** What the element expects of the elements around it. Absent when its class says nothing. */
+  grammar?: ElementGrammar
 }
 
 export interface ScriptMember {

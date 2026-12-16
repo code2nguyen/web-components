@@ -123,6 +123,7 @@ export interface NavigationMenu {
  * @internalcomponent c2-overlay
  *
  * @slotcomponent c2-navigation-menu-item
+ * @accepts default c2-navigation-menu-item
  */
 @customElement('c2-navigation-menu')
 export class NavigationMenu extends LitElement {

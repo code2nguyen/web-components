@@ -138,6 +138,7 @@ function withAlpha(color: string, alpha: number): string {
  * @tag c2-bullet-chart
  *
  * @slotcomponent c2-chart-series
+ * @accepts default c2-chart-series closed
  *
  * @cssproperty {color} [--c2-chart__band-start--color=#d4d4d8] - The poorest band; the bands between mix evenly towards `--c2-chart__band-end--color`.
  * @cssproperty {color} [--c2-chart__band-end--color=#f4f4f5] - The best band.

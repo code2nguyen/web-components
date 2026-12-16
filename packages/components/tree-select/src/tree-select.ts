@@ -174,6 +174,7 @@ interface Entry {
  * @internalcomponent c2-overlay
  *
  * @slotcomponent c2-tree-item
+ * @accepts default c2-tree-item
  */
 @customElement('c2-tree-select')
 export class TreeSelect extends LitElement {

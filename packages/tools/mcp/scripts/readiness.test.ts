@@ -52,6 +52,7 @@ function registry(...components: ComponentEntry[]): Registry {
     guides: {
       workflow: '',
       theming: '',
+      design: '',
       'variant-components': '',
       frameworks: '',
       reporting: '',

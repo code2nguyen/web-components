@@ -9,6 +9,7 @@ import styles from './masonry-item.scss?inline'
  * A fixed-span content tile placed by its parent `c2-masonry`. Tall content scrolls within the tile.
  *
  * @tag c2-masonry-item
+ * @parent c2-masonry
  * @slot default - Application-owned tile content.
  * @slot move-icon - Optional move-handle icon; an inline grip is provided by default.
  * @slot actions - Buttons for the tile, such as a menu, in its top-right corner after the move handle. They show with

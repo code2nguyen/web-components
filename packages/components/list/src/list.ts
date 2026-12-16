@@ -101,6 +101,7 @@ function rowItem(element: Element): ListItem | undefined {
  * @cssproperty {padding} [--c2-list__heading--padding-left=10px]
  *
  * @slotcomponent c2-list-item
+ * @accepts default c2-list-item
  */
 @customElement('c2-list')
 export class List extends LitElement {

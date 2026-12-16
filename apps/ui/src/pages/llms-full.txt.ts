@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro'
 import skill from '../../../../packages/tools/skill/skills/c2n-components/SKILL.md?raw'
 import workflow from '../../../../packages/tools/skill/skills/c2n-components/references/workflow.md?raw'
 import theming from '../../../../packages/tools/skill/skills/c2n-components/references/theming.md?raw'
+import design from '../../../../packages/tools/skill/skills/c2n-components/references/design.md?raw'
 import variants from '../../../../packages/tools/skill/skills/c2n-components/references/variant-components.md?raw'
 import frameworks from '../../../../packages/tools/skill/skills/c2n-components/references/frameworks.md?raw'
 import reporting from '../../../../packages/tools/skill/skills/c2n-components/references/reporting.md?raw'
@@ -23,6 +24,7 @@ export const prerender = true
 const references: Record<string, { title: string; body: string }> = {
   'references/workflow.md': { title: 'Application workflow', body: workflow },
   'references/theming.md': { title: 'Theming', body: theming },
+  'references/design.md': { title: 'Design defaults for a screen', body: design },
   'references/variant-components.md': { title: 'Variant and composed components', body: variants },
   'references/frameworks.md': { title: 'Frameworks', body: frameworks },
   'references/reporting.md': { title: 'Reporting to c2n', body: reporting },

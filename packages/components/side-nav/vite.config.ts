@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import VitePluginCustomElementsManifest from 'vite-plugin-cem'
+import { customLitCemPlugin } from '../../../scripts/cem-plugin-customize/index'
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -17,6 +18,7 @@ export default defineConfig({
     VitePluginCustomElementsManifest({
       files: ['src/side-nav.ts'],
       lit: true,
+      plugins: [customLitCemPlugin()],
       output: '../custom-elements.json',
     }),
   ],

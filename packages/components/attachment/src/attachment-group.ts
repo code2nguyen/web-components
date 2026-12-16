@@ -13,6 +13,7 @@ export type AttachmentGroupLayout = 'list' | 'grid' | 'mixed'
  * @tag c2-attachment-group
  * @slot - `c2-attachment` elements.
  * @slotcomponent c2-attachment
+ * @accepts default c2-attachment
  * @csspart list - List region wrapping the default attachment slot.
  *
  * @cssproperty {pixel} [--c2-attachment-group--gap=8px]

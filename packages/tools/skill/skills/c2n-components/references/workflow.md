@@ -26,7 +26,7 @@ When the c2n MCP tools are available:
 6. `validate_markup` on what you wrote, before finishing (§7).
 7. `generate_variant` when a selected preset or gallery look repeats: it validates names and emits the class / HTML / Lit code.
 8. `report_issue` when the developer agrees to report something c2n could improve (`references/reporting.md`, or `get_workflow_guide` `reporting`): it drafts the issue, the developer submits it.
-9. `get_workflow_guide` for this guide (`workflow`), the `theming`, `variant-components`, `frameworks` and `reporting` guides, and the `dashboard`, `forms`, `data-tables` and `admin-panel` recipes; each `references/<topic>.md` this guide names is the topic of that name.
+9. `get_workflow_guide` for this guide (`workflow`), the `theming`, `design`, `variant-components`, `frameworks` and `reporting` guides, and the `dashboard`, `forms`, `data-tables` and `admin-panel` recipes; each `references/<topic>.md` this guide names is the topic of that name.
 10. `get_changes` for what changed between two c2n versions. It knows only the releases up to the running server's version (a newer `to` is refused with the `npx -y @c2n/mcp@<to> changes --from <from>` command that knows it), and a long answer leaves out whole sections to fit, which its last line names: for the complete list run that command. To upgrade the app's c2n packages, follow the `c2n-upgrade` skill instead.
 
 ### Find the look in the gallery
@@ -60,6 +60,8 @@ Read `references/theming.md` (`get_workflow_guide` `theming`) for the tokens and
 
 ## 5. Name what repeats
 
+Before composing a screen, read `references/design.md` (`get_workflow_guide` `design`): the defaults for structure, emphasis, space, text, colour and states, which give way to the project's own design conventions.
+
 Read `references/variant-components.md` (`get_workflow_guide` `variant-components`) when creating one. The decision rule, cheapest first:
 
 | Situation                                                                         | Do this                                                                                                                             |
@@ -89,7 +91,7 @@ Naming: the app's prefix (`app-*`, `site-*`, `my-*`), kebab-case with a hyphen, 
 
 ## 7. Verify
 
-- Run `validate_markup` on every file you wrote, passing its `filename` so CSS and JSX/Vue/Angular syntax are read as such (or `npx -y @c2n/mcp validate <files or folders>` without MCP), and fix what it reports: native controls with a `c2-*` replacement; unknown `c2-*` tags and unknown attributes, slots, events and `--c2-*` variables of c2 elements; box styling on a `c2-*` host. It does not check other tags. A deliberate native element gets a `c2n-ignore` comment.
+- Run `validate_markup` on every file you wrote, passing its `filename` so CSS and JSX/Vue/Angular syntax are read as such (or `npx -y @c2n/mcp validate <files or folders>` without MCP), and fix what it reports: native controls with a `c2-*` replacement; unknown `c2-*` tags and unknown attributes, slots, events and `--c2-*` variables of c2 elements; box styling on a `c2-*` host; an element in the wrong container, or content its container ignores; too many or too few of a child a container counts, and an `id` reference to the wrong kind of element; design warnings, which work and still let the screen down: two `primary` actions where the container uses one, content a container discourages (a card in a card), a colour or shadow literal in your CSS that equals a theme token (`token-drift`: write the `var()` it names). It does not check other tags. A deliberate native element gets a `c2n-ignore` comment.
 - Every element used is registered (no empty tags, no `HTMLUnknownElement`); the theme (`@c2n/components/theme.css` or `base.css`) imported exactly once, tokens overridden on `:root` and the dark selector.
 - Every variable, attribute, slot, event and `::part()` name exists in `get_component` / the manifest; no repeated inline variable styles; repeated looks became variants.
 - Variant tags contain a hyphen and do not start with `c2-`.

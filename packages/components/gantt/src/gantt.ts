@@ -125,6 +125,7 @@ const chevron = html`<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden
  * @tag c2-gantt
  *
  * @slotcomponent c2-gantt-task
+ * @accepts default c2-gantt-task
  *
  * @slot empty - Shown when there are no tasks. Defaults to the `empty` message ("No tasks to show").
  * @slot list-header - Heading of the task list column. Defaults to the `task` message ("Task").

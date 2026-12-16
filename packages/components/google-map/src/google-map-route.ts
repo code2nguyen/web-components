@@ -71,6 +71,7 @@ export interface GoogleMapRoute {
  * ```
  *
  * @tag c2-google-map-route
+ * @parent c2-google-map
  *
  * @event {CustomEvent<GoogleMapRouteEventDetail>} route-change - Fired when a route has been computed and drawn, with its `distanceMeters`, `durationMillis`, their formatted `distanceText`/`durationText`, the `path` and the Google `route`.
  * @event {CustomEvent<GoogleMapRouteErrorEventDetail>} route-error - Fired when no route could be computed: an end Google cannot find, no road between the ends, or the Routes API not enabled on the key.
