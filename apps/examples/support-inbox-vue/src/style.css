@@ -94,6 +94,12 @@ body {
   color: var(--c2-theme--color-on-surface-variant, #71717a);
 }
 
+/* On the selected row the time sits on the accent container: the stronger secondary colour keeps it readable there,
+   as the theme does for the row's description. */
+c2-list-item[selected] .inbox__time {
+  color: var(--c2-theme--color-on-surface-variant-strong, #4e4e55);
+}
+
 .inbox__subject {
   display: block;
   overflow: hidden;
