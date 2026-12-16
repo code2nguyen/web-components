@@ -39,6 +39,9 @@
   line-clamp: css.cssVar(content--line-clamp);
   overflow: hidden;
   overflow-wrap: anywhere;
+  // The clamp needs lines to clamp: a `white-space: nowrap` inherited from a table cell or a chip would make one
+  // line that is cut off without the ellipsis. Wrapping is forced back on; collapsing (`pre-line`) is kept.
+  text-wrap-mode: wrap;
   color: css.cssVar(content--color);
   font-size: css.cssVar(content--font-size);
   line-height: css.cssVar(content--line-height);
