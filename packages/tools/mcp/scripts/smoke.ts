@@ -161,6 +161,7 @@ for (const [topic, tag] of [
 ]) {
   const recipe = textOf(await client.callTool({ name: 'get_workflow_guide', arguments: { topic } }))
   if (topic === 'data-tables') assert(recipe.includes('show-first-last') && recipe.includes('slot="action"'), 'Missing last-page and undo guidance')
+  if (topic === 'forms') assert(recipe.includes('scope="depot"') && recipe.includes('JSON.parse'), 'Missing schema layout and raw JSON validation guidance')
   assert(recipe.includes(tag), `${topic} recipe missing`)
 }
 
@@ -192,6 +193,19 @@ try {
       env: { ...process.env, C2N_PROJECT_ROOT: project } as Record<string, string>,
     }),
   )
+  const uploads = textOf(await umbrellaClient.callTool({ name: 'search_components', arguments: { query: 'file upload', limit: 5 } }))
+  assert(uploads.includes("import '@c2n/components/upload/image-uploader'"), 'A secondary image picker hit needs its own registration entry')
+  for (const [query, id, entry] of [
+    ['profile portrait upload', 'image-uploader', 'upload/image-uploader'],
+    ['file upload', 'upload', 'upload'],
+    ['dispatch checklist', 'todo-list', 'todo-list'],
+    ['checkable dispatch duties', 'todo-list', 'todo-list'],
+    ['checkbox group', 'checkbox-group', 'checkbox/checkbox-group'],
+  ]) {
+    const result = textOf(await umbrellaClient.callTool({ name: 'search_components', arguments: { query, limit: 1 } }))
+    assert(result.includes(`\`c2-${id}\``) && result.includes(`import '@c2n/components/${entry}'`), `Wrong first result for ${query}: ${result}`)
+  }
+
   for (const [query, id, event] of [
     ['hide and reveal a login password', 'password-field', 'reveal-change'],
     ['clear a customer search with Escape', 'search-field', 'search'],

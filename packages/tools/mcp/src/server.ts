@@ -268,7 +268,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
               if (intent) lines.push(`use it to: ${intent}`)
               // Keep the list compact. Show the main tag's API even when its package also declares helper tags.
               const element = component.elements.find((entry) => entry.tag === `c2-${component.id}`)
-              if (index === 0 && !component.tagPattern && element) {
+              if (!component.tagPattern && element) {
                 const installed = installedPackage(component.package)
                 const path = importPath(element.modulePath, component.package, installed)
                 const api = installed?.elements?.get(element.tag)
@@ -277,7 +277,13 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
                 } else {
                   const events = (api ?? element).events.map((event) => event.name)
                   lines.push(`\`import '${path}'\`${installed ? ` (installed ${installed.version})` : ` (not installed: \`${component.install.npm}\`)`}`)
-                  if (events.length) lines.push(`events: ${events.join(', ')}`)
+                  if (index === 0 && events.length) lines.push(`events: ${events.join(', ')}`)
+                  for (const companion of component.elements) {
+                    const entry = importPath(companion.modulePath, component.package, installed)
+                    if (entry !== path && (!installed?.elements || installed.elements.has(companion.tag))) {
+                      lines.push(`For \`${companion.tag}\`: \`import '${entry}'\``)
+                    }
+                  }
                 }
               }
               lines.push(`matched: ${matches.join(', ')}`)

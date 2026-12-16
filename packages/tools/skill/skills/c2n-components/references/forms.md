@@ -27,6 +27,21 @@ Sign-up, settings, checkout, a record editor: anything that collects input and s
 5. On a settings page that saves as a whole, show a `c2-save-bar` while the form is dirty (`c2-form`'s `dirty-change`), and save or reset on its `save` and `discard` events.
 6. In a framework, bind values with the framework notes in `references/frameworks.md` (`get_workflow_guide` `frameworks`): each control is form-associated, so it also works with no binding at all through `FormData`.
 
+## Schema fields and raw JSON
+
+Place schema properties inside `c2-json-form` with `c2-json-field`. Import `@c2n/components/json-form` for both tags. For example, a depot field can sit next to a separate editor for a raw labels object.
+
+```html
+<c2-json-form schema='{"type":"object","properties":{"depot":{"type":"string"}}}'>
+  <c2-json-field scope="depot"></c2-json-field>
+</c2-json-form>
+<c2-code-editor name="labels" language="json" aria-label="Labels"></c2-code-editor>
+```
+
+Import `@c2n/components/code-editor` for the editor. Syntax highlighting does not validate JSON. On save, parse the editor's `value` with `JSON.parse` inside a `try/catch`. Reject malformed JSON, `null`, arrays and non-object values before persisting labels. Keep the draft and show the error beside the editor. Validate again on the server.
+
+For unsaved drafts, `c2-save-bar warn-on-leave` covers page unload while open. Guard in-app navigation and local view switches before unmounting the form, or keep the draft above the view.
+
 ## Layout
 
 - One column by default (`--c2-form--columns`). Two columns only for short fields that belong together (first and last name, city and postcode); a field that takes a sentence spans the row.
