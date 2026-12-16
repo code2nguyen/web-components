@@ -24,6 +24,17 @@ A page of figures someone watches: KPIs, charts and short tables over a time ran
 4. Feed every panel from the same time range: reload each panel's data on the picker's `change` (a new range) and on its `refresh` (the refresh button and each auto-refresh tick, shown once `refresh-intervals` is set), showing `c2-skeleton` meanwhile.
 5. Take the series colours from the theme's chart tokens (`--c2-theme--chart-series-1` to `-8`, `get_theme`), not hex literals, so dark mode works.
 
+## Layout
+
+- Order by the question the page answers. The KPI row comes first (three to five `c2-stat`, not eight), then the one chart that explains them in the widest pane, then breakdowns and short tables.
+- One figure per `c2-stat`, with its comparison in `trend`. A stat with no comparison or target says little: add the period it is compared with in `description`.
+- Every pane has a title that says what it shows and in which unit ("Revenue, EUR per day"), so a chart reads without its neighbours.
+- Give panes one surface style on one class, and no second box inside. Panes in a row share a height; the grid does that when they are in the same row.
+- The time range is set once, in the page header. Do not repeat a range control per pane unless a pane really has its own.
+- A loading pane keeps its size (`c2-skeleton` filling it), so the grid does not jump when data arrives. An empty or failed pane says so inside itself with a `c2-status-panel`; the other panes stay.
+
+For the decisions that are the same on every screen (emphasis, space, colour, states, wording), see `references/design.md` (`get_workflow_guide` `design`).
+
 ## Start from
 
 `search_examples` with "dashboard", "kpi" or "stat", and `get_examples` with `view: "index"` for `c2-dashboard` and `c2-stat`. A complete one: the Signal Forge Observability example app (Next.js), at `https://code2nguyen.github.io/web-components/examples/observability-nextjs`, which lays its dashboard out with `c2-dashboard`. Other example apps show KPI rows and charts in their own layouts: take the panels from them, not the layout.

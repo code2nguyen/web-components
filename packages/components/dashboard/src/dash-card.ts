@@ -99,6 +99,7 @@ function parseDuration(value: string): number {
  * icon set without giving up the behaviour.
  *
  * @tag c2-dash-card
+ * @parent c2-dashboard
  *
  * @slot - Pane content (a `c2-table` with its `c2-table-column`s, a chart such as `c2-line-chart` with `c2-chart-series`, a `c2-list` of `c2-list-item`s, …). It fills the pane: the body is a column flex box and every slotted child is a `flex: 1`
  * item with `min-height: 0`, so a chart or an editor follows the row track without a `height: 100%` chain.

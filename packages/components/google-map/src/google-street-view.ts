@@ -44,6 +44,7 @@ export interface GoogleStreetView {
  * ```
  *
  * @tag c2-google-street-view
+ * @references for c2-google-map
  *
  * @event {CustomEvent<GoogleStreetViewReadyEventDetail>} map-ready - Fired once the panorama exists. `detail.panorama` is the `google.maps.StreetViewPanorama`.
  * @event {CustomEvent<GoogleStreetViewChangeEventDetail>} view-change - Fired when the user moves or looks around, with the `position`, `heading`, `pitch`, `zoom` and `pano`.

@@ -14,6 +14,8 @@
  * - `.claude/settings.json` naming a hook file that is missing or not executable, or allowing a `pnpm run` script, a
  *   package directory or a `node` script that no longer exists.
  * - `.codex/hooks.json` naming a repository hook that is missing.
+ * - (through `scripts/check-ai-docs.mjs`, which `pnpm run check:agent-docs` runs next) a docs page whose skills CLI
+ *   install command does not list every public skill.
  *
  * Run: `pnpm run check:agent-docs` (a `deploy.yml` gate).
  */

@@ -50,7 +50,7 @@ const digitsOnly = (parts: MaskPart[]) =>
  * across a literal all work. While the field has focus or a value, the rest of the mask shows behind the text in
  * `slot-char`s, so the user sees what is left to type.
  *
- * `value` holds the typed characters only (`FR7630006000011234567890189`), or the formatted text with
+ * `value` holds the typed characters only (for example, `AB12CD34`), or the formatted text with
  * `include-literals`; the form submits the same. The element is form-associated (`name`) and validates like an input:
  * `required`, and an incomplete value is invalid. `complete` fires when the last required position is filled.
  *

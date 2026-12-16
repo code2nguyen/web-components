@@ -63,9 +63,15 @@ const components = [
     element('c2-table-column', 'table', { attributes: ['field', 'header', 'cell-slot'], properties: ['field', 'header', 'cellSlot', 'renderCell'] }),
   ]),
   component('tabs', [element('c2-tabs', 'tabs'), element('c2-tab', 'tabs')]),
-  component('page-header', [element('c2-page-header', 'page-header', { slots: ['actions'] })]),
-  component('app-shell', [element('c2-app-shell', 'app-shell')]),
-  component('side-nav', [element('c2-side-nav', 'side-nav')]),
+  // What each container reads off its content comes from its `@reads` tags, through the grammar.
+  component('page-header', [
+    {
+      ...element('c2-page-header', 'page-header', { slots: ['actions'] }),
+      grammar: { reads: ['primary', 'overflow-priority', 'menu-label'].map((attribute) => ({ attribute, on: 'child' as const, slot: 'actions' })) },
+    },
+  ]),
+  component('app-shell', [{ ...element('c2-app-shell', 'app-shell'), grammar: { reads: [{ attribute: 'app-shell-toggle', on: 'descendant' as const }] } }]),
+  component('side-nav', [{ ...element('c2-side-nav', 'side-nav'), grammar: { reads: [{ attribute: 'side-nav-toggle', on: 'descendant' as const }] } }]),
   component(
     'feather-icons',
     [{ ...element('c2-feather-{name}', 'feather-icons'), modulePath: '@c2n/feather-icons/icons/{name}.js', className: 'Feather{Name}' }],
@@ -92,6 +98,7 @@ const registry: Registry = {
   guides: {
     workflow: '',
     theming: '',
+    design: '',
     'variant-components': '',
     frameworks: '',
     reporting: '',

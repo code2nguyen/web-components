@@ -19,6 +19,7 @@ const INNER_CONTROL =
  * are themeable.
  *
  * @tag c2-card
+ * @avoids c2-card on descendant - a card inside a card reads as nested boxes; use a divider, a list or plain sections
  *
  * @slot - Card body.
  * @slot media - Full-bleed image, video or any block shown above the body; it is clipped to the card radius.

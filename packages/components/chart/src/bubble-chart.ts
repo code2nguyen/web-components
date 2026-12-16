@@ -144,6 +144,7 @@ function roundNicely(value: number): number {
  * @tag c2-bubble-chart
  *
  * @slotcomponent c2-chart-series
+ * @accepts default c2-chart-series closed
  *
  * @csspart size-legend - The size key at the end of the built-in legend.
  *

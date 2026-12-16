@@ -144,6 +144,8 @@ const guide = textOf(await client.callTool({ name: 'get_workflow_guide', argumen
 assert(guide.includes('::part'), 'guide text missing')
 const reporting = textOf(await client.callTool({ name: 'get_workflow_guide', arguments: { topic: 'reporting' } }))
 assert(reporting.includes('c2n-workaround'), 'reporting guide missing')
+const design = textOf(await client.callTool({ name: 'get_workflow_guide', arguments: { topic: 'design' } }))
+assert(design.includes('c2-status-panel'), 'design guide missing')
 for (const [topic, tag] of [
   ['dashboard', 'c2-dashboard'],
   ['forms', 'c2-form'],
@@ -182,6 +184,17 @@ try {
       env: { ...process.env, C2N_PROJECT_ROOT: project } as Record<string, string>,
     }),
   )
+  for (const [query, id, event] of [
+    ['hide and reveal a login password', 'password-field', 'reveal-change'],
+    ['clear a customer search with Escape', 'search-field', 'search'],
+    ['preserve invalid decimal text', 'text-field', 'clear'],
+  ]) {
+    const result = textOf(await umbrellaClient.callTool({ name: 'search_components', arguments: { query, limit: 1 } }))
+    assert(result.includes(`\`c2-${id}\``) && result.includes(`import '@c2n/components/${id}'`), `Wrong first result for ${query}: ${result}`)
+    // The hit's own `events:` line, not the first "events: " anywhere in a description or intent.
+    const events = result.match(/^\s+events: (.*)$/m)?.[1].split(', ') ?? []
+    assert(events.includes(event), `Missing the ${event} event of c2-${id} for ${query}: ${result}`)
+  }
   const column = textOf(await umbrellaClient.callTool({ name: 'get_component', arguments: { tag: 'c2-table-column', include: ['attributes'] } }))
   // Two docs pages document @c2n/table (c2-table, c2-group-table), so each element is imported from its own entry, as a chart's are.
   assert(

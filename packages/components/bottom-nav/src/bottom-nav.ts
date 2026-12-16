@@ -95,6 +95,7 @@ const BAR_TAG = 'c2-bottom-nav'
  * @cssproperty {time} [--c2-bottom-nav__away--transition-duration=0.2s] - Length of that slide; reduced motion drops it.
  *
  * @slotcomponent c2-bottom-nav-item
+ * @accepts default c2-bottom-nav-item 3..5
  */
 @customElement('c2-bottom-nav')
 export class BottomNav extends LitElement {

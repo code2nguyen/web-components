@@ -56,6 +56,7 @@ export interface CheckboxGroup {
  * @cssproperty {font-size} [--c2-checkbox-group__description--font-size=12px]
  * @cssproperty {opacity} [--c2-checkbox-group__header__disabled--opacity=0.38]
  * @slotcomponent c2-checkbox
+ * @accepts default c2-checkbox
  */
 @customElement(GROUP_TAG)
 export class CheckboxGroup extends LitElement {

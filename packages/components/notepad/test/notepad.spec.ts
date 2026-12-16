@@ -431,10 +431,10 @@ test('the paper picker changes the ruling and the paper colour', async ({ page, 
 
   await menu.getByRole('radio', { name: 'Yellow', exact: true }).click()
   await expect(host).toHaveAttribute('paper-color', 'yellow')
-  // The colours are two rows of three (White Yellow Green / Blue Pink Night): ArrowDown moves a whole row.
+  // The colours are two rows of six. ArrowDown moves a whole row.
   await page.keyboard.press('ArrowDown')
-  await expect(host).toHaveAttribute('paper-color', 'pink')
-  await expect(menu.getByRole('radio', { name: 'Pink', exact: true })).toBeFocused()
+  await expect(host).toHaveAttribute('paper-color', 'red')
+  await expect(menu.getByRole('radio', { name: 'Red', exact: true })).toBeFocused()
   await page.keyboard.press('ArrowUp')
   await expect(host).toHaveAttribute('paper-color', 'yellow')
   await expect.poll(() => sheet.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe(plain)
@@ -444,7 +444,7 @@ test('the paper picker changes the ruling and the paper colour', async ({ page, 
       { pad: 'notebook', paper: 'grid', paperColor: 'default' },
       { pad: 'notebook', paper: 'dot', paperColor: 'default' },
       { pad: 'notebook', paper: 'dot', paperColor: 'yellow' },
-      { pad: 'notebook', paper: 'dot', paperColor: 'pink' },
+      { pad: 'notebook', paper: 'dot', paperColor: 'red' },
       { pad: 'notebook', paper: 'dot', paperColor: 'yellow' },
     ]),
   )
@@ -686,6 +686,8 @@ test('representative states pass an accessibility scan', async ({ page, renderSc
 test('the actions slot puts buttons in the row of the Paper and Tear off buttons, on their left', async ({ page, renderScenario }) => {
   await renderScenario('<c2-notepad label="Notes" paper-picker tearable><button slot="actions" aria-label="Delete note">×</button></c2-notepad>')
   const host = page.locator('c2-notepad')
+  await expect(host.locator('.paper-button')).toHaveText('Paper', { useInnerText: true })
+  await expect(host.locator('.tear')).toHaveText('Tear off', { useInnerText: true })
   const actions = host.locator('[part="actions"]')
   await expect(actions).toBeVisible()
   const paper = (await host.locator('[part="paper-button"]').boundingBox())!
@@ -1051,4 +1053,195 @@ test('the toolbar separator and colour carets are parts, and the paper arrow a v
   expect(await arrow()).toBe('block')
   await page.addStyleTag({ content: 'c2-notepad { --c2-notepad__paper-menu-arrow--display: none }' })
   await expect.poll(arrow).toBe('none')
+})
+
+test('memo title and bullets share one editable Markdown document', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-notepad label="Notes" pad="memo" paper-picker placeholder="Write"></c2-notepad>')
+  const host = page.locator('c2-notepad')
+  const editor = surface(page)
+  await expect(host).toHaveJSProperty('paper', 'blank')
+  await expect(host.locator('.memo-icon')).toHaveCount(0)
+  await editor.click()
+  await page.keyboard.type('# AI Readiness')
+  await expect(editor.locator('h1')).toHaveText('AI Readiness')
+  await expect(host.locator('.memo-icon')).toBeVisible()
+  await expect(editor.locator('h1')).toHaveCSS('padding-inline-start', '40px')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('- First')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Second')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Body')
+  await expect(editor.locator('[data-bullet]')).toHaveText(['First', 'Second'])
+  await expect(host).toHaveJSProperty('value', '# AI Readiness\n- First\n- Second\nBody')
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.press('Backspace')
+  await expect(host).toHaveJSProperty('value', '')
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(host).toHaveJSProperty('value', '# AI Readiness\n- First\n- Second\nBody')
+})
+
+test('memo picker changes the icon independently of the page and keeps it across pad changes', async ({ page, renderScenario }) => {
+  await renderScenario(
+    '<c2-notepad style="width:440px" label="Notes" paper-picker tearable value="# AI Readiness&#10;- https://docs.factory.com/factory-app/quickstart&#10;- https://walkinglabs.github.io/learn-harness-engineering/fr/&#10;- https://github.com/napetrov/agentready?utm_source=chatgpt.com"></c2-notepad>',
+  )
+  const host = page.locator('c2-notepad')
+  const value = await host.getAttribute('value')
+  await watch(host, 'paper-change')
+  await page.getByRole('button', { name: 'Paper' }).click()
+  const menu = page.getByRole('dialog', { name: 'Paper' })
+  const radio = (name: string) => menu.getByRole('radio', { name, exact: true })
+  await expect(radio('💡')).toHaveCount(0)
+  await radio('Memo').click()
+  await expect(radio('Blank')).toHaveAttribute('aria-checked', 'true')
+  await radio('Yellow').click()
+  await radio('💡').click()
+  await expect(host).toHaveJSProperty('paperIcon', '💡')
+  expect(JSON.parse((await host.getAttribute('data-events'))!).at(-1)).toEqual({ pad: 'memo', paper: 'blank', paperColor: 'yellow', paperIcon: '💡' })
+  await radio('Notebook').click()
+  await expect(host).toHaveJSProperty('paper', 'lined')
+  await radio('Memo').click()
+  await expect(host).toHaveAttribute('paper', 'blank')
+  await expect(radio('💡')).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('Escape')
+  const icon = host.locator('.memo-icon')
+  await expect(icon).toHaveText('💡')
+  await icon.click()
+  await expect(radio('💡')).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(radio('🚀')).toBeFocused()
+  await radio('No icon').click()
+  await expect(icon).toHaveCount(0)
+  await expect(host).toHaveJSProperty('value', value)
+  await accessible(page)
+})
+
+test('pasted headings and bullets preserve tasks, links and literal prefixes', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-notepad label="Notes" pad="memo"></c2-notepad>')
+  const host = page.locator('c2-notepad')
+  await surface(page).click()
+  const value = '# Title\n- https://example.com\n- [ ] task\n\\# literal\n\\- literal'
+  await paste(page, { 'text/plain': value })
+  await expect(host).toHaveJSProperty('value', value)
+  await expect(host).toHaveJSProperty('text', 'Title\nhttps://example.com\ntask\n# literal\n- literal')
+  await watch(host, 'link-open')
+  await host.evaluate((el) => el.addEventListener('link-open', (event) => event.preventDefault()))
+  const link = host.locator('a.link')
+  await expect(link).toHaveCSS('text-decoration-line', 'underline')
+  await expect(link).toHaveCSS('text-decoration-style', 'dotted')
+  await expect(link).toHaveCSS('font-weight', '500')
+  await link.hover()
+  await expect(link).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await link.click()
+  await expect(host).not.toHaveAttribute('data-events', /example/)
+  await link.click({ modifiers: ['ControlOrMeta'] })
+  await expect(host).toHaveAttribute('data-events', /example/)
+})
+
+test('a title-only memo accepts a click in the blank body and Backspace removes the heading', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-notepad label="Notes" pad="memo" paper="grid" value="# Draft"></c2-notepad>')
+  const host = page.locator('c2-notepad')
+  await surface(page).click({ position: { x: 50, y: 80 } })
+  await page.keyboard.type('Next')
+  await expect(host).toHaveJSProperty('value', '# Draft\nNext')
+  await surface(page)
+    .locator('h1')
+    .evaluate((el) => window.getSelection()!.collapse(el.firstChild, 0))
+  await page.keyboard.press('Backspace')
+  await expect(host).toHaveJSProperty('value', 'Draft\nNext')
+  await expect(host).toHaveJSProperty('paper', 'grid')
+  await expect(host.locator('.memo-icon')).toHaveCount(0)
+})
+
+test('hashtags stay editable and distinct from headings and URL fragments on every pad', async ({ page, renderScenario }) => {
+  await renderScenario(
+    '<c2-notepad label="Notes" value="# Draft&#10;#AI #équipe #lịch_hẹn #AI (#follow-up) https://example.com/#topic C# ##test"></c2-notepad>',
+  )
+  const host = page.locator('c2-notepad')
+  const tags = surface(page).locator('.hashtag')
+  await expect(tags).toHaveText(['#AI', '#équipe', '#lịch_hẹn', '#AI', '#follow-up'])
+  await expect(host).toHaveJSProperty('hashtags', ['#AI', '#équipe', '#lịch_hẹn', '#follow-up'])
+  await expect(surface(page).locator('a.link')).toHaveText('https://example.com/#topic')
+  await expect(surface(page).locator('h1')).toHaveText('Draft')
+  await host.evaluate((el) => el.setAttribute('pad', 'memo'))
+  await expect(tags).toHaveCount(5)
+  await surface(page).click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type('#ideas')
+  await expect(tags).toHaveText('#ideas')
+  await expect(host).toHaveJSProperty('value', '#ideas')
+  await page.keyboard.press('Backspace')
+  await expect(tags).toHaveText('#idea')
+  await expect(host).toHaveJSProperty('hashtags', ['#idea'])
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type('# Title')
+  await expect(tags).toHaveCount(0)
+  await expect(host).toHaveJSProperty('hashtags', [])
+  await expect(surface(page).locator('h1')).toHaveText('Title')
+})
+
+test('the ten memo swatches match light titles and switch to softer backgrounds with white ink in dark mode', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-notepad label="Notes" pad="memo" paper-picker value="# Draft&#10;Keep this"></c2-notepad>')
+  const host = page.locator('c2-notepad')
+  const title = surface(page).locator('h1')
+  await page.getByRole('button', { name: 'Paper' }).click()
+  const colors = host.locator('.colors')
+  await expect(colors.getByRole('radio')).toHaveCount(12)
+  const dark = new Set<string>()
+  for (const name of ['Yellow', 'Pink', 'Orange', 'Green', 'Blue', 'Violet', 'Red', 'Teal', 'Mint', 'Lavender']) {
+    const option = colors.getByRole('radio', { name, exact: true })
+    await option.click()
+    await expect(host).toHaveAttribute('paper-color', name.toLowerCase())
+    const light = await title.evaluate((el) => getComputedStyle(el).backgroundColor)
+    expect(await option.locator('.swatch').evaluate((el) => getComputedStyle(el, '::before').backgroundColor)).toBe(light)
+    await host.evaluate((el) => (el.style.colorScheme = 'dark'))
+    await expect(title).toHaveCSS('color', 'rgb(255, 255, 255)')
+    await expect(surface(page)).toHaveCSS('color', 'rgb(244, 244, 245)')
+    await expect(title).not.toHaveCSS('background-color', light)
+    dark.add(await title.evaluate((el) => getComputedStyle(el).backgroundColor))
+    await host.evaluate((el) => (el.style.colorScheme = 'light'))
+  }
+  expect(dark.size).toBe(10)
+  await expect(host).toHaveJSProperty('value', '# Draft\nKeep this')
+})
+
+test('memo keeps a usable intrinsic width in a flex row and fits a narrow parent', async ({ page, renderScenario }) => {
+  await renderScenario('<div style="display:flex"><c2-notepad label="Notes" pad="memo" value="# A reading list&#10;Some text"></c2-notepad></div>')
+  const host = page.locator('c2-notepad')
+  expect((await host.boundingBox())!.width).toBeGreaterThan(200)
+  await host.evaluate((el) => (el.parentElement!.style.width = '170px'))
+  await expect(host).toHaveCSS('width', '170px')
+})
+
+test('every pad shares paper tints and link styling across colour schemes', async ({ page, renderScenario }) => {
+  const pads = ['notebook', 'legal', 'sticky', 'index-card', 'memo']
+  await renderScenario(pads.map((pad) => `<c2-notepad pad="${pad}" label="${pad}" paper-color="blue" value="https://example.com"></c2-notepad>`).join(''))
+  const notes = page.locator('c2-notepad')
+  const samples = []
+  for (const scheme of ['light', 'dark']) {
+    await page.evaluate((s) => (document.documentElement.style.colorScheme = s), scheme)
+    const colors = await notes.evaluateAll((els) =>
+      els.map((el) => {
+        const style = (selector: string) => getComputedStyle(el.shadowRoot!.querySelector(selector)!)
+        const link = style('.link')
+        return {
+          paper: style('.sheet').backgroundColor,
+          ink: style('.writing').color,
+          link: link.color,
+          decoration: link.textDecorationLine,
+          decorationStyle: link.textDecorationStyle,
+        }
+      }),
+    )
+    expect(colors).toEqual(pads.map(() => colors[0]))
+    expect(colors[0].decoration).toBe('underline')
+    expect(colors[0].decorationStyle).toBe('dotted')
+    expect(colors[0].link).not.toBe(colors[0].ink)
+    samples.push(colors[0])
+  }
+  expect(samples[0].paper).not.toBe(samples[1].paper)
+  expect(samples[0].link).not.toBe(samples[1].link)
+  await notes.first().evaluate((el) => el.style.setProperty('--c2-notepad__link--text-decoration', 'underline'))
+  await expect(notes.first().locator('.link')).toHaveCSS('text-decoration-line', 'underline')
 })

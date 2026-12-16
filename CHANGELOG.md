@@ -3,6 +3,37 @@
 All `@c2n/*` packages are versioned together. This file is generated from the commit history by
 `pnpm run changelog` — do not edit it by hand.
 
+## [1.0.38](https://github.com/code2nguyen/web-components/releases/tag/v1.0.38) — 2026-12-14
+
+### Features
+
+- **notepad:** Add memo pad and expanded paper styling ([568ad5a](https://github.com/code2nguyen/web-components/commit/568ad5a))
+
+### Fixes
+
+- **notepad:** Address PR review feedback ([bb0909a](https://github.com/code2nguyen/web-components/commit/bb0909a))
+- **swipe-action:** Close the row when focus goes back from its actions to its content ([6681fcf](https://github.com/code2nguyen/web-components/commit/6681fcf))
+
+## [1.0.37](https://github.com/code2nguyen/web-components/releases/tag/v1.0.37) — 2026-12-12
+
+### Fixes
+
+- **autocomplete:** Keep a scrolling status out of the tab order and scroll to the active option once open ([d153154](https://github.com/code2nguyen/web-components/commit/d153154))
+- **mcp:** Keep the matched line on a search hit missing from the installed version ([6485f4c](https://github.com/code2nguyen/web-components/commit/6485f4c))
+- **mcp:** Say when a search hit's package is not installed ([74042b3](https://github.com/code2nguyen/web-components/commit/74042b3))
+- **list:** Drop the rows' tab stop when a combobox takes over focus ([2885536](https://github.com/code2nguyen/web-components/commit/2885536))
+- **autocomplete:** Scroll a long status message and the active option into view ([9ba678e](https://github.com/code2nguyen/web-components/commit/9ba678e))
+- **select:** Move an early arrow key without a synthetic keydown ([879d6f7](https://github.com/code2nguyen/web-components/commit/879d6f7))
+- **list:** Make a row focused by script the current row ([00cdcc7](https://github.com/code2nguyen/web-components/commit/00cdcc7))
+- **select:** Reopen on the option reached with an early arrow key ([3db12fc](https://github.com/code2nguyen/web-components/commit/3db12fc))
+- **mcp:** Surface specialized fields and their installed APIs in search ([fe70d1d](https://github.com/code2nguyen/web-components/commit/fe70d1d))
+- **autocomplete:** Expose suggestion roles and keep focus on the combobox ([530a2fc](https://github.com/code2nguyen/web-components/commit/530a2fc))
+- **select:** Keep the first arrow key pressed immediately after opening ([7a4cfb6](https://github.com/code2nguyen/web-components/commit/7a4cfb6))
+
+### Docs site & examples
+
+- **examples:** Delegate Svelte button activation without suppressing warnings ([bde9b5d](https://github.com/code2nguyen/web-components/commit/bde9b5d))
+
 ## [1.0.36](https://github.com/code2nguyen/web-components/releases/tag/v1.0.36) — 2026-12-12
 
 ### Features

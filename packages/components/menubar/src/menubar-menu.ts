@@ -35,6 +35,7 @@ export interface MenubarMenu {
  * like a menu button (Enter, Space or ArrowDown open on the first row, ArrowUp on the last, Escape closes).
  *
  * @tag c2-menubar-menu
+ * @parent c2-menubar
  *
  * @slot default - The rows: `c2-menu-item` elements, `<hr>` separators and `<h1>`–`<h6>` group headings.
  *
@@ -64,6 +65,7 @@ export interface MenubarMenu {
  *
  * @internalcomponent c2-menu
  * @slotcomponent c2-menu-item
+ * @accepts default c2-menu-item | c2-menu-row | native:hr | native:h1 | native:h2 | native:h3 | native:h4 | native:h5 | native:h6
  */
 @customElement('c2-menubar-menu')
 export class MenubarMenu extends LitElement {

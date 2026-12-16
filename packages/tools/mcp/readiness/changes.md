@@ -1,19 +1,37 @@
-# AI readiness — changes since b5b466e
+# AI readiness — changes since 568ad5a
 
-Scored 2 new or modified components; the other 266 keep their last score. Full report: [report.md](report.md).
+Full run: every component scored; the 3 whose result moved are listed. Full report: [report.md](report.md).
 
 **AI readiness 98.4/100** (0) · component readiness 99.2 (0) · discovery 93.9 · held-out 78.3 (0) · agent 100 · lab requirements 73.3 (0, 23 requirements)
 
 | Component | Score | Change | Got better | Got worse |
 | --- | ---: | ---: | --- | --- |
-| notepad | 98.9 A | 0 | — | — |
-| todo-list | 100 A | 0 | — | — |
+| heatmap-chart | 98.3 A | 0 | — | api/fits |
+| histogram-chart | 98.7 A | +1.1 | api/fits | — |
+| sunburst-chart | 99 A | +1.1 | api/fits | — |
 
 ## What is still missing
 
-### notepad — 98.9 (A)
+### heatmap-chart — 98.3 (A)
 
-- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · get_component answers in full in one response** (98%): 16262 characters even shortened: cut at 16000
+- **API documentation · Attributes typed** (98%): 1/52 missing: aria-label
+- **API documentation · Attribute defaults stated** (98%): 1/52 missing: aria-label
+- **Usage examples · Every element appears in an example** (67%): 1/3 missing: c2-chart-legend
+
+### histogram-chart — 98.7 (A)
+
+- **API documentation · get_component answers in full in one response** (99%): 16201 characters even shortened: cut at 16000
+- **API documentation · Attributes typed** (98%): 1/48 missing: aria-label
+- **API documentation · Attribute defaults stated** (98%): 1/48 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (74%): 45% shown; not: bar-width, bar-gap, axes, y-min, y-max, zoom
+
+### sunburst-chart — 99 (A)
+
+- **API documentation · get_component answers in full in one response** (98%): 16284 characters even shortened: cut at 16000
+- **API documentation · Attributes typed** (98%): 1/44 missing: aria-label
+- **API documentation · Attribute defaults stated** (98%): 1/44 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (81%): 49% shown; not: children-field, breadcrumb, renderer, revision, series, x-field
 
 ## Lab requirements
 

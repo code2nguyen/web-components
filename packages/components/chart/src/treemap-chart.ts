@@ -76,6 +76,7 @@ const HEADER_PADDING = 8
  * @tag c2-treemap-chart
  *
  * @slotcomponent c2-chart-series
+ * @accepts default c2-chart-series closed
  *
  * @cssproperty {pixel} [--c2-chart__tile--gap=1px] - Space between two tiles of the same group.
  * @cssproperty {pixel} [--c2-chart__tile--border-radius=2px] - Corner radius of a tile.

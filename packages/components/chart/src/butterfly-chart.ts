@@ -39,6 +39,7 @@ const INSET = { top: 8, side: 22, bottom: 24 }
  * @tag c2-butterfly-chart
  *
  * @slotcomponent c2-chart-series
+ * @accepts default c2-chart-series closed
  *
  * @cssproperty {pixel} [--c2-chart__gutter--width=56px] - Width of the gutter between the two sides, where the category labels are drawn.
  * @cssproperty {number} [--c2-chart__bar--thickness=0.72] - Share of each category's row a bar fills, from 0 to 1.

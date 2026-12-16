@@ -169,6 +169,19 @@ test('setting open from code reveals that side without an event', async ({ page,
   await expect(log(page)).toHaveText('')
 })
 
+test('a vertical drag from an action-focused row leaves it closed', async ({ page, scenario }) => {
+  await scenario('list-plain')
+  const row = page.locator('c2-swipe-action').nth(1)
+  await page.locator('#delete-b').focus()
+  await expect(row).toHaveJSProperty('open', 'end')
+  const box = (await row.boundingBox())!
+  await page.mouse.move(box.x + 20, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 20, box.y + box.height / 2 + 40, { steps: 6 })
+  await page.mouse.up()
+  await expect(row).toHaveJSProperty('open', '')
+})
+
 for (const state of ['closed', 'open']) {
   test(`${state} has no axe violations`, async ({ page, scenario }) => {
     await scenario()
@@ -224,9 +237,72 @@ test.describe('rows of a c2-list', () => {
     await expect(log(page)).toHaveText('')
     await page.locator('#delete-b').focus()
     await expect(page.locator('#delete-b')).toBeFocused()
-    // Shift+Tab goes back to the list's one Tab stop, and the row closes as focus leaves it.
+    // Shift+Tab goes back to the list's one Tab stop, which is the row the swipe pressed (a pressed row becomes the
+    // list's current row), and the row closes as focus leaves its actions.
     await tab(true)
-    await expect(row(page, 'Apple')).toBeFocused()
+    await expect(row(page, 'Banana')).toBeFocused()
+    await expect(row(page, 'Apple')).toHaveAttribute('tabindex', '-1')
+    await expect(subject).toHaveJSProperty('open', '')
+  })
+
+  test('a press on the content of a row opened by focus closes it without selecting the row', async ({ page, scenario }) => {
+    // Without shortcuts the closed actions stay in the Tab order, so focus alone opens the row.
+    await scenario('list-plain')
+    const subject = page.locator('c2-swipe-action').nth(1)
+    await page.locator('#delete-b').focus()
+    await expect(subject).toHaveJSProperty('open', 'end')
+    // Focus moves to the row on mousedown, before pointerup: the press still only closes the row.
+    await row(page, 'Banana').click()
+    await expect(subject).toHaveJSProperty('open', '')
+    await expect(log(page)).toHaveText('')
+  })
+
+  test('a press on content that focuses itself on pointerdown still only closes the row', async ({ page, scenario }) => {
+    await scenario('list-plain')
+    const subject = page.locator('c2-swipe-action').nth(1)
+    await row(page, 'Banana').evaluate((item) => item.addEventListener('pointerdown', () => (item as HTMLElement).focus()))
+    await page.locator('#delete-b').focus()
+    await expect(subject).toHaveJSProperty('open', 'end')
+    await row(page, 'Banana').click()
+    await expect(subject).toHaveJSProperty('open', '')
+    await expect(log(page)).toHaveText('')
+  })
+
+  test('dragging a row opened by focus moves it without closing and reopening it', async ({ page, scenario }) => {
+    await scenario('list-plain')
+    const subject = page.locator('c2-swipe-action').nth(1)
+    await subject.evaluate((host) => {
+      ;(window as unknown as { opens: string[] }).opens = []
+      host.addEventListener('open-change', (event) => (window as unknown as { opens: string[] }).opens.push((event as CustomEvent).detail.open))
+    })
+    await page.locator('#delete-b').focus()
+    await expect(subject).toHaveJSProperty('open', 'end')
+    const box = (await subject.boundingBox())!
+    await page.mouse.move(box.x + 40, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 10, box.y + box.height / 2, { steps: 6 })
+    await page.mouse.up()
+    await expect(subject).toHaveJSProperty('open', 'end')
+    expect(await page.evaluate(() => (window as unknown as { opens: string[] }).opens)).toEqual(['end'])
+  })
+
+  test('a press released outside the row does not keep focus from closing it later', async ({ page, scenario }) => {
+    await scenario('list-plain')
+    const subject = page.locator('c2-swipe-action').nth(1)
+    await page.locator('#delete-b').focus()
+    const box = (await subject.boundingBox())!
+    // Pressed near the bottom edge (focus leaves the action for the row) and released just below the row, within the
+    // drag slop: no pointerup on the row.
+    await page.mouse.move(box.x + 40, box.y + box.height - 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 40, box.y + box.height + 2)
+    await page.mouse.up()
+    await page.locator('#delete-b').focus()
+    await expect(subject).toHaveJSProperty('open', 'end')
+    // Neither does a hover over the row afterwards close it while focus stays on its action.
+    await page.mouse.move(box.x + 40, box.y + box.height / 2, { steps: 4 })
+    await expect(subject).toHaveJSProperty('open', 'end')
+    await row(page, 'Banana').focus()
     await expect(subject).toHaveJSProperty('open', '')
   })
 

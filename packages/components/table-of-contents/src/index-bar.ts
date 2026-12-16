@@ -33,6 +33,7 @@ interface IndexBarKey {
  * The rail is one Tab stop: the arrow keys, Home and End move between its keys, and Enter jumps.
  *
  * @tag c2-index-bar
+ * @references for *
  * @owntemplate
  *
  * @csspart nav - The `<nav>` landmark around the rail, the bubble included.

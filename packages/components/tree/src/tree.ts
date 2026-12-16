@@ -122,6 +122,7 @@ export interface Tree {
  * @slot empty - Shown instead of the rows when the tree holds nothing. Defaults to the `empty` message ("No items").
  *
  * @slotcomponent c2-tree-item
+ * @accepts default c2-tree-item
  *
  * @csspart tree - The scrolling container holding the rows.
  * @csspart item-row - With `items`: each generated row, the `row` part of its `c2-tree-item`. Markup rows are styled with `c2-tree-item::part(row)`.

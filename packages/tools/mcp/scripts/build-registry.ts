@@ -22,6 +22,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { publicProperties, scriptApi, type ManifestMember } from '../src/installed.ts'
 import { parseCssVarName } from '../src/lib/css-var-name.ts'
 import { exampleSlug, summarizeExample, themeExampleCss } from './gallery.ts'
+import { contractDescription, mergeGrammar, oneSidedProtocols, protocolsOf } from './grammar.ts'
 import { dedent, usageRows } from './usage.ts'
 import type {
   ChangeItem,
@@ -30,6 +31,7 @@ import type {
   ComponentEntry,
   CssProperty,
   ElementEntry,
+  ElementGrammar,
   Example,
   GuideTopic,
   Preset,
@@ -50,7 +52,18 @@ const umbrellaExports = new Set(
 const umbrellaPackages = new Set([...umbrellaExports].filter((subpath) => /^\.\/[a-z0-9-]+$/.test(subpath)).map((subpath) => `@c2n/${subpath.slice(2)}`))
 const DOCS_BASE = 'https://code2nguyen.github.io/web-components'
 const CATEGORIES = ['Inputs', 'Buttons', 'Navigation', 'Layout', 'Data display', 'Table', 'Editors & viewers', 'Chart', 'Planning', 'Feedback', 'Chat', 'Icons']
-const GUIDES: GuideTopic[] = ['workflow', 'theming', 'variant-components', 'frameworks', 'reporting', 'dashboard', 'forms', 'data-tables', 'admin-panel']
+const GUIDES: GuideTopic[] = [
+  'workflow',
+  'theming',
+  'design',
+  'variant-components',
+  'frameworks',
+  'reporting',
+  'dashboard',
+  'forms',
+  'data-tables',
+  'admin-panel',
+]
 
 interface Manifest {
   modules?: {
@@ -69,6 +82,7 @@ interface Manifest {
       members?: ManifestMember[]
       internalComponents?: string[]
       slotComponents?: string[]
+      grammar?: ElementGrammar
       superclass?: { name: string; module?: string; package?: string }
     }[]
   }[]
@@ -302,6 +316,16 @@ for (const dir of packageDirs.sort()) {
     }
     return found
   }
+  // The grammar likewise: an element's own, then what its superclasses in the package declare.
+  const grammarChain = (name: string): (ElementGrammar | undefined)[] => {
+    const chain: (ElementGrammar | undefined)[] = []
+    let decl = declarations.get(name)
+    for (let depth = 0; decl && depth < 10; depth++) {
+      chain.push(decl.grammar)
+      decl = decl.superclass && !decl.superclass.package ? declarations.get(decl.superclass.name) : undefined
+    }
+    return chain
+  }
   for (const mod of manifest.modules ?? []) {
     for (const decl of mod.declarations ?? []) {
       if (!decl.tagName) continue
@@ -339,6 +363,7 @@ for (const dir of packageDirs.sort()) {
         cssProperties,
         properties: publicProperties(decl.members),
         scriptApi: scriptApi(decl.members, decl.attributes),
+        grammar: mergeGrammar(grammarChain(decl.name)),
       })
     }
   }
@@ -532,6 +557,14 @@ const theme: ThemeEntry = {
     "Dark values apply under [data-theme='dark'] or .c2-dark, and under prefers-color-scheme: dark when no data-theme is set; data-theme='light' / .c2-light opts a subtree out.",
 }
 
+// A protocol the core defines has a module whose doc comment says what the contract is for.
+const protocols = protocolsOf(Object.values(components), (name) => {
+  const file = join(repoRoot, 'packages/core/src/contexts', `${name}.ts`)
+  return existsSync(file) ? { module: `@c2n/core/contexts/${name}.js`, description: contractDescription(readFileSync(file, 'utf8')) } : undefined
+})
+
+problems.push(...oneSidedProtocols(protocols))
+
 const registry: Registry = {
   schemaVersion: 1,
   c2nVersion,
@@ -541,6 +574,7 @@ const registry: Registry = {
   packageIndex: Object.fromEntries(Object.entries(packageIndex).sort(([a], [b]) => a.localeCompare(b))),
   theme,
   guides,
+  protocols,
   changes,
 }
 

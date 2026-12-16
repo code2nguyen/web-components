@@ -260,7 +260,7 @@ Looks for `c2-pan-zoom`. `--c2-pan-zoom--height` sizes the viewport, the `__cont
     width: 168px;
     padding: 12px 14px;
     border-radius: 8px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+    box-shadow: var(--c2-theme--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.18));
     color: var(--c2-theme--color-on-surface, #18181b);
     font: 14px/1.4 system-ui, sans-serif;
   }
@@ -343,7 +343,7 @@ Looks for `c2-pan-zoom`. `--c2-pan-zoom--height` sizes the viewport, the `__cont
     text-anchor: middle;
   }
   .pz-chart-bar {
-    fill: #0265dc;
+    fill: var(--c2-theme--color-primary, #0265dc);
   }
   .pz-chart-line {
     fill: none;

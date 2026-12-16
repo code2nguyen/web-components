@@ -83,6 +83,7 @@ const axisOf = (values: unknown): Axis[] => {
  * `aria-label` or `aria-labelledby`.
  *
  * @tag c2-matrix-board
+ * @accepts default * - content under the grid, such as a legend; its columns are drawn from `columns`, not from children
  *
  * @slot - Content under the grid, such as a legend of the bands.
  *

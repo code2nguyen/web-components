@@ -1,6 +1,9 @@
 import { defineMessages } from '@c2n/core/localize.js'
 
 const en = {
+  padMemo: 'Memo',
+  icon: 'Icon',
+  noIcon: 'No icon',
   padNotebook: 'Notebook',
   padLegal: 'Legal pad',
   padSticky: 'Sticky note',
@@ -14,6 +17,12 @@ const en = {
   colorGreen: 'Green',
   colorBlue: 'Blue',
   colorPink: 'Pink',
+  colorOrange: 'Orange',
+  colorViolet: 'Violet',
+  colorRed: 'Red',
+  colorTeal: 'Teal',
+  colorMint: 'Mint',
+  colorLavender: 'Lavender',
   colorNight: 'Night',
   paperLined: 'Lined',
   paperGrid: 'Grid',

@@ -1,6 +1,6 @@
 {
   "name": "@c2n/mcp",
-  "version": "1.0.36",
+  "version": "1.0.38",
   "description": "MCP server exposing the c2n web components (API, examples, presets, theme tokens, variant generation) to AI agents",
   "mcpName": "io.github.code2nguyen/c2n",
   "type": "module",
@@ -54,7 +54,8 @@
     "theme:examples": "node scripts/theme-examples.ts",
     "test": "node --test scripts/*.test.ts",
     "readiness": "node scripts/readiness.ts",
-    "readiness:agent": "node scripts/readiness/agent.ts"
+    "readiness:agent": "node scripts/readiness/agent.ts",
+    "readiness:wiring": "node scripts/readiness/wiring.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.30.0",

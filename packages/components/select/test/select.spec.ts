@@ -122,6 +122,69 @@ const focused = (page: Page) =>
     return active?.localName === 'c2-list-item' ? active.textContent?.trim() : active?.localName
   })
 
+for (const [key, start, target, value] of [
+  ['ArrowDown', 'a', 'Berry', 'b'],
+  ['ArrowUp', 'b', 'Apple', 'a'],
+]) {
+  test(`${key} immediately after opening moves from the preselected option before toggle fires`, async ({ page, renderScenario, tab }) => {
+    await renderScenario(`<c2-select value="${start}">
+      <c2-list-item value="a">Apple</c2-list-item>
+      <c2-list-item value="x" disabled>Apricot</c2-list-item>
+      <c2-list-item value="b">Berry</c2-list-item>
+    </c2-select>`)
+    await tab()
+    // Keep trigger activation and the next key in one task so the native toggle event cannot run between them.
+    await page.getByRole('button').evaluate((trigger: HTMLButtonElement, key) => {
+      trigger.click()
+      trigger.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true }))
+    }, key)
+    await expect.poll(() => focused(page)).toBe(target)
+    await expect(option(page, target)).toHaveJSProperty('tabIndex', 0)
+    await page.keyboard.press('Enter')
+    await expect(page.locator('c2-select')).toHaveJSProperty('value', [value])
+    await expect.poll(() => focused(page)).toBe('c2-select')
+    // The list followed the move: reopening starts from the option just picked, not the one selected before.
+    await page.keyboard.press('Enter')
+    await expect.poll(() => focused(page)).toBe(target)
+  })
+}
+
+test('an arrow pressed before the toggle event reaches the app once, in the capture phase too', async ({ page, renderScenario, tab }) => {
+  await renderScenario(`<c2-select value="a">${rows}</c2-select>`)
+  await tab()
+  const count = await page.getByRole('button').evaluate((trigger: HTMLButtonElement) => {
+    let seen = 0
+    window.addEventListener('keydown', (event) => event.key === 'ArrowDown' && seen++, { capture: true })
+    document.addEventListener('keydown', (event) => event.key === 'ArrowDown' && seen++)
+    trigger.click()
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown', bubbles: true, composed: true, cancelable: true }))
+    return seen
+  })
+  expect(count).toBe(2)
+  await expect.poll(() => focused(page)).toBe('Berry')
+})
+
+test('an arrow on the trigger of a dropdown opened by the app focuses the selected option without skipping it', async ({ page, renderScenario }) => {
+  await renderScenario(`<button>Before</button><c2-select value="a">${rows}<c2-list-item value="c">Cherry</c2-list-item></c2-select>`)
+  await page.getByRole('button', { name: 'Before' }).focus()
+  await page.locator('c2-select').evaluate((select) => ((select as HTMLElement & { open: boolean }).open = true))
+  await expect(page.locator('c2-select')).toHaveJSProperty('open', true)
+  await page.keyboard.press('Tab')
+  await expect.poll(() => focused(page)).toBe('c2-select')
+  await page.keyboard.press('ArrowDown')
+  await expect.poll(() => focused(page)).toBe('Apple')
+})
+
+test('with searchable, ArrowDown immediately after opening moves to the first match', async ({ page, renderScenario, tab }) => {
+  await renderScenario(`<c2-select searchable value="b">${rows}</c2-select>`)
+  await tab()
+  await page.getByRole('button').evaluate((trigger: HTMLButtonElement) => {
+    trigger.click()
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown', bubbles: true, cancelable: true }))
+  })
+  await expect.poll(() => focused(page)).toBe('Apple')
+})
+
 test('an option is picked with the keyboard alone, and focus returns to the trigger', async ({ page, renderScenario, tab }) => {
   await renderScenario(`<c2-select placeholder="Choose fruit">${rows}<c2-list-item value="c">Cherry</c2-list-item></c2-select><button>After</button>`)
   const host = page.locator('c2-select')

@@ -87,6 +87,7 @@ const isMouse = (event: PointerEvent) => event.pointerType === 'mouse' && event.
  * @slot open-icon - Replaces the icon while the dial is open.
  *
  * @slotcomponent c2-float-button-action
+ * @accepts default c2-float-button-action
  *
  * @csspart button - The native button.
  * @csspart label - The visible label of an extended button.

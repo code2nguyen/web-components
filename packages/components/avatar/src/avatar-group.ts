@@ -36,6 +36,7 @@ export interface AvatarGroup {
  * @tag c2-avatar-group
  *
  * @slotcomponent c2-avatar
+ * @accepts default c2-avatar
  *
  * @slot - `c2-avatar` elements displayed in source order.
  *

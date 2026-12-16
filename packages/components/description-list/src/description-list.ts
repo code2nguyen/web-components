@@ -116,7 +116,9 @@ export interface DescriptionList {
  * @cssproperty [--c2-description-list__value-header__cell__focus--outline=2px solid rgba(2, 101, 220, 0.4)]
  *
  * @slotcomponent c2-description-item
+ * @accepts default c2-description-item
  * @slotcomponent c2-description-group
+ * @accepts default c2-description-group
  */
 @customElement('c2-description-list')
 export class DescriptionList extends LitElement {

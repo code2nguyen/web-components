@@ -126,6 +126,7 @@ const COMPLETED = new Set<StepStatus>(['success', 'warning', 'skipped'])
  * @slot actions - The app's own commands for the list — a `c2-button` that marks the selected stage as current, one that expands every group. Shown at the end of the header.
  *
  * @slotcomponent c2-step
+ * @accepts default c2-step
  *
  * @event {CustomEvent<StepsSelectionChangeEventDetail>} selection-change - The reader selected another step of an `interactive` list. `detail.value` is the new `selected`, `detail.path` where the step sits. Not fired for programmatic changes. Does not bubble: several components fire `selection-change`, so a listener belongs on the element itself.
  * @event {CustomEvent<StepToggleEventDetail>} step-toggle - Fired by a `c2-step` when a group opens or closes, and bubbling to here. `event.target` is the step; `detail.path` says where it sits.

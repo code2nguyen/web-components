@@ -70,6 +70,7 @@ interface PointerSession {
  * @tag c2-masonry
  * @slot default - Direct `c2-masonry-item` children to pack.
  * @slotcomponent c2-masonry-item
+ * @accepts default c2-masonry-item
  * @event {CustomEvent<MasonryLayoutChangeDetail>} layout-change - Fired exactly once after a real user move or resize commit; does not bubble. Detail includes a complete restorable snapshot.
  * @event {CustomEvent<MasonryLayoutErrorDetail>} layout-error - Invalid tile identities, spans, or supplied snapshot; does not bubble.
  * @csspart grid - Packed grid region.

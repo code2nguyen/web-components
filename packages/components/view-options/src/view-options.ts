@@ -242,6 +242,7 @@ function sameView(a: ViewOptionsValue, b: ViewOptionsValue): boolean {
  *
  * @slotcomponent c2-view-field
  * @slotcomponent c2-view-toggle
+ * @accepts default c2-view-field | c2-view-toggle closed
  */
 @customElement('c2-view-options')
 export class ViewOptions extends LitElement {

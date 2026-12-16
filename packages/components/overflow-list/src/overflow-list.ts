@@ -180,6 +180,7 @@ function activate(element: Element) {
  *
  * @internalcomponent c2-menu
  * @slotcomponent c2-menu-item
+ * @accepts menu c2-menu-item
  */
 @customElement('c2-overflow-list')
 export class OverflowList extends LitElement {

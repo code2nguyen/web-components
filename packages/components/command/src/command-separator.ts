@@ -9,6 +9,7 @@ import styles from './command-separator.scss?inline'
  * a native `<hr>` is not allowed inside the palette's `listbox`.
  *
  * @tag c2-command-separator
+ * @parent c2-command | c2-command-group
  *
  * @cssproperty {color} [--c2-command-separator--color=#e4e4e7]
  * @cssproperty {margin} [--c2-command-separator--margin=4px -4px]

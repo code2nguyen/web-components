@@ -146,6 +146,7 @@ function toTracks(input: number | string | string[]): string[] {
  *
  * @slot - The `c2-dash-card` panes. Anything else becomes an ordinary grid item, placed by your own CSS.
  * @slotcomponent c2-dash-card
+ * @accepts default c2-dash-card
  *
  * @event {CustomEvent<DashboardLayoutChangeDetail>} layout-change - The tracks, the stable card order or a named
  * panel size changed: a gesture ended, `setPanelOrder()`/`setPanelSize()`/`reset()` was called, or another entry of

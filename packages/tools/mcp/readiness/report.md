@@ -1,4 +1,4 @@
-# AI readiness — c2n 1.0.32
+# AI readiness — c2n 1.0.38
 
 > Given a user requirement, can an AI independently find the correct c2n component, understand its API, generate valid code and use it correctly?
 
@@ -27,8 +27,8 @@ Library points lost per check (averaged over components). Fix the top rows first
 
 | Dimension | Check | Components | Points lost |
 | --- | --- | ---: | ---: |
-| Usage examples | Attributes demonstrated in examples | 81 | 0.39 |
-| API documentation | get_component answers in full in one response | 44 | 0.18 |
+| Usage examples | Attributes demonstrated in examples | 80 | 0.38 |
+| API documentation | get_component answers in full in one response | 48 | 0.19 |
 | Composition knowledge | Other components it is shown with are named in its docs | 4 | 0.06 |
 | API documentation | Attribute defaults stated | 48 | 0.03 |
 | API documentation | Slots described | 8 | 0.03 |
@@ -60,7 +60,7 @@ Requirements written by an agent that never saw the components or the search (`r
 
 ## Lab requirements
 
-The requirements the component lab's builds met with c2n components (`lab/specs` for the words, `lab/reports` for the components the build used), searched the same way: **73.3/100** (hit@1 65%, hit@3 83% over 23 requirements). Not part of the headline: nobody tuned the search for these words, so a miss here is a word developers use that the docs do not. Measured by a later changed run than the rest of this report: a lab file or a component's docs moved it.
+The requirements the component lab's builds met with c2n components (`lab/specs` for the words, `lab/reports` for the components the build used), searched the same way: **73.3/100** (hit@1 65%, hit@3 83% over 23 requirements). Not part of the headline: nobody tuned the search for these words, so a miss here is a word developers use that the docs do not.
 
 | Requirement | Build used | Rank | Top 3 |
 | --- | --- | ---: | --- |
@@ -129,7 +129,6 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | bar-chart | 96.9 A | 100 | 95 | 91 | 100 | 100 | 100 |
 | tree-table | 96.9 A | 100 | 96 | 90 | 100 | 100 | 100 |
 | bullet-chart | 97 A | 100 | 95 | 91 | 100 | 100 | 100 |
-| inline-edit | 97 A | 100 | 100 | 100 | 80 | 100 | 100 |
 | overlap-chart | 97 A | 100 | 95 | 91 | 100 | 100 | 100 |
 | depth-chart | 97.1 A | 100 | 95 | 92 | 100 | 100 | 100 |
 | radar-chart | 97.2 A | 100 | 95 | 92 | 100 | 100 | 100 |
@@ -138,9 +137,8 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | overflow-list | 97.3 A | 100 | 100 | 86 | 100 | 100 | 100 |
 | waterfall-chart | 97.3 A | 100 | 95 | 93 | 100 | 100 | 100 |
 | emoji-picker | 97.5 A | 100 | 100 | 88 | 100 | 100 | 100 |
+| inline-edit | 97.5 A | 100 | 100 | 100 | 83 | 100 | 100 |
 | pyramid-chart | 97.5 A | 100 | 95 | 94 | 100 | 100 | 100 |
-| quick-time-menu | 97.5 A | 100 | 100 | 88 | 100 | 100 | 100 |
-| histogram-chart | 97.6 A | 100 | 95 | 94 | 100 | 100 | 100 |
 | treemap-chart | 97.6 A | 100 | 95 | 94 | 100 | 100 | 100 |
 | carousel | 97.7 A | 100 | 100 | 89 | 100 | 100 | 100 |
 | document-checklist | 97.7 A | 100 | 100 | 89 | 100 | 100 | 100 |
@@ -153,13 +151,12 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | icon-button | 97.9 A | 100 | 100 | 90 | 100 | 100 | 100 |
 | label | 97.9 A | 100 | 92 | 100 | 100 | 100 | 100 |
 | link-button | 97.9 A | 100 | 95 | 96 | 100 | 100 | 100 |
-| sunburst-chart | 97.9 A | 100 | 95 | 96 | 100 | 100 | 100 |
 | tab-nav | 97.9 A | 100 | 100 | 90 | 100 | 100 | 100 |
+| tree-select | 97.9 A | 100 | 96 | 95 | 100 | 100 | 100 |
 | chord-chart | 98 A | 100 | 95 | 96 | 100 | 100 | 100 |
 | kbd | 98 A | 100 | 100 | 100 | 100 | 100 | 80 |
 | mat-icon | 98 A | 100 | 100 | 100 | 100 | 100 | 80 |
 | sankey-chart | 98 A | 100 | 95 | 96 | 100 | 100 | 100 |
-| modal | 98.1 A | 100 | 98 | 93 | 100 | 100 | 100 |
 | barcode-scanner | 98.2 A | 100 | 100 | 91 | 100 | 100 | 100 |
 | bubble-chart | 98.2 A | 100 | 95 | 97 | 100 | 100 | 100 |
 | menu | 98.2 A | 100 | 96 | 100 | 100 | 100 | 93 |
@@ -171,26 +168,30 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | spreadsheet | 98.4 A | 100 | 94 | 100 | 100 | 100 | 100 |
 | context-menu | 98.5 A | 100 | 100 | 100 | 90 | 100 | 100 |
 | hover-card | 98.5 A | 100 | 94 | 100 | 100 | 100 | 100 |
+| page-editor | 98.5 A | 100 | 96 | 98 | 100 | 100 | 100 |
 | description-list | 98.6 A | 100 | 95 | 100 | 100 | 100 | 100 |
 | text-field | 98.6 A | 100 | 95 | 100 | 100 | 100 | 100 |
+| histogram-chart | 98.7 A | 100 | 100 | 94 | 100 | 100 | 100 |
 | reorder-list | 98.7 A | 100 | 95 | 100 | 100 | 100 | 100 |
-| tree | 98.7 A | 100 | 96 | 99 | 100 | 100 | 100 |
 | beacon | 98.8 A | 100 | 100 | 94 | 100 | 100 | 100 |
+| month-planner | 98.8 A | 100 | 95 | 100 | 100 | 100 | 100 |
 | quantity-picker | 98.8 A | 100 | 95 | 100 | 100 | 100 | 100 |
 | text-annotator | 98.8 A | 100 | 100 | 94 | 100 | 100 | 100 |
 | bottom-nav | 98.9 A | 100 | 100 | 94 | 100 | 100 | 100 |
 | command | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | dashboard | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
+| gantt | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | kanban | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | list-item | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | notepad | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | steps | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | table | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
+| tree | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | breadcrumb | 99 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | card | 99 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | delta | 99 A | 100 | 100 | 95 | 100 | 100 | 100 |
 | pagination | 99 A | 100 | 100 | 95 | 100 | 100 | 100 |
-| tree-select | 99 A | 100 | 100 | 95 | 100 | 100 | 100 |
+| sunburst-chart | 99 A | 100 | 99 | 96 | 100 | 100 | 100 |
 | color-select | 99.1 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | markdown | 99.1 A | 100 | 99 | 96 | 100 | 100 | 100 |
 | schema-tree | 99.1 A | 100 | 96 | 100 | 100 | 100 | 100 |
@@ -202,9 +203,11 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | image-uploader | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | in-view | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | mermaid | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
+| modal | 99.2 A | 100 | 98 | 99 | 100 | 100 | 100 |
 | overlay | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | pan-zoom | 99.2 A | 100 | 97 | 100 | 100 | 100 | 100 |
 | promo-code-field | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
+| quick-time-menu | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | totp-code | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | json-viewer | 99.4 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | money-input | 99.4 A | 100 | 100 | 97 | 100 | 100 | 100 |
@@ -222,7 +225,6 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | autocomplete | 99.7 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | citation | 99.7 A | 100 | 100 | 98 | 100 | 100 | 100 |
 | form | 99.7 A | 100 | 100 | 98 | 100 | 100 | 100 |
-| page-editor | 99.7 A | 100 | 100 | 98 | 100 | 100 | 100 |
 | radio | 99.7 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | record-merge | 99.7 A | 100 | 100 | 99 | 100 | 100 | 100 |
 | button-group | 99.8 A | 100 | 99 | 100 | 100 | 100 | 100 |
@@ -285,7 +287,6 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | format-date | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | format-number | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | fx-converter | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
-| gantt | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | header | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | highlight | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | image-annotator | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
@@ -310,7 +311,6 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | meter | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | mind-map | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | month-picker | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
-| month-planner | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | native-select | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | navigation-progress | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | notification-center | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
@@ -482,10 +482,6 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 - **Usage examples · Every element appears in an example** (75%): 1/4 missing: c2-chart-legend
 - **Usage examples · Attributes demonstrated in examples** (87%): 52% shown; not: max-field, color-field, precision, renderer, revision, series
 
-### inline-edit — 97 (A)
-
-- **Composition knowledge · Other components it is shown with are named in its docs** (50%): 1/2 missing: c2-list-item
-
 ### overlap-chart — 97 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
@@ -532,4 +528,8 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 - **API documentation · Attributes typed** (97%): 1/35 missing: aria-label
 - **API documentation · Attribute defaults stated** (97%): 1/35 missing: aria-label
 - **Usage examples · Attributes demonstrated in examples** (69%): 41% shown; not: renderer, revision, series, x-field, x-type, legend-action
+
+### emoji-picker — 97.5 (A)
+
+- **Usage examples · Attributes demonstrated in examples** (48%): 29% shown; not: emojis, max-recents, storage-key, query, label
 

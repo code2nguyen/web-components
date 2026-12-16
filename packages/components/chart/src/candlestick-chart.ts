@@ -30,6 +30,7 @@ export interface CandlestickChart {
  * @tag c2-candlestick-chart
  *
  * @slotcomponent c2-chart-series
+ * @accepts default c2-chart-series closed
  *
  * @cssproperty {pixel} [--c2-chart__grid--width=1px] - Width of the grid lines.
  */

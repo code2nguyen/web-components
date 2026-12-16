@@ -20,6 +20,7 @@ import styles from './accordion.scss?inline'
  * @cssproperty {border-radius} [--c2-accordion--border-radius=8px] - Outside corner radius. With a positive gap, applies to every panel.
  * @cssproperty {time} [--c2-accordion--transition-duration=300ms] - Panel and chevron animation duration. Set to 0ms for instant toggling; respects reduced motion.
  * @slotcomponent c2-details
+ * @accepts default c2-details
  */
 @customElement('c2-accordion')
 export class Accordion extends LitElement {

@@ -24,7 +24,18 @@ import { searchComponents, searchExamples } from './search.ts'
 import { changesAnswer } from './changes.ts'
 import { deferLog, logCall } from './call-log.ts'
 
-const GUIDE_TOPICS = ['workflow', 'theming', 'variant-components', 'frameworks', 'reporting', 'dashboard', 'forms', 'data-tables', 'admin-panel'] as const
+const GUIDE_TOPICS = [
+  'workflow',
+  'theming',
+  'design',
+  'variant-components',
+  'frameworks',
+  'reporting',
+  'dashboard',
+  'forms',
+  'data-tables',
+  'admin-panel',
+] as const
 const readOnly = { readOnlyHint: true, openWorldHint: false } as const
 
 function text(value: string, max?: number) {
@@ -99,7 +110,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
       instructions: [
         'c2n web components (Lit custom elements, tag prefix c2-, npm scope @c2n).',
         'In a project that uses them, build every control and widget from a c2-* element rather than a native element or a hand-rolled one (c2-button, not <button>; c2-text-field, c2-select, c2-modal, c2-table, …), even when the request does not mention c2n;',
-        'call search_components before concluding no component fits.',
+        'use search_components by intent before settling on a generic field or a custom composition, and prefer a specialized component unless you can demonstrate a limitation in the installed version.',
         'Their APIs change between releases, so never write a c2-* tag, attribute, slot, event or --c2-* variable from memory:',
         'call get_component for every component before using it, and use only the names it returns.',
         'Start with list_components or search_components, then get_component for the API and get_examples for markup.',
@@ -229,6 +240,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
           requested: new Set(include ?? []),
           installed,
           concrete: { tag: resolved.tag, modulePath: resolved.modulePath, className: resolved.className },
+          protocols: registry.protocols,
         }),
         COMPONENT_MAX_CHARS,
       )
@@ -250,10 +262,27 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
       return text(
         `${hits.length} result(s) for "${query}"\n\n` +
           hits
-            .map(
-              (h) =>
-                `- **${h.component.title}** ${h.component.tagPattern ? `\`${h.component.tagPattern}\`` : h.component.elements.map((e) => `\`${e.tag}\``).join(', ')} (${h.component.package}) — ${h.component.description}${h.intent ? `\n  use it to: ${h.intent}` : ''}\n  matched: ${h.matches.join(', ')}`,
-            )
+            .map(({ component, intent, matches }, index) => {
+              const tags = component.tagPattern ? `\`${component.tagPattern}\`` : component.elements.map((e) => `\`${e.tag}\``).join(', ')
+              const lines = [`- **${component.title}** ${tags} (${component.package}) — ${component.description}`]
+              if (intent) lines.push(`use it to: ${intent}`)
+              // Keep the list compact. Show the main tag's API even when its package also declares helper tags.
+              const element = component.elements.find((entry) => entry.tag === `c2-${component.id}`)
+              if (index === 0 && !component.tagPattern && element) {
+                const installed = installedPackage(component.package)
+                const path = importPath(element.modulePath, component.package, installed)
+                const api = installed?.elements?.get(element.tag)
+                if (installed?.elements && !api) {
+                  lines.push('Absent from the installed manifest. Check the installed version before using this tag.')
+                } else {
+                  const events = (api ?? element).events.map((event) => event.name)
+                  lines.push(`\`import '${path}'\`${installed ? ` (installed ${installed.version})` : ` (not installed: \`${component.install.npm}\`)`}`)
+                  if (events.length) lines.push(`events: ${events.join(', ')}`)
+                }
+              }
+              lines.push(`matched: ${matches.join(', ')}`)
+              return lines.join('\n  ')
+            })
             .join('\n'),
       )
     },
@@ -479,7 +508,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
     {
       title: 'Validate markup',
       description:
-        'Checks HTML, JSX, Vue, Svelte, Astro, Angular or Lit markup and CSS you wrote against the installed c2n API: native controls a c2-* element replaces (<button>, <input>, <select>, <textarea>, <dialog>, <details>, <progress>), unknown c2-* tags, attributes, slots, events and --c2-* variables (with "did you mean"), and box styling on a c2-* host. Lists the imports that register the elements used. Call it on every file you write before finishing.',
+        'Checks HTML, JSX, Vue, Svelte, Astro, Angular or Lit markup and CSS you wrote against the installed c2n API: native controls a c2-* element replaces (<button>, <input>, <select>, <textarea>, <dialog>, <details>, <progress>), unknown c2-* tags, attributes, slots, events and --c2-* variables (with "did you mean"), box styling on a c2-* host, and composition the markup shows for certain (an element in the wrong container or content a container ignores, as errors; too many of a counted child or an id reference to the wrong kind of element, as warnings), and three design warnings: more marked elements than a container acts on (two primary actions in a page header), content a container discourages (a card in a card), and a colour or shadow literal in CSS where the theme has a token (token-drift, naming the var() to write). Lists the imports that register the elements used. Call it on every file you write before finishing.',
       inputSchema: {
         code: z.string().min(1).describe('The source to check: a component file, a template, a stylesheet or a snippet'),
         filename: z
@@ -616,7 +645,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
     {
       title: 'Get workflow guide',
       description:
-        'The c2n application workflow guides: `workflow` (theme once, use tags, name what repeats), `theming`, `variant-components`, `frameworks` (plain HTML, Lit, Astro, React, Vue, SSR), `reporting` (confirming and reporting what c2n could improve), and recipes for common screens: `dashboard`, `forms`, `data-tables`, `admin-panel`.',
+        'The c2n application workflow guides: `workflow` (theme once, use tags, name what repeats), `theming`, `design` (defaults for structure, emphasis, space, text, colour and states on a screen), `variant-components`, `frameworks` (plain HTML, Lit, Astro, React, Vue, SSR), `reporting` (confirming and reporting what c2n could improve), and recipes for common screens: `dashboard`, `forms`, `data-tables`, `admin-panel`.',
       inputSchema: { topic: z.enum(GUIDE_TOPICS).default('workflow') },
       annotations: readOnly,
     },

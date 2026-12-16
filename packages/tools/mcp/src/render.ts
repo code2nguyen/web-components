@@ -1,7 +1,7 @@
 /** Compact markdown renderers for tool results. */
 import { groupCssProperties } from './lib/group-css.ts'
 import { importPath, typeText, UMBRELLA, type InstalledInfo } from './installed.ts'
-import type { ComponentEntry, CssProperty, ElementEntry, Example, Registry, ThemeEntry } from './registry-types.ts'
+import type { ComponentEntry, CssProperty, ElementEntry, ElementGrammar, Example, GrammarMatch, Registry, ThemeEntry } from './registry-types.ts'
 
 export const MAX_CHARS = 12_000
 /**
@@ -53,6 +53,114 @@ export interface ComponentRenderOptions {
   brief?: boolean
   /** Without the docs page's intro paragraph: the first thing dropped when the answer is too long. */
   noIntro?: boolean
+  /** The registry's protocols, so a slot that accepts `protocol:field` can name the elements that take part. */
+  protocols?: Registry['protocols']
+}
+
+const COUNT_WORDS = (min: number, max: number | null): string => {
+  if (max === null) return min === 0 ? 'any number' : min === 1 ? 'at least one' : `at least ${min}`
+  if (min === max) return min === 1 ? 'exactly one' : `exactly ${min}`
+  return min === 0 ? (max === 1 ? 'at most one' : `at most ${max}`) : `${min} to ${max}`
+}
+
+/** How many tags of a protocol a line names before it says "… n in all". */
+const MATCH_SAMPLE = 3
+
+/** `a`, `a or b`, `a, b or c`, each as code. */
+const anyOf = (tags: string[]): string => {
+  const quoted = tags.map((tag) => `\`${tag}\``)
+  return quoted.length <= 2 ? quoted.join(' or ') : `${quoted.slice(0, -1).join(', ')} or ${quoted.at(-1)}`
+}
+
+/** The first tags of a long list, then how many there are. */
+const sampleOf = (tags: string[]): string => {
+  const sample = tags.slice(0, MATCH_SAMPLE).map((tag) => `\`${tag}\``)
+  return tags.length > MATCH_SAMPLE ? `${sample.join(', ')}, … ${tags.length} in all` : sample.join(', ')
+}
+
+/** `a`, `a or b`, `a, b or c`. */
+const orList = (items: string[]): string => (items.length <= 2 ? items.join(' or ') : `${items.slice(0, -1).join(', ')} or ${items.at(-1)}`)
+
+const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6']
+
+/** The alternatives in words. `article` puts "a" before a tag: "the id of a `c2-google-map`", but "put inside: `c2-tab`". */
+function matchWords(match: GrammarMatch[], protocols: Registry['protocols'], article = false): string {
+  // The six heading levels are one thing to a reader.
+  const natives = match.flatMap((alternative) => ('native' in alternative ? [alternative.native] : []))
+  const headings = HEADINGS.every((heading) => natives.includes(heading))
+  const words: string[] = []
+  for (const alternative of match) {
+    if ('tag' in alternative) words.push(`${article ? 'a ' : ''}\`${alternative.tag}\``)
+    else if ('native' in alternative) {
+      if (!headings || !HEADINGS.includes(alternative.native)) words.push(`a native \`<${alternative.native}>\``)
+      else if (alternative.native === 'h1') words.push('a native heading (`<h1>` to `<h6>`)')
+    } else if ('category' in alternative) words.push(`any ${alternative.category} component`)
+    else if ('any' in alternative) words.push(article ? 'another element' : 'any content')
+    else {
+      const list = sampleOf(protocols?.[alternative.protocol]?.consumers ?? [])
+      words.push(`an element that takes part in the ${alternative.protocol} protocol${list ? ` (${list})` : ''}`)
+    }
+  }
+  return orList(words)
+}
+
+/**
+ * The grammar of one element as the lines of a Composition section: what to put inside it, where it belongs, the
+ * attributes it reads off its content, the ids it resolves and the protocols it shares.
+ */
+export function renderGrammar(grammar: ElementGrammar, protocols?: Registry['protocols']): string[] {
+  const out: string[] = []
+  const slots = new Map<string, NonNullable<ElementGrammar['accepts']>>()
+  for (const accept of grammar.accepts ?? []) slots.set(accept.slot, [...(slots.get(accept.slot) ?? []), accept])
+  for (const [slot, lines] of slots) {
+    const where = slot === 'default' ? 'default slot' : `\`${slot}\` slot`
+    // A slot is closed as a whole: what any of its lines lists is all it takes.
+    const only = lines.some((line) => line.closed) ? ', nothing else' : ''
+    const uncounted = (line: (typeof lines)[number]) => line.min === 0 && line.max === null
+    // Lines that only list what the slot takes read as one sentence; a count or a note keeps its own line.
+    const plain = lines.filter((line) => uncounted(line) && !line.note)
+    const counted = lines.filter((line) => !plain.includes(line))
+    for (const line of counted.filter((entry) => !uncounted(entry))) {
+      out.push(`- Put inside (${where}, ${COUNT_WORDS(line.min, line.max)}${only}): ${matchWords(line.match, protocols)}${line.note ? ` (${line.note})` : ''}`)
+    }
+    if (plain.length) {
+      const match = plain.flatMap((line) => line.match)
+      out.push(`- Put inside (${where}${only}): ${matchWords(match, protocols)}`)
+    }
+    for (const line of counted.filter(uncounted)) out.push(`- Put inside (${where}${only}): ${matchWords(line.match, protocols)} (${line.note})`)
+  }
+  for (const parent of grammar.parents ?? []) {
+    const slot = parent.slot ? `, in its \`${parent.slot}\` slot` : ''
+    const depth = parent.depth ? `, at most ${parent.depth} elements down` : ''
+    out.push(`- Goes inside ${anyOf(parent.tags)}${slot}${depth}. Does nothing on its own.`)
+  }
+  for (const read of grammar.reads ?? []) {
+    const where = read.on === 'descendant' ? 'any element inside it' : read.slot ? `the children of its \`${read.slot}\` slot` : 'its children'
+    const limit = read.max === undefined ? '' : ` Set it on at most ${read.max === 1 ? 'one' : read.max}.`
+    out.push(`- Reads the \`${read.attribute}\` attribute on ${where}: it means nothing elsewhere.${limit}`)
+  }
+  for (const avoid of grammar.avoids ?? []) {
+    out.push(`- Avoid ${avoid.on === 'child' ? 'directly inside' : 'inside'}: ${matchWords(avoid.match, protocols)} (${avoid.reason})`)
+  }
+  for (const reference of grammar.references ?? []) {
+    const requires = Object.entries(reference.requires ?? {}).map(([name, value]) => `\`${name}="${value}"\``)
+    out.push(
+      `- \`${reference.attribute}\` holds the \`id\` of ${matchWords(reference.match, protocols, true)}${requires.length ? `, which needs ${requires.join(' and ')}` : ''}.`,
+    )
+  }
+  for (const name of grammar.provides ?? []) {
+    // A slot that accepts the protocol has already named who takes part: the list is not printed twice.
+    const named = grammar.accepts?.some((accept) => accept.match.some((alternative) => 'protocol' in alternative && alternative.protocol === name))
+    const list = named ? '' : sampleOf(protocols?.[name]?.consumers ?? [])
+    out.push(
+      `- Provides the ${name} protocol${list ? ` to ${list} inside it` : ''}: an element that takes part gets its state from this one, so do not set it on both.`,
+    )
+  }
+  for (const name of grammar.consumes ?? []) {
+    const providers = protocols?.[name]?.providers ?? []
+    out.push(`- Takes part in the ${name} protocol${providers.length ? `: inside ${anyOf(providers)} it takes its state from that element` : ''}.`)
+  }
+  return out
 }
 
 export function renderComponent(component: ComponentEntry, options: ComponentRenderOptions): string {
@@ -188,15 +296,23 @@ export function renderComponent(component: ComponentEntry, options: ComponentRen
       out.push(renderCssGroups(api.cssProperties.map((p) => ('part' in p ? p : withParsedName(p)))))
     }
   }
-  // The composition is the package's main element's: none of it describes a child element.
-  if (include.has('composition') && !secondary) {
-    const { internal, slotted, usedBy } = component.composition
-    if (internal.length || slotted.length || usedBy.length) {
-      out.push('\n## Composition\n')
-      if (internal.length) out.push(`- Renders internally: ${internal.map((t) => `\`${t}\``).join(', ')} (their variables can be set on this element)`)
-      if (slotted.length) out.push(`- Expects slotted: ${slotted.map((t) => `\`${t}\``).join(', ')}`)
-      if (usedBy.length) out.push(`- Used by: ${usedBy.map((t) => `\`${t}\``).join(', ')}`)
-    }
+  // The package's main element leads; a child element asked for by name gets its own grammar only.
+  if (include.has('composition')) {
+    const lines: string[] = []
+    if (!secondary) {
+      const { internal, slotted, usedBy } = component.composition
+      const main = component.elements[0]
+      if (internal.length) lines.push(`- Renders internally: ${internal.map((t) => `\`${t}\``).join(', ')} (their variables can be set on this element)`)
+      // The grammar says what the bare list says and more (which slot, how many, what else): it replaces the list.
+      if (slotted.length && !main.grammar?.accepts?.length) lines.push(`- Expects slotted: ${slotted.map((t) => `\`${t}\``).join(', ')}`)
+      if (main.grammar) lines.push(...renderGrammar(main.grammar, options.protocols))
+      // Where the package's other elements belong: what an agent needs to know about a child it did not ask for.
+      for (const element of component.elements.slice(1)) {
+        for (const line of renderGrammar({ parents: element.grammar?.parents })) lines.push(line.replace(/^- Goes/, `- \`${element.tag}\` goes`))
+      }
+      if (usedBy.length) lines.push(`- Used by: ${usedBy.map((t) => `\`${t}\``).join(', ')}`)
+    } else if (requested?.grammar) lines.push(...renderGrammar(requested.grammar, options.protocols))
+    if (lines.length) out.push('\n## Composition\n', ...lines)
   }
   // Presets are keyed by the main element's tag: none applies to a child element.
   if (include.has('presets') && component.presets?.items.length && !secondary) {

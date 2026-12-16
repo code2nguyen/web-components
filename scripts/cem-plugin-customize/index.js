@@ -1,4 +1,6 @@
 /* eslint-disable no-case-declarations */
+import { grammarOf } from './grammar.js'
+
 export function customLitCemPlugin() {
   const partDescription = (name) => `Shadow DOM styling hook for the ${name.replaceAll('-', ' ')} element.`
   // Classes tagged `@owntemplate` extend a component but draw a template of their own (`c2-image-uploader` over
@@ -17,8 +19,12 @@ export function customLitCemPlugin() {
           const className = node.name.getText()
           const classDeclaration = moduleDoc.declarations.find((declaration) => declaration.name === className)
           if (!classDeclaration) break
+          // Every tag of the class, for the composition grammar (`grammar.js`): what the element accepts, where it
+          // belongs, the protocols it shares and the attributes it reads or resolves.
+          const grammarTags = []
           node.jsDoc?.forEach((jsDoc) => {
             jsDoc.tags?.forEach((tag) => {
+              grammarTags.push({ name: tag.tagName.getText(), text: (ts.getTextOfJSDocComment?.(tag.comment) ?? String(tag.comment ?? '')).trim() })
               if (tag.tagName.getText() === 'internalcomponent') {
                 classDeclaration.internalComponents = classDeclaration.internalComponents ?? []
                 classDeclaration.internalComponents.push(tag.comment)
@@ -35,6 +41,13 @@ export function customLitCemPlugin() {
           // their Lit templates. Keep the manifest synchronized with those real hooks instead of requiring a second
           // hand-maintained list. Explicit @csspart descriptions win when present.
           const source = node.getText()
+          // A base class gets its grammar too: the registry reads it along the superclass chain of each element.
+          try {
+            const grammar = grammarOf(grammarTags, source)
+            if (grammar) classDeclaration.grammar = grammar
+          } catch (error) {
+            throw new Error(`${className} (${moduleDoc.path}): ${error.message}`, { cause: error })
+          }
           const names = new Set()
           for (const match of source.matchAll(/(?<![\w-])part\s*=\s*"([^"]+)"/g)) {
             for (const name of match[1].split(/\s+/)) if (/^[a-z][a-z0-9-]*$/.test(name)) names.add(name)

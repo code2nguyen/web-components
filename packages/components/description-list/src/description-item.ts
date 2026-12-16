@@ -77,6 +77,7 @@ const toNumber = (key: string) => parseFloat(/-?\d[\d,]*(\.\d+)?/.exec(key)?.[0]
  * refuse it.
  *
  * @tag c2-description-item
+ * @parent c2-description-list | c2-description-group
  *
  * @slot - The value, or several `c2-description-value` elements for one value per column.
  * @slot label - Label content, used instead of the `label` attribute.
@@ -139,6 +140,7 @@ const toNumber = (key: string) => parseFloat(/-?\d[\d,]*(\.\d+)?/.exec(key)?.[0]
  * @cssproperty [--c2-description-item__editor__focus--outline=2px solid rgba(2, 101, 220, 0.4)]
  *
  * @slotcomponent c2-description-value
+ * @accepts default c2-description-value
  */
 @customElement('c2-description-item')
 export class DescriptionItem extends LitElement {

@@ -51,6 +51,7 @@ interface TocNode {
  * yourself, which also renders on the server.
  *
  * @tag c2-table-of-contents
+ * @references for *
  *
  * @event {CustomEvent<TableOfContentsActiveChangeEventDetail>} active-change - The current section changed, by scrolling or by activating a link. Does not bubble.
  *

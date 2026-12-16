@@ -37,6 +37,7 @@ export const COLUMN_CHANGE_EVENT = 'c2-table-column-change'
  * ```
  *
  * @tag c2-table-column
+ * @parent c2-table | c2-group-table | c2-tree-table | c2-flowsheet | c2-allocation-grid
  */
 @customElement('c2-table-column')
 export class TableColumn extends LitElement implements TableColumnConfig {

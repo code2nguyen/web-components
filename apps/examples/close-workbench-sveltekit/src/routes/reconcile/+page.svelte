@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { activate } from '#lib/activate.ts'
   import type { QueryInputEventMap } from '@c2n/components/query-input'
   import type { Table, TableColumnConfig, TableEventMap, TableRowContext } from '@c2n/components/table'
 
@@ -228,7 +229,7 @@
             {:else}
               <span class="agree">The two sides agree: {agreement}.</span>
             {/if}
-            <c2-button disabled={!check.ok || alreadyMatched} onclick={matchSelected}>
+            <c2-button disabled={!check.ok || alreadyMatched} use:activate={matchSelected}>
               <c2-feather-link slot="prefix-icon"></c2-feather-link>
               Match selected
             </c2-button>

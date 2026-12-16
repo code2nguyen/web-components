@@ -19,6 +19,7 @@ export const QUANTITY_SYNC = 'c2-quantity-sync'
  * without them is summed into the summary as its label. `name` is its key in the picker's `values`.
  *
  * @tag c2-quantity
+ * @parent c2-quantity-picker
  *
  * @slot - The counter's label ("Adults").
  * @slot hint - A line under the label ("Ages 13 or above").

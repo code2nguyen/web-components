@@ -52,6 +52,7 @@ const ITEM_SLOT = 'item-'
  * @cssproperty {color} --c2-breadcrumb__item__current--background-color
  * @internalcomponent c2-link-button
  * @slotcomponent c2-link-button
+ * @accepts default c2-link-button
  */
 @customElement('c2-breadcrumb')
 export class Breadcrumb extends LitElement {

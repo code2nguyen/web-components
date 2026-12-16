@@ -2,6 +2,16 @@
 
 Build application UI with the `c2-*` elements from `@c2n/*`. The `c2n-components` skill teaches the agent the UI workflow; the matching MCP server supplies component APIs, examples, and theme tokens. The package supports Claude Code, Codex, Google Antigravity and GitHub Copilot (VS Code).
 
+## Install both skills with the skills CLI
+
+Use the [skills CLI](https://skills.sh/docs/cli) for `c2n-components` (building and theming UI) and `c2n-upgrade` (migrating an app to a newer c2n release). Run this from your project root and select your agent if prompted.
+
+```bash
+npx skills add code2nguyen/web-components --skill c2n-components --skill c2n-upgrade
+```
+
+This installs only the skills. For live component APIs, configure `@c2n/mcp` separately. Skip this command if you use the Claude Code plugin or the `@c2n/skill` installer.
+
 ## Claude Code plugin
 
 Inside Claude Code, install both skills and the MCP server with two commands:
@@ -13,11 +23,9 @@ Inside Claude Code, install both skills and the MCP server with two commands:
 
 Install `@c2n/components` in the application, restart Claude Code, and ask it to build a screen with the `c2n-components` skill. The plugin supplies agent guidance and component facts; the application still needs the component package. Its edit hook checks c2n markup in projects that declare c2n components.
 
-For a skill-only installation through the skills CLI, run `npx skills add code2nguyen/web-components --skill c2n-components -a claude-code`. Add the MCP server separately if you use that route.
-
 ## Install in a project
 
-Install the package, then let its project-scoped installer copy the skill and merge the MCP server without replacing unrelated configuration:
+Install the package, then let its project-scoped installer copy both skills and merge the MCP server without replacing unrelated configuration:
 
 ```bash
 npm i -D @c2n/skill
@@ -99,7 +107,7 @@ For Claude Code the installer also adds a `PostToolUse` hook to `.claude/setting
 2. Gets facts from the MCP tools (`get_component`, `get_examples`, `get_theme`), falling back to a compact component catalog for discovery and the installed `custom-elements.json` files for exact APIs.
 3. Themes once with `@c2n/theme`, uses the tags directly, and turns every repeated pattern into a CSS-class variant, a wrapper component, a Lit subclass or a composed component.
 
-`SKILL.md` is a short index: the workflow, the rules specific to c2n and which reference to read when. `references/` holds the workflow, theming, variant, framework and reporting guides and recipes for dashboards, forms, data tables and admin panels, also served by the MCP tool `get_workflow_guide`. `component-catalog.md` is a generated discovery index, not an API reference; installed component manifests provide version-correct API facts when MCP is unavailable.
+`SKILL.md` is a short index: the workflow, the rules specific to c2n and which reference to read when. `references/` holds the workflow, theming, design, variant, framework and reporting guides and recipes for dashboards, forms, data tables and admin panels, also served by the MCP tool `get_workflow_guide`. `component-catalog.md` is a generated discovery index, not an API reference; installed component manifests provide version-correct API facts when MCP is unavailable.
 
 ## Development
 

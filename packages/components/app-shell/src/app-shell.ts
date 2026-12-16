@@ -85,6 +85,7 @@ function isNavigation(path: EventTarget[]): boolean {
  * `--c2-app-shell--sticky-offset` to the height that sticky content in main must clear, which `c2-page-header` reads.
  *
  * @tag c2-app-shell
+ * @reads app-shell-toggle on descendant
  *
  * @slot banner - A strip above everything, such as a `c2-banner` for test mode or impersonation.
  * @slot header - The application header, usually a `c2-header`. Kept outside `<main>` in both layouts, so it stays the banner landmark.

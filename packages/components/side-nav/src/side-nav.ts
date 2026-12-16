@@ -43,9 +43,14 @@ export interface SideNav {
  * CSS hide the labels in that state (`c2-side-nav:not([opened]) .label { display: none }`).
  *
  * @tag c2-side-nav
+ * @reads side-nav-toggle on descendant
  *
  * @slot side-nav-content - The drawer content: a `c2-list` of `c2-list-item` links, a logo, anything.
  * @slot default - The page content beside the drawer.
+ * @csspart drawer - The sliding container of the panel. The component drives its width, position and transform to open and close: style the `panel` part instead.
+ * @csspart panel - The wrapper of the `side-nav-content` slot: the drawer's visible surface.
+ * @csspart content - The wrapper of the default slot, the page content beside the drawer.
+ * @csspart backdrop - The scrim behind the drawer while it is open in `over` mode.
  *
  * @event {CustomEvent<OpenedChangeEventDetail>} opened-change - Fired when the user or a breakpoint change opens or closes the drawer (not when `opened` is set from code). `detail.opened` is the new state.
  *

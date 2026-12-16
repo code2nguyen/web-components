@@ -4,6 +4,9 @@ import { notepadMessages } from '../src/messages.js'
 // The French and Vietnamese an app would add: the library ships its text in English only.
 
 const fr: typeof notepadMessages.en = {
+  padMemo: 'Mémo',
+  icon: 'Icône',
+  noIcon: 'Sans icône',
   padNotebook: 'Cahier',
   padLegal: 'Bloc-notes',
   padSticky: 'Note adhésive',
@@ -16,6 +19,12 @@ const fr: typeof notepadMessages.en = {
   colorGreen: 'Vert',
   colorBlue: 'Bleu',
   colorPink: 'Rose',
+  colorOrange: 'Orange',
+  colorViolet: 'Violet',
+  colorRed: 'Rouge',
+  colorTeal: 'Sarcelle',
+  colorMint: 'Menthe',
+  colorLavender: 'Lavande',
   colorNight: 'Nuit',
   paperLined: 'Ligné',
   paperGrid: 'Quadrillé',
@@ -56,6 +65,9 @@ const fr: typeof notepadMessages.en = {
 }
 
 const vi: typeof notepadMessages.en = {
+  padMemo: 'Ghi chú',
+  icon: 'Biểu tượng',
+  noIcon: 'Không có biểu tượng',
   padNotebook: 'Sổ tay',
   padLegal: 'Tập giấy vàng',
   padSticky: 'Giấy nhớ',
@@ -68,6 +80,12 @@ const vi: typeof notepadMessages.en = {
   colorGreen: 'Xanh lá',
   colorBlue: 'Xanh dương',
   colorPink: 'Hồng',
+  colorOrange: 'Cam',
+  colorViolet: 'Tím',
+  colorRed: 'Đỏ',
+  colorTeal: 'Xanh mòng két',
+  colorMint: 'Bạc hà',
+  colorLavender: 'Oải hương',
   colorNight: 'Đêm',
   paperLined: 'Kẻ dòng',
   paperGrid: 'Kẻ ô',

@@ -151,6 +151,7 @@ const EDGE_SCROLL_STEP = 10
  * @tag c2-kanban
  *
  * @slotcomponent c2-kanban-column
+ * @accepts default c2-kanban-column
  *
  * @slot - `c2-kanban-column` elements, in display order.
  *
