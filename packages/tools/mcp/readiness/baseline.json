@@ -1,5 +1,5 @@
 {
-  "commit": "84e98cfda5a7fd0f7710cbbb36032bf8ff0052b4",
+  "commit": "adac8e913052fa931757c5e83e4ee6aec3b0f44d",
   "c2nVersion": "1.0.38",
   "overall": 98.4,
   "score": 99.2,
@@ -31,7 +31,7 @@
     "tasks": 23
   },
   "heldout": {
-    "score": 78.3,
+    "score": 78.4,
     "hitAt1": 68,
     "hitAt3": 88.7,
     "tasks": 97,
@@ -144,7 +144,7 @@
     "header": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "heatmap-chart": {"score":98.3,"grade":"A","dimensions":{"identity":100,"api":99.5,"examples":92.2,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":98.4,"api/attributes-typed":98.1,"api/attributes-defaults":98.1,"examples/elements-shown":66.7}},
     "highlight": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
-    "histogram-chart": {"score":98.7,"grade":"A","dimensions":{"identity":100,"api":99.5,"examples":94,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":98.8,"api/attributes-typed":97.9,"api/attributes-defaults":97.9,"examples/attributes-shown":74.5}},
+    "histogram-chart": {"score":98.7,"grade":"A","dimensions":{"identity":100,"api":99.5,"examples":94,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":99.1,"api/attributes-typed":97.9,"api/attributes-defaults":97.9,"examples/attributes-shown":74.5}},
     "hover-card": {"score":98.5,"grade":"A","dimensions":{"identity":100,"api":94.1,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{"api/slots-described":50}},
     "icon-button": {"score":97.9,"grade":"A","dimensions":{"identity":100,"api":100,"examples":89.5,"composition":100,"framework":100,"validation":100},"checks":{"examples/attributes-shown":55.6}},
     "image": {"score":99.6,"grade":"A","dimensions":{"identity":100,"api":100,"examples":97.9,"composition":100,"framework":100,"validation":100},"checks":{"examples/attributes-shown":90.9}},
@@ -266,7 +266,7 @@
     "steps": {"score":98.9,"grade":"A","dimensions":{"identity":100,"api":95.5,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":50}},
     "sticky": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "streaming-text": {"score":99.6,"grade":"A","dimensions":{"identity":100,"api":98.4,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{"api/attributes-defaults":75}},
-    "sunburst-chart": {"score":99,"grade":"A","dimensions":{"identity":100,"api":99.4,"examples":95.6,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":98.3,"api/attributes-typed":97.7,"api/attributes-defaults":97.7,"examples/attributes-shown":81.4}},
+    "sunburst-chart": {"score":99,"grade":"A","dimensions":{"identity":100,"api":99.5,"examples":95.6,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":98.6,"api/attributes-typed":97.7,"api/attributes-defaults":97.7,"examples/attributes-shown":81.4}},
     "swipe-action": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "switch": {"score":98.2,"grade":"A","dimensions":{"identity":100,"api":97.6,"examples":93.9,"composition":100,"framework":100,"validation":100},"checks":{"api/attributes-defaults":66.7,"examples/attributes-shown":74.1}},
     "symbols": {"score":92,"grade":"A","dimensions":{"identity":100,"api":100,"examples":60,"composition":100,"framework":100,"validation":100},"checks":{"examples/attributes-shown":0}},

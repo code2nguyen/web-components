@@ -189,6 +189,20 @@ export function activate(node: HTMLElement, handler: (event: MouseEvent) => void
 <c2-button use:activate={() => count++}>Add one ({count})</c2-button>
 ```
 
+### Testing a Svelte sign-in button
+
+Playwright role locators reach the native button inside the open shadow root. Match its accessible name.
+A text locator finds the slotted text or the `c2-button` host, not the button that takes focus and the click. If
+two buttons share the same name, scope the locator to the relevant region.
+
+```ts
+const signIn = page.getByRole('button', { name: 'Sign in', exact: true })
+await signIn.click()
+```
+
+In a separate keyboard test, focus the same button and press Enter. Check the signed-in state after each
+activation. Avoid sending both a host click and a keyboard event for one submission.
+
 ## Table cells
 
 `renderCell` cannot return framework markup (it is handed to Lit). To build one with a Lit template, take `html`

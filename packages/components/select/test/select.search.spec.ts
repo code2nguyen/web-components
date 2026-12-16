@@ -20,6 +20,34 @@ const focused = (page: Page) =>
     return active?.localName
   })
 
+test('a searchable trigger keeps its visible text in its accessible name after a pick and clear', async ({ page, renderScenario }) => {
+  await page.setViewportSize({ width: 375, height: 740 })
+  await renderScenario(`<c2-select searchable placeholder="All lenders">
+    <c2-list-item value="south">Centro</c2-list-item>
+    <c2-list-item value="north">Musée Nord</c2-list-item>
+  </c2-select>`)
+  const select = page.locator('c2-select')
+  const trigger = select.getByRole('button', { name: 'All lenders', exact: true })
+  await expect(trigger).toHaveText('All lenders')
+  await trigger.press('Enter')
+  await search(page).fill('musee')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(select).toHaveJSProperty('selectedValue', 'north')
+  const picked = select.getByRole('button', { name: 'Musée Nord', exact: true })
+  await expect(picked).toBeFocused()
+  await select.evaluate((el) => el.setAttribute('aria-label', 'Musée Nord, lender'))
+  await expect(select.getByRole('button', { name: 'Musée Nord, lender', exact: true })).toHaveText('Musée Nord')
+  await accessible(page)
+  await select.evaluate((el) => {
+    const picker = el as HTMLElement & { selectedValue: string }
+    picker.selectedValue = ''
+    picker.setAttribute('aria-label', 'All lenders')
+  })
+  await expect(trigger).toHaveText('All lenders')
+  await accessible(page)
+})
+
 test('without the new attributes, the dropdown renders no search field, message or footer', async ({ page, renderScenario }) => {
   await renderScenario(`<c2-select placeholder="Status">${statuses}</c2-select>`)
   await page.getByRole('button', { name: 'Status' }).click()

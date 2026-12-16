@@ -645,11 +645,12 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
     {
       title: 'Get workflow guide',
       description:
-        'The c2n application workflow guides: `workflow` (theme once, use tags, name what repeats), `theming`, `design` (defaults for structure, emphasis, space, text, colour and states on a screen), `variant-components`, `frameworks` (plain HTML, Lit, Astro, React, Vue, SSR), `reporting` (confirming and reporting what c2n could improve), and recipes for common screens: `dashboard`, `forms`, `data-tables`, `admin-panel`.',
+        'The c2n application workflow guides: `workflow` (theme once, use tags, name what repeats), `theming`, `design` (defaults for structure, emphasis, space, text, colour and states on a screen), `variant-components`, `frameworks` (plain HTML, Lit, Astro, React, Vue, SvelteKit, SSR), `reporting` (confirming and reporting what c2n could improve), and recipes for common screens: `dashboard`, `forms`, `data-tables`, `admin-panel`.',
       inputSchema: { topic: z.enum(GUIDE_TOPICS).default('workflow') },
       annotations: readOnly,
     },
-    ({ topic }) => text(registry.guides[topic as GuideTopic]),
+    // A guide is a single bundled document with no pagination. The default limit cuts off the Svelte examples.
+    ({ topic }) => text(registry.guides[topic as GuideTopic], MAX_CHARS * 2),
   )
 
   server.registerResource(

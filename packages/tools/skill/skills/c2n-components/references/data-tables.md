@@ -19,6 +19,11 @@ A list of records to scan, sort, filter, select and act on: orders, users, invoi
 | Status and figures in cells                | `c2-badge`, `c2-status-light`, `c2-format-number`, `c2-format-date`, `c2-sparkline`                                        |
 | Opening a record                           | `c2-master-detail`, a `c2-sheet`, or a detail panel under the row (`detail-height`)                                        |
 
+## Before adding a row of buttons
+
+- **Jump to the last page.** Put a `c2-pagination` with `variant="simple"` and `show-first-last` in the table's `footer` slot when you know the page count. The table owns the page: listen to `page-change` on the `c2-table` (`event.detail.page`), or call `table.goToPage()`. The slotted pager does not fire its own event, and with a `dataSource` the table already requests the page. If the server only gives a next cursor, omit a last-page jump until you can resolve the end.
+- **Undo a bulk action.** Use `c2-action-bar` to start the action. Confirm the result with a managed toast: `toast.show({ message, actionLabel: 'Undo', duration: 6000 })`. The region (`getToastRegion()`) fires `toast-action` (`event.detail.id`), dismisses the toast after the action and removes it when the time runs out. Keep the affected IDs and the inverse operation in the app. A standalone `c2-toast` with a `<c2-button slot="action">` child has no timer and stays after a click: the app hides it after Undo and when the offer expires.
+
 ## Build it
 
 1. Declare the columns as `c2-table-column` children (`field`, `header`, `width`, `align`, `format`), not as a `<table>` or a hand-built grid. Give the table a `row-key` so selection and updates follow the record, and an `aria-label`.
