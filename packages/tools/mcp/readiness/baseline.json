@@ -1,6 +1,6 @@
 {
-  "commit": "adac8e913052fa931757c5e83e4ee6aec3b0f44d",
-  "c2nVersion": "1.0.38",
+  "commit": "79fa622b76fe71f6f12f4c3d25af43d7f13eea85",
+  "c2nVersion": "1.0.39",
   "overall": 98.4,
   "score": 99.2,
   "dimensions": {
@@ -31,7 +31,7 @@
     "tasks": 23
   },
   "heldout": {
-    "score": 78.4,
+    "score": 78.2,
     "hitAt1": 68,
     "hitAt3": 88.7,
     "tasks": 97,
