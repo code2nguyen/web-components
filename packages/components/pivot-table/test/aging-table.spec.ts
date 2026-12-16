@@ -74,6 +74,16 @@ test('as-of, buckets and date-field re-bucket the items; an item with no date sh
     return [0, -3, 1, 30, 31, 90, 91].map((days) => agingBucket(days, [30, 60, 90]))
   })
   expect(bucket).toEqual(['0', '0', '1-30', '1-30', '31-60', '61-90', '91+'])
+  // merge-current folds Current into the first bucket; with no bounds there is none, and it changes nothing.
+  const merged = await page.evaluate(() => {
+    const { agingBucket, agingBuckets } = (
+      window as unknown as {
+        pivotApi: { agingBucket: (days: number, bounds: number[], merge: boolean) => string; agingBuckets: (bounds: number[], merge: boolean) => string[] }
+      }
+    ).pivotApi
+    return { keys: agingBuckets([30], true), day: agingBucket(-3, [30], true), none: agingBuckets([], true), noneDay: agingBucket(5, [], true) }
+  })
+  expect(merged).toEqual({ keys: ['0-30', '31+'], day: '0-30', none: ['0', '1+'], noneDay: '1+' })
 })
 
 test('keyboard: arrows walk the cells, Enter gives the bucket key and the original records; a bucket header sorts; groups nest', async ({
@@ -171,4 +181,23 @@ test('configurable: the buckets stay on the columns; an impossible date is no da
   expect((await events(table(page))).at(-1)).toMatchObject({ rows: ['customer', 'region'], columns: ['agingBucket'] })
   await expect(table(page).locator('thead th').nth(-2)).toHaveText('No date')
   await accessible(page)
+})
+
+test('merge-current starts the first bucket at zero, and sort orders the rows by a column from markup', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-aging-table as-of="2026-11-15" merge-current sort='{"dir":"desc"}' data='${json(ITEMS)}'></c2-aging-table>`)
+  await expect(table(page).locator('thead th')).toHaveText(['customer', /^\s*0–30/, /^\s*31–60/, /^\s*61–90/, /^\s*Over 90/, /^\s*Total/])
+  // Largest total first; the items not yet due count in 0–30, which is not marked past due.
+  expect(await grid(table(page))).toEqual([
+    ['Acme', '750', '—', '—', '—', '750'],
+    ['Bluebird', '—', '300', '—', '80', '380'],
+    ['Northwind', '—', '—', '120', '—', '120'],
+    ['Grand total', '750', '300', '120', '80', '1,250'],
+  ])
+  await expect(table(page).locator('tbody tr').first().locator('td').first()).not.toHaveClass(/overdue/)
+  await expect(table(page).getByRole('columnheader', { name: 'Total' })).toHaveAttribute('aria-sort', 'descending')
+  // By one bucket, smallest first; a header click writes the public property.
+  await props(table(page), { sort: { column: ['31-60'], dir: 'asc' } })
+  await expect(table(page).getByRole('columnheader', { name: '31–60' })).toHaveAttribute('aria-sort', 'ascending')
+  await table(page).getByRole('button', { name: /0–30/ }).click()
+  await expect(table(page)).toHaveJSProperty('sort', { column: ['0-30'], dir: 'desc' })
 })

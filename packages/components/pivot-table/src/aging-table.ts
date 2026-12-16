@@ -41,11 +41,14 @@ export function agingDay(value: unknown): number | null {
 
 /**
  * The bucket keys for the given upper bounds, in order: `0` (not yet due), then `1-30`, `31-60`, … and `91+` for
- * `[30, 60, 90]`. Each key is what a cell's column path holds.
+ * `[30, 60, 90]`. Each key is what a cell's column path holds. With `mergeCurrent`, there is no `0` bucket and the
+ * first one starts at zero: `0-30`, `31-60`, …. Without bounds there is no first bucket to merge into, and
+ * `mergeCurrent` does nothing.
  */
-export function agingBuckets(bounds: readonly number[]): string[] {
-  const keys = ['0']
-  let from = 1
+export function agingBuckets(bounds: readonly number[], mergeCurrent = false): string[] {
+  mergeCurrent &&= bounds.length > 0
+  const keys = mergeCurrent ? [] : ['0']
+  let from = mergeCurrent ? 0 : 1
   for (const bound of bounds) {
     keys.push(`${from}-${bound}`)
     from = bound + 1
@@ -54,10 +57,11 @@ export function agingBuckets(bounds: readonly number[]): string[] {
   return keys
 }
 
-/** The bucket key of a number of days past due: `0` when not yet due. */
-export function agingBucket(days: number, bounds: readonly number[]): string {
-  if (days <= 0) return '0'
-  let from = 1
+/** The bucket key of a number of days past due: `0` when not yet due, or the first bucket with `mergeCurrent`. */
+export function agingBucket(days: number, bounds: readonly number[], mergeCurrent = false): string {
+  mergeCurrent &&= bounds.length > 0
+  if (days <= 0 && !mergeCurrent) return '0'
+  let from = mergeCurrent ? 0 : 1
   for (const bound of bounds) {
     if (days <= bound) return `${from}-${bound}`
     from = bound + 1
@@ -74,7 +78,11 @@ export function agingBucket(days: number, bounds: readonly number[]): string {
  * Each record of `data` is an open item (an invoice or a bill) with a date to age from (`date-field`, `dueDate` by
  * default, a `YYYY-MM-DD` text, a timestamp or a `Date`) and an amount. The days past due are the whole days from that
  * date to `as-of` (today when empty); zero or fewer is Current. `buckets` sets the bounds (`30;60;90`); a record with
- * no date shows under "No date". Every bucket shows even when nothing falls in it.
+ * no date shows under "No date". Every bucket shows even when nothing falls in it. `merge-current` drops the Current
+ * column and counts those items in the first bucket, which then starts at zero (0–30, 31–60, …), as an aging by
+ * invoice date usually does.
+ *
+ * Rows are ordered by label, or by a column with `sort` (`{ "dir": "desc" }` puts the largest total first).
  *
  * `rows` groups the items (`customer` by default; `region;customer` nests them) and `values` sums their amount
  * (`[{ "field": "amount" }]` by default; give it a `format` for a currency). The columns are always the buckets:
@@ -114,6 +122,12 @@ export class AgingTable extends PivotTable {
   /** The last day of each bucket past due, in days: `30;60;90` gives 1–30, 31–60, 61–90 and Over 90. */
   @property({ converter: arrayPropertyConverter }) buckets: number[] = [30, 60, 90]
 
+  /**
+   * Counts the items not yet past due (zero days or fewer) in the first bucket instead of a Current column: the
+   * buckets become 0–30, 31–60, 61–90 and Over 90, and the first one's key is `0-30`.
+   */
+  @property({ type: Boolean, attribute: 'merge-current' }) mergeCurrent = false
+
   private readonly agingMsg = new LocalizeController(this, agingTableMessages, () => this.locale)
   /** The day the items were last bucketed to, so the line above the grid names the day the buckets use. */
   private agedTo = 0
@@ -148,7 +162,7 @@ export class AgingTable extends PivotTable {
   }
 
   protected override repivot(changed: PropertyValues<this>): boolean {
-    return super.repivot(changed) || changed.has('asOf') || changed.has('dateField') || changed.has('buckets')
+    return super.repivot(changed) || changed.has('asOf') || changed.has('dateField') || changed.has('buckets') || changed.has('mergeCurrent')
   }
 
   /** Each record copied with its bucket under {@link AGING_BUCKET_FIELD}, in the order of `data`. */
@@ -157,13 +171,13 @@ export class AgingTable extends PivotTable {
     const bounds = this.bounds
     return (Array.isArray(this.data) ? this.data : []).map((record) => {
       const day = agingDay(pivotFieldValue(record, this.dateField))
-      const bucket = day === null ? undefined : agingBucket(asOf - day, bounds)
+      const bucket = day === null ? undefined : agingBucket(asOf - day, bounds, this.mergeCurrent)
       return record !== null && typeof record === 'object' ? { ...record, [AGING_BUCKET_FIELD]: bucket } : { [AGING_BUCKET_FIELD]: bucket }
     })
   }
 
   protected override pivotConfig(): PivotConfig {
-    return { ...super.pivotConfig(), members: { [AGING_BUCKET_FIELD]: agingBuckets(this.bounds) } }
+    return { ...super.pivotConfig(), members: { [AGING_BUCKET_FIELD]: agingBuckets(this.bounds, this.mergeCurrent) } }
   }
 
   protected override accessibleName(): string {
@@ -193,7 +207,8 @@ export class AgingTable extends PivotTable {
 
   protected override cellClass(columnPath: readonly string[]): string {
     const bucket = columnPath[0]
-    if (!bucket || bucket === '0' || bucket === PIVOT_BLANK) return ''
+    // The merged first bucket (`0-30`) holds items not yet due as well: none of it is marked past due.
+    if (!bucket || bucket === '0' || bucket.startsWith('0-') || bucket === PIVOT_BLANK) return ''
     return bucket.endsWith('+') ? 'overdue oldest' : 'overdue'
   }
 
