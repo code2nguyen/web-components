@@ -3,6 +3,24 @@
 All `@c2n/*` packages are versioned together. This file is generated from the commit history by
 `pnpm run changelog` — do not edit it by hand.
 
+## [1.0.39](https://github.com/code2nguyen/web-components/releases/tag/v1.0.39) — 2026-12-16
+
+### Features
+
+- **mcp:** Check composition and design in validate_markup, and add a design guide ([0f56ad3](https://github.com/code2nguyen/web-components/commit/0f56ad3))
+- **components:** Declare what each container accepts and where each child belongs ([63710e4](https://github.com/code2nguyen/web-components/commit/63710e4))
+
+### Fixes
+
+- **mcp:** Find searchable selects and undo notifications and return full Svelte guidance ([adac8e9](https://github.com/code2nguyen/web-components/commit/adac8e9))
+- **side-nav:** Document the drawer, panel, content and backdrop parts ([f0c8891](https://github.com/code2nguyen/web-components/commit/f0c8891))
+- **security:** Remove embedded key and sensitive examples ([d02775e](https://github.com/code2nguyen/web-components/commit/d02775e))
+- **skill:** Honor disabled=false in Svelte guidance ([b92465b](https://github.com/code2nguyen/web-components/commit/b92465b))
+
+### Docs site & examples
+
+- **docs:** Follow the theme in examples that hard-coded a token's value ([9305490](https://github.com/code2nguyen/web-components/commit/9305490))
+
 ## [1.0.38](https://github.com/code2nguyen/web-components/releases/tag/v1.0.38) — 2026-12-14
 
 ### Features
