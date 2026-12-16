@@ -12,6 +12,18 @@ export const PAGER_CONNECT_EVENT = 'c2-pager-connect'
 export interface PagerConnectEventDetail {
   /** The pager's own page size, adopted by a host that has none of its own. */
   pageSize: number
+  /**
+   * The total the app gave the pager itself, in items (`total-items`, or `total-pages` × `page-size`); `0` or absent
+   * when it has none. A host that holds fewer rows than this, and has no page size of its own, leaves the pager to
+   * the app: it pages rows the app loads one page at a time. A pager given its total after it connected announces
+   * again.
+   */
+  ownTotal?: number
+  /**
+   * Written by the host while it handles the event: `true` when it leaves the pager to the app, which then keeps its
+   * own state instead of showing the host's.
+   */
+  leftToApp?: boolean
 }
 
 /** What a paging host shares with the pager inside it. */

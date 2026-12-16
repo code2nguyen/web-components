@@ -691,7 +691,9 @@ export class Table extends LitElement {
 
   /**
    * Rows per page. `0` leaves paging off; a `c2-pagination` slotted into the `footer` sets it from its own
-   * `page-size` when the table has none, which is what makes the nested form work with no configuration.
+   * `page-size` when the table has none, which is what makes the nested form work with no configuration. A pager
+   * given its own `total-items` or `total-pages` larger than `rows` (and no `dataSource`) does not: it pages rows the
+   * app loads itself, one page at a time, and keeps its own state.
    * With `rows` the page is sliced in place; with a `dataSource` each page is one request.
    */
   @property({ type: Number, attribute: 'page-size' }) pageSize = 0
@@ -789,6 +791,11 @@ export class Table extends LitElement {
   #requestToken = 0
   /** The pagers that have announced themselves, so only their events are swallowed — not a pager inside a cell. */
   #pagers = new WeakSet<EventTarget>()
+  /** The page size taken from a footer pager, told apart from one the app set, which always wins. */
+  #adoptedPageSize = 0
+  /** The footer pager's own page size and own total (`0`: none), from its latest announcement. */
+  #pagerPageSize = 0
+  #pagerTotal = 0
   #pendingScrollTop = false
   /** The realtime update code (`animate-updates`) once loaded, and its load while it is on the way. */
   #animation?: RowsAnimation
@@ -1388,6 +1395,8 @@ export class Table extends LitElement {
     // Loaded with `animate-updates`, before the first snapshot comes, rather than on it.
     if (this.animateUpdates) void this.#loadAnimation()
     if (changed.has('rows')) this.#animation?.prepare(changed.get('rows'))
+    // Whether a footer pager with its own total pages rows the app loads itself depends on the rows held: decide again.
+    if ((changed.has('rows') || changed.has('dataSource')) && this.#pagerPageSize > 0) this.#adoptPagerPageSize()
     if (
       !this.hasUpdated ||
       this.needsSort(changed) ||
@@ -1480,6 +1489,8 @@ export class Table extends LitElement {
     const next = Math.floor(pageSize)
     if (!Number.isFinite(next) || next <= 0 || next === this.pageSize) return
     const firstRow = this.pageStart
+    // A size picked in a footer pager the table took its size from is still the pager's.
+    if (this.#adoptedPageSize > 0 && this.pageSize === this.#adoptedPageSize) this.#adoptedPageSize = next
     this.pageSize = next
     this.page = Math.floor(firstRow / next) + 1
   }
@@ -2841,12 +2852,36 @@ export class Table extends LitElement {
   #handlePagerConnect = (event: Event) => {
     event.stopPropagation()
     if (event.target) this.#pagers.add(event.target)
-    // Adopt the size unconditionally: `dataSource` is usually assigned by script after the markup has parsed, so the
-    // pager connects first. `paginated` gates on the data source separately, once it arrives.
-    if (this.pageSize === 0) {
-      const pageSize = Math.floor((event as CustomEvent<PagerConnectEventDetail>).detail?.pageSize ?? 0)
-      if (Number.isFinite(pageSize) && pageSize > 0) this.pageSize = pageSize
-    }
+    const detail = (event as CustomEvent<PagerConnectEventDetail>).detail
+    const pageSize = Math.floor(detail?.pageSize ?? 0)
+    if (Number.isFinite(pageSize) && pageSize > 0) this.#pagerPageSize = pageSize
+    const total = Math.floor(detail?.ownTotal ?? 0)
+    this.#pagerTotal = Number.isFinite(total) && total > 0 ? total : 0
+    this.#adoptPagerPageSize()
+    // Answered at once, so the pager knows whether to keep its own state before the table next renders.
+    if (detail) detail.leftToApp = !this.paginated && this.#leavesPagerToApp
+  }
+
+  /**
+   * A footer pager whose own total is more than the rows the table holds pages a dataset the app loads one page at a
+   * time (on a server): the table does not page it. A pager whose total the rows cover (or a `dataSource` table) is
+   * paged by the table, as always.
+   */
+  get #leavesPagerToApp(): boolean {
+    return !this.dataSource && this.#pagerTotal > this.rows.length
+  }
+
+  /**
+   * Takes the footer pager's page size, unless the app set one of its own, or gives it back while the pager is left to
+   * the app. Runs when the pager announces and when the rows or the data source change. The size is taken
+   * unconditionally otherwise: `dataSource` is usually assigned by script after the markup has parsed, so the pager
+   * connects first, and `paginated` gates on the data source separately, once it arrives.
+   */
+  #adoptPagerPageSize() {
+    if (this.pageSize > 0 && this.pageSize !== this.#adoptedPageSize) return
+    const next = this.#leavesPagerToApp ? 0 : this.#pagerPageSize
+    if (next !== this.pageSize) this.pageSize = next
+    this.#adoptedPageSize = next
   }
 
   /**
