@@ -283,7 +283,7 @@ export class Select extends LitElement {
     return folded
   }
 
-  private readonly slotPresence = new SlotPresenceController(this, ['footer'])
+  private readonly slotPresence = new SlotPresenceController(this, ['footer', 'button-content'])
 
   /** Accessible name of the trigger and option list. */
   @property({ attribute: 'aria-label' }) override ariaLabel: string | null = null
@@ -911,6 +911,17 @@ export class Select extends LitElement {
     return this.ariaLabel || this.labelText || this.field.label
   }
 
+  /**
+   * The trigger's `aria-label`: the label, followed by the text the trigger shows (the selected labels or the
+   * placeholder), so the accessible name contains the visible text (WCAG 2.5.3, Label in Name). Custom
+   * `button-content` is the author's to name.
+   */
+  private get triggerName(): string {
+    const label = this.triggerLabel
+    const shown = this.slotPresence.has('button-content') ? '' : (this.displayText || this.placeholder).trim()
+    return label && shown && !label.includes(shown) ? `${label}, ${shown}` : label
+  }
+
   /** Reads the text of whatever labels the host: `aria-labelledby` first, then any associated `<label>`. */
   private syncLabelText(): void {
     const root = this.getRootNode() as Document | ShadowRoot
@@ -930,7 +941,7 @@ export class Select extends LitElement {
     return html`<div class="c2-select">
       <button
         type="button"
-        aria-label=${this.triggerLabel || nothing}
+        aria-label=${this.triggerName || nothing}
         aria-describedby=${this.field.describedBy()}
         aria-invalid=${this.field.invalid ? 'true' : nothing}
         aria-haspopup="listbox"
@@ -944,7 +955,7 @@ export class Select extends LitElement {
         ?disabled=${this.effectiveDisabled}
       >
         <slot name="button-prefix-icon"></slot>
-        <slot name="button-content">${this.renderButtonContent()}</slot>
+        <slot name="button-content" @slotchange=${this.slotPresence.handleSlotChange}>${this.renderButtonContent()}</slot>
         <slot name="button-suffix-icon">${this.renderButtonSuffixIcon()}</slot>
       </button>
       <c2-overlay
@@ -960,7 +971,8 @@ export class Select extends LitElement {
           ${this.renderPanelTop()}
           <c2-list
             id="list"
-            aria-labelledby="button"
+            aria-label=${this.triggerLabel || nothing}
+            aria-labelledby=${this.triggerLabel ? nothing : 'button'}
             .value=${this.value}
             class="list"
             ?multiple=${this.multiple}
