@@ -61,10 +61,10 @@ export type TimelineLayout = 'stacked' | 'split'
  * @cssproperty {color} [--c2-timeline-item__label--color=#18181b]
  * @cssproperty {font-size} [--c2-timeline-item__timestamp--font-size=12px]
  * @cssproperty {pixel} [--c2-timeline-item__timestamp--line-height=20px]
- * @cssproperty {color} [--c2-timeline-item__timestamp--color=#71717a]
+ * @cssproperty {color} [--c2-timeline-item__timestamp--color=#6b6b74]
  * @cssproperty {pixel} [--c2-timeline-item__timestamp__split--width=96px] - Width of the timestamp column in the split layout.
  * @cssproperty {font-size} [--c2-timeline-item__content--font-size=14px]
- * @cssproperty {color} [--c2-timeline-item__content--color=#71717a]
+ * @cssproperty {color} [--c2-timeline-item__content--color=#6b6b74]
  * @cssproperty {pixel} [--c2-timeline-item__content--margin-top=4px]
  */
 @customElement('c2-timeline-item')

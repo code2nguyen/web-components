@@ -116,7 +116,7 @@ function addDays(date: Date, amount: number): Date {
  * @cssproperty {color} [--c2-date-strip__day__selected--background=#0265dc]
  * @cssproperty {color} [--c2-date-strip__day__selected--color=#ffffff]
  * @cssproperty {opacity} [--c2-date-strip__day__disabled--opacity=0.38]
- * @cssproperty {color} [--c2-date-strip__weekday--color=#71717a]
+ * @cssproperty {color} [--c2-date-strip__weekday--color=#6b6b74]
  * @cssproperty {font-size} [--c2-date-strip__weekday--font-size=12px]
  * @cssproperty {font-size} [--c2-date-strip__date--font-size=16px]
  * @cssproperty {font-weight} [--c2-date-strip__date--font-weight=600]

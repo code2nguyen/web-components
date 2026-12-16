@@ -185,3 +185,9 @@ test('each paging button hides through its own part, and both through navigation
   expect((await header.boundingBox())!.height).toBeCloseTo((await host.locator('[part="title"]').boundingBox())!.height, 0)
   expect((await header.boundingBox())!.height).toBeLessThan(headerBox.height)
 })
+
+test('maintains contrast on a pale page', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-date-strip value="2026-12-16"></c2-date-strip>')
+  await page.addStyleTag({ content: 'body { background: #f3f5fa }' })
+  await accessible(page)
+})

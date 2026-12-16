@@ -910,7 +910,7 @@ export class Spreadsheet extends LitElement {
                     : html`<button
                         type="button"
                         class="fx"
-                        aria-label=${this.msg.t('showFunctions')}
+                        aria-label=${`fx ${this.msg.t('showFunctions')}`}
                         title=${this.msg.t('showFunctions')}
                         @pointerdown=${(event: Event) => event.preventDefault()}
                         @click=${this.onFxClick}

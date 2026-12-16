@@ -16,3 +16,9 @@ test('markers are decoration, not content', async ({ page, scenario }) => {
   await expect(item).toHaveAccessibleName('')
   await expect(item.locator('.rail')).toHaveAttribute('aria-hidden', 'true')
 })
+
+test('maintains contrast on a pale page', async ({ page, scenario }) => {
+  await scenario()
+  await page.addStyleTag({ content: 'body { background: #f3f5fa }' })
+  expect((await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()).violations).toEqual([])
+})

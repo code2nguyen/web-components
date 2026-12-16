@@ -172,3 +172,9 @@ test('the scrollbar takes its colours from the scrollbar variables', async ({ pa
   test.skip(!style.supported, 'scrollbar-color is not supported; the ::-webkit-scrollbar fallback applies')
   expect(style.color).toBe('rgb(255, 0, 0) rgb(0, 0, 255)')
 })
+
+test('maintains contrast on a pale page', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-chat-message-list><span slot="empty">No updates yet</span></c2-chat-message-list>')
+  await page.addStyleTag({ content: 'body { background: #f3f5fa }' })
+  await accessible(page)
+})

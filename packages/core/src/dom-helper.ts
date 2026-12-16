@@ -85,6 +85,16 @@ export class SlotPresenceController implements ReactiveController {
     this.#set(slot.name, slot.assignedNodes({ flatten: true }).some(hasMeaningfulSlotNode), true)
   }
 
+  /**
+   * As `handleSlotChange`, for a slot with fallback content: only what the author assigned counts, so the slot reads
+   * `empty` once the author's content is gone and the fallback shows again (`assignedNodes({ flatten: true })` returns
+   * the fallback then).
+   */
+  readonly handleAssignedSlotChange = (event: Event): void => {
+    const slot = event.target as HTMLSlotElement
+    this.#set(slot.name, slot.assignedNodes().length > 0 && slot.assignedNodes({ flatten: true }).some(hasMeaningfulSlotNode), true)
+  }
+
   hostConnected(): void {
     if (isServer) return
     if (this.#connected) {
