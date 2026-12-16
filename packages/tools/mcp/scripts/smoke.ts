@@ -143,11 +143,12 @@ assert(!/\*\*steps:\*\*/.test(fixes), `get_changes tags should leave out other c
 
 const guide = textOf(await client.callTool({ name: 'get_workflow_guide', arguments: { topic: 'variant-components' } }))
 assert(guide.includes('::part'), 'guide text missing')
-const frameworks = textOf(await client.callTool({ name: 'get_workflow_guide', arguments: { topic: 'frameworks' } }))
-assert(
-  frameworks === registry.guides.frameworks && frameworks.includes("getByRole('button'"),
-  'Return the complete guide including the Playwright button example',
-)
+// A guide has no pagination: every one must fit its limit, or its end is silently cut (the Svelte examples once were).
+for (const [topic, full] of Object.entries(registry.guides)) {
+  const answer = textOf(await client.callTool({ name: 'get_workflow_guide', arguments: { topic } }))
+  assert(answer === full, `get_workflow_guide ${topic} is cut: ${full.length} characters`)
+}
+assert(registry.guides.frameworks.includes("getByRole('button'"), 'frameworks guide is missing the Playwright button example')
 const reporting = textOf(await client.callTool({ name: 'get_workflow_guide', arguments: { topic: 'reporting' } }))
 assert(reporting.includes('c2n-workaround'), 'reporting guide missing')
 const design = textOf(await client.callTool({ name: 'get_workflow_guide', arguments: { topic: 'design' } }))
