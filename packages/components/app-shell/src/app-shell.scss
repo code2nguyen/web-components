@@ -188,6 +188,13 @@ $_divider: css.cssVar(divider--width) solid css.cssVar(divider--color);
   min-width: 0;
 }
 
+// A bottom navigation in the footer stays at the bottom of the viewport while the page scrolls; a page footer does not.
+.c2-app-shell.footer-sticky:not(.scroll-main) .footer {
+  position: sticky;
+  bottom: 0;
+  z-index: css.cssVar(header--z-index);
+}
+
 // ------------------------------------
 // Navigation: a grid cell that carries the background and the divider; its inner column keeps the open width (so the
 // content does not reflow while it collapses) and sticks under the header while the page scrolls.

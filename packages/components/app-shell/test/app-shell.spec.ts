@@ -246,3 +246,36 @@ test('a toggle that upgrades before the shell is defined still finds it', async 
   await toggle.click()
   await expect(page.locator('c2-app-shell')).not.toHaveState('navigation-opened')
 })
+
+test('a c2-bottom-nav in the footer stays at the bottom of the viewport while the page scrolls; another footer scrolls away', async ({
+  page,
+  renderScenario,
+}) => {
+  await page.setViewportSize({ width: 375, height: 640 })
+  const long = '<p style="height: 2000px">Long page</p>'
+  await renderScenario(`<c2-app-shell>${long}<c2-bottom-nav slot="footer" aria-label="Sections"></c2-bottom-nav></c2-app-shell>`)
+  const bar = page.locator('c2-bottom-nav')
+  await page.mouse.wheel(0, 600)
+  await expect.poll(() => bar.evaluate((element) => Math.round(element.getBoundingClientRect().bottom))).toBe(640)
+  // A wrapper around the bar, such as a framework's island, keeps it there too.
+  await renderScenario(`<c2-app-shell>${long}<div slot="footer"><c2-bottom-nav aria-label="Sections"></c2-bottom-nav></div></c2-app-shell>`)
+  await page.mouse.wheel(0, 600)
+  await expect.poll(() => bar.evaluate((element) => Math.round(element.getBoundingClientRect().bottom))).toBe(640)
+  await renderScenario(`<c2-app-shell>${long}<div slot="footer" id="page-footer">© Example</div></c2-app-shell>`)
+  await page.evaluate(() => window.scrollTo(0, 600))
+  await expect.poll(() => page.locator('#page-footer').evaluate((element) => element.getBoundingClientRect().top)).toBeGreaterThan(640)
+})
+
+test('a c2-bottom-nav rendered later into a footer wrapper that is already slotted still sticks to the bottom', async ({ page, renderScenario }) => {
+  await page.setViewportSize({ width: 375, height: 640 })
+  await renderScenario(`<c2-app-shell><p style="height: 2000px">Long page</p><div slot="footer" id="island"></div></c2-app-shell>`)
+  // A framework island or a conditional render adds the bar inside the wrapper: no slotchange fires.
+  await page.evaluate(() => {
+    const bar = document.createElement('c2-bottom-nav')
+    bar.setAttribute('aria-label', 'Sections')
+    document.getElementById('island')!.append(bar)
+  })
+  await page.mouse.wheel(0, 600)
+  const bar = page.locator('c2-bottom-nav')
+  await expect.poll(() => bar.evaluate((element) => Math.round(element.getBoundingClientRect().bottom))).toBe(640)
+})
