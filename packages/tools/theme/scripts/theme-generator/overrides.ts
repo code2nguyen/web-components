@@ -691,6 +691,12 @@ export const overrides: Record<string, Override> = {
     token: 'color-primary-container',
     value: 'color-mix(in srgb, var(--c2-theme--color-primary-container, #edf1fe), var(--c2-theme--color-primary, #0265dc) 8%)',
   },
+  // Supporting text of a selected row sits on the accent container, hovered included (4.19:1 with the plain variant):
+  // the stronger secondary step keeps it above 4.5:1.
+  '--c2-list-item__selected__description--color': {
+    token: 'color-on-surface-variant-strong',
+    value: 'var(--c2-theme--color-on-surface-variant-strong, #4e4e55)',
+  },
   // Selected + hovered tree row: the same stronger tint of the selected surface as the list item.
   '--c2-tree-item__selected__hover--background': {
     token: 'color-primary-container',
