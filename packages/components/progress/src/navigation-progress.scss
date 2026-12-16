@@ -30,7 +30,8 @@
   margin: 0;
   padding: 0;
   border: 0;
-  overflow: visible;
+  // The bar slides in from beyond the start edge: clip it there, and leave a glow under it free to show.
+  overflow: clip visible;
   background: none;
   pointer-events: none;
   opacity: 1;
@@ -59,12 +60,21 @@
   transition: opacity css.cssVar(fade-duration) ease-in css.cssVar(animation-duration);
 }
 
+// The bar slides in from the start edge, a composited transform, rather than growing its width, which lays out every
+// frame. Sliding rather than scaling keeps a rounded end and a glow undistorted; the track clips what is still out.
+
 .indicator {
+  width: 100%;
   height: 100%;
   border-radius: css.cssVar(indicator--border-radius);
   background-color: css.cssVar(indicator--background-color);
   box-shadow: css.cssVar(indicator--box-shadow);
-  transition: width css.cssVar(animation-duration) ease-out;
+  transform: translateX(calc((var(--_progress, 0) - 1) * 100%));
+  transition: transform css.cssVar(animation-duration) ease-out;
+
+  &:dir(rtl) {
+    transform: translateX(calc((1 - var(--_progress, 0)) * 100%));
+  }
 }
 
 // The steps jump instead of sliding; the fades stay, as they do not move anything.

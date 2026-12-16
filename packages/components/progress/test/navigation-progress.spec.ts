@@ -3,13 +3,15 @@ import type { Page } from '@playwright/test'
 
 const bar = (page: Page) => page.locator('c2-navigation-progress')
 
-/** The bar's width as a share of the track's. */
+/** The share of the track the bar covers. */
 const fill = (page: Page) =>
   bar(page)
     .locator('[part="track"]')
     .evaluate((track) => {
-      const indicator = track.querySelector('[part="indicator"]') as HTMLElement
-      return indicator.getBoundingClientRect().width / track.getBoundingClientRect().width
+      // The bar slides in from the start edge: the part of it inside the track is what shows.
+      const bar = (track.querySelector('[part="indicator"]') as HTMLElement).getBoundingClientRect()
+      const box = track.getBoundingClientRect()
+      return Math.max(0, Math.min(bar.right, box.right) - Math.max(bar.left, box.left)) / box.width
     })
 
 const call = (page: Page, method: 'start' | 'done') => bar(page).evaluate((el, name) => (el as HTMLElement & Record<string, () => void>)[name](), method)
@@ -138,4 +140,15 @@ test('a bar taken out of the page mid-run carries on when it comes back', async 
   const first = await fill(page)
   await expect.poll(() => fill(page)).toBeGreaterThan(first)
   await expect(bar(page).locator('[part="track"]')).toBeVisible()
+})
+
+test('the bar grows with a composited transform, never with a layout property', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-navigation-progress></c2-navigation-progress>')
+  await page.locator('c2-navigation-progress').evaluate((element: HTMLElement & { active: boolean }) => (element.active = true))
+  const properties = () =>
+    page
+      .locator('c2-navigation-progress')
+      .evaluate((element) => element.shadowRoot!.getAnimations().map((animation) => (animation as CSSTransition).transitionProperty))
+  await expect.poll(properties).toContain('transform')
+  expect(await properties()).not.toContain('width')
 })
