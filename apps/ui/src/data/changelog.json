@@ -2,6 +2,49 @@
   "repository": "https://github.com/code2nguyen/web-components",
   "releases": [
     {
+      "version": "1.0.42",
+      "date": "2026-12-17",
+      "sections": [
+        {
+          "type": "fix",
+          "title": "Fixes",
+          "items": [
+            {
+              "scopes": ["table"],
+              "text": "Resizing the only flexible column no longer shrinks the table",
+              "hash": "1cd7b8c"
+            },
+            {
+              "scopes": ["mcp"],
+              "text": "Distinguish row actions from text selection and show target comparisons",
+              "hash": "79190ea"
+            },
+            {
+              "scopes": ["components"],
+              "text": "Activate directly focused rows and align picker, scheduler and editor labels",
+              "hash": "58c5132"
+            }
+          ]
+        },
+        {
+          "type": "site",
+          "title": "Docs site & examples",
+          "items": [
+            {
+              "scopes": ["ui"],
+              "text": "Label the block integration action AI Prompt",
+              "hash": "2b3b098"
+            },
+            {
+              "scopes": ["ui"],
+              "text": "Add copyable Notification Settings, Chat and Broker Chatroom blocks",
+              "hash": "499f1dc"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.0.41",
       "date": "2026-12-17",
       "sections": [
