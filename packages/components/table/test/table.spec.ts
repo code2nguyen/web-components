@@ -467,6 +467,43 @@ test('a resizable column edge reads as a divider, and drags the column', async (
   expect(events[0].width).toBeGreaterThan(60)
 })
 
+// The tree-table gallery's "Region / Stores / Revenue" card: resizing the one flexible column used to pin every track
+// to pixels, so the grid shrank to the sum of its columns and left the rest of the table empty.
+test('resizing the only flexible column keeps the grid filling the table', async ({ page, renderScenario }) => {
+  await renderScenario(`
+    <c2-table row-key="id" rows='[{"id":"1","region":"North","stores":4,"revenue":120}]' style="height: 160px; width: 600px">
+      <c2-table-column field="region" header="Region" width="minmax(200px, 2fr)"></c2-table-column>
+      <c2-table-column field="stores" header="Stores" width="90px"></c2-table-column>
+      <c2-table-column field="revenue" header="Revenue" width="140px"></c2-table-column>
+    </c2-table>`)
+  const table = page.locator('c2-table')
+  const widths = () =>
+    table.evaluate((element) => {
+      const root = element.shadowRoot!
+      const viewport = (root.querySelector('.grid')!.parentElement as HTMLElement).clientWidth
+      const cells = [...root.querySelectorAll('.row--header [role="columnheader"]')].map((cell) => cell.getBoundingClientRect().width)
+      return { columns: Math.round(cells.reduce((sum, width) => sum + width, 0)), viewport, cells: cells.map(Math.round) }
+    })
+  const before = await widths()
+  expect(before.columns).toBe(before.viewport)
+
+  const box = await table.evaluate((element) => {
+    const rect = element.shadowRoot!.querySelector('.resizer')!.getBoundingClientRect()
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+  })
+  await page.mouse.move(box.x, box.y)
+  await page.mouse.down()
+  await page.mouse.move(box.x - 100, box.y, { steps: 5 })
+  await page.mouse.up()
+
+  // The region column took the dragged width, the last column took up the slack, and the columns still fill the table.
+  await expect.poll(async () => (await widths()).cells[0]).toBeLessThan(before.cells[0] - 50)
+  const after = await widths()
+  expect(after.columns).toBe(after.viewport)
+  expect(after.cells[1]).toBe(90)
+  expect(after.cells[2]).toBeGreaterThan(140)
+})
+
 // A camelCase attribute in markup is lowercased by the parser, and by every framework that writes a *static*
 // attribute — Angular's `rowKey="id"` and a server-rendered React `rowKey="id"` both reach the element as `rowkey`.
 // The component does not observe it, so the value used to disappear without a trace; `@c2n/core/element-helper.js`
