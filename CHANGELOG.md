@@ -3,6 +3,34 @@
 All `@c2n/*` packages are versioned together. This file is generated from the commit history by
 `pnpm run changelog` — do not edit it by hand.
 
+## [1.0.40](https://github.com/code2nguyen/web-components/releases/tag/v1.0.40) — 2026-12-17
+
+### Features
+
+- **button:** Click() activates c2-button as a native button's click() does ([59e7ca7](https://github.com/code2nguyen/web-components/commit/59e7ca7))
+- **week-planner:** Draw an event block's content with renderEvent ([2fc45c5](https://github.com/code2nguyen/web-components/commit/2fc45c5))
+- **notification-center:** Show more of a long body with --c2-notification-center__body--line-clamp ([ab0fb69](https://github.com/code2nguyen/web-components/commit/ab0fb69))
+- **autocomplete:** Show the picked label in the input with selection-behavior="label" ([2814379](https://github.com/code2nguyen/web-components/commit/2814379))
+- **pivot-table:** Set the row order with sort, and age from 0–30 with merge-current ([a2e46e4](https://github.com/code2nguyen/web-components/commit/a2e46e4))
+
+### Fixes
+
+- **mcp:** Find dispatch checklists and resolve split entries for installed companions ([aa55202](https://github.com/code2nguyen/web-components/commit/aa55202))
+- **components:** Expose the registering import for every manifest tag ([2fa5afe](https://github.com/code2nguyen/web-components/commit/2fa5afe))
+- **components:** Include visible control text in names and improve contrast on pale surfaces ([d004fde](https://github.com/code2nguyen/web-components/commit/d004fde))
+- **truncate:** Clamp with an ellipsis inside a cell that does not wrap ([448b32d](https://github.com/code2nguyen/web-components/commit/448b32d))
+- **app-shell:** Keep a c2-bottom-nav in the footer at the bottom of the viewport ([e95fd9e](https://github.com/code2nguyen/web-components/commit/e95fd9e))
+- **week-planner:** Start a block's accessible name with the title and time it shows ([e041324](https://github.com/code2nguyen/web-components/commit/e041324))
+- **date-strip:** Start each day's accessible name with the text it shows ([24e9975](https://github.com/code2nguyen/web-components/commit/24e9975))
+- **select:** Name the trigger with its label and the text it shows ([2a35b50](https://github.com/code2nguyen/web-components/commit/2a35b50))
+- **table:** Leave a footer c2-pagination with its own total-items to the app ([2ca2c92](https://github.com/code2nguyen/web-components/commit/2ca2c92))
+- **text-field:** Submit the owning form on Enter, as a native input does ([dc407da](https://github.com/code2nguyen/web-components/commit/dc407da))
+- **theme:** Keep a selected list item's supporting text readable on hover ([9574d6a](https://github.com/code2nguyen/web-components/commit/9574d6a))
+
+### Performance
+
+- **progress:** Grow c2-navigation-progress with transform instead of width ([0cda5d6](https://github.com/code2nguyen/web-components/commit/0cda5d6))
+
 ## [1.0.39](https://github.com/code2nguyen/web-components/releases/tag/v1.0.39) — 2026-12-16
 
 ### Features
