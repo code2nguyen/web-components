@@ -3,6 +3,19 @@
 All `@c2n/*` packages are versioned together. This file is generated from the commit history by
 `pnpm run changelog` — do not edit it by hand.
 
+## [1.0.42](https://github.com/code2nguyen/web-components/releases/tag/v1.0.42) — 2026-12-17
+
+### Fixes
+
+- **table:** Resizing the only flexible column no longer shrinks the table ([1cd7b8c](https://github.com/code2nguyen/web-components/commit/1cd7b8c))
+- **mcp:** Distinguish row actions from text selection and show target comparisons ([79190ea](https://github.com/code2nguyen/web-components/commit/79190ea))
+- **components:** Activate directly focused rows and align picker, scheduler and editor labels ([58c5132](https://github.com/code2nguyen/web-components/commit/58c5132))
+
+### Docs site & examples
+
+- **ui:** Label the block integration action AI Prompt ([2b3b098](https://github.com/code2nguyen/web-components/commit/2b3b098))
+- **ui:** Add copyable Notification Settings, Chat and Broker Chatroom blocks ([499f1dc](https://github.com/code2nguyen/web-components/commit/499f1dc))
+
 ## [1.0.41](https://github.com/code2nguyen/web-components/releases/tag/v1.0.41) — 2026-12-17
 
 ### Features
