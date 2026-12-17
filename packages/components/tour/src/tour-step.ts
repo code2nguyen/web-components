@@ -42,9 +42,10 @@ export class TourStep extends LitElement {
   }
 
   override updated(changed: PropertyValues<this>) {
-    // The tour reads these when it draws the step, so it redraws when they change.
+    // The tour reads these when it draws the step, so it redraws when they change. A tour not upgraded yet (its module
+    // loads after this one) has no requestUpdate: it reads the steps when it first renders.
     const parent = this.parentElement
-    if (changed.size && (parent?.localName === 'c2-tour' || parent?.localName === 'c2-beacon')) (parent as LitElement).requestUpdate()
+    if (changed.size && (parent?.localName === 'c2-tour' || parent?.localName === 'c2-beacon')) (parent as Partial<LitElement>).requestUpdate?.()
   }
 
   override render() {

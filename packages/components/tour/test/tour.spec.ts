@@ -444,3 +444,17 @@ test('an open tour that is moved in the page shows again', async ({ page, render
   await page.keyboard.press('Escape')
   await expect(panel(page)).toBeHidden()
 })
+
+test('a step whose module loads before its tour upgrades without an error, and the tour shows it', async ({ page }) => {
+  // step-first.html registers only c2-tour-step, as an app (or a lazy-loading page) that loads the tour's module later.
+  await page.goto('/packages/components/tour/test/step-first.html')
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.modulesReady)).toBe('true')
+  await page.locator('main').evaluate(async (main, html) => {
+    main.innerHTML = html
+    await customElements.whenDefined('c2-tour-step')
+    await (main.querySelector('c2-tour-step') as Element & { updateComplete: Promise<boolean> }).updateComplete
+  }, markup())
+  await page.evaluate(() => import('/packages/components/tour/src/tour.ts' as string))
+  await launch(page, 1)
+  await expect(dialog(page, 'Search')).toBeVisible()
+})
