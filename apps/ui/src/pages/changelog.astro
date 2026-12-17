@@ -156,6 +156,7 @@ const timeline = rawElement(
   import '@c2n/components/card'
   import '@c2n/components/details'
   import '@c2n/components/relative-time'
+  import { loaders } from 'virtual:component-loaders'
   import { revealPreviews } from '../utils/reveal-previews'
 
   // The preview cards need every component package; load them only once the first card is about to scroll into view.
@@ -165,7 +166,7 @@ const timeline = rawElement(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return
         observer.disconnect()
-        revealPreviews(canvases, () => import('../data/component-modules'))
+        void revealPreviews(canvases, loaders)
       },
       { rootMargin: '400px' },
     )
