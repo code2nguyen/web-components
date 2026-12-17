@@ -995,6 +995,12 @@ test('split messages leave space opposite the sender and keep wide tables inside
   const panel = page.locator('.broker-chatroom')
   const cards = panel.locator('.report')
   await expect(cards).toHaveCount(5)
+  const table = panel.locator('.report[data-type="table"]')
+  await expect(table).toHaveCSS('border-top-right-radius', '0px')
+  await expect(table).toHaveCSS('border-top-left-radius', '10px')
+  const request = panel.locator('.report[data-type="LF"]')
+  await expect(request).toHaveCSS('border-top-left-radius', '0px')
+  await expect(request).toHaveCSS('border-top-right-radius', '10px')
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 844 })
     const gaps = await cards.evaluateAll((items) =>
@@ -1017,6 +1023,8 @@ test('split messages leave space opposite the sender and keep wide tables inside
   expect(await panel.evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true)
   await page.getByRole('button', { name: 'Customize' }).click()
   await page.getByRole('switch', { name: 'Align all messages left' }).press('Space')
+  await expect(table).toHaveCSS('border-top-right-radius', '10px')
+  await expect(table).toHaveCSS('border-top-left-radius', '0px')
   await expect
     .poll(() =>
       cards.evaluateAll((items) =>

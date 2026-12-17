@@ -239,6 +239,12 @@
   border-radius: 10px;
   text-align: start;
 }
+.broker-chatroom c2-chat-message[align='left'] .report {
+  border-top-left-radius: 0;
+}
+.broker-chatroom c2-chat-message[align='right'] .report {
+  border-top-right-radius: 0;
+}
 .broker-chatroom .report-heading {
   display: flex;
   flex-wrap: wrap;
