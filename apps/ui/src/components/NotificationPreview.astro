@@ -1,0 +1,34 @@
+---
+import BlockPreview from './BlockPreview.astro'
+import { NotificationSettings } from '../blocks/notification-settings/targets/notification-settings'
+const { interactive = false } = Astro.props
+---
+
+<BlockPreview {interactive} action="save">
+  <NotificationSettings client:load />
+  <Fragment slot="help"
+    ><strong>Test a save error</strong>
+    Turn on this switch, change a preference, then select Save. You’ll see “Could not save. Try again.” Your edits stay in place and the switch turns off automatically.
+    Select Save again to retry.</Fragment
+  >
+</BlockPreview>
+<script>
+  import type { Preferences } from '../blocks/notification-settings/model'
+  import type { NotificationSettings } from '../blocks/notification-settings/targets/notification-settings'
+  import type { Switch } from '@c2n/components/switch'
+
+  for (const preview of document.querySelectorAll<HTMLElement>('[data-notification-preview]')) {
+    const settings = preview.querySelector<InstanceType<typeof NotificationSettings>>('app-notification-settings')!
+    const fail = preview.querySelector<Switch>('c2-switch[data-fail]')
+    settings.onSave = async () => {
+      const reject = fail?.checked
+      if (fail) fail.checked = false
+      await new Promise<void>((resolve) => setTimeout(resolve, 550))
+      if (reject) throw new Error('Simulated failure')
+    }
+    preview.addEventListener('reset-preview', (event) => {
+      if (fail) fail.checked = false
+      settings.initial = { ...(event as CustomEvent<Preferences>).detail }
+    })
+  }
+</script>

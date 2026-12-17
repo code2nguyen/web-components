@@ -1,0 +1,65 @@
+---
+import BlockPage from '../../../components/BlockPage.astro'
+import ChatPreview from '../../../components/ChatPreview.astro'
+import SiteButton from '../../../components/ui/SiteButton.astro'
+import { rawElement } from '../../../utils/raw-element'
+import { chat as block } from '../../../blocks/catalog'
+const base = import.meta.env.BASE_URL
+const settings = { history: 'Sample conversation', timestamps: 'Show times' }
+---
+
+<BlockPage {block} hint="ask about participants, message types and delivery">
+  <div slot="settings">
+    <h3>Conversation</h3>
+    <p class="hint">These choices go into your copy. Changing sample history restarts the conversation.</p>
+    <div class="choices">
+      {Object.entries(settings).map(([name, label]) => <Fragment set:html={rawElement('c2-switch', { 'data-initial': name, label })} />)}
+      <SiteButton size="sm" hydrate="defined" variant="ghost" data-defaults>Reset defaults</SiteButton>
+    </div>
+  </div>
+  <ChatPreview interactive />
+  <Fragment slot="connect">
+    <h3>3. Connect your chat</h3>
+    <p>
+      Pass <code>initial</code> as an array of messages with a unique <code>id</code>, <code>text</code>, a <code>mine</code> flag and a display <code
+        >time</code
+      >. Replace Maya’s name and avatar with your contact. The demo keeps messages in memory until you leave.
+    </p>
+    <p>
+      Connect <code>onSend(message, signal)</code> to your service. Resolve after delivery, optionally returning a reply, or throw to allow another attempt. Use the
+      message ID to prevent duplicates on retry and respect the abort signal when the chat closes.
+    </p>
+    <p>
+      Built with <a href={base + '/components/chat-message-list/'}>Chat Message List</a>, <a href={base + '/components/chat-message/'}>Chat Message</a> and <a
+        href={base + '/components/chat-input/'}>Chat Input</a
+      >.
+    </p>
+  </Fragment>
+</BlockPage>
+<script>
+  import '../../../blocks/chat/page'
+</script>
+
+<style>
+  h3 {
+    margin: 0;
+    font-size: 15px;
+  }
+  .hint {
+    color: var(--site-color-on-surface-variant);
+    margin: 0;
+  }
+  .hint {
+    font-size: 13px;
+    line-height: 1.55;
+    margin-top: 10px;
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    margin-top: 12px;
+    font-size: 14px;
+  }
+</style>

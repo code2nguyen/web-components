@@ -1,0 +1,68 @@
+<script lang="ts">
+  import { onDestroy, tick, untrack } from 'svelte'
+  import './notification-settings.css'
+  /* model */
+
+  let { initial = defaults, onSave }: SettingsOptions = $props()
+  let saved = $state.raw(untrack(() => ({ ...initial })))
+  let draft = $state.raw(untrack(() => saved))
+  let saving = $state(false)
+  let message = $state('')
+  const dirty = $derived(changed(draft, saved))
+  let lastEdited: HTMLElement | undefined
+  let pending: AbortController | undefined
+  onDestroy(() => pending?.abort())
+
+  function edit(key: keyof Preferences, event: Event) {
+    const control = event.currentTarget as HTMLElementTagNameMap['c2-switch']
+    lastEdited = control
+    draft = { ...draft, [key]: control.checked }
+    if (message !== saveError || !dirty) message = ''
+  }
+
+  async function discard() {
+    draft = saved
+    message = 'Changes discarded.'
+    await tick()
+    restoreSwitchFocus(lastEdited)
+  }
+
+  async function save() {
+    if (saving || !dirty) return
+    const request = new AbortController()
+    pending = request
+    saving = true
+    const persist = onSave
+    try {
+      await persist?.({ ...draft }, request.signal)
+      if (request.signal.aborted) return
+      saved = draft
+      message = persist ? 'Preferences saved.' : 'Saved until you leave.'
+    } catch {
+      if (!request.signal.aborted) message = saveError
+    } finally {
+      pending = undefined
+      saving = false
+    }
+    await tick()
+    if (!dirty && !request.signal.aborted) restoreSwitchFocus(lastEdited)
+  }
+</script>
+
+<section class="notification-settings">
+  <h2>Email notifications</h2>
+  <p>Choose which updates reach your inbox.</p>
+  {#each fields as { key, label, description } (key)}
+    <c2-switch name={key} checked={draft[key]} disabled={saving} onchange={(event: Event) => edit(key, event)}>
+      {label}
+      <span slot="description">{description}</span>
+    </c2-switch>
+  {/each}
+  <div data-notification-message>
+    <div role="status" class:confirmation={message && message !== saveError}
+      onanimationend={() => message = ''}>{message}</div>
+  </div>
+  <div data-notification-actions>
+    <c2-save-bar open={dirty} {saving} onsave={save} ondiscard={discard}></c2-save-bar>
+  </div>
+</section>

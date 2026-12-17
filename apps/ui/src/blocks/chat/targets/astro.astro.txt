@@ -1,0 +1,10 @@
+---
+import { Chat } from './chat'
+
+interface Props {
+  initial?: InstanceType<typeof Chat>['initial']
+  showTimes?: boolean
+}
+---
+
+<Chat client:load {...Astro.props} />

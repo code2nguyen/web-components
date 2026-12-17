@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro'
 import { getCollection } from 'astro:content'
 import { EXAMPLE_FRAMEWORK_LABELS, EXAMPLE_FRAMEWORKS } from '../schemas'
 import { importPathFor } from '../utils/import-path'
+import { blocks, targets } from '../blocks/catalog'
 
 export const prerender = true
 
@@ -99,6 +100,12 @@ Exact component facts (attributes, slots, events, CSS parts, CSS variables) come
 ## Guides
 
 ${guideItems}
+
+## Blocks
+
+[Editable source index](${link('/blocks/index.json')}) for the c2n-components skill. Choose the app's framework and integrate every listed file, including styles, using the setup and usage notes.
+
+${blocks.map((block) => `- [${block.title}](${link('/blocks/' + block.id + '/')}) — ${block.description} ${targets.map((id) => `[${id}](${link('/blocks/' + block.id + '/' + id + '.json')})`).join(', ')}`).join('\n')}
 
 ## Components
 

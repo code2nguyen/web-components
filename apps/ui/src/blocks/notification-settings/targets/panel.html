@@ -1,0 +1,20 @@
+<h2>Email notifications</h2>
+<p>Choose which updates reach your inbox.</p>
+<c2-switch name="mentions">
+  Mentions
+  <span slot="description">When someone mentions you in a comment</span>
+</c2-switch>
+<c2-switch name="replies">
+  Replies
+  <span slot="description">Responses to conversations you follow</span>
+</c2-switch>
+<c2-switch name="digest">
+  Weekly digest
+  <span slot="description">A summary of activity every Monday</span>
+</c2-switch>
+<div data-notification-message="">
+  <div role="status"></div>
+</div>
+<div data-notification-actions="">
+  <c2-save-bar></c2-save-bar>
+</div>

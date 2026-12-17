@@ -132,15 +132,18 @@
 
 // Reveal on hover is the default, so the selector is written as "not always": a Lit property default is not
 // reflected to the attribute until it changes, so `:host([reveal='hover'])` would not match out of the box.
-:host(:not([reveal='always'])) .c2-copy-button {
-  opacity: 0;
-  // Never leave an invisible click target behind; the source's hover brings it back before it can be aimed at.
-  pointer-events: none;
-  transition: animation.standard(opacity, css.cssVar(transition-duration));
-}
-:host(:not([reveal='always'])) .c2-copy-button.is-visible {
-  opacity: 1;
-  pointer-events: auto;
+// Server markup cannot know the pointer type. Keep the control visible on touch even before hydration.
+@media (hover: hover) {
+  :host(:not([reveal='always'])) .c2-copy-button {
+    opacity: 0;
+    // Never leave an invisible click target behind; the source's hover brings it back before it can be aimed at.
+    pointer-events: none;
+    transition: animation.standard(opacity, css.cssVar(transition-duration));
+  }
+  :host(:not([reveal='always'])) .c2-copy-button.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

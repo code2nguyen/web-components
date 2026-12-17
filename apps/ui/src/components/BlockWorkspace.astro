@@ -1,0 +1,131 @@
+---
+import { Details } from '@c2n/components/details'
+import SiteButton from './ui/SiteButton.astro'
+import SiteSelect from './ui/SiteSelect.astro'
+import { rawElement } from '../utils/raw-element'
+import { frameworks, targets } from '../blocks/catalog'
+
+const views = rawElement(
+  'c2-button-group',
+  { appearance: 'segmented', value: 'preview', 'aria-label': 'Block view' },
+  rawElement('c2-button', { value: 'preview', 'aria-controls': 'block-preview' }, '<c2-feather-eye slot="prefix-icon"></c2-feather-eye>Preview') +
+    rawElement('c2-button', { value: 'source', 'aria-controls': 'block-file' }, '<c2-feather-code slot="prefix-icon"></c2-feather-code>Source'),
+)
+---
+
+<section class="workspace" aria-label="Get this block" data-block-workspace>
+  <div class="toolbar">
+    <div class="views">
+      <Fragment set:html={views} />
+      {
+        Astro.slots.has('settings') && (
+          <SiteButton hydrate="defined" variant="subtle" commandfor="block-settings" command="--toggle" aria-controls="block-settings" aria-expanded="false">
+            <c2-feather-sliders slot="prefix-icon" />
+            Customize
+          </SiteButton>
+        )
+      }
+    </div>
+    <div class="actions">
+      <SiteSelect hydrate="defined" label="Framework" data-framework value="html">
+        <Fragment set:html={targets.map((id) => rawElement('c2-list-item', { value: id }, frameworks[id])).join('')} />
+      </SiteSelect>
+      <SiteButton hydrate="defined" disabled data-ai>Use with AI</SiteButton>
+    </div>
+  </div>
+  <div role="status" data-feedback></div>
+  <SiteButton hydrate="defined" variant="ghost" size="sm" data-retry hidden>Retry loading</SiteButton>
+  {
+    Astro.slots.has('settings') && (
+      <Details client:load headless id="block-settings">
+        <div class="settings">
+          <slot name="settings" />
+        </div>
+      </Details>
+    )
+  }
+  <div id="block-preview"><slot /></div>
+  <div id="block-file" hidden></div>
+</section>
+<style>
+  .workspace {
+    container-type: inline-size;
+    margin: 28px 0;
+  }
+  .toolbar,
+  .views,
+  .actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .toolbar {
+    --control-height: 36px;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .views :global(c2-button-group) {
+    --c2-button-group__segmented--padding: 1px;
+  }
+  .toolbar :global(c2-button.site-button) {
+    --c2-button__container--height: var(--control-height);
+    --c2-button__container--padding-left: 14px;
+    --c2-button__container--padding-right: 14px;
+  }
+  .actions :global(c2-select) {
+    --c2-select__button--min-height: var(--control-height);
+    min-width: 128px;
+  }
+  .settings {
+    padding: 6px 0 18px;
+  }
+  [data-feedback]:not(:empty) {
+    color: var(--site-color-primary);
+    font-size: 13px;
+    margin: 0 0 12px;
+  }
+  :global([data-retry][hidden]) {
+    display: none;
+  }
+  :global([data-retry]) {
+    margin-bottom: 12px;
+  }
+  #block-file :global(c2-code-viewer) {
+    margin-top: 12px;
+    --c2-code-viewer--max-height: min(65vh, 40rem);
+  }
+  #block-file :global(c2-tabs) {
+    --c2-tabs__tab--font-size: 13px;
+    --c2-tabs__tab--padding-left: 12px;
+    --c2-tabs__tab--padding-right: 12px;
+  }
+  @container (max-width: 620px) {
+    .views,
+    .actions {
+      width: 100%;
+      justify-content: space-between;
+    }
+    .actions :global(c2-select) {
+      margin-right: auto;
+    }
+  }
+  @container (max-width: 410px) {
+    .toolbar :global(c2-button.site-button) {
+      --c2-button__container--padding-left: 9px;
+      --c2-button__container--padding-right: 9px;
+      --c2-button__container--font-size: 13px;
+    }
+    .actions :global(c2-select) {
+      min-width: 0;
+      flex: 1;
+    }
+    .toolbar :global([slot='prefix-icon']) {
+      display: none;
+    }
+    .views,
+    .actions {
+      gap: 6px;
+    }
+  }
+</style>

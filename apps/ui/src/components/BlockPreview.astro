@@ -1,0 +1,116 @@
+---
+import { Overlay } from '@c2n/components/overlay'
+import SiteButton from './ui/SiteButton.astro'
+import { rawElement } from '../utils/raw-element'
+
+const { interactive = false, action, broker = false } = Astro.props
+---
+
+<div
+  class="preview"
+  data-notification-preview={action === 'save' || undefined}
+  data-chat-preview={(action === 'send' && !broker) || undefined}
+  data-broker-preview={broker || undefined}
+>
+  <div class="canvas">
+    <slot />
+  </div>
+  {
+    interactive && (
+      <div class="preview-tools">
+        <div class="failure-control">
+          <Fragment set:html={rawElement('c2-switch', { label: `Fail next ${action}`, 'data-fail': true })} />
+          <SiteButton
+            hydrate="defined"
+            variant="subtle"
+            size="sm"
+            commandfor={`${action}-error-help`}
+            command="toggle-popover"
+            aria-controls={`${action}-error-help`}
+            aria-expanded="false"
+            aria-label={`How does Fail next ${action} work?`}
+          >
+            <c2-feather-info />
+          </SiteButton>
+          <Overlay client:only="lit" id={`${action}-error-help`} placement="top">
+            <div class="failure-help">
+              <slot name="help" />
+              <span>This switch only appears in the preview.</span>
+            </div>
+          </Overlay>
+        </div>
+        <slot name="tools" />
+        <SiteButton variant="ghost" size="sm" hydrate="defined" data-reset>
+          Reset preview
+        </SiteButton>
+      </div>
+    )
+  }
+</div>
+
+<script>
+  import '@c2n/feather-icons/icons/info.js'
+  import '@c2n/components/switch'
+</script>
+<style>
+  .preview {
+    border: 1px solid var(--site-color-outline-variant);
+    border-radius: 16px;
+    overflow: clip;
+    background: var(--site-color-surface);
+  }
+  .canvas {
+    display: grid;
+    padding: clamp(14px, 4vw, 52px) clamp(12px, 3vw, 40px);
+    background-color: var(--site-color-surface-container-1);
+    background-image:
+      radial-gradient(circle, var(--site-color-outline) 0.8px, transparent 1px), linear-gradient(125deg, var(--site-color-primary-soft), transparent 70%);
+    background-size:
+      16px 16px,
+      auto;
+  }
+  .preview-tools {
+    padding: 14px 18px;
+    border-top: 1px solid var(--site-color-outline-variant);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+  }
+  .failure-control {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .failure-control :global(c2-button) {
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--site-color-on-surface-variant);
+    --c2-button__container--width: 30px;
+    --c2-button__container--padding-left: 0;
+    --c2-button__container--padding-right: 0;
+    --c2-feather-icon--size: 16px;
+  }
+  .failure-help {
+    box-sizing: border-box;
+    width: min(320px, 100vw - 32px);
+    padding: 14px 16px;
+    border: 1px solid var(--site-color-outline-variant);
+    border-radius: var(--site-radius-md);
+    background: var(--site-color-surface);
+    color: var(--site-color-on-surface);
+    box-shadow: 0 6px 24px rgb(0 0 0 / 14%);
+    line-height: 1.5;
+  }
+  .failure-help :global(strong) {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 14px;
+  }
+  .failure-help span {
+    display: block;
+    margin-top: 8px;
+    color: var(--site-color-on-surface-variant);
+  }
+</style>

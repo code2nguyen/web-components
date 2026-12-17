@@ -51,7 +51,7 @@ type Attribute = string | number | boolean
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
-      'c2-area-chart': Omit<C2Props<AreaChart>, 'referenceLines' | 'series' | 'annotations'> & {
+      'c2-area-chart': Omit<C2Props<AreaChart>, 'referenceLines' | 'data' | 'series' | 'annotations'> & {
         'fill-opacity'?: Attribute
         'reference-lines'?: Attribute
         'y-min'?: Attribute
@@ -64,10 +64,11 @@ declare module 'react' {
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         referenceLines?: AreaChart['referenceLines'] | string
+        data?: AreaChart['data'] | string
         series?: AreaChart['series'] | string
         annotations?: AreaChart['annotations'] | string
       }
-      'c2-bar-chart': Omit<C2Props<BarChart>, 'series' | 'annotations'> & {
+      'c2-bar-chart': Omit<C2Props<BarChart>, 'data' | 'series' | 'annotations'> & {
         'bar-width'?: Attribute
         'bar-gap'?: Attribute
         'value-labels'?: Attribute
@@ -80,10 +81,11 @@ declare module 'react' {
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
+        data?: BarChart['data'] | string
         series?: BarChart['series'] | string
         annotations?: BarChart['annotations'] | string
       }
-      'c2-boxplot-chart': Omit<C2Props<BoxplotChart>, 'referenceLines' | 'series' | 'annotations'> & {
+      'c2-boxplot-chart': Omit<C2Props<BoxplotChart>, 'referenceLines' | 'data' | 'series' | 'annotations'> & {
         'reference-lines'?: Attribute
         'value-suffix'?: Attribute
         'x-field'?: Attribute
@@ -94,10 +96,11 @@ declare module 'react' {
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         referenceLines?: BoxplotChart['referenceLines'] | string
+        data?: BoxplotChart['data'] | string
         series?: BoxplotChart['series'] | string
         annotations?: BoxplotChart['annotations'] | string
       }
-      'c2-bubble-chart': Omit<C2Props<BubbleChart>, 'series' | 'annotations'> & {
+      'c2-bubble-chart': Omit<C2Props<BubbleChart>, 'data' | 'series' | 'annotations'> & {
         'y-field'?: Attribute
         'size-field'?: Attribute
         'series-field'?: Attribute
@@ -116,10 +119,11 @@ declare module 'react' {
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
+        data?: BubbleChart['data'] | string
         series?: BubbleChart['series'] | string
         annotations?: BubbleChart['annotations'] | string
       }
-      'c2-bullet-chart': Omit<C2Props<BulletChart>, 'bands' | 'series' | 'annotations'> & {
+      'c2-bullet-chart': Omit<C2Props<BulletChart>, 'bands' | 'data' | 'series' | 'annotations'> & {
         'description-field'?: Attribute
         'target-field'?: Attribute
         'bands-field'?: Attribute
@@ -136,10 +140,11 @@ declare module 'react' {
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         bands?: BulletChart['bands'] | string
+        data?: BulletChart['data'] | string
         series?: BulletChart['series'] | string
         annotations?: BulletChart['annotations'] | string
       }
-      'c2-butterfly-chart': Omit<C2Props<ButterflyChart>, 'series' | 'annotations'> & {
+      'c2-butterfly-chart': Omit<C2Props<ButterflyChart>, 'data' | 'series' | 'annotations'> & {
         'x-field'?: Attribute
         'label-field'?: Attribute
         'x-type'?: Attribute
@@ -147,10 +152,11 @@ declare module 'react' {
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
+        data?: ButterflyChart['data'] | string
         series?: ButterflyChart['series'] | string
         annotations?: ButterflyChart['annotations'] | string
       }
-      'c2-candlestick-chart': Omit<C2Props<CandlestickChart>, 'series' | 'annotations'> & {
+      'c2-candlestick-chart': Omit<C2Props<CandlestickChart>, 'data' | 'series' | 'annotations'> & {
         'open-field'?: Attribute
         'close-field'?: Attribute
         'low-field'?: Attribute
@@ -162,6 +168,7 @@ declare module 'react' {
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
+        data?: CandlestickChart['data'] | string
         series?: CandlestickChart['series'] | string
         annotations?: CandlestickChart['annotations'] | string
       }
@@ -171,7 +178,7 @@ declare module 'react' {
         'span-gaps'?: Attribute
       }
       'c2-chart-tooltip': C2Props<ChartTooltip>
-      'c2-chord-chart': Omit<C2Props<ChordChart>, 'series' | 'annotations'> & {
+      'c2-chord-chart': Omit<C2Props<ChordChart>, 'data' | 'series' | 'annotations'> & {
         'source-field'?: Attribute
         'target-field'?: Attribute
         'value-field'?: Attribute
@@ -183,10 +190,11 @@ declare module 'react' {
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
+        data?: ChordChart['data'] | string
         series?: ChordChart['series'] | string
         annotations?: ChordChart['annotations'] | string
       }
-      'c2-depth-chart': Omit<C2Props<DepthChart>, 'bids' | 'asks' | 'series' | 'annotations'> & {
+      'c2-depth-chart': Omit<C2Props<DepthChart>, 'bids' | 'asks' | 'data' | 'series' | 'annotations'> & {
         'base-label'?: Attribute
         'quote-label'?: Attribute
         'price-precision'?: Attribute
@@ -202,10 +210,11 @@ declare module 'react' {
         'lazy-render'?: Attribute
         bids?: DepthChart['bids'] | string
         asks?: DepthChart['asks'] | string
+        data?: DepthChart['data'] | string
         series?: DepthChart['series'] | string
         annotations?: DepthChart['annotations'] | string
       }
-      'c2-gauge-chart': Omit<C2Props<GaugeChart>, 'series' | 'annotations'> & {
+      'c2-gauge-chart': Omit<C2Props<GaugeChart>, 'data' | 'series' | 'annotations'> & {
         'start-angle'?: Attribute
         'end-angle'?: Attribute
         'split-number'?: Attribute
@@ -217,10 +226,11 @@ declare module 'react' {
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
+        data?: GaugeChart['data'] | string
         series?: GaugeChart['series'] | string
         annotations?: GaugeChart['annotations'] | string
       }
-      'c2-heatmap-chart': Omit<C2Props<HeatmapChart>, 'domain' | 'thresholds' | 'scaleColors' | 'scalePoles' | 'series' | 'annotations'> & {
+      'c2-heatmap-chart': Omit<C2Props<HeatmapChart>, 'domain' | 'thresholds' | 'scaleColors' | 'scalePoles' | 'data' | 'series' | 'annotations'> & {
         'y-field'?: Attribute
         'value-field'?: Attribute
         'value-label'?: Attribute
@@ -250,10 +260,11 @@ declare module 'react' {
         thresholds?: HeatmapChart['thresholds'] | string
         scaleColors?: HeatmapChart['scaleColors'] | string
         scalePoles?: HeatmapChart['scalePoles'] | string
+        data?: HeatmapChart['data'] | string
         series?: HeatmapChart['series'] | string
         annotations?: HeatmapChart['annotations'] | string
       }
-      'c2-histogram-chart': Omit<C2Props<HistogramChart>, 'percentiles' | 'series' | 'annotations'> & {
+      'c2-histogram-chart': Omit<C2Props<HistogramChart>, 'percentiles' | 'data' | 'series' | 'annotations'> & {
         'bin-count'?: Attribute
         'bin-width'?: Attribute
         'bin-start'?: Attribute
@@ -271,10 +282,11 @@ declare module 'react' {
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         percentiles?: HistogramChart['percentiles'] | string
+        data?: HistogramChart['data'] | string
         series?: HistogramChart['series'] | string
         annotations?: HistogramChart['annotations'] | string
       }
-      'c2-line-chart': Omit<C2Props<LineChart>, 'referenceLines' | 'series' | 'annotations'> & {
+      'c2-line-chart': Omit<C2Props<LineChart>, 'referenceLines' | 'data' | 'series' | 'annotations'> & {
         'reference-lines'?: Attribute
         'y-min'?: Attribute
         'y-max'?: Attribute
@@ -286,10 +298,11 @@ declare module 'react' {
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         referenceLines?: LineChart['referenceLines'] | string
+        data?: LineChart['data'] | string
         series?: LineChart['series'] | string
         annotations?: LineChart['annotations'] | string
       }
-      'c2-map-chart': Omit<C2Props<MapChart>, 'domain' | 'thresholds' | 'scaleColors' | 'scaleLabels' | 'value' | 'series' | 'annotations'> & {
+      'c2-map-chart': Omit<C2Props<MapChart>, 'domain' | 'thresholds' | 'scaleColors' | 'scaleLabels' | 'value' | 'data' | 'series' | 'annotations'> & {
         'region-key'?: Attribute
         'region-field'?: Attribute
         'value-field'?: Attribute
@@ -309,6 +322,7 @@ declare module 'react' {
         scaleColors?: MapChart['scaleColors'] | string
         scaleLabels?: MapChart['scaleLabels'] | string
         value?: MapChart['value'] | string
+        data?: MapChart['data'] | string
         series?: MapChart['series'] | string
         annotations?: MapChart['annotations'] | string
       }
@@ -325,7 +339,7 @@ declare module 'react' {
         'width-label'?: Attribute
         data?: MapLayer['data'] | string
       }
-      'c2-overlap-chart': Omit<C2Props<OverlapChart>, 'selected' | 'series' | 'annotations'> & {
+      'c2-overlap-chart': Omit<C2Props<OverlapChart>, 'selected' | 'data' | 'series' | 'annotations'> & {
         'sets-field'?: Attribute
         'size-field'?: Attribute
         'set-labels'?: Attribute
@@ -338,10 +352,11 @@ declare module 'react' {
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         selected?: OverlapChart['selected'] | string
+        data?: OverlapChart['data'] | string
         series?: OverlapChart['series'] | string
         annotations?: OverlapChart['annotations'] | string
       }
-      'c2-pie-chart': Omit<C2Props<PieChart>, 'series' | 'annotations'> & {
+      'c2-pie-chart': Omit<C2Props<PieChart>, 'data' | 'series' | 'annotations'> & {
         'inner-radius'?: Attribute
         'outer-radius'?: Attribute
         'start-angle'?: Attribute
@@ -353,10 +368,11 @@ declare module 'react' {
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
+        data?: PieChart['data'] | string
         series?: PieChart['series'] | string
         annotations?: PieChart['annotations'] | string
       }
-      'c2-pyramid-chart': Omit<C2Props<PyramidChart>, 'series' | 'annotations'> & {
+      'c2-pyramid-chart': Omit<C2Props<PyramidChart>, 'data' | 'series' | 'annotations'> & {
         'label-content'?: Attribute
         'x-field'?: Attribute
         'label-field'?: Attribute
@@ -365,10 +381,11 @@ declare module 'react' {
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
+        data?: PyramidChart['data'] | string
         series?: PyramidChart['series'] | string
         annotations?: PyramidChart['annotations'] | string
       }
-      'c2-radar-chart': Omit<C2Props<RadarChart>, 'series' | 'annotations'> & {
+      'c2-radar-chart': Omit<C2Props<RadarChart>, 'data' | 'series' | 'annotations'> & {
         'start-angle'?: Attribute
         'split-number'?: Attribute
         'fill-opacity'?: Attribute
@@ -379,10 +396,11 @@ declare module 'react' {
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
+        data?: RadarChart['data'] | string
         series?: RadarChart['series'] | string
         annotations?: RadarChart['annotations'] | string
       }
-      'c2-radial-bar-chart': Omit<C2Props<RadialBarChart>, 'series' | 'annotations'> & {
+      'c2-radial-bar-chart': Omit<C2Props<RadialBarChart>, 'data' | 'series' | 'annotations'> & {
         'max-field'?: Attribute
         'color-field'?: Attribute
         'start-angle'?: Attribute
@@ -394,10 +412,11 @@ declare module 'react' {
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
+        data?: RadialBarChart['data'] | string
         series?: RadialBarChart['series'] | string
         annotations?: RadialBarChart['annotations'] | string
       }
-      'c2-sankey-chart': Omit<C2Props<SankeyChart>, 'nodes' | 'series' | 'annotations'> & {
+      'c2-sankey-chart': Omit<C2Props<SankeyChart>, 'nodes' | 'data' | 'series' | 'annotations'> & {
         'source-field'?: Attribute
         'target-field'?: Attribute
         'value-field'?: Attribute
@@ -411,10 +430,11 @@ declare module 'react' {
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         nodes?: SankeyChart['nodes'] | string
+        data?: SankeyChart['data'] | string
         series?: SankeyChart['series'] | string
         annotations?: SankeyChart['annotations'] | string
       }
-      'c2-scatter-chart': Omit<C2Props<ScatterChart>, 'series' | 'annotations'> & {
+      'c2-scatter-chart': Omit<C2Props<ScatterChart>, 'data' | 'series' | 'annotations'> & {
         'symbol-size'?: Attribute
         'large-threshold'?: Attribute
         'x-field'?: Attribute
@@ -424,10 +444,11 @@ declare module 'react' {
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
+        data?: ScatterChart['data'] | string
         series?: ScatterChart['series'] | string
         annotations?: ScatterChart['annotations'] | string
       }
-      'c2-sparkline': Omit<C2Props<Sparkline>, 'series' | 'annotations'> & {
+      'c2-sparkline': Omit<C2Props<Sparkline>, 'data' | 'series' | 'annotations'> & {
         'y-min'?: Attribute
         'y-max'?: Attribute
         'x-field'?: Attribute
@@ -437,10 +458,11 @@ declare module 'react' {
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
+        data?: Sparkline['data'] | string
         series?: Sparkline['series'] | string
         annotations?: Sparkline['annotations'] | string
       }
-      'c2-sunburst-chart': Omit<C2Props<SunburstChart>, 'root' | 'series' | 'annotations'> & {
+      'c2-sunburst-chart': Omit<C2Props<SunburstChart>, 'root' | 'data' | 'series' | 'annotations'> & {
         'group-field'?: Attribute
         'children-field'?: Attribute
         'color-field'?: Attribute
@@ -457,10 +479,11 @@ declare module 'react' {
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         root?: SunburstChart['root'] | string
+        data?: SunburstChart['data'] | string
         series?: SunburstChart['series'] | string
         annotations?: SunburstChart['annotations'] | string
       }
-      'c2-treemap-chart': Omit<C2Props<TreemapChart>, 'series' | 'annotations'> & {
+      'c2-treemap-chart': Omit<C2Props<TreemapChart>, 'data' | 'series' | 'annotations'> & {
         'group-field'?: Attribute
         'children-field'?: Attribute
         'color-field'?: Attribute
@@ -475,10 +498,11 @@ declare module 'react' {
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
+        data?: TreemapChart['data'] | string
         series?: TreemapChart['series'] | string
         annotations?: TreemapChart['annotations'] | string
       }
-      'c2-waterfall-chart': Omit<C2Props<WaterfallChart>, 'series' | 'annotations'> & {
+      'c2-waterfall-chart': Omit<C2Props<WaterfallChart>, 'data' | 'series' | 'annotations'> & {
         'total-field'?: Attribute
         'total-label'?: Attribute
         'value-labels'?: Attribute
@@ -489,6 +513,7 @@ declare module 'react' {
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
+        data?: WaterfallChart['data'] | string
         series?: WaterfallChart['series'] | string
         annotations?: WaterfallChart['annotations'] | string
       }

@@ -338,7 +338,8 @@ export class ChatInput extends LitElement {
             @click=${this.submitMessage}
           >
             <slot name="send-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <!-- Center the paper plane by its strokes, including the diagonal, with space for the rounded tips. -->
+              <svg viewBox="1 -2 25 25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m22 2-7 20-4-9-9-4Z"></path>
                 <path d="M22 2 11 13"></path>
               </svg>

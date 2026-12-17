@@ -51,7 +51,8 @@ export function emitReact(pkg: DiscoveredPackage): string {
 
   const entry = (element: CustomElement) => {
     const aliases = element.attributes.filter((attribute) => attribute.name !== attribute.fieldName)
-    const serialized = element.attributes.filter((attribute) => /\[\]|Array<|Record<|\bobject\b/.test(attribute.type ?? ''))
+    // ChartInput aliases the row and column arrays accepted by the chart's JSON converter.
+    const serialized = element.attributes.filter((attribute) => /\[\]|Array<|Record<|\bobject\b|\bChartInput\b/.test(attribute.type ?? ''))
     const overridden = [...new Set(serialized.map((attribute) => attribute.fieldName))]
     const base =
       overridden.length > 0 ? `Omit<C2Props<${element.className}>, ${overridden.map((name) => `'${name}'`).join(' | ')}>` : `C2Props<${element.className}>`
