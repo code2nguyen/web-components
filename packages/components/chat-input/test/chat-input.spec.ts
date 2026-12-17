@@ -96,6 +96,26 @@ test('grows for multiline and programmatic values, then shrinks after submission
   await expect.poll(() => input.evaluate((element) => element.getBoundingClientRect().height)).toBeLessThanOrEqual(60)
   await expect.poll(() => input.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
 })
+test('the default paper plane balances its strokes around the send button center', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-chat-input value="Ready" aria-label="Message"></c2-chat-input>')
+  const offset = await page.locator('[part="send-button"]').evaluate((button) => {
+    const rect = button.getBoundingClientRect()
+    const path = button.querySelector('path')!
+    const matrix = path.getScreenCTM()!
+    const length = path.getTotalLength()
+    // Sample at equal distances so each stroke contributes in proportion to its length.
+    const count = 128
+    let x = 0,
+      y = 0
+    for (let i = 0; i < count; i++) {
+      const point = path.getPointAtLength((length * (i + 0.5)) / count).matrixTransform(matrix)
+      x += point.x
+      y += point.y
+    }
+    return Math.hypot(x / count - rect.x - rect.width / 2, y / count - rect.y - rect.height / 2)
+  })
+  expect(offset).toBeLessThan(0.85)
+})
 test('renders toolbar actions and a custom send icon', async ({ page, renderScenario }) => {
   await renderScenario(`
     <c2-chat-input value="Ready" aria-label="Message">

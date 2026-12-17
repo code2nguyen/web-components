@@ -1,0 +1,159 @@
+<script lang="ts">
+  import { onDestroy, untrack } from 'svelte'
+  import { on } from 'svelte/events'
+  import './broker-chatroom.css'
+  /* model */
+
+  let { initial, currentUser, leftOnly = defaults.leftOnly, showTimes = defaults.timestamps, subscribe, onSend, onEdit, onEditData }: ChatOptions = $props()
+  let chat = $state.raw(untrack(() => startChat(initial)))
+  let editor = $state<HTMLElementTagNameMap['c2-code-editor']>()
+  let input = $state<HTMLElementTagNameMap['c2-chat-input']>()
+  const sender = createSender(change => chat = change(chat))
+  $effect(() => {
+    const listen = subscribe
+    return untrack(() => listen?.(sender.receive))
+  })
+  onDestroy(() => sender.cancel())
+
+  // The inner c2-button handles Enter and Space.
+  function activate(action: () => void) {
+    return (button: HTMLElement) => on(button, 'click', action)
+  }
+
+  function submit(event: Event) {
+    event.preventDefault()
+    send()
+  }
+
+  function send(retryId?: string) {
+    const field = chat.format === 'json' ? editor : input
+    field?.focus()
+    void sender.send(chat, {currentUser, onSend, onEditData}, retryId)
+  }
+</script>
+
+<section class="broker-chatroom">
+  <header>
+    <c2-avatar name="Maya Chen" initials="MC" aria-hidden="true"></c2-avatar>
+    <div><strong>Maya Chen</strong><small>Treasury</small></div>
+  </header>
+  <c2-chat-message-list data-left-only={leftOnly} label="Conversation with Maya Chen">
+    <span slot="empty">No messages yet. Say hello to Maya.</span>
+    {#each chat.messages as m (m.id)}
+      <c2-chat-message align={messageSide(m,leftOnly)} data-mine={m.mine}>
+        <span slot="title">{m.sender}</span>
+        {#if showTimes}<span slot="header-time">{m.time}</span>{/if}
+        {#if m.grid}
+          <div class="report" data-type={m.grid.type}>
+            <div class="report-heading">
+              {#if m.grid.type === 'LF'}
+                <c2-badge tone="primary">Request</c2-badge>
+              {:else if m.grid.type === 'trade'}
+                <c2-badge tone="success">Trade</c2-badge>
+              {/if}
+              <strong>{m.grid.title}</strong>
+              {#if m.grid.type === 'trade'}
+                <b>{m.grid.terms}</b>
+                <small>{m.grid.details}</small>
+              {/if}
+              {#if m.grid.link && m.grid.type !== 'LF'}
+                <c2-link-button href={m.grid.link.href} target="_blank" rel="noopener noreferrer">{m.grid.link.label} ↗</c2-link-button>
+              {/if}
+              {#if m.grid.type === 'LF'}
+                <c2-badge tone={m.grid.filled ? 'success' : 'neutral'}>{m.grid.filled ? '✓ ' : ''}{m.grid.status}</c2-badge>
+              {:else if m.grid.type === 'trade'}
+                <c2-badge tone={m.grid.booked ? 'success' : 'neutral'}>{m.grid.booked ? '✓ ' : ''}{m.grid.status}</c2-badge>
+              {/if}
+            </div>
+            {#if m.grid.type === 'LF'}
+              <dl>
+                <div><dt>Side</dt><dd>{m.grid.side}</dd></div>
+                <div><dt>Size</dt><dd>{m.grid.size}</dd></div>
+                <div><dt>Level</dt><dd>{m.grid.level}</dd></div>
+                {#if m.grid.link}
+                  <div>
+                    <dt>Based on</dt>
+                    <dd><c2-link-button href={m.grid.link.href} target="_blank" rel="noopener noreferrer">{m.grid.link.label} ↗</c2-link-button></dd>
+                  </div>
+                {/if}
+              </dl>
+            {:else if m.grid.type === 'value'}
+              <c2-stat value={m.grid.metric}></c2-stat>
+            {:else if m.grid.type === 'chart'}
+              <c2-line-chart aria-label={m.grid.title} label-field="label" x-type="category" points="always" reference-lines={m.grid.references}
+                data={m.grid.points} series={m.grid.series}></c2-line-chart>
+            {:else if m.grid.type === 'table'}
+              <c2-table aria-label={m.grid.title} columns={m.grid.columns} rows={m.grid.rows}>
+                {#each m.grid.cells as cell (cell.slot)}
+                  <span slot={cell.slot} data-tone={cell.tone ?? ''}>{cell.marker}{cell.value}<small>{cell.note}</small></span>
+                {/each}
+              </c2-table>
+            {/if}
+          </div>
+        {:else}
+          <c2-markdown class="bubble" image-policy="click" math="off" breaks value={m.text}></c2-markdown>
+        {/if}
+        <div class="message-actions" slot="emotion">
+          {#if m.edited}<small>Edited</small>{/if}
+          <c2-copy-button label="Copy message" value={m.grid?.json ?? m.text}>Copy<span slot="copied-label">Copied</span></c2-copy-button>
+          {#if m.mine && !m.grid}
+            <c2-inline-edit label="Edit message" multiline controls required blur-action="none" value={m.text}
+              onedit-commit={(event: Event) => sender.edit(m.id, event, onEdit)}>
+              <span slot="preview">Edit</span>
+            </c2-inline-edit>
+          {/if}
+          {#if m.mine && m.grid && !chat.editing}
+            <c2-link-button aria-label="Edit message" {@attach activate(() => sender.editData(m.id))}>Edit</c2-link-button>
+          {/if}
+        </div>
+        {#if m.delivery}
+          <div class="delivery" slot="emotion" role="status">
+            {#if m.delivery.failed}
+              <span>Not sent</span><c2-link-button {@attach activate(() => send(m.id))}>Try again</c2-link-button>
+            {:else}
+              Sending…
+            {/if}
+          </div>
+        {/if}
+      </c2-chat-message>
+    {/each}
+  </c2-chat-message-list>
+  <footer>
+    <div role="status">{#if chat.error}<span>{chat.error}</span>{/if}</div>
+    <div class="composer-pane text-pane" inert={chat.format !== 'text'}>
+      <div>
+        <c2-chat-input bind:this={input} aria-label="Message" placeholder="Write a message… Markdown supported"
+          value={chat.drafts.text} oninput={() => sender.input('text',input!.value)} onsubmit-message={submit}></c2-chat-input>
+      </div>
+    </div>
+    <div class="composer-pane json-pane" inert={chat.format !== 'json'}>
+      <div>
+        {#if !chat.drafts.json}
+          <div class="examples">
+            Examples
+            <c2-link-button aria-label="Table example" {@attach activate(() => sender.example('table'))}>Table</c2-link-button>
+            <c2-link-button aria-label="Chart example" {@attach activate(() => sender.example('chart'))}>Chart</c2-link-button>
+            <c2-link-button aria-label="Value example" {@attach activate(() => sender.example('value'))}>Value</c2-link-button>
+            <c2-link-button aria-label="LF example" title="Looking forward" {@attach activate(() => sender.example('LF'))}>LF</c2-link-button>
+            <c2-link-button aria-label="Trade example" {@attach activate(() => sender.example('trade'))}>Trade</c2-link-button>
+          </div>
+        {/if}
+        {#if chat.jsonOpened}
+          <c2-code-editor bind:this={editor} aria-label="JSON message" language="json" wrap placeholder="Paste or write JSON…"
+            value={chat.drafts.json} error={!!chat.error} oninput={() => sender.input('json',editor!.value)}></c2-code-editor>
+        {/if}
+      </div>
+    </div>
+    <div class="composer-tools">
+      {#if chat.editing}<c2-link-button {@attach activate(() => sender.cancelEdit())}>Cancel</c2-link-button>{/if}
+      <c2-button-group hidden={!!chat.editing} appearance="segmented" aria-label="Message format" value={chat.format} onchange={(event: Event) => sender.format(event)}>
+        <c2-button value="text">Text</c2-button>
+        <c2-button value="json">JSON</c2-button>
+      </c2-button-group>
+      <div class="json-actions" inert={chat.format !== 'json'}>
+        <c2-link-button disabled={!chat.drafts.json.trim()} {@attach activate(() => sender.formatJson())}>Format</c2-link-button>
+        <c2-button aria-label={chat.editing ? 'Save' : 'Send message'} disabled={!chat.drafts.json.trim()} {@attach activate(() => send())}>{#if chat.editing}Save{:else}<svg viewBox="1 -2 25 25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4ZM22 2 11 13"></path></svg>{/if}</c2-button>
+      </div>
+    </div>
+  </footer>
+</section>

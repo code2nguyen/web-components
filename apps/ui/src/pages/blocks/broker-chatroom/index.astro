@@ -1,0 +1,115 @@
+---
+import { examples } from '../../../blocks/broker-chatroom/model'
+import BlockPage from '../../../components/BlockPage.astro'
+import BrokerChatroomPreview from '../../../components/BrokerChatroomPreview.astro'
+import { rawElement } from '../../../utils/raw-element'
+import SiteButton from '../../../components/ui/SiteButton.astro'
+import { brokerChatroom as block } from '../../../blocks/catalog'
+const base = import.meta.env.BASE_URL
+const settings = { history: 'Sample conversation', timestamps: 'Show times', leftOnly: 'Align all messages left' }
+---
+
+<BlockPage {block} hint="ask about the table columns, colors and JSON format">
+  <div slot="settings">
+    <h3>Conversation</h3>
+    <p class="hint">These choices go into your copy. Changing sample history restarts the conversation.</p>
+    <div class="choices">
+      {Object.entries(settings).map(([name, label]) => <Fragment set:html={rawElement('c2-switch', { 'data-initial': name, label })} />)}
+      <SiteButton size="sm" hydrate="defined" variant="ghost" data-defaults>Reset defaults</SiteButton>
+    </div>
+  </div>
+  <BrokerChatroomPreview interactive />
+  <Fragment slot="connect">
+    <h3>3. Send text or JSON</h3>
+    <p>
+      Text supports Markdown. For structured data, select JSON and choose a table, chart or value example. Each mode keeps a separate draft. In the JSON editor,
+      Enter adds a line. Choose Format to indent the data, then select the same Send icon as in Text mode to share it. The following payload is ready to paste
+      into JSON mode.
+    </p>
+    <Fragment
+      set:html={rawElement(
+        'c2-code-viewer',
+        {
+          language: 'json',
+          code: JSON.stringify(examples.chart, null, 2),
+          copyable: true,
+          'dark-theme': 'github-dark-default',
+          wrap: true,
+        },
+        '<span slot="title">orders.json</span>',
+      )}
+    />
+    <p>
+      For a single figure, try <code>{JSON.stringify({ type: 'value', title: 'Orders today', value: 52 })}</code>.
+    </p>
+    <p>
+      Set <code>type</code> to <code>table</code> or <code>chart</code>. Provide a <code>title</code>, <code>columns</code> and a <code>value</code> array of rows
+      with one cell per column. Tables grow to eight rows, then scroll inside the message. Line charts plot one line per row and require numeric cells. Use <code
+        >series</code
+      > to label each row. Cells accept text, numbers or objects with a value, optional note and tone (changed, up or down). An optional link takes a label and an
+      HTTP or HTTPS href.
+    </p>
+    <p>
+      To add a guide to a chart, include a <code>referenceLines</code> array. Each entry draws a line at <code>value</code> or shades a band from <code
+        >value</code
+      > to <code>value2</code>. Optional tones include neutral, info, success, warning and danger. Mark a cell with <code>tone</code> set to <code>changed</code
+      > to highlight its point.
+    </p>
+    <p>
+      Choose <code>LF</code> (looking forward) for a request with side, size, level, status and time. Its optional link appears under “Based on”. Use <code
+        >trade</code
+      > for a confirmation with size, level, desk, time, status and reference. These messages display the supplied details only.
+    </p>
+    <h3>4. Connect your chat</h3>
+    <p>
+      Incoming messages appear on the left and yours on the right. Set <code>align</code> on any message to <code>left</code> or <code>right</code>, or turn on <code
+        >leftOnly</code
+      > for the whole conversation. The <code>mine</code> flag controls who can edit a message. Copy below a data message copies the JSON. Edit opens that message
+      in the JSON editor. Save or cancel to return to your draft.
+    </p>
+    <p>
+      Pass previous messages as <code>initial</code>. Give each an id, sender name, time and mine flag. A text message carries <code>text</code>. A JSON message
+      carries <code>data</code>. Pass the signed-in person’s display name as <code>currentUser</code> and validate incoming messages at the service boundary.
+    </p>
+    <p>
+      Connect <code>onSend(message, signal)</code> for delivery, <code>onEdit(id, text)</code> for text edits, <code>onEditData(id, data)</code> for JSON edits and
+      <code>subscribe(receive)</code> for incoming messages. Return an unsubscribe function from <code>subscribe</code>. Messages appear immediately with
+      “Sending…” beneath them. Resolve <code>onSend</code> to confirm delivery or reject it to show Try again. Use the message ID to avoid duplicate deliveries on
+      retry. In Astro, connect these inside the client island. The demo uses sample data in memory.
+    </p>
+    <p>
+      Built with <a href={base + '/components/code-editor/'}>Code Editor</a>, <a href={base + '/components/markdown/'}>Markdown</a>, <a
+        href={base + '/components/stat/'}>Stat</a
+      >, <a href={base + '/components/table/'}>Table</a>, <a href={base + '/components/line-chart/'}>Line Chart</a>, <a href={base + '/components/inline-edit/'}
+        >Inline Edit</a
+      > and <a href={base + '/components/copy-button/'}>Copy Button</a>.
+    </p>
+  </Fragment>
+</BlockPage>
+<script>
+  import '../../../blocks/broker-chatroom/page'
+</script>
+
+<style>
+  h3 {
+    margin: 0;
+    font-size: 15px;
+  }
+  .hint {
+    color: var(--site-color-on-surface-variant);
+    margin: 0;
+  }
+  .hint {
+    font-size: 13px;
+    line-height: 1.55;
+    margin-top: 10px;
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    margin-top: 12px;
+    font-size: 14px;
+  }
+</style>

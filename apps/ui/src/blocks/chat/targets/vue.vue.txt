@@ -1,0 +1,51 @@
+<script setup lang="ts">
+import { onBeforeUnmount, shallowRef, useTemplateRef } from 'vue'
+/* model */
+
+const props = withDefaults(defineProps<ChatOptions>(), { showTimes: undefined })
+const input = useTemplateRef<HTMLElementTagNameMap['c2-chat-input']>('input')
+const chat = shallowRef(startChat(props.initial))
+const sender = createSender(change => chat.value = change(chat.value))
+onBeforeUnmount(() => sender.cancel())
+
+function edit() {
+  chat.value = { ...chat.value, draft: input.value!.value }
+}
+
+function send(text: string) {
+  input.value?.focus()
+  void sender.send(text, chat.value.failed, props.onSend)
+}
+</script>
+
+<template>
+  <section class="chat-panel">
+    <header>
+      <c2-avatar name="Maya Chen" initials="MC" aria-hidden="true" />
+      <div><strong>Maya Chen</strong><small>Product designer</small></div>
+    </header>
+    <c2-chat-message-list label="Conversation with Maya Chen">
+      <span slot="empty">No messages yet. Say hello to Maya.</span>
+      <c2-chat-message v-for="m in chat.messages" :key="m.id" :align.attr="m.mine ? 'right' : 'left'">
+        <span slot="title">{{ m.mine ? 'You' : 'Maya' }}</span>
+        <span v-if="props.showTimes ?? defaults.timestamps" slot="header-time">{{ m.time }}</span>
+        <span class="bubble">{{ m.text }}</span>
+      </c2-chat-message>
+    </c2-chat-message-list>
+    <footer>
+      <div role="status">
+        <template v-if="chat.sending">Sending…</template>
+        <template v-else-if="chat.failed">
+          <span>Couldn’t send “{{ chat.failed.text }}”</span>
+          <c2-button @click="send(chat.failed.text)">Try again</c2-button>
+        </template>
+      </div>
+      <c2-chat-input ref="input" aria-label="Message" placeholder="Write a message…"
+        :value.prop="chat.draft" @input="edit" @submit-message.prevent="send(chat.draft)">
+        <span slot="toolbar">Shift + Enter for a new line</span>
+      </c2-chat-input>
+    </footer>
+  </section>
+</template>
+
+<style scoped src="./chat.css"></style>

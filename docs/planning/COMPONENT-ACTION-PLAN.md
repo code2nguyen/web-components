@@ -2,7 +2,7 @@
 
 On 2026-11-10 the maintainer accepted every recommendation of [`COMPONENT-CANDIDATES.md`](COMPONENT-CANDIDATES.md). This file turns them into work that several sessions can do at the same time without stepping on each other.
 
-It schedules 266 rows that need code (186 extensions and companions of existing packages, 6 helpers for `@c2n/core`, 74 new packages) and 26 rows that are examples of another row's extension. The other rows are not scheduled: 104 compositions wait for the blocks collection and 8 are already covered. They are listed at the end.
+The original schedule covered 266 rows that need code (186 extensions and companions of existing packages, 6 helpers for `@c2n/core`, 74 new packages) and 26 rows that are examples of another row's extension. The [104 compositions](#blocks-and-interactions) now have a separate delivery plan. Eight rows were already covered.
 
 The rows themselves are not repeated here. A step names its rows by number; the brief for each is its line in the candidates file, where **How it fits** says where the code goes and **Estimated cost** what it may weigh.
 
@@ -27,9 +27,7 @@ title ends with [<step-id>], and delete the step's line from COMPONENT-ACTION-PL
 
 ### Where to start
 
-These wave-1 steps depend on nothing and sit on different tracks, so they can all start today: `table-2`, `description-list-1`, `pivot-table-1`, `highlight-1`, `filter-builder-1`, `recurrence-editor-1`, `import-mapper-1`, `camera-capture-1`, `date-selector-1`, `month-picker-1`, `scheduler-1`, `form-1`, `list-item-1`, `tree-1`, `banner-1`. Their lines are under wave 1 below.
-
-`table` is the longest track (10 steps) and the one most other rows lean on, so keep a session on it continuously.
+For the collections, start with [Quick settings](BLOCKS-AND-INTERACTIONS.md#p1-usability-work) and [the scrubber pilot](BLOCKS-AND-INTERACTIONS.md#delivery-steps). For components, take an outstanding step from the earliest wave that has work left. The collections can progress alongside unrelated component packages.
 
 ## Rules for every step
 
@@ -94,7 +92,7 @@ Steps on different tracks edit different packages, but a few generated files are
 - **scheduler-3** · `c2-scheduler` · dispatch board #305 · +1.2 kB on 38.1 kB · risk medium
 - **scheduler-4** · `c2-scheduler` · shift board #352 · +0.8 kB on 38.1 kB · risk medium
 - **scheduler-5** · `c2-scheduler` · example: on call schedule #302
-- **button-1** · `c2-button` · hold button #325 (companion), progress button #448 · +0.3 kB on 2.4 kB, 1.2 kB new entry · risk low · needs the success and error states listed for `c2-button` in the roadmap
+- **button-1** · `c2-button` · hold button #325 (companion), progress button #448 · +0.3 kB on 2.4 kB, 1.2 kB new entry · risk low · use the [submit feedback interaction](BLOCKS-AND-INTERACTIONS.md#launch-catalog) to decide how to support the roadmap's success and error states
 - **format-number-1** · `c2-format-number` · live value #338 (lazy) · +0.2 kB on 3.2 kB, 1.5 kB lazy · risk medium · needs the rolling-digit mode listed for `c2-format-number` in the roadmap (#37): build both in one module
 - **chart-2** · `@c2n/chart` · combo chart #524 · +1 kB on 37.2 kB · risk medium
 - **chart-4** · `@c2n/chart` · small multiples #526 (companion) · 3 kB new entry · risk medium
@@ -159,7 +157,7 @@ Steps on different tracks edit different packages, but a few generated files are
 - **meter-2** · `c2-meter` · example: linear gauge #373
 - **state-timeline-1** · `c2-state-timeline` · duty status graph #374 · +1 kB on 11.5 kB · risk low
 - **flow-1** · `c2-flow` · energy flow #375 · +0.8 kB on 77.0 kB · risk medium
-- **text-effect-1** · `c2-text-effect` · split flap #377 (lazy) · +0.2 kB on 4.2 kB, 1.5 kB lazy · risk low
+- **text-effect-1** · `c2-text-effect` · split flap #377 (lazy) · +0.2 kB on 4.2 kB, 1.5 kB lazy · risk low · [motion and text checks](BLOCKS-AND-INTERACTIONS.md#component-work)
 - **text-effect-2** · `c2-text-effect` · text proximity #641 (lazy) · +0.2 kB on 4.2 kB, 1.5 kB lazy · risk medium
 - **keypad-1** · `c2-keypad` · virtual keyboard #385 (lazy) · +0.5 kB on 4.8 kB, 2 kB lazy · risk low
 - **money-input-1** · `c2-money-input` · example: discount input #395 · needs the secondary unit listed for `c2-money-input` in the roadmap
@@ -198,7 +196,7 @@ Steps on different tracks edit different packages, but a few generated files are
 - **signature-pad-1** · `c2-signature-pad` · drawing pad #603 · +1 kB on 4.9 kB · risk low
 - **image-cropper-1** · `c2-image-cropper` · focal point #605 · +0.5 kB on 6.4 kB · risk low
 - **context-menu-1** · `c2-context-menu` · pie menu #606 (lazy) · +0.2 kB on 24.2 kB, 3 kB lazy · risk low
-- **card-1** · `c2-card` · tilt #637 (lazy) · +0.1 kB on 2.1 kB, 1 kB lazy · risk medium · needs the pointer glow listed for `c2-card` in the roadmap (#173): build both in one module
+- **card-1** · `c2-card` · tilt #637 (lazy) · +0.1 kB on 2.1 kB, 1 kB lazy · risk medium · after [card glow #173](BLOCKS-AND-INTERACTIONS.md#component-work), reuse its lazy module and measure the incremental cost
 - **scroll-progress-1** · `c2-scroll-progress` · scroll path #642 · +0.5 kB on 2.5 kB · risk low
 
 ### New packages
@@ -265,22 +263,25 @@ Steps on different tracks edit different packages, but a few generated files are
 - **physics-field-1** · new package · physics field #647
 - **theme-panel-1** · new package · theme panel #648
 
-## Not scheduled
+## Work on other tracks
 
 ### Folded into roadmap items
 
 These rows have no host of their own: each is a mode of a component the roadmap already proposes, to build with it.
 
 - live code #564: Roadmap #97 `c2-web-preview` beside a `c2-code-editor`
-- code walkthrough #565: Roadmap `c2-scrolly` with a `c2-code-viewer` as the sticky graphic
 - push to talk #589: Part of the proposed `c2-audio-recorder` (#85)
 - video recorder #596: Build the proposed `c2-audio-recorder` (#85) media-agnostic
 - flashcard #628: A mode of the proposed `c2-card-stack` (#234)
 - scroll sequence #643: A mode of the proposed `c2-scrolly`
 
-### Blocks, waiting for the blocks collection
+### Blocks and interactions
 
-Compositions of existing components. They need a place to live before they can be written: the blocks collection the roadmap plans (its wave-2 gate). Opening that collection is one step of its own, not listed here because it is a docs-site decision.
+Use the [collection plan](BLOCKS-AND-INTERACTIONS.md) for the wave 2 launch, PR order, tests and [priority groups](BLOCKS-AND-INTERACTIONS.md#round-three-backlog). Code walkthrough #565 joins the launch as a block using existing navigation and code highlighting. Its original preset classification keeps it separate from the 104 compositions below. Continuous scroll sequences #643 stay with #236.
+
+Every entry delivered as a block follows the [framework matrix](BLOCKS-AND-INTERACTIONS.md#framework-matrix) and [skill integration workflow](BLOCKS-AND-INTERACTIONS.md#skill-integration). A candidate name here identifies a task. Deliver its source on the Blocks page without creating a component package or publishing a block to npm.
+
+This table is the round-three inventory. Keep the candidate numbers for traceability. Record delivery against the collection slug in the plan. A related demo counts only when it meets the original [candidate brief](COMPONENT-CANDIDATES.md).
 
 | Section                                                  | Rows                                                                                                                                                                                                  |
 | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

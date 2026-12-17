@@ -1,0 +1,126 @@
+.notification-settings {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 470px;
+  margin: auto;
+  padding: clamp(18px, 5%, 28px);
+  background: var(--c2-theme--color-surface, white);
+  color: var(--c2-theme--color-on-surface, #18181b);
+  border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  border-radius: 16px;
+  box-shadow: 0 8px 26px rgb(0 0 0 / 6%);
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  --c2-switch__container--flex-direction: row-reverse;
+  --c2-switch__container--justify-content: space-between;
+  --c2-switch__container--gap: 16px;
+  --c2-switch__label--font-weight: 600;
+  --c2-switch__description--font-size: 13px;
+  --c2-switch__description--color: var(--c2-theme--color-on-surface-variant, #52525b);
+  --c2-save-bar--position: relative;
+  --c2-save-bar--inset-bottom: 0px;
+  --c2-save-bar__container--max-width: 100%;
+  --c2-save-bar__container--width: 100%;
+  --c2-save-bar__container--justify-content: space-between;
+  --c2-save-bar__container--transition-duration: 280ms;
+  --c2-save-bar__container--offset: 14px;
+}
+
+.notification-settings h2 {
+  margin: 0;
+  font:
+    650 20px/1.4 system-ui,
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+
+.notification-settings p {
+  margin: 4px 0 18px;
+  color: var(--c2-theme--color-on-surface-variant, #52525b);
+}
+
+.notification-settings c2-switch {
+  display: flex;
+}
+
+.notification-settings c2-switch + c2-switch {
+  margin-top: 20px;
+}
+
+.notification-settings [data-notification-message] {
+  display: grid;
+  grid-template-rows: 0fr;
+  font-size: 13px;
+}
+
+.notification-settings [data-notification-message]:has([role='status']:not(:empty)) {
+  grid-template-rows: 1fr;
+}
+
+.notification-settings [role='status'] {
+  min-height: 0;
+  overflow: clip;
+}
+
+.notification-settings [role='status']::before {
+  content: '';
+  display: block;
+  height: 22px;
+}
+
+@keyframes notification-confirmation {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.notification-settings .confirmation {
+  animation: notification-confirmation 200ms linear 3s forwards;
+}
+
+/* The save bar floats above a zero-height host. Reveal its space from the top
+   while keeping the buttons anchored below the switches throughout the slide. */
+.notification-settings [data-notification-actions] {
+  --action-space: 98px;
+  height: 0;
+  overflow: clip;
+  overflow-clip-margin: 16px;
+}
+
+.notification-settings [data-notification-actions]::before {
+  content: '';
+  display: block;
+  height: var(--action-space);
+}
+
+.notification-settings [data-notification-actions]:has(c2-save-bar:state(open)) {
+  height: var(--action-space);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .notification-settings [data-notification-actions] {
+    transition: height var(--c2-save-bar__container--transition-duration) ease-in;
+  }
+
+  .notification-settings [data-notification-actions]:has(c2-save-bar:state(open)) {
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .notification-settings [data-notification-message] {
+    transition: grid-template-rows var(--c2-save-bar__container--transition-duration) ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notification-settings .confirmation {
+    animation-duration: 0s;
+  }
+
+  .notification-settings {
+    --c2-save-bar__container--transition-duration: 0ms;
+  }
+}

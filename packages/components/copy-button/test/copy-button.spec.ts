@@ -61,3 +61,19 @@ test('a pinned button stays in its corner while the source scrolls, without styl
   await expect.poll(async () => (await button.boundingBox())!.y).toBeCloseTo(before.y, 0)
   await expect(host).not.toHaveAttribute('style')
 })
+
+test.describe('touch', () => {
+  test.use({ hasTouch: true })
+
+  test('Copy remains available with the server-rendered visibility state', async ({ page, renderScenario }) => {
+    await renderScenario('<div>Shared data<c2-copy-button></c2-copy-button></div>')
+    await clipboard(page)
+    const button = page.getByRole('button', { name: 'Copy', exact: true })
+    // The server has no media queries and sends this button without a hover or keyboard focus state.
+    await button.evaluate((node) => node.classList.remove('is-visible'))
+    await expect(button).toHaveCSS('opacity', '1')
+    await expect(button).toHaveCSS('pointer-events', 'auto')
+    await button.tap()
+    await expect(page.locator('html')).toHaveAttribute('data-clipboard', 'Shared data')
+  })
+})

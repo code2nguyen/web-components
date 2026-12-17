@@ -1,0 +1,250 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import '@c2n/components/react'
+import './broker-chatroom.css'
+/* model */
+
+export default function BrokerChatroom({
+  initial,
+  currentUser,
+  leftOnly = defaults.leftOnly,
+  showTimes = defaults.timestamps,
+  subscribe,
+  onSend,
+  onEdit,
+  onEditData,
+}: ChatOptions) {
+  const [chat, setChat] = useState(() => startChat(initial))
+  const [sender] = useState(() => createSender(setChat))
+  const editor = useRef<HTMLElementTagNameMap['c2-code-editor']>(null)
+  const input = useRef<HTMLElementTagNameMap['c2-chat-input']>(null)
+  useEffect(() => () => sender.cancel(), [sender])
+  useEffect(() => subscribe?.(sender.receive), [subscribe, sender])
+  const { messages } = chat
+
+  function send(retryId?: string) {
+    const field = chat.format === 'json' ? editor : input
+    field.current?.focus()
+    void sender.send(chat, { currentUser, onSend, onEditData }, retryId)
+  }
+
+  const events = {
+    'onsubmit-message': (event: Event) => {
+      event.preventDefault()
+      send()
+    },
+  }
+
+  return (
+    <section className="broker-chatroom">
+      <header>
+        <c2-avatar name="Maya Chen" initials="MC" aria-hidden="true" />
+        <div>
+          <strong>Maya Chen</strong>
+          <small>Treasury</small>
+        </div>
+      </header>
+      <c2-chat-message-list data-left-only={leftOnly} label="Conversation with Maya Chen">
+        <span slot="empty">No messages yet. Say hello to Maya.</span>
+        {messages.map((m) => (
+          <c2-chat-message key={m.id} align={messageSide(m, leftOnly)} data-mine={String(m.mine)}>
+            <span slot="title">{m.sender}</span>
+            {showTimes ? <span slot="header-time">{m.time}</span> : null}
+            {m.grid ? (
+              <div className="report" data-type={m.grid.type}>
+                <div className="report-heading">
+                  {m.grid.type === 'LF' ? <c2-badge tone="primary">Request</c2-badge> : null}
+                  {m.grid.type === 'trade' ? <c2-badge tone="success">Trade</c2-badge> : null}
+                  <strong>{m.grid.title}</strong>
+                  {m.grid.type === 'trade' ? (
+                    <>
+                      <b>{m.grid.terms}</b>
+                      <small>{m.grid.details}</small>
+                    </>
+                  ) : null}
+                  {m.grid.link && m.grid.type !== 'LF' ? (
+                    <c2-link-button href={m.grid.link.href} target="_blank" rel="noopener noreferrer">
+                      {m.grid.link.label} ↗
+                    </c2-link-button>
+                  ) : null}
+                  {m.grid.type === 'LF' ? (
+                    <c2-badge tone={m.grid.filled ? 'success' : 'neutral'}>
+                      {m.grid.filled ? '✓ ' : ''}
+                      {m.grid.status}
+                    </c2-badge>
+                  ) : null}
+                  {m.grid.type === 'trade' ? (
+                    <c2-badge tone={m.grid.booked ? 'success' : 'neutral'}>
+                      {m.grid.booked ? '✓ ' : ''}
+                      {m.grid.status}
+                    </c2-badge>
+                  ) : null}
+                </div>
+                {m.grid.type === 'LF' ? (
+                  <dl>
+                    <div>
+                      <dt>Side</dt>
+                      <dd>{m.grid.side}</dd>
+                    </div>
+                    <div>
+                      <dt>Size</dt>
+                      <dd>{m.grid.size}</dd>
+                    </div>
+                    <div>
+                      <dt>Level</dt>
+                      <dd>{m.grid.level}</dd>
+                    </div>
+                    {m.grid.link ? (
+                      <div>
+                        <dt>Based on</dt>
+                        <dd>
+                          <c2-link-button href={m.grid.link.href} target="_blank" rel="noopener noreferrer">
+                            {m.grid.link.label} ↗
+                          </c2-link-button>
+                        </dd>
+                      </div>
+                    ) : null}
+                  </dl>
+                ) : m.grid.type === 'trade' ? null : m.grid.type === 'value' ? (
+                  <c2-stat value={m.grid.metric} />
+                ) : m.grid.type === 'chart' ? (
+                  <c2-line-chart
+                    aria-label={m.grid.title}
+                    label-field="label"
+                    x-type="category"
+                    points="always"
+                    reference-lines={m.grid.references}
+                    data={JSON.stringify(m.grid.points)}
+                    series={JSON.stringify(m.grid.series)}
+                  ></c2-line-chart>
+                ) : (
+                  <c2-table aria-label={m.grid.title} columns={m.grid.columns} rows={m.grid.rows}>
+                    {m.grid.cells.map((cell) => (
+                      <span slot={cell.slot} data-tone={cell.tone ?? ''} key={cell.slot}>
+                        {cell.marker}
+                        {cell.value}
+                        <small>{cell.note}</small>
+                      </span>
+                    ))}
+                  </c2-table>
+                )}
+              </div>
+            ) : (
+              <c2-markdown className="bubble" image-policy="click" math="off" breaks value={m.text}></c2-markdown>
+            )}
+            <div className="message-actions" slot="emotion">
+              {m.edited ? <small>Edited</small> : null}
+              <c2-copy-button label="Copy message" value={m.grid?.json ?? m.text}>
+                Copy<span slot="copied-label">Copied</span>
+              </c2-copy-button>
+              {m.mine && !m.grid ? (
+                <c2-inline-edit
+                  label="Edit message"
+                  multiline
+                  controls
+                  required
+                  blur-action="none"
+                  value={m.text}
+                  {...{ 'onedit-commit': (event: Event) => sender.edit(m.id, event, onEdit) }}
+                >
+                  <span slot="preview">Edit</span>
+                </c2-inline-edit>
+              ) : null}
+              {m.mine && m.grid && !chat.editing ? (
+                <c2-link-button aria-label="Edit message" onClick={() => sender.editData(m.id)}>
+                  Edit
+                </c2-link-button>
+              ) : null}
+            </div>
+            {m.delivery ? (
+              <div className="delivery" slot="emotion" role="status">
+                {m.delivery.failed ? (
+                  <>
+                    <span>Not sent</span>
+                    <c2-link-button onClick={() => send(m.id)}>Try again</c2-link-button>
+                  </>
+                ) : (
+                  'Sending…'
+                )}
+              </div>
+            ) : null}
+          </c2-chat-message>
+        ))}
+      </c2-chat-message-list>
+      <footer>
+        <div role="status">{chat.error ? <span>{chat.error}</span> : null}</div>
+
+        <div className="composer-pane text-pane" inert={chat.format !== 'text'}>
+          <div>
+            <c2-chat-input
+              ref={input}
+              aria-label="Message"
+              placeholder="Write a message… Markdown supported"
+              value={chat.drafts.text}
+              onInput={(event) => sender.input('text', event.currentTarget.value)}
+              {...events}
+            />
+          </div>
+        </div>
+        <div className="composer-pane json-pane" inert={chat.format !== 'json'}>
+          <div>
+            {!chat.drafts.json ? (
+              <div className="examples">
+                Examples{' '}
+                <c2-link-button aria-label="Table example" onClick={() => sender.example('table')}>
+                  Table
+                </c2-link-button>{' '}
+                <c2-link-button aria-label="Chart example" onClick={() => sender.example('chart')}>
+                  Chart
+                </c2-link-button>
+                <c2-link-button aria-label="Value example" onClick={() => sender.example('value')}>
+                  Value
+                </c2-link-button>
+                <c2-link-button aria-label="LF example" title="Looking forward" onClick={() => sender.example('LF')}>
+                  LF
+                </c2-link-button>
+                <c2-link-button aria-label="Trade example" onClick={() => sender.example('trade')}>
+                  Trade
+                </c2-link-button>
+              </div>
+            ) : null}
+            {chat.jsonOpened ? (
+              <c2-code-editor
+                ref={editor}
+                aria-label="JSON message"
+                language="json"
+                wrap
+                placeholder="Paste or write JSON…"
+                value={chat.drafts.json}
+                error={!!chat.error}
+                onInput={(event) => sender.input('json', event.currentTarget.value)}
+              />
+            ) : null}
+          </div>
+        </div>
+        <div className="composer-tools">
+          {chat.editing ? <c2-link-button onClick={() => sender.cancelEdit()}>Cancel</c2-link-button> : null}
+          <c2-button-group
+            hidden={!!chat.editing}
+            appearance="segmented"
+            aria-label="Message format"
+            value={chat.format}
+            {...{ onchange: (event: Event) => sender.format(event) }}
+          >
+            <c2-button value="text">Text</c2-button>
+            <c2-button value="json">JSON</c2-button>
+          </c2-button-group>
+          <div className="json-actions" inert={chat.format !== 'json'}>
+            <c2-link-button disabled={!chat.drafts.json.trim()} onClick={() => sender.formatJson()}>
+              Format
+            </c2-link-button>
+            <c2-button aria-label={chat.editing ? 'Save' : 'Send message'} disabled={!chat.drafts.json.trim()} onClick={() => send()}>
+              {chat.editing ? 'Save' : <svg viewBox="1 -2 25 25" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4ZM22 2 11 13"></path></svg>}
+            </c2-button>
+          </div>
+        </div>
+      </footer>
+    </section>
+  )
+}

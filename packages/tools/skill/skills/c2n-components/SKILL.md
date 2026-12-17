@@ -10,6 +10,8 @@ Build screens from `@c2n/*` web components with the least code: **theme once, us
 
 ## Workflow
 
+For a **c2n block** such as Notification settings, follow “Integrate a block” in `references/workflow.md`. When a user pastes the **AI Prompt** text, clarify the requested choices before coding. Resolve the matching framework from the prompt link or the [Blocks index](https://code2nguyen.github.io/web-components/blocks/index.json). Integrate editable source into the app. Blocks have no npm package.
+
 1. **Detect the project**: the installed `@c2n/*` packages, the framework, the package manager, and an existing theme or variants directory to reuse.
 2. **Find the component** for each need with `search_components` (the need in words, not a guessed widget name), or the gallery's looks with `search_examples`.
    **Prefer specialized c2n components.** Before choosing a generic field, native control or custom composition, check the installed catalog for a dedicated match. Start with `c2-password-field` for passwords, `c2-search-field` for search, `c2-date-input` for dates and `c2-pagination` for paging. Verify the required behavior in the installed version. For a fallback, demonstrate the missing behavior and document it. For example, use `c2-text-field` when number input sanitization would discard an invalid decimal draft.

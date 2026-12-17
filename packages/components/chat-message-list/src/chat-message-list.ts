@@ -1,6 +1,6 @@
 import { LitElement, html, nothing, unsafeCSS, type PropertyValues } from 'lit'
 import { query, state } from 'lit/decorators.js'
-import { property } from '@c2n/core/lit-helper.js'
+import { property, SlotReplayController } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { hasSlottedContent } from '@c2n/core/dom-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
@@ -101,6 +101,9 @@ export class ChatMessageList extends LitElement {
   @state() private unread = 0
   @state() private empty = true
 
+  // Keep the first render identical to SSR, then reconcile rows assigned before upgrade.
+  private readonly hydration = new SlotReplayController(this, () => this.readMessages())
+
   @query('.c2-chat-message-list__scroller') private scroller?: HTMLElement
   @query('.c2-chat-message-list__content') private content?: HTMLElement
 
@@ -142,7 +145,7 @@ export class ChatMessageList extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>) {
-    if (!this.hasUpdated) this.empty = !hasSlottedContent(this)
+    if (!this.hasUpdated && !this.hydration.hydrating) this.empty = !hasSlottedContent(this)
     if (changed.has('loading') && this.hasUpdated) {
       if (!this.loading) this.loadRequested = false
       // The indicator sits above the messages; showing or hiding it must not move them.
@@ -152,7 +155,7 @@ export class ChatMessageList extends LitElement {
 
   protected override firstUpdated() {
     this.observe()
-    this.scrollToBottom()
+    if (this.scroller) this.scroller.scrollTop = this.scroller.scrollHeight
   }
 
   private observe() {
@@ -195,8 +198,8 @@ export class ChatMessageList extends LitElement {
     this.lastScrollHeight = scrollHeight
   }
 
-  private handleSlotChange(event: Event) {
-    const messages = (event.target as HTMLSlotElement).assignedElements()
+  private readMessages() {
+    const messages = this.renderRoot.querySelector<HTMLSlotElement>('slot:not([name])')!.assignedElements()
     const previousFirst = this.firstMessage
     const previousLast = this.lastMessage
     if (previousFirst && messages[0] !== previousFirst && messages.includes(previousFirst)) {
@@ -250,7 +253,7 @@ export class ChatMessageList extends LitElement {
         <div class="c2-chat-message-list__content" part="content">
           <slot name="start"></slot>
           ${this.loading ? html`<div class="c2-chat-message-list__loading" part="loading"><slot name="loading">${this.msg.t('loading')}</slot></div>` : nothing}
-          <slot @slotchange=${this.handleSlotChange}></slot>
+          <slot @slotchange=${this.readMessages}></slot>
           <div class="c2-chat-message-list__empty" part="empty" ?hidden=${!this.empty}><slot name="empty"></slot></div>
         </div>
       </div>

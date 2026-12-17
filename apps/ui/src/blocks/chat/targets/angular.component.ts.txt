@@ -1,0 +1,64 @@
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, input, signal } from '@angular/core'
+/* model */
+
+@Component({
+  selector: 'app-chat',
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  styleUrl: './chat.css',
+  template: `
+    <section class="chat-panel">
+      <header>
+        <c2-avatar name="Maya Chen" initials="MC" aria-hidden="true" />
+        <div><strong>Maya Chen</strong><small>Product designer</small></div>
+      </header>
+      <c2-chat-message-list label="Conversation with Maya Chen">
+        <span slot="empty">No messages yet. Say hello to Maya.</span>
+        @for (m of chat().messages; track m.id) {
+          <c2-chat-message [attr.align]="m.mine ? 'right' : 'left'">
+            <span slot="title">{{ m.mine ? 'You' : 'Maya' }}</span>
+            @if (showTimes()) { <span slot="header-time">{{ m.time }}</span> }
+            <span class="bubble">{{ m.text }}</span>
+          </c2-chat-message>
+        }
+      </c2-chat-message-list>
+      <footer>
+        <div role="status">
+          @if (chat().sending) { Sending… }
+          @else if (chat().failed; as failed) {
+            <span>Couldn’t send “{{ failed.text }}”</span>
+            <c2-button (click)="composer.focus(); send(failed.text)">Try again</c2-button>
+          }
+        </div>
+        <c2-chat-input #composer aria-label="Message" placeholder="Write a message…"
+          [value]="chat().draft" (input)="edit(composer.value)"
+          (submit-message)="$event.preventDefault(); composer.focus(); send(composer.value)">
+          <span slot="toolbar">Shift + Enter for a new line</span>
+        </c2-chat-input>
+      </footer>
+    </section>
+  `,
+})
+export class ChatComponent {
+  readonly initial = input<Message[]>()
+  readonly showTimes = input(defaults.timestamps)
+  readonly onSend = input<ChatOptions['onSend']>()
+  readonly chat = signal(startChat())
+  private readonly sender = createSender(change => this.chat.update(change))
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.sender.cancel())
+  }
+
+  ngOnInit() {
+    this.chat.set(startChat(this.initial()))
+  }
+
+  edit(draft: string) {
+    this.chat.update(state => ({ ...state, draft }))
+  }
+
+  send(text: string) {
+    void this.sender.send(text, this.chat().failed, this.onSend())
+  }
+}

@@ -1,0 +1,73 @@
+export const frameworks = {
+  html: 'HTML',
+  react: 'React',
+  vue: 'Vue',
+  angular: 'Angular',
+  svelte: 'Svelte',
+  lit: 'Lit',
+  astro: 'Astro',
+} as const
+export type Framework = keyof typeof frameworks
+export const targets = Object.keys(frameworks) as Framework[]
+
+export const notificationSettings = {
+  id: 'notification-settings' as const,
+  title: 'Notification settings',
+  description: 'Choose email updates, save changes or discard edits, and retry a failed save.',
+  category: 'Account',
+  components: ['switch', 'save-bar'],
+  keywords: 'notifications preferences switches toggles undo unsaved changes settings save bar',
+}
+export const chat = {
+  id: 'chat' as const,
+  title: 'Chat',
+  description: 'Send a message, read the conversation and try again if delivery fails.',
+  category: 'Messaging',
+  components: ['chat-message-list', 'chat-message', 'chat-input', 'avatar', 'button'],
+  keywords: 'chat conversation messages history messaging direct message send reply composer retry',
+}
+export const brokerChatroom = {
+  id: 'broker-chatroom' as const,
+  title: 'Broker Chatroom',
+  description: 'Send Markdown text or JSON data. Share tables, line charts, single values, requests and trades.',
+  category: 'Messaging',
+  components: [
+    'chat-message-list',
+    'chat-message',
+    'chat-input',
+    'avatar',
+    'button',
+    'table',
+    'markdown',
+    'copy-button',
+    'inline-edit',
+    'link-button',
+    'button-group',
+    'line-chart',
+    'stat',
+    'code-editor',
+    'badge',
+  ],
+  keywords:
+    'chat conversation messages history messaging direct message send reply composer retry table markdown json rates chart copy edit link trade LF looking forward request',
+}
+export const blocks = [notificationSettings, chat, brokerChatroom]
+
+export interface BlockFile {
+  filename: string
+  label: string
+  language: string
+  source: string
+  revision: string
+}
+
+export interface BlockSource {
+  id: string
+  framework: Framework
+  files: BlockFile[]
+  setup: string
+  usage: string
+  usageLanguage: string
+  version: string
+  fixture: string
+}

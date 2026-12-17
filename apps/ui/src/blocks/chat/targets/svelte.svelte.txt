@@ -1,0 +1,59 @@
+<script lang="ts">
+  import { onDestroy, untrack } from 'svelte'
+  import { on } from 'svelte/events'
+  import './chat.css'
+  /* model */
+
+  let { initial, showTimes = defaults.timestamps, onSend }: ChatOptions = $props()
+  let chat = $state.raw(untrack(() => startChat(initial)))
+  let input: HTMLElementTagNameMap['c2-chat-input']
+  const sender = createSender(change => chat = change(chat))
+  onDestroy(() => sender.cancel())
+
+  // The inner c2-button handles Enter and Space.
+  function retry(button: HTMLElement) {
+    return on(button, 'click', () => {
+      if (chat.failed) send(chat.failed.text)
+    })
+  }
+
+  function submit(event: Event) {
+    event.preventDefault()
+    send(input.value)
+  }
+
+  function send(text: string) {
+    input.focus()
+    void sender.send(text, chat.failed, onSend)
+  }
+</script>
+
+<section class="chat-panel">
+  <header>
+    <c2-avatar name="Maya Chen" initials="MC" aria-hidden="true"></c2-avatar>
+    <div><strong>Maya Chen</strong><small>Product designer</small></div>
+  </header>
+  <c2-chat-message-list label="Conversation with Maya Chen">
+    <span slot="empty">No messages yet. Say hello to Maya.</span>
+    {#each chat.messages as m (m.id)}
+      <c2-chat-message align={m.mine ? 'right' : 'left'}>
+        <span slot="title">{m.mine ? 'You' : 'Maya'}</span>
+        {#if showTimes}<span slot="header-time">{m.time}</span>{/if}
+        <span class="bubble">{m.text}</span>
+      </c2-chat-message>
+    {/each}
+  </c2-chat-message-list>
+  <footer>
+    <div role="status">
+      {#if chat.sending}Sending…
+      {:else if chat.failed}
+        <span>Couldn’t send “{chat.failed.text}”</span>
+        <c2-button {@attach retry}>Try again</c2-button>
+      {/if}
+    </div>
+    <c2-chat-input bind:this={input} aria-label="Message" placeholder="Write a message…"
+      value={chat.draft} oninput={() => chat = { ...chat, draft: input.value }} onsubmit-message={submit}>
+      <span slot="toolbar">Shift + Enter for a new line</span>
+    </c2-chat-input>
+  </footer>
+</section>

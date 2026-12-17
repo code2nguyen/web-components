@@ -1,0 +1,12 @@
+---
+import { BrokerChatroom } from './broker-chatroom'
+
+interface Props {
+  currentUser?: string
+  initial?: InstanceType<typeof BrokerChatroom>['initial']
+  leftOnly?: boolean
+  showTimes?: boolean
+}
+---
+
+<BrokerChatroom client:load {...Astro.props} />

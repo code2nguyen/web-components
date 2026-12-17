@@ -1,0 +1,89 @@
+import { Component, CUSTOM_ELEMENTS_SCHEMA, computed, input, signal, inject, DestroyRef, Injector, afterNextRender } from '@angular/core'
+/* model */
+
+@Component({
+  selector: 'app-notification-settings',
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `
+    <section class="notification-settings">
+      <h2>Email notifications</h2>
+      <p>Choose which updates reach your inbox.</p>
+      @for (field of fields; track field.key) {
+        <c2-switch [name]="field.key" [checked]="draft()[field.key]" [disabled]="saving()"
+          (change)="edit(field.key, $event)">
+          {{ field.label }}
+          <span slot="description">{{ field.description }}</span>
+        </c2-switch>
+      }
+      <div data-notification-message>
+        <div role="status" [class.confirmation]="message() && message() !== saveError"
+          (animationend)="message.set('')">{{ message() }}</div>
+      </div>
+      <div data-notification-actions>
+        <c2-save-bar [open]="dirty()" [saving]="saving()" (save)="save()" (discard)="discard()" />
+      </div>
+    </section>
+  `,
+  styleUrl: './notification-settings.css',
+})
+export class NotificationSettingsComponent {
+  readonly initial = input<Preferences>(defaults)
+  readonly onSave = input<SettingsOptions['onSave']>()
+  readonly fields = fields
+  readonly saveError = saveError
+  private readonly saved = signal(defaults)
+  readonly draft = signal(defaults)
+  readonly dirty = computed(() => changed(this.draft(), this.saved()))
+  readonly saving = signal(false)
+  readonly message = signal('')
+  private readonly injector = inject(Injector)
+  private lastEdited?: HTMLElement
+  private pending?: AbortController
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.pending?.abort())
+  }
+
+  ngOnInit() {
+    this.saved.set({ ...this.initial() })
+    this.draft.set(this.saved())
+  }
+
+  edit(key: keyof Preferences, event: Event) {
+    const control = event.currentTarget as HTMLElementTagNameMap['c2-switch']
+    this.lastEdited = control
+    this.draft.update(draft => ({ ...draft, [key]: control.checked }))
+    if (this.message() !== saveError || !this.dirty()) this.message.set('')
+  }
+
+  private restoreFocus() {
+    afterNextRender(() => restoreSwitchFocus(this.lastEdited), { injector: this.injector })
+  }
+
+  discard() {
+    this.draft.set(this.saved())
+    this.message.set('Changes discarded.')
+    this.restoreFocus()
+  }
+
+  async save() {
+    if (this.saving() || !this.dirty()) return
+    const request = new AbortController()
+    this.pending = request
+    this.saving.set(true)
+    const persist = this.onSave()
+    try {
+      await persist?.({ ...this.draft() }, request.signal)
+      if (request.signal.aborted) return
+      this.saved.set(this.draft())
+      this.message.set(persist ? 'Preferences saved.' : 'Saved until you leave.')
+      this.restoreFocus()
+    } catch {
+      if (!request.signal.aborted) this.message.set(saveError)
+    } finally {
+      this.pending = undefined
+      this.saving.set(false)
+    }
+  }
+}

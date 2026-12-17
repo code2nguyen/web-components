@@ -1,4 +1,5 @@
 ---
+import { rawElement } from '../utils/raw-element'
 import type { TableColumnConfig, TableRow } from '@c2n/components/table'
 
 interface Props {
@@ -56,7 +57,7 @@ const columns = variant === 'capabilities' ? capabilitiesColumns : apiColumns
 const rows = variant === 'capabilities' ? capabilitiesRows : apiRows
 ---
 
-<c2-table stripe class={`chart-overview-table chart-overview-table--${variant}`} columns={JSON.stringify(columns)} rows={JSON.stringify(rows)}></c2-table>
+<Fragment set:html={rawElement('c2-table', { stripe: true, class: `chart-overview-table chart-overview-table--${variant}`, columns, rows })} />
 
 <script>
   import '@c2n/components/table'
