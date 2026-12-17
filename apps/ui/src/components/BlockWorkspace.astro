@@ -30,7 +30,7 @@ const views = rawElement(
       <SiteSelect hydrate="defined" label="Framework" data-framework value="html">
         <Fragment set:html={targets.map((id) => rawElement('c2-list-item', { value: id }, frameworks[id])).join('')} />
       </SiteSelect>
-      <SiteButton hydrate="defined" disabled data-ai>Use with AI</SiteButton>
+      <SiteButton hydrate="defined" disabled data-ai>AI Prompt</SiteButton>
     </div>
   </div>
   <div role="status" data-feedback></div>

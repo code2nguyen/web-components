@@ -22,7 +22,7 @@ function renderFiles(files: BlockFile[], request?: string) {
     ${
       request
         ? html`<c2-code-viewer data-request tabindex="0" language="plaintext" .code=${request} wrap>
-            <span slot="title">AI prompt</span>
+            <span slot="title">AI Prompt</span>
           </c2-code-viewer>`
         : nothing
     }

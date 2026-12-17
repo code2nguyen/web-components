@@ -22,7 +22,7 @@ For an open request, share a short working spec before building. Use existing co
 ## 2. Design and choose an implementation
 
 1. Check component availability, slots, properties, events, accessible names, theme tokens and relevant gallery examples with c2n MCP or built manifests. Map each UI action to a real API. Use the site wrappers for docs controls and public `@c2n/components/<name>` imports in copied files.
-2. Sketch the content hierarchy and important state transitions for a narrow phone and desktop. Keep the preview full-width and free of redundant cards. Use the existing workspace for Preview, Source, optional Customize, the framework selector and Use with AI. Preserve the 36px toolbar and 32px inner segments.
+2. Sketch the content hierarchy and important state transitions for a narrow phone and desktop. Keep the preview full-width and free of redundant cards. Use the existing workspace for Preview, Source, optional Customize, the framework selector and AI Prompt. Preserve the 36px toolbar and 32px inner segments.
 3. Pick one interactive preview and a common behavior contract. Share data definitions, pure transformations and scoped styles where useful. Give each framework its own reactive view, event bindings and teardown. A consumer must receive complete local source without an npm block package, docs-only helpers or runtime calls to the docs site.
 4. Plan the files, relative imports, usage, dependencies and rendering boundary per target before authoring templates. Decide how to cancel pending work, isolate instances and restore keyboard focus without moving focus away from someone who already left the block.
 
@@ -34,7 +34,7 @@ For an open request, share a short working spec before building. Use existing co
 - Use a visible file tab per required file in **Source**. Each code viewer owns the filename, highlighting and copy action. Keep global Copy code out of the toolbar. Changing frameworks preserves the live draft and compatible defaults. Changing tabs never resets the preview. Keep preview simulations local and explain unusual controls with accessible help.
 - Use plain language in feedback. For transient confirmations follow the gallery’s three-second delay, fade and reduced-motion behavior. Keep actionable errors visible through edits and retries until resolved. Never let a stale timer or async response replace newer state.
 
-## 4. Author the Use with AI prompt
+## 4. Write the AI Prompt text
 
 This button copies a short plain-language prompt for the recipient’s coding assistant. It must work without the skill installed. Include the block purpose, selected framework, link to that target’s JSON record, optional non-sensitive defaults and the instruction to use the c2n-components skill if available. Never paste code, file bodies or the user's live data into the prompt.
 

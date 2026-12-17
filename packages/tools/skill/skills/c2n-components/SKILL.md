@@ -10,7 +10,7 @@ Build screens from `@c2n/*` web components with the least code: **theme once, us
 
 ## Workflow
 
-For a **c2n block** such as Notification settings, follow “Integrate a block” in `references/workflow.md`. For a **Use with AI** prompt, clarify the requested choices before coding. Resolve the matching framework from the prompt link or the [Blocks index](https://code2nguyen.github.io/web-components/blocks/index.json). Integrate editable source into the app. Blocks have no npm package.
+For a **c2n block** such as Notification settings, follow “Integrate a block” in `references/workflow.md`. When a user pastes the **AI Prompt** text, clarify the requested choices before coding. Resolve the matching framework from the prompt link or the [Blocks index](https://code2nguyen.github.io/web-components/blocks/index.json). Integrate editable source into the app. Blocks have no npm package.
 
 1. **Detect the project**: the installed `@c2n/*` packages, the framework, the package manager, and an existing theme or variants directory to reuse.
 2. **Find the component** for each need with `search_components` (the need in words, not a guessed widget name), or the gallery's looks with `search_examples`.
