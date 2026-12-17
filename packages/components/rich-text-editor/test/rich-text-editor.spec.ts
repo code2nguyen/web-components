@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { test, expect, watch, accessible, props, selectBack } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
 import type { RichTextEditor } from '../src/rich-text-editor'
@@ -535,3 +536,13 @@ test('a hidden More button leaves the arrow keys on the tools that show', async 
   // Past the last tool the focus wraps to the first one, not onto the hidden button.
   await expect(tools.first()).toBeFocused()
 })
+
+for (const width of [1280, 375]) {
+  test(`visible labels match accessible names at ${width}px`, async ({ page, renderScenario }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await renderScenario('<c2-rich-text-editor></c2-rich-text-editor>')
+    await expect(page.locator('c2-rich-text-editor')).toBeVisible()
+    const audit = await new AxeBuilder({ page }).withRules(['label-content-name-mismatch']).analyze()
+    expect(audit.violations.flatMap((v) => v.nodes.map((n) => n.target))).toEqual([])
+  })
+}

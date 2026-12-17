@@ -1387,7 +1387,8 @@ export class Scheduler extends LitElement {
     >
       ${movable ? html`<span class="handle start" data-handle="start" aria-hidden="true"></span>` : nothing}
       <span class="event-title">${event.title}</span>
-      <span class="event-time" aria-hidden="true"><span class="full">${time.full}</span><span class="short">${time.short}</span></span>
+      <!-- The compact visual times abbreviate the localized range already spoken in the button name. -->
+      <span class="event-time" aria-hidden="true" data-full=${time.full} data-short=${time.short}></span>
       ${movable ? html`<span class="handle end" data-handle="end" aria-hidden="true"></span>` : nothing}
     </button>`
   }
@@ -1517,46 +1518,51 @@ export class Scheduler extends LitElement {
             return html`<div class="row" role="row" style=${styleMap({ '--lanes': String(row.lanes) })}>
               <div class="resource" role="rowheader">${this.renderResource(row.resource)}</div>
               <div
-                class="lane ${this.editable ? 'editable' : ''}"
+                class="track"
                 role="gridcell"
-                data-resource=${id}
                 @selectstart=${this.handleLaneSelectStart}
-                tabindex=${tabRow === id ? '0' : '-1'}
-                aria-label=${slot ? this.slotName(row.resource, cursor!) : row.resource.label}
-                @focus=${(event: FocusEvent) => {
-                  if (event.target !== event.currentTarget) return
-                  this.cursorVisible = true
-                  this.focusedBar = ''
-                  if (this.cursor?.resource !== id) this.cursor = { resource: id, column: this.defaultColumn(columns) }
-                }}
-                @blur=${(event: FocusEvent) => event.target === event.currentTarget && (this.cursorVisible = false)}
-                @keydown=${(event: KeyboardEvent) => this.handleLaneKey(event, row)}
                 @pointerdown=${(event: PointerEvent) => this.startCreateGesture(event, id)}
                 @pointermove=${this.moveGesture}
                 @pointerup=${(event: PointerEvent) => this.endPointer(event, true)}
                 @pointercancel=${(event: PointerEvent) => this.endPointer(event, false)}
               >
-                ${this.renderBands(range, id)} ${off}
-                ${
-                  block !== nothing
-                    ? html`<div
-                        class="proposal-column ${proposalState(id)} ${this.editable || proposed?.readonly ? '' : 'grab'}"
-                        part="proposal-column"
-                        aria-hidden="true"
-                        style=${proposalStyle}
-                      ></div>`
-                    : nothing
-                }
-                ${this.renderNowMarker(range, 'now')}
-                ${
-                  slot && this.cursorVisible
-                    ? html`<div
-                        class="cursor"
-                        aria-hidden="true"
-                        style=${styleMap({ '--from': String(fractionOf(range, slot.start)), '--to': String(fractionOf(range, slot.end)) })}
-                      ></div>`
-                    : nothing
-                }
+                <div
+                  class="lane ${this.editable ? 'editable' : ''}"
+                  role="group"
+                  data-resource=${id}
+                  tabindex=${tabRow === id ? '0' : '-1'}
+                  aria-label=${slot ? this.slotName(row.resource, cursor!) : row.resource.label}
+                  @focus=${(event: FocusEvent) => {
+                    if (event.target !== event.currentTarget) return
+                    this.cursorVisible = true
+                    this.focusedBar = ''
+                    if (this.cursor?.resource !== id) this.cursor = { resource: id, column: this.defaultColumn(columns) }
+                  }}
+                  @blur=${(event: FocusEvent) => event.target === event.currentTarget && (this.cursorVisible = false)}
+                  @keydown=${(event: KeyboardEvent) => this.handleLaneKey(event, row)}
+                >
+                  ${this.renderBands(range, id)} ${off}
+                  ${
+                    block !== nothing
+                      ? html`<div
+                          class="proposal-column ${proposalState(id)} ${this.editable || proposed?.readonly ? '' : 'grab'}"
+                          part="proposal-column"
+                          aria-hidden="true"
+                          style=${proposalStyle}
+                        ></div>`
+                      : nothing
+                  }
+                  ${this.renderNowMarker(range, 'now')}
+                  ${
+                    slot && this.cursorVisible
+                      ? html`<div
+                          class="cursor"
+                          aria-hidden="true"
+                          style=${styleMap({ '--from': String(fractionOf(range, slot.start)), '--to': String(fractionOf(range, slot.end)) })}
+                        ></div>`
+                      : nothing
+                  }
+                </div>
                 ${row.placed.map((placed) => this.renderBar(placed, row, range, row.lanes, placed.event.id === this.focusedBar))}
                 ${this.renderPreview(range, id)}
               </div>

@@ -83,6 +83,8 @@ export type TableVirtualMode = 'auto' | 'always' | 'never'
 const DEFAULT_MIN_WIDTH = 64
 /** A plain flexible track such as `1fr` or `2.5fr`. */
 const FLEX_TRACK = /^\s*\d*\.?\d+fr\s*$/
+/** A track with a flexible part anywhere in it, such as `2fr` or `minmax(200px, 2fr)`. */
+const HAS_FLEX = /\d\s*fr\b/
 
 const HEADER_ROW = -1
 /** Row index of the summary row in `focusedCell`; body rows are numbered from 0 and the header is `HEADER_ROW`. */
@@ -1581,6 +1583,7 @@ export class Table extends LitElement {
           aria-label=${this.gridLabel || nothing}
           aria-busy=${this.loading || this.#isBootstrapping ? 'true' : 'false'}
           style=${styleMap({ '--_grid-template': this.#gridTemplate(columns) })}
+          @focusin=${this.#handleCellFocus}
           @keydown=${this.#handleKeyDown}
           @dblclick=${this.#handleEditGesture}
           @paste=${this.#handleEditGesture}
@@ -2453,17 +2456,25 @@ export class Table extends LitElement {
   }
 
   #gridTemplate(columns: TableColumnConfig[]): string {
-    return columns
-      .map((column) => {
-        const override = this.widthOverrides[columnKey(column)]
-        if (override) return `${override}px`
-        const width = column.width || '1fr'
-        // A bare `fr` track is `minmax(auto, Nfr)`, and a cell's `auto` minimum is 0 (cells clip), so on a narrow
-        // screen the fixed tracks take everything and the flexible column collapses. Floor it at `minWidth`;
-        // the viewport then scrolls sideways instead.
-        return FLEX_TRACK.test(width) ? `minmax(${column.minWidth ?? DEFAULT_MIN_WIDTH}px, ${width.trim()})` : width
-      })
-      .join(' ')
+    const tracks = columns.map((column) => {
+      const override = this.widthOverrides[columnKey(column)]
+      if (override) return `${override}px`
+      const width = column.width || '1fr'
+      // A bare `fr` track is `minmax(auto, Nfr)`, and a cell's `auto` minimum is 0 (cells clip), so on a narrow
+      // screen the fixed tracks take everything and the flexible column collapses. Floor it at `minWidth`;
+      // the viewport then scrolls sideways instead.
+      return FLEX_TRACK.test(width) ? `minmax(${column.minWidth ?? DEFAULT_MIN_WIDTH}px, ${width.trim()})` : width
+    })
+    // Resizing a flexible column pins it to pixels. When that leaves no flexible track although the columns had one,
+    // the grid would stop filling the table and shrink to the sum of its columns. Let the last column take up the
+    // slack instead: it keeps its width as a floor, and the grid still scrolls sideways once the columns outgrow it.
+    const hadFlex = columns.some((column) => HAS_FLEX.test(column.width || '1fr'))
+    if (hadFlex && !tracks.some((track) => HAS_FLEX.test(track))) {
+      const last = tracks.length - 1
+      // `minmax()` takes no `fit-content()`, `minmax()` or `repeat()` as its minimum: leave such a track alone.
+      if (!/^\s*(fit-content|minmax|repeat)\(/.test(tracks[last])) tracks[last] = `minmax(${tracks[last]}, 1fr)`
+    }
+    return tracks.join(' ')
   }
 
   #pinPlacements(columns: TableColumnConfig[]): Map<string, PinPlacement> {
@@ -3137,6 +3148,15 @@ export class Table extends LitElement {
     handle.addEventListener('pointermove', move)
     handle.addEventListener('pointerup', finish)
     handle.addEventListener('pointercancel', finish)
+  }
+
+  // Direct focus (including returning from a dialog) can bypass both clicks and grid navigation.
+  #handleCellFocus = (event: FocusEvent) => {
+    const cell = event.composedPath()[0]
+    if (!(cell instanceof HTMLElement) || cell.getRootNode() !== this.renderRoot || !cell.matches('.row--body > .cell[aria-colindex]')) return
+    const row = Number(cell.parentElement?.getAttribute('aria-rowindex')) - 2
+    const column = Number(cell.getAttribute('aria-colindex')) - 1
+    if (row >= 0 && column >= 0 && (this.focusedCell.row !== row || this.focusedCell.column !== column)) this.focusedCell = { row, column }
   }
 
   #handleKeyDown = (event: KeyboardEvent) => {

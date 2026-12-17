@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { accessible, expect, test } from '../../../../tests/component-fixture'
 import type { Upload } from '../src/upload'
@@ -451,3 +452,13 @@ test('a refused file is reported in the language of the page', async ({ page, re
   await paste(upload.locator('.dropzone'), [{ name: 'photo.png', type: 'image/png' }])
   await expect(upload.locator('[part="errors"]')).toContainText('photo.png n’est pas d’un type accepté.')
 })
+
+for (const width of [1280, 375]) {
+  test(`visible labels match accessible names at ${width}px`, async ({ page, renderScenario }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await renderScenario('<c2-upload accept=".txt"></c2-upload>')
+    await expect(page.locator('c2-upload')).toBeVisible()
+    const audit = await new AxeBuilder({ page }).withRules(['label-content-name-mismatch']).analyze()
+    expect(audit.violations.flatMap((v) => v.nodes.map((n) => n.target))).toEqual([])
+  })
+}

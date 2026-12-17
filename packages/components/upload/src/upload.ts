@@ -631,7 +631,7 @@ export class Upload extends LitElement {
         class=${classMap({ picker: true, dropzone: true, 'dropzone--dragging': this.dragging })}
         role="button"
         tabindex=${this.effectiveDisabled ? -1 : 0}
-        aria-label=${this.ariaLabel || this.field.label || this.msg.t('label')}
+        aria-label=${this.ariaLabel || this.field.label || nothing}
         aria-describedby=${this.field.describedBy()}
         aria-invalid=${this.field.invalid ? 'true' : nothing}
         aria-disabled=${this.effectiveDisabled ? 'true' : 'false'}
