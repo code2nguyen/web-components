@@ -1,0 +1,206 @@
+<script setup lang="ts">
+import { onBeforeUnmount, shallowRef, useTemplateRef, watch, onMounted } from 'vue'
+/* model */
+
+const props = withDefaults(defineProps<ChatOptions>(), { showTimes: undefined, leftOnly: undefined })
+const input = useTemplateRef<HTMLElementTagNameMap['c2-chat-input']>('input')
+const chat = shallowRef(startChat(props.initial))
+const sender = createSender((change) => (chat.value = change(chat.value)))
+onMounted(() => {
+  watch(
+    () => props.subscribe,
+    (subscribe, _, onCleanup) => {
+      if (subscribe) onCleanup(subscribe(sender.receive))
+    },
+    { immediate: true },
+  )
+})
+onBeforeUnmount(() => sender.cancel())
+
+const editor = useTemplateRef<HTMLElementTagNameMap['c2-code-editor']>('editor')
+
+function send(retryId?: string) {
+  const field = chat.value.format === 'json' ? editor : input
+  field.value?.focus()
+  void sender.send(chat.value, props, retryId)
+}
+</script>
+
+<template>
+  <section class="broker-chatroom">
+    <header>
+      <c2-avatar name="Maya Chen" initials="MC" aria-hidden="true" />
+      <div>
+        <strong>Maya Chen</strong>
+        <small>Treasury</small>
+      </div>
+    </header>
+    <c2-chat-message-list :data-left-only="props.leftOnly ?? defaults.leftOnly" label="Conversation with Maya Chen">
+      <span slot="empty">No messages yet. Say hello to Maya.</span>
+      <c2-chat-message v-for="m in chat.messages" :key="m.id" :align.attr="messageSide(m, props.leftOnly)">
+        <span slot="title">{{ m.sender }}</span>
+        <template v-if="props.showTimes ?? defaults.timestamps">
+          <span slot="header-time">{{ m.time }}</span>
+        </template>
+        <template v-if="m.grid">
+          <div class="report" :data-type="m.grid.type">
+            <div class="report-heading">
+              <template v-if="m.grid.type === 'LF'">
+                <c2-badge tone="primary">Request</c2-badge>
+              </template>
+              <template v-if="m.grid.type === 'trade'">
+                <c2-badge tone="success">Trade</c2-badge>
+              </template>
+              <strong>{{ m.grid.title }}</strong>
+              <template v-if="m.grid.type === 'trade'">
+                <b>{{ m.grid.terms }}</b>
+                <small>{{ m.grid.details }}</small>
+              </template>
+              <template v-if="m.grid.link && m.grid.type !== 'LF'">
+                <c2-link-button :href="m.grid.link.href" target="_blank" rel="noopener noreferrer">{{ m.grid.link.label }} ↗</c2-link-button>
+              </template>
+              <template v-if="m.grid.type === 'LF'">
+                <c2-badge :tone="m.grid.filled ? 'success' : 'neutral'">{{ m.grid.filled ? '✓ ' : '' }}{{ m.grid.status }}</c2-badge>
+              </template>
+              <template v-if="m.grid.type === 'trade'">
+                <c2-badge :tone="m.grid.booked ? 'success' : 'neutral'">{{ m.grid.booked ? '✓ ' : '' }}{{ m.grid.status }}</c2-badge>
+              </template>
+            </div>
+            <template v-if="m.grid.type === 'LF'">
+              <dl>
+                <div>
+                  <dt>Side</dt>
+                  <dd>{{ m.grid.side }}</dd>
+                </div>
+                <div>
+                  <dt>Size</dt>
+                  <dd>{{ m.grid.size }}</dd>
+                </div>
+                <div>
+                  <dt>Level</dt>
+                  <dd>{{ m.grid.level }}</dd>
+                </div>
+                <template v-if="m.grid.link">
+                  <div>
+                    <dt>Based on</dt>
+                    <dd>
+                      <c2-link-button :href="m.grid.link.href" target="_blank" rel="noopener noreferrer">{{ m.grid.link.label }} ↗</c2-link-button>
+                    </dd>
+                  </div>
+                </template>
+              </dl>
+            </template>
+
+            <c2-stat v-else-if="m.grid.type === 'value'" :value="m.grid.metric" />
+            <template v-else-if="m.grid.type === 'chart'">
+              <c2-line-chart
+                :aria-label="m.grid.title"
+                label-field="label"
+                x-type="category"
+                points="always"
+                :reference-lines.attr="m.grid.references"
+                :data="m.grid.points"
+                :series="m.grid.series"
+              ></c2-line-chart>
+            </template>
+            <template v-else-if="m.grid.type === 'table'">
+              <c2-table :aria-label="m.grid.title" :columns="m.grid.columns" :rows="m.grid.rows">
+                <span v-for="cell in m.grid.cells" :key="cell.slot" :slot="cell.slot" :data-tone="cell.tone ?? ''">
+                  {{ cell.marker }}{{ cell.value }}
+                  <small>{{ cell.note }}</small>
+                </span>
+              </c2-table>
+            </template>
+          </div>
+        </template>
+        <template v-else>
+          <c2-markdown class="bubble" image-policy="click" math="off" breaks :value="m.text"></c2-markdown>
+        </template>
+        <div class="message-actions" slot="emotion">
+          <template v-if="m.edited"><small>Edited</small></template>
+          <c2-copy-button label="Copy message" :value="m.grid?.json ?? m.text">
+            Copy
+            <span slot="copied-label">Copied</span>
+          </c2-copy-button>
+          <template v-if="m.mine && !m.grid">
+            <c2-inline-edit
+              label="Edit message"
+              multiline
+              controls
+              required
+              blur-action="none"
+              :value="m.text"
+              @edit-commit="sender.edit(m.id, $event, props.onEdit)"
+            >
+              <span slot="preview">Edit</span>
+            </c2-inline-edit>
+          </template>
+          <c2-link-button v-if="m.mine && m.grid && !chat.editing" aria-label="Edit message" @click="sender.editData(m.id)">Edit</c2-link-button>
+        </div>
+        <div v-if="m.delivery" class="delivery" slot="emotion" role="status">
+          <template v-if="m.delivery.failed">
+            <span>Not sent</span>
+            <c2-link-button @click="send(m.id)">Try again</c2-link-button>
+          </template>
+          <template v-else>Sending…</template>
+        </div>
+      </c2-chat-message>
+    </c2-chat-message-list>
+    <footer>
+      <div role="status">
+        <span v-if="chat.error">{{ chat.error }}</span>
+      </div>
+
+      <div class="composer-pane text-pane" :inert="chat.format !== 'text'">
+        <div>
+          <c2-chat-input
+            ref="input"
+            aria-label="Message"
+            placeholder="Write a message… Markdown supported"
+            :value="chat.drafts.text"
+            @input="sender.input('text', input!.value)"
+            @submit-message.prevent="send()"
+          />
+        </div>
+      </div>
+      <div class="composer-pane json-pane" :inert="chat.format !== 'json'">
+        <div>
+          <template v-if="!chat.drafts.json">
+            <div class="examples">
+              Examples
+              <c2-link-button aria-label="Table example" @click="sender.example('table')">Table</c2-link-button>
+              <c2-link-button aria-label="Chart example" @click="sender.example('chart')">Chart</c2-link-button>
+              <c2-link-button aria-label="Value example" @click="sender.example('value')">Value</c2-link-button>
+              <c2-link-button aria-label="LF example" title="Looking forward" @click="sender.example('LF')">LF</c2-link-button>
+              <c2-link-button aria-label="Trade example" @click="sender.example('trade')">Trade</c2-link-button>
+            </div>
+          </template>
+          <c2-code-editor
+            v-if="chat.jsonOpened"
+            ref="editor"
+            aria-label="JSON message"
+            language="json"
+            wrap
+            placeholder="Paste or write JSON…"
+            :value="chat.drafts.json"
+            :error="!!chat.error"
+            @input="sender.input('json', editor!.value)"
+          />
+        </div>
+      </div>
+      <div class="composer-tools">
+        <c2-link-button v-if="chat.editing" @click="sender.cancelEdit()">Cancel</c2-link-button>
+        <c2-button-group :hidden="!!chat.editing" appearance="segmented" aria-label="Message format" :value="chat.format" @change="sender.format($event)">
+          <c2-button value="text">Text</c2-button>
+          <c2-button value="json">JSON</c2-button>
+        </c2-button-group>
+        <div class="json-actions" :inert="chat.format !== 'json'">
+          <c2-link-button :disabled="!chat.drafts.json.trim()" @click="sender.formatJson()">Format</c2-link-button>
+          <c2-button :aria-label="chat.editing ? 'Save' : 'Send message'" :disabled="!chat.drafts.json.trim()" @click="send()"><span v-if="chat.editing">Save</span><svg v-else viewBox="1 -2 25 25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4ZM22 2 11 13"></path></svg></c2-button>
+        </div>
+      </div>
+    </footer>
+  </section>
+</template>
+
+<style scoped src="./broker-chatroom.css"></style>

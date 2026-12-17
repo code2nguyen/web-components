@@ -1,0 +1,58 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import '@c2n/components/react'
+import './chat.css'
+/* model */
+
+export default function Chat({ initial, showTimes = defaults.timestamps, onSend }: ChatOptions) {
+  const [chat, setChat] = useState(() => startChat(initial))
+  const [sender] = useState(() => createSender(setChat))
+  const input = useRef<HTMLElementTagNameMap['c2-chat-input']>(null)
+  useEffect(() => () => sender.cancel(), [sender])
+  const { messages, draft, sending, failed } = chat
+
+  function send(text: string) {
+    input.current?.focus()
+    void sender.send(text, failed, onSend)
+  }
+
+  const events = {
+    'onsubmit-message': (event: Event) => {
+      event.preventDefault()
+      send((event as CustomEvent<string>).detail)
+    },
+  }
+
+  return (
+    <section className="chat-panel">
+      <header>
+        <c2-avatar name="Maya Chen" initials="MC" aria-hidden="true" />
+        <div><strong>Maya Chen</strong><small>Product designer</small></div>
+      </header>
+      <c2-chat-message-list label="Conversation with Maya Chen">
+        <span slot="empty">No messages yet. Say hello to Maya.</span>
+        {messages.map(m => (
+          <c2-chat-message key={m.id} align={m.mine ? 'right' : 'left'}>
+            <span slot="title">{m.mine ? 'You' : 'Maya'}</span>
+            {showTimes && <span slot="header-time">{m.time}</span>}
+            <span className="bubble">{m.text}</span>
+          </c2-chat-message>
+        ))}
+      </c2-chat-message-list>
+      <footer>
+        <div role="status">{sending ? 'Sending…' : failed && <>
+          <span>Couldn’t send “{failed.text}”</span>
+          <c2-button onClick={() => send(failed.text)}>Try again</c2-button>
+        </>}</div>
+        <c2-chat-input ref={input} aria-label="Message" placeholder="Write a message…"
+          value={draft} {...events} onInput={event => {
+            const value = event.currentTarget.value
+            setChat(state => ({ ...state, draft: value }))
+          }}>
+          <span slot="toolbar">Shift + Enter for a new line</span>
+        </c2-chat-input>
+      </footer>
+    </section>
+  )
+}

@@ -13,6 +13,13 @@ c2n provides two complementary tools for coding agents:
 
 When MCP is unavailable, the skill uses a compact bundled catalog for component discovery and reads installed packages' `custom-elements.json` manifests for exact, version-correct APIs. MCP can also run by itself, but installing both gives an agent the component facts and the conventions for applying them well.
 
+## Integrate a block
+
+Open [Notification settings](/web-components/blocks/notification-settings/), choose your framework and set the starting preferences.
+Select **AI Prompt** to copy a prompt with a link to the selected framework’s source. Paste it into your coding agent. The prompt asks the agent to clarify your panel title, settings, defaults and save behavior before writing code. You can choose a switch, a single choice or multiple choices for each setting. If the agent cannot reach the link, provide the files from **Source**.
+It uses the app's existing theme and preferences service when available. Without a service, the example keeps changes in memory.
+For manual integration, open **Source**, select each file tab and use the copy button next to its filename. Save the files together so their relative imports work.
+
 ## Install both skills with the skills CLI
 
 Use the [skills CLI](https://skills.sh/docs/cli) for `c2n-components` (building and theming UI) and `c2n-upgrade` (migrating an app to a newer c2n release). Run this from your project root and select your agent if prompted.

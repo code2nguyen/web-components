@@ -1,0 +1,60 @@
+---
+import BlockPreview from './BlockPreview.astro'
+import SiteButton from './ui/SiteButton.astro'
+import { BrokerChatroom } from '../blocks/broker-chatroom/targets/broker-chatroom'
+const { interactive = false } = Astro.props
+---
+
+<BlockPreview {interactive} broker action="send">
+  <BrokerChatroom client:load />
+  <SiteButton slot="tools" variant="subtle" size="sm" hydrate="defined" data-receive-chart>Receive chart</SiteButton>
+  <Fragment slot="help">
+    <strong>Test a delivery error</strong>
+    Turn this on, then send a message. The first attempt will fail and the switch will turn off. The message stays in the conversation. Select Try again beneath it
+    to resend it without changing your current draft.
+  </Fragment>
+</BlockPreview>
+
+<script>
+  import { rates, tenors } from '../blocks/broker-chatroom/model'
+  import type { BrokerChatroom } from '../blocks/broker-chatroom/targets/broker-chatroom'
+  import type { Switch } from '@c2n/components/switch'
+  for (const preview of document.querySelectorAll<HTMLElement>('[data-broker-preview]')) {
+    const chat = preview.querySelector<InstanceType<typeof BrokerChatroom>>('app-broker-chatroom')!
+    const fail = preview.querySelector<Switch>('[data-fail]')
+    const trigger = preview.querySelector('[data-receive-chart]')
+    chat.subscribe = (receive) => {
+      const receiveChart = () => {
+        const updated: (number | { value: number; tone: 'up' | 'down'; note: string })[] = [...rates]
+        updated[1] = { value: 2.8, tone: 'up', note: 'was 2.76' }
+        updated[5] = { value: 3.12, tone: 'down', note: 'was 3.17' }
+        receive({
+          type: 'json',
+          sender: 'Maya Chen',
+          mine: false,
+          id: crypto.randomUUID(),
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          data: {
+            type: 'chart',
+            title: 'ACOSS · Updated EUR curve',
+            columns: tenors,
+            series: ['Updated (%)', 'Previous (%)'],
+            referenceLines: [
+              { value: 3, value2: 3.15, tone: 'success' },
+              { value: 3.08, tone: 'info', label: '5M' },
+            ],
+            value: [updated, rates],
+          },
+        })
+      }
+      trigger?.addEventListener('click', receiveChart)
+      return () => trigger?.removeEventListener('click', receiveChart)
+    }
+    chat.onSend = async () => {
+      const reject = fail?.checked
+      if (fail) fail.checked = false
+      await new Promise<void>((resolve) => setTimeout(resolve, 600))
+      if (reject) throw new Error('Simulated failure')
+    }
+  }
+</script>

@@ -1,0 +1,10 @@
+---
+import { NotificationSettings } from './notification-settings'
+
+interface Props {
+  initial?: InstanceType<typeof NotificationSettings>['initial']
+}
+const { initial } = Astro.props
+---
+
+<NotificationSettings client:load {...(initial ? { initial } : {})} />

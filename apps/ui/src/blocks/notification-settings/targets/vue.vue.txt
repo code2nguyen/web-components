@@ -1,0 +1,70 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+/* model */
+
+const props = defineProps<SettingsOptions>()
+const saved = ref({ ...(props.initial ?? defaults) })
+const draft = ref(saved.value)
+const saving = ref(false)
+const message = ref('')
+const dirty = computed(() => changed(draft.value, saved.value))
+let lastEdited: HTMLElement | undefined
+let pending: AbortController | undefined
+onBeforeUnmount(() => pending?.abort())
+
+function edit(key: keyof Preferences, event: Event) {
+  const control = event.currentTarget as HTMLElementTagNameMap['c2-switch']
+  lastEdited = control
+  draft.value = { ...draft.value, [key]: control.checked }
+  if (message.value !== saveError || !dirty.value) message.value = ''
+}
+
+async function discard() {
+  draft.value = saved.value
+  message.value = 'Changes discarded.'
+  await nextTick()
+  restoreSwitchFocus(lastEdited)
+}
+
+async function save() {
+  if (saving.value || !dirty.value) return
+  const request = new AbortController()
+  pending = request
+  saving.value = true
+  const { onSave } = props
+  try {
+    await onSave?.({ ...draft.value }, request.signal)
+    if (request.signal.aborted) return
+    saved.value = draft.value
+    message.value = onSave ? 'Preferences saved.' : 'Saved until you leave.'
+  } catch {
+    if (!request.signal.aborted) message.value = saveError
+  } finally {
+    pending = undefined
+    saving.value = false
+  }
+  await nextTick()
+  if (!dirty.value && !request.signal.aborted) restoreSwitchFocus(lastEdited)
+}
+</script>
+
+<template>
+  <section class="notification-settings">
+    <h2>Email notifications</h2>
+    <p>Choose which updates reach your inbox.</p>
+    <c2-switch v-for="{ key, label, description } in fields" :key="key" :name="key"
+      :checked.prop="draft[key]" :disabled.prop="saving" @change="edit(key, $event)">
+      {{ label }}
+      <span slot="description">{{ description }}</span>
+    </c2-switch>
+    <div data-notification-message>
+      <div role="status" :class="{ confirmation: message && message !== saveError }"
+        @animationend="message = ''">{{ message }}</div>
+    </div>
+    <div data-notification-actions>
+      <c2-save-bar :open.prop="dirty" :saving.prop="saving" @save="save" @discard="discard" />
+    </div>
+  </section>
+</template>
+
+<style scoped src="./notification-settings.css"></style>

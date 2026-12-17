@@ -1,0 +1,29 @@
+---
+import BlockPreview from './BlockPreview.astro'
+import { Chat } from '../blocks/chat/targets/chat'
+const { interactive = false } = Astro.props
+---
+
+<BlockPreview {interactive} action="send">
+  <Chat client:load />
+  <Fragment slot="help">
+    <strong>Test a delivery error</strong>
+    Turn this on, then send a message. The first attempt will fail and the switch will turn off. Your text stays in the message box. Select Try again to resend the
+    original message.
+  </Fragment>
+</BlockPreview>
+
+<script>
+  import type { Chat } from '../blocks/chat/targets/chat'
+  import type { Switch } from '@c2n/components/switch'
+  for (const preview of document.querySelectorAll<HTMLElement>('[data-chat-preview]')) {
+    const chat = preview.querySelector<InstanceType<typeof Chat>>('app-chat')!
+    const fail = preview.querySelector<Switch>('[data-fail]')
+    chat.onSend = async () => {
+      const reject = fail?.checked
+      if (fail) fail.checked = false
+      await new Promise<void>((resolve) => setTimeout(resolve, 600))
+      if (reject) throw new Error('Simulated failure')
+    }
+  }
+</script>

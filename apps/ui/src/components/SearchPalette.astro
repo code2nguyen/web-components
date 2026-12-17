@@ -4,6 +4,7 @@
 // c2-kbd (key hints) and c2-shortcut (⌘K / Ctrl+K, which also works while the user types in a field).
 // Rendered as plain tags (registered by data/chrome-modules.ts): the palette is hidden until opened and has many rows,
 // so SSR'ing every row as an island would only add weight. What stays ours: opening it and resetting the query.
+import { blocks } from '../blocks/catalog'
 import { getCollection } from 'astro:content'
 import { escapeHtml, rawElement } from '../utils/raw-element'
 
@@ -22,6 +23,16 @@ const groups: { heading: string; entries: Entry[] }[] = [
       meta: c.data.category,
       description: c.data.description,
       keywords: `${c.data.description} ${c.data.category} c2-${c.id}`,
+    })),
+  },
+  {
+    heading: 'Blocks',
+    entries: blocks.map((b) => ({
+      href: `${base}/blocks/${b.id}/`,
+      title: b.title,
+      meta: 'Block',
+      description: b.description,
+      keywords: 'blocks ' + b.keywords,
     })),
   },
   {
@@ -65,14 +76,14 @@ const footer =
   `</div>`
 const command = rawElement(
   'c2-command',
-  { class: 'search-palette__command', label: 'Search the documentation', placeholder: 'Search components…' },
-  `<c2-feather-search slot="prefix-icon"></c2-feather-search>${rows}<span slot="empty">No components match.</span>${footer}`,
+  { class: 'search-palette__command', label: 'Search the documentation', placeholder: 'Search documentation…' },
+  `<c2-feather-search slot="prefix-icon"></c2-feather-search>${rows}<span slot="empty">No results.</span>${footer}`,
 )
 const shortcut = rawElement('c2-shortcut', {
   class: 'search-palette__shortcut',
   bindings: JSON.stringify([{ keys: 'mod+k', action: 'open-search', description: 'Search the documentation' }]),
 })
-const palette = rawElement('c2-modal', { class: 'search-palette', label: 'Search components', 'hide-close': true }, command)
+const palette = rawElement('c2-modal', { class: 'search-palette', label: 'Search documentation', 'hide-close': true }, command)
 ---
 
 <Fragment set:html={shortcut + palette} />

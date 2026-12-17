@@ -4,6 +4,7 @@ import DocComponentLayout from '../../layouts/DocComponentLayout.astro'
 import { getCollection, getEntry, render } from 'astro:content'
 import { countGalleryExamples } from '../../utils/gallery'
 import { ComponentConfigurationPanel } from '../../components/configuration/ComponentConfigurationPanel'
+import { blocks } from '../../blocks/catalog'
 
 export async function getStaticPaths() {
   const componentEntries = await getCollection('components')
@@ -16,6 +17,7 @@ export async function getStaticPaths() {
 const { component } = Astro.props
 const { Content: ComponentContent, headings } = await render(component)
 const gallery = await getEntry('gallery', component.id)
+const related = blocks.filter((block) => block.components.includes(component.id))
 ---
 
 <Main title={`${component.data.title} · c2n web components`} description={component.data.description} withSidebar section="components">
@@ -29,5 +31,12 @@ const gallery = await getEntry('gallery', component.id)
   >
     <ComponentConfigurationPanel client:load slot="panel" />
     <ComponentContent />
+    {
+      related.map((block) => (
+        <p>
+          Try this component in the <a href={`${import.meta.env.BASE_URL}/blocks/${block.id}/`}>{block.title} block</a>.
+        </p>
+      ))
+    }
   </DocComponentLayout>
 </Main>

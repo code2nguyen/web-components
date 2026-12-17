@@ -1,0 +1,82 @@
+<header>
+  <c2-avatar name="Maya Chen" initials="MC" aria-hidden="true"></c2-avatar>
+  <div><strong>Maya Chen</strong><small>Treasury</small></div>
+</header>
+<c2-chat-message-list label="Conversation with Maya Chen">
+  <span slot="empty">No messages yet. Say hello to Maya.</span>
+</c2-chat-message-list>
+<template>
+  <c2-chat-message>
+    <span slot="title"></span>
+    <span slot="header-time"></span>
+    <c2-markdown class="bubble" image-policy="click" math="off" breaks></c2-markdown>
+    <div slot="emotion" class="message-actions">
+      <c2-copy-button label="Copy message">Copy<span slot="copied-label">Copied</span></c2-copy-button>
+      <c2-link-button aria-label="Edit message">Edit</c2-link-button>
+      <c2-inline-edit label="Edit message" multiline controls required blur-action="none"><span slot="preview">Edit</span></c2-inline-edit>
+    </div>
+  </c2-chat-message>
+</template>
+<template class="reportTemplate">
+  <div class="report">
+    <div class="report-heading">
+      <strong></strong>
+      <c2-link-button target="_blank" rel="noopener noreferrer"></c2-link-button>
+    </div>
+    <c2-table></c2-table>
+  </div>
+</template>
+<template class="request-details">
+  <dl>
+    <div>
+      <dt>Side</dt>
+      <dd></dd>
+    </div>
+    <div>
+      <dt>Size</dt>
+      <dd></dd>
+    </div>
+    <div>
+      <dt>Level</dt>
+      <dd></dd>
+    </div>
+    <div>
+      <dt>Based on</dt>
+      <dd></dd>
+    </div>
+  </dl>
+</template>
+<footer>
+  <div role="status"></div>
+
+  <div class="composer-pane text-pane">
+    <div>
+      <c2-chat-input aria-label="Message" placeholder="Write a message… Markdown supported"></c2-chat-input>
+    </div>
+  </div>
+  <div class="composer-pane json-pane" inert>
+    <div>
+      <div class="examples" hidden>
+        Examples <c2-link-button aria-label="Table example">Table</c2-link-button><c2-link-button aria-label="Chart example">Chart</c2-link-button>
+        <c2-link-button aria-label="Value example">Value</c2-link-button><c2-link-button aria-label="LF example" title="Looking forward">LF</c2-link-button
+        ><c2-link-button aria-label="Trade example">Trade</c2-link-button>
+      </div>
+      <template class="json-template"
+        ><c2-code-editor aria-label="JSON message" language="json" wrap placeholder="Paste or write JSON…"></c2-code-editor>
+      </template>
+    </div>
+  </div>
+  <div class="composer-tools">
+    <c2-link-button class="cancel-edit" hidden>Cancel</c2-link-button>
+    <c2-button-group appearance="segmented" aria-label="Message format" value="text">
+      <c2-button value="text">Text</c2-button><c2-button value="json">JSON</c2-button>
+    </c2-button-group>
+    <div class="json-actions" inert>
+      <c2-link-button>Format</c2-link-button>
+      <c2-button aria-label="Send message"
+        ><svg viewBox="1 -2 25 25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m22 2-7 20-4-9-9-4ZM22 2 11 13"></path></svg
+      ></c2-button>
+    </div>
+  </div>
+</footer>

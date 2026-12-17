@@ -1,8 +1,26 @@
 # Component roadmap
 
-Candidate primitives for c2n, researched on 2026-10-04: 100 patterns that production design systems ship and c2n lacks, and 68 more seen in real products. Nothing here is decided. Each row starts as **Proposed**; set the Decision cell to **Accept**, **Reject** or **Later** as you validate it, and add a short reason when you reject one.
+The [collections track](#blocks-and-interactions) schedules reusable application examples. The numbered primitive candidates began on 2026-10-04 with 100 patterns from production design systems and 68 from real products. Each candidate starts as **Proposed**. Record **Accept**, **Reject** or **Later** in its Decision cell with a short reason for a rejection.
 
-An accepted item is built with `npm run generate` (see the `new-component` skill) and its row is deleted once it ships; the changelog records what shipped. Components with an open PR are not listed. Keep running totals out of this file: a count of what remains is a line every component PR edits, so two open PRs conflict on it.
+Scaffold an accepted new primitive with `pnpm run generate` (see the `new-component` skill) and delete its row once it ships. The changelog records what shipped. Components with an open PR are not listed. Keep running totals out of this file to avoid conflicts between open PRs.
+
+## Blocks and interactions
+
+**Start here for the next docs-site milestone.** Place **Blocks** immediately beside **Components** in desktop and mobile navigation. Each block ships as editable project source through copy and paste or the existing c2n skill. There is no blocks npm package. A block solves a task inside an application. An interaction demonstrates one action and its feedback. Both export working code using the existing public packages. The [implementation plan](BLOCKS-AND-INTERACTIONS.md) owns the steps, dependencies and tests. The [Aceternity study](ACETERNITY-UI.md) records the evidence.
+
+| Priority | Deliverable                                                                 | Decision and order                                                                                                                                                                                                                      |
+| -------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P1       | [Framework-ready blocks](BLOCKS-AND-INTERACTIONS.md#p1-block-pages)         | **Required for every public block.** Offer HTML, React, Vue, Angular, Svelte, Lit and Astro files. Verify React in Next.js and Svelte in SvelteKit. Start with notification settings.                                                   |
+| P1       | [Copy source or an AI prompt](BLOCKS-AND-INTERACTIONS.md#skill-integration) | **Two equal paths.** Serve the same tested files for manual copying and skill integration. Keep MCP optional and all block code in the receiving project.                                                                               |
+| P1       | [Quick settings](BLOCKS-AND-INTERACTIONS.md#p1-usability-work)              | **Start with the existing studio.** Show a live preview and a few plain-language choices per interaction. Keep technical controls under Advanced. Test the first-time experience on the scrubber.                                       |
+| P1       | Working examples                                                            | **Alongside Quick settings.** Prove the time scrubber works outside the gallery. Use the same source for preview, copy and MCP.                                                                                                         |
+| P1       | Blocks and Interactions launch                                              | **Schedule for the wave 2 gate.** Publish a validated form, settings editor and scroll-driven code walkthrough alongside marker seeking, submit feedback and discard changes. Include search, replay, agent handoff and consumer tests. |
+| P1       | Rich slider value previews                                                  | **Prototype after the scrubber.** Compare an external readout with a thumb renderer in two applications. The collections can launch with the current slider.                                                                            |
+| P2       | Collection expansion                                                        | **Schedule after launch.** Start with generated-result review, voice reply, approvals, product detail and a marketing feature grid. Follow the [prioritized composition backlog](BLOCKS-AND-INTERACTIONS.md#round-three-backlog).       |
+| P2       | Image inspection and card feedback                                          | **Extend existing components.** Lens #172 and pointer glow #173 go through the image and card tracks. Keep tilt #637 optional and share its implementation with glow.                                                                   |
+| P3       | Specialized motion                                                          | **Later.** Split-flap #377, tilt #637, scroll path #642 and continuous scrollytelling #236/#643 follow the simpler examples. Retain the existing package tracks.                                                                        |
+
+The original [delivery waves](#delivery-plan) still govern primitive work. P1 collection infrastructure starts ahead of the wave 2 gate because every block needs it. Collection entries do not require new custom elements. Track them by stable slug in the implementation plan and leave the numbered candidates available for cross-reference.
 
 ## Summary
 
@@ -200,7 +218,7 @@ The inspiration sites could not be fetched from the research environment, only s
 
 ### O. Motion and visual effects
 
-Nothing left to propose here: the beam and the device frame shipped as `c2-beam` and `c2-device-frame`.
+The beam and the device frame shipped as `c2-beam` and `c2-device-frame`. The [visual work](BLOCKS-AND-INTERACTIONS.md#component-work) extends current hosts and demonstrates them in the collections.
 
 ### P. Enterprise data
 
@@ -241,7 +259,7 @@ The verification turned these into changes to an existing component, not new pac
 
 - `c2-textarea`, `c2-text-field`: the `triggers` API of `c2-rich-text-editor` for `@`, `#` and `/` suggestions (#15, #155); an inline suggestion that Tab accepts (#162); a floating-label variant.
 - `c2-number-input`: drag on the label to scrub the value (#203).
-- `c2-slider`: more than two thumbs that share a fixed total (#111); a `distribution` histogram drawn behind the track (#141).
+- `c2-slider`: [rich thumb previews](BLOCKS-AND-INTERACTIONS.md#component-work) (P1 prototype), more than two thumbs that share a fixed total (#111) and a `distribution` histogram drawn behind the track (#141).
 - `c2-rate`: a numbered scale with end labels (#147) and custom symbols such as faces (#148).
 - `c2-query-input`: custom token parsers for dates, `#tags` and priorities (#115).
 - `c2-mask-input`: an IBAN checksum validator (#199). Its docs already list IBAN masks.
@@ -258,11 +276,11 @@ The verification turned these into changes to an existing component, not new pac
 - `c2-heatmap-chart`: already draws cohort triangles (`diagonal`, `cell-labels`) (#183). Document the cohort preset.
 - `c2-map-chart`: an orthographic globe with drag to rotate (#177), and a dotted world-map preset.
 - `c2-working-indicator`: an equalizer indicator (#137).
-- `c2-image`: zoom, pan, rotate and a group gallery in `preview` (#42); a magnifier lens (#172).
+- `c2-image`: zoom, pan, rotate and a group gallery in `preview` (#42), plus a magnifier with a pinnable inspection point (#172, P2).
 - `c2-diff-viewer`: accept or reject each hunk (#163).
 - `c2-timeline`: an actor avatar slot and day groups for activity feeds (#225).
 - `c2-chat-message`: a delivery status (#126).
-- `c2-card`: a pointer-following glow (#173) and shape masks for tickets and coupons (#212).
+- `c2-card`: a pointer-following edge glow (#173, P2), optional tilt (#637, P3) in the same lazy module and shape masks for tickets and coupons (#212).
 
 **Navigation, layout and overlays**
 
@@ -297,20 +315,20 @@ The eight apps in `apps/examples` cover HTML, React, Vue, Angular, SvelteKit and
 
 ## Delivery plan
 
-Everything still listed ships in four waves sorted by priority, in PRs of 3 to 5 components. Wave 1 comes first because later items reuse it: `c2-form-field` (built) wraps every input in waves 2 and 4, and `c2-confirm-dialog` (built) backs destructive actions everywhere.
+The original primitive plan uses four waves sorted by priority. Wave 1 comes first because later items reuse it. `c2-form-field` (built) wraps inputs in waves 2 and 4, and `c2-confirm-dialog` (built) backs destructive actions everywhere. The collections and round-three work have their own PR-sized steps.
 
-| Wave | Scope                | Planned on 2026-10-04 | Gate before the next wave                       |
-| ---- | -------------------- | --------------------- | ----------------------------------------------- |
-| 1    | Foundations (P1)     | 23                    | `c2-form-field` wraps every existing input      |
-| 2    | Business apps (P2)   | 50                    | Blocks collection opens (forms, settings pages) |
-| 3    | Data, media, AI (P2) | 42                    | P3 list re-ranked from `COMPONENT-FEEDBACK.md`  |
-| 4    | Specialized (P3)     | 50                    | —                                               |
+| Wave | Scope                | Planned on 2026-10-04 | Gate before the next wave                                                                             |
+| ---- | -------------------- | --------------------- | ----------------------------------------------------------------------------------------------------- |
+| 1    | Foundations (P1)     | 23                    | `c2-form-field` wraps every existing input                                                            |
+| 2    | Business apps (P2)   | 50                    | [Blocks and Interactions launch](BLOCKS-AND-INTERACTIONS.md#launch-gate) including forms and settings |
+| 3    | Data, media, AI (P2) | 42                    | P3 list re-ranked from `COMPONENT-FEEDBACK.md`                                                        |
+| 4    | Specialized (P3)     | 50                    | —                                                                                                     |
 
 The counts are the plan as researched and are not kept up to date (a running total is a line every component PR would edit); the tables above hold what remains. Each gate has to pass before the next wave starts. No calendar dates are set yet.
 
 **Definition of done for every component**, from the repo's own conventions:
 
-- [ ] Scaffolded with `npm run generate` and added to the root wireit build and `@c2n/theme`
+- [ ] Scaffolded with `pnpm run generate` and included in the Turborepo build and `@c2n/theme`
 - [ ] Presentation exposed only through documented `--c2-*` variables, with defaults that map onto `@c2n/theme` tokens
 - [ ] Host semantics set through `ElementInternals`, no host attributes written; events typed in an `EventMap`
 - [ ] Playwright suite passing in Chromium, Firefox and WebKit

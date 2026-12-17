@@ -1,0 +1,4 @@
+interface:
+  display_name: "Create c2n Blocks"
+  short_description: "Design, implement and test multi-framework c2n blocks"
+  default_prompt: "Use $create-blocks to define and build a chat block for the c2n Blocks gallery."

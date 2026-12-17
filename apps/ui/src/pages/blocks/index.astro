@@ -1,0 +1,97 @@
+---
+import Main from '../../layouts/Main.astro'
+import DocComponentLayout from '../../layouts/DocComponentLayout.astro'
+import NotificationPreview from '../../components/NotificationPreview.astro'
+import BrokerChatroomPreview from '../../components/BrokerChatroomPreview.astro'
+import ChatPreview from '../../components/ChatPreview.astro'
+import SiteButton from '../../components/ui/SiteButton.astro'
+import { frameworks, blocks } from '../../blocks/catalog'
+const previews = { 'notification-settings': NotificationPreview, chat: ChatPreview, 'broker-chatroom': BrokerChatroomPreview }
+---
+
+<Main title="Blocks · c2n web components" withSidebar section="blocks">
+  <DocComponentLayout section="blocks" wide>
+    <header>
+      <h1>Blocks</h1>
+      <p>Try a working section, then copy the source for your framework or let the c2n skill integrate it.</p>
+    </header>
+    {
+      blocks.map((block) => {
+        const href = `${import.meta.env.BASE_URL}/blocks/${block.id}/`
+        const Preview = previews[block.id]
+        return (
+          <article>
+            <Preview />
+            <div>
+              <span class="eyebrow">{block.category}</span>
+              <h2>
+                <a href={href}>{block.title}</a>
+              </h2>
+              <p>{block.description}</p>
+              <ul>
+                {Object.values(frameworks).map((name) => (
+                  <li>{name}</li>
+                ))}
+              </ul>
+              <SiteButton href={href}>View block →</SiteButton>
+            </div>
+          </article>
+        )
+      })
+    }
+  </DocComponentLayout>
+  <style>
+    header {
+      margin-bottom: 36px;
+      max-width: 46rem;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(2.2rem, 5vw, 3.2rem);
+      line-height: 1.1;
+      letter-spacing: -0.04em;
+    }
+    h2 {
+      margin: 8px 0;
+      font-size: 1.65rem;
+      line-height: 1.25;
+      letter-spacing: -0.035em;
+    }
+    h2 a {
+      color: inherit;
+    }
+    p {
+      color: var(--site-color-on-surface-variant);
+      margin: 0;
+    }
+    article {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      gap: clamp(26px, 4vw, 56px);
+      align-items: center;
+    }
+    article + article {
+      margin-top: 40px;
+    }
+    ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      list-style: none;
+      margin: 20px 0 26px;
+      padding: 0;
+    }
+    li {
+      border-radius: 6px;
+      padding: 3px 8px;
+      background: var(--site-color-surface-container-2);
+      color: var(--site-color-on-surface-variant);
+      font-size: 12px;
+    }
+    @media (max-width: 1050px) {
+      article {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</Main>

@@ -1,0 +1,56 @@
+---
+import BlockPage from '../../../components/BlockPage.astro'
+import NotificationPreview from '../../../components/NotificationPreview.astro'
+import SiteButton from '../../../components/ui/SiteButton.astro'
+import { rawElement } from '../../../utils/raw-element'
+import { notificationSettings as block } from '../../../blocks/catalog'
+const base = import.meta.env.BASE_URL
+const settings = { mentions: 'Mentions', replies: 'Replies', digest: 'Weekly digest' }
+---
+
+<BlockPage {block} hint="help you choose the settings, controls and defaults">
+  <div slot="settings">
+    <h3>Starting preferences</h3>
+    <p class="hint">These choices go into your copy and restart the preview.</p>
+    <div class="choices">
+      {Object.entries(settings).map(([name, label]) => <Fragment set:html={rawElement('c2-switch', { 'data-initial': name, label })} />)}
+      <SiteButton size="sm" hydrate="defined" variant="ghost" data-defaults>Reset defaults</SiteButton>
+    </div>
+  </div>
+  <NotificationPreview interactive />
+  <Fragment slot="connect">
+    <h3>3. Connect your preferences</h3>
+    <p>
+      Supply <code>initial</code> when the block mounts. To keep changes after leaving the page, connect <code>onSave(values, signal)</code> to your service. Resolve
+      after saving or throw to keep the draft available for retry. Without a callback, changes stay in memory.
+    </p>
+    <p>Built with <a href={base + '/components/switch/'}>Switch</a> and <a href={base + '/components/save-bar/'}>Save bar</a>.</p>
+  </Fragment>
+</BlockPage>
+<script>
+  import '../../../blocks/notification-settings/page'
+</script>
+
+<style>
+  h3 {
+    margin: 0;
+    font-size: 15px;
+  }
+  .hint {
+    color: var(--site-color-on-surface-variant);
+    margin: 0;
+  }
+  .hint {
+    font-size: 13px;
+    line-height: 1.55;
+    margin-top: 10px;
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    margin-top: 12px;
+    font-size: 14px;
+  }
+</style>

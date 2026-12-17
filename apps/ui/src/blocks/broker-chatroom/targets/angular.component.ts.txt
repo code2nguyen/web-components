@@ -1,0 +1,238 @@
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, inject, input, signal, viewChild, type ElementRef } from '@angular/core'
+/* model */
+
+@Component({
+  selector: 'app-broker-chatroom',
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  styleUrl: './broker-chatroom.css',
+  template: `
+    <section class="broker-chatroom">
+      <header>
+        <c2-avatar name="Maya Chen" initials="MC" aria-hidden="true" />
+        <div>
+          <strong>Maya Chen</strong>
+          <small>Treasury</small>
+        </div>
+      </header>
+      <c2-chat-message-list [attr.data-left-only]="leftOnly()" label="Conversation with Maya Chen">
+        <span slot="empty">No messages yet. Say hello to Maya.</span>
+        @for (m of chat().messages; track m.id) {
+          <c2-chat-message [attr.align]="messageSide(m, leftOnly())">
+            <span slot="title">{{ m.sender }}</span>
+            @if (showTimes()) {
+              <span slot="header-time">{{ m.time }}</span>
+            }
+            @if (m.grid) {
+              <div class="report" [attr.data-type]="m.grid.type">
+                <div class="report-heading">
+                  @if (m.grid.type === 'LF') {
+                    <c2-badge tone="primary">Request</c2-badge>
+                  }
+                  @if (m.grid.type === 'trade') {
+                    <c2-badge tone="success">Trade</c2-badge>
+                  }
+                  <strong>{{ m.grid.title }}</strong>
+                  @if (m.grid.type === 'trade') {
+                    <b>{{ m.grid.terms }}</b>
+                    <small>{{ m.grid.details }}</small>
+                  }
+                  @if (m.grid.link && m.grid.type !== 'LF') {
+                    <c2-link-button [attr.href]="m.grid.link.href" target="_blank" rel="noopener noreferrer">{{ m.grid.link.label }} ↗</c2-link-button>
+                  }
+                  @if (m.grid.type === 'LF') {
+                    <c2-badge [attr.tone]="m.grid.filled ? 'success' : 'neutral'">{{ m.grid.filled ? '✓ ' : '' }}{{ m.grid.status }}</c2-badge>
+                  }
+                  @if (m.grid.type === 'trade') {
+                    <c2-badge [attr.tone]="m.grid.booked ? 'success' : 'neutral'">{{ m.grid.booked ? '✓ ' : '' }}{{ m.grid.status }}</c2-badge>
+                  }
+                </div>
+                @if (m.grid.type === 'LF') {
+                  <dl>
+                    <div>
+                      <dt>Side</dt>
+                      <dd>{{ m.grid.side }}</dd>
+                    </div>
+                    <div>
+                      <dt>Size</dt>
+                      <dd>{{ m.grid.size }}</dd>
+                    </div>
+                    <div>
+                      <dt>Level</dt>
+                      <dd>{{ m.grid.level }}</dd>
+                    </div>
+                    @if (m.grid.link) {
+                      <div>
+                        <dt>Based on</dt>
+                        <dd>
+                          <c2-link-button [attr.href]="m.grid.link.href" target="_blank" rel="noopener noreferrer">{{ m.grid.link.label }} ↗</c2-link-button>
+                        </dd>
+                      </div>
+                    }
+                  </dl>
+                } @else if (m.grid.type === 'value') {
+                  <c2-stat [value]="m.grid.metric" />
+                } @else if (m.grid.type === 'chart') {
+                  <c2-line-chart
+                    [attr.aria-label]="m.grid.title"
+                    label-field="label"
+                    x-type="category"
+                    points="always"
+                    [attr.reference-lines]="m.grid.references"
+                    [data]="m.grid.points"
+                    [series]="m.grid.series"
+                  ></c2-line-chart>
+                } @else if (m.grid.type === 'table') {
+                  <c2-table [attr.aria-label]="m.grid.title" [columns]="m.grid.columns" [rows]="m.grid.rows">
+                    @for (cell of m.grid.cells; track cell.slot) {
+                      <span [attr.slot]="cell.slot" [attr.data-tone]="cell.tone ?? ''">
+                        {{ cell.marker }}{{ cell.value }}
+                        <small>{{ cell.note }}</small>
+                      </span>
+                    }
+                  </c2-table>
+                }
+              </div>
+            } @else {
+              <c2-markdown class="bubble" image-policy="click" math="off" breaks [value]="m.text"></c2-markdown>
+            }
+            <div class="message-actions" slot="emotion">
+              @if (m.edited) {
+                <small>Edited</small>
+              }
+              <c2-copy-button label="Copy message" [value]="m.grid?.json ?? m.text">
+                Copy
+                <span slot="copied-label">Copied</span>
+              </c2-copy-button>
+              @if (m.mine && !m.grid) {
+                <c2-inline-edit
+                  label="Edit message"
+                  multiline
+                  controls
+                  required
+                  blur-action="none"
+                  [value]="m.text"
+                  (edit-commit)="sender.edit(m.id, $event, onEdit())"
+                >
+                  <span slot="preview">Edit</span>
+                </c2-inline-edit>
+              }
+              @if (m.mine && m.grid && !chat().editing) {
+                <c2-link-button aria-label="Edit message" (click)="sender.editData(m.id)">Edit</c2-link-button>
+              }
+            </div>
+            @if (m.delivery) {
+              <div class="delivery" slot="emotion" role="status">
+                @if (m.delivery.failed) {
+                  <span>Not sent</span>
+                  <c2-link-button (click)="send(m.id)">Try again</c2-link-button>
+                } @else {
+                  Sending…
+                }
+              </div>
+            }
+          </c2-chat-message>
+        }
+      </c2-chat-message-list>
+      <footer>
+        <div role="status">
+          @if (chat().error) {
+            <span>{{ chat().error }}</span>
+          }
+        </div>
+
+        <div class="composer-pane text-pane" [inert]="chat().format !== 'text'">
+          <div>
+            <c2-chat-input
+              #composer
+              aria-label="Message"
+              placeholder="Write a message… Markdown supported"
+              [value]="chat().drafts.text"
+              (input)="sender.input('text', composer.value)"
+              (submit-message)="$event.preventDefault(); composer.focus(); send()"
+            ></c2-chat-input>
+          </div>
+        </div>
+        <div class="composer-pane json-pane" [inert]="chat().format !== 'json'">
+          <div>
+            @if (!chat().drafts.json) {
+              <div class="examples">
+                Examples
+                <c2-link-button aria-label="Table example" (click)="sender.example('table')">Table</c2-link-button>
+                <c2-link-button aria-label="Chart example" (click)="sender.example('chart')">Chart</c2-link-button>
+                <c2-link-button aria-label="Value example" (click)="sender.example('value')">Value</c2-link-button>
+                <c2-link-button aria-label="LF example" title="Looking forward" (click)="sender.example('LF')">LF</c2-link-button>
+                <c2-link-button aria-label="Trade example" (click)="sender.example('trade')">Trade</c2-link-button>
+              </div>
+            }
+            @if (chat().jsonOpened) {
+              <c2-code-editor
+                #editor
+                aria-label="JSON message"
+                language="json"
+                wrap
+                placeholder="Paste or write JSON…"
+                [value]="chat().drafts.json"
+                [error]="!!chat().error"
+                (input)="sender.input('json', editor.value)"
+              ></c2-code-editor>
+            }
+          </div>
+        </div>
+        <div class="composer-tools">
+          @if (chat().editing) {
+            <c2-link-button (click)="sender.cancelEdit()">Cancel</c2-link-button>
+          }
+          <c2-button-group
+            [hidden]="!!chat().editing"
+            appearance="segmented"
+            aria-label="Message format"
+            [value]="chat().format"
+            (change)="sender.format($event)"
+          >
+            <c2-button value="text">Text</c2-button>
+            <c2-button value="json">JSON</c2-button>
+          </c2-button-group>
+          <div class="json-actions" [inert]="chat().format !== 'json'">
+            <c2-link-button [disabled]="!chat().drafts.json.trim()" (click)="sender.formatJson()">Format</c2-link-button>
+            <c2-button [attr.aria-label]="chat().editing ? 'Save' : 'Send message'" [disabled]="!chat().drafts.json.trim()" (click)="editorRef()?.nativeElement.focus(); send()">
+              @if (chat().editing) { Save } @else {
+                <svg viewBox="1 -2 25 25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4ZM22 2 11 13"></path></svg>
+              }
+            </c2-button>
+          </div>
+        </div>
+      </footer>
+    </section>
+  `,
+})
+export class BrokerChatroomComponent {
+  readonly currentUser = input<string>()
+  readonly initial = input<Message[]>()
+  readonly editorRef = viewChild<ElementRef<HTMLElementTagNameMap['c2-code-editor']>>('editor')
+  readonly messageSide = messageSide
+  readonly leftOnly = input(defaults.leftOnly)
+  readonly showTimes = input(defaults.timestamps)
+  readonly onEdit = input<ChatOptions['onEdit']>()
+  readonly onEditData = input<ChatOptions['onEditData']>()
+  readonly onSend = input<ChatOptions['onSend']>()
+  readonly subscribe = input<ChatOptions['subscribe']>()
+  readonly chat = signal(startChat())
+  readonly sender = createSender((change) => this.chat.update(change))
+
+  constructor() {
+    effect((onCleanup) => {
+      const subscribe = this.subscribe()
+      if (subscribe) onCleanup(subscribe(this.sender.receive))
+    })
+    inject(DestroyRef).onDestroy(() => this.sender.cancel())
+  }
+
+  ngOnInit() {
+    this.chat.set(startChat(this.initial()))
+  }
+
+  send(retryId?: string) {
+    void this.sender.send(this.chat(), { currentUser: this.currentUser(), onSend: this.onSend(), onEditData: this.onEditData() }, retryId)
+  }
+}
