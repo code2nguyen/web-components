@@ -36,7 +36,7 @@ A list of records to scan, sort, filter, select and act on: orders, users, invoi
 ## Layout
 
 - Columns in the order a reader identifies and then judges a row: the name or number that identifies the record first (pin it when the table scrolls sideways), then status, then figures, then dates, the row's actions last.
-- Text aligns to the start, numbers and amounts to the end (`align`), with the unit in the header or the format, not repeated in each cell. A status is a `c2-badge` or `c2-status-light` with a word, not a colour alone.
+- Text aligns to the start, numbers and amounts to the end (`align`), with the unit in the header or the format, not repeated in each cell. For a record state in a 110px column, render one compact `c2-badge` with visible text per row. For example, use `<c2-badge tone="warning">On hold</c2-badge>`, `<c2-badge tone="info">In review</c2-badge>`, `<c2-badge tone="success">Released</c2-badge>` or `<c2-badge tone="danger">Rejected</c2-badge>`. Use `c2-status-light` with a label for live conditions such as a press being online.
 - Show the columns needed to choose a row, not every field: the rest belongs to the record's page or the detail panel, or behind `c2-view-options`.
 - The toolbar reads search first, then filters, with view options at the far end. The page's main action ("New order") is in the page header, marked `primary`; actions on selected rows are in the `c2-action-bar`, not in the header.
 - Several row actions fold into one `c2-menu` behind a `c2-icon-button` with an `aria-label`; at most one frequent action stays visible in the row.

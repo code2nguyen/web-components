@@ -47,11 +47,21 @@
 );
 
 :host {
-  width: css.cssVar(width);
-  max-width: 100%;
+  // The host takes the available width up to the preferred one (`auto` replaces the percentage width of the
+  // `c2-upload` styles). A fixed width would make an automatic grid track or flex item grow to it, and
+  // `min-inline-size: 0` lets them shrink below the panel's preferred width.
+  width: auto;
+  min-inline-size: 0;
+  max-inline-size: css.cssVar(width);
 }
 
 .checklist {
+  // The preferred width, which a fit-content or inline-block parent sizes the host from; never wider than the host.
+  // The container for the narrow layout is this panel, not the host: inline-size containment on an auto-width host
+  // would size it to 0 in those parents.
+  container-type: inline-size;
+  inline-size: css.cssVar(width);
+  max-inline-size: 100%;
   overflow: hidden;
   border: css.cssVar(border);
   border-radius: css.cssVar(border-radius);
@@ -193,6 +203,7 @@ slot[name='header'] {
   grid-column: 2;
   display: grid;
   gap: 2px;
+  overflow-wrap: anywhere;
   min-width: 0;
 }
 
@@ -201,7 +212,6 @@ slot[name='header'] {
   font-size: css.cssVar(label--font-size);
   font-weight: css.cssVar(label--font-weight);
   line-height: 1.4;
-  overflow-wrap: anywhere;
 }
 
 .optional {
@@ -286,8 +296,4 @@ c2-attachment {
   .files {
     grid-column: 1 / -1;
   }
-}
-
-:host {
-  container-type: inline-size;
 }

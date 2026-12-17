@@ -275,6 +275,8 @@ export class TreeSelect extends LitElement {
   @state() private matchCount = 0
   /** Whether light-DOM rows are present, which switches the tree to the markup mode. */
   @state() private hasMarkupRows = false
+  // The trigger can read data labels from the index. Keep rows once opened to preserve lazy children and expansion.
+  @state() private rowsRequested = false
   /** Bumped whenever the tree's rows may have changed, so the trigger re-reads their labels. */
   @state() private rowsVersion = 0
 
@@ -643,7 +645,9 @@ export class TreeSelect extends LitElement {
     if (!needle) {
       if (this.expandedBeforeSearch) tree.expandedItems = this.expandedBeforeSearch
       this.expandedBeforeSearch = undefined
-      this.labelRenderer = undefined
+      // Keep the label slots after a search. Removing every slot on close makes even non-matching
+      // rows re-resolve their accessible names while the application is processing the selection.
+      if (this.labelRenderer) this.labelRenderer = ({ node }) => node.label ?? node.value
       this.matchCount = 0
       tree.requestUpdate()
       return
@@ -787,7 +791,11 @@ export class TreeSelect extends LitElement {
    * Focus that already left (Tab, a click elsewhere) is not taken back.
    */
   private handleOverlayBeforeToggle(event: Event) {
-    if ((event as ToggleEvent).newState !== 'closed' || !this.focusIsInside()) return
+    if ((event as ToggleEvent).newState === 'open') {
+      this.rowsRequested = true
+      return
+    }
+    if (!this.focusIsInside()) return
     this.restoringFocus = true
     this.button.focus({ preventScroll: true })
     this.restoringFocus = false
@@ -984,7 +992,7 @@ export class TreeSelect extends LitElement {
           .items=${
             // Lit re-sets an object binding on every render, which would put back the `items` the tree replaced when a
             // lazy branch loaded. Only hand the tree new rows when this element's own change.
-            guard([this.items, this.hasMarkupRows], () => (this.hasMarkupRows ? NO_ITEMS : this.items))
+            guard([this.items, this.hasMarkupRows, this.rowsRequested], () => (this.hasMarkupRows || !this.rowsRequested ? NO_ITEMS : this.items))
           }
           .value=${guard([this.stableTreeValue(index)], () => this.lastTreeValue)}
           .loadChildren=${this.loadChildren}

@@ -179,3 +179,58 @@ test('the row status icon is hidden through ::part(status-icon) and reserves no 
   expect(moved.x + moved.width).toBeCloseTo(sideBox.x + sideBox.width, 1)
   expect(Math.abs(moved.y - sideBox.y)).toBeLessThan(1)
 })
+
+test('uploaded evidence fits an intrinsic grid track with long document names at phone width', async ({ page, renderScenario }) => {
+  await page.setViewportSize({ width: 375, height: 740 })
+  const docs = [
+    { id: 'proof', label: 'Proof'.repeat(20), status: 'uploaded' },
+    { id: 'log', label: 'Press log', status: 'uploaded' },
+  ]
+  await renderScenario(
+    `<div style="display:grid;width:300px;grid-template-columns:1fr"><c2-document-checklist disabled requirements='${JSON.stringify(docs)}'></c2-document-checklist></div>`,
+  )
+  const checklist = page.locator('c2-document-checklist')
+  await expect(checklist).toHaveCSS('width', '300px')
+  expect(await checklist.locator('.checklist').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await checklist.evaluate((el) => el.style.setProperty('--c2-document-checklist--width', '260px'))
+  await expect(checklist).toHaveCSS('width', '260px')
+})
+
+test('read-only evidence keeps statuses legible without file controls', async ({ page, renderScenario }) => {
+  await renderScenario(markup('readonly'))
+  const checklist = page.locator('c2-document-checklist')
+  await expect(checklist.locator('.checklist')).toHaveCSS('opacity', '1')
+  await expect(checklist.getByText('2 of 5 required documents provided')).toBeVisible()
+  await expect(checklist.getByRole('button')).toHaveCount(0)
+  await expect(checklist.locator('input')).toBeDisabled()
+  expect(await checklist.evaluate((el: DocumentChecklist) => el.addFiles([new File(['x'], 'x.pdf')], 'statements').length)).toBe(0)
+  await checklist.evaluate((el) => el.removeAttribute('readonly'))
+  await expect(checklist.getByRole('button', { name: 'Upload Bank statements' })).toBeEnabled()
+
+  await checklist.evaluate((el: DocumentChecklist) => {
+    el.addFiles([new File(['x'], 'statement.pdf', { type: 'application/pdf' })], 'statements')
+    el.readonly = true
+  })
+  await expect(checklist.getByText('statement.pdf')).toBeVisible()
+  await expect(checklist.getByRole('button')).toHaveCount(0)
+  await accessible(page)
+})
+
+test('keeps its preferred width in a fit-content parent', async ({ page, renderScenario }) => {
+  await page.setViewportSize({ width: 1024, height: 740 })
+  const docs = [{ id: 'log', label: 'Log', status: 'uploaded' }]
+  await renderScenario(
+    `<div style="width:fit-content"><c2-document-checklist id="fit" requirements='${JSON.stringify(docs)}'></c2-document-checklist></div>
+     <div style="display:inline-block"><c2-document-checklist id="inline" requirements='${JSON.stringify(docs)}'></c2-document-checklist></div>`,
+  )
+  await expect(page.locator('#fit')).toHaveCSS('width', '640px')
+  await expect(page.locator('#inline')).toHaveCSS('width', '640px')
+})
+
+test('a read-only required checklist does not block its form', async ({ page, renderScenario }) => {
+  await renderScenario(`<form>${markup('readonly required name="docs"')}</form>`)
+  const checklist = page.locator('c2-document-checklist')
+  expect(await page.locator('form').evaluate((form: HTMLFormElement) => form.checkValidity())).toBe(true)
+  await checklist.evaluate((el) => el.removeAttribute('readonly'))
+  await expect.poll(() => page.locator('form').evaluate((form: HTMLFormElement) => form.checkValidity())).toBe(false)
+})
