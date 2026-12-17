@@ -59,7 +59,7 @@ export interface Sheet {
  * @slot close-icon - Replaces the default × icon of the close button.
  *
  * @event {Event} open - Fired after the sheet has been shown.
- * @event {CustomEvent<{ returnValue: string }>} close - Fired after the sheet has closed; `detail.returnValue` is what `close()` received (`''` for Escape / backdrop / the × button).
+ * @event {CustomEvent<{ returnValue: string }>} close - Fired after the sheet has closed; `detail.returnValue` is what `close()` received (`''` for Escape / backdrop / the × button). Also fired, with `''`, when opening was cancelled (a `beforetoggle` handler) and `open` went back to false.
  * @event {Event} cancel - Native, cancelable: fired on Escape before closing.
  *
  * @csspart panel - The sheet surface positioned over the overlay.
@@ -329,8 +329,20 @@ export class Sheet extends LitElement {
         // A dismissal (Escape, backdrop, ×) leaves `returnValue` untouched: clear the last answer so it reports ''.
         this.returnValue = ''
         this.dialog.returnValue = ''
-        this.dialog.showModal()
+        // showModal synchronously lays out and focuses the dialog. Apply the page geometry change first.
         this.lockScroll()
+        try {
+          this.dialog.showModal()
+        } finally {
+          // A beforetoggle handler can cancel opening, or the document can become inactive.
+          if (!this.dialog.open) this.unlockScroll()
+        }
+        if (!this.dialog.open) {
+          // Report the failed opening like a dismissal, so an application that mirrors `open` from `close` follows.
+          this.open = false
+          this.dispatchEvent(new CustomEvent('close', { detail: { returnValue: '' }, bubbles: true, composed: true }))
+          return
+        }
         this.dispatchEvent(new Event('open', { bubbles: true, composed: true }))
       } else if (!this.open && this.dialog.open) {
         this.dialog.close(this.returnValue)

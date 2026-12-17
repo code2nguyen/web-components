@@ -155,6 +155,17 @@ Each example has a simulated upload transport. Press a row's button, or drop a f
 </div>
 ```
 
+```html tag=MdxCodeBlock,label=Read-only evidence,description=Review uploaded documents in a narrow column,useWhen=Reviewers can inspect evidence without replacing it
+<div style="width: min(100%, 300px)">
+  <c2-document-checklist
+    client:only="lit"
+    readonly
+    aria-label="Print evidence"
+    requirements='[{"id":"proof","label":"Label proof","status":"uploaded"},{"id":"log","label":"Press log","status":"uploaded"}]'
+  ></c2-document-checklist>
+</div>
+```
+
 </GalleryGrid>
 
 `renderActions` is a property, so the row actions above are set from a script. It receives the requirement, its status

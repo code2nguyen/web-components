@@ -33,6 +33,8 @@ import '@c2n/components/upload/document-checklist'
 
 ## Usage
 
+Use `readonly` for evidence review. It keeps statuses and queued files visible, hides built-in file actions and prevents adding files. Like a native read-only field, it is not checked against `required`, and its value is still submitted. Application actions such as viewing a proof remain available. Use `disabled` to make the field inactive and exclude its value from form submission.
+
 ```html tag=UsageBlock,package=@c2n/upload
 <div data-label="Mortgage application">
   <c2-document-checklist

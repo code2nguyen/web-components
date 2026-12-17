@@ -4,6 +4,7 @@ import mdx from '@astrojs/mdx'
 import lit from '@astrojs/lit'
 import { MDXCodeBlockRemark } from './plugin/mdx-codeblock-remark.mjs'
 import { MDXTableExtends } from './plugin/mdx-table-extends.mjs'
+import { componentLoaders } from './plugin/component-loaders.mjs'
 import { HTMLElement } from '@lit-labs/ssr-dom-shim'
 
 // `@astrojs/lit` with its server renderer wrapped by plugin/lit-server.mjs, which keeps Astro's island bootstrap out of
@@ -38,4 +39,7 @@ export default defineConfig({
     litIntegration(),
   ],
   scopedStyleStrategy: 'class',
+  vite: {
+    plugins: [componentLoaders()],
+  },
 })

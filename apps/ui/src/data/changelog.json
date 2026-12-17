@@ -2,6 +2,61 @@
   "repository": "https://github.com/code2nguyen/web-components",
   "releases": [
     {
+      "version": "1.0.41",
+      "date": "2026-12-17",
+      "sections": [
+        {
+          "type": "feat",
+          "title": "Features",
+          "items": [
+            {
+              "scopes": ["upload"],
+              "text": "Let reviewers inspect document checklists in narrow layouts without upload controls",
+              "hash": "ad43939"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "title": "Fixes",
+          "items": [
+            {
+              "scopes": ["tour"],
+              "text": "A c2-tour-step whose module loads before its tour's no longer throws",
+              "hash": "01fc6af"
+            },
+            {
+              "scopes": ["sheet"],
+              "text": "Lock page scrolling before the dialog takes focus",
+              "hash": "cad6b60"
+            }
+          ]
+        },
+        {
+          "type": "perf",
+          "title": "Performance",
+          "items": [
+            {
+              "scopes": ["tree-select"],
+              "text": "Defer data rows until opening and retain labels across searches",
+              "hash": "de7b805"
+            }
+          ]
+        },
+        {
+          "type": "site",
+          "title": "Docs site & examples",
+          "items": [
+            {
+              "scopes": ["ui"],
+              "text": "Load the component directory's previews module by module so one failed chunk no longer blanks every card",
+              "hash": "b9c826c"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.0.40",
       "date": "2026-12-17",
       "sections": [
