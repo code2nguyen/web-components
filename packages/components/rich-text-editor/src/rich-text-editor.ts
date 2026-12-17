@@ -145,7 +145,7 @@ const ICONS = {
     svg`<circle cx="4.5" cy="6" r="1.4" fill="currentColor" /><circle cx="4.5" cy="14" r="1.4" fill="currentColor" />${stroke('M8.5 6h8M8.5 14h8')}`,
   ),
   ordered: icon(
-    svg`<text x="2.2" y="8.4" font-size="6.5" font-weight="600" fill="currentColor">1</text><text x="2.2" y="16.4" font-size="6.5" font-weight="600" fill="currentColor">2</text>${stroke('M8.5 6h8M8.5 14h8')}`,
+    svg`<path d="M3 5l1.5-1v4M3 8h3M3 13a1.5 1.5 0 1 1 2.5 1L3 16h3" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" />${stroke('M8.5 6h8M8.5 14h8')}`,
   ),
   quote: icon(stroke('M4 4v12M8 6h8M8 10h8M8 14h5')),
   codeBlock: icon(

@@ -264,6 +264,15 @@ table.addEventListener('row-activate', (event) => {
 })
 ```
 
+With `selection="multiple"` and `checkbox-selection`, focus a data cell and press Enter to open its row. Use Space to toggle selection without opening details. If a dialog returns focus directly to that cell, Enter opens the same record again.
+
+```html tag=CodeBlock
+<c2-table row-key="id" selection="multiple" checkbox-selection virtual="always"
+  style="height: 240px" rows='[{"id":"a","name":"Ada"},{"id":"b","name":"Grace"}]'>
+  <c2-table-column field="name" header="Name"></c2-table-column>
+</c2-table>
+```
+
 ### Naming the table
 
 Name the table the way you would any grid: `aria-label`, or `aria-labelledby` pointing at a heading. Both are read

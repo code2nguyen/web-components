@@ -18,6 +18,12 @@ import { DurationInput } from '@c2n/components/duration-input'
 
 `largest-unit` and `smallest-unit` bound the units written (with `largest-unit="h"`, two days read `48h`), and `day-hours` and `week-days` set how long a day and a week are: time tracking often counts a day as 8 hours. It is a form control: the form receives the seconds under `name`, text that cannot be read sets `badInput`, and `min`, `max` and `step` are seconds too. `parseDurationText()` and `formatDurationText()` are exported for tables and APIs.
 
+For a 30-minute session, bind `value` to `1800`. With `unit="m"`, typing `30` produces the same 1,800 seconds. Setting `value="30"` would give a 30-second session.
+
+```html tag=CodeBlock
+<c2-duration-input aria-label="Session length" unit="m" value="1800"></c2-duration-input>
+```
+
 ## Import
 
 ```typescript tag=CodeBlock
