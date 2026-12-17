@@ -118,7 +118,7 @@ class BrokerChatroomElement extends LitElement {
           <span slot="empty">No messages yet. Say hello to Maya.</span>
           ${messages.map(
             (m) => html`
-              <c2-chat-message align=${messageSide(m, this.leftOnly)}>
+              <c2-chat-message align=${messageSide(m, this.leftOnly)} data-mine=${m.mine}>
                 <span slot="title">${m.sender}</span>
                 ${this.showTimes ? html`<span slot="header-time">${m.time}</span>` : nothing}
                 ${

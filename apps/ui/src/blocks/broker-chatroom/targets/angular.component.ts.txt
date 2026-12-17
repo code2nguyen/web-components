@@ -18,7 +18,7 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, inject, input, s
       <c2-chat-message-list [attr.data-left-only]="leftOnly()" label="Conversation with Maya Chen">
         <span slot="empty">No messages yet. Say hello to Maya.</span>
         @for (m of chat().messages; track m.id) {
-          <c2-chat-message [attr.align]="messageSide(m, leftOnly())">
+          <c2-chat-message [attr.align]="messageSide(m, leftOnly())" [attr.data-mine]="m.mine">
             <span slot="title">{{ m.sender }}</span>
             @if (showTimes()) {
               <span slot="header-time">{{ m.time }}</span>

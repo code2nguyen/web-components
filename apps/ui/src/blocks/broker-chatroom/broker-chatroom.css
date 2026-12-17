@@ -47,10 +47,18 @@
   --c2-chat-message__time--color: var(--muted);
   --c2-chat-message__message--max-width: 85%;
 }
+.broker-chatroom c2-chat-message {
+  --message-fill: color-mix(in srgb, var(--ink) 6%, var(--c2-theme--color-surface, white));
+}
+.broker-chatroom c2-chat-message[data-mine='true'] {
+  --message-fill: color-mix(in srgb, var(--brand) 13%, var(--c2-theme--color-surface, white));
+}
+.broker-chatroom :is(.bubble, .report) {
+  background: var(--message-fill);
+  color: var(--ink);
+}
 .broker-chatroom .bubble {
   display: block;
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
-  color: var(--ink);
   padding: 10px 14px;
   --c2-markdown--color: inherit;
   --c2-markdown__link--color: currentColor;
@@ -59,8 +67,6 @@
   border-radius: 4px 16px 16px;
 }
 .broker-chatroom [align='right'] .bubble {
-  background: var(--brand);
-  color: var(--c2-theme--color-on-primary, white);
   border-radius: 16px 4px 16px 16px;
 }
 .broker-chatroom footer {
@@ -230,7 +236,6 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   padding: 8px 12px 12px;
-  background: color-mix(in srgb, var(--ink) 3%, transparent);
   border-radius: 10px;
   text-align: start;
 }
@@ -258,8 +263,6 @@
   --c2-link-button__container--font-size: 12px;
 }
 .broker-chatroom .report[data-type='table'] {
-  --table-surface: color-mix(in srgb, var(--ink) 3%, var(--c2-theme--color-surface, white));
-  background: var(--table-surface);
   padding: 8px 10px 6px;
 }
 .broker-chatroom c2-table {
@@ -270,7 +273,7 @@
   --c2-table--border-right: none;
   --c2-table--border-bottom: none;
   --c2-table--border-left: none;
-  --c2-table__header--background: var(--table-surface);
+  --c2-table__header--background: var(--message-fill);
   --c2-table__header--height: 22px;
   --c2-table__header--font-size: 11px;
   --c2-table__header--font-weight: 500;
@@ -365,7 +368,6 @@
 }
 .broker-chatroom .report[data-type='chart'] {
   padding: 8px 10px;
-  background: var(--c2-theme--color-surface, white);
   border: 1px solid var(--line);
 }
 .broker-chatroom .report[data-type='chart'] .report-heading {
@@ -499,14 +501,8 @@
 }
 
 .broker-chatroom .report:is([data-type='LF'], [data-type='trade']) {
-  background: var(--c2-theme--color-surface, white);
   border: 1px solid var(--line);
-  border-inline-start: 3px solid #6366d9;
-  border-radius: 10px;
   padding: 8px 12px;
-}
-.broker-chatroom .report[data-type='trade'] {
-  border-inline-start-color: #16a34a;
 }
 .broker-chatroom .report:is([data-type='LF'], [data-type='trade']) .report-heading {
   gap: 6px 12px;

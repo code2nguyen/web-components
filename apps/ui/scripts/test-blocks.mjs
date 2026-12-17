@@ -240,6 +240,16 @@ async function checkBrokerChatroom(page, target) {
   const messages = panel.locator('c2-chat-message')
   await expect(messages).toHaveCount(11)
   await expect(panel.locator('.report')).toHaveCount(5)
+  const fills = await messages.evaluateAll((rows) =>
+    rows.map((row) => ({
+      author: row.querySelector('[slot="title"]').textContent.trim(),
+      color: getComputedStyle(row.querySelector('.bubble, .report')).backgroundColor,
+    })),
+  )
+  expect(new Set(fills.map(({ color }) => color)).size).toBe(2)
+  for (const author of new Set(fills.map((row) => row.author))) {
+    expect(new Set(fills.filter((row) => row.author === author).map((row) => row.color)).size).toBe(1)
+  }
   await expect(panel.locator('.report[data-type=chart] c2-line-chart canvas').first()).toBeVisible()
   const table = panel.locator('.report[data-type=table]').first()
   const tableWidth = await table.evaluate((card) => card.getBoundingClientRect().width / card.closest('c2-chat-message').getBoundingClientRect().width)
