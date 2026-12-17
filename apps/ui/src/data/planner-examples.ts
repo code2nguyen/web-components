@@ -83,7 +83,8 @@ function wireScheduler(scheduler: Scheduler): void {
 
 function seedExamples(): void {
   document.querySelectorAll<MonthPlanner | WeekPlanner | Scheduler>('[data-planner-demo="editable"]').forEach((planner) => {
-    if (seeded.has(planner)) return
+    // Not upgraded yet: its module loads independently of this one, and its whenDefined below seeds it.
+    if (seeded.has(planner) || !planner.matches(':defined')) return
     if (planner.localName === 'c2-month-planner') wireMonth(planner as MonthPlanner)
     else if (planner.localName === 'c2-week-planner') wireWeek(planner as WeekPlanner)
     else if (planner.localName === 'c2-scheduler') wireScheduler(planner as Scheduler)
@@ -93,5 +94,6 @@ function seedExamples(): void {
 }
 
 seedExamples()
+for (const tag of ['c2-month-planner', 'c2-week-planner', 'c2-scheduler']) void customElements.whenDefined(tag).then(seedExamples)
 new MutationObserver(seedExamples).observe(document.documentElement, { childList: true, subtree: true })
 document.addEventListener('astro:page-load', seedExamples)

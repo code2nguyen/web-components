@@ -122,18 +122,20 @@ function wireFileBrowser(browser: FileBrowser): void {
 }
 
 function seedExamples(): void {
+  // An element not upgraded yet is skipped: its module loads independently of this one, and its whenDefined below seeds it.
   document.querySelectorAll<Terminal>('c2-terminal[data-terminal-demo]').forEach((terminal) => {
-    if (seeded.has(terminal)) return
+    if (seeded.has(terminal) || !terminal.matches(':defined')) return
     wireTerminal(terminal)
     seeded.add(terminal)
   })
   document.querySelectorAll<FileBrowser>('c2-file-browser[data-file-browser-demo="editable"]').forEach((browser) => {
-    if (seeded.has(browser)) return
+    if (seeded.has(browser) || !browser.matches(':defined')) return
     wireFileBrowser(browser)
     seeded.add(browser)
   })
 }
 
 seedExamples()
+for (const tag of ['c2-terminal', 'c2-file-browser']) void customElements.whenDefined(tag).then(seedExamples)
 new MutationObserver(seedExamples).observe(document.documentElement, { childList: true, subtree: true })
 document.addEventListener('astro:page-load', seedExamples)
