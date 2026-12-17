@@ -1,4 +1,4 @@
-# AI readiness — c2n 1.0.38
+# AI readiness — c2n 1.0.39
 
 > Given a user requirement, can an AI independently find the correct c2n component, understand its API, generate valid code and use it correctly?
 
@@ -52,11 +52,11 @@ Requirements where `search_components` did not rank an expected component first.
 | A control to only show the items that are available right now | switch, checkbox, facet-list | 5 | description-list, split-button, context-menu |
 | Highlight the mandatory inputs that were left blank when the user presses Save | form, form-field | — | notepad, command, save-bar |
 | Tell the user what share of the export is done | progress | — | action-bar, image-annotator, pie-chart |
-| Let accountants change values right in the rows of a list of bills | table, spreadsheet | 7 | list, tree, aging-table |
+| Let accountants change values right in the rows of a list of bills | table, spreadsheet | 6 | list, tree, aging-table |
 
 ## Held-out requirements
 
-Requirements written by an agent that never saw the components or the search (`readiness/heldout.json`), searched the same way: **78.3/100** (hit@1 68%, hit@3 89% over 97 requirements). Not part of the headline, and its misses are deliberately not listed: it measures whether a change to the search, the keywords or the intents generalizes, which it stops doing once anyone tunes against it. A gain on the discovery benchmark above with none here is overfitting.
+Requirements written by an agent that never saw the components or the search (`readiness/heldout.json`), searched the same way: **78.2/100** (hit@1 68%, hit@3 89% over 97 requirements). Not part of the headline, and its misses are deliberately not listed: it measures whether a change to the search, the keywords or the intents generalizes, which it stops doing once anyone tunes against it. A gain on the discovery benchmark above with none here is overfitting.
 
 ## Lab requirements
 
@@ -69,7 +69,7 @@ The requirements the component lab's builds met with c2n components (`lab/specs`
 | appointment-booking/R5: Name and phone are required; the errors show on the fields when "Confirm booking" is chosen. | form, form-field, text-field | 5 | phone-input, time-slot-picker, confirm-dialog |
 | appointment-booking/R6: Confirming shows progress, then the confirmation; a refused number shows its error on the phone field. | form, phone-input | 3 | confirm-dialog, popconfirm, phone-input |
 | appointment-booking/R8: On a phone the steps stack and the summary follows them. | card, form | — | steps, scheduler, details |
-| catalog-filter/R7: "Clear filters" resets search, facets, price and stock in one action. | button | — | facet-list, candlestick-chart, autocomplete |
+| catalog-filter/R7: "Clear filters" resets search, facets, price and stock in one action. | button | — | facet-list, candlestick-chart, select |
 | catalog-filter/R8: Sort by Featured, Price: low to high, Price: high to low, or Name. | select | 3 | candlestick-chart, border-beam, select |
 | pricing-page/R3: Each FAQ question opens and closes its answer; closed answers are still found by the browser's find-in-page. | details | 2 | accordion, details, citation-list |
 

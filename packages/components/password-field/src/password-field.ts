@@ -7,6 +7,7 @@ import { LocalizeController } from '@c2n/core/localize.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { disabledByAncestor, redispatchEvent } from '@c2n/core/dom-helper.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
+import { blocksImplicitSubmission, submitImplicitly } from '@c2n/core/submit-attempt.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import styles from './password-field.scss?inline'
 import { passwordFieldMessages } from './messages.js'
@@ -542,6 +543,11 @@ export class PasswordField extends LitElement {
     this.input?.focus()
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback()
+    blocksImplicitSubmission(this)
+  }
+
   private handleInput(event: Event) {
     this.dirty = true
     this.value = (event.target as HTMLInputElement).value
@@ -550,6 +556,8 @@ export class PasswordField extends LitElement {
 
   private handleKey(event: KeyboardEvent) {
     if (typeof event.getModifierState === 'function') this.capsLock = event.getModifierState('CapsLock')
+    // Enter submits the owning form by the native rules (implicit submission), as in a native password input.
+    if (event.type === 'keydown') submitImplicitly(this, this.internals.form, event)
   }
 
   private handleFieldClick(event: Event) {

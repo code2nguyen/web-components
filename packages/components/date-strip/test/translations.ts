@@ -7,6 +7,7 @@ const fr: typeof dateStripMessages.en = {
   label: 'Choisir un jour',
   previous: 'Jours précédents',
   next: 'Jours suivants',
+  day: (shown, monthYear) => `${shown}, ${monthYear}`,
   marked: (date, marker) => `${date}, ${marker}`,
   hasEvents: 'a des événements',
   disabledReason: (day, reason) => `${day}, ${reason}`,

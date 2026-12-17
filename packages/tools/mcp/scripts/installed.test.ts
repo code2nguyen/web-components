@@ -64,7 +64,7 @@ const registry: Registry = {
 
 function project(
   dependencies: Record<string, string>,
-  packages: Record<string, { exports?: Record<string, string>; modules: { path: string; tags: string[] }[] }>,
+  packages: Record<string, { exports?: Record<string, string>; modules: { path: string; tags: string[]; importPath?: string }[] }>,
 ) {
   const root = mkdtempSync(join(tmpdir(), 'c2n-installed-'))
   writeFileSync(join(root, 'package.json'), JSON.stringify({ dependencies }))
@@ -72,7 +72,12 @@ function project(
     const dir = join(root, 'node_modules', name)
     mkdirSync(dir, { recursive: true })
     writeFileSync(join(dir, 'package.json'), JSON.stringify({ name, version: '9.9.9', customElements: 'custom-elements.json', exports }))
-    const manifest = { modules: modules.map(({ path, tags }) => ({ path, declarations: tags.map((tagName) => ({ tagName, name: tagName, kind: 'class' })) })) }
+    const manifest = {
+      modules: modules.map(({ path, tags, importPath }) => ({
+        path,
+        declarations: tags.map((tagName) => ({ tagName, importPath, name: tagName, kind: 'class' })),
+      })),
+    }
     writeFileSync(join(dir, 'custom-elements.json'), JSON.stringify(manifest))
   }
   return root
@@ -129,6 +134,27 @@ test('through the umbrella, a package owns only the tags of its own modules in t
   )
 })
 
+test('new companions use their own exported entry and ignore paths outside their package', () => {
+  const root = project(
+    { '@c2n/components': '*' },
+    {
+      '@c2n/components': {
+        exports: { './button': './dist/button.js', './button/group': './dist/button/group.js', './chart': './dist/chart.js' },
+        modules: [
+          { path: 'button/src/group.ts', tags: ['c2-button-group'], importPath: '@c2n/components/button/group' },
+          { path: 'button/src/actions.ts', tags: ['c2-button-actions'], importPath: '@c2n/components/chart' },
+          { path: 'button/src/menu.ts', tags: ['c2-button-menu'], importPath: '@c2n/components/button/missing' },
+        ],
+      },
+    },
+  )
+  const elements = withProject(root, () => withInstalledApi(registry)).components.button.elements
+  assert.deepEqual(
+    elements.map((element) => element.modulePath),
+    ['@c2n/components/button/group', '@c2n/components/button', '@c2n/components/button'],
+  )
+})
+
 test('a new tag extending one page family goes to that page, not to the package representative', () => {
   const root = project(
     { '@c2n/chart': '*' },
@@ -157,10 +183,10 @@ test('a component the installed umbrella added, unknown to this server, is serve
     { '@c2n/components': '*' },
     {
       '@c2n/components': {
-        exports: { './button': './dist/button.js', './meter': './dist/meter.js' },
+        exports: { './button': './dist/button.js', './meter': './dist/meter.js', './meter/mark': './dist/meter/mark.js' },
         modules: [
           { path: 'button/src/button.ts', tags: ['c2-button'] },
-          { path: 'meter/src/meter-mark.ts', tags: ['c2-meter-mark'] },
+          { path: 'meter/src/meter-mark.ts', tags: ['c2-meter-mark'], importPath: '@c2n/components/meter/mark' },
           { path: 'meter/src/meter.ts', tags: ['c2-meter'] },
           // Not an entry of the umbrella: nothing an application can import.
           { path: 'internal/src/thing.ts', tags: ['c2-thing'] },
@@ -178,6 +204,7 @@ test('a component the installed umbrella added, unknown to this server, is serve
     meter.elements.map((e) => e.tag),
     ['c2-meter', 'c2-meter-mark'],
   )
+  assert.equal(meter.elements[1].modulePath, '@c2n/components/meter/mark')
   assert.equal(meter.install.import, "import '@c2n/components/meter'")
   assert.equal(meter.status, 'undocumented')
   assert.match(meter.description, /9\.9\.9 and unknown to this server \(0\.0\.0\)/)

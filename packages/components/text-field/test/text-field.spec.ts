@@ -233,3 +233,59 @@ test("c2-text-field-clear sizes its clear button from c2-text-field's variable w
   expect(await width('inherited')).toBe(16)
   expect(await width('own')).toBe(20)
 })
+
+test('Enter submits the form by the native rules for implicit submission', async ({ page, renderScenario }) => {
+  await renderScenario(`
+    <form id="with-button"><c2-text-field name="a" aria-label="With button"></c2-text-field><c2-text-field name="b" aria-label="Second"></c2-text-field><button>Send</button></form>
+    <form id="single"><c2-text-field name="c" aria-label="Single"></c2-text-field></form>
+    <form id="two"><c2-text-field name="d" aria-label="One of two"></c2-text-field><input name="e" aria-label="Native" /></form>
+    <form id="disabled-button"><c2-text-field name="f" aria-label="Disabled default"></c2-text-field><button disabled>Send</button></form>
+    <form id="cancelled"><c2-text-field name="g" aria-label="Cancelled"></c2-text-field></form>`)
+  await page.evaluate(() => {
+    const log: string[] = []
+    Object.assign(window, { submits: log })
+    for (const form of document.querySelectorAll('form'))
+      form.addEventListener('submit', (event) => {
+        event.preventDefault()
+        log.push(`${form.id}:${(event as SubmitEvent).submitter?.textContent ?? ''}`)
+      })
+    document.querySelector('#cancelled')!.addEventListener('keydown', (event) => event.preventDefault())
+  })
+  const submits = () => page.evaluate(() => (window as unknown as { submits: string[] }).submits)
+  // The default button is clicked, and is the submitter.
+  await page.getByRole('textbox', { name: 'With button' }).press('Enter')
+  await expect.poll(submits).toEqual(['with-button:Send'])
+  // No button: a form with a single text field submits; with two (native or not) it does not.
+  await page.getByRole('textbox', { name: 'Single' }).press('Enter')
+  await expect.poll(submits).toEqual(['with-button:Send', 'single:'])
+  await page.getByRole('textbox', { name: 'One of two' }).press('Enter')
+  // A disabled default button, and an Enter the page cancels, submit nothing.
+  await page.getByRole('textbox', { name: 'Disabled default' }).press('Enter')
+  await page.getByRole('textbox', { name: 'Cancelled' }).press('Enter')
+  await page.getByRole('textbox', { name: 'Single' }).press('Enter')
+  await expect.poll(submits).toEqual(['with-button:Send', 'single:', 'single:'])
+})
+
+test('Enter clicks a c2-button default button: it submits its name and value, and nothing while it is running', async ({ page, renderScenario }) => {
+  await renderScenario(`
+    <form id="login"><c2-text-field name="user" aria-label="User"></c2-text-field><c2-text-field name="pass" aria-label="Password"></c2-text-field><c2-button type="submit" name="action" value="login">Log in</c2-button></form>`)
+  await page.evaluate(() => {
+    const log: string[] = []
+    Object.assign(window, { submits: log })
+    const form = document.querySelector('form')!
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      log.push(String(new FormData(form).get('action')))
+    })
+  })
+  const submits = () => page.evaluate(() => (window as unknown as { submits: string[] }).submits)
+  await page.getByRole('textbox', { name: 'Password' }).press('Enter')
+  await expect.poll(submits).toEqual(['login'])
+  // The request is in flight: another Enter sends nothing.
+  await page.evaluate(() => document.querySelector('c2-button')!.toggleAttribute('running', true))
+  await page.getByRole('textbox', { name: 'Password' }).press('Enter')
+  await page.getByRole('textbox', { name: 'User' }).press('Enter')
+  await page.evaluate(() => document.querySelector('c2-button')!.toggleAttribute('running', false))
+  await page.getByRole('textbox', { name: 'User' }).press('Enter')
+  await expect.poll(submits).toEqual(['login', 'login'])
+})

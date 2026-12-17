@@ -1076,3 +1076,59 @@ test('the empty message follows the page language, and an empty empty-message sh
   </c2-table>`)
   await expect(page.locator('c2-table').locator('slot[name="empty"]')).toHaveText('')
 })
+
+test('a footer pager with its own total pages rows the app loads itself: the table leaves it alone', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-table aria-label="Bookings"><c2-table-column field="n" header="N"></c2-table-column>
+    <c2-pagination slot="footer" page-size="25" total-items="1500"></c2-pagination></c2-table>`)
+  await page.locator('c2-table').evaluate((table: HTMLElement & { rows: unknown[] }) => (table.rows = Array.from({ length: 25 }, (_, n) => ({ n }))))
+  const pager = page.locator('c2-pagination')
+  await expect(page.locator('c2-table')).toHaveJSProperty('pageSize', 0)
+  await expect(pager).toHaveJSProperty('totalItems', 1500)
+  await expect(pager).toHaveJSProperty('pageCount', 60)
+  await watch(pager, 'page-change')
+  await page.getByRole('button', { name: 'Next' }).click()
+  // The app hears the pager's own event and loads the next page itself.
+  await expect(pager).toHaveJSProperty('page', 2)
+  await expect(pager).toHaveAttribute('data-events', /"page":2/)
+})
+
+test('a footer pager given its total after it connected takes paging back from the table', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-table aria-label="Bookings"><c2-table-column field="n" header="N"></c2-table-column>
+    <c2-pagination slot="footer" page-size="25"></c2-pagination></c2-table>`)
+  const table = page.locator('c2-table')
+  const pager = page.locator('c2-pagination')
+  // The table took the pager's size while the app's first fetch was out.
+  await expect(table).toHaveJSProperty('pageSize', 25)
+  await table.evaluate((element: HTMLElement & { rows: unknown[] }) => (element.rows = Array.from({ length: 25 }, (_, n) => ({ n }))))
+  await pager.evaluate((element: HTMLElement & { totalItems: number }) => (element.totalItems = 1500))
+  await expect(table).toHaveJSProperty('pageSize', 0)
+  await expect(pager).toHaveJSProperty('totalItems', 1500)
+  await expect(pager).toHaveJSProperty('pageCount', 60)
+  await expect(page.getByRole('row')).toHaveCount(26)
+})
+
+test('a footer pager whose total-items the rows cover is still paged by the table', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-table aria-label="Bookings"><c2-table-column field="n" header="N"></c2-table-column>
+    <c2-pagination slot="footer" page-size="10" total-items="100"></c2-pagination></c2-table>`)
+  const table = page.locator('c2-table')
+  // The rows arrive after the pager connected, as from a script: the table pages them once they cover the total.
+  await table.evaluate((element: HTMLElement & { rows: unknown[] }) => (element.rows = Array.from({ length: 100 }, (_, n) => ({ n }))))
+  await expect(table).toHaveJSProperty('pageSize', 10)
+  await expect(page.getByRole('row')).toHaveCount(11)
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(table).toHaveJSProperty('page', 2)
+  await expect(page.getByRole('row').nth(1)).toContainText('10')
+})
+
+test('a table with its own page-size keeps driving a footer pager given a total, across page changes', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-table aria-label="Bookings" page-size="25"><c2-table-column field="n" header="N"></c2-table-column>
+    <c2-pagination slot="footer" total-items="1500"></c2-pagination></c2-table>`)
+  const table = page.locator('c2-table')
+  const pager = page.locator('c2-pagination')
+  await table.evaluate((element: HTMLElement & { rows: unknown[] }) => (element.rows = Array.from({ length: 100 }, (_, n) => ({ n }))))
+  await expect(pager).toHaveJSProperty('pageCount', 4)
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(table).toHaveJSProperty('page', 2)
+  await expect(pager).toHaveJSProperty('totalItems', 100)
+  await expect(pager).toHaveJSProperty('pageCount', 4)
+})

@@ -237,3 +237,27 @@ test('the requirement icons and the toggle are hidden through their parts and re
   await expect.poll(async () => (await text.boundingBox())!.x).toBeCloseTo(iconStart, 1)
   await expect.poll(trailing).toBeCloseTo(0, 1)
 })
+
+test('Enter submits the form, as in a native password input', async ({ page, renderScenario }) => {
+  await renderScenario(`
+    <form id="sign-in"><input name="email" aria-label="Email" /><c2-password-field name="password" aria-label="Password"></c2-password-field><button>Sign in</button></form>
+    <form id="single"><c2-password-field name="pin" aria-label="PIN"></c2-password-field></form>
+    <form id="two"><input name="user" aria-label="User" /><c2-password-field name="secret" aria-label="Secret"></c2-password-field></form>`)
+  await page.evaluate(() => {
+    const log: string[] = []
+    Object.assign(window, { submits: log })
+    for (const form of document.querySelectorAll('form'))
+      form.addEventListener('submit', (event) => {
+        event.preventDefault()
+        log.push(`${form.id}:${new FormData(form).getAll('password').join()}`)
+      })
+  })
+  const submits = () => page.evaluate(() => (window as unknown as { submits: string[] }).submits)
+  await page.getByRole('textbox', { name: 'Password' }).fill('hunter2')
+  await page.getByRole('textbox', { name: 'Password' }).press('Enter')
+  await expect.poll(submits).toEqual(['sign-in:hunter2'])
+  // Two text fields and no submit button: Enter does not submit, as natively.
+  await page.getByRole('textbox', { name: 'Secret' }).press('Enter')
+  await page.getByRole('textbox', { name: 'PIN' }).press('Enter')
+  await expect.poll(submits).toEqual(['sign-in:hunter2', 'single:'])
+})

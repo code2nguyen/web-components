@@ -9,12 +9,14 @@ test.beforeEach(async ({ page }) => {
 
 test('places a block from its start to its end time', async ({ page, scenario }) => {
   await scenario('every-week')
-  const workshop = await page.getByRole('button', { name: 'Workshop, Tuesday 10:00–12:00' }).boundingBox()
-  const standup = await page.getByRole('button', { name: 'Stand-up, Monday 08:30–09:00' }).boundingBox()
+  const workshop = await page.getByRole('button', { name: 'Workshop 10:00–12:00, Tuesday' }).boundingBox()
+  const standup = await page.getByRole('button', { name: 'Stand-up 08:30–09:00, Monday' }).boundingBox()
   // 48px per hour: two hours tall, half an hour tall.
   expect(workshop!.height).toBeCloseTo(96 - 2, 0)
   expect(standup!.height).toBeCloseTo(24 - 2, 0)
   expect(workshop!.x).toBeGreaterThan(standup!.x)
+  // A block's name starts with the title and time it shows (WCAG 2.5.3, Label in Name).
+  expect((await new AxeBuilder({ page }).include('c2-week-planner').withRules(['label-content-name-mismatch']).analyze()).violations).toEqual([])
 })
 
 test('cascades overlapping events instead of splitting the column', async ({ page, scenario }) => {
@@ -311,9 +313,9 @@ test.describe('dated week', () => {
     await expect(planner.getByRole('group', { name: 'Wednesday, September 30, today' })).toBeVisible()
     await expect(planner.locator('.day-header.today')).toHaveText('Wed 30')
     // A dated event shows in its own week only; weekday events repeat.
-    await expect(page.getByRole('button', { name: 'Dentist, Thursday, October 1 14:00–15:00' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Dentist 14:00–15:00, Thursday, October 1' })).toBeVisible()
     await expect(page.getByRole('button', { name: /^Trip/ })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Stand-up, Monday, September 28 08:30–09:00' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Stand-up 08:30–09:00, Monday, September 28' })).toBeVisible()
   })
 
   test('pages through weeks and fires a non-bubbling week-change', async ({ page, scenario }) => {
@@ -409,7 +411,7 @@ test('keeps the typical week without dates, and leaves dated events out of it', 
   await expect(planner.getByRole('button', { name: 'Next week' })).toHaveCount(0)
   await expect(planner.locator('.week-title')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Dentist/ })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Stand-up, Monday 08:30–09:00' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Stand-up 08:30–09:00, Monday' })).toBeVisible()
   // Not editable: no add buttons, and a click on the grid does nothing.
   await expect(planner.locator('.add')).toHaveCount(0)
   await planner.getByRole('group', { name: 'Monday' }).click({ position: { x: 40, y: 200 } })
@@ -473,7 +475,7 @@ test.describe('editable', () => {
     await page.mouse.up()
     await expect(page.getByRole('status')).toHaveText('change:workshop:{"start":"11:30","end":"13:30","day":"wed"}')
     await expect(preview).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Workshop, Wednesday, September 30 11:30–13:30' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Workshop 11:30–13:30, Wednesday, September 30' })).toBeVisible()
   })
 
   test('drags a dated event to another date', async ({ page, scenario }) => {
@@ -513,7 +515,7 @@ test.describe('editable', () => {
     await expect(page.locator('c2-week-planner').locator('.preview')).toHaveCount(0)
     await page.mouse.up()
     await expect(page.getByRole('status')).toHaveText('')
-    await expect(page.getByRole('button', { name: 'Workshop, Tuesday, September 29 10:00–12:00' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Workshop 10:00–12:00, Tuesday, September 29' })).toBeVisible()
 
     // Under the threshold: a click.
     await page.mouse.move(box.x + box.width / 2, box.y + 10)
@@ -530,10 +532,10 @@ test.describe('editable', () => {
     await page.keyboard.press('Alt+ArrowDown')
     await expect(status).toHaveText('change:workshop:{"start":"10:30","end":"12:30","day":"tue"}')
     // The block keeps focus once the page has applied the change.
-    await expect(page.getByRole('button', { name: 'Workshop, Tuesday, September 29 10:30–12:30' })).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Workshop 10:30–12:30, Tuesday, September 29' })).toBeFocused()
     await page.keyboard.press('Alt+ArrowRight')
     await expect(status).toHaveText('change:workshop:{"start":"10:30","end":"12:30","day":"wed"}')
-    await expect(page.getByRole('button', { name: /^Workshop, Wednesday/ })).toBeFocused()
+    await expect(page.getByRole('button', { name: /^Workshop \d\d:\d\d–\d\d:\d\d, Wednesday/ })).toBeFocused()
     await page.keyboard.press('Alt+Shift+ArrowUp')
     await expect(status).toHaveText('change:workshop:{"start":"10:30","end":"12:00","day":"wed"}')
     await page.keyboard.press('Alt+Shift+ArrowDown')
@@ -542,7 +544,7 @@ test.describe('editable', () => {
     await page.getByRole('button', { name: /^Dentist/ }).focus()
     await page.keyboard.press('Alt+ArrowLeft')
     await expect(status).toHaveText('change:dentist:{"start":"14:00","end":"15:00","date":"2026-09-30"}')
-    await expect(page.getByRole('button', { name: /^Dentist, Wednesday/ })).toBeFocused()
+    await expect(page.getByRole('button', { name: /^Dentist \d\d:\d\d–\d\d:\d\d, Wednesday/ })).toBeFocused()
   })
 
   test('wraps a weekday event around the week from the keyboard', async ({ page, scenario }) => {
@@ -629,4 +631,22 @@ test('the week arrows and Today hide through their parts; the now line and its d
   await expect(now).toBeHidden()
   // The week title takes the arrows' place.
   expect((await title.boundingBox())!.width).toBeGreaterThan(titleWidth + width - 1)
+})
+
+test('renderEvent draws the content of each block; the planner keeps the block and its name', async ({ page, scenario }) => {
+  await scenario('every-week')
+  await page
+    .locator('c2-week-planner')
+    .evaluate((planner: HTMLElement & { renderEvent?: (context: { event: { title: string }; start: string; end: string }) => Node }) => {
+      planner.renderEvent = ({ event, start, end }) => {
+        const content = document.createElement('span')
+        content.className = 'custom'
+        content.textContent = `${event.title} ${start}–${end} · Frozen`
+        return content
+      }
+    })
+  const block = page.getByRole('button', { name: 'Workshop 10:00–12:00, Tuesday' })
+  await expect(block.locator('.custom')).toHaveText('Workshop 10:00–12:00 · Frozen')
+  await expect(block.locator('.event-title')).toHaveCount(0)
+  await expect(block).toHaveAttribute('part', 'event')
 })

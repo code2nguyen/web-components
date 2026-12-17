@@ -7,7 +7,7 @@ keywords: ['dropdown', 'picker', 'combo box', 'option list']
 intents:
   - 'Let users pick one option from a long list in a dropdown.'
   - 'Choose several values from a compact dropdown in a form.'
-  - 'Offer a fully themeable option list that opens from a compact trigger.'
+  - 'Search a long list of options in a searchable picker and choose one match.'
   - 'Pick a country or category from a collapsed list to save space.'
   - 'Choose how a list is sorted, for example by price or by name.'
 ---
@@ -18,7 +18,9 @@ import CodeBlock from '../../components/CodeBlock.astro'
 import { Select } from '@c2n/components/select'
 import { ListItem } from '@c2n/components/list-item'
 
-`c2-select` is a trigger button plus a popover. The options are plain `c2-list-item` children, so everything you know about list items applies here: `value` identifies an option, `label` gives the trigger a short text when the row content is rich, `disabled` greys a row out, and the `prefix-icon` / `suffix-icon` slots decorate it. Inside the popover the rows live in a `c2-list` that owns the selection, keeps the dropdown open in `multiple` mode and lists every selected label in the trigger. The dropdown is a native popover on the top layer, positioned by `c2-overlay`, so it flips above the trigger near the bottom of the viewport and is never clipped by an `overflow: hidden` parent.
+`c2-select` is a trigger button plus a popover. Use `searchable` to filter a long list. For remote results, call `event.preventDefault()` in the `search-change` listener and fetch matches for `event.detail.query`. Keep the visible trigger text in its accessible name. For example, change `aria-label="All lenders"` to `aria-label="Musée Nord, lender"` when the button displays “Musée Nord”.
+
+The options are plain `c2-list-item` children, so everything you know about list items applies here: `value` identifies an option, `label` gives the trigger a short text when the row content is rich, `disabled` greys a row out, and the `prefix-icon` / `suffix-icon` slots decorate it. Inside the popover the rows live in a `c2-list` that owns the selection, keeps the dropdown open in `multiple` mode and lists every selected label in the trigger. The dropdown is a native popover on the top layer, positioned by `c2-overlay`, so it flips above the trigger near the bottom of the viewport and is never clipped by an `overflow: hidden` parent.
 
 The trigger has no intrinsic width: give the host a `width` (or a grid / flex cell) and the button fills it. Tab to the trigger, then use Space, Enter or the arrow keys to open it.
 
@@ -210,6 +212,35 @@ select.open = true
 - In the open list, the arrows move between enabled options, Home and End go to the first and last, and, without `searchable`, typing a letter jumps to a matching option (with it, typing on an option goes on in the search field). Enter or Space picks the focused option.
 - A pick in single-select mode, or Escape, closes the dropdown and returns focus to the trigger. Reopening starts from the option just picked. Tab leaves the select and closes the dropdown.
 - With `searchable`, focus goes to the search field when the dropdown opens, and ArrowDown, even pressed right after opening, moves to the first match.
+
+## Naming a searchable trigger
+
+The button can take its name from the text it displays. If the placeholder and selected option identify the choice clearly, leave the name implicit. An explicit name such as `aria-label="Lender"` overrides that text. Someone using speech control may then be unable to activate the button by saying “All lenders”.
+
+When you need field context, include the displayed text first. Use the same labels for the options and the button name. If an option has a short `label`, use that short label. Keep the name in sync when the app clears or restores a value too.
+
+```html tag=CodeBlock
+<c2-select id="lender" searchable placeholder="All lenders">
+  <c2-list-item value="north">Musée Nord</c2-list-item>
+  <c2-list-item value="south">Centro</c2-list-item>
+</c2-select>
+```
+
+```javascript tag=CodeBlock
+const lender = document.querySelector('#lender')
+const names = new Map([
+  ['north', 'Musée Nord'],
+  ['south', 'Centro'],
+])
+function nameTrigger() {
+  const name = names.get(lender.selectedValue)
+  lender.setAttribute('aria-label', name ? name + ', lender' : lender.placeholder)
+}
+lender.addEventListener('change', nameTrigger)
+nameTrigger()
+```
+
+After a programmatic clear (`lender.selectedValue = ''`), call `nameTrigger()` again. To check the result, open the picker with Enter, type “musee”, press ArrowDown and Enter, then clear it. The button name should start with the visible text at every step.
 
 ## Search, groups and actions
 

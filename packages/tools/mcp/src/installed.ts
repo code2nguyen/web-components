@@ -27,7 +27,7 @@ export interface InstalledInfo {
    */
   owned?: ReadonlySet<string>
   /** Per tag of `elements`, the manifest module declaring it (`meter/src/meter.js` in the umbrella's merged manifest) and its description. */
-  declared?: ReadonlyMap<string, { path: string; description: string }>
+  declared?: ReadonlyMap<string, { path: string; description: string; importPath?: string }>
   /** The package's export entries (`./meter`), as its `package.json` lists them. */
   entries?: Set<string>
 }
@@ -52,7 +52,7 @@ let cache:
 /** A parsed `custom-elements.json`, indexed once and shared by every package read from it. */
 interface ManifestIndex {
   elements: ReadonlyMap<string, InstalledElement>
-  declared: ReadonlyMap<string, { path: string; description: string }>
+  declared: ReadonlyMap<string, { path: string; description: string; importPath?: string }>
   /** Every tag the manifest declares. */
   tags: ReadonlySet<string>
   /** The tags declared by the modules under each top-level directory (`table` for `table/src/table.js`). */
@@ -66,6 +66,7 @@ interface ManifestJson {
     path?: string
     declarations?: {
       tagName?: string
+      importPath?: string
       name?: string
       description?: string
       members?: ManifestMember[]
@@ -157,7 +158,7 @@ function manifestIndex(path: string): ManifestIndex | null {
   try {
     const manifest = JSON.parse(readFileSync(key, 'utf8')) as ManifestJson
     const elements = new Map<string, InstalledElement>()
-    const declared = new Map<string, { path: string; description: string }>()
+    const declared = new Map<string, { path: string; description: string; importPath?: string }>()
     const tags = new Set<string>()
     const ownedByDirectory = new Map<string, Set<string>>()
     for (const mod of manifest.modules ?? []) {
@@ -173,7 +174,7 @@ function manifestIndex(path: string): ManifestIndex | null {
           if (!owned) ownedByDirectory.set(directory, (owned = new Set()))
           owned.add(decl.tagName)
         }
-        declared.set(decl.tagName, { path: modulePath, description: decl.description ?? '' })
+        declared.set(decl.tagName, { path: modulePath, description: decl.description ?? '', ...(decl.importPath && { importPath: decl.importPath }) })
         elements.set(decl.tagName, {
           className: decl.name ?? '',
           properties: publicProperties(decl.members),
@@ -338,6 +339,15 @@ export function umbrellaInstalled(): InstalledInfo | null {
   return declaredDependencies(projectRoot()).has(UMBRELLA) ? installedPackage(UMBRELLA) : null
 }
 
+// A newer installed umbrella can split a companion out of its parent entry. Only suggest
+// a public subpath of the declaring package, even when reading an untrusted project manifest.
+function registration(info: InstalledInfo, tag: string, directory: string): string | undefined {
+  const path = info.declared?.get(tag)?.importPath
+  if (typeof path !== 'string' || !/^@c2n\/components\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(path)) return
+  const entry = path.slice(UMBRELLA.length + 1)
+  if (entry.split('/')[0] === directory && info.entries?.has(`./${entry}`)) return path
+}
+
 /**
  * The registry with each installed package's attributes, slots, events, parts and CSS variables read from its own
  * manifest, so a check runs against the version the project has rather than the one this server bundles.
@@ -358,8 +368,13 @@ export function withInstalledApi(registry: Registry): Registry {
       // `c2-chart-series`); of the pages documenting one package, the new tag goes to the one it extends.
       for (const [tag, api] of installed) {
         if (own.has(tag) || tagIndex[tag] || !info.owned?.has(tag) || pageForNewTag(registry, component.package, tag) !== id) continue
-        // The package entry registers every element of the package; one element's own module may not.
-        elements.push({ ...api, tag, modulePath: component.install.umbrella ?? component.elements[0]?.modulePath ?? component.package, description: '' })
+        const entry = info.via && registration(info, tag, component.package.slice('@c2n/'.length))
+        elements.push({
+          ...api,
+          tag,
+          modulePath: entry ?? component.install.umbrella ?? component.elements[0]?.modulePath ?? component.package,
+          description: '',
+        })
         tagIndex[tag] = id
       }
       return [id, { ...component, elements: elements.length ? elements : component.elements }]
@@ -418,7 +433,7 @@ function newComponents(registry: Registry, tagIndex: Record<string, string>): Co
     const elements = tags.map((tag) => ({
       ...(umbrella.elements?.get(tag) as InstalledElement),
       tag,
-      modulePath: entry,
+      modulePath: registration(umbrella, tag, directory) ?? entry,
       description: umbrella.declared?.get(tag)?.description ?? '',
     }))
     const note = `Bundled by the installed ${UMBRELLA} ${umbrella.version} and unknown to this server (${registry.c2nVersion}): the API below is read from the installed package, and there are no examples or presets for it. A @c2n/mcp of the installed version has them.`

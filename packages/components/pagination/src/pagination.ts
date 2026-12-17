@@ -119,7 +119,14 @@ export interface Pagination {
  *
  * How many pages there are comes from `total-items` and `page-size`, or from `total-pages` when the total item count
  * is unknown. The element keeps `page` itself and reflects it, so listening to `page-change` is enough; setting `page`
- * back from the outside works the same way. Every label is an attribute, and `range-template` / `page-template` /
+ * back from the outside works the same way.
+ *
+ * In the `footer` slot of a `c2-table` the pager shows the table's paging state and the table pages its own rows (it
+ * takes the pager's `page-size` when it has none). A pager given its own `total-items` or `total-pages` larger than
+ * the table's `rows` is left to the app instead, for rows the app pages on a server, unless the table has a
+ * `page-size` or a `dataSource` of its own.
+ *
+ * Every label is an attribute, and `range-template` / `page-template` /
  * `page-label-template` hold the text around the numbers, so the whole element can be translated without a slot.
  *
  * @tag c2-pagination
@@ -453,8 +460,12 @@ export class Pagination extends LitElement {
     this.pagerHost = undefined
   }
 
-  private announce() {
-    this.dispatchEvent(new CustomEvent<PagerConnectEventDetail>(PAGER_CONNECT_EVENT, { bubbles: true, composed: true, detail: { pageSize: this.pageSize } }))
+  /** Tells a paging host this pager is here; returns whether the host leaves it to the app, with its own state. */
+  private announce(): boolean {
+    const ownTotal = this.totalItems > 0 ? this.totalItems : this.totalPages > 0 ? this.totalPages * Math.max(1, this.pageSize) : 0
+    const detail: PagerConnectEventDetail = { pageSize: this.pageSize, ownTotal }
+    this.dispatchEvent(new CustomEvent<PagerConnectEventDetail>(PAGER_CONNECT_EVENT, { bubbles: true, composed: true, detail }))
+    return detail.leftToApp === true
   }
 
   /**
@@ -480,9 +491,18 @@ export class Pagination extends LitElement {
   }
 
   /** A hosted pager shows the host's paging state, not its own; its own properties are only the standalone fallback. */
-  protected override willUpdate(_changed: PropertyValues) {
+  protected override willUpdate(changed: PropertyValues) {
     const host = this.pagerHost
     if (!host) return
+    // The app gave a hosted pager a total of its own (its server answered): tell the host. When the host leaves the
+    // pager to the app (it holds fewer rows than that total) the pager stands alone from now on and keeps its state;
+    // a host that pages its own rows keeps driving it, and its state wins.
+    const ownTotal =
+      (changed.has('totalItems') && this.totalItems > 0 && this.totalItems !== host.totalItems) || (changed.has('totalPages') && this.totalPages > 0)
+    if (ownTotal && this.announce()) {
+      this.pagerHost = undefined
+      return
+    }
     this.page = host.page
     this.pageSize = host.pageSize
     this.totalItems = host.totalItems

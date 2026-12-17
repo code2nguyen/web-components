@@ -116,7 +116,7 @@ function addDays(date: Date, amount: number): Date {
  * @cssproperty {color} [--c2-date-strip__day__selected--background=#0265dc]
  * @cssproperty {color} [--c2-date-strip__day__selected--color=#ffffff]
  * @cssproperty {opacity} [--c2-date-strip__day__disabled--opacity=0.38]
- * @cssproperty {color} [--c2-date-strip__weekday--color=#71717a]
+ * @cssproperty {color} [--c2-date-strip__weekday--color=#6b6b74]
  * @cssproperty {font-size} [--c2-date-strip__weekday--font-size=12px]
  * @cssproperty {font-size} [--c2-date-strip__date--font-size=16px]
  * @cssproperty {font-weight} [--c2-date-strip__date--font-weight=600]
@@ -454,7 +454,7 @@ export class DateStrip extends LitElement {
     const stop = [this.focusDay, this.value, today].find((day) => day && usable(day)) ?? shown.find((day) => !this.unavailable(day))
     const locale = this.msg.locale
     const weekday = formatter(locale, { weekday: 'short' })
-    const longDate = formatter(locale, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+    const monthYear = formatter(locale, { month: 'long', year: 'numeric' })
     const number = formatter(locale, { day: 'numeric' })
     const title = this.rangeTitle(shown)
     const invalid = this.field.invalid && !this.effectiveDisabled
@@ -501,7 +501,9 @@ export class DateStrip extends LitElement {
             const marker = this.markerMap.get(day)
             const selected = day === this.value
             const disabled = this.unavailable(day)
-            const name = longDate.format(date)
+            const shownWeekday = weekday.format(date)
+            const shownNumber = number.format(date)
+            const name = this.msg.t('day', `${shownWeekday} ${shownNumber}`, monthYear.format(date))
             return html`<div
               class="day ${selected ? 'day--selected' : ''} ${day === today ? 'day--today' : ''} ${disabled ? 'day--disabled' : ''}"
               part="day"
@@ -521,8 +523,8 @@ export class DateStrip extends LitElement {
               }}
               @focus=${() => (this.focusDay = day)}
             >
-              <span class="weekday" part="weekday" aria-hidden="true">${weekday.format(date)}</span>
-              <span class="date" part="date" aria-hidden="true">${number.format(date)}</span>
+              <span class="weekday" part="weekday" aria-hidden="true">${shownWeekday}</span>
+              <span class="date" part="date" aria-hidden="true">${shownNumber}</span>
               <span class="marker ${marker ? '' : 'marker--none'}" part="marker" aria-hidden="true"></span>
             </div>`
           })}

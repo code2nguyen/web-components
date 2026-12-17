@@ -27,6 +27,7 @@ declare module 'react' {
       'c2-aging-table': Omit<C2Props<AgingTable>, 'buckets' | 'data' | 'rows' | 'columns' | 'values' | 'invertSigns' | 'fieldLabels'> & {
         'as-of'?: Attribute
         'date-field'?: Attribute
+        'merge-current'?: Attribute
         'invert-signs'?: Attribute
         'field-labels'?: Attribute
         'expand-depth'?: Attribute

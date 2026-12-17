@@ -29,7 +29,7 @@ interface PackageJson {
 
 interface Manifest {
   schemaVersion?: string
-  modules?: { path?: string; [key: string]: unknown }[]
+  modules?: { path?: string; declarations?: { tagName?: string; importPath?: string }[]; [key: string]: unknown }[]
 }
 
 const packageDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -173,7 +173,18 @@ for (const [name, root] of roots) {
   if (!existsSync(manifestFile)) continue
   const manifest = readJson<Manifest>(manifestFile)
   merged.schemaVersion = manifest.schemaVersion ?? merged.schemaVersion
-  for (const module of manifest.modules ?? []) merged.modules!.push({ ...module, path: `${name.slice('@c2n/'.length)}/${module.path ?? ''}` })
+  const component = name.slice('@c2n/'.length)
+  for (const module of manifest.modules ?? []) {
+    // Prefer the narrowest public entry: some companions are absent from their parent's barrel. A package's main
+    // module named after it (`src/radio.ts`) keeps the package entry (`@c2n/components/radio`), as documented.
+    const source = (module.path ?? '').replace(/^src\//, '').replace(/\.ts$/, '')
+    const nested = `${component}/${source}`
+    const entry = source !== component && umbrella.exports?.[`./${nested}`] ? nested : component
+    for (const declaration of module.declarations ?? []) {
+      if (declaration.tagName) declaration.importPath = `@c2n/components/${entry}`
+    }
+    merged.modules!.push({ ...module, path: `${component}/${module.path ?? ''}` })
+  }
 }
 // Unindented: the merged manifest of every component is the largest file in the package, and half of it was indentation.
 writeFileSync(join(packageDir, 'custom-elements.json'), `${JSON.stringify(merged)}\n`)

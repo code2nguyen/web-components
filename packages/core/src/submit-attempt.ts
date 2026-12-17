@@ -278,6 +278,68 @@ export function observeSubmitAttempts(host?: Element): void {
   for (const control of [HTMLInputElement, HTMLSelectElement, HTMLTextAreaElement, HTMLButtonElement]) wrapReport(control.prototype, 'reportValidity', current)
 }
 
+const FIELDS_KEY = Symbol.for('c2n.implicit-submit-fields')
+
+/** The form-associated text fields on the page, shared by every copy of this module. */
+function implicitSubmitFields(): WeakSet<Element> {
+  const store = globalThis as { [FIELDS_KEY]?: WeakSet<Element> }
+  return (store[FIELDS_KEY] ??= new WeakSet())
+}
+
+/**
+ * Counts a form-associated custom element as a single-line text field of its form, as a native `<input type=text>`
+ * is: a form without a submit button submits on Enter only while it has exactly one such field. Call it from the
+ * constructor or `connectedCallback()` of each element that calls `submitImplicitly()`.
+ */
+export function blocksImplicitSubmission(host: Element): void {
+  implicitSubmitFields().add(host)
+}
+
+function isFormAssociated(element: Element): boolean {
+  return (element.constructor as { formAssociated?: boolean }).formAssociated === true
+}
+
+/** The form's default button: its first submit button, native or a form-associated element of `type` `submit`. */
+function defaultButton(form: HTMLFormElement): Element | undefined {
+  return [...form.elements].find(
+    (element) => isSubmitButton(element) || (isFormAssociated(element) && (element as Element & { type?: unknown }).type === 'submit'),
+  )
+}
+
+/**
+ * Implicit submission for a form-associated text field whose `<input>` sits in its shadow root, where the browser does
+ * not see a form: Enter submits the field's form by the native rules. Call it from the inner input's `keydown`
+ * listener with the field's form (`internals.form`).
+ *
+ * - With a default button (the form's first submit button), Enter clicks it, so its `click` listeners run and it is
+ *   the submitter; nothing happens while it is disabled. A form-associated custom submit button (`c2-button
+ *   type="submit"`) is clicked the same way: its `click()` activates it as a native button's does, so it submits with
+ *   its own `name` and `value` and does nothing while it is busy (`running`).
+ * - Without one, Enter submits the form only when it holds a single text field (native text-like inputs and the
+ *   elements registered with `blocksImplicitSubmission()`).
+ *
+ * The decision waits until the `keydown` has gone through every listener of the page: a listener that cancels it
+ * (`preventDefault()`, as for a native input) keeps the form from submitting. An Enter that composes text (IME) never
+ * submits.
+ */
+export function submitImplicitly(host: Element, form: HTMLFormElement | null, event: KeyboardEvent): void {
+  if (event.key !== 'Enter' || isComposingKey(event) || event.defaultPrevented || !form) return
+  setTimeout(() => {
+    if (event.defaultPrevented || !host.isConnected || !form.isConnected || !inForm(host, form)) return
+    const button = defaultButton(form)
+    if (button) {
+      if (button.matches(':disabled') || (button as Element & { disabled?: boolean }).disabled === true) return
+      ;(button as HTMLElement).click()
+      return
+    }
+    const registered = implicitSubmitFields()
+    const fields = [...form.elements].filter(
+      (element) => (element instanceof HTMLInputElement && IMPLICIT_SUBMIT_TYPES.has(element.type)) || registered.has(element),
+    )
+    if (fields.length === 1 && fields[0] === host) form.requestSubmit()
+  })
+}
+
 /** A gesture counts once its dispatch is over and nothing cancelled it: a check its own handlers ran is silent. */
 function gestureReports(gesture: Gesture, control: Element): boolean {
   const { event, keypress } = gesture

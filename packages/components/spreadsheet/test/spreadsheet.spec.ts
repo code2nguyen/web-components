@@ -695,3 +695,9 @@ test('the icons of the built-in menu are a part and leave no space when hidden',
   // The label moves left by the icon and its gap: nothing is reserved.
   await expect.poll(labelStart).toBeLessThanOrEqual(before - 16)
 })
+
+test('includes the visible text in the accessible name', async ({ page, renderScenario }) => {
+  await renderScenario(budget.replace('<c2-spreadsheet', '<c2-spreadsheet formula-bar'))
+  await expect(page.locator('button.fx')).toHaveAccessibleName(/fx.*Show the functions/)
+  await accessible(page)
+})

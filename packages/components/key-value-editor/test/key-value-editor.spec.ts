@@ -296,3 +296,9 @@ test('slotted row icons replace the built-in ones in every row, not only the fir
   await expect(host.locator('.remove .custom-remove-icon')).toHaveCount(4)
   await expect(page.getByRole('button', { name: 'Remove B' })).toBeVisible()
 })
+
+test('maintains contrast on a pale page', async ({ page, renderScenario }) => {
+  await renderScenario(editor())
+  await page.addStyleTag({ content: 'body { background: #f3f5fa }' })
+  await accessible(page)
+})

@@ -2,6 +2,174 @@
   "repository": "https://github.com/code2nguyen/web-components",
   "releases": [
     {
+      "version": "1.0.40",
+      "date": "2026-12-17",
+      "sections": [
+        {
+          "type": "feat",
+          "title": "Features",
+          "items": [
+            {
+              "scopes": ["button"],
+              "text": "Click() activates c2-button as a native button's click() does",
+              "hash": "59e7ca7"
+            },
+            {
+              "scopes": ["week-planner"],
+              "text": "Draw an event block's content with renderEvent",
+              "hash": "2fc45c5"
+            },
+            {
+              "scopes": ["notification-center"],
+              "text": "Show more of a long body with --c2-notification-center__body--line-clamp",
+              "hash": "ab0fb69"
+            },
+            {
+              "scopes": ["autocomplete"],
+              "text": "Show the picked label in the input with selection-behavior=\"label\"",
+              "hash": "2814379"
+            },
+            {
+              "scopes": ["pivot-table"],
+              "text": "Set the row order with sort, and age from 0–30 with merge-current",
+              "hash": "a2e46e4"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "title": "Fixes",
+          "items": [
+            {
+              "scopes": ["mcp"],
+              "text": "Find dispatch checklists and resolve split entries for installed companions",
+              "hash": "aa55202"
+            },
+            {
+              "scopes": ["components"],
+              "text": "Expose the registering import for every manifest tag",
+              "hash": "2fa5afe"
+            },
+            {
+              "scopes": ["components"],
+              "text": "Include visible control text in names and improve contrast on pale surfaces",
+              "hash": "d004fde"
+            },
+            {
+              "scopes": ["truncate"],
+              "text": "Clamp with an ellipsis inside a cell that does not wrap",
+              "hash": "448b32d"
+            },
+            {
+              "scopes": ["app-shell"],
+              "text": "Keep a c2-bottom-nav in the footer at the bottom of the viewport",
+              "hash": "e95fd9e"
+            },
+            {
+              "scopes": ["week-planner"],
+              "text": "Start a block's accessible name with the title and time it shows",
+              "hash": "e041324"
+            },
+            {
+              "scopes": ["date-strip"],
+              "text": "Start each day's accessible name with the text it shows",
+              "hash": "24e9975"
+            },
+            {
+              "scopes": ["select"],
+              "text": "Name the trigger with its label and the text it shows",
+              "hash": "2a35b50"
+            },
+            {
+              "scopes": ["table"],
+              "text": "Leave a footer c2-pagination with its own total-items to the app",
+              "hash": "2ca2c92"
+            },
+            {
+              "scopes": ["text-field"],
+              "text": "Submit the owning form on Enter, as a native input does",
+              "hash": "dc407da"
+            },
+            {
+              "scopes": ["theme"],
+              "text": "Keep a selected list item's supporting text readable on hover",
+              "hash": "9574d6a"
+            }
+          ]
+        },
+        {
+          "type": "perf",
+          "title": "Performance",
+          "items": [
+            {
+              "scopes": ["progress"],
+              "text": "Grow c2-navigation-progress with transform instead of width",
+              "hash": "0cda5d6"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.0.39",
+      "date": "2026-12-16",
+      "sections": [
+        {
+          "type": "feat",
+          "title": "Features",
+          "items": [
+            {
+              "scopes": ["mcp"],
+              "text": "Check composition and design in validate_markup, and add a design guide",
+              "hash": "0f56ad3"
+            },
+            {
+              "scopes": ["components"],
+              "text": "Declare what each container accepts and where each child belongs",
+              "hash": "63710e4"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "title": "Fixes",
+          "items": [
+            {
+              "scopes": ["mcp"],
+              "text": "Find searchable selects and undo notifications and return full Svelte guidance",
+              "hash": "adac8e9"
+            },
+            {
+              "scopes": ["side-nav"],
+              "text": "Document the drawer, panel, content and backdrop parts",
+              "hash": "f0c8891"
+            },
+            {
+              "scopes": ["security"],
+              "text": "Remove embedded key and sensitive examples",
+              "hash": "d02775e"
+            },
+            {
+              "scopes": ["skill"],
+              "text": "Honor disabled=false in Svelte guidance",
+              "hash": "b92465b"
+            }
+          ]
+        },
+        {
+          "type": "site",
+          "title": "Docs site & examples",
+          "items": [
+            {
+              "scopes": ["docs"],
+              "text": "Follow the theme in examples that hard-coded a token's value",
+              "hash": "9305490"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.0.38",
       "date": "2026-12-14",
       "sections": [

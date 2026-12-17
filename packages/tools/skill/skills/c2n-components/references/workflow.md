@@ -42,6 +42,8 @@ Each component has a gallery of designed looks on the docs site. Start from one 
 
 Use `references/component-catalog.md` only to identify a likely package. Then read the installed version's attributes, slots, events, CSS parts and CSS properties from `node_modules/@c2n/components/custom-elements.json` of the package that depends on `@c2n/components`. Yarn Plug'n'Play has no `node_modules`: there, print one element's declaration with `yarn node -e "for (const m of require('@c2n/components/custom-elements.json').modules) for (const d of m.declarations ?? []) if (d.tagName === 'c2-button') console.log(JSON.stringify(d, null, 1))"`, run from the package that depends on `@c2n/components` (in a workspace, `yarn workspace <that package> node -e …`). If the package is not installed, use https://code2nguyen.github.io/web-components/. Never infer an API from the catalog or invent a variable, attribute, slot or event name. Check what you wrote with `npx -y @c2n/mcp validate <files or folders>` (§7).
 
+Read the matching tag declaration's `importPath` for the side-effect import. With older manifests that omit it, check the installed package's exports and the component example. A source path or parent entry can be misleading. For example, `c2-image-uploader` needs `import '@c2n/components/upload/image-uploader'`. Check `customElements.get('c2-image-uploader')` after the import in a fresh page.
+
 ## 3. Theme once
 
 Read `references/theming.md` (`get_workflow_guide` `theming`) for the tokens and the bridge.

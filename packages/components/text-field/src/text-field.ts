@@ -11,6 +11,7 @@ import { classMap } from 'lit/directives/class-map.js'
 import { live } from 'lit/directives/live.js'
 import { disabledByAncestor, redispatchEvent, SlotPresenceController } from '@c2n/core/dom-helper.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
+import { blocksImplicitSubmission, submitImplicitly } from '@c2n/core/submit-attempt.js'
 
 export type TextFieldType = 'text' | 'email' | 'password' | 'search' | 'tel' | 'url' | 'number'
 
@@ -270,6 +271,16 @@ export class TextField extends LitElement {
     this.syncFormState()
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback()
+    blocksImplicitSubmission(this)
+  }
+
+  /** Enter submits the owning form by the native rules (implicit submission), as in a native `<input>`. */
+  private handleKeydown(event: KeyboardEvent) {
+    submitImplicitly(this, this.internals.form, event)
+  }
+
   /** @internal */
   handleFocus = () => {
     this.focus()
@@ -464,6 +475,7 @@ export class TextField extends LitElement {
             @focusin=${this.handleFocusin}
             @focusout=${this.handleFocusout}
             @input=${this.handleInput}
+            @keydown=${this.handleKeydown}
           />
           ${this.renderClearButton()} ${this.renderSuffixSlot()}
         </div>

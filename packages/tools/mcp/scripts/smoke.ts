@@ -42,7 +42,8 @@ const table = textOf(await client.callTool({ name: 'get_component', arguments: {
 assert(table.includes('_Shortened to fit one response') && !table.includes('(truncated at'), 'get_component c2-table must be shortened, not truncated')
 
 // Every component answers get_component and get_presets: a preset with attributes only once threw on 14 of them.
-for (const component of Object.values(loadRegistry().components)) {
+const registry = loadRegistry()
+for (const component of Object.values(registry.components)) {
   const tag = component.elements[0].tag.replace('{name}', component.icons?.[0] ?? 'x')
   for (const name of ['get_component', 'get_presets']) {
     const result = await client.callTool({ name, arguments: { tag } })
@@ -130,7 +131,7 @@ assert(
   'validate_markup should flag the native button and the camelCase attribute',
 )
 
-const registryVersion = loadRegistry().c2nVersion
+const registryVersion = registry.c2nVersion
 const changes = textOf(await client.callTool({ name: 'get_changes', arguments: { from: '1.0.0', to: registryVersion, tags: ['c2-table'] } }))
 assert(
   changes.includes('## Breaking changes') && changes.includes('Migration:'),
@@ -142,6 +143,12 @@ assert(!/\*\*steps:\*\*/.test(fixes), `get_changes tags should leave out other c
 
 const guide = textOf(await client.callTool({ name: 'get_workflow_guide', arguments: { topic: 'variant-components' } }))
 assert(guide.includes('::part'), 'guide text missing')
+// A guide has no pagination: every one must fit its limit, or its end is silently cut (the Svelte examples once were).
+for (const [topic, full] of Object.entries(registry.guides)) {
+  const answer = textOf(await client.callTool({ name: 'get_workflow_guide', arguments: { topic } }))
+  assert(answer === full, `get_workflow_guide ${topic} is cut: ${full.length} characters`)
+}
+assert(registry.guides.frameworks.includes("getByRole('button'"), 'frameworks guide is missing the Playwright button example')
 const reporting = textOf(await client.callTool({ name: 'get_workflow_guide', arguments: { topic: 'reporting' } }))
 assert(reporting.includes('c2n-workaround'), 'reporting guide missing')
 const design = textOf(await client.callTool({ name: 'get_workflow_guide', arguments: { topic: 'design' } }))
@@ -153,6 +160,8 @@ for (const [topic, tag] of [
   ['admin-panel', 'c2-app-shell'],
 ]) {
   const recipe = textOf(await client.callTool({ name: 'get_workflow_guide', arguments: { topic } }))
+  if (topic === 'data-tables') assert(recipe.includes('show-first-last') && recipe.includes('slot="action"'), 'Missing last-page and undo guidance')
+  if (topic === 'forms') assert(recipe.includes('scope="depot"') && recipe.includes('JSON.parse'), 'Missing schema layout and raw JSON validation guidance')
   assert(recipe.includes(tag), `${topic} recipe missing`)
 }
 
@@ -184,16 +193,37 @@ try {
       env: { ...process.env, C2N_PROJECT_ROOT: project } as Record<string, string>,
     }),
   )
+  const uploads = textOf(await umbrellaClient.callTool({ name: 'search_components', arguments: { query: 'file upload', limit: 5 } }))
+  assert(uploads.includes("import '@c2n/components/upload/image-uploader'"), 'A secondary image picker hit needs its own registration entry')
+  for (const [query, id, entry] of [
+    ['profile portrait upload', 'image-uploader', 'upload/image-uploader'],
+    ['file upload', 'upload', 'upload'],
+    ['dispatch checklist', 'todo-list', 'todo-list'],
+    ['checkable dispatch duties', 'todo-list', 'todo-list'],
+    ['checkbox group', 'checkbox-group', 'checkbox/checkbox-group'],
+  ]) {
+    const result = textOf(await umbrellaClient.callTool({ name: 'search_components', arguments: { query, limit: 1 } }))
+    assert(result.includes(`\`c2-${id}\``) && result.includes(`import '@c2n/components/${entry}'`), `Wrong first result for ${query}: ${result}`)
+  }
+
   for (const [query, id, event] of [
     ['hide and reveal a login password', 'password-field', 'reveal-change'],
     ['clear a customer search with Escape', 'search-field', 'search'],
     ['preserve invalid decimal text', 'text-field', 'clear'],
+    ['searchable lender picker for 600 lenders', 'select', 'search-change'],
+    ['jump to the last page of results', 'pagination', 'page-change'],
+    ['undo a bulk action', 'toast', 'toast-action'],
+    ['filter the catalog as I type', 'search-field', 'search'],
   ]) {
     const result = textOf(await umbrellaClient.callTool({ name: 'search_components', arguments: { query, limit: 1 } }))
     assert(result.includes(`\`c2-${id}\``) && result.includes(`import '@c2n/components/${id}'`), `Wrong first result for ${query}: ${result}`)
     // The hit's own `events:` line, not the first "events: " anywhere in a description or intent.
     const events = result.match(/^\s+events: (.*)$/m)?.[1].split(', ') ?? []
     assert(events.includes(event), `Missing the ${event} event of c2-${id} for ${query}: ${result}`)
+  }
+  const picker = textOf(await umbrellaClient.callTool({ name: 'get_component', arguments: { tag: 'c2-select' } }))
+  for (const hint of ['search-change', 'event.detail.query', 'event.preventDefault()', 'aria-label="Musée Nord, lender"']) {
+    assert(picker.includes(hint), `Missing searchable select guidance: ${hint}`)
   }
   const column = textOf(await umbrellaClient.callTool({ name: 'get_component', arguments: { tag: 'c2-table-column', include: ['attributes'] } }))
   // Two docs pages document @c2n/table (c2-table, c2-group-table), so each element is imported from its own entry, as a chart's are.

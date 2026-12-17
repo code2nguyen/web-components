@@ -35,6 +35,17 @@ export interface PivotTable {
 
 /** A zone of the field list: the unused fields, the rows, the columns or the values. */
 export type PivotZone = 'fields' | 'rows' | 'columns' | 'values'
+
+/**
+ * The column the rows are ordered by: `column` holds that column's members, outermost first (`["2026", "Q1"]`), and is
+ * left out for the grand total column (or the only column, when no field is grouped across the top); `value` picks a
+ * measure by its index in `values` (0 by default).
+ */
+export interface PivotSort {
+  column?: string[]
+  value?: number
+  dir: 'asc' | 'desc'
+}
 type Zone = PivotZone
 
 /** One data column of the grid: a column path (empty for the total) and a value. */
@@ -171,8 +182,15 @@ export class PivotTable extends LitElement {
   /** The locale for numbers; the nearest `lang` when empty. */
   @property() locale = ''
 
+  /**
+   * The column the rows (and the rows of each group) are ordered by, largest first with `dir: "desc"`:
+   * `{ "dir": "desc" }` orders by the grand total, `{ "column": ["Q1"], "dir": "asc" }` by the Q1 column. `null` orders
+   * them by label. A click on a column header sets it: descending, then ascending, then `null`. A layout change from
+   * the field list clears it.
+   */
+  @property({ converter: jsonPropertyConverter }) sort: PivotSort | null = null
+
   @state() private toggled = new Map<string, boolean>()
-  @state() private sort: { column: string; dir: 'desc' | 'asc' } | null = null
   @state() private cursor = { row: 0, column: 0 }
   @state() private dragging: { field: string; from: Zone } | null = null
   @state() private over: Zone | null = null
@@ -244,7 +262,8 @@ export class PivotTable extends LitElement {
     if (!Array.isArray(this.values)) this.values = []
     const repivot = this.repivot(changed)
     if (repivot) this.result = pivot(this.pivotData(), this.pivotConfig())
-    if (changed.has('rows') || changed.has('columns')) this.sort = null
+    // A layout change after the first render leaves the sorted column behind; a sort given with the layout stays.
+    if (this.hasUpdated && (changed.has('rows') || changed.has('columns')) && !changed.has('sort')) this.sort = null
     // The cursor, a drag, an announcement or the language alone leave the rows and columns as they are.
     const layoutKeys = ['toggled', 'sort', 'subtotals', 'totals', 'expandDepth', 'heatmap']
     if (!this.hasUpdated || repivot || layoutKeys.some((key) => changed.has(key as keyof PivotTable))) this.layout()
@@ -341,11 +360,24 @@ export class PivotTable extends LitElement {
     return format ? format.format(value) : String(value)
   }
 
+  /** The key of the column `sort` names, as {@link columnKey} writes it; `''` when it names none on show. */
+  private sortKey(): string {
+    const sort = this.sort
+    if (!sort || (sort.dir !== 'asc' && sort.dir !== 'desc')) return ''
+    const value = Number.isInteger(sort.value) ? sort.value : 0
+    const path = (Array.isArray(sort.column) ? sort.column.map(String) : []).join(KEY)
+    const candidates = this.dataColumns.filter((column) => column.value === value && column.path.join(KEY) === path)
+    // No members name the grand total column, or the only column when no field is grouped across the top.
+    const column = path ? candidates.find((candidate) => !candidate.total) : (candidates.find((candidate) => candidate.total) ?? candidates[0])
+    return column ? this.columnKey(column) : ''
+  }
+
   /** Children in the order shown: by the sorted column's values, else by label. */
   private ordered(node: PivotNode): PivotNode[] {
     const children = [...node.children]
     const sort = this.sort
-    const column = sort ? this.dataColumns.find((candidate) => this.columnKey(candidate) === sort.column) : undefined
+    const key = this.sortKey()
+    const column = key ? this.dataColumns.find((candidate) => this.columnKey(candidate) === key) : undefined
     if (!sort || !column || !this.result) return children
     const value = (child: PivotNode) => this.result!.cell(child.path, column.path, column.value)
     return children.sort((a, b) => {
@@ -423,9 +455,11 @@ export class PivotTable extends LitElement {
   }
 
   private sortBy(column: Column): void {
-    const key = this.columnKey(column)
-    if (this.sort?.column !== key) this.sort = { column: key, dir: 'desc' }
-    else if (this.sort.dir === 'desc') this.sort = { column: key, dir: 'asc' }
+    const named: Omit<PivotSort, 'dir'> = column.total || !column.path.length ? {} : { column: [...column.path] }
+    if (column.value) named.value = column.value
+    const current = this.sort && this.sortKey() === this.columnKey(column) ? this.sort.dir : null
+    if (!current) this.sort = { ...named, dir: 'desc' }
+    else if (current === 'desc') this.sort = { ...named, dir: 'asc' }
     else this.sort = null
   }
 
@@ -684,9 +718,10 @@ export class PivotTable extends LitElement {
     const showColumnTotal = this.dataColumns.some((column) => column.total)
     const corner = this.rows.map((field) => this.fieldLabel(field)).join(' / ')
     const lines: TemplateResult[] = []
+    const sortedKey = this.sortKey()
     const sortable = (column: Column, text: string, span = 1) => {
       const key = this.columnKey(column)
-      const sorted = this.sort?.column === key ? this.sort.dir : null
+      const sorted = sortedKey && sortedKey === key ? this.sort!.dir : null
       return html`<th
         part="header"
         role="columnheader"
