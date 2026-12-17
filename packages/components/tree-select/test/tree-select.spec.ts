@@ -392,3 +392,20 @@ test('the chevron, the clear button, the chip remove buttons and the search glyp
   // The chip loses the button and the gap before it.
   expect(chipWidth - (await width(chip))).toBeCloseTo(removeWidth + 2, 0)
 })
+
+test('a closed data tree resolves its selection before creating rows on first keyboard open', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-tree-select aria-label="Team" searchable value="platform" ${items}></c2-tree-select>`)
+  await expect(trigger(page)).toContainText('Platform')
+  await expect(host(page).locator('c2-tree-item')).toHaveCount(0)
+  await trigger(page).press('ArrowDown')
+  const search = page.getByRole('textbox', { name: 'Search' })
+  await expect(search).toBeFocused()
+  await search.fill('analytics')
+  const otherLabel = item(page, 'design').locator(':scope > [slot="label"]')
+  await otherLabel.evaluate((el) => el.setAttribute('data-retained', ''))
+  await search.press('Enter')
+  await expect(host(page)).toHaveJSProperty('value', ['analytics'])
+  await expect(trigger(page)).toBeFocused()
+  await expect(host(page).locator('mark')).toHaveCount(0)
+  await expect(otherLabel).toHaveAttribute('data-retained', '')
+})
