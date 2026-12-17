@@ -16,6 +16,22 @@ A page of figures someone watches: KPIs, charts and short tables over a time ran
 | Numbers and dates               | `c2-format-number`, `c2-format-date`, `c2-relative-time` ("updated 2 minutes ago")                                                     |
 | Loading, empty and error states | `c2-skeleton` while a panel loads, `c2-status-panel` for no data or a failed request                                                   |
 
+## Actual versus target
+
+For completion against an 85% goal, use a bullet chart. The series draws the actual value, the target field places the marker and the band thresholds give the scale. Use the same units for all three. For a ranking without a target, use a bar list. For a comparison across multiple series, use a bar chart.
+
+```html
+<c2-bullet-chart
+  aria-label="Completion against goal"
+  label-field="metric"
+  target-field="goal"
+  bands-field="bands"
+  data='[{"metric":"Completion (%)","actual":78,"goal":85,"bands":[60,85,100]}]'
+>
+  <c2-chart-series field="actual" label="Actual"></c2-chart-series>
+</c2-bullet-chart>
+```
+
 ## Build it
 
 1. Lay out the page first: a `c2-page-header` with the title and the `c2-time-range-picker` in its actions, then one `c2-dashboard`. Give the dashboard a height (or `min-height`) when its rows use `fr`; use its `layouts` for narrow screens instead of your own media queries.

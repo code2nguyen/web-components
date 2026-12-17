@@ -160,6 +160,11 @@ for (const [topic, tag] of [
   ['admin-panel', 'c2-app-shell'],
 ]) {
   const recipe = textOf(await client.callTool({ name: 'get_workflow_guide', arguments: { topic } }))
+  if (topic === 'dashboard') {
+    for (const hint of ['c2-bullet-chart', 'target-field="goal"', 'bands-field="bands"', 'c2-chart-series field="actual"', '"goal":85']) {
+      assert(recipe.includes(hint), `Missing target comparison guidance: ${hint}`)
+    }
+  }
   if (topic === 'data-tables') assert(recipe.includes('show-first-last') && recipe.includes('slot="action"'), 'Missing last-page and undo guidance')
   if (topic === 'forms') assert(recipe.includes('scope="depot"') && recipe.includes('JSON.parse'), 'Missing schema layout and raw JSON validation guidance')
   assert(recipe.includes(tag), `${topic} recipe missing`)
@@ -201,6 +206,8 @@ try {
     ['dispatch checklist', 'todo-list', 'todo-list'],
     ['checkable dispatch duties', 'todo-list', 'todo-list'],
     ['checkbox group', 'checkbox-group', 'checkbox/checkbox-group'],
+    ['actions over highlighted text', 'selection-toolbar', 'selection-toolbar'],
+    ['pin table columns', 'table', 'table'],
   ]) {
     const result = textOf(await umbrellaClient.callTool({ name: 'search_components', arguments: { query, limit: 1 } }))
     assert(result.includes(`\`c2-${id}\``) && result.includes(`import '@c2n/components/${entry}'`), `Wrong first result for ${query}: ${result}`)
@@ -212,6 +219,8 @@ try {
     ['preserve invalid decimal text', 'text-field', 'clear'],
     ['searchable lender picker for 600 lenders', 'select', 'search-change'],
     ['jump to the last page of results', 'pagination', 'page-change'],
+    ['pin selected table rows', 'action-bar', 'clear'],
+    ['bulk row selection', 'action-bar', 'clear'],
     ['undo a bulk action', 'toast', 'toast-action'],
     ['filter the catalog as I type', 'search-field', 'search'],
   ]) {
