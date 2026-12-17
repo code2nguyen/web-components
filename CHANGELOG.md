@@ -3,6 +3,25 @@
 All `@c2n/*` packages are versioned together. This file is generated from the commit history by
 `pnpm run changelog` — do not edit it by hand.
 
+## [1.0.41](https://github.com/code2nguyen/web-components/releases/tag/v1.0.41) — 2026-12-17
+
+### Features
+
+- **upload:** Let reviewers inspect document checklists in narrow layouts without upload controls ([ad43939](https://github.com/code2nguyen/web-components/commit/ad43939))
+
+### Fixes
+
+- **tour:** A c2-tour-step whose module loads before its tour's no longer throws ([01fc6af](https://github.com/code2nguyen/web-components/commit/01fc6af))
+- **sheet:** Lock page scrolling before the dialog takes focus ([cad6b60](https://github.com/code2nguyen/web-components/commit/cad6b60))
+
+### Performance
+
+- **tree-select:** Defer data rows until opening and retain labels across searches ([de7b805](https://github.com/code2nguyen/web-components/commit/de7b805))
+
+### Docs site & examples
+
+- **ui:** Load the component directory's previews module by module so one failed chunk no longer blanks every card ([b9c826c](https://github.com/code2nguyen/web-components/commit/b9c826c))
+
 ## [1.0.40](https://github.com/code2nguyen/web-components/releases/tag/v1.0.40) — 2026-12-17
 
 ### Features
