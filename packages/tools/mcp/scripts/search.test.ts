@@ -259,3 +259,14 @@ test('the function words of a sentence ("they", "should", "their") do not decide
   const rules = component('filter-builder', 'Filter builder', 'Builds if then rules.', {}, 'Inputs')
   assert.equal(searchComponents({ components: { prose, upload, rules } } as unknown as Registry, 'if then for their files')[0].component.id, 'filter-builder')
 })
+
+test('primary routes surface both mobile navigation choices and their triggers', { skip: !existsSync(built) }, () => {
+  const registry = JSON.parse(readFileSync(built, 'utf8')) as Registry
+  for (const query of ['primary routes at 375px', 'primary routes on mobile']) {
+    const hits = searchComponents(registry, query, 3)
+    const intent = (id: string) => hits.find((hit) => hit.component.id === id)?.intent ?? ''
+    assert.match(intent('side-nav'), /side-nav-content.*over.*side-nav-toggle/)
+    assert.match(intent('navigation-menu'), /mobile-breakpoint.*mobile trigger/)
+  }
+  assert.equal(searchComponents(registry, 'driving directions on a map', 1)[0].component.id, 'google-map')
+})

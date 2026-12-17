@@ -1,13 +1,36 @@
-# AI readiness — changes since b67e09f
+# AI readiness — changes since 20f2a11
 
-Full run: every component scored; the 0 whose result moved are listed. Full report: [report.md](report.md).
+Scored 5 new or modified components; the other 263 keep their last score. Full report: [report.md](report.md).
 
-**AI readiness 98.4/100** (0) · component readiness 99.2 (0) · discovery 93.9 · held-out 78.2 (-0.2) · agent 100 · lab requirements 73.3 (0, 23 requirements)
+**AI readiness 98.4/100** (0) · component readiness 99.3 (+0.1) · discovery 93.9 · held-out 78.1 (-0.1) · agent 100 · lab requirements 73.3 (0, 23 requirements)
 
 | Component | Score | Change | Got better | Got worse |
 | --- | ---: | ---: | --- | --- |
+| navigation-menu | 97.7 A | 0 | — | — |
+| sheet | 99.4 A | 0 | — | — |
+| side-nav | 100 A | 0 | — | — |
+| tree-select | 97.9 A | 0 | — | — |
+| document-checklist | 98.1 A | +0.4 | examples/attributes-shown | — |
 
 ## What is still missing
+
+### navigation-menu — 97.7 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **Usage examples · Attributes demonstrated in examples** (76%): 45% shown; not: open-delay, close-delay, mobile-breakpoint, mobile-label, mobile-open, auto-current
+
+### sheet — 99.4 (A)
+
+- **API documentation · Slots described** (75%): 1/4 missing: (default)
+
+### tree-select — 97.9 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **Usage examples · Attributes demonstrated in examples** (79%): 48% shown; not: items, open, selection-propagation, value-display, max-chips, search-placeholder
+
+### document-checklist — 98.1 (A)
+
+- **Usage examples · Attributes demonstrated in examples** (60%): 36% shown; not: multiple, variant, accept, max-files, max-size, auto-upload
 
 ## Lab requirements
 
