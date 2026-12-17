@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { test, expect, accessible, watch } from '../../../../tests/component-fixture'
 
@@ -421,3 +422,13 @@ test('the group chevron, the header navigation and the view switch hide through 
   expect(await titleWidth()).toBeGreaterThan(title)
   expect(await titleWidth()).toBeGreaterThan(header.width - 40)
 })
+
+for (const width of [1280, 375]) {
+  test(`visible labels match accessible names at ${width}px`, async ({ page, renderScenario }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await renderScenario(markup())
+    await expect(page.locator('c2-scheduler')).toBeVisible()
+    const audit = await new AxeBuilder({ page }).withRules(['label-content-name-mismatch']).analyze()
+    expect(audit.violations.flatMap((v) => v.nodes.map((n) => n.target))).toEqual([])
+  })
+}

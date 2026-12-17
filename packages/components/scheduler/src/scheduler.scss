@@ -325,8 +325,13 @@
   font-size: 12px;
 }
 
+.track {
+  position: relative;
+}
+
 .lane {
   position: relative;
+  height: 100%;
   box-sizing: border-box;
   min-height: max(#{css.cssVar(row--height)}, calc(var(--lanes, 1) * #{css.cssVar(lane--height)} + 12px));
   border-bottom: 1px solid css.cssVar(line--color);
@@ -476,18 +481,14 @@
   text-overflow: ellipsis;
 }
 
-.short {
-  display: none;
+.event-time[data-full]::before {
+  content: attr(data-full);
 }
 
 // A short bar shortens its time, then drops it and keeps the title.
 @container (max-width: 120px) {
-  .full {
-    display: none;
-  }
-
-  .short {
-    display: inline;
+  .event-time[data-short]::before {
+    content: attr(data-short);
   }
 }
 

@@ -1132,3 +1132,15 @@ test('a table with its own page-size keeps driving a footer pager given a total,
   await expect(pager).toHaveJSProperty('totalItems', 100)
   await expect(pager).toHaveJSProperty('pageCount', 4)
 })
+
+test('direct focus in a virtual checkbox grid activates the focused row on Enter', async ({ page, renderScenario }) => {
+  await renderScenario(table('selection="multiple" checkbox-selection virtual="always"'))
+  const host = page.locator('c2-table')
+  await watch(host, 'row-activate')
+  const cell = page.getByRole('gridcell', { name: 'Grace Hopper' })
+  await cell.focus()
+  await expect(cell).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(host).toHaveJSProperty('value', ['2'])
+  expect(JSON.parse((await host.getAttribute('data-events')) ?? '[]')).toMatchObject([{ key: '2' }])
+})

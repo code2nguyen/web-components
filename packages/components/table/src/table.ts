@@ -1581,6 +1581,7 @@ export class Table extends LitElement {
           aria-label=${this.gridLabel || nothing}
           aria-busy=${this.loading || this.#isBootstrapping ? 'true' : 'false'}
           style=${styleMap({ '--_grid-template': this.#gridTemplate(columns) })}
+          @focusin=${this.#handleCellFocus}
           @keydown=${this.#handleKeyDown}
           @dblclick=${this.#handleEditGesture}
           @paste=${this.#handleEditGesture}
@@ -3137,6 +3138,15 @@ export class Table extends LitElement {
     handle.addEventListener('pointermove', move)
     handle.addEventListener('pointerup', finish)
     handle.addEventListener('pointercancel', finish)
+  }
+
+  // Direct focus (including returning from a dialog) can bypass both clicks and grid navigation.
+  #handleCellFocus = (event: FocusEvent) => {
+    const cell = event.composedPath()[0]
+    if (!(cell instanceof HTMLElement) || cell.getRootNode() !== this.renderRoot || !cell.matches('.row--body > .cell[aria-colindex]')) return
+    const row = Number(cell.parentElement?.getAttribute('aria-rowindex')) - 2
+    const column = Number(cell.getAttribute('aria-colindex')) - 1
+    if (row >= 0 && column >= 0 && (this.focusedCell.row !== row || this.focusedCell.column !== column)) this.focusedCell = { row, column }
   }
 
   #handleKeyDown = (event: KeyboardEvent) => {
