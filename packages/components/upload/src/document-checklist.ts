@@ -159,15 +159,21 @@ export class DocumentChecklist extends Upload {
   /** The date due and expiry dates are compared with, `YYYY-MM-DD`. Defaults to the current local date. */
   @property() today = ''
 
+  /** Show evidence at full contrast without file picking, drops or built-in file actions. App actions remain available. Like a native read-only field, `required` is not checked: the value is still submitted. */
+  @property({ type: Boolean, reflect: true }) readonly = false
+
   /** Draws a row's own actions beside its upload button. */
   @property({ attribute: false }) renderActions: DocumentChecklistActionsRenderer | undefined
 
   protected override get canAddMore(): boolean {
-    return true
+    return !this.readonly
   }
 
   protected override get valueMissing(): boolean {
-    return this.required && this.requirementList.some((requirement) => !requirement.optional && !PROVIDED.includes(this.statusOf(requirement.id)))
+    // Like a native read-only control, a read-only checklist is barred from constraint validation: nobody can fix it.
+    return (
+      !this.readonly && this.required && this.requirementList.some((requirement) => !requirement.optional && !PROVIDED.includes(this.statusOf(requirement.id)))
+    )
   }
 
   protected override get valueMissingText(): string {
@@ -202,7 +208,7 @@ export class DocumentChecklist extends Upload {
 
   /** Opens the file browser for one row. */
   async browseFor(id: string): Promise<void> {
-    if (this.effectiveDisabled || !this.requirementList.some((requirement) => requirement.id === id)) return
+    if (this.pickerDisabled || !this.requirementList.some((requirement) => requirement.id === id)) return
     this.activeTarget = id
     await this.updateComplete
     this.input.click()
@@ -235,7 +241,7 @@ export class DocumentChecklist extends Upload {
    * without `multiple` keeps one file: a new one replaces it.
    */
   override addFiles(files: Iterable<File>, id?: string): UploadItem[] {
-    if (this.effectiveDisabled) return []
+    if (this.pickerDisabled) return []
     const accepted: UploadItem[] = []
     const rejected: UploadRejection[] = []
     const replaced: UploadItem[] = []
@@ -378,7 +384,7 @@ export class DocumentChecklist extends Upload {
           <span part="status" class="status">${this.strings.t(status)}</span>
           ${actions ?? nothing}
           ${
-            LOCKED.includes(status)
+            this.readonly || LOCKED.includes(status)
               ? nothing
               : html`<c2-button
                   class="row-button"
@@ -402,11 +408,12 @@ export class DocumentChecklist extends Upload {
                       .size=${this.formatBytes(item.file.size)}
                       .status=${item.status}
                       .progress=${item.progress}
-                      removable
+                      ?removable=${!this.readonly}
                       ?disabled=${this.effectiveDisabled}
                       @attachment-remove=${() => this.removeFile(item.id)}
                       @attachment-retry=${() => void this.retry(item.id)}
-                    ></c2-attachment>
+                      >${this.readonly ? html`<span slot="actions" hidden></span>` : nothing}</c2-attachment
+                    >
                   `,
                 )}
               </div>`
