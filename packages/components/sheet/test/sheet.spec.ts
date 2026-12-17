@@ -302,3 +302,28 @@ test('swipe-close: the handle never covers the footer of a top sheet or the body
   const box = (await handle.boundingBox())!
   expect(box.y + box.height).toBeLessThanOrEqual(body.y + 1)
 })
+
+test('initial focus sees the final page scroll lock', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-sheet label="New hold"><input aria-label="Title"></c2-sheet>')
+  const sheet = page.locator('c2-sheet')
+  await sheet.evaluate((el) => {
+    el.addEventListener('focusin', () => {
+      el.dataset.lock = document.documentElement.style.overflow
+    })
+    el.setAttribute('open', '')
+  })
+  await expect(sheet).toHaveAttribute('data-lock', 'hidden')
+})
+
+test('cancelled opening releases the page scroll lock', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-sheet label="New hold"></c2-sheet>')
+  const sheet = page.locator('c2-sheet')
+  await sheet.locator('dialog').evaluate((el) => el.addEventListener('beforetoggle', (event) => event.preventDefault(), { once: true }))
+  await sheet.evaluate((el) => {
+    el.addEventListener('close', (event) => (el.dataset.closed = (event as CustomEvent).detail.returnValue || 'empty'))
+    el.setAttribute('open', '')
+  })
+  await expect(sheet).toHaveJSProperty('open', false)
+  await expect(sheet).toHaveAttribute('data-closed', 'empty')
+  await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden')
+})
