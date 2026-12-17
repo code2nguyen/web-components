@@ -282,3 +282,11 @@ test('an unlabelled select names its list of options by the trigger', async ({ p
   await expect(list).toHaveAttribute('aria-labelledby', 'button')
   await expect(list).not.toHaveAttribute('aria-label')
 })
+
+test('the visible value comes back into the name once custom button-content is removed', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-select aria-label="Fruit" value="a"><span slot="button-content">Custom</span>${rows}</c2-select>`)
+  const trigger = page.getByRole('button')
+  await expect(trigger).toHaveAccessibleName('Fruit')
+  await page.locator('[slot="button-content"]').evaluate((element) => element.remove())
+  await expect(trigger).toHaveAccessibleName('Fruit, Apple')
+})

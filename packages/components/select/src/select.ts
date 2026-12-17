@@ -955,7 +955,7 @@ export class Select extends LitElement {
         ?disabled=${this.effectiveDisabled}
       >
         <slot name="button-prefix-icon"></slot>
-        <slot name="button-content" @slotchange=${this.slotPresence.handleSlotChange}>${this.renderButtonContent()}</slot>
+        <slot name="button-content" @slotchange=${this.slotPresence.handleAssignedSlotChange}>${this.renderButtonContent()}</slot>
         <slot name="button-suffix-icon">${this.renderButtonSuffixIcon()}</slot>
       </button>
       <c2-overlay

@@ -82,7 +82,7 @@ let nextRowId = 0
  * @cssproperty {font-family} --c2-key-value-editor--font-family - Font of the labels and buttons. Inherited when unset.
  *
  * @cssproperty {display} [--c2-key-value-editor__header--display=grid] - Set `none` to hide the column headers.
- * @cssproperty {color} [--c2-key-value-editor__header--color=#71717a]
+ * @cssproperty {color} [--c2-key-value-editor__header--color=#6b6b74]
  * @cssproperty {font-size} [--c2-key-value-editor__header--font-size=12px]
  * @cssproperty {font-weight} [--c2-key-value-editor__header--font-weight=500]
  *

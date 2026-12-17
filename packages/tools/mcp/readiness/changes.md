@@ -1,29 +1,13 @@
-# AI readiness — changes since 0f56ad3
+# AI readiness — changes since b67e09f
 
-Full run: every component scored; the 2 whose result moved are listed. Full report: [report.md](report.md).
+Full run: every component scored; the 0 whose result moved are listed. Full report: [report.md](report.md).
 
-**AI readiness 98.4/100** (0) · component readiness 99.2 (0) · discovery 93.9 · held-out 78.4 (+0.1) · agent 100 · lab requirements 73.3 (0, 23 requirements)
+**AI readiness 98.4/100** (0) · component readiness 99.2 (0) · discovery 93.9 · held-out 78.2 (-0.2) · agent 100 · lab requirements 73.3 (0, 23 requirements)
 
 | Component | Score | Change | Got better | Got worse |
 | --- | ---: | ---: | --- | --- |
-| histogram-chart | 98.7 A | 0 | api/fits | — |
-| sunburst-chart | 99 A | 0 | api/fits | — |
 
 ## What is still missing
-
-### histogram-chart — 98.7 (A)
-
-- **API documentation · get_component answers in full in one response** (99%): 16147 characters even shortened: cut at 16000
-- **API documentation · Attributes typed** (98%): 1/48 missing: aria-label
-- **API documentation · Attribute defaults stated** (98%): 1/48 missing: aria-label
-- **Usage examples · Attributes demonstrated in examples** (74%): 45% shown; not: bar-width, bar-gap, axes, y-min, y-max, zoom
-
-### sunburst-chart — 99 (A)
-
-- **API documentation · get_component answers in full in one response** (99%): 16230 characters even shortened: cut at 16000
-- **API documentation · Attributes typed** (98%): 1/44 missing: aria-label
-- **API documentation · Attribute defaults stated** (98%): 1/44 missing: aria-label
-- **Usage examples · Attributes demonstrated in examples** (81%): 49% shown; not: children-field, breadcrumb, renderer, revision, series, x-field
 
 ## Lab requirements
 

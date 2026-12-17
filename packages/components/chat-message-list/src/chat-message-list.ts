@@ -61,7 +61,7 @@ export interface ChatMessageList {
  * @cssproperty {margin} [--c2-chat-message-list__content--margin-top=auto]
  * @cssproperty {color} [--c2-chat-message-list__loading--color=#71717a]
  * @cssproperty {font-size} [--c2-chat-message-list__loading--font-size=12px]
- * @cssproperty {color} [--c2-chat-message-list__empty--color=#71717a]
+ * @cssproperty {color} [--c2-chat-message-list__empty--color=#6b6b74]
  * @cssproperty {font-size} [--c2-chat-message-list__empty--font-size=14px]
  * @cssproperty {pixel} [--c2-chat-message-list__jump-button--size=32px] - Height and minimum width of the jump button.
  * @cssproperty {pixel} [--c2-chat-message-list__jump-button--bottom=16px]
