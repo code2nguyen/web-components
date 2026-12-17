@@ -37,7 +37,7 @@ function send(retryId?: string) {
     </header>
     <c2-chat-message-list :data-left-only="props.leftOnly ?? defaults.leftOnly" label="Conversation with Maya Chen">
       <span slot="empty">No messages yet. Say hello to Maya.</span>
-      <c2-chat-message v-for="m in chat.messages" :key="m.id" :align.attr="messageSide(m, props.leftOnly)">
+      <c2-chat-message v-for="m in chat.messages" :key="m.id" :align.attr="messageSide(m, props.leftOnly)" :data-mine="m.mine">
         <span slot="title">{{ m.sender }}</span>
         <template v-if="props.showTimes ?? defaults.timestamps">
           <span slot="header-time">{{ m.time }}</span>

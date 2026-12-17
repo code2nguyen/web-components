@@ -114,6 +114,7 @@ export function mountBrokerChatroom(root: HTMLElement, options: ChatOptions = {}
     for (const message of chat.messages.slice(rendered)) {
       const row = document.importNode(template.content.firstElementChild!, true) as HTMLElement
       row.setAttribute('align', messageSide(message, options.leftOnly))
+      row.dataset.mine = String(message.mine)
       row.querySelector('[slot="title"]')!.textContent = message.sender
       const time = row.querySelector('[slot="header-time"]')!
       if (options.showTimes ?? defaults.timestamps) time.textContent = message.time
