@@ -2,15 +2,15 @@
 /**
  * Plays the application's part in the week planner gallery's paint cards: the rate switch in the "Time-of-use tariff"
  * card sets `paint-value`, the "Copy a day" button calls `copyDay()`, as an app's own controls in the `actions` slot
- * do, and the "Heating schedule" card draws its ranges through `renderRange`, a property that cannot be written in
- * the fence. Applying each `ranges-change` is `planner-examples.ts`'s job (`data-planner-demo="editable"`).
+ * do, the "Heating schedule" card draws its ranges through `renderRange` and the "Dock bookings" card its blocks through
+ * `renderEvent`, properties that cannot be written in the fence. Applying each `ranges-change` is `planner-examples.ts`'s job (`data-planner-demo="editable"`).
  */
 ---
 
 <script>
   import { html } from 'lit'
   import type { ButtonGroup } from '@c2n/components/button-group'
-  import type { WeekPlanner, WeekPlannerRangeContext } from '@c2n/components/week-planner'
+  import type { WeekPlanner, WeekPlannerEventContext, WeekPlannerRangeContext } from '@c2n/components/week-planner'
   import '@c2n/components/week-planner'
 
   const initialized = new WeakSet<WeekPlanner>()
@@ -20,12 +20,21 @@
     return html`<strong part="temperature">${range.value}°C</strong> <span>${range.start}–${range.end}</span>`
   }
 
+  /** A dock booking: its reference and window, then the carrier, then the load, cold loads marked. */
+  function renderBooking({ event, start, end }: WeekPlannerEventContext) {
+    const { carrier, load } = event as WeekPlannerEventContext['event'] & { carrier?: string; load?: string }
+    return html`<span part="booking-line"><strong>${event.title}</strong> ${start}–${end}</span>
+      <span part="booking-line">${carrier}</span>
+      <span part="booking-line">${load === 'Ambient' ? load : html`<span part="cold">${load}</span>`}</span>`
+  }
+
   async function setUp(planner: WeekPlanner) {
     if (initialized.has(planner)) return
     initialized.add(planner)
     await customElements.whenDefined('c2-week-planner')
     await planner.updateComplete
     if (planner.dataset.weekPlannerExample === 'renderer') planner.renderRange = renderTemperature
+    if (planner.dataset.weekPlannerExample === 'booking') planner.renderEvent = renderBooking
   }
 
   function setUpAll() {

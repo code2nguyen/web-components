@@ -5,6 +5,7 @@ import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { disabledByAncestor, redispatchEvent, SlotPresenceController } from '@c2n/core/dom-helper.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
+import { blocksImplicitSubmission, submitImplicitly } from '@c2n/core/submit-attempt.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { classMap } from 'lit/directives/class-map.js'
 import { ifDefined } from 'lit/directives/if-defined.js'
@@ -149,12 +150,18 @@ export class NumberInput extends LitElement {
 
   override connectedCallback() {
     super.connectedCallback()
+    blocksImplicitSubmission(this)
     if (!this.defaultCaptured) {
       this.defaultValue = this.getAttribute('value') ?? ''
       this.defaultCaptured = true
     }
     this.readLabelText()
     if (!this.namedSteppers) void this.updateComplete.then(() => (this.namedSteppers = true))
+  }
+
+  /** Enter submits the owning form by the native rules (implicit submission), as in a native number input. */
+  private handleKeydown(event: KeyboardEvent) {
+    submitImplicitly(this, this.internals.form, event)
   }
 
   override focus(options?: FocusOptions) {
@@ -364,6 +371,7 @@ export class NumberInput extends LitElement {
             ?disabled=${this.effectiveDisabled}
             .value=${live(this.value)}
             @input=${this.handleInput}
+            @keydown=${this.handleKeydown}
             @change=${this.handleChange}
             @focusin=${this.handleFocusIn}
             @focusout=${this.handleFocusOut}

@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { test, expect, watch, accessible } from '../../../../tests/component-fixture'
 
@@ -259,4 +260,25 @@ test('writes no tabindex on its options while the page upgrades', async ({ page,
   await expect(page.locator('c2-select c2-list')).toHaveCount(1)
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   expect(await page.locator('c2-select > c2-list-item').evaluateAll((items) => items.map((item) => item.getAttribute('tabindex')))).toEqual([null, null])
+})
+
+test('the trigger is named by its label followed by the text it shows, so the name contains the visible text', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-select aria-label="Door" placeholder="Choose"><c2-list-item value="1">Door 1</c2-list-item><c2-list-item value="2">Door 2</c2-list-item></c2-select>`,
+  )
+  const trigger = page.locator('c2-select').locator('#button')
+  await expect(trigger).toHaveAccessibleName('Door, Choose')
+  await page.locator('c2-select').evaluate((select: HTMLElement & { value: string[] }) => (select.value = ['2']))
+  await expect(trigger).toHaveAccessibleName('Door, Door 2')
+  const { violations } = await new AxeBuilder({ page }).withRules(['label-content-name-mismatch']).analyze()
+  expect(violations).toEqual([])
+  // The list of options keeps the label alone as its name.
+  await expect(page.locator('c2-select').locator('#list')).toHaveAttribute('aria-label', 'Door')
+})
+
+test('an unlabelled select names its list of options by the trigger', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-select placeholder="Choose"><c2-list-item value="1">Door 1</c2-list-item></c2-select>`)
+  const list = page.locator('c2-select').locator('#list')
+  await expect(list).toHaveAttribute('aria-labelledby', 'button')
+  await expect(list).not.toHaveAttribute('aria-label')
 })

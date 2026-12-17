@@ -2,7 +2,7 @@ import { LitElement, html, nothing, unsafeCSS, isServer, type PropertyDeclaratio
 import { query, state } from 'lit/decorators.js'
 import { classMap } from 'lit/directives/class-map.js'
 import { provide } from '@lit/context'
-import { property } from '@c2n/core/lit-helper.js'
+import { property, SlotReplayController } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { DrawerController } from '@c2n/core/controllers/drawer-controller.js'
@@ -81,7 +81,8 @@ function isNavigation(path: EventTarget[]): boolean {
  * `c2-app-shell:state(rail):not(:state(navigation-opened)) .label { display: none }`.
  *
  * With `scrolling="page"` (default) the page scrolls and the header region sticks to the top; with `scrolling="main"` the
- * shell takes `--c2-app-shell--height` and only main scrolls. Either way the shell sets
+ * shell takes `--c2-app-shell--height` and only main scrolls. A `c2-bottom-nav` in the `footer` slot stays at the bottom
+ * of the viewport while the page scrolls, as the header stays at the top; any other footer scrolls with the page. Either way the shell sets
  * `--c2-app-shell--sticky-offset` to the height that sticky content in main must clear, which `c2-page-header` reads.
  *
  * @tag c2-app-shell
@@ -94,7 +95,7 @@ function isNavigation(path: EventTarget[]): boolean {
  * @slot navigation-footer - Pinned to the bottom of the navigation: settings, help, the user.
  * @slot - The main content, rendered inside `<main>`.
  * @slot aside - A details panel or inspector beside main.
- * @slot footer - A status bar or page footer below main.
+ * @slot footer - A status bar or page footer below main. A `c2-bottom-nav` here sticks to the bottom of the viewport with `scrolling="page"`.
  * @slot skip-link - Replaces the built-in "Skip to main content" link.
  *
  * @csspart skip-link - The built-in skip link, the fallback content of the `skip-link` slot.
@@ -182,6 +183,8 @@ export class AppShell extends LitElement {
   @state() private headerHeight = 0
   @state() private ready = false
   @state() private emptySlots = new Set<string>(['navigation-header', 'navigation-footer'])
+  /** The footer holds a `c2-bottom-nav`, which sticks to the bottom of the viewport while the page scrolls. */
+  @state() private bottomNavigation = false
 
   @query('.navigation') private navigationElement!: HTMLElement
   @query('.aside') private asideElement!: HTMLElement
@@ -204,6 +207,8 @@ export class AppShell extends LitElement {
   private lastMode: AppShellMode | undefined
   private sizeObserver?: ResizeObserver
   private headerObserver?: ResizeObserver
+  /** Watches inside the wrappers assigned to the footer slot for a `c2-bottom-nav` rendered into them later. */
+  private footerObserver?: MutationObserver
   private offsetSheet?: CSSStyleSheet
 
   private readonly navigationDrawer = new DrawerController(this, {
@@ -221,6 +226,8 @@ export class AppShell extends LitElement {
   constructor() {
     super()
     this.addEventListener('click', this.handleClick)
+    // A server-rendered shell's footer slot fired its `slotchange` before the upgrade: read it once it has hydrated.
+    new SlotReplayController(this, () => this.handleFooterChange())
   }
 
   /** The shell's width class: `phone` below 600px, `tablet` to 959px, `desktop` from 960px. */
@@ -260,14 +267,18 @@ export class AppShell extends LitElement {
       requestAnimationFrame(() => this.handleWidth(width))
     })
     this.sizeObserver.observe(this)
-    // Reattached after a move: the header observer was disconnected with the shell.
-    if (this.hasUpdated) this.observeHeader()
+    // Reattached after a move: the header and footer observers were disconnected with the shell.
+    if (this.hasUpdated) {
+      this.observeHeader()
+      this.handleFooterChange()
+    }
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback()
     this.sizeObserver?.disconnect()
     this.headerObserver?.disconnect()
+    this.footerObserver?.disconnect()
   }
 
   protected override firstUpdated(): void {
@@ -421,6 +432,26 @@ export class AppShell extends LitElement {
     this.emptySlots = next
   }
 
+  /**
+   * The footer slot's assignment changed: read it, and watch inside the assigned wrappers, since a bar a framework
+   * renders into a wrapper that is already slotted (an island, a conditional render) fires no `slotchange`.
+   */
+  private handleFooterChange = () => {
+    const assigned = this.renderRoot.querySelector<HTMLSlotElement>('slot[name="footer"]')?.assignedElements({ flatten: true }) ?? []
+    this.readFooter(assigned)
+    if (isServer || typeof MutationObserver === 'undefined') return
+    this.footerObserver?.disconnect()
+    const wrappers = assigned.filter((element) => element.localName !== 'c2-bottom-nav')
+    if (wrappers.length === 0) return
+    this.footerObserver ??= new MutationObserver(() => this.readFooter())
+    for (const wrapper of wrappers) this.footerObserver.observe(wrapper, { childList: true, subtree: true })
+  }
+
+  private readFooter(assigned = this.renderRoot.querySelector<HTMLSlotElement>('slot[name="footer"]')?.assignedElements({ flatten: true }) ?? []) {
+    // A wrapper (a framework's island, a <nav>) may hold the bar: look inside what is assigned too.
+    this.bottomNavigation = assigned.some((element) => element.localName === 'c2-bottom-nav' || !!element.querySelector('c2-bottom-nav'))
+  }
+
   private handleSkip(event: Event) {
     event.preventDefault()
     this.focusMain()
@@ -517,6 +548,7 @@ export class AppShell extends LitElement {
       'aside-opened': this.asideOpened,
       'navigation-first': this.layout === 'navigation-first',
       'scroll-main': this.scrolling === 'main',
+      'footer-sticky': this.bottomNavigation,
     }
     const navigationName = this.navigationLabel || this.msg.t('navigation')
     return html`
@@ -555,7 +587,7 @@ export class AppShell extends LitElement {
         >
           <div class="aside-inner"><slot name="aside"></slot></div>
         </aside>
-        <div class="footer" part="footer" data-region="footer"><slot name="footer"></slot></div>
+        <div class="footer" part="footer" data-region="footer"><slot name="footer" @slotchange=${this.handleFooterChange}></slot></div>
         <div class="backdrop" part="backdrop" @click=${() => (drawerOpen ? this.setNavigation(false) : this.setAside(false))}></div>
       </div>
     `

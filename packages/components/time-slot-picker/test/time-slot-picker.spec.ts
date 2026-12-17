@@ -30,10 +30,10 @@ test('shows the first free day, its times grouped by period in the zone, taken o
   await renderScenario(scenario())
   await expect(picker(page)).toHaveHostAria('role', 'group')
   await expect(picker(page)).toHaveHostAria('aria-label', 'Choose a time')
-  await expect(page.getByRole('option', { name: /^Wednesday,? 14 October 2026/ })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('option', { name: /^Wed 14, October 2026/ })).toHaveAttribute('aria-selected', 'true')
   // The 15th is fully booked: no dot, but it can still be picked (see the next test).
-  await expect(page.getByRole('option', { name: /^Thursday,? 15 October 2026$/ })).not.toHaveAttribute('aria-disabled', 'true')
-  await expect(page.getByRole('option', { name: /^Friday,? 16 October 2026, times available$/ })).toBeVisible()
+  await expect(page.getByRole('option', { name: /^Thu 15, October 2026$/ })).not.toHaveAttribute('aria-disabled', 'true')
+  await expect(page.getByRole('option', { name: /^Fri 16, October 2026, times available$/ })).toBeVisible()
   await expect(page.getByRole('listbox', { name: 'Morning' }).getByRole('option')).toHaveText([/^0?9:00$/, /^0?9:30$/])
   await expect(page.getByRole('listbox', { name: 'Afternoon' }).getByRole('option')).toHaveText([/^14:00$/])
   // A time reached by Tab is heard with its day: the list box is named with it.
@@ -62,7 +62,7 @@ test('a day with no free time offers the next one; showing a day fires date-chan
   await expect(picker(page).locator('[part="empty"]')).toContainText(/No times on Tuesday,? 13 October/)
   await page.getByRole('button', { name: /Next available: Wednesday,? 14 October/ }).click()
   await expect(page.getByRole('listbox', { name: 'Morning' })).toBeVisible()
-  await page.getByRole('option', { name: /^Friday,? 16 October 2026/ }).click()
+  await page.getByRole('option', { name: /^Fri 16, October 2026/ }).click()
   await expect(page.getByRole('option', { name: /^10:00$/ })).toBeVisible()
   expect(await events(page)).toEqual([{ date: '2026-10-14' }, { date: '2026-10-16' }])
 })
@@ -96,14 +96,14 @@ test('times are filed under their day in the time zone shown; show-end shows the
     /23:00\s*–\s*23:30/,
   ])
   // Its only time on the 15th is taken, so the 15th is booked: picked, it says so and offers the next free day.
-  await page.getByRole('option', { name: /^Thursday,? 15 October 2026$/ }).click()
+  await page.getByRole('option', { name: /^Thu 15, October 2026$/ }).click()
   await expect(picker(page).locator('[part="empty"]')).toContainText(/No times on Thursday,? 15 October/)
 })
 
 test('a fully booked day can be picked: it says there are no times and offers the next free day', async ({ page, renderScenario }) => {
   await renderScenario(scenario())
   await watch(picker(page), 'date-change')
-  await page.getByRole('option', { name: /^Thursday,? 15 October 2026$/ }).click()
+  await page.getByRole('option', { name: /^Thu 15, October 2026$/ }).click()
   await expect(picker(page).locator('[part="empty"]')).toContainText(/No times on Thursday,? 15 October/)
   await expect(picker(page).locator('[role="status"]')).toHaveText(/No times on Thursday,? 15 October/)
   expect(await events(page)).toEqual([{ date: '2026-10-15' }])
@@ -131,7 +131,7 @@ test('slots that arrive after the picker renders move it to their first free day
     (element: Picker & { slots: unknown }, slots) => (element.slots = JSON.parse(slots)),
     JSON.stringify([{ start: '2026-10-27T09:00:00Z' }]),
   )
-  await expect(page.getByRole('option', { name: /^Tuesday,? 27 October 2026/ })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('option', { name: /^Tue 27, October 2026/ })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('option', { name: /^0?9:00$/ })).toBeVisible()
   expect(await events(page)).toEqual([{ start: '2026-10-26', end: '2026-11-01' }])
 })
@@ -154,8 +154,8 @@ test('disabled-dates closes days with their reason: no times there, skipped for 
   const closed = JSON.stringify([{ date: '2026-10-14', label: 'Closed for training' }])
   await renderScenario(scenario(`disabled-dates='${closed}'`))
   // The 14th has free times but is closed: the picker opens on the 16th, the next day with one.
-  await expect(page.getByRole('option', { name: /^Wednesday,? 14 October 2026, Closed for training$/ })).toHaveAttribute('aria-disabled', 'true')
-  await expect(page.getByRole('option', { name: /^Friday,? 16 October 2026/ })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('option', { name: /^Wed 14, October 2026, Closed for training$/ })).toHaveAttribute('aria-disabled', 'true')
+  await expect(page.getByRole('option', { name: /^Fri 16, October 2026/ })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('option', { name: /^10:00$/ })).toBeVisible()
   // Shown anyway through `date`, it offers no times and jumps to the next open day.
   await picker(page).evaluate((element: Picker) => (element.date = '2026-10-14'))
@@ -184,7 +184,7 @@ test('a value on a day closed afterwards is not submitted and does not answer re
 
 test('closed days stay closed in the row of days while loading', async ({ page, renderScenario }) => {
   await renderScenario(scenario(`loading disabled-dates='[{"date":"2026-10-15","label":"Closed for training"}]'`))
-  await expect(page.getByRole('option', { name: /^Thursday,? 15 October 2026, Closed for training$/ })).toHaveAttribute('aria-disabled', 'true')
+  await expect(page.getByRole('option', { name: /^Thu 15, October 2026, Closed for training$/ })).toHaveAttribute('aria-disabled', 'true')
 })
 
 test('a standalone picker is announced as invalid once reportValidity() reported it, and not after a time is picked', async ({

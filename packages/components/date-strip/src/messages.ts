@@ -6,6 +6,11 @@ const en = {
   /** The buttons that page through the days. */
   previous: 'Earlier days',
   next: 'Later days',
+  /**
+   * A day as a screen reader hears it: the weekday and number the day shows, then its month and year. The name starts
+   * with the visible text, so speech input can say what it sees (WCAG 2.5.3, Label in Name).
+   */
+  day: (shown: string, monthYear: string) => `${shown}, ${monthYear}`,
   /** A day with a marker, as a screen reader hears it: the date, then the marker's label or this word. */
   marked: (date: string, marker: string) => `${date}, ${marker}`,
   hasEvents: 'has events',

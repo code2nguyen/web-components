@@ -90,3 +90,16 @@ test('numeric ids work and survive a read change, the filter switch is announced
   await page.getByRole('button', { name: 'Unread', exact: true }).click()
   expect(JSON.parse((await center(page).getAttribute('data-events'))!)).toEqual([{ filter: 'unread' }])
 })
+
+test('a long body ends in an ellipsis on one line, and the line-clamp variable shows more of it', async ({ page, renderScenario }) => {
+  const body = 'Wed 1 Mar 09:00–10:00, frozen, 12 pallets. Waiting for a door before the carrier can confirm the slot.'
+  await renderScenario(
+    `<c2-notification-center style="width: 320px" notifications='[{"id":1,"title":"Request","body":"${body}","time":"2026-10-14T09:00:00"}]'></c2-notification-center>`,
+  )
+  const part = center(page).locator('[part="body"]')
+  const lineHeight = await part.evaluate((element) => parseFloat(getComputedStyle(element).lineHeight) || 20)
+  const height = () => part.evaluate((element) => element.getBoundingClientRect().height)
+  expect(await height()).toBeLessThan(lineHeight * 1.5)
+  await center(page).evaluate((element: HTMLElement) => element.style.setProperty('--c2-notification-center__body--line-clamp', 'none'))
+  await expect.poll(height).toBeGreaterThan(lineHeight * 1.5)
+})

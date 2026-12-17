@@ -23,6 +23,7 @@ declare module 'vue' {
       C2Props<AgingTable> & {
         'as-of'?: unknown
         'date-field'?: unknown
+        'merge-current'?: unknown
         'invert-signs'?: unknown
         'field-labels'?: unknown
         'expand-depth'?: unknown

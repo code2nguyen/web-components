@@ -131,6 +131,7 @@ interface Group {
  * @cssproperty {font-weight} [--c2-notification-center__item-title__unread--font-weight=600]
  * @cssproperty {color} [--c2-notification-center__body--color=#52525b]
  * @cssproperty {font-size} [--c2-notification-center__body--font-size=13px]
+ * @cssproperty {number} [--c2-notification-center__body--line-clamp=1] - Lines of an item's body shown before it ends in an ellipsis; `none` shows the whole body.
  * @cssproperty {color} [--c2-notification-center__time--color=#52525b]
  * @cssproperty {font-size} [--c2-notification-center__time--font-size=12px]
  * @cssproperty {border} [--c2-notification-center__divider--border=1px solid #e4e4e7] - Between the header and the list, and between the groups.

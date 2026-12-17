@@ -16,7 +16,7 @@ import { DateInput } from '@c2n/components/date-input'
 ## Presets
 
 A receivables report by customer, the same grouped by region, finer buckets for a collections team, payables aged from
-the bill date, a compact heatmap, a drill-down into the invoices, a date input in the as-of slot and a French report.
+the bill date, buckets from 0–30 with the largest balance first (`merge-current`, `sort`), a compact heatmap, a drill-down into the invoices, a date input in the as-of slot and a French report.
 The as-of line, the overdue tones and every pivot table variable are restyled through CSS variables.
 
 <GalleryGrid min="460">
@@ -57,6 +57,17 @@ The as-of line, the overdue tones and every pivot table variable are restyled th
   field-labels='{"vendor":"Vendor"}'
   values='[{"field":"amount","label":"Owed","format":{"style":"currency","currency":"USD","maximumFractionDigits":0}}]'
   data='[{"bill":"B-311","vendor":"Cloudline Hosting","billDate":"2026-11-01","amount":2900},{"bill":"B-298","vendor":"Cloudline Hosting","billDate":"2026-09-30","amount":2900},{"bill":"B-305","vendor":"Office Supply Co","billDate":"2026-10-20","amount":415},{"bill":"B-276","vendor":"Office Supply Co","billDate":"2026-08-12","amount":230},{"bill":"B-309","vendor":"Pixel Studio","billDate":"2026-10-28","amount":5600},{"bill":"B-264","vendor":"Pixel Studio","billDate":"2026-07-05","amount":1800},{"bill":"B-301","vendor":"Swift Logistics","billDate":"2026-10-05","amount":1320}]'
+></c2-aging-table>
+```
+
+```html tag=MdxCodeBlock,label=Largest balance first
+<c2-aging-table
+  as-of="2026-11-15"
+  merge-current
+  sort='{"dir":"desc"}'
+  field-labels='{"customer":"Customer"}'
+  values='[{"field":"amount","format":{"style":"currency","currency":"EUR","maximumFractionDigits":0}}]'
+  data='[{"invoice":"INV-1041","customer":"Acme Corp","region":"Europe","dueDate":"2026-12-05","amount":4200},{"invoice":"INV-1018","customer":"Acme Corp","region":"Europe","dueDate":"2026-10-28","amount":1850},{"invoice":"INV-0987","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-10-30","amount":920},{"invoice":"INV-0952","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-09-25","amount":2400},{"invoice":"INV-0874","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-07-10","amount":780},{"invoice":"INV-1036","customer":"Contoso","region":"Americas","dueDate":"2026-11-20","amount":3100},{"invoice":"INV-0931","customer":"Contoso","region":"Americas","dueDate":"2026-08-25","amount":1240},{"invoice":"INV-1022","customer":"Fabrikam","region":"Americas","dueDate":"2026-11-02","amount":640},{"invoice":"INV-0901","customer":"Fabrikam","region":"Americas","dueDate":"2026-09-01","amount":1575},{"invoice":"INV-0815","customer":"Northwind Traders","region":"Asia Pacific","dueDate":"2026-06-30","amount":2260},{"invoice":"INV-1044","customer":"Northwind Traders","region":"Asia Pacific","dueDate":"2026-12-10","amount":980}]'
 ></c2-aging-table>
 ```
 

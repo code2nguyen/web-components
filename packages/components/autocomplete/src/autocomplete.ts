@@ -38,7 +38,7 @@ export interface AutocompleteItemContext {
 export type AutocompleteItemRenderer = (context: AutocompleteItemContext) => unknown
 export type AutocompleteMatcher = (item: unknown, query: string) => boolean
 export type AutocompleteDataSource = (query: string, signal: AbortSignal) => unknown[] | Promise<unknown[]>
-export type AutocompleteSelectionBehavior = 'preserve' | 'replace'
+export type AutocompleteSelectionBehavior = 'preserve' | 'replace' | 'label'
 
 export interface AutocompleteSelectEventDetail {
   value: string
@@ -211,7 +211,10 @@ export class Autocomplete extends LitElement {
   private cachedResults: unknown[] = []
   private customValidityMessage = ''
 
-  /** Current input text and form value. A selection replaces it only when `selectionBehavior` is `replace`. */
+  /**
+   * Current input text and, but for a picked item with `selection-behavior="label"` (which submits its key), the form
+   * value. A selection replaces it unless `selectionBehavior` is `preserve`.
+   */
   @property({ type: String }) value = ''
 
   /** Input name used for form submission. */
@@ -226,7 +229,11 @@ export class Autocomplete extends LitElement {
   /** Local items to search. An array in the property, JSON in the attribute; items may have any structure. */
   @property({ converter: jsonPropertyConverter }) suggestions: unknown[] = []
 
-  /** Field used as a result's stable value. An empty value falls back to a primitive item, then to the row's label. */
+  /**
+   * Field used as a result's stable value: what `suggestion-select` reports, and what a selection writes into the input
+   * (and the form value) with the default `selection-behavior="replace"`. Use `selection-behavior="label"` to show the
+   * label in the input instead. An empty value falls back to a primitive item, then to the row's label.
+   */
   @property({ type: String, attribute: 'item-key' }) itemKey = ''
 
   /** Field used as primary row text. Defaults to `label`, `name`, `title` or `value`. */
@@ -253,7 +260,11 @@ export class Autocomplete extends LitElement {
   /** Replaces a row's content. The returned content is wrapped in a selectable `c2-list-item`. */
   @property({ attribute: false }) renderItem: AutocompleteItemRenderer | undefined
 
-  /** Whether selection preserves the typed query or replaces it with the selected item's key. */
+  /**
+   * What a selection does to the input: `replace` (default) writes the selected item's key (its label without
+   * `item-key`), `label` writes its label while `suggestion-select` and the form still get the key (until the text is
+   * edited), and `preserve` keeps the typed query.
+   */
   @property({ attribute: 'selection-behavior', reflect: true }) selectionBehavior: AutocompleteSelectionBehavior = 'replace'
 
   /** Delay before calling `dataSource`, in milliseconds. */
@@ -359,8 +370,14 @@ export class Autocomplete extends LitElement {
   }
 
   formStateRestoreCallback(state: string | File | FormData | null) {
-    if (typeof state === 'string') this.value = state
-    else if (state instanceof FormData && this.multiple) {
+    if (typeof state === 'string') {
+      // A picked item's key, with `selection-behavior="label"`: show its label again if the item is still known.
+      const item = this.selectionBehavior === 'label' ? [...this.suggestions, ...this.recentItems].find((entry) => this.pickKey(entry) === state) : undefined
+      if (item !== undefined) {
+        this.selectedItem = item
+        this.value = this.inputTextOf(item, state)
+      } else this.value = state
+    } else if (state instanceof FormData && this.multiple) {
       // Only keys were saved: find the records they belong to, else keep the key itself.
       const known = [...this.selectedItems, ...this.suggestions, ...this.recentItems]
       this.selectedItems = state.getAll(this.name).map((key) => known.find((item) => this.pickKey(item) === key) ?? key)
@@ -408,7 +425,7 @@ export class Autocomplete extends LitElement {
   /**
    * Picks `item` as a choice from the list would: in `multiple` mode it joins `selectedItems` (once), otherwise it
    * becomes `selectedItem`. Unless `selectionBehavior` is `preserve`, the query is cleared (`multiple`) or replaced by
-   * the item's key. Fires `input` and `change` when the form value changed, not `suggestion-select`. A
+   * the item's key (its label with `label`). Fires `input` and `change` when the form value changed, not `suggestion-select`. A
    * `create-request` handler hands the new record back this way.
    */
   pick(item: unknown) {
@@ -429,7 +446,7 @@ export class Autocomplete extends LitElement {
     }
     this.selectedItem = item
     if (!replaceValue) return false
-    const value = this.pickKey(item)
+    const value = this.inputTextOf(item, this.pickKey(item))
     const changed = value !== this.value
     this.value = value
     return changed
@@ -531,6 +548,21 @@ export class Autocomplete extends LitElement {
     const key = this.keyOf(item, index)
     if (this.itemKey || item === null || typeof item !== 'object') return key
     return this.labelOf(item) || key
+  }
+
+  /**
+   * The form value of a single autocomplete: its text, except with `selection-behavior="label"`, where a picked item
+   * whose label the input still shows submits its key.
+   */
+  private singleFormValue(): string {
+    const item = this.selectedItem
+    if (this.selectionBehavior !== 'label' || item == null || this.value !== this.labelOf(item)) return this.value
+    return this.pickKey(item) || this.value
+  }
+
+  /** The text a selection writes into the input: its label with `selection-behavior="label"`, else its key. */
+  private inputTextOf(item: unknown, key: string): string {
+    return this.selectionBehavior === 'label' ? this.labelOf(item) || key : key
   }
 
   /** A pick's key: `selectionValueOf` without the row index, so an unlabelled object without `itemKey` has none. */
@@ -752,7 +784,7 @@ export class Autocomplete extends LitElement {
         this.finishResults()
       }
     } else {
-      if (replaceValue) this.value = value
+      if (replaceValue) this.value = this.inputTextOf(item, value)
       this.selectedItem = item
       this.close()
     }
@@ -953,7 +985,10 @@ export class Autocomplete extends LitElement {
       const entries = new FormData()
       for (const key of keys) entries.append(this.name, key)
       this.internals.setFormValue(this.effectiveDisabled || !this.name ? null : entries, entries)
-    } else this.internals.setFormValue(this.effectiveDisabled ? null : this.value, this.value)
+    } else {
+      const value = this.singleFormValue()
+      this.internals.setFormValue(this.effectiveDisabled ? null : value, value)
+    }
     if (this.effectiveDisabled) {
       this.internals.setValidity({})
       return

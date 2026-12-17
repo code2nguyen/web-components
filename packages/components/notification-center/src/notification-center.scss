@@ -23,6 +23,7 @@
     item-title__unread--font-weight: 600,
     body--color: #52525b,
     body--font-size: 13px,
+    body--line-clamp: 1,
     time--color: #52525b,
     time--font-size: 12px,
     divider--border: 1px solid #e4e4e7,
@@ -233,11 +234,14 @@ button {
 }
 
 .body {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: css.cssVar(body--line-clamp);
+  line-clamp: css.cssVar(body--line-clamp);
   overflow: hidden;
+  overflow-wrap: anywhere;
   color: css.cssVar(body--color);
   font-size: css.cssVar(body--font-size);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .time {

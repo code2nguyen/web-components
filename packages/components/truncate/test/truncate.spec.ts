@@ -104,3 +104,17 @@ test('the toggle is named in the nearest lang, and a label attribute still wins'
   await page.locator('c2-truncate').evaluate((element) => element.setAttribute('less-label', 'Moins'))
   await expect(page.getByRole('button', { name: 'Moins', exact: true })).toBeVisible()
 })
+
+test('inside a container that does not wrap (a table cell), the text still clamps with an ellipsis', async ({ page, scenario }) => {
+  await scenario()
+  await page.locator('c2-truncate').evaluate((host: HTMLElement) => {
+    host.style.whiteSpace = 'nowrap'
+    host.style.width = '200px'
+    host.style.setProperty('--c2-truncate__content--line-clamp', '1')
+  })
+  const content = page.locator('c2-truncate').locator('[part="content"]')
+  await expect(content).toHaveCSS('text-wrap-mode', 'wrap')
+  // One clamped line of the host's width: not a single line running off past its edge.
+  await expect.poll(() => content.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true)
+  await expect(page.locator('c2-truncate')).toHaveJSProperty('truncated', true)
+})

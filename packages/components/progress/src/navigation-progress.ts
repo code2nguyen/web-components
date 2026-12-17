@@ -151,7 +151,7 @@ export class NavigationProgress extends LitElement {
         role="progressbar"
         aria-label=${this.label || this.msg.t('loading')}
       >
-        ${keyed(this.run, html`<div class="indicator" part="indicator" style=${styleMap({ width: `${this.progress * 100}%` })}></div>`)}
+        ${keyed(this.run, html`<div class="indicator" part="indicator" style=${styleMap({ '--_progress': String(this.progress) })}></div>`)}
       </div>
     `
   }

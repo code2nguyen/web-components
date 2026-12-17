@@ -454,7 +454,7 @@ export class DateStrip extends LitElement {
     const stop = [this.focusDay, this.value, today].find((day) => day && usable(day)) ?? shown.find((day) => !this.unavailable(day))
     const locale = this.msg.locale
     const weekday = formatter(locale, { weekday: 'short' })
-    const longDate = formatter(locale, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+    const monthYear = formatter(locale, { month: 'long', year: 'numeric' })
     const number = formatter(locale, { day: 'numeric' })
     const title = this.rangeTitle(shown)
     const invalid = this.field.invalid && !this.effectiveDisabled
@@ -501,7 +501,9 @@ export class DateStrip extends LitElement {
             const marker = this.markerMap.get(day)
             const selected = day === this.value
             const disabled = this.unavailable(day)
-            const name = longDate.format(date)
+            const shownWeekday = weekday.format(date)
+            const shownNumber = number.format(date)
+            const name = this.msg.t('day', `${shownWeekday} ${shownNumber}`, monthYear.format(date))
             return html`<div
               class="day ${selected ? 'day--selected' : ''} ${day === today ? 'day--today' : ''} ${disabled ? 'day--disabled' : ''}"
               part="day"
@@ -521,8 +523,8 @@ export class DateStrip extends LitElement {
               }}
               @focus=${() => (this.focusDay = day)}
             >
-              <span class="weekday" part="weekday" aria-hidden="true">${weekday.format(date)}</span>
-              <span class="date" part="date" aria-hidden="true">${number.format(date)}</span>
+              <span class="weekday" part="weekday" aria-hidden="true">${shownWeekday}</span>
+              <span class="date" part="date" aria-hidden="true">${shownNumber}</span>
               <span class="marker ${marker ? '' : 'marker--none'}" part="marker" aria-hidden="true"></span>
             </div>`
           })}

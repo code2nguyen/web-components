@@ -146,6 +146,16 @@ export class Button extends LitElement {
     return this.internals?.form ?? null
   }
 
+  /**
+   * Activates the button as a native `<button>`'s `click()` does: a submit button submits its form with its `name` and
+   * `value`, a reset button resets it, and nothing happens while the button is `disabled` or `running`.
+   */
+  override click(): void {
+    const button = this.innerButton
+    if (button) button.click()
+    else super.click()
+  }
+
   protected override updated(changed: PropertyValues<this>) {
     if (changed.has('commandFor') || changed.has('type') || changed.has('ariaControls')) this.resolveReferences()
     if (changed.has('disabled') || changed.has('running')) {
