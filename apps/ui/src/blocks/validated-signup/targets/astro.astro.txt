@@ -1,0 +1,10 @@
+---
+import { ValidatedSignup } from './validated-signup'
+
+interface Props {
+  loginUrl?: string
+  initial?: InstanceType<typeof ValidatedSignup>['initial']
+}
+---
+
+<ValidatedSignup client:load {...Astro.props} />

@@ -1,0 +1,69 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import '@c2n/components/react'
+import './validated-signup.css'
+/* model */
+
+export default function ValidatedSignup({ initial = defaultTiming, loginUrl = defaultLoginUrl, onSignup }: SignupOptions) {
+  const [phase, setPhase] = useState<Phase>('idle')
+  const done = phase === 'complete' || phase === 'demo'
+  const pending = useRef<AbortController | null>(null)
+  useEffect(() => () => pending.current?.abort(), [])
+  // Bind the non-bubbling custom event on both fresh mounts and Next.js hydration.
+  function bindForm(form: HTMLElementTagNameMap['c2-form'] | null) {
+    if (!form) return
+    const signup = (event: Event) => {
+      pending.current = submitSignup(event, onSignup, setPhase)
+    }
+    form.addEventListener('valid-submit', signup)
+    return () => form.removeEventListener('valid-submit', signup)
+  }
+
+  return (
+    <section className="validated-signup">
+      <div className="signup-layout">
+        <div className="signup-brand">
+          <div className="signup-wordmark">Wayline</div>
+          <p className="signup-tagline">Your tools,<span>in sync.</span></p>
+          <p className="signup-copy">Connect your apps and automate the work in between.</p>
+        </div>
+        <div className="signup-content">
+          <h2>Create your account</h2>
+          <p className="signup-intro">Set up a workspace for your team.</p>
+          <c2-form necessity="none" error-summary="none" validate-on={initial} hidden={done} ref={bindForm}>
+            <form method="post">
+              <c2-form-field label="Full name">
+                <c2-text-field name="fullName" autocomplete="name" required pattern=".*\S.*" placeholder="Alex Morgan" readOnly={phase === 'pending'}></c2-text-field>
+                <span slot="error">Enter the name your teammates will see.</span>
+              </c2-form-field>
+              <c2-form-field label="Company">
+                <c2-text-field name="company" autocomplete="organization" required pattern=".*\S.*" placeholder="Northwind" readOnly={phase === 'pending'}></c2-text-field>
+                <span slot="error">Enter your company or team name.</span>
+              </c2-form-field>
+              <c2-form-field className="wide" label="Work email">
+                <c2-text-field name="email" type="email" autocomplete="email" required pattern=".+@.+[.].+" placeholder="alex@northwind.com" readOnly={phase === 'pending'}></c2-text-field>
+                <span slot="error" data-match="valueMissing">Enter your work email to set up your account.</span>
+                <span slot="error">Use a complete email address, like alex@northwind.com.</span>
+              </c2-form-field>
+              <c2-form-field className="wide" label="Password">
+                <c2-password-field name="password" autocomplete="new-password" required minlength="12" requirements="length"
+                  requirements-message="Make your password at least 12 characters long." placeholder="Choose a password" inert={phase === 'pending'}></c2-password-field>
+                <span slot="error" data-match="valueMissing">Create a password for your account.</span>
+                <span slot="error">Make your password at least 12 characters long.</span>
+              </c2-form-field>
+              <c2-button type="submit">Create account<span slot="suffix-icon" aria-hidden="true">→</span></c2-button>
+            </form>
+          </c2-form>
+          <c2-status-panel status="success" media="illustration" hidden={!done} description={done ? messages[phase] : ''}>
+            <span slot="title" tabIndex={-1}>Welcome to Wayline!</span>
+            <span slot="media" aria-hidden="true"></span>
+            <c2-link-button slot="actions" href={loginUrl}>Log in<span slot="suffix-icon" aria-hidden="true">→</span></c2-link-button>
+          </c2-status-panel>
+          <p data-signup-status="" role="status" className={phase === 'error' ? 'error' : ''}>{done ? '' : messages[phase]}</p>
+          <p className="signup-login">Already have an account? <c2-link-button href={loginUrl}>Log in</c2-link-button></p>
+        </div>
+      </div>
+    </section>
+  )
+}

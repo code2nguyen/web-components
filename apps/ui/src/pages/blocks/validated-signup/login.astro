@@ -1,0 +1,57 @@
+---
+import loginPreview from '../../../blocks/validated-signup/login-preview.html?raw'
+import Main from '../../../layouts/Main.astro'
+import '../../../blocks/validated-signup/signup.css'
+const signup = import.meta.env.BASE_URL + '/blocks/validated-signup/'
+---
+
+<Main section="blocks" title="Wayline login demo · c2n web components" description="Try the local login preview for the validated signup block.">
+  <div class="login-preview">
+    <section class="validated-signup">
+      <div class="signup-layout">
+        <div class="signup-brand">
+          <div class="signup-wordmark">Wayline</div>
+          <p class="signup-tagline">Your tools,<span>in sync.</span></p>
+          <p class="signup-copy">Connect your apps and automate the work in between.</p>
+        </div>
+        <div class="signup-content">
+          <h1>Log in to Wayline</h1>
+          <p class="signup-intro">Demo only. Use a made-up email and password.</p>
+          <Fragment set:html={loginPreview} />
+          <p role="status" tabindex="-1" data-login-status></p>
+          <p class="signup-login">New to Wayline? <a href={signup}>Create an account</a></p>
+        </div>
+      </div>
+    </section>
+  </div>
+</Main>
+
+<script>
+  import '@c2n/components/form'
+  import '@c2n/components/form-field'
+  import '@c2n/components/text-field'
+  import '@c2n/components/password-field'
+  import '@c2n/components/button'
+
+  const form = document.querySelector<HTMLElementTagNameMap['c2-form']>('.login-preview c2-form')!
+  const result = document.querySelector<HTMLElement>('[data-login-status]')!
+  form.addEventListener('valid-submit', () => {
+    form.reset()
+    result.textContent = 'Demo complete. No login details were sent.'
+    result.focus()
+  })
+  form.addEventListener('input', () => {
+    result.textContent = ''
+  })
+</script>
+<style>
+  .login-preview {
+    display: grid;
+    min-height: 75svh;
+    padding: 32px 16px;
+  }
+  .signup-login a {
+    color: var(--signup-accent);
+    font-weight: 600;
+  }
+</style>

@@ -8,6 +8,7 @@ const { interactive = false, action, broker = false } = Astro.props
 
 <div
   class="preview"
+  data-signup-preview={action === 'signup' || undefined}
   data-notification-preview={action === 'save' || undefined}
   data-chat-preview={(action === 'send' && !broker) || undefined}
   data-broker-preview={broker || undefined}

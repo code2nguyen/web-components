@@ -1,12 +1,18 @@
 ---
 import Main from '../../layouts/Main.astro'
 import DocComponentLayout from '../../layouts/DocComponentLayout.astro'
+import SignupPreview from '../../components/SignupPreview.astro'
 import NotificationPreview from '../../components/NotificationPreview.astro'
 import BrokerChatroomPreview from '../../components/BrokerChatroomPreview.astro'
 import ChatPreview from '../../components/ChatPreview.astro'
 import SiteButton from '../../components/ui/SiteButton.astro'
 import { frameworks, blocks } from '../../blocks/catalog'
-const previews = { 'notification-settings': NotificationPreview, chat: ChatPreview, 'broker-chatroom': BrokerChatroomPreview }
+const previews = {
+  'validated-signup': SignupPreview,
+  'notification-settings': NotificationPreview,
+  chat: ChatPreview,
+  'broker-chatroom': BrokerChatroomPreview,
+}
 ---
 
 <Main title="Blocks · c2n web components" withSidebar section="blocks">
