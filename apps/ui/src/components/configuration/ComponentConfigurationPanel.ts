@@ -46,7 +46,7 @@ import type { AttributeDeclarationItem, CSSDeclarationItem, GroupedCssVariables 
 import { flatGroupCssProperties, groupCssProperties } from '../../utils/manifest-utils.ts'
 import { groupLabel } from '../../utils/dom.ts'
 import { buildInspectorDescriptors, selectInspectorProperties } from '../../utils/inspector-descriptors.ts'
-import { componentManifests } from '../../store/component-manifests.ts'
+import { componentManifests } from '../../store/studio-manifests.ts'
 import { KEYWORD_OPTIONS, UNITLESS_TYPES } from '../../utils/css-value.ts'
 import type { Select } from '@c2n/components/select'
 import type { Switch } from '@c2n/components/switch'

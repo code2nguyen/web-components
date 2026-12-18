@@ -2,7 +2,6 @@
 import Main from '../../layouts/Main.astro'
 import DocComponentLayout from '../../layouts/DocComponentLayout.astro'
 import ChartOverviewContent from '../../content/chart-overview.mdx'
-import { ComponentConfigurationPanel } from '../../components/configuration/ComponentConfigurationPanel'
 
 const title = 'Chart overview'
 const description = 'One architecture for data, series, interaction and presentation across every chart component.'
@@ -22,7 +21,6 @@ const headings = [
 
 <Main title={`${title} · c2n web components`} description={description} withSidebar section="components">
   <DocComponentLayout section="components" currentId="chart-overview" headings={headings} title={title} description={description}>
-    <ComponentConfigurationPanel client:load slot="panel" />
     <ChartOverviewContent />
   </DocComponentLayout>
 </Main>

@@ -162,7 +162,11 @@ const sparklineMarkup = rawElement('c2-sparkline', {
 
   <div class="showcase__tile">
     <span class="showcase__label">Editors</span>
-    <Fragment set:html={editorMarkup} />
+    <div class="showcase__editor-preview">
+      <pre><code>{editorExample}</code></pre>
+      <Fragment set:html={rawElement('c2-button', { class: 'showcase__button showcase__editor-activate', 'data-activate-editor': true }, 'Edit example')} />
+      <template data-preview-deferred><Fragment set:html={editorMarkup} /></template>
+    </div>
     <Fragment set:html={flowMarkup} />
   </div>
 
@@ -398,6 +402,28 @@ const sparklineMarkup = rawElement('c2-sparkline', {
         gap: 4px;
       }
     }
+    &__editor-preview {
+      box-sizing: border-box;
+      position: relative;
+      width: 100%;
+      min-height: 130px;
+      padding: 10px 10px 34px;
+      border: 1px solid var(--site-color-outline-variant);
+      border-radius: 10px;
+      background: var(--site-color-surface);
+      pre {
+        margin: 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        color: var(--site-color-primary);
+        font: 11px/1.4 var(--site-font-mono, ui-monospace, monospace);
+      }
+    }
+    &__editor-activate {
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+    }
     .showcase__editor {
       width: 100%;
       --c2-code-editor--min-height: 130px;
@@ -560,10 +586,10 @@ const sparklineMarkup = rawElement('c2-sparkline', {
       grid-template-columns: minmax(0, 1fr);
     }
     .showcase__tile {
-      min-height: 0;
+      min-height: 190px;
     }
     .showcase__tile:nth-child(-n + 4) {
-      min-height: 0;
+      min-height: 210px;
     }
     .showcase__mark {
       width: 56px;
@@ -596,26 +622,50 @@ const sparklineMarkup = rawElement('c2-sparkline', {
 </style>
 
 <script>
-  import '@c2n/components/avatar'
-  import '@c2n/components/badge'
-  import '@c2n/components/button'
-  import '@c2n/components/card'
-  import '@c2n/components/checkbox'
-  import '@c2n/components/chart/area-chart'
-  import '@c2n/components/chart/chart-series'
-  import '@c2n/components/chart/pie-chart'
-  import '@c2n/components/chart/sparkline'
-  import '@c2n/components/code-editor'
-  import '@c2n/components/flow'
-  import '@c2n/components/pivot-table'
-  import '@c2n/components/progress'
-  import '@c2n/components/qr-code'
-  import '@c2n/components/rate'
-  import '@c2n/components/select'
-  import '@c2n/components/slider'
-  import '@c2n/components/stat'
-  import '@c2n/components/status-light'
-  import '@c2n/components/switch'
-  import '@c2n/components/table'
-  import '@c2n/components/text-field'
+  import { observePreviews } from '../utils/reveal-previews'
+
+  observePreviews(document.querySelectorAll('.showcase__tile'), {
+    'c2-avatar': [() => import('@c2n/components/avatar')],
+    'c2-badge': [() => import('@c2n/components/badge')],
+    'c2-button': [() => import('@c2n/components/button')],
+    'c2-card': [() => import('@c2n/components/card')],
+    'c2-checkbox': [() => import('@c2n/components/checkbox')],
+    'c2-area-chart': [() => import('@c2n/components/chart/area-chart')],
+    'c2-chart-series': [() => import('@c2n/components/chart/chart-series')],
+    'c2-pie-chart': [() => import('@c2n/components/chart/pie-chart')],
+    'c2-sparkline': [() => import('@c2n/components/chart/sparkline')],
+    'c2-flow': [() => import('@c2n/components/flow')],
+    'c2-pivot-table': [() => import('@c2n/components/pivot-table')],
+    'c2-progress': [() => import('@c2n/components/progress')],
+    'c2-qr-code': [() => import('@c2n/components/qr-code')],
+    'c2-rate': [() => import('@c2n/components/rate')],
+    'c2-select': [() => import('@c2n/components/select')],
+    'c2-slider': [() => import('@c2n/components/slider')],
+    'c2-stat': [() => import('@c2n/components/stat')],
+    'c2-status-light': [() => import('@c2n/components/status-light')],
+    'c2-switch': [() => import('@c2n/components/switch')],
+    'c2-table': [() => import('@c2n/components/table')],
+    'c2-text-field': [() => import('@c2n/components/text-field')],
+    'c2-list-item': [() => import('@c2n/components/list-item')],
+    'c2-table-column': [() => import('@c2n/components/table')],
+  }, '80px')
+
+  const activateEditor = document.querySelector<HTMLElement>('[data-activate-editor]')
+  activateEditor?.addEventListener('click', async () => {
+    const preview = activateEditor.closest('.showcase__editor-preview')
+    const template = preview?.querySelector<HTMLTemplateElement>('template[data-preview-deferred]')
+    if (!template || activateEditor.hasAttribute('aria-busy')) return
+    activateEditor.setAttribute('aria-busy', 'true')
+    try {
+      await import('@c2n/components/code-editor')
+      const editor = template.content.firstElementChild as HTMLElement
+      preview?.replaceWith(editor)
+      const editable = editor as HTMLElement & { updateComplete?: Promise<unknown> }
+      await editable.updateComplete
+      editable.focus()
+    } catch (error) {
+      console.error('Could not load the code editor', error)
+      activateEditor.removeAttribute('aria-busy')
+    }
+  })
 </script>

@@ -4,6 +4,7 @@ import type {
   AttributeDeclarationItem,
   CSSDeclarationItem,
   ComponentManifest,
+  StudioManifest,
   EventDeclarationItem,
   FlattenGroupedCssVariable,
   GroupedCssVariables,
@@ -142,8 +143,8 @@ export function saveInitialStyle(element: HTMLElement, cssProperties: CSSDeclara
   }
 }
 
-export function getComponentManifestData(element: HTMLElement, defaultManifest: ComponentManifest): ComponentManifest {
-  const computedManifest: ComponentManifest = cloneDeep(defaultManifest)
+export function getComponentManifestData(element: HTMLElement, defaultManifest: StudioManifest): StudioManifest {
+  const computedManifest: StudioManifest = cloneDeep(defaultManifest)
   const styles =
     element.dataset.style?.split(';').reduce((result, item) => {
       if (!item) return result

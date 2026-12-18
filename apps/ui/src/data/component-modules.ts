@@ -1,7 +1,7 @@
 /**
- * Side-effect imports that register every documented custom element in the browser.
- * Used by pages that render component markup as plain HTML (gallery cards) instead of
- * hydrating each element as an Astro island.
+ * Registration inventory for the virtual component loader plugin. The plugin maps these
+ * packages and their manifest tags to independent imports for plain-markup previews and
+ * children of client-only Astro islands.
  */
 import '@c2n/components/accordion'
 import '@c2n/components/action-bar'
@@ -86,6 +86,10 @@ import '@c2n/phosphor-icons/icons/house.js'
 import '@c2n/phosphor-icons/icons/magnifying-glass.js'
 import '@c2n/phosphor-icons/icons/tray.js'
 import '@c2n/phosphor-icons/icons/user.js'
+import '@c2n/task-icons/icons/mail.js'
+import '@c2n/task-icons/icons/run.js'
+import '@c2n/task-icons/icons/cook.js'
+import '@c2n/task-icons/icons/meditate.js'
 import '@c2n/symbols/symbols/celebration.js'
 import '@c2n/symbols/symbols/no-results.js'
 import '@c2n/symbols/symbols/payment-success.js'

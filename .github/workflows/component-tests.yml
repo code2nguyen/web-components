@@ -229,7 +229,10 @@ jobs:
       - name: Configuration-panel diagnostic
         if: matrix.browser == 'chromium'
         continue-on-error: true
-        run: pnpm exec playwright test --config apps/ui/playwright.config.ts apps/ui/test/style-panel.spec.ts --project=chromium --output=apps/ui/test-results/style-panel --reporter=list
+        run: pnpm exec playwright test --config apps/ui/playwright.config.ts apps/ui/test/style-panel.spec.ts apps/ui/test/performance.spec.ts --project=chromium --output=apps/ui/test-results/style-panel --reporter=list
+      - name: Check docs initial JavaScript budgets
+        if: matrix.browser == 'chromium'
+        run: pnpm --dir apps/ui run benchmark --check
       # The diagnostics job saves the browsers, once per browser (the test shards would race for the same key), and only a
       # complete download: never a half-installed browser that every later run would restore.
       - name: Save the Playwright browsers

@@ -1,6 +1,6 @@
-import type { ComponentManifest } from '../store/manifest-declaration-item.ts'
+import type { StudioManifest } from '../store/manifest-declaration-item.ts'
 
-export interface ExtraComponentConfigState extends ComponentManifest {
+export interface ExtraComponentConfigState extends StudioManifest {
   hideValues?: {
     [key: string]: string
   }

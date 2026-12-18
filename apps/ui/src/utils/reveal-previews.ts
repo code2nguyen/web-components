@@ -34,6 +34,35 @@ export async function revealPreviews(canvases: Iterable<Element>, loaders: Reado
   if (errors.some(isFetchFailure) && (await deployedSinceLoad())) reloadOnce()
 }
 
+type LoaderMap = Readonly<Record<string, ReadonlyArray<() => Promise<unknown>>>>
+
+/** Include template children: client-only Astro islands keep their raw slotted markup there until hydration. */
+export function loadersFor(root: ParentNode, loaders: LoaderMap) {
+  const selected = new Set<() => Promise<unknown>>()
+  for (const element of root.querySelectorAll('*')) {
+    if (element.localName.startsWith('c2-')) loaders[element.localName]?.forEach((load) => selected.add(load))
+    if (element instanceof HTMLTemplateElement && !element.hasAttribute('data-preview-deferred')) {
+      loadersFor(element.content, loaders).forEach((load) => selected.add(load))
+    }
+  }
+  return [...selected]
+}
+
+/** Load each canvas independently when it approaches the viewport. One module can serve several canvases. */
+export function observePreviews(canvases: Iterable<Element>, loaders: LoaderMap, rootMargin = '160px') {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue
+        observer.unobserve(target)
+        void revealPreviews([target], loadersFor(target, loaders))
+      }
+    },
+    { rootMargin },
+  )
+  for (const canvas of canvases) observer.observe(canvas)
+}
+
 /** A module that could not be fetched, in Chromium's, Firefox's and Safari's wording; not one that threw while it ran. */
 function isFetchFailure(error: unknown): boolean {
   return error instanceof TypeError && /dynamically imported module|importing a module script failed/i.test(error.message)

@@ -5,16 +5,19 @@ test('hard reload keeps the server-rendered pie gallery visible through hydratio
   await page.reload()
 
   const charts = page.locator('c2-pie-chart')
-  await expect(charts).toHaveCount(7)
-  await expect.poll(() => charts.evaluateAll((elements) => elements.every((element) => element.matches(':state(ready)')))).toBe(true)
+  await expect(charts).toHaveCount(11)
+  // The final three gallery cards demonstrate loading, empty and error states, which deliberately have no plot.
+  await expect.poll(() => charts.evaluateAll((elements) => elements.filter((element) => element.matches(':state(ready)')).length)).toBe(8)
   await expect
     .poll(() =>
       charts.evaluateAll((elements) =>
-        elements.every((element) => {
-          const chart = element.getBoundingClientRect()
-          const canvas = element.shadowRoot?.querySelector('canvas')?.getBoundingClientRect()
-          return chart.width > 0 && chart.height > 0 && !!canvas && canvas.width > 0 && canvas.height > 0
-        }),
+        elements
+          .filter((element) => element.matches(':state(ready)'))
+          .every((element) => {
+            const chart = element.getBoundingClientRect()
+            const canvas = element.shadowRoot?.querySelector('canvas')?.getBoundingClientRect()
+            return chart.width > 0 && chart.height > 0 && !!canvas && canvas.width > 0 && canvas.height > 0
+          }),
       ),
     )
     .toBe(true)

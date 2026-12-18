@@ -3,7 +3,6 @@ import Main from '../../layouts/Main.astro'
 import DocComponentLayout from '../../layouts/DocComponentLayout.astro'
 import { getCollection, getEntry, render } from 'astro:content'
 import { countGalleryExamples } from '../../utils/gallery'
-import { ComponentConfigurationPanel } from '../../components/configuration/ComponentConfigurationPanel'
 import { blocks } from '../../blocks/catalog'
 
 export async function getStaticPaths() {
@@ -29,7 +28,6 @@ const related = blocks.filter((block) => block.components.includes(component.id)
     view="docs"
     galleryCount={gallery ? countGalleryExamples(gallery.body) : undefined}
   >
-    <ComponentConfigurationPanel client:load slot="panel" />
     <ComponentContent />
     {
       related.map((block) => (
