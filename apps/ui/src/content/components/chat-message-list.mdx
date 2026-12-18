@@ -1,15 +1,17 @@
 ---
 title: 'Chat Message List'
-description: 'Scrolling conversation log that follows new messages, counts unread ones and loads older history.'
+description: 'Scrolling conversation log that follows new messages, counts unread ones and loads older history, with optional virtualization for long chats.'
 category: 'Chat'
-keywords: ['conversation', 'chat log', 'messages']
+keywords: ['conversation', 'chat log', 'messages', 'virtual scrolling', 'variable height']
 intents:
+  - 'Browse a large message history while rendering only nearby messages.'
   - 'Show a scrolling conversation that follows new messages as they arrive.'
   - 'Load older messages when the user scrolls up the history.'
   - 'Count unread messages while the user is scrolled away from the bottom.'
   - 'Announce new chat messages to screen readers as a log.'
 ---
 
+import ChatMessageListExamplesRuntime from '../../components/ChatMessageListExamplesRuntime.astro'
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 import ExampleModules from '../../components/ExampleModules.astro'
@@ -17,13 +19,17 @@ import ExampleModules from '../../components/ExampleModules.astro'
 import { ChatMessageList } from '@c2n/components/chat-message-list'
 import { ChatMessage } from '@c2n/components/chat-message'
 import { ChatInput } from '@c2n/components/chat-input'
+import { Button } from '@c2n/components/button'
 import { Avatar } from '@c2n/components/avatar'
 
 <ExampleModules />
+<ChatMessageListExamplesRuntime />
 
 `c2-chat-message-list` is the scrolling part of a chat room: put `c2-chat-message` rows inside it and a `c2-chat-input` below it, and you have a chatbot. It is an accessible `log` region that stays pinned to the latest message while the reader is at the bottom — including a reply that grows while it streams. Once the reader scrolls up, it keeps their place, and a floating button jumps back with a count of the messages that arrived in the meantime. Set `has-more` and it fires `load-older` when the reader reaches the top; set `loading` while the history request runs, then prepend the older rows and the view does not move.
 
 Give the list a height (or let it fill a flex column); it scrolls its own content. The application owns the messages: append, prepend or update the children and the list reacts. Call `scrollToBottom()` after the user sends a message so their own message is always shown.
+
+For long conversations, supply `items` or a paged `dataSource` to enable virtualization. Try **#50,000** in the archive below, then scroll in either direction. The counter shows the small window of rows around the viewport. The list measures each row as it renders, so replies can wrap, stream or grow when images load.
 
 ## Import
 
@@ -68,6 +74,59 @@ import '@c2n/components/chat-message-list'
     border: 1px dashed color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 28%, var(--c2-theme--color-surface, #ffffff));
     border-radius: 14px;
   }
+  .history-demo {
+    width: min(100%, 560px);
+    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    border-radius: 14px;
+    background: var(--c2-theme--color-surface, white);
+    overflow: hidden;
+  }
+  .history-demo header, .history-demo footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--c2-theme--color-surface-container-low, #fafafa);
+  }
+  .history-demo [data-history-count] {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .history-demo c2-chat-message-list {
+    height: 308px;
+    --c2-avatar--size: 30px;
+    --c2-chat-message-list__content--gap: 20px;
+  }
+  .history-demo footer {
+    justify-content: center;
+    --c2-button__container--height: 32px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
+    --c2-button__container--font-size: 13px;
+  }
+  .broker-history header {
+    justify-content: flex-start;
+    gap: 12px;
+    --c2-avatar--background: #5146aa;
+    --c2-avatar--size: 36px;
+  }
+  .broker-history .history-meta {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+  }
+  .broker-history c2-chat-message-list {
+    height: 420px;
+    --c2-chat-message-list__content--gap: 16px;
+  }
+  .broker-history footer {
+    gap: 5px;
+    padding-inline: 8px;
+    --c2-button__container--padding-left: 9px;
+    --c2-button__container--padding-right: 9px;
+  }
 </style>
 
 <div data-label="Chat room">
@@ -89,6 +148,41 @@ import '@c2n/components/chat-message-list'
       </c2-chat-message>
     </c2-chat-message-list>
     <c2-chat-input aria-label="Message" placeholder="Send a message…"></c2-chat-input>
+  </section>
+</div>
+<div data-label="Virtual history">
+  <section class="history-demo" data-chat-history>
+    <header>
+      <strong>100,000 messages</strong>
+      <span data-history-count></span>
+    </header>
+    <c2-chat-message-list label="Field test archive">
+      <span slot="loading">Loading messages…</span>
+      <c2-button slot="error" data-retry>Retry loading messages</c2-button>
+    </c2-chat-message-list>
+    <footer>
+      <c2-button data-jump="0">First</c2-button>
+      <c2-button data-jump="49999">#50,000</c2-button>
+      <c2-button data-jump="99999">Latest</c2-button>
+    </footer>
+  </section>
+</div>
+<div data-label="Broker chatroom">
+  <section class="history-demo broker-history" data-chat-history data-broker-history>
+    <header>
+      <c2-avatar name="Maya Chen" initials="MC" aria-hidden="true"></c2-avatar>
+      <div>
+        <strong>Maya Chen · Treasury</strong>
+        <div class="history-meta">100,000 messages · <span data-history-count></span></div>
+      </div>
+    </header>
+    <c2-chat-message-list label="Broker chatroom archive"></c2-chat-message-list>
+    <footer>
+      <c2-button data-jump="2">Table</c2-button>
+      <c2-button data-jump="49999">Chart</c2-button>
+      <c2-button data-jump="75004">Quote</c2-button>
+      <c2-button data-jump="99999">Latest</c2-button>
+    </footer>
   </section>
 </div>
 <div data-label="Empty">
@@ -118,3 +212,58 @@ import '@c2n/components/chat-message-list'
   </section>
 </div>
 ```
+
+## Virtual history
+
+### Estimating custom message heights
+
+In the read-only **Broker chatroom** demo, choose **Chart** to jump to message 50,000 or **Latest** to see a request and its trade confirmation. The archive repeats the broker block’s sample conversation across 100,000 entries. Only the rows around the viewport mount tables, charts and other controls.
+
+Set `estimateItemHeight` alongside `renderItem`. Both callbacks receive `{ item, index }`. Return the estimated height of the whole row in CSS pixels, including its header and excluding the gap. A measured height takes priority, even if the image or chart resizes later.
+
+```ts tag=CodeBlock
+const list = document.querySelector('c2-chat-message-list')!
+const heights = { text: 88, table: 330, chart: 265, value: 100, LF: 140, trade: 112 }
+list.estimateItemHeight = ({ item }) => {
+  const message = item.data as { grid?: { type: keyof typeof heights } }
+  return heights[message?.grid?.type ?? 'text']
+}
+```
+
+Local `items` can be estimated before the first scroll. For a `dataSource`, the callback runs as pages arrive. Missing pages and invalid estimates use 64px. Use a fast, pure callback and replace it when your layout changes.
+
+### Local and paged messages
+
+Use `items` for local messages in chronological order. Give each message a unique, stable `id`. Replace the array to append a reply, prepend older messages or update a streaming reply with the same id. The default renderer displays `text` as plain text.
+
+```ts tag=CodeBlock
+const list = document.querySelector('c2-chat-message-list')!
+list.items = [{ id: 1, text: 'Ready to go?' }]
+list.items = [...list.items, { id: 2, text: 'Yes!' }]
+```
+
+For a remote archive with a known total, assign a `dataSource`. The list requests pages in either direction, caches nearby results and cancels obsolete requests. Return exactly `count` messages per request. Supply a new source when switching archives. The source takes precedence over `items`, which takes precedence over the default slot.
+
+```ts tag=CodeBlock
+import { html } from 'lit'
+import '@c2n/components/chat-message'
+
+const list = document.querySelector('c2-chat-message-list')!
+list.renderItem = ({ item, index }) => html`
+  <c2-chat-message>
+    <span slot="title">Message ${index + 1}</span>
+    ${item.text}
+  </c2-chat-message>
+`
+list.dataSource = {
+  total: 100_000,
+  async getItems({ start, count, signal }) {
+    const response = await fetch(`/messages?start=${start}&count=${count}`, { signal })
+    if (!response.ok) throw new Error('Could not load messages')
+    return response.json()
+  },
+}
+list.scrollToIndex(49_999)
+```
+
+The `range-change` event reports the buffered window’s first index (`start`), exclusive end (`end`) and actual row count (`mounted`). Use the `loading` and `error` slots for feedback and call `retry()` to repeat failed requests. Keep persistent state outside `renderItem`. Rows leave the DOM when you scroll away, so browser Find only sees mounted messages.

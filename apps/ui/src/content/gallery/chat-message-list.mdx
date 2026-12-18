@@ -10,6 +10,7 @@ import ChatMessageListExamplesRuntime from '../../components/ChatMessageListExam
 import { ChatMessageList } from '@c2n/components/chat-message-list'
 import { ChatMessage } from '@c2n/components/chat-message'
 import { ChatInput } from '@c2n/components/chat-input'
+import { Button } from '@c2n/components/button'
 import { Avatar } from '@c2n/components/avatar'
 
 Each card is a whole chat room: the list scrolls the conversation and the composer sits below it. The list's own variables set the spacing and the jump-to-latest button; the rows are styled through `c2-chat-message`.
@@ -96,6 +97,159 @@ Each card is a whole chat room: the list scrolls the conversation and the compos
     <div>Thanks! I've corrected it and sent a new invoice to your inbox.</div>
   </c2-chat-message>
 </c2-chat-message-list>
+```
+
+</GalleryGrid>
+
+## Virtual history
+
+Jump to the middle of the archive and scroll up or down. Each page loads locally on demand. The counter includes the extra rows kept just outside the viewport.
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Paged history with a custom renderer
+<style>
+  .history-demo {
+    width: min(100%, 560px);
+    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    border-radius: 14px;
+    background: var(--c2-theme--color-surface, white);
+    overflow: hidden;
+  }
+  .history-demo header, .history-demo footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--c2-theme--color-surface-container-low, #fafafa);
+  }
+  .history-demo [data-history-count] {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .history-demo c2-chat-message-list {
+    height: 308px;
+    --c2-avatar--size: 30px;
+    --c2-chat-message-list__content--gap: 20px;
+  }
+  .history-demo footer {
+    justify-content: center;
+    --c2-button__container--height: 32px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
+    --c2-button__container--font-size: 13px;
+  }
+</style>
+
+<section class="history-demo" data-chat-history>
+  <header>
+    <strong>100,000 messages</strong>
+    <span data-history-count></span>
+  </header>
+  <c2-chat-message-list label="Field test archive">
+    <span slot="loading">Loading messages…</span>
+    <c2-button slot="error" data-retry>Retry loading messages</c2-button>
+  </c2-chat-message-list>
+  <footer>
+    <c2-button data-jump="0">First</c2-button>
+    <c2-button data-jump="49999">#50,000</c2-button>
+    <c2-button data-jump="99999">Latest</c2-button>
+  </footer>
+</section>
+```
+
+```html tag=MdxCodeBlock,label=Local messages
+<c2-chat-message-list
+  label="Ride notes"
+  style="height: 160px; width: min(100%, 440px)"
+  items='[{"id":1,"text":"The path along the river is open again."},{"id":2,"text":"Great! I’ll meet you at the bridge."}]'
+></c2-chat-message-list>
+```
+
+</GalleryGrid>
+
+## Broker chatroom
+
+Try **Table**, **Chart**, **Quote** and **Latest** to jump between different layouts in a 100,000-message archive. This read-only demo repeats the broker chatroom’s sample messages. Each layout has a starting height from `estimateItemHeight`. The list replaces that estimate with a measurement when the row mounts.
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Broker chatroom with per-message height estimates
+<style>
+  .history-demo {
+    width: min(100%, 560px);
+    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    border-radius: 14px;
+    background: var(--c2-theme--color-surface, white);
+    overflow: hidden;
+  }
+  .history-demo header, .history-demo footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--c2-theme--color-surface-container-low, #fafafa);
+  }
+  .history-demo [data-history-count] {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .history-demo c2-chat-message-list {
+    height: 308px;
+    --c2-avatar--size: 30px;
+    --c2-chat-message-list__content--gap: 20px;
+  }
+  .history-demo footer {
+    justify-content: center;
+    --c2-button__container--height: 32px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
+    --c2-button__container--font-size: 13px;
+  }
+  .broker-history header {
+    justify-content: flex-start;
+    gap: 12px;
+    --c2-avatar--background: #5146aa;
+    --c2-avatar--size: 36px;
+  }
+  .broker-history .history-meta {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+  }
+  .broker-history c2-chat-message-list {
+    height: 420px;
+    --c2-chat-message-list__content--gap: 16px;
+  }
+  .broker-history footer {
+    gap: 5px;
+    padding-inline: 8px;
+    --c2-button__container--padding-left: 9px;
+    --c2-button__container--padding-right: 9px;
+  }
+</style>
+
+<section class="history-demo broker-history" data-chat-history data-broker-history>
+  <header>
+    <c2-avatar name="Maya Chen" initials="MC" aria-hidden="true"></c2-avatar>
+    <div>
+      <strong>Maya Chen · Treasury</strong>
+      <div class="history-meta">100,000 messages · <span data-history-count></span></div>
+    </div>
+  </header>
+  <c2-chat-message-list label="Broker chatroom archive"></c2-chat-message-list>
+  <footer>
+    <c2-button data-jump="2">Table</c2-button>
+    <c2-button data-jump="49999">Chart</c2-button>
+    <c2-button data-jump="75004">Quote</c2-button>
+    <c2-button data-jump="99999">Latest</c2-button>
+  </footer>
+</section>
 ```
 
 </GalleryGrid>

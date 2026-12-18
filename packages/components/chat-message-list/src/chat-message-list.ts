@@ -1,12 +1,32 @@
 import { LitElement, html, nothing, unsafeCSS, type PropertyValues } from 'lit'
+import { guard } from 'lit/directives/guard.js'
+import { repeat } from 'lit/directives/repeat.js'
+import { styleMap } from 'lit/directives/style-map.js'
 import { query, state } from 'lit/decorators.js'
-import { property, SlotReplayController } from '@c2n/core/lit-helper.js'
+import { property, jsonPropertyConverter, SlotReplayController } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { hasSlottedContent } from '@c2n/core/dom-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { chatMessageListMessages } from './messages.js'
 import styles from './chat-message-list.scss?inline'
+import { MessageWindow } from './message-window.js'
+import {
+  MessagePages,
+  type ChatMessageListDataSource,
+  type ChatMessageListItem,
+  type ChatMessageListItemHeightEstimator,
+  type ChatMessageListItemRenderer,
+} from './message-pages.js'
+
+export type {
+  ChatMessageListDataSource,
+  ChatMessageListItem,
+  ChatMessageListItemContext,
+  ChatMessageListItemHeightEstimator,
+  ChatMessageListItemRenderer,
+  ChatMessageListItemsRequest,
+} from './message-pages.js'
 
 /** Distance from the bottom, in pixels, that still counts as reading the latest message. */
 const BOTTOM_THRESHOLD = 24
@@ -15,6 +35,7 @@ const TOP_THRESHOLD = 64
 
 /** Events fired by {@link ChatMessageList}, keyed for `addEventListener`. */
 export interface ChatMessageListEventMap {
+  'range-change': CustomEvent<{ start: number; end: number; mounted: number }>
   'load-older': CustomEvent<void>
   'at-bottom-change': CustomEvent<boolean>
 }
@@ -29,22 +50,27 @@ export interface ChatMessageList {
  * and requests older history when the reader scrolls to the top. Compose it with `c2-chat-message` rows and a
  * `c2-chat-input` to build a chat room or chatbot.
  *
- * Give the element a height (or place it in a flex column); it scrolls its own content.
+ * Give the element a height or place it in a flex column. For long conversations, supply items or a paged
+ * dataSource to render a measured window of messages and keep the rest out of the DOM.
  *
  * @tag c2-chat-message-list
  *
  * @slot - Conversation rows, usually `c2-chat-message` elements. Any element counts as one message.
  * @slot start - Content above the first message, such as a "Load earlier messages" button or a conversation intro.
- * @slot loading - Indicator shown above the messages while `loading` is set.
+ * @slot loading - Indicator above messages while `loading` is set or over the viewport while a virtual page loads.
+ * @slot error - Content shown when a virtual page fails to load. Call retry() to request it again.
  * @slot empty - Content shown while the list has no messages.
  * @slot jump-icon - Icon inside the jump-to-latest button.
  *
+ * @event {CustomEvent<{start: number, end: number, mounted: number}>} range-change - Virtual window or mounted row count changed. Zero-based start inclusive, end exclusive, including the buffer. Does not bubble.
  * @event {CustomEvent<void>} load-older - Fired once when the reader scrolls near the top while `has-more` is set and `loading` is not. Does not bubble.
  * @event {CustomEvent<boolean>} at-bottom-change - Fired when the list starts or stops following the latest message; `detail` is `true` at the bottom. Does not bubble.
  *
  * @csspart scroller - The focusable scrolling `log` region.
  * @csspart content - Column wrapping the start slot, the loading indicator, the default slot of messages and the empty region; sets their spacing and does not style inside assigned messages.
  * @csspart loading - Region wrapping the `loading` slot and its text fallback.
+ * @csspart error - Alert region wrapping the error slot and its fallback when a virtual page fails to load.
+ * @csspart item - One measured message in the virtual window.
  * @csspart empty - Region wrapping the `empty` slot, shown only while no messages are assigned.
  * @csspart jump-button - Floating button that scrolls to the latest message.
  * @csspart badge - Unread message count inside the jump button.
@@ -87,12 +113,45 @@ export class ChatMessageList extends LitElement {
 
   /** Accessible name of the conversation log. Empty, it is the `label` message ("Conversation"). */
   @property() label = ''
-  /** Whether older messages can be requested; enables the `load-older` event. */
+  /** Enables `load-older` for slotted messages and items. A dataSource handles paging directly. */
   @property({ type: Boolean, reflect: true, attribute: 'has-more' }) hasMore = false
   /** Shows the `loading` slot, marks the log busy and holds back further `load-older` events. */
   @property({ type: Boolean, reflect: true }) loading = false
   /** Accessible name of the jump-to-latest button. Empty, it is the `jump` message ("Jump to latest message"). */
   @property({ attribute: 'jump-label' }) jumpLabel = ''
+
+  /** Chronological messages with stable, unique ids. Supplying an array enables variable-height virtualization instead of the default slot. Replace the array to update it. */
+  @property({ converter: jsonPropertyConverter }) items?: readonly ChatMessageListItem[]
+  /** Paged virtual history. Takes precedence over items and slotted messages. Replace the source to reset the history. */
+  @property({ attribute: false }) dataSource?: ChatMessageListDataSource
+  /** Renders a virtual message from { item, index }. Defaults to item.text, treated as plain text. */
+  @property({ attribute: false }) renderItem?: ChatMessageListItemRenderer
+
+  /** Estimates an unmeasured virtual row's height in CSS pixels from { item, index }, excluding the gap. Defaults to 64 until data arrives or if the result is invalid. */
+  @property({ attribute: false }) estimateItemHeight?: ChatMessageListItemHeightEstimator
+
+  private readonly window = new MessageWindow()
+  private readonly pages = new MessagePages((start, items) => {
+    if (start !== undefined && items && this.estimateItemHeight) {
+      const model = this.window
+      const anchor = model.indexAt(model.top + model.gap)
+      const before = model.offset(anchor)
+      model.estimatePage(start, items, this.estimateItemHeight)
+      model.top += model.offset(anchor) - before
+      this.restorePosition = true
+    }
+    this.requestUpdate()
+  })
+  private observed = new Set<HTMLElement>()
+  private rendered?: { start: number; end: number; mounted: number }
+  private restorePosition = false
+  private measureFrame?: number
+  private measurements = new Map<Element, ResizeObserverEntry>()
+  private announcement = ''
+
+  private get virtual() {
+    return !!this.dataSource || Array.isArray(this.items)
+  }
 
   private readonly msg = new LocalizeController(this, chatMessageListMessages)
 
@@ -125,26 +184,83 @@ export class ChatMessageList extends LitElement {
     return this.unread
   }
 
-  /** Scrolls to the latest message and follows new ones again. */
+  /** Scrolls to the latest message and follows new ones again. Virtual histories jump directly to avoid loading intermediate pages. */
   scrollToBottom(behavior: ScrollBehavior = 'auto') {
     const scroller = this.scroller
     if (!scroller) return
     this.setFollowing(true)
+    if (this.virtual) {
+      this.window.top = Math.max(0, this.window.height - this.window.viewport)
+      this.restorePosition = true
+      this.requestUpdate()
+      return
+    }
     scroller.scrollTo({ top: scroller.scrollHeight, behavior })
+  }
+
+  /** Scrolls to a zero-based virtual message index, clamped to the available history. The last rows align to the bottom. */
+  scrollToIndex(index: number) {
+    if (!this.virtual || !Number.isFinite(index)) return
+    if (this.isUpdatePending) {
+      void this.updateComplete.then(() => this.scrollToIndex(index))
+      return
+    }
+    const model = this.window
+    if (!model.count) return
+    const target = Math.min(model.count - 1, Math.max(0, Math.floor(index)))
+    model.top = model.offset(target)
+    this.setFollowing(target === model.count - 1)
+    this.restorePosition = true
+    this.requestUpdate()
+  }
+
+  /** Requests any failed pages in the current virtual window again. */
+  retry() {
+    this.pages.retry()
   }
 
   override connectedCallback() {
     super.connectedCallback()
-    if (this.hasUpdated) this.observe()
+    if (this.hasUpdated) {
+      this.observe()
+      if (this.virtual) {
+        this.restorePosition = true
+        this.requestUpdate()
+      }
+    }
   }
 
   override disconnectedCallback() {
     super.disconnectedCallback()
     this.resizeObserver?.disconnect()
     this.resizeObserver = undefined
+    if (this.measureFrame !== undefined) cancelAnimationFrame(this.measureFrame)
+    this.measureFrame = undefined
+    this.measurements.clear()
+    this.observed.clear()
+    this.pages.clear()
   }
 
   protected override willUpdate(changed: PropertyValues<this>) {
+    if (changed.has('dataSource')) this.pages.clear()
+    if (this.virtual) {
+      if (changed.has('dataSource') || (!this.dataSource && changed.has('items')) || !this.hasUpdated) this.updateHistory(changed)
+      else if (changed.has('estimateItemHeight')) this.reestimate()
+      if (changed.has('loading')) {
+        this.restorePosition = true
+        if (!this.loading) this.loadRequested = false
+      }
+      if (this.following) this.window.top = Math.max(0, this.window.height - this.window.viewport)
+      this.empty = this.window.count === 0
+      return
+    }
+    if (this.rendered) {
+      this.rendered = undefined
+      this.window.reset()
+      this.empty = !hasSlottedContent(this)
+      this.following = true
+      this.unread = 0
+    }
     if (!this.hasUpdated && !this.hydration.hydrating) this.empty = !hasSlottedContent(this)
     if (changed.has('loading') && this.hasUpdated) {
       if (!this.loading) this.loadRequested = false
@@ -159,10 +275,176 @@ export class ChatMessageList extends LitElement {
   }
 
   private observe() {
-    if (typeof ResizeObserver === 'undefined' || this.resizeObserver || !this.scroller || !this.content) return
-    this.resizeObserver = new ResizeObserver(() => this.handleResize())
+    if (this.resizeObserver || !this.scroller || !this.content) return
+    this.resizeObserver = new ResizeObserver((entries) => {
+      if (!this.virtual) return this.handleResize()
+      // Measuring a row can bring another one into the buffer. Observe that next window in a
+      // separate rendering cycle, outside the browser's resize notification loop.
+      for (const entry of entries) this.measurements.set(entry.target, entry)
+      this.measureFrame ??= requestAnimationFrame(() => {
+        this.measureFrame = undefined
+        if (this.virtual) this.measureWindow([...this.measurements.values()])
+        this.measurements.clear()
+      })
+    })
     this.resizeObserver.observe(this.scroller)
-    this.resizeObserver.observe(this.content)
+    if (!this.virtual) this.resizeObserver.observe(this.content)
+  }
+
+  private reestimate() {
+    const model = this.window
+    const anchor = model.indexAt(model.top + model.gap)
+    const before = model.offset(anchor)
+    model.setEstimates(this.dataSource ? undefined : this.items, this.estimateItemHeight)
+    model.reset(0)
+    if (this.dataSource && this.estimateItemHeight) {
+      for (const [start, items] of this.pages.loadedPages()) model.estimatePage(start, items, this.estimateItemHeight)
+    }
+    model.top += model.offset(anchor) - before
+    this.restorePosition = true
+  }
+
+  private updateHistory(changed: PropertyValues<this>) {
+    const model = this.window
+    const previous = changed.get('items')
+    const items = this.dataSource ? undefined : this.items
+    const oldCount = model.count
+    const anchor = model.indexAt(model.top + model.gap)
+    const inset = model.top - model.offset(anchor)
+    const count = this.dataSource?.total ?? items?.length ?? 0
+    model.count = Number.isSafeInteger(count) && count > 0 && count < 2 ** 31 ? count : 0
+    this.restorePosition = true
+    this.loadRequested = false
+    this.announcement = ''
+    if (items && previous?.length && !changed.get('dataSource') && items.length) {
+      // Match the visible message and the previous tail by id on prepend or trim.
+      const last = previous[previous.length - 1].id
+      const end = items[oldCount - 1]?.id === last ? oldCount - 1 : items.findIndex((item) => item.id === last)
+      const next = items[anchor]?.id === previous[anchor]?.id ? anchor : items.findIndex((item) => item.id === previous[anchor]?.id)
+      if (next >= 0) {
+        const shift = next - anchor
+        const rebase = model.setEstimates(items, this.estimateItemHeight, changed.has('estimateItemHeight') ? undefined : previous)
+        if (shift || model.count < oldCount || rebase) model.reset(shift)
+        model.top = model.offset(next) + inset
+        if (end >= 0 && end < items.length - 1) {
+          if (!this.following) this.unread += items.length - 1 - end
+          this.announcement = items[items.length - 1].text
+        }
+        return
+      }
+    }
+    model.reset()
+    model.setEstimates(items, this.estimateItemHeight)
+    this.following = true
+    this.unread = 0
+    model.top = 0
+  }
+
+  private windowStart() {
+    const viewport = this.scroller!
+    const surface = this.renderRoot.querySelector<HTMLElement>('.history')
+    if (!surface) return 0
+    return surface.getBoundingClientRect().top - viewport.getBoundingClientRect().top + viewport.scrollTop
+  }
+
+  private measureWindow(entries: ResizeObserverEntry[]) {
+    const model = this.window
+    const scroller = this.scroller!
+    const anchor = model.indexAt(model.top + model.gap)
+    const before = model.offset(anchor)
+    const gap = parseFloat(getComputedStyle(this.content!).rowGap) || 0
+    let changed = model.viewport !== scroller.clientHeight || gap !== model.gap
+    model.viewport = scroller.clientHeight
+    model.gap = gap
+    for (const entry of entries) {
+      const row = entry.target as HTMLElement
+      if (this.observed.has(row) && entry.borderBoxSize[0].inlineSize > 0) {
+        if (model.measure(Number(row.dataset.index), entry.borderBoxSize[0].blockSize)) changed = true
+      }
+    }
+    if (!changed) return this.followIfClamped()
+    // Keep the first visible message at the same screen coordinate, including changes to rows above it.
+    model.top += model.offset(anchor) - before
+    this.restorePosition = true
+    this.requestUpdate()
+  }
+
+  // An index near the end can be clamped to the bottom without a user scroll event.
+  // Wait for the tail rows to be measured before deciding to follow new arrivals.
+  private followIfClamped() {
+    const scroller = this.scroller!
+    if (this.following || scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight > 1) return
+    const model = this.window
+    const first = model.indexAt(model.top)
+    let remaining = model.count - first
+    // An image may have grown since the last ResizeObserver delivery. Pinning now would
+    // scroll the requested message out of view when the new measurement comes in.
+    for (const row of this.observed) {
+      const index = Number(row.dataset.index)
+      if (index < first) continue
+      const height = model.offset(index + 1) - model.offset(index) - model.gap
+      if (Math.abs(height - row.getBoundingClientRect().height) > 0.5) return
+      remaining--
+    }
+    if (!remaining) this.setFollowing(true)
+  }
+
+  protected override updated(changed: PropertyValues<this>) {
+    if (!this.isConnected || !this.resizeObserver) return
+    if (!this.virtual && !this.observed.size && !changed.has('items') && !changed.has('dataSource')) return
+    const observer = this.resizeObserver
+    if (changed.has('items') || changed.has('dataSource')) {
+      if (this.virtual) observer.unobserve(this.content!)
+      else observer.observe(this.content!)
+    }
+    const rows = new Set(this.renderRoot.querySelectorAll<HTMLElement>('.history > .history-row'))
+    for (const row of this.observed) if (!rows.has(row)) observer.unobserve(row)
+    for (const row of rows) if (!this.observed.has(row)) observer.observe(row, { box: 'border-box' })
+    this.observed = rows
+    if (!this.virtual) return
+    const model = this.window
+    const scroller = this.scroller!
+    const { start, end } = model.range()
+    if (this.restorePosition) {
+      this.restorePosition = false
+      scroller.scrollTop = this.following ? scroller.scrollHeight : this.windowStart() + model.top / model.scale
+      this.lastScrollTop = scroller.scrollTop
+      this.lastScrollHeight = scroller.scrollHeight
+      if (!this.following) {
+        void this.updateComplete.then(() => {
+          if (this.isConnected && this.virtual && !this.isUpdatePending) this.followIfClamped()
+        })
+      }
+    }
+    if (this.dataSource) this.pages.load(this.dataSource, start, end)
+    const mounted = rows.size
+    if (this.rendered?.start !== start || this.rendered.end !== end || this.rendered.mounted !== mounted) {
+      this.rendered = { start, end, mounted }
+      this.dispatchEvent(new CustomEvent('range-change', { detail: { start, end, mounted } }))
+    }
+  }
+
+  private renderHistory() {
+    const model = this.window
+    const { start, end } = model.range()
+    const rows = []
+    const adjustment = model.top - model.top / model.scale
+    for (let index = start; index < end; index++) {
+      const item = this.dataSource ? this.pages.get(index) : this.items?.[index]
+      if (item) rows.push({ item, index })
+    }
+    return html`
+      <div class="history" style=${styleMap({ height: model.physicalHeight + 'px' })}>
+        ${repeat(
+          rows,
+          ({ item }) => item.id,
+          ({ index, item }) =>
+            html` <div class="history-row" data-index=${index} part="item" style=${styleMap({ top: model.offset(index) - adjustment + 'px' })}>
+              ${guard([this.renderItem, item, index], () => (this.renderItem ? this.renderItem({ item, index }) : item.text))}
+            </div>`,
+        )}
+      </div>
+    `
   }
 
   private handleResize() {
@@ -185,12 +467,22 @@ export class ChatMessageList extends LitElement {
     const { scrollTop, scrollHeight, clientHeight } = scroller
     const atBottom = scrollHeight - scrollTop - clientHeight <= BOTTOM_THRESHOLD
     const movedUp = scrollTop < this.lastScrollTop
+    if (this.virtual && this.window.count) {
+      // Ignore the acknowledgement of a position we restored. It may have been rounded, or
+      // clamped at the bottom before the last image was measured. Neither is a user scroll.
+      if (this.restorePosition || scrollTop === this.lastScrollTop) return
+      const model = this.window
+      const previous = model.range()
+      model.top = (scrollTop - this.windowStart()) * model.scale
+      const next = model.range()
+      if (previous.start !== next.start || previous.end !== next.end || model.scale !== 1) this.requestUpdate()
+    }
     // Content growth or a smooth scroll towards the bottom never unpins the list, only the reader scrolling up.
     this.setFollowing(atBottom || (this.following && !movedUp))
 
     if (scrollTop > TOP_THRESHOLD) {
       this.loadRequested = false
-    } else if (movedUp && this.hasMore && !this.loading && !this.loadRequested) {
+    } else if (movedUp && !this.dataSource && this.hasMore && !this.loading && !this.loadRequested) {
       this.loadRequested = true
       this.dispatchEvent(new CustomEvent('load-older'))
     }
@@ -199,6 +491,7 @@ export class ChatMessageList extends LitElement {
   }
 
   private readMessages() {
+    if (this.virtual) return
     const messages = this.renderRoot.querySelector<HTMLSlotElement>('slot:not([name])')!.assignedElements()
     const previousFirst = this.firstMessage
     const previousLast = this.lastMessage
@@ -238,25 +531,43 @@ export class ChatMessageList extends LitElement {
   }
 
   override render() {
+    const model = this.window
+    let pending = false
+    let failed = false
+    if (this.dataSource && model.count) {
+      const last = model.indexAt(model.top + model.viewport)
+      for (let index = model.indexAt(model.top); index <= last; index++) {
+        if (this.pages.hasError(index)) failed = true
+        else if (!this.pages.get(index)) pending = true
+      }
+    }
     return html`
       <div
         class="c2-chat-message-list__scroller"
         part="scroller"
         role="log"
         aria-label=${this.label || this.msg.t('label')}
-        aria-live="polite"
+        aria-live=${this.virtual ? 'off' : 'polite'}
         aria-relevant="additions"
-        aria-busy=${this.loading ? 'true' : 'false'}
+        aria-busy=${this.loading || pending ? 'true' : 'false'}
         tabindex="0"
         @scroll=${this.handleScroll}
       >
         <div class="c2-chat-message-list__content" part="content">
           <slot name="start"></slot>
           ${this.loading ? html`<div class="c2-chat-message-list__loading" part="loading"><slot name="loading">${this.msg.t('loading')}</slot></div>` : nothing}
-          <slot @slotchange=${this.readMessages}></slot>
+          ${this.virtual ? (model.count ? this.renderHistory() : nothing) : html`<slot @slotchange=${this.readMessages}></slot>`}
           <div class="c2-chat-message-list__empty" part="empty" ?hidden=${!this.empty}><slot name="empty"></slot></div>
         </div>
       </div>
+      ${
+        failed
+          ? html`<div part="error" class="history-notice" role="alert"><slot name="error">${this.msg.t('error')}</slot></div>`
+          : pending && !this.loading
+            ? html`<div part="loading" class="history-notice" role="status"><slot name="loading">${this.msg.t('fetching')}</slot></div>`
+            : nothing
+      }
+      ${this.virtual ? html`<div class="c2-chat-message-list__visually-hidden" role="status">${this.announcement}</div>` : nothing}
       <button class="c2-chat-message-list__jump-button" part="jump-button" type="button" ?hidden=${this.following} @click=${this.handleJump}>
         <span class="c2-chat-message-list__visually-hidden">${this.jumpLabel || this.msg.t('jump')}</span>
         <span class="c2-chat-message-list__jump-icon" aria-hidden="true">
