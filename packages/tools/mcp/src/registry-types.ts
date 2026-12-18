@@ -3,6 +3,7 @@
  * `scripts/build-registry.ts` from the component manifests, the docs site content and the theme package.
  */
 export interface Registry {
+  interactions?: Record<string, Interaction>
   schemaVersion: 1
   /** The published packages' shared version (the root package.json's). */
   c2nVersion: string
@@ -211,4 +212,27 @@ export interface ThemeEntry {
   /** Component variable → token. */
   mapping: Record<string, string>
   darkMode: string
+}
+
+export interface Interaction {
+  id: string
+  kind: 'interaction'
+  category: string
+  description: string
+  hint: string
+  labels?: Record<string, { label: string; value: string }>
+  title: string
+  intents: string[]
+  components: string[]
+  gallery?: { id: string; slug: string }
+  controls?: {
+    dots: { label: string; choices: Record<string, string>; default: string; css: string }
+    time: { label: string; attribute: string }
+  }
+  outcomes: string[]
+  accessibility: string
+  version: string
+  html: string
+  css: string
+  setup: string
 }

@@ -1,0 +1,25 @@
+{
+  "kind": "interaction",
+  "title": "Submit feedback",
+  "category": "Forms",
+  "description": "Validate a message, show progress and keep the draft if sending fails.",
+  "hint": "Enter a message and press Send. Try a failed request, then send it again.",
+  "intents": ["submit feedback", "send a form", "retry a failed submission", "loading state"],
+  "components": ["form", "form-field", "text-field", "button"],
+  "labels": {
+    "send": {
+      "label": "Button text",
+      "value": "Send"
+    },
+    "confirmation": {
+      "label": "Confirmation message",
+      "value": "Thanks for your feedback."
+    }
+  },
+  "outcomes": [
+    "An empty submission focuses the required field.",
+    "Only one request runs at a time. Failure keeps the draft for retry.",
+    "Success shows a confirmation."
+  ],
+  "accessibility": "Keep validation tied to the field and announce the result."
+}

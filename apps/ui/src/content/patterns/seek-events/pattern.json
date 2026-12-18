@@ -1,0 +1,35 @@
+{
+  "kind": "interaction",
+  "title": "Seek between events",
+  "intents": ["time scrubber", "jump to a recorded event", "step through a replay", "sync a clock with a slider"],
+  "components": ["slider", "button"],
+  "gallery": {
+    "id": "slider",
+    "slug": "markers--time-scrubber"
+  },
+  "controls": {
+    "dots": {
+      "label": "Event dots",
+      "choices": {
+        "Small": "6px",
+        "Regular": "10px",
+        "Large": "14px"
+      },
+      "default": "Regular",
+      "css": "--c2-slider__marker--size"
+    },
+    "time": {
+      "label": "Show time while dragging",
+      "attribute": "show-value"
+    }
+  },
+  "outcomes": [
+    "Next moves from 0:00 to 0:45 / 10:00 and announces Stop, depot.",
+    "Previous returns to the preceding marker.",
+    "Play toggles playback and speed cycles through 1×, 2× and 4×."
+  ],
+  "accessibility": "Preserve the slider keyboard controls, named transport buttons and accessible marker labels.",
+  "category": "Media",
+  "description": "Jump between recorded stops and alerts while the clock follows playback.",
+  "hint": "Press Next to jump to the first stop."
+}

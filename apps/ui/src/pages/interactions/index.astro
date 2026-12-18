@@ -1,0 +1,259 @@
+---
+import { getCollection } from 'astro:content'
+import Main from '../../layouts/Main.astro'
+import DocComponentLayout from '../../layouts/DocComponentLayout.astro'
+import SiteButton from '../../components/ui/SiteButton.astro'
+import SiteTextField from '../../components/ui/SiteTextField.astro'
+
+const entries = (await getCollection('patterns')).sort((a, b) => a.data.category.localeCompare(b.data.category))
+const categories = ['All', ...new Set(entries.map(({ data }) => data.category))]
+const base = import.meta.env.BASE_URL
+---
+
+<Main title="Interactions · c2n web components" withSidebar section="interactions">
+  <DocComponentLayout
+    section="interactions"
+    wide
+    title="Interactions"
+    description="Try a single task, change its settings and copy a working example or an AI prompt."
+  >
+    <div class="filters">
+      <SiteTextField search label="Search interactions or components" placeholder="Search tasks or components" data-query />
+      <div role="group" aria-label="Category">
+        {
+          categories.map((category) => (
+            <SiteButton hydrate="defined" size="sm" variant="ghost" data-category={category} toggle selected={category === 'All'}>
+              {category}
+            </SiteButton>
+          ))
+        }
+      </div>
+    </div>
+    <div class="cards">
+      {
+        entries.map(({ id, data }) => (
+          <a
+            class="interaction"
+            href={`${base}/interactions/${id}/`}
+            data-group={data.category}
+            data-search={[data.title, data.description, ...data.intents, ...data.components.map((name) => 'c2-' + name)].join(' ').toLowerCase()}
+          >
+            <div class="thumbnail" aria-hidden="true">
+              <div class="mini">
+                {id === 'seek-events' ? (
+                  <>
+                    <div class="track">
+                      {[8, 32, 68, 88].map((pos) => (
+                        <i style={{ left: pos + '%' }} />
+                      ))}
+                    </div>
+                    <div class="row">
+                      <b>▶︎</b> 0:45 / 10:00
+                    </div>
+                  </>
+                ) : id === 'submit-feedback' ? (
+                  <>
+                    <strong>Your feedback</strong>
+                    <div class="field">Great work!</div>
+                    <b>Send</b>
+                  </>
+                ) : (
+                  <>
+                    <div class="row">
+                      Mentions
+                      <i class="toggle" />
+                    </div>
+                    <div class="row">
+                      Replies
+                      <i class="toggle off" />
+                    </div>
+                    <div class="row">
+                      Discard<b>Save</b>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+            <div class="copy">
+              <small>{data.category} · HTML + JavaScript</small>
+              <h2>
+                {data.title} <span aria-hidden="true">→</span>
+              </h2>
+              <p>{data.description}</p>
+            </div>
+          </a>
+        ))
+      }
+    </div>
+    <p role="status" data-empty hidden>No interactions match. Try another component or choose All.</p>
+  </DocComponentLayout>
+</Main>
+
+<script>
+  import type { TextField } from '@c2n/components/text-field'
+  import type { Button } from '@c2n/components/button'
+  const field = document.querySelector<TextField>('[data-query]')!
+  const filters = Array.from(document.querySelectorAll<Button>('.filters [data-category]'))
+  const cards = Array.from(document.querySelectorAll<HTMLAnchorElement>('.interaction[data-group]'))
+  const empty = document.querySelector<HTMLElement>('[data-empty]')!
+  const url = new URL(location.href)
+  let category = filters.find((item) => item.dataset.category === url.searchParams.get('category'))?.dataset.category ?? 'All'
+  function filter() {
+    const query = field.value.trim().toLowerCase()
+    for (const button of filters) button.selected = button.dataset.category === category
+    if (category === 'All') url.searchParams.delete('category')
+    else url.searchParams.set('category', category)
+    if (query) url.searchParams.set('q', field.value)
+    else url.searchParams.delete('q')
+    history.replaceState(history.state, '', url)
+    for (const card of cards) {
+      card.hidden = (category !== 'All' && card.dataset.group !== category) || !card.dataset.search!.includes(query)
+      card.search = url.search
+    }
+    empty.hidden = cards.some((card) => !card.hidden)
+  }
+  Promise.all(['c2-button', 'c2-text-field'].map((tag) => customElements.whenDefined(tag))).then(() => {
+    field.value = url.searchParams.get('q') ?? ''
+    field.addEventListener('input', filter)
+    field.addEventListener('clear', filter)
+    for (const button of filters)
+      button.addEventListener('click', () => {
+        category = button.dataset.category!
+        filter()
+      })
+    filter()
+  })
+</script>
+<style>
+  .filters,
+  .filters div,
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .filters {
+    justify-content: space-between;
+    margin: 24px 0;
+    gap: 14px;
+  }
+  .filters :global([data-query]) {
+    width: min(100%, 310px);
+  }
+  .filters :global([data-category][selected]) {
+    --c2-button__container__selected--background-color: var(--site-color-primary);
+    --c2-button__container__selected--color: var(--site-color-on-primary);
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 18px;
+  }
+  .interaction {
+    border: 1px solid var(--site-color-outline-variant);
+    border-radius: var(--site-radius-md);
+    overflow: hidden;
+    background: var(--site-color-surface);
+    color: inherit;
+    text-decoration: none;
+  }
+  .interaction:hover,
+  .interaction:focus-visible {
+    border-color: var(--site-color-primary);
+    text-decoration: none;
+  }
+  .thumbnail {
+    display: grid;
+    place-items: center;
+    height: 196px;
+    background:
+      radial-gradient(var(--site-canvas-dot) 1px, transparent 1px) 0 0/16px 16px,
+      var(--site-color-surface-container-1);
+  }
+  .mini {
+    display: grid;
+    gap: 9px;
+    width: 62%;
+    max-width: 210px;
+    padding: 17px;
+    background: var(--site-color-surface);
+    font-size: 12px;
+    border: 1px solid var(--site-color-outline-variant);
+    border-radius: 12px;
+    box-shadow: var(--site-elevation-1);
+  }
+  .row {
+    justify-content: space-between;
+  }
+  .mini b {
+    padding: 4px 11px;
+    background: var(--site-color-primary);
+    color: var(--site-color-on-primary);
+    border-radius: 6px;
+    justify-self: start;
+  }
+  .field {
+    padding: 5px 8px;
+    border: 1px solid var(--site-color-outline);
+    border-radius: 5px;
+  }
+  .track {
+    height: 4px;
+    background: var(--site-color-outline-variant);
+    position: relative;
+    margin: 15px 0;
+  }
+  .track i {
+    position: absolute;
+    background: var(--site-color-primary);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    top: -3px;
+  }
+  .track i:first-child {
+    outline: 2px solid var(--site-color-primary);
+    outline-offset: 3px;
+  }
+  .toggle {
+    display: flex;
+    justify-content: end;
+    width: 28px;
+    background: var(--site-color-primary);
+    border-radius: 10px;
+    padding: 3px;
+  }
+  .toggle:after {
+    content: '';
+    background: var(--site-color-surface);
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+  }
+  .toggle.off {
+    background: var(--site-color-outline);
+    justify-content: start;
+  }
+  .copy {
+    padding: 20px;
+  }
+  small,
+  p {
+    color: var(--site-color-on-surface-variant);
+  }
+  h2 {
+    margin: 8px 0;
+    font-size: 1.2rem;
+    letter-spacing: -0.025em;
+  }
+  span {
+    float: right;
+    color: var(--site-color-primary);
+  }
+  p {
+    margin: 0;
+    line-height: 1.55;
+    font-size: 14px;
+  }
+</style>

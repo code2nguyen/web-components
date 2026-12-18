@@ -1,0 +1,187 @@
+---
+import { getCollection } from 'astro:content'
+import Main from '../../layouts/Main.astro'
+import DocComponentLayout from '../../layouts/DocComponentLayout.astro'
+import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
+import { ComponentConfigurationPanel } from '../../components/configuration/ComponentConfigurationPanel'
+import SiteButton from '../../components/ui/SiteButton.astro'
+import SiteTextField from '../../components/ui/SiteTextField.astro'
+
+export async function getStaticPaths() {
+  return (await getCollection('patterns')).map(({ id, data }) => ({ params: { id }, props: { entry: data } }))
+}
+const { entry } = Astro.props
+const base = import.meta.env.BASE_URL
+const scrubber = entry.id === 'seek-events'
+const uid = 'interaction-' + entry.id
+const style = `<style>${entry.css}</style>`
+const markup = entry.html.replace(/<c2-slider(?=\s|>)/, `<c2-slider data-target-uid="${uid}"`)
+---
+
+<Main title={entry.title + ' · Interactions · c2n web components'} description={entry.description} withSidebar section="interactions">
+  <DocComponentLayout section="interactions" currentId={entry.id} wide>
+    {scrubber && <ComponentConfigurationPanel client:load slot="panel" />}
+    <a data-back href={base + '/interactions/'}>← All interactions</a>
+    <h1>{entry.title}</h1>
+    <p>{entry.description}</p>
+    <div class="workspace" inert data-interaction={entry.id}>
+      <div class="actions">
+        <SiteButton size="sm" hydrate="defined" variant="ghost" data-replay>Replay</SiteButton>
+        <SiteButton size="sm" hydrate="defined" variant="ghost" data-narrow toggle>Narrow preview</SiteButton>
+        <SiteButton size="sm" hydrate="defined" variant="ghost" data-source aria-expanded="false" aria-controls="working-source">Source</SiteButton>
+      </div>
+      {
+        scrubber ? (
+          <MdxCodeBlock code={style + '\n' + entry.html} lang="html" {uid} {style} interaction={entry.id} label="Time scrubber">
+            <Fragment set:html={markup} />
+          </MdxCodeBlock>
+        ) : (
+          <div class="workspace-grid" data-entry={JSON.stringify(entry)}>
+            <div class="preview">
+              <strong>{entry.hint}</strong>
+              <Fragment set:html={style} />
+              <div data-demo>
+                <Fragment set:html={entry.html} />
+              </div>
+            </div>
+            <div class="options">
+              <strong>
+                Try it <small>Preview only</small>
+              </strong>
+              <div class="actions" role="group" aria-label="Request outcome">
+                {['Success', 'Slow', 'Fail once'].map((name, i) => (
+                  <SiteButton size="sm" hydrate="defined" variant="ghost" data-outcome={name} toggle selected={!i}>
+                    {name}
+                  </SiteButton>
+                ))}
+              </div>
+              <strong>Quick settings</strong>
+              {Object.entries(entry.labels ?? {}).map(([key, field]) => (
+                <div>
+                  {field.label}
+                  <SiteTextField size="sm" hydrate="defined" label={field.label} value={field.value} placeholder={field.value} data-key={key} maxlength="48" />
+                </div>
+              ))}
+              <div class="actions">
+                <SiteButton size="sm" hydrate="defined" data-copy>
+                  Copy working example
+                </SiteButton>
+                <SiteButton size="sm" hydrate="defined" variant="ghost" data-agent>
+                  AI Prompt
+                </SiteButton>
+                <SiteButton size="sm" hydrate="defined" variant="subtle" data-reset>
+                  Reset settings
+                </SiteButton>
+              </div>
+              <span role="status" />
+            </div>
+          </div>
+        )
+      }
+      <pre id="working-source" hidden><code /></pre>
+    </div>
+    <p class="links">Built with {entry.components.map((name) => <a href={base + '/components/' + name + '/'}>c2-{name}</a>)}</p>
+    <p>
+      Use the working example in an HTML project with a module bundler and <code>@c2n/components@{entry.version}</code>.
+      {!scrubber && ' Requests are simulated locally. Set the demo element’s request function to connect your service.'}
+    </p>
+  </DocComponentLayout>
+</Main>
+<script>
+  import '../../interactions/detail.ts'
+</script>
+<style>
+  h1 {
+    margin: 18px 0 8px;
+    letter-spacing: -0.04em;
+    font-size: clamp(2rem, 4vw, 2.7rem);
+    line-height: 1.15;
+  }
+  p {
+    color: var(--site-color-on-surface-variant);
+    line-height: 1.6;
+    margin: 0 0 14px;
+    overflow-wrap: anywhere;
+  }
+  a {
+    color: var(--site-color-primary);
+  }
+  .workspace {
+    margin: 28px 0;
+  }
+  .actions,
+  .links {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .workspace-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    padding: 24px 16px;
+    margin-top: 16px;
+    border: 1px solid var(--site-color-outline-variant);
+    border-radius: var(--site-radius-md);
+    background: radial-gradient(var(--site-canvas-dot) 1px, transparent 1px) 0 0 / 16px 16px;
+  }
+  .preview {
+    width: min(380px, 100%);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .preview strong {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .preview [data-demo] {
+    display: grid;
+    justify-items: center;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .options {
+    width: min(340px, 100%);
+    padding: 16px;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    background: var(--site-color-surface);
+    border: 1px solid var(--site-color-outline-variant);
+    border-radius: var(--site-radius-md);
+    font-size: 14px;
+  }
+  .options :global([data-key]) {
+    width: 100%;
+    margin-top: 5px;
+  }
+  .options [role='status']:empty {
+    display: none;
+  }
+  .options small {
+    font-weight: 400;
+    color: var(--site-color-on-surface-variant);
+    margin-left: 6px;
+  }
+  .actions :global([selected]) {
+    --c2-button__container__selected--background-color: var(--site-color-primary);
+    --c2-button__container__selected--color: var(--site-color-on-primary);
+  }
+  .workspace.narrow .workspace-grid,
+  .workspace.narrow :global(.example:not(.is-configuring)) {
+    max-width: 360px;
+    margin-inline: auto;
+  }
+  #working-source {
+    overflow: auto;
+    max-height: 440px;
+    padding: 18px;
+    background: var(--site-color-surface-container-1);
+    border-radius: var(--site-radius-md);
+    font-size: 13px;
+  }
+</style>

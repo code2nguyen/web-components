@@ -22,7 +22,7 @@ interface Props {
   /** Render the mobile "open navigation" button (docs pages). */
   withSidebar?: boolean
   /** Which top-level nav item is active. */
-  section?: 'overview' | 'getting-started' | 'components' | 'blocks' | 'icons' | 'guides' | 'examples' | 'blogs'
+  section?: 'overview' | 'getting-started' | 'components' | 'blocks' | 'interactions' | 'icons' | 'guides' | 'examples' | 'blogs'
 }
 const {
   title,
@@ -37,6 +37,7 @@ const mobileNavItems = [
   { value: 'getting-started', label: 'Getting started', href: `${base}/getting-started/`, current: section === 'getting-started' },
   { value: 'components', label: 'Components', href: `${base}/components/`, current: section === 'components' },
   { value: 'blocks', label: 'Blocks', href: `${base}/blocks/`, current: section === 'blocks' },
+  { value: 'interactions', label: 'Interactions', href: `${base}/interactions/`, current: section === 'interactions' },
   { value: 'icons', label: 'Icons', href: `${base}/icons/`, current: section === 'icons' },
   { value: 'guides', label: 'Guides', href: `${base}/guides/`, current: section === 'guides' },
   { value: 'examples', label: 'Examples', href: `${base}/examples/`, current: section === 'examples' },
@@ -89,6 +90,7 @@ const mobileNavItems = [
         >
         <LinkButton client:load class="site-header__nav-link" href={`${base}/components/`} selected={section === 'components'}>Components</LinkButton>
         <LinkButton client:load class="site-header__nav-link" href={`${base}/blocks/`} selected={section === 'blocks'}>Blocks</LinkButton>
+        <LinkButton client:load class="site-header__nav-link" href={`${base}/interactions/`} selected={section === 'interactions'}>Interactions</LinkButton>
         <LinkButton client:load class="site-header__nav-link" href={`${base}/icons/`} selected={section === 'icons'}>Icons</LinkButton>
         <LinkButton client:load class="site-header__nav-link" href={`${base}/guides/`} selected={section === 'guides'}>Guides</LinkButton>
         <LinkButton client:load class="site-header__nav-link" href={`${base}/examples/`} selected={section === 'examples'}>Examples</LinkButton>
@@ -278,7 +280,7 @@ const mobileNavItems = [
         &__nav {
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 6px;
         }
 
         :global(.site-header__nav-link) {
@@ -338,7 +340,7 @@ const mobileNavItems = [
         }
       }
 
-      @media (min-width: 960px) and (max-width: 1239.98px) {
+      @media (min-width: 960px) and (max-width: 1369.98px) {
         .site-header__wordmark-muted {
           display: none;
         }
@@ -348,6 +350,13 @@ const mobileNavItems = [
         .site-header :global(.site-header__nav-link) {
           --c2-link-button__container--padding-left: 6px;
           --c2-link-button__container--padding-right: 6px;
+        }
+      }
+      @media (min-width: 960px) and (max-width: 1059.98px) {
+        .site-header :global(.site-header__nav-link) {
+          --c2-link-button__container--font-size: 13px;
+          --c2-link-button__container--padding-left: 4px;
+          --c2-link-button__container--padding-right: 4px;
         }
       }
       @media (max-width: 959.98px) {

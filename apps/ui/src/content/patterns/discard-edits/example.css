@@ -1,0 +1,15 @@
+discard-edits-demo {
+  display: grid;
+  width: min(100%, 380px);
+  gap: 14px;
+}
+discard-edits-demo [role='status'] {
+  min-height: 1.5em;
+}
+discard-edits-demo c2-save-bar {
+  margin-top: 64px;
+  --c2-save-bar__container--width: 100%;
+  --c2-save-bar__container--max-width: 100%;
+  --c2-save-bar__container--gap: 8px;
+  --c2-save-bar__container--padding: 10px;
+}

@@ -1,4 +1,5 @@
 ---
+import ScrubberSettings from './ScrubberSettings.astro'
 import CodeBlock from './CodeBlock.astro'
 import SiteButton from './ui/SiteButton.astro'
 import SiteIconButton from './ui/SiteIconButton.astro'
@@ -15,6 +16,7 @@ interface Props {
   style: string
   /** Legacy fence option, accepted but no longer changes the layout. */
   compact?: string
+  interaction?: string
   component?: string
   id?: string
   /** Studio title label ("Button · <label>"); defaults to the nearest heading above the frame. */
@@ -28,6 +30,7 @@ interface Props {
 }
 
 const { code, lang, uid, style, label, offscreen } = Astro.props
+const scrubber = Astro.props.interaction === 'seek-events'
 ---
 
 <figure class:list={['example', { 'example--offscreen': offscreen }]} data-uid={uid} data-label={label}>
@@ -52,7 +55,19 @@ const { code, lang, uid, style, label, offscreen } = Astro.props
   </header>
   <div class="example__canvas">
     {style ? <Fragment set:html={style} /> : ''}
-    <slot />
+    {
+      scrubber ? (
+        <>
+          <div class="scrubber-preview">
+            <span>Press Next to jump to the first stop.</span>
+            <slot />
+          </div>
+          <ScrubberSettings />
+        </>
+      ) : (
+        <slot />
+      )
+    }
   </div>
   <figcaption class="example__toolbar">
     {label && <span class="example__label">{label}</span>}
@@ -60,16 +75,24 @@ const { code, lang, uid, style, label, offscreen } = Astro.props
     <SiteIconButton hydrate="defined" size="sm" label="Reset to authored example" class="example__reset" hidden>
       <c2-feather-rotate-ccw></c2-feather-rotate-ccw>
     </SiteIconButton>
-    <SiteIconButton
-      hydrate="defined"
-      size="sm"
-      label="Customize this example"
-      tooltip="Customize with the theming panel"
-      class="mdx-code-block-setting-btn"
-      data-uid={uid}
-    >
-      <c2-feather-sliders></c2-feather-sliders>
-    </SiteIconButton>
+    {
+      scrubber ? (
+        <SiteButton hydrate="defined" size="sm" variant="ghost" class="mdx-code-block-setting-btn" data-uid={uid}>
+          Advanced
+        </SiteButton>
+      ) : (
+        <SiteIconButton
+          hydrate="defined"
+          size="sm"
+          label="Customize this example"
+          tooltip="Customize with the theming panel"
+          class="mdx-code-block-setting-btn"
+          data-uid={uid}
+        >
+          <c2-feather-sliders />
+        </SiteIconButton>
+      )
+    }
     <SiteIconButton hydrate="defined" size="sm" label="Show code" class="example__code-toggle" aria-expanded="false">
       <c2-feather-code></c2-feather-code>
     </SiteIconButton>

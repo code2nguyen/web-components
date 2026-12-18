@@ -50,7 +50,7 @@ The first result is consistent with the [example schema](../../packages/tools/mc
 
 - Show **HTML + CSS** or **Includes JavaScript** before copying. Keep the lightweight index short. Return setup code on request for a selected example. Plain examples need no additional payload.
 - Associate the source explicitly with a stable gallery slug. A nearby code fence may serve several cards, as it does on the slider page. Avoid copying Astro hydration, page observers, demo-only selectors or unrelated examples into an app.
-- Give the same example an optional **Copy for agent** action with the intended behavior, component imports, selected tokens and a concrete check. A useful instruction is “Keep marker navigation keyboard accessible. Next must move the clock from 0:00 to 0:45.” Let the agent adapt the wiring to its framework.
+- Give the same example an optional **AI Prompt** action with the intended behavior, component imports, selected tokens and a concrete check. A useful instruction is “Keep marker navigation keyboard accessible. Next must move the clock from 0:00 to 0:45.” Let the agent adapt the wiring to its framework.
 - Verify the exported result in a blank consumer page. Test two independent instances, Next and Previous, Play and pause, speed, keyboard input and cleanup. The browser test must use the exported source without the docs runtime.
 
 This also gives the [composition grammar proposal](COMPOSITION-GRAMMAR.md#roles-and-ensembles-wiring-between-siblings) a real case. Roles can explain which control drives which view. The runnable example proves the connection.

@@ -17,6 +17,7 @@ export async function getStaticPaths() {
 const { component } = Astro.props
 const { Content: ComponentContent, headings } = await render(component)
 const gallery = await getEntry('gallery', component.id)
+const interactions = await getCollection('patterns', ({ data }) => data.components.includes(component.id))
 const related = blocks.filter((block) => block.components.includes(component.id))
 ---
 
@@ -31,6 +32,13 @@ const related = blocks.filter((block) => block.components.includes(component.id)
   >
     <ComponentConfigurationPanel client:load slot="panel" />
     <ComponentContent />
+    {
+      interactions.map(({ id, data }) => (
+        <p>
+          Try <a href={`${import.meta.env.BASE_URL}/interactions/${id}/`}>{data.title}</a> in the Interactions gallery.
+        </p>
+      ))
+    }
     {
       related.map((block) => (
         <p>

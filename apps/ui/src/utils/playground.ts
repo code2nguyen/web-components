@@ -27,7 +27,7 @@ const STORAGE_PREFIX = 'c2n-presets:'
 // Opening / closing the inspector for an example
 // ---------------------------------------------------------------------------
 
-function ensureConfig(uid: string): ExtraComponentConfigState | null {
+export function ensureConfig(uid: string): ExtraComponentConfigState | null {
   const element = getComponentByUid(uid)
   if (!element) return null
   const manifest = componentManifests[element.tagName.toLowerCase()]
@@ -132,7 +132,12 @@ function commit(uid: string, config: ExtraComponentConfigState) {
 /** Apply a preset (CSS variables + attributes) to an example and show the inspector. */
 export function applyPreset(uid: string, preset: PresetConfig, { replace = true }: { replace?: boolean } = {}) {
   if (!openExample(uid)) return
-  const config = $configStore.get().configs?.get(uid)
+  patchExample(uid, preset, replace)
+}
+
+/** Merge quick settings without opening the studio or replacing unrelated edits. */
+export function patchExample(uid: string, preset: PresetConfig, replace = false) {
+  const config = ensureConfig(uid)
   if (!config) return
   if (replace) {
     const initialStyles = getInitialStyles(uid)

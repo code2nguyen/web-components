@@ -23,7 +23,24 @@ const client = new Client({ name: 'c2n-smoke', version: '0.0.0' })
 await client.connect(new StdioClientTransport({ command: process.execPath, args: [entry], cwd: packageRoot }))
 
 const { tools } = await client.listTools()
-assert(tools.length === 12, `expected 12 tools, got ${tools.length}: ${tools.map((t) => t.name).join(', ')}`)
+assert(tools.length === 13, `expected 13 tools, got ${tools.length}: ${tools.map((t) => t.name).join(', ')}`)
+
+const interactions = textOf(
+  await client.callTool({ name: 'search_examples', arguments: { query: 'time scrubber', collection: 'interactions', tag: 'slider' } }),
+)
+assert(interactions.includes('/interactions/seek-events/'), 'interaction search should link to the scrubber')
+for (const id of ['submit-feedback', 'discard-edits']) {
+  const pattern = textOf(await client.callTool({ name: 'get_pattern', arguments: { id } }))
+  assert(pattern.includes(`<${id}-demo`) && pattern.includes('</script>') && !pattern.includes('Fail once'), 'Expected standalone interaction ' + id)
+}
+const scrubber = textOf(await client.callTool({ name: 'get_pattern', arguments: { id: 'seek-events', dots: '13px', time: true } }))
+assert(
+  scrubber.includes('13px;') && scrubber.includes('show-value') && scrubber.includes('slider.seekMarker(') && scrubber.includes('</script>'),
+  'get_pattern must preserve settings and transport code',
+)
+for (const args of [{ id: 'missing' }, { id: 'seek-events', framework: 'react' }]) {
+  assert((await client.callTool({ name: 'get_pattern', arguments: args })).isError, 'get_pattern should reject unavailable entries and targets')
+}
 
 const list = textOf(await client.callTool({ name: 'list_components', arguments: {} }))
 assert(list.includes('c2-button') && list.includes('@c2n/button'), 'list_components lacks c2-button')

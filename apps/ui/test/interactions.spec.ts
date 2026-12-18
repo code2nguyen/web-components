@@ -1,0 +1,96 @@
+import { openConsumer } from './interaction-consumer'
+import { test, expect } from '@playwright/test'
+
+test('filter tasks by category and component and return to the same results', async ({ page }) => {
+  await page.goto('./interactions/')
+  const cards = page.locator('.interaction:visible')
+  await expect(cards).toHaveCount(3)
+  await page.locator('[data-category="Media"]').click()
+  await expect(cards).toHaveCount(1)
+  const filter = page.locator('[data-query] input')
+  await filter.fill('form')
+  await expect(page.locator('[data-empty]')).toBeVisible()
+  await filter.fill('slider')
+  await expect(cards).toHaveCount(1)
+  await cards.click()
+  await expect(page).toHaveURL(/seek-events\//)
+  await page.locator('[data-size="14px"]').click()
+  await page.locator('[data-action=next]').click()
+  await expect(page.locator('seek-events-demo output')).toContainText('0:45')
+  await page.locator('[data-replay]').click()
+  await expect(page.locator('seek-events-demo output')).toContainText('0:00')
+  await page.locator('[data-source]').click()
+  await expect(page.locator('#working-source')).toContainText('marker--size: 14px')
+  await page.locator('[data-back]').click()
+  await expect(filter).toHaveValue('slider')
+  await expect(cards).toHaveCount(1)
+})
+
+test('feedback validates, retains the draft on failure, retries and only exports settings', async ({ page }) => {
+  await page.goto('./interactions/submit-feedback/')
+  const demo = page.locator('submit-feedback-demo')
+  const field = demo.locator('input')
+  const send = demo.locator('c2-button')
+  const result = demo.locator('div[role=status]')
+  await page.locator('[data-outcome="Fail once"]').click()
+  await send.click()
+  await expect(field).toBeFocused()
+  await field.fill('Private example text')
+  await send.click()
+  await expect(result).toHaveText('Could not send. Try again.')
+  await expect(field).toHaveValue('Private example text')
+  await page.locator('[data-key=confirmation] input').fill('Received!')
+  await send.click()
+  await expect(result).toHaveText('Received!')
+  await page.locator('[data-source]').click()
+  const source = page.locator('#working-source')
+  await expect(source).toContainText('Received!')
+  await expect(source).not.toContainText('Private example text')
+  await expect(source).not.toContainText('Fail once')
+  await page.locator('[data-replay]').click()
+  await expect(field).toHaveValue('')
+  await expect(page.locator('[data-key=confirmation] input')).toHaveValue('Received!')
+})
+
+test('discard returns to the last successful save and restores focus', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 820 })
+  await page.goto('./interactions/discard-edits/')
+  const demo = page.locator('discard-edits-demo')
+  const first = demo.locator('c2-switch').first()
+  const bar = demo.locator('c2-save-bar')
+  await page.locator('[data-outcome="Fail once"]').click()
+  await first.click()
+  await expect(bar).toHaveJSProperty('open', true)
+  await bar.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(demo.locator('div[role=status]')).toContainText('Could not save')
+  await bar.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(bar).toHaveJSProperty('open', false)
+  await expect(first).toHaveJSProperty('checked', false)
+  await page.locator('[data-key=discard] input').fill('Undo')
+  await first.click()
+  await bar.getByRole('button', { name: 'Undo' }).click()
+  await expect(first).toHaveJSProperty('checked', false)
+  await expect(first).toBeFocused()
+  await expect(bar).toHaveJSProperty('open', false)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+})
+
+for (const [id, key, label] of [
+  ['submit-feedback', 'send', 'Send & confirm'],
+  ['discard-edits', 'save', 'Keep edits'],
+]) {
+  test(`${id} runs in a blank project with edited labels`, async ({ page }, info) => {
+    await page.goto('./interactions/' + id + '/')
+    await page.locator('[data-outcome="Fail once"]').click()
+    await page.locator(`[data-key="${key}"] input`).fill(label)
+    const source = await page.locator('#working-source code').textContent()
+    await openConsumer(page, info, source!)
+    if (id === 'submit-feedback') {
+      await page.locator('c2-text-field input').fill('A new draft')
+    } else {
+      await page.locator('c2-switch').first().click()
+    }
+    await page.getByRole('button', { name: label }).click()
+    await expect(page.locator('div[role=status]')).toHaveText(id === 'submit-feedback' ? 'Thanks for your feedback.' : 'Preferences saved.')
+  })
+}

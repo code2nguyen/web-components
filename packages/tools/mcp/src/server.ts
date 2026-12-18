@@ -3,6 +3,7 @@ import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mc
 import { z } from 'zod'
 import { importPath, installedPackage, projectRoot, umbrellaInstalled, umbrellaVersion, withInstalledApi, withInstalledComponents } from './installed.ts'
 import { FEEDBACK_KINDS, buildIssueDraft, detectFramework, findDuplicates, renderFeedbackReport, type FeedbackEnvironment } from './feedback.ts'
+import { exportInteraction } from './lib/interaction.ts'
 import { generateCode, type CodeFormat } from './lib/generate-code.ts'
 import { formatFindings, validateMarkup } from './lib/validate.ts'
 import { loadRegistry, resolveElement, suggest } from './registry.ts'
@@ -20,7 +21,7 @@ import {
   renderTheme,
   truncate,
 } from './render.ts'
-import { searchComponents, searchExamples } from './search.ts'
+import { searchComponents, searchExamples, searchInteractions } from './search.ts'
 import { changesAnswer } from './changes.ts'
 import { deferLog, logCall } from './call-log.ts'
 
@@ -347,23 +348,71 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
   )
 
   server.registerTool(
+    'get_pattern',
+    {
+      title: 'Get a runnable interaction',
+      description:
+        'Get complete HTML, CSS and JavaScript for an interaction from search_examples collection "interactions". Use with a module bundler and the indicated @c2n/components version.',
+      inputSchema: {
+        id: z.string().describe('Interaction ID, for example seek-events'),
+        framework: z.string().default('html'),
+        dots: z
+          .string()
+          .regex(/^(Small|Regular|Large|\d+(?:\.\d+)?px)$/)
+          .optional()
+          .describe('Event dot size, e.g. Large or 13px'),
+        time: z.boolean().optional().describe('Show time while dragging'),
+      },
+      annotations: readOnly,
+    },
+    ({ id, framework, dots, time }) => {
+      const entries = registry.interactions
+      if (!entries) return { ...text('This registry predates interactions. Update @c2n/mcp or rebuild the registry.'), isError: true }
+      if (!Object.hasOwn(entries, id)) return { ...text('Unknown interaction. Search with search_examples collection "interactions".'), isError: true }
+      if (framework !== 'html') return { ...text('Only the html target is available for interactions.'), isError: true }
+      const entry = entries[id]
+      const { controls } = entry
+      if (!controls && (dots !== undefined || time !== undefined)) return { ...text('This interaction has no scrubber settings.'), isError: true }
+      const changes = {
+        css: controls && dots ? { [controls.dots.css]: controls.dots.choices[dots] ?? dots } : {},
+        attributes: controls && time ? { [controls.time.attribute]: 'true' } : {},
+      }
+      const { prompt } = exportInteraction(entry, changes)
+      return text(prompt, prompt.length)
+    },
+  )
+
+  server.registerTool(
     'search_examples',
     {
-      title: 'Search gallery looks',
+      title: 'Search gallery looks or interactions',
       description:
-        'Search every component\'s gallery for a look or a use case ("compact", "glass", "pill", "danger", "underline input", "KPI"): returns matching cards across components with their summary and screenshot. Fetch one with get_examples `label: <slug>`.',
+        'Search every component\'s gallery for a look or a use case ("compact", "glass", "pill", "danger", "underline input", "KPI"): returns matching cards across components with their summary and screenshot. Fetch one with get_examples `label: <slug>`. For working behavior use collection "interactions" then get_pattern.',
       inputSchema: {
+        collection: z.enum(['gallery', 'interactions']).default('gallery'),
         query: z.string().min(2).describe('The look or situation you want'),
         tag: tagSchema.optional().describe('Limit to one component'),
         limit: z.number().int().min(1).max(30).default(12),
       },
       annotations: readOnly,
     },
-    ({ query, tag, limit }) => {
+    ({ query, tag, limit, collection }) => {
       // One view for the tag and the search, read once.
       const view = live()
       const resolved = tag ? resolveElement(view, tag) : undefined
       if (tag && !resolved) return notFound(view, tag)
+      if (collection === 'interactions') {
+        if (!registry.interactions) return text('Update @c2n/mcp or rebuild the registry to search interactions.')
+        const matches = searchInteractions(registry, query, limit, resolved?.component)
+        return text(
+          matches
+            .map(({ entry }) => {
+              const docs = registry.components[entry.components[0]]?.docsUrl.split('/components/')[0]
+              return `- ${entry.title} (${entry.components.join(', ')}) — get_pattern ${JSON.stringify({ id: entry.id })} ${docs ? docs + '/interactions/' + entry.id + '/' : ''}`
+            })
+            .join('\n') || 'No matching interactions.',
+        )
+      }
       const hits = searchExamples(view, query, limit, resolved?.component)
       if (hits.length === 0) return text(`No gallery card matches "${query}". Try \`get_examples\` with \`view: "index"\` for one component.`)
       return text(

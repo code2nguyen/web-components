@@ -307,3 +307,18 @@ function componentFields(component: ComponentEntry): Field[] {
   fieldCache.set(component, result)
   return result
 }
+
+export function searchInteractions(registry: Registry, query: string, limit = 12, only?: ComponentEntry) {
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
+  return Object.values(registry.interactions ?? {})
+    .filter((entry) => !only || entry.components.includes(only.id))
+    .map((entry) => {
+      const keywords = [entry.id, entry.title, entry.category, entry.description, ...entry.components, ...entry.intents, entry.gallery?.slug]
+        .join(' ')
+        .toLowerCase()
+      return { entry, score: terms.filter((word) => keywords.includes(word)).length }
+    })
+    .filter((hit) => hit.score)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+}

@@ -23,7 +23,9 @@ import { publicProperties, scriptApi, type ManifestMember } from '../src/install
 import { parseCssVarName } from '../src/lib/css-var-name.ts'
 import { exampleSlug, summarizeExample, themeExampleCss } from './gallery.ts'
 import { contractDescription, mergeGrammar, oneSidedProtocols, protocolsOf } from './grammar.ts'
-import { dedent, usageRows } from './usage.ts'
+import { readFences, splitStyle, stripAstroDirectives } from './fences.ts'
+import { readInteractions } from './interactions.ts'
+import { usageRows } from './usage.ts'
 import type {
   ChangeItem,
   ChangeRelease,
@@ -139,54 +141,6 @@ function pageElements(doc: DocPage, elements: ElementEntry[], problems: string[]
     if (!element) problems.push(`docs page ${doc.section}/${doc.id}.mdx: ${wanted[index]} is not in the package manifest`)
   })
   return found.filter((element): element is ElementEntry => !!element)
-}
-
-function parseFenceMeta(meta: string): Record<string, string> {
-  const result: Record<string, string> = {}
-  for (const m of meta.matchAll(/([^=,;\s]+)=([^,;]+)/g)) result[m[1]] = m[2].trim()
-  return result
-}
-
-interface Fence {
-  lang: string
-  meta: Record<string, string>
-  body: string
-  /** Nearest `## Heading` above the fence. */
-  section?: string
-}
-
-function readFences(body: string): Fence[] {
-  const fences: Fence[] = []
-  const lines = body.split('\n')
-  let section: string | undefined
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]
-    const heading = /^##\s+(.+)$/.exec(line)
-    if (heading) section = heading[1].trim()
-    const open = /^```([a-z]+)\s+(.*)$/.exec(line)
-    if (!open) continue
-    const bodyLines: string[] = []
-    let j = i + 1
-    while (j < lines.length && lines[j] !== '```') bodyLines.push(lines[j++])
-    fences.push({ lang: open[1], meta: parseFenceMeta(open[2]), body: bodyLines.join('\n').trim(), section })
-    i = j
-  }
-  return fences
-}
-
-/**
- * Astro hydration directives (`client:only="lit"`, `client:load`) are how the docs site renders a fence; they mean
- * nothing in the application an agent copies the example into, so the registry never carries them.
- */
-function stripAstroDirectives(html: string): string {
-  return html.replace(/\s+client:[a-z]+(?:="[^"]*")?/g, '')
-}
-
-function splitStyle(fence: string): { css?: string; html: string } {
-  const html = stripAstroDirectives(fence)
-  const style = /<style>([\s\S]*?)<\/style>/.exec(html)
-  if (!style) return { html: html.trim() }
-  return { css: dedent(style[1]), html: html.replace(style[0], '').trim() }
 }
 
 /**
@@ -567,6 +521,7 @@ problems.push(...oneSidedProtocols(protocols))
 
 const registry: Registry = {
   schemaVersion: 1,
+  interactions: readInteractions(repoRoot),
   c2nVersion,
   categories: CATEGORIES,
   components: Object.fromEntries(Object.entries(components).sort(([a], [b]) => a.localeCompare(b))),

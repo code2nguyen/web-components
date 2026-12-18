@@ -15,7 +15,7 @@ import { validateMarkup } from './lib/validate.ts'
 import { installedPackage } from './installed.ts'
 import { resolveElement } from './registry.ts'
 import type { Registry } from './registry-types.ts'
-import { searchComponents, searchExamples } from './search.ts'
+import { searchComponents, searchExamples, searchInteractions } from './search.ts'
 
 /**
  * The arguments logged as written: what an agent asked for (a query, a tag, a file name, an option). Every other string
@@ -28,6 +28,7 @@ const VERBATIM = new Set([
   'keyword',
   'label',
   'section',
+  'collection',
   'topic',
   'include',
   'example',
@@ -99,7 +100,10 @@ export function callLogEntry(registry: Registry, tool: string, args: Record<stri
     // A tag that does not resolve is answered "unknown component": no search happened, so no results are logged.
     if (typeof args.tag !== 'string' || only)
       // Components in the order of their first card: the rank is the component's place among those shown.
-      entry.results = [...new Set(searchExamples(registry, args.query, limit ?? 12, only).map((hit) => hit.component.id))]
+      entry.results =
+        args.collection === 'interactions'
+          ? [...new Set(searchInteractions(registry, args.query, limit ?? 12, only).flatMap(({ entry }) => entry.components))]
+          : [...new Set(searchExamples(registry, args.query, limit ?? 12, only).map((hit) => hit.component.id))]
   }
   // An empty keyword is no filter (a plain listing, not a search): no results are logged for it, as the tool decides.
   if (tool === 'list_components' && typeof args.keyword === 'string' && args.keyword) {

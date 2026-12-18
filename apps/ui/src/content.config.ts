@@ -1,4 +1,6 @@
-import { defineCollection } from 'astro:content'
+import { fileURLToPath } from 'node:url'
+import { readInteractions, interactionSchema } from '../../../packages/tools/mcp/scripts/interactions.ts'
+import { defineCollection, z } from 'astro:content'
 import { glob } from 'astro/loaders'
 import { blogSchema, componentSchema, exampleSchema, gallerySchema, guideSchema, iconSetSchema, labReportSchema, labRunSchema, labSpecSchema } from './schemas'
 
@@ -67,7 +69,27 @@ export const labReportCollection = defineCollection({
   schema: labReportSchema,
 })
 
+const patterns = defineCollection({
+  schema: interactionSchema.extend({ id: z.string(), version: z.string(), html: z.string(), css: z.string(), setup: z.string() }),
+  loader: {
+    name: 'c2n-interactions',
+    async load({ config, store, watcher }) {
+      const root = fileURLToPath(new URL('../../', config.root))
+      const sync = () => {
+        const entries = readInteractions(root)
+        store.clear()
+        for (const [id, data] of Object.entries(entries)) store.set({ id, data: { ...data } })
+      }
+      sync()
+      watcher?.on('all', (event, path) => {
+        if (['change', 'add', 'unlink'].includes(event) && (path.includes('/content/patterns/') || path.includes('/content/gallery/'))) sync()
+      })
+    },
+  },
+})
+
 export const collections = {
+  patterns,
   components: componentCollection,
   icons: iconCollection,
   gallery: galleryCollection,

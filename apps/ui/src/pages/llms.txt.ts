@@ -101,6 +101,10 @@ Exact component facts (attributes, slots, events, CSS parts, CSS variables) come
 
 ${guideItems}
 
+## Interactions
+
+${(await getCollection('patterns')).map(({ id, data }) => `- [${data.title}](${link('/interactions/' + id + '/')}) — ${data.description} MCP get_pattern ID ${id}.`).join('\n')}
+
 ## Blocks
 
 [Editable source index](${link('/blocks/index.json')}) for the c2n-components skill. Choose the app's framework and integrate every listed file, including styles, using the setup and usage notes.

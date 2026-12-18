@@ -1,0 +1,21 @@
+{
+  "kind": "interaction",
+  "title": "Discard edits",
+  "category": "Settings",
+  "description": "Show unsaved changes and restore the last saved preferences with one action.",
+  "hint": "Change a preference, then discard your edits or save a new default.",
+  "intents": ["discard changes", "restore preferences", "save settings", "unsaved changes"],
+  "components": ["switch", "save-bar"],
+  "labels": {
+    "save": {
+      "label": "Save button text",
+      "value": "Save"
+    },
+    "discard": {
+      "label": "Discard button text",
+      "value": "Discard"
+    }
+  },
+  "outcomes": ["An edit reveals the save bar. Discard restores the last saved values.", "Failure keeps edits. A successful save updates the baseline."],
+  "accessibility": "Return focus to the last edited preference when the bar closes."
+}

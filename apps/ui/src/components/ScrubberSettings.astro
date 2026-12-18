@@ -1,0 +1,80 @@
+---
+import SiteButton from './ui/SiteButton.astro'
+import { Switch } from '@c2n/components/switch'
+import { getEntry } from 'astro:content'
+const entry = await getEntry('patterns', 'seek-events')
+if (!entry?.data.controls) throw new Error('Missing seek-events controls')
+const { dots, time } = entry.data.controls
+const choices = Object.entries(dots.choices)
+---
+
+<scrubber-settings data-entry={JSON.stringify(entry.data)}>
+  <strong>Quick settings</strong>
+  <div>{dots.label} <span data-custom hidden>· Custom</span></div>
+  <div class="dot-options" role="group" aria-label={dots.label}>
+    {
+      choices.map(([label, size]) => (
+        <SiteButton hydrate="defined" size="sm" variant="ghost" toggle data-size={size}>
+          <span class="sample" style={{ width: size, height: size }} />
+          {label}
+        </SiteButton>
+      ))
+    }
+  </div>
+  <Switch client:load>{time.label}</Switch>
+  <div class="actions">
+    <SiteButton hydrate="defined" size="sm" data-copy>Copy working example</SiteButton>
+    <SiteButton hydrate="defined" size="sm" variant="ghost" data-agent>AI Prompt</SiteButton>
+    <SiteButton hydrate="defined" size="sm" variant="subtle" data-reset>Reset settings</SiteButton>
+  </div>
+  <span role="status"></span>
+</scrubber-settings>
+
+<style is:global>
+  .gallery-grid > .example:has(scrubber-settings) {
+    grid-column: 1 / -1;
+  }
+  .example.is-configuring scrubber-settings {
+    display: none;
+  }
+  scrubber-settings {
+    display: grid;
+    gap: 10px;
+    width: min(100%, 340px);
+    box-sizing: border-box;
+    padding: 16px;
+    background: var(--site-color-surface);
+    border: 1px solid var(--site-color-outline-variant);
+    border-radius: var(--site-radius-md);
+    font-size: 14px;
+  }
+  scrubber-settings .dot-options,
+  scrubber-settings .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  scrubber-settings .dot-options c2-button {
+    --c2-button__container__selected--background-color: var(--site-color-primary);
+    --c2-button__container__selected--color: var(--site-color-on-primary);
+    --c2-button__container--padding-left: 8px;
+    --c2-button__container--padding-right: 8px;
+  }
+  scrubber-settings .sample {
+    display: inline-block;
+    border-radius: 50%;
+    margin-inline-end: 5px;
+    background: currentColor;
+    vertical-align: middle;
+  }
+  scrubber-settings [role='status']:empty {
+    display: none;
+  }
+  .scrubber-preview {
+    display: grid;
+    justify-items: center;
+    gap: 32px;
+    max-width: 100%;
+    font-size: 14px;
+  }
+</style>

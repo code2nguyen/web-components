@@ -36,6 +36,16 @@ const groups: { heading: string; entries: Entry[] }[] = [
     })),
   },
   {
+    heading: 'Interactions',
+    entries: (await getCollection('patterns')).map(({ id, data }) => ({
+      href: `${base}/interactions/${id}/`,
+      title: data.title,
+      description: data.description,
+      meta: 'Interaction',
+      keywords: ['interactions', data.category, ...data.components, ...data.intents].join(' '),
+    })),
+  },
+  {
     heading: 'Icons',
     entries: iconSets.map((s) => ({
       href: `${base}/icons/${s.id}`,

@@ -10,6 +10,9 @@ document.querySelectorAll<HTMLElement>('.mdx-code-block-setting-btn').forEach((b
   })
 })
 
+// A running demo may reflect a live value between inspector edits.
+const lastConfiguredValue = new WeakMap<HTMLElement, string | undefined>()
+
 // Sync every configured example element with the inspector state. Edits persist after the studio closes (the example
 // keeps its customized look and shows a "Customized" badge), so all entries are synced, not only the open one.
 $configStore.subscribe((configStore) => {
@@ -44,7 +47,13 @@ function syncExample(targetUID: string, componentConfig: ExtraComponentConfigSta
   })
 
   updateDomCssValue(targetComp, newCssProperties)
-  updateDomAttribute(targetComp, componentConfig.attributes)
+  let attributes = componentConfig.attributes
+  if (targetComp.closest('seek-events-demo')) {
+    const value = attributes.find((attr) => attr.name === 'value')?.value
+    if (lastConfiguredValue.get(targetComp) === value) attributes = attributes.filter((attr) => attr.name !== 'value')
+    lastConfiguredValue.set(targetComp, value)
+  }
+  updateDomAttribute(targetComp, attributes)
   if (targetComp._initComponent) {
     targetComp._initComponent()
   }

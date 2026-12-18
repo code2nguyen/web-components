@@ -1,0 +1,12 @@
+submit-feedback-demo {
+  display: grid;
+  width: min(100%, 340px);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+submit-feedback-demo c2-form {
+  --c2-form--columns: minmax(0, 1fr);
+}
+submit-feedback-demo [role='status'] {
+  min-height: 1.5em;
+}

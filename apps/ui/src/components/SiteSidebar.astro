@@ -9,7 +9,7 @@ import { rawElement, escapeHtml } from '../utils/raw-element'
 
 interface Props {
   /** Which section this sidebar navigates. */
-  section?: 'components' | 'blocks' | 'icons' | 'guides' | 'examples'
+  section?: 'components' | 'blocks' | 'interactions' | 'icons' | 'guides' | 'examples'
   /** Currently open entry id. */
   currentId?: string
   /** Places the filter and close control together at the top of the mobile drawer. */
@@ -50,35 +50,48 @@ const groups =
           ],
         }
       }).filter((group) => group.items.length > 0)
-    : section === 'blocks'
-      ? [{ title: 'Blocks', items: blocks.map((b) => ({ id: b.id, title: b.title, href: `${base}/blocks/${b.id}/`, search: b.keywords })) }]
-      : section === 'icons'
-        ? [
-            {
-              title: 'Icon sets',
-              items: iconSets.map((set) => ({ id: set.id, title: set.data.title, href: `${base}/icons/${set.id}`, search: set.data.title })),
-            },
-          ]
-        : section === 'examples'
-          ? EXAMPLE_FRAMEWORKS.map((framework) => ({
-              title: EXAMPLE_FRAMEWORK_LABELS[framework],
-              items: examples
-                .filter((example) => example.data.framework === framework)
-                .map((e) => ({
-                  id: e.id,
-                  title: e.data.title,
-                  href: `${base}/examples/${e.id}`,
-                  search: `${e.data.title} ${EXAMPLE_FRAMEWORK_LABELS[framework]} ${e.data.tags.join(' ')}`,
-                })),
-            })).filter((group) => group.items.length > 0)
-          : [
+    : section === 'interactions'
+      ? [
+          {
+            title: 'Interactions',
+            items: (await getCollection('patterns')).map(({ id, data }) => ({
+              id,
+              title: data.title,
+              href: `${base}/interactions/${id}/`,
+              search: [data.title, ...data.intents, ...data.components].join(' '),
+            })),
+          },
+        ]
+      : section === 'blocks'
+        ? [{ title: 'Blocks', items: blocks.map((b) => ({ id: b.id, title: b.title, href: `${base}/blocks/${b.id}/`, search: b.keywords })) }]
+        : section === 'icons'
+          ? [
               {
-                title: 'Guides',
-                items: guides.map((guide) => ({ id: guide.id, title: guide.data.title, href: `${base}/guides/${guide.id}`, search: guide.data.title })),
+                title: 'Icon sets',
+                items: iconSets.map((set) => ({ id: set.id, title: set.data.title, href: `${base}/icons/${set.id}`, search: set.data.title })),
               },
             ]
+          : section === 'examples'
+            ? EXAMPLE_FRAMEWORKS.map((framework) => ({
+                title: EXAMPLE_FRAMEWORK_LABELS[framework],
+                items: examples
+                  .filter((example) => example.data.framework === framework)
+                  .map((e) => ({
+                    id: e.id,
+                    title: e.data.title,
+                    href: `${base}/examples/${e.id}`,
+                    search: `${e.data.title} ${EXAMPLE_FRAMEWORK_LABELS[framework]} ${e.data.tags.join(' ')}`,
+                  })),
+              })).filter((group) => group.items.length > 0)
+            : [
+                {
+                  title: 'Guides',
+                  items: guides.map((guide) => ({ id: guide.id, title: guide.data.title, href: `${base}/guides/${guide.id}`, search: guide.data.title })),
+                },
+              ]
 
 const overviews = {
+  interactions: { href: `${base}/interactions/`, label: 'All interactions', noun: 'interactions' },
   blocks: { href: `${base}/blocks/`, label: 'All blocks', noun: 'blocks' },
   components: { href: `${base}/components/`, label: 'All components', noun: 'components' },
   icons: { href: `${base}/icons/`, label: 'All icon sets', noun: 'icon sets' },
@@ -147,15 +160,17 @@ const treeHtml = collapsible
 <nav
   class:list={['sidebar__nav', { 'sidebar__nav--drawer': drawer }]}
   data-section={section}
-  aria-label={section === 'blocks'
-    ? 'Blocks'
-    : section === 'components'
-      ? 'Components'
-      : section === 'icons'
-        ? 'Icon sets'
-        : section === 'examples'
-          ? 'Example apps'
-          : 'Guides'}
+  aria-label={section === 'interactions'
+    ? 'Interactions'
+    : section === 'blocks'
+      ? 'Blocks'
+      : section === 'components'
+        ? 'Components'
+        : section === 'icons'
+          ? 'Icon sets'
+          : section === 'examples'
+            ? 'Example apps'
+            : 'Guides'}
 >
   {
     collapsible && (

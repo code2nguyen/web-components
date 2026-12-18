@@ -45,6 +45,7 @@ Restart the agent after adding its MCP configuration, then ask it to use the c2n
 | `list_components`    | Every component with tag, package, category, description, installed version                                                                                            |
 | `search_components`  | Free-text search across names, descriptions, attributes, slots, events, examples, icons                                                                                |
 | `get_component`      | Full API of one component, CSS variables grouped by part/state with their theme token; a long answer is shortened to fit and names the `include` that returns the rest |
+| `get_pattern`        | Complete runnable HTML for an interaction. Find IDs with `search_examples` using `collection: "interactions"`. Try `{"id":"seek-events","dots":"13px","time":true}`.   |
 | `get_examples`       | Usage rows and gallery cards; `view: "index"` lists every look (summary, screenshot)                                                                                   |
 | `search_examples`    | Find a look across every component's gallery ("glass", "pill", "underline")                                                                                            |
 | `get_presets`        | Curated presets as CSS variable values                                                                                                                                 |
