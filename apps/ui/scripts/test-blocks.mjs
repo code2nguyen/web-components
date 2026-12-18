@@ -1,5 +1,6 @@
 // Build the actual files served to readers, isolated from the docs site. Reuse the locked
 // dependencies of each example app without editing its source or using its runtime helpers.
+import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -48,8 +49,9 @@ async function build(target, folder, block) {
   write('tsconfig.json', JSON.stringify(config))
   write('src/style.d.ts', "declare module '*.css'")
   const filenames = new Set()
-  for (const { filename, source } of files) {
-    if (!/^[\w-]+[\w.-]*\.(?:tsx?|[cm]?js|css|html|vue|svelte|astro)$/.test(filename) || filenames.has(filename))
+  for (const { filename, source, revision } of files) {
+    expect(createHash('sha256').update(source).digest('hex')).toBe(revision)
+    if (!/^[\w-]+[\w.-]*\.(?:tsx?|[cm]?js|css|html|vue|svelte|astro|svg)$/.test(filename) || filenames.has(filename))
       throw new Error('Invalid or duplicate filename: ' + filename)
     filenames.add(filename)
     write((target === 'html' ? '' : 'src/') + filename, source)
@@ -85,8 +87,19 @@ async function build(target, folder, block) {
           `import {createApp} from 'vue'
        import Block from './${name}.vue'
        ${
-         block === 'broker-chatroom'
+         block === 'validated-signup'
            ? `
+       let attempts = 0
+       createApp(Block, {
+         loginUrl: '/team/login',
+         async onSignup(values: {fullName:string, company:string, email:string, password:string}, signal: AbortSignal) {
+           if (signal.aborted || values.fullName !== 'Sam Rivera' || values.company !== 'Northwind' || values.password !== ' demo-password ') throw new Error('Invalid request')
+           if (++attempts === 1) throw {email:'Use a different email.'}
+           if (values.email !== 'new@example.com') throw new Error('Wrong email')
+         }
+       }).mount('#app')`
+           : block === 'broker-chatroom'
+             ? `
        let firstId: string | undefined
        createApp(Block, {
          async onSend(message: {id:string, type:string}) {
@@ -97,8 +110,8 @@ async function build(target, folder, block) {
            if (message.type === 'text' && message.id !== firstId) throw new Error('Wrong retry')
          }
        }).mount('#app')`
-           : block === 'chat'
-             ? `
+             : block === 'chat'
+               ? `
        let failedId: string | undefined
        createApp(Block, {
          async onSend(message: {id:string}, signal: AbortSignal) {
@@ -110,7 +123,7 @@ async function build(target, folder, block) {
            return {id: 'reply', text: 'Received', mine: false, time: '10:32'}
          }
        }).mount('#app')`
-             : `
+               : `
        // Exercise the same integration an agent would make with an existing service.
        let first = true
        createApp(Block, {
@@ -169,6 +182,11 @@ async function build(target, folder, block) {
       )
       write('src/app.html', '<!doctype html><html lang="en"><head>%sveltekit.head%</head><body><div>%sveltekit.body%</div></body></html>')
       write('src/routes/+page.ts', 'export const prerender=true')
+      // SvelteKit follows the signup link when prerendering. The host app supplies this page.
+      if (block === 'validated-signup') {
+        write('src/routes/login/+page.ts', 'export const prerender=true')
+        write('src/routes/login/+page.svelte', '<h1>Log in</h1>')
+      }
       write(
         'src/routes/+page.svelte',
         `<script lang="ts">\n${theme}import Block from '../${name}.svelte'
@@ -198,6 +216,68 @@ async function build(target, folder, block) {
   }
   run('vite', 'build')
   return 'dist'
+}
+
+async function checkSignup(page, target) {
+  const signup = page.locator('.validated-signup').first()
+  await expect(signup).toHaveCSS('max-width', '860px')
+  await expect(signup.locator('.signup-wordmark')).toHaveText('Wayline')
+  const panel = signup.locator('c2-status-panel[status="success"][media="illustration"]')
+  await expect(panel).toBeHidden()
+  const login = signup.getByRole('link', { name: 'Log in' })
+  const href = target === 'vue' ? '/team/login' : '/login'
+  await expect(login).toHaveAttribute('href', href)
+  const name = signup.getByRole('textbox', { name: 'Full name' })
+  const company = signup.getByRole('textbox', { name: 'Company' })
+  const email = signup.getByRole('textbox', { name: 'Work email' })
+  const password = signup.locator('c2-password-field input')
+  const submit = signup.getByRole('button', { name: 'Create account' })
+  await submit.click()
+  await expect(name).toBeFocused()
+  await expect(name).toHaveAccessibleDescription(/name your teammates will see/)
+  await name.fill('  Sam Rivera  ')
+  await company.fill('  Northwind  ')
+  await email.fill('invalid')
+  await submit.click()
+  await expect(email).toBeFocused()
+  await email.fill('sam@example.com')
+  await password.fill('short')
+  await submit.click()
+  await expect(password).toBeFocused()
+  await expect(password).toHaveAccessibleDescription(/at least 12 characters/)
+  await password.fill(' demo-password ')
+  await password.press('Enter')
+  if (target === 'vue') {
+    await expect(email).toHaveAccessibleDescription(/Use a different email/)
+    await expect(name).toHaveValue('  Sam Rivera  ')
+    await expect(password).toHaveValue(' demo-password ')
+    await email.fill('new@example.com')
+    await submit.click()
+  }
+  await expect(panel.getByRole('heading', { name: 'Welcome to Wayline!' })).toBeVisible()
+  await expect(panel.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', href)
+  await expect(login).toHaveAttribute('href', href)
+  await expect(login).toHaveCSS('min-height', '46px')
+  await expect(panel.locator('[part=description]')).toHaveText(
+    target === 'vue' ? 'Your account is ready. Log in with your work email and password to get started.' : 'Demo complete. No account was created.',
+  )
+  for (const [selector, pseudo] of [
+    ['.signup-wordmark', '::before'],
+    ['.signup-brand', '::after'],
+    ['c2-status-panel [slot="media"]', null],
+  ]) {
+    const url = await signup.locator(selector).evaluate((node, pseudo) => getComputedStyle(node, pseudo).backgroundImage, pseudo)
+    expect(url).toContain('url(')
+    await page.evaluate(async (css) => {
+      const image = new Image()
+      image.src = css.slice(5, -2)
+      await image.decode()
+    }, url)
+  }
+  await expect(submit).toBeHidden()
+  await expect(password).toHaveValue('')
+  await expect(page).toHaveURL('https://consumer.test/')
+  if (target === 'astro') await expect(page.locator('.validated-signup').last().getByRole('textbox').first()).toHaveValue('')
 }
 
 async function checkChat(page, target) {
@@ -365,12 +445,17 @@ async function check(browser, root, target, block) {
     if (target === 'astro') {
       const html = readFileSync(join(root, 'index.html'), 'utf8')
       expect(html).toContain('<astro-island')
-      expect(html).toContain(block === 'notification-settings' ? 'Weekly digest' : 'Maya Chen')
+      expect(html).toContain(block === 'validated-signup' ? 'Create your account' : block === 'notification-settings' ? 'Weekly digest' : 'Maya Chen')
       expect(html).toContain('shadowrootmode="open"')
     }
     await page.goto('https://consumer.test/')
     // Both server-rendered islands expose controls before the client attaches their listeners.
     if (target === 'astro') await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
+    if (block === 'validated-signup') {
+      await checkSignup(page, target)
+      expect(errors).toEqual([])
+      return
+    }
     if (block === 'broker-chatroom') {
       await checkBrokerChatroom(page, target)
       expect(errors).toEqual([])
@@ -423,7 +508,7 @@ async function check(browser, root, target, block) {
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
 try {
-  for (const block of ['broker-chatroom', 'chat', 'notification-settings']) {
+  for (const block of ['validated-signup', 'broker-chatroom', 'chat', 'notification-settings']) {
     if (process.env.BLOCK && process.env.BLOCK !== block) continue
     for (const target of Object.keys(fixtures)) {
       if (process.argv.length > 2 && !process.argv.slice(2).includes(target)) continue

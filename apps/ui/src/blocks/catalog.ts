@@ -51,7 +51,15 @@ export const brokerChatroom = {
   keywords:
     'chat conversation messages history messaging direct message send reply composer retry table markdown json rates chart copy edit link trade LF looking forward request',
 }
-export const blocks = [notificationSettings, chat, brokerChatroom]
+export const validatedSignup = {
+  id: 'validated-signup' as const,
+  title: 'Validated signup',
+  description: 'Create a work account with inline guidance for each field. Try a failed signup and retry without retyping your details.',
+  category: 'Account',
+  components: ['form', 'form-field', 'text-field', 'password-field', 'button', 'link-button', 'status-panel'],
+  keywords: 'sign up signup register account registration onboarding login log in company work email password validation submit server error retry',
+}
+export const blocks = [notificationSettings, validatedSignup, chat, brokerChatroom]
 
 export interface BlockFile {
   filename: string

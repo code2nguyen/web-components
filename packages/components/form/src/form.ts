@@ -1,6 +1,6 @@
 import { LitElement, html, nothing, unsafeCSS, type PropertyValues } from 'lit'
 import { query, state } from 'lit/decorators.js'
-import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
+import { property, jsonPropertyConverter, SlotReplayController } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { isComposingKey } from '@c2n/core/dom-helper.js'
 import { observeSubmitAttempts, onReportedInvalid, whileSilent } from '@c2n/core/submit-attempt.js'
@@ -132,6 +132,12 @@ export class Form extends LitElement {
   private readonly internals = this.attachInternals()
   private readonly msg = new LocalizeController(this, formMessages)
 
+  constructor() {
+    super()
+    // A declarative shadow root can receive its form before Lit listens for slotchange.
+    new SlotReplayController(this, () => this.handleSlotChange(), { immediate: true })
+  }
+
   /** When an error first shows, for every field inside: `submit`, `blur` or `input`. A field's own `validate-on` wins. */
   @property({ attribute: 'validate-on' }) validateOn: FormValidateOn = 'submit'
 
@@ -230,6 +236,7 @@ export class Form extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback()
+    if (this.hasUpdated) this.handleSlotChange()
     observeSubmitAttempts(this)
     window.addEventListener('beforeunload', this.handleBeforeUnload)
   }
@@ -248,9 +255,9 @@ export class Form extends LitElement {
     }
   }
 
-  private handleSlotChange = (event: Event) => {
-    const slot = event.target as HTMLSlotElement
-    const form = slot.assignedElements({ flatten: true }).find((element): element is HTMLFormElement => element instanceof HTMLFormElement) ?? null
+  private handleSlotChange = () => {
+    const slot = this.renderRoot.querySelector<HTMLSlotElement>('slot:not([name])')
+    const form = slot?.assignedElements({ flatten: true }).find((element): element is HTMLFormElement => element instanceof HTMLFormElement) ?? null
     this.attachForm(form)
   }
 

@@ -1,0 +1,242 @@
+.validated-signup {
+  --signup-accent: light-dark(#087866, #86efd5);
+  --signup-ink: light-dark(#10203a, #f8fafc);
+  --signup-muted: light-dark(#53627a, #bbc5d8);
+  container: signup / inline-size;
+  width: 100%;
+  max-width: 860px;
+  margin: auto;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  color: var(--signup-ink);
+  background: var(--c2-theme--color-surface, light-dark(#fff, #151d2b));
+  border-radius: 22px;
+  box-shadow:
+    0 18px 42px -18px #091c3b42,
+    0 0 0 1px #778ca42e;
+}
+.validated-signup .signup-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
+  border-radius: inherit;
+  overflow: clip;
+}
+.validated-signup .signup-brand {
+  padding: clamp(24px, 4cqi, 38px);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  color: #fff;
+  background: radial-gradient(ellipse at 42% 85%, #1c5269, transparent 53%), linear-gradient(140deg, #132948, #0d172e 70%);
+}
+.validated-signup .signup-wordmark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 680;
+  letter-spacing: -0.045em;
+}
+.validated-signup .signup-wordmark::before {
+  content: '';
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #87f3d9 url(logo.svg) center / 26px no-repeat;
+}
+.validated-signup .signup-tagline {
+  margin: clamp(30px, 5cqi, 48px) 0 12px;
+  font-weight: 620;
+  font-size: clamp(30px, 4.7cqi, 42px);
+  line-height: 1.06;
+  letter-spacing: -0.055em;
+}
+.validated-signup .signup-tagline span {
+  display: block;
+  color: #87f3d9;
+}
+.validated-signup .signup-copy {
+  margin: 0;
+  color: #ccdaee;
+  line-height: 1.55;
+  font-size: 15px;
+  max-width: 29ch;
+}
+.validated-signup .signup-brand::after {
+  content: '';
+  flex: 1;
+  min-height: 185px;
+  margin: 12px clamp(-38px, -4cqi, -24px) -12px;
+  background: url(route.svg) center / 100% auto no-repeat;
+  mask-image: linear-gradient(transparent, black 10%, black 90%, transparent);
+}
+.validated-signup .signup-content {
+  align-self: center;
+  min-width: 0;
+  padding: clamp(26px, 4.7cqi, 44px);
+}
+.validated-signup :is(h1, h2) {
+  margin: 0;
+  font:
+    670 clamp(25px, 3.55cqi, 31px)/1.2 system-ui,
+    sans-serif;
+  letter-spacing: -0.05em;
+}
+.validated-signup .signup-intro {
+  margin: 7px 0 24px;
+  color: var(--signup-muted);
+}
+@container signup (width < 700px) {
+  .validated-signup .signup-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .validated-signup .signup-brand {
+    padding: 20px 24px;
+  }
+  .validated-signup .signup-tagline,
+  .validated-signup .signup-copy {
+    display: none;
+  }
+  .validated-signup .signup-brand::after {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(38%, 136px);
+    min-height: 0;
+    margin: 0;
+    background-size: contain;
+    mask-image: none;
+  }
+  .validated-signup .signup-content {
+    padding: 26px clamp(18px, 6cqi, 36px);
+  }
+}
+
+.validated-signup {
+  --field-edge: 1px solid light-dark(#cbd4e1, #48536a);
+  --field-focus: 1px solid var(--signup-accent);
+  --field-ring: 3px solid color-mix(in srgb, var(--signup-accent) 15%, transparent);
+  --c2-form--columns: repeat(2, minmax(0, 1fr));
+  --c2-form--gap: 16px;
+  --c2-form-field__error--color: light-dark(#b42332, #ff929c);
+  --c2-form-field__body--min-width: 0px;
+  --c2-form-field__label--color: var(--signup-ink);
+  --c2-form-field__label--font-size: 13px;
+  --c2-form-field__label--font-weight: 570;
+  --c2-text-field--min-height: 44px;
+  --c2-text-field--border-top-left-radius: 9px;
+  --c2-text-field--border-top-right-radius: 9px;
+  --c2-text-field--border-bottom-left-radius: 9px;
+  --c2-text-field--border-bottom-right-radius: 9px;
+  --c2-text-field--border-top: var(--field-edge);
+  --c2-text-field--border-right: var(--field-edge);
+  --c2-text-field--border-left: var(--field-edge);
+  --c2-text-field--border-bottom: var(--field-edge);
+  --c2-text-field__focus--border-top: var(--field-focus);
+  --c2-text-field__focus--border-right: var(--field-focus);
+  --c2-text-field__focus--border-left: var(--field-focus);
+  --c2-text-field__focus--border-bottom: var(--field-focus);
+  --c2-text-field__focus--outline: var(--field-ring);
+  --c2-password-field--border: var(--field-edge);
+  --c2-password-field--min-height: 44px;
+  --c2-password-field--border-radius: 9px;
+  --c2-password-field__focus--border: var(--field-focus);
+  --c2-password-field__focus--outline: var(--field-ring);
+  --c2-password-field__requirement--color: var(--signup-muted);
+  --c2-button__container--background-color: var(--signup-accent);
+  --c2-button__container__hover--background-color: light-dark(#056354, #a4ffea);
+  --c2-button__container__active--background-color: light-dark(#064e45, #63d7bb);
+  --c2-button__container--color: light-dark(white, #0d2430);
+  --c2-button__container--font-weight: 600;
+  --c2-button__container--height: 46px;
+  --c2-button__container--width: 100%;
+  --c2-button__container--border-radius: 10px;
+}
+.validated-signup .wide,
+.validated-signup c2-button {
+  grid-column: 1 / -1;
+}
+.validated-signup c2-button {
+  margin-top: 6px;
+}
+.validated-signup c2-password-field {
+  width: 100%;
+  min-width: 0;
+}
+.validated-signup [data-signup-status] {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.validated-signup [data-signup-status]:not(:empty) {
+  margin-top: 14px;
+  color: var(--signup-muted);
+}
+.validated-signup [data-signup-status].error {
+  padding: 12px 14px;
+  border-radius: 9px;
+  color: light-dark(#a32332, #ffb1b8);
+  background: light-dark(#fff0f2, #3a1c24);
+}
+.validated-signup .signup-login {
+  margin: 14px 0 0;
+  color: var(--signup-muted);
+  text-align: center;
+  --c2-link-button__container--color: var(--signup-accent);
+  --c2-link-button__container__hover--color: var(--signup-accent);
+  --c2-link-button__container--font-weight: 600;
+  --c2-link-button__container__focus--outline: 2px solid var(--signup-accent);
+}
+.validated-signup .signup-content:has(> c2-form[hidden]) > :is(h2, .signup-intro, .signup-login) {
+  display: none;
+}
+.validated-signup c2-status-panel {
+  --c2-status-panel__container--padding: 0px;
+  --c2-status-panel__container--border: none;
+  --c2-status-panel__container--gap: 24px;
+  --c2-status-panel__illustration--size: 116px;
+  --c2-status-panel__header--gap: 12px;
+  --c2-status-panel__title--color: var(--signup-ink);
+  --c2-status-panel__title--font-size: clamp(25px, 3.55cqi, 31px);
+  --c2-status-panel__title--font-weight: 670;
+  --c2-status-panel__title--line-height: 1.2;
+  --c2-status-panel__description--color: var(--signup-muted);
+  --c2-status-panel__description--font-size: 15px;
+  --c2-status-panel__description--line-height: 1.5;
+  --c2-status-panel__description--max-width: 36ch;
+  --c2-link-button__container--color: var(--c2-button__container--color);
+  --c2-link-button__container__hover--color: var(--c2-button__container--color);
+  --c2-link-button__container--background-color: var(--signup-accent);
+  --c2-link-button__container__hover--background-color: var(--c2-button__container__hover--background-color);
+  --c2-link-button__container--font-weight: 600;
+  --c2-link-button__container--border-radius: 10px;
+  --c2-link-button__container__hover--text-decoration: none;
+  --c2-link-button__container__focus--outline: 2px solid var(--signup-accent);
+}
+.validated-signup c2-status-panel::part(media),
+.validated-signup c2-status-panel [slot='media'] {
+  width: 184px;
+}
+.validated-signup c2-status-panel [slot='media'] {
+  background: url(ready.svg) center / contain no-repeat;
+}
+.validated-signup c2-status-panel [slot='title'] {
+  letter-spacing: -0.05em;
+  outline: none;
+}
+.validated-signup c2-status-panel::part(description) {
+  text-wrap: pretty;
+}
+.validated-signup c2-status-panel::part(actions) {
+  width: min(100%, 276px);
+  margin-top: 2px;
+}
+.validated-signup c2-status-panel c2-link-button,
+.validated-signup c2-status-panel c2-link-button::part(link) {
+  width: 100%;
+  min-height: 46px;
+}
+@container signup (width < 440px) {
+  .validated-signup c2-form {
+    --c2-form--columns: minmax(0, 1fr);
+  }
+}

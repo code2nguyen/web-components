@@ -1,0 +1,43 @@
+---
+import BlockPreview from './BlockPreview.astro'
+import { ValidatedSignup } from '../blocks/validated-signup/targets/validated-signup'
+const { interactive = false } = Astro.props
+---
+
+<BlockPreview {interactive} action="signup">
+  {!interactive && <small>Demo only. Use a made-up password.</small>}
+  <ValidatedSignup client:load loginUrl={import.meta.env.BASE_URL + '/blocks/validated-signup/login/'} />
+  <Fragment slot="help">
+    <strong>Test a signup error</strong>
+    Turn this on to simulate a connection failure once. Try again with the same details. To see a field error, use taken@example.com and then change the email.
+  </Fragment>
+  <span slot="tools">Demo only. Use a made-up password.</span>
+</BlockPreview>
+<script>
+  import type { ValidatedSignup } from '../blocks/validated-signup/targets/validated-signup'
+  import type { Switch } from '@c2n/components/switch'
+
+  for (const preview of document.querySelectorAll<HTMLElement>('[data-signup-preview]')) {
+    const signup = preview.querySelector<InstanceType<typeof ValidatedSignup>>('app-validated-signup')!
+    const fail = preview.querySelector<Switch>('[data-fail]')
+    if (!fail) continue
+    signup.onSignup = async ({ email }) => {
+      const reject = fail.checked
+      fail.checked = false
+      await new Promise<void>((resolve) => setTimeout(resolve, 750))
+      if (reject) throw new Error('Simulated failure')
+      if (email.toLowerCase() === 'taken@example.com') throw { email: 'This email is already in use. Log in or enter a different work email.' }
+    }
+    preview.querySelector('[data-reset]')!.addEventListener('click', () => {
+      fail.checked = false
+      signup.reset()
+    })
+  }
+</script>
+<style>
+  small {
+    margin-bottom: 12px;
+    text-align: center;
+    color: var(--site-color-on-surface-variant);
+  }
+</style>

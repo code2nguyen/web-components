@@ -324,6 +324,9 @@ function defaultButton(form: HTMLFormElement): Element | undefined {
  */
 export function submitImplicitly(host: Element, form: HTMLFormElement | null, event: KeyboardEvent): void {
   if (event.key !== 'Enter' || isComposingKey(event) || event.defaultPrevented || !form) return
+  // A request can finish before the deferred click. Ignore Enter pressed while the submitter was busy.
+  const submitter = defaultButton(form)
+  if (submitter && 'running' in submitter && submitter.running === true) return
   setTimeout(() => {
     if (event.defaultPrevented || !host.isConnected || !form.isConnected || !inForm(host, form)) return
     const button = defaultButton(form)
