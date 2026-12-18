@@ -284,8 +284,21 @@ test('Enter clicks a c2-button default button: it submits its name and value, an
   // The request is in flight: another Enter sends nothing.
   await page.evaluate(() => document.querySelector('c2-button')!.toggleAttribute('running', true))
   await page.getByRole('textbox', { name: 'Password' }).press('Enter')
-  await page.getByRole('textbox', { name: 'User' }).press('Enter')
-  await page.evaluate(() => document.querySelector('c2-button')!.toggleAttribute('running', false))
+  // Finish the request in the same turn as the second Enter, before its deferred click.
+  await page.getByRole('textbox', { name: 'User' }).evaluate((input) => {
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true }))
+    document.querySelector('c2-button')!.toggleAttribute('running', false)
+  })
   await page.getByRole('textbox', { name: 'User' }).press('Enter')
   await expect.poll(submits).toEqual(['login', 'login'])
+})
+
+test('a server error arriving while read-only applies once editing resumes', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-text-field readonly value="sam@example.com"></c2-text-field>')
+  const field = page.locator('c2-text-field')
+  await field.evaluate((node) => (node as HTMLElementTagNameMap['c2-text-field']).setCustomValidity('Use another address.'))
+  await props(field, { readOnly: false })
+  await expect(field).toHaveJSProperty('validationMessage', 'Use another address.')
+  await field.evaluate((node) => (node as HTMLElementTagNameMap['c2-text-field']).setCustomValidity(''))
+  await expect(field).toHaveJSProperty('validationMessage', '')
 })
