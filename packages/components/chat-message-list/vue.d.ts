@@ -22,6 +22,7 @@ declare module 'vue' {
       C2Props<ChatMessageList> & {
         'has-more'?: unknown
         'jump-label'?: unknown
+        onRangeChange?: (event: EventOf<ChatMessageList, 'range-change'>) => void
         onLoadOlder?: (event: EventOf<ChatMessageList, 'load-older'>) => void
         onAtBottomChange?: (event: EventOf<ChatMessageList, 'at-bottom-change'>) => void
       }

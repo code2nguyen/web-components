@@ -18,6 +18,92 @@ import '@c2n/components/copy-button'
 import { createSender, defaults, messageSide, startChat, type ChatOptions, type Message } from '../model'
 import styles from '../broker-chatroom.css?inline'
 
+/** Render the message body independently of its editing and delivery controls. */
+export function renderBrokerBody(m: ReturnType<typeof startChat>['messages'][number]) {
+  return m.grid
+    ? html`
+        <div class="report" data-type=${m.grid.type}>
+          <div class="report-heading">
+            ${m.grid.type === 'LF' ? html` <c2-badge tone="primary">Request</c2-badge> ` : nothing}
+            ${m.grid.type === 'trade' ? html` <c2-badge tone="success">Trade</c2-badge> ` : nothing}
+            <strong>${m.grid.title}</strong>
+            ${
+              m.grid.type === 'trade'
+                ? html`
+                    <b>${m.grid.terms}</b>
+                    <small>${m.grid.details}</small>
+                  `
+                : nothing
+            }
+            ${
+              m.grid.link && m.grid.type !== 'LF'
+                ? html` <c2-link-button href=${m.grid.link.href} target="_blank" rel="noopener noreferrer">${m.grid.link.label} ↗</c2-link-button> `
+                : nothing
+            }
+            ${
+              m.grid.type === 'LF'
+                ? html` <c2-badge tone=${m.grid.filled ? 'success' : 'neutral'}>${m.grid.filled ? '✓ ' : ''}${m.grid.status}</c2-badge> `
+                : nothing
+            }
+            ${
+              m.grid.type === 'trade'
+                ? html` <c2-badge tone=${m.grid.booked ? 'success' : 'neutral'}>${m.grid.booked ? '✓ ' : ''}${m.grid.status}</c2-badge> `
+                : nothing
+            }
+          </div>
+          ${
+            m.grid.type === 'LF'
+              ? html`
+                  <dl>
+                    <div>
+                      <dt>Side</dt>
+                      <dd>${m.grid.side}</dd>
+                    </div>
+                    <div>
+                      <dt>Size</dt>
+                      <dd>${m.grid.size}</dd>
+                    </div>
+                    <div>
+                      <dt>Level</dt>
+                      <dd>${m.grid.level}</dd>
+                    </div>
+                    ${
+                      m.grid.link
+                        ? html`
+                            <div>
+                              <dt>Based on</dt>
+                              <dd>
+                                <c2-link-button href=${m.grid.link.href} target="_blank" rel="noopener noreferrer">${m.grid.link.label} ↗</c2-link-button>
+                              </dd>
+                            </div>
+                          `
+                        : nothing
+                    }
+                  </dl>
+                `
+              : m.grid.type === 'trade'
+                ? nothing
+                : m.grid.type === 'value'
+                  ? html`<c2-stat value=${m.grid.metric}></c2-stat>`
+                  : m.grid.type === 'chart'
+                    ? html`<c2-line-chart
+                        aria-label=${m.grid.title}
+                        label-field="label"
+                        x-type="category"
+                        points="always"
+                        reference-lines=${m.grid.references}
+                        .data=${m.grid.points}
+                        .series=${m.grid.series}
+                      ></c2-line-chart>`
+                    : html`<c2-table aria-label=${m.grid.title} columns=${m.grid.columns} rows=${m.grid.rows}>
+                        ${m.grid.cells.map((cell) => html`<span slot=${cell.slot} data-tone=${cell.tone ?? ''}>${cell.marker}${cell.value}<small>${cell.note}</small></span>`)}
+                      </c2-table>`
+          }
+        </div>
+      `
+    : html` <c2-markdown class="bubble" image-policy="click" math="off" breaks value=${m.text}></c2-markdown> `
+}
+
 class BrokerChatroomElement extends LitElement {
   static override properties = {
     currentUser: { attribute: 'current-user' },
@@ -120,95 +206,7 @@ class BrokerChatroomElement extends LitElement {
             (m) => html`
               <c2-chat-message align=${messageSide(m, this.leftOnly)} data-mine=${m.mine}>
                 <span slot="title">${m.sender}</span>
-                ${this.showTimes ? html`<span slot="header-time">${m.time}</span>` : nothing}
-                ${
-                  m.grid
-                    ? html`
-                        <div class="report" data-type=${m.grid.type}>
-                          <div class="report-heading">
-                            ${m.grid.type === 'LF' ? html` <c2-badge tone="primary">Request</c2-badge> ` : nothing}
-                            ${m.grid.type === 'trade' ? html` <c2-badge tone="success">Trade</c2-badge> ` : nothing}
-                            <strong>${m.grid.title}</strong>
-                            ${
-                              m.grid.type === 'trade'
-                                ? html`
-                                    <b>${m.grid.terms}</b>
-                                    <small>${m.grid.details}</small>
-                                  `
-                                : nothing
-                            }
-                            ${
-                              m.grid.link && m.grid.type !== 'LF'
-                                ? html`
-                                    <c2-link-button href=${m.grid.link.href} target="_blank" rel="noopener noreferrer">${m.grid.link.label} ↗</c2-link-button>
-                                  `
-                                : nothing
-                            }
-                            ${
-                              m.grid.type === 'LF'
-                                ? html` <c2-badge tone=${m.grid.filled ? 'success' : 'neutral'}>${m.grid.filled ? '✓ ' : ''}${m.grid.status}</c2-badge> `
-                                : nothing
-                            }
-                            ${
-                              m.grid.type === 'trade'
-                                ? html` <c2-badge tone=${m.grid.booked ? 'success' : 'neutral'}>${m.grid.booked ? '✓ ' : ''}${m.grid.status}</c2-badge> `
-                                : nothing
-                            }
-                          </div>
-                          ${
-                            m.grid.type === 'LF'
-                              ? html`
-                                  <dl>
-                                    <div>
-                                      <dt>Side</dt>
-                                      <dd>${m.grid.side}</dd>
-                                    </div>
-                                    <div>
-                                      <dt>Size</dt>
-                                      <dd>${m.grid.size}</dd>
-                                    </div>
-                                    <div>
-                                      <dt>Level</dt>
-                                      <dd>${m.grid.level}</dd>
-                                    </div>
-                                    ${
-                                      m.grid.link
-                                        ? html`
-                                            <div>
-                                              <dt>Based on</dt>
-                                              <dd>
-                                                <c2-link-button href=${m.grid.link.href} target="_blank" rel="noopener noreferrer"
-                                                  >${m.grid.link.label} ↗</c2-link-button
-                                                >
-                                              </dd>
-                                            </div>
-                                          `
-                                        : nothing
-                                    }
-                                  </dl>
-                                `
-                              : m.grid.type === 'trade'
-                                ? nothing
-                                : m.grid.type === 'value'
-                                  ? html`<c2-stat value=${m.grid.metric}></c2-stat>`
-                                  : m.grid.type === 'chart'
-                                    ? html`<c2-line-chart
-                                        aria-label=${m.grid.title}
-                                        label-field="label"
-                                        x-type="category"
-                                        points="always"
-                                        reference-lines=${m.grid.references}
-                                        .data=${m.grid.points}
-                                        .series=${m.grid.series}
-                                      ></c2-line-chart>`
-                                    : html`<c2-table aria-label=${m.grid.title} columns=${m.grid.columns} rows=${m.grid.rows}>
-                                        ${m.grid.cells.map((cell) => html`<span slot=${cell.slot} data-tone=${cell.tone ?? ''}>${cell.marker}${cell.value}<small>${cell.note}</small></span>`)}
-                                      </c2-table>`
-                          }
-                        </div>
-                      `
-                    : html` <c2-markdown class="bubble" image-policy="click" math="off" breaks value=${m.text}></c2-markdown> `
-                }
+                ${this.showTimes ? html`<span slot="header-time">${m.time}</span>` : nothing} ${renderBrokerBody(m)}
                 <div class="message-actions" slot="emotion">
                   ${m.edited ? html`<small>Edited</small>` : nothing}
                   <c2-copy-button label="Copy message" value=${m.grid?.json ?? m.text}>Copy<span slot="copied-label">Copied</span></c2-copy-button>
