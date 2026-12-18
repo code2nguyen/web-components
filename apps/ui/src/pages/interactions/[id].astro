@@ -15,7 +15,7 @@ const base = import.meta.env.BASE_URL
 const scrubber = entry.id === 'seek-events'
 const uid = 'interaction-' + entry.id
 const style = `<style>${entry.css}</style>`
-const markup = entry.html.replace(/<c2-slider(?=\s|>)/, `<c2-slider data-target-uid="${uid}"`)
+const markup = entry.html.replace(/<c2-slider(?=\s|>)/, `$& data-target-uid="${uid}"`)
 ---
 
 <Main title={entry.title + ' · Interactions · c2n web components'} description={entry.description} withSidebar section="interactions">
