@@ -1039,6 +1039,13 @@
     },
     {
       "tag": "c2-chat-message-list",
+      "slot": "error",
+      "decision": "part",
+      "parts": ["error"],
+      "reason": "The semantic error region owns the error slot's component-side presentation."
+    },
+    {
+      "tag": "c2-chat-message-list",
       "slot": "jump-icon",
       "decision": "variables",
       "variables": ["--c2-chat-message-list__jump-icon--size"],

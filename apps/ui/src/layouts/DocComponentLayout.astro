@@ -52,15 +52,7 @@ const {
       <div class="docs__toc">
         <Toc headings={headings} />
       </div>
-      <div class="docs__panel">
-        {
-          /* Pages pass the theming panel through this slot *before* their content. Astro renders slot content ahead of
-          the layout body and emits its <astro-island> bootstrap with the first island rendered; if that island is
-          `client:only` (MDX examples can be) the bootstrap lands inside a <template> and nothing on the page hydrates,
-          so a `client:load` island must come first in slot order. */
-        }
-        <slot name="panel" />
-      </div>
+      <div class="docs__panel"></div>
     </aside>
 
     <article class="docs__content">
@@ -267,11 +259,10 @@ const {
 </style>
 
 <script>
-  import { installStudio } from '../utils/studio.ts'
+  import { installStudioTrigger } from '../utils/studio-loader.ts'
 
   import type { SideNav } from '@c2n/components/side-nav'
 
-  const docs = document.querySelector('.docs')
   const shell = document.querySelector<SideNav>('c2-side-nav.docs-shell')
   const desktopSidebar = document.querySelector<HTMLElement>('.docs__sidebar')
   const footer = document.querySelector<HTMLElement>('.site-footer')
@@ -301,5 +292,5 @@ const {
     el.addEventListener('click', () => shell?.toggle())
   })
 
-  installStudio(docs)
+  installStudioTrigger()
 </script>

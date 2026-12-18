@@ -12,7 +12,6 @@ async function openSliderStudio(page: Page) {
   await page.goto('./components/color-slider/gallery/')
   const slider = page.locator('c2-color-slider').first()
   await expect(slider).toBeVisible()
-  await page.evaluate(() => customElements.whenDefined('demo-component-configuration-panel'))
   await page.locator('.mdx-code-block-setting-btn').first().click()
   const panel = page.locator('demo-component-configuration-panel')
   await expect(panel.locator('.inspector')).toBeVisible()
@@ -23,7 +22,6 @@ async function openKbdStudio(page: Page) {
   await page.goto('./components/kbd/gallery/')
   const kbd = page.locator('c2-kbd').first()
   await expect(kbd).toBeVisible()
-  await page.evaluate(() => customElements.whenDefined('demo-component-configuration-panel'))
   await page.locator('.mdx-code-block-setting-btn').first().click()
   const panel = page.locator('demo-component-configuration-panel')
   await expect(panel.locator('.inspector')).toBeVisible()
@@ -46,7 +44,6 @@ test('the studio border control changes the color slider target and reset restor
 
   await expect(slider).toBeVisible()
   const authoredWidth = await border()
-  await page.evaluate(() => customElements.whenDefined('demo-component-configuration-panel'))
   await page.locator('.mdx-code-block-setting-btn').first().click()
 
   const panel = page.locator('demo-component-configuration-panel')
@@ -85,7 +82,6 @@ test('the four-corner radius control writes the intended corner only', async ({ 
     })
   await expect(slider).toBeVisible()
   const authoredRadii = await radii()
-  await page.evaluate(() => customElements.whenDefined('demo-component-configuration-panel'))
   await page.locator('.mdx-code-block-setting-btn').first().click()
 
   const panel = page.locator('demo-component-configuration-panel')
@@ -260,7 +256,6 @@ test('a selected-state control changes the button only when its selected prop is
   await page.goto('./components/button/gallery/')
   const button = page.locator('.example__canvas c2-button').first()
   await expect(button).toBeVisible()
-  await page.evaluate(() => customElements.whenDefined('demo-component-configuration-panel'))
   await page.locator('.mdx-code-block-setting-btn').first().click()
   const panel = page.locator('demo-component-configuration-panel')
   await expect(panel.locator('.inspector')).toBeVisible()
@@ -291,7 +286,6 @@ test('a composed child control writes to the accordion host and visibly themes i
   await page.goto('./components/accordion/gallery/')
   const accordion = page.locator('.example c2-accordion').first()
   await expect(accordion).toBeVisible()
-  await page.evaluate(() => customElements.whenDefined('demo-component-configuration-panel'))
   await page.locator('.mdx-code-block-setting-btn').first().click()
   const panel = page.locator('demo-component-configuration-panel')
   await expect(panel.locator('.inspector')).toBeVisible()
@@ -329,7 +323,6 @@ test('reset restores a gallery variant’s authored CSS instead of the component
   const authored = await background()
   expect(authored).not.toBe('rgb(2, 101, 220)')
 
-  await page.evaluate(() => customElements.whenDefined('demo-component-configuration-panel'))
   await button.locator('xpath=ancestor::figure[contains(@class,"example")]').locator('.mdx-code-block-setting-btn').click()
   const panel = page.locator('demo-component-configuration-panel')
   await expect(panel.locator('.inspector')).toBeVisible()

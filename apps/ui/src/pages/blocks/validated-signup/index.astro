@@ -1,0 +1,69 @@
+---
+import BlockPage from '../../../components/BlockPage.astro'
+import SignupPreview from '../../../components/SignupPreview.astro'
+import SiteSelect from '../../../components/ui/SiteSelect.astro'
+import { rawElement } from '../../../utils/raw-element'
+import { validatedSignup as block } from '../../../blocks/catalog'
+import { timings } from '../../../blocks/validated-signup/export'
+import { defaultTiming } from '../../../blocks/validated-signup/model'
+const base = import.meta.env.BASE_URL
+---
+
+<BlockPage {block} hint="confirm your branding, fields, validation rules and signup service">
+  <div slot="settings" class="timing">
+    <strong>When to show errors</strong>
+    <SiteSelect hydrate="defined" label="When to show errors" data-timing value={defaultTiming}>
+      <Fragment
+        set:html={Object.entries(timings)
+          .map(([value, label]) => rawElement('c2-list-item', { value }, label))
+          .join('')}
+      />
+    </SiteSelect>
+  </div>
+  <SignupPreview interactive />
+  <Fragment slot="connect">
+    <h3>3. Add your brand</h3>
+    <p>
+      Replace <code>logo.svg</code> with your client’s mark and edit the Wayline name, tagline and welcome message. The illustrations live in <code
+        >route.svg</code
+      > and <code>ready.svg</code>. Set <code>--signup-accent</code> in the stylesheet to change the button color.
+    </p>
+    <h3>4. Connect your signup service</h3>
+    <p>
+      Pass <code>onSignup(values, signal)</code> to register the user. It receives <code>fullName</code>, <code>company</code>, <code>email</code> and
+      <code>password</code>. Forward the abort signal and resolve after registration. Without a callback, signup runs locally and creates no account.
+    </p>
+    <p>
+      Reject with <code>{'{ email: "This email is already in use. Log in or enter a different work email." }'}</code> to flag a field. Try <code
+        >taken@example.com</code
+      > in the preview to see this error. Throw an Error for a failed request that the user can retry with the same details.
+    </p>
+    <p>
+      Set <code>initial</code> to <code>submit</code>, <code>blur</code> or <code>input</code> to choose when validation starts. The host app handles account creation,
+      email verification and navigation.
+    </p>
+    <h3>5. Link to your login page</h3>
+    <p>
+      Set <code>loginUrl</code> to your app’s login route. It defaults to <code>/login</code> and appears below the form and on the welcome screen. The preview opens
+      a local demo. No signup details are sent to the login page.
+    </p>
+    <p>
+      Built with <a href={base + '/components/form/'}>Form</a>, <a href={base + '/components/form-field/'}>Form field</a>,
+      <a href={base + '/components/text-field/'}>Text field</a>, <a href={base + '/components/password-field/'}>Password field</a>, <a
+        href={base + '/components/button/'}>Button</a
+      >, <a href={base + '/components/link-button/'}>Link button</a> and <a href={base + '/components/status-panel/'}>Status panel</a>.
+    </p>
+  </Fragment>
+</BlockPage>
+<script>
+  import '../../../blocks/validated-signup/page'
+</script>
+<style>
+  .timing {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+  }
+</style>

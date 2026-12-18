@@ -1,4 +1,4 @@
-/** `plugin/component-loaders.mjs`: one loader per side-effect import of `src/data/component-modules.ts`. */
+/** `plugin/component-loaders.mjs`: independently loadable registration modules for each documented tag. */
 declare module 'virtual:component-loaders' {
-  export const loaders: ReadonlyArray<() => Promise<unknown>>
+  export const loaders: Readonly<Record<string, ReadonlyArray<() => Promise<unknown>>>>
 }

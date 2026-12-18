@@ -172,7 +172,7 @@ const studioCode = `<${studioTag}></${studioTag}>`
 
 <script>
   import type { TextField } from '@c2n/components/text-field'
-  import { openIconInStudio } from '../utils/playground.ts'
+  import { openIconInStudio } from '../utils/studio-loader.ts'
 
   const filter = document.querySelector<TextField>('.task-icon-gallery__filter')
   const groups = Array.from(document.querySelectorAll<HTMLElement>('.task-icon-gallery__group'))

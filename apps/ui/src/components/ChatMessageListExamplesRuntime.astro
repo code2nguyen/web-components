@@ -1,10 +1,16 @@
 ---
 /**
- * Plays the application's part in the chat-message-list gallery: the French of the En français card, under `lang="fr"`.
+ * Local, paged history for the Docs and Gallery demos, plus the gallery's French translations.
  */
 ---
 
 <script>
+  import { html } from 'lit'
+  import type { ChatMessageList } from '@c2n/components/chat-message-list'
+  import '@c2n/components/chat-message-list'
+  import '@c2n/components/chat-message'
+  import '@c2n/components/button'
+  import '@c2n/components/avatar'
   import { addTranslations } from '@c2n/core/localize.js'
 
   addTranslations({
@@ -16,4 +22,63 @@
       },
     },
   })
+
+  const conversation = [
+    'How did the field test go?',
+    'We tried the new route with two riders. Both found the station on their first try, even with the main entrance closed.',
+    'Did the offline map load?',
+    'Yes. The labels stayed readable through the tunnel too.',
+    'Great! Can we share the route with the rest of the team?',
+    'Already sent it. I added a photo of the temporary entrance and a note about the bike racks.',
+    'Thanks, I’ll take the next ride.',
+    'Try the riverside path on your way back. The turn just past the bridge is easy to miss.',
+  ]
+
+  const initialized = new WeakSet<ChatMessageList>()
+  async function setup() {
+    for (const room of document.querySelectorAll<HTMLElement>('[data-chat-history]')) {
+      const list = room.querySelector<ChatMessageList>('c2-chat-message-list')
+      if (!list || initialized.has(list)) continue
+      initialized.add(list)
+      await list.updateComplete
+      const summary = room.querySelector<HTMLElement>('[data-history-count]')!
+      list.addEventListener('range-change', ({ detail: { mounted } }) => {
+        summary.textContent = `${mounted} rows mounted`
+      })
+      for (const button of room.querySelectorAll<HTMLElement>('[data-jump]')) {
+        button.addEventListener('click', () => list.scrollToIndex(Number(button.dataset.jump)))
+      }
+      room.querySelector('[data-retry]')?.addEventListener('click', () => list.retry())
+      if (room.hasAttribute('data-broker-history')) {
+        const { showBrokerHistory } = await import('../data/broker-history-example')
+        showBrokerHistory(list)
+        continue
+      }
+      list.renderItem = ({ item, index }) => {
+        const name = index % 2 ? 'Maya Chen' : 'Alex Morgan'
+        return html`
+          <c2-chat-message>
+            <c2-avatar slot="avatar" aria-hidden="true" name=${name} initial-count="2" auto-color></c2-avatar>
+            <strong slot="title">${name}</strong>
+            <span slot="header-time">#${(index + 1).toLocaleString('en-US')}</span>
+            ${item.text}
+          </c2-chat-message>
+        `
+      }
+      list.dataSource = {
+        total: 100_000,
+        async getItems({ start, count, signal }) {
+          await new Promise((resolve) => setTimeout(resolve, 140))
+          signal.throwIfAborted()
+          return Array.from({ length: count }, (_, offset) => {
+            const id = start + offset
+            return { id, text: conversation[id % conversation.length] }
+          })
+        },
+      }
+    }
+  }
+
+  void setup()
+  document.addEventListener('astro:page-load', setup)
 </script>

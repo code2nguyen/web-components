@@ -23,9 +23,10 @@ type Attribute = string | number | boolean
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
-      'c2-chat-message-list': C2Props<ChatMessageList> & {
+      'c2-chat-message-list': Omit<C2Props<ChatMessageList>, 'items'> & {
         'has-more'?: Attribute
         'jump-label'?: Attribute
+        items?: ChatMessageList['items'] | string
       }
     }
   }

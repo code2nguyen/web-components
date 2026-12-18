@@ -53,6 +53,11 @@ export interface ComponentManifest {
   siblingTags: string[]
 }
 
+export type StudioManifest = Pick<
+  ComponentManifest,
+  'host' | 'tagName' | 'attributes' | 'cssProperties' | 'allCssProperties' | 'internalComponents' | 'slotComponents'
+>
+
 export interface ComponentManifests {
   [tagName: string]: ComponentManifest
 }

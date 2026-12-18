@@ -27,7 +27,7 @@ title ends with [<step-id>], and delete the step's line from COMPONENT-ACTION-PL
 
 ### Where to start
 
-For the collections, start with [Quick settings](BLOCKS-AND-INTERACTIONS.md#p1-usability-work) and [the scrubber pilot](BLOCKS-AND-INTERACTIONS.md#delivery-steps). For components, take an outstanding step from the earliest wave that has work left. The collections can progress alongside unrelated component packages.
+Continue [Blocks](BLOCKS-AND-INTERACTIONS.md#p1-block-pages). The [roadmap](COMPONENT-ROADMAP.md#blocks-and-interactions) defers Interactions, including the scrubber pilot. For components, take an outstanding step from the earliest wave that has work left. Blocks can progress alongside unrelated component packages.
 
 ## Rules for every step
 

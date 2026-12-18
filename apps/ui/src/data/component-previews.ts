@@ -1,7 +1,7 @@
 /**
  * Live preview markup for the component gallery on the landing page, keyed by doc id
  * (the `.mdx` filename in `src/content/components`). Markup is emitted as plain HTML and
- * upgraded client-side by the gallery's script, which imports every component package.
+ * upgraded client-side by the gallery's viewport-driven component loaders.
  */
 export const componentPreviews: Record<string, string> = {
   accordion: `<c2-accordion style="width:240px;font-size:13px;--c2-details__header--padding-top:8px;--c2-details__header--padding-bottom:8px;--c2-details__header--font-size:14px;--c2-details__content--padding-bottom:8px">

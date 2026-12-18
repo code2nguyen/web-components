@@ -12,7 +12,6 @@ window.hydrate = async (markup) => {
   // `setHTMLUnsafe` parses declarative shadow roots, as the page's own HTML parser does.
   document.querySelector('main')!.setHTMLUnsafe(markup)
   await import('../src/chat-message-list')
-  const item = document.querySelector('c2-chat-message-list') as Element & { updateComplete: Promise<unknown> }
-  await item.updateComplete
+  await Promise.all([...document.querySelectorAll('c2-chat-message-list')].map((list) => list.updateComplete))
 }
 document.documentElement.dataset.modulesReady = 'true'

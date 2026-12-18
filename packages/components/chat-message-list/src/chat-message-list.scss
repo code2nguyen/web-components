@@ -106,6 +106,28 @@
   padding: css.cssVar(content--padding);
 }
 
+.history {
+  flex: none;
+  position: relative;
+  overflow: clip;
+}
+
+.history-row {
+  position: absolute;
+  inset-inline: 0;
+  display: flow-root;
+  overflow-wrap: anywhere;
+}
+
+.history-notice {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  text-align: center;
+  background: css.cssVar(background);
+}
+
+.history-notice[part='loading'],
 .c2-chat-message-list__loading {
   align-self: center;
   color: css.cssVar(loading--color);

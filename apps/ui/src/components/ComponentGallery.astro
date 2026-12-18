@@ -134,9 +134,9 @@ const groups = COMPONENT_CATEGORIES.map((category) => ({
 <script>
   import type { LogViewer } from '@c2n/components/log-viewer'
   import { loaders } from 'virtual:component-loaders'
-  import { revealPreviews } from '../utils/reveal-previews'
+  import { observePreviews } from '../utils/reveal-previews'
 
-  void revealPreviews(document.querySelectorAll('.gallery__canvas'), loaders)
+  observePreviews(document.querySelectorAll('.gallery__canvas'), loaders)
   void customElements.whenDefined('c2-log-viewer').then(() => {
     document.querySelectorAll<LogViewer>('.gallery__canvas c2-log-viewer[data-log-viewer-demo="preview"]').forEach((viewer) => {
       viewer.columns = ['level', 'message']

@@ -2,7 +2,6 @@
 import Main from '../../../layouts/Main.astro'
 import DocComponentLayout from '../../../layouts/DocComponentLayout.astro'
 import { getCollection, getEntry, render } from 'astro:content'
-import { ComponentConfigurationPanel } from '../../../components/configuration/ComponentConfigurationPanel'
 import { countGalleryExamples } from '../../../utils/gallery'
 
 /** Gallery of styled variants for a component: `src/content/gallery/<componentId>.mdx`, paired with its docs entry. */
@@ -31,7 +30,6 @@ const description = gallery.data.description ?? component.data.description
     view="gallery"
     galleryCount={countGalleryExamples(gallery.body)}
   >
-    <ComponentConfigurationPanel client:load slot="panel" />
     <GalleryContent />
   </DocComponentLayout>
 </Main>

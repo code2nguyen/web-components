@@ -12,6 +12,7 @@
     "prebuild": "pnpm run sync:examples",
     "build": "astro build",
     "preview": "astro preview",
+    "benchmark": "node scripts/benchmark.mjs",
     "test:hydration": "playwright test",
     "test:blocks": "node scripts/test-blocks.mjs",
     "astro": "astro",
