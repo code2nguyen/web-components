@@ -4,7 +4,6 @@ import { getCollection } from 'astro:content'
 import { COMPONENT_CATEGORIES, EXAMPLE_FRAMEWORKS, EXAMPLE_FRAMEWORK_LABELS } from '../schemas'
 import SiteTextField from './ui/SiteTextField.astro'
 import SiteIconButton from './ui/SiteIconButton.astro'
-import { FeatherXIcon } from './ui/icons'
 import { rawElement, escapeHtml } from '../utils/raw-element'
 
 interface Props {
@@ -12,10 +11,8 @@ interface Props {
   section?: 'components' | 'blocks' | 'icons' | 'guides' | 'examples'
   /** Currently open entry id. */
   currentId?: string
-  /** Places the filter and close control together at the top of the mobile drawer. */
-  drawer?: boolean
 }
-const { section = 'components', currentId, drawer = false } = Astro.props
+const { section = 'components', currentId } = Astro.props
 const base = import.meta.env.BASE_URL
 
 const components = (await getCollection('components')).sort((a, b) => a.data.title.localeCompare(b.data.title))
@@ -36,7 +33,7 @@ const groups =
                   {
                     id: 'chart-overview',
                     title: 'Overview',
-                    href: `${base}/components/chart`,
+                    href: `${base}/components/chart/`,
                     search: 'chart overview architecture data engine legend tooltip realtime events states theming',
                   },
                 ]
@@ -44,7 +41,7 @@ const groups =
             ...categoryComponents.map((c) => ({
               id: c.id,
               title: c.data.title,
-              href: `${base}/components/${c.id}`,
+              href: `${base}/components/${c.id}/`,
               search: `${c.data.title} c2-${c.id} ${c.data.category}`,
             })),
           ],
@@ -56,7 +53,7 @@ const groups =
         ? [
             {
               title: 'Icon sets',
-              items: iconSets.map((set) => ({ id: set.id, title: set.data.title, href: `${base}/icons/${set.id}`, search: set.data.title })),
+              items: iconSets.map((set) => ({ id: set.id, title: set.data.title, href: `${base}/icons/${set.id}/`, search: set.data.title })),
             },
           ]
         : section === 'examples'
@@ -67,14 +64,14 @@ const groups =
                 .map((e) => ({
                   id: e.id,
                   title: e.data.title,
-                  href: `${base}/examples/${e.id}`,
+                  href: `${base}/examples/${e.id}/`,
                   search: `${e.data.title} ${EXAMPLE_FRAMEWORK_LABELS[framework]} ${e.data.tags.join(' ')}`,
                 })),
             })).filter((group) => group.items.length > 0)
           : [
               {
                 title: 'Guides',
-                items: guides.map((guide) => ({ id: guide.id, title: guide.data.title, href: `${base}/guides/${guide.id}`, search: guide.data.title })),
+                items: guides.map((guide) => ({ id: guide.id, title: guide.data.title, href: `${base}/guides/${guide.id}/`, search: guide.data.title })),
               },
             ]
 
@@ -127,7 +124,7 @@ const treeHtml = collapsible
               rawElement(
                 'c2-tree-item',
                 { value: item.id, class: 'sidebar__item', 'data-search': item.search.toLowerCase() },
-                `<a slot="label" href="${escapeHtml(item.href)}"${item.id === currentId ? ' aria-current="page"' : ''}>${escapeHtml(item.title)}</a>`,
+                `<a slot="label" data-astro-prefetch href="${escapeHtml(item.href)}"${item.id === currentId ? ' aria-current="page"' : ''}>${escapeHtml(item.title)}</a>`,
               ),
             )
             .join('')
@@ -145,7 +142,7 @@ const treeHtml = collapsible
 ---
 
 <nav
-  class:list={['sidebar__nav', { 'sidebar__nav--drawer': drawer }]}
+  class="sidebar__nav"
   data-section={section}
   aria-label={section === 'blocks'
     ? 'Blocks'
@@ -159,7 +156,7 @@ const treeHtml = collapsible
 >
   {
     collapsible && (
-      <div class:list={['sidebar__filter', { 'sidebar__filter--drawer': drawer }]}>
+      <div class="sidebar__filter">
         <SiteTextField
           class="sidebar__filter-field"
           label={`Filter ${overview.noun}`}
@@ -168,25 +165,23 @@ const treeHtml = collapsible
           hydrate="defined"
           placeholder={`Filter ${overview.noun}…`}
         />
-        {drawer && (
-          <SiteIconButton label="Close navigation" tooltip={false} size="sm" side-nav-toggle>
-            <FeatherXIcon client:load />
-          </SiteIconButton>
-        )}
+        <SiteIconButton class="sidebar__close" label="Close navigation" tooltip={false} size="sm" hydrate="defined" side-nav-toggle>
+          <Fragment set:html={rawElement('c2-feather-x')} />
+        </SiteIconButton>
       </div>
     )
   }
 
   {/* Without a filter row, the drawer's close control shares the overview link's row instead of taking one of its own. */}
   <div class="sidebar__head">
-    <a href={overview.href} class:list={['sidebar__overview', { active: !currentId }]}>
+    <a data-astro-prefetch href={overview.href} class:list={['sidebar__overview', { active: !currentId }]}>
       <span>{overview.label}</span>
       {showCounts && <span class="sidebar__count">{total}</span>}
     </a>
     {
-      drawer && !collapsible && (
-        <SiteIconButton label="Close navigation" tooltip={false} size="sm" side-nav-toggle>
-          <FeatherXIcon client:load />
+      !collapsible && (
+        <SiteIconButton class="sidebar__close" label="Close navigation" tooltip={false} size="sm" hydrate="defined" side-nav-toggle>
+          <Fragment set:html={rawElement('c2-feather-x')} />
         </SiteIconButton>
       )
     }
@@ -201,7 +196,7 @@ const treeHtml = collapsible
         <ul class="sidebar__items">
           {groups[0].items.map((item) => (
             <li>
-              <a href={item.href} data-search={item.search.toLowerCase()} aria-current={currentId === item.id ? 'page' : undefined}>
+              <a data-astro-prefetch href={item.href} data-search={item.search.toLowerCase()} aria-current={currentId === item.id ? 'page' : undefined}>
                 {item.title}
               </a>
             </li>
@@ -240,10 +235,17 @@ const treeHtml = collapsible
     padding-bottom: 12px;
     background: var(--site-color-surface);
 
-    &--drawer {
-      display: flex;
-      align-items: center;
-      gap: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  :global(.sidebar__close) {
+    display: none;
+  }
+  @media (max-width: 959.98px) {
+    :global(.sidebar__close) {
+      display: inline-flex;
     }
   }
 
@@ -414,7 +416,7 @@ const treeHtml = collapsible
 </style>
 
 <script>
-  import '@c2n/components/tree'
+  import '@c2n/feather-icons/icons/x.js'
 
   type Nav = HTMLElement & { dataset: { section?: string } }
   type SidebarTree = HTMLElement & { expandedItems: string[]; updateComplete: Promise<unknown> }
@@ -435,15 +437,11 @@ const treeHtml = collapsible
     }
   }
 
-  /**
-   * Collapsing and filtering, for every copy of the nav on the page — the desktop grid sidebar and the
-   * `c2-side-nav` drawer render the same markup.
-   */
+  /** Collapsing and filtering for the shared responsive navigation. */
   async function enhance(nav: Nav): Promise<void> {
     const tree = nav.querySelector<SidebarTree>('c2-tree.sidebar__tree')
     if (!tree) return
-    // The tree ships as a plain tag and upgrades from `data/chrome-modules.ts`, so wait for the definition
-    // before reading `expandedItems` off it.
+    // The tree ships as a plain tag, so wait for its registration before reading expandedItems.
     await customElements.whenDefined('c2-tree')
     await tree.updateComplete
 
@@ -518,16 +516,37 @@ const treeHtml = collapsible
       field.value = ''
       apply()
     })
+    if (field.value) apply()
   }
 
-  for (const nav of document.querySelectorAll<Nav>('.sidebar__nav')) void enhance(nav)
+  // The mobile tree sits in a closed drawer. Its plain links are available immediately when opened,
+  // and its hundreds of rows do not need to upgrade during the initial page load.
+  const responsiveNav = document.querySelector<Nav>('.sidebar__nav')
+  const desktop = matchMedia('(min-width: 960px)')
+  let loading: Promise<void> | undefined
+  const loadTree = () => {
+    if (!responsiveNav?.querySelector('c2-tree')) return
+    loading ??= import('@c2n/components/tree')
+      .then(() => enhance(responsiveNav))
+      .catch((error) => {
+        loading = undefined
+        console.error('Could not load the navigation tree', error)
+      })
+  }
+  if (desktop.matches) loadTree()
+  desktop.addEventListener('change', () => {
+    if (desktop.matches) loadTree()
+  })
+  document.querySelector('.docs-shell')?.addEventListener('opened-change', (event) => {
+    if (event.target === event.currentTarget && (event as CustomEvent<{ opened: boolean }>).detail.opened) loadTree()
+  })
 
   // The docs site is a plain MPA — every sidebar link is a full page load — so the sidebar's own scroll offset is
   // thrown away on each navigation unless we carry it across ourselves. Restore what the visitor left behind, and
   // only fall back to revealing the current entry when there is nothing to restore (first visit, deep link, or a
   // stored offset that would leave the current entry off screen).
   const sidebar = document.querySelector<HTMLElement>('.docs__sidebar')
-  const nav = sidebar?.querySelector<HTMLElement>('.sidebar__nav')
+  const nav = document.querySelector<HTMLElement>('.sidebar__nav')
 
   if (sidebar && nav) {
     const key = `c2n-sidebar-scroll:${nav.dataset.section ?? 'components'}`
@@ -559,6 +578,7 @@ const treeHtml = collapsible
 
     const restored = readScroll()
     const apply = () => {
+      if (!sidebar.clientHeight) return
       if (Number.isFinite(restored) && restored >= 0) {
         sidebar.scrollTop = restored
         if (currentIsVisible()) return
@@ -581,11 +601,13 @@ const treeHtml = collapsible
     apply()
     requestAnimationFrame(applyUntilSettled)
     customElements.whenDefined('c2-side-nav').then(() => requestAnimationFrame(applyUntilSettled))
+    loading?.then(() => requestAnimationFrame(applyUntilSettled))
 
     let frame = 0
     sidebar.addEventListener(
       'scroll',
       () => {
+        if (!sidebar.clientHeight) return
         if (frame) return
         frame = requestAnimationFrame(() => {
           frame = 0

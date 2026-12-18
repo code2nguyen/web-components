@@ -14,9 +14,9 @@ pnpm run ui:build # build packages and the static site
 
 ## Performance benchmark
 
-After building the static site, run `pnpm --dir apps/ui run benchmark` from the repository root. The benchmark serves `dist/` locally with gzip, uses a fresh Chromium context per route at 390 × 844, disables the cache and applies 40 ms network latency, 10 Mbps download and 4× CPU throttling. Its JSON lines report requests, compressed and decoded JavaScript, HTML size and navigation timings for the homepage, Button docs, Button gallery and component directory.
+After building the static site, run `pnpm --dir apps/ui run benchmark` from the repository root. The benchmark serves `dist/` locally with gzip, uses a fresh Chromium context per route, disables the cache and applies 40 ms network latency and 10 Mbps download. The mobile profile is 390 × 844 with 4× CPU throttling. Desktop is 1440 × 900 with unthrottled CPU. Its JSON lines report requests, compressed and decoded JavaScript, HTML and CSS size, font and total transfer, FCP, LCP, long-task blocking time and load timings for the homepage, Button docs, Button gallery and component directory.
 
-`pnpm --dir apps/ui run benchmark --check` also enforces initial-load JavaScript request and transfer budgets. The Chromium diagnostics job runs this check on pull requests. The budgets use counts and bytes rather than CI timing, which varies by runner. `test/performance.spec.ts` exercises progressive previews, the search shortcut and the studio's first opening.
+`pnpm --dir apps/ui run benchmark --check` enforces initial-load JavaScript requests and transfer, decoded HTML and CSS, and font transfer budgets for both profiles. The Chromium diagnostics job runs this check on pull requests. The budgets use counts and bytes rather than CI timing, which varies by runner. `--navigation` additionally compares warm Button Docs → Gallery navigation with and without intent prefetching, using a fresh context for each scenario and the static host's 600-second cache lifetime. `test/performance.spec.ts` exercises progressive, automatically upgraded previews, responsive navigation, prefetching, the search shortcut and the studio's first opening.
 
 ## AI tooling documentation
 

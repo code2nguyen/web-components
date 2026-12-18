@@ -1,5 +1,5 @@
 ---
-import { examples } from '../../../blocks/broker-chatroom/model'
+import { defaults, examples } from '../../../blocks/broker-chatroom/model'
 import BlockPage from '../../../components/BlockPage.astro'
 import BrokerChatroomPreview from '../../../components/BrokerChatroomPreview.astro'
 import { rawElement } from '../../../utils/raw-element'
@@ -14,8 +14,12 @@ const settings = { history: 'Sample conversation', timestamps: 'Show times', lef
     <h3>Conversation</h3>
     <p class="hint">These choices go into your copy. Changing sample history restarts the conversation.</p>
     <div class="choices">
-      {Object.entries(settings).map(([name, label]) => <Fragment set:html={rawElement('c2-switch', { 'data-initial': name, label })} />)}
-      <SiteButton size="sm" hydrate="defined" variant="ghost" data-defaults>Reset defaults</SiteButton>
+      {
+        Object.entries(settings).map(([name, label]) => (
+          <Fragment set:html={rawElement('c2-switch', { 'data-initial': name, label, checked: defaults[name as keyof typeof defaults], disabled: true })} />
+        ))
+      }
+      <SiteButton size="sm" hydrate="defined" variant="ghost" data-defaults disabled>Reset defaults</SiteButton>
     </div>
   </div>
   <BrokerChatroomPreview interactive />

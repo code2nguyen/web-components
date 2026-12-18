@@ -12,16 +12,16 @@ interface Props {
 const { componentId, view, galleryCount } = Astro.props
 const base = import.meta.env.BASE_URL
 const tabs = [
-  { id: 'docs', label: 'Docs', href: `${base}/components/${componentId}` },
-  ...(galleryCount !== undefined ? [{ id: 'gallery', label: 'Gallery', href: `${base}/components/${componentId}/gallery`, count: galleryCount }] : []),
-  { id: 'api', label: 'API', href: `${base}/components/${componentId}/api` },
+  { id: 'docs', label: 'Docs', href: `${base}/components/${componentId}/` },
+  ...(galleryCount !== undefined ? [{ id: 'gallery', label: 'Gallery', href: `${base}/components/${componentId}/gallery/`, count: galleryCount }] : []),
+  { id: 'api', label: 'API', href: `${base}/components/${componentId}/api/` },
 ]
 ---
 
 <nav class="view-tabs" aria-label="Page views">
   {
     tabs.map((tab) => (
-      <a href={tab.href} aria-current={tab.id === view ? 'page' : undefined}>
+      <a data-astro-prefetch href={tab.href} aria-current={tab.id === view ? 'page' : undefined}>
         {tab.label}
         {'count' in tab && <span class="view-tabs__count">{tab.count}</span>}
       </a>
