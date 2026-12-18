@@ -266,8 +266,8 @@ export class FormField extends LitElement {
   }
 
   private get defaults(): FieldDefaults {
-    // A server render has no tree to search: the client reads the form's defaults once it upgrades.
-    if (isServer) return {}
+    // The server has no parent tree. Read inherited markers only after hydration replays the control.
+    if (isServer || this.hydration.hydrating) return {}
     return (this.closest('c2-form') as FieldDefaults | null) ?? {}
   }
 

@@ -33,6 +33,8 @@ test('a hydrated form intercepts submission even when its slot was assigned befo
   await page.goto('/packages/components/form/test/hydration.html')
   await page.waitForFunction(() => document.documentElement.dataset.modulesReady === 'true')
   await page.evaluate((html) => window.hydrate(html), markup)
+  // The field only sees the form's necessity default on the client, after the initial render.
+  await expect(page.locator('c2-form-field').getByText('Optional')).toBeVisible()
   const result = await page.locator('c2-form').evaluate((host) => {
     const form = host.querySelector('form')!
     let email = ''

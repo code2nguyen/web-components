@@ -14,7 +14,8 @@
     // HTMLElementTagNameMap entry rejected.
     "paths": {
       "@c2n/chip": ["../packages/components/chip/src/chip.ts"],
-      "@c2n/facet-list": ["../packages/components/facet-list/src/facet-list.ts"]
+      "@c2n/facet-list": ["../packages/components/facet-list/src/facet-list.ts"],
+      "@c2n/form-field": ["../packages/components/form-field/src/form-field.ts"]
     }
   },
   "include": ["../playwright.config.ts", "./**/*.ts", "../packages/components/*/test/**/*.ts"],

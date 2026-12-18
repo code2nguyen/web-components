@@ -6,11 +6,14 @@ import { html } from 'lit'
 export async function renderForm() {
   globalThis.customElements ??= customElements
   await import('../src/form')
+  await import('@c2n/form-field')
   return collectResultSync(
     render(
-      html`<c2-form
-        ><form><input name="email" value="sam@example.com" /></form
-      ></c2-form>`,
+      html`<c2-form necessity="optional">
+        <form>
+          <c2-form-field label="Email"><input name="email" aria-label="Email" value="sam@example.com" /></c2-form-field>
+        </form>
+      </c2-form>`,
     ),
   )
 }
