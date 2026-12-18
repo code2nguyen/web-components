@@ -157,21 +157,9 @@ const timeline = rawElement(
   import '@c2n/components/details'
   import '@c2n/components/relative-time'
   import { loaders } from 'virtual:component-loaders'
-  import { revealPreviews } from '../utils/reveal-previews'
+  import { observePreviews } from '../utils/reveal-previews'
 
-  // The preview cards need every component package; load them only once the first card is about to scroll into view.
-  const canvases = document.querySelectorAll('.preview-card__canvas')
-  if (canvases.length > 0) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return
-        observer.disconnect()
-        void revealPreviews(canvases, loaders)
-      },
-      { rootMargin: '400px' },
-    )
-    canvases.forEach((canvas) => observer.observe(canvas))
-  }
+  observePreviews(document.querySelectorAll('.preview-card__canvas'), loaders)
 </script>
 
 <style lang="scss">

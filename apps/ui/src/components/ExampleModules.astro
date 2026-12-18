@@ -1,11 +1,15 @@
 ---
 /**
- * Registers every c2 element in the browser for a page whose examples use components inside a `client:only` island.
+ * Registers the c2 elements present in the browser for a page whose examples use components inside a `client:only` island.
  * Those children are plain markup — Astro never makes them islands of their own — so nothing else would load their
  * modules. Drop it once into a gallery or doc page that puts, say, a `c2-select` in a table's toolbar.
  */
 ---
 
 <script>
-  import '../data/component-modules'
+  import { loaders } from 'virtual:component-loaders'
+  import { loadersFor } from '../utils/reveal-previews'
+
+  // Include children of client-only islands, which Astro initially stores in templates.
+  for (const load of loadersFor(document, loaders)) void load().catch((error) => console.error('Example module failed to load', error))
 </script>

@@ -1,14 +1,6 @@
 import { $configStore } from '../store/config-store.ts'
 import { getComponentByUid, normalizeCssValue, updateDomCssValue, updateDomAttribute, getInitialStyles } from '../utils/dom.ts'
-import { toggleExample } from '../utils/playground.ts'
 import type { ExtraComponentConfigState } from '../model/component-config-state.ts'
-
-document.querySelectorAll<HTMLElement>('.mdx-code-block-setting-btn').forEach((button) => {
-  button.addEventListener('click', () => {
-    const uid = button.dataset.uid
-    if (uid) toggleExample(uid)
-  })
-})
 
 // Sync every configured example element with the inspector state. Edits persist after the studio closes (the example
 // keeps its customized look and shows a "Customized" badge), so all entries are synced, not only the open one.

@@ -4,7 +4,7 @@
  */
 import { $configStore } from '../store/config-store.ts'
 import { $configCodeStore } from '../store/config-code-store.ts'
-import { componentManifests } from '../store/component-manifests.ts'
+import { componentManifests } from '../store/studio-manifests.ts'
 import { getComponentManifestData, saveInitialStyle } from './manifest-utils.ts'
 import { getComponentByUid, getElemenetProperty, getInitialStyles } from './dom.ts'
 import { classModuleFor, classNameFor } from './import-path.ts'
@@ -84,7 +84,7 @@ export function toggleExample(uid: string) {
   }
 }
 
-interface IconStudioTarget {
+export interface IconStudioTarget {
   uid: string
   tagName: string
   textContent?: string

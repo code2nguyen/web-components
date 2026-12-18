@@ -40,6 +40,54 @@ export default defineConfig({
   ],
   scopedStyleStrategy: 'class',
   vite: {
-    plugins: [componentLoaders()],
+    plugins: [
+      componentLoaders(),
+      {
+        name: 'docs-client-chunking',
+        applyToEnvironment: (environment) => environment.name === 'client',
+        // Astro's island entry exports remain available; allowing additional exports lets Rolldown group modules
+        // without recursively pulling in their dependencies (especially Lit's hydration support).
+        options: (options) => ({ ...options, preserveEntrySignatures: 'allow-extension' }),
+      },
+    ],
+    environments: {
+      client: {
+        build: {
+          rolldownOptions: {
+            output: {
+              // Lit's hydration support must run before LitElement evaluates. Leave those runtime modules to
+              // Astro's automatic chunking and preserve the execution order of manually grouped dependencies.
+              strictExecutionOrder: true,
+              codeSplitting: {
+                includeDependenciesRecursively: false,
+                groups: [
+                  // These are used together in the site header and controls across nearly every route.
+                  {
+                    name: 'site-chrome',
+                    test: /\/packages\/umbrella\/dist\/(?:chunks\/)?(?:button|icon-button|link-button|header|navigation-menu(?:-item)?|theme-select|skip-link|shortcut|tooltip)(?:[./-])/,
+                    priority: 4,
+                  },
+                  // The hydration shim imports Lit HTML and ReactiveElement, but must install its hook before
+                  // LitElement is evaluated. Group the lower-level internals only, leaving LitElement separate.
+                  { name: 'lit-internals', test: /\/(?:lit-html|@lit\/reactive-element)\//, priority: 4 },
+                  { name: 'positioning', test: /\/@floating-ui\//, priority: 3 },
+                  { name: 'core', test: /\/packages\/core\//, priority: 3 },
+                  { name: 'editor', test: /\/(?:@codemirror|@lezer)\//, priority: 2, entriesAware: true, entriesAwareMergeThreshold: 16_384 },
+                  { name: 'charts', test: /\/(?:echarts|zrender|uplot)\//, priority: 2, entriesAware: true, entriesAwareMergeThreshold: 16_384 },
+                  {
+                    name: 'shared-components',
+                    test: /\/packages\/(?:umbrella|icons)\//,
+                    minShareCount: 2,
+                    entriesAware: true,
+                    entriesAwareMergeThreshold: 8_192,
+                    maxSize: 131_072,
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
   },
 })
