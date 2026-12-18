@@ -25,9 +25,11 @@ const groups = COMPONENT_CATEGORIES.map((category) => ({
           {group.category === 'Chart' && (
             <SiteCard hydrate="defined" flush class="gallery__card">
               <div slot="media" class="gallery__canvas">
-                <Fragment set:html={componentPreviews['line-chart'] ?? ''} />
+                <template data-preview-mount data-preview-deferred>
+                  <Fragment set:html={componentPreviews['line-chart'] ?? ''} />
+                </template>
               </div>
-              <a class="gallery__link" href={`${base}/components/chart`}>
+              <a class="gallery__link" data-astro-prefetch href={`${base}/components/chart/`}>
                 <span class="gallery__title">
                   Chart overview
                   <c2-feather-arrow-right class="site-card__arrow" />
@@ -38,9 +40,11 @@ const groups = COMPONENT_CATEGORIES.map((category) => ({
           {group.items.map((component) => (
             <SiteCard hydrate="defined" flush class="gallery__card">
               <div slot="media" class="gallery__canvas">
-                <Fragment set:html={componentPreviews[component.id] ?? `<c2-${component.id}></c2-${component.id}>`} />
+                <template data-preview-mount data-preview-deferred>
+                  <Fragment set:html={componentPreviews[component.id] ?? `<c2-${component.id}></c2-${component.id}>`} />
+                </template>
               </div>
-              <a class="gallery__link" href={`${base}/components/${component.id}`}>
+              <a class="gallery__link" data-astro-prefetch href={`${base}/components/${component.id}/`}>
                 <span class="gallery__title">
                   {component.data.title}
                   <c2-feather-arrow-right class="site-card__arrow" />
@@ -81,6 +85,8 @@ const groups = COMPONENT_CATEGORIES.map((category) => ({
       gap: 16px;
     }
     &__card {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 216px;
       // The card frame comes from SiteCard; the media slot clips the canvas to the top radius.
       .site-card__media {
         border-radius: var(--site-radius-lg) var(--site-radius-lg) 0 0;
@@ -136,16 +142,20 @@ const groups = COMPONENT_CATEGORIES.map((category) => ({
   import { loaders } from 'virtual:component-loaders'
   import { observePreviews } from '../utils/reveal-previews'
 
-  observePreviews(document.querySelectorAll('.gallery__canvas'), loaders)
-  void customElements.whenDefined('c2-log-viewer').then(() => {
-    document.querySelectorAll<LogViewer>('.gallery__canvas c2-log-viewer[data-log-viewer-demo="preview"]').forEach((viewer) => {
-      viewer.columns = ['level', 'message']
-      viewer.appendEntries([
-        { level: 'INFO', message: 'GET /api/products 200 · 18ms' },
-        { level: 'WARN', message: 'Payment delayed · retry queued' },
-        { level: 'ERROR', message: 'POST /api/checkout 502\nUpstream timeout · order preserved' },
-      ])
-      viewer.setFilter(null)
-    })
+  observePreviews(document.querySelectorAll('.gallery__canvas'), loaders, '80px')
+  document.addEventListener('preview-mounted', (event) => {
+    const viewers = (event.target as Element).querySelectorAll<LogViewer>('c2-log-viewer[data-log-viewer-demo="preview"]')
+    if (!viewers.length) return
+    void customElements.whenDefined('c2-log-viewer').then(() =>
+      viewers.forEach((viewer) => {
+        viewer.columns = ['level', 'message']
+        viewer.appendEntries([
+          { level: 'INFO', message: 'GET /api/products 200 · 18ms' },
+          { level: 'WARN', message: 'Payment delayed · retry queued' },
+          { level: 'ERROR', message: 'POST /api/checkout 502\nUpstream timeout · order preserved' },
+        ])
+        viewer.setFilter(null)
+      }),
+    )
   })
 </script>

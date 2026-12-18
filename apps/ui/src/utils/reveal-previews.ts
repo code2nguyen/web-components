@@ -55,6 +55,12 @@ export function observePreviews(canvases: Iterable<Element>, loaders: LoaderMap,
       for (const { target, isIntersecting } of entries) {
         if (!isIntersecting) continue
         observer.unobserve(target)
+        // Keep offscreen custom elements inert even when their tag was registered for another preview.
+        const template = target.querySelector<HTMLTemplateElement>(':scope > template[data-preview-mount]')
+        if (template) {
+          template.replaceWith(template.content)
+          target.dispatchEvent(new CustomEvent('preview-mounted', { bubbles: true }))
+        }
         void revealPreviews([target], loadersFor(target, loaders))
       }
     },

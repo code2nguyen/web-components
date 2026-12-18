@@ -10,7 +10,7 @@ for (const { path, demo: selector } of [
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto(path)
     const demo = page.locator(selector).first()
-    const length = () => demo.evaluate((element) => (element as HTMLElement & { value: string }).value.length)
+    const length = () => demo.evaluate((element) => (element as HTMLElement & { value?: string }).value?.length ?? 0)
     await demo.scrollIntoViewIfNeeded()
     await expect.poll(length, { timeout: 15_000 }).toBeGreaterThan(40)
     await expect(demo).toHaveJSProperty('streaming', false, { timeout: 30_000 })

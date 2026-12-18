@@ -1,7 +1,10 @@
 ---
 import logoRef from '../assets/logo.svg?raw'
-// Base theme first: maps every c2 component variable onto the --c2-theme--* tokens that assets/c2-theme.scss bridges.
-import '@c2n/theme/base.css'
+// Component theme mappings follow the registration modules (plugin/component-theme.mjs).
+import '@c2n/theme/components/feather-icons.css'
+import '@c2n/theme/components/phosphor-icons.css'
+import '@c2n/theme/components/symbols.css'
+import '@c2n/theme/components/task-icons.css'
 import '../assets/global.scss'
 import SiteIconButton from '../components/ui/SiteIconButton.astro'
 import { FeatherGithubIcon, FeatherLayersIcon, FeatherSearchIcon, PhosphorDiscordLogoIcon } from '../components/ui/icons'
@@ -12,7 +15,7 @@ import { SkipLink } from '@c2n/components/skip-link'
 import ThemeToggle from '../components/ThemeToggle.astro'
 import SearchPalette from '../components/SearchPalette.astro'
 import { packageVersion } from '../data/package-release'
-import { rawElement } from '../utils/raw-element'
+import { escapeHtml, rawElement } from '../utils/raw-element'
 
 const base = import.meta.env.BASE_URL
 
@@ -32,7 +35,7 @@ const {
 } = Astro.props
 const repoUrl = 'https://github.com/code2nguyen/web-components'
 const discordUrl = 'https://discord.gg/UEFpYPGsGj' // c2n-webcomponents server invite
-const mobileNavItems = [
+const navItems = [
   { value: 'overview', label: 'Overview', href: `${base}/`, current: section === 'overview' },
   { value: 'getting-started', label: 'Getting started', href: `${base}/getting-started/`, current: section === 'getting-started' },
   { value: 'components', label: 'Components', href: `${base}/components/`, current: section === 'components' },
@@ -42,7 +45,19 @@ const mobileNavItems = [
   { value: 'examples', label: 'Examples', href: `${base}/examples/`, current: section === 'examples' },
   { value: 'blogs', label: 'Blogs', href: `${base}/blogs/`, current: section === 'blogs' },
 ]
-  .map(({ value, label, href, current }) => rawElement('c2-navigation-menu-item', { value, href, current }, label))
+const mobileNavMarkup = navItems
+  .map(({ value, label, href, current }) => rawElement('c2-navigation-menu-item', { value, href, current }, escapeHtml(label)))
+  .join('')
+// The repeated link buttons upgrade together. A light-DOM fallback anchor stays usable and crawlable
+// before registration, then becomes unassigned when the component creates its own link.
+const desktopNavMarkup = navItems
+  .map(({ label, href, current }) =>
+    rawElement(
+      'c2-link-button',
+      { class: 'site-header__nav-link', href, selected: current },
+      `<a slot="fallback" href="${escapeHtml(href)}"${current ? ' aria-current="page"' : ''}>${escapeHtml(label)}</a><span class="site-header__nav-label">${escapeHtml(label)}</span>`,
+    ),
+  )
   .join('')
 ---
 
@@ -53,6 +68,7 @@ const mobileNavItems = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
+    <meta name="c2n-docs-theme" content="" />
     <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
     <link rel="alternate" type="text/plain" href={`${base}/llms.txt`} title="llms.txt" />
     <title>{title}</title>
@@ -83,16 +99,7 @@ const mobileNavItems = [
       </div>
 
       <div class="site-header__nav">
-        <LinkButton client:load class="site-header__nav-link" href={`${base}/`} selected={section === 'overview'}>Overview</LinkButton>
-        <LinkButton client:load class="site-header__nav-link" href={`${base}/getting-started/`} selected={section === 'getting-started'}
-          >Getting started</LinkButton
-        >
-        <LinkButton client:load class="site-header__nav-link" href={`${base}/components/`} selected={section === 'components'}>Components</LinkButton>
-        <LinkButton client:load class="site-header__nav-link" href={`${base}/blocks/`} selected={section === 'blocks'}>Blocks</LinkButton>
-        <LinkButton client:load class="site-header__nav-link" href={`${base}/icons/`} selected={section === 'icons'}>Icons</LinkButton>
-        <LinkButton client:load class="site-header__nav-link" href={`${base}/guides/`} selected={section === 'guides'}>Guides</LinkButton>
-        <LinkButton client:load class="site-header__nav-link" href={`${base}/examples/`} selected={section === 'examples'}>Examples</LinkButton>
-        <LinkButton client:load class="site-header__nav-link" href={`${base}/blogs/`} selected={section === 'blogs'}>Blogs</LinkButton>
+        <Fragment set:html={desktopNavMarkup} />
       </div>
 
       <div slot="actions" class="site-header__actions">
@@ -112,7 +119,7 @@ const mobileNavItems = [
 
       <div slot="mobile-trigger" class="site-header__mobile-trigger">
         <NavigationMenu client:load class="site-header__site-menu" mode="mobile" aria-label="Site sections" mobile-label="Open site menu">
-          <Fragment set:html={mobileNavItems} />
+          <Fragment set:html={mobileNavMarkup} />
         </NavigationMenu>
         {
           withSidebar && (
@@ -148,6 +155,33 @@ const mobileNavItems = [
 
     <script>
       import '../data/chrome-modules'
+      import { prefetch } from 'astro:prefetch'
+
+      // Astro handles hover and focus for light-DOM anchors. The site header and homepage CTAs
+      // use c2-link-button, whose real link lives in its shadow root.
+      for (const link of document.querySelectorAll<HTMLElement>('.site-header__nav-link, .home__actions c2-link-button')) {
+        const href = link.getAttribute('href')
+        if (!href) continue
+        let timer = 0
+        const cancel = () => window.clearTimeout(timer)
+        const intent = () => {
+          cancel()
+          timer = window.setTimeout(() => prefetch(new URL(href, location.href).href), 80)
+        }
+        link.addEventListener('pointerenter', intent)
+        link.addEventListener('pointerleave', cancel)
+        link.addEventListener('focusin', intent)
+        link.addEventListener('focusout', cancel)
+        link.addEventListener('pointerdown', () => prefetch(new URL(href, location.href).href))
+      }
+      document.addEventListener(
+        'touchstart',
+        (event) => {
+          const link = (event.target as Element).closest<HTMLAnchorElement>('a[data-astro-prefetch]')
+          if (link) prefetch(link.href)
+        },
+        { passive: true },
+      )
     </script>
     <style lang="scss">
       // The skip link focuses the whole content column; it needs no ring of its own.
@@ -302,6 +336,24 @@ const mobileNavItems = [
           --c2-link-button__container__focus--outline: 2px solid var(--site-color-primary);
           &:hover {
             --c2-link-button__container__selected--background-color: var(--site-color-surface-container-2);
+          }
+          &:not(:defined) {
+            display: inline-flex;
+            align-items: center;
+            font-size: 14px;
+            font-weight: 500;
+            > :global(.site-header__nav-label) {
+              display: none;
+            }
+            > :global(a) {
+              padding: 6px var(--c2-link-button__container--padding-left);
+              border-radius: var(--site-radius-sm);
+              color: var(--site-color-on-surface-variant);
+              text-decoration: none;
+              &[aria-current='page'] {
+                color: var(--site-color-on-surface);
+              }
+            }
           }
         }
 

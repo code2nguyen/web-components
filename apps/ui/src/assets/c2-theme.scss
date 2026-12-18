@@ -1,6 +1,6 @@
 // Bridge: the site's own design tokens drive every c2 component through the shared --c2-theme--* tokens.
-// `@c2n/theme/base.css` (imported in layouts/Main.astro) maps each component variable onto these tokens, so this
-// block is the whole theme of the docs site; dark mode follows automatically because the --site-* values flip.
+// The component theme mappings loaded with each registration module use these tokens. Dark mode follows
+// automatically because the --site-* values flip.
 // Tokens left out keep the component defaults (font sizes/weights, disabled opacity, motion, border width).
 :root {
   // Colour roles

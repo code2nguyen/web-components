@@ -5,6 +5,7 @@ import lit from '@astrojs/lit'
 import { MDXCodeBlockRemark } from './plugin/mdx-codeblock-remark.mjs'
 import { MDXTableExtends } from './plugin/mdx-table-extends.mjs'
 import { componentLoaders } from './plugin/component-loaders.mjs'
+import { componentTheme, pageThemes } from './plugin/component-theme.mjs'
 import { HTMLElement } from '@lit-labs/ssr-dom-shim'
 
 // `@astrojs/lit` with its server renderer wrapped by plugin/lit-server.mjs, which keeps Astro's island bootstrap out of
@@ -37,11 +38,14 @@ export default defineConfig({
     },
     mdx(),
     litIntegration(),
+    pageThemes(),
   ],
   scopedStyleStrategy: 'class',
+  prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
   vite: {
     plugins: [
       componentLoaders(),
+      componentTheme(),
       {
         name: 'docs-client-chunking',
         applyToEnvironment: (environment) => environment.name === 'client',
@@ -64,22 +68,37 @@ export default defineConfig({
                   // These are used together in the site header and controls across nearly every route.
                   {
                     name: 'site-chrome',
-                    test: /\/packages\/umbrella\/dist\/(?:chunks\/)?(?:button|icon-button|link-button|header|navigation-menu(?:-item)?|theme-select|skip-link|shortcut|tooltip)(?:[./-])/,
+                    test: /(?:\/packages\/umbrella\/dist\/(?:chunks\/)?|virtual:c2n-theme\/)(?:button|icon-button|link-button|header|navigation-menu(?:-item)?|theme-select|skip-link|shortcut|tooltip|overlay)(?:$|\.js$|-[A-Za-z0-9_]{8}\.js$)/,
+                    priority: 4,
+                  },
+                  {
+                    name: 'docs-tree',
+                    test: /(?:\/packages\/umbrella\/dist\/(?:chunks\/)?|virtual:c2n-theme\/)(?:tree(?:-item)?)(?:$|\.js$|-[A-Za-z0-9_]{8}\.js$)/,
+                    priority: 4,
+                  },
+                  {
+                    name: 'site-icons',
+                    test: /\/packages\/icons\/(?:feather-icons|phosphor-icons)\/dist\/(?:icons\/(?:arrow-left|arrow-right|check|chevron-down|chevron-right|code|copy|rotate-ccw|search|sliders|sun|github|layers|x|discord-logo|refresh-cw|external-link|moon|package)\.js|chunks\/(?:feather-icon|phosphor-icon|decorate)-[\w-]+\.js)$/,
                     priority: 4,
                   },
                   // The hydration shim imports Lit HTML and ReactiveElement, but must install its hook before
                   // LitElement is evaluated. Group the lower-level internals only, leaving LitElement separate.
-                  { name: 'lit-internals', test: /\/(?:lit-html|@lit\/reactive-element)\//, priority: 4 },
+                  { name: 'lit-internals', test: /\/(?:lit-html|@lit\/reactive-element|lit\/directives|lit\/decorators)\//, priority: 4 },
+                  { name: 'lit-context', test: /\/@lit\/context\//, priority: 3 },
                   { name: 'positioning', test: /\/@floating-ui\//, priority: 3 },
-                  { name: 'core', test: /\/packages\/core\//, priority: 3 },
+                  {
+                    name: 'core',
+                    test: /\/packages\/core\/dist\/(?:dom-helper|lit-helper|element-helper|css-helper|localize|locale-helper|shortcut-helper|event-helper|live-region|submit-attempt|data-helper)\.js$/,
+                    priority: 3,
+                  },
                   { name: 'editor', test: /\/(?:@codemirror|@lezer)\//, priority: 2, entriesAware: true, entriesAwareMergeThreshold: 16_384 },
                   { name: 'charts', test: /\/(?:echarts|zrender|uplot)\//, priority: 2, entriesAware: true, entriesAwareMergeThreshold: 16_384 },
                   {
                     name: 'shared-components',
-                    test: /\/packages\/(?:umbrella|icons)\//,
+                    test: /\/packages\/umbrella\/|virtual:c2n-theme\//,
                     minShareCount: 2,
                     entriesAware: true,
-                    entriesAwareMergeThreshold: 8_192,
+                    entriesAwareMergeThreshold: 6_144,
                     maxSize: 131_072,
                   },
                 ],
