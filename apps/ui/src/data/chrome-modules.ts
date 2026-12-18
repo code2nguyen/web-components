@@ -35,7 +35,7 @@ const features: Record<string, () => Promise<unknown>> = {
 
 // Preview canvases have their own viewport-driven loaders. The site controls outside them stay usable immediately.
 for (const [tag, load] of Object.entries(features)) {
-  if ([...document.querySelectorAll(tag)].some((element) => !element.closest('.showcase, .gallery__canvas, .preview-card__canvas'))) {
+  if ([...document.querySelectorAll(tag)].some((element) => !element.closest('.showcase, .gallery__canvas, .preview-card__canvas, .sidebar__tree'))) {
     void load().catch((error) => console.error(`Could not load ${tag}`, error))
   }
 }

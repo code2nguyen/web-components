@@ -1,12 +1,19 @@
 @use './tokens.scss';
 @use './c2-theme.scss';
+@use '@fontsource-variable/inter/scss' as inter;
 
-@import '@fontsource/inter/400.css';
-@import '@fontsource/inter/500.css';
-@import '@fontsource/inter/600.css';
-@import '@fontsource/inter/700.css';
-@import '@fontsource/ibm-plex-mono/400.css';
-@import '@fontsource/ibm-plex-mono/500.css';
+// Keep the existing family name used by gallery markup and saved studio presets.
+// Fontsource supplies the subset ranges, with one variable face per script.
+@each $subset, $range in inter.$unicode {
+  @font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url('@fontsource-variable/inter/files/inter-#{$subset}-wght-normal.woff2') format('woff2');
+    unicode-range: $range;
+  }
+}
 
 *,
 *::before,

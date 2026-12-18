@@ -2,103 +2,37 @@
 import logoRef from '../assets/logo.svg?raw'
 import { rawElement } from '../utils/raw-element'
 
+const base = import.meta.env.BASE_URL
+
 // Every c2-* element in the showcase is written as raw HTML (`set:html`, `rawElement`). Written as plain tags,
 // `@astrojs/lit` server-renders them, drops their JSON and non-reflected attributes, and marks them
 // `defer-hydration`, which nothing removes outside an island: they would stay inert (no charts, no highlighting, no
 // interaction). Raw markup ships them as plain elements that the <script> below upgrades. The raw elements carry no
 // Astro scope class, hence the global style block (every selector sits under `.showcase`).
 
-const editorExample = '<c2-card>\n  <h2 slot="header">Hello</h2>\n  <c2-button>Ship it</c2-button>\n</c2-card>'
-// Raw markup like the charts: server-rendered, the editor shipped as inert text behind `defer-hydration`, so its
-// syntax highlighting (which runs in the browser) never started.
-const editorMarkup = rawElement('c2-code-editor', {
-  class: 'showcase__editor',
-  language: 'html',
-  'line-numbers': true,
-  'aria-label': 'Example markup',
-  value: editorExample,
-})
-const flowMarkup = rawElement('c2-flow', {
-  class: 'showcase__flow',
-  editable: true,
-  'aria-label': 'Design to build flow',
-  nodes: [
-    { id: 'design', label: 'Design', status: 'success' },
-    { id: 'build', label: 'Build', status: 'running' },
+// Keep the showcase light enough that every example can become live as its tile approaches the viewport.
+const barListMarkup = rawElement('c2-bar-list', {
+  'aria-label': 'Visits by channel',
+  items: [
+    { label: 'Search', value: 4620 },
+    { label: 'Direct', value: 2710 },
+    { label: 'Social', value: 1530 },
+    { label: 'Email', value: 1180 },
   ],
-  edges: [{ source: 'design', target: 'build' }],
 })
-// The charts draw on the client only. Written as plain tags, `@astrojs/lit` would server-render them empty, set
-// `data`, `legend` and `labels` as properties (gone from the HTML) and mark them `defer-hydration`, which nothing
-// removes outside an island, so they would never draw. Raw markup ships them as plain elements (see utils/raw-element.ts).
-const visitsSeries = rawElement('c2-chart-series', { field: 'visits', label: 'Visits' })
-const areaChartMarkup = rawElement(
-  'c2-area-chart',
-  {
-    class: 'showcase__chart',
-    'label-field': 'day',
-    curve: 'smooth',
-    legend: 'none',
-    data: [
-      { day: 'Mon', visits: 180 },
-      { day: 'Tue', visits: 240 },
-      { day: 'Wed', visits: 205 },
-      { day: 'Thu', visits: 315 },
-      { day: 'Fri', visits: 285 },
-      { day: 'Sat', visits: 380 },
-      { day: 'Sun', visits: 420 },
-    ],
-  },
-  visitsSeries,
-)
-const donutChartMarkup = rawElement(
-  'c2-pie-chart',
-  {
-    class: 'showcase__chart showcase__chart--donut',
-    'label-field': 'channel',
-    'inner-radius': 0.57,
-    'outer-radius': 0.82,
-    legend: 'none',
-    labels: 'none',
-    data: [
-      { channel: 'Direct', visits: 46 },
-      { channel: 'Search', visits: 32 },
-      { channel: 'Social', visits: 22 },
-    ],
-  },
-  visitsSeries,
-)
-const tableMarkup = rawElement(
-  'c2-table',
-  {
-    class: 'showcase__table',
-    'row-key': 'id',
-    stripe: true,
-    rows: [
-      { id: '1', name: 'Ada Lovelace', team: 'Design', status: 'Active' },
-      { id: '2', name: 'Grace Hopper', team: 'Engineering', status: 'Active' },
-      { id: '3', name: 'Alan Turing', team: 'Research', status: 'Away' },
-      { id: '4', name: 'Radia Perlman', team: 'Networks', status: 'Active' },
-    ],
-  },
-  [
-    rawElement('c2-table-column', { field: 'name', header: 'Name', width: '2fr' }),
-    rawElement('c2-table-column', { field: 'team', header: 'Team', width: '1.4fr' }),
-    rawElement('c2-table-column', { field: 'status', header: 'Status', width: '1fr' }),
-  ].join(''),
-)
-// Server-rendered, the stat cannot know its icon slot is empty and draws the empty icon box.
+const distributionMarkup = rawElement('c2-distribution-bar', {
+  label: 'Traffic sources',
+  items: [
+    { label: 'Direct', value: 46 },
+    { label: 'Search', value: 32 },
+    { label: 'Social', value: 22 },
+  ],
+})
 const statMarkup = rawElement(
   'c2-stat',
   { class: 'showcase__stat', value: '24.8k', label: 'Weekly visits', tone: 'positive' },
-  rawElement('c2-badge', { slot: 'trend', tone: 'success' }, '+12.4%'),
+  '<span slot="trend" class="showcase__stat-change">+12.4%</span>',
 )
-const sparklineMarkup = rawElement('c2-sparkline', {
-  'aria-label': 'Weekly visits trend',
-  type: 'area',
-  tone: 'positive',
-  data: [12.2, 15.4, 14.7, 18.3, 20.1, 19.5, 24.8],
-})
 ---
 
 <div class="showcase" aria-label="Live examples of c2n components">
@@ -161,23 +95,29 @@ const sparklineMarkup = rawElement('c2-sparkline', {
   </div>
 
   <div class="showcase__tile">
-    <span class="showcase__label">Editors</span>
-    <div class="showcase__editor-preview">
-      <pre><code>{editorExample}</code></pre>
-      <Fragment set:html={rawElement('c2-button', { class: 'showcase__button showcase__editor-activate', 'data-activate-editor': true }, 'Edit example')} />
-      <template data-preview-deferred><Fragment set:html={editorMarkup} /></template>
-    </div>
-    <Fragment set:html={flowMarkup} />
+    <span class="showcase__label">Workflow</span>
+    <Fragment
+      set:html={`<c2-steps aria-label="Deployment workflow">
+      <c2-step status="success" label="Design" trailing="12 s"></c2-step>
+      <c2-step status="success" label="Build" trailing="24 s"></c2-step>
+      <c2-step label="Test">
+        <c2-step status="success" label="Unit tests" trailing="8 s"></c2-step>
+        <c2-step status="running" label="Browser tests"></c2-step>
+      </c2-step>
+      <c2-step status="pending" label="Ship"></c2-step>
+    </c2-steps>`}
+    />
   </div>
 
   <div class="showcase__tile">
-    <span class="showcase__label">Area chart</span>
-    <Fragment set:html={areaChartMarkup} />
+    <span class="showcase__label">Bar list</span>
+    <Fragment set:html={barListMarkup} />
   </div>
 
   <div class="showcase__tile">
-    <span class="showcase__label">Donut chart</span>
-    <Fragment set:html={donutChartMarkup} />
+    <span class="showcase__label">Distribution</span>
+    <Fragment set:html={distributionMarkup} />
+    <Fragment set:html={`<c2-meter value="78" low="70" high="90" optimum="0">Storage used</c2-meter>`} />
   </div>
 
   <div class="showcase__tile">
@@ -208,27 +148,69 @@ const sparklineMarkup = rawElement('c2-sparkline', {
     <Fragment set:html={statMarkup} />
     <Fragment set:html={`<c2-rate class="showcase__rate" aria-label="Example rating" value="4.5" allow-half></c2-rate>`} />
     <div class="showcase__trend">
-      <span>Last 7 days</span>
-      <Fragment set:html={sparklineMarkup} />
+      <Fragment
+        set:html={`<c2-comparison-bar start-value="68" end-value="32" start-label="New" end-label="Returning" show-value precision="0"></c2-comparison-bar>`}
+      />
     </div>
   </div>
 
-  <div class="showcase__tile showcase__tile--wide">
-    <span class="showcase__label">Data table</span>
-    <Fragment set:html={tableMarkup} />
+  <div class="showcase__tile showcase__tile--compact">
+    <span class="showcase__label">Project details</span>
+    <Fragment
+      set:html={`<c2-description-list aria-label="Project details">
+      <c2-description-item label="Project">Design workspace</c2-description-item>
+      <c2-description-item label="Owner">Ada Lovelace</c2-description-item>
+      <c2-description-item label="Team">Engineering</c2-description-item>
+      <c2-description-item label="Status">Active</c2-description-item>
+    </c2-description-list>`}
+    />
   </div>
 
-  <div class="showcase__tile showcase__tile--wide">
-    <span class="showcase__label">Pivot table</span>
+  <div class="showcase__tile showcase__tile--compact">
+    <span class="showcase__label">Activity timeline</span>
     <Fragment
-      set:html={`<c2-pivot-table
-      class="showcase__pivot"
-      rows="region"
-      columns="quarter"
-      totals="columns"
-      values='[{"field":"orders","label":"Orders"}]'
-      data='[{"region":"Europe","quarter":"Q1","orders":948},{"region":"Europe","quarter":"Q2","orders":1007},{"region":"Europe","quarter":"Q3","orders":1046},{"region":"Europe","quarter":"Q4","orders":1155},{"region":"Americas","quarter":"Q1","orders":812},{"region":"Americas","quarter":"Q2","orders":923},{"region":"Americas","quarter":"Q3","orders":974},{"region":"Americas","quarter":"Q4","orders":1086},{"region":"Asia Pacific","quarter":"Q1","orders":685},{"region":"Asia Pacific","quarter":"Q2","orders":702},{"region":"Asia Pacific","quarter":"Q3","orders":736},{"region":"Asia Pacific","quarter":"Q4","orders":784},{"region":"Africa","quarter":"Q1","orders":416},{"region":"Africa","quarter":"Q2","orders":473},{"region":"Africa","quarter":"Q3","orders":501},{"region":"Africa","quarter":"Q4","orders":534}]'
-    ></c2-pivot-table>`}
+      set:html={`<c2-timeline layout="split" aria-label="Recent project activity">
+      <c2-timeline-item label="Design approved" timestamp="09:14" tone="success"></c2-timeline-item>
+      <c2-timeline-item label="Build complete" timestamp="10:32" tone="primary"></c2-timeline-item>
+      <c2-timeline-item label="Review scheduled" timestamp="11:00"></c2-timeline-item>
+    </c2-timeline>`}
+    />
+  </div>
+
+  <div class="showcase__tile showcase__tile--compact">
+    <span class="showcase__label">Filters</span>
+    <Fragment
+      set:html={`<div class="showcase__filters">
+      <span>Type</span>
+      <c2-chip-group aria-label="Filter by type" expandable>
+        <c2-chip selectable selected>Design</c2-chip>
+        <c2-chip selectable>Build</c2-chip>
+        <c2-chip selectable>Review</c2-chip>
+      </c2-chip-group>
+      <span>Priority</span>
+      <c2-chip-group aria-label="Filter by priority" expandable>
+        <c2-chip selectable>Low</c2-chip>
+        <c2-chip selectable selected>Medium</c2-chip>
+        <c2-chip selectable>High</c2-chip>
+      </c2-chip-group>
+    </div>`}
+    />
+  </div>
+
+  <div class="showcase__tile showcase__tile--compact">
+    <span class="showcase__label">Navigation</span>
+    <Fragment
+      set:html={`<div class="showcase__navigation">
+      <c2-breadcrumb aria-label="Documentation path">
+        <c2-link-button href="${base}/components/">Components</c2-link-button>
+        <c2-link-button href="${base}/components/button/">Button</c2-link-button>
+        <c2-link-button href="${base}/components/button/gallery/">Gallery</c2-link-button>
+      </c2-breadcrumb>
+      <div class="showcase__shortcut-rows">
+        <div><span>Search docs</span><c2-kbd>Ctrl / ⌘ K</c2-kbd></div>
+        <div><span>Close overlay</span><c2-kbd>Esc</c2-kbd></div>
+      </div>
+    </div>`}
     />
   </div>
 </div>
@@ -402,51 +384,76 @@ const sparklineMarkup = rawElement('c2-sparkline', {
         gap: 4px;
       }
     }
-    &__editor-preview {
-      box-sizing: border-box;
-      position: relative;
+    c2-steps,
+    c2-bar-list,
+    c2-distribution-bar,
+    c2-meter,
+    c2-comparison-bar,
+    c2-description-list,
+    c2-timeline {
+      display: block;
       width: 100%;
-      min-height: 130px;
-      padding: 10px 10px 34px;
-      border: 1px solid var(--site-color-outline-variant);
-      border-radius: 10px;
-      background: var(--site-color-surface);
-      pre {
-        margin: 0;
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
-        color: var(--site-color-primary);
-        font: 11px/1.4 var(--site-font-mono, ui-monospace, monospace);
+      min-width: 0;
+    }
+    c2-steps {
+      --c2-steps--border: 1px solid var(--site-color-outline-variant);
+      --c2-steps--border-radius: var(--site-radius-md);
+      --c2-step__row--padding-block: 8px;
+      --c2-step__label--font-family: var(--site-font-sans);
+      --c2-step__label--font-size: 13px;
+    }
+    c2-distribution-bar {
+      --c2-distribution-bar--gap: 8px;
+    }
+    c2-description-list {
+      --c2-description-list__grid--columns: 1;
+      --c2-description-list__grid--row-gap: 8px;
+      --c2-description-item__label--width: 64px;
+      --c2-description-item__container--column-gap: 8px;
+      --c2-description-item__label--font-size: 13px;
+      --c2-description-item__value--font-size: 13px;
+    }
+    c2-timeline {
+      --c2-timeline-item--gap: 8px;
+      --c2-timeline-item--padding-bottom: 12px;
+      --c2-timeline-item__timestamp__split--width: 40px;
+      --c2-timeline-item__label--font-size: 13px;
+    }
+    &__filters,
+    &__navigation {
+      display: grid;
+      gap: 8px;
+      width: 100%;
+      min-width: 0;
+    }
+    &__filters {
+      font-size: 12px;
+      color: var(--site-color-on-surface-muted);
+      --c2-chip__container--font-size: 12px;
+      --c2-chip__container--padding-left: 8px;
+      --c2-chip__container--padding-right: 8px;
+    }
+    &__navigation {
+      gap: 12px;
+      --c2-breadcrumb__item--font-size: 12px;
+      --c2-breadcrumb--gap: 2px;
+    }
+    &__shortcut-rows {
+      display: grid;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--site-color-on-surface-variant);
+      > div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
       }
     }
-    &__editor-activate {
-      position: absolute;
-      bottom: 6px;
-      right: 6px;
-    }
-    .showcase__editor {
-      width: 100%;
-      --c2-code-editor--min-height: 130px;
-      --c2-code-editor--font-size: 11px;
-      --c2-code-editor--line-height: 1.4;
-      --c2-code-editor--border-radius: 10px;
-      --c2-code-editor--color: var(--site-color-on-surface);
-      --c2-code-editor__theme--token-tag: var(--site-color-primary);
-      --c2-code-editor__theme--token-string: light-dark(#15803d, #4ade80);
-      --c2-code-editor__theme--token-property: light-dark(#7c3aed, #c4b5fd);
-      --c2-code-editor__theme--token-punctuation: var(--site-color-on-surface-variant);
-    }
-    .showcase__flow {
-      width: 100%;
-      --c2-flow--height: 112px;
-      --c2-flow__node--width: 84px;
-      --c2-flow__node--padding-top: 6px;
-      --c2-flow__node--padding-right: 8px;
-      --c2-flow__node--padding-bottom: 6px;
-      --c2-flow__node--padding-left: 8px;
-      --c2-flow__label--font-size: 11px;
-      --c2-flow__rank--gap: 24px;
-      --c2-flow__node--gap: 8px;
+    &__stat-change {
+      color: light-dark(#15803d, #86efac);
+      font-size: 12px;
+      font-weight: 600;
     }
     &__rate {
       --c2-rate__icon--size: 27px;
@@ -458,10 +465,10 @@ const sparklineMarkup = rawElement('c2-sparkline', {
       gap: 5px;
       color: var(--site-color-on-surface-muted);
       font-size: 11px;
-      c2-sparkline {
-        width: 100%;
-        --c2-chart--width: 100%;
-        --c2-chart--height: 55px;
+      c2-comparison-bar {
+        --c2-comparison-bar__value--font-size: 12px;
+        --c2-comparison-bar__end-segment--background-color: #8b5cf6;
+        --c2-comparison-bar__end-value--color: light-dark(#6d28d9, #c4b5fd);
       }
     }
     .showcase__stat {
@@ -498,51 +505,8 @@ const sparklineMarkup = rawElement('c2-sparkline', {
       --c2-progress__label--font-size: 12px;
       --c2-progress__value--font-size: 12px;
     }
-    .showcase__chart {
-      width: 100%;
-      height: 160px;
-      --c2-chart--width: 100%;
-      --c2-chart--height: 160px;
-      --c2-chart--padding: 0;
-      --c2-chart--border-top: none;
-      --c2-chart--border-right: none;
-      --c2-chart--border-bottom: none;
-      --c2-chart--border-left: none;
-      --c2-chart--background: transparent;
-      --c2-chart__series-1--color: var(--site-color-primary);
-      --c2-chart__area--opacity: 0.24;
-    }
-    .showcase__chart--donut {
-      --c2-chart__series-1--color: var(--site-color-primary);
-      --c2-chart__series-2--color: #8b5cf6;
-      --c2-chart__series-3--color: #16a34a;
-    }
-    &__tile--wide {
-      grid-column: span 2;
+    &__tile--compact {
       min-height: 0;
-    }
-    .showcase__table {
-      width: 100%;
-      height: 172px;
-      --c2-table__header--height: 34px;
-      --c2-table__row--height: 32px;
-      --c2-table__cell--font-size: 13px;
-    }
-    &__pivot {
-      width: 100%;
-      height: 190px;
-      max-width: 100%;
-      --c2-pivot-table--font-size: 13px;
-      --c2-pivot-table__cell--padding: 6px 13px;
-      --c2-pivot-table--max-height: none;
-      &::part(scroll) {
-        box-sizing: border-box;
-        width: 100%;
-        height: 100%;
-      }
-      &::part(table) {
-        width: 100%;
-      }
     }
     c2-avatar {
       --c2-avatar--size: 34px;
@@ -560,17 +524,23 @@ const sparklineMarkup = rawElement('c2-sparkline', {
       c2-status-light,
       c2-qr-code,
       c2-avatar,
-      c2-code-editor,
-      c2-flow,
+      c2-steps,
+      c2-step,
+      c2-bar-list,
+      c2-distribution-bar,
+      c2-meter,
+      c2-comparison-bar,
+      c2-description-list,
+      c2-description-item,
+      c2-timeline,
+      c2-timeline-item,
+      c2-chip,
+      c2-chip-group,
+      c2-breadcrumb,
+      c2-kbd,
       c2-rate,
       c2-progress,
-      c2-stat,
-      c2-sparkline,
-      c2-area-chart,
-      c2-pie-chart,
-      c2-table,
-      c2-table-column,
-      c2-pivot-table
+      c2-stat
     ):not(:defined) {
       visibility: hidden;
     }
@@ -595,16 +565,8 @@ const sparklineMarkup = rawElement('c2-sparkline', {
       width: 56px;
       height: 56px;
     }
-    .showcase__tile--wide {
-      grid-column: auto;
-    }
-    .showcase__pivot {
-      height: auto;
-      --c2-pivot-table--font-size: 11px;
-      --c2-pivot-table__cell--padding: 5px 5px;
-      &::part(scroll) {
-        height: auto;
-      }
+    .showcase__tile--compact {
+      min-height: 0;
     }
   }
 
@@ -624,48 +586,44 @@ const sparklineMarkup = rawElement('c2-sparkline', {
 <script>
   import { observePreviews } from '../utils/reveal-previews'
 
-  observePreviews(document.querySelectorAll('.showcase__tile'), {
-    'c2-avatar': [() => import('@c2n/components/avatar')],
-    'c2-badge': [() => import('@c2n/components/badge')],
-    'c2-button': [() => import('@c2n/components/button')],
-    'c2-card': [() => import('@c2n/components/card')],
-    'c2-checkbox': [() => import('@c2n/components/checkbox')],
-    'c2-area-chart': [() => import('@c2n/components/chart/area-chart')],
-    'c2-chart-series': [() => import('@c2n/components/chart/chart-series')],
-    'c2-pie-chart': [() => import('@c2n/components/chart/pie-chart')],
-    'c2-sparkline': [() => import('@c2n/components/chart/sparkline')],
-    'c2-flow': [() => import('@c2n/components/flow')],
-    'c2-pivot-table': [() => import('@c2n/components/pivot-table')],
-    'c2-progress': [() => import('@c2n/components/progress')],
-    'c2-qr-code': [() => import('@c2n/components/qr-code')],
-    'c2-rate': [() => import('@c2n/components/rate')],
-    'c2-select': [() => import('@c2n/components/select')],
-    'c2-slider': [() => import('@c2n/components/slider')],
-    'c2-stat': [() => import('@c2n/components/stat')],
-    'c2-status-light': [() => import('@c2n/components/status-light')],
-    'c2-switch': [() => import('@c2n/components/switch')],
-    'c2-table': [() => import('@c2n/components/table')],
-    'c2-text-field': [() => import('@c2n/components/text-field')],
-    'c2-list-item': [() => import('@c2n/components/list-item')],
-    'c2-table-column': [() => import('@c2n/components/table')],
-  }, '80px')
-
-  const activateEditor = document.querySelector<HTMLElement>('[data-activate-editor]')
-  activateEditor?.addEventListener('click', async () => {
-    const preview = activateEditor.closest('.showcase__editor-preview')
-    const template = preview?.querySelector<HTMLTemplateElement>('template[data-preview-deferred]')
-    if (!template || activateEditor.hasAttribute('aria-busy')) return
-    activateEditor.setAttribute('aria-busy', 'true')
-    try {
-      await import('@c2n/components/code-editor')
-      const editor = template.content.firstElementChild as HTMLElement
-      preview?.replaceWith(editor)
-      const editable = editor as HTMLElement & { updateComplete?: Promise<unknown> }
-      await editable.updateComplete
-      editable.focus()
-    } catch (error) {
-      console.error('Could not load the code editor', error)
-      activateEditor.removeAttribute('aria-busy')
-    }
-  })
+  const steps = () => import('@c2n/components/steps')
+  const descriptions = () => import('@c2n/components/description-list')
+  const timeline = () => import('@c2n/components/timeline')
+  const chips = () => import('@c2n/components/chip-group')
+  observePreviews(
+    document.querySelectorAll('.showcase__tile'),
+    {
+      'c2-avatar': [() => import('@c2n/components/avatar')],
+      'c2-badge': [() => import('@c2n/components/badge')],
+      'c2-bar-list': [() => import('@c2n/components/bar-list')],
+      'c2-breadcrumb': [() => import('@c2n/components/breadcrumb')],
+      'c2-button': [() => import('@c2n/components/button')],
+      'c2-card': [() => import('@c2n/components/card')],
+      'c2-checkbox': [() => import('@c2n/components/checkbox')],
+      'c2-chip': [chips],
+      'c2-chip-group': [chips],
+      'c2-comparison-bar': [() => import('@c2n/components/comparison-bar')],
+      'c2-description-list': [descriptions],
+      'c2-description-item': [descriptions],
+      'c2-distribution-bar': [() => import('@c2n/components/distribution-bar')],
+      'c2-kbd': [() => import('@c2n/components/kbd')],
+      'c2-list-item': [() => import('@c2n/components/list-item')],
+      'c2-link-button': [() => import('@c2n/components/link-button')],
+      'c2-meter': [() => import('@c2n/components/meter')],
+      'c2-progress': [() => import('@c2n/components/progress')],
+      'c2-qr-code': [() => import('@c2n/components/qr-code')],
+      'c2-rate': [() => import('@c2n/components/rate')],
+      'c2-select': [() => import('@c2n/components/select')],
+      'c2-slider': [() => import('@c2n/components/slider')],
+      'c2-stat': [() => import('@c2n/components/stat')],
+      'c2-status-light': [() => import('@c2n/components/status-light')],
+      'c2-steps': [steps],
+      'c2-step': [steps],
+      'c2-switch': [() => import('@c2n/components/switch')],
+      'c2-text-field': [() => import('@c2n/components/text-field')],
+      'c2-timeline': [timeline],
+      'c2-timeline-item': [timeline],
+    },
+    '80px',
+  )
 </script>

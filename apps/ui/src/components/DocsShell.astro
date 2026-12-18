@@ -1,0 +1,14 @@
+---
+import { serializeAttributes } from '../utils/raw-element'
+
+// The shell has no state that needs SSR hydration. Its slotted page is already rendered, including
+// any intentional MDX islands. Keep that markup intact and let the shell upgrade as a plain element.
+const attributes = serializeAttributes({ ...Astro.props, 'desktop-mode': 'over', 'tablet-mode': 'over' })
+const content = await Astro.slots.render('default')
+---
+
+<Fragment set:html={`<c2-side-nav${attributes}><div slot="side-nav-content" class="docs-shell__drawer"></div>${content}</c2-side-nav>`} />
+
+<script>
+  import '@c2n/components/side-nav'
+</script>

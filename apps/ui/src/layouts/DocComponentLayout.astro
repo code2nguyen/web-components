@@ -3,7 +3,7 @@ import type { MarkdownHeading } from 'astro'
 import SiteSidebar from '../components/SiteSidebar.astro'
 import Toc from '../components/Toc.astro'
 import ViewTabs from '../components/ViewTabs.astro'
-import { SideNav } from '@c2n/components/side-nav'
+import DocsShell from '../components/DocsShell.astro'
 
 interface Props {
   /** Id of the open component or icon set; also enables the Docs | Gallery | API tabs. */
@@ -38,11 +38,7 @@ const {
   /* Small screens: the sidebar lives in a c2-side-nav drawer (over mode: backdrop, focus trap, Escape, scroll lock).
      Desktop keeps the grid sidebar and the drawer stays closed. The header menu button toggles it (see the script). */
 }
-<SideNav client:load class="docs-shell" desktop-mode="over" tablet-mode="over">
-  <nav slot="side-nav-content" class="docs-shell__drawer" aria-label="Site navigation">
-    <SiteSidebar section={section} currentId={currentId} drawer />
-  </nav>
-
+<DocsShell class="docs-shell">
   <div class:list={['docs', { 'docs--wide': wide }]}>
     <aside class="docs__sidebar" id="docs-sidebar">
       <SiteSidebar section={section} currentId={currentId} />
@@ -70,7 +66,7 @@ const {
       </div>
     </article>
   </div>
-</SideNav>
+</DocsShell>
 
 <style lang="scss">
   .docs-shell {
@@ -84,7 +80,10 @@ const {
     --c2-side-nav__over--box-shadow: var(--site-elevation-3);
     --c2-side-nav__backdrop--background-color: var(--site-color-scrim);
     --c2-side-nav__backdrop--z-index: 1050;
-    &__drawer {
+    &:not(:defined) {
+      display: block;
+    }
+    :global(.docs-shell__drawer) {
       display: flex;
       flex-direction: column;
       height: 100%;
@@ -93,6 +92,9 @@ const {
         --sidebar-filter-top-space: 8px;
         padding-top: 8px;
       }
+    }
+    &:not(:defined) :global(.docs-shell__drawer) {
+      display: none;
     }
   }
 
@@ -265,7 +267,22 @@ const {
 
   const shell = document.querySelector<SideNav>('c2-side-nav.docs-shell')
   const desktopSidebar = document.querySelector<HTMLElement>('.docs__sidebar')
+  const drawer = shell?.querySelector<HTMLElement>('.docs-shell__drawer')
+  const nav = desktopSidebar?.querySelector<HTMLElement>('.sidebar__nav')
+  const mobile = matchMedia('(max-width: 959.98px)')
   const footer = document.querySelector<HTMLElement>('.site-footer')
+
+  // A single navigation tree and filter travel between the desktop rail and the overlay drawer.
+  if (shell && nav && drawer && desktopSidebar) {
+    const placeNavigation = () => {
+      const destination = mobile.matches ? drawer : desktopSidebar
+      if (nav.parentElement === destination) return
+      if (!mobile.matches && shell.matches(':defined')) shell.toggle(false)
+      destination.append(nav)
+    }
+    placeNavigation()
+    mobile.addEventListener('change', placeNavigation)
+  }
 
   // The desktop rail is fixed so the document cannot push it upward. When the footer enters the viewport, shrink the
   // rail from the bottom by exactly the visible footer height so both regions remain independently usable.
@@ -289,7 +306,11 @@ const {
 
   // The header menu button lives outside the side nav, so it cannot use `side-nav-toggle`; toggle from here.
   document.querySelectorAll('[data-toggle-sidebar]').forEach((el) => {
-    el.addEventListener('click', () => shell?.toggle())
+    el.addEventListener('click', async () => {
+      if (!shell) return
+      await customElements.whenDefined('c2-side-nav')
+      shell.toggle()
+    })
   })
 
   installStudioTrigger()

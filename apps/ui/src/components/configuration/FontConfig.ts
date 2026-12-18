@@ -25,10 +25,11 @@ import { formatLength, parseLength } from '../../utils/css-value.ts'
 // `?url` is what makes this lazy: a plain (or dynamic) `import` of the CSS gets hoisted by Vite and inlined into
 // every page's HTML, so all ten families' `@font-face` blocks would ship on every docs page. `?url` emits the
 // stylesheet as its own asset and gives us just the string; the browser fetches it only once `loadFamily` injects
-// the `<link>`. Inter and IBM Plex Mono are already loaded globally by assets/global.scss, so they are not here.
+// the `<link>`. Variable Inter is already loaded globally by assets/global.scss.
 import anonymousPro from '@fontsource/anonymous-pro/400.css?url'
 import caveat from '@fontsource/caveat/400.css?url'
 import crimsonText from '@fontsource/crimson-text/400.css?url'
+import ibmPlexMono from '@fontsource/ibm-plex-mono/400.css?url'
 import pacifico from '@fontsource/pacifico/400.css?url'
 import playfairDisplay from '@fontsource/playfair-display/400.css?url'
 import roboto from '@fontsource/roboto/400.css?url'
@@ -39,6 +40,7 @@ const ON_DEMAND_FONTS: Record<string, string> = {
   'Anonymous Pro': anonymousPro,
   Caveat: caveat,
   'Crimson Text': crimsonText,
+  'IBM Plex Mono': ibmPlexMono,
   Pacifico: pacifico,
   'Playfair Display': playfairDisplay,
   Roboto: roboto,
@@ -49,7 +51,6 @@ const ON_DEMAND_FONTS: Record<string, string> = {
 /** Families already on the page (site chrome), plus the ones fetched on demand. */
 const WEBFONTS: Record<string, true> = {
   Inter: true,
-  'IBM Plex Mono': true,
   ...(Object.fromEntries(Object.keys(ON_DEMAND_FONTS).map((family) => [family, true])) as Record<string, true>),
 }
 
