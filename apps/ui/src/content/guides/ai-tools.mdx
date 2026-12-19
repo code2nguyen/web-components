@@ -13,6 +13,8 @@ c2n provides two complementary tools for coding agents:
 
 When MCP is unavailable, the skill uses a compact bundled catalog for component discovery and reads installed packages' `custom-elements.json` manifests for exact, version-correct APIs. MCP can also run by itself, but installing both gives an agent the component facts and the conventions for applying them well.
 
+See [AI-native applications](./runtime-agents) for component compositions and an example of application-owned browser tools.
+
 ## Integrate a block
 
 Open [Notification settings](/web-components/blocks/notification-settings/), choose your framework and set the starting preferences.
@@ -292,8 +294,11 @@ Google Antigravity project `.agents/mcp_config.json` uses the same `mcpServers.c
 
 Agents that can fetch a URL but have neither the MCP server nor the skill installed can read the site itself:
 
-- [`/llms.txt`](../llms.txt) is the documentation map: every component with its tag, package, docs, API and gallery link, plus the guides, icon sets and example apps. It is generated from the same content the site renders.
-- [`/llms-full.txt`](../llms-full.txt) is the full text of the `c2n-components` skill in one document: workflow, theming, design defaults, variants, framework notes, reporting to c2n, recipes for dashboards, forms, data tables and admin panels, and the compact component catalog.
+- [`/llms.txt`](/web-components/llms.txt) is the documentation map: every component with its tag, package, docs, complete Markdown, API and gallery link, plus the guides, icon sets and example apps.
+- [`/llms-full.txt`](/web-components/llms-full.txt) is the full text of the `c2n-components` skill in one document: workflow, theming, design defaults, variants, framework notes, reporting to c2n, recipes for dashboards, forms, data tables and admin panels, and the compact component catalog.
+
+Each component and icon page also has **Copy Markdown** and **View Markdown** actions. For example, [button Markdown](/web-components/components/button/llms.txt) contains the authored guide, import and usage code, the complete manifest API and a gallery starting point. The full document is also available as the bundled MCP resource `c2n://component-markdown/button`. The reference identifies its c2n version; consult the installed manifest when an application uses a different version.
+
 
 Both files point back to the MCP server and the installed manifests for exact APIs; neither replaces them.
 

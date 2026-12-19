@@ -301,7 +301,7 @@ test('offer a retry for unavailable source and a manual copy on clipboard denial
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 })
 
-for (const id of ['notification-settings', 'validated-signup', 'chat', 'broker-chatroom'])
+for (const id of ['notification-settings', 'validated-signup', 'chat', 'broker-chatroom', 'agent-workspace'])
   test(id + ' has complete, checksummed files in every framework', async ({ request, page }) => {
     const index = await request.get('./blocks/index.json')
     const { blocks } = await index.json()
@@ -334,6 +334,7 @@ for (const id of ['notification-settings', 'validated-signup', 'chat', 'broker-c
           // Next.js needs a React ref for this non-bubbling event during hydration.
           let source = file.source
           if (file.filename === 'ValidatedSignup.tsx') source = source.replace("form.addEventListener('valid-submit', signup)", '')
+          if (file.filename === 'AgentWorkspace.tsx') source = source.replace("input.addEventListener('submit-message', listener)", '')
           // The shared signup model listens once for the form to finish its invalid-submit focus handling.
           if (id === 'validated-signup')
             source = source.replace("form.addEventListener('invalid-submit', () => form.setErrors(errors), { once: true, signal: request.signal })", '')

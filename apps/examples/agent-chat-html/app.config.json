@@ -1,0 +1,7 @@
+{
+  "title": "Release Assistant",
+  "description": "Prepare a release brief with streamed AI SDK responses, tool activity, source citations, an artifact preview and explicit approval before a simulated publish.",
+  "framework": "html",
+  "tags": ["ai-sdk", "agent", "chat", "streaming", "approval"],
+  "order": 13
+}

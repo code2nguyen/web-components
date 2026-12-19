@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { chromium, expect } from '@playwright/test'
 
 const ui = fileURLToPath(new URL('../', import.meta.url))
+const controlled = process.env.BLOCK_AGENT_CONTROLLED === '1'
 const fixtures = {
   html: '.',
   react: '../examples/trading-dashboard-react',
@@ -56,12 +57,29 @@ async function build(target, folder, block) {
     filenames.add(filename)
     write((target === 'html' ? '' : 'src/') + filename, source)
   }
+  const useHost = block === 'agent-workspace' && controlled
+  const hostImport = "import { initialHostState, createHostAction } from './agent-host'\n"
+  const reactHost = `import {useState} from 'react'
+  ${hostImport}
+  function Controlled(){
+    const [state,setState]=useState(initialHostState)
+    const [onAction]=useState(()=>createHostAction(setState))
+    return <Block { ...{state,onAction} } />
+  }`
+  if (useHost) write('src/agent-host.ts', readFileSync(join(ui, 'scripts/fixtures/agent-workspace-host.ts'), 'utf8'))
   const theme = "import '@c2n/components/theme.css'\n"
   const html = '<div id="app"></div><script type="module" src="/src/main.ts"></script>'
   write('index.html', html)
   switch (target) {
     case 'html':
       write('index.html', `<script type="module">\n${theme}</script>\n${files[0].source}`)
+      if (useHost) {
+        const script = files.find((file) => file.filename === 'agent-workspace.js').source
+        write(
+          'agent-workspace.js',
+          `import {initialHostState,createHostAction} from './src/agent-host.ts'\n${script.replace(/document\.querySelectorAll\('.agent-host'\)\.forEach.*$/, `const onAction = createHostAction(state => workspace.setState(state))\nconst workspace = mountAgentWorkspace(document.querySelector('.agent-host'), {state: initialHostState(), onAction})`)}`,
+        )
+      }
       break
     case 'react':
       write(
@@ -70,7 +88,8 @@ async function build(target, folder, block) {
           `import { StrictMode } from 'react'
        import {createRoot} from 'react-dom/client'
        import Block from './${name}'
-       createRoot(document.querySelector('#app')!).render(<StrictMode><Block /></StrictMode>)`,
+       ${useHost ? reactHost : ''}
+       createRoot(document.querySelector('#app')!).render(<StrictMode>${useHost ? '<Controlled />' : '<Block />'}</StrictMode>)`,
       )
       write('index.html', html.replace('main.ts', 'main.tsx'))
       run('tsc')
@@ -87,8 +106,12 @@ async function build(target, folder, block) {
           `import {createApp} from 'vue'
        import Block from './${name}.vue'
        ${
-         block === 'validated-signup'
-           ? `
+         block === 'agent-workspace'
+           ? useHost
+             ? `import { shallowRef, h } from 'vue'\n${hostImport}\nconst state=shallowRef(initialHostState())\nconst onAction=createHostAction(next=>state.value=next)\ncreateApp({setup:()=>()=>h(Block,{state:state.value,onAction})}).mount('#app')`
+             : `createApp(Block).mount('#app')`
+           : block === 'validated-signup'
+             ? `
        let attempts = 0
        createApp(Block, {
          loginUrl: '/team/login',
@@ -98,8 +121,8 @@ async function build(target, folder, block) {
            if (values.email !== 'new@example.com') throw new Error('Wrong email')
          }
        }).mount('#app')`
-           : block === 'broker-chatroom'
-             ? `
+             : block === 'broker-chatroom'
+               ? `
        let firstId: string | undefined
        createApp(Block, {
          async onSend(message: {id:string, type:string}) {
@@ -110,8 +133,8 @@ async function build(target, folder, block) {
            if (message.type === 'text' && message.id !== firstId) throw new Error('Wrong retry')
          }
        }).mount('#app')`
-             : block === 'chat'
-               ? `
+               : block === 'chat'
+                 ? `
        let failedId: string | undefined
        createApp(Block, {
          async onSend(message: {id:string}, signal: AbortSignal) {
@@ -123,7 +146,7 @@ async function build(target, folder, block) {
            return {id: 'reply', text: 'Received', mine: false, time: '10:32'}
          }
        }).mount('#app')`
-               : `
+                 : `
        // Exercise the same integration an agent would make with an existing service.
        let first = true
        createApp(Block, {
@@ -151,16 +174,31 @@ async function build(target, folder, block) {
         'src/main.ts',
         `import {bootstrapApplication} from '@angular/platform-browser'
        import {${name}Component} from './${block}.component'
-       bootstrapApplication(${name}Component)`,
+       ${
+         useHost
+           ? `import {Component, signal} from '@angular/core'
+${hostImport}
+@Component({selector:'app-host',imports:[${name}Component],template:'<app-${block} [state]="state()" [onAction]="onAction" />'})
+class Host { state=signal(initialHostState()); onAction=createHostAction(next=>this.state.set(next)) }
+bootstrapApplication(Host)`
+           : `bootstrapApplication(${name}Component)`
+       }`,
       )
-      write('src/index.html', `<!doctype html><html><head></head><body><app-${block}></app-${block}></body></html>`)
+      write('src/index.html', `<!doctype html><html><head></head><body>${useHost ? '<app-host></app-host>' : `<app-${block}></app-${block}>`}</body></html>`)
       run('ng', 'build')
       return 'dist'
     }
     case 'lit':
       // The fixture uses apps/ui's node_modules. Vite itself is pinned at the workspace root.
       write('tsconfig.json', JSON.stringify({ ...config, files: [resolve(ui, '../../node_modules/vite/client.d.ts')] }))
-      write('src/main.ts', theme + `import './${block}'`)
+      write(
+        'src/main.ts',
+        theme +
+          `import './${block}'` +
+          (useHost
+            ? `\n${hostImport}\nconst workspace=document.querySelector('app-${block}')! as import('./${block}').AgentWorkspace\nworkspace.state=initialHostState()\nworkspace.onAction=createHostAction(next=>workspace.state=next)`
+            : ''),
+      )
       write('index.html', `<app-${block}></app-${block}>` + html)
       run('tsc')
       break
@@ -168,7 +206,16 @@ async function build(target, folder, block) {
       write('astro.config.mjs', "import lit from '@astrojs/lit'\nexport default {integrations: [lit()]}")
       write(
         'src/pages/index.astro',
-        `---\n${theme}import Block from '../${name}.astro'\n---\n<html lang="en"><head><meta charset="utf-8" /></head><body><Block /><Block /></body></html>`,
+        `---\n${theme}import Block from '../${name}.astro'\n---\n<html lang="en"><head><meta charset="utf-8" /></head><body><Block /><Block />${
+          useHost
+            ? `<script>
+import {initialHostState, createHostAction} from '../agent-host'
+const island=document.querySelector('astro-island')!
+const connect=()=>{const workspace=island.querySelector('app-${block}')! as import('../${block}').AgentWorkspace; workspace.state=initialHostState();workspace.onAction=createHostAction(next=>workspace.state=next)}
+if(island.hasAttribute('ssr')) island.addEventListener('astro:hydrate',connect,{once:true}); else connect()
+</script>`
+            : ''
+        }</body></html>`,
       )
       run('astro', 'build')
       return 'dist'
@@ -191,14 +238,16 @@ async function build(target, folder, block) {
         'src/routes/+page.svelte',
         `<script lang="ts">\n${theme}import Block from '../${name}.svelte'
         ${
-          block === 'chat'
-            ? `let first = true
+          useHost
+            ? `import {initialHostState,createHostAction} from '../agent-host'\nlet hostState=$state.raw(initialHostState())\nconst onAction=createHostAction(next=>hostState=next)\n</script><Block state={hostState} {onAction} />`
+            : block === 'chat'
+              ? `let first = true
           async function onSend() {
             if (first) { first = false; throw new Error('Offline') }
             return {id: 'reply', text: 'Received', mine: false, time: '10:32'}
           }
           </script><Block {onSend} />`
-            : '</script><Block/>'
+              : '</script><Block/>'
         }`,
       )
       run('svelte-kit', 'sync')
@@ -210,7 +259,12 @@ async function build(target, folder, block) {
         'src/app/layout.tsx',
         theme + "export default function Layout({children}:{children:React.ReactNode}) {return <html lang='en'><body>{children}</body></html>}",
       )
-      write('src/app/page.tsx', `import Block from '../${name}';export default function Page(){return <Block/>}`)
+      write(
+        'src/app/page.tsx',
+        useHost
+          ? `'use client'\nimport Block from '../${name}'\n${reactHost.replace("'./agent-host'", "'../agent-host'")}\nexport default Controlled`
+          : `import Block from '../${name}';export default function Page(){return <Block/>}`,
+      )
       run('next', 'build', '--webpack')
       return 'out'
   }
@@ -427,6 +481,52 @@ async function checkBrokerChatroom(page, target) {
   if (target === 'astro') await expect(page.locator('.broker-chatroom').last().locator('c2-chat-message')).toHaveCount(11)
 }
 
+async function checkAgentWorkspace(page, target) {
+  const panel = page.locator('.agent-workspace').first()
+  await expect(panel).toBeVisible()
+  const input = panel.getByRole('textbox', { name: 'Message to release assistant' })
+  if (controlled) {
+    await expect(panel.getByText('Host connected.', { exact: true })).toBeVisible()
+    await input.fill('Wait for reply')
+    await input.press('Enter')
+    await panel.getByRole('button', { name: 'Stop', exact: true }).click()
+    await expect(panel.getByText('Stopped', { exact: true })).toBeVisible()
+    await expect(input).toBeFocused()
+    await panel.getByRole('button', { name: 'Retry' }).click()
+    await expect(panel.getByText('Host draft', { exact: true })).toBeVisible()
+    await panel.getByRole('button', { name: 'Decline', exact: true }).click()
+    await expect(panel.getByText('Host declined.', { exact: true })).toBeVisible()
+    await expect(input).toBeFocused()
+    await panel.getByRole('button', { name: 'New conversation' }).click()
+    await input.fill('Prepare a release brief')
+    await input.press('Enter')
+    await panel.getByRole('button', { name: 'Approve', exact: true }).click()
+    await expect(panel.getByText('Host approved.', { exact: true })).toBeVisible()
+    await expect(input).toBeFocused()
+    if (target === 'astro') await expect(page.locator('.agent-workspace').last().locator('c2-chat-message')).toHaveCount(0)
+    return
+  }
+  await input.fill('Prepare a release brief')
+  await input.press('Enter')
+  await expect(panel.getByRole('button', { name: 'Approve', exact: true })).toBeEnabled()
+  await expect(panel.locator('.agent-artifact')).toBeVisible()
+  await expect(panel.getByText('Used 3 sources', { exact: true })).toBeVisible()
+  await panel.locator('c2-citation-list summary').click()
+  await expect(panel.getByText('REL-21', { exact: true })).toBeVisible()
+  await panel.locator('c2-citation-list summary').click()
+  if (target === 'astro') await expect(page.locator('.agent-workspace').last().locator('c2-chat-message')).toHaveCount(0)
+  await panel.getByRole('button', { name: 'Approve', exact: true }).click()
+  await expect(panel.getByText('The preview brief was approved.', { exact: true })).toBeVisible()
+  await expect(input).toBeFocused()
+  await panel.getByRole('button', { name: 'New conversation' }).click()
+  await input.fill('fail')
+  await input.press('Enter')
+  await panel.getByRole('button', { name: 'Retry' }).click()
+  await panel.getByRole('button', { name: 'Decline', exact: true }).click()
+  await expect(panel.getByText('Publication declined. The draft stays available.', { exact: true })).toBeVisible()
+  await expect(panel.locator('c2-chat-message[align="right"]')).toHaveCount(1)
+}
+
 async function check(browser, root, target, block) {
   const page = await browser.newPage()
   page.setDefaultTimeout(5000)
@@ -445,12 +545,25 @@ async function check(browser, root, target, block) {
     if (target === 'astro') {
       const html = readFileSync(join(root, 'index.html'), 'utf8')
       expect(html).toContain('<astro-island')
-      expect(html).toContain(block === 'validated-signup' ? 'Create your account' : block === 'notification-settings' ? 'Weekly digest' : 'Maya Chen')
+      expect(html).toContain(
+        block === 'agent-workspace'
+          ? 'Release assistant'
+          : block === 'validated-signup'
+            ? 'Create your account'
+            : block === 'notification-settings'
+              ? 'Weekly digest'
+              : 'Maya Chen',
+      )
       expect(html).toContain('shadowrootmode="open"')
     }
     await page.goto('https://consumer.test/')
     // Both server-rendered islands expose controls before the client attaches their listeners.
     if (target === 'astro') await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
+    if (block === 'agent-workspace') {
+      await checkAgentWorkspace(page, target)
+      expect(errors).toEqual([])
+      return
+    }
     if (block === 'validated-signup') {
       await checkSignup(page, target)
       expect(errors).toEqual([])
@@ -508,7 +621,7 @@ async function check(browser, root, target, block) {
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
 try {
-  for (const block of ['validated-signup', 'broker-chatroom', 'chat', 'notification-settings']) {
+  for (const block of ['agent-workspace', 'validated-signup', 'broker-chatroom', 'chat', 'notification-settings']) {
     if (process.env.BLOCK && process.env.BLOCK !== block) continue
     for (const target of Object.keys(fixtures)) {
       if (process.argv.length > 2 && !process.argv.slice(2).includes(target)) continue

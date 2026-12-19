@@ -109,9 +109,49 @@ import { Kbd } from '@c2n/components/kbd'
 
 </GalleryGrid>
 
-## Language
+## Search and ranking
 
 <CommandExamplesRuntime />
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Fuzzy and ranked
+<c2-command search-mode="fuzzy" query="set" client:only="lit">
+  <c2-command-group heading="Account">
+    <c2-command-item value="reset">Reset profile</c2-command-item>
+    <c2-command-item value="open">Open Settings</c2-command-item>
+  </c2-command-group>
+  <c2-command-group heading="Preferences">
+    <c2-command-item value="settings">Settings</c2-command-item>
+    <c2-command-item value="set">Set<span slot="description">Set up a profile</span></c2-command-item>
+    <c2-command-item value="notifications">Notifications</c2-command-item>
+  </c2-command-group>
+  <span slot="footer">Try “os” or “set”</span>
+</c2-command>
+```
+
+```html tag=MdxCodeBlock,label=Custom scoring
+<c2-command data-command-example="custom-score" query="report" client:only="lit">
+  <c2-command-item value="report-monthly">Monthly report</c2-command-item>
+  <c2-command-item value="report-quarterly">Quarterly report<span slot="description">Recently used</span></c2-command-item>
+  <c2-command-item value="report-annual">Annual report</c2-command-item>
+  <c2-command-item value="settings">Settings</c2-command-item>
+</c2-command>
+```
+
+</GalleryGrid>
+
+```ts tag=CodeBlock
+import type { Command } from '@c2n/components/command'
+
+const palette = document.querySelector<Command>('[data-command-example="custom-score"]')!
+palette.scoreItem = ({ query, item }) => {
+  if (!item.searchText.includes(query.toLowerCase())) return 0
+  return item.value === 'report-quarterly' ? 2 : 1
+}
+```
+
+## Language
 
 <GalleryGrid min="300">
 

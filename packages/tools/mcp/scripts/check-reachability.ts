@@ -20,6 +20,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Registry } from '../src/registry-types.ts'
+import { loadComponentMarkdown } from '../src/registry.ts'
+import { missingMarkdownApi } from '../src/component-markdown.ts'
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const repoRoot = resolve(packageRoot, '../../..')
@@ -34,6 +36,7 @@ if (!existsSync(registryFile)) {
   process.exit(1)
 }
 const registry = JSON.parse(readFileSync(registryFile, 'utf8')) as Registry
+const { c2nVersion: markdownVersion, documents } = loadComponentMarkdown()
 
 const failing = new Map<string, string[]>()
 for (const entry of Object.values(registry.components)) {
@@ -42,6 +45,18 @@ for (const entry of Object.values(registry.components)) {
   const docsPage = join(contentRoot, isIconSet ? 'icons' : 'components', `${entry.id}.mdx`)
   if (entry.status !== 'stable') problems.push('no docs page: the registry marks it undocumented and /llms.txt does not list it')
   else if (!existsSync(docsPage)) problems.push(`no page at ${docsPage.slice(repoRoot.length + 1)}: not on the docs site or in /llms.txt`)
+  if (entry.status === 'stable') {
+    const expectedUrl = `${entry.docsUrl.replace(/\/$/, '')}/llms.txt`
+    const markdown = documents[entry.id]
+    if (entry.markdownUrl !== expectedUrl) problems.push('missing or incorrect Markdown documentation URL')
+    if (!markdown?.startsWith('# ') || !markdown.includes('## API reference') || !markdown.includes(`documentation for c2n ${registry.c2nVersion}`))
+      problems.push('missing or incomplete generated Markdown reference')
+    if (markdownVersion !== registry.c2nVersion) problems.push('generated Markdown version does not match the registry')
+    if (markdown) {
+      const missing = missingMarkdownApi(entry, markdown)
+      if (missing.length) problems.push(`Markdown API missing ${missing.length} entries: ${missing.slice(0, 6).join(', ')}`)
+    }
+  }
   if (!entry.description.trim()) problems.push('docs page has no `description`')
   if ((entry.intents?.length ?? 0) < MIN_INTENTS)
     problems.push(`${entry.intents?.length ?? 0} intents (at least ${MIN_INTENTS}; \`TODO:\` placeholders do not count)`)
@@ -64,5 +79,5 @@ if (errors.length) {
 }
 const known = Object.keys(KNOWN).length
 console.log(
-  `[reachability] ${Object.keys(registry.components).length - known} components reachable through MCP and /llms.txt${known ? `, ${known} known exception(s)` : ''}`,
+  `[reachability] ${Object.keys(registry.components).length - known} components reachable through MCP, /llms.txt and their Markdown references${known ? `, ${known} known exception(s)` : ''}`,
 )

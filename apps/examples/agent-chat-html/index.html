@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Release assistant · AI SDK example</title>
+    <script>
+      const theme = new URLSearchParams(location.search).get('theme')
+      if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+    </script>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="top">
+        <div>
+          <h1>Release assistant</h1>
+          <p>AI SDK 7 · c2n components · deterministic local model</p>
+        </div>
+        <div class="demo-controls">
+          <c2-button id="fail-next">Simulate next error</c2-button>
+          <c2-button id="theme-toggle" aria-label="Switch color theme">Dark mode</c2-button>
+        </div>
+      </header>
+      <p class="demo-note">
+        Try asking for a release brief. The demo reads three local release tickets, drafts a note and asks for approval before publishing to an in-memory log.
+        No external model or publishing service is called.
+      </p>
+      <app-agent-workspace id="workspace"></app-agent-workspace>
+    </main>
+  </body>
+</html>

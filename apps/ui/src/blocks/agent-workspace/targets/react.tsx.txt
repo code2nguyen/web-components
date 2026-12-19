@@ -1,0 +1,136 @@
+'use client'
+import { useEffect, useRef, useState } from 'react'
+import '@c2n/components/react'
+import './agent-workspace.css'
+/* model */
+
+export default function AgentWorkspace({ state, initial, onAction }: WorkspaceOptions) {
+  const [local, setLocal] = useState(() => initial ?? initialState())
+  const view = state ?? local
+  const latest = useRef(view)
+  latest.current = view
+  const [demo] = useState(() => createPreview(() => latest.current, setLocal))
+  useEffect(() => () => demo.cancel(), [demo])
+  const composer = useRef<HTMLElementTagNameMap['c2-chat-input']>(null)
+  const action = (action: WorkspaceAction) => {
+    if (action.type === 'approve' || action.type === 'stop' || action.type === 'retry') composer.current?.focus()
+    if (onAction) onAction(action)
+    else demo.dispatch(action)
+  }
+  const submit = useRef<(event: Event) => void>(() => {})
+  submit.current = (event) => {
+    const text = (event as CustomEvent<string>).detail.trim()
+    if (!canSend(view) || !text) event.preventDefault()
+    else action({ type: 'send', text })
+  }
+  // React's server hydration does not reliably attach a non-standard custom event prop.
+  useEffect(() => {
+    const input = composer.current!
+    const listener = (event: Event) => submit.current(event)
+    input.addEventListener('submit-message', listener)
+    return () => input.removeEventListener('submit-message', listener)
+  }, [])
+  return (
+    <section className="agent-workspace" aria-label="Agent workspace">
+      <header className="agent-header">
+        <div>
+          <h2>Release assistant</h2>
+          <p>Prepare a release brief and review the proposed publication.</p>
+        </div>
+        <div className="agent-actions">
+          <c2-badge tone={view.status === 'approval' ? 'warning' : 'neutral'}>{statusLabel[view.status]}</c2-badge>
+          <c2-button onClick={() => action({ type: 'reset' })}>New conversation</c2-button>
+        </div>
+      </header>
+      <div className="agent-grid">
+        <section className="agent-chat" aria-label="Conversation">
+          <c2-chat-message-list label="Conversation with release assistant">
+            <div className="agent-empty" slot="empty">
+              <strong>What should we release?</strong>
+              <span>Ask for a release brief. Review it before publishing.</span>
+            </div>
+            {view.messages.map((entry) => (
+              <c2-chat-message key={entry.id} align={entry.role === 'user' ? 'right' : 'left'}>
+                <span slot="title">{entry.role === 'user' ? 'You' : 'Release assistant'}</span>
+                <div className={'agent-message ' + (entry.role === 'user' ? 'user' : '')}>
+                  {entry.role === 'user' ? entry.text : <c2-markdown value={entry.text} streaming={entry.streaming ?? false} image-policy="click" />}
+                </div>
+              </c2-chat-message>
+            ))}
+          </c2-chat-message-list>
+          <footer className="agent-composer">
+            <div className="agent-status" role="status">
+              {view.status === 'running' ? (
+                <>
+                  <c2-spinner label="Working" />
+                  Preparing the response… <c2-button onClick={() => action({ type: 'stop' })}>Stop</c2-button>
+                </>
+              ) : (
+                <>
+                  {view.error ??
+                    (view.status === 'approval' ? 'Review the proposed action in Activity.' : view.status === 'stopped' ? 'Response stopped.' : '')}
+                  {(view.status === 'error' || view.status === 'stopped') && <c2-button onClick={() => action({ type: 'retry' })}>Retry</c2-button>}
+                </>
+              )}
+            </div>
+            <c2-chat-input aria-label="Message to release assistant" placeholder="Ask for a release brief…" ref={composer}>
+              <span slot="toolbar">Enter to send · Shift + Enter for a new line</span>
+            </c2-chat-input>
+          </footer>
+        </section>
+        <aside className="agent-side" aria-label="Activity and artifact">
+          <section className="agent-panel">
+            <h3>Activity</h3>
+            {view.activity.length ? (
+              <c2-steps aria-label="Tool progress">
+                {view.activity.map((item) => (
+                  <c2-step key={item.id} label={item.label} status={stepStatus(item)} />
+                ))}
+              </c2-steps>
+            ) : (
+              <p className="agent-muted">Tool activity will appear here.</p>
+            )}
+            {view.activity.map((item) => (
+              <div key={item.id}>
+                <c2-details className="agent-tool" label={item.label}>
+                  <c2-badge slot="header-content" tone={activityTone[item.status]}>
+                    {activityLabel[item.status]}
+                  </c2-badge>
+                  <c2-code-viewer language="json" code={item.detail ?? 'Waiting for tool input…'} wrap copyable />
+                </c2-details>
+                {item.status === 'approval' && item.approvalId && (
+                  <c2-card className="agent-approval">
+                    <strong>Approve {item.label}?</strong>
+                    <p>Review the draft below. This action only publishes after your approval.</p>
+                    <div className="agent-actions">
+                      <c2-button disabled={view.status !== 'approval'} onClick={() => action({ type: 'approve', id: item.approvalId!, approved: true })}>
+                        Approve
+                      </c2-button>
+                      <c2-button disabled={view.status !== 'approval'} onClick={() => action({ type: 'approve', id: item.approvalId!, approved: false })}>
+                        Decline
+                      </c2-button>
+                    </div>
+                  </c2-card>
+                )}
+              </div>
+            ))}
+          </section>
+          <section className="agent-panel">
+            <h3>Release brief</h3>
+            {view.artifact ? (
+              <div className="agent-artifact" aria-label={view.artifact.title}>
+                <c2-markdown value={view.artifact.markdown} image-policy="click" />
+                <c2-citation-list sources={view.artifact.sources} />
+                <c2-details label="Markdown source">
+                  <c2-code-viewer code={view.artifact.markdown} language="markdown" wrap copyable />
+                </c2-details>
+              </div>
+            ) : (
+              <p className="agent-muted">A draft appears here when the assistant prepares one.</p>
+            )}
+          </section>
+        </aside>
+      </div>
+    </section>
+  )
+}

@@ -63,7 +63,11 @@ const rowOf = (element: Element): ListItem | undefined => findWrapped(element, (
  * trigger through `--c2-select__button--*`. The select has no intrinsic width: give the host a `width` (or place it in
  * a grid/flex cell) and the trigger fills it.
  *
- * Keyboard: Enter, Space, ArrowDown or ArrowUp on the trigger opens the dropdown and moves focus to the selected
+ * Keyboard: typing on a closed single-select trigger selects a matching option by its label without opening the
+ * dropdown. Repeated letters cycle through matches; letters typed within 600 ms form a prefix (case and accents
+ * ignored). Disabled options are skipped. With `multiple`, typing opens the dropdown and focuses the match instead;
+ * with `searchable`, typing opens the search field and starts its query. Enter, Space, ArrowDown or ArrowUp on the
+ * trigger opens the dropdown and moves focus to the selected
  * option (else the first); without `searchable`, an arrow pressed before the dropdown finishes opening already moves
  * from that option, and with it, focus goes to the search field and an early ArrowDown on to the first match. The
  * list then takes arrows, Home/End and typeahead; Enter or Space picks, and reopening starts from the option picked.
@@ -360,6 +364,9 @@ export class Select extends LitElement {
   /** Times the display text was looked up again because a selected item had no label yet. */
   private displayRetries = 0
 
+  private typeahead = ''
+  private typeaheadUntil = 0
+
   /** The `data` of each selected row, in the order of `value`, as the last `selection-change` reported it. */
   data: unknown[] = []
 
@@ -376,6 +383,7 @@ export class Select extends LitElement {
 
   override disconnectedCallback() {
     this.childObserver?.disconnect()
+    this.resetTypeahead()
     this.removeEventListener('click', this.handleHostActivation)
     super.disconnectedCallback()
   }
@@ -412,25 +420,70 @@ export class Select extends LitElement {
 
   private onButtonBlur(): void {
     this.focused = false
-    this.button.removeEventListener('keydown', this.onKeydown)
+    this.resetTypeahead()
   }
 
   private onKeydown = (event: KeyboardEvent): void => {
     this.focused = true
-    if (event.code !== 'ArrowDown' && event.code !== 'ArrowUp') {
+    if (event.defaultPrevented || isComposingKey(event) || this.readonly || this.effectiveDisabled) return
+    const showing = this.menu.matches(':popover-open')
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      this.resetTypeahead()
+      event.preventDefault()
+      if (showing) {
+        // The native toggle event runs in a later task. An arrow in between is already navigation.
+        if (!this.open) this.navigateBeforeToggle(event)
+        // The app opened the dropdown while focus was elsewhere: enter it on the selected option.
+        else (this.searchable ? this.searchInput : this.focusedOption())?.focus()
+      } else this.toggle(true)
+      return
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey || Array.from(event.key).length !== 1 || event.key === ' ') {
+      this.resetTypeahead()
       return
     }
     event.preventDefault()
-    if (this.menu.matches(':popover-open') && !this.readonly && !this.effectiveDisabled) {
-      // The popover opens synchronously, but its toggle event (which sets `open` and hands focus to the list) runs in
-      // a later task. An arrow that reaches the trigger in between is already navigation, not another request to open.
-      if (!this.open) this.navigateBeforeToggle(event)
-      // Already open (the app set `open` while focus was elsewhere): an arrow on the trigger enters the dropdown, on
-      // the selected option, as it does when it opens it.
-      else (this.searchable ? this.searchInput : this.focusedOption())?.focus()
+    if (this.searchable) {
+      if (!showing) this.toggle(true)
+      this.setQuery(showing ? this.query + event.key : event.key)
+      this.searchInput?.focus()
       return
     }
-    this.toggle(true)
+    this.handleTypeahead(event.key, showing)
+  }
+
+  private resetTypeahead() {
+    this.typeahead = ''
+    this.typeaheadUntil = 0
+  }
+
+  /** A closed single select behaves like a native select: typeahead changes its value and keeps the trigger focused. */
+  private handleTypeahead(key: string, showing: boolean) {
+    const character = fold(key)
+    if (!character) return
+    const now = performance.now()
+    const previous = now < this.typeaheadUntil ? this.typeahead : ''
+    this.typeahead = previous === character ? character : previous + character
+    this.typeaheadUntil = now + 600
+
+    const rows = this.visibleRows()
+    const current = rows.findIndex((row) => this.value.includes(row.value))
+    const start = Math.max(this.typeahead === character ? current + 1 : current, 0)
+    const ordered = [...rows.slice(start), ...rows.slice(0, start)]
+    const match = ordered.find((row) => this.foldedText(row).startsWith(this.typeahead))
+    if (!match) return
+
+    if (showing || this.multiple) {
+      if (!showing) this.toggle(true)
+      this.focusRow(match)
+    } else if (this.value.length !== 1 || this.value[0] !== match.value) {
+      this.handleSelectionChange(
+        new CustomEvent<SelectionChangeEventDetail>('selection-change', {
+          cancelable: true,
+          detail: { value: [match.value], data: [match.data] },
+        }),
+      )
+    }
   }
 
   /**
@@ -445,9 +498,10 @@ export class Select extends LitElement {
       if (event.key === 'ArrowDown') this.handleSearchKeydown(event)
       return
     }
-    const current = this.focusedOption()
-    if (!current) return
     const rows = this.visibleRows()
+    const active = this.activeInTree
+    const current = active instanceof ListItem && rows.includes(active) ? active : this.focusedOption()
+    if (!current) return
     const index = rows.indexOf(current)
     const next = index < 0 ? current : (rows[index + (event.key === 'ArrowDown' ? 1 : -1)] ?? current)
     this.focusRow(next)
@@ -472,10 +526,6 @@ export class Select extends LitElement {
     if (value == false && this.menu.matches(':popover-open')) {
       return this.menu.hidePopover()
     }
-  }
-
-  private onButtonFocus(): void {
-    this.button.addEventListener('keydown', this.onKeydown)
   }
 
   private prepareGetDisplayText() {
@@ -565,6 +615,7 @@ export class Select extends LitElement {
   private handleOverlayToggle(event: Event) {
     const toggleEvent = event as ToggleEvent
     this.open = toggleEvent.newState == 'open'
+    this.resetTypeahead()
     // However it opened (a click, Enter, an arrow key, `open`), the list takes focus so its own keyboard handling —
     // arrows, Home/End, typeahead, Enter — picks an option. Only while the trigger still holds focus: an app that
     // opened the select from elsewhere keeps its focus.
@@ -604,9 +655,9 @@ export class Select extends LitElement {
   /** The options the search leaves visible and enabled, in order: where the keyboard may go. `all` keeps the hidden ones. */
   private visibleRows(all = false): ListItem[] {
     return (this.listItemSlot?.assignedElements({ flatten: true }) ?? [])
-      .filter((element) => all || !this.hiddenRows.has(element))
+      .filter((element) => all || (!this.hiddenRows.has(element) && !element.hasAttribute('hidden')))
       .map(rowOf)
-      .filter((row): row is ListItem => !!row && (all || !row.disabled))
+      .filter((row): row is ListItem => !!row && (all || (!row.disabled && !row.hidden)))
   }
 
   private handleSearchKeydown(event: KeyboardEvent) {
@@ -759,6 +810,15 @@ export class Select extends LitElement {
     window.addEventListener('pointerup', () => (this.pointerOnTrigger = false), { once: true })
   }
 
+  /** WebKit does not focus a button when clicked. A user's activation must still transfer focus to the dropdown. */
+  private handleTriggerClick(event: MouseEvent) {
+    if (!event.isTrusted || this.effectiveDisabled || this.focusIsOnTrigger()) return
+    // When closing, focusing the trigger must not let the option's focusout toggle it before the native click does.
+    this.restoringFocus = true
+    this.button.focus({ preventScroll: true })
+    this.restoringFocus = false
+  }
+
   private restoringFocus = false
 
   private swallowSpaceKeyup = (event: KeyboardEvent): void => {
@@ -797,16 +857,12 @@ export class Select extends LitElement {
     return !!active && this.contains(active)
   }
 
-  /**
-   * The row holding the list's roving tabindex: the selected one, else the first enabled one. Falls back to picking it
-   * here when the list has not given any row the tabindex yet (rows replaced just before opening).
-   */
+  /** Open a single select at its current value, even if a previous visit left a different row in the Tab order. */
   private focusedOption(): ListItem | undefined {
-    const rows = (this.listItemSlot?.assignedElements({ flatten: true }) ?? [])
-      .map((slotItem) => (slotItem instanceof ListItem ? slotItem : slotItem.firstElementChild))
-      .filter((row): row is ListItem => row instanceof ListItem)
-    const enabled = rows.filter((row) => !row.disabled)
-    return rows.find((row) => row.tabIndex === 0) ?? enabled.find((row) => this.value.includes(row.value)) ?? enabled[0]
+    const enabled = this.visibleRows()
+    const selected = enabled.find((row) => this.value.includes(row.value))
+    const roving = enabled.find((row) => row.tabIndex === 0)
+    return (this.multiple ? (roving ?? selected) : (selected ?? roving)) ?? enabled[0]
   }
 
   protected override willUpdate(changedProperties: PropertyValueMap<this>): void {
@@ -950,7 +1006,8 @@ export class Select extends LitElement {
         popovertarget=${this.readonly || this.effectiveDisabled ? nothing : 'menu-overlay'}
         class="button"
         @blur=${this.onButtonBlur}
-        @focus=${this.onButtonFocus}
+        @keydown=${this.onKeydown}
+        @click=${this.handleTriggerClick}
         @pointerdown=${this.handleTriggerPointerDown}
         ?disabled=${this.effectiveDisabled}
       >

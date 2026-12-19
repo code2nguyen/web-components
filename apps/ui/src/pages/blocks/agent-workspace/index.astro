@@ -1,0 +1,18 @@
+---
+import BlockPage from '../../../components/BlockPage.astro'
+import AgentWorkspacePreview from '../../../components/AgentWorkspacePreview.astro'
+import { agentWorkspace as block } from '../../../blocks/catalog'
+const base = import.meta.env.BASE_URL
+---
+<BlockPage {block} hint="ask about the conversation, tools, approval and streaming">
+  <AgentWorkspacePreview />
+  <Fragment slot="connect">
+    <h3>3. Connect the workspace</h3>
+    <p>Try a release brief in the local preview. Type <code>fail</code> to simulate a response error, then retry. Approve or decline the proposed action to finish the interaction.</p>
+    <p>Supply <code>state</code> and <code>onAction</code> from your application. Model messages, tool states, pending approvals and artifacts use ordinary data. The local preview is a scripted fixture; your application supplies transport, model calls, domain validation, authorization and persistence.</p>
+    <p>The <a href={base + '/examples/agent-chat-html/'}>Release Assistant example</a> demonstrates the same UI with the Vercel AI SDK agent loop and deterministic provider.</p>
+  </Fragment>
+</BlockPage>
+<script>
+  import '../../../blocks/agent-workspace/page'
+</script>

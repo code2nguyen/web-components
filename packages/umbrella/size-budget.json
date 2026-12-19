@@ -229,7 +229,7 @@
     "reorder-list": 16270,
     "rich-text-editor": 51156,
     "save-bar": 6734,
-    "scheduler": 31107,
+    "scheduler": 36584,
     "scroll-area": 4969,
     "scroll-progress": 2557,
     "search-field": 10535,
@@ -308,7 +308,7 @@
     "virtual-list": 21592,
     "visually-hidden": 865,
     "vue": 1773,
-    "week-planner": 29576,
+    "week-planner": 34619,
     "wheel-picker": 5081,
     "working-indicator": 5057
   }

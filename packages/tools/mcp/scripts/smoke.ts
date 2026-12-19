@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { loadRegistry } from '../src/registry.ts'
+import { loadRegistry, loadComponentMarkdown } from '../src/registry.ts'
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const entry = process.argv[2] ?? join(packageRoot, 'src/cli.ts')
@@ -179,6 +179,15 @@ const themeResource = await client.readResource({ uri: 'c2n://theme' })
 assert(JSON.parse((themeResource.contents[0] as { text: string }).text).tokens.length > 20, 'theme resource lacks tokens')
 const componentResource = await client.readResource({ uri: 'c2n://components/c2-checkbox' })
 assert((componentResource.contents[0] as { text: string }).text.includes('"id": "checkbox"'), 'component resource wrong')
+const markdownResource = await client.readResource({ uri: 'c2n://component-markdown/table' })
+const fullTable = (markdownResource.contents[0] as { text: string }).text
+assert(fullTable === loadComponentMarkdown().documents.table, 'Markdown resource must return the exact complete document')
+assert(fullTable.length > 16_000 && fullTable.includes('## API reference'), 'table Markdown is unexpectedly incomplete')
+assert(table.includes('/components/table/llms.txt') && table.includes('c2n://component-markdown/table'), 'get_component does not link to the full Markdown')
+assert(
+  resources.some((resource) => resource.uri === 'c2n://component-markdown/table'),
+  'Markdown resource is undiscoverable',
+)
 
 await client.close()
 
@@ -230,6 +239,51 @@ try {
     const events = result.match(/^\s+events: (.*)$/m)?.[1].split(', ') ?? []
     assert(events.includes(event), `Missing the ${event} event of c2-${id} for ${query}: ${result}`)
   }
+  // Representative agent application requirements, asked through the installed-package MCP entry.
+  for (const [query, id, module, apiHint] of [
+    ['Let a person enter a multi-line prompt and submit it with Enter', 'chat-input', 'chat-input', 'submit-message'],
+    ['Show conversation history following new messages while the reader is at the bottom', 'chat-message-list', 'chat-message-list', 'empty'],
+    ['Render partial markdown as an assistant response arrives token by token', 'markdown', 'markdown', 'streaming'],
+    ['Show an expandable list of sources used to produce an answer', 'citation-list', 'citation/citation-list', 'sources'],
+    ['Display the stages of a background task and mark completed and active stages', 'steps', 'steps', 'c2-step'],
+    ['Ask a person to authorize an irreversible action before executing a tool', 'confirm-dialog', 'confirm-dialog', 'confirm'],
+    ['Choose an available appointment time in a specific time zone', 'time-slot-picker', 'time-slot-picker', 'time-zone'],
+    ['Show validation errors on required contact inputs when a booking is submitted', 'form', 'form', 'valid-submit'],
+  ]) {
+    const result = textOf(await umbrellaClient.callTool({ name: 'search_components', arguments: { query, limit: 3 } }))
+    assert(
+      result.includes(`\`c2-${id}\``) && result.includes(`import '@c2n/components/${module}'`),
+      `Agent application discovery failed for ${query}: ${result}`,
+    )
+    const api = textOf(await umbrellaClient.callTool({ name: 'get_component', arguments: { tag: `c2-${id}` } }))
+    assert(api.includes(apiHint) && api.includes(`c2n://component-markdown/${id}`), `Missing agent application API guidance for ${id}`)
+  }
+  const requiredSearch = textOf(
+    await umbrellaClient.callTool({
+      name: 'search_components',
+      arguments: {
+        query: 'Prevent submitting a partially completed form and list missing values where the user can correct them',
+        limit: 1,
+      },
+    }),
+  )
+  assert(
+    requiredSearch.includes('`c2-form`') && requiredSearch.includes("import '@c2n/components/form'"),
+    'Incomplete form discovery should find the form first',
+  )
+  const agentMarkup = `<c2-chat-message-list label="Conversation">
+    <c2-chat-message align="left"><span slot="title">Assistant</span><c2-markdown streaming value="Draft"></c2-markdown></c2-chat-message>
+  </c2-chat-message-list>
+  <c2-chat-input aria-label="Message"></c2-chat-input>
+  <c2-steps aria-label="Tool progress"><c2-step label="Prepare" status="success"></c2-step><c2-step label="Review" status="current"></c2-step></c2-steps>
+  <c2-card><p>Approve the draft?</p><c2-button>Approve</c2-button><c2-button>Decline</c2-button></c2-card>
+  <c2-citation-list sources='[{"title":"Release record","snippet":"A verified note"}]'></c2-citation-list>`
+  const agentValidation = textOf(await umbrellaClient.callTool({ name: 'validate_markup', arguments: { code: agentMarkup, filename: 'agent.html' } }))
+  assert(
+    agentValidation.includes('No problems found.') && agentValidation.includes("import '@c2n/components/citation/citation-list'"),
+    `Agent application markup or registration paths are invalid: ${agentValidation}`,
+  )
+
   const picker = textOf(await umbrellaClient.callTool({ name: 'get_component', arguments: { tag: 'c2-select' } }))
   for (const hint of ['search-change', 'event.detail.query', 'event.preventDefault()', 'aria-label="Musée Nord, lender"']) {
     assert(picker.includes(hint), `Missing searchable select guidance: ${hint}`)

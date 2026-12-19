@@ -1,13 +1,31 @@
 ---
 /**
- * Plays the application's part in the command gallery: the French of the En français card, under `lang="fr"`.
+ * Supplies the app-defined command scoring and French translations in the command gallery.
  */
 ---
 
 <script>
   import { addTranslations } from '@c2n/core/localize.js'
+  import type { Command } from '@c2n/components/command'
 
   addTranslations({
     fr: { command: { placeholder: 'Saisissez une commande ou cherchez…', label: 'Chercher une commande', empty: 'Aucun résultat.' } },
   })
+  function configureScoring() {
+    const palette = document.querySelector<Command>('[data-command-example="custom-score"]')
+    if (!palette) return
+    palette.scoreItem = ({ query, item }) => {
+      if (!item.searchText.includes(query.toLowerCase())) return 0
+      return item.value === 'report-quarterly' ? 2 : 1
+    }
+  }
+
+  // Client-only islands may insert their element after this script executes.
+  const observer = new MutationObserver(() => {
+    if (!document.querySelector('[data-command-example="custom-score"]')) return
+    observer.disconnect()
+    void customElements.whenDefined('c2-command').then(configureScoring)
+  })
+  if (document.querySelector('[data-command-example="custom-score"]')) void customElements.whenDefined('c2-command').then(configureScoring)
+  else observer.observe(document.body, { childList: true, subtree: true })
 </script>

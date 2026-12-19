@@ -62,9 +62,6 @@ jobs:
         run: pnpm run check:bundle-size
 
       # Published packages write the toolchain versions out: they must match the catalog.
-      - name: Published packages pin the catalog's toolchain versions
-        run: node --test scripts/catalog-pins.test.mjs
-
       - name: Check docs examples follow the theme in light and dark
         run: pnpm run check:example-theme
 
@@ -105,9 +102,16 @@ jobs:
       - name: Build tools (MCP registry, skill catalog)
         run: pnpm run build:tools
 
-      # After the registry build: the tests that read data/registry.json skip without it.
-      - name: Test the MCP server
-        run: pnpm --dir packages/tools/mcp test
+      # After the registry build so every registry-dependent unit test runs.
+      - name: Unit tests and library coverage
+        run: pnpm run test:unit:coverage
+      - name: Upload unit coverage
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-coverage
+          path: coverage/unit/
+          retention-days: 7
 
       - name: Smoke test the MCP server
         run: pnpm run mcp:smoke
@@ -117,12 +121,6 @@ jobs:
 
       - name: c2 markup in the docs site, example apps and lab builds has no errors
         run: pnpm run check:app-markup
-
-      - name: Test the cross-agent installer
-        run: pnpm --dir packages/tools/skill test
-
-      - name: Test the theme generator
-        run: pnpm --dir packages/tools/theme test
 
       - name: Generated files are up to date
         # The slot-styling audit and lab/GAPS.md are regenerated here too (GAPS.md reads the registry build:tools wrote),

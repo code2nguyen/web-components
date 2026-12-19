@@ -12,7 +12,7 @@ window.hydrate = async (markup) => {
   // `setHTMLUnsafe` parses declarative shadow roots, as the page's own HTML parser does.
   document.querySelector('main')!.setHTMLUnsafe(markup)
   await import('../src/command')
-  const item = document.querySelector('c2-command-group') as Element & { updateComplete: Promise<unknown> }
-  await item.updateComplete
+  for (const element of document.querySelectorAll('c2-command, c2-command-group, c2-command-item'))
+    await (element as Element & { updateComplete: Promise<unknown> }).updateComplete
 }
 document.documentElement.dataset.modulesReady = 'true'

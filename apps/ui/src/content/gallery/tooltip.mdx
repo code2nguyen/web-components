@@ -204,3 +204,39 @@ Curated looks for `c2-tooltip`. Hover the trigger in a card to see it. The bubbl
 ```
 
 </GalleryGrid>
+
+## Hover coordination
+
+Hover the first control until its hint appears, then move across the row. The next hint opens immediately while the shared delay is active. Move away for a moment and try again. The independent example always waits for its own delay.
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Coordinated hover
+<style>
+  .tooltip-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+</style>
+<div class="tooltip-actions">
+  <c2-button>Save<c2-tooltip delay="700" client:only="lit">Save changes</c2-tooltip></c2-button>
+  <c2-button>Share<c2-tooltip delay="700" client:only="lit">Share the document</c2-tooltip></c2-button>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Independent delay
+<style>
+  .tooltip-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+</style>
+<div class="tooltip-actions">
+  <c2-button>Save<c2-tooltip delay="700" skip-delay="0" client:only="lit">Save changes</c2-tooltip></c2-button>
+  <c2-button>Share<c2-tooltip delay="700" skip-delay="0" client:only="lit">Share the document</c2-tooltip></c2-button>
+</div>
+```
+
+</GalleryGrid>

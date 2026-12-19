@@ -20,7 +20,7 @@ For a **c2n block** such as Notification settings, follow “Integrate a block�
 5. **Compose** with plain tags, following the project's own design conventions and, where it has none, the defaults in `references/design.md` (one main action, one level of surface, tokens for every colour, every loading, empty and error state); name a look that repeats as a class, wrapper or variant (`generate_variant`).
 6. **Validate** what you wrote with `validate_markup`, then report what you built and ask the developer about anything c2n could improve (`references/reporting.md`): a bug, gap, papercut or missing feature you hit, each workaround marked with a `c2n-workaround` comment.
 
-Without the MCP server, `references/workflow.md` (§2, "Without the MCP server") names the fallbacks: the component catalog to find a package, the installed `custom-elements.json` for its API, `npx -y @c2n/mcp validate` for the check.
+Without the MCP server, `references/workflow.md` (§2, "Without the MCP server") names the fallbacks: the component catalog to find a package, the installed `custom-elements.json` for its API and the per-component Markdown links in [the documentation map](https://code2nguyen.github.io/web-components/llms.txt) for full usage guidance, `npx -y @c2n/mcp validate` for the check.
 
 ## Rules
 

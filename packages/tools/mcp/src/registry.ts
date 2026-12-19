@@ -7,6 +7,17 @@ export function loadRegistry(): Registry {
   return JSON.parse(readFileSync(url, 'utf8')) as Registry
 }
 
+export interface ComponentMarkdown {
+  c2nVersion: string
+  documents: Record<string, string>
+}
+
+/** Large documents are loaded lazily, only when a client asks for the complete reference. */
+let markdown: ComponentMarkdown | undefined
+export function loadComponentMarkdown(): ComponentMarkdown {
+  return (markdown ??= JSON.parse(readFileSync(new URL('../data/component-markdown.json', import.meta.url), 'utf8')) as ComponentMarkdown)
+}
+
 export interface ResolvedElement {
   component: ComponentEntry
   element: ElementEntry

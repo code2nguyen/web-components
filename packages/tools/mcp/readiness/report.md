@@ -1,12 +1,14 @@
-# AI readiness — c2n 1.0.39
+# AI readiness — c2n 1.0.42
 
 > Given a user requirement, can an AI independently find the correct c2n component, understand its API, generate valid code and use it correctly?
 
-## AI readiness: 98.4/100 (A)
+## AI readiness: 98.7/100 (A)
 
 Component readiness 50% · discovery 20% · agent run 30%.
 
-**Component readiness: 99.2/100 (A)** over 268 components · **Discovery: 93.9/100** (hit@1 92%, hit@3 95% over 93 requirements) · **Agent: 100/100** (28/28 tasks)
+**Component readiness: 99.3/100 (A)** over 268 components · **Discovery: 95.1/100** (hit@1 94%, hit@3 96% over 94 requirements) · **Agent: 100/100** (28/28 tasks)
+
+**Complete component Markdown:** 268/268 public docs pages, with a versioned API reference (reported separately from the headline score).
 
 ## Dimensions
 
@@ -14,8 +16,8 @@ Component readiness 50% · discovery 20% · agent run 30%.
 | --- | ---: | ---: | --- |
 | Identity and purpose — Does the AI understand what the component does and when to use it? | 15% | 100 | `████████████████████` |
 | API documentation — Are properties, types, defaults, slots, events and CSS variables documented? | 25% | 98.9 | `████████████████████` |
-| Usage examples — Are there valid, realistic code examples covering the API? | 20% | 98 | `████████████████████` |
-| Composition knowledge — Does the AI understand compatible children, slots and related components? | 15% | 99.5 | `████████████████████` |
+| Usage examples — Are there valid, realistic code examples covering the API? | 20% | 98.2 | `████████████████████` |
+| Composition knowledge — Does the AI understand compatible children, slots and related components? | 15% | 99.8 | `████████████████████` |
 | Framework integration — Does it know how to import, configure and use the component in each framework? | 15% | 100 | `████████████████████` |
 | Validation — Can generated usage be checked against the real API and compiled? | 10% | 99.8 | `████████████████████` |
 
@@ -27,15 +29,15 @@ Library points lost per check (averaged over components). Fix the top rows first
 
 | Dimension | Check | Components | Points lost |
 | --- | --- | ---: | ---: |
-| Usage examples | Attributes demonstrated in examples | 80 | 0.38 |
+| Usage examples | Attributes demonstrated in examples | 78 | 0.34 |
 | API documentation | get_component answers in full in one response | 48 | 0.19 |
-| Composition knowledge | Other components it is shown with are named in its docs | 4 | 0.06 |
 | API documentation | Attribute defaults stated | 48 | 0.03 |
 | API documentation | Slots described | 8 | 0.03 |
 | API documentation | Attributes typed | 32 | 0.02 |
 | Validation | Validator knows its properties (property bindings checkable) | 3 | 0.02 |
 | Composition knowledge | Named slots used in an example | 1 | 0.01 |
 | Usage examples | Every element appears in an example | 3 | 0.01 |
+| Composition knowledge | Other components it is shown with are named in its docs | 2 | 0.01 |
 | API documentation | Attributes described | 2 | 0 |
 | API documentation | Property-only API typed | 2 | 0 |
 | API documentation | Event detail typed | 1 | 0 |
@@ -50,7 +52,6 @@ Requirements where `search_components` did not rank an expected component first.
 | Double-check with the user before they cancel their subscription | confirm-dialog, popconfirm, modal | 2 | banner, confirm-dialog, checkbox |
 | Let shoppers order the results cheapest first or newest first | select, native-select, view-options | — | promo-code-field, flowsheet, pagination |
 | A control to only show the items that are available right now | switch, checkbox, facet-list | 5 | description-list, split-button, context-menu |
-| Highlight the mandatory inputs that were left blank when the user presses Save | form, form-field | — | notepad, command, save-bar |
 | Tell the user what share of the export is done | progress | — | action-bar, image-annotator, pie-chart |
 | Let accountants change values right in the rows of a list of bills | table, spreadsheet | 6 | list, tree, aging-table |
 
@@ -60,7 +61,7 @@ Requirements written by an agent that never saw the components or the search (`r
 
 ## Lab requirements
 
-The requirements the component lab's builds met with c2n components (`lab/specs` for the words, `lab/reports` for the components the build used), searched the same way: **73.3/100** (hit@1 65%, hit@3 83% over 23 requirements). Not part of the headline: nobody tuned the search for these words, so a miss here is a word developers use that the docs do not. Measured by a later changed run than the rest of this report: a lab file or a component's docs moved it.
+The requirements the component lab's builds met with c2n components (`lab/specs` for the words, `lab/reports` for the components the build used), searched the same way: **73.3/100** (hit@1 65%, hit@3 83% over 23 requirements). Not part of the headline: nobody tuned the search for these words, so a miss here is a word developers use that the docs do not.
 
 | Requirement | Build used | Rank | Top 3 |
 | --- | --- | ---: | --- |
@@ -112,9 +113,6 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 
 | Component | Score | Identity | API | Usage | Composition | Framework | Validation |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| symbols | 92 A | 100 | 100 | 60 | 100 | 100 | 100 |
-| tabs | 94 A | 100 | 100 | 100 | 60 | 100 | 100 |
-| code-viewer | 95 A | 100 | 100 | 100 | 67 | 100 | 100 |
 | candlestick-chart | 96.2 A | 100 | 95 | 87 | 100 | 100 | 100 |
 | group-table | 96.3 A | 100 | 96 | 87 | 100 | 100 | 100 |
 | scatter-chart | 96.3 A | 100 | 95 | 88 | 100 | 100 | 100 |
@@ -134,14 +132,12 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | radar-chart | 97.2 A | 100 | 95 | 92 | 100 | 100 | 100 |
 | gauge-chart | 97.3 A | 100 | 95 | 93 | 100 | 100 | 100 |
 | map-chart | 97.3 A | 100 | 95 | 92 | 100 | 100 | 100 |
-| overflow-list | 97.3 A | 100 | 100 | 86 | 100 | 100 | 100 |
 | waterfall-chart | 97.3 A | 100 | 95 | 93 | 100 | 100 | 100 |
 | emoji-picker | 97.5 A | 100 | 100 | 88 | 100 | 100 | 100 |
 | inline-edit | 97.5 A | 100 | 100 | 100 | 83 | 100 | 100 |
 | pyramid-chart | 97.5 A | 100 | 95 | 94 | 100 | 100 | 100 |
 | treemap-chart | 97.6 A | 100 | 95 | 94 | 100 | 100 | 100 |
 | carousel | 97.7 A | 100 | 100 | 89 | 100 | 100 | 100 |
-| document-checklist | 97.7 A | 100 | 100 | 89 | 100 | 100 | 100 |
 | navigation-menu | 97.7 A | 100 | 96 | 94 | 100 | 100 | 100 |
 | radial-bar-chart | 97.7 A | 100 | 95 | 95 | 100 | 100 | 100 |
 | boxplot-chart | 97.8 A | 100 | 95 | 95 | 100 | 100 | 100 |
@@ -157,6 +153,7 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | kbd | 98 A | 100 | 100 | 100 | 100 | 100 | 80 |
 | mat-icon | 98 A | 100 | 100 | 100 | 100 | 100 | 80 |
 | sankey-chart | 98 A | 100 | 95 | 96 | 100 | 100 | 100 |
+| document-checklist | 98.1 A | 100 | 100 | 90 | 100 | 100 | 100 |
 | barcode-scanner | 98.2 A | 100 | 100 | 91 | 100 | 100 | 100 |
 | bubble-chart | 98.2 A | 100 | 95 | 97 | 100 | 100 | 100 |
 | menu | 98.2 A | 100 | 96 | 100 | 100 | 100 | 93 |
@@ -262,6 +259,7 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | choice-matrix | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | citation-list | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | code-editor | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| code-viewer | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | comment-thread | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | comparison-bar | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | confirm-dialog | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
@@ -318,6 +316,7 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | order-book | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | org-chart | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | otp-input | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| overflow-list | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | payment-card | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | phosphor-icons | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | pivot-table | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
@@ -355,7 +354,9 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | status-panel | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | sticky | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | swipe-action | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| symbols | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | table-of-contents | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| tabs | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | tag-input | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | task-icons | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | terminal | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
@@ -382,18 +383,6 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | working-indicator | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 
 ## Details (lowest 25)
-
-### symbols — 92 (A)
-
-- **Usage examples · Attributes demonstrated in examples** (0%): 0% shown; not: label
-
-### tabs — 94 (A)
-
-- **Composition knowledge · Other components it is shown with are named in its docs** (0%): 1/1 missing: c2-code-viewer
-
-### code-viewer — 95 (A)
-
-- **Composition knowledge · Other components it is shown with are named in its docs** (0%): 1/1 missing: c2-tab
 
 ### candlestick-chart — 96.2 (A)
 
@@ -518,10 +507,6 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 - **Usage examples · Every element appears in an example** (75%): 1/4 missing: c2-chart-legend
 - **Usage examples · Attributes demonstrated in examples** (92%): 55% shown; not: region-key, projection, domain, max-zoom, renderer, revision
 
-### overflow-list — 97.3 (A)
-
-- **Usage examples · Attributes demonstrated in examples** (42%): 25% shown; not: min-visible, max-visible, placement
-
 ### waterfall-chart — 97.3 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
@@ -532,4 +517,26 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 ### emoji-picker — 97.5 (A)
 
 - **Usage examples · Attributes demonstrated in examples** (48%): 29% shown; not: emojis, max-recents, storage-key, query, label
+
+### inline-edit — 97.5 (A)
+
+- **Composition knowledge · Other components it is shown with are named in its docs** (50%): 1/2 missing: c2-list-item
+
+### pyramid-chart — 97.5 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attributes typed** (97%): 1/37 missing: aria-label
+- **API documentation · Attribute defaults stated** (97%): 1/37 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (74%): 44% shown; not: renderer, revision, series, x-field, x-type, legend-action
+
+### treemap-chart — 97.6 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attributes typed** (97%): 1/39 missing: aria-label
+- **API documentation · Attribute defaults stated** (97%): 1/39 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (75%): 45% shown; not: children-field, renderer, revision, series, x-field, x-type
+
+### carousel — 97.7 (A)
+
+- **Usage examples · Attributes demonstrated in examples** (51%): 31% shown; not: index, mouse-drag, previous-label, next-label, indicators-label, indicator-label-template
 

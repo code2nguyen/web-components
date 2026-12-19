@@ -1,6 +1,7 @@
 import { LitElement, html, nothing, unsafeCSS, type PropertyValues } from 'lit'
 import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
+import { assignCommandSlots, commandGroupOrder } from './command-slots'
 import styles from './command-group.scss?inline'
 
 /**
@@ -29,6 +30,8 @@ import styles from './command-group.scss?inline'
 export class CommandGroup extends LitElement {
   static override styles = unsafeCSS(styles)
 
+  static override shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, slotAssignment: 'manual' }
+
   /** Heading text shown above the rows; also the group's accessible name. */
   @property({ reflect: true }) heading = ''
 
@@ -37,9 +40,18 @@ export class CommandGroup extends LitElement {
 
   private readonly internals = this.attachInternals()
 
+  private ordered?: readonly (Element | Text)[];
+
+  /** @internal The parent palette supplies the order of the group's default slot. */
+  [commandGroupOrder](order?: readonly (Element | Text)[]): void {
+    this.ordered = order
+    assignCommandSlots(this, order)
+  }
+
   protected override updated(changed: PropertyValues<this>): void {
     this.internals.role = 'group'
     this.internals.ariaLabel = this.heading || null
+    assignCommandSlots(this, this.ordered)
     if (changed.has('filtered')) {
       try {
         if (this.filtered) this.internals.states.add('filtered')

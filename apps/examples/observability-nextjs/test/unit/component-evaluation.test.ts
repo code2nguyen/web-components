@@ -12,12 +12,12 @@ test('evaluation inventories every actually rendered registry tag with version, 
       assert.ok(report.includes(`\`${record.tag}\``), `${record.tag} missing from report`)
     }
   }
-  assert.match(report, /Every component below is version 0\.0\.14/)
+  assert.match(report, /\*\*Runtime:\*\*[^\n]*c2n 0\.0\.14/)
   assert.match(report, /successful(?:-with-workaround)?/)
   assert.match(report, /Evidence/)
 })
 
-test('every finding contains the required actionable fields and open findings are synchronized', () => {
+test('every finding contains the required actionable fields and historical open findings have root feedback', () => {
   const findings = report.split(/^### (?=C2N-NEXT-\d{3})/m).slice(1)
   assert.ok(findings.length >= 6)
   const fields = [
@@ -34,6 +34,18 @@ test('every finding contains the required actionable fields and open findings ar
     'Recommended change',
     'Disposition',
   ]
+  // The root feedback was reorganized by component. Check each recorded finding against its specific issue,
+  // regardless of whether it has since moved to Fixed, rather than looking for the old example name.
+  const feedbackByFinding: Record<string, RegExp> = {
+    'C2N-NEXT-001': /Stored layouts held tracks, order and breakpoint but not named panel sizes/,
+    'C2N-NEXT-003': /React types had no `value` on `c2-button`/,
+    'C2N-NEXT-004': /Generated React declarations accepted only the property shape of `c2-select`/,
+    'C2N-NEXT-005': /No `loading` or `empty` status/,
+    'C2N-NEXT-006': /Not form-associated, so it could not submit or reset a form/,
+    'C2N-NEXT-007': /No upgrade-order race reproduced/,
+    'C2N-NEXT-008': /Property-only `rows`\/`columns` left a static export with an empty table/,
+    'C2N-NEXT-009': /Relative `c2-link-button` hrefs skip Next's `basePath`/,
+  }
   for (const finding of findings) {
     assert.match(finding, /^C2N-NEXT-\d{3}/)
     for (const field of fields) assert.match(finding, new RegExp(`\\*\\*${field}:\\*\\*`), `${field} missing`)
@@ -41,7 +53,9 @@ test('every finding contains the required actionable fields and open findings ar
       const id = finding.match(/^C2N-NEXT-\d{3}/)?.[0]
       assert.ok(id)
       assert.match(report, /synchronized root feedback entry/)
-      assert.match(feedback, /Next\.js observability example|observability example/)
+      const entry = feedbackByFinding[id]
+      assert.ok(entry, `No root feedback mapping for ${id}`)
+      assert.match(feedback, entry, `Missing root feedback for ${id}`)
     }
   }
 })

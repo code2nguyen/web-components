@@ -632,3 +632,19 @@ test('panels of a c2-accordion follow the accordion, not their name', async ({ p
     [true, true, false, true, true],
   ])
 })
+
+test('panels receive accordion context even when their parent upgrades later', async ({ page }) => {
+  await page.goto('/packages/components/details/test/scenarios.html')
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.modulesReady === 'true')).toBe(true)
+  await page.locator('main').evaluate(async (main) => {
+    main.innerHTML =
+      '<c2-accordion><c2-details label="First" expanded>First content</c2-details><c2-details label="Second">Second content</c2-details></c2-accordion>'
+    await Promise.all(Array.from(main.querySelectorAll('c2-details'), (panel) => panel.updateComplete))
+    if (customElements.get('c2-accordion')) throw new Error('Accordion already upgraded')
+    const moduleUrl = '/packages/components/accordion/src/accordion.ts'
+    await import(moduleUrl)
+    await customElements.whenDefined('c2-accordion')
+  })
+  await page.locator('c2-details').nth(1).locator('summary').click()
+  await expect.poll(() => expandedStates(page)).toEqual([false, true])
+})

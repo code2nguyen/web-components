@@ -3,6 +3,7 @@ import type { MarkdownHeading } from 'astro'
 import SiteSidebar from '../components/SiteSidebar.astro'
 import Toc from '../components/Toc.astro'
 import ViewTabs from '../components/ViewTabs.astro'
+import ComponentMarkdownActions from '../components/ComponentMarkdownActions.astro'
 import DocsShell from '../components/DocsShell.astro'
 
 interface Props {
@@ -34,10 +35,8 @@ const {
 } = Astro.props
 ---
 
-{
-  /* Small screens: the sidebar lives in a c2-side-nav drawer (over mode: backdrop, focus trap, Escape, scroll lock).
-     Desktop keeps the grid sidebar and the drawer stays closed. The header menu button toggles it (see the script). */
-}
+{/* Small screens: the sidebar lives in a c2-side-nav drawer (over mode: backdrop, focus trap, Escape, scroll lock).
+     Desktop keeps the grid sidebar and the drawer stays closed. The header menu button toggles it (see the script). */}
 <DocsShell class="docs-shell">
   <div class:list={['docs', { 'docs--wide': wide }]}>
     <aside class="docs__sidebar" id="docs-sidebar">
@@ -53,15 +52,15 @@ const {
 
     <article class="docs__content">
       <div class:list={[{ prose: !wide }]}>
-        {
-          title && (
-            <header class="docs__header">
-              <h1>{title}</h1>
-              {description && <p class="docs__lead">{description}</p>}
-              {componentId && <ViewTabs componentId={componentId} view={view} galleryCount={galleryCount} />}
-            </header>
-          )
-        }
+        {title && (
+          <header class="docs__header">
+            <h1>{title}</h1>
+            {description && <p class="docs__lead">{description}</p>}
+            {componentId && section === 'components' && <ComponentMarkdownActions componentId={componentId} section={section} />}
+            {componentId && <ViewTabs componentId={componentId} view={view} galleryCount={galleryCount} />}
+          </header>
+        )}
+        {componentId && section === 'icons' && !title && <ComponentMarkdownActions componentId={componentId} section={section} />}
         <slot />
       </div>
     </article>

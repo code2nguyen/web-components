@@ -14,7 +14,7 @@ const { block, hint } = Astro.props
     <a class="back" href={base + '/blocks/'}>← Blocks</a>
     <h1>{block.title}</h1>
     <p>{block.description}</p>
-    <BlockWorkspace>
+    <BlockWorkspace hasSettings={Astro.slots.has('settings')}>
       <slot name="settings" slot="settings" />
       <slot />
     </BlockWorkspace>

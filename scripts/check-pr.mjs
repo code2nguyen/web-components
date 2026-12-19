@@ -56,7 +56,6 @@ const STEPS = [
   ['lint', 'pnpm run lint'],
   ['format:check', 'pnpm run format:check'],
   ['test:type-check', 'pnpm run test:type-check'],
-  ['script unit tests', 'node --test scripts/*.test.mjs'],
   ['check:css-contracts', 'pnpm run check:css-contracts'],
   ['check:component-template', 'pnpm run check:component-template'],
   ['check:bundle-size', 'pnpm run check:bundle-size'],
@@ -72,13 +71,11 @@ const STEPS = [
   // What reachability, app markup, the lab and the gap matrix read: rebuilt even with --fast, as component-tests.yml does
   // (Turborepo rebuilds a package whose inputs changed, and restores the rest from its cache).
   ['build:registry', 'pnpm run build:registry'],
+  ['unit tests and coverage', 'pnpm run test:unit:coverage'],
   ['check:reachability', 'pnpm run check:reachability'],
   ['check:app-markup', 'pnpm run check:app-markup'],
   ['lab readiness', 'node lab/scripts/readiness.mjs --check'],
   ['check:publish-manifests', 'pnpm run check:publish-manifests'],
-  ['mcp tests', 'pnpm --dir packages/tools/mcp test'],
-  ['skill installer tests', 'pnpm --dir packages/tools/skill test'],
-  ['theme generator tests', 'pnpm --dir packages/tools/theme test'],
   ['mcp:smoke', 'pnpm run mcp:smoke'],
   ['generated files', 'node scripts/generate-slot-styling-audit.mjs && node lab/scripts/gaps.mjs > /dev/null', { generated: true }],
   ['changed component suites', 'pnpm test', { browser: true }],

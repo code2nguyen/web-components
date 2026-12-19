@@ -12,7 +12,7 @@ import { PLACEHOLDER_INTENT } from '../frontmatter.ts'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { searchComponents } from '../../src/search.ts'
-import { validateMarkup } from '../../src/lib/validate.ts'
+import { scanTags, validateMarkup } from '../../src/lib/validate.ts'
 import { COMPONENT_MAX_CHARS, COMPONENT_SECTIONS, renderComponentFitted } from '../../src/render.ts'
 import type { ComponentEntry, ElementEntry, Example, Registry } from '../../src/registry-types.ts'
 
@@ -127,13 +127,14 @@ export function exampleTags(example: Example): string[] {
 /** `c2-*` tags written inside an element of `own` in `html` (other than `own` tags themselves). */
 export function nestedTags(html: string, own: Set<string>): string[] {
   const found = new Set<string>()
-  const pattern = /<(\/?)(c2-[a-z0-9-]+)\b[^>]*?(\/?)>/g
   let depth = 0
-  for (const m of html.matchAll(pattern)) {
-    const [, close, tag, selfClosing] = m
+  for (const token of scanTags(html)) {
+    const close = token.name.startsWith('/')
+    const tag = close ? token.name.slice(1) : token.name
+    if (!tag.startsWith('c2-')) continue
     if (own.has(tag)) {
       if (close) depth = Math.max(0, depth - 1)
-      else if (!selfClosing) depth++
+      else if (!token.selfClosing) depth++
     } else if (depth > 0 && !close) found.add(tag)
   }
   return [...found]

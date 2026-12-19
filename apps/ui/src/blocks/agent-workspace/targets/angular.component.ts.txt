@@ -1,0 +1,134 @@
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core'
+/* model */
+@Component({
+  selector: 'app-agent-workspace',
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  styleUrl: './agent-workspace.css',
+  template: `
+    <section class="agent-workspace" aria-label="Agent workspace">
+      <header class="agent-header">
+        <div>
+          <h2>Release assistant</h2>
+          <p>Prepare a release brief and review the proposed publication.</p>
+        </div>
+        <div class="agent-actions">
+          <c2-badge [tone]="view().status === 'approval' ? 'warning' : 'neutral'">{{ statusLabel[view().status] }}</c2-badge
+          ><c2-button (click)="action({ type: 'reset' })">New conversation</c2-button>
+        </div>
+      </header>
+      <div class="agent-grid">
+        <section class="agent-chat" aria-label="Conversation">
+          <c2-chat-message-list label="Conversation with release assistant"
+            ><div class="agent-empty" slot="empty">
+              <strong>What should we release?</strong><span>Ask for a release brief. Review it before publishing.</span>
+            </div>
+            @for (entry of view().messages; track entry.id) {
+              <c2-chat-message [attr.align]="entry.role === 'user' ? 'right' : 'left'"
+                ><span slot="title">{{ entry.role === 'user' ? 'You' : 'Release assistant' }}</span>
+                <div class="agent-message" [class.user]="entry.role === 'user'">
+                  @if (entry.role === 'user') {
+                    {{ entry.text }}
+                  } @else {<c2-markdown [value]="entry.text" [streaming]="entry.streaming ?? false" image-policy="click" />
+                  }</div
+              ></c2-chat-message>}
+          </c2-chat-message-list>
+          <footer class="agent-composer">
+            <div class="agent-status" role="status">
+              @if (view().status === 'running') {
+                <c2-spinner label="Working" />Preparing the response… <c2-button (click)="action({ type: 'stop' })">Stop</c2-button>} @else {
+                {{
+                  view().error ??
+                  (view().status === 'approval' ? 'Review the proposed action in Activity.' : view().status === 'stopped' ? 'Response stopped.' : '')
+                }}
+                @if (view().status === 'error' || view().status === 'stopped') {
+                  <c2-button (click)="action({ type: 'retry' })">Retry</c2-button>
+                }
+              }
+            </div>
+            <c2-chat-input #composer aria-label="Message to release assistant" placeholder="Ask for a release brief…" (submit-message)="submit($event)"
+              ><span slot="toolbar">Enter to send · Shift + Enter for a new line</span></c2-chat-input
+            >
+          </footer>
+        </section>
+        <aside class="agent-side" aria-label="Activity and artifact">
+          <section class="agent-panel">
+            <h3>Activity</h3>
+            @if (view().activity.length) {
+              <c2-steps aria-label="Tool progress">
+                @for (item of view().activity; track item.id) {<c2-step [label]="item.label" [status]="stepStatus(item)" />}
+              </c2-steps>
+            } @else {
+              <p class="agent-muted">Tool activity will appear here.</p>
+            }
+            @for (item of view().activity; track item.id) {
+              <div>
+                <c2-details class="agent-tool" [label]="item.label"
+                  ><c2-badge slot="header-content" [tone]="activityTone[item.status]">{{ activityLabel[item.status] }}</c2-badge
+                  ><c2-code-viewer language="json" [code]="item.detail ?? 'Waiting for tool input…'" wrap copyable
+                /></c2-details>@if (item.status === 'approval' && item.approvalId) {<c2-card class="agent-approval"
+                    ><strong>Approve {{ item.label }}?</strong>
+                    <p>Review the draft below. This action only publishes after your approval.</p>
+                    <div class="agent-actions">
+                      <c2-button [disabled]="view().status !== 'approval'" (click)="action({ type: 'approve', id: item.approvalId!, approved: true })"
+                        >Approve</c2-button
+                      ><c2-button [disabled]="view().status !== 'approval'" (click)="action({ type: 'approve', id: item.approvalId!, approved: false })"
+                        >Decline</c2-button
+                      >
+                    </div></c2-card
+                  >
+                }
+              </div>
+            }
+          </section>
+          <section class="agent-panel">
+            <h3>Release brief</h3>
+            @if (view().artifact; as artifact) {
+              <div class="agent-artifact" [attr.aria-label]="artifact.title">
+                <c2-markdown [value]="artifact.markdown" image-policy="click" /><c2-citation-list [sources]="artifact.sources" /><c2-details
+                  label="Markdown source"
+                  ><c2-code-viewer language="markdown" [code]="artifact.markdown" wrap copyable
+                /></c2-details>
+              </div>
+            } @else {
+              <p class="agent-muted">A draft appears here when the assistant prepares one.</p>
+            }
+          </section>
+        </aside>
+      </div>
+    </section>
+  `,
+})
+export class AgentWorkspaceComponent {
+  readonly initial = input<WorkspaceState>()
+  readonly state = input<WorkspaceState>()
+  readonly onAction = input<WorkspaceOptions['onAction']>()
+  readonly local = signal(initialState())
+  readonly view = computed(() => this.state() ?? this.local())
+  readonly statusLabel = statusLabel
+  readonly activityLabel = activityLabel
+  readonly activityTone = activityTone
+  readonly stepStatus = stepStatus
+  private demo = createPreview(
+    () => this.view(),
+    (next) => this.local.set(next),
+  )
+  constructor() {
+    inject(DestroyRef).onDestroy(this.demo.cancel)
+  }
+  ngOnInit() {
+    if (this.initial()) this.local.set(this.initial()!)
+  }
+  private readonly composer = viewChild<ElementRef<HTMLElement>>('composer')
+  action(action: WorkspaceAction) {
+    if (action.type === 'approve' || action.type === 'stop' || action.type === 'retry') this.composer()?.nativeElement.focus()
+    const callback = this.onAction()
+    if (callback) callback(action)
+    else this.demo.dispatch(action)
+  }
+  submit(event: Event) {
+    const text = (event as CustomEvent<string>).detail.trim()
+    if (!canSend(this.view()) || !text) event.preventDefault()
+    else this.action({ type: 'send', text })
+  }
+}

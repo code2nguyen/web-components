@@ -22,6 +22,21 @@ Scaffold an accepted new primitive with `pnpm run generate` (see the `new-compon
 
 The original [delivery waves](#delivery-plan) still govern primitive work. P1 collection infrastructure starts ahead of the wave 2 gate because every block needs it. Collection entries do not require new custom elements. Track them by stable slug in the implementation plan and leave the numbered candidates available for cross-reference.
 
+## Runtime agents, documentation and component improvements
+
+The [AI-native component library roadmap](AGENT-NATIVE-APPLICATION-FRAMEWORK.md) focuses on standard component APIs, development-time agent knowledge and example applications using existing AI SDKs. The [runtime experiments](RUNTIME-AGENT-INTEGRATION.md) established the approach and are retired as public packages.
+
+Prioritized opportunities from the [Bits UI](https://bits-ui.com/) study (2026-12-19), updated for the component-first direction.
+
+| Order | Work                                                                | Effort      | Status and scope                                                                                                                                                                       |
+| ----- | ------------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | [Prototype runtime agent integration](RUNTIME-AGENT-INTEGRATION.md) | Medium–high | Research complete. The public runtime packages are retired. Booking integration belongs in its example application.                                                                    |
+| 2     | Generate per-component Markdown documentation                       | Low         | Implemented. All 268 component and icon Markdown references, Copy Markdown and View Markdown actions, MCP resources and generated API parity checks.                                   |
+| 3     | Improve command search                                              | Medium      | Implemented. Opt-in fuzzy matching, customizable scoring, stable ranked rows and groups, and keyboard navigation in displayed order.                                                   |
+| 4     | Coordinate tooltip behavior                                         | Low         | Implemented. Document-scoped hover delay coordination, configurable skip duration, opt-out and accessible handoff across controls and shadow roots.                                    |
+| 5     | Improve select keyboard interaction                                 | Low         | Implemented. Closed-select typeahead, multiple and searchable keyboard entry, reliable opening focus, and eight WebKit exclusions removed.                                             |
+| 6     | AI-native UI blocks and SDK reference apps                          | Medium      | Implemented and evaluated. Agent workspace and Release Assistant support controlled framework consumers; Phase 10 verified discovery, accessibility and application-owned integration. |
+
 ## Summary
 
 The roadmap adds 168 new primitives to c2n, taking it from 127 `c2-*` elements to about 295. The first 100 come from design systems; the next 68 from about 90 real products. Every item passed three checks:

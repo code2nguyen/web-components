@@ -24,6 +24,7 @@ declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
       'c2-tooltip': C2Props<Tooltip> & {
+        'skip-delay'?: Attribute
         'hide-delay'?: Attribute
         'hide-arrow'?: Attribute
         'target-strategy'?: Attribute

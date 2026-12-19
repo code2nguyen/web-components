@@ -118,7 +118,7 @@
                 ></c2-form-field>
                 <div class="step-actions">
                   <c2-button id="back" class="quiet-button" type="button">← Back</c2-button
-                  ><c2-button type="submit">Confirm booking <span slot="suffix-icon">↗</span></c2-button>
+                  ><c2-button id="confirm-booking" type="submit">Confirm booking <span slot="suffix-icon">↗</span></c2-button>
                 </div>
               </form>
             </c2-form>
@@ -141,7 +141,17 @@
             <div><span class="summary-label">YOUR SESSION</span><strong id="summary-service">Clarity call</strong></div>
             <div class="summary-time"><span class="summary-label">WHEN</span><strong id="summary-date">Select a time</strong></div>
           </div>
+          <div class="agent-access">
+            <c2-button id="agent-toggle" class="quiet-button">Enable agent tools</c2-button>
+            <p id="agent-status" role="status">Agent access is off. Use synthetic contact details for this demo.</p>
+          </div>
         </section>
+        <c2-modal id="agent-confirmation" hide-close no-backdrop-close>
+          <span slot="title">Approve demo booking?</span>
+          <p>Allow the agent to submit the current booking details? This demo creates no reservation or email.</p>
+          <c2-button slot="footer" id="agent-deny" class="quiet-button">Cancel</c2-button>
+          <c2-button slot="footer" id="agent-approve">Approve</c2-button>
+        </c2-modal>
       </main>
       <footer class="site-footer"><span>© 2026 Northline Studio</span><span>Designed for the curious, built for what's next.</span></footer>
     </div>

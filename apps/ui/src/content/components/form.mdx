@@ -7,7 +7,7 @@ intents:
   - 'Display server-side errors next to the right fields.'
   - 'Warn about unsaved changes when the form is dirty.'
   - 'Submit asynchronously while showing a pending state.'
-  - 'Mark required fields and show each error on its field when the form is submitted.'
+  - 'Mark required fields and show each error on its field when the form is submitted. When users save an incomplete form, highlight blank mandatory inputs and list corrections beside each field.'
 ---
 
 import UsageBlock from '../../components/UsageBlock.astro'
@@ -26,6 +26,8 @@ import { Button } from '@c2n/components/button'
 `c2-form` wraps a native `<form>` and its [`c2-form-field`](/web-components/components/form-field)s. The native form stays in charge of its controls, so `FormData`, reset, `requestSubmit`, `<fieldset disabled>` and framework bindings work as they do without it. On a submit attempt it suppresses the browser's validation bubbles, shows every field's error, and focuses either an error summary (two or more errors, each linking to its control) or the one invalid control. When every control is valid it runs `validator` for cross-field checks, then fires `valid-submit` instead of submitting the page.
 
 `valid-submit` carries the `FormData`, a plain `values` object and `waitUntil(promise)`: while the promise is pending the form is in `:state(submitting)` and a `c2-button` submitter shows its `running` spinner. A promise that resolves makes the current values the new pristine state; one that rejects with `{ name: message }` shows those errors on their fields. Server errors can also come from the `errors` attribute or `setErrors()`; each clears when the user edits its control. `dirty-change` fires when the values start or stop differing from the pristine state, and `warn-unsaved` asks before the page unloads while they do.
+
+When the application fills a control through its `value` property (for example, from an AI tool), wait for the control to publish its form value before notifying the form of the edit with a bubbling `input` event. This keeps previously displayed field errors, the summary and dirty tracking in sync with ordinary user edits.
 
 `c2-form-list` repeats a group of fields: put the row markup in a `<template>`, and "Add another" appends a copy. Any element in a row with `data-action="remove"`, `"duplicate"`, `"move-up"` or `"move-down"` acts on that row and is disabled where it cannot (`min`, `max`, the first and last row), and `data-row-number` shows the row's position. With a `name`, each control's name gets its row index (`contacts.0.email`), so the rows submit with the form; `value` reads and writes them as an array of objects. The rows are ordinary children of the native form, so validation, the error summary and dirty tracking cover them, and a reset restores the rows the list started with.
 

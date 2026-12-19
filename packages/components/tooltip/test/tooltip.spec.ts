@@ -204,3 +204,163 @@ test('removing the tooltip leaves the aria-describedby the field rendered since,
   await page.locator('c2-tooltip').evaluate((el) => el.remove())
   expect(await innerDescription(page)).toEqual({ references: [], attribute: null })
 })
+
+const clockTime = new Date('2026-12-19T12:00:00Z')
+async function pauseClock(page: Page) {
+  await page.clock.install({ time: clockTime.getTime() - 1000 })
+  await page.clock.pauseAt(clockTime)
+}
+
+const hoverPair = (third = '') => `<div style="display:flex;gap:24px;margin-top:100px">
+  <button id="one">One</button><button id="two">Two</button><button id="three">Three</button>
+</div>
+<c2-tooltip for="one" delay="400" hide-delay="100">First hint</c2-tooltip>
+<c2-tooltip for="two" delay="400" hide-delay="100">Second hint</c2-tooltip>
+<c2-tooltip for="three" delay="400" hide-delay="100" ${third}>Third hint</c2-tooltip>`
+const hint = (page: Page, id: string) => page.locator(`c2-tooltip[for="${id}"]`)
+const shown = (tooltip: Locator) => tooltip.evaluate((element) => element.matches(':popover-open'))
+async function moveTo(page: Page, target: Locator) {
+  const box = (await target.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+}
+const moveToTarget = (page: Page, id: string) => moveTo(page, page.locator(`#${id}`))
+
+test('shares the hover delay while a hint is open and for a short interval after closing', async ({ page, renderScenario }) => {
+  await pauseClock(page)
+  await renderScenario(hoverPair())
+  await moveToTarget(page, 'one')
+  await page.clock.runFor(399)
+  expect(await shown(hint(page, 'one'))).toBe(false)
+  await page.clock.runFor(1)
+  await expect.poll(() => shown(hint(page, 'one'))).toBe(true)
+
+  await moveToTarget(page, 'two')
+  await expect.poll(() => shown(hint(page, 'two'))).toBe(true)
+  await expect.poll(() => shown(hint(page, 'one'))).toBe(false)
+  await page.mouse.move(1, 1)
+  await page.clock.runFor(99)
+  expect(await shown(hint(page, 'two'))).toBe(true)
+  await page.clock.runFor(1)
+  await expect.poll(() => shown(hint(page, 'two'))).toBe(false)
+  await page.clock.runFor(299)
+  await moveToTarget(page, 'three')
+  await expect.poll(() => shown(hint(page, 'three'))).toBe(true)
+
+  await page.mouse.move(1, 1)
+  await page.clock.runFor(400)
+  await expect.poll(() => shown(hint(page, 'three'))).toBe(false)
+  await moveToTarget(page, 'one')
+  await page.clock.runFor(399)
+  expect(await shown(hint(page, 'one'))).toBe(false)
+  await page.clock.runFor(1)
+  await expect.poll(() => shown(hint(page, 'one'))).toBe(true)
+})
+
+test('a canceled first hover never warms the group and skip-delay zero opts out in both directions', async ({ page, renderScenario }) => {
+  await pauseClock(page)
+  await renderScenario(hoverPair('skip-delay="0"'))
+  await moveToTarget(page, 'one')
+  await page.clock.runFor(200)
+  await moveToTarget(page, 'two')
+  await page.clock.runFor(399)
+  expect(await shown(hint(page, 'one'))).toBe(false)
+  expect(await shown(hint(page, 'two'))).toBe(false)
+  await page.clock.runFor(1)
+  await expect.poll(() => shown(hint(page, 'two'))).toBe(true)
+
+  await moveToTarget(page, 'three')
+  await page.clock.runFor(399)
+  expect(await shown(hint(page, 'three'))).toBe(false)
+  await page.clock.runFor(1)
+  await expect.poll(() => shown(hint(page, 'three'))).toBe(true)
+  await moveToTarget(page, 'one')
+  await page.clock.runFor(399)
+  expect(await shown(hint(page, 'one'))).toBe(false)
+  await page.clock.runFor(1)
+  await expect.poll(() => shown(hint(page, 'one'))).toBe(true)
+})
+
+test('a tooltip can extend the shared interval and zero hide delay still hands off immediately', async ({ page, renderScenario }) => {
+  await pauseClock(page)
+  await renderScenario(hoverPair('skip-delay="600"').replace('for="three" delay="400" hide-delay="100"', 'for="three" delay="400" hide-delay="0"'))
+  await moveToTarget(page, 'three')
+  await page.clock.runFor(400)
+  await expect.poll(() => shown(hint(page, 'three'))).toBe(true)
+  await page.mouse.move(1, 1)
+  await expect.poll(() => shown(hint(page, 'three'))).toBe(false)
+  await page.clock.runFor(500)
+  await moveToTarget(page, 'one')
+  await expect.poll(() => shown(hint(page, 'one'))).toBe(true)
+})
+
+test('focus keeps its own delay and focused or programmatically opened hints are preserved', async ({ page, renderScenario }) => {
+  await pauseClock(page)
+  await renderScenario(hoverPair())
+  await hint(page, 'one').evaluate((element) => {
+    ;(element as HTMLElementTagNameMap['c2-tooltip']).open = true
+  })
+  await expect.poll(() => shown(hint(page, 'one'))).toBe(true)
+  await moveToTarget(page, 'two')
+  await page.clock.runFor(399)
+  expect(await shown(hint(page, 'two'))).toBe(false)
+  await page.clock.runFor(1)
+  await expect.poll(() => shown(hint(page, 'two'))).toBe(true)
+  expect(await shown(hint(page, 'one'))).toBe(true)
+
+  await page.locator('#three').focus()
+  await page.clock.runFor(399)
+  expect(await shown(hint(page, 'three'))).toBe(false)
+  await page.clock.runFor(1)
+  await expect.poll(() => shown(hint(page, 'three'))).toBe(true)
+  await moveToTarget(page, 'three')
+  await moveToTarget(page, 'two')
+  await expect.poll(() => shown(hint(page, 'two'))).toBe(true)
+  expect(await shown(hint(page, 'three'))).toBe(true)
+})
+
+test('Escape and pointer press dismiss the current hint and clear its shared timing', async ({ page, renderScenario }) => {
+  await pauseClock(page)
+  await renderScenario(hoverPair())
+  await moveToTarget(page, 'one')
+  await page.clock.runFor(400)
+  await expect.poll(() => shown(hint(page, 'one'))).toBe(true)
+  await moveToTarget(page, 'two')
+  await expect.poll(() => shown(hint(page, 'two'))).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect.poll(() => shown(hint(page, 'two'))).toBe(false)
+  await moveToTarget(page, 'three')
+  await page.clock.runFor(399)
+  expect(await shown(hint(page, 'three'))).toBe(false)
+  await page.clock.runFor(1)
+  await expect.poll(() => shown(hint(page, 'three'))).toBe(true)
+  await page.mouse.down()
+  await page.mouse.up()
+  await page.clock.runFor(800)
+  expect(await shown(hint(page, 'three'))).toBe(false)
+  await page.locator('#three').blur()
+  await page.mouse.move(1, 1)
+  await moveToTarget(page, 'three')
+  await page.clock.runFor(400)
+  await expect.poll(() => shown(hint(page, 'three'))).toBe(true)
+})
+
+test('retargeting cancels a pending show and removing an active tooltip releases the shared state', async ({ page, renderScenario }) => {
+  await pauseClock(page)
+  await renderScenario(hoverPair() + '<button id="retarget">New target</button>')
+  await moveToTarget(page, 'one')
+  await page.clock.runFor(200)
+  await hint(page, 'one').evaluate((element) => {
+    ;(element as HTMLElementTagNameMap['c2-tooltip']).target = document.getElementById('retarget')
+  })
+  await page.clock.runFor(400)
+  expect(await shown(hint(page, 'one'))).toBe(false)
+  await moveToTarget(page, 'two')
+  await page.clock.runFor(400)
+  await expect.poll(() => shown(hint(page, 'two'))).toBe(true)
+  await hint(page, 'two').evaluate((element) => element.remove())
+  await moveToTarget(page, 'three')
+  await page.clock.runFor(399)
+  expect(await shown(hint(page, 'three'))).toBe(false)
+  await page.clock.runFor(1)
+  await expect.poll(() => shown(hint(page, 'three'))).toBe(true)
+})
