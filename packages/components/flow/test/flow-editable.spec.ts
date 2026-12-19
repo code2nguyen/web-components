@@ -33,6 +33,7 @@ const edgeLabel = (page: Page) => page.locator('c2-flow .edge-label')
 
 /** The middle of the straight edge between two nodes of the single row the fitted view draws. */
 async function between(page: Page, source: string, target: string) {
+  await layout(page)
   const a = (await node(page, source).boundingBox())!
   const b = (await node(page, target).boundingBox())!
   return { x: (a.x + a.width + b.x) / 2, y: (a.y + a.height / 2 + b.y + b.height / 2) / 2 }
@@ -519,6 +520,7 @@ test.describe('editable', () => {
     // Double-clicking the label edits it; clearing it removes it.
     const label = await center(edgeLabel(page))
     await page.mouse.dblclick(label.x, label.y)
+    await expect(edgeEditor(page)).toBeFocused()
     await expect(edgeEditor(page)).toHaveValue('approved')
     await page.keyboard.press('ControlOrMeta+a')
     await page.keyboard.press('Backspace')
@@ -528,8 +530,11 @@ test.describe('editable', () => {
 
     // An unchanged label fires nothing, and leaving the field commits.
     await page.mouse.dblclick(point.x, point.y)
+    await expect(edgeEditor(page)).toBeFocused()
     await page.keyboard.press('Enter')
+    await expect(edgeEditor(page)).toHaveCount(0)
     await page.mouse.dblclick(point.x, point.y)
+    await expect(edgeEditor(page)).toBeFocused()
     await page.keyboard.type('maybe')
     const { x, y } = await emptyCanvas(page)
     await page.mouse.click(x, y)

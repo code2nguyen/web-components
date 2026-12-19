@@ -445,7 +445,7 @@ test('orientation="vertical" turns the rows into columns: value above, name belo
     const { width, height } = bullet.buildContext()
     return bullet.renderRow(0, width, height)?.children.filter((child) => child.type === 'text') ?? []
   })
-  const at = (text: string) => (children.find((child) => child.style?.text === text)?.style as { y: number }).y
+  const at = (text: string) => (children.find((child) => child.style?.text === text)!.style as { y: number }).y
   expect(at('270')).toBeLessThan(at('Revenue'))
   expect(at('Revenue')).toBeLessThan(at('US$, thousands'))
   await chart.locator('[part="plot"]').focus()

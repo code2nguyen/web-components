@@ -42,7 +42,16 @@ export interface ChangeRelease {
 }
 
 export type GuideTopic =
-  'workflow' | 'theming' | 'design' | 'variant-components' | 'frameworks' | 'reporting' | 'dashboard' | 'forms' | 'data-tables' | 'admin-panel'
+  | 'workflow'
+  | 'theming'
+  | 'design'
+  | 'variant-components'
+  | 'frameworks'
+  | 'reporting'
+  | 'dashboard'
+  | 'forms'
+  | 'data-tables'
+  | 'admin-panel'
 
 export interface ComponentEntry {
   id: string

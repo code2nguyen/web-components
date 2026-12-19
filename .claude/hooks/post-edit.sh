@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # PostToolUse hook after Write/Edit/MultiEdit (registered in .claude/settings.json).
 #
-# 1. Formats the written file with the repo's prettier, so formatting is right as the agent goes instead of at
-#    commit time (lint-staged still runs). The extensions `format:check` covers; .prettierignore applies. Not .astro or
-#    .scss: some of those files are not prettier-clean, and a one-line edit would reformat the whole file.
+# 1. Formats the written file with the repo's Oxfmt, so formatting is right as the agent goes instead of at
+#    commit time (lint-staged still runs). The extensions `format:check` covers; the Oxfmt ignore patterns apply. Not .astro or
+#    .scss: some of those files are not formatter-clean, and a one-line edit would reformat the whole file.
 # 2. For application code checks the c2 markup with `c2n-mcp validate --hook`: an unknown tag, attribute, slot or CSS
 #    variable, or a native control where a c2 element exists. Exit code 2 hands the findings back to the agent.
 #    Errors only: the validator reports a whole file, and these apps carry accepted warnings (native controls the
@@ -13,7 +13,7 @@
 #    MDX (`<GalleryGrid min=360>` does not), and a gallery page's Default card sets no `--c2-*` variable. Both
 #    otherwise surface in `ui:build` or `docs:check`, minutes later.
 #
-# Never fails the edit for its own reasons: a missing prettier, registry or file exits 0.
+# Never fails the edit for its own reasons: a missing Oxfmt, registry or file exits 0.
 set -u
 payload=$(cat)
 root=${CLAUDE_PROJECT_DIR:-$(pwd)}
@@ -29,7 +29,7 @@ esac
 
 case "$rel" in
   *.cjs | *.html | *.js | *.json | *.md | *.ts | *.tsx | *.vue)
-    [ -L "$rel" ] || [ ! -x node_modules/.bin/prettier ] || node_modules/.bin/prettier --write --log-level=silent "$rel" >/dev/null 2>&1
+    [ -L "$rel" ] || [ ! -x node_modules/.bin/oxfmt ] || node_modules/.bin/oxfmt --write --no-error-on-unmatched-pattern "$rel" >/dev/null 2>&1
     ;;
 esac
 

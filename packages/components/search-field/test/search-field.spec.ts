@@ -324,7 +324,8 @@ test('the search icon, the spinner, the clear button and the recent icons are hi
         const [a, b, style] = [box.getBoundingClientRect(), content!.getBoundingClientRect(), getComputedStyle(box)]
         const start = b.left - a.left - parseFloat(style.paddingLeft) - parseFloat(style.borderLeftWidth)
         const end = a.right - b.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth)
-        return [Math.round(start), Math.round(end)]
+        // Subpixel rounding can produce -0, which describes the same zero-width gap.
+        return [Math.round(start) + 0, Math.round(end) + 0]
       },
       await inner.elementHandle(),
     )

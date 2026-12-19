@@ -5,7 +5,7 @@
  *
  * - type-checks it with the shared library config (`noUnusedLocals`, `noImplicitOverride`, …), and its scaffolded
  *   Playwright suite (`files/wc-test`) with the test config;
- * - lints it with the repo's eslint config;
+ * - lints it with the repo's Oxlint config;
  * - compiles its SCSS through `@c2n/sass`;
  * - rejects the patterns the conventions forbid (`property`/`customElement` from `lit/decorators.js`, a placeholder
  *   default such as `'Example property'`, a string literal rendered in the template);
@@ -83,9 +83,9 @@ try {
   }
   run('type-check', join(root, 'node_modules/.bin/tsc'), ['-p', join(outDir, 'tsconfig.json'), '--noEmit'])
   run('test type-check', join(root, 'node_modules/.bin/tsc'), ['-p', join(outDir, 'tsconfig.test.json')])
-  run('eslint', join(root, 'node_modules/.bin/eslint'), ['--no-warn-ignored', '--max-warnings=0', join(outDir, 'src'), join(outDir, 'test')])
+  run('oxlint', join(root, 'node_modules/.bin/oxlint'), ['--no-ignore=vcs', '--deny-warnings', join(outDir, 'src'), join(outDir, 'test')])
   if (!readFileSync(join(outDir, 'test/scenarios.html'), 'utf8').startsWith('<!doctype html>'))
-    problems.push('test/scenarios.html: does not start with <!doctype html> (quirks mode; an .hbs template formatted by prettier as Handlebars loses it)')
+    problems.push('test/scenarios.html: does not start with <!doctype html> (quirks mode; an .hbs template formatted as Handlebars loses it)')
 
   try {
     compile(join(outDir, 'src', `${id}.scss`), { importers: [new NodePackageImporter(root)], loadPaths: [join(root, 'node_modules')] })

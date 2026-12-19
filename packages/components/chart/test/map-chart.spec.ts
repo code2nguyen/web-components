@@ -173,7 +173,7 @@ async function pointOf(page: Page, lonLat: [number, number]): Promise<{ x: numbe
     }
     const plane = map.toPlane(place)
     const pixel = plane ? map.adapter.convertToPixel({ geoIndex: 0 }, plane) : null
-    const plot = (element.shadowRoot?.querySelector('.plot') as HTMLElement).getBoundingClientRect()
+    const plot = element.shadowRoot!.querySelector<HTMLElement>('.plot')!.getBoundingClientRect()
     if (!pixel) throw new Error('not on the map')
     return { x: plot.left + pixel[0], y: plot.top + pixel[1] }
   }, lonLat)
@@ -386,7 +386,7 @@ test('zoom buttons zoom the map and report the visible area', async ({ page }) =
     )
     .toEqual([1.5])
   const bounds = await page.evaluate(
-    () => (window.mapScenario.events.find((event) => event.type === 'view-change')?.detail as { bounds: number[] | null }).bounds,
+    () => (window.mapScenario.events.find((event) => event.type === 'view-change')!.detail as { bounds: number[] | null }).bounds,
   )
   // Zoomed in on Europe: the visible area is a box somewhere inside it.
   expect(bounds).not.toBeNull()

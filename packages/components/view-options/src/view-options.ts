@@ -58,7 +58,18 @@ export interface ViewOptions {
 }
 
 type Placement =
-  'top' | 'top-start' | 'top-end' | 'right' | 'right-start' | 'right-end' | 'bottom' | 'bottom-start' | 'bottom-end' | 'left' | 'left-start' | 'left-end'
+  | 'top'
+  | 'top-start'
+  | 'top-end'
+  | 'right'
+  | 'right-start'
+  | 'right-end'
+  | 'bottom'
+  | 'bottom-start'
+  | 'bottom-end'
+  | 'left'
+  | 'left-start'
+  | 'left-end'
 
 /** Option value standing for "no grouping" in the grouping selects; a field id is never empty, but `''` is not a safe option value. */
 const NONE = '\u0000none'

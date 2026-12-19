@@ -3,7 +3,16 @@ import { BORDER_RADIUS_ORDER, FONT_PROPERTY, PADDING_ORDER, shortName } from './
 import { KEYWORD_OPTIONS, UNITLESS_TYPES } from './css-value.ts'
 
 export type InspectorControlFamily =
-  'padding-shorthand' | 'padding-sides' | 'radius-shorthand' | 'radius-corners' | 'font' | 'color' | 'border' | 'length' | 'keyword' | 'text'
+  | 'padding-shorthand'
+  | 'padding-sides'
+  | 'radius-shorthand'
+  | 'radius-corners'
+  | 'font'
+  | 'color'
+  | 'border'
+  | 'length'
+  | 'keyword'
+  | 'text'
 
 export interface InspectorDescriptor {
   key: string

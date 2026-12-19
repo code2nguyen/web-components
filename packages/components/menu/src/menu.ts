@@ -114,8 +114,18 @@ export class Menu extends LitElement {
   /** Preferred placement of the surface (floating-ui names). Submenus default to `right-start` (`left-start` right to left). */
   @property({ reflect: true })
   placement:
-    'top' | 'top-start' | 'top-end' | 'right' | 'right-start' | 'right-end' | 'bottom' | 'bottom-start' | 'bottom-end' | 'left' | 'left-start' | 'left-end' =
-    'bottom-start'
+    | 'top'
+    | 'top-start'
+    | 'top-end'
+    | 'right'
+    | 'right-start'
+    | 'right-end'
+    | 'bottom'
+    | 'bottom-start'
+    | 'bottom-end'
+    | 'left'
+    | 'left-start'
+    | 'left-end' = 'bottom-start'
 
   /** Distance in pixels from the trigger along the placement direction. Defaults to the overlay's 8px gap. */
   @property({ type: Number }) offset: number | undefined = undefined

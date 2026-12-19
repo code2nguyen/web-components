@@ -28,6 +28,8 @@ test('the thumb is a keyboard slider: arrows, Shift, Page and Home/End change th
   await renderScenario('<c2-color-area hue="200" saturation="0.5" value="0.5"></c2-color-area>')
   const host = page.locator('c2-color-area')
   const thumb = page.getByRole('slider', { name: 'Saturation and brightness' })
+  await expect(thumb).toHaveAttribute('style', /left:\s*50%/)
+  await expect(thumb).not.toHaveAttribute('style', /"/)
   await expect(thumb).toHaveAttribute('aria-valuenow', '50')
   await expect(thumb).toHaveAttribute('aria-valuetext', 'Saturation 50%, brightness 50%')
   await watch(host, 'change')
