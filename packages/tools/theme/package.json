@@ -66,7 +66,6 @@
     "@c2n/text-field": "workspace:*",
     "@c2n/tooltip": "workspace:*",
     "@types/node": "26.4.1",
-    "prettier": "3.9.6",
     "typescript": "6.0.3",
     "vite": "^8.2.2"
   }

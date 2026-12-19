@@ -24,7 +24,7 @@ export function safeIconUrl(value: string): string {
  * strips, and without the tabs and line breaks it drops anywhere, so `java\tscript:` is seen for the `javascript:` it is.
  */
 function cleanUrl(value: string): string {
-  // eslint-disable-next-line no-control-regex
+  // oxlint-disable-next-line no-control-regex
   return value.replace(/^[\u0000-\u0020]+|[\u0000-\u0020]+$/g, '').replace(/[\t\n\r]/g, '')
 }
 

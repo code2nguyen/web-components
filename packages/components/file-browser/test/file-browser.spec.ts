@@ -202,7 +202,10 @@ test('the context menu, the ⋯ button and the menu key run actions on the selec
   expect(await selected(host)).toEqual(['schema.json'])
   // The menu opens once the button is up: let it, then close it.
   await expect(menu.locator('c2-menu-item[value="rename"]')).toBeVisible()
+  await expect(menu.locator('c2-menu-item[value="download"]')).toBeFocused()
   await page.keyboard.press('Escape')
+  await expect(menu).toHaveJSProperty('open', false)
+  await expect(menu.locator('c2-menu-item[value="rename"]')).toBeHidden()
   await option(host, 'Assets').locator('.more').click()
   await menu.locator('c2-menu-item[value="delete"]').click()
   await option(host, 'Kick-off notes.docx').click()

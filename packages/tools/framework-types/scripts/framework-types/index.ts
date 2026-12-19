@@ -15,13 +15,13 @@
  * every `@c2n` package, and a consumer who installed three of them would not be able to compile it.
  *
  * Run with `pnpm exec turbo run build --filter=@c2n/framework-types`, which builds every component first (plain node on Node 24 type stripping, so keep this
- * to erasable TypeScript syntax only). Output is formatted with the repo's prettier config, and the per-package
+ * to erasable TypeScript syntax only). Output is formatted with the repo's Oxfmt config, and the per-package
  * files are committed alongside `custom-elements.json`.
  */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { format, resolveConfig } from 'prettier'
+import { formatFile } from '@c2n/config/format.js'
 import { emitHtmlCustomData, emitWebTypes } from './emit-editor.ts'
 import { emitReact, emitRuntime, emitVue } from './emit-react.ts'
 import { emitAngular } from './emit-angular.ts'
@@ -33,11 +33,9 @@ const packageDir = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const distDir = join(packageDir, 'dist')
 const version = (JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8')) as { version: string }).version
 
-const prettierConfig = await resolveConfig(join(packageDir, 'package.json'))
-
-async function write(file: string, contents: string, parser: 'typescript' | 'json' | 'json-stringify' | 'css'): Promise<void> {
+async function write(file: string, contents: string): Promise<void> {
   mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, await format(contents, { ...prettierConfig, parser }))
+  writeFileSync(file, await formatFile(file, contents))
   console.log(`  ${repoRelative(file)}`)
 }
 
@@ -46,19 +44,19 @@ const elementCount = packages.reduce((total, pkg) => total + pkg.elements.length
 console.log(`[framework-types] ${elementCount} elements in ${packages.length} packages`)
 
 for (const pkg of packages) {
-  await write(join(pkg.dir, 'react.d.ts'), emitReact(pkg), 'typescript')
-  await write(join(pkg.dir, 'react.js'), emitRuntime(pkg, 'react'), 'typescript')
-  await write(join(pkg.dir, 'vue.d.ts'), emitVue(pkg), 'typescript')
-  await write(join(pkg.dir, 'vue.js'), emitRuntime(pkg, 'vue'), 'typescript')
+  await write(join(pkg.dir, 'react.d.ts'), emitReact(pkg))
+  await write(join(pkg.dir, 'react.js'), emitRuntime(pkg, 'react'))
+  await write(join(pkg.dir, 'vue.d.ts'), emitVue(pkg))
+  await write(join(pkg.dir, 'vue.js'), emitRuntime(pkg, 'vue'))
 }
 
 mkdirSync(distDir, { recursive: true })
-await write(resolve(packageDir, '../../adapters/angular/src/value-accessors.ts'), emitAngular(packages), 'typescript')
-await write(join(packageDir, 'tsconfig.vue.json'), emitVueTsconfig(packages, version), 'json')
-await write(join(distDir, 'html-custom-data.json'), emitHtmlCustomData(packages, version), 'json')
-await write(join(distDir, 'web-types.json'), emitWebTypes(packages, version), 'json')
+await write(resolve(packageDir, '../../adapters/angular/src/value-accessors.ts'), emitAngular(packages))
+await write(join(packageDir, 'tsconfig.vue.json'), emitVueTsconfig(packages, version))
+await write(join(distDir, 'html-custom-data.json'), emitHtmlCustomData(packages, version))
+await write(join(distDir, 'web-types.json'), emitWebTypes(packages, version))
 
 const umbrellaDir = resolve(packageDir, '../../umbrella')
 // `src/` holds nothing but generated entries: clearing it drops the entry of a package that no longer exists.
 rmSync(join(umbrellaDir, 'src'), { recursive: true, force: true })
-for (const file of emitUmbrella(packages, umbrellaDir, packageDirs())) await write(join(umbrellaDir, file.path), file.contents, file.parser)
+for (const file of emitUmbrella(packages, umbrellaDir, packageDirs())) await write(join(umbrellaDir, file.path), file.contents)

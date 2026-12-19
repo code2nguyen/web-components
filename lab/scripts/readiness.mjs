@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { outsideApps, sourceFiles } from './lib/build-files.mjs'
 import { labMarkdownFiles } from './lib/lab-files.mjs'
 import { frontMatter, reportRows } from './lib/markdown.mjs'
-import prettier from 'prettier'
+import { formatFile } from '@c2n/config/format.js'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const mcp = join(root, 'packages/tools/mcp')
@@ -387,8 +387,8 @@ async function run(target, { logArg, since, until, pid: pidArg }) {
       console.warn(`${target}: the log holds no call from this build; the report says no log was recorded.`)
     } else newLog = calls
   }
-  // LF, as the front matter reader and prettier expect: a CRLF checkout reads the same report.
-  // LF for reading, as the front matter reader and prettier expect; the raw text is what --check compares, so a CRLF
+  // LF, as the front matter reader and Oxfmt expect: a CRLF checkout reads the same report.
+  // LF for reading, as the front matter reader and Oxfmt expect; the raw text is what --check compares, so a CRLF
   // file shows as stale rather than being rewritten unseen by the next --all.
   const raw = readFileSync(reportFile, 'utf8')
   const markdown = raw.replace(/\r\n/g, '\n')
@@ -404,7 +404,7 @@ async function run(target, { logArg, since, until, pid: pidArg }) {
   const result = analyse({ rows: reportRows(frontMatter(markdown).body), calls, files })
   const unformatted = withSection(markdown, section(result, { log: calls.length ? relative(root, logFile) : null }))
   // Formatted as `pnpm run format:check` expects, so a fresh section is not a formatting failure.
-  const next = await prettier.format(unformatted, { ...(await prettier.resolveConfig(reportFile)), filepath: reportFile })
+  const next = await formatFile(reportFile, unformatted)
   return { reportFile, markdown: raw, next, result, logFile, newLog }
 }
 

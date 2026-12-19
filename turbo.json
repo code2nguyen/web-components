@@ -1,14 +1,7 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "envMode": "loose",
-  "globalDependencies": [
-    "packages/tools/config/**",
-    "packages/tools/sass/**",
-    "scripts/cem-plugin-customize/**",
-    "pnpm-workspace.yaml",
-    ".prettierrc.json",
-    ".prettierignore"
-  ],
+  "globalDependencies": ["packages/tools/config/**", "packages/tools/sass/**", "scripts/cem-plugin-customize/**", "pnpm-workspace.yaml", ".oxfmtrc.json"],
   "tasks": {
     "type-check": {
       "dependsOn": ["^build"],
@@ -23,8 +16,8 @@
     "//#lint:check": {
       "inputs": [
         "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}",
-        "eslint.config.js",
-        "packages/tools/config/eslint.config.js",
+        "**/.oxlintrc.{json,jsonc}",
+        "**/.gitignore",
         "!**/dist/**",
         "!**/build/**",
         "!**/.next/**",
@@ -39,7 +32,8 @@
         "!playwright-report/**",
         "!test-results/**",
         "!.claude/worktrees/**",
-        "!**/*.min.js"
+        "!**/*.min.js",
+        "!.agents/skills/**"
       ],
       "outputs": []
     }

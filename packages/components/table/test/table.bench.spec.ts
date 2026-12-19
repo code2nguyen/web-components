@@ -135,7 +135,7 @@ test.describe('table benchmark', () => {
 
   // This case reports rather than measures, so it takes no fixtures — and Playwright requires the first parameter to
   // be an object pattern, which is the one thing no-empty-pattern forbids.
-  // eslint-disable-next-line no-empty-pattern
+  // oxlint-disable-next-line no-empty-pattern
   test('compares against the recorded baseline', async ({}, testInfo) => {
     const baseline: Baseline | null = existsSync(BASELINE) ? (JSON.parse(readFileSync(BASELINE, 'utf8')) as Baseline) : null
     const rows = Object.entries(results).map(([metric, ms]) => {

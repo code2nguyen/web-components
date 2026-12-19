@@ -14,7 +14,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { format, resolveConfig } from 'prettier'
+import { formatFile } from '@c2n/config/format.js'
 
 /** The newest Emoji version the set includes. 15.1 (2023) draws on every current system. */
 const MAX_VERSION = 15.1
@@ -78,7 +78,6 @@ ${entries}
 }
 `
 
-const config = (await resolveConfig(target)) ?? {}
-writeFileSync(target, await format(source, { ...config, filepath: target }))
+writeFileSync(target, await formatFile(target, source))
 const count = [...groups.values()].reduce((sum, lines) => sum + lines.length, 0)
 console.log(`[emoji-data] ${count} emoji in ${groups.size} categories → ${target} (${(readFileSync(target).length / 1024).toFixed(0)} kB)`)

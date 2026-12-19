@@ -1,5 +1,5 @@
 import { visit } from 'unist-util-visit'
-import { compileSync, nodeTypes } from '@mdx-js/mdx'
+import { compileSync } from '@mdx-js/mdx'
 import * as changeCase from 'change-case'
 
 // Inspiration from https://github.com/johnzanussi/astro-mdx-code-blocks/blob/main/src/remarkCodeBlock.ts
@@ -15,7 +15,7 @@ export const MDXCodeBlockRemark = () => {
           }
           const metaMatches = Array.from(meta.matchAll(/([^=,;\s]+)=([^,;]+)/g))
           metaAttributes = metaMatches.reduce((accum, match) => {
-            const [_, key, value] = match
+            const [, key, value] = match
             return {
               ...accum,
               [key]: value,

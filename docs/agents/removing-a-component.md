@@ -23,7 +23,7 @@ repository root.
    from `apps/ui/src/data/component-modules.ts`, and its entries in `component-previews.ts` and
    `component-presets.ts`.
 4. `pnpm install`, which drops the package's `importers` entry from `pnpm-lock.yaml`; `git grep -c 'components/<name>'
-pnpm-lock.yaml` should then find nothing.
+   pnpm-lock.yaml` should then find nothing.
 
 ## 2. Regenerate what is generated
 

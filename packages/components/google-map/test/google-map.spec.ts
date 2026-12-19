@@ -16,6 +16,7 @@ test.beforeEach(async ({ page }) => {
       document.addEventListener(
         type,
         (event) => {
+          // oxlint-disable-next-line no-unused-vars -- Exclude the Google Maps objects from the recorded detail.
           const { route: _route, map: _map, panorama: _panorama, ...detail } = ((event as CustomEvent).detail ?? {}) as Record<string, unknown>
           scope.events.push({ type, target: (event.target as Element).localName, detail })
         },

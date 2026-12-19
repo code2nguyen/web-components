@@ -651,7 +651,7 @@ export class PasswordField extends LitElement {
     if (!this.generator) return nothing
     // Once the popover exists, `popovertarget` makes this button its invoker: the browser toggles it, and a press on
     // the button does not count as a press outside. Before that, the click loads it.
-    // prettier-ignore
+    // oxfmt-ignore
     return html`<button class="toggle generate" part="generate" type="button" popovertarget="generator" aria-label=${this.msg.t('generate')} aria-haspopup="dialog" aria-expanded=${!!this.generatorPanel?.open} ?disabled=${this.effectiveDisabled} @click=${() => this.generatorPanel || this.showGenerator()}><slot name="generate-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 4V2m0 14v-2M8 9h2m10 0h2m-4.2 2.8L19 13m-4-4h.01m2.79-2.8L19 5M3 21l9-9m.2-5.8L11 5"></path></svg></slot></button>`
   }
 

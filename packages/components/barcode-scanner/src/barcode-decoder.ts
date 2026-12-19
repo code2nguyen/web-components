@@ -1,6 +1,18 @@
 /** The barcode formats a scanner can be asked for, named as the browser's `BarcodeDetector` names them. */
 export type BarcodeScanFormat =
-  'aztec' | 'codabar' | 'code_39' | 'code_93' | 'code_128' | 'data_matrix' | 'ean_8' | 'ean_13' | 'itf' | 'pdf417' | 'qr_code' | 'upc_a' | 'upc_e'
+  | 'aztec'
+  | 'codabar'
+  | 'code_39'
+  | 'code_93'
+  | 'code_128'
+  | 'data_matrix'
+  | 'ean_8'
+  | 'ean_13'
+  | 'itf'
+  | 'pdf417'
+  | 'qr_code'
+  | 'upc_a'
+  | 'upc_e'
 
 /** One code read from a picture. */
 export interface BarcodeScanResult {

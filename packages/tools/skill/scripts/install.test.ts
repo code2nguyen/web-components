@@ -504,6 +504,18 @@ test('writes what Prettier keeps, and leaves a file the app reformatted alone wh
     installProject({ projectRoot })
     for (const [file, text] of formatted) assert.equal(readFileSync(join(projectRoot, file), 'utf8'), text, `${file} left as the app formatted it`)
 
+    // A consuming application can also use Oxfmt and keep its reformatted files across installs.
+    const { format: oxformat } = await import('oxfmt')
+    const oxfmtFormatted = new Map<string, string>()
+    for (const file of [...files, ...formattable]) {
+      const { code, errors } = await oxformat(file, readFileSync(join(projectRoot, file), 'utf8'))
+      assert.deepEqual(errors, [], `Oxfmt formats ${file}`)
+      writeFileSync(join(projectRoot, file), code)
+      oxfmtFormatted.set(file, code)
+    }
+    installProject({ projectRoot })
+    for (const [file, text] of oxfmtFormatted) assert.equal(readFileSync(join(projectRoot, file), 'utf8'), text, `${file} left as Oxfmt formatted it`)
+
     // A real change is still written, whatever the key order of the rest.
     writeFileSync(join(projectRoot, '.mcp.json'), '{ "mcpServers": { "c2n": { "command": "old" } } }\n')
     installProject({ projectRoot })

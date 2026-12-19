@@ -10,7 +10,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { createRequire } from 'node:module'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { format, resolveConfig } from 'prettier'
+import { formatFile } from '@c2n/config/format.js'
 
 const TAG_PREFIX = 'c2-phosphor-'
 const WEIGHTS = ['regular', 'thin', 'light', 'bold', 'fill', 'duotone'] as const
@@ -131,8 +131,7 @@ export function phosphorIconTag(name: PhosphorIconName): \`${TAG_PREFIX}\${Phosp
 }
 
 async function writeFormatted(filePath: string, code: string): Promise<void> {
-  const config = (await resolveConfig(filePath)) ?? {}
-  const formatted = await format(code, { ...config, filepath: filePath })
+  const formatted = await formatFile(filePath, code)
   writeFileSync(filePath, formatted)
 }
 
