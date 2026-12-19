@@ -115,7 +115,7 @@ export function getElemenetProperty(element: HTMLElement, propertyName: string):
   const match = getPropertyDeclaration(element, propertyName)
   // Manifest attribute names are kebab-case (`selected-tab`); the Lit property behind them is camelCase (`selectedTab`).
   const camelName = match?.name ?? propertyName.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   const value = (element as any)[camelName] ?? (element as any)[propertyName]
 
   if (value == undefined || value == null) return undefined

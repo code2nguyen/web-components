@@ -51,7 +51,7 @@ more detail, do this, in order, and stop when the session's budget is spent; wha
 2. Keep notes while building, not after: every search that did not find what exists, every `::part` override, every
    line of glue between two components, every plain HTML element. They are the report.
    When the build is done, before running anything else, close its window: `node lab/scripts/readiness.mjs --end
-<id>/<direction>` (calls after it — the lab run, triage, the report — are not how the build found its components).
+   <id>/<direction>` (calls after it — the lab run, triage, the report — are not how the build found its components).
 3. Write `lab/targets/<id>.json` with one journey per spec task (`t1-…`), targets taken from the build's accessibility
    tree (`--aria`). A task that only applies to a phone, or only to a desktop, lists its `personas`.
 4. Run the lab (step 1 below) until every journey passes, fixing the build, not the journey, unless the journey is wrong.

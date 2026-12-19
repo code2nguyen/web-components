@@ -47,7 +47,7 @@ export interface NotificationCenter {
 
 /** An address an item may follow: http(s), or relative to the page, once the characters a browser drops are removed. */
 function safeUrl(value: string | undefined): string {
-  // eslint-disable-next-line no-control-regex
+  // oxlint-disable-next-line no-control-regex
   const url = (value ?? '').replace(/^[\u0000- ]+|[\u0000- ]+$/g, '').replace(/[\t\n\r]/g, '')
   if (!url) return ''
   const scheme = /^([a-z][a-z\d+.-]*):/i.exec(url)?.[1]?.toLowerCase()

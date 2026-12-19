@@ -17,7 +17,8 @@ export interface MaskGroup {
  * group, which is filled entirely or skipped.
  */
 export type MaskPart =
-  { kind: 'slot'; token: MaskToken; optional: boolean; group?: MaskGroup } | { kind: 'literal'; char: string; optional: boolean; group?: MaskGroup }
+  | { kind: 'slot'; token: MaskToken; optional: boolean; group?: MaskGroup }
+  | { kind: 'literal'; char: string; optional: boolean; group?: MaskGroup }
 
 /** The result of fitting some text to a mask. */
 export interface MaskResult {

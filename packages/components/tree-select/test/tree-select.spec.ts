@@ -373,7 +373,6 @@ test('the chevron, the clear button, the chip remove buttons and the search glyp
   await search.fill('pla')
   await expect(single.locator('[part="search-icon"]')).toBeVisible()
   await expect(single.locator('[part="search-clear-button"]')).toBeVisible()
-  const searchBox = (await single.locator('.search').boundingBox())!
 
   await page.addStyleTag({
     content: `c2-tree-select::part(chevron), c2-tree-select::part(clear-button), c2-tree-select::part(chip-remove-button),
@@ -383,9 +382,16 @@ test('the chevron, the clear button, the chip remove buttons and the search glyp
   await expect(chip.locator('[part="chip-remove-button"]')).toBeHidden()
 
   // The search input takes the whole row, minus the row's own padding (12px, then 8px).
-  const inputBox = (await search.boundingBox())!
-  expect(inputBox.x - searchBox.x).toBeCloseTo(12, 0)
-  expect(searchBox.x + searchBox.width - (inputBox.x + inputBox.width)).toBeCloseTo(8, 0)
+  // Read both boxes in the same frame and wait for the popover's opening animation to settle.
+  await expect
+    .poll(() =>
+      search.evaluate((input) => {
+        const row = input.closest('.search')!.getBoundingClientRect()
+        const box = input.getBoundingClientRect()
+        return [Math.round(box.left - row.left), Math.round(row.right - box.right)]
+      }),
+    )
+    .toEqual([12, 8])
 
   // The trigger button reaches the field's end padding (10px) and border (1px): no gap is kept for the hidden icons.
   expect((await right(field)) - (await right(button))).toBeCloseTo(11, 0)

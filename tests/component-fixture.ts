@@ -265,12 +265,14 @@ function caretState(): { before: string; selected: string } {
 /**
  * Selects `text`, the characters just before the caret, with real Shift+ArrowLeft presses. It first waits until the
  * editor holds that text just before the caret, because typing and End land asynchronously and, on a loaded runner,
- * presses sent straight after them start from an earlier caret. Then it waits until exactly that text is selected.
+ * presses sent straight after them start from an earlier caret. Wait for each selection change before the next press.
  */
 export async function selectBack(page: Page, text: string) {
   await expect.poll(async () => (await page.evaluate(caretState)).before.endsWith(text)).toBe(true)
-  for (let i = 0; i < text.length; i++) await page.keyboard.press('Shift+ArrowLeft')
-  await expect.poll(async () => (await page.evaluate(caretState)).selected).toBe(text)
+  for (let length = 1; length <= text.length; length++) {
+    await page.keyboard.press('Shift+ArrowLeft')
+    await expect.poll(async () => (await page.evaluate(caretState)).selected).toBe(text.slice(-length))
+  }
 }
 
 /** Chrome's own accessibility tree: the only place a validity-derived `invalid` shows, since no DOM attribute carries it. */

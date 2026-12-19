@@ -33,7 +33,7 @@ export interface BarList {
 
 /** An address a row may follow or load: http(s), or relative to the page, once the characters a browser drops are removed. */
 function safeUrl(value: string | undefined, allowImageData = false): string {
-  // eslint-disable-next-line no-control-regex
+  // oxlint-disable-next-line no-control-regex
   const url = (value ?? '').replace(/^[\u0000- ]+|[\u0000- ]+$/g, '').replace(/[\t\n\r]/g, '')
   if (!url) return ''
   if (allowImageData && /^data:image\//i.test(url)) return url

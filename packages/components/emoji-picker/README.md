@@ -22,7 +22,7 @@ and `detail.skinTone`; the picker inserts and closes nothing itself.
 - `recents` lists the emoji used last, first (`max-recents`, 18 by default); `storage-key` keeps them and the skin tone
   in `localStorage`.
 - `emojis` replaces the default set (Unicode emoji up to 15.1, English names, from Emojibase) with `{ emoji, name, group,
-keywords, skins }` entries of your own.
+  keywords, skins }` entries of your own.
 - Themed through `--c2-emoji-picker*` custom properties; see the API page of the docs site.
 
 The default set is generated from `emojibase-data` by `pnpm --dir packages/components/emoji-picker run generate`.

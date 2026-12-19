@@ -2,7 +2,7 @@
  * Renders `tokens.css`, `base.css`, `theme.css`, `tokens.json` and `report.json` from the token table and
  * the classified component variables.
  */
-import { format, resolveConfig } from 'prettier'
+import { formatFile } from '@c2n/config/format.js'
 import type { TokenDef } from '../../src/tokens.ts'
 import type { Classification } from './classify.ts'
 import type { CssVar } from './manifests.ts'
@@ -201,6 +201,5 @@ export function buildReport(
 }
 
 export async function formatCss(filePath: string, css: string): Promise<string> {
-  const config = (await resolveConfig(filePath)) ?? {}
-  return format(css, { ...config, parser: 'css' })
+  return formatFile(filePath, css)
 }

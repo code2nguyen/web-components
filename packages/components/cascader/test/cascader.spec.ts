@@ -156,7 +156,7 @@ test('the trigger chevron, the option chevrons and the option check are parts an
     const inner = (await button.locator(label).boundingBox())!
     return outer.x + outer.width - (inner.x + inner.width)
   }
-  expect(await endSpace(trigger, '.value')).toBeCloseTo(11, 0)
-  expect(await endSpace(branch, '.option-content')).toBeCloseTo(10, 0)
-  expect(await endSpace(leaf, '.option-content')).toBeCloseTo(10, 0)
+  await expect.poll(() => endSpace(trigger, '.value')).toBeCloseTo(11, 0)
+  await expect.poll(() => endSpace(branch, '.option-content')).toBeCloseTo(10, 0)
+  await expect.poll(() => endSpace(leaf, '.option-content')).toBeCloseTo(10, 0)
 })

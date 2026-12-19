@@ -38,7 +38,8 @@ export function topologyFeatures(topology: Topology, objectName?: string): MapFe
   const object = topology.objects[name] as GeometryCollection | undefined
   if (!object) return []
   const collection = feature(topology, object) as
-    FeatureCollection<Geometry, Record<string, unknown> | null> | Feature<Geometry, Record<string, unknown> | null>
+    | FeatureCollection<Geometry, Record<string, unknown> | null>
+    | Feature<Geometry, Record<string, unknown> | null>
   const features = 'features' in collection ? collection.features : [collection]
   return features.map((item) => ({
     ...item,

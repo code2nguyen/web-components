@@ -35,10 +35,10 @@ jobs:
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Lint
+      - name: Lint (Oxlint)
         run: pnpm run lint
 
-      - name: Check formatting
+      - name: Check formatting (Oxfmt)
         run: pnpm run format:check
 
       # Every --c2-* variable apps/ui and apps/examples set or read must be a documented @cssproperty, a theme token

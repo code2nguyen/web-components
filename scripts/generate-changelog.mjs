@@ -26,7 +26,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import * as prettier from 'prettier'
+import { formatFile } from '@c2n/config/format.js'
 
 const repoRoot = new URL('..', import.meta.url).pathname.replace(/\/$/, '')
 const MARKDOWN_PATH = 'CHANGELOG.md'
@@ -279,7 +279,7 @@ async function main() {
   for (const [path, raw] of outputs) {
     const file = join(repoRoot, path)
     // Written already formatted, so `format:check` and the pre-commit hook leave the files alone.
-    const content = await prettier.format(raw, { ...(await prettier.resolveConfig(file)), filepath: file })
+    const content = await formatFile(file, raw)
     let current = ''
     try {
       current = readFileSync(file, 'utf8')

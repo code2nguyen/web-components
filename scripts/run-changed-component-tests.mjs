@@ -18,7 +18,7 @@ const umbrellaImpactPattern = /^(?:packages\/components|packages\/umbrella)\//
 const globalImpactPatterns = [
   /^tests\//,
   /^playwright\.config\.ts$/,
-  /^eslint\.config\.js$/,
+  /^\.oxlintrc\.json$/,
   /^tsconfig(?:\.[^/]+)?\.json$/,
   /^\.github\/workflows\/component-tests\.yml$/,
   /^scripts\/run-changed-component-tests\.mjs$/,

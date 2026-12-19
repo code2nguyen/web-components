@@ -10,14 +10,14 @@
  * Erasable TypeScript only: the plopfile compiles it, and Node runs it unbuilt to re-sort the lists.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
-import { format, resolveConfig } from 'prettier'
+import { formatFile } from '@c2n/config/format.js'
 
 /**
- * Writes a registry file in the repository's Prettier style. `insertIntoJson` prints JSON with `JSON.stringify`, which is
- * Prettier's style for a `package.json` but not for a `turbo.json` (Prettier keeps a short array such as `["//"]` on one line).
+ * Writes a registry file in the repository's Oxfmt style. `insertIntoJson` prints JSON with `JSON.stringify`, which is
+ * Oxfmt's style for a `package.json` but not for a `turbo.json` (Oxfmt keeps a short array such as `["//"]` on one line).
  */
 export async function writeFormatted(file: string, text: string): Promise<void> {
-  writeFileSync(file, await format(text, { ...(await resolveConfig(file)), filepath: file }))
+  writeFileSync(file, await formatFile(file, text))
 }
 
 /** A list inside a source file: the lines after `after`, each item starting with a line matching `item`. */

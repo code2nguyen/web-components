@@ -104,8 +104,9 @@ test('delegated child and programmatic output require downstream change', async 
       class extends HTMLElement {
         constructor() {
           super()
-          this.attachShadow({ mode: 'open' }).innerHTML =
-            `<style>.target { color: var(--c2-child-probe--color, black) }</style><span class="target">Child</span>`
+          this.attachShadow({
+            mode: 'open',
+          }).innerHTML = `<style>.target { color: var(--c2-child-probe--color, black) }</style><span class="target">Child</span>`
         }
       },
     )
@@ -114,8 +115,9 @@ test('delegated child and programmatic output require downstream change', async 
       class extends HTMLElement {
         constructor() {
           super()
-          this.attachShadow({ mode: 'open' }).innerHTML =
-            `<style>c2-child-probe { --c2-child-probe--color: var(--c2-delegating-probe--child-color, black) }</style><c2-child-probe></c2-child-probe>`
+          this.attachShadow({
+            mode: 'open',
+          }).innerHTML = `<style>c2-child-probe { --c2-child-probe--color: var(--c2-delegating-probe--child-color, black) }</style><c2-child-probe></c2-child-probe>`
         }
       },
     )

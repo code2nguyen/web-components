@@ -16,13 +16,13 @@
     "bench:table:baseline": "C2_BENCH_UPDATE=1 C2_BENCH=1 playwright test packages/components/table/test/table.bench.spec.ts --project=chromium --workers=1",
     "prepare": "husky",
     "lint": "turbo run lint:check",
-    "lint:check": "eslint .",
-    "lint:fix": "eslint . --fix",
+    "lint:check": "oxlint .",
+    "lint:fix": "oxlint . --fix",
     "fix": "pnpm run lint:fix && pnpm run format:fix",
     "format": "pnpm run format:fix",
     "version": "node packages/tools/mcp/scripts/stamp-version.ts && node packages/tools/skill/scripts/build-skill.ts && git add packages/tools/mcp/server.json packages/tools/skill/skills packages/tools/skill/.claude-plugin packages/tools/skill/.mcp.json packages/tools/skill/plugin.json packages/tools/skill/mcp.json",
-    "format:check": "prettier \"**/*.{cjs,html,js,json,md,ts,tsx,vue}\" --check",
-    "format:fix": "prettier \"**/*.{cjs,html,js,json,md,ts,tsx,vue}\" --write",
+    "format:check": "oxfmt \"**/*.{cjs,html,js,json,md,ts,tsx,vue}\" --check",
+    "format:fix": "oxfmt \"**/*.{cjs,html,js,json,md,ts,tsx,vue}\" --write",
     "ui": "pnpm --dir apps/ui run start",
     "ui:dev": "pnpm --dir apps/ui run dev",
     "ui:build": "turbo run build --filter=@c2n/ui",
@@ -73,17 +73,16 @@
     "@playwright/test": "catalog:",
     "@types/node": "catalog:",
     "ajv": "^8.20.0",
-    "eslint": "catalog:",
     "husky": "9.1.7",
     "lint-staged": "17.4.1",
     "lit": "3.3.3",
     "lit-element": "4.2.2",
     "lit-html": "3.3.3",
     "node-plop": "0.32.3",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
     "playwright": "1.63.0",
     "postcss": "8.5.28",
-    "prettier": "3.9.6",
-    "prettier-plugin-astro": "^0.14.1",
     "sass": "1.104.0",
     "semver": "7.7.2",
     "turbo": "2.11.14",
@@ -91,8 +90,12 @@
     "vite": "catalog:"
   },
   "lint-staged": {
-    "**/*.{cjs,html,js,json,md,ts,tsx,vue}": "prettier --write",
-    "{*.{js,ts,tsx},!(dist)/**/*.{js,ts,tsx}}": "eslint --fix"
+    "**/*.{html,json,md,vue}": "oxfmt --write --no-error-on-unmatched-pattern",
+    "**/*.{cjs,js,ts,tsx}": [
+      "oxlint --fix --no-error-on-unmatched-pattern",
+      "oxfmt --write --no-error-on-unmatched-pattern"
+    ],
+    "**/*.{mjs,mts,cts,jsx}": "oxlint --fix --no-error-on-unmatched-pattern"
   },
   "packageManager": "pnpm@10.32.1"
 }

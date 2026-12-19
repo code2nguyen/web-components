@@ -131,7 +131,7 @@ seats" (5 days ago), "Contact created" (30 days ago).
 - **default:** the theme as shipped.
 - **harbor:** a navy and coral brand for a maritime logistics company. Primary `#0b3a5b`, accent coral `#e4572e`,
   surface `#f6f8fa`, raised `#ffffff`, text `#0f1b26`, muted `#5b6b79`, border `#d6dee5`. Font `"IBM Plex Sans",
-system-ui, sans-serif`. Radius 8px on cards, 6px on controls, 999px on tags. Compact density: 32px controls, 13px
+  system-ui, sans-serif`. Radius 8px on cards, 6px on controls, 999px on tags. Compact density: 32px controls, 13px
   table text.
 
 ## Builder rules

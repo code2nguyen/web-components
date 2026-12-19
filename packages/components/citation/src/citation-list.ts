@@ -175,7 +175,8 @@ export class CitationList extends LitElement {
   /** Starts following the markers, with the collector loaded the first time. */
   private watch() {
     if (this.collector) return this.collector.watch()
-    this.loading ??= import('./marker-collector').then(({ MarkerCollector }) => {
+    if (this.loading) return
+    this.loading = import('./marker-collector').then(({ MarkerCollector }) => {
       this.collector = new MarkerCollector(this, (sources) => (this.collected = sources))
       if (this.isConnected) this.collector.watch()
     })

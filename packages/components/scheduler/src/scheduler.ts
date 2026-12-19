@@ -208,7 +208,8 @@ interface Placed {
 
 /** A row as drawn: a group header or a resource with its placed bars. */
 type Row =
-  { kind: 'group'; group: string; count: number; collapsed: boolean } | { kind: 'resource'; resource: SchedulerResource; placed: Placed[]; lanes: number }
+  | { kind: 'group'; group: string; count: number; collapsed: boolean }
+  | { kind: 'resource'; resource: SchedulerResource; placed: Placed[]; lanes: number }
 
 /** A pointer gesture: a click until it moves past the threshold, then a drag. */
 interface Gesture {

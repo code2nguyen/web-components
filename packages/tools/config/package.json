@@ -14,13 +14,10 @@
     "url": "https://github.com/code2nguyen/web-components.git"
   },
   "dependencies": {
-    "@eslint/js": "catalog:",
     "@types/node": "catalog:",
-    "eslint": "catalog:",
-    "globals": "catalog:",
     "lit-analyzer": "catalog:",
+    "oxfmt": "catalog:",
     "typescript": "catalog:",
-    "typescript-eslint": "catalog:",
     "vite": "catalog:",
     "vite-plugin-cem": "catalog:",
     "yaml": "2.9.0"

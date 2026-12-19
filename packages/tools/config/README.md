@@ -4,6 +4,6 @@ This is the internal/private package which shares common dependencies, configura
 
 ## Shared config
 
-- ESlint
+- Shared Oxfmt formatter for generators
 - TS Config
 - Package dependencies

@@ -181,7 +181,7 @@ pnpm run mcp:readiness                         # scores what changed since the c
 - **No regression elsewhere:** a sibling the new component changed (a shared base class, a parent it slots into) shows
   up in the same run; `--fail-on-regression` makes it an error.
 - Commit `packages/tools/mcp/readiness/` with the component. The agent run (`pnpm run readiness:agent -w
-packages/tools/mcp`, about $10) is not part of adding a component; offer it, with its cost, for a component agents
+  packages/tools/mcp`, about $10) is not part of adding a component; offer it, with its cost, for a component agents
   will reach for often.
 
 ## 8. Review it in the docs app by screenshot

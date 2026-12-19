@@ -257,7 +257,7 @@ test('links independently positioned legend and tooltip elements by id', async (
     element.setAttribute('legend-action', 'toggle')
     await (element as unknown as { updateComplete: Promise<boolean> }).updateComplete
   })
-  await legend.evaluate((element) => (element.shadowRoot?.querySelector('.item') as HTMLButtonElement).click())
+  await legend.evaluate((element) => element.shadowRoot!.querySelector<HTMLButtonElement>('.item')!.click())
   await expect.poll(() => legend.evaluate((element) => element.shadowRoot?.querySelector('.item')?.getAttribute('aria-pressed'))).toBe('false')
 
   // The host also contains padding and a legend, so its geometric centre is not guaranteed to land on

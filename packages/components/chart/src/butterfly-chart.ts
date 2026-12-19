@@ -70,6 +70,7 @@ export class ButterflyChart extends EchartsChartBase {
    * Bumped when new data needs a different scale. A data-only update skips the option rebuild, and the axes'
    * maximum and step are options, so the chart asks for one.
    */
+  // oxlint-disable-next-line no-unused-private-class-members -- Lit observes this reactive state to schedule updates.
   @state() private scaleRevision = 0
 
   /** The maximum the current options were built with. */

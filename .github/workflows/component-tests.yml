@@ -87,6 +87,10 @@ jobs:
           cache: pnpm
       - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
       - run: pnpm install --frozen-lockfile
+      - name: Lint (Oxlint)
+        run: pnpm run lint
+      - name: Check formatting (Oxfmt)
+        run: pnpm run format:check
       - run: pnpm run build
       # The test infrastructure and scenarios resolve `@c2n/*` through each package's `exports` (the built `types/`).
       - run: pnpm run test:type-check

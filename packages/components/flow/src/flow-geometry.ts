@@ -131,7 +131,7 @@ export function defaultSides(direction: FlowDirection): { source: FlowSide; targ
 }
 
 /** The side facing the other way. */
-export const oppositeSide = (side: FlowSide): FlowSide => (({ top: 'bottom', right: 'left', bottom: 'top', left: 'right' }) as const)[side]
+export const oppositeSide = (side: FlowSide): FlowSide => ({ top: 'bottom', right: 'left', bottom: 'top', left: 'right' } as const)[side]
 
 /** The outward unit normal of a side. */
 const NORMALS: Record<FlowSide, FlowPoint> = { top: { x: 0, y: -1 }, right: { x: 1, y: 0 }, bottom: { x: 0, y: 1 }, left: { x: -1, y: 0 } }

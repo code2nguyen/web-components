@@ -1,0 +1,51 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "singleQuote": true,
+  "printWidth": 160,
+  "tabWidth": 2,
+  "semi": false,
+  "sortPackageJson": false,
+  "overrides": [
+    {
+      "files": ["**/*.mdx"],
+      "options": {
+        "embeddedLanguageFormatting": "off"
+      }
+    }
+  ],
+  "ignorePatterns": [
+    "node_modules/",
+    "**/.next/",
+    "**/.svelte-kit/",
+    "**/out/",
+    "**/coverage/",
+    "**/next-env.d.ts",
+    "*.tgz",
+    "*.tsbuildinfo",
+    ".DS_Store",
+    ".vscode/",
+    ".turbo",
+    "/temp",
+    ".idea",
+    ".claude/settings.local.json",
+    ".astro",
+    "custom-elements.json",
+    "pnpm-lock.yaml",
+    "/.nx/workspace-data",
+    "packages/tools/mcp/data/registry.json",
+    "apps/ui/public/demo/",
+    "lab/GAPS.md",
+    "lab/runs/",
+    "packages/tools/mcp/readiness/",
+    "scripts/generator/files/**/*.hbs",
+    ".claude/worktrees/",
+    "showcase/booking-demo/independent/PROMPT.md",
+    "showcase/booking-demo/independent/apps/"
+  ],
+  "associations": [
+    {
+      "files": ["**/*.json.hbs"],
+      "language": "json"
+    }
+  ]
+}
