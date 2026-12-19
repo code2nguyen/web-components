@@ -59,7 +59,28 @@ export const validatedSignup = {
   components: ['form', 'form-field', 'text-field', 'password-field', 'button', 'link-button', 'status-panel'],
   keywords: 'sign up signup register account registration onboarding login log in company work email password validation submit server error retry',
 }
-export const blocks = [notificationSettings, validatedSignup, chat, brokerChatroom]
+export const agentWorkspace = {
+  id: 'agent-workspace' as const,
+  title: 'Agent workspace',
+  description: 'Compose a conversation, tool activity, human approval and a cited Markdown artifact in one agent-facing workspace.',
+  category: 'Messaging',
+  components: [
+    'chat-input',
+    'chat-message',
+    'chat-message-list',
+    'markdown',
+    'citation-list',
+    'details',
+    'badge',
+    'spinner',
+    'steps',
+    'card',
+    'code-viewer',
+    'button',
+  ],
+  keywords: 'ai agent assistant chat streaming tools approval human in the loop artifact progress markdown citations retry',
+}
+export const blocks = [notificationSettings, validatedSignup, chat, brokerChatroom, agentWorkspace]
 
 export interface BlockFile {
   filename: string

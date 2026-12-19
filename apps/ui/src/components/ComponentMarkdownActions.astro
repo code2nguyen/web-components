@@ -1,0 +1,65 @@
+---
+import SiteButton from './ui/SiteButton.astro'
+
+interface Props {
+  componentId: string
+  section: 'components' | 'icons'
+}
+
+const { componentId, section } = Astro.props
+const href = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${section}/${componentId}/llms.txt`
+---
+
+<div class="component-markdown-actions">
+  <SiteButton variant="ghost" size="sm" hydrate="defined" data-component-markdown={href}>
+    <c2-feather-copy slot="prefix-icon" />
+    Copy Markdown
+  </SiteButton>
+  <SiteButton variant="ghost" size="sm" hydrate="defined" href={href}>View Markdown</SiteButton>
+  <span class="component-markdown-feedback" role="status"></span>
+</div>
+
+<style lang="scss">
+  .component-markdown-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 16px;
+  }
+
+  .component-markdown-feedback {
+    color: var(--site-color-on-surface-variant);
+    font-size: 13px;
+  }
+</style>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLElement>('[data-component-markdown]')) {
+    button.addEventListener('click', async () => {
+      const feedback = button.parentElement?.querySelector<HTMLElement>('[role="status"]')
+      if (!feedback || button.hasAttribute('running')) return
+      button.setAttribute('running', '')
+      feedback.textContent = 'Copying Markdown…'
+      try {
+        if (!navigator.clipboard?.writeText && !navigator.clipboard?.write) throw new Error('Clipboard unavailable')
+        const markdown = fetch(button.dataset.componentMarkdown!).then((response) => {
+          if (!response.ok) throw new Error('Markdown unavailable')
+          return response.text()
+        })
+        if (typeof ClipboardItem !== 'undefined' && navigator.clipboard.write) {
+          // Start the clipboard operation during the click, preserving transient activation on Safari.
+          const item = new ClipboardItem({ 'text/plain': markdown.then((body) => new Blob([body], { type: 'text/plain' })) })
+          await Promise.all([navigator.clipboard.write([item]), markdown])
+        } else {
+          await navigator.clipboard.writeText(await markdown)
+        }
+        feedback.textContent = 'Markdown copied'
+      } catch {
+        feedback.textContent = 'Copy failed. Open View Markdown to copy the text.'
+      } finally {
+        button.removeAttribute('running')
+      }
+    })
+  }
+</script>

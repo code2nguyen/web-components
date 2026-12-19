@@ -165,12 +165,14 @@ test('an arrow pressed before the toggle event reaches the app once, in the capt
   await expect.poll(() => focused(page)).toBe('Berry')
 })
 
-test('an arrow on the trigger of a dropdown opened by the app focuses the selected option without skipping it', async ({ page, renderScenario }) => {
+test('an arrow on the trigger of a dropdown opened by the app focuses the selected option without skipping it', async ({ page, renderScenario, tab }) => {
   await renderScenario(`<button>Before</button><c2-select value="a">${rows}<c2-list-item value="c">Cherry</c2-list-item></c2-select>`)
   await page.getByRole('button', { name: 'Before' }).focus()
   await page.locator('c2-select').evaluate((select) => ((select as HTMLElement & { open: boolean }).open = true))
   await expect(page.locator('c2-select')).toHaveJSProperty('open', true)
-  await page.keyboard.press('Tab')
+  await expect(listbox(page)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Before' })).toBeFocused()
+  await tab()
   await expect.poll(() => focused(page)).toBe('c2-select')
   await page.keyboard.press('ArrowDown')
   await expect.poll(() => focused(page)).toBe('Apple')
@@ -252,6 +254,7 @@ test('clicking the trigger of an open dropdown closes it', async ({ page, render
   await trigger.click()
   await expect(listbox(page)).not.toBeVisible()
   await expect(page.locator('c2-select')).toHaveJSProperty('open', false)
+  await expect(trigger).toBeFocused()
 })
 
 // #289: the options are the author's light DOM; a tabindex written on them while the page upgrades breaks hydration.
@@ -289,4 +292,159 @@ test('the visible value comes back into the name once custom button-content is r
   await expect(trigger).toHaveAccessibleName('Fruit')
   await page.locator('[slot="button-content"]').evaluate((element) => element.remove())
   await expect(trigger).toHaveAccessibleName('Fruit, Apple')
+})
+
+const typeaheadRows = `<h3>Locations</h3>
+  <c2-list-item value="a">Amsterdam</c2-list-item>
+  <c2-list-item value="disabled" disabled>Calais</c2-list-item>
+  <c2-list-item value="hidden" hidden>Cádiz</c2-list-item>
+  <c2-list-item value="venue" label="Café">Coffee shop</c2-list-item>
+  <c2-list-item value="canada">Canada</c2-list-item>
+  <hr>
+  <div><c2-list-item value="chile">Chile</c2-list-item></div>`
+
+const selectTrigger = (page: Page) => page.locator('c2-select #button')
+
+test('closed typeahead changes the value, data and form value once without opening or moving focus', async ({ page, renderScenario, tab }) => {
+  await renderScenario(`<form><c2-select name="location" aria-label="Location" value="a">${typeaheadRows}</c2-select></form>`)
+  const host = page.locator('c2-select')
+  await page.locator('c2-list-item[value="venue"]').evaluate((element) => {
+    ;(element as HTMLElementTagNameMap['c2-list-item']).data = { id: 'coffee' }
+  })
+  await host.evaluate((element) => {
+    const events: unknown[] = []
+    for (const type of ['selection-change', 'input', 'change'])
+      element.addEventListener(type, (event) => {
+        events.push(event instanceof CustomEvent ? { type, detail: event.detail } : { type })
+        element.setAttribute('data-typeahead-events', JSON.stringify(events))
+      })
+  })
+  await tab()
+  await page.keyboard.press('c')
+  await expect(host).toHaveJSProperty('value', ['venue'])
+  await expect(host).toHaveJSProperty('data', [{ id: 'coffee' }])
+  await expect(selectTrigger(page)).toHaveText('Café')
+  await expect(selectTrigger(page)).toBeFocused()
+  await expect(selectTrigger(page)).toHaveAttribute('aria-expanded', 'false')
+  await expect(listbox(page)).not.toBeVisible()
+  await expect(host).toHaveAttribute(
+    'data-typeahead-events',
+    JSON.stringify([{ type: 'selection-change', detail: { value: ['venue'], data: [{ id: 'coffee' }] } }, { type: 'input' }, { type: 'change' }]),
+  )
+  await expect.poll(() => page.locator('form').evaluate((form) => new FormData(form as HTMLFormElement).get('location'))).toBe('venue')
+  await accessible(page)
+})
+
+test('typeahead accumulates prefixes, cycles repeated letters and resets after the timeout or blur', async ({ page, renderScenario, tab }) => {
+  await renderScenario(`<c2-select aria-label="Location" value="a">${typeaheadRows}</c2-select><button>After</button>`)
+  await tab()
+  const now = new Date('2026-12-19T12:00:00Z')
+  await page.clock.install({ time: now.getTime() - 1000 })
+  await page.clock.pauseAt(now)
+  const host = page.locator('c2-select')
+  await watch(host, 'selection-change')
+  const press = async (key: string, value: string) => {
+    await page.keyboard.press(key)
+    await page.clock.runFor(32)
+    await expect(host).toHaveJSProperty('selectedValue', value)
+    await expect(listbox(page)).not.toBeVisible()
+  }
+  await press('c', 'venue')
+  await press('a', 'venue')
+  await press('f', 'venue')
+  await press('e', 'venue')
+  expect(JSON.parse((await host.getAttribute('data-events'))!).length).toBe(1)
+  await page.clock.runFor(600)
+  await press('c', 'canada')
+  await press('h', 'chile')
+  await page.clock.runFor(600)
+  await press('c', 'venue')
+  await press('c', 'canada')
+  await press('c', 'chile')
+  await press('c', 'venue')
+  await press('z', 'venue')
+  // Starting a fresh focus session discards the unmatched prefix.
+  await page.locator('button').filter({ hasText: 'After' }).focus()
+  await selectTrigger(page).focus()
+  await press('c', 'canada')
+  await press('h', 'chile')
+  await expect(selectTrigger(page)).toHaveText('Chile')
+})
+
+test('closed typeahead skips readonly and disabled selects and composing or modified keystrokes', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-select id="ready" value="a">${rows}</c2-select><c2-select id="readonly" readonly value="a">${rows}</c2-select><c2-select id="disabled" disabled value="a">${rows}</c2-select><fieldset disabled><c2-select id="fieldset" value="a">${rows}</c2-select></fieldset>`,
+  )
+  const controls = page.locator('c2-select')
+  await controls.evaluateAll((elements) => {
+    for (const element of elements) {
+      const button = element.shadowRoot!.querySelector('button')!
+      for (const init of [{ isComposing: true }, { keyCode: 229 }, { ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
+        const event = new KeyboardEvent('keydown', { key: 'b', bubbles: true, cancelable: true, ...init })
+        if (init.keyCode) Object.defineProperty(event, 'keyCode', { get: () => 229 })
+        button.dispatchEvent(event)
+      }
+      if (element.id !== 'ready') button.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', bubbles: true, cancelable: true }))
+    }
+  })
+  expect(await controls.evaluateAll((elements) => elements.map((element) => (element as HTMLElementTagNameMap['c2-select']).selectedValue))).toEqual([
+    'a',
+    'a',
+    'a',
+    'a',
+  ])
+  await page.locator('#ready #button').focus()
+  await page.keyboard.press('b')
+  await expect(controls.first()).toHaveJSProperty('selectedValue', 'b')
+})
+
+test('reopening after closed typeahead focuses the newly selected option instead of an old roving row', async ({ page, renderScenario, tab }) => {
+  await renderScenario(`<c2-select value="a">${rows}<c2-list-item value="c">Cherry</c2-list-item></c2-select>`)
+  await tab()
+  await page.keyboard.press('ArrowDown')
+  await expect.poll(() => focused(page)).toBe('Apple')
+  await page.keyboard.press('ArrowDown')
+  await expect.poll(() => focused(page)).toBe('Berry')
+  await page.keyboard.press('Escape')
+  await expect.poll(() => focused(page)).toBe('c2-select')
+  await page.keyboard.press('c')
+  await expect(page.locator('c2-select')).toHaveJSProperty('selectedValue', 'c')
+  await page.keyboard.press('Space')
+  await expect.poll(() => focused(page)).toBe('Cherry')
+})
+
+test('typeahead on a closed multiple select opens on the match without toggling any values', async ({ page, renderScenario, tab }) => {
+  await renderScenario(`<c2-select multiple value="a">${rows}<c2-list-item value="c">Cherry</c2-list-item></c2-select>`)
+  await watch(page.locator('c2-select'), 'selection-change')
+  await tab()
+  await page.keyboard.press('c')
+  await expect(listbox(page)).toBeVisible()
+  await expect.poll(() => focused(page)).toBe('Cherry')
+  await expect(page.locator('c2-select')).toHaveJSProperty('value', ['a'])
+  await expect(page.locator('c2-select')).toHaveAttribute('data-events', '[]')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('c2-select')).toHaveJSProperty('value', ['a', 'c'])
+  await expect(listbox(page)).toBeVisible()
+})
+
+test('typeahead reads options inserted or relabelled while the dropdown is closed', async ({ page, renderScenario, tab }) => {
+  await renderScenario(`<c2-select value="a">${rows}</c2-select>`)
+  await page.locator('c2-select').evaluate(async (element) => {
+    const row = document.createElement('c2-list-item')
+    row.value = 'c'
+    row.textContent = 'Cherry'
+    element.append(row)
+    await row.updateComplete
+    const berry = element.querySelector<HTMLElementTagNameMap['c2-list-item']>('[value="b"]')!
+    berry.label = 'Raspberry'
+    await berry.updateComplete
+  })
+  await tab()
+  await page.keyboard.press('c')
+  await expect(page.locator('c2-select')).toHaveJSProperty('selectedValue', 'c')
+  await selectTrigger(page).blur()
+  await selectTrigger(page).focus()
+  await page.keyboard.press('r')
+  await expect(page.locator('c2-select')).toHaveJSProperty('selectedValue', 'b')
+  await expect(selectTrigger(page)).toHaveText('Raspberry')
 })

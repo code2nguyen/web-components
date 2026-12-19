@@ -560,6 +560,12 @@
       "requirement": "Let accountants change values right in the rows of a list of bills",
       "expect": ["table", "spreadsheet"],
       "tags": ["c2-table", "c2-spreadsheet"]
+    },
+    {
+      "id": "required-save-feedback",
+      "requirement": "When I click Save, flag every blank required input and tell me what to fix",
+      "expect": ["form", "form-field"],
+      "tags": ["c2-form", "c2-form-field"]
     }
   ],
   "agentSet": [

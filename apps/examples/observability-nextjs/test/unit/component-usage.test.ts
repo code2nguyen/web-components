@@ -2,12 +2,15 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { COMPONENT_USAGE } from '../../lib/data/component-usage.ts'
 import type { ComponentUsageRecord } from '../../lib/domain/component-usage.ts'
 import { componentGroupsForPathname, componentSourcePathForRegions, regionsForPathname } from '../../components/built-with/component-map.ts'
 import { componentDocsUrl, componentSourceUrl } from '../../components/built-with/component-links.ts'
 
-const appRoot = new URL('../../', import.meta.url).pathname
+const appRoot = fileURLToPath(new URL('../../', import.meta.url))
+// Scan the authored application tree, excluding dependencies, generated output and test fixtures.
+const applicationDirectories = ['app', 'components', 'features', 'lib', 'providers']
 const repositoryFeedback = readFileSync(new URL('../../../../../COMPONENT-FEEDBACK.md', import.meta.url), 'utf8')
 function sources(directory: string): string[] {
   return readdirSync(directory).flatMap((name) => {
@@ -16,9 +19,11 @@ function sources(directory: string): string[] {
   })
 }
 
+const applicationSources = applicationDirectories.flatMap((directory) => sources(join(appRoot, directory)))
+
 test('every rendered c2 tag has one complete usage record and broad category coverage', () => {
   const rendered = new Set<string>()
-  for (const path of sources(appRoot)) {
+  for (const path of applicationSources) {
     for (const match of readFileSync(path, 'utf8').matchAll(/<\/?(c2-[a-z0-9-]+)/g)) rendered.add(match[1])
   }
   const registered = new Map<string, ComponentUsageRecord>(COMPONENT_USAGE.map((record) => [record.tag, record]))
@@ -108,9 +113,7 @@ test('multi-workflow components link to a representative source for the active r
 
 test('the example verifies components only through their public element boundary', () => {
   const privateRootToken = ['shadow', 'Root'].join('')
-  const violations = sources(appRoot)
-    .filter((path) => readFileSync(path, 'utf8').includes(privateRootToken))
-    .map((path) => relative(appRoot, path))
+  const violations = applicationSources.filter((path) => readFileSync(path, 'utf8').includes(privateRootToken)).map((path) => relative(appRoot, path))
   assert.deepEqual(violations, [])
 })
 

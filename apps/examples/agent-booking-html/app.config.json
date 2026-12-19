@@ -1,7 +1,7 @@
 {
   "title": "Studio Booking",
-  "description": "A complete three-step studio booking flow built by an agent with c2n: service choice, live appointment slots, contact details, and confirmation.",
+  "description": "A three-step studio booking flow with application-owned WebMCP tools, available appointment slots, form validation, and human confirmation.",
   "framework": "html",
-  "tags": ["booking", "forms", "agent-built"],
+  "tags": ["booking", "forms", "agent-built", "runtime-agent", "webmcp"],
   "order": 12
 }

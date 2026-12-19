@@ -20,7 +20,8 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { loadRegistry } from '../src/registry.ts'
+import { loadRegistry, loadComponentMarkdown } from '../src/registry.ts'
+import { missingMarkdownApi } from '../src/component-markdown.ts'
 import type { Registry } from '../src/registry-types.ts'
 import { DIMENSIONS, grade, runDiscovery, scoreComponent, type ComponentReadiness, type Sources, type Task } from './readiness/score.ts'
 import type { AgentReport } from './readiness/agent-types.ts'
@@ -91,6 +92,8 @@ function fileSources(): Sources {
 
 export interface ReadinessReport {
   c2nVersion: string
+  /** Complete generated documentation coverage. Tracked independently of the existing headline. */
+  markdown: { available: number; total: number }
   /**
    * 0–100, the headline: component readiness 70% and discovery 30%; with an agent run, 50% / 20% and the agent's 30%,
    * since the agent run is the only part that measures the whole question end to end.
@@ -115,6 +118,18 @@ export interface ReadinessReport {
 
 function build(only: string[], subset: boolean, labRequirements: Task[], heldout: ReturnType<typeof runDiscovery>): ReadinessReport {
   const registry = loadRegistry()
+  const { c2nVersion: markdownVersion, documents } = loadComponentMarkdown()
+  const documented = Object.values(registry.components).filter((component) => component.status === 'stable')
+  const markdown = {
+    total: documented.length,
+    available: documented.filter(
+      (component) =>
+        component.markdownUrl &&
+        documents[component.id] &&
+        markdownVersion === registry.c2nVersion &&
+        missingMarkdownApi(component, documents[component.id]).length === 0,
+    ).length,
+  }
   const sources = fileSources()
   const components = Object.values(registry.components)
     .filter((c) => (!subset && only.length === 0) || only.includes(c.id))
@@ -153,6 +168,7 @@ function build(only: string[], subset: boolean, labRequirements: Task[], heldout
   const overall = Math.round((agent ? score * 0.5 + discovery.score * 0.2 + agent.score * 0.3 : score * 0.7 + discovery.score * 0.3) * 10) / 10
   return {
     c2nVersion: registry.c2nVersion,
+    markdown,
     overall,
     overallGrade: grade(overall),
     score,
@@ -208,6 +224,8 @@ function markdown(report: ReadinessReport): string {
     '',
     `**Component readiness: ${report.score}/100 (${report.grade})** over ${report.components.length} components · **Discovery: ${report.discovery.score}/100** (hit@1 ${pct(report.discovery.hitAt1)}, hit@3 ${pct(report.discovery.hitAt3)} over ${report.discovery.tasks.length} requirements)` +
       (report.agent ? ` · **Agent: ${report.agent.score}/100** (${report.agent.passed}/${report.agent.tasks.length} tasks)` : ''),
+    '',
+    `**Complete component Markdown:** ${report.markdown.available}/${report.markdown.total} public docs pages, with a versioned API reference (reported separately from the headline score).`,
     '',
     '## Dimensions',
     '',
@@ -515,6 +533,7 @@ function printSummary(report: ReadinessReport, merged: Baseline): void {
   console.log(
     `  Component readiness  ${bar(merged.score)} ${merged.score}/100 (${grade(merged.score)}) over ${Object.keys(merged.components).length} components`,
   )
+  console.log(`  Markdown references  ${report.markdown.available}/${report.markdown.total} complete public docs pages`)
   console.log(
     `  Discovery            ${bar(report.discovery.score)} ${report.discovery.score}/100 (hit@1 ${pct(report.discovery.hitAt1)}, hit@3 ${pct(report.discovery.hitAt3)}, ${report.discovery.tasks.length} requirements)`,
   )

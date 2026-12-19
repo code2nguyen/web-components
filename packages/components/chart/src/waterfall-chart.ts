@@ -171,6 +171,7 @@ export class WaterfallChart extends EchartsChartBase {
   @state() private hiddenKinds = new Set<WaterfallStepKind>()
 
   /** Bumped on every data change, so the options (the category axis rides on them) are rebuilt with the data. */
+  // oxlint-disable-next-line no-unused-private-class-members -- Lit observes this reactive state to schedule updates.
   @state() private dataRevision = 0
 
   private readonly msg = new LocalizeController(this, waterfallMessages, () => this.locale)

@@ -18,7 +18,7 @@
         "$TURBO_ROOT$/scripts/generate-changelog.mjs",
         "$TURBO_ROOT$/package.json"
       ],
-      "outputs": ["data/registry.json", "dist/**"]
+      "outputs": ["data/registry.json", "data/component-markdown.json", "dist/**"]
     },
     "build:registry": {
       "dependsOn": ["^build", "@c2n/framework-types#build", "@c2n/theme#build"],
@@ -36,7 +36,7 @@
         "$TURBO_ROOT$/scripts/generate-changelog.mjs",
         "$TURBO_ROOT$/package.json"
       ],
-      "outputs": ["data/registry.json"]
+      "outputs": ["data/registry.json", "data/component-markdown.json"]
     }
   }
 }

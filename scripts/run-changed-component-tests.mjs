@@ -18,7 +18,7 @@ const umbrellaImpactPattern = /^(?:packages\/components|packages\/umbrella)\//
 const globalImpactPatterns = [
   /^tests\//,
   /^playwright\.config\.ts$/,
-  /^eslint\.config\.js$/,
+  /^\.oxlintrc\.json$/,
   /^tsconfig(?:\.[^/]+)?\.json$/,
   /^\.github\/workflows\/component-tests\.yml$/,
   /^scripts\/run-changed-component-tests\.mjs$/,
@@ -376,6 +376,7 @@ function parseArguments(args) {
   let baseWasProvided = Boolean(base)
   let plan = false
   let all = false
+  let cached = false
   const playwrightArguments = []
   for (let index = 0; index < args.length; index++) {
     const argument = args[index]
@@ -389,17 +390,19 @@ function parseArguments(args) {
       plan = true
     } else if (argument === '--all') {
       all = true
+    } else if (argument === '--cached') {
+      cached = true
     } else {
       playwrightArguments.push(argument)
     }
   }
   if (!baseWasProvided) base = localDefaultBase()
-  return { base, plan, all, playwrightArguments }
+  return { base, plan, all, cached, playwrightArguments }
 }
 
-function runPlaywright(testDirectories, playwrightArguments) {
-  const cli = resolve(repositoryRoot, 'node_modules/@playwright/test/cli.js')
-  const result = spawnSync(process.execPath, [cli, 'test', ...testDirectories, ...playwrightArguments], {
+function runPlaywright(testDirectories, playwrightArguments, cached) {
+  const cli = cached ? [resolve(repositoryRoot, 'scripts/test-browser.mjs')] : [resolve(repositoryRoot, 'node_modules/@playwright/test/cli.js'), 'test']
+  const result = spawnSync(process.execPath, [...cli, ...testDirectories, ...playwrightArguments], {
     cwd: repositoryRoot,
     stdio: 'inherit',
   })
@@ -408,9 +411,9 @@ function runPlaywright(testDirectories, playwrightArguments) {
 }
 
 function main() {
-  const { base, plan, all, playwrightArguments } = parseArguments(process.argv.slice(2))
+  const { base, plan, all, cached, playwrightArguments } = parseArguments(process.argv.slice(2))
   const explicitTarget = playwrightArguments.some((argument) => explicitTestPattern.test(normalizePath(argument)))
-  if (explicitTarget && !plan) return runPlaywright([], playwrightArguments)
+  if (explicitTarget && !plan) return runPlaywright([], playwrightArguments, cached)
 
   const files = all || /^0+$/.test(base) ? ['playwright.config.ts'] : changedFiles(base)
   const allDirectories = findComponentTestDirectories()
@@ -436,7 +439,7 @@ function main() {
   } else {
     console.log(`Running the suites the change reaches:\n${directories.map((directory) => `  - ${directory}`).join('\n')}`)
   }
-  return runPlaywright(directories, playwrightArguments)
+  return runPlaywright(directories, playwrightArguments, cached)
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

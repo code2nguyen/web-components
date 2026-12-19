@@ -10,6 +10,8 @@ import { commandMessages } from './messages.js'
 import styles from './command.scss?inline'
 import { CommandItem } from './command-item'
 import { CommandGroup } from './command-group'
+import { fuzzyCommandScore } from './command-search'
+import { assignCommandSlots, commandGroupOrder, rankedChildren, slotNodes } from './command-slots'
 
 import './command-item'
 import './command-group'
@@ -18,6 +20,18 @@ import { CommandSeparator } from './command-separator'
 
 export { CommandItem, CommandGroup }
 export { CommandSeparator }
+
+export type CommandSearchMode = 'contains' | 'fuzzy'
+
+export interface CommandSearchContext {
+  /** The current query, with leading and trailing whitespace removed. */
+  query: string
+  /** The original command item, including its label, value, keywords and data. */
+  item: CommandItem
+}
+
+/** A positive finite score matches the item; higher scores appear first. */
+export type CommandItemScorer = (context: CommandSearchContext) => number
 
 export interface CommandSelectEventDetail {
   /** The `value` of the activated row, or its label text when it has no `value`. */
@@ -41,7 +55,7 @@ export interface Command {
  * A searchable list of commands: a search field above `c2-command-item` rows, optionally sorted into
  * `c2-command-group`s and split by `c2-command-separator`s. Typing filters the rows (every word of the query must appear in
  * a row's label, `value` or `keywords`), hides the groups left without a match and shows the `empty` slot when nothing
- * matches. Put it in a `c2-modal` for a ⌘K palette, or inline in a page or a popover.
+ * matches. Opt in to relevance-ranked partial matches with `search-mode="fuzzy"`, or supply a `scoreItem` callback. Put it in a `c2-modal` for a ⌘K palette, or inline in a page or a popover.
  *
  * Focus never leaves the search field. Arrow Up/Down move the highlight between the enabled matching rows (wrapping
  * with `loop`), Enter activates the highlighted row and a click activates the clicked one. Activation fires
@@ -122,7 +136,7 @@ export interface Command {
 export class Command extends LitElement {
   static override styles = unsafeCSS(styles)
 
-  static override shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true }
+  static override shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true, slotAssignment: 'manual' }
 
   /** The search text. Setting it filters the rows as typing does. */
   @property() query = ''
@@ -139,6 +153,12 @@ export class Command extends LitElement {
   /** Show every row whatever the query, for rows the app filters itself (a server search). */
   @property({ type: Boolean, attribute: 'manual-filter' }) manualFilter = false
 
+  /** `contains` (default) matches every query word in author order. `fuzzy` ranks accent-insensitive partial matches by relevance. */
+  @property({ attribute: 'search-mode' }) searchMode: CommandSearchMode = 'contains'
+
+  /** Optional synchronous scorer for a nonempty local query. Zero, negative and non-finite scores exclude a row. Overrides search-mode. */
+  @property({ attribute: false }) scoreItem?: CommandItemScorer
+
   /** Arrow keys wrap from the last row to the first and back. */
   @property({ type: Boolean }) loop = false
 
@@ -153,6 +173,8 @@ export class Command extends LitElement {
 
   private active: CommandItem | undefined
 
+  private rankedItems?: CommandItem[]
+
   /** Set while `activate` follows an `href`, so the resulting click does not fire `command-select` twice. */
   private navigating = false
 
@@ -163,9 +185,9 @@ export class Command extends LitElement {
     )
   }
 
-  /** The rows that match the query, in document order. */
+  /** The rows that match the query, in displayed order. */
   get visibleItems(): CommandItem[] {
-    return this.items.filter((item) => !item.filtered)
+    return this.rankedItems ?? this.items.filter((item) => !item.filtered)
   }
 
   /** The highlighted row, which Enter activates. */
@@ -176,6 +198,11 @@ export class Command extends LitElement {
   /** Empties the query and shows every row again. */
   clear(): void {
     this.query = ''
+  }
+
+  /** Recomputes filtering and ranking after inputs to a custom scorer change, such as application data. */
+  refresh(): void {
+    if (!isServer) this.applyFilter(false)
   }
 
   /**
@@ -203,7 +230,13 @@ export class Command extends LitElement {
     this.addEventListener('pointermove', this.handlePointerMove)
     this.addEventListener('mousedown', this.handleMouseDown)
     this.observer ??= new MutationObserver(() => this.applyFilter(false))
-    this.observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'keywords', 'disabled'] })
+    this.observer.observe(this, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['value', 'keywords', 'disabled', 'slot'],
+    })
     if (this.hasUpdated) this.applyFilter(false)
   }
 
@@ -216,30 +249,75 @@ export class Command extends LitElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
-    // Both count as changed on the first update, which is what runs the initial filter.
-    if (changed.has('query') || changed.has('manualFilter')) this.applyFilter(changed.has('query'))
+    const resetActive = changed.has('query') || changed.has('searchMode') || changed.has('scoreItem')
+    if (resetActive || changed.has('manualFilter')) this.applyFilter(resetActive)
   }
 
   /** Filters the rows against the query, hides empty groups and keeps the highlight on a matching row. */
   private applyFilter(resetActive: boolean) {
-    const tokens = this.manualFilter ? [] : this.query.toLowerCase().split(/\s+/).filter(Boolean)
-    const items = this.items
-    for (const item of items) item.filtered = tokens.length > 0 && !tokens.every((token) => item.searchText.includes(token))
+    const query = this.manualFilter ? '' : this.query.trim()
+    const tokens = query.toLowerCase().split(/\s+/).filter(Boolean)
+    const ranked = !!query && (!!this.scoreItem || this.searchMode === 'fuzzy') && this.shadowRoot?.slotAssignment === 'manual'
+    const scored = this.items.map((item) => {
+      let score = 1
+      if (query) {
+        if (this.scoreItem) score = this.scoreItem({ query, item })
+        else if (this.searchMode === 'fuzzy') score = fuzzyCommandScore(query, item)
+        else {
+          const text = item.searchText
+          score = tokens.every((token) => text.includes(token)) ? 1 : 0
+        }
+      }
+      return { item, score }
+    })
+    const scores = new Map<Element, number>()
+    for (const { item, score } of scored) {
+      const matches = Number.isFinite(score) && score > 0
+      item.filtered = !matches
+      if (!matches) continue
+      // A group's relevance is that of its best matching row. Keep its heading and rows together.
+      for (let node: Element | null = item; node && node !== this; node = node.parentElement) {
+        scores.set(node, Math.max(scores.get(node) ?? 0, score))
+      }
+    }
 
+    const groups = new Map<CommandGroup, readonly (Element | Text)[]>()
     for (const group of this.querySelectorAll('c2-command-group')) {
       if (!(group instanceof CommandGroup) || group.closest('c2-command') !== this) continue
-      group.filtered = !items.some((item) => !item.filtered && group.contains(item))
+      group.filtered = !scores.has(group)
+      const order = ranked && group.shadowRoot?.slotAssignment === 'manual' ? rankedChildren(group, scores) : slotNodes(group)
+      groups.set(group, order)
+      group[commandGroupOrder](ranked ? order : undefined)
     }
 
     // Separators divide the full list; while searching, the groups that survive stand on their own.
     for (const separator of this.querySelectorAll('c2-command-separator')) {
-      if (separator instanceof CommandSeparator && separator.closest('c2-command') === this) separator.filtered = tokens.length > 0
+      if (separator instanceof CommandSeparator && separator.closest('c2-command') === this) separator.filtered = !!query
     }
 
-    const enabled = items.filter((item) => !item.filtered && !item.disabled)
-    this.toggleState('empty', !items.some((item) => !item.filtered))
+    const order = ranked ? rankedChildren(this, scores) : slotNodes(this)
+    assignCommandSlots(this, ranked ? order : undefined)
+    this.rankedItems = ranked ? this.itemsInDisplayOrder(order, groups) : undefined
 
+    const visible = this.visibleItems
+    const enabled = visible.filter((item) => !item.disabled)
+    this.toggleState('empty', !visible.length)
     if (resetActive || !this.active || !enabled.includes(this.active)) this.setActive(enabled[0], false)
+  }
+
+  private itemsInDisplayOrder(nodes: readonly (Element | Text)[], groups: ReadonlyMap<CommandGroup, readonly (Element | Text)[]>): CommandItem[] {
+    const items: CommandItem[] = []
+    const visit = (node: Element | Text) => {
+      if (!(node instanceof Element) || node.localName === 'c2-command') return
+      if (node instanceof CommandItem) {
+        if (!node.filtered) items.push(node)
+        return
+      }
+      const children = node instanceof CommandGroup ? (groups.get(node) ?? slotNodes(node)) : Array.from(node.children)
+      children.forEach(visit)
+    }
+    nodes.forEach(visit)
+    return items
   }
 
   private setActive(item: CommandItem | undefined, scroll: boolean) {

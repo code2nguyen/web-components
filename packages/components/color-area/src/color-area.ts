@@ -197,14 +197,14 @@ export class ColorArea extends LitElement {
             left: `${clamp01(this.saturation) * 100}%`,
             top: `${(1 - clamp01(this.value)) * 100}%`,
             backgroundColor: this.tinyColor.toRgbString(),
-          })}"
-        role="slider"
-        tabindex="0"
-        aria-label=${this.ariaLabel || this.msg.t('label')}
-        aria-valuemin="0"
-        aria-valuemax="100"
-        aria-valuenow=${Math.round(this.saturation * 100)}
-        aria-valuetext=${this.msg.t('valueText', Math.round(this.saturation * 100), Math.round(this.value * 100))}
+          })}
+          role="slider"
+          tabindex="0"
+          aria-label=${this.ariaLabel || this.msg.t('label')}
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow=${Math.round(this.saturation * 100)}
+          aria-valuetext=${this.msg.t('valueText', Math.round(this.saturation * 100), Math.round(this.value * 100))}
           @keydown=${this.handleKeydown}
         ></div>
       </div>

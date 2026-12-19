@@ -11,7 +11,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { format, resolveConfig } from 'prettier'
+import { formatFile } from '@c2n/config/format.js'
 
 interface Registry {
   c2nVersion: string
@@ -71,8 +71,7 @@ function renderCatalog(): string {
 }
 
 async function writeFormatted(file: string, content: string): Promise<void> {
-  const config = (await resolveConfig(file)) ?? {}
-  writeFileSync(file, await format(content, { ...config, filepath: file }))
+  writeFileSync(file, await formatFile(file, content))
 }
 
 const catalog = join(packageRoot, 'skills/c2n-components/references/component-catalog.md')

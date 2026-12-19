@@ -15,6 +15,11 @@
 *.tmp
 *.swp
 .vscode/
+# Keep the two shared editor configurations versioned while ignoring local settings.
+!/.vscode/
+/.vscode/*
+!/.vscode/settings.json
+!/.vscode/launch.json
 .idea/
 scripts/generator/plopfile.js
 scripts/generator/sorted-lists.js
@@ -32,6 +37,7 @@ apps/ui/public/demo/
 **/playwright-report/
 **/test-results/
 /packages/tools/mcp/data/registry.json
+/packages/tools/mcp/data/component-markdown.json
 showcase
 
 # Built by packages/umbrella/scripts/bundle.ts

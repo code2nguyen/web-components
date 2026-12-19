@@ -59,8 +59,18 @@ export class Overlay extends LitElement {
   /** Preferred placement (floating-ui names). The one in use is reflected as `current-placement`. */
   @property({ reflect: true })
   placement:
-    'top' | 'top-start' | 'top-end' | 'right' | 'right-start' | 'right-end' | 'bottom' | 'bottom-start' | 'bottom-end' | 'left' | 'left-start' | 'left-end' =
-    'bottom-start'
+    | 'top'
+    | 'top-start'
+    | 'top-end'
+    | 'right'
+    | 'right-start'
+    | 'right-end'
+    | 'bottom'
+    | 'bottom-start'
+    | 'bottom-end'
+    | 'left'
+    | 'left-start'
+    | 'left-end' = 'bottom-start'
 
   /** Distance in pixels from the anchor along the placement direction. Falls back to `--c2-overlay--offset-y`. */
   @property({ type: Number }) offset: number | undefined = undefined

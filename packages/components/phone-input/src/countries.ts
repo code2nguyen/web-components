@@ -23,7 +23,7 @@ export interface PhoneCountry {
 // plans as recorded in libphonenumber's metadata. Countries without a grouping are shown in groups of three or four.
 const NANP = { dialCode: '1', trunk: '1', lengths: [10], format: '(###) ###-####' }
 
-// prettier-ignore
+// oxfmt-ignore
 export const PHONE_COUNTRIES: readonly PhoneCountry[] = [
   { iso: 'US', ...NANP, example: '2015550123' },
   { iso: 'CA', ...NANP, example: '5062345678', areaCodes: ['204', '226', '236', '249', '250', '263', '289', '306', '343', '354', '365', '367', '368', '382', '403', '416', '418', '428', '431', '437', '438', '450', '468', '474', '506', '514', '519', '548', '579', '581', '584', '587', '604', '613', '639', '647', '672', '683', '705', '709', '742', '753', '778', '780', '782', '807', '819', '825', '867', '873', '879', '902', '905'] },

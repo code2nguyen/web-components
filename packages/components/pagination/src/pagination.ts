@@ -5,7 +5,7 @@ import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { classMap } from 'lit/directives/class-map.js'
 import { repeat } from 'lit/directives/repeat.js'
-import { consume } from '@lit/context'
+import { ContextConsumer } from '@lit/context'
 import { PAGER_CONNECT_EVENT, pagerContext, type PagerConnectEventDetail, type PagerContext } from '@c2n/core/contexts/pager.js'
 // Registers `c2-select` and its `c2-list-item` options, the rows-per-page control of the `compact` variant.
 import '@c2n/select'
@@ -285,9 +285,15 @@ export class Pagination extends LitElement {
    * The paging host this pager sits inside — a `c2-table` — or `undefined` when it stands alone. While it is set the
    * pager is a controlled view: it reports every request upward and renders whatever the host pushes back.
    */
-  @consume({ context: pagerContext, subscribe: true })
   @state()
   private pagerHost: PagerContext | undefined
+  private readonly pagerConsumer = new ContextConsumer(this, {
+    context: pagerContext,
+    subscribe: true,
+    callback: (context) => {
+      this.pagerHost = context
+    },
+  })
 
   /** Upper bound on page numbers that the measured width allows; `null` means the requested counts fit. */
   @state() private maxNumbers: number | null = null
@@ -482,7 +488,10 @@ export class Pagination extends LitElement {
     }
     if (pending.length === 0) return
     await Promise.all(pending)
-    if (this.isConnected && !this.pagerHost) this.announce()
+    if (this.isConnected && !this.pagerHost) {
+      this.announce()
+      this.pagerConsumer.hostConnected()
+    }
   }
 
   private parentOf(node: Element): Element | null {

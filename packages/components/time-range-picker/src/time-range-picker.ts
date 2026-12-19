@@ -94,7 +94,7 @@ const UNIT_WORDS: Record<string, TimeUnit> = {
   w: 'w', wk: 'w', week: 'w', weeks: 'w',
   M: 'M', mo: 'M', month: 'M', months: 'M',
   y: 'y', yr: 'y', year: 'y', years: 'y',
-} // prettier-ignore
+} // oxfmt-ignore
 
 /** The calendar day an absolute end falls on as written (`2026-10-20T09:00` → `2026-10-20`), or empty. */
 const calendarDay = (expression: string) => {

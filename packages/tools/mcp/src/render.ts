@@ -55,6 +55,8 @@ export interface ComponentRenderOptions {
   noIntro?: boolean
   /** The registry's protocols, so a slot that accepts `protocol:field` can name the elements that take part. */
   protocols?: Registry['protocols']
+  /** Full, versioned documentation instead of an installed-project tool answer. */
+  documentation?: { version: string; body: string }
 }
 
 const COUNT_WORDS = (min: number, max: number | null): string => {
@@ -164,7 +166,7 @@ export function renderGrammar(grammar: ElementGrammar, protocols?: Registry['pro
 }
 
 export function renderComponent(component: ComponentEntry, options: ComponentRenderOptions): string {
-  const { include, installed, concrete } = options
+  const { include, installed, concrete, documentation } = options
   const out: string[] = []
   const primary = concrete ?? { tag: component.elements[0].tag, modulePath: component.elements[0].modulePath, className: component.elements[0].className }
   // A secondary element of a package (`c2-table-column` in `@c2n/table`) leads with its own API: the package
@@ -181,25 +183,35 @@ export function renderComponent(component: ComponentEntry, options: ComponentRen
   } else {
     out.push(component.description || component.intro || '')
     // How it works and when to use it, from the docs page: the description says what it is in one line.
-    if (hasIntro(component) && !options.compact && !options.noIntro) out.push('', plainLinks(component.intro!))
+    if (hasIntro(component) && !documentation && !options.compact && !options.noIntro) out.push('', plainLinks(component.intro!))
     // What it is for, as requirements word it: how an agent tells it from a sibling (select or button group). Left out
     // once the answer must be shortened: the API it was asked for comes first, and search already showed the intent.
     if (component.intents?.length && !options.compact) out.push('', 'Use it to:', ...component.intents.map((intent) => `- ${intent}`))
   }
   out.push('')
-  const status = installed?.via
-    ? `(installed ${installed.version} through \`${UMBRELLA}\` ${installed.via.version}: import it from \`${component.install.umbrella ?? UMBRELLA}\`, not \`${component.package}\`)`
-    : installed
-      ? `(installed ${installed.version})`
-      : `— not installed. \`${component.install.npm}\`${component.install.umbrella ? ` (it ships in \`${UMBRELLA}\`, the one published component package)` : ''}`
+  const status = documentation
+    ? `(documentation for c2n ${documentation.version})`
+    : installed?.via
+      ? `(installed ${installed.version} through \`${UMBRELLA}\` ${installed.via.version}: import it from \`${component.install.umbrella ?? UMBRELLA}\`, not \`${component.package}\`)`
+      : installed
+        ? `(installed ${installed.version})`
+        : `— not installed. \`${component.install.npm}\``
   out.push(`- Package: \`${component.install.umbrella ? UMBRELLA : component.package}\` ${status}`)
-  out.push(`- Status: ${component.status} · Category: ${component.category}${component.docsUrl ? ` · Docs: ${component.docsUrl}` : ''}`)
+  const referenceLink =
+    component.markdownUrl && !documentation ? ` · Markdown: ${component.markdownUrl}` : component.docsUrl ? ` · Docs: ${component.docsUrl}` : ''
+  out.push(`- Status: ${component.status} · Category: ${component.category}${referenceLink}`)
+  if (component.markdownUrl && !documentation) out.push(`- Resource: c2n://component-markdown/${component.id}`)
+  if (documentation) out.push(`- Install: \`${component.install.npm}\``)
   const modulePath = importPath(primary.modulePath, component.package, installed)
   out.push(`- Register: \`import '${modulePath}'\` · Class: \`import { ${primary.className} } from '${modulePath}'\``)
   if (component.composition.slotted.length && !secondary)
     out.push(`- Children: put ${component.composition.slotted.map((t) => `\`${t}\``).join(', ')} inside it (see the Composition section and get_examples).`)
   if (component.tagPattern)
     out.push(`- Icon set: tags follow \`${component.tagPattern}\`, ${component.icons?.length} icons (use \`search_components\` with the icon name).`)
+  if (documentation) {
+    if (documentation.body) out.push('', documentation.body)
+    out.push('\n## API reference\n', 'The following public API is generated from the component manifests.')
+  }
   const elements = secondary ? [requested, ...component.elements.filter((element) => element !== requested)] : component.elements
   const { summarize, compact, focus, brief } = options
   const text = (value: string | undefined) => (compact ? firstSentence(value ?? '') : (value ?? ''))
@@ -308,7 +320,12 @@ export function renderComponent(component: ComponentEntry, options: ComponentRen
       if (main.grammar) lines.push(...renderGrammar(main.grammar, options.protocols))
       // Where the package's other elements belong: what an agent needs to know about a child it did not ask for.
       for (const element of component.elements.slice(1)) {
-        for (const line of renderGrammar({ parents: element.grammar?.parents })) lines.push(line.replace(/^- Goes/, `- \`${element.tag}\` goes`))
+        if (documentation) {
+          const grammar = element.grammar ? renderGrammar(element.grammar, options.protocols) : []
+          if (grammar.length) lines.push(`\n### ${element.tag}\n`, ...grammar)
+        } else {
+          for (const line of renderGrammar({ parents: element.grammar?.parents })) lines.push(line.replace(/^- Goes/, `- \`${element.tag}\` goes`))
+        }
       }
       if (usedBy.length) lines.push(`- Used by: ${usedBy.map((t) => `\`${t}\``).join(', ')}`)
     } else if (requested?.grammar) lines.push(...renderGrammar(requested.grammar, options.protocols))

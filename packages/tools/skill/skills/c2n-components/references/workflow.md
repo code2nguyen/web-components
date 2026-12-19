@@ -48,7 +48,7 @@ Each component has a gallery of designed looks on the docs site. Start from one 
 
 ### Without the MCP server
 
-Use `references/component-catalog.md` only to identify a likely package. Then read the installed version's attributes, slots, events, CSS parts and CSS properties from `node_modules/@c2n/components/custom-elements.json` of the package that depends on `@c2n/components`. Yarn Plug'n'Play has no `node_modules`: there, print one element's declaration with `yarn node -e "for (const m of require('@c2n/components/custom-elements.json').modules) for (const d of m.declarations ?? []) if (d.tagName === 'c2-button') console.log(JSON.stringify(d, null, 1))"`, run from the package that depends on `@c2n/components` (in a workspace, `yarn workspace <that package> node -e …`). If the package is not installed, use https://code2nguyen.github.io/web-components/. Never infer an API from the catalog or invent a variable, attribute, slot or event name. Check what you wrote with `npx -y @c2n/mcp validate <files or folders>` (§7).
+Use `references/component-catalog.md` only to identify a likely package. Then read the installed version's attributes, slots, events, CSS parts and CSS properties from `node_modules/@c2n/components/custom-elements.json` of the package that depends on `@c2n/components`. Yarn Plug'n'Play has no `node_modules`: there, print one element's declaration with `yarn node -e "for (const m of require('@c2n/components/custom-elements.json').modules) for (const d of m.declarations ?? []) if (d.tagName === 'c2-button') console.log(JSON.stringify(d, null, 1))"`, run from the package that depends on `@c2n/components` (in a workspace, `yarn workspace <that package> node -e …`). If the package is not installed, use [the documentation map](https://code2nguyen.github.io/web-components/llms.txt) and follow the component’s Markdown link for its complete versioned guide, examples and API. For an installed project, use its own manifest when the documentation version differs. Never infer an API from the catalog or invent a variable, attribute, slot or event name. Check what you wrote with `npx -y @c2n/mcp validate <files or folders>` (§7).
 
 Read the matching tag declaration's `importPath` for the side-effect import. With older manifests that omit it, check the installed package's exports and the component example. A source path or parent entry can be misleading. For example, `c2-image-uploader` needs `import '@c2n/components/upload/image-uploader'`. Check `customElements.get('c2-image-uploader')` after the import in a fresh page.
 
@@ -110,3 +110,9 @@ Naming: the app's prefix (`app-*`, `site-*`, `my-*`), kebab-case with a hyphen, 
 ## 8. Report
 
 List the packages added, where the theme is imported and which tokens are set, each variant created (name → base tag, file), composed components, and the gaps left as plain app components. Then ask about anything c2n could improve (`references/reporting.md`, or `get_workflow_guide` `reporting`).
+
+## AI-native applications
+
+When asked to build an AI-native application, compose the existing c2n chat, Markdown, progress, form and confirmation components. Use the [AI-native applications guide](https://code2nguyen.github.io/web-components/guides/runtime-agents/) and the component documentation to select the public properties, methods, events and slots.
+
+Keep the chosen AI SDK, model calls, domain tools, conversation state, authorizations and explicit human approval in the application. Use the same component interaction APIs and form validation as the manual workflow. The Northline Studio booking example demonstrates application-owned browser tools and cleanup.

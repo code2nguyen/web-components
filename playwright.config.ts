@@ -69,7 +69,7 @@ export default defineConfig({
   webServer: {
     command: 'pnpm run test:serve',
     url: 'http://127.0.0.1:4175/tests/health.html',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !process.env.CI && !process.env.C2N_PLAYWRIGHT_CACHE_RUN,
     timeout: 30_000,
   },
 })

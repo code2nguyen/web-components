@@ -2,17 +2,20 @@
 
 Start with the change you want to make. Paths below are relative to the repository root. Read the local guidance for each area you touch.
 
-| Change                                        | Start here                                              | Also check                                                           |
-| --------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------- |
-| Component API or example                      | `packages/components/AGENTS.md` and `apps/ui/AGENTS.md` | Manifests, API pages, gallery examples, MCP lookup and skill catalog |
-| Agent search, validation or upgrade data      | `packages/tools/mcp/AGENTS.md`                          | Registry inputs, smoke tests and agent-facing tool descriptions      |
-| Skill instructions, packaging or installation | `packages/tools/skill/AGENTS.md`                        | Installer, plugin metadata, documentation checklist below            |
-| Documentation site or text endpoints          | `apps/ui/AGENTS.md`                                     | Source collections, skill imports and rendered output                |
+| Change                                        | Start here                                                                 | Also check                                                                                                 |
+| --------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Component API or example                      | `packages/components/AGENTS.md` and `apps/ui/AGENTS.md`                    | Manifests, API pages, gallery examples, MCP lookup and skill catalog                                       |
+| AI-native application examples                | `apps/examples/AGENTS.md` and `apps/examples/agent-booking-html/README.md` | `docs/planning/AGENT-NATIVE-APPLICATION-FRAMEWORK.md`, public component APIs and example integration tests |
+| Agent search, validation or upgrade data      | `packages/tools/mcp/AGENTS.md`                                             | Registry inputs, smoke tests and agent-facing tool descriptions                                            |
+| Skill instructions, packaging or installation | `packages/tools/skill/AGENTS.md`                                           | Installer, plugin metadata, documentation checklist below                                                  |
+| Documentation site or text endpoints          | `apps/ui/AGENTS.md`                                                        | Source collections, skill imports and rendered output                                                      |
+
+Runtime model SDKs, domain tools and WebMCP registration are application concerns. Demonstrate them in example apps using ordinary component properties, methods, events and native forms. Keep the published component packages focused on UI behavior and the development tools focused on coding-agent knowledge.
 
 ## Follow the data
 
 1. **Component facts.** Lit source and JSDoc under `packages/components` produce per-package `custom-elements.json` manifests. The API pages and framework tooling consume the manifests. The public `@c2n/components` package in `packages/umbrella` ships a merged manifest. For an application's exact API, check its installed version.
-2. **Registry.** `packages/tools/mcp/scripts/build-registry.ts` combines manifests with docs MDX, gallery examples, presets, previews, theme tokens, changelog data and hand-written skill references. The generated registry powers the `@c2n/mcp` stdio server. If a tool reports a stale example, trace it back to the MDX and rebuild the registry.
+2. **Registry.** `packages/tools/mcp/scripts/build-registry.ts` combines manifests with docs MDX, gallery examples, presets, previews, theme tokens, changelog data and hand-written skill references. The generated registry powers the `@c2n/mcp` stdio server. The same generator writes the complete component Markdown references, using authored MDX and the unabridged registry API. MCP exposes them as versioned resources and the site serves them at each component and icon page’s `llms.txt` URL. If a tool reports a stale example, trace it back to the MDX and rebuild the registry.
 3. **Skills.** Edit the workflows under `packages/tools/skill/skills`. The `c2n-components` skill covers UI and theming. The `c2n-upgrade` skill handles migrations. The project directories `.agents/skills` and `.claude/skills` link to the same public skills and also expose contributor workflows. Keep one source per skill.
 4. **Generated outputs.** `packages/tools/skill/scripts/build-skill.ts` derives the discovery catalog from the registry and synchronizes plugin manifests and MCP configuration. The registry reads hand-written references and excludes the generated catalog to avoid a cycle. Check both tools' `turbo.json` inputs when adding a source. Regenerate outputs through the build.
 
@@ -47,6 +50,6 @@ Start with the change you want to make. Paths below are relative to the reposito
 
 ## Verify the affected outputs
 
-- For guide edits run `pnpm run check:docs-mdx`. Build the site with `pnpm run ui:build` and inspect the affected guide and text endpoints.
+- For guide edits run `pnpm run check:docs-mdx`. For component Markdown changes run the docs site’s `component-markdown.spec.ts` Playwright suite and the MCP reachability and smoke checks. Build the site with `pnpm run ui:build` and inspect the affected guide and text endpoints.
 - For registry or skill changes run `pnpm run build` then `pnpm run build:tools`. The tools build orders MCP before the skill. Review generated diffs, then run `pnpm run mcp:smoke` and `pnpm run check:reachability`. For installer changes run `pnpm --filter @c2n/skill test`.
 - For component discoverability use `pnpm run mcp:readiness` and review updated scores. For changes to validation or lab apps, run `node lab/scripts/readiness.mjs --check` after building the registry to check the generated sections of lab reports. Follow `docs/agents/release-and-changelog.md` for shared versioning and publishing. Follow the root PR checklist before opening a PR.

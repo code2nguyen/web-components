@@ -24,6 +24,7 @@ declare module 'vue' {
     'c2-command': DefineComponent<
       C2Props<Command> & {
         'manual-filter'?: unknown
+        'search-mode'?: unknown
         onCommandSelect?: (event: EventOf<Command, 'command-select'>) => void
         onInput?: (event: EventOf<Command, 'input'>) => void
       }

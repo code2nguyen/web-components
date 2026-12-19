@@ -145,10 +145,10 @@ jobs:
           pnpm install --frozen-lockfile
 
       # The same gates as the deploy workflow: a release must not be able to ship what CI would reject.
-      - name: Lint
+      - name: Lint (Oxlint)
         run: pnpm run lint
 
-      - name: Check formatting
+      - name: Check formatting (Oxfmt)
         run: pnpm run format:check
 
       - name: Build all packages

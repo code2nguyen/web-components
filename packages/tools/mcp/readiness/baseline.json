@@ -1,13 +1,13 @@
 {
-  "commit": "a848a60ae88e1c5de7856c1db282684be40dfc21",
+  "commit": "5fa09d44e92e02df914a3f523aa2c1d367d76f67",
   "c2nVersion": "1.0.42",
-  "overall": 98.4,
+  "overall": 98.7,
   "score": 99.3,
   "dimensions": {
     "identity": 100,
     "api": 98.9,
-    "examples": 98,
-    "composition": 99.5,
+    "examples": 98.2,
+    "composition": 99.8,
     "framework": 100,
     "validation": 99.8
   },
@@ -19,10 +19,10 @@
     "F": 0
   },
   "discovery": {
-    "score": 93.9,
-    "hitAt1": 92.5,
-    "hitAt3": 94.6,
-    "tasks": 93
+    "score": 95.1,
+    "hitAt1": 93.6,
+    "hitAt3": 95.7,
+    "tasks": 94
   },
   "lab": {
     "score": 73.3,
@@ -95,7 +95,7 @@
     "citation": {"score":99.7,"grade":"A","dimensions":{"identity":100,"api":100,"examples":98.3,"composition":100,"framework":100,"validation":100},"checks":{"examples/attributes-shown":92.6}},
     "citation-list": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "code-editor": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
-    "code-viewer": {"score":95,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":66.7,"framework":100,"validation":100},"checks":{"composition/related-documented":0}},
+    "code-viewer": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "color-area": {"score":97.9,"grade":"A","dimensions":{"identity":100,"api":100,"examples":89.5,"composition":100,"framework":100,"validation":100},"checks":{"examples/attributes-shown":55.6}},
     "color-select": {"score":99.1,"grade":"A","dimensions":{"identity":100,"api":96.5,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{"api/attributes-defaults":50}},
     "color-slider": {"score":99.2,"grade":"A","dimensions":{"identity":100,"api":100,"examples":96.1,"composition":100,"framework":100,"validation":100},"checks":{"examples/attributes-shown":83.3}},
@@ -199,7 +199,7 @@
     "order-book": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "org-chart": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "otp-input": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
-    "overflow-list": {"score":97.3,"grade":"A","dimensions":{"identity":100,"api":100,"examples":86.3,"composition":100,"framework":100,"validation":100},"checks":{"examples/attributes-shown":41.7}},
+    "overflow-list": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "overlap-chart": {"score":97,"grade":"A","dimensions":{"identity":100,"api":95,"examples":91.3,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":50,"api/attributes-typed":97.3,"api/attributes-defaults":97.3,"examples/attributes-shown":63.1}},
     "overlay": {"score":99.2,"grade":"A","dimensions":{"identity":100,"api":100,"examples":96.1,"composition":100,"framework":100,"validation":100},"checks":{"examples/attributes-shown":83.3}},
     "page-editor": {"score":98.5,"grade":"A","dimensions":{"identity":100,"api":95.5,"examples":98.3,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":50,"examples/attributes-shown":92.6}},
@@ -269,11 +269,11 @@
     "sunburst-chart": {"score":99,"grade":"A","dimensions":{"identity":100,"api":99.5,"examples":95.6,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":98.6,"api/attributes-typed":97.7,"api/attributes-defaults":97.7,"examples/attributes-shown":81.4}},
     "swipe-action": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "switch": {"score":98.2,"grade":"A","dimensions":{"identity":100,"api":97.6,"examples":93.9,"composition":100,"framework":100,"validation":100},"checks":{"api/attributes-defaults":66.7,"examples/attributes-shown":74.1}},
-    "symbols": {"score":92,"grade":"A","dimensions":{"identity":100,"api":100,"examples":60,"composition":100,"framework":100,"validation":100},"checks":{"examples/attributes-shown":0}},
+    "symbols": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "tab-nav": {"score":97.9,"grade":"A","dimensions":{"identity":100,"api":100,"examples":89.5,"composition":100,"framework":100,"validation":100},"checks":{"examples/attributes-shown":55.6}},
     "table": {"score":98.9,"grade":"A","dimensions":{"identity":100,"api":95.5,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":50}},
     "table-of-contents": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
-    "tabs": {"score":94,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":60,"framework":100,"validation":100},"checks":{"composition/related-documented":0}},
+    "tabs": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "tag-input": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "task-icons": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "terminal": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},

@@ -613,7 +613,7 @@ function cssBlocks(source: string, isCss: boolean): { css: string; offset: numbe
 
 /** Opening and closing tags, skipping comments, `<style>`/`<script>` bodies and `{…}` attribute values. */
 /** `caseless`: an HTML document, where `<BUTTON>` is `<button>`; elsewhere a capitalised tag is a framework component. */
-function* scanTags(source: string, caseless = false): Generator<Tag> {
+export function* scanTags(source: string, caseless = false): Generator<Tag> {
   let i = 0
   while (i < source.length) {
     const lt = source.indexOf('<', i)

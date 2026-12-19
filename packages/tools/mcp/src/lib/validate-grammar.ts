@@ -13,7 +13,13 @@
 import type { ComponentEntry, ElementEntry, GrammarMatch, Registry } from '../registry-types.ts'
 
 export type GrammarRule =
-  'misplaced-element' | 'unexpected-child' | 'child-count' | 'unresolved-reference' | 'reference-requirement' | 'marked-child-count' | 'discouraged-content'
+  | 'misplaced-element'
+  | 'unexpected-child'
+  | 'child-count'
+  | 'unresolved-reference'
+  | 'reference-requirement'
+  | 'marked-child-count'
+  | 'discouraged-content'
 
 /** One tag of the source, as the scanner read it. */
 export interface ScannedTag {

@@ -18,7 +18,7 @@ import { Button } from '@c2n/components/button'
 import { IconButton } from '@c2n/components/icon-button'
 import { FeatherTrashIcon as FeatherTrash } from '@c2n/feather-icons/icons/trash.js'
 
-`c2-tooltip` describes the element it sits in: drop it inside a button and the button is the target, or point it at another element with `for="<id>"`. It shows after `delay` milliseconds on hover or focus and hides on leave, blur, press or Escape. The text is the slotted content, or the target's `data-tooltip` attribute when the slot is empty. It renders as a `popover` in the top layer, so it is never clipped by `overflow: hidden` or scrolling ancestors, and floating-ui flips the preferred `placement` when there is no room (the side in use is reflected as `current-placement`). The tooltip has `role="tooltip"` and the target gets `aria-describedby`, so screen readers announce it. `c2-icon-button` uses it for its `tooltip` attribute.
+`c2-tooltip` describes the element it sits in: drop it inside a button and the button is the target, or point it at another element with `for="<id>"`. It shows after `delay` milliseconds on the first hover or on keyboard focus and hides on leave, blur, press or Escape. Nearby hover tooltips share their opening delay so a sequence of controls can be explored quickly. The text is the slotted content, or the target's `data-tooltip` attribute when the slot is empty. It renders as a `popover` in the top layer, so it is never clipped by `overflow: hidden` or scrolling ancestors, and floating-ui flips the preferred `placement` when there is no room (the side in use is reflected as `current-placement`). The tooltip has `role="tooltip"` and the target gets `aria-describedby`, so screen readers announce it. `c2-icon-button` uses it for its `tooltip` attribute.
 
 ## Import
 
@@ -106,3 +106,17 @@ const tooltip = document.querySelector('c2-tooltip')
 tooltip.addEventListener('show', () => console.log(tooltip.getAttribute('current-placement')))
 tooltip.open = true // show programmatically; false hides
 ```
+
+## Coordinated hover delays
+
+The first hovered tooltip waits for its `delay` (300 ms by default). Move the pointer directly to another tooltip, or within the previous tooltip's `skip-delay` after it closes, and the next one opens immediately. The default `skip-delay` is 300 ms. Once that interval expires, the usual opening delay applies again.
+
+This works across shadow roots in the same document, including the tooltips built into `c2-icon-button`. When the pointer moves to another trigger, the previous tooltip can close immediately rather than linger through its `hide-delay`. A tooltip still held open by focus or hovering its bubble stays visible.
+
+```html tag=CodeBlock
+<c2-button>Save<c2-tooltip delay="700">Save changes</c2-tooltip></c2-button>
+<c2-button>Share<c2-tooltip delay="700">Share this document</c2-tooltip></c2-button>
+<c2-button>Help<c2-tooltip delay="700" skip-delay="0">Get help</c2-tooltip></c2-button>
+```
+
+`skip-delay="0"` gives a tooltip independent opening timing: it neither uses nor extends the shared hover delay. The `skip-delay` on the previously hovered tooltip controls how long its interval lasts. The `hide-delay` still controls how long an individual tooltip stays open when the pointer leaves it, so users can move onto the bubble to read it. Keyboard focus and programmatically opened tooltips keep their own timing. Escape and pressing a target dismiss its hint until it is no longer hovered or focused and clear its shared delay interval.

@@ -1,0 +1,34 @@
+---
+title: 'AI-native applications'
+description: 'Build agent interfaces and AI-capable applications with accessible c2n components and your preferred AI SDK.'
+order: 35
+---
+
+c2n provides framework-independent web components for building ordinary and AI-native applications. Use the same component properties, methods, events, slots and native form behavior to render a human workflow and connect it to application-owned tools.
+
+Choose the AI SDK that fits the application. Model calls, conversation state, streaming transport, tool definitions and authorization are application responsibilities.
+
+## Compose an agent interface
+
+- Use [chat input](/web-components/components/chat-input/), [chat messages](/web-components/components/chat-message/) and [message list](/web-components/components/chat-message-list/) for conversations.
+- Use [Markdown](/web-components/components/markdown/), [streaming text](/web-components/components/streaming-text/) and [citations](/web-components/components/citation/) to render responses and sources.
+- Use [steps](/web-components/components/steps/), [details](/web-components/components/details/), [progress](/web-components/components/progress/) and [code viewer](/web-components/components/code-viewer/) to display tool activity and results.
+- Use [form](/web-components/components/form/) and [confirm dialog](/web-components/components/confirm-dialog/) for validation and human decisions.
+
+The [Agent workspace block](/web-components/blocks/agent-workspace/) combines these primitives into a conversation, tool activity and progress, human approval controls, citations and a Markdown artifact preview. Copy the files for your framework and connect the host's state and action callback. The included preview uses local sample data.
+
+## Connect application tools
+
+Expose explicitly chosen application capabilities to the agent. Give controls accessible names and stable identifiers, use their documented public APIs, handle updates in the application's state layer and reuse the same validation and authorization paths as the ordinary UI.
+
+For consequential actions, let the application request a human decision through its own approval workflow. Use actual domain state to determine whether a tool completed successfully.
+
+## Live examples
+
+Try the [Release Assistant example](/web-components/examples/agent-chat-html/), which uses Vercel AI SDK in the example application. It runs a real SDK tool loop with a deterministic local provider: release context streams into the conversation, the UI presents the proposed publication for approval or denial, and the draft remains available for review. Try stopping or retrying a response to explore the recovery states. The demo has no network model call or external publication.
+
+Try the [Northline Studio booking demo](/web-components/demo/agent-booking-html/?seed=2026-12-21). Select **Enable agent tools** to opt into the application's booking tools and, when supported, native browser WebMCP. Choose a session and time, fill the details with synthetic data, and approve or cancel submission.
+
+The demo's tools use the regular component APIs and form validation. Its browser integration and confirmation policy live in the example application.
+
+For development-time agent assistance, see the [AI tools guide](/web-components/guides/ai-tools/).

@@ -127,16 +127,6 @@
       "the controls stay out of the tab order: the area is the one tab stop, and its keys scroll it"
     ],
     "packages/components/search-field/test/search-field.spec.ts": ["the recent-searches Clear button is reachable from the keyboard"],
-    "packages/components/select/test/select.search.spec.ts": [
-      "a cancelled search-change leaves the filtering to the app, with loading in between",
-      "a child added in a named slot keeps the right options hidden, and modified arrows skip hidden ones",
-      "creatable offers a Create row that fires create-option",
-      "no match shows the empty message, replaceable through its slot",
-      "the panel text follows the nearest lang",
-      "typing a search fires no input or change on the select, and opening counts the options again",
-      "without the new attributes, the dropdown renders no search field, message or footer"
-    ],
-    "packages/components/select/test/select.spec.ts": ["clicking the trigger of an open dropdown closes it"],
     "packages/components/selection-toolbar/test/selection-toolbar.spec.ts": [
       "Alt+F10 then Enter on a data-prompt control opens the prompt from the keyboard; its name follows the language",
       "a data-prompt control turns the toolbar into a prompt at the same anchor, which keeps the selection until Escape",

@@ -15,6 +15,23 @@ const INNER_CONTROL = 'button, a[href], input, select, textarea, [tabindex]:not(
 
 const normalize = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim()
 
+interface HoverDelayState {
+  visible: Set<Tooltip>
+  warmUntil: number
+}
+
+// A document includes tooltips inside shadow roots (such as icon buttons), but never shares timing with an iframe.
+const hoverDelays = new WeakMap<Document, HoverDelayState>()
+
+function hoverDelayState(document: Document): HoverDelayState {
+  let state = hoverDelays.get(document)
+  if (!state) {
+    state = { visible: new Set(), warmUntil: -Infinity }
+    hoverDelays.set(document, state)
+  }
+  return state
+}
+
 /** Events fired by {@link Tooltip}, keyed for `addEventListener`. */
 export interface TooltipEventMap {
   show: Event
@@ -37,7 +54,9 @@ export interface Tooltip {
  * its target (the focusable control inside a `c2-*` target's shadow root) through `ariaDescribedByElements`, unless its
  * text repeats the target's accessible name. The pointer can move onto the bubble: it stays open while the target or
  * the bubble is hovered or the target has focus, and closes a short grace period (`hide-delay`) after both are left.
- * Escape anywhere on the page and pressing on the target hide it.
+ * Hovering another tooltip while a hover hint is open or shortly after it closes skips the initial delay.
+ * Keyboard focus and programmatically opened tooltips keep their own timing. Escape anywhere on the page and
+ * pressing on the target hide it.
  *
  * @tag c2-tooltip
  * @references for *
@@ -86,8 +105,14 @@ export class Tooltip extends LitElement {
    */
   @property() position: string | undefined = undefined
 
-  /** Delay before showing, in milliseconds. */
+  /** Initial delay before showing on hover or focus, in milliseconds. */
   @property({ type: Number }) delay = 300
+
+  /**
+   * Time in milliseconds after a hover tooltip closes during which another tooltip can appear immediately.
+   * Tooltips in the same document also skip the delay while a hover tooltip is visible. Set zero to opt out.
+   */
+  @property({ type: Number, attribute: 'skip-delay' }) skipDelay = 300
 
   /**
    * Grace period before hiding, in milliseconds, once the pointer has left both the target and the bubble (and the
@@ -128,6 +153,9 @@ export class Tooltip extends LitElement {
   private hovered = false
   private bubbleHovered = false
   private focused = false
+  private dismissed = false
+  private interactionOpen = false
+  private hoverDelay?: HoverDelayState
   /** The element whose description currently includes this tooltip, and its `aria-describedby` before that. */
   private described: HTMLElement | null = null
   private describedBefore: string | null = null
@@ -161,6 +189,7 @@ export class Tooltip extends LitElement {
       }
     }
     this.syncTargetText()
+    if (this.open && this.matches(':popover-open')) this.startPositioning()
   }
 
   /** The element that takes the description: the target, or the focusable control in its open shadow root. */
@@ -253,6 +282,7 @@ export class Tooltip extends LitElement {
     this.addEventListener('pointerenter', this.handleBubbleEnter)
     this.addEventListener('pointerleave', this.handleBubbleLeave)
     this.resolveTarget()
+    if (this.hasUpdated && this.open) this.requestUpdate('open', false)
   }
 
   override disconnectedCallback() {
@@ -260,9 +290,7 @@ export class Tooltip extends LitElement {
     this.removeEventListener('pointerenter', this.handleBubbleEnter)
     this.removeEventListener('pointerleave', this.handleBubbleLeave)
     this.detachTarget()
-    this.clearTimers()
-    this.stopPositioning()
-    document.removeEventListener('keydown', this.handleKeydown)
+    this.ownerDocument.removeEventListener('keydown', this.handleKeydown)
   }
 
   private resolveTarget() {
@@ -282,6 +310,11 @@ export class Tooltip extends LitElement {
   }
 
   private detachTarget() {
+    this.clearTimers()
+    this.stopPositioning()
+    this.releaseHoverDelay(false)
+    if (this.interactionOpen) this.open = false
+    this.interactionOpen = this.dismissed = false
     const target = this._target
     if (!target) return
     target.removeEventListener('pointerenter', this.handlePointerEnter)
@@ -297,6 +330,7 @@ export class Tooltip extends LitElement {
 
   private handlePointerEnter = () => {
     this.hovered = true
+    if (this.open) this.joinHoverDelay()
     this.handleEnter()
   }
 
@@ -319,6 +353,7 @@ export class Tooltip extends LitElement {
     if (!this.open) return
     this.bubbleHovered = true
     clearTimeout(this.hideTimer)
+    this.joinHoverDelay()
   }
 
   private handleBubbleLeave = () => {
@@ -327,30 +362,79 @@ export class Tooltip extends LitElement {
   }
 
   /** Pressing on the target dismisses the tooltip at once, like Escape. */
-  private handlePress = () => {
-    this.clearTimers()
-    this.open = false
+  private handlePress = () => this.dismiss()
+
+  private dismiss() {
+    this.dismissed = true
+    if (this.hoverDelay) this.hoverDelay.warmUntil = -Infinity
+    this.close(false)
   }
 
   private handleEnter = () => {
     clearTimeout(this.hideTimer)
+    this.hideTimer = undefined
     this.syncDescription()
-    if (this.open || this.showTimer) return
-    this.showTimer = setTimeout(() => {
-      this.showTimer = undefined
-      this.open = true
-    }, this.delay)
+    if (this.open || this.dismissed) return
+    if (this.hovered && this.skipDelay > 0) {
+      const state = hoverDelayState(this.ownerDocument)
+      if (state.visible.size || Date.now() < state.warmUntil) {
+        clearTimeout(this.showTimer)
+        this.showFromInteraction()
+        return
+      }
+    }
+    if (!this.showTimer) this.showTimer = setTimeout(() => this.showFromInteraction(), this.delay)
+  }
+
+  private showFromInteraction() {
+    this.showTimer = undefined
+    this.interactionOpen = true
+    this.open = true
+  }
+
+  /** Register an actual hover interaction, including a focused author control that is also hovered. */
+  private joinHoverDelay() {
+    if (!this.open || !this.interactionOpen || !(this.skipDelay > 0) || !this.matches(':popover-open') || (!this.hovered && !this.bubbleHovered)) return
+    const state = hoverDelayState(this.ownerDocument)
+    if (this.hoverDelay === state) return
+    // Close hints left behind by the pointer when the new one opens, even during their hide grace period.
+    // A hint still held by focus or hover must stay visible (WCAG 1.4.13).
+    for (const other of state.visible) {
+      if (other !== this && !other.hovered && !other.bubbleHovered && !other.focused) other.close(true)
+    }
+    this.hoverDelay = state
+    state.visible.add(this)
+  }
+
+  private releaseHoverDelay(warm: boolean) {
+    const state = this.hoverDelay
+    if (!state) return
+    this.hoverDelay = undefined
+    state.visible.delete(this)
+    if (warm && this.skipDelay > 0) state.warmUntil = Math.max(state.warmUntil, Date.now() + this.skipDelay)
+  }
+
+  private close(warm: boolean) {
+    this.clearTimers()
+    this.releaseHoverDelay(warm)
+    this.open = false
   }
 
   /** Hides once nothing holds the tooltip open: neither the target nor the bubble is hovered, and the target lost focus. */
   private handleLeave = () => {
-    if (this.hovered || this.focused || this.bubbleHovered) return
+    if (this.hovered || this.bubbleHovered) return
+    if (this.focused) {
+      // A focused hint may persist long after the pointer has left. It must not keep hover timing warm indefinitely.
+      this.releaseHoverDelay(true)
+      return
+    }
+    this.dismissed = false
     clearTimeout(this.showTimer)
     this.showTimer = undefined
     if (!this.open) return
     clearTimeout(this.hideTimer)
-    if (this.hideDelay > 0) this.hideTimer = setTimeout(() => (this.open = false), this.hideDelay)
-    else this.open = false
+    if (this.hideDelay > 0) this.hideTimer = setTimeout(() => this.close(true), this.hideDelay)
+    else this.close(true)
   }
 
   /** Escape dismisses the open tooltip wherever focus is (WCAG 1.4.13): listened on the document while open. */
@@ -358,8 +442,7 @@ export class Tooltip extends LitElement {
     if (event.key !== 'Escape' || !this.open) return
     // This Escape is spent closing the tooltip: an enclosing dialog or popover must not close on it too.
     event.preventDefault()
-    this.clearTimers()
-    this.open = false
+    this.dismiss()
   }
 
   private clearTimers() {
@@ -421,6 +504,7 @@ export class Tooltip extends LitElement {
       strategy: 'fixed',
       middleware,
     })
+    if (this._target !== target || !this.open || !this.isConnected) return
     // The host is the popover itself, the top-layer box floating-ui places; this runs only while it is shown (never in a
     // server render), and `current-placement` is documented API authors style against.
     // modern-web-ignore: host-style-write the host is the shown top-layer box floating-ui places
@@ -446,7 +530,7 @@ export class Tooltip extends LitElement {
 
   override updated(changed: PropertyValues<this>) {
     if (changed.has('for') || changed.has('targetStrategy')) this.resolveTarget()
-    if (changed.has('open') && !isServer) {
+    if (changed.has('open') && !isServer && this.isConnected) {
       const shown = this.matches(':popover-open')
       if (this.open && !shown) {
         if (this._target?.dataset.tooltip) this.targetText = this._target.dataset.tooltip
@@ -455,20 +539,31 @@ export class Tooltip extends LitElement {
         } catch {
           /* not connected yet */
         }
+        this.clearTimers()
         this.startPositioning()
-        document.addEventListener('keydown', this.handleKeydown)
+        this.ownerDocument.addEventListener('keydown', this.handleKeydown)
+        this.joinHoverDelay()
         this.dispatchEvent(new Event('show', { bubbles: true, composed: true }))
-      } else if (!this.open && shown) {
-        document.removeEventListener('keydown', this.handleKeydown)
-        this.bubbleHovered = false
+      } else if (!this.open && (shown || changed.get('open') === true)) {
+        this.clearTimers()
+        this.releaseHoverDelay(true)
+        this.interactionOpen = this.bubbleHovered = false
+        if (!this.hovered && !this.focused) this.dismissed = false
+        this.ownerDocument.removeEventListener('keydown', this.handleKeydown)
         this.stopPositioning()
-        try {
-          this.hidePopover()
-        } catch {
-          /* already hidden */
+        if (shown) {
+          try {
+            this.hidePopover()
+          } catch {
+            /* already hidden */
+          }
+          this.dispatchEvent(new Event('hide', { bubbles: true, composed: true }))
         }
-        this.dispatchEvent(new Event('hide', { bubbles: true, composed: true }))
       }
+    }
+    if ((changed.has('open') || changed.has('skipDelay')) && !isServer) {
+      if (this.skipDelay > 0) this.joinHoverDelay()
+      else this.releaseHoverDelay(false)
     }
   }
 

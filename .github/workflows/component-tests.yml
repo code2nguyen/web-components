@@ -87,19 +87,32 @@ jobs:
           cache: pnpm
       - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
       - run: pnpm install --frozen-lockfile
+      - name: Lint (Oxlint)
+        run: pnpm run lint
+      - name: Check formatting (Oxfmt)
+        run: pnpm run format:check
       - run: pnpm run build
       # The test infrastructure and scenarios resolve `@c2n/*` through each package's `exports` (the built `types/`).
       - run: pnpm run test:type-check
       - name: The scaffolded component matches the documented skeleton and conventions
         run: pnpm run check:component-template
-      - name: Published packages pin the catalog's toolchain versions
-        run: node --test scripts/catalog-pins.test.mjs
       - run: pnpm run build:umbrella
       - run: pnpm run docs:check
+      - name: Build the MCP registry for unit tests and lab checks
+        run: pnpm run build:registry
+      - name: Unit tests and library coverage
+        run: pnpm run test:unit:coverage
+      - name: Upload unit coverage
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-coverage
+          path: coverage/unit/
+          retention-days: 7
       # A component or validator change that breaks a lab build's markup makes its report's generated section stale:
       # caught here, on the pull request, not after the merge (`node lab/scripts/readiness.mjs --all` regenerates them).
       - name: Lab reports' AI readiness sections are up to date
-        run: pnpm run build:registry && node lab/scripts/readiness.mjs --check
+        run: node lab/scripts/readiness.mjs --check
       - name: Every component is reachable through MCP and llms.txt
         run: pnpm run check:reachability
       # Packs every public package as the release does and fails on a `workspace:` or `catalog:` range left in a packed
@@ -226,10 +239,10 @@ jobs:
       - name: Style-contract browser diagnostic
         continue-on-error: true
         run: pnpm run test:style-contracts --project=${{ matrix.browser }} --output=test-results/style-contracts-${{ matrix.browser }} --reporter=list
-      - name: Configuration-panel diagnostic
+      - name: Configuration-panel and Markdown documentation diagnostic
         if: matrix.browser == 'chromium'
         continue-on-error: true
-        run: pnpm exec playwright test --config apps/ui/playwright.config.ts apps/ui/test/style-panel.spec.ts apps/ui/test/performance.spec.ts --project=chromium --output=apps/ui/test-results/style-panel --reporter=list
+        run: pnpm exec playwright test --config apps/ui/playwright.config.ts apps/ui/test/style-panel.spec.ts apps/ui/test/performance.spec.ts apps/ui/test/component-markdown.spec.ts --project=chromium --output=apps/ui/test-results/style-panel --reporter=list
       - name: Check docs initial JavaScript budgets
         if: matrix.browser == 'chromium'
         run: pnpm --dir apps/ui run benchmark --check

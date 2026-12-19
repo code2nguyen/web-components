@@ -5,6 +5,7 @@ import SiteSelect from './ui/SiteSelect.astro'
 import { rawElement } from '../utils/raw-element'
 import { frameworks, targets } from '../blocks/catalog'
 
+const hasSettings = Astro.props.hasSettings ?? Astro.slots.has('settings')
 const views = rawElement(
   'c2-button-group',
   { appearance: 'segmented', value: 'preview', 'aria-label': 'Block view' },
@@ -18,7 +19,7 @@ const views = rawElement(
     <div class="views">
       <Fragment set:html={views} />
       {
-        Astro.slots.has('settings') && (
+        hasSettings && (
           <SiteButton hydrate="defined" variant="subtle" commandfor="block-settings" command="--toggle" aria-controls="block-settings" aria-expanded="false">
             <c2-feather-sliders slot="prefix-icon" />
             Customize
@@ -36,7 +37,7 @@ const views = rawElement(
   <div role="status" data-feedback></div>
   <SiteButton hydrate="defined" variant="ghost" size="sm" data-retry hidden>Retry loading</SiteButton>
   {
-    Astro.slots.has('settings') && (
+    hasSettings && (
       <Details client:load headless id="block-settings">
         <div class="settings">
           <slot name="settings" />

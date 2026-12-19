@@ -278,8 +278,11 @@ test('a value set from outside renders, and writing it back keeps the caret and 
   await expect(surface(page).locator('[data-ink="4"]')).toHaveText('start')
 
   // A framework binding writes the emitted value straight back (v-model); that must not reset the page.
-  await host.evaluate((element) =>
-    element.addEventListener('input', () => ((element as HTMLElement & { value: string }).value = (element as HTMLElement & { value: string }).value)),
+  await host.evaluate((element: HTMLElement & { value: string }) =>
+    element.addEventListener('input', () => {
+      const value = element.value
+      element.value = value
+    }),
   )
   await surface(page).click()
   await page.keyboard.press('End')

@@ -571,7 +571,7 @@ test('upgrading writes no attribute on the menus or their rows', async ({ page, 
     ),
   )
   expect(unauthored).toEqual([])
-  const placement = await nested.evaluate((el) => (el.shadowRoot?.querySelector('c2-overlay') as HTMLElement & { placement?: string }).placement)
+  const placement = await nested.evaluate((el) => el.shadowRoot!.querySelector<HTMLElement & { placement?: string }>('c2-overlay')!.placement)
   expect(placement).toBe('right-start')
 })
 

@@ -28,6 +28,7 @@ declare module 'react' {
     interface IntrinsicElements {
       'c2-command': C2Props<Command> & {
         'manual-filter'?: Attribute
+        'search-mode'?: Attribute
       }
       'c2-command-group': C2Props<CommandGroup>
       'c2-command-item': C2Props<CommandItem>

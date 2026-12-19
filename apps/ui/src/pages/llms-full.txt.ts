@@ -58,7 +58,7 @@ export const GET: APIRoute = () => {
 
   const text = `# C2N Web Components — agent skill
 
-> The full text of the \`c2n-components\` skill from \`@c2n/skill\`: how to build and theme an application with the \`c2-*\` web components from \`@c2n/*\`. The documentation map is at ${root}/llms.txt; exact component APIs come from the c2n MCP server (\`npx -y @c2n/mcp\`) or an installed package's \`custom-elements.json\`.
+> The full text of the \`c2n-components\` skill from \`@c2n/skill\`: how to build and theme an application with the \`c2-*\` web components from \`@c2n/*\`. The documentation map is at ${root}/llms.txt; per-component Markdown references are linked in that map; exact installed component APIs come from the c2n MCP server (\`npx -y @c2n/mcp\`) or an installed package's \`custom-elements.json\`.
 
 ## Skill
 

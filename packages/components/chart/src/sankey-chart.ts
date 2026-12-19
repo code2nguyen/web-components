@@ -217,6 +217,7 @@ export class SankeyChart extends EchartsChartBase {
   @state() private hiddenNodes = new Set<string>()
 
   /** Bumped on every data change, so the options (the nodes and links ride on them) are rebuilt with the data. */
+  // oxlint-disable-next-line no-unused-private-class-members -- Lit observes this reactive state to schedule updates.
   @state() private dataRevision = 0
 
   /**

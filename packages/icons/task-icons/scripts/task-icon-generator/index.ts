@@ -8,7 +8,7 @@
  * `<svg>` wrapper (which the `TaskIconElement` base class owns) and emits one Lit custom element per icon into
  * `src/icons/<name>.ts`, plus the `src/index.ts` barrel and `src/task-icon-names.ts`.
  *
- * Output is formatted with the repo's prettier config so the committed files pass `format:check`.
+ * Output is formatted with the repo's Oxfmt config so the committed files pass `format:check`.
  *
  * Run with `pnpm --dir packages/icons/task-icons run generate` (Node >= 22.18 / 24: native type stripping, so keep this
  * file to erasable TypeScript syntax only).
@@ -16,7 +16,7 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { format, resolveConfig } from 'prettier'
+import { formatFile } from '@c2n/config/format.js'
 
 const TAG_PREFIX = 'c2-task-icon-'
 const CLASS_SUFFIX = 'TaskIcon'
@@ -250,8 +250,7 @@ export function taskIconTag(name: TaskIconName): \`${TAG_PREFIX}\${TaskIconName}
 }
 
 async function writeFormatted(filePath: string, code: string): Promise<void> {
-  const config = (await resolveConfig(filePath)) ?? {}
-  const formatted = await format(code, { ...config, filepath: filePath })
+  const formatted = await formatFile(filePath, code)
   writeFileSync(filePath, formatted)
 }
 

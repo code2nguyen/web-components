@@ -54,6 +54,7 @@
   "devDependencies": {
     "@c2n/config": "workspace:*",
     "@c2n/mcp": "workspace:*",
-    "prettier": "3.9.6"
+    "prettier": "3.9.6",
+    "oxfmt": "0.83.0"
   }
 }

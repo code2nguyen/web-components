@@ -40,22 +40,28 @@ Restart the agent after adding its MCP configuration, then ask it to use the c2n
 
 ## Tools
 
-| Tool                 | Purpose                                                                                                                                                                |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list_components`    | Every component with tag, package, category, description, installed version                                                                                            |
-| `search_components`  | Free-text search across names, descriptions, attributes, slots, events, examples, icons                                                                                |
-| `get_component`      | Full API of one component, CSS variables grouped by part/state with their theme token; a long answer is shortened to fit and names the `include` that returns the rest |
-| `get_examples`       | Usage rows and gallery cards; `view: "index"` lists every look (summary, screenshot)                                                                                   |
-| `search_examples`    | Find a look across every component's gallery ("glass", "pill", "underline")                                                                                            |
-| `get_presets`        | Curated presets as CSS variable values                                                                                                                                 |
-| `get_theme`          | The `--c2-theme--*` tokens, install/mapping snippets; per-component mapping with `tag`                                                                                 |
-| `generate_variant`   | CSS class / HTML + style / Lit subclass / JSON from overrides, a preset or a gallery card                                                                              |
-| `validate_markup`    | Checks markup/CSS you wrote: native controls to replace, unknown tags/attributes/slots/events/variables                                                                |
-| `report_issue`       | Drafts a GitHub issue for a component problem (version, framework, checked repro and how it was run, existing issues) and a pre-filled form link; never submits        |
-| `get_changes`        | What changed after a version, up to another: breaking changes with their migration notes, fixes, features; filtered to the components the app uses (`tags`)            |
-| `get_workflow_guide` | `workflow`, `theming`, `design`, `variant-components`, `frameworks`, `reporting`, `dashboard`, `forms`, `data-tables`, `admin-panel`                                   |
+| Tool                 | Purpose                                                                                                                                                                                                           |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_components`    | Every component with tag, package, category, description, installed version                                                                                                                                       |
+| `search_components`  | Free-text search across names, descriptions, attributes, slots, events, examples, icons                                                                                                                           |
+| `get_component`      | Full API of one component, CSS variables grouped by part/state with their theme token; a long answer is shortened to fit and links the complete Markdown reference, and names the `include` that returns the rest |
+| `get_examples`       | Usage rows and gallery cards; `view: "index"` lists every look (summary, screenshot)                                                                                                                              |
+| `search_examples`    | Find a look across every component's gallery ("glass", "pill", "underline")                                                                                                                                       |
+| `get_presets`        | Curated presets as CSS variable values                                                                                                                                                                            |
+| `get_theme`          | The `--c2-theme--*` tokens, install/mapping snippets; per-component mapping with `tag`                                                                                                                            |
+| `generate_variant`   | CSS class / HTML + style / Lit subclass / JSON from overrides, a preset or a gallery card                                                                                                                         |
+| `validate_markup`    | Checks markup/CSS you wrote: native controls to replace, unknown tags/attributes/slots/events/variables                                                                                                           |
+| `report_issue`       | Drafts a GitHub issue for a component problem (version, framework, checked repro and how it was run, existing issues) and a pre-filled form link; never submits                                                   |
+| `get_changes`        | What changed after a version, up to another: breaking changes with their migration notes, fixes, features; filtered to the components the app uses (`tags`)                                                       |
+| `get_workflow_guide` | `workflow`, `theming`, `design`, `variant-components`, `frameworks`, `reporting`, `dashboard`, `forms`, `data-tables`, `admin-panel`                                                                              |
 
 Gallery cards are served with a generated summary of what they change and CSS whose colours follow the `--c2-theme--*` tokens wherever a literal equals a token's value (`var(--c2-theme--color-outline, #d4d4d8)`), so a copied card follows the application's theme and dark mode. Each card also links light and dark PNG captures hosted with the docs site (`gallery-shots/<component>/<slug>.<theme>.png`, written by `apps/ui/scripts/gallery-shots.mjs` in the Pages deploy).
+
+### Complete component Markdown
+
+Every documented component and icon set has a versioned reference at its docs URL followed by `/llms.txt`, with authored usage guidance, code examples and the complete manifest API. For offline use, read the matching MCP resource, for example `c2n://component-markdown/button` or `c2n://component-markdown/line-chart`. Search results and `get_component` link to the public Markdown; the resource carries the version bundled with this server. Use the installed project's manifest when it differs from the reference version.
+
+The Markdown is generated alongside the registry by `build:registry` and loaded lazily when a resource is requested.
 
 ## Validate from the command line
 

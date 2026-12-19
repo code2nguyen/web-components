@@ -49,6 +49,7 @@ export function frameworkFiles({
   astroTemplate: string
 }) {
   const definitions = model.replace(/^export /gm, '')
+  const modelImport = /^import\s*\{[^}]*\}\s+from '\.\.\/model'\n/m
   const imports = litTemplate.match(/^import '@c2n\/components\/[^']+'$/gm)?.join('\n') ?? ''
   function component(filename: string, language: string, template: string) {
     const source = template.replace(/^( *)\/\* model \*\//m, (_, space) => indent(imports + '\n\n' + definitions, space.length))
@@ -57,11 +58,11 @@ export function frameworkFiles({
 
   const styles = sourceFile(`${id}.css`, 'Styles', 'css', css)
   const litSource = litTemplate
-    .replace(/^import .* from '\.\.\/model'\n/m, '')
+    .replace(modelImport, '')
     .replace(/import styles from '\.\.\/[\w-]+\.css\?inline'/, () => `import styles from './${id}.css?inline'\n\n` + definitions.trim())
   const island = sourceFile(`${id}.ts`, 'Island', 'typescript', litSource)
 
-  const client = ts.transpileModule(vanilla.replace(/^import .* from '\.\.\/model'$/m, () => definitions).replace(/^export /gm, ''), {
+  const client = ts.transpileModule(vanilla.replace(modelImport, () => definitions + '\n').replace(/^export /gm, ''), {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
   }).outputText
 

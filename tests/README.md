@@ -1,4 +1,4 @@
-# Component browser tests
+# Testing
 
 Playwright runs real component scenarios through one shared Vite server. Tests live beside each component in `test/`. The server compiles source and SCSS on demand; component and core imports resolve to source, so running the suites needs no package build or Astro app. `pnpm run test:type-check` is the exception: tsc resolves a component's `@c2n/*` imports through each package's `exports`, which point at the generated `dist/*.d.ts`, so it needs `pnpm run build` first — which is why CI builds before type-checking. Existing component Vite configs remain the standalone development/build harnesses.
 
@@ -23,6 +23,70 @@ pnpm run test:report             # inspect the last HTML report
 `pnpm test` reads staged, unstaged and untracked files, then runs the suites belonging to changed `packages/components/*` packages. On a local feature branch it also includes committed changes since `origin/HEAD` (currently `origin/develop`); pass `--base=<branch-or-sha>` to choose another comparison point. A change to a `@c2n/core` module or an icon set runs the suites of every package that loads it, directly or through another package (the test server resolves sibling packages to source); a core module also counts for the core modules that import it. Changes to Playwright infrastructure, Sass, shared config, the selection script, `pnpm-workspace.yaml` or `component-tests.yml` run every suite, and so do the root `package.json`, `pnpm-lock.yaml` and core's `package.json` when the change can reach the installed packages: not when it only adds new lockfile packages or a new core export. If no changed package has a suite, the command exits successfully without starting Vite or a browser.
 
 Playwright starts Vite on `127.0.0.1:4175`, waits for the health page, and stops its server when finished. For repeated local runs, optionally keep `pnpm run test:serve` running; Playwright reuses it outside CI. A conflicting port fails instead of silently choosing another one. Browser processes are reused across tests, with an isolated browser context/page per test. Override concurrency with `--workers=4` when useful.
+
+## Cached browser runs
+
+For repeated local headless runs, Turborepo can reuse a successful Playwright invocation with the same suite selection, arguments and inputs. It restores the HTML report and test results as well as the successful task status.
+
+```bash
+pnpm run test:cached                           # changed component suites in Chromium
+pnpm run test:cached packages/components/button/test
+pnpm run test:all:cached --project=firefox       # choose explicit suites or projects
+pnpm run test:cached packages/components/button/test --force
+```
+
+The cache key includes the repository source, test configuration, lockfile, generated package inputs, OS/kernel, architecture, Node runtime and relevant environment. Cold runs use a fresh shared Vite server and fail on flaky retries so a pass after a retry is never cached. Debug, headed and UI modes, snapshot updates, prior-result selection, timing benchmarks and custom browser/report configurations run directly. `--force` refreshes the exact invocation. The regular `pnpm test`, `pnpm run test:all`, and direct Playwright commands remain available for fresh validation. CI continues to run its browser suites with the existing browser binary and build caches.
+
+## Unit tests
+
+Node 24's `node:test` and `node:assert/strict` run the DOM-free core and component logic, repository scripts, docs utilities, lab, tooling packages and example application unit tests. JavaScript and TypeScript `*.test.*` files in the source/test roots listed by [`scripts/run-unit-tests.mjs`](../scripts/run-unit-tests.mjs) are discovered automatically. Playwright's `*.spec.ts` files and generated directories are excluded.
+
+```bash
+pnpm run test:unit                         # complete unit suite, cached by Turborepo
+pnpm run test:unit --test-name-pattern=markup # filter by test name
+pnpm run test:unit --watch                 # native Node watch mode
+pnpm run test:unit:coverage                # cached suite with library coverage
+pnpm run test:unit:coverage --force        # refresh the coverage result and cache
+node --test scripts/run-changed-component-tests.test.mjs # one file
+```
+
+Full unit and coverage runs are root Turborepo tasks. Their cache keys include repository inputs, the lockfile, generated registry and compiled library inputs that unit tests read, the Node version, platform and relevant environment. Filtered runs and watch mode invoke Node directly so they cannot populate the full-suite cache. Pass `--force` to re-execute a full suite.
+
+The previous `test:changed:unit` command aliases the full suite. Package-local test commands remain available for focused tooling or example work. Run `pnpm run build:registry` first if the generated MCP registry does not exist so its registry-dependent tests run as well.
+
+Coverage is collected with Node's native coverage support for `packages/core/src/` and `packages/components/*/src/`. Tests and declaration files are excluded. Node versions with `--test-coverage-include-all` also report source files that are never imported by a unit test; older Node 24 versions report loaded files. The console and `coverage/unit/summary.md` show the results, and `coverage/unit/lcov.info` contains per-file LCOV data. Unit coverage describes the Node test suite, including uncovered browser-oriented source. Branch and function coverage counts depend on the runtime coverage data available for each file. Playwright verification runs separately. Coverage is informational, with no minimum percentage gate yet.
+
+The pull-request checks and deployment workflow run `pnpm run test:unit:coverage` after building the MCP registry, fail on any unit test failure, and upload the LCOV and Markdown reports as a seven-day artifact. Turborepo restores the LCOV and Markdown files on a coverage cache hit. The wrapper writes the summary to each GitHub Actions job summary after the task completes, including cache hits. `pnpm run check:pr` (including `--fast`) runs the same command and saves its console output with the other check logs.
+
+## AI-native application examples
+
+SDK and WebMCP integration tests belong to their example applications. The booking example exercises app-authored tools, public component properties, native validation, user approval and browser registration cleanup. Release Assistant exercises the AI SDK stream, cancellation, retry and exact-draft approval. Both examples audit interactive states in light and dark themes with axe and keyboard assertions.
+
+```bash
+pnpm run build:umbrella
+pnpm --dir apps/examples/agent-booking-html run test:browser
+C2N_WEBMCP_TEST=1 pnpm --dir apps/examples/agent-booking-html run test:browser --project=chrome-webmcp
+pnpm exec turbo run build --filter=@c2n/example-agent-chat-html
+pnpm --dir apps/examples/agent-chat-html run test:browser
+```
+
+After `pnpm run ui:build`, run the existing consumer fixture for the actual downloadable Agent workspace files. The controlled mode connects each framework to an independent application service, exercising the state/callback contract and keyboard focus recovery.
+
+```bash
+BLOCK=agent-workspace pnpm --dir apps/ui run test:blocks
+BLOCK=agent-workspace BLOCK_AGENT_CONTROLLED=1 pnpm --dir apps/ui run test:blocks
+pnpm exec playwright test -c apps/ui/playwright.config.ts agent-workspace.spec.ts component-markdown.spec.ts
+```
+
+## Component Markdown documentation
+
+The MCP registry build generates the complete versioned Markdown documents. Node tests check the MDX conversion and API export, and the reachability and MCP smoke checks verify the links and bundled resources. The docs-site Playwright suite validates every served reference and the Copy Markdown action.
+
+```bash
+pnpm run build:registry
+pnpm run check:reachability
+pnpm exec playwright test -c apps/ui/playwright.config.ts component-markdown.spec.ts
+```
 
 ## Add a component suite
 
@@ -58,7 +122,7 @@ On macOS, Firefox and WebKit follow the platform's key bindings and date formats
 
 1. **plan** runs `scripts/run-changed-component-tests.mjs --plan` against the pull request's base commit and prints the suites the change reaches and the browser and shard of every test job. Chromium takes one shard per 15 suites, at most four; Firefox and WebKit, which run the suites about twice as slowly, take one per 8 suites, at most six. Up to 8 suites (most component PRs) stay in one shard per browser. A full run's 16 test jobs, 3 diagnostic jobs and **checks** make exactly the 20 jobs a free GitHub plan runs at once, so jobs of the other pull request workflows still running then wait a few minutes. A manual run plans every suite.
 2. **build** runs `pnpm install --frozen-lockfile`, the root build and the umbrella build, and hands the `dist/` and `types/` folders to the test and diagnostic jobs as an artifact. It does nothing else: the test jobs wait for **plan** and **build**, and nothing else holds them up. Turborepo restores the packages whose inputs did not change from the GitHub Actions cache.
-3. **checks** runs beside **build**: it builds through the same cache, then type-checks the test infrastructure (`test:type-check`) and runs the repository checks (`docs:check`, reachability, publish manifests, app markup, lifecycle, agent docs, the committed-manifest check, the lab and slot-styling freshness checks and the static style-contract diagnostic).
+3. **checks** runs beside **build**: it builds through the same cache, then type-checks the test infrastructure (`test:type-check`), runs the complete unit suite with library coverage and runs the repository checks (`docs:check`, reachability, publish manifests, app markup, lifecycle, agent docs, the committed-manifest check, the lab and slot-styling freshness checks and the static style-contract diagnostic).
 4. **test** runs one job per browser and shard (`test (chromium)`, `test (chromium, 2/4)`, …) with `--shard`, and only the suites. Each job uploads its report and failure traces for seven days.
 5. **diagnostics** runs one job per browser beside the test jobs: the style-contract browser diagnostic, and in Chromium the configuration-panel diagnostic. Both steps are `continue-on-error`: a diagnostic failure is reported without failing the run, but a setup failure (install, browser download, artifact) still fails the job.
 

@@ -34,7 +34,7 @@ The list reads its children and never writes to them:
 - `data-overflow="pinned"` keeps a child in the row whatever the room.
 - `data-overflow-priority="2"` makes a child outlast the ones around it.
 - `collapse-from="start"` folds from the other end, for example for a long path.
-- `min-visible` and `max-visible` bound how many children show.
+- `min-visible` and `max-visible` bound how many children show. Use `max-visible` to keep a toolbar deliberately compact even when it has room; `min-visible` keeps a minimum number of controls visible, which can overflow a narrow container. Set `placement` when the More menu should open toward a different side.
 
 When the child that has focus folds, focus moves to the trigger. The trigger is named after the count ("3 more items"). It says "including current item" when a folded child carries `aria-current` or is a `selected` link.
 
@@ -118,6 +118,16 @@ Drag the corner of each frame to resize it.
       <c2-button class="ghost">components</c2-button>
       <c2-button class="ghost">overflow-list</c2-button>
       <c2-button class="ghost" data-overflow="pinned">src</c2-button>
+    </c2-overflow-list>
+  </div>
+</div>
+<div data-label="Compact toolbar">
+  <div class="frame" style="width: 350px">
+    <c2-overflow-list min-visible="1" max-visible="2" placement="bottom-start" aria-label="Document actions">
+      <c2-button class="ghost">Save</c2-button>
+      <c2-button class="ghost">Share</c2-button>
+      <c2-button class="ghost">Export</c2-button>
+      <c2-button class="ghost">Archive</c2-button>
     </c2-overflow-list>
   </div>
 </div>

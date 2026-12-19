@@ -1,4 +1,4 @@
-/* eslint-disable no-case-declarations */
+/* oxlint-disable no-case-declarations */
 import { grammarOf } from './grammar.js'
 
 export function customLitCemPlugin() {
@@ -97,6 +97,17 @@ export function customLitCemPlugin() {
         if (declaration.events) {
           declaration.events = declaration.events.filter((event) => !/^[A-Z_$][A-Z0-9_$]*$/.test(event.name ?? ''))
           if (declaration.events.length === 0) delete declaration.events
+        }
+        // The TS formatter can introduce a leading pipe and newlines in a string-literal union. Keep the
+        // published type text stable across formatting: editor completion treats it as a list of literals.
+        for (const entry of [...(declaration.members ?? []), ...(declaration.attributes ?? [])]) {
+          const type = entry.type?.text
+          if (type && /^\s*\|(?:\s*'[^'\r\n]*'\s*\|)*\s*'[^'\r\n]*'\s*$/.test(type)) {
+            entry.type.text = type
+              .trim()
+              .replace(/^\|\s*/, '')
+              .replace(/\s*\n\s*\|\s*/g, ' | ')
+          }
         }
         for (const attribute of declaration.attributes ?? []) {
           // The analyzer names an attribute after the field when `@property()` carries no explicit `attribute`

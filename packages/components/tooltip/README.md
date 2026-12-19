@@ -19,7 +19,7 @@ npm install @c2n/components
 
 - **Target**: the parent element by default, the element named by `for="<id>"`, or the previous sibling with `target-strategy="previousElement"`. The `target` property can be assigned directly.
 - **Text**: the slotted content, or the target's `data-tooltip` attribute when the slot is empty.
-- **Behaviour**: shows after `delay` ms on hover or focus, hides on leave, blur, press or Escape (`hide-delay` keeps it a moment longer). `open` shows or hides it programmatically; `show` and `hide` events fire.
+- **Behaviour**: shows after `delay` ms on the first hover or on keyboard focus. Other hover tooltips in the document appear immediately while the first is visible or during its `skip-delay` interval after closing (300 ms by default). Set `skip-delay="0"` for independent timing. It hides on leave, blur, press or Escape (`hide-delay` keeps it a moment longer). `open` shows or hides it programmatically; `show` and `hide` events fire.
 - **Placement**: `placement` (any floating-ui placement, default `top`) flips and shifts to stay on screen; the side in use is reflected as `current-placement`. `position="top,bottom"` is still accepted as a list of allowed sides.
 - **Rendering**: a `popover="manual"` element in the top layer, so it is never clipped and the target is not modified. `role="tooltip"` plus `aria-describedby` on the target for assistive technology.
 

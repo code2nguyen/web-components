@@ -1,10 +1,9 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-// eslint-disable-next-line @typescript-eslint/triple-slash-reference
+/* oxlint-disable typescript/no-explicit-any */
+// oxlint-disable-next-line typescript/triple-slash-reference
 /// <reference path="../.astro/types.d.ts" />
 /// <reference types="astro/client" />
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-import { CssCustomProperty } from 'custom-elements-manifest/schema'
+import 'custom-elements-manifest/schema'
 
 declare global {
   interface ImportMetaEnv {

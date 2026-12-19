@@ -1,0 +1,8 @@
+---
+import { AgentWorkspace } from './agent-workspace'
+interface Props {
+  state?: InstanceType<typeof AgentWorkspace>['state']
+}
+---
+
+<AgentWorkspace client:load {...Astro.props} />

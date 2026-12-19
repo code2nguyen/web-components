@@ -486,9 +486,46 @@ The rows are your own `c2-list-item` children: style them with `--c2-list-item--
 
 </GalleryGrid>
 
+## Keyboard interaction
+
+Tab to either trigger. In the single select, type `ch` to select Chicago while the dropdown stays closed. Pause between searches, then repeat `c` to cycle through matching cities or type `zur` to select Zürich. In the multiple select, type `p` to open the list on Product, then press Space to toggle it.
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Closed typeahead
+<style>
+  .keyboard-select {
+    width: 220px;
+  }
+</style>
+<c2-select class="keyboard-select" aria-label="City" value="amsterdam" client:only="lit">
+  <c2-list-item value="amsterdam">Amsterdam</c2-list-item>
+  <c2-list-item value="cadiz" disabled>Cádiz</c2-list-item>
+  <c2-list-item value="cairo">Cairo</c2-list-item>
+  <c2-list-item value="cape-town">Cape Town</c2-list-item>
+  <c2-list-item value="chicago">Chicago</c2-list-item>
+  <c2-list-item value="zurich">Zürich</c2-list-item>
+</c2-select>
+```
+
+```html tag=MdxCodeBlock,label=Multiple typeahead
+<style>
+  .keyboard-select {
+    width: 220px;
+  }
+</style>
+<c2-select class="keyboard-select" aria-label="Teams" multiple value="engineering" client:only="lit">
+  <c2-list-item value="design">Design</c2-list-item>
+  <c2-list-item value="engineering">Engineering</c2-list-item>
+  <c2-list-item value="product">Product</c2-list-item>
+</c2-select>
+```
+
+</GalleryGrid>
+
 ## Search, groups and actions
 
-`searchable` puts a filter field above the options, headings and dividers among the options group them, `creatable` offers to create the option a search did not find, and the `footer` slot holds the panel's own actions. Open a card to try it: the search field takes focus, ArrowDown moves to the first match and Enter picks it.
+`searchable` puts a filter field above the options, headings and dividers among the options group them, `creatable` offers to create the option a search did not find, and the `footer` slot holds the panel's own actions. Open a card or type directly on a searchable trigger to try it. The search field takes focus, ArrowDown moves to the first match and Enter picks it.
 
 <SelectExamplesRuntime />
 

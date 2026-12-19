@@ -126,6 +126,7 @@ export class TreemapChart extends EchartsChartBase {
   @state() private hiddenGroups = new Set<string>()
 
   /** Bumped on every data change, so the options are rebuilt with the data. */
+  // oxlint-disable-next-line no-unused-private-class-members -- Lit observes this reactive state to schedule updates.
   @state() private dataRevision = 0
 
   private readonly msg = new LocalizeController(this, treemapMessages, () => this.locale)
@@ -316,6 +317,7 @@ export class TreemapChart extends EchartsChartBase {
       entries.push(entry('parent-share', this.msg.t('shareOf', parent), node.parentShare, this.#percent(node.parentShare)))
     }
     const name = node.path.reduce((text, part) => (text ? this.msg.t('path', text, part) : part), '')
+    // oxlint-disable-next-line no-unused-vars -- Omit the nested children from the tooltip description.
     const { children: _children, ...described } = node
     return { ...base, formattedX: name, label: node.label, entries, node: { ...described, path: [...node.path] } }
   }
