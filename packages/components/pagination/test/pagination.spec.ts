@@ -266,3 +266,25 @@ test('the rows-per-page dropdown has a floor, so one-digit options do not open a
   expect(list!.width).toBeLessThan(70)
   expect(list!.width).toBeGreaterThan(button!.width)
 })
+
+test('a pager connects to a table that upgrades after the pager', async ({ page }) => {
+  await page.goto('/packages/components/pagination/test/scenarios.html')
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.modulesReady === 'true')).toBe(true)
+  await page.locator('main').evaluate(async (main) => {
+    main.innerHTML = `<c2-table aria-label="Orders" page-size="2" rows='[{"id":1},{"id":2},{"id":3},{"id":4}]' style="height:240px;width:460px">
+      <c2-table-column field="id" header="Id"></c2-table-column>
+      <c2-pagination slot="footer" variant="compact" hide-page-size></c2-pagination>
+    </c2-table>`
+    await main.querySelector('c2-pagination')!.updateComplete
+    if (customElements.get('c2-table')) throw new Error('Table already upgraded')
+    const moduleUrl = '/packages/components/table/src/table.ts'
+    await import(moduleUrl)
+    await customElements.whenDefined('c2-table')
+  })
+  const pager = page.locator('c2-pagination')
+  await expect(pager).toHaveJSProperty('totalItems', 4)
+  await expect(pager).toHaveJSProperty('pageSize', 2)
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.locator('c2-table')).toHaveJSProperty('page', 2)
+  await expect(pager).toHaveJSProperty('page', 2)
+})

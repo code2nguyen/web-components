@@ -44,7 +44,9 @@ The homepage (`src/pages/index.astro`) is a compact product introduction with `s
 
 ### `llms.txt` endpoints
 
-Two prerendered text endpoints serve coding agents: `src/pages/llms.txt.ts` (the documentation map, generated from the five collections, with a "For coding agents" section pointing at `@c2n/mcp`, `@c2n/skill` and the shipped manifests) and `src/pages/llms-full.txt.ts` (the `c2n-components` skill and its references imported with `?raw` from `packages/tools/skill`, headings nested under one h1, `references/*.md` links rewritten to section anchors). Both are linked from the footer and a `<link rel="alternate">` in `Main.astro`, and described in the AI tools guide; do not hand-write either file.
+The documentation map and skill have two prerendered text endpoints for coding agents: `src/pages/llms.txt.ts` (the documentation map, generated from the five collections, with a "For coding agents" section pointing at `@c2n/mcp`, `@c2n/skill` and the shipped manifests) and `src/pages/llms-full.txt.ts` (the `c2n-components` skill and its references imported with `?raw` from `packages/tools/skill`, headings nested under one h1, `references/*.md` links rewritten to section anchors). Both are linked from the footer and a `<link rel="alternate">` in `Main.astro`, and described in the AI tools guide; do not hand-write either file.
+
+Every component and icon docs page also has `/llms.txt` under its page URL, generated from the MCP registry's versioned Markdown artifact (`packages/tools/mcp/data/component-markdown.json`) by `src/pages/[docSection]/[componentId]/llms.txt.ts`. The map links every reference and `ComponentMarkdownActions.astro` fetches it only when requested. The site’s `docs:markdown` preparation rebuilds the registry before dev/start/build, so the endpoint and the source manifests stay aligned. Use the Playwright component Markdown test to check the served files and clipboard behavior.
 
 ## Playground / inspector
 

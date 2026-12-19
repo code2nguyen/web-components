@@ -159,6 +159,15 @@ test('nested tags are the ones inside the component, not around it', () => {
   assert.deepEqual(nestedTags(html, new Set(['c2-list'])), ['c2-list-item', 'c2-badge'])
 })
 
+test('composition ignores custom-element strings inside quoted code and script or comment content', () => {
+  const html = `<c2-code-viewer code="<c2-tabs><c2-tab>Example</c2-tab></c2-tabs>" title="x > y">
+    <!-- <c2-list></c2-list> -->
+    <script>const text = '<c2-modal></c2-modal>'</script>
+    <c2-badge>Example</c2-badge>
+  </c2-code-viewer>`
+  assert.deepEqual(nestedTags(html, new Set(['c2-code-viewer'])), ['c2-badge'])
+})
+
 test('the need from a description drops the component own names', () => {
   const c = component('tree-select', { title: 'Tree select', description: 'A dropdown for picking rows from a tree hierarchy.' })
   assert.equal(needFromDescription(c), 'A dropdown for picking rows from a hierarchy')

@@ -24,6 +24,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # The live agent booking app, with deterministic availability and explicit confirmation.
+          - example: agent-booking-html
+            test: pnpm --dir apps/examples/agent-booking-html run test:browser --project=chromium
+          # AI SDK release assistant with a deterministic provider and local tool approvals.
+          - example: agent-chat-html
+            test: pnpm --dir apps/examples/agent-chat-html run test:unit && pnpm --dir apps/examples/agent-chat-html run test:browser --project=chromium
           # Angular dev server (`ng serve`) on 127.0.0.1:4177.
           - example: orders-admin-angular
             test: pnpm --dir apps/examples/orders-admin-angular run test:browser

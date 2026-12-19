@@ -14,6 +14,7 @@
  * The output is an ignored build artifact included in the published package. No timestamp is written so local builds
  * remain deterministic.
  */
+import { renderComponentMarkdown, stripAstroDirectives } from '../src/component-markdown.ts'
 import { REPO_SCOPES, SITE_SCOPES } from '../../../../scripts/generate-changelog.mjs'
 import { flowList, introOf, parseFrontmatter, PLACEHOLDER_INTENT } from './frontmatter.ts'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -172,14 +173,6 @@ function readFences(body: string): Fence[] {
     i = j
   }
   return fences
-}
-
-/**
- * Astro hydration directives (`client:only="lit"`, `client:load`) are how the docs site renders a fence; they mean
- * nothing in the application an agent copies the example into, so the registry never carries them.
- */
-function stripAstroDirectives(html: string): string {
-  return html.replace(/\s+client:[a-z]+(?:="[^"]*")?/g, '')
 }
 
 function splitStyle(fence: string): { css?: string; html: string } {
@@ -488,6 +481,7 @@ for (const dir of packageDirs.sort()) {
       category,
       status: doc ? 'stable' : 'undocumented',
       docsUrl: `${DOCS_BASE}/${doc?.section === 'icons' ? 'icons' : 'components'}/${id}`,
+      ...(doc ? { markdownUrl: `${DOCS_BASE}/${doc.section}/${id}/llms.txt` } : {}),
       elements: docElements,
       tagPattern,
       icons,
@@ -583,7 +577,15 @@ if (problems.length) {
   process.exitCode = 1
 } else {
   mkdirSync(dirname(outFile), { recursive: true })
+  const docs = new Map(docPages.map((doc) => [doc.id, doc.body]))
+  const documents = Object.fromEntries(
+    Object.values(registry.components)
+      .filter((component) => component.markdownUrl)
+      .map((component) => [component.id, renderComponentMarkdown(registry, component, docs.get(component.id) ?? '')]),
+  )
   writeFileSync(outFile, JSON.stringify(registry, null, 2) + '\n')
+  writeFileSync(join(dirname(outFile), 'component-markdown.json'), JSON.stringify({ c2nVersion, documents }) + '\n')
+
   const total = Object.keys(components).length
   const examplesCount = Object.values(components).reduce((n, c) => n + c.examples.length, 0)
   console.log(

@@ -1,0 +1,47 @@
+:root {
+  color-scheme: light;
+  background: var(--c2-theme--color-surface-container-low, #f3f5f8);
+  color: var(--c2-theme--color-on-surface, #192237);
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+body {
+  margin: 0;
+}
+.shell {
+  width: min(1200px, 100%);
+  margin: auto;
+  padding: 28px clamp(14px, 3vw, 36px) 36px;
+  box-sizing: border-box;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.top h1 {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 32px);
+  letter-spacing: -0.04em;
+  font-weight: 650;
+}
+.top p,
+.demo-note {
+  color: var(--c2-theme--color-on-surface-variant, #5f6470);
+  margin: 3px 0 0;
+}
+.demo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.demo-note {
+  margin: 16px 0;
+  max-width: 760px;
+}

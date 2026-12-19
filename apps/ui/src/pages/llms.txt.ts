@@ -38,8 +38,9 @@ export const GET: APIRoute = async () => {
         const tag = entry.data.tag ?? `c2-${entry.id}`
         const docs = link(`/components/${entry.id}/`)
         const api = link(`/components/${entry.id}/api/`)
+        const markdown = link(`/components/${entry.id}/llms.txt`)
         const gallery = galleryIds.has(entry.id) ? `; [gallery](${link(`/components/${entry.id}/gallery/`)})` : ''
-        return `- [${entry.data.title}](${docs}): \`${tag}\` from \`${pkg}\`. ${entry.data.description} ([API](${api})${gallery})`
+        return `- [${entry.data.title}](${docs}): \`${tag}\` from \`${pkg}\`. ${entry.data.description} ([Markdown](${markdown}); [API](${api})${gallery})`
       })
       return `### ${category}\n\n${items.join('\n')}`
     })
@@ -52,7 +53,7 @@ export const GET: APIRoute = async () => {
 
   const iconItems = icons
     .sort((a, b) => a.data.title.localeCompare(b.data.title))
-    .map((entry) => `- [${entry.data.title}](${link(`/icons/${entry.id}/`)}): ${entry.data.description}`)
+    .map((entry) => `- [${entry.data.title}](${link(`/icons/${entry.id}/`)}): ${entry.data.description} ([Markdown](${link(`/icons/${entry.id}/llms.txt`)}))`)
     .join('\n')
 
   const frameworkRank = (framework: (typeof EXAMPLE_FRAMEWORKS)[number]) => EXAMPLE_FRAMEWORKS.indexOf(framework)
@@ -65,7 +66,7 @@ export const GET: APIRoute = async () => {
 
 > Framework-agnostic Lit web components published as one npm package, \`@c2n/components\`, with an entry per component. Components use the \`c2-*\` custom-element prefix, work in plain HTML and major frameworks, and expose their visual design through CSS custom properties.
 
-Use this file as a map of the documentation. Component pages contain installation and usage guidance, gallery pages contain complete styled examples, and API pages are generated from each package's custom-elements manifest. [llms-full.txt](${link('/llms-full.txt')}) holds the full text of the c2n agent skill: the application workflow, theming rules, variant patterns, framework notes and a compact component catalog.
+Use this file as a map of the documentation. Component pages contain installation and usage guidance, gallery pages contain complete styled examples, and API pages are generated from each package's custom-elements manifest. Each Markdown link provides the authored guide and complete versioned API reference for that component or icon set. [llms-full.txt](${link('/llms-full.txt')}) holds the full text of the c2n agent skill: the application workflow, theming rules, variant patterns, framework notes and a compact component catalog.
 
 ## Start here
 

@@ -1,0 +1,32 @@
+import { test, expect } from '@playwright/test'
+
+test('select gallery supports closed selection, multiple navigation and direct search from the trigger', async ({ page }) => {
+  await page.goto('components/select/gallery/')
+  const card = (label: string) => page.locator(`figure.example[data-label="${label}"] .example__canvas c2-select`)
+  const single = card('Closed typeahead')
+  await expect(single).toHaveJSProperty('selectedValue', 'amsterdam')
+  await single.locator('#button').focus()
+  await page.keyboard.type('ch')
+  await expect(single).toHaveJSProperty('selectedValue', 'chicago')
+  await expect(single.locator('#button')).toBeFocused()
+  await expect(single.locator('#button')).toHaveAttribute('aria-expanded', 'false')
+
+  const multiple = card('Multiple typeahead')
+  await multiple.locator('#button').focus()
+  await page.keyboard.press('p')
+  const product = multiple.locator('c2-list-item[value="product"]')
+  await expect(product).toBeFocused()
+  await expect(multiple).toHaveJSProperty('value', ['engineering'])
+  await page.keyboard.press('Space')
+  await expect(multiple).toHaveJSProperty('value', ['engineering', 'product'])
+  await page.keyboard.press('Escape')
+
+  const searchable = card('Searchable')
+  await searchable.locator('#button').focus()
+  await page.keyboard.type('tok')
+  const search = searchable.locator('#search')
+  await expect(search).toBeFocused()
+  await expect(search).toHaveValue('tok')
+  await expect(searchable.locator('c2-list-item[value="9"]')).toBeVisible()
+  await expect(searchable.locator('c2-list-item[value="1"]')).toBeHidden()
+})

@@ -96,7 +96,7 @@ c2-steps:not(:defined) {
   gap: 18px;
 }
 .topbar-caption {
-  color: #68756c;
+  color: var(--c2-theme--color-on-surface-variant-strong, #4e5b51);
   font-size: 12px;
   letter-spacing: 0.01em;
 }
@@ -200,6 +200,9 @@ c2-steps:not(:defined) {
 }
 .editorial-foot span:last-child {
   white-space: nowrap;
+  background: #17362a;
+  padding: 2px 5px;
+  border-radius: 3px;
 }
 .art {
   position: absolute;
@@ -334,6 +337,7 @@ c2-steps:not(:defined) {
 #service c2-radio {
   display: block;
   --c2-radio__container--gap: 11px;
+  --c2-radio__description--color: var(--c2-theme--color-on-surface-variant-strong);
   --c2-radio__container--padding-top: 10px;
   --c2-radio__container--padding-bottom: 10px;
   --c2-radio__container--padding-left: 13px;
@@ -353,7 +357,7 @@ c2-steps:not(:defined) {
 .service-duration {
   font-size: 11px;
   font-weight: 500;
-  color: var(--c2-theme--color-on-surface-variant, #6b6b74);
+  color: var(--c2-theme--color-on-surface-variant-strong);
 }
 .slot-heading {
   margin-top: 24px;
@@ -473,7 +477,7 @@ c2-textarea {
   display: flex;
   justify-content: space-between;
   padding: 20px 2px 25px;
-  color: #7b897f;
+  color: var(--c2-theme--color-on-surface-variant-strong, #4e5b51);
   font-size: 11px;
 }
 
@@ -573,4 +577,16 @@ c2-textarea {
   .site-footer span:last-child {
     display: none;
   }
+}
+
+.agent-access {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 20px;
+}
+.agent-access p {
+  margin: 0;
+  font-size: 13px;
 }

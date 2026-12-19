@@ -75,6 +75,8 @@ export interface ComponentEntry {
   /** `stable` has a docs page; `undocumented` is published and built but has no page yet. */
   status: 'stable' | 'undocumented'
   docsUrl: string
+  /** Complete plain Markdown reference on the docs site, when the component has a public page. */
+  markdownUrl?: string
   /** One entry per custom element in the package (`tabs` has `c2-tabs` and `c2-tab`). */
   elements: ElementEntry[]
   /** Icon sets: the tag pattern (`c2-feather-{name}`) and the icon names. */

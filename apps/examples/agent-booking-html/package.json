@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "type-check": "tsc -p tsconfig.lib.json --composite false"
+    "type-check": "tsc -p tsconfig.lib.json --composite false",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "@c2n/components": "workspace:*"

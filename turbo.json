@@ -36,6 +36,73 @@
         "!.agents/skills/**"
       ],
       "outputs": []
+    },
+    "//#test:unit:run": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "pnpm-lock.yaml",
+        "packages/core/dist/**/*.js",
+        "packages/umbrella/dist/**/*.js",
+        "packages/icons/*/dist/**/*.js",
+        "packages/tools/theme/dist/**",
+        "packages/tools/mcp/data/registry.json",
+        "packages/tools/mcp/data/component-markdown.json",
+        "packages/umbrella/custom-elements.json",
+        "!**/node_modules/**",
+        "!.claude/worktrees/**",
+        "!coverage/**"
+      ],
+      "env": ["C2N_UNIT_RUNTIME", "CI", "NODE_ENV", "NODE_OPTIONS", "TZ", "LANG", "LC_ALL", "C2N_PROJECT_ROOT", "C2N_MCP_LOG", "COMPONENT_TEST_BASE"],
+      "outputs": []
+    },
+    "//#test:unit:coverage:run": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "pnpm-lock.yaml",
+        "packages/core/dist/**/*.js",
+        "packages/umbrella/dist/**/*.js",
+        "packages/icons/*/dist/**/*.js",
+        "packages/tools/theme/dist/**",
+        "packages/tools/mcp/data/registry.json",
+        "packages/tools/mcp/data/component-markdown.json",
+        "packages/umbrella/custom-elements.json",
+        "!**/node_modules/**",
+        "!.claude/worktrees/**",
+        "!coverage/**"
+      ],
+      "env": ["C2N_UNIT_RUNTIME", "CI", "NODE_ENV", "NODE_OPTIONS", "TZ", "LANG", "LC_ALL", "C2N_PROJECT_ROOT", "C2N_MCP_LOG", "COMPONENT_TEST_BASE"],
+      "outputs": ["coverage/unit/**"]
+    },
+    "//#test:browser:run": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "pnpm-lock.yaml",
+        "packages/**/dist/**",
+        "packages/umbrella/custom-elements.json",
+        "packages/tools/mcp/data/registry.json",
+        "packages/tools/mcp/data/component-markdown.json",
+        "!**/node_modules/**",
+        "!.claude/worktrees/**",
+        "!coverage/**",
+        "!**/playwright-report/**",
+        "!**/test-results/**"
+      ],
+      "env": [
+        "C2N_BROWSER_RUNTIME",
+        "C2N_PLAYWRIGHT_CACHE_RUN",
+        "CI",
+        "NODE_ENV",
+        "NODE_OPTIONS",
+        "TZ",
+        "LANG",
+        "LC_ALL",
+        "ImageOS",
+        "ImageVersion",
+        "CHROMIUM_PATH",
+        "C2N_MACOS_KNOWN_FAILURES",
+        "PLAYWRIGHT_BROWSERS_PATH"
+      ],
+      "outputs": ["playwright-report/**", "test-results/**"]
     }
   }
 }

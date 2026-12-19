@@ -82,3 +82,30 @@ test('button is vertically centered on a line of text', async ({ page, renderSce
   const icon = await page.locator('c2-feather-settings').boundingBox()
   expect(Math.abs(icon!.y + icon!.height / 2 - (text!.y + text!.height / 2))).toBeLessThanOrEqual(2)
 })
+
+test('tooltips share their hover delay across icon button shadow roots', async ({ page, renderScenario }) => {
+  const now = new Date('2026-12-19T12:00:00Z')
+  await page.clock.install({ time: now.getTime() - 1000 })
+  await page.clock.pauseAt(now)
+  await renderScenario(
+    '<div style="display:flex;gap:24px;margin-top:100px"><c2-icon-button tooltip="Save">S</c2-icon-button><c2-icon-button tooltip="Edit">E</c2-icon-button></div>',
+  )
+  const buttons = page.locator('c2-icon-button')
+  const move = async (index: number) => {
+    const box = (await buttons.nth(index).boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  }
+  const opened = (index: number) =>
+    buttons
+      .nth(index)
+      .locator('c2-tooltip')
+      .evaluate((element) => element.matches(':popover-open'))
+  await move(0)
+  await page.clock.runFor(799)
+  expect(await opened(0)).toBe(false)
+  await page.clock.runFor(1)
+  await expect.poll(() => opened(0)).toBe(true)
+  await move(1)
+  await expect.poll(() => opened(1)).toBe(true)
+  await expect.poll(() => opened(0)).toBe(false)
+})

@@ -20,9 +20,9 @@ import { ListItem } from '@c2n/components/list-item'
 
 `c2-select` is a trigger button plus a popover. Use `searchable` to filter a long list. For remote results, call `event.preventDefault()` in the `search-change` listener and fetch matches for `event.detail.query`. Keep the visible trigger text in its accessible name. For example, change `aria-label="All lenders"` to `aria-label="Musée Nord, lender"` when the button displays “Musée Nord”.
 
-The options are plain `c2-list-item` children, so everything you know about list items applies here: `value` identifies an option, `label` gives the trigger a short text when the row content is rich, `disabled` greys a row out, and the `prefix-icon` / `suffix-icon` slots decorate it. Inside the popover the rows live in a `c2-list` that owns the selection, keeps the dropdown open in `multiple` mode and lists every selected label in the trigger. The dropdown is a native popover on the top layer, positioned by `c2-overlay`, so it flips above the trigger near the bottom of the viewport and is never clipped by an `overflow: hidden` parent.
+The options are plain `c2-list-item` children, so everything you know about list items applies here: `value` identifies an option, `label` gives the trigger a short text when the row content is rich, `disabled` greys a row out, and the `prefix-icon` / `suffix-icon` slots decorate it. Inside the popover the rows live in a `c2-list` that manages option selection. A selection in `multiple` mode keeps the dropdown open and the trigger lists every selected label. The dropdown is a native popover on the top layer, positioned by `c2-overlay`, so it flips above the trigger near the bottom of the viewport and is never clipped by an `overflow: hidden` parent.
 
-The trigger has no intrinsic width: give the host a `width` (or a grid / flex cell) and the button fills it. Tab to the trigger, then use Space, Enter or the arrow keys to open it.
+The trigger has no intrinsic width: give the host a `width` (or a grid / flex cell) and the button fills it. Tab to the trigger, then use Space, Enter or the arrow keys to open it. Clicking the trigger also moves focus into the dropdown so its keyboard controls are available immediately.
 
 With `name`, the select participates in `FormData`, reset, disabled fieldsets and required validation. `value` remains an array in both modes; use the scalar `selectedValue` property when working with a single-select. A multiple select submits one form entry per selected value.
 
@@ -208,10 +208,12 @@ select.open = true
 
 ## Keyboard
 
+- On a closed single select, type the beginning of an option's label to select it with the dropdown still closed. Matching ignores case and accents and skips disabled or hidden options. Type successive characters within 600 ms to match a prefix, or repeat the same letter to cycle through matching options. A pause or leaving the trigger clears the prefix. The normal `selection-change`, `input` and `change` events fire when the selection changes.
+- On a closed `multiple` select, type a letter to open the dropdown and focus the matching option. Enter or Space toggles it. On a closed `searchable` select, typing opens and starts the search query while preserving the selection.
 - Enter, Space, ArrowDown or ArrowUp on the trigger opens the dropdown on the selected option (else the first enabled one). Without `searchable`, an arrow pressed right after opening already moves from it, skipping disabled options.
 - In the open list, the arrows move between enabled options, Home and End go to the first and last, and, without `searchable`, typing a letter jumps to a matching option (with it, typing on an option goes on in the search field). Enter or Space picks the focused option.
-- A pick in single-select mode, or Escape, closes the dropdown and returns focus to the trigger. Reopening starts from the option just picked. Tab leaves the select and closes the dropdown.
-- With `searchable`, focus goes to the search field when the dropdown opens, and ArrowDown, even pressed right after opening, moves to the first match.
+- A pick in single-select mode, or Escape, closes the dropdown and returns focus to the trigger. Reopening a single select starts on its current selected option. Tab leaves the select and closes the dropdown.
+- With `searchable`, focus goes to the search field when the dropdown opens, and ArrowDown, even pressed right after opening, moves to the first match. If an app opens the dropdown while focus is elsewhere, that focus stays put. An arrow on the trigger then enters the open dropdown.
 
 ## Naming a searchable trigger
 

@@ -1,5 +1,5 @@
 import { LitElement, html, nothing, unsafeCSS, type PropertyValues } from 'lit'
-import { consume } from '@lit/context'
+import { ContextConsumer } from '@lit/context'
 import { accordionContext, type AccordionContext } from './details-context'
 import { query, state } from 'lit/decorators.js'
 import { property } from '@c2n/core/lit-helper.js'
@@ -142,8 +142,14 @@ export class Details extends LitElement {
   /** Watches the body while the panel opens, so content rendered on `toggle` (after the animation began) is followed. */
   private openingObserver: ResizeObserver | undefined
 
-  @consume({ context: accordionContext, subscribe: true })
   private accordion: AccordionContext | undefined
+  private readonly accordionConsumer = new ContextConsumer(this, {
+    context: accordionContext,
+    subscribe: true,
+    callback: (context) => {
+      this.accordion = context
+    },
+  })
 
   constructor() {
     super()
@@ -152,6 +158,13 @@ export class Details extends LitElement {
 
   override connectedCallback() {
     super.connectedCallback()
+    // A disclosure can upgrade before the accordion that provides its context.
+    const parent = this.parentElement
+    if (parent?.localName === 'c2-accordion' && !this.accordion) {
+      void this.ownerDocument.defaultView?.customElements.whenDefined('c2-accordion').then(() => {
+        if (this.isConnected && this.parentElement === parent && !this.accordion) this.accordionConsumer.hostConnected()
+      })
+    }
     // Moved open into its group: it is the open one now.
     if (this.hasUpdated && this.expanded) this.closeNamePeers()
   }

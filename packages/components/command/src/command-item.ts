@@ -4,6 +4,7 @@ import { ifDefined } from 'lit/directives/if-defined.js'
 import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { SlotPresenceController } from '@c2n/core/dom-helper.js'
+import { slotNodes } from './command-slots'
 import styles from './command-item.scss?inline'
 
 /**
@@ -90,8 +91,6 @@ export class CommandItem extends LitElement {
   /** Set by the palette while the row does not match the query; the row is then not rendered. */
   @property({ attribute: false }) filtered = false
 
-  @query('slot:not([name])') private contentSlot?: HTMLSlotElement
-
   @query('a') private anchor?: HTMLAnchorElement
 
   private readonly slotPresence = new SlotPresenceController(this, ['description'])
@@ -101,8 +100,11 @@ export class CommandItem extends LitElement {
 
   /** The label text: what the palette matches and what `value` falls back to. */
   get label(): string {
-    const assigned = this.contentSlot?.assignedNodes({ flatten: true })
-    const nodes = assigned ?? Array.from(this.childNodes).filter((node) => !(node instanceof Element && node.hasAttribute('slot')))
+    const nodes = slotNodes(this).flatMap((node): Node[] => {
+      if (typeof HTMLSlotElement !== 'undefined' && node instanceof HTMLSlotElement && node.getRootNode() instanceof ShadowRoot)
+        return node.assignedNodes({ flatten: true })
+      return [node]
+    })
     return nodes
       .map((node) => node.textContent ?? '')
       .join(' ')

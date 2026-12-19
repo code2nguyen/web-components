@@ -16,7 +16,7 @@ import CodeBlock from '../../components/CodeBlock.astro'
 import { Command } from '@c2n/components/command'
 import { Kbd } from '@c2n/components/kbd'
 
-`c2-command` is a search field above a list of `c2-command-item` rows, optionally sorted into `c2-command-group`s with a `heading` and divided by `c2-command-separator`s. Typing filters the rows: a row matches when every word of the query appears in its label, its `value` or its `keywords` (synonyms that are not shown). Groups left without a match disappear with their heading, separators hide while a query is typed, and the `empty` slot replaces the list when nothing matches.
+`c2-command` is a search field above a list of `c2-command-item` rows, optionally sorted into `c2-command-group`s with a `heading` and divided by `c2-command-separator`s. By default, typing filters the rows in their original order: a row matches when every word of the query appears in its label, its `value` or its `keywords` (synonyms that are not shown). Groups left without a match disappear with their heading, separators hide while a query is typed, and the `empty` slot replaces the list when nothing matches.
 
 Focus never leaves the search field. Arrow Up/Down move the highlight between the enabled matching rows (`loop` wraps at the ends), the pointer highlights the row under it, and Enter or a click activates a row. Activation fires `command-select` with the row's `value` and `data`; a row with `href` then navigates, unless the event was cancelled. The field is a `combobox` whose `aria-activedescendant` follows the highlighted `option`.
 
@@ -82,6 +82,41 @@ Type into any palette below; try `face` (a keyword of "Search emoji") or `zzz`.
   </c2-command>
 </div>
 ```
+
+## Search and ranking
+
+Set `search-mode="fuzzy"` for a ranked search that accepts case- and accent-insensitive partial matches, initials and characters typed in order. All query words must match a label, value or keyword. Exact labels and prefixes receive the highest scores, followed by word starts, substrings and looser matches.
+
+```html tag=CodeBlock
+<c2-command search-mode="fuzzy" query="os">
+  <c2-command-item value="security" keywords="password">Account security</c2-command-item>
+  <c2-command-item value="settings">Open Settings</c2-command-item>
+</c2-command>
+```
+
+For ranked searches, rows are ordered by descending score within each group. Groups stay together and are ordered by their best matching row. Ties follow the original order, and Arrow Up/Down follow the displayed order, skipping disabled rows. Clearing the query restores the original order. The authored DOM is preserved.
+
+Assign the optional `scoreItem` property to provide your own synchronous matching and ranking, for example to prioritize recently used commands. Its argument contains the trimmed `query` and the `item` element. Return a positive finite number to include a row. Larger values rank higher. Zero, negative and non-finite scores exclude it.
+
+```typescript tag=CodeBlock
+import type { Command } from '@c2n/components/command'
+
+const palette = document.querySelector<Command>('c2-command')!
+const recentlyUsed = new Set(['report-quarterly'])
+
+palette.scoreItem = ({ query, item }) => {
+  if (!item.searchText.includes(query.toLowerCase())) return 0
+  return recentlyUsed.has(item.value) ? 2 : 1
+}
+
+// Recompute after external scoring inputs change.
+recentlyUsed.add('report-monthly')
+palette.refresh()
+```
+
+`scoreItem` overrides `search-mode` for nonempty queries. With `manual-filter`, both built-in and custom scoring are bypassed and the rows stay in the order supplied by your app.
+
+Ranked display uses manual shadow slot assignment. When hydrating server-rendered named shadow roots (as emitted by the current Lit SSR renderer), matching still works and rows retain their original order. Create the palette on the client when ranked display is required.
 
 ## Filling a height-capped container
 

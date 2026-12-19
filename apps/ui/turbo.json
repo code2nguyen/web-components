@@ -7,6 +7,7 @@
         "@c2n/angular#build",
         "@c2n/components#build",
         "@c2n/example-agent-booking-html#build",
+        "@c2n/example-agent-chat-html#build",
         "@c2n/example-basic-form-html#build",
         "@c2n/example-close-workbench-sveltekit#build",
         "@c2n/example-data-platform-html#build",

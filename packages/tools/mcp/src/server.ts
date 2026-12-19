@@ -5,7 +5,7 @@ import { importPath, installedPackage, projectRoot, umbrellaInstalled, umbrellaV
 import { FEEDBACK_KINDS, buildIssueDraft, detectFramework, findDuplicates, renderFeedbackReport, type FeedbackEnvironment } from './feedback.ts'
 import { generateCode, type CodeFormat } from './lib/generate-code.ts'
 import { formatFindings, validateMarkup } from './lib/validate.ts'
-import { loadRegistry, resolveElement, suggest } from './registry.ts'
+import { loadRegistry, loadComponentMarkdown, resolveElement, suggest } from './registry.ts'
 import type { GuideTopic, Registry } from './registry-types.ts'
 import {
   MAX_CHARS,
@@ -286,6 +286,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
                   }
                 }
               }
+              if (component.markdownUrl) lines.push(`Markdown: ${component.markdownUrl}`)
               lines.push(`matched: ${matches.join(', ')}`)
               return lines.join('\n  ')
             })
@@ -695,6 +696,30 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
       const resolved = resolveElement(live(), String(tag))
       if (!resolved) throw new Error(`Unknown component ${String(tag)}`)
       return { contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(resolved.component, null, 2) }] }
+    },
+  )
+
+  server.registerResource(
+    'component-markdown',
+    new ResourceTemplate('c2n://component-markdown/{id}', {
+      list: () => ({
+        resources: Object.values(registry.components)
+          .filter((component) => component.markdownUrl)
+          .map((component) => ({ uri: `c2n://component-markdown/${component.id}`, name: component.title, mimeType: 'text/markdown' })),
+      }),
+    }),
+    {
+      title: 'Complete component Markdown',
+      description: 'Authored documentation and the complete versioned component API, including examples',
+      mimeType: 'text/markdown',
+    },
+    (uri, { id }) => {
+      const component = registry.components[String(id)]
+      if (!component?.markdownUrl) throw new Error(`Unknown component ${String(id)}`)
+      const markdown = loadComponentMarkdown()
+      const document = markdown.documents[component.id]
+      if (!document || markdown.c2nVersion !== registry.c2nVersion) throw new Error(`Component Markdown is unavailable for ${component.id}`)
+      return { contents: [{ uri: uri.href, mimeType: 'text/markdown', text: document }] }
     },
   )
 

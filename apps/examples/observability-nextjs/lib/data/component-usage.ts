@@ -21,6 +21,14 @@ export const COMPONENT_USAGE = defineComponentUsage([
     sourcePaths: [appSource('components/app-shell/AppShell.tsx')],
   },
   {
+    tag: 'c2-visually-hidden',
+    packageName: '@c2n/components/visually-hidden',
+    purpose: 'Keeps filter headings and live status announcements available to assistive technology without visual clutter.',
+    regions: ['app-shell', 'traces', 'logs'],
+    docsPath: docs('visually-hidden'),
+    sourcePaths: [appSource('components/app-shell/AppShell.tsx'), appSource('features/traces/TraceFilters.tsx'), appSource('features/logs/LogFilters.tsx')],
+  },
+  {
     tag: 'c2-theme-select',
     packageName: '@c2n/components/theme-select',
     purpose: 'Lets evaluators compare the complete workspace in light, dark, or system color schemes.',

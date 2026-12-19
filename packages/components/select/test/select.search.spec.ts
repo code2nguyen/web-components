@@ -276,3 +276,27 @@ test('a child added in a named slot keeps the right options hidden, and modified
   await expect(option(page, 'To do')).toHaveAttribute('tabindex', '0')
   await expect(option(page, 'Backlog')).toHaveAttribute('tabindex', '-1')
 })
+
+test('typing on a closed searchable select starts a query without changing the selection', async ({ page, renderScenario, tab }) => {
+  await renderScenario(`<c2-select searchable value="backlog" aria-label="Status">${statuses}</c2-select>`)
+  const host = page.locator('c2-select')
+  await host.evaluate((element) => {
+    const queries: string[] = []
+    element.addEventListener('search-change', (event) => {
+      queries.push((event as CustomEvent<{ query: string }>).detail.query)
+      element.setAttribute('data-queries', JSON.stringify(queries))
+    })
+    for (const type of ['selection-change', 'input', 'change']) element.addEventListener(type, () => element.setAttribute('data-value-event', type))
+  })
+  await tab()
+  await page.keyboard.press('d')
+  await expect(search(page)).toBeFocused()
+  await expect(search(page)).toHaveValue('d')
+  await page.keyboard.press('o')
+  await expect(search(page)).toHaveValue('do')
+  await expect(host).toHaveAttribute('data-queries', '["d","do"]')
+  await expect(option(page, 'Backlog')).toBeHidden()
+  await expect(option(page, 'Done')).toBeVisible()
+  await expect(host).toHaveJSProperty('value', ['backlog'])
+  await expect(host).not.toHaveAttribute('data-value-event')
+})

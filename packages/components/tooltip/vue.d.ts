@@ -20,6 +20,7 @@ declare module 'vue' {
   interface GlobalComponents {
     'c2-tooltip': DefineComponent<
       C2Props<Tooltip> & {
+        'skip-delay'?: unknown
         'hide-delay'?: unknown
         'hide-arrow'?: unknown
         'target-strategy'?: unknown
