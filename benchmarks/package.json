@@ -1,0 +1,23 @@
+{
+  "name": "@c2n/benchmarks",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm -w run build:umbrella && vite --host 127.0.0.1",
+    "build": "vite build",
+    "build:measurement": "vite build --mode measurement",
+    "type-check": "tsc --noEmit",
+    "benchmark": "node runner.mjs"
+  },
+  "dependencies": {
+    "@c2n/components": "workspace:*",
+    "ag-grid-community": "37.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "playwright": "1.63.0",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}
