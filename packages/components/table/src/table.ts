@@ -905,8 +905,24 @@ export class Table extends LitElement {
   #prunedSelection?: unknown[]
   #pendingBlocks = new Set<number>()
   #measuredWidths = new Map<string, number>()
+  #fixedTrackWidths?: Map<string, number>
+  #fixedTrackOverrides = new Map<string, number>()
+  #fixedColumnGap = 0
+  #fixedHeaderObserver?: ResizeObserver
+  #fixedHeaderFrame?: number
+  #fixedHeaderCells = new Map<Element, number>()
+  #fixedObservedLayout?: string
+  #fixedObservedHeader?: Element
+  #fixedColumns?: TableColumnConfig[]
+  #fixedWindowLayout?: string
+  #fixedWindowViewportWidth = 0
   #bodyColumnIndices?: number[]
   #columnObserver?: ResizeObserver
+  #columnViewportWidth = 0
+  #columnScrollLeft = 0
+  #rowObserver?: ResizeObserver
+  #rowObserverFrame?: number
+  #observedRow?: Element
   #measuredRowHeight = 0
   #selectionAnchor = -1
   protected pendingFocus = false
@@ -920,6 +936,7 @@ export class Table extends LitElement {
   #pagerPageSize = 0
   #pagerTotal = 0
   #pendingScrollTop = false
+  #pendingScrollLine?: number
   /** The realtime update code (`animate-updates`) once loaded, and its load while it is on the way. */
   #animation?: RowsAnimation
   #animationLoad?: Promise<RowsAnimation>
@@ -981,6 +998,9 @@ export class Table extends LitElement {
     itemHeight: () => this.rowHeightPx,
     overscan: () => this.overscan,
     enabled: () => this.isVirtualized && !this.#usesVariableRows,
+    retainWindow: () => !this.structured && !this.#detail && !this.animateUpdates,
+    clipOverscan: true,
+    updatePadding: (range) => this.#updateWindowPadding(range),
   })
 
   /** Total number of rows the table knows about: `rows.length`, or the `dataSource` total. */
@@ -1109,9 +1129,10 @@ export class Table extends LitElement {
 
   /** Current column state, including hidden columns and any user-sized widths, in display order. */
   getColumnState(): TableColumnState[] {
+    const states = this.#columnStateById()
     return this.allColumns().map((column) => {
       const id = columnKey(column)
-      const width = this.#columnWidthOverride(column)
+      const width = this.#columnWidthOverride(column, states)
       return { id, ...(width !== undefined ? { width } : {}), hidden: Boolean(column.hidden), pinned: column.pinned ?? null }
     })
   }
@@ -1134,16 +1155,23 @@ export class Table extends LitElement {
   }
 
   #setColumnOverride(id: string, patch: Partial<TableColumnState>) {
-    if (!this.allColumns().some((column) => columnKey(column) === id)) return
-    const states = this.columnState ?? []
-    const previous = states.find((column) => column.id === id)
+    const columns = this.allColumns()
+    if (!columns.some((column) => columnKey(column) === id)) return
+    const states = this.#columnStateById()
+    const previous = states.get(id)
     // Populate order for every current column before changing one, so one override never moves it to the front.
-    this.columnState = this.allColumns().map((column) => {
+    this.columnState = columns.map((column) => {
       const key = columnKey(column)
-      const state = states.find((entry) => entry.id === key)
+      const state = states.get(key)
       return key === id ? { ...previous, ...patch, id } : { ...state, id: key }
     })
     this.#reportColumnState()
+  }
+
+  #columnStateById(): Map<string, TableColumnState> {
+    const states = new Map<string, TableColumnState>()
+    for (const state of this.columnState ?? []) if (!states.has(state.id)) states.set(state.id, state)
+    return states
   }
 
   /** Shows or hides a column without writing into its authored definition. */
@@ -1969,7 +1997,13 @@ export class Table extends LitElement {
 
   /** The body scrolled; a subclass with rows kept under the header redraws them. */
   protected onViewportScroll() {
-    this.#updateColumnWindow()
+    if (this.virtualColumns && this.viewport) {
+      const left = this.viewport.scrollLeft
+      if (left !== this.#columnScrollLeft || !this.#fixedTrackWidths) {
+        this.#columnScrollLeft = left
+        this.#updateColumnWindow()
+      }
+    }
     if (this.#variableWindow && this.viewport) {
       const range = this.#variableRange(this.viewport.scrollTop)
       if (this.#variableTarget !== undefined && (this.#variableTarget < range.start || this.#variableTarget >= range.end)) this.#variableTarget = undefined
@@ -2217,6 +2251,10 @@ export class Table extends LitElement {
       }
     }
     if (queryChanged && this.hasUpdated) this.#pendingScrollTop = true
+    if (this.#pendingScrollTop) {
+      this.#pendingScrollLine = undefined
+      this.#virtualizer.resetScroll()
+    }
     if (queryChanged || changed.has('sortModel')) this.#selectionAnchor = -1
     this.#syncPagerContext()
     const renderColumns = this.#renderColumns()
@@ -2301,8 +2339,18 @@ export class Table extends LitElement {
       if (this.viewport) this.viewport.scrollTop = 0
     }
     this.#warnPositionalKeys()
-    if (!this.#usesVariableRows) this.#measureRowHeight()
-    this.#measureColumnWidths()
+    if (!this.#usesVariableRows) this.#observeRowHeight()
+    else this.#disconnectRowObserver()
+    if (this.#pendingScrollLine !== undefined) {
+      const line = this.#pendingScrollLine
+      this.#pendingScrollLine = undefined
+      this.scrollToLine(line)
+    }
+    if (this.#fixedTrackWidths) this.#observeFixedHeaders()
+    else {
+      this.#disconnectFixedHeaders()
+      this.#measureColumnWidths()
+    }
     if (this.#variableWindow && this.isConnected) {
       if (this.#variableScrollTop !== undefined && this.viewport) this.viewport.scrollTop = this.#variableScrollTop
       this.#variableScrollTop = undefined
@@ -2312,15 +2360,20 @@ export class Table extends LitElement {
     if (this.virtualColumns && this.viewport && this.isConnected) {
       if (!this.#columnObserver) {
         this.#columnObserver = new ResizeObserver(() => {
-          this.#measureColumnWidths()
+          this.#columnViewportWidth = this.viewport?.clientWidth ?? 0
+          this.#columnScrollLeft = this.viewport?.scrollLeft ?? 0
+          if (!this.#fixedTrackWidths) this.#measureColumnWidths()
           this.#updateColumnWindow()
         })
         this.#columnObserver.observe(this.viewport)
       }
-      this.#updateColumnWindow()
+      // Pixel tracks are resolved before rendering. ResizeObserver supplies the viewport's next layout without
+      // synchronously querying layout again after each window update.
+      if (!this.#fixedTrackWidths) this.#updateColumnWindow()
     } else {
       this.#columnObserver?.disconnect()
       this.#columnObserver = undefined
+      this.#columnViewportWidth = 0
     }
     this.#syncFocusToWindow()
     if (this.pendingFocus) {
@@ -2391,8 +2444,15 @@ export class Table extends LitElement {
 
   override render() {
     const columns = this.#renderColumns()
+    const template = this.#gridTemplate(columns)
+    this.#prepareFixedTracks(columns, template)
+    if (this.virtualColumns && this.viewport && !this.#columnObserver) {
+      this.#columnViewportWidth = this.viewport.clientWidth
+      this.#columnScrollLeft = this.viewport.scrollLeft
+    }
     this.#prepareVariableWindow(columns)
     this.#bodyColumnIndices = this.#columnWindow(columns)
+    this.#fixedWindowViewportWidth = this.#columnViewportWidth
     const pins = this.#pinPlacements(columns)
     const range = this.#window()
     this.#variableRendered = this.#variableWindow ? range : undefined
@@ -2413,16 +2473,16 @@ export class Table extends LitElement {
           aria-colcount=${columns.length}
           aria-label=${this.gridLabel || nothing}
           aria-busy=${this.loading || this.#isBootstrapping ? 'true' : 'false'}
-          style=${styleMap({ '--_grid-template': this.#gridTemplate(columns) })}
+          style=${styleMap({ '--_grid-template': template })}
           @focusin=${this.#handleCellFocus}
           @keydown=${this.#handleKeyDown}
           @dblclick=${this.#handleEditGesture}
           @paste=${this.#handleEditGesture}
         >
           ${this.#renderHeaders(columns, pins)} ${this.renderAbove(columns, pins)}
-          ${range.paddingTop > 0 ? html`<div class="spacer" style="height:${range.paddingTop}px"></div>` : nothing}
+          ${range.paddingTop > 0 ? html`<div class="spacer spacer--top" style=${live(`height: ${range.paddingTop}px;`)}></div>` : nothing}
           ${this.#renderBody(columns, pins, offset + range.start, offset + range.end)}
-          ${range.paddingBottom > 0 ? html`<div class="spacer" style="height:${range.paddingBottom}px"></div>` : nothing}
+          ${range.paddingBottom > 0 ? html`<div class="spacer spacer--bottom" style=${live(`height: ${range.paddingBottom}px;`)}></div>` : nothing}
           ${summary ? this.#renderSummaryRow(columns, pins) : nothing}
         </div>
       </div>
@@ -2477,7 +2537,11 @@ export class Table extends LitElement {
   #renderHeaderRow(columns: TableColumnConfig[], pins: Map<string, PinPlacement>) {
     return html`
       <div class="row row--header" role="row" aria-rowindex=${this.#headerDepth + 1} part="header-row">
-        ${columns.map((column, columnIndex) => this.#renderHeaderCell(column, columnIndex, pins))}
+        ${
+          this.#fixedTrackWidths
+            ? repeat(columns, columnKey, (column, columnIndex) => this.#renderHeaderCell(column, columnIndex, pins))
+            : columns.map((column, columnIndex) => this.#renderHeaderCell(column, columnIndex, pins))
+        }
       </div>
     `
   }
@@ -3202,28 +3266,39 @@ export class Table extends LitElement {
     if (!entries.length && !words.length && !this.advancedFilter?.rules?.length) return undefined
     const source = this.allColumns()
     const find = (id: string) => source.find((column) => columnKey(column) === id) ?? { field: id }
-    const read = (row: TableRow, column: TableColumnConfig) => this.cellValue(row, column)
-    const tests = entries.map(([id, filter]) => compileColumnFilter(find(id), filter, read))
+    const plain = this.cellValue === Table.prototype.cellValue && this.columnValue === Table.prototype.columnValue && this.readCell === Table.prototype.readCell
+    const readFor = (column: TableColumnConfig) => {
+      const field = column.field
+      return plain && !column.valueGetter && !column.running && column.countValue === undefined && field && !field.includes('.')
+        ? (row: TableRow) => row?.[field]
+        : (row: TableRow) => this.cellValue(row, column)
+    }
+    const tests = entries.map(([id, filter]) => {
+      const column = find(id)
+      return compileColumnFilter(column, filter, readFor(column))
+    })
     if (this.advancedFilter) {
       const test = compileFilterGroup<TableRow>(this.advancedFilter, (rule) => {
         if (!filterConditionComplete(rule)) return undefined
         const column = find(rule.field)
-        return compileColumnCondition(column, rule, read)
+        return compileColumnCondition(column, rule, readFor(column))
       })
       if (test) tests.push(test)
     }
     if (words.length) {
-      const columns = this.#searchColumnIds().map(find)
+      const columns = this.#searchColumnIds()
+        .map(find)
+        .map((column) => ({ column, read: readFor(column) }))
       const format = this.#bulkFormatter()
       tests.push((row) => {
-        const values = columns.map((column) => {
-          const value = read(row, column)
+        const values = columns.map(({ column, read }) => {
+          const value = read(row)
           return `${String(value ?? '')} ${format(column, value)}`.toLocaleLowerCase()
         })
         return words.every((word) => values.some((value) => value.includes(word)))
       })
     }
-    return (row) => tests.every((test) => test(row))
+    return tests.length === 1 ? tests[0] : (row) => tests.every((test) => test(row))
   }
 
   /** The checkbox of a `checkbox` column: toggled in place while the cell can be edited, a read-only mark otherwise. */
@@ -3489,6 +3564,17 @@ export class Table extends LitElement {
     return moved
   }
 
+  /** A scaled scrollbar may move the spacers without replacing any rendered rows. */
+  #updateWindowPadding(range: VirtualScrollRange): boolean {
+    const top = this.renderRoot.querySelector<HTMLElement>('.spacer--top')
+    const bottom = this.renderRoot.querySelector<HTMLElement>('.spacer--bottom')
+    // Let Lit create a missing spacer. The live directive reconciles its height on the next full render.
+    if ((range.paddingTop > 0 && !top) || (range.paddingBottom > 0 && !bottom)) return false
+    if (top) top.style.height = `${range.paddingTop}px`
+    if (bottom) bottom.style.height = `${range.paddingBottom}px`
+    return true
+  }
+
   /** The chevron that opens a row's detail panel: a button, since a plain grid row has no expanded state of its own. */
   #renderDetailToggle(row: TableRow, rowIndex: number, line: number, columnIndex: number) {
     const key = this.keyAt(rowIndex, row)
@@ -3718,8 +3804,9 @@ export class Table extends LitElement {
   }
 
   #gridTemplate(columns: TableColumnConfig[]): string {
+    const states = this.#columnStateById()
     const tracks = columns.map((column) => {
-      const override = this.#columnWidthOverride(column)
+      const override = this.#columnWidthOverride(column, states)
       if (override !== undefined) return `${override}px`
       const width = column.width || '1fr'
       // A bare `fr` track is `minmax(auto, Nfr)`, and a cell's `auto` minimum is 0 (cells clip), so on a narrow
@@ -3742,11 +3829,41 @@ export class Table extends LitElement {
     return tracks.join(' ')
   }
 
-  #columnWidthOverride(column: TableColumnConfig): number | undefined {
+  /** Resolve declared pixel track widths without synchronous measurements; header resize observations track overrides. */
+  #prepareFixedTracks(columns: TableColumnConfig[], template: string) {
+    const tracks = template.split(' ')
+    if (this.structured || !columns.length || tracks.length !== columns.length || !tracks.every((track) => /^\d*\.?\d+px$/.test(track))) {
+      this.#fixedTrackWidths = undefined
+      this.#fixedColumns = undefined
+      this.#fixedWindowLayout = undefined
+      this.#disconnectFixedHeaders()
+      return
+    }
+    const widths = new Map(columns.map((column, index) => [columnKey(column), parseFloat(tracks[index])]))
+    if (widths.size !== columns.length) {
+      this.#fixedTrackWidths = undefined
+      this.#fixedColumns = undefined
+      this.#fixedWindowLayout = undefined
+      this.#disconnectFixedHeaders()
+      return
+    }
+    const layout = JSON.stringify([template, columns.map((column) => [columnKey(column), column.pinned])])
+    if (layout !== this.#fixedWindowLayout) {
+      this.#bodyColumnIndices = undefined
+      for (const id of this.#fixedTrackOverrides.keys()) {
+        if (widths.get(id) !== this.#fixedTrackWidths?.get(id)) this.#fixedTrackOverrides.delete(id)
+      }
+    }
+    this.#fixedWindowLayout = layout
+    this.#fixedColumns = columns
+    this.#fixedTrackWidths = widths
+  }
+
+  #columnWidthOverride(column: TableColumnConfig, states?: Map<string, TableColumnState>): number | undefined {
     const id = columnKey(column)
     const width =
       (Object.prototype.hasOwnProperty.call(this.widthOverrides, id) ? this.widthOverrides[id] : undefined) ??
-      this.columnState?.find((entry) => entry.id === id)?.width
+      (states ? states.get(id) : this.columnState?.find((entry) => entry.id === id))?.width
     return typeof width === 'number' && Number.isFinite(width) && width >= 0 ? this.#clampWidth(column, width) : undefined
   }
 
@@ -3758,14 +3875,14 @@ export class Table extends LitElement {
     let offset = 0
     startColumns.forEach((column, index) => {
       placements.set(columnKey(column), { side: 'start', offset, edge: index === startColumns.length - 1 })
-      offset += this.#columnWidth(column)
+      offset += this.#columnWidth(column) + this.#fixedColumnGap
     })
 
     offset = 0
     for (let index = endColumns.length - 1; index >= 0; index--) {
       const column = endColumns[index]
       placements.set(columnKey(column), { side: 'end', offset, edge: index === 0 })
-      offset += this.#columnWidth(column)
+      offset += this.#columnWidth(column) + this.#fixedColumnGap
     }
 
     return placements
@@ -3773,7 +3890,7 @@ export class Table extends LitElement {
 
   #columnWidth(column: TableColumnConfig): number {
     const key = columnKey(column)
-    return this.#columnWidthOverride(column) ?? this.#measuredWidths.get(key) ?? 0
+    return this.#fixedTrackOverrides.get(key) ?? this.#fixedTrackWidths?.get(key) ?? this.#columnWidthOverride(column) ?? this.#measuredWidths.get(key) ?? 0
   }
 
   /** Reveal the focused column without letting the browser move the measured vertical window. */
@@ -3801,13 +3918,18 @@ export class Table extends LitElement {
     // Removing a cell must not change its track's width. Intrinsic tracks depend on their content and stay mounted.
     if (!stableTracks(columns)) return undefined
     const viewport = this.viewport
-    const left = Math.abs(viewport?.scrollLeft ?? 0)
-    const right = left + (viewport?.clientWidth || 800)
+    const left = Math.abs(this.#fixedTrackWidths ? this.#columnScrollLeft : (viewport?.scrollLeft ?? 0))
+    const right = left + ((this.#fixedTrackWidths ? this.#columnViewportWidth : viewport?.clientWidth) || 800)
     const overscan = 200
+    const retain = this.#fixedTrackWidths && this.#fixedWindowViewportWidth === this.#columnViewportWidth && this.#bodyColumnIndices
+    const mounted = retain ? new Set(this.#bodyColumnIndices) : undefined
+    let coversViewport = Boolean(mounted)
     let offset = 0
     const indices: number[] = []
     columns.forEach((column, index) => {
       const width =
+        this.#fixedTrackOverrides.get(columnKey(column)) ??
+        this.#fixedTrackWidths?.get(columnKey(column)) ??
         this.#measuredWidths.get(columnKey(column)) ??
         this.#columnWidthOverride(column) ??
         (column.field === SELECTION_FIELD
@@ -3818,14 +3940,18 @@ export class Table extends LitElement {
             ? (column.minWidth ?? DEFAULT_MIN_WIDTH)
             : parseFloat(column.width!.trim().replace(/^minmax\(/, '')))
       if (column.pinned || index === this.focusedCell.column || (offset + width >= left - overscan && offset <= right + overscan)) indices.push(index)
-      offset += width
+      if (mounted && (column.pinned || index === this.focusedCell.column || (offset + width >= left - 50 && offset <= right + 50)) && !mounted.has(index)) {
+        coversViewport = false
+      }
+      offset += width + this.#fixedColumnGap
     })
+    if (coversViewport) return this.#bodyColumnIndices
     return indices.length === columns.length ? undefined : indices
   }
 
   #updateColumnWindow() {
     if (!this.virtualColumns) return
-    const next = this.#columnWindow(this.#renderColumns())
+    const next = this.#columnWindow(this.#fixedColumns ?? this.#renderColumns())
     if (next?.join(',') !== this.#bodyColumnIndices?.join(',')) this.requestUpdate()
   }
 
@@ -4097,6 +4223,10 @@ export class Table extends LitElement {
   protected scrollToLine(line: number) {
     const viewport = this.viewport
     if (!viewport) return
+    if (this.#pendingScrollLine !== undefined) {
+      this.#pendingScrollLine = line
+      return
+    }
     if (this.#usesVariableRows) {
       if (this.rowCount === 0) return
       this.#prepareVariableWindow(this.#renderColumns())
@@ -4117,6 +4247,16 @@ export class Table extends LitElement {
       if (top < header) viewport.scrollTop += top - header
       else if (bottom > viewport.clientHeight - this.footerHeight()) viewport.scrollTop += bottom - viewport.clientHeight + this.footerHeight()
       return
+    }
+    // A caller can change uniform row styling and scroll immediately after updateComplete, before the resize
+    // observer runs. Refresh the height and let the next render update the scroll extent before jumping.
+    const heightNow = this.#observedRow?.getBoundingClientRect().height ?? 0
+    if (heightNow > 0 && Math.abs(heightNow - this.#measuredRowHeight) > 0.01) {
+      this.#setMeasuredRowHeight(heightNow)
+      if (this.isVirtualized) {
+        this.#pendingScrollLine = line
+        return
+      }
     }
     if (this.scrollToStructuredLine(line)) return
     const height = this.rowHeightPx
@@ -4277,6 +4417,8 @@ export class Table extends LitElement {
   override connectedCallback() {
     super.connectedCallback()
     if ((this.dataSource || this.virtualColumns || this.virtual === 'variable') && this.hasUpdated) this.requestUpdate()
+    if (this.hasUpdated && !this.#usesVariableRows) this.#observeRowHeight()
+    if (this.hasUpdated && this.#fixedTrackWidths) this.#observeFixedHeaders()
     this.#collectColumns()
     this.#syncFilterSlots()
     if (!isServer) {
@@ -4311,6 +4453,10 @@ export class Table extends LitElement {
     this.#disconnectVariableObserver()
     this.#columnObserver?.disconnect()
     this.#columnObserver = undefined
+    this.#columnViewportWidth = 0
+    this.#pendingScrollLine = undefined
+    this.#disconnectFixedHeaders()
+    this.#disconnectRowObserver()
     this.#animation?.cancel()
     const hadDrafts = this.pendingInlineFilters.size > 0
     this.#cancelInlineFilters()
@@ -4935,19 +5081,115 @@ export class Table extends LitElement {
     return this.renderRoot.querySelector('.row--summary')?.getBoundingClientRect().height ?? 0
   }
 
-  #measureRowHeight() {
+  #observeRowHeight() {
+    if (!this.isConnected) return
     // A group row has the height of a data row, so a table with every group closed still measures one.
     const first = this.renderRoot.querySelector('.row--body, .row--group:not(.row--group-echo)')
-    if (!first) return
+    if (!first) {
+      this.#disconnectRowObserver()
+      return
+    }
+    if (first === this.#observedRow) return
+    this.#rowObserver ??= new ResizeObserver((entries) => {
+      const entry = entries.find((candidate) => candidate.target === this.#observedRow)
+      if (!entry || this.#rowObserverFrame !== undefined) return
+      const height = entry.target.getBoundingClientRect().height
+      if (height <= 0 || Math.abs(height - this.#measuredRowHeight) <= 0.01) return
+      this.#rowObserverFrame = requestAnimationFrame(() => {
+        this.#rowObserverFrame = undefined
+        if (this.#observedRow) this.#setMeasuredRowHeight(this.#observedRow.getBoundingClientRect().height)
+      })
+    })
+    if (this.#observedRow) this.#rowObserver.unobserve(this.#observedRow)
+    this.#observedRow = first
+    this.#rowObserver.observe(first, { box: 'border-box' })
+    // Measure the initial height once so the first virtual window can settle before any scrolling.
+    if (!this.#measuredRowHeight) this.#setMeasuredRowHeight(first.getBoundingClientRect().height)
+  }
+
+  #disconnectRowObserver() {
+    this.#rowObserver?.disconnect()
+    this.#rowObserver = undefined
+    this.#observedRow = undefined
+    if (this.#rowObserverFrame !== undefined) cancelAnimationFrame(this.#rowObserverFrame)
+    this.#rowObserverFrame = undefined
+  }
+
+  #setMeasuredRowHeight(height: number) {
     // Not rounded: the spacers model the whole list as `count * height`, so a fraction of a pixel per row turns into
     // thousands of pixels of drift between the scrollbar and the rendered window over a long list.
-    const height = first.getBoundingClientRect().height
     if (height > 0 && Math.abs(height - this.#measuredRowHeight) > 0.01) {
       this.#measuredRowHeight = height
       // Only the virtual window (spacers, range) is drawn from the row height; an unvirtualized table renders the same
       // markup, and a second update from `updated()` would only log Lit's change-in-update warning.
       if (this.isVirtualized) this.requestUpdate()
     }
+  }
+
+  /** Author styles on the grid part can override the declared pixel tracks. Observe actual header sizes without
+   * reading layout after every render or reobserving unchanged cells on scroll. */
+  #observeFixedHeaders() {
+    if (!this.isConnected || !this.#fixedTrackWidths) return
+    const header = this.renderRoot.querySelector('.row--header')
+    if (!header || (header === this.#fixedObservedHeader && this.#fixedWindowLayout === this.#fixedObservedLayout)) return
+    this.#fixedHeaderObserver ??= new ResizeObserver((entries) => {
+      const grid = this.renderRoot.querySelector<HTMLElement>('.grid')
+      const gap = grid ? getComputedStyle(grid).columnGap : 'normal'
+      const pixels = (parseFloat(gap) || 0) * (gap.endsWith('%') ? grid!.clientWidth / 100 : 1)
+      let changed = this.#fixedColumnGap !== pixels
+      this.#fixedColumnGap = pixels
+      for (const entry of entries) {
+        const id = (entry.target as HTMLElement).dataset.columnId
+        const declared = id && this.#fixedTrackWidths?.get(id)
+        const actual = entry.borderBoxSize[0].inlineSize
+        if (!id || typeof declared !== 'number' || actual <= 0) continue
+        const override = Math.abs(actual - declared) > 0.1 ? actual : undefined
+        if (override === this.#fixedTrackOverrides.get(id)) continue
+        if (override === undefined) this.#fixedTrackOverrides.delete(id)
+        else this.#fixedTrackOverrides.set(id, override)
+        changed = true
+      }
+      if (changed) {
+        this.#bodyColumnIndices = undefined
+        if (this.#fixedHeaderFrame === undefined) {
+          this.#fixedHeaderFrame = requestAnimationFrame(() => {
+            this.#fixedHeaderFrame = undefined
+            this.requestUpdate()
+          })
+        }
+      }
+    })
+    const cells = header.querySelectorAll<HTMLElement>('.cell--header[data-column-id]')
+    const next = new Map<Element, number>()
+    for (const cell of cells) {
+      const width = this.#fixedTrackWidths.get(cell.dataset.columnId!)
+      if (width === undefined) continue
+      next.set(cell, width)
+      if (this.#fixedHeaderCells.get(cell) !== width) {
+        this.#fixedHeaderObserver.unobserve(cell)
+        this.#fixedHeaderObserver.observe(cell, { box: 'border-box' })
+      }
+    }
+    for (const cell of this.#fixedHeaderCells.keys()) if (!next.has(cell)) this.#fixedHeaderObserver.unobserve(cell)
+    if (header !== this.#fixedObservedHeader) {
+      if (this.#fixedObservedHeader) this.#fixedHeaderObserver.unobserve(this.#fixedObservedHeader)
+      this.#fixedHeaderObserver.observe(header, { box: 'border-box' })
+    }
+    this.#fixedHeaderCells = next
+    this.#fixedObservedHeader = header
+    this.#fixedObservedLayout = this.#fixedWindowLayout
+  }
+
+  #disconnectFixedHeaders() {
+    this.#fixedHeaderObserver?.disconnect()
+    this.#fixedHeaderObserver = undefined
+    this.#fixedHeaderCells.clear()
+    this.#fixedTrackOverrides.clear()
+    this.#fixedColumnGap = 0
+    this.#fixedObservedHeader = undefined
+    this.#fixedObservedLayout = undefined
+    if (this.#fixedHeaderFrame !== undefined) cancelAnimationFrame(this.#fixedHeaderFrame)
+    this.#fixedHeaderFrame = undefined
   }
 
   #measureColumnWidths() {

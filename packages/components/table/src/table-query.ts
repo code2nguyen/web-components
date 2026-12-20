@@ -40,26 +40,24 @@ export function activeFilter(filter?: TableColumnFilter): boolean {
   return Boolean(filter?.include?.length || filter?.exclude?.length || filter?.conditions?.some(filterConditionComplete))
 }
 
-export function compileColumnCondition(
-  column: TableColumnConfig,
-  condition: TableFilterCondition,
-  read: (row: TableRow, column: TableColumnConfig) => unknown,
-) {
+export function compileColumnCondition(column: TableColumnConfig, condition: TableFilterCondition, read: (row: TableRow) => unknown) {
   const type = conditionType(column, condition)
   const test = compileFilterCondition(condition, type)
+  if (!column.filterPredicate) return (row: TableRow) => test(read(row))
   return (row: TableRow) => {
-    const value = read(row, column)
+    const value = read(row)
     return column.filterPredicate?.({ row, column, value, condition }) ?? test(value)
   }
 }
 
-export function compileColumnFilter(column: TableColumnConfig, filter: TableColumnFilter, read: (row: TableRow, column: TableColumnConfig) => unknown) {
+export function compileColumnFilter(column: TableColumnConfig, filter: TableColumnFilter, read: (row: TableRow) => unknown) {
   const include = filter.include?.length ? new Set(filter.include) : undefined
   const exclude = new Set(filter.exclude ?? [])
   const conditions = (filter.conditions ?? []).filter(filterConditionComplete).map((condition) => compileColumnCondition(column, condition, read))
+  if (!include && !exclude.size && conditions.length === 1) return conditions[0]
   return (row: TableRow) => {
     if (include || exclude.size) {
-      const text = filterText(read(row, column))
+      const text = filterText(read(row))
       if ((include && !include.has(text)) || exclude.has(text)) return false
     }
     return !conditions.length || (filter.op === 'or' ? conditions.some((test) => test(row)) : conditions.every((test) => test(row)))

@@ -96,13 +96,14 @@ export function compileFilterCondition(rule: Pick<FilterRule, 'operator' | 'valu
   if (!filterConditionComplete(rule)) return () => true
   const normalized: (item: unknown) => string | number =
     type === 'number' ? number : type === 'date' ? day : type === 'text' ? text : (item: unknown) => String(item ?? '')
-  const compare = (actual: unknown, target: unknown): number => {
-    const a = normalized(actual)
+  const compareTo = (target: unknown) => {
     const b = normalized(target)
-    if (typeof a === 'number' && typeof b === 'number') return Number.isFinite(a) && Number.isFinite(b) ? a - b : NaN
-    return a === b ? 0 : a < b ? -1 : 1
+    return (actual: unknown): number => {
+      const a = normalized(actual)
+      if (typeof a === 'number' && typeof b === 'number') return Number.isFinite(a) && Number.isFinite(b) ? a - b : NaN
+      return a === b ? 0 : a < b ? -1 : 1
+    }
   }
-  const equal = (actual: unknown, target: unknown) => !empty(actual) && compare(actual, target) === 0
   switch (operator) {
     case 'empty':
       return empty
@@ -113,30 +114,46 @@ export function compileFilterCondition(rule: Pick<FilterRule, 'operator' | 'valu
     case 'is_false':
       return (actual) => actual === false
     case 'eq':
-      return (actual) => equal(actual, value)
-    case 'neq':
-      return (actual) => !equal(actual, value)
+    case 'neq': {
+      const compare = compareTo(value)
+      return (actual) => (!empty(actual) && compare(actual) === 0) === (operator === 'eq')
+    }
     case 'contains':
-      return (actual) => text(actual).includes(text(value))
-    case 'not_contains':
-      return (actual) => !text(actual).includes(text(value))
-    case 'starts_with':
-      return (actual) => text(actual).startsWith(text(value))
-    case 'ends_with':
-      return (actual) => text(actual).endsWith(text(value))
+    case 'not_contains': {
+      const target = text(value)
+      return (actual) => text(actual).includes(target) === (operator === 'contains')
+    }
+    case 'starts_with': {
+      const target = text(value)
+      return (actual) => text(actual).startsWith(target)
+    }
+    case 'ends_with': {
+      const target = text(value)
+      return (actual) => text(actual).endsWith(target)
+    }
     case 'lt':
-    case 'before':
-      return (actual) => !empty(actual) && compare(actual, value) < 0
-    case 'lte':
-      return (actual) => !empty(actual) && compare(actual, value) <= 0
+    case 'before': {
+      const compare = compareTo(value)
+      return (actual) => !empty(actual) && compare(actual) < 0
+    }
+    case 'lte': {
+      const compare = compareTo(value)
+      return (actual) => !empty(actual) && compare(actual) <= 0
+    }
     case 'gt':
-    case 'after':
-      return (actual) => !empty(actual) && compare(actual, value) > 0
-    case 'gte':
-      return (actual) => !empty(actual) && compare(actual, value) >= 0
+    case 'after': {
+      const compare = compareTo(value)
+      return (actual) => !empty(actual) && compare(actual) > 0
+    }
+    case 'gte': {
+      const compare = compareTo(value)
+      return (actual) => !empty(actual) && compare(actual) >= 0
+    }
     case 'between': {
       const [from, to] = value as FilterValue[]
-      return (actual) => !empty(actual) && compare(actual, from) >= 0 && compare(actual, to) <= 0
+      const lower = compareTo(from)
+      const upper = compareTo(to)
+      return (actual) => !empty(actual) && lower(actual) >= 0 && upper(actual) <= 0
     }
     case 'in':
     case 'not_in': {
