@@ -1,0 +1,19 @@
+<script lang="ts">
+  import { subscribeRenderedRows, type Table } from '@c2n/components/table'
+  import type { TableRenderedRow } from '@c2n/components/table'
+  import { rows, columns, filter } from './model'
+  let table: Table | undefined = $state()
+  let rendered: TableRenderedRow[] = $state.raw([])
+  $effect(() => subscribeRenderedRows(table, rows => { rendered = rows }))
+</script>
+<c2-table bind:this={table} aria-label="Tickets" row-key="id" virtual="variable" wrap inline-filters filterable rows={JSON.stringify(rows)} columns={JSON.stringify(columns)} style="width:600px;height:360px">
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the component supplies an accessible button in its shadow root) -->
+  <c2-button slot="inline-filter:status" onclick={() => filter(table, 'Open')}>Open only</c2-button>
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the component supplies an accessible button in its shadow root) -->
+  <c2-button slot="filter:status" onclick={() => filter(table, 'Closed')}>Closed only</c2-button>
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the component supplies an accessible button in its shadow root) -->
+  <c2-button slot="toolbar" onclick={() => filter(table)}>Clear status</c2-button>
+  {#each rendered as { line, key, row } (key)}
+    <span slot={`cell:${line}:description`} data-slot-row={key}>Framework content {String(row.description)}</span>
+  {/each}
+</c2-table>

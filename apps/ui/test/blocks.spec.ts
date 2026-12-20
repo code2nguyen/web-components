@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { expect, test } from '@playwright/test'
+import type { Table } from '@c2n/components/table'
 import { targets, type BlockSource } from '../src/blocks/catalog'
 
 const path = './blocks/notification-settings/'
@@ -301,7 +302,7 @@ test('offer a retry for unavailable source and a manual copy on clipboard denial
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 })
 
-for (const id of ['notification-settings', 'validated-signup', 'chat', 'broker-chatroom', 'agent-workspace'])
+for (const id of ['notification-settings', 'validated-signup', 'chat', 'broker-chatroom', 'agent-workspace', 'chart-from-table'])
   test(id + ' has complete, checksummed files in every framework', async ({ request, page }) => {
     const index = await request.get('./blocks/index.json')
     const { blocks } = await index.json()
@@ -1348,4 +1349,53 @@ test('signup links to the local login demo without passing credentials', async (
   await expect(password).toHaveValue('')
   await page.getByRole('link', { name: 'Create an account' }).click()
   await expect(page).toHaveURL(/\/blocks\/validated-signup\/$/)
+})
+
+test('chart-from-table follows selected and filtered rows in a narrow preview', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-write', 'clipboard-read'])
+  await page.setViewportSize({ width: 390, height: 900 })
+  await page.goto('./blocks/chart-from-table/?framework=html')
+  const block = page.locator('.chart-from-table')
+  const table = block.locator('c2-table')
+  const chart = block.locator('c2-bar-chart')
+  const scope = block.locator('c2-select')
+  await expect(block.locator('[data-chart-status]')).toHaveText('6 records')
+  await table.locator('.row--body[data-row-key="1"] c2-checkbox').click()
+  await scope.locator('button#button').click()
+  await scope.locator('c2-list-item[value="selected"]').click()
+  await expect(chart).toHaveJSProperty('data', [{ region: 'Europe', amount: 1200 }])
+  await expect(block.locator('[data-chart-status]')).toHaveText('1 record')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await page.getByRole('radio', { name: 'Source' }).click()
+  await page.locator('#block-file c2-tab[label="Styles"]').click()
+  const viewer = page.locator('[data-source]:visible')
+  await expect(viewer.locator('[slot="title"]')).toHaveText('chart-from-table.css')
+  await viewer.getByRole('button', { name: 'Copy code' }).click()
+  await expect(viewer.getByRole('button', { name: 'Copied' })).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('.chart-from-table')
+  await page.getByRole('button', { name: 'AI Prompt' }).click()
+  await expect(page.locator('[data-feedback]')).toContainText('Prompt copied')
+  const prompt = await page.evaluate(() => navigator.clipboard.readText())
+  expect(prompt).toContain('/blocks/chart-from-table/html.json')
+  expect(prompt).toContain('filtered or selected records')
+  expect(prompt).not.toMatch(/<c2-|import |```|Acme/)
+  await page.getByRole('radio', { name: 'Preview' }).click()
+  await expect(block.locator('[data-chart-status]')).toHaveText('1 record')
+  await table.evaluate((element: Table) => {
+    const read = element.getExportData.bind(element)
+    element.getExportData = (options) => {
+      element.getExportData = read
+      return new Promise((_, reject) => options?.signal?.addEventListener('abort', () => reject(options.signal!.reason), { once: true }))
+    }
+    element.setSearch('Brio')
+  })
+  await expect(block.locator('[data-chart-status]')).toHaveText('Updating chart…')
+  await block.evaluate((element) => {
+    const host = (element.getRootNode() as ShadowRoot).host
+    const parent = host.parentNode!
+    const next = host.nextSibling
+    host.remove()
+    parent.insertBefore(host, next)
+  })
+  await expect(block.locator('[data-chart-status]')).toHaveText('1 record')
 })

@@ -49,7 +49,7 @@ export class VirtualScrollController implements ReactiveController {
   #scrollTop = 0
   #viewportHeight = 0
   #range: VirtualScrollRange = { start: 0, end: 0, paddingTop: 0, paddingBottom: 0 }
-  #hasComputed = false
+  #inputs?: readonly [count: number, height: number, overscan: number, enabled: boolean]
 
   constructor(host: ReactiveControllerHost, options: VirtualScrollOptions) {
     this.#host = host
@@ -58,12 +58,10 @@ export class VirtualScrollController implements ReactiveController {
   }
 
   get range(): VirtualScrollRange {
-    // Compute on first read so a host that renders before it is attached (server-side rendering, the first paint)
-    // still gets a usable window from the estimated viewport height instead of an empty one.
-    // While disabled the window is the whole list, which depends on the item count alone: recompute it on every read,
-    // so the render that changed the count already draws every item and `hostUpdated` has no stale window to repair
-    // (a second update from there logs Lit's change-in-update warning).
-    if (!this.#hasComputed || !(this.#options.enabled?.() ?? true)) this.#computeRange()
+    // Recompute for changed inputs before rendering. In particular switching a full list back to windowing must
+    // never mount that full list once more, and shrinking a dataset must not render stale indices for one update.
+    const inputs = this.#readInputs()
+    if (!this.#inputs?.every((input, index) => input === inputs[index])) this.#computeRange(inputs)
     return this.#range
   }
 
@@ -86,6 +84,9 @@ export class VirtualScrollController implements ReactiveController {
 
   /** Called by the host after every render: binds to the scroll element and recomputes the window. */
   hostUpdated() {
+    // Lit can finish a queued update after disconnection. Reattachment belongs to hostConnected so the next
+    // observer also watches the scrolling element.
+    if (!this.#resizeObserver) return
     this.#attach(this.#options.scrollElement())
     // The render that just happened used the window from before this update, so a changed item count or item height
     // leaves stale spacers on screen until the host renders once more.
@@ -155,29 +156,31 @@ export class VirtualScrollController implements ReactiveController {
     return reachable > 0 ? (contentHeight - viewportHeight) / reachable : 1
   }
 
+  #readInputs(): readonly [number, number, number, boolean] {
+    return [Math.max(0, this.#options.itemCount()), this.#options.itemHeight(), Math.max(0, this.#options.overscan?.() ?? 6), this.#options.enabled?.() ?? true]
+  }
+
   /** Recomputes the window; returns true when it changed. */
-  #computeRange(): boolean {
-    this.#hasComputed = true
-    const count = Math.max(0, this.#options.itemCount())
-    const itemHeight = this.#options.itemHeight()
-    const enabled = this.#options.enabled?.() ?? true
+  #computeRange(inputs = this.#readInputs()): boolean {
+    this.#inputs = inputs
+    const [count, itemHeight, overscan, enabled] = inputs
     let next: VirtualScrollRange
 
     if (!enabled || count === 0 || itemHeight <= 0) {
       next = { start: 0, end: count, paddingTop: 0, paddingBottom: 0 }
     } else {
-      const overscan = Math.max(0, this.#options.overscan?.() ?? 6)
       const viewportHeight = this.#viewportHeight || (this.#options.estimatedViewportHeight ?? 480)
       const contentHeight = count * itemHeight
       const spannedHeight = Math.min(contentHeight, MAX_SCROLL_HEIGHT)
       // Past the cap the spacers no longer span the whole list, so the real scroll offset is scaled up to the offset
       // the list would have had and the top spacer is shifted to keep the rendered items under the viewport.
-      const offset = this.#scrollTop * this.#scrollScale(contentHeight, viewportHeight)
+      const offset =
+        contentHeight <= viewportHeight ? 0 : Math.min(contentHeight - itemHeight, this.#scrollTop * this.#scrollScale(contentHeight, viewportHeight))
       // The `+ 1` covers the item the viewport starts partway through, which it almost always does.
       const visible = Math.ceil(viewportHeight / itemHeight) + 1 + overscan * 2
       const start = Math.max(0, Math.floor(offset / itemHeight) - overscan)
       const end = Math.min(count, start + visible)
-      const paddingTop = Math.max(0, start * itemHeight - (offset - this.#scrollTop))
+      const paddingTop = Math.max(0, start * itemHeight - Math.max(0, offset - this.#scrollTop))
       next = { start, end, paddingTop, paddingBottom: Math.max(0, spannedHeight - paddingTop - (end - start) * itemHeight) }
     }
 

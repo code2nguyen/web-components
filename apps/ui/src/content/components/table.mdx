@@ -145,6 +145,73 @@ JSON attribute, so a filtered view can be written in markup:
 `filter-change` reports each change with the whole `filters` object. With a `dataSource` the table filters nothing
 itself: the request carries `filters`, and the source answers with the rows they let through.
 
+### Typed and inline filters
+
+Set `filter-type` on each filterable column to choose its filter editor: `text`, `number`, `date`, `boolean`, `set` or `auto`. The `auto` type uses the column's format, editor and options. A column with `filterable` alone keeps the value-list filter. Text, number and date filters accept multiple conditions joined with AND or OR, and the typed filter popover applies them when the user confirms.
+
+```html tag=CodeBlock
+<c2-table inline-filters filterable row-key="id" rows="...">
+  <c2-table-column field="customer" filter-type="text"></c2-table-column>
+  <c2-table-column field="status" filter-type="set"></c2-table-column>
+  <c2-table-column field="amount" format="currency" filter-type="number"></c2-table-column>
+  <c2-table-column field="created" format="date" filter-type="date"></c2-table-column>
+</c2-table>
+```
+
+`inline-filters` adds the optional quick filter row. Text controls match containment, number and date controls filter by lower bound, and boolean and short value lists use a select. Complex conditions and long value lists open the full popover from their inline summary. A column can opt out with `inline-filter="false"`. Remote inline inputs debounce by `filter-debounce` milliseconds (250 by default).
+
+The applied model is serializable and uses column IDs. An existing `include`/`exclude` filter can coexist with conditions. `op` defaults to `and`.
+
+```typescript tag=CodeBlock
+table.setColumnFilter('amount', {
+  conditions: [{ operator: 'between', type: 'number', value: [500, 3000] }],
+})
+table.setSearch('acme')
+table.setAdvancedFilter({ op: 'or', rules: [{ field: 'status', operator: 'eq', value: 'Open' }, { field: 'status', operator: 'eq', value: 'Overdue' }] })
+table.clearColumnFilter('amount')
+```
+
+Global `search` matches each word against the raw and formatted values in the visible columns, and `search-columns` can name specific IDs. Conditions from `c2-filter-builder` can be applied directly through `setAdvancedFilter()` or the `advancedFilter` property. A remote `getRows` receives `filters`, and when active `search`, `searchColumns` and `advancedFilter`. Optionally implement `getFilterValues({ column, field, search, filters, rowSearch, searchColumns, advancedFilter, selected, signal })` for searchable distinct values and counts from the whole result set. It receives the other column filters and an abort signal for superseded queries.
+
+For calendar-day equality in an advanced filter, configure the column with `filter-type="date"` or a date format. Untyped strings retain text equality, including date-like choice IDs and full timestamps. Ordered comparisons with date-only operands infer calendar days, and numeric operands infer numeric comparisons, when the column has no type hint.
+
+### Your own filter interface
+
+Use the public filter methods from any UI, including a toolbar or a drawer outside the table. `filter-change` reports changes made through these methods or the built-in controls. For a replacement inside the built-in popover use `slot="filter:<column-id>"` or the column's `renderFilter` property. The popover retains its anchor and dismissal behavior. For a replacement inline control use `slot="inline-filter:<column-id>"` or `renderInlineFilter`.
+
+```typescript tag=CodeBlock
+import { html } from 'lit'
+
+amountColumn.renderFilter = ({ apply, clear }) => html`
+  <c2-button @click=${() => apply({ conditions: [{ operator: 'gte', type: 'number', value: 1000 }] })}>High value</c2-button>
+  <c2-button @click=${clear}>All amounts</c2-button>
+`
+
+amountColumn.renderInlineFilter = ({ apply }) => html`
+  <c2-button @click=${() => apply({ conditions: [{ operator: 'gte', type: 'number', value: 1000 }] })}>High value</c2-button>
+`
+```
+
+`renderFilter` also receives the current and draft filters, `setDraft`, `close`, facet choices, loading/error state and `loadValues(query)`. A custom local operator can be evaluated by `filterPredicate({ row, column, value, condition })`. Return `undefined` to use the standard predicate. To build an entirely application-owned filter experience, leave the header filter controls off and continue to set the same model through the public methods.
+
+### Interactive columns and groups
+
+Enable `reorderable` to move columns by dragging their headers or using Alt+Left/Right when a header has focus. Moves stay within the same pinned region. Double-click a resizer to fit the header and currently rendered cell contents, or call `autoSizeColumn(id)`, `autoSizeColumns()` or `autoSizeColumns('viewport')`. Column `min-width` and `max-width` bound resizing and fitting.
+
+`columnState` is an ordered, serializable array of overrides keyed by each column's ID. Use `getColumnState()` to read the current layout, `setColumnState()` to restore it and `resetColumns()` to restore the declared configuration. `moveColumn(id, index)`, `setColumnVisibility(id, visible)` and `pinColumn(id, 'start' | 'end' | null)` let application-owned menus control the same state. `column-state-change` reports these operations.
+
+```html tag=CodeBlock
+<c2-table reorderable header-groups='[{"id":"sales","label":"Sales","collapsible":true}]' rows="...">
+  <c2-table-column field="customer" pinned="start"></c2-table-column>
+  <c2-table-column field="actual" header-group="sales" format="currency"></c2-table-column>
+  <c2-table-column field="budget" header-group="sales" format="currency"></c2-table-column>
+</c2-table>
+```
+
+A group can name a `parent` group to form multiple header levels. Collapse keeps the first column by default, or use `group-show="always"`, `"open"` or `"closed"` to define the group's visible columns. The `collapsed-header-groups` JSON attribute and `setHeaderGroupExpanded(id, expanded)` control its state. Pinned header groups remain aligned with their columns.
+
+### Baseline comparisons
+
 `baseline` holds the same rows from an earlier period, matched by `row-key`. A column with `compare="delta"` or
 `compare="percent"` shows the change from it under the value, and `variance-threshold="0.1"` marks a cell that moved by
 more than 10% (`::part(cell-variance)`, `--c2-table__cell__variance--*`).
@@ -205,6 +272,17 @@ The two ways are exclusive per table, not merged: `c2-table-column` children win
 is the fallback and never a way to patch a child. With neither, the table derives one column per key of the first row,
 which is enough to look at a response before deciding how to present it.
 
+### Sort cycles
+
+The default header cycle is `asc;desc;none`. Use `sort-cycle="desc;asc"` to start descending and keep the column sorted, or override the cycle on a specific `c2-table-column`. `none` removes the column from the sort. Pointer and keyboard sorting use the same order, including Shift with `multi-sort`. Explicit assignments to `sortModel` and the filter popover's sort commands still accept either direction.
+
+```html tag=CodeBlock
+<c2-table sortable sort-cycle="desc;asc" multi-sort>
+  <c2-table-column field="name" sort-cycle="asc;desc;none"></c2-table-column>
+  <c2-table-column field="amount" format="currency"></c2-table-column>
+</c2-table>
+```
+
 ### Selecting a page or every row
 
 The header checkbox selects the rows on show: every row, or the page while the table is paginated. `bulk-select` adds a
@@ -218,7 +296,17 @@ caret beside it with a menu of the three choices a long list needs: this page, a
 `selection-change` says how the selection was made in `detail.scope`, also kept in `selectionScope`: `rows` one by one,
 `page` the page on show, `all` every row. With a `dataSource` the table only holds the pages it fetched, so `value`
 has the loaded keys while `scope` is `all`: act on the whole set server side ("archive every invoice that matches"), and
-the rows that arrive later are drawn selected.
+the rows that arrive later are drawn selected. Changing the applied filter or search converts a whole-result selection into explicit known row keys, so a new query must be selected independently.
+
+### Conditional row selection
+
+Use `isRowSelectable` to decide which records can be selected. The pure callback receives `{ row, rowIndex, key }`. Ineligible rows keep their data and navigation behavior, while selection checkboxes are disabled. The predicate applies to row clicks, keyboard and range selection, group and tree cascades, `selectRows()`, `selectPage()` and `selectAll()`. Known ineligible keys are removed when the rows, predicate or restored selection change.
+
+```typescript tag=CodeBlock
+table.isRowSelectable = ({ row }) => row.status !== 'Locked'
+```
+
+For local records, select-all includes eligible records in the filtered result across every page. With a remote source and a client predicate, select-all chooses the eligible **loaded** rows and reports `selectionScope: 'rows'`. An application selecting a complete remote dataset must apply its eligibility policy server-side. `getSelectedRows()` includes filtered-out local records with stable keys and reflects the loaded records of a remote bulk selection.
 
 ### Selecting rows: row keys
 
@@ -346,9 +434,10 @@ table.renderDetail = ({ row }) => html`<order-lines .order=${row}></order-lines>
 
 A click on the chevron, Alt+↓ and Alt+↑ from any cell of the row, `expandDetail(key)` and `collapseDetail(key)` open
 and close a panel; `expanded-details` lists the open rows by key (`;`-separated in the attribute) and `detail-toggle`
-reports a click or a key. The height is declared, like `row-height`, because that is what keeps a long table
-windowed: an open panel adds a known offset, where a panel of any height would force every row to render. Content
-taller than the panel scrolls inside it, and keys pressed inside a panel belong to its content. A closed panel filled
+reports a click or a key. A fixed `detail-height` keeps a long table windowed using known offsets. Add
+`detail-auto-height` and `virtual="variable"` for content-sized panels that can resize after opening; the declared
+height is then an estimate until the panel is measured. In fixed panels, taller content scrolls inside the panel.
+Keys pressed inside a panel belong to its content. A closed panel filled
 from a slot is still found by the browser's find-in-page, which opens it (where the browser supports
 `hidden="until-found"`; a windowed table only holds the rows near the viewport). Give the rows a `row-key`, since the open panels are remembered by key
 through a sort or a new page. The panel is the `detail` part and the chevron the `detail-toggle` part, named
@@ -394,14 +483,31 @@ c2-table::part(status-failed) {
 
 Cells clip to one line by default, which is what a windowed grid of uniform rows needs. Add `wrap` and body cells
 grow instead: text wraps, cells are top-aligned with `--c2-table__cell__wrap--padding`, and each row takes the height
-of its tallest cell (at least `--c2-table__row--height`). Rows of different heights cannot be windowed, so **`wrap`
-turns virtualization off** whatever `virtual` says — every row is rendered. Keep it for a few hundred rows, or page
-them with `page-size`.
+of its tallest cell (at least `--c2-table__row--height`). The default wrapped layout renders every row. For large
+flat or tree tables, opt into `virtual="variable"` to measure the mounted rows and maintain the scroll position as
+their content grows or shrinks. `row-height` estimates rows that have yet to be visited. Column width changes
+invalidate previous measurements, and remote data is still fetched in blocks.
 
 ```html tag=CodeBlock
-<c2-table row-key="id" wrap>
+<c2-table row-key="id" wrap virtual="variable">
   <c2-table-column field="title" header="Title" width="200px"></c2-table-column>
   <c2-table-column field="notes" header="Notes" width="2fr"></c2-table-column>
+</c2-table>
+```
+
+Measured rows work with pixel and `fr` tracks whose widths are independent of their contents. Intrinsic tracks like
+`auto`, active grouping with sticky group rows, and animated row transitions use the existing wrapped layout.
+Measured rows retain all their cells, since any cell can determine the row's height. Pinned columns, row selection,
+filters, paging, row transactions and keyboard navigation continue to work.
+
+For detail panels of different sizes, set `detail-auto-height` alongside a positive `detail-height` estimate. The
+panel grows to its content and can change size after opening. Enable measured virtualization to keep the surrounding
+rows windowed, even when many panels are open.
+
+```html tag=CodeBlock
+<c2-table row-key="id" virtual="variable" detail-height="120" detail-auto-height>
+  <c2-table-column field="name" width="1fr"></c2-table-column>
+  <p slot="detail:1">Additional details can wrap and grow with their content.</p>
 </c2-table>
 ```
 
@@ -415,6 +521,21 @@ rendered data row in `detail.rows` (and `renderedRange` holds the last window), 
 only. A child whose line is outside the window is left unassigned, and a line that scrolls in before its child exists
 shows the column's formatted value until it arrives. After a sort, filter or page change the same line holds a
 different row, and `range-change` fires again with the new rows: re-render the children from it.
+
+For wide tables, opt into `virtual-columns`. Body cells are windowed along both axes, with pinned columns and the
+focused column always rendered. Column headers, header groups and summaries retain their full layout. The grid
+retains the original `aria-colcount` and each mounted cell's logical `aria-colindex`. Use pixel or `fr` column widths;
+intrinsic tracks (such as `auto` and `fit-content()`) and wrapped rows keep all columns mounted.
+
+With `virtual-columns`, `range-change` also reports `detail.columnIds`. Render slotted children only for these
+column IDs and `detail.rows`. A horizontal scroll can change this list even when the row window stays the same.
+
+```js tag=CodeBlock
+table.addEventListener('range-change', ({ detail }) => {
+  const visibleColumns = detail.columnIds ?? table.resolvedColumns.map((column) => column.id ?? column.field)
+  renderCellSlots(detail.rows, visibleColumns)
+})
+```
 
 The package ships that subscription as `useRenderedRows`, for React in `@c2n/components/react` and for Vue 3 in
 `@c2n/components/vue`, the same entries that carry the JSX and template types (both frameworks are optional peer
@@ -472,6 +593,26 @@ collapse out instead of making the surrounding rows jump.
 Animation remains proportional to the rendered window rather than the whole dataset, and automatically becomes an
 immediate update when the user prefers reduced motion. Set `animateUpdates = false` or `update-duration="0"` when an
 individual feed should jump directly to its latest state.
+
+### Applying realtime row transactions
+
+For a feed that sends individual records, call `applyRowTransaction({ add, update, remove })` with stable keys
+from `row-key` or `getRowKey`. Updated records are complete replacement rows. New rows append to the input order,
+and `remove` takes string keys. The method validates the entire change, creates a new `rows` array, returns it and
+fires `rows-change` with `reason: 'transaction'`. Unchanged records keep their identity, selections retain their
+keys, and removed records leave the selection and detail expansion state.
+
+```js tag=CodeBlock
+table.applyRowTransaction({
+  update: [{ id: 'A101', price: 142.5, quantity: 800 }],
+  add: [{ id: 'A103', price: 90, quantity: 200 }],
+  remove: ['A102'],
+})
+```
+
+Transactions work on local keyed records. Small changes in a flat table with an unchanged sort and filter update
+the existing view incrementally. Grouped views, animation and more complex filters rebuild the view through the
+normal pipeline. Remote data sources and nested tree rows maintain their records through their existing APIs.
 
 For a background that represents durable data state instead of a temporary update pulse, set the property-only
 `rowStyle` callback. It receives intermediate rows during animation, so a threshold transition is smooth too:
@@ -568,6 +709,79 @@ same. The table emits one `page-change`: the pager's own event does not leave th
 one, since the server order has changed, and a request that fails shows the error until the next page is asked for.
 
 `@c2n/components/table` deliberately does **not** import `@c2n/components/pagination` — import it yourself.
+
+### Chart from table
+
+The [Chart from table block](/web-components/blocks/chart-from-table/) connects `c2-table` to `c2-bar-chart`. It aggregates the selected or filtered result using `getExportData()` with explicit column IDs, and updates when the applied view changes. Source files are available for each supported framework.
+
+### Pivot analysis
+
+Use [`c2-pivot-table`](/web-components/components/pivot-table) to summarize records across rows and columns. Its `cell-click` event supplies the records behind a value cell, so a `c2-table` can show the drill-down with its own sorting and filters. See the [interactive pivot gallery](/web-components/components/pivot-table/gallery).
+
+### Saved views
+
+Use `getState()` to capture a versioned JSON snapshot of the view and `setState()` to apply it to a new or existing table.
+The snapshot includes column order, visibility, pinning and widths, collapsed header groups, sorting, column and advanced
+filters, global search, page and page size, selection keys, and open detail, group or tree keys when supported. Use stable
+`column-id` and `row-key` values. Newly introduced columns keep their definitions, and the current dataset determines the valid page.
+The application owns the data, column definitions, renderers, and persistence. The bubbling `state-change` event provides
+`detail.state` whenever the applied view changes, whether through a user interaction or a property assignment.
+
+```typescript tag=CodeBlock
+const presets = new Map<string, TableViewState>()
+presets.set('Default', table.getState())
+
+table.addEventListener('state-change', ({ detail }) => {
+  localStorage.setItem('orders.view', JSON.stringify(detail.state))
+})
+
+// Restore after recreating the table with the current rows and column definitions.
+const saved = localStorage.getItem('orders.view')
+if (saved) newTable.setState(JSON.parse(saved))
+```
+
+### Computed columns
+
+Assign `valueGetter` to a column definition or declarative `c2-table-column` element. The pure function receives `row`,
+`column` and the underlying `value`. Its result feeds display, sorting, filtering, summaries and export. Use a unique column
+ID for a computed column, especially when it has no underlying field. Formatting and `renderCell` control its display.
+Computed columns are read-only. For a remote source, evaluate the same computation on the server when applying filters or
+sorts. A sort can include `columnId` to distinguish multiple columns using the same underlying field.
+
+```typescript tag=CodeBlock
+const total: TableColumnConfig = {
+  id: 'total', field: '', header: 'Total', format: 'currency', summary: 'sum',
+  valueGetter: ({ row }) => Number(row.quantity) * Number(row.price),
+}
+table.columns = [...(table.columns ?? []), total]
+```
+
+### Export
+
+`toCSV()` and `toTSV()` return promises of delimited text. `getExportData()` returns column metadata and typed cell values
+for an application-owned exporter, including a workbook library. The default scope is the full filtered result in sorted order,
+including records in collapsed groups. Use `scope: 'page'` for the data rows on the current page or `scope: 'selected'` for
+selected records. Local selection with a stable row key includes records hidden by a filter. Visible columns are exported by
+default. Supply `columns` with explicit IDs to choose a different order or include hidden columns. `formatted`, `formatCell`
+and `includeHeaders` control the output. Delimited exports escape quotes, line breaks and separators, and prefix formula-like
+text with an apostrophe to reduce [spreadsheet formula injection](https://owasp.org/www-community/attacks/CSV_Injection).
+A spreadsheet application can change that protection when it saves and reopens a file.
+
+```typescript tag=CodeBlock
+const csv = await table.toCSV({ scope: 'selected', formatted: true })
+const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
+const link = document.createElement('a')
+link.href = url
+link.download = 'orders.csv'
+link.click()
+setTimeout(() => URL.revokeObjectURL(url), 1000)
+```
+
+For remote datasets, a loaded page can be exported directly. When the complete result or the selection includes unloaded
+records, the optional `dataSource.exportRows(request)` must return the complete requested records in the desired order. It
+receives sorting, filters, search, advanced filters, scope, column IDs, selected keys, selection scope and an optional abort
+signal. An unavailable complete export rejects the promise. The application supplies the remote query, permissions and
+file download. The table provides CSV, TSV and typed data for app-specific XLSX integrations.
 
 ### Editing
 

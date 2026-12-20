@@ -43,10 +43,12 @@ export interface ComponentRenderOptions {
   installed: InstalledInfo | null
   /** Concrete tag / module when the request named an icon. */
   concrete?: { tag: string; modulePath: string; className: string }
-  /** Sections drawn as one summary line instead of a table (`css`, `parts`). */
+  /** Sections that may be summarized (`css`, `parts`, and methods in the brief `script` view). */
   summarize?: Set<ComponentSection>
   /** Every description cut to its first sentence. */
   compact?: boolean
+  /** Further cap descriptions when the complete default API is still too long. */
+  descriptionLimit?: number
   /** Only the requested element in full; the package's other elements as one line each. */
   focus?: boolean
   /** Summaries reduced to counts, and methods to their names. */
@@ -214,7 +216,11 @@ export function renderComponent(component: ComponentEntry, options: ComponentRen
   }
   const elements = secondary ? [requested, ...component.elements.filter((element) => element !== requested)] : component.elements
   const { summarize, compact, focus, brief } = options
-  const text = (value: string | undefined) => (compact ? firstSentence(value ?? '') : (value ?? ''))
+  const text = (value: string | undefined) => {
+    const description = compact ? firstSentence(value ?? '') : (value ?? '')
+    const limit = options.descriptionLimit
+    return limit && description.length > limit ? `${description.slice(0, limit).replace(/\s+\S*$/, '')}…` : description
+  }
   const lead = elements[0]
   for (const element of elements) {
     const api = installed?.elements?.get(element.tag) ?? element
@@ -268,7 +274,7 @@ export function renderComponent(component: ComponentEntry, options: ComponentRen
         ),
       )
     }
-    if (include.has('script') && methods.length && brief) {
+    if (include.has('script') && methods.length && brief && summarize?.has('script')) {
       out.push(`\n### Methods\n\n${methods.map((m) => `\`${m.name}()\``).join(', ')}.`)
     } else if (include.has('script') && methods.length) {
       out.push('\n### Methods\n')
@@ -366,7 +372,7 @@ function firstParagraph(text: string): string {
  */
 export function renderComponentFitted(component: ComponentEntry, options: ComponentRenderOptions & { requested?: Set<ComponentSection> }): string {
   const requested = options.requested ?? new Set<ComponentSection>()
-  const summarizable = new Set<ComponentSection>((['css', 'parts'] as ComponentSection[]).filter((section) => !requested.has(section)))
+  const summarizable = new Set<ComponentSection>((['css', 'parts', 'script'] as ComponentSection[]).filter((section) => !requested.has(section)))
   const levels: Partial<ComponentRenderOptions>[] = [
     {},
     // The intro is prose from the docs page, not API: it goes first, and the answer still counts as full.
@@ -375,14 +381,13 @@ export function renderComponentFitted(component: ComponentEntry, options: Compon
     { summarize: summarizable, compact: true },
     { summarize: summarizable, compact: true, focus: true },
     { summarize: summarizable, compact: true, focus: true, brief: true },
+    ...(requested.size ? [] : [{ summarize: summarizable, compact: true, focus: true, brief: true, descriptionLimit: 80 }]),
   ]
   let text = ''
   for (const [index, level] of levels.entries()) {
     text = renderComponent(component, { ...options, ...level })
-    if (text.length <= COMPONENT_MAX_CHARS) {
-      if (index <= 1) return text
-      return `${text}\n\n${fittedNote(component, options, level)}`
-    }
+    const answer = index <= 1 ? text : `${text}\n\n${fittedNote(component, options, level)}`
+    if (answer.length <= COMPONENT_MAX_CHARS) return answer
   }
   // Still too long: the note goes first, so the cut the server makes at the limit cannot take it away.
   return `${fittedNote(component, options, levels.at(-1)!)}\n\n${text}`
@@ -395,13 +400,17 @@ function fittedNote(component: ComponentEntry, options: ComponentRenderOptions, 
   // Read from what was rendered: the installed API when there is one, else the registry.
   const has = (key: 'cssProperties' | 'cssParts') =>
     component.elements.some((element) => ((options.installed?.elements?.get(element.tag) ?? element)[key]?.length ?? 0) > 0)
-  if (level.summarize?.has('css') && options.include.has('css') && has('cssProperties')) done.push('CSS variables summarized by part')
-  if (level.summarize?.has('parts') && options.include.has('parts') && has('cssParts')) done.push('CSS parts listed by name')
+  if (level.summarize?.has('css') && options.include.has('css') && has('cssProperties'))
+    done.push(level.brief ? 'CSS variables counted' : 'CSS variables summarized by part')
+  if (level.summarize?.has('parts') && options.include.has('parts') && has('cssParts'))
+    done.push(level.brief ? 'CSS parts counted' : 'CSS parts listed by name')
   if ((level.compact || level.summarize) && hasIntro(component) && !options.concrete) done.push('the intro left out')
   if (level.compact)
-    done.push(component.intents?.length ? 'descriptions cut to their first sentence, intents left out' : 'descriptions cut to their first sentence')
+    done.push(
+      `${level.descriptionLimit ? 'descriptions shortened' : 'descriptions cut to their first sentence'}${component.intents?.length ? ', intents left out' : ''}`,
+    )
   if (level.focus && component.elements.length > 1) done.push("the package's other elements listed by name")
-  if (level.brief) done.push('CSS variables and parts counted, methods named')
+  if (level.brief && options.include.has('script') && level.summarize?.has('script')) done.push('methods named')
   // A request that already named its sections is narrowed by element instead: repeating it would return the same.
   const narrowed = options.include.size < COMPONENT_SECTIONS.length
   const next =

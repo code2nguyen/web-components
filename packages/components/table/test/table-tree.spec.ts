@@ -63,6 +63,20 @@ test('children-field turns the rows into a treegrid: closed parents with chevron
   await accessible(page)
 })
 
+test('loading tree children updates the inline value filter choices', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-tree-table style="height:240px" row-key="id" children-field="children" inline-filters rows='[{"id":"parent","name":"Parent","children":true}]'><c2-table-column field="name" filterable></c2-table-column></c2-tree-table>`,
+  )
+  const select = table(page).getByRole('combobox', { name: 'Filter Name' })
+  await expect(select.getByRole('option', { name: 'Parent' })).toBeAttached()
+  await table(page).evaluate((element: import('../src/tree-table').TreeTable) => {
+    element.loadChildren = async () => [{ id: 'child', name: 'New child' }]
+    element.expandRow('parent')
+  })
+  await expect(row(page, 'New child')).toBeVisible()
+  await expect(select.getByRole('option', { name: 'New child' })).toBeAttached()
+})
+
 test('the chevron opens a row and reports it; expanded-rows is the state, in and out', async ({ page, renderScenario }) => {
   await renderScenario(`<div id="outer">${accounts()}</div>`)
   await page.evaluate(() => {

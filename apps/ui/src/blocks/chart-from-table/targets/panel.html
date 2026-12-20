@@ -1,0 +1,20 @@
+<div class="chart-panel">
+  <h2>Orders</h2>
+  <c2-table aria-label="Orders" row-key="id" sortable filterable selection="multiple" checkbox-selection>
+    <c2-table-column field="customer" width="2fr" min-width="120"></c2-table-column>
+    <c2-table-column field="region" width="135px"></c2-table-column>
+    <c2-table-column field="amount" format="currency" width="135px" align="end"></c2-table-column>
+  </c2-table>
+</div>
+<div class="chart-panel">
+  <div class="chart-toolbar">
+    <h2>Revenue by region</h2>
+    <c2-select aria-label="Chart records" value="filtered"
+      ><c2-list-item value="filtered">Filtered rows</c2-list-item><c2-list-item value="selected">Selected rows</c2-list-item></c2-select
+    >
+  </div>
+  <div class="chart-feedback"><span role="status" data-chart-status></span><c2-button data-chart-retry hidden>Retry</c2-button></div>
+  <c2-bar-chart aria-label="Revenue by region" label-field="region" x-type="category" legend="none" value-labels>
+    <c2-chart-series field="amount" label="Revenue"></c2-chart-series>
+  </c2-bar-chart>
+</div>

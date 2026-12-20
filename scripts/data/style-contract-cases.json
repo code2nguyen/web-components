@@ -426,6 +426,71 @@
       "dimensions": [{ "target": "c2-table", "width": "480px" }]
     },
     {
+      "id": "table-inline-and-grouped-headers",
+      "tag": "c2-table",
+      "fixture": "<c2-table inline-filters filterable header-groups='[{\"id\":\"sales\",\"label\":\"Sales\"}]' rows='[{\"name\":\"Ada\",\"amount\":10}]'><c2-table-column field=\"name\" filter-type=\"text\"></c2-table-column><c2-table-column field=\"amount\" header-group=\"sales\" filter-type=\"number\"></c2-table-column></c2-table>",
+      "settledWhen": "c2-table .row--inline-filter",
+      "modules": ["/packages/components/table/src/table.ts", "/packages/components/table/src/table-column.ts"],
+      "dimensions": [
+        {
+          "target": "c2-table",
+          "width": "640px"
+        }
+      ]
+    },
+    {
+      "id": "group-table-inline-and-grouped-headers",
+      "tag": "c2-group-table",
+      "fixture": "<c2-group-table inline-filters filterable header-groups='[{\"id\":\"sales\",\"label\":\"Sales\"}]' rows='[{\"name\":\"Ada\",\"amount\":10}]'><c2-table-column field=\"name\" filter-type=\"text\"></c2-table-column><c2-table-column field=\"amount\" header-group=\"sales\" filter-type=\"number\"></c2-table-column></c2-group-table>",
+      "settledWhen": "c2-group-table .row--inline-filter",
+      "modules": ["/packages/components/table/src/group-table.ts", "/packages/components/table/src/table-column.ts"],
+      "dimensions": [
+        {
+          "target": "c2-group-table",
+          "width": "640px"
+        }
+      ]
+    },
+    {
+      "id": "tree-table-inline-and-grouped-headers",
+      "tag": "c2-tree-table",
+      "fixture": "<c2-tree-table inline-filters filterable header-groups='[{\"id\":\"sales\",\"label\":\"Sales\"}]' rows='[{\"name\":\"Ada\",\"amount\":10}]'><c2-table-column field=\"name\" filter-type=\"text\"></c2-table-column><c2-table-column field=\"amount\" header-group=\"sales\" filter-type=\"number\"></c2-table-column></c2-tree-table>",
+      "settledWhen": "c2-tree-table .row--inline-filter",
+      "modules": ["/packages/components/table/src/tree-table.ts", "/packages/components/table/src/table-column.ts"],
+      "dimensions": [
+        {
+          "target": "c2-tree-table",
+          "width": "640px"
+        }
+      ]
+    },
+    {
+      "id": "flowsheet-inline-and-grouped-headers",
+      "tag": "c2-flowsheet",
+      "fixture": "<c2-flowsheet inline-filters filterable header-groups='[{\"id\":\"sales\",\"label\":\"Sales\"}]' rows='[{\"name\":\"Ada\",\"amount\":10}]'><c2-table-column field=\"name\" filter-type=\"text\"></c2-table-column><c2-table-column field=\"amount\" header-group=\"sales\" filter-type=\"number\"></c2-table-column></c2-flowsheet>",
+      "settledWhen": "c2-flowsheet .row--inline-filter",
+      "modules": ["/packages/components/table/src/flowsheet.ts", "/packages/components/table/src/table-column.ts"],
+      "dimensions": [
+        {
+          "target": "c2-flowsheet",
+          "width": "640px"
+        }
+      ]
+    },
+    {
+      "id": "allocation-grid-inline-and-grouped-headers",
+      "tag": "c2-allocation-grid",
+      "fixture": "<c2-allocation-grid inline-filters filterable header-groups='[{\"id\":\"sales\",\"label\":\"Sales\"}]' rows='[{\"name\":\"Ada\",\"amount\":10}]'><c2-table-column field=\"name\" filter-type=\"text\"></c2-table-column><c2-table-column field=\"amount\" header-group=\"sales\" filter-type=\"number\"></c2-table-column></c2-allocation-grid>",
+      "settledWhen": "c2-allocation-grid .row--inline-filter",
+      "modules": ["/packages/components/table/src/allocation-grid.ts", "/packages/components/table/src/table-column.ts"],
+      "dimensions": [
+        {
+          "target": "c2-allocation-grid",
+          "width": "640px"
+        }
+      ]
+    },
+    {
       "id": "table-grouped-two-levels",
       "tag": "c2-group-table",
       "fixture": "<c2-group-table row-key=\"id\" group-by=\"team,status\" rows='[{\"id\":\"1\",\"name\":\"Ada\",\"team\":\"Analytics\",\"status\":\"Open\"},{\"id\":\"2\",\"name\":\"Grace\",\"team\":\"Analytics\",\"status\":\"Closed\"},{\"id\":\"3\",\"name\":\"Alan\",\"team\":\"Research\",\"status\":\"Open\"}]'><c2-table-column field=\"name\" header=\"Name\"></c2-table-column><c2-table-column field=\"status\" header=\"Status\"></c2-table-column></c2-group-table>",
@@ -6528,6 +6593,396 @@
       "target": "c2-table",
       "assertion": "computed-style",
       "declaration": "background-color",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "table-filter-input-height-base",
+      "tag": "c2-table",
+      "name": "--c2-table__filter-input--height",
+      "context": "table-inline-and-grouped-headers",
+      "state": "base",
+      "value": "34px",
+      "target": "c2-table .row--inline-filter input",
+      "assertion": "computed-style",
+      "declaration": "height",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "table-filter-input-border-base",
+      "tag": "c2-table",
+      "name": "--c2-table__filter-input--border",
+      "context": "table-inline-and-grouped-headers",
+      "state": "base",
+      "value": "3px solid rgb(231, 17, 73)",
+      "target": "c2-table .row--inline-filter input",
+      "assertion": "computed-style",
+      "declaration": "border",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "table-filter-input-border-radius-base",
+      "tag": "c2-table",
+      "name": "--c2-table__filter-input--border-radius",
+      "context": "table-inline-and-grouped-headers",
+      "state": "base",
+      "value": "13px",
+      "target": "c2-table .row--inline-filter input",
+      "assertion": "computed-style",
+      "declaration": "border-radius",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "table-filter-input-padding-base",
+      "tag": "c2-table",
+      "name": "--c2-table__filter-input--padding",
+      "context": "table-inline-and-grouped-headers",
+      "state": "base",
+      "value": "0px 13px",
+      "target": "c2-table .row--inline-filter input",
+      "assertion": "computed-style",
+      "declaration": "padding",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "table-inline-filter-height-base",
+      "tag": "c2-table",
+      "name": "--c2-table__inline-filter--height",
+      "context": "table-inline-and-grouped-headers",
+      "state": "base",
+      "value": "48px",
+      "target": "c2-table .row--inline-filter",
+      "assertion": "computed-style",
+      "declaration": "height",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "table-header-group-height-base",
+      "tag": "c2-table",
+      "name": "--c2-table__header-group--height",
+      "context": "table-inline-and-grouped-headers",
+      "state": "base",
+      "value": "48px",
+      "target": "c2-table .row--header-group",
+      "assertion": "computed-style",
+      "declaration": "height",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "group-table-filter-input-height-base",
+      "tag": "c2-group-table",
+      "name": "--c2-table__filter-input--height",
+      "context": "group-table-inline-and-grouped-headers",
+      "state": "base",
+      "value": "34px",
+      "target": "c2-group-table .row--inline-filter input",
+      "assertion": "computed-style",
+      "declaration": "height",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "group-table-filter-input-border-base",
+      "tag": "c2-group-table",
+      "name": "--c2-table__filter-input--border",
+      "context": "group-table-inline-and-grouped-headers",
+      "state": "base",
+      "value": "3px solid rgb(231, 17, 73)",
+      "target": "c2-group-table .row--inline-filter input",
+      "assertion": "computed-style",
+      "declaration": "border",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "group-table-filter-input-border-radius-base",
+      "tag": "c2-group-table",
+      "name": "--c2-table__filter-input--border-radius",
+      "context": "group-table-inline-and-grouped-headers",
+      "state": "base",
+      "value": "13px",
+      "target": "c2-group-table .row--inline-filter input",
+      "assertion": "computed-style",
+      "declaration": "border-radius",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "group-table-filter-input-padding-base",
+      "tag": "c2-group-table",
+      "name": "--c2-table__filter-input--padding",
+      "context": "group-table-inline-and-grouped-headers",
+      "state": "base",
+      "value": "0px 13px",
+      "target": "c2-group-table .row--inline-filter input",
+      "assertion": "computed-style",
+      "declaration": "padding",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "group-table-inline-filter-height-base",
+      "tag": "c2-group-table",
+      "name": "--c2-table__inline-filter--height",
+      "context": "group-table-inline-and-grouped-headers",
+      "state": "base",
+      "value": "48px",
+      "target": "c2-group-table .row--inline-filter",
+      "assertion": "computed-style",
+      "declaration": "height",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "group-table-header-group-height-base",
+      "tag": "c2-group-table",
+      "name": "--c2-table__header-group--height",
+      "context": "group-table-inline-and-grouped-headers",
+      "state": "base",
+      "value": "48px",
+      "target": "c2-group-table .row--header-group",
+      "assertion": "computed-style",
+      "declaration": "height",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "tree-table-filter-input-height-base",
+      "tag": "c2-tree-table",
+      "name": "--c2-table__filter-input--height",
+      "context": "tree-table-inline-and-grouped-headers",
+      "state": "base",
+      "value": "34px",
+      "target": "c2-tree-table .row--inline-filter input",
+      "assertion": "computed-style",
+      "declaration": "height",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "tree-table-filter-input-border-base",
+      "tag": "c2-tree-table",
+      "name": "--c2-table__filter-input--border",
+      "context": "tree-table-inline-and-grouped-headers",
+      "state": "base",
+      "value": "3px solid rgb(231, 17, 73)",
+      "target": "c2-tree-table .row--inline-filter input",
+      "assertion": "computed-style",
+      "declaration": "border",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "tree-table-filter-input-border-radius-base",
+      "tag": "c2-tree-table",
+      "name": "--c2-table__filter-input--border-radius",
+      "context": "tree-table-inline-and-grouped-headers",
+      "state": "base",
+      "value": "13px",
+      "target": "c2-tree-table .row--inline-filter input",
+      "assertion": "computed-style",
+      "declaration": "border-radius",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "tree-table-filter-input-padding-base",
+      "tag": "c2-tree-table",
+      "name": "--c2-table__filter-input--padding",
+      "context": "tree-table-inline-and-grouped-headers",
+      "state": "base",
+      "value": "0px 13px",
+      "target": "c2-tree-table .row--inline-filter input",
+      "assertion": "computed-style",
+      "declaration": "padding",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "tree-table-inline-filter-height-base",
+      "tag": "c2-tree-table",
+      "name": "--c2-table__inline-filter--height",
+      "context": "tree-table-inline-and-grouped-headers",
+      "state": "base",
+      "value": "48px",
+      "target": "c2-tree-table .row--inline-filter",
+      "assertion": "computed-style",
+      "declaration": "height",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "tree-table-header-group-height-base",
+      "tag": "c2-tree-table",
+      "name": "--c2-table__header-group--height",
+      "context": "tree-table-inline-and-grouped-headers",
+      "state": "base",
+      "value": "48px",
+      "target": "c2-tree-table .row--header-group",
+      "assertion": "computed-style",
+      "declaration": "height",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "flowsheet-filter-input-height-base",
+      "tag": "c2-flowsheet",
+      "name": "--c2-table__filter-input--height",
+      "context": "flowsheet-inline-and-grouped-headers",
+      "state": "base",
+      "value": "34px",
+      "target": "c2-flowsheet .row--inline-filter input",
+      "assertion": "computed-style",
+      "declaration": "height",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "flowsheet-filter-input-border-base",
+      "tag": "c2-flowsheet",
+      "name": "--c2-table__filter-input--border",
+      "context": "flowsheet-inline-and-grouped-headers",
+      "state": "base",
+      "value": "3px solid rgb(231, 17, 73)",
+      "target": "c2-flowsheet .row--inline-filter input",
+      "assertion": "computed-style",
+      "declaration": "border",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "flowsheet-filter-input-border-radius-base",
+      "tag": "c2-flowsheet",
+      "name": "--c2-table__filter-input--border-radius",
+      "context": "flowsheet-inline-and-grouped-headers",
+      "state": "base",
+      "value": "13px",
+      "target": "c2-flowsheet .row--inline-filter input",
+      "assertion": "computed-style",
+      "declaration": "border-radius",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "flowsheet-filter-input-padding-base",
+      "tag": "c2-flowsheet",
+      "name": "--c2-table__filter-input--padding",
+      "context": "flowsheet-inline-and-grouped-headers",
+      "state": "base",
+      "value": "0px 13px",
+      "target": "c2-flowsheet .row--inline-filter input",
+      "assertion": "computed-style",
+      "declaration": "padding",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "flowsheet-inline-filter-height-base",
+      "tag": "c2-flowsheet",
+      "name": "--c2-table__inline-filter--height",
+      "context": "flowsheet-inline-and-grouped-headers",
+      "state": "base",
+      "value": "48px",
+      "target": "c2-flowsheet .row--inline-filter",
+      "assertion": "computed-style",
+      "declaration": "height",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "flowsheet-header-group-height-base",
+      "tag": "c2-flowsheet",
+      "name": "--c2-table__header-group--height",
+      "context": "flowsheet-inline-and-grouped-headers",
+      "state": "base",
+      "value": "48px",
+      "target": "c2-flowsheet .row--header-group",
+      "assertion": "computed-style",
+      "declaration": "height",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "allocation-grid-filter-input-height-base",
+      "tag": "c2-allocation-grid",
+      "name": "--c2-table__filter-input--height",
+      "context": "allocation-grid-inline-and-grouped-headers",
+      "state": "base",
+      "value": "34px",
+      "target": "c2-allocation-grid .row--inline-filter input",
+      "assertion": "computed-style",
+      "declaration": "height",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "allocation-grid-filter-input-border-base",
+      "tag": "c2-allocation-grid",
+      "name": "--c2-table__filter-input--border",
+      "context": "allocation-grid-inline-and-grouped-headers",
+      "state": "base",
+      "value": "3px solid rgb(231, 17, 73)",
+      "target": "c2-allocation-grid .row--inline-filter input",
+      "assertion": "computed-style",
+      "declaration": "border",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "allocation-grid-filter-input-border-radius-base",
+      "tag": "c2-allocation-grid",
+      "name": "--c2-table__filter-input--border-radius",
+      "context": "allocation-grid-inline-and-grouped-headers",
+      "state": "base",
+      "value": "13px",
+      "target": "c2-allocation-grid .row--inline-filter input",
+      "assertion": "computed-style",
+      "declaration": "border-radius",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "allocation-grid-filter-input-padding-base",
+      "tag": "c2-allocation-grid",
+      "name": "--c2-table__filter-input--padding",
+      "context": "allocation-grid-inline-and-grouped-headers",
+      "state": "base",
+      "value": "0px 13px",
+      "target": "c2-allocation-grid .row--inline-filter input",
+      "assertion": "computed-style",
+      "declaration": "padding",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "allocation-grid-inline-filter-height-base",
+      "tag": "c2-allocation-grid",
+      "name": "--c2-table__inline-filter--height",
+      "context": "allocation-grid-inline-and-grouped-headers",
+      "state": "base",
+      "value": "48px",
+      "target": "c2-allocation-grid .row--inline-filter",
+      "assertion": "computed-style",
+      "declaration": "height",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "allocation-grid-header-group-height-base",
+      "tag": "c2-allocation-grid",
+      "name": "--c2-table__header-group--height",
+      "context": "allocation-grid-inline-and-grouped-headers",
+      "state": "base",
+      "value": "48px",
+      "target": "c2-allocation-grid .row--header-group",
+      "assertion": "computed-style",
+      "declaration": "height",
       "browsers": ["chromium"],
       "reset": "remove-property"
     },

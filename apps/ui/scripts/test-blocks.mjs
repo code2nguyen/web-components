@@ -45,7 +45,22 @@ async function build(target, folder, block) {
     })
   const framework = target === 'next' ? 'react' : target
   const path = `blocks/${block}/${framework}.json`
-  const { files } = JSON.parse(readFileSync(join(ui, 'dist', path), 'utf8'))
+  const files =
+    block === 'table-integration'
+      ? [
+          ['model.ts', 'model.ts.txt'],
+          target === 'react'
+            ? [`${name}.tsx`, 'react.tsx.txt']
+            : target === 'vue'
+              ? [`${name}.vue`, 'vue.vue.txt']
+              : target === 'angular'
+                ? [`${block}.component.ts`, 'angular.component.ts.txt']
+                : [`${name}.svelte`, 'svelte.svelte.txt'],
+        ].map(([filename, fixture]) => {
+          const source = readFileSync(join(ui, 'scripts/fixtures/table-integration', fixture), 'utf8')
+          return { filename, source, revision: createHash('sha256').update(source).digest('hex') }
+        })
+      : JSON.parse(readFileSync(join(ui, 'dist', path), 'utf8')).files
   write('package.json', JSON.stringify({ name: 'block-test', type: 'module', private: true }))
   write('tsconfig.json', JSON.stringify(config))
   write('src/style.d.ts', "declare module '*.css'")
@@ -106,12 +121,14 @@ async function build(target, folder, block) {
           `import {createApp} from 'vue'
        import Block from './${name}.vue'
        ${
-         block === 'agent-workspace'
-           ? useHost
-             ? `import { shallowRef, h } from 'vue'\n${hostImport}\nconst state=shallowRef(initialHostState())\nconst onAction=createHostAction(next=>state.value=next)\ncreateApp({setup:()=>()=>h(Block,{state:state.value,onAction})}).mount('#app')`
-             : `createApp(Block).mount('#app')`
-           : block === 'validated-signup'
-             ? `
+         block === 'chart-from-table' || block === 'table-integration'
+           ? `createApp(Block).mount('#app')`
+           : block === 'agent-workspace'
+             ? useHost
+               ? `import { shallowRef, h } from 'vue'\n${hostImport}\nconst state=shallowRef(initialHostState())\nconst onAction=createHostAction(next=>state.value=next)\ncreateApp({setup:()=>()=>h(Block,{state:state.value,onAction})}).mount('#app')`
+               : `createApp(Block).mount('#app')`
+             : block === 'validated-signup'
+               ? `
        let attempts = 0
        createApp(Block, {
          loginUrl: '/team/login',
@@ -121,8 +138,8 @@ async function build(target, folder, block) {
            if (values.email !== 'new@example.com') throw new Error('Wrong email')
          }
        }).mount('#app')`
-             : block === 'broker-chatroom'
-               ? `
+               : block === 'broker-chatroom'
+                 ? `
        let firstId: string | undefined
        createApp(Block, {
          async onSend(message: {id:string, type:string}) {
@@ -133,8 +150,8 @@ async function build(target, folder, block) {
            if (message.type === 'text' && message.id !== firstId) throw new Error('Wrong retry')
          }
        }).mount('#app')`
-               : block === 'chat'
-                 ? `
+                 : block === 'chat'
+                   ? `
        let failedId: string | undefined
        createApp(Block, {
          async onSend(message: {id:string}, signal: AbortSignal) {
@@ -146,7 +163,7 @@ async function build(target, folder, block) {
            return {id: 'reply', text: 'Received', mine: false, time: '10:32'}
          }
        }).mount('#app')`
-                 : `
+                   : `
        // Exercise the same integration an agent would make with an existing service.
        let first = true
        createApp(Block, {
@@ -527,6 +544,78 @@ async function checkAgentWorkspace(page, target) {
   await expect(panel.locator('c2-chat-message[align="right"]')).toHaveCount(1)
 }
 
+async function checkChartFromTable(page, target) {
+  const root = page.locator('.chart-from-table').first()
+  const table = root.locator('c2-table')
+  const chart = root.locator('c2-bar-chart')
+  const status = root.locator('[data-chart-status]')
+  const scope = root.locator('c2-select')
+  async function choose(value) {
+    await scope.locator('button#button').click()
+    await scope.locator(`c2-list-item[value="${value}"]`).click()
+  }
+  await expect(status).toHaveText('6 records')
+  await expect(chart).toHaveJSProperty('data', [
+    { region: 'Americas', amount: 3000 },
+    { region: 'Asia Pacific', amount: 2300 },
+    { region: 'Europe', amount: 2100 },
+  ])
+  await table.locator('.row--body[data-row-key="1"] c2-checkbox').click()
+  await choose('selected')
+  await expect(status).toHaveText('1 record')
+  await expect(chart).toHaveJSProperty('data', [{ region: 'Europe', amount: 1200 }])
+  await table.locator('.row--body[data-row-key="2"] c2-checkbox').click()
+  await expect(chart).toHaveJSProperty('data', [{ region: 'Europe', amount: 2100 }])
+  await choose('filtered')
+  await table.evaluate((element) => element.setSearch('Brio'))
+  await expect(status).toHaveText('1 record')
+  await expect(chart).toHaveJSProperty('data', [{ region: 'Europe', amount: 900 }])
+  await table.evaluate((element) => element.clearSelection())
+  await choose('selected')
+  await expect(status).toHaveText('No records for this view.')
+  await expect(chart).toHaveJSProperty('data', [])
+  await table.evaluate((element) => {
+    const read = element.getExportData.bind(element)
+    element.getExportData = () => {
+      element.getExportData = read
+      return Promise.reject(new Error('Offline'))
+    }
+  })
+  await choose('filtered')
+  await expect(status).toContainText('Could not read')
+  await root.getByRole('button', { name: 'Retry' }).click()
+  await expect(status).toHaveText('1 record')
+  if (target === 'astro') await expect(page.locator('.chart-from-table').last().locator('[data-chart-status]')).toHaveText('6 records')
+}
+
+async function checkTableIntegration(page) {
+  const table = page.locator('c2-table')
+  const row = (key) => table.locator(`.row--body[data-row-key="${key}"]`)
+  await expect(table.getByRole('grid')).toHaveAttribute('aria-rowcount', '302')
+  await expect(row('0').getByRole('gridcell', { name: /Framework content Ticket 0/ })).toBeVisible()
+  await table.getByRole('button', { name: 'Open only' }).click()
+  await expect(table.getByRole('grid')).toHaveAttribute('aria-rowcount', '152')
+  await expect(row('1')).toHaveCount(0)
+  await table.getByRole('button', { name: 'Filter Status' }).click()
+  await table.getByRole('button', { name: 'Closed only' }).click()
+  await expect(row('1').getByRole('gridcell', { name: /Framework content Ticket 1/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await table.evaluate((element) => element.scrollToIndex(80))
+  await expect(row('161').getByRole('gridcell', { name: /Framework content Ticket 161/ })).toBeVisible()
+  await expect
+    .poll(() =>
+      table.evaluate((element) => {
+        const slots = [...element.querySelectorAll('[data-slot-row]')].map((child) => child.slot).sort()
+        const expected = element.renderedRange.rows.map(({ line }) => `cell:${line}:description`).sort()
+        return slots.length < 45 && JSON.stringify(slots) === JSON.stringify(expected)
+      }),
+    )
+    .toBe(true)
+  await table.getByRole('button', { name: 'Clear status' }).click()
+  await expect(table.getByRole('grid')).toHaveAttribute('aria-rowcount', '302')
+  await expect(row('0').getByRole('gridcell', { name: /Framework content Ticket 0/ })).toBeVisible()
+}
+
 async function check(browser, root, target, block) {
   const page = await browser.newPage()
   page.setDefaultTimeout(5000)
@@ -546,19 +635,31 @@ async function check(browser, root, target, block) {
       const html = readFileSync(join(root, 'index.html'), 'utf8')
       expect(html).toContain('<astro-island')
       expect(html).toContain(
-        block === 'agent-workspace'
-          ? 'Release assistant'
-          : block === 'validated-signup'
-            ? 'Create your account'
-            : block === 'notification-settings'
-              ? 'Weekly digest'
-              : 'Maya Chen',
+        block === 'chart-from-table'
+          ? 'Revenue by region'
+          : block === 'agent-workspace'
+            ? 'Release assistant'
+            : block === 'validated-signup'
+              ? 'Create your account'
+              : block === 'notification-settings'
+                ? 'Weekly digest'
+                : 'Maya Chen',
       )
       expect(html).toContain('shadowrootmode="open"')
     }
     await page.goto('https://consumer.test/')
     // Both server-rendered islands expose controls before the client attaches their listeners.
     if (target === 'astro') await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
+    if (block === 'chart-from-table') {
+      await checkChartFromTable(page, target)
+      expect(errors).toEqual([])
+      return
+    }
+    if (block === 'table-integration') {
+      await checkTableIntegration(page)
+      expect(errors).toEqual([])
+      return
+    }
     if (block === 'agent-workspace') {
       await checkAgentWorkspace(page, target)
       expect(errors).toEqual([])
@@ -621,9 +722,10 @@ async function check(browser, root, target, block) {
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
 try {
-  for (const block of ['agent-workspace', 'validated-signup', 'broker-chatroom', 'chat', 'notification-settings']) {
+  for (const block of ['table-integration', 'chart-from-table', 'agent-workspace', 'validated-signup', 'broker-chatroom', 'chat', 'notification-settings']) {
     if (process.env.BLOCK && process.env.BLOCK !== block) continue
     for (const target of Object.keys(fixtures)) {
+      if (block === 'table-integration' && !['react', 'vue', 'angular', 'svelte'].includes(target)) continue
       if (process.argv.length > 2 && !process.argv.slice(2).includes(target)) continue
       const dir = mkdtempSync(join(realpathSync(tmpdir()), 'c2n-block-'))
       console.log('Checking ' + block + ' ' + target)

@@ -8,8 +8,9 @@
 ---
 
 <script>
-  import type { Table, TableRow } from '@c2n/components/table'
+  import type { Table, TableRow, TableRowsRequest, TableViewState, TableExportOptions, TableRemoteGroup, TableRemoteGroupsResult } from '@c2n/components/table'
   import type { TreeTable } from '@c2n/components/table/tree-table'
+  import type { GroupTable } from '@c2n/components/table/group-table'
   import type { Flowsheet } from '@c2n/components/table/flowsheet'
   import type { TableColumn } from '@c2n/components/table/table-column'
   import type { DurationInput } from '@c2n/components/duration-input'
@@ -24,6 +25,14 @@
   import '@c2n/components/duration-input'
   import '@c2n/components/autocomplete'
   import '@c2n/components/button'
+  import '@c2n/components/search-field'
+  import '@c2n/components/filter-builder'
+  import '@c2n/components/menu'
+  import type { SearchField } from '@c2n/components/search-field'
+  import type { FilterBuilder } from '@c2n/components/filter-builder'
+  import type { Menu, MenuItem } from '@c2n/components/menu'
+  import { html } from 'lit'
+  import { compileFilterCondition, compileFilterGroup } from '@c2n/core/filter-model.js'
   import { addTranslations } from '@c2n/core/localize.js'
 
   addTranslations({
@@ -395,7 +404,8 @@
       allocations: Object.fromEntries(weeks.map((week, offset) => [week, 24 + ((index * 7 + offset * 5) % 24)])),
     }))
     table.dataSource = {
-      getRows: ({ start, count }) => new Promise((resolve) => setTimeout(() => resolve({ rows: people.slice(start, start + count), total: people.length }), 600)),
+      getRows: ({ start, count }) =>
+        new Promise((resolve) => setTimeout(() => resolve({ rows: people.slice(start, start + count), total: people.length }), 600)),
     }
   }
 
@@ -406,7 +416,382 @@
       if (!status) return
       const { value, scope } = event.detail
       status.textContent =
-        value.length === 0 ? 'No invoices selected' : scope === 'all' ? `All ${value.length} invoices selected` : scope === 'page' ? `${value.length} invoices on this page selected` : `${value.length} selected`
+        value.length === 0
+          ? 'No invoices selected'
+          : scope === 'all'
+            ? `All ${value.length} invoices selected`
+            : scope === 'page'
+              ? `${value.length} invoices on this page selected`
+              : `${value.length} selected`
+    })
+  }
+
+  function filterSearch(table: Table) {
+    const search = table.querySelector<SearchField>('[data-action="search"]')
+    search?.addEventListener('search', (event) => table.setSearch(event.detail.value))
+    return search
+  }
+
+  function advancedFilters(table: Table) {
+    const search = filterSearch(table)
+    const builder = table.querySelector<FilterBuilder>('c2-filter-builder')
+    builder?.addEventListener('filter-change', (event) => table.setAdvancedFilter(event.detail.value))
+    action(table, 'clear-filters')?.addEventListener('click', () => {
+      table.clearFilters()
+      if (search) search.value = ''
+      if (builder) builder.value = { op: 'and', rules: [] }
+    })
+    const chips = table.querySelector('[data-filter-chips]')
+    table.addEventListener('filter-change', () => {
+      if (!chips) return
+      chips.replaceChildren(
+        ...Object.entries(table.filters).map(([field, filter]) => {
+          const chip = document.createElement('c2-button')
+          chip.textContent = `${field}: ${filter.include?.join(', ') || filter.exclude?.join(', ') || 'Filtered'} ×`
+          chip.addEventListener('click', () => table.clearColumnFilter(field))
+          return chip
+        }),
+      )
+    })
+  }
+
+  function customFilters(table: Table) {
+    const highValue = { conditions: [{ operator: 'gte', type: 'number' as const, value: 1000 }] }
+    const customer = table.querySelector<TableColumn>('c2-table-column[field="customer"]')
+    const normalize = (value: unknown) => String(value ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+    if (customer) customer.filterPredicate = ({ value, condition }) => (condition.operator === 'contains' ? normalize(value).includes(normalize(condition.value)) : undefined)
+    action(table, 'high-value')?.addEventListener('click', () => table.setColumnFilter('amount', highValue))
+    action(table, 'clear-filters')?.addEventListener('click', () => table.clearFilters())
+    table
+      .querySelectorAll('[data-action="open-only"]')
+      .forEach((button) => button.addEventListener('click', () => table.setColumnFilter('status', { include: ['Open'] })))
+    action(table, 'paid-only')?.addEventListener('click', () => table.setColumnFilter('status', { include: ['Paid'] }))
+    action(table, 'all-statuses')?.addEventListener('click', () => table.clearColumnFilter('status'))
+    const column = table.querySelector<TableColumn>('c2-table-column[field="amount"]')
+    if (!column) return
+    column.renderFilter = ({ apply, clear }) =>
+      html`<c2-button @click=${() => apply(highValue)}>At least $1,000</c2-button><c2-button @click=${clear}>All amounts</c2-button>`
+    column.renderInlineFilter = ({ apply, filter }) =>
+      html`<c2-button @click=${() => apply(filter ? undefined : highValue)}>${filter ? 'All amounts' : '$1,000+'}</c2-button>`
+  }
+
+  function remoteFilters(table: Table) {
+    const customers = ['Acme', 'Brio Labs', 'Kiwi Freight', 'Arbor Studio', 'Nordlys AS', 'Tessera', 'Lumen Health', 'Pine & Co', 'Halcyon']
+    const rows = customers.map((customer, i) => ({ id: String(i), customer, status: ['Open', 'Paid', 'Overdue'][i % 3], amount: 450 + i * 320 }))
+    const matching = ({
+      filters,
+      search = '',
+      searchColumns = ['customer', 'status', 'amount'],
+      advancedFilter,
+    }: Pick<TableRowsRequest, 'filters' | 'search' | 'searchColumns' | 'advancedFilter'>) => {
+      const read = (row: TableRow, field: string) => row[field]
+      const advanced =
+        advancedFilter &&
+        compileFilterGroup<TableRow>(advancedFilter, (rule) => {
+          const test = compileFilterCondition(rule, rule.field === 'amount' ? 'number' : 'text')
+          return (row) => test(read(row, rule.field))
+        })
+      return rows.filter(
+        (row) =>
+          search
+            .toLowerCase()
+            .split(/\s+/)
+            .every((word) => searchColumns.some((field) => String(read(row, field)).toLowerCase().includes(word))) &&
+          (!advanced || advanced(row)) &&
+          Object.entries(filters).every(([field, filter]) => {
+            const value = read(row, field)
+            const text = String(value ?? '')
+            if ((filter.include?.length && !filter.include.includes(text)) || filter.exclude?.includes(text)) return false
+            const results = filter.conditions?.map((condition) =>
+              compileFilterCondition(condition, condition.type ?? (field === 'amount' ? 'number' : 'text'))(value),
+            )
+            return !results?.length || (filter.op === 'or' ? results.some(Boolean) : results.every(Boolean))
+          }),
+      )
+    }
+    table.dataSource = {
+      async getRows(request) {
+        await new Promise((resolve) => setTimeout(resolve, 350))
+        const result = matching(request)
+        return { rows: result.slice(request.start, request.start + request.count), total: result.length }
+      },
+      async getFilterValues(request) {
+        await new Promise((resolve) => setTimeout(resolve, 300))
+        request.signal.throwIfAborted()
+        const counts = new Map<string, number>()
+        for (const row of matching({
+          filters: request.filters,
+          search: request.rowSearch,
+          searchColumns: request.searchColumns,
+          advancedFilter: request.advancedFilter,
+        })) {
+          const value = String((row as TableRow)[request.field] ?? '')
+          if (value.toLowerCase().includes(request.search.toLowerCase())) counts.set(value, (counts.get(value) ?? 0) + 1)
+        }
+        return [...counts].map(([value, count]) => ({ value, count }))
+      },
+    }
+    filterSearch(table)
+  }
+
+  function remoteGrouping(table: GroupTable) {
+    const rows: TableRow[] = [
+      { id: '1', customer: 'Acme', region: 'Americas', status: 'Open', amount: 1250 },
+      { id: '2', customer: 'Brio', region: 'Americas', status: 'Locked', amount: 860 },
+      { id: '3', customer: 'Cedar', region: 'Asia Pacific', status: 'Open', amount: 480 },
+      { id: '4', customer: 'Delta', region: 'Asia Pacific', status: 'Open', amount: 1740 },
+      { id: '5', customer: 'Ember', region: 'Europe', status: 'Open', amount: 2150 },
+      { id: '6', customer: 'Fjord', region: 'Europe', status: 'Locked', amount: 940 },
+      { id: '7', customer: 'Grove', region: 'Europe', status: 'Open', amount: 730 },
+    ]
+    const eligible = (list: TableRow[]) => list.filter((row) => row.status !== 'Locked').map((row) => String(row.id))
+    const summary = (list: TableRow[]) => ({ amount: list.reduce((sum, row) => sum + Number(row.amount), 0) })
+    const result = (query: Omit<TableRowsRequest, 'start' | 'count'>): TableRemoteGroupsResult & { rows: TableRow[] } => {
+      const filtered = rows.filter(
+        (row) =>
+          !query.search ||
+          (query.searchColumns ?? ['customer', 'region', 'status']).some((field) =>
+            String(row[field] ?? '')
+              .toLowerCase()
+              .includes(query.search!.toLowerCase()),
+          ),
+      )
+      const sorted = [...filtered].sort((a, b) => {
+        for (const { field, direction } of query.sort) {
+          const left = a[field],
+            right = b[field]
+          const order = typeof left === 'number' && typeof right === 'number' ? left - right : String(left).localeCompare(String(right))
+          if (order) return direction === 'desc' ? -order : order
+        }
+        return 0
+      })
+      const ordered: TableRow[] = []
+      const levels = query.groupBy ?? []
+      const build = (list: TableRow[], level: number, parent = ''): TableRemoteGroup[] => {
+        const { field, sort } = levels[level]
+        const buckets = new Map<string, TableRow[]>()
+        for (const row of list) {
+          const key = String(row[field] ?? '')
+          const bucket = buckets.get(key) ?? []
+          bucket.push(row)
+          buckets.set(key, bucket)
+        }
+        return [...buckets]
+          .sort(([a], [b]) => (sort === 'desc' ? b.localeCompare(a) : a.localeCompare(b)))
+          .map(([value, entries]) => {
+            const key = `${parent}${field}=${encodeURIComponent(value)}`
+            const start = ordered.length
+            const selectableKeys = eligible(entries)
+            const children = level + 1 < levels.length ? build(entries, level + 1, `${key}/`) : undefined
+            if (!children) ordered.push(...entries)
+            return {
+              key,
+              field,
+              value,
+              start,
+              count: entries.length,
+              selectableCount: selectableKeys.length,
+              selectableKeys,
+              summary: summary(entries),
+              children,
+            }
+          })
+      }
+      const groups = levels.length ? build(sorted, 0) : []
+      return { groups, total: filtered.length, summary: summary(filtered), rows: levels.length ? ordered : sorted }
+    }
+    table.dataSource = {
+      async getGroups(request) {
+        await new Promise((resolve) => setTimeout(resolve, 450))
+        request.signal.throwIfAborted()
+        const { rows: _, ...metadata } = result(request)
+        return metadata
+      },
+      async getRows(request) {
+        await new Promise((resolve) => setTimeout(resolve, 220))
+        const response = result(request)
+        const block = response.rows.slice(request.start, request.start + request.count)
+        return { rows: block, total: response.total, selectableKeys: eligible(block) }
+      },
+      async exportRows(request) {
+        return request.scope === 'selected' ? rows.filter((row) => request.selectedKeys.includes(String(row.id))) : result(request).rows
+      },
+    }
+    filterSearch(table)
+  }
+
+  function managedColumns(table: Table) {
+    const chooser = table.querySelector<Menu>('[data-column-chooser]')
+    chooser?.addEventListener('menu-select', ({ detail }) => table.setColumnVisibility(detail.value, Boolean(detail.checked)))
+    const layout = table.querySelector<Menu>('[data-column-actions]')
+    layout?.addEventListener('menu-select', ({ detail }) => {
+      switch (detail.value) {
+        case 'pin':
+          table.pinColumn('customer', 'start')
+          break
+        case 'unpin':
+          table.pinColumn('customer', null)
+          break
+        case 'move':
+          table.moveColumn('orders', Math.max(0, table.resolvedColumns.findIndex((column) => column.field === 'orders') - 1))
+          break
+        case 'fit':
+          table.autoSizeColumns()
+          break
+        case 'viewport':
+          table.autoSizeColumns('viewport')
+          break
+        case 'reset':
+          table.resetColumns()
+          break
+      }
+    })
+    table.addEventListener('column-state-change', ({ detail }) => {
+      for (const item of chooser?.querySelectorAll<MenuItem>('c2-menu-item') ?? [])
+        item.checked = !detail.columns.find((column) => column.id === item.value)?.hidden
+    })
+  }
+
+  const defaultViews = new WeakMap<Table, TableViewState>()
+
+  async function savedViews(table: Table) {
+    const total = table.querySelector<TableColumn>('[column-id="total"]')
+    if (total) total.valueGetter = ({ row }) => amount(row.quantity) * amount(row.price)
+    await table.updateComplete
+    const all = defaultViews.get(table) ?? table.getState()
+    const highValue: TableViewState = {
+      ...all,
+      filters: { total: { conditions: [{ type: 'number', operator: 'gte', value: 500 }] } },
+      sort: [{ field: 'total', columnId: 'total', direction: 'desc' }],
+      columns: all.columns.map((column) => ({ ...column, hidden: column.id === 'quantity' })),
+    }
+    const key = 'c2n-gallery-table-saved-view'
+    const status = table.querySelector('[data-view-status]')
+    const announce = (message: string) => {
+      if (status) status.textContent = message
+    }
+    const read = (): TableViewState | undefined => {
+      try {
+        return JSON.parse(localStorage.getItem(key) ?? 'null') ?? undefined
+      } catch {
+        return undefined
+      }
+    }
+    table.querySelector<Menu>('[data-view-menu]')?.addEventListener('menu-select', ({ detail }) => {
+      switch (detail.value) {
+        case 'all':
+          table.setState(all)
+          announce('All orders')
+          break
+        case 'high':
+          table.setState(highValue)
+          announce('High value orders')
+          break
+        case 'save':
+          try {
+            localStorage.setItem(key, JSON.stringify(table.getState()))
+            announce('View saved')
+          } catch {
+            announce('View could not be saved')
+          }
+          break
+        case 'restore': {
+          const saved = read()
+          if (saved) {
+            table.setState(saved)
+            announce('Saved view restored')
+          } else announce('Save a view first')
+          break
+        }
+        case 'recreate': {
+          const saved = read()
+          if (!saved) {
+            announce('Save a view first')
+            break
+          }
+          const next = table.cloneNode(true) as Table
+          defaultViews.set(next, all)
+          next.setState(saved)
+          table.replaceWith(next)
+          next.querySelector('[data-view-status]')!.textContent = 'New table restored'
+          break
+        }
+      }
+    })
+    table.querySelector<Menu>('[data-export-menu]')?.addEventListener('menu-select', async ({ detail }) => {
+      const tsv = detail.value === 'tsv'
+      const options: TableExportOptions = { scope: detail.value === 'selected' ? 'selected' : 'filtered' }
+      const text = tsv ? await table.toTSV(options) : await table.toCSV(options)
+      const url = URL.createObjectURL(new Blob([text], { type: tsv ? 'text/tab-separated-values' : 'text/csv' }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `orders.${tsv ? 'tsv' : 'csv'}`
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      announce('Export ready')
+    })
+  }
+
+  function variableHeight(table: Table) {
+    const descriptions = [
+      'Confirm the delivery address.',
+      'Review the account history and check whether the previous payment was applied to the correct invoice.',
+      'Update the contact information for the new account owner.',
+      'Investigate the delayed shipment. The customer needs an updated delivery estimate and a confirmation once the replacement has been dispatched.',
+      'Verify the request against the support notes.',
+    ]
+    table.rows = Array.from({ length: 1000 }, (_, index) => ({
+      id: `T-${String(index + 1).padStart(3, '0')}`,
+      description: descriptions[index % descriptions.length],
+      status: ['Open', 'Review', 'Resolved'][index % 3],
+      updates: Array.from({ length: index % 4 + 1 }, (_, step) => descriptions[(index + step + 1) % descriptions.length]),
+    }))
+    table.expandedDetails = ['T-002']
+    table.renderDetail = ({ row }) => html`<div><strong>Recent updates</strong>${(row.updates as string[]).map((text) => html`<p style="margin:8px 0 0">${text}</p>`)}</div>`
+    table.querySelector('[data-jump-ticket]')?.addEventListener('click', () => table.scrollToIndex(749))
+  }
+
+  function variableHeightTree(table: TreeTable) {
+    const descriptions = [
+      'Confirm the requirements with the project owner.',
+      'Review the acceptance criteria and document any changes that affect the deployment schedule.',
+      'Verify the updated records and share the results with the project team.',
+      'Investigate the unresolved dependency. Coordinate with the upstream team and update the estimated delivery date when the issue has been resolved.',
+    ]
+    table.rows = Array.from({ length: 100 }, (_, project) => ({
+      id: `project-${project + 1}`,
+      name: `Project ${project + 1}`,
+      description: 'Delivery checklist',
+      status: 'Active',
+      children: Array.from({ length: 10 }, (_, task) => ({
+        id: `project-${project + 1}-task-${task + 1}`,
+        name: `Task ${task + 1}`,
+        description: descriptions[(project + task) % descriptions.length],
+        status: task % 3 === 0 ? 'Done' : 'Open',
+      })),
+    }))
+    action(table, 'jump-project')?.addEventListener('click', () => {
+      table.expandAll()
+      void table.updateComplete.then(() => table.scrollToIndex(74 * 11))
+    })
+  }
+
+  function wideTransactions(table: Table) {
+    const weeks = Array.from({ length: 52 }, (_, index) => `week${index + 1}`)
+    table.headerGroups = Array.from({ length: 13 }, (_, index) => ({ id: `period${index}`, label: `Weeks ${index * 4 + 1}–${index * 4 + 4}` }))
+    table.columns = [
+      { field: 'product', width: '160px', pinned: 'start' },
+      ...weeks.map((field, index) => ({ field, header: `Week ${index + 1}`, headerGroup: `period${Math.floor(index / 4)}`, width: '96px', align: 'end' as const })),
+      { field: 'total', header: 'Annual', width: '110px', pinned: 'end', align: 'end' },
+    ]
+    const products = ['Coffee', 'Tea', 'Chocolate', 'Oats', 'Rice', 'Pasta', 'Olive oil', 'Honey']
+    table.rows = Array.from({ length: 1000 }, (_, index) => {
+      const sales = weeks.map((_, week) => 20 + ((index * 17 + week * 31) % 400))
+      return { id: String(index), product: `${products[index % products.length]} ${Math.floor(index / products.length) + 1}`, ...Object.fromEntries(weeks.map((field, week) => [field, sales[week]])), total: sales.reduce((sum, value) => sum + value, 0) }
+    })
+    table.querySelector('[data-feed-update]')?.addEventListener('click', () => {
+      const current = table.rows[0]
+      table.applyRowTransaction({ update: [{ ...current, week1: Number(current.week1) + 25, total: Number(current.total) + 25 }] })
     })
   }
 
@@ -430,8 +815,18 @@
         if (table.dataset.tableExample === 'next-round') nextRound(table as Flowsheet)
         if (table.dataset.tableExample === 'goal-tree') goalTree(table)
         if (table.dataset.tableExample === 'gradebook') gradebook(table)
-      if (table.dataset.tableExample === 'bulk-select') bulkSelect(table)
-      if (table.dataset.tableExample === 'allocation-source') allocationSource(table)
+        if (table.dataset.tableExample === 'bulk-select') bulkSelect(table)
+        if (table.dataset.tableExample === 'allocation-source') allocationSource(table)
+        if (table.dataset.tableExample === 'advanced-filters') advancedFilters(table)
+        if (table.dataset.tableExample === 'custom-filters') customFilters(table)
+        if (table.dataset.tableExample === 'remote-filters') remoteFilters(table)
+        if (table.dataset.tableExample === 'remote-grouping') remoteGrouping(table as GroupTable)
+        if (table.dataset.tableExample === 'managed-columns') managedColumns(table)
+        if (table.dataset.tableExample === 'wide-transactions') wideTransactions(table)
+        if (table.dataset.tableExample === 'variable-height') variableHeight(table)
+        if (table.dataset.tableExample === 'variable-height-tree') variableHeightTree(table as TreeTable)
+        if (table.dataset.tableExample === 'eligible-rows') table.isRowSelectable = ({ row }) => row.status !== 'Locked'
+        if (table.dataset.tableExample === 'saved-views') void savedViews(table)
         if (table.dataset.tableExample === 'row-detail') {
           // A node rather than a Lit template: the panel is in the table's shadow root, so it is styled inline.
           table.renderDetail = ({ row }) => {

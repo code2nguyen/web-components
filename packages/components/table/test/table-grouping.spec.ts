@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { test, expect, props, accessible } from '../../../../tests/component-fixture'
+import type { GroupTable } from '../src/group-table'
 
 const ORDERS = [
   { id: 'o1', customer: 'Acme GmbH', region: 'EMEA', status: 'Paid', amount: 12400, qty: 16 },
@@ -347,4 +348,28 @@ test('group-by is ignored with a dataSource, with one warning', async ({ page, r
   await expect(table(page).locator('[part~="group-row"]')).toHaveCount(0)
   await expect(table(page).getByRole('row', { name: /Acme GmbH/ })).toHaveCount(1)
   expect(warnings.filter((text) => text.includes('group-by is ignored'))).toHaveLength(1)
+})
+
+test('keyed realtime transactions update large grouped views, rollups and selection together', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-group-table row-key="id" group-by="region" selection="multiple" virtual="always" style="width:620px;height:340px" aria-label="Grouped feed">
+    <c2-table-column field="id" width="100px" pinned="start"></c2-table-column><c2-table-column field="region" hidden></c2-table-column><c2-table-column field="amount" summary="sum" width="1fr"></c2-table-column>
+  </c2-group-table>`)
+  const result = await page.locator('c2-group-table').evaluate(async (element: GroupTable) => {
+    element.rows = Array.from({ length: 10_000 }, (_, index) => ({ id: String(index), region: index < 5000 ? 'A' : 'B', amount: 1 }))
+    element.value = ['0', '5000']
+    await element.updateComplete
+    element.applyRowTransaction({ update: [{ id: '0', region: 'B', amount: 10 }], remove: ['5000'], add: [{ id: 'new', region: 'A', amount: 4 }] })
+    await element.updateComplete
+    return {
+      groups: element.getGroups().map(({ value, count, summary }) => ({ value, count, amount: summary.amount })),
+      selected: element.getSelectedRows(),
+      mounted: element.shadowRoot!.querySelectorAll('.row--body').length,
+    }
+  })
+  expect(result.groups).toEqual([
+    { value: 'A', count: 5000, amount: 5003 },
+    { value: 'B', count: 5000, amount: 5009 },
+  ])
+  expect(result.selected).toEqual([{ id: '0', region: 'B', amount: 10 }])
+  expect(result.mounted).toBeLessThan(45)
 })

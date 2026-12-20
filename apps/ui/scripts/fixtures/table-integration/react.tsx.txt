@@ -1,0 +1,15 @@
+import { useRef } from 'react'
+import { useRenderedRows } from '@c2n/components/react'
+import type { Table } from '@c2n/components/table'
+import { rows, columns, filter } from './model'
+
+export default function TableIntegration() {
+  const table = useRef<Table>(null)
+  const rendered = useRenderedRows(table)
+  return <c2-table ref={table} aria-label="Tickets" row-key="id" virtual="variable" wrap inline-filters filterable rows={JSON.stringify(rows)} columns={JSON.stringify(columns)} style={{width: 600, height: 360}}>
+    <c2-button slot="inline-filter:status" onClick={() => filter(table.current, 'Open')}>Open only</c2-button>
+    <c2-button slot="filter:status" onClick={() => filter(table.current, 'Closed')}>Closed only</c2-button>
+    <c2-button slot="toolbar" onClick={() => filter(table.current)}>Clear status</c2-button>
+    {rendered.map(({line, key, row}) => <span key={key} slot={`cell:${line}:description`} data-slot-row={key}>Framework content {String(row.description)}</span>)}
+  </c2-table>
+}

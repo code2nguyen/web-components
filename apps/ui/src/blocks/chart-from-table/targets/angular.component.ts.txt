@@ -1,0 +1,49 @@
+import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, ViewChild, Input, signal } from '@angular/core'
+/* model */
+
+@Component({
+  selector: 'app-chart-from-table', standalone: true, schemas: [CUSTOM_ELEMENTS_SCHEMA], styleUrl: './chart-from-table.css',
+  template: `
+    <section class="chart-from-table">
+      <div class="chart-panel"><h2>Orders</h2>
+        <c2-table #table aria-label="Orders" row-key="id" sortable filterable selection="multiple" checkbox-selection [rows]="initial" (state-change)="refresh()">
+          <c2-table-column field="customer" width="2fr" min-width="120"></c2-table-column><c2-table-column field="region" width="135px"></c2-table-column><c2-table-column field="amount" format="currency" width="135px" align="end"></c2-table-column>
+        </c2-table>
+      </div>
+      <div class="chart-panel"><div class="chart-toolbar"><h2>Revenue by region</h2><c2-select aria-label="Chart records" [value]="[scope()]" (change)="changeScope($event)"><c2-list-item value="filtered">Filtered rows</c2-list-item><c2-list-item value="selected">Selected rows</c2-list-item></c2-select></div>
+        <div class="chart-feedback"><span role="status" data-chart-status>{{ status(result(), busy(), failed()) }}</span><c2-button [hidden]="!failed()" data-chart-retry (click)="refresh()">Retry</c2-button></div>
+        <c2-bar-chart aria-label="Revenue by region" label-field="region" x-type="category" legend="none" value-labels [data]="result().points"><c2-chart-series field="amount" label="Revenue"></c2-chart-series></c2-bar-chart>
+      </div>
+    </section>`
+})
+export class ChartFromTableComponent {
+  @Input() initial = defaults
+  @Input() onError?: ChartTableOptions['onError']
+  @ViewChild('table') table?: ElementRef<TableElement>
+  readonly scope = signal<Scope>('filtered')
+  readonly result = signal(initialResult(defaults))
+  readonly busy = signal(false)
+  readonly failed = signal(false)
+  readonly status = chartStatus
+  private pending?: AbortController
+  private destroyed = false
+  ngAfterViewInit() { queueMicrotask(() => void this.refresh()) }
+  ngOnChanges() { if (this.table) queueMicrotask(() => void this.refresh()) }
+  ngOnDestroy() { this.destroyed = true; this.pending?.abort() }
+  changeScope(event: Event) { this.scope.set(readScope(event)); void this.refresh() }
+  async refresh() {
+    const table = this.table?.nativeElement
+    if (!table || this.destroyed) return
+    this.pending?.abort()
+    const request = new AbortController()
+    this.pending = request
+    this.busy.set(true)
+    this.failed.set(false)
+    try {
+      const next = await readChart(table, this.scope(), request.signal)
+      if (!request.signal.aborted) this.result.set(next)
+    } catch (error) {
+      if (!request.signal.aborted) { this.failed.set(true); this.onError?.(error) }
+    } finally { if (!request.signal.aborted) this.busy.set(false) }
+  }
+}

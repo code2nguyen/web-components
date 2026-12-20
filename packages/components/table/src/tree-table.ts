@@ -13,6 +13,7 @@ import {
   type TableChildrenLoader,
   type TableColumnConfig,
   type TableRow,
+  type TableViewExpansionState,
   type TableRowToggleEventDetail,
 } from './table-types.js'
 
@@ -38,6 +39,7 @@ interface TreeRows {
   /** Indexed like the flattened rows. */
   nodes: TreeNode[]
   byKey: Map<string, TreeNode>
+  rollups: Map<TableRow, Map<string, unknown>>
 }
 
 /** Events fired by {@link TreeTable}: those of `c2-table`, and the opening and closing of rows and their loading. */
@@ -114,6 +116,7 @@ export class TreeTable extends Table {
   #warnedDetail = false
 
   #tree?: TreeRows
+  #unfilteredRollups?: TreeRows['rollups']
 
   #treeCache?: { inputs: unknown[]; lines: TreeNode[]; wanted: TreeNode[] }
 
@@ -156,7 +159,8 @@ export class TreeTable extends Table {
    * (by the rolled-up values where a column has them) and numbered depth first — the order of the flattened rows.
    */
   #buildTree(rows: TableRow[], test = this.filterTest()): TreeRows {
-    const columns = this.resolvedColumns.filter((column) => column.rollup)
+    const columns = this.allColumns().filter((column) => column.rollup)
+    const rollups = new Map<TableRow, Map<string, unknown>>()
     const build = (list: TableRow[], level: number, parent?: TreeNode): TreeNode[] =>
       list
         .filter((row) => row && typeof row === 'object')
@@ -170,6 +174,7 @@ export class TreeTable extends Table {
             if (node.children.length) {
               node.leaves = node.children.flatMap((child) => child.leaves)
               node.rollup = new Map()
+              rollups.set(row, node.rollup)
               for (const column of columns) {
                 const rollup = column.rollup!
                 node.rollup.set(
@@ -196,7 +201,7 @@ export class TreeTable extends Table {
       this.sortBySortModel(list, (node, field, column) => {
         const id = column && columnKey(column)
         // The value the cell shows, so a parent sorts by its rollup even when that is empty.
-        return id && node.rollup?.has(id) ? node.rollup.get(id) : getFieldValue(node.row, field)
+        return id && node.rollup?.has(id) ? node.rollup.get(id) : column ? this.columnValue(node.row, column) : getFieldValue(node.row, field)
       }).map((node) => {
         node.index = nodes.push(node) - 1
         node.key = this.keyAt(node.index, node.row)
@@ -204,7 +209,7 @@ export class TreeTable extends Table {
         if (node.children) node.children = number(node.children)
         return node
       })
-    return { roots: number(build(rows, 0)), nodes, byKey }
+    return { roots: number(build(rows, 0)), nodes, byKey, rollups }
   }
 
   /** The tree rows on display, depth first, skipping the children of closed rows; undefined unless the rows are a tree. */
@@ -268,7 +273,7 @@ export class TreeTable extends Table {
       const children = await this.loadChildren({ row, key, level })
       if (loaded !== this.#loadedChildren) return
       loaded.set(key, Array.isArray(children) ? children : [])
-      this.applySort()
+      this.applySort(true)
       if (this.selection === 'multiple' && this.value.includes(key)) {
         const keys = new Set(this.value)
         this.#cascade(keys, key, true)
@@ -290,24 +295,31 @@ export class TreeTable extends Table {
    */
   #cascade(selected: Set<string>, key: string, on: boolean, settle = true) {
     const node = this.#tree?.byKey.get(key)
-    if (on) selected.add(key)
-    else selected.delete(key)
-    if (!node) return
+    if (!node) {
+      if (on) selected.add(key)
+      else selected.delete(key)
+      return
+    }
     const visit = (entry: TreeNode) => {
-      if (on) selected.add(entry.key)
+      if (on && this.rowSelectable(entry.row, entry.index, entry.key)) selected.add(entry.key)
       else selected.delete(entry.key)
       entry.children?.forEach(visit)
     }
-    node.children?.forEach(visit)
+    visit(node)
     if (settle) this.#settle(selected, node.parent, on)
   }
 
-  /** Selects `parent` and the ancestors above it whose children are now all selected, or clears them when `on` is false. */
+  /** Selects eligible ancestors once every eligible descendant is selected. */
   #settle(selected: Set<string>, parent: TreeNode | undefined, on: boolean) {
+    const covered = (node: TreeNode): boolean => {
+      if (this.rowSelectable(node.row, node.index, node.key) && !selected.has(node.key)) return false
+      return !node.children || node.children.every(covered)
+    }
     for (; parent; parent = parent.parent) {
       if (!on) selected.delete(parent.key)
-      else if (parent.children!.every((child) => selected.has(child.key))) selected.add(parent.key)
-      else break
+      else if (parent.children!.every(this.isRowSelectable ? covered : (child) => selected.has(child.key))) {
+        if (this.rowSelectable(parent.row, parent.index, parent.key)) selected.add(parent.key)
+      } else break
     }
   }
 
@@ -339,8 +351,37 @@ export class TreeTable extends Table {
 
   // ---- The hooks of `c2-table` ------------------------------------------------------------------------------------
 
+  protected override viewExpansionState(): TableViewExpansionState {
+    return { ...super.viewExpansionState(), expandedRows: this.expandedRows, treeExpanded: this.treeExpanded }
+  }
+
+  protected override restoreExpansionState(state: TableViewExpansionState) {
+    super.restoreExpansionState(state)
+    this.expandedRows = state.expandedRows
+    this.treeExpanded = state.treeExpanded ?? false
+  }
+
+  protected override viewExpansionChanged(changed: PropertyValues): boolean {
+    return super.viewExpansionChanged(changed) || changed.has('expandedRows') || changed.has('treeExpanded')
+  }
+
+  protected override exportSourceRows(): TableRow[] {
+    if (!this.childrenField) return super.exportSourceRows()
+    const tree = this.#buildTree(this.sourceRows(), () => true)
+    const visible = new Set(this.sortedRows)
+    this.#unfilteredRollups = new Map([...tree.rollups].filter(([row]) => !visible.has(row)))
+    return tree.nodes.map((node) => node.row)
+  }
+
+  protected override exportCellValue(row: TableRow, column: TableColumnConfig): unknown {
+    const rollup = this.#tree?.rollups.get(row) ?? this.#unfilteredRollups?.get(row)
+    const id = columnKey(column)
+    return rollup?.has(id) ? rollup.get(id) : super.exportCellValue(row, column)
+  }
+
   /** The flattened tree, depth first, each level sorted among its siblings. */
   protected override buildRows(rows: TableRow[]): TableRow[] {
+    this.#unfilteredRollups = undefined
     this.#tree = this.childrenField && !this.dataSource ? this.#buildTree(rows) : undefined
     return this.#tree ? this.#tree.nodes.map((node) => node.row) : this.orderRows(rows)
   }
@@ -363,6 +404,10 @@ export class TreeTable extends Table {
 
   protected override get structured(): boolean {
     return Boolean(this.#tree)
+  }
+
+  protected override get supportsVariableRows(): boolean {
+    return true
   }
 
   protected override get childField(): string {

@@ -1,0 +1,17 @@
+import '@c2n/components/table'
+import '@c2n/components/button'
+import type { Table, TableRow, TableColumnConfig } from '@c2n/components/table'
+
+export const rows: TableRow[] = Array.from({ length: 300 }, (_, index) => ({
+  id: String(index),
+  status: index % 2 === 0 ? 'Open' : 'Closed',
+  description: `Ticket ${index}. `.repeat(index % 6 + 1),
+}))
+export const columns: TableColumnConfig[] = [
+  { field: 'id', width: '80px', pinned: 'start' },
+  { field: 'status', width: '150px', filterable: true },
+  { field: 'description', width: '1fr', cellSlot: true, minWidth: 150 },
+]
+export function filter(table: Table | null | undefined, status?: string) {
+  table?.setColumnFilter('status', status ? { include: [status] } : undefined)
+}

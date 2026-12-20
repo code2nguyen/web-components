@@ -89,6 +89,12 @@
     filter-panel--border-radius: 8px,
     filter-panel--box-shadow: 0 8px 24px rgba(24, 24, 27, 0.08),
     filter-panel--padding: 8px,
+    filter-input--height: 30px,
+    filter-input--border: 1px solid #e4e4e7,
+    filter-input--border-radius: 6px,
+    filter-input--padding: 0 8px,
+    inline-filter--height: 40px,
+    header-group--height: 30px,
     filter-button--color: #a1a1aa,
     filter-button--border-radius: 4px,
     filter-button__hover--background: #e4e4e7,
@@ -239,6 +245,46 @@
   background: css.cssVar(header--background);
   border-bottom: css.cssVar(header--border-bottom);
 }
+
+.header-stack {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 3;
+}
+
+.header-stack .row--header {
+  position: relative;
+  z-index: auto;
+}
+
+.row--header-group,
+.row--inline-filter {
+  background: css.cssVar(header--background);
+  border-bottom: css.cssVar(header--border-bottom);
+}
+
+.row--header-group { height: css.cssVar(header-group--height); }
+.row--inline-filter { height: css.cssVar(inline-filter--height); }
+
+.header-group,
+.inline-filter-cell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: css.cssVar(header-cell--padding);
+  color: css.cssVar(header--color);
+  font-size: css.cssVar(header--font-size);
+  background: inherit;
+}
+
+.header-group { justify-content: center; gap: css.cssVar(header-cell--gap); font-weight: css.cssVar(header--font-weight); }
+.header-group span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header-group .filter-button[aria-expanded='true'] svg { rotate: 90deg; }
+.inline-filter-cell { padding: 0 6px; }
+.inline-filter-cell slot { display: contents; }
 
 // Stripe, hover and selection all paint the same body row, so they share one specificity (`:host` + two
 // classes/pseudo-classes) and are ordered weakest first: hover beats the stripe, selection beats both. Anything
@@ -513,6 +559,38 @@
   display: flex;
   gap: 6px;
 }
+.filter-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block-end: 4px; }
+.filter-panel c2-button { --c2-button__container--height: #{css.cssVar(filter-input--height)}; --c2-button__container--padding-left: 8px; --c2-button__container--padding-right: 8px; }
+.filter-panel .filter-action {
+  --c2-button__container--background-color: #{css.cssVar(filter-panel--background)};
+  --c2-button__container--color: #{css.cssVar(filter-panel--color)};
+  --c2-button__container--border: #{css.cssVar(filter-input--border)};
+  --c2-button__container__hover--background-color: #{css.cssVar(header-cell__hover--background)};
+  --c2-button__container__active--background-color: #{css.cssVar(filter-button__hover--background)};
+}
+
+.filter-content { display: grid; gap: 8px; min-width: 0; }
+.filter-content label { display: grid; gap: 4px; min-width: 0; }
+.filter-input {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  height: css.cssVar(filter-input--height);
+  border: css.cssVar(filter-input--border);
+  border-radius: css.cssVar(filter-input--border-radius);
+  padding: css.cssVar(filter-input--padding);
+  background: css.cssVar(filter-panel--background);
+  color: css.cssVar(filter-panel--color);
+  font: inherit;
+}
+.filter-input:focus-visible { outline: css.cssVar(cell__focus--outline); }
+.filter-condition, .filter-range { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px; }
+.filter-condition:has(> :only-child) { grid-template-columns: 1fr; }
+.filter-range { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.filter-condition-actions { justify-content: end; flex-wrap: wrap; }
+.inline-filter-summary { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.inline-filter-summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inline-filter-summary svg { width: css.cssVar(sort-icon--width); height: css.cssVar(sort-icon--height); }
 
 // A cell compared with `baseline`: its change after the value, and a mark when the change passes the threshold.
 .delta {
@@ -601,8 +679,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-// `wrap`: body rows grow to their content, so cells top-align, stop clipping and let their text break. The table turns
-// virtualization off with it, since the window needs uniform rows.
+// `wrap`: body rows grow to their content, so cells top-align, stop clipping and let their text break. The measured
+// virtualizer can window these rows using their real heights; the uniform virtualizer stays disabled.
 .grid--wrap .row--body {
   height: auto;
   min-height: css.cssVar(row--height);

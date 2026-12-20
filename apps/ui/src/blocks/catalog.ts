@@ -80,7 +80,15 @@ export const agentWorkspace = {
   ],
   keywords: 'ai agent assistant chat streaming tools approval human in the loop artifact progress markdown citations retry',
 }
-export const blocks = [notificationSettings, validatedSignup, chat, brokerChatroom, agentWorkspace]
+export const chartFromTable = {
+  id: 'chart-from-table' as const,
+  title: 'Chart from table',
+  description: 'Filter or select table records and chart their aggregated values by category.',
+  category: 'Analytics',
+  components: ['table', 'bar-chart', 'select', 'button'],
+  keywords: 'table data grid chart analytics selection filters aggregation revenue bar chart records',
+}
+export const blocks = [notificationSettings, validatedSignup, chat, brokerChatroom, agentWorkspace, chartFromTable]
 
 export interface BlockFile {
   filename: string

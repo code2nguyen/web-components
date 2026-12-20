@@ -23,6 +23,9 @@ Everything else, from columns, sorting and selection to windowing, paging, the s
 updates, is the table's, and works the same here. Use `c2-table` when the rows are flat and
 [`c2-group-table`](/web-components/components/group-table) to gather flat rows into groups.
 
+For large trees with wrapped text, `wrap virtual="variable"` measures visible tree lines and keeps the rendered
+window bounded as parents open or close. Use content-independent column widths such as pixels or `fr` tracks.
+
 ## Import
 
 ```typescript tag=CodeBlock

@@ -1,16 +1,32 @@
 ---
-/** Wires the "Toolbar: group by" card of the group table gallery: its segmented control sets the table's `groupBy`. */
+/** Connects the grouping and aggregate controls to the group table's existing properties. */
 ---
 
 <script>
-  import '@c2n/components/button-group'
+  import '@c2n/components/select'
   import '@c2n/components/table/group-table'
+  import type { GroupTable } from '@c2n/components/table/group-table'
+  import type { TableColumn, TableSummaryAggregate } from '@c2n/components/table'
+  import type { Select } from '@c2n/components/select'
 
-  // The table is a `client:only` island and may not exist yet, so listen once on the document; `change` bubbles.
+  const aggregateLabels: Record<string, string> = { sum: 'Total', avg: 'Average', min: 'Minimum', max: 'Maximum' }
+
   document.addEventListener('change', (event) => {
-    const group = event.target as HTMLElement & { value: string }
-    if (group.localName !== 'c2-button-group') return
-    const table = group.closest<HTMLElement & { groupBy: string[] }>('c2-group-table[data-group-by-table]')
-    if (table) table.groupBy = group.value === 'none' ? [] : group.value.split(',')
+    const control = event.target as Select
+    if (!(control instanceof HTMLElement) || control.localName !== 'c2-select') return
+    const table = control.closest<GroupTable>('c2-group-table[data-group-by-table]')
+    const value = control.value[0]
+    if (!table || !value) return
+    if (control.hasAttribute('data-group-control')) {
+      table.groupBy = value === 'none' ? [] : value.split(',')
+      table.expandedGroups = undefined
+      table.page = 1
+    }
+    if (control.hasAttribute('data-aggregate-control')) {
+      const column = table.querySelector<TableColumn>('c2-table-column[field="amount"]')
+      const label = table.querySelector<TableColumn>('c2-table-column[field="customer"]')
+      if (column && Object.hasOwn(aggregateLabels, value)) column.summary = value as TableSummaryAggregate
+      if (label) label.summaryLabel = aggregateLabels[value]
+    }
   })
 </script>

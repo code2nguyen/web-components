@@ -195,6 +195,19 @@ test('a long answer is shortened to fit one response and says how to ask for the
   assert.match(text, /## c2-big-item\n\n.*`get_component` with `tag: "c2-big-item"`/)
 })
 
+test('fitting reserves space for the shortening note as well as the API tables', () => {
+  const big = large()
+  const options = { include: new Set(COMPONENT_SECTIONS), installed: null }
+  const focused: ComponentRenderOptions = { ...options, summarize: new Set(['css', 'parts']), compact: true, focus: true }
+  const padding = COMPONENT_MAX_CHARS - renderComponent(big, focused).length - 20
+  assert.ok(padding > 0)
+  const boundary = { ...big, title: big.title + 'x'.repeat(padding) }
+  const text = renderComponentFitted(boundary, options)
+  assert.ok(text.length <= COMPONENT_MAX_CHARS, `${text.length} characters`)
+  assert.match(text, /_Shortened to fit one response: .*CSS variables counted/)
+  assert.match(text, /`attr-99`/)
+})
+
 test('a short answer is not touched, and a section asked for by name is never summarized', () => {
   const short = renderComponentFitted(badge, { include: new Set(COMPONENT_SECTIONS), installed: null })
   assert.equal(short, renderComponent(badge, { include: new Set(COMPONENT_SECTIONS), installed: null }))

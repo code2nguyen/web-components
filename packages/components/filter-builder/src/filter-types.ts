@@ -1,57 +1,8 @@
 /** What kind of value a field holds; it picks the operators and the value editor. */
 export type FilterFieldType = 'enum' | 'person' | 'multi' | 'text' | 'number' | 'date' | 'boolean' | 'custom'
 
-/** Built-in operator ids. A `custom` field may use any string. */
-export type FilterOperator =
-  | 'eq'
-  | 'neq'
-  | 'in'
-  | 'not_in'
-  | 'has_any'
-  | 'has_all'
-  | 'has_none'
-  | 'contains'
-  | 'not_contains'
-  | 'starts_with'
-  | 'lt'
-  | 'lte'
-  | 'gt'
-  | 'gte'
-  | 'between'
-  | 'before'
-  | 'after'
-  | 'last'
-  | 'empty'
-  | 'not_empty'
-  | 'is_true'
-  | 'is_false'
-
-/** A relative date range: `{ amount: 7, unit: 'day' }` is "in the last 7 days". */
-export interface FilterRelativeDate {
-  amount: number
-  unit: 'day' | 'week' | 'month'
-}
-
-/** Any JSON value a rule can compare against. */
-export type FilterValue = string | number | boolean | null | FilterValue[] | { [key: string]: FilterValue }
-
-/** One condition: `{ field: 'status', operator: 'in', value: ['todo', 'doing'] }`. */
-export interface FilterRule {
-  field: string
-  operator: string
-  /** Absent for operators that take no value (`empty`, `is_true`, …). */
-  value?: FilterValue
-}
-
-/** A group of conditions joined by one connector. The root of every filter tree is a group. */
-export interface FilterGroup {
-  op: 'and' | 'or'
-  rules: FilterNode[]
-  /** Negates the group: `not (… and …)`. Set from the tree layout (`groups`). */
-  not?: boolean
-}
-
-export type FilterNode = FilterRule | FilterGroup
+import type { FilterGroup, FilterRelativeDate, FilterRule, FilterValue } from '@c2n/core/filter-model.js'
+export type { FilterGroup, FilterNode, FilterOperator, FilterRelativeDate, FilterRule, FilterValue } from '@c2n/core/filter-model.js'
 
 /** One choice of an `enum`, `person` or `multi` field. Only `value` is stored in the filter tree. */
 export interface FilterOption {

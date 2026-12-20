@@ -1,7 +1,7 @@
 import { LitElement, unsafeCSS, type PropertyValues } from 'lit'
 import { customElement } from '@c2n/core/element-helper.js'
 import styles from './table-column.scss?inline'
-import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
+import { property, jsonPropertyConverter, arrayPropertyConverter } from '@c2n/core/lit-helper.js'
 import type {
   ColumnAlign,
   ColumnFormat,
@@ -11,13 +11,19 @@ import type {
   TableCellOption,
   TableCellParser,
   TableCellRenderer,
+  TableValueGetter,
   TableCellValidator,
   TableColumnConfig,
   TableCompare,
   TableHeaderRenderer,
+  TableFilterType,
+  TableFilterRenderer,
+  TableInlineFilterRenderer,
+  TableFilterPredicate,
   TableSummaryAggregate,
   TableSummaryFunction,
   TableSummaryRenderer,
+  TableSortStep,
 } from './table-types.js'
 
 /** Fired at the parent table whenever a column definition changes. */
@@ -62,11 +68,24 @@ export class TableColumn extends LitElement implements TableColumnConfig {
   /** Lower bound in pixels: the floor of a flexible (`fr`) track on a narrow table, and while the column is resized. */
   @property({ type: Number, attribute: 'min-width' }) minWidth = 64
 
+  /** Upper bound in pixels while resizing or fitting content. */
+  @property({ type: Number, attribute: 'max-width' }) maxWidth?: number
+
   /** Horizontal alignment of the header and the cells. */
   @property({ type: String }) align: ColumnAlign = 'start'
 
   /** Lets the user sort by this column. Absent inherits the table's `sortable`; `sortable="false"` opts out. */
   @property({ type: Boolean }) sortable?: boolean
+
+  /** Overrides the table header sort cycle, for example `desc;asc` or `asc;desc;none`. */
+  @property({
+    attribute: 'sort-cycle',
+    converter: {
+      ...arrayPropertyConverter,
+      fromAttribute: (value: string | null) => (value === null ? undefined : arrayPropertyConverter.fromAttribute(value)),
+    },
+  })
+  sortCycle?: TableSortStep[]
 
   /** Lets the user drag the column's trailing edge. Absent inherits the table's `resizable`; `resizable="false"` opts out. */
   @property({ type: Boolean }) resizable?: boolean
@@ -102,6 +121,9 @@ export class TableColumn extends LitElement implements TableColumnConfig {
 
   /** Renders the cell body. Property only. */
   @property({ attribute: false }) renderCell?: TableCellRenderer
+
+  /** Computes the raw, read-only value of this column from a row. Property only. */
+  @property({ attribute: false }) valueGetter?: TableValueGetter
 
   /** Renders the header body. Property only. */
   @property({ attribute: false }) renderHeader?: TableHeaderRenderer
@@ -144,6 +166,30 @@ export class TableColumn extends LitElement implements TableColumnConfig {
 
   /** Adds a filter of the column's values to its header. Absent inherits the table's `filterable`; `filterable="false"` opts out. */
   @property({ type: Boolean }) filterable?: boolean
+
+  /** Column filter UI: `text`, `number`, `date`, `boolean`, `set` or `auto`. Unset keeps the value-list filter. */
+  @property({ type: String, attribute: 'filter-type' }) filterType?: TableFilterType
+
+  /** Whether this column shows an inline filter when the table enables `inline-filters`. */
+  @property({ type: Boolean, attribute: 'inline-filter' }) inlineFilter?: boolean
+
+  /** Replaces the contents of this column's filter popover. Property only. */
+  @property({ attribute: false }) renderFilter?: TableFilterRenderer
+
+  /** Replaces this column's inline filter. Property only. */
+  @property({ attribute: false }) renderInlineFilter?: TableInlineFilterRenderer
+
+  /** Evaluates a custom local condition, or returns undefined to use the standard evaluator. Property only. */
+  @property({ attribute: false }) filterPredicate?: TableFilterPredicate
+
+  /** ID of the innermost header group. */
+  @property({ type: String, attribute: 'header-group' }) headerGroup?: string
+
+  /** Visibility in a collapsible header group: `always`, `open` or `closed`. */
+  @property({ type: String, attribute: 'group-show' }) groupShow?: 'always' | 'open' | 'closed'
+
+  /** Lets the user move this column. The table's `reorderable` enables interaction. */
+  @property({ type: Boolean }) movable?: boolean
 
   /**
    * Shows each cell's change from the matching row of the table's `baseline` (the last payroll run, the previous

@@ -41,6 +41,10 @@
       "types": "./dist/data-helper.d.ts",
       "default": "./dist/data-helper.js"
     },
+    "./filter-model.js": {
+      "types": "./dist/filter-model.d.ts",
+      "default": "./dist/filter-model.js"
+    },
     "./file-accept.js": {
       "types": "./dist/file-accept.d.ts",
       "default": "./dist/file-accept.js"

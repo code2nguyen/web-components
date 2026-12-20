@@ -1,0 +1,44 @@
+---
+/** Connects a pivot cell's records to a sibling table using the public cell-click detail. */
+---
+
+<script>
+  import '@c2n/components/pivot-table'
+  import '@c2n/components/table'
+  import type { PivotTable, PivotCellClickEventDetail } from '@c2n/components/pivot-table'
+  import type { Table, TableRow } from '@c2n/components/table'
+  import '@c2n/components/button'
+
+  function showRecords(container: HTMLElement, records: unknown[], caption: string) {
+    const table = container.querySelector<Table>('c2-table')
+    const status = container.querySelector('[data-pivot-status]')
+    if (!table || !status) return
+    table.rows = records as TableRow[]
+    table.page = 1
+    table.clearFilters()
+    status.textContent = `${caption} (${records.length})`
+  }
+
+  document.addEventListener('cell-click', (event) => {
+    const pivot = event.target as PivotTable
+    if (!(pivot instanceof HTMLElement) || pivot.localName !== 'c2-pivot-table') return
+    const container = pivot.closest<HTMLElement>('[data-pivot-drilldown]')
+    if (!container) return
+    const { records, rowPath, columnPath } = (event as CustomEvent<PivotCellClickEventDetail>).detail
+    showRecords(container, records, [...rowPath, ...columnPath].join(' · ') || 'All records')
+  })
+
+  document.addEventListener('pivot-change', (event) => {
+    const pivot = event.target as PivotTable
+    if (!(pivot instanceof HTMLElement) || pivot.localName !== 'c2-pivot-table') return
+    const container = pivot.closest<HTMLElement>('[data-pivot-drilldown]')
+    if (container) showRecords(container, pivot.data, 'All records')
+  })
+
+  document.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest('[data-pivot-reset]') : undefined
+    const container = button?.closest<HTMLElement>('[data-pivot-drilldown]')
+    const pivot = container?.querySelector<PivotTable>('c2-pivot-table')
+    if (container && pivot) showRecords(container, pivot.data, 'All records')
+  })
+</script>

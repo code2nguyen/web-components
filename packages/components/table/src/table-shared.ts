@@ -1,7 +1,7 @@
 import { html } from 'lit'
 import { arrayPropertyConverter } from '@c2n/core/lit-helper.js'
 import { TableColumn } from './table-column.js'
-import type { ColumnPin, TableColumnConfig, TableSummaryAggregate } from './table-types.js'
+import type { ColumnPin, TableColumnConfig, TableHeaderGroup, TableSummaryAggregate } from './table-types.js'
 
 // What `c2-table` and its variants (`c2-group-table`, `c2-tree-table`, `c2-flowsheet`) share. Not a public entry: it is not in the package's `exports`.
 
@@ -24,6 +24,28 @@ export const CHEVRON = html`<svg
 /** A column's identity: its `id` (the `column-id` attribute on an element, never the HTML `id`), otherwise its field. */
 export function columnKey(column: TableColumnConfig): string {
   return (column instanceof TableColumn ? column.columnId : column.id) || column.field
+}
+
+/** A column definition as a plain object, including the element's reactive properties. */
+export function copyColumn(column: TableColumnConfig): TableColumnConfig {
+  if (!(column instanceof TableColumn)) return { ...column }
+  const config = Object.fromEntries([...TableColumn.elementProperties.keys()].map((key) => [key, Reflect.get(column, key)]))
+  return { ...config, id: columnKey(column), field: column.field }
+}
+
+/** The outermost-to-innermost header group path; ignores missing parents and cycles. */
+export function headerGroupPath(column: TableColumnConfig, groups: TableHeaderGroup[]): TableHeaderGroup[] {
+  const path: TableHeaderGroup[] = []
+  const visited = new Set<string>()
+  let id = column.headerGroup
+  while (id && !visited.has(id)) {
+    visited.add(id)
+    const group = groups.find((candidate) => candidate.id === id)
+    if (!group) break
+    path.unshift(group)
+    id = group.parent
+  }
+  return path
 }
 
 export function toNumber(value: unknown): number {
@@ -118,7 +140,7 @@ export const rowKeyListConverter = { ...keyListConverter, fromProperty: rowKeysC
 /** A value as a column filter compares it: text, `''` for an empty cell, an ISO string for a date. */
 export function filterText(value: unknown): string {
   if (value === null || value === undefined) return ''
-  return value instanceof Date ? value.toISOString() : String(value)
+  return value instanceof Date ? (Number.isFinite(value.getTime()) ? value.toISOString() : '') : String(value)
 }
 
 /** The column holding a group or tree hierarchy: the one marked `group-column`, else the first data column. */
