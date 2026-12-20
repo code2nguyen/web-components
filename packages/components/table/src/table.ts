@@ -1,4 +1,4 @@
-import { LitElement, html, nothing, unsafeCSS, type CSSResultGroup, type PropertyValues } from 'lit'
+import { LitElement, html, isServer, nothing, unsafeCSS, type CSSResultGroup, type PropertyValues } from 'lit'
 import { query, state } from 'lit/decorators.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
@@ -9,12 +9,13 @@ import { live } from 'lit/directives/live.js'
 import { repeat } from 'lit/directives/repeat.js'
 import { styleMap } from 'lit/directives/style-map.js'
 import styles from './table.scss?inline'
-import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
+import { property, jsonPropertyConverter, arrayPropertyConverter } from '@c2n/core/lit-helper.js'
 import { VirtualScrollController, type VirtualScrollRange } from '@c2n/core/controllers/virtual-scroll.js'
 import { SlotPresenceController } from '@c2n/core/dom-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
-import { tableMessages } from './messages.js'
+import { filterOperatorMessages, tableMessages } from './messages.js'
 import { defaultCompare } from '@c2n/core/data-helper.js'
+import { compileFilterGroup, filterConditionComplete, type FilterGroup } from '@c2n/core/filter-model.js'
 import { provideContextMenuData } from '@c2n/core/context-menu-helper.js'
 import { provide } from '@lit/context'
 import { PAGER_CONNECT_EVENT, pagerContext, type PagerConnectEventDetail, type PagerContext } from '@c2n/core/contexts/pager.js'
@@ -33,6 +34,11 @@ import {
   type TableCellFlag,
   type TableCellPartResolver,
   type TableColumnConfig,
+  type TableColumnFilter,
+  type TableColumnState,
+  type TableColumnStateChangeEventDetail,
+  type TableHeaderGroup,
+  type ColumnPin,
   type TableColumnResizeEventDetail,
   type TableFilterChangeEventDetail,
   type TableFilters,
@@ -42,11 +48,22 @@ import {
   type TableRangeChangeEventDetail,
   type TableRenderedRow,
   type TableRow,
+  type TableRowTransaction,
   type TableRowEventDetail,
   type TableRowPartResolver,
   type TableRowRule,
   type TableRowsChangeEventDetail,
+  type TableRowsRequest,
+  type TableViewState,
+  type TableViewExpansionState,
+  type TableStateChangeEventDetail,
+  type TableExportOptions,
+  type TableExportData,
+  type TableExportRequest,
+  type TableFilterValue,
   type TableRowStyler,
+  type TableRowSelectable,
+  type TableSortStep,
   type TableSelectionChangeEventDetail,
   type TableSelectionScope,
   type TableSortChangeEventDetail,
@@ -56,6 +73,8 @@ import {
   aggregate,
   CHEVRON,
   columnKey,
+  copyColumn,
+  headerGroupPath,
   filterText,
   rowKeyListConverter,
   rowKeysConverter,
@@ -64,6 +83,8 @@ import {
   type PinPlacement,
   type TableRowLevel,
 } from './table-shared.js'
+import { activeFilter, compileColumnCondition, compileColumnFilter, filterTypeOf } from './table-query.js'
+import { columnSort, restoreViewState, sortMatches } from './table-state.js'
 import '@c2n/checkbox'
 import '@c2n/spinner'
 import type { Checkbox } from '@c2n/checkbox'
@@ -71,22 +92,37 @@ import type { EditTrigger, TableEditing } from './table-editing.js'
 import type { RowsAnimation } from './table-animation.js'
 import type { TableFilter } from './table-filter.js'
 import type { TableBulk } from './table-bulk.js'
+import { VariableRowWindow, detailCountBefore, sameRange } from './table-variable-window.js'
 
 // Framework-free: `useRenderedRows` in `@c2n/components/react` and `@c2n/components/vue` is built on it, and any other framework
 // (Svelte, Solid, Angular, plain DOM) subscribes with it directly. It imports nothing at runtime.
 export { subscribeRenderedRows, type RenderedRowsListener } from './rendered-rows.js'
 
 export type TableSelectionMode = 'none' | 'single' | 'multiple'
-export type TableVirtualMode = 'auto' | 'always' | 'never'
+export type TableVirtualMode = 'auto' | 'always' | 'never' | 'variable'
+
+type RowTransactionView = { before: TableRow[]; after: TableRow[]; replaced: Set<TableRow>; inserted: TableRow[]; positions: Map<string, number> }
 
 /** Floor of a flexible track and of a column being resized, unless the column sets `minWidth`. */
 const DEFAULT_MIN_WIDTH = 64
 /** A plain flexible track such as `1fr` or `2.5fr`. */
 const FLEX_TRACK = /^\s*\d*\.?\d+fr\s*$/
+/** Fixed tracks whose sizes do not depend on the mounted cell contents. */
+const FIXED_COLUMN_TRACK = /^(?:\d*\.?\d+px|minmax\(\s*\d*\.?\d+px\s*,\s*\d*\.?\d+(?:fr|px)\s*\))$/
 /** A track with a flexible part anywhere in it, such as `2fr` or `minmax(200px, 2fr)`. */
 const HAS_FLEX = /\d\s*fr\b/
 
 const HEADER_ROW = -1
+
+/** Tracks independent of the content of currently mounted rows or cells. */
+function stableTracks(columns: TableColumnConfig[]): boolean {
+  return columns.every(
+    (column) => column.field === SELECTION_FIELD || FLEX_TRACK.test(column.width || '1fr') || FIXED_COLUMN_TRACK.test(column.width?.trim() ?? ''),
+  )
+}
+function isFilterSlot(slot: string | null | undefined): boolean {
+  return Boolean(slot?.startsWith('filter:') || slot?.startsWith('inline-filter:'))
+}
 /** Row index of the summary row in `focusedCell`; body rows are numbered from 0 and the header is `HEADER_ROW`. */
 const SUMMARY_ROW = -2
 /** No detail panel is open: the one value `#detailLines` returns for it, so the windowing takes its short path. */
@@ -193,6 +229,8 @@ export interface TableEventMap {
   'row-activate': CustomEvent<TableRowEventDetail>
   'cell-click': CustomEvent<TableCellEventDetail>
   'column-resize': CustomEvent<TableColumnResizeEventDetail>
+  'column-state-change': CustomEvent<TableColumnStateChangeEventDetail>
+  'state-change': CustomEvent<TableStateChangeEventDetail>
   'page-change': CustomEvent<TablePageChangeEventDetail>
   'range-change': CustomEvent<TableRangeChangeEventDetail>
   'detail-toggle': CustomEvent<TableDetailToggleEventDetail>
@@ -242,16 +280,16 @@ export interface Table {
  * 'row-failed' : undefined `` makes `c2-table::part(row-failed) { background: #fef2f2 }` work. `rowStyle` sets inline
  * styles from the same context instead.
  *
- * **Virtualization** windows the rows to the visible range plus an overscan margin. It needs a uniform row height, which
- * it measures from the first rendered row, so theme the height with `--c2-table__row--height` (`row-height` is only the
- * estimate used for the first paint). It turns on automatically past `virtual-threshold` rows; `virtual="always"` and
- * `virtual="never"` force it. `range-change` reports the rows in the window and `renderedRange` holds the last one.
+ * **Virtualization** windows rows to the visible range plus overscan. The default uses a uniform measured row height;
+ * `virtual="variable"` measures each mounted flat or tree row and its open detail. `row-height` estimates unmeasured
+ * rows. It turns on automatically past `virtual-threshold` rows; `virtual="always"` and `virtual="never"` force it.
+ * `range-change` reports the rows in the window and `renderedRange` holds the last one.
  *
  * **Wrapping cells.** Cells clip their text to one line by default, which is what a windowed grid of uniform rows needs.
  * `wrap` lets body cells grow instead: text wraps, rows take the height of their tallest cell (at least
  * `--c2-table__row--height`), cell content is top-aligned with `--c2-table__cell__wrap--padding` and no longer
- * clipped. Variable row heights cannot be windowed, so **`wrap` turns virtualization off** whatever `virtual` says and
- * every row is rendered — keep it for tables of a few hundred rows, or page them with `page-size`.
+ * clipped. `wrap` turns uniform virtualization off. Use `virtual="variable"` with content-independent column widths
+ * to measure wrapped rows as they enter the window. Active grouping and animated transitions keep their existing layout.
  *
  * **Realtime updates.** Add `animate-updates` when replacing `rows` with successive snapshots. Matching rows are found
  * by `row-key` (or index), and their finite numeric fields are interpolated over `update-duration`. With a stable key,
@@ -292,7 +330,9 @@ export interface Table {
  * reaches while the row is closed and opens. Keys pressed inside a panel belong to its content. Rows open with a click on the chevron,
  * Alt+↓ and Alt+↑ on the row, `expandDetail()` or `expanded-details` (the keys of the open rows), and `detail-toggle`
  * reports a click or a key. The height is declared so the table keeps windowing its rows: an open panel adds a known
- * offset. Give the rows a `row-key`. `c2-group-table` ignores it while its rows are grouped, `c2-tree-table` while they are a tree.
+ * offset. With `detail-auto-height` a panel grows to its content; `virtual="variable"` measures it and uses
+ * `detail-height` as an estimate. Give the rows a `row-key`. `c2-group-table` ignores details while its rows are
+ * grouped, `c2-tree-table` while they are a tree.
  *
  * **Editing.** `editable` lets the user change the cells of every column with an `editor` (`text`, `number`, `date`,
  * `url`, `select` with its `options`, or `checkbox`), or a `renderEditor` of its own. Enter, F2, a double click or
@@ -339,7 +379,7 @@ export interface Table {
  * @tag c2-table
  *
  * @slot default - The column definitions: `c2-table-column` elements. They render nothing themselves.
- * @slot toolbar - Bar above the header, for a title, filters (a `c2-text-field` to search) or a column menu. Hidden when empty.
+ * @slot toolbar - Bar above the header for a title, `c2-search-field`, `c2-text-field`, `c2-filter-builder` or a column chooser made from `c2-menu` and `c2-menu-item`. Hidden when empty.
  * @slot footer - Bar below the rows, for a row count or a `c2-pagination`. Hidden when empty.
  * @slot empty - Replaces the built-in "no rows" message.
  * @slot loading - Replaces the built-in spinner shown while the first rows load.
@@ -348,6 +388,8 @@ export interface Table {
  * retained in the light DOM but hidden after the interactive grid mounts, avoiding duplicate client content.
  * @slot detail:{key} - Detail panel of one row (`detail-height`), e.g. `slot="detail:ORD-7"`, shown while that row is open and `renderDetail` is unset.
  * @slot cell:{line}:{field} - Body of one cell of a column marked `cell-slot`, e.g. `slot="cell:0:change"` for the first displayed row. `line` is the cell's display line, counted across the whole dataset after sort, filter and grouping with the page offset included — the numbering of `range-change`. Lets a framework render a cell with its own template language instead of a `renderCell` function; the column's `renderCell` or formatted value stays as the fallback. Children are needed only for the lines `range-change` reports (map `detail.rows`, or `renderedRange.rows`, each `{ line, key, row }`); a child whose line is outside the rendered window is left unassigned. After a sort, filter or page change the same line holds a different row, so re-render the children from the next `range-change`.
+ * @slot filter:{id} - Custom contents of a column's filter popover. Use the table's column filter methods to apply its values.
+ * @slot inline-filter:{id} - Custom inline filter control for a column, when `inline-filters` is enabled.
  *
  * @slotcomponent c2-table-column
  * @slotcomponent c2-pagination
@@ -360,11 +402,13 @@ export interface Table {
  * @event {CustomEvent<TableRowEventDetail>} row-activate - Fired when the user opens a row: a pointer click on it, or Enter on one of its focused cells — so one listener serves a table used for navigation from the mouse and the keyboard alike. Not fired by a click or Enter that belongs to a control inside a cell (a button, link or input), and fired before the selection is applied. Does not bubble: a table nested in another table's cell would otherwise open the outer row too, so the listener belongs on the element itself.
  * @event {CustomEvent<TableCellEventDetail>} cell-click - Fired when a cell is clicked; adds `detail.column` and `detail.value`.
  * @event {CustomEvent<TableColumnResizeEventDetail>} column-resize - Fired when the user releases a column's resize handle.
+ * @event {CustomEvent<TableColumnStateChangeEventDetail>} column-state-change - Fired by column management methods and user interactions, with the current column state.
+ * @event {CustomEvent<TableStateChangeEventDetail>} state-change - The serializable view state changed, after the update has applied pagination and column changes. Initial rendering does not emit it.
  * @event {CustomEvent<TableRangeChangeEventDetail>} range-change - Fired after the rendered body rows change — the window scrolled, or the rows, sort, page or grouping changed. `detail.start`/`detail.end` are the display lines rendered (end exclusive), `detail.rows` one `{ line, key, row }` entry per rendered data row in display order (group rows and rows a `dataSource` has not delivered are left out) and `detail.keys` their keys. Those lines are the only ones whose `cell:{line}:{field}` slots exist. Fires again when the same keys move to other lines. Does not bubble.
  * @event {CustomEvent<TableDetailToggleEventDetail>} detail-toggle - Fired after the user opens or closes a row's detail panel (`detail-height`), with its `key`, the `row` and whether it is now open. Does not bubble.
  * @event {CustomEvent<TableCellChangeEventDetail>} cell-change - Fired when the user commits a new value to a cell of an `editable` table (typed, toggled, cleared or pasted), before the table stores it: `detail.row` is the row as it was, with `key`, `column`, `field`, `value` and `previousValue`. Cancelable: `preventDefault()` keeps the old value. Does not bubble.
  * @event {CustomEvent<TableFilterChangeEventDetail>} filter-change - Fired after the user changes a column's filter. `detail.filters` is every column's filter, as `filters` now holds them, and `detail.column` the id of the column that changed.
- * @event {CustomEvent<TableRowsChangeEventDetail>} rows-change - Fired after the table replaced `rows` itself: a cell edited or pasted, a row added, duplicated or deleted, changes reverted. `detail.rows` is the new array and `detail.reason` says why. Does not bubble.
+ * @event {CustomEvent<TableRowsChangeEventDetail>} rows-change - Fired after the table replaced `rows` itself: a cell edited or pasted, a row added, duplicated or deleted, changes reverted or a row transaction applied. `detail.rows` is the new array and `detail.reason` says why. Does not bubble.
  * @event {CustomEvent<TablePageChangeEventDetail>} page-change - Fired after the shown page changes, while `paginated`. `detail.start` and `detail.count` are the slice of the whole dataset now shown — with a `dataSource`, the `getRows` request that follows. A pager slotted in the footer does not fire its own: the table speaks for it.
  *
  * @csspart toolbar - Row above the grid containing the `toolbar` slot.
@@ -393,6 +437,11 @@ export interface Table {
  * @csspart bulk-menu - The `c2-menu` of select this page, select all and clear.
  * @csspart filter-button - The filter button of a `filterable` column's header. Also `filter-button-active` while the column is filtered.
  * @csspart filter - The popover of a column's filter: its values with their counts, the sort buttons and Clear.
+ * @csspart filter-content - The wrapper of the column's `filter:{id}` slot, custom renderer or built-in filter editor.
+ * @csspart inline-filter-row - Optional row of quick filters below the column headers.
+ * @csspart inline-filter - A column's inline filter cell, wrapping its `inline-filter:{id}` slot or renderer.
+ * @csspart header-group-row - One level of grouped column headers.
+ * @csspart header-group - A group of adjacent column headers.
  * @csspart delta - A cell's change from the `baseline` (`compare`). Also `delta-up`, `delta-down` or `delta-flat`.
  * @csspart flag - The mark of a value outside its row's range. Also `flag-low`, `flag-high`, `flag-critical-low` or `flag-critical-high`.
  * @csspart cell-flag - A body cell with a flag; exposed in addition to `cell`, with `cell-flag-low`, `cell-flag-high`, `cell-flag-critical-low` or `cell-flag-critical-high`.
@@ -491,6 +540,12 @@ export interface Table {
  * @cssproperty {border-radius} [--c2-table__filter-panel--border-radius=8px]
  * @cssproperty {box-shadow} [--c2-table__filter-panel--box-shadow=0 8px 24px rgba(24, 24, 27, 0.08)]
  * @cssproperty {padding} [--c2-table__filter-panel--padding=8px]
+ * @cssproperty {length} [--c2-table__filter-input--height=30px] - Height of a filter control.
+ * @cssproperty {border} [--c2-table__filter-input--border=1px solid #e4e4e7]
+ * @cssproperty {border-radius} [--c2-table__filter-input--border-radius=6px]
+ * @cssproperty {padding} [--c2-table__filter-input--padding=0 8px]
+ * @cssproperty {length} [--c2-table__inline-filter--height=40px] - Height of the optional inline filter row.
+ * @cssproperty {length} [--c2-table__header-group--height=30px] - Height of one grouped header level.
  * @cssproperty {font-size} [--c2-table__delta--font-size=12px] - A cell's change from the `baseline` (`compare`).
  * @cssproperty {color} [--c2-table__delta--color=#71717a] - A change of 0.
  * @cssproperty {color} [--c2-table__delta__up--color=#166534]
@@ -600,6 +655,9 @@ export class Table extends LitElement {
    */
   @property({ type: String }) selection: TableSelectionMode = 'none'
 
+  /** Pure predicate for rows eligible for user and method-based selection. Unset, every row is eligible. */
+  @property({ attribute: false }) isRowSelectable?: TableRowSelectable
+
   /** Adds a leading checkbox column, pinned to the start. */
   @property({ type: Boolean, attribute: 'checkbox-selection' }) checkboxSelection = false
 
@@ -618,6 +676,16 @@ export class Table extends LitElement {
 
   /** Makes every column sortable; a column's own `sortable` still wins. */
   @property({ type: Boolean }) sortable = false
+
+  /** Header sort order, `asc;desc;none` by default. Columns can override it with their own `sort-cycle`. */
+  @property({
+    attribute: 'sort-cycle',
+    converter: {
+      ...arrayPropertyConverter,
+      fromAttribute: (value: string | null) => (value === null ? ['asc', 'desc', 'none'] : arrayPropertyConverter.fromAttribute(value)),
+    },
+  })
+  sortCycle: TableSortStep[] = ['asc', 'desc', 'none']
 
   /** Columns are resizable by default; `resizable="false"` turns it off. A column's own `resizable` still wins. */
   @property({ type: Boolean }) resizable = true
@@ -654,13 +722,16 @@ export class Table extends LitElement {
   /** Numeric field that determines whether a modified row highlights as increased or decreased. Defaults to its first changed number. */
   @property({ type: String, attribute: 'update-highlight-field' }) updateHighlightField = ''
 
-  /** `auto` virtualizes past `virtual-threshold` rows; `always` and `never` force it. `wrap` overrides it with `never`. */
+  /** `auto` virtualizes past `virtual-threshold` rows; `always` and `never` force it. `variable` measures individual flat or tree rows and open details as they enter the window. */
   @property({ type: String }) virtual: TableVirtualMode = 'auto'
+
+  /** Opts into horizontal cell windowing on fixed-width or flexible (`fr`) columns. Wrapped and intrinsic-width grids render every cell. */
+  @property({ type: Boolean, attribute: 'virtual-columns' }) virtualColumns = false
 
   /**
    * Wraps body cell text onto several lines: rows grow to their content (at least `--c2-table__row--height`) and cells
-   * are top-aligned and no longer clipped. Rows of different heights cannot be windowed, so this turns virtualization
-   * off — every row is rendered, whatever `virtual` says.
+   * are top-aligned and no longer clipped. Use `virtual="variable"` for measured windowing of wrapped flat or tree rows.
+   * Other modes render every wrapped row.
    */
   @property({ type: Boolean }) wrap = false
 
@@ -716,6 +787,9 @@ export class Table extends LitElement {
    */
   @property({ type: Number, attribute: 'detail-height' }) detailHeight = 0
 
+  /** Lets open detail panels grow to their content. With `virtual="variable"`, `detail-height` estimates unmeasured panels. */
+  @property({ type: Boolean, attribute: 'detail-auto-height' }) detailAutoHeight = false
+
   /** Draws the detail panel of an open row. Unset, the panel shows the child in the row's `detail:{key}` slot. */
   @property({ attribute: false }) renderDetail?: TableDetailRenderer
 
@@ -752,6 +826,33 @@ export class Table extends LitElement {
    */
   @property({ converter: jsonPropertyConverter }) filters: TableFilters = {}
 
+  /** Shows quick filter controls below the column headers. A column can opt out with `inline-filter="false"`. */
+  @property({ type: Boolean, attribute: 'inline-filters' }) inlineFilters = false
+
+  /** Case-insensitive query across the configured search columns. Every whitespace-separated word must match a cell. */
+  @property({ type: String }) search = ''
+
+  /** Column IDs searched by `search`, including hidden columns when explicitly listed. Defaults to visible columns. */
+  @property({ converter: jsonPropertyConverter, attribute: 'search-columns' }) searchColumns?: string[]
+
+  /** Advanced AND/OR/NOT tree, such as the `value` of a `c2-filter-builder`. Rules name columns by ID. */
+  @property({ converter: jsonPropertyConverter, attribute: 'advanced-filter' }) advancedFilter?: FilterGroup
+
+  /** Delay in milliseconds before a remote inline filter applies. Local rows filter immediately. */
+  @property({ type: Number, attribute: 'filter-debounce' }) filterDebounce = 250
+
+  /** Ordered column overrides keyed by stable ID. A column omitted here retains its declared settings. */
+  @property({ converter: jsonPropertyConverter, attribute: 'column-state' }) columnState: TableColumnState[] = []
+
+  /** Enables drag and keyboard reordering of columns. */
+  @property({ type: Boolean }) reorderable = false
+
+  /** Header groups, including parent IDs for multiple header levels. */
+  @property({ converter: jsonPropertyConverter, attribute: 'header-groups' }) headerGroups: TableHeaderGroup[] = []
+
+  /** IDs of the header groups currently collapsed. */
+  @property({ converter: jsonPropertyConverter, attribute: 'collapsed-header-groups' }) collapsedHeaderGroups: string[] = []
+
   /**
    * The rows to compare with, such as the last payroll run: matched by `row-key` (or `getRowKey`, one is needed), they give each column with
    * `compare` or `variance-threshold` its previous value. An array in the property, JSON in the attribute.
@@ -777,6 +878,18 @@ export class Table extends LitElement {
 
   @state() protected columnElements: TableColumn[] = []
   @state() private widthOverrides: Record<string, number> = {}
+  private readonly pendingInlineFilters = new Map<
+    string,
+    { timer: ReturnType<typeof setTimeout>; filter: TableColumnFilter | undefined; applied: TableColumnFilter | undefined }
+  >()
+  #lastInternalFilters?: TableFilters
+  #inlineValues = new Map<string, TableFilterValue[] | undefined>()
+  #lastRenderedColumnIds: string[] = []
+  #headerDepth = 0
+  #lastSearchColumnIds = ''
+  #viewStateJSON?: string
+  #restoringState = false
+  #dragColumn?: string
   @state() protected focusedCell: { row: number; column: number } = { row: HEADER_ROW, column: 0 }
   private readonly slotPresence = new SlotPresenceController(this, ['toolbar', 'footer'])
   protected readonly msg = new LocalizeController(this, tableMessages)
@@ -784,8 +897,16 @@ export class Table extends LitElement {
 
   protected sortedRows: TableRow[] = []
   #blocks = new Map<number, TableRow[]>()
+  #blockSelectableKeys = new Map<number, Set<string>>()
+  #remoteTotalKnown = false
+  #eligibleCache?: { inputs: unknown[]; keys: string[] }
+  #selectionSet?: { value: string[]; keys: Set<string> }
+  #headerSelectionCache?: { keys: string[]; value: string[]; total: number; result: { all: boolean; some: boolean } }
+  #prunedSelection?: unknown[]
   #pendingBlocks = new Set<number>()
   #measuredWidths = new Map<string, number>()
+  #bodyColumnIndices?: number[]
+  #columnObserver?: ResizeObserver
   #measuredRowHeight = 0
   #selectionAnchor = -1
   protected pendingFocus = false
@@ -807,7 +928,7 @@ export class Table extends LitElement {
   #warnedPositionalKeys = false
   #summaryCache?: { inputs: unknown[]; rows: TableRow[]; values: Map<string, unknown> }
   /** The totals of each `running` column, by column key. */
-  #runningCache = new WeakMap<TableColumnConfig, { inputs: unknown[]; totals: Map<TableRow, number> }>()
+  #runningCache = new Map<string, { inputs: unknown[]; totals: Map<TableRow, number> }>()
   #statusCache?: { source: TableColumnConfig[]; columns: TableColumnConfig[] }
   #openDetails?: { source: string[]; keys: Set<string> }
   #detailCache?: { inputs: unknown[]; lines: number[] }
@@ -816,9 +937,12 @@ export class Table extends LitElement {
   #blocksVersion = 0
   /** The column filter popover once loaded, and its load while it is on the way. */
   #filter?: TableFilter
+  #filterSlots = new Set<string>()
+  #filterSlotObserver?: MutationObserver
   #filterLoad?: Promise<TableFilter>
   #bulk?: TableBulk
   #committingSelection = false
+  #pendingTransactionSelection = false
   #bulkWasOpen = false
   #bulkLoad?: Promise<TableBulk>
   #baselineCache?: { inputs: unknown[]; rows: Map<string, TableRow> }
@@ -830,6 +954,19 @@ export class Table extends LitElement {
   #renderedRange: TableRangeChangeEventDetail = { start: 0, end: 0, keys: [], rows: [] }
   /** Whether `range-change` has fired yet: the first update reports even an empty window. */
   #rangeReported = false
+  #transaction?: RowTransactionView
+  #transactionIndex?: { rows: TableRow[]; rowKey: string; getRowKey: Table['getRowKey']; positions: Map<string, number> }
+  #variableWindow?: VariableRowWindow
+  #variableInputs?: unknown[]
+  #variableLayoutInputs?: unknown[]
+  #variableLayout?: string
+  #variableRoom = 440
+  #variableRendered?: VirtualScrollRange
+  #variableScrollTop?: number
+  #variableTarget?: number
+  #variableObserver?: ResizeObserver
+  #variableObserved = new Set<Element>()
+  #variableFrame?: number
 
   /**
    * Shared with a `c2-pagination` slotted into the `footer`. Rebuilt rather than mutated whenever the paging state
@@ -843,7 +980,7 @@ export class Table extends LitElement {
     itemCount: () => this.rowCount,
     itemHeight: () => this.rowHeightPx,
     overscan: () => this.overscan,
-    enabled: () => this.isVirtualized,
+    enabled: () => this.isVirtualized && !this.#usesVariableRows,
   })
 
   /** Total number of rows the table knows about: `rows.length`, or the `dataSource` total. */
@@ -902,9 +1039,19 @@ export class Table extends LitElement {
 
   /** Whether the rows are currently windowed. */
   get isVirtualized(): boolean {
-    if (this.wrap || this.virtual === 'never') return false
-    if (this.virtual === 'always') return true
+    if (this.#usesVariableRows) return true
+    if (this.wrap || (this.#detail && this.detailAutoHeight) || this.virtual === 'never') return false
+    if (this.virtual === 'always' || this.virtual === 'variable') return true
     return this.rowCount > this.virtualThreshold
+  }
+
+  get #usesVariableRows(): boolean {
+    return this.virtual === 'variable' && this.supportsVariableRows && !this.animateUpdates && stableTracks(this.resolvedColumns)
+  }
+
+  /** Companions may measure their display lines when they have no fixed-height scrolling chrome. */
+  protected get supportsVariableRows(): boolean {
+    return !this.structured
   }
 
   protected get rowHeightPx(): number {
@@ -917,13 +1064,366 @@ export class Table extends LitElement {
 
   /** The resolved, ordered, visible columns — children first, then the `columns` property, then one per key of the first row. */
   get resolvedColumns(): TableColumnConfig[] {
+    let visible = this.allColumns().filter((column) => !column.hidden)
+    if (!this.collapsedHeaderGroups?.length && !visible.some((column) => column.groupShow === 'closed')) return visible
+    const groups = this.headerGroups ?? []
+    const collapsed = new Set(this.collapsedHeaderGroups ?? [])
+    const paths = new Map(visible.map((column) => [column, headerGroupPath(column, groups).map((group) => group.id)]))
+    // Resolve inner groups first, so an outer collapsed group can choose from their actual visible columns.
+    const levels = [...groups].sort(
+      (a, b) => headerGroupPath({ field: '', headerGroup: b.id }, groups).length - headerGroupPath({ field: '', headerGroup: a.id }, groups).length,
+    )
+    for (const group of levels) {
+      const members = visible.filter((column) => paths.get(column)?.includes(group.id))
+      if (!members.length) continue
+      let shown = members.filter((column) => column.headerGroup !== group.id || column.groupShow !== 'closed')
+      if (collapsed.has(group.id)) {
+        const explicit = members.filter((column) => column.headerGroup === group.id && (column.groupShow === 'always' || column.groupShow === 'closed'))
+        shown = explicit.length ? explicit : [shown.find((column) => column.groupShow !== 'open') ?? shown[0] ?? members[0]]
+      }
+      if (!shown.length) shown = [members[0]]
+      const kept = new Set(shown)
+      const candidates = new Set(members)
+      visible = visible.filter((column) => !candidates.has(column) || kept.has(column))
+    }
+    return visible
+  }
+
+  protected allColumns(): TableColumnConfig[] {
     const declared: TableColumnConfig[] = this.columnElements.length ? this.columnElements : (this.columns ?? this.#autoColumns())
-    const visible = this.expandColumns(declared).filter((column) => columnKey(column) && !column.hidden)
+    const states = new Map((this.columnState ?? []).map((state, index) => [state.id, { state, index }]))
+    const columns = this.expandColumns(declared)
+      .filter((column) => columnKey(column))
+      .map((column) => {
+        const state = states.get(columnKey(column))?.state
+        if (!state || (state.hidden === undefined && state.pinned === undefined)) return column
+        return { ...copyColumn(column), hidden: state.hidden ?? column.hidden, pinned: state.pinned === null ? undefined : (state.pinned ?? column.pinned) }
+      })
+    if (states.size) columns.sort((a, b) => (states.get(columnKey(a))?.index ?? Infinity) - (states.get(columnKey(b))?.index ?? Infinity))
     return [
-      ...visible.filter((column) => column.pinned === 'start'),
-      ...visible.filter((column) => !column.pinned),
-      ...visible.filter((column) => column.pinned === 'end'),
+      ...columns.filter((column) => column.pinned === 'start'),
+      ...columns.filter((column) => !column.pinned),
+      ...columns.filter((column) => column.pinned === 'end'),
     ]
+  }
+
+  /** Current column state, including hidden columns and any user-sized widths, in display order. */
+  getColumnState(): TableColumnState[] {
+    return this.allColumns().map((column) => {
+      const id = columnKey(column)
+      const width = this.#columnWidthOverride(column)
+      return { id, ...(width !== undefined ? { width } : {}), hidden: Boolean(column.hidden), pinned: column.pinned ?? null }
+    })
+  }
+
+  /** Applies a column state snapshot, keeping declarative definitions intact. */
+  setColumnState(columns: TableColumnState[]) {
+    this.widthOverrides = {}
+    this.columnState = columns.map((column) => ({ ...column }))
+    this.#reportColumnState()
+  }
+
+  #reportColumnState() {
+    this.dispatchEvent(
+      new CustomEvent<TableColumnStateChangeEventDetail>('column-state-change', {
+        detail: { columns: this.getColumnState(), collapsedHeaderGroups: [...(this.collapsedHeaderGroups ?? [])] },
+        bubbles: true,
+        composed: true,
+      }),
+    )
+  }
+
+  #setColumnOverride(id: string, patch: Partial<TableColumnState>) {
+    if (!this.allColumns().some((column) => columnKey(column) === id)) return
+    const states = this.columnState ?? []
+    const previous = states.find((column) => column.id === id)
+    // Populate order for every current column before changing one, so one override never moves it to the front.
+    this.columnState = this.allColumns().map((column) => {
+      const key = columnKey(column)
+      const state = states.find((entry) => entry.id === key)
+      return key === id ? { ...previous, ...patch, id } : { ...state, id: key }
+    })
+    this.#reportColumnState()
+  }
+
+  /** Shows or hides a column without writing into its authored definition. */
+  setColumnVisibility(id: string, visible: boolean) {
+    this.#setColumnOverride(id, { hidden: !visible })
+  }
+
+  /** Pins a column to either edge, or unpins it with null. */
+  pinColumn(id: string, pinned: ColumnPin | null) {
+    this.#setColumnOverride(id, { pinned })
+  }
+
+  /** Moves a visible data column to another visible index within the same pinned region. */
+  moveColumn(id: string, index: number) {
+    const visible = this.resolvedColumns
+    const from = visible.findIndex((column) => columnKey(column) === id)
+    const target = visible[index]
+    if (from < 0 || !target || from === index || visible[from].pinned !== target.pinned || visible[from].movable === false || target.movable === false) return
+    const existing = new Map((this.columnState ?? []).map((state) => [state.id, state]))
+    const ordered = this.allColumns().map((column) => columnKey(column))
+    const destination = ordered.indexOf(columnKey(target))
+    ordered.splice(ordered.indexOf(id), 1)
+    ordered.splice(destination, 0, id)
+    this.columnState = ordered.map((key) => ({ ...existing.get(key), id: key }))
+    this.#reportColumnState()
+  }
+
+  /** Restores the declared column order, visibility, pinning and sizing and expands header groups. */
+  resetColumns() {
+    this.collapsedHeaderGroups = []
+    this.setColumnState([])
+  }
+
+  /** Opens or closes a collapsible header group. */
+  setHeaderGroupExpanded(id: string, expanded: boolean) {
+    if (!(this.headerGroups ?? []).some((group) => group.id === id && group.collapsible)) return
+    const collapsed = new Set(this.collapsedHeaderGroups ?? [])
+    if (expanded) collapsed.delete(id)
+    else collapsed.add(id)
+    this.collapsedHeaderGroups = [...collapsed]
+    this.#reportColumnState()
+  }
+
+  /** Captures the serializable view, including column layout, filters, sorting, page, selection and expanded rows. */
+  getState(): TableViewState {
+    if (!this.hasUpdated) this.#collectColumns()
+    const state: TableViewState = {
+      version: 1,
+      columns: this.getColumnState(),
+      collapsedHeaderGroups: this.collapsedHeaderGroups ?? [],
+      sort: this.sortModel,
+      filters: this.filters ?? {},
+      search: this.search ?? '',
+      searchColumns: this.searchColumns,
+      advancedFilter: this.advancedFilter,
+      page: this.page,
+      pageSize: this.pageSize,
+      value: this.value,
+      selectionScope: this.selectionScope,
+      ...this.viewExpansionState(),
+    }
+    // A JSON snapshot also accepts serializable framework-owned proxies and is independent of the live properties.
+    return JSON.parse(JSON.stringify(state)) as TableViewState
+  }
+
+  /** Restores a saved version-1 view in one update. Columns added since it was saved retain their definitions. */
+  setState(state: TableViewState) {
+    this.#collectColumns()
+    const snapshot = restoreViewState(state, this.allColumns())
+    this.#restoringState = true
+    this.#cancelInlineFilters()
+    this.widthOverrides = {}
+    this.columnState = snapshot.columns
+    this.collapsedHeaderGroups = snapshot.collapsedHeaderGroups ?? []
+    this.sortModel = snapshot.sort
+    this.filters = snapshot.filters
+    this.search = snapshot.search ?? ''
+    this.searchColumns = snapshot.searchColumns
+    this.advancedFilter = snapshot.advancedFilter
+    this.#adoptedPageSize = 0
+    this.pageSize = Math.max(0, Math.floor(snapshot.pageSize) || 0)
+    this.page = Math.max(1, Math.floor(snapshot.page) || 1)
+    this.value = snapshot.value
+    this.selectionScope = snapshot.selectionScope ?? 'rows'
+    this.#committingSelection = true
+    this.restoreExpansionState(snapshot)
+    this.requestUpdate()
+  }
+
+  /** Expansion state owned by this element. Companion tables extend this with their own expanded keys. */
+  protected viewExpansionState(): TableViewExpansionState {
+    return { expandedDetails: this.expandedDetails }
+  }
+
+  protected restoreExpansionState(state: TableViewExpansionState) {
+    this.expandedDetails = state.expandedDetails
+  }
+
+  protected viewExpansionChanged(changed: PropertyValues): boolean {
+    return changed.has('expandedDetails')
+  }
+
+  #reportViewState(changed: PropertyValues) {
+    const restoring = this.#restoringState
+    this.#restoringState = false
+    if (
+      this.#viewStateJSON !== undefined &&
+      !restoring &&
+      !this.viewExpansionChanged(changed) &&
+      !this.needsSort(changed) &&
+      ![
+        'columnState',
+        'widthOverrides',
+        'columnElements',
+        'columns',
+        'headerGroups',
+        'collapsedHeaderGroups',
+        'sortModel',
+        'filters',
+        'advancedFilter',
+        'search',
+        'searchColumns',
+        'page',
+        'pageSize',
+        'value',
+        'selectionScope',
+        'rows',
+      ].some((key) => changed.has(key))
+    )
+      return
+    const state = this.getState()
+    const json = JSON.stringify(state)
+    const previous = this.#viewStateJSON
+    this.#viewStateJSON = json
+    if (json !== previous && (previous !== undefined || restoring))
+      this.dispatchEvent(new CustomEvent<TableStateChangeEventDetail>('state-change', { detail: { state }, bubbles: true, composed: true }))
+  }
+
+  /** Returns the requested records and columns as typed values for an application-owned exporter. */
+  async getExportData(options: TableExportOptions = {}): Promise<TableExportData> {
+    if (this.isConnected)
+      while (!(await this.updateComplete)) {
+        /* Wait for the applied view. */
+      }
+    options.signal?.throwIfAborted()
+    const scope = options.scope ?? 'filtered'
+    const all = this.allColumns()
+    const definitions = (options.columns ? options.columns.flatMap((id) => all.find((column) => columnKey(column) === id) ?? []) : this.resolvedColumns).map(
+      copyColumn,
+    )
+    const columns = definitions.map((column) => ({
+      id: columnKey(column),
+      field: column.field,
+      header: column.header ?? humanize(column.field || columnKey(column)),
+    }))
+    const rows = this.dataSource ? await this.#remoteExportRows({ ...options, scope }, columns) : this.#localExportRows(scope)
+    options.signal?.throwIfAborted()
+    const format = options.formatted ? this.#bulkFormatter() : undefined
+    return {
+      columns,
+      rows: rows.map((row, rowIndex) =>
+        definitions.map((column) => {
+          const value = this.exportCellValue(row, column)
+          return options.formatCell ? options.formatCell({ row, rowIndex, column, value }) : format ? format(column, value) : value
+        }),
+      ),
+    }
+  }
+
+  /** Exports CSV text, escaping delimiters and formula-like text. The application owns the download. */
+  async toCSV(options: TableExportOptions = {}): Promise<string> {
+    const [data, { serializeExport }] = await Promise.all([this.getExportData(options), import('./table-export.js')])
+    return serializeExport(data, ',', options.includeHeaders !== false)
+  }
+
+  /** Exports tab-separated text, using the same scope, formatting and escaping as CSV. */
+  async toTSV(options: TableExportOptions = {}): Promise<string> {
+    const [data, { serializeExport }] = await Promise.all([this.getExportData(options), import('./table-export.js')])
+    return serializeExport(data, '\t', options.includeHeaders !== false)
+  }
+
+  protected exportCellValue(row: TableRow, column: TableColumnConfig): unknown {
+    return this.cellValue(row, column)
+  }
+
+  /** All loaded local records, including rows hidden by a filter. A tree includes its descendants. */
+  protected exportSourceRows(): TableRow[] {
+    return this.sourceRows()
+  }
+
+  #localExportRows(scope: NonNullable<TableExportOptions['scope']>): TableRow[] {
+    if (scope === 'filtered') return this.sortedRows
+    if (scope === 'page') {
+      const rows: TableRow[] = []
+      const first = this.pageStart
+      const count = this.lineCount() ?? this.sortedRows.length
+      const end = this.paginated ? Math.min(first + this.pageSize, count) : count
+      for (let line = first; line < end; line++) {
+        const row = this.sortedRows[this.rowIndexAt(line)]
+        if (row) rows.push(row)
+      }
+      return rows
+    }
+    const keys = new Set(this.value)
+    if (!keys.size) return []
+    const selected = this.sortedRows.filter((row, index) => keys.has(this.keyAt(index, row)) && this.rowSelectable(row, index))
+    if (this.#hasRowIdentity && selected.length < keys.size) {
+      const shown = new Set(this.sortedRows)
+      for (const row of this.exportSourceRows()) {
+        const key = this.identityOf(row)
+        if (!shown.has(row) && key !== undefined && keys.has(key) && this.rowSelectable(row, -1, key)) selected.push(row)
+      }
+    }
+    return selected
+  }
+
+  async #remoteExportRows(
+    options: TableExportOptions & { scope: NonNullable<TableExportOptions['scope']> },
+    columns: TableExportData['columns'],
+  ): Promise<TableRow[]> {
+    const source = this.dataSource!
+    const { scope, signal } = options
+    if (scope === 'page' && !this.canLoadSourceRows) throw new Error(this.error || this.msg.t('remoteGroupLoading'))
+    const query = JSON.parse(JSON.stringify(this.sourceQuery())) as Omit<TableRowsRequest, 'start' | 'count'>
+    const size = this.#effectiveBlockSize
+    if (scope === 'page' && this.structured) {
+      const indices: number[] = []
+      for (let line = this.pageStart; line < this.pageStart + this.rowCount; line++) {
+        const index = this.rowIndexAt(line)
+        if (index >= 0) indices.push(index)
+      }
+      if (!this.paginated) {
+        // The current unpaged view includes only expanded group records, even when some are outside the viewport.
+        const loaded = indices.map((index) => this.#blocks.get(Math.floor(index / size))?.[index % size])
+        if (loaded.every((row) => row !== undefined)) return loaded as TableRow[]
+        if (!source.exportRows) throw new Error('The requested export includes unloaded rows. Provide dataSource.exportRows to export the complete result.')
+        const total = this.remoteMetadataTotal
+        const rows = await source.exportRows({ ...query, scope: 'filtered', columns, selectedKeys: [], selectionScope: 'rows', signal })
+        if ((total !== undefined && rows.length !== total) || indices.some((index) => !rows[index])) throw new Error(this.msg.t('remoteGroupRowsMismatch'))
+        return indices.map((index) => rows[index])
+      }
+      const blocks = new Map<number, Promise<TableRow[]>>()
+      const total = this.remoteMetadataTotal
+      for (const index of indices) {
+        const block = Math.floor(index / size)
+        if (!blocks.has(block))
+          blocks.set(
+            block,
+            Promise.resolve(
+              this.#blocks.get(block) ??
+                source.getRows({ ...query, start: block * size, count: size }).then((result) => {
+                  if (
+                    total !== undefined &&
+                    ((result.total !== undefined && result.total !== total) || result.rows.length !== Math.max(0, Math.min(size, total - block * size)))
+                  ) {
+                    throw new Error(this.msg.t('remoteGroupRowsMismatch'))
+                  }
+                  return result.rows
+                }),
+            ),
+          )
+      }
+      const rows = await Promise.all(indices.map(async (index) => (await blocks.get(Math.floor(index / size)))?.[index % size]))
+      if (rows.some((row) => row === undefined)) throw new Error(this.msg.t('remoteGroupRowsMismatch'))
+      return rows as TableRow[]
+    }
+    if (scope === 'page' && this.paginated) {
+      const block = this.page - 1
+      return this.#blocks.get(block) ?? (await source.getRows({ ...query, start: block * size, count: size })).rows
+    }
+    const keys = new Set(this.value)
+    const entries = [...this.#blocks].sort(([a], [b]) => a - b).flatMap(([block, rows]) => rows.map((row, offset) => ({ row, index: block * size + offset })))
+    const complete =
+      this.#remoteTotalKnown && this.remoteTotal >= 0 && entries.length === this.remoteTotal && entries.every(({ index }, position) => index === position)
+    const all = scope !== 'selected' || (this.selectionScope === 'all' && keys.size > 0 && this.supportsImplicitSelection)
+    const selected = all ? entries : entries.filter(({ row, index }) => keys.has(this.keyAt(index, row)) && this.rowSelectable(row, index))
+    if ((all && complete) || (!all && selected.length === keys.size)) return selected.map(({ row }) => row)
+    if (!source.exportRows) throw new Error('The requested export includes unloaded rows. Provide dataSource.exportRows to export the complete result.')
+    const request: TableExportRequest = { ...query, scope, columns, selectedKeys: [...keys], selectionScope: this.selectionScope, signal }
+    return source.exportRows(request)
   }
 
   /** The declared columns as the table draws them: a variant may stand several columns for one (`c2-flowsheet`). */
@@ -937,6 +1437,12 @@ export class Table extends LitElement {
    */
   protected readCell(row: TableRow, column: TableColumnConfig): unknown {
     return getFieldValue(row, column.field)
+  }
+
+  /** Applies a column's pure getter to the value supplied by the base or companion table. */
+  protected columnValue(row: TableRow, column: TableColumnConfig): unknown {
+    const value = this.readCell(row, column)
+    return column.valueGetter ? column.valueGetter({ row, column, value }) : value
   }
 
   /** The rows the table sorts, filters and draws: `rows`, or what a variant makes of its own input (`c2-flowsheet`). */
@@ -966,17 +1472,18 @@ export class Table extends LitElement {
   /** Whether `row` is selected. */
   isSelected(row: TableRow): boolean {
     const key = this.keyOf(row)
-    return key !== undefined && this.#isKeySelected(key)
+    return key !== undefined && ((!this.isRowSelectable && !this.dataSource) || this.rowSelectable(row, this.#indexOfRow(row), key)) && this.#isKeySelected(key)
   }
 
   /** Whether the row with `key` is selected: in `value`, or every row of a source after "select all" (`bulk-select`). */
   #isKeySelected(key: string): boolean {
-    return this.value.includes(key) || this.#allOfSource()
+    if (this.#selectionSet?.value !== this.value) this.#selectionSet = { value: this.value, keys: new Set(this.value) }
+    return this.#selectionSet.keys.has(key) || this.#allOfSource()
   }
 
   /** "Select all" on a `dataSource` table with `bulk-select`: every row the source holds, loaded or not. */
   #allOfSource(): boolean {
-    return this.bulkSelect && this.selectionScope === 'all' && Boolean(this.dataSource) && this.value.length > 0
+    return this.bulkSelect && this.selectionScope === 'all' && this.supportsImplicitSelection && this.value.length > 0
   }
 
   /**
@@ -985,40 +1492,86 @@ export class Table extends LitElement {
    */
   selectRows(rows: TableRow[], { add = false }: { add?: boolean } = {}) {
     if (this.selection === 'none') return
-    const keys = rows.map((row) => this.keyOf(row)).filter((key): key is string => key !== undefined)
+    const keys = rows
+      .filter((row) => (!this.isRowSelectable && !this.dataSource) || this.rowSelectable(row, this.#indexOfRow(row)))
+      .map((row) => this.keyOf(row))
+      .filter((key): key is string => key !== undefined)
     if (this.selection === 'single') {
       this.commitSelection(keys.length ? [keys[keys.length - 1]] : add ? this.value : [])
       return
     }
-    this.commitSelection([...new Set([...(add ? this.value : []), ...keys])])
+    this.commitSelection([...new Set([...(add ? this.#selectedKeys() : []), ...keys])])
   }
 
   /** Removes `rows` from the selection. Fires `selection-change`. */
   deselectRows(rows: TableRow[]) {
     const keys = new Set(rows.map((row) => this.keyOf(row)))
-    this.commitSelection(this.value.filter((key) => !keys.has(key)))
+    this.commitSelection(this.#selectedKeys().filter((key) => !keys.has(key)))
   }
 
-  /** The rows currently selected, on every page. Only the loaded ones when a `dataSource` is used. */
+  /** The selected rows, including filtered-out local records with stable keys and loaded remote records. */
   getSelectedRows(): TableRow[] {
-    const keys = new Set(this.value)
+    if (!this.dataSource) return this.#localExportRows('selected')
     const selected: TableRow[] = []
-    this.#forEachLoadedRow((row, key) => {
-      if (keys.has(key)) selected.push(row)
+    this.forEachLoadedRow((row, key, index) => {
+      if (this.#isKeySelected(key) && this.rowSelectable(row, index, key)) selected.push(row)
     })
     return selected
+  }
+
+  /** Whether a data row can be selected. Companions apply the same predicate to group or tree selection. */
+  protected rowSelectable(row: TableRow, rowIndex: number, key = this.keyAt(rowIndex, row)): boolean {
+    return this.sourceRowEligibility(rowIndex, key) !== false && (this.isRowSelectable?.({ row, rowIndex, key }) ?? true)
+  }
+
+  /** Eligibility explicitly supplied by a remote block. Undefined when the source left it to the app. */
+  protected sourceRowEligibility(index: number, key: string): boolean | undefined {
+    return this.dataSource ? this.#blockSelectableKeys.get(Math.floor(index / this.#effectiveBlockSize))?.has(key) : undefined
+  }
+
+  /** Whether the source regards select-all as the whole result, without enumerating keys. */
+  protected get supportsImplicitSelection(): boolean {
+    return Boolean(this.dataSource) && !this.isRowSelectable && !this.#blockSelectableKeys.size
+  }
+
+  /** Complete explicit keys when provided by a companion, otherwise the currently loaded eligible rows. */
+  protected allSelectionKeys(): string[] {
+    return this.#eligibleKeys()
+  }
+
+  protected get allSelectionCount(): number {
+    return this.supportsImplicitSelection ? this.totalRows : this.allSelectionKeys().length
+  }
+
+  #indexOfRow(row: TableRow): number {
+    if (!this.dataSource) return this.sortedRows.indexOf(row)
+    for (const [block, rows] of this.#blocks) {
+      const offset = rows.indexOf(row)
+      if (offset >= 0) return block * this.#effectiveBlockSize + offset
+    }
+    return -1
+  }
+
+  #eligibleKeys(): string[] {
+    const inputs = [this.sortedRows, this.#animation?.transitionRows, this.#blocksVersion, this.rowKey, this.getRowKey, this.isRowSelectable]
+    if (this.#eligibleCache?.inputs.every((value, index) => value === inputs[index])) return this.#eligibleCache.keys
+    const keys: string[] = []
+    this.forEachLoadedRow((row, key, index) => {
+      if (this.rowSelectable(row, index, key)) keys.push(key)
+    })
+    this.#eligibleCache = { inputs, keys }
+    return keys
   }
 
   /**
    * Selects every row, on every page. With a `dataSource` only the loaded rows have keys to select: `selectionScope`
    * becomes `all`, which tells the application the user meant every row the source holds, and with `bulk-select` the
-   * rows that arrive later are drawn selected. No-op unless `selection="multiple"`.
+   * rows that arrive later are drawn selected. A client eligibility predicate limits remote selection to loaded keys
+   * with scope `rows`. No-op unless `selection="multiple"`.
    */
   selectAll() {
     if (this.selection !== 'multiple') return
-    const keys: string[] = []
-    this.#forEachLoadedRow((_row, key) => keys.push(key))
-    this.commitSelection(keys, 'all')
+    this.commitSelection([...this.allSelectionKeys()], this.dataSource && !this.supportsImplicitSelection ? 'rows' : 'all')
   }
 
   /**
@@ -1027,7 +1580,7 @@ export class Table extends LitElement {
    */
   selectPage() {
     if (this.selection !== 'multiple') return
-    if (!this.paginated) return this.selectAll()
+    if (!this.paginated && !this.dataSource) return this.selectAll()
     const page = this.#pageKeys()
     const keys = [...new Set([...this.#selectedKeys(), ...page])]
     this.commitSelection(keys, keys.length === page.length ? 'page' : 'rows')
@@ -1042,32 +1595,31 @@ export class Table extends LitElement {
   /** The selected keys as a list: `value`, or every loaded key while "select all" covers a source. */
   #selectedKeys(): string[] {
     if (!this.#allOfSource()) return this.value
-    const keys: string[] = []
-    this.#forEachLoadedRow((_row, key) => keys.push(key))
-    return keys
+    return this.#eligibleKeys()
   }
 
   /** The keys of the data rows on the page on show, groups and closed rows aside. */
   #pageKeys(): string[] {
+    if (this.dataSource && !this.paginated) return this.#eligibleKeys()
     const keys: string[] = []
     const first = this.pageStart
     for (let line = first; line < first + this.rowCount; line++) {
       const index = this.rowIndexAt(line)
       const row = index >= 0 ? this.#rowAt(index) : undefined
-      if (row) keys.push(this.keyAt(index, row))
+      if (row && this.rowSelectable(row, index)) keys.push(this.keyAt(index, row))
     }
     return keys
   }
 
   /** Every row the table holds with its key: all of them on the client, the fetched blocks with a `dataSource`. */
-  #forEachLoadedRow(visit: (row: TableRow, key: string) => void) {
+  protected forEachLoadedRow(visit: (row: TableRow, key: string, index: number) => void) {
     if (this.dataSource) {
       const size = this.#effectiveBlockSize
-      for (const [block, rows] of this.#blocks) rows.forEach((row, offset) => visit(row, this.keyAt(block * size + offset, row)))
+      for (const [block, rows] of this.#blocks) rows.forEach((row, offset) => visit(row, this.keyAt(block * size + offset, row), block * size + offset))
       return
     }
     const rows = this.#animation?.transitionRows ?? this.sortedRows
-    rows.forEach((row, index) => visit(row, this.keyAt(index, row)))
+    rows.forEach((row, index) => visit(row, this.keyAt(index, row), index))
   }
 
   /**
@@ -1088,8 +1640,78 @@ export class Table extends LitElement {
    * a place to scroll to.
    */
   scrollToIndex(index: number) {
+    if (!Number.isSafeInteger(index)) return
     const line = this.lineOfRow(index)
     if (line >= 0) this.scrollToLine(line)
+  }
+
+  /**
+   * Atomically adds, replaces and removes local rows by `row-key` or `getRowKey`. Existing rows keep their input
+   * positions and additions append. All keys must be unique; unknown update/removal keys and duplicate adds throw.
+   * Returns the new immutable array and fires `rows-change`. Remote sources and nested tree rows are unsupported.
+   */
+  applyRowTransaction({ add = [], update = [], remove = [] }: TableRowTransaction): TableRow[] {
+    if (this.dataSource || this.childField || this.sourceRows() !== this.rows || !this.#hasRowIdentity) {
+      throw new Error('Row transactions require keyed local flat records.')
+    }
+    const before = this.rows
+    if (!add.length && !update.length && !remove.length) return before
+    const keyOf = (row: TableRow) => {
+      const key = this.identityOf(row)
+      if (key === undefined) throw new Error('Every transaction row must have a key.')
+      return key
+    }
+    const cached = this.#transactionIndex
+    let positions = cached?.rows === before && cached.rowKey === this.rowKey && cached.getRowKey === this.getRowKey ? cached.positions : undefined
+    if (!positions) {
+      positions = new Map()
+      before.forEach((row, index) => {
+        const key = keyOf(row)
+        if (positions!.has(key)) throw new Error(`Duplicate row key: ${key}`)
+        positions!.set(key, index)
+      })
+    }
+    const claimed = new Set<string>()
+    const claim = (key: string, exists: boolean) => {
+      if (claimed.has(key) || positions!.has(key) !== exists) throw new Error(`Invalid transaction key: ${key}`)
+      claimed.add(key)
+    }
+    const next = before.slice()
+    const replaced = new Set<TableRow>()
+    for (const row of update) {
+      const key = keyOf(row)
+      claim(key, true)
+      const index = positions.get(key)!
+      replaced.add(before[index])
+      next[index] = row
+    }
+    const dropped = new Set<number>()
+    for (const key of remove) {
+      claim(key, true)
+      const index = positions.get(key)!
+      dropped.add(index)
+      replaced.add(before[index])
+    }
+    for (const row of add) claim(keyOf(row), false)
+    const after = dropped.size ? next.filter((_, index) => !dropped.has(index)) : next
+    for (const row of add) after.push(row)
+    if (dropped.size || add.length) positions = new Map(after.map((row, index) => [keyOf(row), index]))
+    this.#transactionIndex = { rows: after, rowKey: this.rowKey, getRowKey: this.getRowKey, positions }
+    this.#transaction = { before, after, replaced, inserted: [...update, ...add], positions }
+    this.rows = after
+    if (remove.length) {
+      const removed = new Set(remove)
+      const selected = this.value.filter((key) => !removed.has(key))
+      if (selected.length !== this.value.length) {
+        this.value = selected
+        this.selectionScope = 'rows'
+        this.#committingSelection = true
+        this.#pendingTransactionSelection = true
+      }
+      if (this.expandedDetails?.some((key) => removed.has(key))) this.expandedDetails = this.expandedDetails.filter((key) => !removed.has(key))
+    }
+    this.dispatchEvent(new CustomEvent<TableRowsChangeEventDetail>('rows-change', { detail: { rows: after, reason: 'transaction' } }))
+    return after
   }
 
   /** Opens the detail panel of the row with `key` (`detail-height`). Does not fire `detail-toggle`. */
@@ -1206,7 +1828,7 @@ export class Table extends LitElement {
   /** Whether the cell on display line `line` can be edited: an editable column, a data row, and `isCellEditable` agrees. */
   #canEdit(line: number, columnIndex: number): boolean {
     const column = this.#renderColumns()[columnIndex]
-    if (!this.editable || this.dataSource || !column || !(column.editor || column.renderEditor) || !column.field) return false
+    if (!this.editable || this.dataSource || !column || !(column.editor || column.renderEditor) || !column.field || column.valueGetter) return false
     const index = this.rowIndexAt(line)
     const row = this.#sourceRowAt(index)
     // A parent row of a tree shows the rollup of its leaves in such a column, not a value of its own.
@@ -1346,7 +1968,14 @@ export class Table extends LitElement {
   }
 
   /** The body scrolled; a subclass with rows kept under the header redraws them. */
-  protected onViewportScroll() {}
+  protected onViewportScroll() {
+    this.#updateColumnWindow()
+    if (this.#variableWindow && this.viewport) {
+      const range = this.#variableRange(this.viewport.scrollTop)
+      if (this.#variableTarget !== undefined && (this.#variableTarget < range.start || this.#variableTarget >= range.end)) this.#variableTarget = undefined
+      if (!sameRange(this.#variableRendered, range)) this.requestUpdate()
+    }
+  }
 
   /** The rows as the application gave them, in display order: the update's transition rows while one animates. */
   protected get displayRows(): TableRow[] {
@@ -1356,8 +1985,89 @@ export class Table extends LitElement {
   /** Drops the `dataSource` cache and reloads the visible rows. */
   refresh() {
     this.error = ''
-    if (this.dataSource) this.#resetRemote()
+    if (this.dataSource) this.resetRemoteRows()
+    this.#inlineValues.clear()
+    this.#filter?.refresh()
     this.requestUpdate()
+  }
+
+  /** Returns a column's applied filter, if any. */
+  getColumnFilter(id: string): TableColumnFilter | undefined {
+    return this.filters && Object.prototype.hasOwnProperty.call(this.filters, id) ? this.filters[id] : undefined
+  }
+
+  /** Applies a column filter from any UI, and reports the change. */
+  setColumnFilter(id: string, filter: TableColumnFilter | undefined) {
+    const pending = this.pendingInlineFilters.get(id)
+    if (pending) clearTimeout(pending.timer)
+    this.pendingInlineFilters.delete(id)
+    const filters = { ...this.filters }
+    delete filters[id]
+    this.filters = filter && activeFilter(filter) ? { ...filters, [id]: filter } : filters
+    this.#lastInternalFilters = this.filters
+    this.#reportFilterChange(id)
+  }
+
+  /** Clears one column's filter. */
+  clearColumnFilter(id: string) {
+    this.setColumnFilter(id, undefined)
+  }
+
+  /** Clears column filters, global search and advanced conditions. */
+  clearFilters() {
+    this.#cancelInlineFilters()
+    this.filters = {}
+    this.#lastInternalFilters = this.filters
+    this.search = ''
+    this.advancedFilter = undefined
+    this.#reportFilterChange('')
+  }
+
+  /** Sets the global search from an application control and reports the change. */
+  setSearch(search: string) {
+    this.search = search
+    this.#reportFilterChange('')
+  }
+
+  /** Applies a serializable filter tree from an application control and reports the change. */
+  setAdvancedFilter(filter: FilterGroup | undefined) {
+    this.advancedFilter = filter
+    this.#reportFilterChange('')
+  }
+
+  #reportFilterChange(column: string) {
+    this.dispatchEvent(
+      new CustomEvent<TableFilterChangeEventDetail>('filter-change', {
+        detail: column ? { filters: this.filters, column } : { filters: this.filters, column, search: this.search, advancedFilter: this.advancedFilter },
+        bubbles: true,
+        composed: true,
+      }),
+    )
+  }
+
+  #cancelInlineFilters() {
+    for (const { timer } of this.pendingInlineFilters.values()) clearTimeout(timer)
+    this.pendingInlineFilters.clear()
+  }
+
+  /** The global-search fields sent to remote sources, including the default set of visible column IDs. */
+  #searchColumnIds(): string[] {
+    return this.searchColumns ?? this.resolvedColumns.map(columnKey)
+  }
+
+  /** Query shared by the row and export sources. Companions may add their server-side operations. */
+  protected sourceQuery(): Omit<TableRowsRequest, 'start' | 'count'> {
+    return { sort: this.sortModel, ...this.#filterQuery() }
+  }
+
+  /** The serializable query shared by the row source and its facet lookup. */
+  #filterQuery(): Pick<TableRowsRequest, 'filters' | 'search' | 'searchColumns' | 'advancedFilter'> {
+    const search = (this.search ?? '').trim()
+    return {
+      filters: this.filters ?? {},
+      ...(search ? { search, searchColumns: this.#searchColumnIds() } : {}),
+      ...(this.advancedFilter ? { advancedFilter: this.advancedFilter } : {}),
+    }
   }
 
   #loadAnimation(): Promise<RowsAnimation> {
@@ -1390,9 +2100,42 @@ export class Table extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues) {
+    const transaction = this.#transaction
+    this.#transaction = undefined
+    if (this.#transactionIndex?.rows !== this.rows || changed.has('rowKey') || changed.has('getRowKey')) this.#transactionIndex = undefined
+    const searchIds = (this.search ?? '').trim() ? [...new Set(this.#searchColumnIds())].sort().join('\0') : ''
+    const searchFieldsChanged = this.hasUpdated && this.#lastSearchColumnIds !== searchIds
+    this.#lastSearchColumnIds = searchIds
+    const queryChanged = changed.has('filters') || changed.has('search') || changed.has('searchColumns') || changed.has('advancedFilter') || searchFieldsChanged
+    if (queryChanged || changed.has('rows') || changed.has('columns') || changed.has('columnElements') || changed.has('dataSource')) this.#inlineValues.clear()
+    if (changed.has('rows') || changed.has('columns') || changed.has('columnElements')) this.#runningCache.clear()
+    if (changed.has('dataSource')) this.#cancelInlineFilters()
+    if (changed.has('filters')) {
+      // Replacing the filter object is authoritative, even when a pending inline draft has no applied filter yet.
+      if (this.filters !== this.#lastInternalFilters) this.#cancelInlineFilters()
+      else
+        for (const [id, pending] of this.pendingInlineFilters) {
+          if (this.getColumnFilter(id) !== pending.applied) {
+            clearTimeout(pending.timer)
+            this.pendingInlineFilters.delete(id)
+          }
+        }
+    }
     // `value` set by the application (not by a selection the table made) is a set of rows: its scope is `rows`.
     if (changed.has('value') && !changed.has('selectionScope') && !this.#committingSelection && changed.get('value') !== undefined) this.selectionScope = 'rows'
     this.#committingSelection = false
+    // A whole-result selection belongs to the query that was selected. A new query keeps the known keys but must
+    // not silently select (or export) its entire result. A saved view restores its own query and scope together.
+    if (
+      this.hasUpdated &&
+      !this.#restoringState &&
+      !changed.has('selectionScope') &&
+      this.selectionScope === 'all' &&
+      (queryChanged || changed.has('dataSource'))
+    ) {
+      this.value = [...this.#selectedKeys()]
+      this.selectionScope = 'rows'
+    }
     if ((changed.has('animateUpdates') && !this.animateUpdates) || (changed.has('updateDuration') && this.updateDuration <= 0)) this.#animation?.cancel()
     // Loaded with `animate-updates`, before the first snapshot comes, rather than on it.
     if (this.animateUpdates) void this.#loadAnimation()
@@ -1404,38 +2147,92 @@ export class Table extends LitElement {
       this.needsSort(changed) ||
       changed.has('dataSource') ||
       changed.has('rows') ||
-      changed.has('filters') ||
+      queryChanged ||
       changed.has('sortModel') ||
       changed.has('columns') ||
-      changed.has('columnElements')
+      changed.has('columnElements') ||
+      changed.has('columnState') ||
+      changed.has('headerGroups') ||
+      changed.has('collapsedHeaderGroups')
     )
-      this.applySort()
+      if (
+        transaction &&
+        transaction.before === changed.get('rows') &&
+        transaction.after === this.rows &&
+        this.hasUpdated &&
+        !queryChanged &&
+        !this.animateUpdates &&
+        !this.#animation?.transitionRows &&
+        this.constructor === Table &&
+        (this.columns || this.columnElements.length) &&
+        !this.advancedFilter &&
+        !['sortModel', 'dataSource', 'columns', 'columnElements', 'columnState', 'headerGroups', 'collapsedHeaderGroups', 'rowKey', 'getRowKey'].some((key) =>
+          changed.has(key),
+        ) &&
+        !Object.values(this.filters ?? {}).some((filter) => filter.conditions?.some((condition) => condition.operator === 'last')) &&
+        !this.allColumns().some((column) => column.filterPredicate) &&
+        transaction.inserted.length <= 64
+      )
+        this.#applyTransactionView(transaction)
+      else this.applySort()
     // Another page size re-cuts the blocks, so the cache has to go; another page does not — and must not, or
     // `remoteTotal` would drop back to "unknown" and the pager would collapse to a single page mid-navigation.
-    if (
-      changed.has('dataSource') ||
-      changed.has('blockSize') ||
-      changed.has('pageSize') ||
-      (this.dataSource && (changed.has('sortModel') || changed.has('filters')))
-    ) {
-      this.#resetRemote()
+    if (changed.has('dataSource') || changed.has('blockSize') || changed.has('pageSize') || (this.dataSource && (changed.has('sortModel') || queryChanged))) {
+      this.resetRemoteRows()
+      if (this.dataSource && this.hasUpdated && queryChanged && this.error) this.error = ''
     }
+    if (this.isRowSelectable || (this.dataSource && !this.supportsImplicitSelection)) {
+      if (this.dataSource && this.selectionScope === 'all') this.selectionScope = 'rows'
+      const inputs = [this.value, this.sortedRows, this.#blocksVersion, this.rowKey, this.getRowKey, this.isRowSelectable]
+      if (this.value.length && !this.#prunedSelection?.every((input, index) => input === inputs[index])) {
+        const blocked = new Set<string>()
+        const selected = new Set(this.value)
+        this.forEachLoadedRow((row, key, index) => {
+          if (selected.has(key) && !this.rowSelectable(row, index, key)) blocked.add(key)
+        })
+        if (!this.dataSource && this.#hasRowIdentity) {
+          const visible = new Set(this.sortedRows)
+          for (const row of this.exportSourceRows()) {
+            const key = this.identityOf(row)
+            if (key !== undefined && selected.has(key) && !visible.has(row) && !this.rowSelectable(row, -1, key)) blocked.add(key)
+          }
+        }
+        const next = this.value.filter((key) => !blocked.has(key))
+        if (next.length !== this.value.length) this.value = next
+        this.#prunedSelection = [this.value, ...inputs.slice(1)]
+      }
+    } else this.#prunedSelection = undefined
     if (this.paginated) {
       // A new sort is a new dataset; start it at the top rather than on a page that may no longer exist.
-      if ((changed.has('sortModel') && changed.get('sortModel') !== undefined) || (changed.has('filters') && changed.get('filters') !== undefined))
-        this.page = 1
+      if (this.hasUpdated && !this.#restoringState && (changed.has('sortModel') || queryChanged)) this.page = 1
       if (!this.dataSource || this.remoteTotal >= 0) {
         const clamped = Math.min(Math.max(1, Math.floor(this.page) || 1), this.pageCount)
         if (clamped !== this.page) this.page = clamped
       }
       // `error` is sticky and blocks every further fetch, so asking for another page has to clear it.
-      if ((changed.has('page') || changed.has('pageSize')) && this.error) this.error = ''
+      if ((changed.has('page') || changed.has('pageSize')) && this.error && this.canLoadSourceRows) this.error = ''
       if (changed.has('page') && this.hasUpdated) {
         this.#selectionAnchor = -1
         this.#pendingScrollTop = true
       }
     }
+    if (queryChanged && this.hasUpdated) this.#pendingScrollTop = true
+    if (queryChanged || changed.has('sortModel')) this.#selectionAnchor = -1
     this.#syncPagerContext()
+    const renderColumns = this.#renderColumns()
+    const ids = renderColumns.map(columnKey)
+    this.#headerDepth = this.headerGroups?.length ? Math.max(0, ...renderColumns.map((column) => headerGroupPath(column, this.headerGroups).length)) : 0
+    const previousId = this.#lastRenderedColumnIds[this.focusedCell.column]
+    const layoutChanged = this.#lastRenderedColumnIds.join('\0') !== ids.join('\0')
+    if (previousId && layoutChanged) {
+      const next = ids.indexOf(previousId)
+      this.focusedCell = { ...this.focusedCell, column: next < 0 ? Math.max(0, Math.min(this.focusedCell.column, ids.length - 1)) : next }
+      if ((this.renderRoot as ShadowRoot)?.activeElement?.classList.contains('cell')) this.pendingFocus = true
+    }
+    this.#lastRenderedColumnIds = ids
+    if (layoutChanged) this.#editing?.columnsChanged(renderColumns)
+    if (layoutChanged || changed.has('columns') || changed.has('columnElements')) this.#filter?.disconnect()
+    else if (queryChanged || changed.has('dataSource') || changed.has('rows')) this.#filter?.refresh()
     if (this.focusedCell.row !== HEADER_ROW && (this.rowCount === 0 || (this.focusedCell.row === SUMMARY_ROW && !this.#hasSummary(this.#renderColumns())))) {
       this.focusedCell = { row: HEADER_ROW, column: this.focusedCell.column }
     }
@@ -1504,27 +2301,54 @@ export class Table extends LitElement {
       if (this.viewport) this.viewport.scrollTop = 0
     }
     this.#warnPositionalKeys()
-    this.#measureRowHeight()
+    if (!this.#usesVariableRows) this.#measureRowHeight()
     this.#measureColumnWidths()
+    if (this.#variableWindow && this.isConnected) {
+      if (this.#variableScrollTop !== undefined && this.viewport) this.viewport.scrollTop = this.#variableScrollTop
+      this.#variableScrollTop = undefined
+      this.#measureVariableRows()
+      this.#observeVariableRows()
+    } else this.#disconnectVariableObserver()
+    if (this.virtualColumns && this.viewport && this.isConnected) {
+      if (!this.#columnObserver) {
+        this.#columnObserver = new ResizeObserver(() => {
+          this.#measureColumnWidths()
+          this.#updateColumnWindow()
+        })
+        this.#columnObserver.observe(this.viewport)
+      }
+      this.#updateColumnWindow()
+    } else {
+      this.#columnObserver?.disconnect()
+      this.#columnObserver = undefined
+    }
     this.#syncFocusToWindow()
     if (this.pendingFocus) {
       this.pendingFocus = false
-      this.renderRoot.querySelector<HTMLElement>('.cell[tabindex="0"]')?.focus(this.#pendingFocusOptions)
+      const cell = this.renderRoot.querySelector<HTMLElement>('.cell[tabindex="0"]')
+      cell?.focus(this.#variableWindow ? { ...this.#pendingFocusOptions, preventScroll: true } : this.#pendingFocusOptions)
+      if (cell && this.#variableWindow && !this.#pendingFocusOptions?.preventScroll) this.#revealFocusedColumn(cell)
       this.#pendingFocusOptions = undefined
     }
-    if (this.dataSource) this.#ensureBlocks()
+    if (this.dataSource && this.isConnected) this.#ensureBlocks()
     this.#reportRenderedRange()
+    this.#reportViewState(changed)
+    if (this.#pendingTransactionSelection) {
+      this.#pendingTransactionSelection = false
+      this.#emitSelectionChange()
+    }
   }
 
   /**
    * The body rows rendered by the last update: their display lines, the keys of their data rows and `rows`, one
    * `{ line, key, row }` entry per rendered data row. While the table virtualizes this is the window, so a framework
-   * filling `cell-slot` columns needs light-DOM children only for those lines (`slot="cell:{line}:{field}"`).
+   * filling `cell-slot` columns needs light-DOM children only for those lines (`slot="cell:{line}:{field}"`). With
+   * `virtual-columns`, `columnIds` also lists the mounted data column IDs.
    * `range-change` fires whenever it changes.
    */
   get renderedRange(): TableRangeChangeEventDetail {
-    const { start, end, keys, rows } = this.#renderedRange
-    return { start, end, keys: [...keys], rows: rows.map((entry) => ({ ...entry })) }
+    const { start, end, keys, rows, columnIds } = this.#renderedRange
+    return { start, end, keys: [...keys], rows: rows.map((entry) => ({ ...entry })), ...(columnIds ? { columnIds: [...columnIds] } : {}) }
   }
 
   #reportRenderedRange() {
@@ -1535,7 +2359,7 @@ export class Table extends LitElement {
       // The same window `render` drew (`#renderBody` gets `offset + range.start` to `offset + range.end`, clamped the
       // same way while grouped), so each `line` here is the one its cells' `cell:{line}:{field}` slots carry.
       const offset = this.pageStart
-      const range = this.#window()
+      const range = this.#variableRendered ?? this.#window()
       start = offset + range.start
       end = this.structured ? Math.min(offset + range.end, offset + this.rowCount) : offset + range.end
       for (let line = start; line < end; line++) {
@@ -1549,22 +2373,29 @@ export class Table extends LitElement {
     // and every `cell:{line}:{field}` child then belongs to a different row. The row objects are too, so a framework
     // rendering from `detail.rows` sees replaced data (an animated update reports the target rows, once).
     const previous = this.#renderedRange
+    const columns = this.virtualColumns ? this.#renderColumns() : undefined
+    const columnIds =
+      columns && (this.#bodyColumnIndices ?? columns.map((_, index) => index)).map((index) => columnKey(columns[index])).filter((id) => id !== SELECTION_FIELD)
     const unchanged =
       this.#rangeReported &&
       previous.start === start &&
       previous.end === end &&
+      previous.columnIds?.join('\0') === columnIds?.join('\0') &&
       previous.rows.length === rows.length &&
       rows.every((entry, i) => entry.line === previous.rows[i].line && entry.key === previous.rows[i].key && entry.row === previous.rows[i].row)
     if (unchanged) return
     this.#rangeReported = true
-    this.#renderedRange = { start, end, keys: rows.map((entry) => entry.key), rows }
+    this.#renderedRange = { start, end, keys: rows.map((entry) => entry.key), rows, ...(columnIds ? { columnIds } : {}) }
     this.dispatchEvent(new CustomEvent<TableRangeChangeEventDetail>('range-change', { detail: this.renderedRange }))
   }
 
   override render() {
     const columns = this.#renderColumns()
+    this.#prepareVariableWindow(columns)
+    this.#bodyColumnIndices = this.#columnWindow(columns)
     const pins = this.#pinPlacements(columns)
     const range = this.#window()
+    this.#variableRendered = this.#variableWindow ? range : undefined
     // The virtualizer windows the page; the body renders dataset indices, so shift its range by the page offset.
     const offset = this.pageStart
     const summary = this.#hasSummary(columns)
@@ -1578,7 +2409,7 @@ export class Table extends LitElement {
           class=${classMap({ grid: true, 'grid--wrap': this.wrap })}
           role=${this.structured ? 'treegrid' : 'grid'}
           part="grid"
-          aria-rowcount=${this.#lineCount + (summary ? 2 : 1)}
+          aria-rowcount=${this.#lineCount + this.headerRowCount + (summary ? 1 : 0)}
           aria-colcount=${columns.length}
           aria-label=${this.gridLabel || nothing}
           aria-busy=${this.loading || this.#isBootstrapping ? 'true' : 'false'}
@@ -1588,7 +2419,7 @@ export class Table extends LitElement {
           @dblclick=${this.#handleEditGesture}
           @paste=${this.#handleEditGesture}
         >
-          ${this.#renderHeaderRow(columns, pins)} ${this.renderAbove(columns, pins)}
+          ${this.#renderHeaders(columns, pins)} ${this.renderAbove(columns, pins)}
           ${range.paddingTop > 0 ? html`<div class="spacer" style="height:${range.paddingTop}px"></div>` : nothing}
           ${this.#renderBody(columns, pins, offset + range.start, offset + range.end)}
           ${range.paddingBottom > 0 ? html`<div class="spacer" style="height:${range.paddingBottom}px"></div>` : nothing}
@@ -1645,10 +2476,202 @@ export class Table extends LitElement {
 
   #renderHeaderRow(columns: TableColumnConfig[], pins: Map<string, PinPlacement>) {
     return html`
-      <div class="row row--header" role="row" aria-rowindex="1" part="header-row">
+      <div class="row row--header" role="row" aria-rowindex=${this.#headerDepth + 1} part="header-row">
         ${columns.map((column, columnIndex) => this.#renderHeaderCell(column, columnIndex, pins))}
       </div>
     `
+  }
+
+  #renderHeaders(columns: TableColumnConfig[], pins: Map<string, PinPlacement>) {
+    if (!this.#headerDepth && !this.inlineFilters) return this.#renderHeaderRow(columns, pins)
+    const groups = this.headerGroups ?? []
+    const paths = columns.map((column) => headerGroupPath(column, groups))
+    const depth = this.#headerDepth
+    return html`<div class="header-stack" role="presentation">
+      ${Array.from({ length: depth }, (_, level) => this.#renderHeaderGroupRow(columns, paths, level, pins))} ${this.#renderHeaderRow(columns, pins)}
+      ${this.inlineFilters ? this.#renderInlineFilters(columns, pins) : nothing}
+    </div>`
+  }
+
+  #renderHeaderGroupRow(columns: TableColumnConfig[], paths: TableHeaderGroup[][], level: number, pins: Map<string, PinPlacement>) {
+    const segments: { group?: TableHeaderGroup; start: number; count: number }[] = []
+    for (let index = 0; index < columns.length; index++) {
+      const group = paths[index][level]
+      const previous = segments[segments.length - 1]
+      // Separate pinned regions, even if they belong to the same group.
+      if (previous && previous.group?.id === group?.id && columns[previous.start].pinned === columns[index].pinned) previous.count++
+      else segments.push({ group, start: index, count: 1 })
+    }
+    return html`<div class="row row--header-group" part="header-group-row" role="row" aria-rowindex=${level + 1}>
+      ${segments.map(({ group, start, count }) => {
+        const column = columns[start].pinned === 'end' ? columns[start + count - 1] : columns[start]
+        const collapsed = this.collapsedHeaderGroups?.includes(group?.id ?? '') ?? false
+        return html`<div
+          class=${classMap({ 'header-group': true, ...this.pinClasses(column, pins) })}
+          part="header-group"
+          role="columnheader"
+          aria-colindex=${start + 1}
+          aria-colspan=${count}
+          style=${styleMap({ gridColumn: `${start + 1} / span ${count}`, ...this.pinStyle(column, pins) })}
+        >
+          ${group ? html`<span>${group.label}</span>${group.collapsible ? html`<button class="filter-button" type="button" aria-expanded=${String(!collapsed)} aria-label=${this.msg.t(collapsed ? 'filterExpandGroup' : 'filterCollapseGroup', group.label)} @click=${() => this.setHeaderGroupExpanded(group.id, collapsed)}>${CHEVRON}</button>` : nothing}` : nothing}
+        </div>`
+      })}
+    </div>`
+  }
+
+  #renderInlineFilters(columns: TableColumnConfig[], pins: Map<string, PinPlacement>) {
+    return html`<div class="row row--inline-filter" role="row" aria-rowindex=${this.#headerDepth + 2} part="inline-filter-row">
+      ${columns.map((column, index) => {
+        const id = columnKey(column)
+        return html`<div
+          class=${classMap({ 'inline-filter-cell': true, ...this.pinClasses(column, pins) })}
+          part="inline-filter"
+          role="gridcell"
+          aria-colindex=${index + 1}
+          style=${styleMap(this.pinStyle(column, pins))}
+        >
+          ${
+            column.inlineFilter !== false && (this.#isFilterable(column) || this.#hasInlineFilterSlot(column))
+              ? html`<slot name=${`inline-filter:${id}`}> ${this.#renderInlineControl(column, index)} </slot>`
+              : nothing
+          }
+        </div>`
+      })}
+    </div>`
+  }
+
+  #renderInlineControl(column: TableColumnConfig, index: number) {
+    const id = columnKey(column)
+    const pending = this.pendingInlineFilters.get(id)
+    const filter = pending ? pending.filter : this.getColumnFilter(id)
+    const type = filterTypeOf(column)
+    const label = this.msg.t('filterColumn', column.header ?? humanize(column.field || id))
+    const apply = (value: TableColumnFilter | undefined) => this.#applyInlineFilter(id, value)
+    const open = () => {
+      const anchor = this.renderRoot.querySelector<HTMLElement>(`.cell--header[data-column-id="${CSS.escape(id)}"] .filter-button`)
+      if (anchor) {
+        this.focusedCell = { row: HEADER_ROW, column: index }
+        this.#openFilter(column, anchor)
+      }
+    }
+    if (column.renderInlineFilter) return column.renderInlineFilter({ column, filter, apply, clear: () => apply(undefined), open })
+    const summary = () =>
+      html`<button class="filter-input inline-filter-summary" type="button" aria-label=${label} title=${this.#filterSummary(column, filter)} @click=${open}>
+        <span>${this.#filterSummary(column, filter)}</span>${FUNNEL}
+      </button>`
+    if (type === 'set') {
+      const values = this.#inlineChoices(column)
+      if (!values || filter?.exclude?.length || filter?.conditions?.length || (filter?.include?.length ?? 0) > 1 || filter?.include?.[0] === '')
+        return summary()
+      const current = filter?.include?.[0] ?? ''
+      return html`<select
+        class="filter-input"
+        aria-label=${label}
+        @change=${(event: Event) => {
+          const value = (event.target as HTMLSelectElement).value
+          apply(value ? { include: [value] } : undefined)
+        }}
+      >
+        <option value="" ?selected=${current === ''} .selected=${live(current === '')}>${this.msg.t('filterAll')}</option>
+        ${values.filter((value) => value.value !== '').map((value) => html`<option value=${value.value} ?selected=${current === value.value} .selected=${live(current === value.value)}>${(value.label ?? value.value) || nothing}</option>`)}
+      </select>`
+    }
+    const condition = filter?.conditions?.[0]
+    const operator = type === 'text' ? 'contains' : 'gte'
+    if (
+      filter?.include?.length ||
+      filter?.exclude?.length ||
+      (filter?.conditions?.length ?? 0) > 1 ||
+      (condition && type !== 'boolean' && condition.operator !== operator)
+    )
+      return summary()
+    if (type === 'boolean') {
+      if (condition && !['is_true', 'is_false'].includes(condition.operator)) return summary()
+      return html`<select
+        class="filter-input"
+        aria-label=${label}
+        @change=${(event: Event) => {
+          const value = (event.target as HTMLSelectElement).value
+          apply(value ? { conditions: [{ operator: value, type }] } : undefined)
+        }}
+      >
+        <option value="" ?selected=${!condition} .selected=${live(!condition)}>${this.msg.t('filterAll')}</option>
+        <option value="is_true" ?selected=${condition?.operator === 'is_true'} .selected=${live(condition?.operator === 'is_true')}>
+          ${this.msg.t('filterTrue')}
+        </option>
+        <option value="is_false" ?selected=${condition?.operator === 'is_false'} .selected=${live(condition?.operator === 'is_false')}>
+          ${this.msg.t('filterFalse')}
+        </option>
+      </select>`
+    }
+    return html`<input
+      class="filter-input"
+      type=${type === 'number' ? 'number' : type === 'date' ? 'date' : 'search'}
+      aria-label=${label}
+      placeholder=${type === 'text' ? this.msg.t('filterSearchPlaceholder') : type === 'number' ? this.msg.t('filterMinPlaceholder') : this.msg.t('filterInlineDate')}
+      .value=${live(condition?.value == null ? '' : String(condition.value))}
+      @input=${(event: Event) => {
+        const value = (event.target as HTMLInputElement).value
+        apply(value ? { conditions: [{ operator, type, value: type === 'number' ? Number(value) : value }] } : undefined)
+      }}
+    />`
+  }
+
+  #inlineChoices(column: TableColumnConfig): TableFilterValue[] | undefined {
+    const id = columnKey(column)
+    if (this.#inlineValues.has(id)) return this.#inlineValues.get(id)
+    const values = new Map<string, TableFilterValue>()
+    if (column.options)
+      for (const option of column.options) {
+        const value = typeof option === 'object' ? option.value : option
+        const label = typeof option === 'object' ? option.label : undefined
+        values.set(filterText(value), { value: filterText(value), label: label ?? this.formatValue(column, value) })
+      }
+    if (!this.dataSource && !column.options)
+      for (const row of this.filterValueRows(id)) {
+        const value = this.cellValue(row, column)
+        const key = filterText(value)
+        if (!values.has(key)) values.set(key, { value: key, label: this.formatValue(column, value) })
+        if (values.size > 50) break
+      }
+    for (const value of this.getColumnFilter(id)?.include ?? []) if (!values.has(value)) values.set(value, { value, label: value })
+    // Wide or remote value lists stay in the searchable popover rather than growing a large inline select.
+    const result = values.size > 50 || (this.dataSource && !column.options) ? undefined : [...values.values()]
+    this.#inlineValues.set(id, result)
+    return result
+  }
+
+  #filterSummary(column: TableColumnConfig, filter?: TableColumnFilter): string {
+    if (!activeFilter(filter)) return this.msg.t('filterAll')
+    const conditions = filter?.conditions?.filter(filterConditionComplete) ?? []
+    if (conditions.length > 1) return this.msg.t('filterConditionCount', String(conditions.length))
+    if (conditions.length === 1) {
+      const { operator, value } = conditions[0]
+      const message = filterOperatorMessages[operator as keyof typeof filterOperatorMessages]
+      const label = message ? this.msg.t(message) : this.msg.t('filterActive')
+      if (value === undefined) return label
+      if (operator === 'last' && value && typeof value === 'object' && !Array.isArray(value)) {
+        const unit = value.unit === 'month' ? 'filterMonths' : value.unit === 'week' ? 'filterWeeks' : 'filterDays'
+        return `${label} ${String(value.amount)} ${this.msg.t(unit)}`
+      }
+      return `${label} ${Array.isArray(value) ? value.map((entry) => this.formatValue(column, entry)).join(' – ') : this.formatValue(column, value)}`
+    }
+    const values = filter?.include?.length ? filter.include : (filter?.exclude ?? [])
+    const labels = values.map((value) => (value === '' ? this.msg.t('filterBlank') : this.formatValue(column, value))).join(', ')
+    return filter?.include?.length ? labels : this.msg.t('filterExcluded', labels)
+  }
+
+  #applyInlineFilter(id: string, filter: TableColumnFilter | undefined) {
+    if (!this.dataSource || this.filterDebounce <= 0) {
+      this.setColumnFilter(id, filter)
+      return
+    }
+    const previous = this.pendingInlineFilters.get(id)
+    if (previous) clearTimeout(previous.timer)
+    const timer = setTimeout(() => this.setColumnFilter(id, filter), this.filterDebounce)
+    this.pendingInlineFilters.set(id, { timer, filter, applied: this.getColumnFilter(id) })
+    this.requestUpdate()
   }
 
   #renderHeaderCell(column: TableColumnConfig, columnIndex: number, pins: Map<string, PinPlacement>) {
@@ -1670,7 +2693,7 @@ export class Table extends LitElement {
             aria-label=${this.msg.t('selectAllRows')}
             ?checked=${allSelected}
             ?indeterminate=${some && !allSelected}
-            ?disabled=${this.selection !== 'multiple' || (Boolean(this.dataSource) && !bulk)}
+            ?disabled=${this.selection !== 'multiple' || (Boolean(this.dataSource) && !bulk) || ((Boolean(this.isRowSelectable) || (this.dataSource && !this.supportsImplicitSelection)) && !(this.paginated ? this.#pageKeys().length : this.allSelectionCount))}
             @change=${this.#handleSelectAll}
           ></c2-checkbox>
           ${bulk ? this.#renderBulkButton(columnIndex) : nothing}
@@ -1678,8 +2701,8 @@ export class Table extends LitElement {
       `
     }
 
-    const sortable = column.sortable ?? this.sortable
-    const sortIndex = this.sortModel.findIndex((entry) => entry.field === column.field)
+    const sortable = this.#isSortable(column)
+    const sortIndex = this.sortModel.findIndex((entry) => sortMatches(column, entry))
     const sort = sortIndex >= 0 ? this.sortModel[sortIndex] : undefined
     const resizable = column.resizable ?? this.resizable
     const label = column.renderHeader ? column.renderHeader({ column }) : (column.header ?? humanize(column.field || columnKey(column)))
@@ -1699,18 +2722,39 @@ export class Table extends LitElement {
         data-field=${column.field}
         data-column-id=${columnKey(column)}
         aria-colindex=${columnIndex + 1}
+        aria-keyshortcuts=${ifDefined(this.reorderable && column.movable !== false ? 'Alt+ArrowLeft Alt+ArrowRight' : undefined)}
+        aria-description=${ifDefined(this.reorderable && column.movable !== false ? this.msg.t('moveColumn', column.header ?? humanize(column.field)) : undefined)}
         aria-sort=${ifDefined(sortable ? (sort ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none') : undefined)}
+        draggable=${String(this.reorderable && column.movable !== false)}
         tabindex=${this.tabIndexFor(HEADER_ROW, columnIndex)}
         style=${styleMap(this.pinStyle(column, pins))}
         @click=${(event: MouseEvent) => {
           this.focusedCell = { row: HEADER_ROW, column: columnIndex }
           this.#toggleSort(column, event.shiftKey)
         }}
+        @dragstart=${(event: DragEvent) => this.#startColumnDrag(event, column)}
+        @dragover=${(event: DragEvent) => this.#overColumn(event, column)}
+        @drop=${(event: DragEvent) => this.#dropColumn(event, column)}
+        @dragend=${() => (this.#dragColumn = undefined)}
       >
         <span class="cell-content">${label}</span>
         ${sortable ? this.#renderSortIcon(sort?.direction) : nothing} ${this.#isFilterable(column) ? this.#renderFilterButton(column, columnIndex) : nothing}
         ${sort && this.sortModel.length > 1 ? html`<span class="sort-order">${sortIndex + 1}</span>` : nothing}
-        ${resizable ? html`<span class="resizer" part="resizer" @pointerdown=${(event: PointerEvent) => this.#startResize(event, column)}></span>` : nothing}
+        ${
+          resizable
+            ? html`<span
+                class="resizer"
+                part="resizer"
+                title=${this.msg.t('fitColumn', column.header ?? humanize(column.field))}
+                @pointerdown=${(event: PointerEvent) => this.#startResize(event, column)}
+                @click=${(event: MouseEvent) => event.stopPropagation()}
+                @dblclick=${(event: MouseEvent) => {
+                  event.stopPropagation()
+                  this.autoSizeColumn(columnKey(column))
+                }}
+              ></span>`
+            : nothing
+        }
       </div>
     `
   }
@@ -1743,8 +2787,9 @@ export class Table extends LitElement {
     const level = this.rowLevel(line, columns)
     const open = level?.expanded
     const detailColumn = row && this.#detail ? columns.find((column) => column.field !== SELECTION_FIELD) : undefined
-    const selected = key !== '' && this.#isKeySelected(key)
-    const selectable = this.selection !== 'none'
+    const eligible = Boolean(row && this.rowSelectable(row, index, key))
+    const selectable = this.selection !== 'none' && eligible
+    const selected = key !== '' && eligible && this.#isKeySelected(key)
     const updateState = key ? this.#animation?.states.get(key) : undefined
     const rowStyle = row && updateState !== 'removed' ? this.rowStyle?.({ row, rowIndex: index, key }) : undefined
     const extraParts = row && updateState !== 'removed' ? this.rowPart?.({ row, rowIndex: index, key }) : undefined
@@ -1772,8 +2817,9 @@ export class Table extends LitElement {
           .filter(Boolean)
           .join(' ')}
         data-row-key=${key}
+        data-line=${line}
         data-update-state=${ifDefined(updateState)}
-        aria-rowindex=${line + 2}
+        aria-rowindex=${line + this.headerRowCount + 1}
         aria-level=${ifDefined(level?.level)}
         aria-expanded=${ifDefined(open === undefined ? undefined : String(open))}
         aria-busy=${ifDefined(level?.busy ? 'true' : undefined)}
@@ -1782,7 +2828,15 @@ export class Table extends LitElement {
         style=${styleMap({ ...rowStyle, '--_update-duration': `${Math.max(0, this.updateDuration)}ms` })}
         @click=${(event: MouseEvent) => this.#handleRowClick(event, line)}
       >
-        ${columns.map((column, columnIndex) => this.#renderCell(row, line, index, column, columnIndex, pins, level, column === detailColumn))}
+        ${
+          this.#bodyColumnIndices
+            ? repeat(
+                this.#bodyColumnIndices,
+                (columnIndex) => columnKey(columns[columnIndex]),
+                (columnIndex) => this.#renderCell(row, line, index, columns[columnIndex], columnIndex, pins, level, columns[columnIndex] === detailColumn),
+              )
+            : columns.map((column, columnIndex) => this.#renderCell(row, line, index, column, columnIndex, pins, level, column === detailColumn))
+        }
       </div>
     `
   }
@@ -1814,11 +2868,12 @@ export class Table extends LitElement {
     const shared = {
       class: classMap(classes),
       tabindex: this.tabIndexFor(line, columnIndex),
-      style: styleMap(this.pinStyle(column, pins)),
+      style: styleMap({ ...this.pinStyle(column, pins), ...(this.#bodyColumnIndices ? { 'grid-column': String(columnIndex + 1) } : {}) }),
     }
 
     if (column.field === SELECTION_FIELD) {
       const key = row ? this.keyAt(rowIndex, row) : ''
+      const selectable = row && this.rowSelectable(row, rowIndex, key)
       return html`
         <div
           class=${shared.class}
@@ -1832,8 +2887,9 @@ export class Table extends LitElement {
             row
               ? html`<c2-checkbox
                   aria-label=${this.msg.t('selectRow')}
-                  ?checked=${this.#isKeySelected(key)}
+                  ?checked=${Boolean(selectable) && this.#isKeySelected(key)}
                   ?indeterminate=${this.isPartial(key)}
+                  ?disabled=${!selectable}
                   @click=${(event: Event) => event.stopPropagation()}
                   @change=${() => this.#handleCheckboxToggle(line)}
                 ></c2-checkbox>`
@@ -1848,7 +2904,7 @@ export class Table extends LitElement {
       ? level.rollup.get(id)
       : row && (column.running || column.countValue !== undefined || !column.field)
         ? this.cellValue(this.#sourceRowAt(rowIndex) ?? row, column)
-        : row && this.readCell(row, column)
+        : row && this.columnValue(row, column)
     const rendered = row
       ? column.renderCell
         ? column.renderCell({ value, row, rowIndex, column })
@@ -1904,6 +2960,7 @@ export class Table extends LitElement {
         role="gridcell"
         part="cell cell-${fieldPart}${state?.dirty ? ' cell-dirty' : ''}${state?.error ? ' cell-invalid' : ''}${versus?.over ? ' cell-variance' : ''}${flag ? ` cell-flag cell-flag-${flag.flag}` : ''}${decoration?.parts ? ` ${decoration.parts}` : ''}"
         aria-colindex=${columnIndex + 1}
+        data-column-id=${columnKey(column)}
         aria-invalid=${ifDefined(state?.error ? 'true' : undefined)}
         title=${ifDefined(state?.error)}
         tabindex=${shared.tabindex}
@@ -2038,16 +3095,49 @@ export class Table extends LitElement {
 
   /** Whether `column` has a filter in its header: its own `filterable`, else the table's. */
   #isFilterable(column: TableColumnConfig): boolean {
-    if (column.field === SELECTION_FIELD || !(column.filterable ?? this.filterable)) return false
+    if (
+      !column ||
+      column.field === SELECTION_FIELD ||
+      !(
+        column.filterable ??
+        (Boolean(column.filterType || column.renderFilter || column.renderInlineFilter) ||
+          this.filterable ||
+          this.#filterSlots.has(`filter:${columnKey(column)}`))
+      )
+    )
+      return false
     // A data source has no values to list but the ones a column declares in `options`.
-    return !this.dataSource || Boolean(column.options?.length)
+    return (
+      filterTypeOf(column) !== 'set' ||
+      !this.dataSource ||
+      Boolean(
+        column.options?.length ||
+        this.dataSource.getFilterValues ||
+        column.renderFilter ||
+        column.renderInlineFilter ||
+        this.#filterSlots.has(`filter:${columnKey(column)}`),
+      )
+    )
+  }
+
+  #hasInlineFilterSlot(column: TableColumnConfig): boolean {
+    return column.field !== SELECTION_FIELD && this.#filterSlots.has(`inline-filter:${columnKey(column)}`)
+  }
+
+  #syncFilterSlots() {
+    const next = new Set(Array.from(this.children ?? [], (child) => child.slot).filter(isFilterSlot))
+    if (next.size === this.#filterSlots.size && [...next].every((slot) => this.#filterSlots.has(slot))) return
+    this.#filterSlots = next
+    const open = this.#filter?.openColumn
+    if (open && !this.allColumns().some((column) => columnKey(column) === open && this.#isFilterable(column))) this.#filter?.disconnect()
+    this.requestUpdate()
   }
 
   /** The filter button of a header: it opens the column's values, and shows when the column is filtered. */
   #renderFilterButton(column: TableColumnConfig, columnIndex: number) {
     const id = columnKey(column)
     const filter = this.filters?.[id]
-    const active = Boolean(filter?.include?.length || filter?.exclude?.length)
+    const active = activeFilter(filter)
     return html`<button
       class=${classMap({ 'filter-button': true, 'filter-button--active': active })}
       part=${active ? 'filter-button filter-button-active' : 'filter-button'}
@@ -2067,22 +3157,27 @@ export class Table extends LitElement {
   }
 
   #openFilter(column: TableColumnConfig, anchor: HTMLElement) {
+    const pending = this.pendingInlineFilters.get(columnKey(column))
+    if (pending) this.setColumnFilter(columnKey(column), pending.filter)
     this.#filterLoad ??= import('./table-filter.js').then(({ TableFilter }) => {
       this.#filter = new TableFilter({
         table: this,
         rowsFor: (id) => (this.dataSource ? [] : this.filterValueRows(id)),
         cellValue: (row, target) => this.cellValue(row, target),
         formatValue: (target, value) => this.formatValue(target, value),
-        sortable: (target) => Boolean(target.field && (target.sortable ?? this.sortable)),
+        query: () => this.#filterQuery(),
+        sortable: (target) => this.#isSortable(target),
         sort: (target, direction) => {
-          this.sortModel = [{ field: target.field, direction }]
+          this.sortModel = [columnSort(target, direction, this.allColumns())]
           this.dispatchEvent(new CustomEvent<TableSortChangeEventDetail>('sort-change', { detail: { sort: this.sortModel }, bubbles: true, composed: true }))
         },
         message: (key, ...args) => (this.msg.t as (key: string, ...rest: string[]) => string).call(this.msg, key, ...args),
       })
       return this.#filter
     })
-    void this.#filterLoad.then((filter) => filter.open(column, anchor))
+    void this.#filterLoad.then((filter) => {
+      if (this.isConnected && anchor.isConnected) filter.open(column, anchor)
+    })
   }
 
   /**
@@ -2101,22 +3196,34 @@ export class Table extends LitElement {
 
   /** Whether a row passes every active filter (but `skip`'s); undefined when no filter is active. */
   protected filterTest(skip?: string): ((row: TableRow) => boolean) | undefined {
-    const filters = this.filters
-    if (!filters || this.dataSource) return undefined
-    const active = Object.entries(filters).filter(([id, filter]) => id !== skip && (filter?.include?.length || filter?.exclude?.length))
-    if (!active.length) return undefined
-    // Columns a variant derives are found among the resolved ones; a hidden column, among the declared ones.
-    const source: TableColumnConfig[] = [...this.resolvedColumns, ...(this.columnElements.length ? this.columnElements : (this.columns ?? []))]
-    const tests = active.map(([id, filter]) => ({
-      column: source.find((column) => columnKey(column) === id) ?? { field: id },
-      include: filter.include?.length ? new Set(filter.include) : undefined,
-      exclude: new Set(filter.exclude ?? []),
-    }))
-    return (row) =>
-      tests.every(({ column, include, exclude }) => {
-        const text = filterText(this.cellValue(row, column))
-        return (!include || include.has(text)) && !exclude.has(text)
+    if (this.dataSource) return undefined
+    const words = (this.search ?? '').trim().toLocaleLowerCase().split(/\s+/).filter(Boolean)
+    const entries = Object.entries(this.filters ?? {}).filter(([id, filter]) => id !== skip && activeFilter(filter))
+    if (!entries.length && !words.length && !this.advancedFilter?.rules?.length) return undefined
+    const source = this.allColumns()
+    const find = (id: string) => source.find((column) => columnKey(column) === id) ?? { field: id }
+    const read = (row: TableRow, column: TableColumnConfig) => this.cellValue(row, column)
+    const tests = entries.map(([id, filter]) => compileColumnFilter(find(id), filter, read))
+    if (this.advancedFilter) {
+      const test = compileFilterGroup<TableRow>(this.advancedFilter, (rule) => {
+        if (!filterConditionComplete(rule)) return undefined
+        const column = find(rule.field)
+        return compileColumnCondition(column, rule, read)
       })
+      if (test) tests.push(test)
+    }
+    if (words.length) {
+      const columns = this.#searchColumnIds().map(find)
+      const format = this.#bulkFormatter()
+      tests.push((row) => {
+        const values = columns.map((column) => {
+          const value = read(row, column)
+          return `${String(value ?? '')} ${format(column, value)}`.toLocaleLowerCase()
+        })
+        return words.every((word) => values.some((value) => value.includes(word)))
+      })
+    }
+    return (row) => tests.every((test) => test(row))
   }
 
   /** The checkbox of a `checkbox` column: toggled in place while the cell can be edited, a read-only mark otherwise. */
@@ -2154,12 +3261,14 @@ export class Table extends LitElement {
     this.dispatchEvent(new CustomEvent<TableDetailToggleEventDetail>('detail-toggle', { detail: { key, row, expanded }, bubbles: false, composed: true }))
     // A panel opened at the bottom edge is brought into view, as far as its row stays under the header.
     if (expanded)
-      void this.updateComplete.then(() => {
+      void this.updateComplete.then(async (settled) => {
+        if (this.#usesVariableRows) while (!settled) settled = await this.updateComplete
         const panel = [...this.renderRoot.querySelectorAll<HTMLElement>('.row--detail')].find((entry) => entry.dataset.detailKey === key)
         const viewport = this.viewport
         if (!panel || !viewport) return
-        const over = panel.getBoundingClientRect().bottom - viewport.getBoundingClientRect().bottom
-        const room = panel.getBoundingClientRect().top - this.rowHeightPx - viewport.getBoundingClientRect().top - this.headerHeight()
+        const over = panel.getBoundingClientRect().bottom - viewport.getBoundingClientRect().bottom + this.footerHeight()
+        const rowHeight = panel.previousElementSibling?.getBoundingClientRect().height ?? this.rowHeightPx
+        const room = panel.getBoundingClientRect().top - rowHeight - viewport.getBoundingClientRect().top - this.headerHeight()
         if (over > 0 && room > 0) viewport.scrollTop += Math.min(over, room)
       })
   }
@@ -2198,12 +3307,151 @@ export class Table extends LitElement {
     return lines
   }
 
+  #prepareVariableWindow(columns: TableColumnConfig[]) {
+    if (!this.#usesVariableRows) {
+      this.#variableWindow = undefined
+      this.#variableInputs = undefined
+      this.#variableLayoutInputs = undefined
+      this.#variableLayout = undefined
+      this.#variableScrollTop = undefined
+      this.#variableTarget = undefined
+      return
+    }
+    const window = (this.#variableWindow ??= new VariableRowWindow())
+    const viewport = this.viewport
+    const layout = [
+      this.columns,
+      this.columnElements,
+      this.columnState,
+      columns.map(columnKey).join('\0'),
+      this.#gridTemplate(columns),
+      this.wrap,
+      this.rowHeight,
+      this.detailHeight,
+      this.detailAutoHeight,
+      this.renderDetail,
+      this.rowStyle,
+    ]
+    const reset = !this.#variableLayoutInputs?.every((input, index) => input === layout[index])
+    const inputs = [
+      this.rowCount,
+      this.pageStart,
+      this.sortedRows,
+      this.#blocksVersion,
+      this.rowKey,
+      this.getRowKey,
+      this.#detailLines(),
+      this.dataSource,
+      this.lineInputs(),
+    ]
+    const changed = reset || !this.#variableInputs?.every((input, index) => input === inputs[index])
+    const scrollTop = this.#variableScrollTop ?? viewport?.scrollTop ?? 0
+    if (changed) {
+      const anchor = window.anchor(scrollTop, this.#variableRoom)
+      this.#configureVariableWindow(window, reset || this.#variableInputs?.[1] !== this.pageStart)
+      if (this.#variableInputs && !this.#pendingScrollTop) this.#variableScrollTop = window.restore(anchor, this.#variableRoom)
+      this.#variableInputs = inputs
+      this.#variableLayoutInputs = layout
+    }
+    if (this.#pendingScrollTop) {
+      this.#variableScrollTop = 0
+      this.#variableTarget = undefined
+    }
+  }
+
+  #configureVariableWindow(window: VariableRowWindow, reset: boolean) {
+    window.configure(
+      this.rowCount,
+      this.rowHeight,
+      this.#detailLines(),
+      this.detailHeight,
+      (index) => this.#sourceRowAt(this.rowIndexAt(this.pageStart + index)),
+      reset,
+    )
+  }
+
+  #variableRange(scrollTop: number): VirtualScrollRange {
+    return this.#variableWindow!.range(scrollTop, this.#variableRoom, Math.max(0, Math.floor(this.overscan) || 0))
+  }
+
+  #measureVariableRows() {
+    const window = this.#variableWindow
+    const viewport = this.viewport
+    if (!window || !viewport || !viewport.clientHeight || !this.isConnected || this.error) return
+    const scrollTop = this.#variableScrollTop ?? viewport.scrollTop
+    const anchor = window.anchor(scrollTop, this.#variableRoom)
+    const room = Math.max(1, viewport.clientHeight - this.headerHeight() - this.footerHeight())
+    const headers = this.renderRoot.querySelectorAll('.cell--header')
+    const style = getComputedStyle(this)
+    const layout = [
+      viewport.clientWidth,
+      ...Array.from(headers, (cell) => cell.getBoundingClientRect().width),
+      style.font,
+      style.getPropertyValue('--c2-table__cell--font-size'),
+      style.getPropertyValue('--c2-table__cell__wrap--padding'),
+      style.getPropertyValue('--c2-table__row--height'),
+    ].join('|')
+    let changed = room !== this.#variableRoom
+    this.#variableRoom = room
+    if (this.#variableLayout !== undefined && this.#variableLayout !== layout) {
+      this.#configureVariableWindow(window, true)
+      changed = true
+    }
+    this.#variableLayout = layout
+    const details = new Map<number, number>()
+    for (const panel of this.renderRoot.querySelectorAll<HTMLElement>('.row--detail:not([hidden])')) {
+      details.set(Number(panel.dataset.line), panel.getBoundingClientRect().height)
+    }
+    let reachedTarget = false
+    for (const element of this.renderRoot.querySelectorAll<HTMLElement>('.row--body[data-line]')) {
+      const line = Number(element.dataset.line)
+      const index = line - this.pageStart
+      const row = this.#sourceRowAt(this.rowIndexAt(line))
+      if (row && window.measure(index, element.getBoundingClientRect().height, details.get(line), row)) changed = true
+      if (row && index === this.#variableTarget) reachedTarget = true
+    }
+    let next = changed ? window.restore(anchor, room) : scrollTop
+    if (this.#variableTarget !== undefined) {
+      next = window.scrollTo(this.#variableTarget, next, room)
+      if (reachedTarget) this.#variableTarget = undefined
+    }
+    if (Math.abs(next - viewport.scrollTop) >= 0.5) this.#variableScrollTop = next
+    if (this.#variableScrollTop !== undefined || !sameRange(this.#variableRendered, this.#variableRange(next))) this.requestUpdate()
+  }
+
+  #observeVariableRows() {
+    if (!this.viewport) return
+    this.#variableObserver ??= new ResizeObserver(() => {
+      if (this.#variableFrame !== undefined) return
+      this.#variableFrame = requestAnimationFrame(() => {
+        this.#variableFrame = undefined
+        this.#measureVariableRows()
+      })
+    })
+    const elements = new Set<Element>([
+      this.viewport,
+      ...this.renderRoot.querySelectorAll('.row--body, .row--detail:not([hidden]), .header-stack, .row--header, .row--summary'),
+    ])
+    for (const element of this.#variableObserved) if (!elements.has(element)) this.#variableObserver.unobserve(element)
+    for (const element of elements) if (!this.#variableObserved.has(element)) this.#variableObserver.observe(element)
+    this.#variableObserved = elements
+  }
+
+  #disconnectVariableObserver() {
+    if (this.#variableFrame !== undefined) cancelAnimationFrame(this.#variableFrame)
+    this.#variableFrame = undefined
+    this.#variableObserver?.disconnect()
+    this.#variableObserver = undefined
+    this.#variableObserved.clear()
+  }
+
   /**
    * The window to render: the virtualizer's, which counts uniform rows, moved by the detail panels open above it.
    * Each adds `detail-height` to the offset of the rows after it, so the first visible row is found by walking the
    * open panels, and the spacers carry the panels outside the window. With no panel open it is the virtualizer's own.
    */
   #window(): VirtualScrollRange {
+    if (this.#variableWindow) return this.#variableRange(this.#variableScrollTop ?? this.viewport?.scrollTop ?? 0)
     const range = this.#virtualizer.range
     const open = this.#detailLines()
     if (open.length === 0 || !this.isVirtualized) return range
@@ -2217,20 +3465,23 @@ export class Table extends LitElement {
     // Past the browser's height limit the virtualizer scales the scroll offset; `shift` is what it added to it.
     const shift = Math.max(0, range.start * height - range.paddingTop)
     const offset = this.#virtualizer.scrollTop + shift
-    let above = 0
-    let first = Math.floor(offset / height)
-    while (above < open.length && open[above] < first) {
-      above++
-      // Inside the panel of that row, the row itself is the first one still on screen.
-      first = Math.max(open[above - 1], Math.floor((offset - above * panel) / height))
+    // Find the last row whose top is above the viewport. An open panel belongs to its row even when the row's
+    // own cells are out of view. Binary search keeps scrolling cheap when many panels are open.
+    let low = 0
+    let high = count
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2)
+      if (middle * height + detailCountBefore(open, middle) * panel <= offset) low = middle + 1
+      else high = middle
     }
+    const first = Math.max(0, low - 1)
     // One more row than the overscan: the virtualizer asks for a render when its own first row changes, which with
     // panels above is up to a row away from when this one does.
     const overscan = Math.max(0, this.overscan) + 1
     const start = Math.max(0, Math.min(first, count - 1) - overscan)
     const end = Math.min(count, start + Math.ceil((this.viewport?.clientHeight || 480) / height) + 1 + overscan * 2)
-    const before = open.filter((line) => line < start).length
-    const inside = open.filter((line) => line >= start && line < end).length
+    const before = detailCountBefore(open, start)
+    const inside = detailCountBefore(open, end) - before
     const total = range.paddingTop + (range.end - range.start) * height + range.paddingBottom + open.length * panel
     const paddingTop = Math.max(0, start * height + before * panel - shift)
     const moved = { start, end, paddingTop, paddingBottom: Math.max(0, total - paddingTop - (end - start) * height - inside * panel) }
@@ -2282,9 +3533,10 @@ export class Table extends LitElement {
       class="row row--detail"
       role="row"
       data-detail-key=${key}
+      data-line=${line}
       hidden=${open ? nothing : 'until-found'}
       aria-hidden=${open ? nothing : 'true'}
-      style=${open ? `height:${this.detailHeight}px` : nothing}
+      style=${open ? (this.detailAutoHeight ? 'height:auto' : `height:${this.detailHeight}px`) : nothing}
       @beforematch=${() => this.#toggleDetail(key, row, true)}
     >
       <div class="detail" id="detail-${line}" role="gridcell" part="detail" tabindex=${open ? '0' : nothing} aria-colspan=${columns.length}>
@@ -2293,9 +3545,14 @@ export class Table extends LitElement {
     </div>`
   }
 
+  /** Server-provided summary values, or the app's explicit override. */
+  protected get effectiveSummaryValues(): Record<string, unknown> | undefined {
+    return this.summaryValues
+  }
+
   #hasSummary(columns: TableColumnConfig[]): boolean {
     if (this.error || this.rowCount === 0) return false
-    if (this.summaryValues) return true
+    if (this.effectiveSummaryValues) return true
     return columns.some((column) => column.summary !== undefined || column.summaryLabel !== undefined || column.renderSummary !== undefined)
   }
 
@@ -2329,11 +3586,11 @@ export class Table extends LitElement {
       ...columns.map((column) => column.summary),
       this.columnElements,
       this.columns,
-      this.summaryValues,
+      this.effectiveSummaryValues,
       this.sortedRows,
       this.#animation?.transitionRows,
       this.#animation?.progress,
-      this.dataSource ? this.#blocks.get(this.page - 1) : undefined,
+      this.dataSource ? this.#blocksVersion : undefined,
       pageScope ? this.lineInputs() : undefined,
       start,
       count,
@@ -2355,14 +3612,19 @@ export class Table extends LitElement {
         sources.push(this.#sourceRowAt(index) ?? row)
       }
     }
+    const complete =
+      !this.dataSource ||
+      !pageScope ||
+      Array.from({ length: count }, (_, offset) => this.rowIndexAt(start + offset)).every((index) => index < 0 || this.#rowAt(index) !== undefined)
     const values = new Map<string, unknown>()
+    const summaryValues = this.effectiveSummaryValues
     for (const column of columns) {
       const key = columnKey(column)
-      if (this.summaryValues && Object.prototype.hasOwnProperty.call(this.summaryValues, key)) values.set(key, this.summaryValues[key])
+      if (summaryValues && Object.prototype.hasOwnProperty.call(summaryValues, key)) values.set(key, summaryValues[key])
       // Without rows to aggregate a sum would still read 0 — a figure, and a wrong one. Leave the cell to its label.
-      else if (!aggregatable) continue
+      else if (!aggregatable || !complete) continue
       else if (typeof column.summary === 'function') values.set(key, column.summary({ column, rows }))
-      else if (column.summary && (column.field || column.running || column.countValue !== undefined))
+      else if (column.summary && (column.field || column.valueGetter || column.running || column.countValue !== undefined))
         values.set(
           key,
           aggregate(
@@ -2378,7 +3640,7 @@ export class Table extends LitElement {
   #renderSummaryRow(columns: TableColumnConfig[], pins: Map<string, PinPlacement>) {
     const { rows, values } = this.#summaryData(columns)
     return html`
-      <div class="row row--summary" role="row" part="summary-row" aria-rowindex=${this.#lineCount + 2}>
+      <div class="row row--summary" role="row" part="summary-row" aria-rowindex=${this.#lineCount + this.headerRowCount + 1}>
         ${this.#summaryCells(columns).map((cell) => this.#renderSummaryCell(cell, rows, values, pins))}
       </div>
     `
@@ -2387,7 +3649,7 @@ export class Table extends LitElement {
   #renderSummaryCell({ column, index, span }: SummaryCell, rows: TableRow[], values: Map<string, unknown>, pins: Map<string, PinPlacement>) {
     const key = columnKey(column)
     const value = values.get(key)
-    const explicit = Boolean(this.summaryValues && Object.prototype.hasOwnProperty.call(this.summaryValues, key))
+    const explicit = Boolean(this.effectiveSummaryValues && Object.prototype.hasOwnProperty.call(this.effectiveSummaryValues, key))
     let content: unknown
     if (column.renderSummary) content = column.renderSummary({ column, rows, value })
     else if (value !== undefined && value !== null && value !== '') {
@@ -2457,8 +3719,8 @@ export class Table extends LitElement {
 
   #gridTemplate(columns: TableColumnConfig[]): string {
     const tracks = columns.map((column) => {
-      const override = this.widthOverrides[columnKey(column)]
-      if (override) return `${override}px`
+      const override = this.#columnWidthOverride(column)
+      if (override !== undefined) return `${override}px`
       const width = column.width || '1fr'
       // A bare `fr` track is `minmax(auto, Nfr)`, and a cell's `auto` minimum is 0 (cells clip), so on a narrow
       // screen the fixed tracks take everything and the flexible column collapses. Floor it at `minWidth`;
@@ -2472,9 +3734,20 @@ export class Table extends LitElement {
     if (hadFlex && !tracks.some((track) => HAS_FLEX.test(track))) {
       const last = tracks.length - 1
       // `minmax()` takes no `fit-content()`, `minmax()` or `repeat()` as its minimum: leave such a track alone.
-      if (!/^\s*(fit-content|minmax|repeat)\(/.test(tracks[last])) tracks[last] = `minmax(${tracks[last]}, 1fr)`
+      if (!/^\s*(fit-content|minmax|repeat)\(/.test(tracks[last])) {
+        const max = columns[last].maxWidth
+        tracks[last] = `minmax(${tracks[last]}, ${max === undefined ? '1fr' : `${this.#clampWidth(columns[last], max)}px`})`
+      }
     }
     return tracks.join(' ')
+  }
+
+  #columnWidthOverride(column: TableColumnConfig): number | undefined {
+    const id = columnKey(column)
+    const width =
+      (Object.prototype.hasOwnProperty.call(this.widthOverrides, id) ? this.widthOverrides[id] : undefined) ??
+      this.columnState?.find((entry) => entry.id === id)?.width
+    return typeof width === 'number' && Number.isFinite(width) && width >= 0 ? this.#clampWidth(column, width) : undefined
   }
 
   #pinPlacements(columns: TableColumnConfig[]): Map<string, PinPlacement> {
@@ -2500,7 +3773,60 @@ export class Table extends LitElement {
 
   #columnWidth(column: TableColumnConfig): number {
     const key = columnKey(column)
-    return this.widthOverrides[key] ?? this.#measuredWidths.get(key) ?? 0
+    return this.#columnWidthOverride(column) ?? this.#measuredWidths.get(key) ?? 0
+  }
+
+  /** Reveal the focused column without letting the browser move the measured vertical window. */
+  #revealFocusedColumn(cell: HTMLElement) {
+    const viewport = this.viewport
+    if (!viewport || cell.classList.contains('cell--pinned')) return
+    const bounds = viewport.getBoundingClientRect()
+    const left = this.renderRoot.querySelector('.cell--header.cell--pinned-edge-start')?.getBoundingClientRect().right ?? bounds.left + viewport.clientLeft
+    const right =
+      this.renderRoot.querySelector('.cell--header.cell--pinned-edge-end')?.getBoundingClientRect().left ??
+      bounds.left + viewport.clientLeft + viewport.clientWidth
+    if (right <= left) return
+    const rect = cell.getBoundingClientRect()
+    if (rect.width > right - left) {
+      // When the cell cannot fit, keep the current position if it already covers the viewport. Moving between
+      // rows in the same column must not alternately reveal its two edges.
+      if (rect.left > left + 0.5) viewport.scrollLeft += rect.left - left
+      else if (rect.right < right - 0.5) viewport.scrollLeft += rect.right - right
+    } else if (rect.left < left) viewport.scrollLeft += rect.left - left
+    else if (rect.right > right) viewport.scrollLeft += rect.right - right
+  }
+
+  #columnWindow(columns: TableColumnConfig[]): number[] | undefined {
+    if (!this.virtualColumns || this.wrap || this.#usesVariableRows || columns.length === 0) return undefined
+    // Removing a cell must not change its track's width. Intrinsic tracks depend on their content and stay mounted.
+    if (!stableTracks(columns)) return undefined
+    const viewport = this.viewport
+    const left = Math.abs(viewport?.scrollLeft ?? 0)
+    const right = left + (viewport?.clientWidth || 800)
+    const overscan = 200
+    let offset = 0
+    const indices: number[] = []
+    columns.forEach((column, index) => {
+      const width =
+        this.#measuredWidths.get(columnKey(column)) ??
+        this.#columnWidthOverride(column) ??
+        (column.field === SELECTION_FIELD
+          ? this.bulkSelect
+            ? 64
+            : 44
+          : FLEX_TRACK.test(column.width || '1fr')
+            ? (column.minWidth ?? DEFAULT_MIN_WIDTH)
+            : parseFloat(column.width!.trim().replace(/^minmax\(/, '')))
+      if (column.pinned || index === this.focusedCell.column || (offset + width >= left - overscan && offset <= right + overscan)) indices.push(index)
+      offset += width
+    })
+    return indices.length === columns.length ? undefined : indices
+  }
+
+  #updateColumnWindow() {
+    if (!this.virtualColumns) return
+    const next = this.#columnWindow(this.#renderColumns())
+    if (next?.join(',') !== this.#bodyColumnIndices?.join(',')) this.requestUpdate()
   }
 
   protected pinClasses(column: TableColumnConfig, pins: Map<string, PinPlacement>): Record<string, boolean> {
@@ -2567,14 +3893,15 @@ export class Table extends LitElement {
    * `running` totals are keyed by.
    */
   protected cellValue(row: TableRow, column: TableColumnConfig): unknown {
+    if (column.valueGetter) return this.columnValue(row, column)
     if (column.running) return this.#runningTotals(column).get(row)
     if (column.countValue !== undefined) {
       const wanted = String(column.countValue)
       let count = 0
-      for (const other of this.#statusColumns()) if (String(getFieldValue(row, other.field)) === wanted) count++
+      for (const other of this.#statusColumns()) if (String(this.columnValue(row, other)) === wanted) count++
       return count
     }
-    return this.readCell(row, column)
+    return this.columnValue(row, column)
   }
 
   /**
@@ -2592,8 +3919,9 @@ export class Table extends LitElement {
    * the column change. Not computed for a `dataSource`, which only holds the rows it has fetched.
    */
   #runningTotals(column: TableColumnConfig): Map<TableRow, number> {
+    const key = columnKey(column)
     const inputs = [this.sortedRows, column.running, column.opening, this.dataSource]
-    const cached = this.#runningCache.get(column)
+    const cached = this.#runningCache.get(key)
     if (cached && cached.inputs.every((input, index) => input === inputs[index])) return cached.totals
     const terms = (column.running ?? '')
       .split(',')
@@ -2616,36 +3944,65 @@ export class Table extends LitElement {
       }
       if (moved) totals.set(row, total)
     }
-    this.#runningCache.set(column, { inputs, totals })
+    this.#runningCache.set(key, { inputs, totals })
     return totals
   }
 
   protected formatValue(column: TableColumnConfig, value: unknown): string {
+    return this.#formatCellValue(column, value)
+  }
+
+  #bulkFormatter(): (column: TableColumnConfig, value: unknown) => string {
+    if (this.formatValue !== Table.prototype.formatValue) return (column, value) => this.formatValue(column, value)
+    const formats = new Map<TableColumnConfig, (value: unknown) => string>()
+    return (column, value) => this.#formatCellValue(column, value, formats)
+  }
+
+  #formatCellValue(column: TableColumnConfig, value: unknown, formats?: Map<TableColumnConfig, (value: unknown) => string>): string {
     if (value === null || value === undefined || value === '') return ''
     // A `select` or `status` column shows the label of its option.
     const option = optionOf(column, value)
     if (option !== undefined) return typeof option === 'object' ? (option.label ?? String(option.value)) : String(option)
+    try {
+      const format = formats?.get(column) ?? this.#columnFormatter(column)
+      formats?.set(column, format)
+      return format(value)
+    } catch {
+      return String(value)
+    }
+  }
+
+  /** Formatters are reused within bulk queries, while ordinary cell rendering reads the current column options. */
+  #columnFormatter(column: TableColumnConfig): (value: unknown) => string {
     const locale = column.locale
     const extra = column.formatOptions
     try {
       switch (column.format) {
         case 'number':
-          return new Intl.NumberFormat(locale, numberFormatOptions({}, extra)).format(Number(value))
         case 'percent':
-          return new Intl.NumberFormat(locale, numberFormatOptions({ style: 'percent' }, extra)).format(Number(value))
-        case 'currency':
-          return new Intl.NumberFormat(locale, numberFormatOptions({ style: 'currency', currency: column.currency ?? 'USD' }, extra)).format(Number(value))
+        case 'currency': {
+          const base: Intl.NumberFormatOptions =
+            column.format === 'currency' ? { style: 'currency', currency: column.currency ?? 'USD' } : column.format === 'percent' ? { style: 'percent' } : {}
+          const formatter = new Intl.NumberFormat(locale, numberFormatOptions(base, extra))
+          return (value) => formatter.format(Number(value))
+        }
         case 'date':
-          return new Intl.DateTimeFormat(locale, dateFormatOptions({ dateStyle: 'medium' }, extra)).format(new Date(value as string))
         case 'datetime':
-          return new Intl.DateTimeFormat(locale, dateFormatOptions({ dateStyle: 'medium', timeStyle: 'short' }, extra)).format(new Date(value as string))
-        case 'time':
-          return new Intl.DateTimeFormat(locale, dateFormatOptions({ timeStyle: 'short' }, extra)).format(new Date(value as string))
+        case 'time': {
+          const base: Intl.DateTimeFormatOptions =
+            column.format === 'datetime'
+              ? { dateStyle: 'medium', timeStyle: 'short' }
+              : column.format === 'date'
+                ? { dateStyle: 'medium' }
+                : { timeStyle: 'short' }
+          const formatter = new Intl.DateTimeFormat(locale, dateFormatOptions(base, extra))
+          return (value) => formatter.format(new Date(value as string))
+        }
         default:
-          return String(value)
+          return String
       }
     } catch {
-      return String(value)
+      return String
     }
   }
 
@@ -2696,20 +4053,64 @@ export class Table extends LitElement {
     )
   }
 
-  protected applySort() {
+  protected applySort(refreshFilters = false) {
+    const previous = this.sortedRows
     this.sortedRows = this.buildRows(this.filterRows(this.sourceRows()))
+    if (this.sortedRows !== previous) this.#runningCache.clear()
+    this.#inlineValues.clear()
+    if (refreshFilters) this.#filter?.refresh()
+  }
+
+  #applyTransactionView(transaction: RowTransactionView) {
+    this.#runningCache.clear()
+    const test = this.filterTest()
+    if (!test && !this.sortModel.length) {
+      this.sortedRows = transaction.after
+      return
+    }
+    const kept = this.sortedRows.filter((row) => !transaction.replaced.has(row))
+    const inserted = test ? transaction.inserted.filter(test) : transaction.inserted
+    if (!this.sortModel.length) {
+      const visible = new Set([...kept, ...inserted])
+      this.sortedRows = transaction.after.filter((row) => visible.has(row))
+      return
+    }
+    const compare = this.#sortComparator<TableRow>()
+    // A stable sort breaks equal values by source order, including a replacement that moved into an equal run.
+    const position = (row: TableRow) => transaction.positions.get(this.identityOf(row)!)!
+    for (const row of inserted) {
+      let low = 0
+      let high = kept.length
+      while (low < high) {
+        const middle = Math.floor((low + high) / 2)
+        const existing = kept[middle]
+        const order = compare(existing, row) || position(existing) - position(row)
+        if (order < 0) low = middle + 1
+        else high = middle
+      }
+      kept.splice(low, 0, row)
+    }
+    this.sortedRows = kept
   }
 
   /** Scrolls display line `line` into view, below the header and, while grouped, below the groups stuck under it. */
   protected scrollToLine(line: number) {
+    const viewport = this.viewport
+    if (!viewport) return
+    if (this.#usesVariableRows) {
+      if (this.rowCount === 0) return
+      this.#prepareVariableWindow(this.#renderColumns())
+      const index = Math.max(0, Math.min(this.rowCount - 1, line - this.pageStart))
+      this.#variableTarget = index
+      this.#variableScrollTop = this.#variableWindow!.scrollTo(index, this.#variableScrollTop ?? viewport.scrollTop, this.#variableRoom)
+      this.requestUpdate()
+      return
+    }
     // Wrapped rows have their own heights, so the uniform-height arithmetic below would aim at the wrong place; every
     // row is rendered then, so scroll to the row itself.
-    if (this.wrap) {
-      const viewport = this.viewport
-      const element = this.renderRoot.querySelector<HTMLElement>(
-        `.row--body[aria-rowindex="${line + 2}"], .row--group:not(.row--group-echo)[aria-rowindex="${line + 2}"]`,
-      )
-      if (!viewport || !element) return
+    if (this.wrap || (this.#detail && this.detailAutoHeight)) {
+      const element = this.renderRoot.querySelector<HTMLElement>(`.row--body[data-line="${line}"], .row--group:not(.row--group-echo)[data-line="${line}"]`)
+      if (!element) return
       const header = this.headerHeight()
       const top = element.getBoundingClientRect().top - viewport.getBoundingClientRect().top
       const bottom = top + element.getBoundingClientRect().height
@@ -2718,20 +4119,19 @@ export class Table extends LitElement {
       return
     }
     if (this.scrollToStructuredLine(line)) return
-    const viewport = this.viewport
     const height = this.rowHeightPx
     const open = this.#detailLines()
     const range = this.#virtualizer.range
     // Past the browser's height limit the virtualizer scales the scroll: its own arithmetic is the closer one there.
     const scaled = range.paddingTop + (range.end - range.start) * height + range.paddingBottom < this.rowCount * height - 1
-    if (open.length === 0 || !viewport || scaled) {
+    if (open.length === 0 || scaled) {
       // The summary row is sticky at the bottom as the header is at the top: a row under either is out of sight.
       this.#virtualizer.scrollToIndex(line - this.pageStart, this.headerHeight() + this.footerHeight())
       return
     }
     // The panels open above the row push it down by their height.
     const index = line - this.pageStart
-    const rowTop = index * height + open.filter((entry) => entry < index).length * this.detailHeight
+    const rowTop = index * height + detailCountBefore(open, index) * this.detailHeight
     const room = viewport.clientHeight - this.headerHeight() - this.footerHeight()
     if (rowTop < viewport.scrollTop) viewport.scrollTop = rowTop
     else if (rowTop + height > viewport.scrollTop + room) viewport.scrollTop = rowTop + height - room
@@ -2740,33 +4140,71 @@ export class Table extends LitElement {
   /** Sorts rows, or tree nodes, by `sortModel`; `read` reads an item's value in a column (a tree node's rollup). */
   protected sortBySortModel<T>(items: T[], read?: (item: T, field: string, column?: TableColumnConfig) => unknown): T[] {
     if (this.dataSource || this.sortModel.length === 0) return items
-    const columns = this.resolvedColumns
-    const value = (item: T, field: string, column?: TableColumnConfig) =>
-      read ? read(item, field, column) : this.readCell(item as TableRow, column ?? { field })
+    return [...items].sort(this.#sortComparator(read))
+  }
+
+  #sortComparator<T>(read?: (item: T, field: string, column?: TableColumnConfig) => unknown): (left: T, right: T) => number {
+    const columns = this.allColumns()
     // Each sort key's column and comparator, looked up once rather than once per comparison.
     const keys = this.sortModel.map((entry) => {
-      const column = columns.find((candidate) => candidate.field === entry.field)
-      return { field: entry.field, column, comparator: column?.comparator ?? defaultCompare, sign: entry.direction === 'desc' ? -1 : 1 }
+      const column = columns.find((candidate) => sortMatches(candidate, entry))
+      const target = column ?? { field: entry.field }
+      const field = target.field
+      const plain = !target.valueGetter && this.columnValue === Table.prototype.columnValue && this.readCell === Table.prototype.readCell
+      const value = read
+        ? (item: T) => read(item, entry.field, column)
+        : plain && field && !field.includes('.')
+          ? (item: T) => (item as TableRow)?.[field]
+          : (item: T) => this.columnValue(item as TableRow, target)
+      return { value, comparator: column?.comparator ?? defaultCompare, sign: entry.direction === 'desc' ? -1 : 1 }
     })
-    return [...items].sort((left, right) => {
-      for (const { field, column, comparator, sign } of keys) {
-        const result = comparator(value(left, field, column), value(right, field, column))
+    return (left, right) => {
+      for (const { value, comparator, sign } of keys) {
+        const result = comparator(value(left), value(right))
         if (result !== 0) return sign * result
       }
       return 0
-    })
+    }
   }
 
-  #resetRemote() {
+  protected resetRemoteRows() {
     this.#requestToken++
     this.#blocks.clear()
+    this.#blockSelectableKeys.clear()
     this.#blocksVersion++
     this.#pendingBlocks.clear()
-    this.remoteTotal = -1
+    const metadataTotal = this.remoteMetadataTotal
+    this.remoteTotal = metadataTotal ?? -1
+    this.#remoteTotalKnown = metadataTotal !== undefined
+  }
+
+  /** A companion can wait for metadata before loading record blocks. */
+  protected get canLoadSourceRows(): boolean {
+    return true
+  }
+
+  /** Server metadata can establish the record count before any row block is loaded. */
+  protected setRemoteTotal(total: number) {
+    this.remoteTotal = total
+    this.#remoteTotalKnown = true
+  }
+
+  protected get remoteMetadataTotal(): number | undefined {
+    return undefined
   }
 
   #ensureBlocks() {
-    if (!this.dataSource || this.error) return
+    if (!this.dataSource || this.error || !this.canLoadSourceRows) return
+    if (this.structured) {
+      const range = this.paginated ? { start: 0, end: this.rowCount } : this.#window()
+      const blocks = new Set<number>()
+      for (let line = range.start; line < Math.min(range.end, this.rowCount); line++) {
+        const index = this.rowIndexAt(this.pageStart + line)
+        if (index >= 0) blocks.add(Math.floor(index / this.#effectiveBlockSize))
+      }
+      for (const block of blocks) void this.#fetchBlock(block)
+      return
+    }
     // Paged: the block is the page, so exactly one request is ever in flight for the rows on screen. This comes
     // before the bootstrap below so `<c2-table page="3">` loads page 3 outright instead of page 1 and then page 3.
     if (this.paginated) {
@@ -2791,12 +4229,23 @@ export class Table extends LitElement {
     const token = this.#requestToken
     try {
       const size = this.#effectiveBlockSize
-      const result = await dataSource.getRows({ start: block * size, count: size, sort: this.sortModel, filters: this.filters ?? {} })
+      const result = await dataSource.getRows({ start: block * size, count: size, ...this.sourceQuery() })
       if (token !== this.#requestToken) return
+      const metadataTotal = this.remoteMetadataTotal
+      if (
+        metadataTotal !== undefined &&
+        ((result.total !== undefined && result.total !== metadataTotal) || result.rows.length !== Math.max(0, Math.min(size, metadataTotal - block * size)))
+      ) {
+        throw new Error(this.msg.t('remoteGroupRowsMismatch'))
+      }
       this.#blocks.set(block, result.rows ?? [])
+      if (result.selectableKeys) this.#blockSelectableKeys.set(block, new Set(result.selectableKeys))
       this.#blocksVersion++
-      if (typeof result.total === 'number') this.remoteTotal = result.total
-      else if (this.remoteTotal < 0) this.remoteTotal = block * size + (result.rows?.length ?? 0)
+      if (typeof result.total === 'number' && Number.isSafeInteger(result.total) && result.total >= 0) {
+        this.setRemoteTotal(result.total)
+      } else if (this.remoteTotal < 0) {
+        this.remoteTotal = block * size + (result.rows?.length ?? 0)
+      }
       this.requestUpdate()
     } catch (error) {
       if (token === this.#requestToken) {
@@ -2804,7 +4253,7 @@ export class Table extends LitElement {
         if (this.remoteTotal < 0) this.remoteTotal = 0
       }
     } finally {
-      this.#pendingBlocks.delete(block)
+      if (token === this.#requestToken) this.#pendingBlocks.delete(block)
     }
   }
 
@@ -2827,6 +4276,21 @@ export class Table extends LitElement {
 
   override connectedCallback() {
     super.connectedCallback()
+    if ((this.dataSource || this.virtualColumns || this.virtual === 'variable') && this.hasUpdated) this.requestUpdate()
+    this.#collectColumns()
+    this.#syncFilterSlots()
+    if (!isServer) {
+      this.#filterSlotObserver ??= new MutationObserver((records) => {
+        const changed = records.some((record) =>
+          record.type === 'attributes'
+            ? (record.target as Element).parentElement === this && (isFilterSlot((record.target as Element).slot) || isFilterSlot(record.oldValue))
+            : record.target === this &&
+              (this.#filterSlots.size > 0 || [...record.addedNodes].some((node) => node instanceof Element && isFilterSlot(node.slot))),
+        )
+        if (changed) this.#syncFilterSlots()
+      })
+      this.#filterSlotObserver.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['slot'], attributeOldValue: true })
+    }
     // Groups and trees are variants of their own: say so to an app asking another element for them, once each.
     for (const [attribute, property, variant] of VARIANT_ATTRIBUTES) {
       if (warnedVariants.has(attribute) || property in this || !this.hasAttribute(attribute)) continue
@@ -2842,8 +4306,20 @@ export class Table extends LitElement {
 
   override disconnectedCallback() {
     super.disconnectedCallback()
+    this.#filterSlotObserver?.disconnect()
+    this.#filterSlotObserver = undefined
+    this.#disconnectVariableObserver()
+    this.#columnObserver?.disconnect()
+    this.#columnObserver = undefined
     this.#animation?.cancel()
+    const hadDrafts = this.pendingInlineFilters.size > 0
+    this.#cancelInlineFilters()
+    this.#filter?.disconnect()
     this.removeEventListener(COLUMN_CHANGE_EVENT, this.#handleColumnChange)
+    this.removeEventListener(PAGER_CONNECT_EVENT, this.#handlePagerConnect)
+    this.removeEventListener('page-change', this.#handlePagerEvent)
+    this.removeEventListener('page-size-change', this.#handlePagerEvent)
+    if (hadDrafts) this.requestUpdate()
   }
 
   #handleDefinitionsChange = (event: Event) => {
@@ -2853,7 +4329,7 @@ export class Table extends LitElement {
   /** A column definition changed one of its own properties: re-read them all, keeping the event inside the table. */
   #handleColumnChange = (event: Event) => {
     event.stopPropagation()
-    this.#collectColumns()
+    this.#collectColumns(undefined, true)
   }
 
   /**
@@ -2906,25 +4382,38 @@ export class Table extends LitElement {
     if (event.target && this.#pagers.has(event.target)) event.stopImmediatePropagation()
   }
 
-  #collectColumns(slot?: HTMLSlotElement) {
-    const target = slot ?? this.renderRoot.querySelector<HTMLSlotElement>('slot.definitions')
-    if (!target) return
+  #collectColumns(slot?: HTMLSlotElement, force = false) {
+    const target = slot ?? this.renderRoot?.querySelector<HTMLSlotElement>('slot.definitions')
     // A definition may be wrapped: in the docs app every element of an example is an Astro island, so the assigned
     // child is the wrapper and the column is its first element child.
-    this.columnElements = target
-      .assignedElements({ flatten: true })
+    const children = target?.assignedElements({ flatten: true }) ?? Array.from(this.children ?? []).filter((child) => !child.slot)
+    const columns = children
       .map((element) => (element instanceof TableColumn ? element : element.firstElementChild))
       .filter((element): element is TableColumn => element instanceof TableColumn)
+    if (force || columns.length !== this.columnElements.length || columns.some((column, index) => column !== this.columnElements[index]))
+      this.columnElements = columns
   }
 
   #toggleSort(column: TableColumnConfig, additive: boolean) {
-    if (column.field === SELECTION_FIELD || !column.field) return
-    if (!(column.sortable ?? this.sortable)) return
-    const existing = this.sortModel.find((entry) => entry.field === column.field)
-    const direction: SortDirection | undefined = !existing ? 'asc' : existing.direction === 'asc' ? 'desc' : undefined
-    const rest = additive && this.multiSort ? this.sortModel.filter((entry) => entry.field !== column.field) : []
-    this.sortModel = direction ? [...rest, { field: column.field, direction }] : rest
+    if (!this.#isSortable(column)) return
+    const existing = this.sortModel.find((entry) => sortMatches(column, entry))
+    const cycle = this.#sortCycle(column)
+    const direction = cycle[(cycle.indexOf(existing?.direction ?? 'none') + 1) % cycle.length]
+    const rest = additive && this.multiSort ? this.sortModel.filter((entry) => !sortMatches(column, entry)) : []
+    this.sortModel = direction && direction !== 'none' ? [...rest, columnSort(column, direction, this.allColumns())] : rest
     this.dispatchEvent(new CustomEvent<TableSortChangeEventDetail>('sort-change', { detail: { sort: this.sortModel }, bubbles: true, composed: true }))
+  }
+
+  #sortCycle(column: TableColumnConfig): TableSortStep[] {
+    return [...new Set((column.sortCycle ?? this.sortCycle ?? []).filter((step) => step === 'asc' || step === 'desc' || step === 'none'))]
+  }
+
+  #isSortable(column: TableColumnConfig) {
+    return (
+      column.field !== SELECTION_FIELD &&
+      Boolean((column.field || column.valueGetter) && (column.sortable ?? this.sortable)) &&
+      this.#sortCycle(column).some((step) => step !== 'none')
+    )
   }
 
   /**
@@ -3001,16 +4490,15 @@ export class Table extends LitElement {
   /** What the header checkbox shows: every row on show selected, or some of them. */
   #headerSelection(): { all: boolean; some: boolean } {
     if (this.#allOfSource()) return { all: true, some: true }
-    const count = this.value.length
-    // A page is a few dozen rows at most; a table that is not paginated compares counts, never walks its rows.
-    if (this.paginated) {
-      const keys = this.#pageKeys()
-      const selected = new Set(this.value)
-      const onPage = keys.filter((key) => selected.has(key)).length
-      return { all: keys.length > 0 && onPage === keys.length, some: onPage > 0 }
-    }
-    const total = this.dataSource ? this.totalRows : this.rowTotal
-    return { all: total > 0 && count >= total, some: count > 0 }
+    if (!this.value.length) return { all: false, some: false }
+    const keys = this.paginated ? this.#pageKeys() : this.allSelectionKeys()
+    const total = this.paginated ? keys.length : this.allSelectionCount
+    const cached = this.#headerSelectionCache
+    if (cached?.keys === keys && cached.value === this.value && cached.total === total) return cached.result
+    const count = keys.filter((key) => this.#isKeySelected(key)).length
+    const result = { all: total > 0 && count >= total, some: count > 0 }
+    this.#headerSelectionCache = { keys, value: this.value, total, result }
+    return result
   }
 
   /** The caret beside the header checkbox: a menu of this page, every row and none, loaded on first use. */
@@ -3044,7 +4532,7 @@ export class Table extends LitElement {
         table: this,
         counts: () => ({
           page: this.paginated || this.dataSource ? this.#pageKeys().length : undefined,
-          all: this.totalRows,
+          all: this.allSelectionCount,
         }),
         formatCount: (count) => new Intl.NumberFormat(this.msg.locale).format(count),
         message: (key, ...args) => (this.msg.t as (key: string, ...rest: unknown[]) => string).call(this.msg, key, ...args),
@@ -3058,7 +4546,7 @@ export class Table extends LitElement {
   #applySelection(line: number, modifiers: { toggle: boolean; range: boolean }) {
     const index = this.rowIndexAt(line)
     const row = this.#rowAt(index)
-    if (!row) return
+    if (!row || !this.rowSelectable(row, index)) return
     const key = this.keyAt(index, row)
 
     // Clicking the row that is the selection again clears it — with a modifier or without — so a selection can be
@@ -3078,7 +4566,7 @@ export class Table extends LitElement {
       for (let cursor = from; cursor <= to; cursor++) {
         const cursorIndex = this.rowIndexAt(cursor)
         const rangeRow = this.#rowAt(cursorIndex)
-        if (rangeRow) range.push(this.keyAt(cursorIndex, rangeRow))
+        if (rangeRow && this.rowSelectable(rangeRow, cursorIndex)) range.push(this.keyAt(cursorIndex, rangeRow))
       }
       this.selectRange(keys, range)
       this.commitSelection([...keys])
@@ -3104,9 +4592,14 @@ export class Table extends LitElement {
     this.value = keys
     this.selectionScope = scope
     this.#committingSelection = true
+    this.#pendingTransactionSelection = false
+    this.#emitSelectionChange()
+  }
+
+  #emitSelectionChange() {
     this.dispatchEvent(
       new CustomEvent<TableSelectionChangeEventDetail>('selection-change', {
-        detail: { value: keys, rows: this.getSelectedRows(), scope },
+        detail: { value: this.value, rows: this.getSelectedRows(), scope: this.selectionScope },
         bubbles: false,
         composed: true,
       }),
@@ -3121,19 +4614,23 @@ export class Table extends LitElement {
     if (!headerCell) return
     const startWidth = headerCell.getBoundingClientRect().width
     const startX = event.clientX
-    const minWidth = column.minWidth ?? DEFAULT_MIN_WIDTH
+    const direction = getComputedStyle(headerCell).direction === 'rtl' ? -1 : 1
     let width = Math.round(startWidth)
 
     const move = (moveEvent: PointerEvent) => {
-      width = Math.max(minWidth, Math.round(startWidth + moveEvent.clientX - startX))
+      width = this.#clampWidth(column, startWidth + direction * (moveEvent.clientX - startX))
       this.widthOverrides = { ...this.widthOverrides, [columnKey(column)]: width }
     }
     const finish = (upEvent: PointerEvent) => {
-      handle.releasePointerCapture(upEvent.pointerId)
+      if (handle.hasPointerCapture(upEvent.pointerId)) handle.releasePointerCapture(upEvent.pointerId)
       handle.removeEventListener('pointermove', move)
       handle.removeEventListener('pointerup', finish)
       handle.removeEventListener('pointercancel', finish)
       handle.classList.remove('resizer--active')
+      const overrides = { ...this.widthOverrides }
+      delete overrides[columnKey(column)]
+      this.widthOverrides = overrides
+      this.#setColumnOverride(columnKey(column), { width })
       this.dispatchEvent(
         new CustomEvent<TableColumnResizeEventDetail>('column-resize', {
           detail: { id: columnKey(column), field: column.field, width },
@@ -3150,20 +4647,127 @@ export class Table extends LitElement {
     handle.addEventListener('pointercancel', finish)
   }
 
+  #clampWidth(column: TableColumnConfig, width: number) {
+    return Math.max(column.minWidth ?? DEFAULT_MIN_WIDTH, Math.min(column.maxWidth ?? Infinity, Math.round(width)))
+  }
+
+  /** Fits a visible column to its header and currently rendered cell contents, respecting its width bounds. */
+  autoSizeColumn(id: string) {
+    const column = this.resolvedColumns.find((candidate) => columnKey(candidate) === id)
+    if (column) this.#setColumnOverride(id, { width: this.#contentWidth(column) })
+  }
+
+  #contentWidth(column: TableColumnConfig): number {
+    const selector = `.cell[data-column-id="${CSS.escape(columnKey(column))}"]`
+    let width = column.minWidth ?? DEFAULT_MIN_WIDTH
+    for (const cell of this.renderRoot.querySelectorAll<HTMLElement>(selector)) {
+      const content = cell.querySelector<HTMLElement>('.cell-content')
+      const style = getComputedStyle(cell)
+      const padding = parseFloat(style.paddingInlineStart) + parseFloat(style.paddingInlineEnd)
+      const extras = [...cell.children]
+        .filter((child) => child !== content && !child.classList.contains('resizer'))
+        .reduce((sum, child) => sum + child.getBoundingClientRect().width + (parseFloat(style.columnGap) || 0), 0)
+      if (content) {
+        const range = document.createRange()
+        range.selectNodeContents(content)
+        // A projected cell's assigned nodes are not part of the range through its shadow slot.
+        const projected = content.querySelector('slot')?.assignedElements().length
+        const contentWidth = projected ? Math.max(content.scrollWidth, range.getBoundingClientRect().width) : range.getBoundingClientRect().width
+        width = Math.max(width, contentWidth + padding + extras + 2)
+      }
+    }
+    return this.#clampWidth(column, Math.ceil(width))
+  }
+
+  /** Fits all visible data columns to rendered content or proportionally to the viewport width. */
+  autoSizeColumns(mode: 'content' | 'viewport' = 'content') {
+    const columns = this.resolvedColumns
+    if (!columns.length) return
+    const widths = columns.map((column) => this.#contentWidth(column))
+    if (mode === 'viewport' && this.viewport) {
+      const selection = this.#renderColumns().find((column) => column.field === SELECTION_FIELD)
+      const budget = this.viewport.clientWidth - (selection ? this.#columnWidth(selection) : 0)
+      let remaining = budget
+      let candidates = columns.map((_, index) => index)
+      while (candidates.length) {
+        const sum = candidates.reduce((total, index) => total + widths[index], 0)
+        const factor = sum ? remaining / sum : 1
+        const bounded = candidates.filter((index) => Math.abs(this.#clampWidth(columns[index], widths[index] * factor) - widths[index] * factor) > 1)
+        if (!bounded.length) {
+          for (const index of candidates) widths[index] = this.#clampWidth(columns[index], widths[index] * factor)
+          break
+        }
+        for (const index of bounded) {
+          widths[index] = this.#clampWidth(columns[index], widths[index] * factor)
+          remaining -= widths[index]
+        }
+        candidates = candidates.filter((index) => !bounded.includes(index))
+      }
+    }
+    const sizes = new Map(columns.map((column, index) => [columnKey(column), widths[index]]))
+    const states = new Map((this.columnState ?? []).map((state) => [state.id, state]))
+    this.setColumnState(
+      this.allColumns().map((column) => {
+        const id = columnKey(column)
+        const width = sizes.get(id)
+        return { ...states.get(id), id, ...(width !== undefined ? { width } : {}) }
+      }),
+    )
+  }
+
+  #startColumnDrag(event: DragEvent, column: TableColumnConfig) {
+    if (
+      !this.reorderable ||
+      column.movable === false ||
+      event.composedPath().some((node) => node instanceof Element && node.matches('button, input, select, .resizer'))
+    ) {
+      event.preventDefault()
+      return
+    }
+    this.#dragColumn = columnKey(column)
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move'
+      event.dataTransfer.setData('text/plain', this.#dragColumn)
+    }
+  }
+
+  #overColumn(event: DragEvent, column: TableColumnConfig) {
+    const dragged = this.resolvedColumns.find((candidate) => columnKey(candidate) === this.#dragColumn)
+    if (!dragged || dragged.pinned !== column.pinned || column.movable === false) return
+    event.preventDefault()
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+  }
+
+  #dropColumn(event: DragEvent, column: TableColumnConfig) {
+    const id = this.#dragColumn
+    this.#dragColumn = undefined
+    if (!id) return
+    event.preventDefault()
+    this.moveColumn(
+      id,
+      this.resolvedColumns.findIndex((candidate) => columnKey(candidate) === columnKey(column)),
+    )
+  }
+
   // Direct focus (including returning from a dialog) can bypass both clicks and grid navigation.
   #handleCellFocus = (event: FocusEvent) => {
     const cell = event.composedPath()[0]
-    if (!(cell instanceof HTMLElement) || cell.getRootNode() !== this.renderRoot || !cell.matches('.row--body > .cell[aria-colindex]')) return
-    const row = Number(cell.parentElement?.getAttribute('aria-rowindex')) - 2
+    if (
+      !(cell instanceof HTMLElement) ||
+      cell.getRootNode() !== this.renderRoot ||
+      !cell.matches('.row--body > .cell[aria-colindex], .row--header > .cell[aria-colindex]')
+    )
+      return
+    const row = cell.classList.contains('cell--header') ? HEADER_ROW : Number(cell.parentElement?.dataset.line)
     const column = Number(cell.getAttribute('aria-colindex')) - 1
-    if (row >= 0 && column >= 0 && (this.focusedCell.row !== row || this.focusedCell.column !== column)) this.focusedCell = { row, column }
+    if (row >= HEADER_ROW && column >= 0 && (this.focusedCell.row !== row || this.focusedCell.column !== column)) this.focusedCell = { row, column }
   }
 
   #handleKeyDown = (event: KeyboardEvent) => {
     const columns = this.#renderColumns()
     if (columns.length === 0) return
     // Keys pressed in a detail panel belong to its content (a child table, a form), not to this grid.
-    if (event.composedPath().some((node) => node instanceof Element && node.classList.contains('row--detail'))) return
+    if (event.composedPath().some((node) => node instanceof Element && node.matches('.row--detail, .row--inline-filter, .row--header-group'))) return
     if (this.#isFromCellControl(event)) return
     let { row, column } = this.focusedCell
     // Keyboard movement stays inside the page: rows are numbered across the whole dataset, so page 2 starts at
@@ -3178,6 +4782,16 @@ export class Table extends LitElement {
     const summaryCellAt = (index: number) => [...summaryCells].reverse().find((cell) => cell.index <= index) ?? summaryCells[0]
     // A hierarchy's own keys come first: the treegrid's ←/→ on a group or a tree row, Enter on a group.
     if (this.handleLineKey(event, columns)) return
+    if (row === HEADER_ROW && this.reorderable && event.altKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      const current = columns[column]
+      if (current?.field !== SELECTION_FIELD && current?.movable !== false) {
+        event.preventDefault()
+        const direction = getComputedStyle(this).direction === 'rtl' ? -1 : 1
+        const index = this.resolvedColumns.findIndex((candidate) => columnKey(candidate) === columnKey(current))
+        this.moveColumn(columnKey(current), index + (event.key === 'ArrowLeft' ? -direction : direction))
+        return
+      }
+    }
     // Alt+↓ on the selection header opens the bulk selection menu, on another header the column's filter, as on a select.
     if (row === HEADER_ROW && event.altKey && event.key === 'ArrowDown' && columns[column]?.field === SELECTION_FIELD && this.bulkSelect) {
       event.preventDefault()
@@ -3309,7 +4923,11 @@ export class Table extends LitElement {
   }
 
   protected headerHeight(): number {
-    return this.renderRoot.querySelector('.row--header')?.getBoundingClientRect().height ?? 0
+    return this.renderRoot.querySelector('.header-stack, .row--header')?.getBoundingClientRect().height ?? 0
+  }
+
+  protected get headerRowCount(): number {
+    return this.#headerDepth + 1 + Number(this.inlineFilters)
   }
 
   /** Height of the summary row, which stays at the bottom of the viewport and covers the rows under it. */
@@ -3338,7 +4956,8 @@ export class Table extends LitElement {
     for (const cell of cells) {
       const key = cell.dataset.columnId
       if (!key) continue
-      const width = Math.round(cell.getBoundingClientRect().width)
+      const measured = cell.getBoundingClientRect().width
+      const width = this.virtualColumns ? measured : Math.round(measured)
       if (width > 0 && this.#measuredWidths.get(key) !== width) {
         this.#measuredWidths.set(key, width)
         // Only a pinned column with another one further in on its side offsets anything: the edge column's own width
@@ -3355,7 +4974,7 @@ export class Table extends LitElement {
     const { row, column } = this.focusedCell
     if (row < 0) return
     const offset = this.pageStart
-    const range = this.#window()
+    const range = this.#variableRendered ?? this.#window()
     const start = offset + range.start
     const end = offset + range.end
     if (row >= start && row < end) return

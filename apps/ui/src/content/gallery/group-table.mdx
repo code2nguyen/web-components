@@ -12,7 +12,6 @@ import TableExamplesRuntime from '../../components/TableExamplesRuntime.astro'
 
 import { GroupTable } from '@c2n/components/table/group-table'
 import { TableColumn } from '@c2n/components/table/table-column'
-import { Button } from '@c2n/components/button'
 
 {/* The toolbars below put c2 components inside the tables, which are `client:only` islands: this registers them. */}
 
@@ -24,7 +23,7 @@ import { Button } from '@c2n/components/button'
 
 ## Grouping
 
-`group-by` gathers the rows into collapsible groups, outermost level first: `group-by="region,status"` nests the statuses of each region. By default each group is a row of the grid — its label and row count in the first column, and under every column with a `summary` that figure for the group's rows, so subtotals line up with the totals row. `group-display="band"` draws a full-width band per group instead. The groups of the rows at the top of the view stay under the header while they scroll, a group's checkbox selects its rows, and `groups-collapsed` starts them closed. The table does not ship a "group by" picker: the last card builds one from a `c2-button-group` in the `toolbar` slot that sets `groupBy`.
+`group-by` gathers the rows into collapsible groups, outermost level first: `group-by="region,status"` nests the statuses of each region. By default each group is a row of the grid — its label and row count in the first column, and under every column with a `summary` that figure for the group's rows, so subtotals line up with the totals row. `group-display="band"` draws a full-width band per group instead. The groups of the rows at the top of the view stay under the header while they scroll, a group's checkbox selects its rows, and `groups-collapsed` starts them closed. The toolbar example combines two `c2-select` controls to set `groupBy` and the amount column’s `summary` aggregate.
 
 <GalleryGrid min="560">
 
@@ -90,28 +89,50 @@ import { Button } from '@c2n/components/button'
   .grouped-toolbar .bar {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 10px;
     width: 100%;
     font-size: 12px;
     color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 72%, var(--c2-theme--color-surface, #ffffff));
-    --c2-button-group__segmented-item--color: var(--c2-theme--color-on-surface, #18181b);
   }
 </style>
 <c2-group-table client:only="lit" class="grouped-toolbar" data-group-by-table row-key="id" group-by="region" rows='[{"id":"o1","customer":"Acme GmbH","region":"EMEA","status":"Paid","amount":12400,"qty":16},{"id":"o2","customer":"Nordlys AS","region":"EMEA","status":"Paid","amount":10080,"qty":14},{"id":"o3","customer":"Brio SpA","region":"EMEA","status":"Paid","amount":9000,"qty":10},{"id":"o4","customer":"Kaspar and Co","region":"EMEA","status":"Pending","amount":9450,"qty":12},{"id":"o5","customer":"Ljus AB","region":"EMEA","status":"Pending","amount":7280,"qty":9},{"id":"o6","customer":"Halcyon Inc","region":"Americas","status":"Paid","amount":14200,"qty":18},{"id":"o7","customer":"Pampa SA","region":"Americas","status":"Failed","amount":4100,"qty":5},{"id":"o8","customer":"Maple Ltd","region":"Americas","status":"Paid","amount":11600,"qty":13},{"id":"o9","customer":"Tundra Co","region":"Americas","status":"Pending","amount":7000,"qty":8},{"id":"o10","customer":"Kiwi Ltd","region":"APAC","status":"Paid","amount":8340,"qty":11},{"id":"o11","customer":"Sakura KK","region":"APAC","status":"Paid","amount":7600,"qty":10},{"id":"o12","customer":"Lotus Pte","region":"APAC","status":"Pending","amount":5400,"qty":8}]'>
   <div class="bar" slot="toolbar">
     <span>Group by</span>
-    <c2-button-group appearance="segmented" selection="single" size="s" value="region" aria-label="Group by">
-      <c2-button value="none">None</c2-button>
-      <c2-button value="region">Region</c2-button>
-      <c2-button value="status">Status</c2-button>
-      <c2-button value="region,status">Region › Status</c2-button>
-    </c2-button-group>
+    <c2-select aria-label="Group by" data-group-control value="region" style="min-width:170px">
+      <c2-list-item value="none">None</c2-list-item>
+      <c2-list-item value="region">Region</c2-list-item>
+      <c2-list-item value="status">Status</c2-list-item>
+      <c2-list-item value="region,status">Region › Status</c2-list-item>
+      <c2-list-item value="status,region">Status › Region</c2-list-item>
+    </c2-select>
+    <span>Amount</span>
+    <c2-select aria-label="Amount aggregate" data-aggregate-control value="sum" style="min-width:115px">
+      <c2-list-item value="sum">Sum</c2-list-item>
+      <c2-list-item value="avg">Average</c2-list-item>
+      <c2-list-item value="min">Minimum</c2-list-item>
+      <c2-list-item value="max">Maximum</c2-list-item>
+    </c2-select>
   </div>
   <c2-table-column field="customer" header="Customer" width="minmax(180px, 2fr)" summary-label="Total"></c2-table-column>
   <c2-table-column field="region" header="Region" hidden></c2-table-column>
   <c2-table-column field="status" header="Status" width="110px"></c2-table-column>
   <c2-table-column field="amount" header="Amount" width="130px" align="end" format="currency" summary="sum"></c2-table-column>
   <c2-table-column field="qty" header="Qty" width="80px" align="end" format="number" summary="sum"></c2-table-column>
+</c2-group-table>
+```
+
+```html tag=MdxCodeBlock,label=Server grouped records
+<style>
+  .remote-grouped { height: 370px; width: 100%; }
+</style>
+<c2-group-table client:only="lit" class="remote-grouped" data-table-example="remote-grouping" aria-label="Server grouped orders" row-key="id" group-by="region" selection="multiple" checkbox-selection bulk-select sortable page-size="4">
+  <c2-search-field slot="toolbar" aria-label="Search server groups" placeholder="Search orders" data-action="search"></c2-search-field>
+  <c2-table-column field="customer" width="2fr" min-width="160" summary-label="Total"></c2-table-column>
+  <c2-table-column field="region" hidden></c2-table-column>
+  <c2-table-column field="status" width="120px"></c2-table-column>
+  <c2-table-column field="amount" format="currency" width="145px" align="end" summary="sum"></c2-table-column>
+  <c2-pagination slot="footer" variant="compact" page-size="4"></c2-pagination>
 </c2-group-table>
 ```
 

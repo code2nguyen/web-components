@@ -1,0 +1,23 @@
+import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, ViewChild, signal } from '@angular/core'
+import type { Table, TableRenderedRow, TableRangeChangeEventDetail } from '@c2n/components/table'
+import { rows, columns, filter } from './model'
+
+@Component({
+  selector: 'app-table-integration', standalone: true, schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `<c2-table #table aria-label="Tickets" row-key="id" virtual="variable" wrap inline-filters filterable [rows]="rows" [columns]="columns" (range-change)="range($event)" style="width:600px;height:360px">
+    <c2-button slot="inline-filter:status" (click)="filter('Open')">Open only</c2-button>
+    <c2-button slot="filter:status" (click)="filter('Closed')">Closed only</c2-button>
+    <c2-button slot="toolbar" (click)="filter()">Clear status</c2-button>
+    @for (entry of rendered(); track entry.key) {
+      <span [attr.slot]="'cell:' + entry.line + ':description'" [attr.data-slot-row]="entry.key">Framework content {{ entry.row['description'] }}</span>
+    }
+  </c2-table>`
+})
+export class TableIntegrationComponent {
+  @ViewChild('table') table?: ElementRef<Table>
+  readonly rows = rows
+  readonly columns = columns
+  readonly rendered = signal<TableRenderedRow[]>([])
+  range(event: Event) { this.rendered.set((event as CustomEvent<TableRangeChangeEventDetail>).detail.rows) }
+  filter(status?: string) { filter(this.table?.nativeElement, status) }
+}

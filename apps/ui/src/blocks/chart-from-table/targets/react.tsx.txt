@@ -1,0 +1,42 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import '@c2n/components/react'
+import './chart-from-table.css'
+/* model */
+
+export default function ChartFromTable({ initial = defaults, onError }: ChartTableOptions) {
+  const table = useRef<TableElement>(null)
+  const [scope, setScope] = useState<Scope>('filtered')
+  const [result, setResult] = useState(() => initialResult(initial))
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const pending = useRef<AbortController | null>(null)
+  const refresh = useCallback(async () => {
+    if (!table.current) return
+    pending.current?.abort()
+    const request = new AbortController()
+    pending.current = request
+    setBusy(true)
+    setFailed(false)
+    try {
+      const next = await readChart(table.current, scope, request.signal)
+      if (!request.signal.aborted) setResult(next)
+    } catch (error) {
+      if (!request.signal.aborted) { setFailed(true); onError?.(error) }
+    } finally { if (!request.signal.aborted) setBusy(false) }
+  }, [scope, onError])
+  useEffect(() => { void refresh(); return () => pending.current?.abort() }, [refresh, initial])
+  const events = { 'onstate-change': refresh }
+  return <section className="chart-from-table">
+    <div className="chart-panel"><h2>Orders</h2>
+      <c2-table ref={table} aria-label="Orders" row-key="id" sortable filterable selection="multiple" checkbox-selection rows={JSON.stringify(initial)} {...events}>
+        <c2-table-column field="customer" width="2fr" min-width="120"/><c2-table-column field="region" width="135px"/><c2-table-column field="amount" format="currency" width="135px" align="end"/>
+      </c2-table>
+    </div>
+    <div className="chart-panel"><div className="chart-toolbar"><h2>Revenue by region</h2><c2-select aria-label="Chart records" value={scope} onChange={event => setScope(event.currentTarget.value[0] === 'selected' ? 'selected' : 'filtered')}><c2-list-item value="filtered">Filtered rows</c2-list-item><c2-list-item value="selected">Selected rows</c2-list-item></c2-select></div>
+      <div className="chart-feedback"><span role="status" data-chart-status>{chartStatus(result, busy, failed)}</span><c2-button hidden={!failed} data-chart-retry onClick={refresh}>Retry</c2-button></div>
+      <c2-bar-chart aria-label="Revenue by region" label-field="region" x-type="category" legend="none" value-labels data={JSON.stringify(result.points)}><c2-chart-series field="amount" label="Revenue"/></c2-bar-chart>
+    </div>
+  </section>
+}

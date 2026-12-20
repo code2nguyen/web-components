@@ -1,9 +1,15 @@
 export type { SortDirection } from '@c2n/core/data-helper.js'
 import type { SortDirection } from '@c2n/core/data-helper.js'
+import type { FilterGroup, FilterValue, FilterValueType } from '@c2n/core/filter-model.js'
+
+/** One step of the header sort cycle. `none` removes the column from the sort. */
+export type TableSortStep = SortDirection | 'none'
 
 export interface SortModel {
   field: string
   direction: SortDirection
+  /** Stable column ID when a computed column or duplicate field needs independent sorting. */
+  columnId?: string
 }
 
 export type ColumnAlign = 'start' | 'center' | 'end'
@@ -13,6 +19,13 @@ export type ColumnFormat = 'text' | 'number' | 'percent' | 'currency' | 'date' |
 
 /** A row is any plain object; values are read by `field`, which may be a dotted path (`user.name`). */
 export type TableRow = Record<string, unknown>
+
+/** An atomic change to keyed local records. Updates are complete replacement rows; removals name row keys. */
+export interface TableRowTransaction {
+  add?: TableRow[]
+  update?: TableRow[]
+  remove?: string[]
+}
 
 export interface TableCellContext {
   value: unknown
@@ -24,6 +37,8 @@ export interface TableCellContext {
 export interface TableHeaderContext {
   column: TableColumnConfig
 }
+
+export type TableRowSelectable = (context: TableRowContext) => boolean
 
 export interface TableRowContext {
   row: TableRow
@@ -81,6 +96,8 @@ export interface TableRenderedRow {
 
 /** Detail of `range-change`: the body rows the table has rendered, which is the window while it virtualizes. */
 export interface TableRangeChangeEventDetail {
+  /** Column ids of the rendered data cells when `virtual-columns` is enabled (including pinned and focused columns). */
+  columnIds?: string[]
   /** Display line of the first rendered body row, counted across the whole dataset (page offset included). */
   start: number
   /** Display line after the last rendered body row. */
@@ -97,6 +114,8 @@ export interface TableRangeChangeEventDetail {
 
 /** Returns anything Lit can render: a `TemplateResult`, a string, a number, a node. */
 export type TableCellRenderer = (context: TableCellContext) => unknown
+/** Computes a raw, read-only cell value from the record and its underlying field value. */
+export type TableValueGetter = (context: Omit<TableCellContext, 'rowIndex'>) => unknown
 export type TableHeaderRenderer = (context: TableHeaderContext) => unknown
 
 /**
@@ -159,8 +178,8 @@ export interface TableCellChangeEventDetail {
   previousValue: unknown
 }
 
-/** Why `rows` was replaced: a cell edited or toggled, a block pasted, rows added, duplicated or deleted, or changes reverted. */
-export type TableRowsChangeReason = 'edit' | 'paste' | 'add' | 'duplicate' | 'delete' | 'revert'
+/** Why `rows` was replaced: an edit, paste, row operation, revert or transaction. */
+export type TableRowsChangeReason = 'edit' | 'paste' | 'add' | 'duplicate' | 'delete' | 'revert' | 'transaction'
 
 export interface TableRowsChangeEventDetail {
   /** The new `rows`. */
@@ -200,8 +219,12 @@ export interface TableColumnConfig {
   width?: string
   /** Lower bound in pixels: the floor of a flexible (`fr`) track, and while resizing. Defaults to 64. */
   minWidth?: number
+  /** Upper bound in pixels while resizing or fitting content. */
+  maxWidth?: number
   align?: ColumnAlign
   sortable?: boolean
+  /** Optional header sort cycle overriding the table. */
+  sortCycle?: TableSortStep[]
   resizable?: boolean
   /** Freezes the column against the left (`start`) or right (`end`) edge while scrolling horizontally. */
   pinned?: ColumnPin
@@ -228,6 +251,8 @@ export interface TableColumnConfig {
    */
   cellSlot?: boolean
   renderCell?: TableCellRenderer
+  /** A pure row-based value getter used by display, sorting, filtering, summaries and export. */
+  valueGetter?: TableValueGetter
   renderHeader?: TableHeaderRenderer
   /** Value of the column in the summary row: a built-in aggregate, or a function of the rows. */
   summary?: TableSummaryAggregate | TableSummaryFunction
@@ -270,6 +295,22 @@ export interface TableColumnConfig {
   countValue?: string
   /** Adds a filter of the column's values to its header (the table's `filterable` makes every column filterable). */
   filterable?: boolean
+  /** Filter UI. `auto` infers the type from format/editor/options; unset retains the value-list filter. */
+  filterType?: TableFilterType
+  /** Whether to show this column's inline filter when the table has `inline-filters`. */
+  inlineFilter?: boolean
+  /** Replaces the content of this column's filter popover. */
+  renderFilter?: TableFilterRenderer
+  /** Replaces this column's inline filter control. */
+  renderInlineFilter?: TableInlineFilterRenderer
+  /** Evaluates a custom condition for a local row. Return undefined to use the standard condition evaluator. */
+  filterPredicate?: TableFilterPredicate
+  /** ID of the innermost header group this column belongs to. */
+  headerGroup?: string
+  /** Visibility in a collapsible header group. Unset keeps the first column visible when collapsed. */
+  groupShow?: 'always' | 'open' | 'closed'
+  /** Whether this column may be moved by the user. */
+  movable?: boolean
   /** Shows each cell's change from the matching row of the table's `baseline`: `delta` as a number, `percent` as a share. */
   compare?: TableCompare
   /**
@@ -318,6 +359,45 @@ export interface TableGroupBy {
  */
 export type TableGroupDisplay = 'row' | 'band'
 
+/** A serializable group level. A custom value getter/comparator is implemented by the source. */
+export interface TableRemoteGroupField {
+  field: string
+  sort?: SortDirection
+}
+export interface TableRemoteAggregate {
+  id: string
+  field: string
+  aggregate: TableSummaryAggregate | 'custom'
+}
+
+/** A group descriptor over a contiguous range in the server's ordered record stream. */
+export interface TableRemoteGroup {
+  key: string
+  field: string
+  value: unknown
+  start: number
+  count: number
+  /** Number of eligible records, including unloaded ones. */
+  selectableCount: number
+  /** Complete eligible keys for whole-group selection, when supplied. Stable row keys are required. */
+  selectableKeys?: string[]
+  summary: Record<string, unknown>
+  children?: TableRemoteGroup[]
+}
+
+/** Metadata for the filtered result. Child ranges partition their parent; top-level ranges partition `total`. */
+export interface TableRemoteGroupsResult {
+  total: number
+  groups: TableRemoteGroup[]
+  summary?: Record<string, unknown>
+}
+
+export interface TableRemoteGroupsRequest extends Omit<TableRowsRequest, 'start' | 'count'> {
+  groupBy: TableRemoteGroupField[]
+  aggregates: TableRemoteAggregate[]
+  signal: AbortSignal
+}
+
 export interface TableGroupContext {
   /** Stable key of the group, built from its path: `region=EMEA/status=Paid`. */
   key: string
@@ -327,8 +407,14 @@ export interface TableGroupContext {
   field: string
   /** The value every row of the group shares. */
   value: unknown
-  /** Every row of the group, sorted, including the rows of its sub-groups. */
+  /** Every local row, or the currently loaded remote records of the group. */
   rows: TableRow[]
+  /** Authoritative record count, including unloaded rows. */
+  count?: number
+  /** Authoritative eligible record count when supplied by the source. */
+  selectableCount?: number
+  /** Whether every record of the group is loaded. */
+  complete?: boolean
   expanded: boolean
   /** The aggregates of the group's rows, keyed by column `id`: one entry per column with a `summary`. */
   summary: Record<string, unknown>
@@ -394,6 +480,25 @@ export interface TableRowsRequest {
   sort: SortModel[]
   /** The column filters the server should apply, keyed by column id (see `filters`). */
   filters: TableFilters
+  /** Global query and the IDs of the columns it searches, present when searching. */
+  search?: string
+  searchColumns?: string[]
+  /** Advanced filter tree, using column IDs as rule fields. */
+  advancedFilter?: FilterGroup
+  /** Grouped sources return rows in the depth-first order of these levels. */
+  groupBy?: TableRemoteGroupField[]
+  /** Measures requested from a grouped source, keyed by column ID. */
+  aggregates?: TableRemoteAggregate[]
+}
+
+export type TableFilterType = FilterValueType | 'auto'
+
+/** One condition in a column's filter. Conditions are ANDed by default, or ORed with `op: 'or'`. */
+export interface TableFilterCondition {
+  operator: string
+  value?: FilterValue
+  /** Explicit comparison type, useful when delegating the filter to a server. */
+  type?: FilterValueType
 }
 
 /**
@@ -403,6 +508,8 @@ export interface TableRowsRequest {
 export interface TableColumnFilter {
   include?: string[]
   exclude?: string[]
+  conditions?: TableFilterCondition[]
+  op?: 'and' | 'or'
 }
 
 /** The column filters of a table, keyed by column id (its `field` unless `column-id` is set). */
@@ -413,6 +520,142 @@ export interface TableFilterChangeEventDetail {
   filters: TableFilters
   /** The id of the column whose filter changed. */
   column: string
+  /** Included when the global search or advanced filter changes. */
+  search?: string
+  advancedFilter?: FilterGroup
+}
+
+export interface TableFilterValue {
+  value: string
+  label?: string
+  count?: number
+}
+
+export interface TableFilterValuesRequest {
+  column: string
+  field: string
+  search: string
+  filters: TableFilters
+  rowSearch?: string
+  searchColumns?: string[]
+  advancedFilter?: FilterGroup
+  /** Selected values, even if they do not occur in the current search. */
+  selected: string[]
+  signal: AbortSignal
+}
+
+/** Context of a replacement column filter. Its state can be applied immediately or drafted until Apply. */
+export interface TableFilterContext {
+  column: TableColumnConfig
+  filter: TableColumnFilter | undefined
+  draft: TableColumnFilter | undefined
+  values: TableFilterValue[]
+  loading: boolean
+  error?: string
+  setDraft(filter: TableColumnFilter | undefined): void
+  apply(filter?: TableColumnFilter): void
+  clear(): void
+  close(): void
+  loadValues(query: string): void
+}
+
+export type TableFilterRenderer = (context: TableFilterContext) => unknown
+export interface TableInlineFilterContext {
+  column: TableColumnConfig
+  filter: TableColumnFilter | undefined
+  /** Applies a filter, debounced when the table uses a remote source. */
+  apply(filter: TableColumnFilter | undefined): void
+  clear(): void
+  open(): void
+}
+export type TableInlineFilterRenderer = (context: TableInlineFilterContext) => unknown
+export type TableFilterPredicate = (context: Omit<TableCellContext, 'rowIndex'> & { condition: TableFilterCondition }) => boolean | undefined
+
+/** Overrides of a declared column, ordered by position. Omitted fields inherit the column definition. */
+export interface TableColumnState {
+  id: string
+  width?: number
+  hidden?: boolean
+  pinned?: ColumnPin | null
+}
+
+export interface TableColumnStateChangeEventDetail {
+  columns: TableColumnState[]
+  collapsedHeaderGroups: string[]
+}
+
+/** Expanded header, group, tree and detail state. Group/tree fields belong to the relevant table companion. */
+export interface TableViewExpansionState {
+  expandedDetails?: string[]
+  expandedGroups?: string[]
+  groupsCollapsed?: boolean
+  expandedRows?: string[]
+  treeExpanded?: boolean
+}
+
+/** Serializable snapshot of the table's view. Data, column definitions and render functions remain application-owned. */
+export interface TableViewState extends TableViewExpansionState {
+  version: 1
+  columns: TableColumnState[]
+  collapsedHeaderGroups: string[]
+  sort: SortModel[]
+  filters: TableFilters
+  search: string
+  searchColumns?: string[]
+  advancedFilter?: FilterGroup
+  page: number
+  pageSize: number
+  value: string[]
+  selectionScope: TableSelectionScope
+}
+export interface TableStateChangeEventDetail {
+  state: TableViewState
+}
+
+export type TableExportScope = 'filtered' | 'selected' | 'page'
+
+export interface TableExportColumn {
+  id: string
+  field: string
+  header: string
+}
+
+export interface TableExportOptions {
+  /** Defaults to the entire filtered result, in sorted order. `page` exports the current page's data rows. */
+  scope?: TableExportScope
+  /** Column IDs in export order. Defaults to visible columns; explicitly listed IDs may be hidden. */
+  columns?: string[]
+  /** Includes column headers in delimited text, by default. */
+  includeHeaders?: boolean
+  /** Exports formatted cell text instead of raw values, when no custom formatter is given. */
+  formatted?: boolean
+  /** Transforms a raw value before it is exported, with the index in the export result. */
+  formatCell?: (context: TableCellContext) => unknown
+  /** Cancels an asynchronous remote export. */
+  signal?: AbortSignal
+}
+
+/** Data for an application-owned exporter, including a workbook integration. Values retain their types by default. */
+export interface TableExportData {
+  columns: TableExportColumn[]
+  rows: unknown[][]
+}
+
+/** Query for a full remote export. A selected export can resolve explicit keys, including unloaded rows. */
+export interface TableExportRequest extends Omit<TableRowsRequest, 'start' | 'count'> {
+  scope: TableExportScope
+  columns: TableExportColumn[]
+  selectedKeys: string[]
+  selectionScope: TableSelectionScope
+  signal?: AbortSignal
+}
+
+/** Header groups form a hierarchy through `parent`. The column refers to its innermost group by ID. */
+export interface TableHeaderGroup {
+  id: string
+  label: string
+  parent?: string
+  collapsible?: boolean
 }
 
 /** How a column compares each cell with the matching row of `baseline`: the change as a number or a share. */
@@ -425,6 +668,8 @@ export interface TableRowsResult {
   rows: TableRow[]
   /** Total number of rows on the server. Required on the first response so the scrollbar can be sized. */
   total?: number
+  /** Complete eligible keys of this block. Required for restricted remote groups whose metadata omits eligible keys. */
+  selectableKeys?: string[]
 }
 
 /**
@@ -433,6 +678,12 @@ export interface TableRowsResult {
  */
 export interface TableDataSource {
   getRows(request: TableRowsRequest): Promise<TableRowsResult>
+  /** Authoritative group hierarchy and aggregates. Used by c2-group-table with groupBy. */
+  getGroups?(request: TableRemoteGroupsRequest): Promise<TableRemoteGroupsResult>
+  /** Distinct values and their counts for a column, after the other filters and global search. */
+  getFilterValues?(request: TableFilterValuesRequest): Promise<TableFilterValue[]>
+  /** Supplies the complete ordered records for an export that cannot be satisfied by the table's loaded rows. */
+  exportRows?(request: TableExportRequest): Promise<TableRow[]>
 }
 
 export interface TableSelectionChangeEventDetail {
@@ -499,9 +750,31 @@ export const groupByConverter = {
 
 /** `name:asc;age:desc` ⇄ `SortModel[]`, so the sort can be set from markup. */
 export const sortModelConverter = {
-  toAttribute: (value: SortModel[]) => (Array.isArray(value) && value.length ? value.map((item) => `${item.field}:${item.direction}`).join(';') : null),
+  toAttribute: (value: SortModel[]) => {
+    if (!Array.isArray(value) || !value.length) return null
+    return value.some((entry) => entry.columnId !== undefined || /[:;]/.test(entry.field))
+      ? JSON.stringify(value)
+      : value.map((item) => `${item.field}:${item.direction}`).join(';')
+  },
   fromAttribute: (value: string | null): SortModel[] => {
     if (!value) return []
+    if (value.trimStart().startsWith('[') && value.trimEnd().endsWith(']')) {
+      try {
+        const entries: unknown = JSON.parse(value)
+        return Array.isArray(entries)
+          ? entries.filter((entry): entry is SortModel =>
+              Boolean(
+                entry &&
+                typeof entry.field === 'string' &&
+                (entry.columnId === undefined || typeof entry.columnId === 'string') &&
+                (entry.direction === 'asc' || entry.direction === 'desc'),
+              ),
+            )
+          : []
+      } catch {
+        return []
+      }
+    }
     return value
       .split(';')
       .map((entry) => entry.trim())

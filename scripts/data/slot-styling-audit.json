@@ -77,6 +77,13 @@
     },
     {
       "tag": "c2-allocation-grid",
+      "slot": "filter:{id}",
+      "decision": "part",
+      "parts": ["filter-content"],
+      "reason": "The filter content wrapper owns the popover layout around the assigned filter UI."
+    },
+    {
+      "tag": "c2-allocation-grid",
       "slot": "footer",
       "decision": "part",
       "parts": ["footer"],
@@ -87,6 +94,13 @@
       "slot": "group:{groupKey}",
       "decision": "assigned-content",
       "reason": "The group:{groupKey} slot projects consumer-owned light DOM; style the assigned node through its own class or public contract."
+    },
+    {
+      "tag": "c2-allocation-grid",
+      "slot": "inline-filter:{id}",
+      "decision": "part",
+      "parts": ["inline-filter"],
+      "reason": "The inline filter cell owns alignment and padding around the assigned filter UI."
     },
     {
       "tag": "c2-allocation-grid",
@@ -2012,6 +2026,13 @@
     },
     {
       "tag": "c2-flowsheet",
+      "slot": "filter:{id}",
+      "decision": "part",
+      "parts": ["filter-content"],
+      "reason": "The filter content wrapper owns the popover layout around the assigned filter UI."
+    },
+    {
+      "tag": "c2-flowsheet",
       "slot": "footer",
       "decision": "part",
       "parts": ["footer"],
@@ -2022,6 +2043,13 @@
       "slot": "group:{groupKey}",
       "decision": "assigned-content",
       "reason": "The group:{groupKey} slot projects consumer-owned light DOM; style the assigned node through its own class or public contract."
+    },
+    {
+      "tag": "c2-flowsheet",
+      "slot": "inline-filter:{id}",
+      "decision": "part",
+      "parts": ["inline-filter"],
+      "reason": "The inline filter cell owns alignment and padding around the assigned filter UI."
     },
     {
       "tag": "c2-flowsheet",
@@ -2233,6 +2261,13 @@
     },
     {
       "tag": "c2-group-table",
+      "slot": "filter:{id}",
+      "decision": "part",
+      "parts": ["filter-content"],
+      "reason": "The filter content wrapper owns the popover layout around the assigned filter UI."
+    },
+    {
+      "tag": "c2-group-table",
       "slot": "footer",
       "decision": "part",
       "parts": ["footer"],
@@ -2243,6 +2278,13 @@
       "slot": "group:{groupKey}",
       "decision": "assigned-content",
       "reason": "The group:{groupKey} slot projects consumer-owned light DOM; style the assigned node through its own class or public contract."
+    },
+    {
+      "tag": "c2-group-table",
+      "slot": "inline-filter:{id}",
+      "decision": "part",
+      "parts": ["inline-filter"],
+      "reason": "The inline filter cell owns alignment and padding around the assigned filter UI."
     },
     {
       "tag": "c2-group-table",
@@ -4918,10 +4960,24 @@
     },
     {
       "tag": "c2-table",
+      "slot": "filter:{id}",
+      "decision": "part",
+      "parts": ["filter-content"],
+      "reason": "The filter content wrapper owns the popover layout around the assigned filter UI."
+    },
+    {
+      "tag": "c2-table",
       "slot": "footer",
       "decision": "part",
       "parts": ["footer"],
       "reason": "The semantic footer region owns the footer slot's component-side presentation."
+    },
+    {
+      "tag": "c2-table",
+      "slot": "inline-filter:{id}",
+      "decision": "part",
+      "parts": ["inline-filter"],
+      "reason": "The inline filter cell owns alignment and padding around the assigned filter UI."
     },
     {
       "tag": "c2-table",
@@ -5366,10 +5422,24 @@
     },
     {
       "tag": "c2-tree-table",
+      "slot": "filter:{id}",
+      "decision": "part",
+      "parts": ["filter-content"],
+      "reason": "The filter content wrapper owns the popover layout around the assigned filter UI."
+    },
+    {
+      "tag": "c2-tree-table",
       "slot": "footer",
       "decision": "part",
       "parts": ["footer"],
       "reason": "The semantic footer region owns the footer slot's component-side presentation."
+    },
+    {
+      "tag": "c2-tree-table",
+      "slot": "inline-filter:{id}",
+      "decision": "part",
+      "parts": ["inline-filter"],
+      "reason": "The inline filter cell owns alignment and padding around the assigned filter UI."
     },
     {
       "tag": "c2-tree-table",

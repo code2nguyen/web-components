@@ -1,18 +1,18 @@
 {
-  "recordedOn": "2026-09-11",
+  "recordedOn": "2026-12-20",
   "metrics": {
-    "mount.small": 0.8,
-    "mount.huge": 0.9,
-    "patch.huge": 0.7,
-    "stream100.huge": 34.6,
-    "replace.huge": 1.4,
+    "mount.small": 5.6,
+    "mount.huge": 5.3,
+    "patch.huge": 1.2,
+    "stream100.huge": 63.9,
+    "replace.huge": 3.1,
     "scroll.huge": 16.6,
-    "sort.huge": 137.5,
-    "mount.cellslot.huge": 3.9,
-    "scroll.cellslot.huge": 12.7,
-    "mount.rowpart.huge": 4.1,
-    "scroll.rowpart.huge": 8.5,
-    "mount.wrap.small": 13.5
+    "sort.huge": 184.5,
+    "mount.cellslot.huge": 6,
+    "scroll.cellslot.huge": 16,
+    "mount.rowpart.huge": 5.4,
+    "scroll.rowpart.huge": 16.6,
+    "mount.wrap.small": 84.4
   },
-  "note": "metrics.*cellslot*, *rowpart* and mount.wrap.small were added on 2026-10-03 from a slower container (about 3-9x the recorded machine on the other cases), so they gate loosely until the baseline is re-recorded on the original machine."
+  "note": "Unmodified develop (3313af144), Chromium on the same Mac as the table roadmap benchmark. The harness now includes all Lit updateComplete cycles before forcing final layout. The previous mixed-machine baseline measured only the first render, so its mount values are not comparable. The 2.5x tolerance is unchanged."
 }

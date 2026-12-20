@@ -1,0 +1,16 @@
+<script setup lang="ts">
+import { shallowRef } from 'vue'
+import { useRenderedRows } from '@c2n/components/vue'
+import type { Table } from '@c2n/components/table'
+import { rows, columns, filter } from './model'
+const table = shallowRef<Table | null>(null)
+const rendered = useRenderedRows(table)
+</script>
+<template>
+  <c2-table ref="table" aria-label="Tickets" row-key="id" virtual="variable" wrap inline-filters filterable :rows.prop="rows" :columns.prop="columns" style="width:600px;height:360px">
+    <c2-button slot="inline-filter:status" @click="filter(table, 'Open')">Open only</c2-button>
+    <c2-button slot="filter:status" @click="filter(table, 'Closed')">Closed only</c2-button>
+    <c2-button slot="toolbar" @click="filter(table)">Clear status</c2-button>
+    <span v-for="{ line, key, row } in rendered" :key="key" :slot="`cell:${line}:description`" :data-slot-row="key">Framework content {{ row.description }}</span>
+  </c2-table>
+</template>

@@ -1,7 +1,11 @@
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import PivotDrilldownRuntime from '../../components/PivotDrilldownRuntime.astro'
 
 import { PivotTable } from '@c2n/components/pivot-table'
+import { Table, TableColumn } from '@c2n/components/table'
+
+<PivotDrilldownRuntime />
 
 ## Presets
 
@@ -63,6 +67,36 @@ A sales summary, a compact cross-tab, a retention cohort, a branded report and a
   }
 </style>
 <c2-pivot-table class="pivot-plain" configurable rows="region;country" columns="quarter" values='[{"field":"revenue"}]' data='[{"region":"Europe","country":"Germany","quarter":"Q1","revenue":412000},{"region":"Europe","country":"Germany","quarter":"Q2","revenue":438000},{"region":"Europe","country":"France","quarter":"Q1","revenue":356000},{"region":"Europe","country":"France","quarter":"Q2","revenue":371000},{"region":"Americas","country":"USA","quarter":"Q1","revenue":1204000},{"region":"Americas","country":"USA","quarter":"Q2","revenue":1318000},{"region":"Americas","country":"Canada","quarter":"Q2","revenue":254000}]'></c2-pivot-table>
+```
+
+</GalleryGrid>
+
+
+## Drill-down
+
+Select a value cell to inspect the underlying records. The field list changes the pivot layout, while the record table uses its own sorting and filters.
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Pivot analysis and records
+<style>
+  .pivot-records { display: grid; gap: 12px; width: 100%; }
+  .pivot-records .record-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .pivot-records c2-table { height: 240px; width: 100%; }
+</style>
+<div data-pivot-drilldown class="pivot-records">
+  <c2-pivot-table configurable rows="region" columns="quarter" values='[{"field":"revenue","label":"Revenue","format":{"style":"currency","currency":"USD"}}]' data='[{"id":"1","customer":"Acme","region":"Europe","quarter":"Q1","revenue":1200},{"id":"2","customer":"Brio","region":"Europe","quarter":"Q1","revenue":900},{"id":"3","customer":"Cedar","region":"Europe","quarter":"Q2","revenue":1700},{"id":"4","customer":"Delta","region":"Americas","quarter":"Q1","revenue":1900},{"id":"5","customer":"Ember","region":"Americas","quarter":"Q2","revenue":1100},{"id":"6","customer":"Fjord","region":"Europe","quarter":"Q2","revenue":600}]'></c2-pivot-table>
+  <c2-table client:only="lit" aria-label="Records behind the pivot" row-key="id" sortable filterable rows='[{"id":"1","customer":"Acme","region":"Europe","quarter":"Q1","revenue":1200},{"id":"2","customer":"Brio","region":"Europe","quarter":"Q1","revenue":900},{"id":"3","customer":"Cedar","region":"Europe","quarter":"Q2","revenue":1700},{"id":"4","customer":"Delta","region":"Americas","quarter":"Q1","revenue":1900},{"id":"5","customer":"Ember","region":"Americas","quarter":"Q2","revenue":1100},{"id":"6","customer":"Fjord","region":"Europe","quarter":"Q2","revenue":600}]'>
+    <div slot="toolbar" class="record-toolbar">
+      <span data-pivot-status role="status">All records (6)</span>
+      <c2-button data-pivot-reset>Show all</c2-button>
+    </div>
+    <c2-table-column field="customer" width="2fr" min-width="120"></c2-table-column>
+    <c2-table-column field="region" width="130px"></c2-table-column>
+    <c2-table-column field="quarter" width="145px"></c2-table-column>
+    <c2-table-column field="revenue" format="currency" align="end" width="130px" summary="sum"></c2-table-column>
+  </c2-table>
+</div>
 ```
 
 </GalleryGrid>

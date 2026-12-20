@@ -6,6 +6,7 @@ import NotificationPreview from '../../components/NotificationPreview.astro'
 import BrokerChatroomPreview from '../../components/BrokerChatroomPreview.astro'
 import ChatPreview from '../../components/ChatPreview.astro'
 import AgentWorkspacePreview from '../../components/AgentWorkspacePreview.astro'
+import ChartFromTablePreview from '../../components/ChartFromTablePreview.astro'
 import SiteButton from '../../components/ui/SiteButton.astro'
 import { frameworks, blocks } from '../../blocks/catalog'
 const previews = {
@@ -14,6 +15,7 @@ const previews = {
   chat: ChatPreview,
   'broker-chatroom': BrokerChatroomPreview,
   'agent-workspace': AgentWorkspacePreview,
+  'chart-from-table': ChartFromTablePreview,
 }
 ---
 
@@ -23,30 +25,28 @@ const previews = {
       <h1>Blocks</h1>
       <p>Try a working section, then copy the source for your framework or let the c2n skill integrate it.</p>
     </header>
-    {
-      blocks.map((block) => {
-        const href = `${import.meta.env.BASE_URL}/blocks/${block.id}/`
-        const Preview = previews[block.id]
-        return (
-          <article>
-            <Preview />
-            <div>
-              <span class="eyebrow">{block.category}</span>
-              <h2>
-                <a href={href}>{block.title}</a>
-              </h2>
-              <p>{block.description}</p>
-              <ul>
-                {Object.values(frameworks).map((name) => (
-                  <li>{name}</li>
-                ))}
-              </ul>
-              <SiteButton href={href}>View block →</SiteButton>
-            </div>
-          </article>
-        )
-      })
-    }
+    {blocks.map((block) => {
+      const href = `${import.meta.env.BASE_URL}/blocks/${block.id}/`
+      const Preview = previews[block.id]
+      return (
+        <article>
+          <Preview />
+          <div>
+            <span class="eyebrow">{block.category}</span>
+            <h2>
+              <a href={href}>{block.title}</a>
+            </h2>
+            <p>{block.description}</p>
+            <ul>
+              {Object.values(frameworks).map((name) => (
+                <li>{name}</li>
+              ))}
+            </ul>
+            <SiteButton href={href}>View block →</SiteButton>
+          </div>
+        </article>
+      )
+    })}
   </DocComponentLayout>
   <style>
     header {

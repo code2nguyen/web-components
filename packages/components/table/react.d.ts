@@ -30,7 +30,21 @@ declare module 'react' {
     interface IntrinsicElements {
       'c2-allocation-grid': Omit<
         C2Props<AllocationGrid>,
-        'periods' | 'groupBy' | 'expandedGroups' | 'rows' | 'columns' | 'value' | 'sortModel' | 'summaryValues' | 'expandedDetails' | 'baseline'
+        | 'periods'
+        | 'groupBy'
+        | 'expandedGroups'
+        | 'rows'
+        | 'columns'
+        | 'value'
+        | 'sortModel'
+        | 'sortCycle'
+        | 'summaryValues'
+        | 'expandedDetails'
+        | 'searchColumns'
+        | 'columnState'
+        | 'headerGroups'
+        | 'collapsedHeaderGroups'
+        | 'baseline'
       > & {
         'allocations-field'?: Attribute
         'period-format'?: Attribute
@@ -47,10 +61,12 @@ declare module 'react' {
         'checkbox-selection'?: Attribute
         sort?: Attribute
         'multi-sort'?: Attribute
+        'sort-cycle'?: Attribute
         'animate-updates'?: Attribute
         'update-duration'?: Attribute
         'highlight-updates'?: Attribute
         'update-highlight-field'?: Attribute
+        'virtual-columns'?: Attribute
         'row-height'?: Attribute
         'virtual-threshold'?: Attribute
         'block-size'?: Attribute
@@ -59,10 +75,18 @@ declare module 'react' {
         'summary-values'?: Attribute
         'summary-scope'?: Attribute
         'detail-height'?: Attribute
+        'detail-auto-height'?: Attribute
         'expanded-details'?: Attribute
         'detail-label'?: Attribute
         'bulk-select'?: Attribute
         'selection-scope'?: Attribute
+        'inline-filters'?: Attribute
+        'search-columns'?: Attribute
+        'advanced-filter'?: Attribute
+        'filter-debounce'?: Attribute
+        'column-state'?: Attribute
+        'header-groups'?: Attribute
+        'collapsed-header-groups'?: Attribute
         periods?: AllocationGrid['periods'] | string
         groupBy?: AllocationGrid['groupBy'] | string
         expandedGroups?: AllocationGrid['expandedGroups'] | string
@@ -70,13 +94,33 @@ declare module 'react' {
         columns?: AllocationGrid['columns'] | string
         value?: AllocationGrid['value'] | string
         sortModel?: AllocationGrid['sortModel'] | string
+        sortCycle?: AllocationGrid['sortCycle'] | string
         summaryValues?: AllocationGrid['summaryValues'] | string
         expandedDetails?: AllocationGrid['expandedDetails'] | string
+        searchColumns?: AllocationGrid['searchColumns'] | string
+        columnState?: AllocationGrid['columnState'] | string
+        headerGroups?: AllocationGrid['headerGroups'] | string
+        collapsedHeaderGroups?: AllocationGrid['collapsedHeaderGroups'] | string
         baseline?: AllocationGrid['baseline'] | string
       }
       'c2-flowsheet': Omit<
         C2Props<Flowsheet>,
-        'observations' | 'times' | 'groupBy' | 'expandedGroups' | 'rows' | 'columns' | 'value' | 'sortModel' | 'summaryValues' | 'expandedDetails' | 'baseline'
+        | 'observations'
+        | 'times'
+        | 'groupBy'
+        | 'expandedGroups'
+        | 'rows'
+        | 'columns'
+        | 'value'
+        | 'sortModel'
+        | 'sortCycle'
+        | 'summaryValues'
+        | 'expandedDetails'
+        | 'searchColumns'
+        | 'columnState'
+        | 'headerGroups'
+        | 'collapsedHeaderGroups'
+        | 'baseline'
       > & {
         'readings-field'?: Attribute
         'time-order'?: Attribute
@@ -92,10 +136,12 @@ declare module 'react' {
         'checkbox-selection'?: Attribute
         sort?: Attribute
         'multi-sort'?: Attribute
+        'sort-cycle'?: Attribute
         'animate-updates'?: Attribute
         'update-duration'?: Attribute
         'highlight-updates'?: Attribute
         'update-highlight-field'?: Attribute
+        'virtual-columns'?: Attribute
         'row-height'?: Attribute
         'virtual-threshold'?: Attribute
         'block-size'?: Attribute
@@ -104,10 +150,18 @@ declare module 'react' {
         'summary-values'?: Attribute
         'summary-scope'?: Attribute
         'detail-height'?: Attribute
+        'detail-auto-height'?: Attribute
         'expanded-details'?: Attribute
         'detail-label'?: Attribute
         'bulk-select'?: Attribute
         'selection-scope'?: Attribute
+        'inline-filters'?: Attribute
+        'search-columns'?: Attribute
+        'advanced-filter'?: Attribute
+        'filter-debounce'?: Attribute
+        'column-state'?: Attribute
+        'header-groups'?: Attribute
+        'collapsed-header-groups'?: Attribute
         observations?: Flowsheet['observations'] | string
         times?: Flowsheet['times'] | string
         groupBy?: Flowsheet['groupBy'] | string
@@ -116,13 +170,31 @@ declare module 'react' {
         columns?: Flowsheet['columns'] | string
         value?: Flowsheet['value'] | string
         sortModel?: Flowsheet['sortModel'] | string
+        sortCycle?: Flowsheet['sortCycle'] | string
         summaryValues?: Flowsheet['summaryValues'] | string
         expandedDetails?: Flowsheet['expandedDetails'] | string
+        searchColumns?: Flowsheet['searchColumns'] | string
+        columnState?: Flowsheet['columnState'] | string
+        headerGroups?: Flowsheet['headerGroups'] | string
+        collapsedHeaderGroups?: Flowsheet['collapsedHeaderGroups'] | string
         baseline?: Flowsheet['baseline'] | string
       }
       'c2-group-table': Omit<
         C2Props<GroupTable>,
-        'groupBy' | 'expandedGroups' | 'rows' | 'columns' | 'value' | 'sortModel' | 'summaryValues' | 'expandedDetails' | 'baseline'
+        | 'groupBy'
+        | 'expandedGroups'
+        | 'rows'
+        | 'columns'
+        | 'value'
+        | 'sortModel'
+        | 'sortCycle'
+        | 'summaryValues'
+        | 'expandedDetails'
+        | 'searchColumns'
+        | 'columnState'
+        | 'headerGroups'
+        | 'collapsedHeaderGroups'
+        | 'baseline'
       > & {
         'group-by'?: Attribute
         'group-display'?: Attribute
@@ -135,10 +207,12 @@ declare module 'react' {
         'checkbox-selection'?: Attribute
         sort?: Attribute
         'multi-sort'?: Attribute
+        'sort-cycle'?: Attribute
         'animate-updates'?: Attribute
         'update-duration'?: Attribute
         'highlight-updates'?: Attribute
         'update-highlight-field'?: Attribute
+        'virtual-columns'?: Attribute
         'row-height'?: Attribute
         'virtual-threshold'?: Attribute
         'block-size'?: Attribute
@@ -147,31 +221,60 @@ declare module 'react' {
         'summary-values'?: Attribute
         'summary-scope'?: Attribute
         'detail-height'?: Attribute
+        'detail-auto-height'?: Attribute
         'expanded-details'?: Attribute
         'detail-label'?: Attribute
         'bulk-select'?: Attribute
         'selection-scope'?: Attribute
+        'inline-filters'?: Attribute
+        'search-columns'?: Attribute
+        'advanced-filter'?: Attribute
+        'filter-debounce'?: Attribute
+        'column-state'?: Attribute
+        'header-groups'?: Attribute
+        'collapsed-header-groups'?: Attribute
         groupBy?: GroupTable['groupBy'] | string
         expandedGroups?: GroupTable['expandedGroups'] | string
         rows?: GroupTable['rows'] | string
         columns?: GroupTable['columns'] | string
         value?: GroupTable['value'] | string
         sortModel?: GroupTable['sortModel'] | string
+        sortCycle?: GroupTable['sortCycle'] | string
         summaryValues?: GroupTable['summaryValues'] | string
         expandedDetails?: GroupTable['expandedDetails'] | string
+        searchColumns?: GroupTable['searchColumns'] | string
+        columnState?: GroupTable['columnState'] | string
+        headerGroups?: GroupTable['headerGroups'] | string
+        collapsedHeaderGroups?: GroupTable['collapsedHeaderGroups'] | string
         baseline?: GroupTable['baseline'] | string
       }
-      'c2-table': Omit<C2Props<Table>, 'rows' | 'columns' | 'value' | 'sortModel' | 'summaryValues' | 'expandedDetails' | 'baseline'> & {
+      'c2-table': Omit<
+        C2Props<Table>,
+        | 'rows'
+        | 'columns'
+        | 'value'
+        | 'sortModel'
+        | 'sortCycle'
+        | 'summaryValues'
+        | 'expandedDetails'
+        | 'searchColumns'
+        | 'columnState'
+        | 'headerGroups'
+        | 'collapsedHeaderGroups'
+        | 'baseline'
+      > & {
         'aria-label'?: Attribute
         'aria-labelledby'?: Attribute
         'row-key'?: Attribute
         'checkbox-selection'?: Attribute
         sort?: Attribute
         'multi-sort'?: Attribute
+        'sort-cycle'?: Attribute
         'animate-updates'?: Attribute
         'update-duration'?: Attribute
         'highlight-updates'?: Attribute
         'update-highlight-field'?: Attribute
+        'virtual-columns'?: Attribute
         'row-height'?: Attribute
         'virtual-threshold'?: Attribute
         'block-size'?: Attribute
@@ -180,21 +283,36 @@ declare module 'react' {
         'summary-values'?: Attribute
         'summary-scope'?: Attribute
         'detail-height'?: Attribute
+        'detail-auto-height'?: Attribute
         'expanded-details'?: Attribute
         'detail-label'?: Attribute
         'bulk-select'?: Attribute
         'selection-scope'?: Attribute
+        'inline-filters'?: Attribute
+        'search-columns'?: Attribute
+        'advanced-filter'?: Attribute
+        'filter-debounce'?: Attribute
+        'column-state'?: Attribute
+        'header-groups'?: Attribute
+        'collapsed-header-groups'?: Attribute
         rows?: Table['rows'] | string
         columns?: Table['columns'] | string
         value?: Table['value'] | string
         sortModel?: Table['sortModel'] | string
+        sortCycle?: Table['sortCycle'] | string
         summaryValues?: Table['summaryValues'] | string
         expandedDetails?: Table['expandedDetails'] | string
+        searchColumns?: Table['searchColumns'] | string
+        columnState?: Table['columnState'] | string
+        headerGroups?: Table['headerGroups'] | string
+        collapsedHeaderGroups?: Table['collapsedHeaderGroups'] | string
         baseline?: Table['baseline'] | string
       }
-      'c2-table-column': Omit<C2Props<TableColumn>, 'formatOptions' | 'options'> & {
+      'c2-table-column': Omit<C2Props<TableColumn>, 'sortCycle' | 'formatOptions' | 'options'> & {
         'column-id'?: Attribute
         'min-width'?: Attribute
+        'max-width'?: Attribute
+        'sort-cycle'?: Attribute
         'format-options'?: Attribute
         'cell-class'?: Attribute
         'cell-slot'?: Attribute
@@ -203,16 +321,33 @@ declare module 'react' {
         'summary-align'?: Attribute
         'summary-span'?: Attribute
         'group-column'?: Attribute
+        'filter-type'?: Attribute
+        'inline-filter'?: Attribute
+        'header-group'?: Attribute
+        'group-show'?: Attribute
         'variance-threshold'?: Attribute
         'reference-range'?: Attribute
         'critical-range'?: Attribute
         'count-value'?: Attribute
+        sortCycle?: TableColumn['sortCycle'] | string
         formatOptions?: TableColumn['formatOptions'] | string
         options?: TableColumn['options'] | string
       }
       'c2-tree-table': Omit<
         C2Props<TreeTable>,
-        'expandedRows' | 'rows' | 'columns' | 'value' | 'sortModel' | 'summaryValues' | 'expandedDetails' | 'baseline'
+        | 'expandedRows'
+        | 'rows'
+        | 'columns'
+        | 'value'
+        | 'sortModel'
+        | 'sortCycle'
+        | 'summaryValues'
+        | 'expandedDetails'
+        | 'searchColumns'
+        | 'columnState'
+        | 'headerGroups'
+        | 'collapsedHeaderGroups'
+        | 'baseline'
       > & {
         'children-field'?: Attribute
         'expanded-rows'?: Attribute
@@ -223,10 +358,12 @@ declare module 'react' {
         'checkbox-selection'?: Attribute
         sort?: Attribute
         'multi-sort'?: Attribute
+        'sort-cycle'?: Attribute
         'animate-updates'?: Attribute
         'update-duration'?: Attribute
         'highlight-updates'?: Attribute
         'update-highlight-field'?: Attribute
+        'virtual-columns'?: Attribute
         'row-height'?: Attribute
         'virtual-threshold'?: Attribute
         'block-size'?: Attribute
@@ -235,17 +372,30 @@ declare module 'react' {
         'summary-values'?: Attribute
         'summary-scope'?: Attribute
         'detail-height'?: Attribute
+        'detail-auto-height'?: Attribute
         'expanded-details'?: Attribute
         'detail-label'?: Attribute
         'bulk-select'?: Attribute
         'selection-scope'?: Attribute
+        'inline-filters'?: Attribute
+        'search-columns'?: Attribute
+        'advanced-filter'?: Attribute
+        'filter-debounce'?: Attribute
+        'column-state'?: Attribute
+        'header-groups'?: Attribute
+        'collapsed-header-groups'?: Attribute
         expandedRows?: TreeTable['expandedRows'] | string
         rows?: TreeTable['rows'] | string
         columns?: TreeTable['columns'] | string
         value?: TreeTable['value'] | string
         sortModel?: TreeTable['sortModel'] | string
+        sortCycle?: TreeTable['sortCycle'] | string
         summaryValues?: TreeTable['summaryValues'] | string
         expandedDetails?: TreeTable['expandedDetails'] | string
+        searchColumns?: TreeTable['searchColumns'] | string
+        columnState?: TreeTable['columnState'] | string
+        headerGroups?: TreeTable['headerGroups'] | string
+        collapsedHeaderGroups?: TreeTable['collapsedHeaderGroups'] | string
         baseline?: TreeTable['baseline'] | string
       }
     }

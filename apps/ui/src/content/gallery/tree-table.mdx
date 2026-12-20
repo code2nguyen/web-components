@@ -92,6 +92,26 @@ table.loadChildren = async ({ key }) => {
 }
 ```
 
+## Variable-height rows
+
+With `wrap` and `virtual="variable"`, a large expanded tree measures the height of each visible record independently. Expand or collapse a project to see the window adjust to its new display lines.
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Variable-height project tree
+<style>
+  .project-tree { height: 360px; width: 100%; }
+</style>
+<c2-tree-table client:only="lit" class="project-tree" aria-label="Projects and tasks" data-table-example="variable-height-tree" row-key="id" children-field="children" tree-expanded wrap virtual="variable">
+  <c2-button slot="toolbar" data-action="jump-project">Jump to project 75</c2-button>
+  <c2-table-column field="name" header="Project / task" width="minmax(160px, 1fr)" group-column></c2-table-column>
+  <c2-table-column field="description" width="minmax(180px, 2fr)"></c2-table-column>
+  <c2-table-column field="status" width="105px"></c2-table-column>
+</c2-tree-table>
+```
+
+</GalleryGrid>
+
 ## Requirements
 
 A degree audit is a tree of requirements: each with a status, the credits earned against those required, and what satisfies it. `rollup="sum"` totals the credits of a group, so "Core curriculum" reads "22 of 26" from its children, and the status is the table's `format="status"`.

@@ -1,17 +1,19 @@
-# AI readiness — changes since 2c9c778
+# AI readiness — changes since f39b99e
 
-Full run: every component scored; the 4 whose result moved are listed. Full report: [report.md](report.md).
+Full run: every component scored; the 1 whose result moved are listed. Full report: [report.md](report.md).
 
-**AI readiness 98.7/100** (+0.3) · component readiness 99.3 (0) · discovery 95.1 · held-out 78.1 (0) · agent 100 · lab requirements 73.3 (0, 23 requirements)
+**AI readiness 98.7/100** (0) · component readiness 99.3 (0) · discovery 95.1 · held-out 78.3 (0) · agent 100 · lab requirements 73.3 (0, 23 requirements)
 
 | Component | Score | Change | Got better | Got worse |
 | --- | ---: | ---: | --- | --- |
-| overflow-list | 100 A | +2.7 | examples/attributes-shown | — |
-| code-viewer | 100 A | +5 | composition/related-documented | — |
-| tabs | 100 A | +6 | composition/related-documented | — |
-| symbols | 100 A | +8 | examples/attributes-shown | — |
+| tree-table | 96.5 A | +0.2 | examples/attributes-shown | — |
 
 ## What is still missing
+
+### tree-table — 96.5 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **Usage examples · Attributes demonstrated in examples** (49%): 30% shown; not: aria-labelledby, columns, multi-sort, sort-cycle, resizable, stripe
 
 ## Lab requirements
 
