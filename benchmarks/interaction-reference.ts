@@ -1,7 +1,7 @@
 import type { Select } from '@c2n/components/select'
 import type { Table } from '@c2n/components/table'
-import normalUrl from './results/table/2026-12-20-m4-pro-scaled-scroll-interactions/report.json?url'
-import throttledUrl from './results/table/2026-12-20-m4-pro-scaled-scroll-interactions-cpu4/report.json?url'
+import normalUrl from './results/table/2026-12-20-m4-pro-reviewed-interactions/report.json?url'
+import throttledUrl from './results/table/2026-12-20-m4-pro-reviewed-interactions-cpu4/report.json?url'
 
 interface Group {
   count: number

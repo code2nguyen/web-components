@@ -1,7 +1,7 @@
 import type { Select } from '@c2n/components/select'
 import type { Table } from '@c2n/components/table'
-import referenceUrl from './results/table/2026-12-20-m4-pro-scaled-scroll-rendering/report.json?url'
-import throttledReferenceUrl from './results/table/2026-12-20-m4-pro-scaled-scroll-rendering-cpu4/report.json?url'
+import referenceUrl from './results/table/2026-12-20-m4-pro-reviewed-rendering/report.json?url'
+import throttledReferenceUrl from './results/table/2026-12-20-m4-pro-reviewed-rendering-cpu4/report.json?url'
 
 type Median = { median: number } | null
 interface Summary {

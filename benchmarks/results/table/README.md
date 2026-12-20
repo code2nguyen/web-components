@@ -15,10 +15,18 @@
 | 2026-12-20 | Apple M4 Pro, Chromium 153, scaled-scroll rendering, 4× CPU slowdown    | 1.0.42 | Community 37.0.0 | [Markdown](2026-12-20-m4-pro-scaled-scroll-rendering-cpu4/report.md) · [Raw JSON](2026-12-20-m4-pro-scaled-scroll-rendering-cpu4/report.json)       |
 | 2026-12-20 | Apple M4 Pro, Chromium 153, scaled-scroll interactions, normal CPU      | 1.0.42 | Community 37.0.0 | [Markdown](2026-12-20-m4-pro-scaled-scroll-interactions/report.md) · [Raw JSON](2026-12-20-m4-pro-scaled-scroll-interactions/report.json)           |
 | 2026-12-20 | Apple M4 Pro, Chromium 153, scaled-scroll interactions, 4× CPU slowdown | 1.0.42 | Community 37.0.0 | [Markdown](2026-12-20-m4-pro-scaled-scroll-interactions-cpu4/report.md) · [Raw JSON](2026-12-20-m4-pro-scaled-scroll-interactions-cpu4/report.json) |
+| 2026-12-20 | Apple M4 Pro, Chromium 153, reviewed rendering, normal CPU              | 1.0.42 | Community 37.0.0 | [Markdown](2026-12-20-m4-pro-reviewed-rendering/report.md) · [Raw JSON](2026-12-20-m4-pro-reviewed-rendering/report.json)                           |
+| 2026-12-20 | Apple M4 Pro, Chromium 153, reviewed rendering, 4× CPU slowdown         | 1.0.42 | Community 37.0.0 | [Markdown](2026-12-20-m4-pro-reviewed-rendering-cpu4/report.md) · [Raw JSON](2026-12-20-m4-pro-reviewed-rendering-cpu4/report.json)                 |
+| 2026-12-20 | Apple M4 Pro, Chromium 153, reviewed interactions, normal CPU           | 1.0.42 | Community 37.0.0 | [Markdown](2026-12-20-m4-pro-reviewed-interactions/report.md) · [Raw JSON](2026-12-20-m4-pro-reviewed-interactions/report.json)                     |
+| 2026-12-20 | Apple M4 Pro, Chromium 153, reviewed interactions, 4× CPU slowdown      | 1.0.42 | Community 37.0.0 | [Markdown](2026-12-20-m4-pro-reviewed-interactions-cpu4/report.md) · [Raw JSON](2026-12-20-m4-pro-reviewed-interactions-cpu4/report.json)           |
 
-## Latest optimized reference
+## Reviewed reference
 
-The [scaled scrolling, filtering and column visibility comparison](scaled-scroll-optimization.md) measures the additional improvements to the 250,000-row workload, filter predicates and column visibility against the previous optimized reference. The interactive benchmark app uses these latest reports for the normal and 4× CPU profiles.
+The [reviewed comparison](reviewed-optimization.md) records the current implementation from a clean commit, following the compatibility fixes and measurement-protocol correction. The interactive benchmark app uses these reports for the normal and 4× CPU profiles. Historical CPU and trace metrics include end-of-step DOM inspection; the reviewed reports use measurement protocol 2, which collects inspection statistics after the measurements.
+
+## Scaled-scroll prototype reference
+
+The [scaled scrolling, filtering and column visibility comparison](scaled-scroll-optimization.md) measures the additional improvements to the 250,000-row workload, filter predicates and column visibility against the previous optimized reference.
 
 ## Previous optimized reference
 
