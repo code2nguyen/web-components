@@ -80,7 +80,7 @@ pnpm exec playwright test -c apps/ui/playwright.config.ts agent-workspace.spec.t
 
 ## Component Markdown documentation
 
-The MCP registry build generates the complete versioned Markdown documents. Node tests check the MDX conversion and API export, and the reachability and MCP smoke checks verify the links and bundled resources. The docs-site Playwright suite validates every served reference and the Copy Markdown action.
+The MCP registry build generates the complete versioned Markdown documents. Node tests check the MDX conversion and API export, and the reachability and MCP smoke checks verify the links and bundled resources. The docs-site Playwright suite validates every served reference and checks that Markdown actions stay off the pages.
 
 ```bash
 pnpm run build:registry
