@@ -26,10 +26,32 @@ async function settled(group: import('@playwright/test').Locator) {
   })
 }
 
+test('a whole-editor DOM selection is valid when a key arrives before selectionchange', async ({ page, renderScenario }) => {
+  const warnings: string[] = []
+  page.on('console', (message) => {
+    if (message.text().includes('TextSelection endpoint not pointing into a node with inline content')) warnings.push(message.text())
+  })
+  await renderScenario('<c2-notepad label="Notes" value="First line&#10;Second line"></c2-notepad>')
+  const editor = surface(page)
+  await editor.click()
+  await editor.evaluate((element) => {
+    const root = element.getRootNode() as ShadowRoot & { getSelection?: () => Selection | null }
+    const selection = root.getSelection?.() ?? document.getSelection()!
+    // A native whole-editor selection can end directly on the document's DOM element.
+    selection.setBaseAndExtent(element, 0, element, element.childNodes.length)
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', code: 'ShiftLeft', bubbles: true, cancelable: true }))
+  })
+  await page.keyboard.type('Replacement')
+  await expect(page.locator('c2-notepad')).toHaveJSProperty('value', 'Replacement')
+  expect(warnings).toEqual([])
+})
+
 test('typing writes Markdown into value and fires input, then change on blur', async ({ page, renderScenario }) => {
   await renderScenario('<c2-notepad label="Notes"></c2-notepad><button>After</button>')
   const host = page.locator('c2-notepad')
   await watch(host, 'input')
+  await expect(surface(page)).toHaveAttribute('autocorrect', 'off')
+  await expect(surface(page)).toHaveAttribute('spellcheck', 'false')
   await surface(page).click()
   await page.keyboard.type('Call the bank')
   await page.keyboard.press('Enter')
@@ -522,6 +544,30 @@ test('the paper picker switches the pad, a preset of the paper variables', async
     ]),
   )
   await accessible(page)
+})
+
+test('switching pad presets updates default ruling and keeps a custom ruling', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-notepad label="Notes" pad="memo" paper="blank" paper-picker value="Hello"></c2-notepad>')
+  const host = page.locator('c2-notepad')
+  await watch(host, 'paper-change')
+  await page.getByRole('button', { name: 'Paper' }).click()
+  const radio = (name: string) => page.getByRole('dialog', { name: 'Paper' }).getByRole('radio', { name, exact: true })
+  await radio('Index card').click()
+  await expect(host).toHaveAttribute('paper', 'lined')
+  await expect(radio('Lined')).toHaveAttribute('aria-checked', 'true')
+  await radio('Memo').click()
+  await expect(host).toHaveAttribute('paper', 'blank')
+  await radio('Grid').click()
+  await radio('Legal pad').click()
+  await expect(host).toHaveAttribute('paper', 'grid')
+  await expect(radio('Grid')).toHaveAttribute('aria-checked', 'true')
+  expect(JSON.parse((await host.getAttribute('data-events'))!).map(({ pad, paper }: { pad: string; paper: string }) => ({ pad, paper }))).toEqual([
+    { pad: 'index-card', paper: 'lined' },
+    { pad: 'memo', paper: 'blank' },
+    { pad: 'memo', paper: 'grid' },
+    { pad: 'legal', paper: 'grid' },
+  ])
+  await expect(host).toHaveJSProperty('value', 'Hello')
 })
 
 test('a sticky note leans by a random angle, picked again each time it becomes one, unless the rotation is set', async ({ page, renderScenario }) => {
@@ -1063,9 +1109,11 @@ test('memo title and bullets share one editable Markdown document', async ({ pag
   const host = page.locator('c2-notepad')
   const editor = surface(page)
   await expect(host).toHaveJSProperty('paper', 'blank')
-  await expect(host.locator('.memo-icon')).toHaveCount(0)
-  await editor.click()
-  await page.keyboard.type('# AI Readiness')
+  await expect(host.locator('.memo-icon')).toHaveText('💡')
+  await expect(host.getByRole('button', { name: 'Title' })).toBeVisible()
+  await host.getByRole('button', { name: 'Title' }).click()
+  await expect(host).toHaveJSProperty('value', '')
+  await page.keyboard.type('AI Readiness')
   await expect(editor.locator('h1')).toHaveText('AI Readiness')
   await expect(host.locator('.memo-icon')).toBeVisible()
   await expect(editor.locator('h1')).toHaveCSS('padding-inline-start', '40px')
@@ -1085,6 +1133,28 @@ test('memo title and bullets share one editable Markdown document', async ({ pag
   await expect(host).toHaveJSProperty('value', '# AI Readiness\n- First\n- Second\nBody')
 })
 
+test('an untitled memo keeps its body and lets the user add a title directly', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-notepad label="Notes" pad="memo" value="Existing note&#10;More text"></c2-notepad>')
+  const host = page.locator('c2-notepad')
+  const editor = surface(page)
+  const title = host.getByRole('button', { name: 'Title' })
+  await expect(title).toBeVisible()
+  await expect(editor.locator('p')).toHaveText(['Existing note', 'More text'])
+  await title.click()
+  await expect(editor.locator('h1')).toBeVisible()
+  await expect(host).toHaveJSProperty('value', 'Existing note\nMore text')
+  await page.keyboard.type('Project')
+  await expect(editor.locator('h1')).toHaveText('Project')
+  await expect(host).toHaveJSProperty('value', '# Project\nExisting note\nMore text')
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(host).toHaveJSProperty('value', 'Existing note\nMore text')
+  await host.evaluate((element) => element.setAttribute('pad', 'notebook'))
+  await expect(editor.locator('h1')).toHaveCount(0)
+  await expect(host).toHaveJSProperty('value', 'Existing note\nMore text')
+  await host.evaluate((element) => element.setAttribute('pad', 'memo'))
+  await expect(title).toBeVisible()
+})
+
 test('memo picker changes the icon independently of the page and keeps it across pad changes', async ({ page, renderScenario }) => {
   await renderScenario(
     '<c2-notepad style="width:440px" label="Notes" paper-picker tearable value="# AI Readiness&#10;- https://docs.factory.com/factory-app/quickstart&#10;- https://walkinglabs.github.io/learn-harness-engineering/fr/&#10;- https://github.com/napetrov/agentready?utm_source=chatgpt.com"></c2-notepad>',
@@ -1099,21 +1169,22 @@ test('memo picker changes the icon independently of the page and keeps it across
   await radio('Memo').click()
   await expect(radio('Blank')).toHaveAttribute('aria-checked', 'true')
   await radio('Yellow').click()
-  await radio('💡').click()
-  await expect(host).toHaveJSProperty('paperIcon', '💡')
-  expect(JSON.parse((await host.getAttribute('data-events'))!).at(-1)).toEqual({ pad: 'memo', paper: 'blank', paperColor: 'yellow', paperIcon: '💡' })
+  await expect(radio('💡')).toHaveAttribute('aria-checked', 'true')
+  await radio('📋').click()
+  await expect(host).toHaveJSProperty('paperIcon', '📋')
+  expect(JSON.parse((await host.getAttribute('data-events'))!).at(-1)).toEqual({ pad: 'memo', paper: 'blank', paperColor: 'yellow', paperIcon: '📋' })
   await radio('Notebook').click()
   await expect(host).toHaveJSProperty('paper', 'lined')
   await radio('Memo').click()
   await expect(host).toHaveAttribute('paper', 'blank')
-  await expect(radio('💡')).toHaveAttribute('aria-checked', 'true')
+  await expect(radio('📋')).toHaveAttribute('aria-checked', 'true')
   await page.keyboard.press('Escape')
   const icon = host.locator('.memo-icon')
-  await expect(icon).toHaveText('💡')
+  await expect(icon).toHaveText('📋')
   await icon.click()
-  await expect(radio('💡')).toBeFocused()
+  await expect(radio('📋')).toBeFocused()
   await page.keyboard.press('ArrowDown')
-  await expect(radio('🚀')).toBeFocused()
+  await expect(radio('📌')).toBeFocused()
   await radio('No icon').click()
   await expect(icon).toHaveCount(0)
   await expect(host).toHaveJSProperty('value', value)
@@ -1154,7 +1225,8 @@ test('a title-only memo accepts a click in the blank body and Backspace removes 
   await page.keyboard.press('Backspace')
   await expect(host).toHaveJSProperty('value', 'Draft\nNext')
   await expect(host).toHaveJSProperty('paper', 'grid')
-  await expect(host.locator('.memo-icon')).toHaveCount(0)
+  await expect(host.locator('.memo-icon')).toBeVisible()
+  await expect(host.getByRole('button', { name: 'Title' })).toBeVisible()
 })
 
 test('hashtags stay editable and distinct from headings and URL fragments on every pad', async ({ page, renderScenario }) => {

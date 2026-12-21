@@ -2,6 +2,7 @@ import { defineMessages } from '@c2n/core/localize.js'
 
 const en = {
   padMemo: 'Memo',
+  memoTitle: 'Title',
   icon: 'Icon',
   noIcon: 'No icon',
   padNotebook: 'Notebook',
