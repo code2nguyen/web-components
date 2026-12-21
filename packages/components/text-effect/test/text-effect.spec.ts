@@ -52,11 +52,28 @@ test('rotate cycles the words in a box as wide as the widest, so the line never 
 
 test('typewriter types each word, deletes it and types the next; without loop it stops on the last and says so', async ({ page, renderScenario }) => {
   await renderScenario(`<c2-text-effect effect="typewriter" words="ask;answer" ${FAST}></c2-text-effect>`)
-  await watch(effect(page), 'effect-end')
   await expect(shown(page).locator('[part="caret"]')).toBeAttached()
-  await expect.poll(() => shown(page).textContent()).toBe('ask')
-  await expect.poll(() => shown(page).textContent()).toBe('answer')
-  await expect.poll(() => events(page)).toEqual([null])
+  // Observe each rendered character before starting the replay, so a busy runner cannot miss the first word.
+  const states = await effect(page).evaluate(
+    (element: TextEffect) =>
+      new Promise<string[]>((resolve) => {
+        const text = element.shadowRoot!.querySelector('[part="text"]')!
+        const states: string[] = []
+        const observer = new MutationObserver(() => states.push(text.textContent ?? ''))
+        observer.observe(text, { childList: true, characterData: true, subtree: true })
+        element.addEventListener(
+          'effect-end',
+          () => {
+            observer.disconnect()
+            resolve(states)
+          },
+          { once: true },
+        )
+        element.replay()
+      }),
+  )
+  expect(states.filter(Boolean).slice(-11)).toEqual(['a', 'as', 'ask', 'as', 'a', 'a', 'an', 'ans', 'answ', 'answe', 'answer'])
+  expect(states.slice(states.indexOf('ask'), states.indexOf('an'))).toEqual(['ask', 'as', 'a', '', 'a'])
   await page.waitForTimeout(300)
   expect(await shown(page).textContent()).toBe('answer')
 })

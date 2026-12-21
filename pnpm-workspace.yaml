@@ -9,6 +9,7 @@ packages:
   - apps/examples/*
   - scripts/generator
   - lab/apps
+  - benchmarks
 
 # @astrojs/lit hand-builds the renderInfo that @lit-labs/ssr 3.3+ reads more fields from: see
 # docs/agents/pinned-dependencies.md before removing this.

@@ -21,6 +21,8 @@
     "test:report": "playwright show-report",
     "bench:table": "C2_BENCH=1 playwright test packages/components/table/test/table.bench.spec.ts --project=chromium --workers=1",
     "bench:table:baseline": "C2_BENCH_UPDATE=1 C2_BENCH=1 playwright test packages/components/table/test/table.bench.spec.ts --project=chromium --workers=1",
+    "benchmark": "pnpm --dir benchmarks run benchmark",
+    "benchmark:dev": "pnpm --dir benchmarks run dev",
     "prepare": "husky",
     "lint": "turbo run lint:check",
     "lint:check": "oxlint .",

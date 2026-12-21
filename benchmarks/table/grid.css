@@ -1,0 +1,16 @@
+html,
+body,
+#grid {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  color-scheme: light;
+  font:
+    14px system-ui,
+    sans-serif;
+}
+
+#grid {
+  display: block;
+}

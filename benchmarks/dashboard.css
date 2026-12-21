@@ -1,0 +1,134 @@
+:root {
+  color-scheme: light;
+  background: #f4f6f9;
+  color: #182232;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+}
+
+body {
+  margin: 0;
+}
+.shell {
+  max-width: 1540px;
+  margin: auto;
+  padding: 0 28px;
+}
+.top {
+  background: #142037;
+  color: white;
+  border-bottom: 3px solid #5b9df0;
+}
+.top .shell {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 58px;
+}
+.top strong {
+  font-size: 17px;
+}
+.top span {
+  color: #c2cde0;
+}
+h1 {
+  margin: 32px 0 4px;
+  font-size: 30px;
+  letter-spacing: -0.02em;
+}
+.intro {
+  margin: 0 0 22px;
+  color: #53627a;
+}
+.controls {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  margin: 0 0 20px;
+  flex-wrap: wrap;
+}
+.field {
+  display: grid;
+  gap: 4px;
+  min-width: 300px;
+}
+.field label {
+  font-size: 12px;
+  font-weight: 600;
+}
+c2-button {
+  --c2-button__container--background: #1466c4;
+  --c2-button__container--color: white;
+}
+#status {
+  margin: 0 0 6px;
+  color: #53627a;
+}
+.grids {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.panel {
+  overflow: hidden;
+  background: white;
+  border: 1px solid #dfe4eb;
+  border-radius: 10px;
+}
+.panel-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 18px;
+  border-bottom: 1px solid #dfe4eb;
+}
+.panel-heading h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.panel-heading span {
+  color: #53627a;
+  font-size: 12px;
+}
+.reference-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+#reference-rate {
+  width: 180px;
+}
+iframe {
+  border: 0;
+  display: block;
+  width: 100%;
+  height: 440px;
+}
+.results {
+  margin: 20px 0 36px;
+}
+.results c2-table {
+  width: 100%;
+}
+.results p {
+  color: #53627a;
+  padding: 0 18px;
+}
+code {
+  color: #154e8a;
+}
+@media (max-width: 850px) {
+  .shell {
+    padding: 0 14px;
+  }
+  .grids {
+    grid-template-columns: 1fr;
+  }
+  iframe {
+    height: 340px;
+  }
+}
