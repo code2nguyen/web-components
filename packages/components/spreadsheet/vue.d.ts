@@ -23,6 +23,7 @@ declare module 'vue' {
         'rename-columns'?: unknown
         'context-menu'?: unknown
         'hide-selection-on-blur'?: unknown
+        'plain-table'?: unknown
         'formula-bar'?: unknown
         onInput?: (event: EventOf<Spreadsheet, 'input'>) => void
         onChange?: (event: EventOf<Spreadsheet, 'change'>) => void

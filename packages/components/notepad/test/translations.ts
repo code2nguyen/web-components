@@ -5,6 +5,7 @@ import { notepadMessages } from '../src/messages.js'
 
 const fr: typeof notepadMessages.en = {
   padMemo: 'Mémo',
+  memoTitle: 'Titre',
   icon: 'Icône',
   noIcon: 'Sans icône',
   padNotebook: 'Cahier',
@@ -66,6 +67,7 @@ const fr: typeof notepadMessages.en = {
 
 const vi: typeof notepadMessages.en = {
   padMemo: 'Ghi chú',
+  memoTitle: 'Tiêu đề',
   icon: 'Biểu tượng',
   noIcon: 'Không có biểu tượng',
   padNotebook: 'Sổ tay',

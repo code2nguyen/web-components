@@ -85,7 +85,8 @@ const table = document.querySelector('c2-table')
 | Quote            | `> `                                     |                             |
 | Code block       | ` ``` ` or ` ```ts ` then Space or Enter |                             |
 | Divider          | `---`                                    |                             |
-| Table            | `/table`, or paste cells from a sheet    |                             |
+| Table            | `/table`, or paste Markdown or cells    |                             |
+| Sheet            | `/sheet`                                |                             |
 | Bold             | `**bold**`                               | <kbd>Ctrl/⌘ B</kbd>         |
 | Italic           | `*italic*`                               | <kbd>Ctrl/⌘ I</kbd>         |
 | Underline        |                                          | <kbd>Ctrl/⌘ U</kbd>         |
@@ -106,11 +107,11 @@ Each code block has a language picker with search, a wrap toggle and a copy butt
 
 ## Tables
 
-A table is a [`c2-spreadsheet`](/web-components/components/spreadsheet), loaded with the first table on a page: cells take numbers, text and formulas (`=SUM(B1:B4)`), and edit with the keys of Sheets and Excel. Typing `=` lists the functions, and inside one a hint names its arguments and shows the result. Right-click a cell, row or column to insert or delete rows and columns, make the selected cells bold, colour their text or background with the page's colours or change their size (Ctrl/⌘+B toggles bold), add a total under them, show the formula bar, show the totals of the selection, or delete the table; New row and New column sit under it. ArrowDown at the end of the line above goes into its first row and ArrowUp on its first row comes back out, ArrowDown on its last row leaves it below, and Escape selects the whole table, which Enter goes back into and Backspace removes. Cells pasted from Sheets, Excel or a web page, or tab-separated lines, become a table; a single pasted cell stays text.
+Tables are simple editable text grids with named columns and horizontal rules. Use `/sheet` for a spreadsheet with cell coordinates, formulas (`=SUM(B1:B4)`), formula suggestions, the formula bar and selection totals. Both blocks use the same editable grid and right-click actions for rows, columns, cell styling and deletion. The menu also converts between the two while keeping the raw cell contents. ArrowDown at the end of the line above goes into its first row and ArrowUp on its first row comes back out, ArrowDown on its last row leaves it below, and Escape selects the whole table, which Enter goes back into and Backspace removes. Cells pasted from Sheets, Excel or a web page, or tab-separated lines, become a table; a single pasted cell stays text.
 
-The header names the columns: double-click a column header, or right-click and pick Rename column, to type its name, and Tab goes on to the next. A new table starts there. The rows under the header are numbered from 1, so a formula reads them as in Sheets (`=SUM(B1:B4)`).
+The header names the columns: double-click a column header, or right-click and pick Rename column, to type its name, and Tab goes on to the next. A new table starts there. Drag a column divider to resize it, or double-click the divider to fit the column to its contents. In a sheet, the rows under the header are numbered from 1, so a formula reads them as in Sheets (`=SUM(B1:B4)`).
 
-In the value a table is a pipe table: the header row holds the column names and each cell its raw input, so a formula stays a formula. The formula bar and the totals, which Markdown cannot say, are a comment line above it: `<!-- table: formula-bar summary -->`. A styled cell is written as styled page text is: `<mark data-color="yellow"><span data-color="red" data-size="large">**Total**</span></mark>`.
+Both blocks are stored as Markdown pipe tables. A sheet has a `sheet` flag in its options comment; old tables with formulas or spreadsheet options are read as sheets. The header row holds the column names and each cell its raw input, so a formula stays a formula. The formula bar, totals and resized column widths are saved in a comment above the table: `<!-- table: sheet formula-bar summary widths=180,0,240 -->`. Widths are in pixels, and `0` keeps a column at its default size. Tables with default widths omit the `widths` option. A styled cell is written as styled page text is: `<mark data-color="yellow"><span data-color="red" data-size="large">**Total**</span></mark>`.
 
 ## Colours
 
@@ -150,4 +151,4 @@ editor.addEventListener('input', () => save(editor.value))
 editor.value = '# Notes\n\n- [ ] Call the bank'
 ```
 
-`input` fires on every edit, after `value` is updated, and `change` when the editor loses focus with a changed value; writing the emitted value back, as `v-model` does, keeps the caret where it is. `c2-page-editor` is form-associated: it submits `value` under `name`, supports `required`, resets with its form and follows a disabled fieldset. `blocks="paragraph bullet ordered"` limits the blocks the menus, shortcuts and pasted content can use. `setBlock()`, `toggleMark()`, `setColor()`, `setBackground()`, `setLink()` and `clearFormatting()` drive it from your own controls, and `format-change` reports the block and formats at the selection.
+`input` fires on every edit, after `value` is updated, and `change` when the editor loses focus with a changed value; writing the emitted value back, as `v-model` does, keeps the caret where it is. `c2-page-editor` is form-associated: it submits `value` under `name`, supports `required`, resets with its form and follows a disabled fieldset. `blocks="paragraph bullet ordered"` limits the blocks the menus, shortcuts and pasted content can use. If an app previously allowed `table` for formula-capable blocks, add `sheet` to the list and use `setBlock('sheet')` for those blocks. `setBlock()`, `toggleMark()`, `setColor()`, `setBackground()`, `setLink()` and `clearFormatting()` drive it from your own controls, and `format-change` reports the block and formats at the selection.

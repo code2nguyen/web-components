@@ -79,7 +79,7 @@ export function setBlock(block: PageEditorBlock): Command {
   return (state, dispatch) => {
     const blocks = selectedBlocks(state)
     if (block === 'divider') return insertDivider(state, dispatch)
-    if (block === 'table') return insertTable(state, dispatch)
+    if (block === 'table' || block === 'sheet') return insertTable(block === 'sheet')(state, dispatch)
     // An image comes from a paste or a drop, not from turning a block into one.
     if (block === 'image') return false
     if (block === 'code') {
@@ -163,22 +163,28 @@ export const insertDivider: Command = (state, dispatch) => {
  * Puts a new table after the current block (in place of it when it is empty), with a line after it, and selects the
  * table: the host then hands the keyboard to its first cell.
  */
-export const insertTable: Command = (state, dispatch) => {
-  const { $from } = state.selection
-  const index = $from.index(0)
-  const block = state.doc.child(index)
-  const pos = $from.posAtIndex(index, 0)
-  if (dispatch) {
-    const tr = state.tr
-    const empty = block.isTextblock && block.content.size === 0
-    const next = state.doc.maybeChild(index + 1)
-    if (empty) tr.replaceWith(pos, pos + block.nodeSize, [table.create(), paragraph.create()])
-    else tr.insert(pos + block.nodeSize, next && next.isTextblock && next.content.size === 0 ? table.create() : [table.create(), paragraph.create()])
-    tr.setSelection(NodeSelection.create(tr.doc, empty ? pos : pos + block.nodeSize))
-    dispatch(tr.scrollIntoView())
+export const insertTable =
+  (sheet: boolean): Command =>
+  (state, dispatch) => {
+    const { $from } = state.selection
+    const index = $from.index(0)
+    const block = state.doc.child(index)
+    const pos = $from.posAtIndex(index, 0)
+    if (dispatch) {
+      const tr = state.tr
+      const empty = block.isTextblock && block.content.size === 0
+      const next = state.doc.maybeChild(index + 1)
+      if (empty) tr.replaceWith(pos, pos + block.nodeSize, [table.create({ sheet }), paragraph.create()])
+      else
+        tr.insert(
+          pos + block.nodeSize,
+          next && next.isTextblock && next.content.size === 0 ? table.create({ sheet }) : [table.create({ sheet }), paragraph.create()],
+        )
+      tr.setSelection(NodeSelection.create(tr.doc, empty ? pos : pos + block.nodeSize))
+      dispatch(tr.scrollIntoView())
+    }
+    return true
   }
-  return true
-}
 
 /**
  * Puts the caret on the line before or after the table at `pos`, adding a line when the block there does not take a

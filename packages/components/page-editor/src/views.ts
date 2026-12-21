@@ -14,7 +14,7 @@ import type {
 } from '@c2n/spreadsheet'
 import { LANGUAGES, languageLabel, normalizeLanguage } from './languages'
 import type { PageEditorText } from './messages'
-import { COLORS, type PageEditorColor, type TableAlign, type TableAttrs, type TableCellStyle } from './schema'
+import { COLORS, tableWidths, type PageEditorColor, type TableAlign, type TableAttrs, type TableCellStyle } from './schema'
 
 const SWATCH =
   'display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: 4px; font-size: 13px; font-weight: 600; line-height: 1;'
@@ -445,6 +445,7 @@ export type TableExit = 'before' | 'after' | 'select'
 
 export interface TableOptions extends ViewText {
   onLeave: (pos: number, exit: TableExit) => void
+  canConvert: (sheet: boolean) => boolean
 }
 
 const tableViews = new WeakMap<Node, TableView>()
@@ -477,7 +478,7 @@ export class TableView implements NodeView, Localizable {
   /** The rows this view last wrote to the node, so its own change is not loaded back into the sheet. */
   private written: string[][] | undefined
   private writtenStyles: Record<string, TableCellStyle> | undefined
-  /** The column names and alignment the sheet was given, so a change of either reshapes it. */
+  /** The column names, alignment and widths the sheet was given, so external edits and undo restore its shape. */
   private shape = ''
   /** The sheet's selection when the key now going down reached the table, before the sheet moved it. */
   private selectionAtKey = ''
@@ -502,6 +503,7 @@ export class TableView implements NodeView, Localizable {
     this.menu.addEventListener('context-menu-select', (event) => void this.pick(event.detail))
     this.sheet.addEventListener('cell-change', () => this.write())
     this.sheet.addEventListener('column-rename', () => this.write())
+    this.sheet.addEventListener('column-resize', () => this.write())
     this.sheet.addEventListener('style-change', () => this.write())
 
     this.tools = element('div', 'table-tools', { part: 'table-tools' })
@@ -540,8 +542,8 @@ export class TableView implements NodeView, Localizable {
 
   localize() {
     const t = this.settings.text.t.bind(this.settings.text)
-    this.sheet.label = t('table')
-    this.menu.menuLabel = t('tableActions')
+    this.sheet.label = t(this.node.attrs.sheet ? 'sheet' : 'table')
+    this.menu.menuLabel = t(this.node.attrs.sheet ? 'sheetActions' : 'tableActions')
     this.addRow.replaceChildren(icon(PLUS), t('newRow'))
     this.addColumn.replaceChildren(icon(PLUS), t('newColumn'))
   }
@@ -569,17 +571,20 @@ export class TableView implements NodeView, Localizable {
 
   update(node: ProseNode) {
     if (node.type !== this.node.type) return false
+    const changedKind = node.attrs.sheet !== this.node.attrs.sheet
     this.node = node
     this.load()
+    if (changedKind) this.localize()
     return true
   }
 
   /**
    * Gives the sheet the node's rows under its header, unless they are the ones it wrote, and the header as column
-   * names only when they or the alignment changed (so a width the user dragged stays).
+   * names, alignment and widths only when their saved shape changed.
    */
   private load() {
-    const { rows, align, formulaBar, summary, styles } = this.node.attrs as TableAttrs
+    const { rows, sheet, align, widths, formulaBar, summary, styles } = this.node.attrs as TableAttrs
+    this.sheet.plainTable = !sheet
     const [header = [''], ...body] = rows
     if (rows !== this.written) {
       this.written = rows
@@ -590,13 +595,17 @@ export class TableView implements NodeView, Localizable {
       this.writtenStyles = styles
       this.sheet.styles = styles as Record<string, SpreadsheetCellStyle>
     }
-    const shape = JSON.stringify([header, align])
+    const shape = JSON.stringify([header, align, widths])
     if (shape !== this.shape) {
       this.shape = shape
-      this.sheet.columns = header.map((label, index): SpreadsheetColumn => ({ ...(label ? { label } : {}), ...(align[index] ? { align: align[index] } : {}) }))
+      this.sheet.columns = header.map((label, index): SpreadsheetColumn => ({
+        ...(label ? { label } : {}),
+        ...(align[index] ? { align: align[index] } : {}),
+        ...(widths[index] ? { width: widths[index] } : {}),
+      }))
     }
-    this.sheet.formulaBar = formulaBar
-    this.sheet.summary = summary
+    this.sheet.formulaBar = sheet && formulaBar
+    this.sheet.summary = sheet && summary
   }
 
   /** Writes the sheet's inputs back to the node: every row and column it has, empty ones included. */
@@ -613,11 +622,15 @@ export class TableView implements NodeView, Localizable {
     const body = Array.from({ length: height }, (_, row) => Array.from({ length: width }, (_, column) => cellText(data[row]?.[column])))
     const rows = [header, ...body]
     const align: TableAlign[] = columns.some((column) => column?.align) ? Array.from({ length: width }, (_, index) => columns[index]?.align ?? null) : []
+    const widths = tableWidths(
+      columns.map((column) => column.width),
+      width,
+    )
     const styles = (sheet.styles ?? {}) as Record<string, TableCellStyle>
     this.written = rows
     this.writtenStyles = styles
-    this.shape = JSON.stringify([header, align])
-    this.view.dispatch(this.view.state.tr.setNodeMarkup(pos, undefined, { ...this.node.attrs, rows, align, styles }))
+    this.shape = JSON.stringify([header, align, widths])
+    this.view.dispatch(this.view.state.tr.setNodeMarkup(pos, undefined, { ...this.node.attrs, rows, align, widths, styles }))
   }
 
   private setOption(name: 'formulaBar' | 'summary') {
@@ -650,7 +663,7 @@ export class TableView implements NodeView, Localizable {
     if (source !== this.sheet || !data) return nothing
     const t = this.settings.text.t.bind(this.settings.text)
     const { area, start, end } = data as SpreadsheetContextMenuData
-    const { formulaBar, summary } = this.node.attrs as TableAttrs
+    const { sheet, formulaBar, summary } = this.node.attrs as TableAttrs
     const rows = area !== 'column'
     const columns = area !== 'row'
     const several = start.row !== end.row || start.column !== end.column
@@ -695,7 +708,7 @@ export class TableView implements NodeView, Localizable {
           : nothing
       }
       ${
-        several
+        several && sheet
           ? html`<c2-menu-item value="total"
               >${TABLE_ICONS.total}${t('addTotal')}
               <c2-menu slot="submenu">
@@ -727,10 +740,17 @@ export class TableView implements NodeView, Localizable {
       ${rows ? html`<c2-menu-item value="delete-rows" destructive>${TABLE_ICONS.delete}${t('deleteRows')}</c2-menu-item>` : nothing}
       ${columns ? html`<c2-menu-item value="delete-columns" destructive>${TABLE_ICONS.delete}${t('deleteColumns')}</c2-menu-item>` : nothing}
       <hr />
-      <c2-menu-item type="checkbox" value="formula-bar" ?checked=${formulaBar}>${TABLE_ICONS.formulaBar}${t('formulaBar')}</c2-menu-item>
-      <c2-menu-item type="checkbox" value="summary" ?checked=${summary}>${TABLE_ICONS.totals}${t('selectionTotals')}</c2-menu-item>
-      <hr />
-      <c2-menu-item value="delete-table" destructive>${TABLE_ICONS.delete}${t('deleteTable')}</c2-menu-item>
+      ${
+        sheet
+          ? html`
+              <c2-menu-item type="checkbox" value="formula-bar" ?checked=${formulaBar}>${TABLE_ICONS.formulaBar}${t('formulaBar')}</c2-menu-item>
+              <c2-menu-item type="checkbox" value="summary" ?checked=${summary}>${TABLE_ICONS.totals}${t('selectionTotals')}</c2-menu-item>
+              <hr />
+            `
+          : nothing
+      }
+      ${this.settings.canConvert(!sheet) ? html`<c2-menu-item value="convert-table">${TABLE_ICONS.rename}${t(sheet ? 'convertToTable' : 'convertToSheet')}</c2-menu-item>` : nothing}
+      <c2-menu-item value="delete-table" destructive>${TABLE_ICONS.delete}${t(sheet ? 'deleteSheet' : 'deleteTable')}</c2-menu-item>
     `
   }
 
@@ -738,6 +758,13 @@ export class TableView implements NodeView, Localizable {
     if (value === 'formula-bar') return this.setOption('formulaBar')
     if (value === 'summary') return this.setOption('summary')
     if (value === 'delete-table') return this.remove()
+    if (value === 'convert-table') {
+      const pos = this.getPos()
+      const sheet = !this.node.attrs.sheet
+      if (pos !== undefined && this.settings.canConvert(sheet))
+        this.view.dispatch(this.view.state.tr.setNodeMarkup(pos, undefined, { ...this.node.attrs, sheet, formulaBar: false, summary: false }))
+      return
+    }
     const data = context.data as SpreadsheetContextMenuData | undefined
     if (!data) return
     await this.ready()

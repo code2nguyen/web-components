@@ -6,6 +6,7 @@
   $theme: (
     sheet--background: light-dark(#fdfcf7, #222227),
     memo--color: light-dark(#211d14, #fff),
+    memo--placeholder-color: color-mix(in srgb, currentColor 60%, transparent),
     sheet--border-radius: 3px,
     sheet--box-shadow: (
       0 1px 2px rgba(24, 24, 27, 0.12),
@@ -203,7 +204,8 @@
   .writing {
     padding-inline: 12px;
   }
-  .writing > h1:first-child {
+  .writing > h1:first-child,
+  .memo-empty-title {
     background-color: var(--c2-notepad__memo--background, light-dark(var(--_accent), var(--_dark-accent)));
     color: css.cssVar(memo--color);
     margin-inline: -12px;
@@ -211,16 +213,42 @@
     margin-bottom: calc(var(--_rule) / 2);
     font-size: 1.08em;
   }
+  .memo-empty-title {
+    box-sizing: border-box;
+    width: 100%;
+    flex: none;
+    border: 0;
+    border-radius: 0;
+    margin-inline: 0;
+    text-align: start;
+    font: 700 calc(var(--_size) * 1.08) / var(--_rule) css.cssVar(writing--font-family);
+    span {
+      color: css.cssVar(memo--placeholder-color);
+    }
+  }
+  .memo-title-button {
+    all: unset;
+    display: block;
+    width: 100%;
+    cursor: text;
+    &:focus-visible {
+      outline: css.cssVar(focus--outline);
+      outline-offset: 2px;
+    }
+  }
+  .writing > .memo-title-placeholder::before {
+    color: css.cssVar(memo--placeholder-color);
+  }
   .sheet.memo-title {
     max-height: css.cssVar(sheet--max-height);
     overflow-y: auto;
     .writing {
       overflow: visible;
       max-height: none;
-      flex: none;
+      flex: 1;
     }
 
-    &:has(.memo-icon) h1:first-child {
+    &:has(.memo-icon) :is(.writing > h1:first-child, .memo-empty-title) {
       padding-inline-start: 40px;
     }
     // A slotted header has its own row. Otherwise the controls share the editable title bar.
@@ -242,7 +270,7 @@
     .tear {
       color: css.cssVar(memo--color);
     }
-    h1:first-child {
+    :is(.writing > h1:first-child, .memo-empty-title) {
       padding-inline-end: calc(var(--_controls-width, 0px) + 16px);
     }
   }
@@ -264,7 +292,7 @@
     }
   }
 }
-:host([pad='memo'][paper]:not([paper='blank'])) .writing > h1:first-child {
+:host([pad='memo'][paper]:not([paper='blank'])) :is(.writing > h1:first-child, .memo-empty-title) {
   margin-bottom: var(--_rule);
 }
 :host([pad='memo']:not([paper])) .sheet {

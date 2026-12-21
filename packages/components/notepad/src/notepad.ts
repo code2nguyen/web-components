@@ -56,6 +56,7 @@ export type NotepadActionsPlacement = 'start' | 'end'
 export const PADS: readonly NotepadPad[] = ['notebook', 'legal', 'sticky', 'index-card', 'memo']
 const MEMO_ICONS = ['📄', '📋', '💡', '✅', '⭐', '❤️', '🎯', '📌', '🚀', '🔥', '💻', '📅', '⚠️', '📝', '📚', '🔖', '💬', '']
 export const PAPERS: readonly NotepadPaper[] = ['lined', 'grid', 'dot', 'blank']
+const defaultPaperForPad = (pad: NotepadPad): NotepadPaper => (pad === 'memo' ? 'blank' : 'lined')
 export const PAPER_COLORS: readonly NotepadPaperColor[] = [
   'default',
   'yellow',
@@ -407,6 +408,7 @@ class TaskView implements NodeView {
  * @cssproperty {color} [--c2-notepad__pad-legal--background=light-dark(#fbf1a6, #332a1b)] - Sheet colour of `pad="legal"`.
  * @cssproperty {color} [--c2-notepad__memo--background] - First-line heading background on a memo. Follows the paper colour.
  * @cssproperty {color} [--c2-notepad__memo--color=light-dark(#211d14, #fff)] - Memo heading and control ink.
+ * @cssproperty {color} [--c2-notepad__memo--placeholder-color=color-mix(in srgb, currentColor 60%, transparent)] - Ink of the empty memo title.
  * @cssproperty {color} [--c2-notepad__pad-sticky--background=light-dark(#ffe680, #382d1a)] - Sheet colour of `pad="sticky"`.
  * @cssproperty {color} [--c2-notepad__pad-index-card--background=light-dark(#ffffff, #222934)] - Sheet colour of `pad="index-card"`.
  * @cssproperty {color} [--c2-notepad__error--color=#dc2626] - Error note and margin of an invalid notepad.
@@ -479,13 +481,13 @@ export class Notepad extends LitElement {
    */
   @property({ reflect: true })
   get paper(): NotepadPaper {
-    return this.chosenPaper ?? (this.pad === 'memo' ? 'blank' : 'lined')
+    return this.chosenPaper ?? defaultPaperForPad(this.pad)
   }
   set paper(value: NotepadPaper) {
     this.chosenPaper = value
   }
   /** Emoji beside a memo's first-line heading. An empty string hides it. Stored separately from the Markdown. */
-  @property({ attribute: 'paper-icon', reflect: true }) paperIcon = '📄'
+  @property({ attribute: 'paper-icon', reflect: true }) paperIcon = '💡'
   /** Colour of the page and its ink: `default`, `yellow`, `pink`, `orange`, `green`, `blue`, `violet`, `red`, `teal`, `mint`, `lavender` or `night`. The writer changes it through the paper picker. */
   @property({ attribute: 'paper-color', reflect: true }) paperColor: NotepadPaperColor = 'default'
   /**
@@ -551,6 +553,7 @@ export class Notepad extends LitElement {
   private readonly slotPresence = new SlotPresenceController(this, ['header', 'actions'])
   /** The value the editor last produced, so writing it back (v-model) does not reset the page. */
   private serialized = ''
+  @state() private emptyMemoTitle = false
   private dirty = false
   private changedSinceFocus = false
   private customValidityMessage = ''
@@ -578,7 +581,9 @@ export class Notepad extends LitElement {
   get text(): string {
     const doc = this.view?.state.doc ?? fromMarkdown(this.value)
     const lines: string[] = []
-    doc.forEach((block) => lines.push(block.textContent))
+    doc.forEach((block, _offset, index) => {
+      if (index || !this.isEmptyMemoTitle(doc)) lines.push(block.textContent)
+    })
     return lines.join('\n')
   }
 
@@ -794,7 +799,7 @@ export class Notepad extends LitElement {
   protected override willUpdate(changed: PropertyValues<this>) {
     // When no explicit ruling was picked, reflect the new pad's default along with the pad itself.
     if (changed.has('pad') && !this.chosenPaper && this.hasUpdated) {
-      this.requestUpdate('paper', changed.get('pad') === 'memo' ? 'blank' : 'lined')
+      this.requestUpdate('paper', defaultPaperForPad(changed.get('pad') as NotepadPad))
     }
   }
 
@@ -886,14 +891,15 @@ export class Notepad extends LitElement {
         clipboardTextParser: (text) => this.parsePastedText(text),
         clipboardTextSerializer: (slice) => {
           try {
-            return toMarkdown(schema.nodes.doc.create(null, slice.content))
+            const doc = schema.nodes.doc.create(null, slice.content)
+            return this.emptyMemoTitle && this.view!.state.selection.from <= 1 ? this.serializePage(doc) : toMarkdown(doc)
           } catch {
             return slice.content.textBetween(0, slice.content.size, '\n')
           }
         },
       },
     )
-    this.serialized = toMarkdown(this.view.state.doc)
+    this.serialized = this.serializePage(this.view.state.doc)
     this.appliedSurfaceAttributes = JSON.stringify(this.surfaceAttributes())
     if (getComputedStyle(this.surface).fontFamily.includes(NOTEPAD_FONT_FAMILY)) void loadNotepadFont()
     this.syncFormState()
@@ -920,8 +926,16 @@ export class Notepad extends LitElement {
     if (changed.has('imageResolver') && changed.get('imageResolver') !== undefined) for (const image of this.imageViews) image.reload()
     if (changed.has('value') && this.value !== this.serialized) {
       view.updateState(this.createState(this.value))
+      this.emptyMemoTitle = this.isEmptyMemoTitle(view.state.doc)
       this.serialized = this.value
       this.emitFormat()
+    }
+    // A blank, uncommitted title belongs only to a memo without a slotted header. Remove its editing line
+    // when the pad or header changes, preserving the text that was there before.
+    if (this.emptyMemoTitle && !this.hasMemoTitleBar && view.state.doc.firstChild?.type === schema.nodes.heading && !view.state.doc.firstChild.content.size) {
+      const first = view.state.doc.firstChild
+      const tr = view.state.doc.childCount === 1 ? view.state.tr.setNodeMarkup(0, schema.nodes.line) : view.state.tr.delete(0, first.nodeSize)
+      view.dispatch(tr.setMeta('addToHistory', false))
     }
     const surfaceInputs = ['label', 'ariaLabel', 'placeholder', 'disabled', 'readOnly', 'required', 'error', 'errorText', 'disabledByForm']
     const surfaceAttributes = JSON.stringify(this.surfaceAttributes())
@@ -943,6 +957,35 @@ export class Notepad extends LitElement {
     const label = this.msg.t('done')
     for (const box of this.surface.querySelectorAll('.task > .box')) box.setAttribute('aria-label', label)
     for (const image of this.imageViews) image.localize()
+  }
+
+  private get hasMemoTitleBar(): boolean {
+    return this.pad === 'memo' && !this.slotPresence.has('header')
+  }
+
+  private isEmptyMemoTitle(doc: ProseNode): boolean {
+    return this.hasMemoTitleBar && doc.firstChild?.type === schema.nodes.heading && doc.firstChild.content.size === 0
+  }
+
+  /** The empty editable title is UI only. It must not turn a blank memo into a written note. */
+  private serializePage(doc: ProseNode): string {
+    if (!this.isEmptyMemoTitle(doc)) return toMarkdown(doc)
+    return doc.childCount === 1 ? '' : toMarkdown(doc.copy(doc.content.cut(doc.firstChild!.nodeSize)))
+  }
+
+  /** Clicking the title bar puts the caret in a heading without requiring a Markdown shortcut. */
+  private editMemoTitle(): void {
+    const view = this.view
+    if (!view || !this.editable || !this.hasMemoTitleBar) return
+    const { doc } = view.state
+    const first = doc.firstChild
+    const tr = view.state.tr
+    if (first?.type !== schema.nodes.heading) {
+      if (doc.childCount === 1 && first?.type === schema.nodes.line && !first.content.size) tr.setNodeMarkup(0, schema.nodes.heading)
+      else tr.insert(0, schema.nodes.heading.create())
+    }
+    view.dispatch(tr.setSelection(TextSelection.create(tr.doc, 1)).setMeta('addToHistory', false))
+    view.focus()
   }
 
   private createState(markdown: string) {
@@ -1007,6 +1050,11 @@ export class Notepad extends LitElement {
       props: {
         decorations: (state) => {
           const first = state.doc.firstChild
+          if (this.isEmptyMemoTitle(state.doc)) {
+            return DecorationSet.create(state.doc, [
+              Decoration.node(0, first!.nodeSize, { class: 'placeholder memo-title-placeholder', 'data-placeholder': this.msg.t('memoTitle') }),
+            ])
+          }
           if (first?.type !== line || !this.placeholder || state.doc.childCount !== 1 || first.content.size > 0) return null
           return DecorationSet.create(state.doc, [Decoration.node(0, first.nodeSize, { class: 'placeholder', 'data-placeholder': this.placeholder })])
         },
@@ -1066,6 +1114,8 @@ export class Notepad extends LitElement {
       part: 'writing',
       role: 'textbox',
       'aria-multiline': 'true',
+      autocorrect: 'off',
+      spellcheck: 'false',
       translate: 'no',
     }
     const name = this.label || this.ariaLabel || this.field.label
@@ -1100,7 +1150,8 @@ export class Notepad extends LitElement {
       closeHistory(tr)
     view.updateState(view.state.apply(tr))
     if (tr.docChanged) {
-      const markdown = toMarkdown(view.state.doc)
+      this.emptyMemoTitle = this.isEmptyMemoTitle(view.state.doc)
+      const markdown = this.serializePage(view.state.doc)
       if (markdown !== this.serialized) {
         this.serialized = markdown
         this.value = markdown
@@ -1141,6 +1192,7 @@ export class Notepad extends LitElement {
     view.state.doc.forEach((_child, offset, index) => {
       if (offset === pos) line = index
     })
+    if (this.isEmptyMemoTitle(view.state.doc)) line--
     this.dispatchEvent(new CustomEvent<NotepadCheckChangeEventDetail>('check-change', { detail: { line, checked, text: node.textContent } }))
   }
 
@@ -1166,9 +1218,10 @@ export class Notepad extends LitElement {
       const head = view.posAtDOM(dom.focusNode, dom.focusOffset)
       const { selection } = view.state
       if (selection.anchor === anchor && selection.head === head) return
-      view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, anchor, head)))
+      const next = TextSelection.between(view.state.doc.resolve(anchor), view.state.doc.resolve(head))
+      if (!view.state.selection.eq(next)) view.dispatch(view.state.tr.setSelection(next))
     } catch {
-      // A position inside a checkbox or between nodes has no text selection; keep ProseMirror's own.
+      // A stale DOM position may no longer correspond to the current document; keep the editor’s selection.
     }
   }
 
@@ -1469,10 +1522,13 @@ export class Notepad extends LitElement {
   }
 
   private choosePaper(choice: Partial<NotepadPaperChangeEventDetail>) {
-    const { pad = this.pad, paper = this.paper, paperColor = this.paperColor, paperIcon = this.paperIcon } = choice
+    const { pad = this.pad, paperColor = this.paperColor, paperIcon = this.paperIcon } = choice
+    // The picker changes the preset's default ruling along with its binding. A different ruling chosen by the
+    // writer (such as grid or dot grid) stays selected. Apps may reflect the old pad's default as an explicit paper.
+    const paper = choice.paper ?? (pad !== this.pad && this.paper === defaultPaperForPad(this.pad) ? defaultPaperForPad(pad) : this.paper)
     if (pad === this.pad && paper === this.paper && paperColor === this.paperColor && paperIcon === this.paperIcon) return
     this.pad = pad
-    if (choice.paper) this.paper = paper
+    if (choice.paper || paper !== this.paper) this.paper = paper
     this.paperIcon = paperIcon
     this.paperColor = paperColor
     this.dispatchEvent(
@@ -1754,7 +1810,8 @@ export class Notepad extends LitElement {
     const hasEmphasis = ['bold', 'italic', 'underline', 'strike'].some((mark) => allowed.has(mark as NotepadMark))
     const showError = this.showsErrorNote
     const colorVars = this.colorVars()
-    const memoTitle = this.pad === 'memo' && this.value?.startsWith('# ') && !this.slotPresence.has('header')
+    const memoTitle = this.hasMemoTitleBar
+    const memoHasHeading = memoTitle && (this.value?.startsWith('# ') || this.emptyMemoTitle)
     const paperButton = this.paperPicker
       ? html`<button
           class="paper-button"
@@ -1809,6 +1866,17 @@ export class Notepad extends LitElement {
                     ${this.paperIcon}
                   </button>`
                 : html`<span class="memo-icon" aria-hidden="true">${this.paperIcon}</span>`
+              : nothing
+          }
+          ${
+            memoTitle && !memoHasHeading
+              ? html`<div class="memo-empty-title">
+                  ${
+                    this.editable
+                      ? html`<button class="memo-title-button" type="button" @click=${this.editMemoTitle}><span>${this.msg.t('memoTitle')}</span></button>`
+                      : html`<span>${this.msg.t('memoTitle')}</span>`
+                  }
+                </div>`
               : nothing
           }
           <div class="top ${this.floatingControls ? 'floating' : ''} ${this.headerKeyboardFocus ? 'header-keyboard-focus' : ''}">

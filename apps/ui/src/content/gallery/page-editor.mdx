@@ -123,6 +123,24 @@ git tag v1.4.0
 "></c2-page-editor>
 ```
 
+```html tag=MdxCodeBlock,label=Tables and sheets
+<c2-page-editor label="Project data" value="## Tasks
+
+| Task | Owner | Status |
+| --- | --- | --- |
+| Draft | Ana | Done |
+| Review | Sam | Open |
+
+## Budget
+
+&lt;!-- table: sheet --&gt;
+| Item | Amount |
+| --- | ---: |
+| Materials | 40 |
+| Delivery | 12 |
+| Total | =SUM(B1:B2) |"></c2-page-editor>
+```
+
 </GalleryGrid>
 
 ## Slots

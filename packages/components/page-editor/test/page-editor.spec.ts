@@ -1,4 +1,4 @@
-import { test, expect, watch, accessible, selectBack } from '../../../../tests/component-fixture'
+import { test, expect, watch, accessible, selectBack, props } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
 
 const page$ = (page: Page) => page.getByRole('textbox', { name: 'Notes' })
@@ -41,10 +41,32 @@ const answer = 42
 
 Read the [guide](https://example.com/guide).`
 
+test('a whole-editor DOM selection is valid when a key arrives before selectionchange', async ({ page, renderScenario }) => {
+  const warnings: string[] = []
+  page.on('console', (message) => {
+    if (message.text().includes('TextSelection endpoint not pointing into a node with inline content')) warnings.push(message.text())
+  })
+  await renderScenario('<c2-page-editor label="Notes" value="First line&#10;&#10;Second line"></c2-page-editor>')
+  const editor = page$(page)
+  await editor.click()
+  await editor.evaluate((element) => {
+    const root = element.getRootNode() as ShadowRoot & { getSelection?: () => Selection | null }
+    const selection = root.getSelection?.() ?? document.getSelection()!
+    // A native whole-editor selection can end directly on the document's DOM element.
+    selection.setBaseAndExtent(element, 0, element, element.childNodes.length)
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', code: 'ShiftLeft', bubbles: true, cancelable: true }))
+  })
+  await page.keyboard.type('Replacement')
+  await expect(host(page)).toHaveJSProperty('value', 'Replacement')
+  expect(warnings).toEqual([])
+})
+
 test('renders every block from Markdown and writes the same Markdown back', async ({ page, renderScenario }) => {
   await renderScenario(`<c2-page-editor label="Notes"></c2-page-editor>`)
   await host(page).evaluate((element, value) => ((element as HTMLElement & { value: string }).value = value), SAMPLE)
   const content = page$(page)
+  await expect(content).toHaveAttribute('autocorrect', 'off')
+  await expect(content).toHaveAttribute('spellcheck', 'false')
   await expect(content.locator('h1')).toHaveText('Launch plan')
   await expect(content.locator('strong')).toHaveText('new table')
   await expect(content.locator('span[data-color="red"]')).toHaveText('Friday')
@@ -287,6 +309,26 @@ test('pasting Markdown or HTML keeps its structure, and a link pasted over text 
   await expect(content.locator('a')).toHaveText('words')
 })
 
+test('pasting a link before selectionchange arrives applies it to the whole selected text', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-page-editor label="Notes" value="words"></c2-page-editor>')
+  const content = page$(page)
+  await content.click()
+  await page.keyboard.press('End')
+  await content.evaluate((element) => {
+    const root = element.getRootNode() as ShadowRoot & { getSelection?: () => Selection | null }
+    const selection = root.getSelection?.() ?? document.getSelection()!
+    const text = element.querySelector('p')!.firstChild!
+    selection.setBaseAndExtent(text, text.textContent!.length, text, 0)
+    const transfer = new DataTransfer()
+    transfer.setData('text/plain', 'https://example.com')
+    const event = new ClipboardEvent('paste', { bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'clipboardData', { value: transfer })
+    element.dispatchEvent(event)
+  })
+  await expect(content.locator('a')).toHaveText('words')
+  await expect(host(page)).toHaveJSProperty('value', '[words](https://example.com)')
+})
+
 test("a web page's lines pasted as one paragraph of <br>s become lines of their own, so a heading takes one, and - lines a list", async ({
   page,
   renderScenario,
@@ -357,7 +399,7 @@ const TABLE = `Before
 
 After`
 
-test('a pipe table is a spreadsheet whose edits are written back as a pipe table', async ({ page, renderScenario }) => {
+test('a legacy formula table opens as a sheet and edits are written back as a marked pipe table', async ({ page, renderScenario }) => {
   await renderScenario(`<c2-page-editor label="Notes"></c2-page-editor>`)
   const editor = host(page)
   await editor.evaluate((element, value) => ((element as HTMLElement & { value: string }).value = value), TABLE)
@@ -376,7 +418,10 @@ test('a pipe table is a spreadsheet whose edits are written back as a pipe table
   await page.keyboard.press('Enter')
   await expect(cell(page, 'B2')).toHaveText('500')
   await expect(editor).toHaveAttribute('data-events', '[null]')
-  await expect(editor).toHaveJSProperty('value', TABLE.replace('| 450 |', '| 500 |'))
+  await expect(editor).toHaveJSProperty(
+    'value',
+    TABLE.replace('<!-- table: formula-bar -->', '<!-- table: sheet formula-bar -->').replace('| 450 |', '| 500 |'),
+  )
 
   // Double-clicking a column header renames the column, which is the header row of the value.
   await columnHeader(page, 1).dblclick()
@@ -384,7 +429,113 @@ test('a pipe table is a spreadsheet whose edits are written back as a pipe table
   await page.keyboard.press('ControlOrMeta+A')
   await page.keyboard.type('Price')
   await page.keyboard.press('Enter')
-  await expect(editor).toHaveJSProperty('value', TABLE.replace('| 450 |', '| 500 |').replace('| Item | Cost |', '| Item | Price |'))
+  await expect(editor).toHaveJSProperty(
+    'value',
+    TABLE.replace('<!-- table: formula-bar -->', '<!-- table: sheet formula-bar -->')
+      .replace('| 450 |', '| 500 |')
+      .replace('| Item | Cost |', '| Item | Price |'),
+  )
+})
+
+test('resized table columns persist in Markdown, including after reload and column changes', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-page-editor label="Notes" style="width: 700px"></c2-page-editor>')
+  const editor = host(page)
+  await props(editor, { value: TABLE })
+  const first = columnHeader(page, 0)
+  await expect(first).toContainText('Item')
+  const initial = Math.round((await first.boundingBox())!.width)
+  const handle = (await first.locator('[part="resizer"]').boundingBox())!
+  const x = handle.x + handle.width / 2
+  const y = handle.y + handle.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 80, y, { steps: 6 })
+  await page.mouse.up()
+  const preferred = initial + 80
+  await expect.poll(async () => Math.round((await first.boundingBox())!.width)).toBe(preferred)
+  const saved = TABLE.replace('<!-- table: formula-bar -->', `<!-- table: sheet formula-bar widths=${preferred},0 -->`)
+  await expect(editor).toHaveJSProperty('value', saved)
+
+  await props(editor, { value: 'Another page' })
+  await expect(grid(page)).toHaveCount(0)
+  await props(editor, { value: saved })
+  await expect.poll(async () => Math.round((await first.boundingBox())!.width)).toBe(preferred)
+  await expect(cell(page, 'B2')).toHaveText('450')
+
+  // Inserting before a resized column moves its preferred width with its contents; removing the new column restores it.
+  await cell(page, 'A1').click({ button: 'right' })
+  await menuItem(page, 'column-left').click()
+  await expect(columnHeader(page, 1)).toContainText('Item')
+  await expect.poll(async () => Math.round((await columnHeader(page, 1).boundingBox())!.width)).toBe(preferred)
+  await expect.poll(() => editor.evaluate((element: HTMLElement & { value: string }) => element.value)).toContain(`widths=0,${preferred},0`)
+  await cell(page, 'A1').click({ button: 'right' })
+  await menuItem(page, 'delete-columns').click()
+  await expect(first).toContainText('Item')
+  await expect(editor).toHaveJSProperty('value', saved)
+
+  // Double-click fitting is saved by the same resize event.
+  await columnHeader(page, 1).locator('[part="resizer"]').dblclick()
+  const fitted = Math.round((await columnHeader(page, 1).boundingBox())!.width)
+  await expect(editor).toHaveJSProperty('value', saved.replace(`widths=${preferred},0`, `widths=${preferred},${fitted}`))
+})
+
+test('Markdown paste makes a plain table, while a sheet is an explicit block', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-page-editor label="Notes"></c2-page-editor>`)
+  const editor = host(page)
+  const content = page$(page)
+  await content.click()
+  const markdown = '| Item | Value |\n| --- | --- |\n| 001 | =SUM(A1:A1) |\n| TRUE | FALSE |'
+  await paste(page, { 'text/plain': markdown })
+  await expect(columnHeader(page, 0)).toHaveText('Item')
+  await expect(page.locator('c2-page-editor .column-letter, c2-page-editor .row-header')).toHaveCount(0)
+  await expect(cell(page, 'A1')).toHaveText('001')
+  await expect(cell(page, 'B1')).toHaveText('=SUM(A1:A1)')
+  await cell(page, 'A1').click()
+  await page.keyboard.type('0010')
+  await page.keyboard.press('Enter')
+  await expect(cell(page, 'A2')).toHaveText('TRUE')
+  await expect(cell(page, 'B2')).toHaveText('FALSE')
+  await expect.poll(() => editor.evaluate((element: HTMLElement & { value: string }) => element.value)).toContain('| TRUE | FALSE |')
+  await cell(page, 'A1').click()
+  await page.keyboard.type('001')
+  await page.keyboard.press('Enter')
+  await expect(editor).toHaveJSProperty('value', `<!-- table: plain -->\n${markdown}`)
+  await cell(page, 'B1').click({ button: 'right' })
+  await expect(menuItem(page, 'formula-bar')).toHaveCount(0)
+  await menuItem(page, 'convert-table').click()
+  await expect(columnHeader(page, 0)).toHaveText(/A\s*Item/)
+  await expect(cell(page, 'B1')).toHaveText('1')
+  await expect(editor).toHaveJSProperty('value', `<!-- table: sheet -->\n${markdown}`)
+  await cell(page, 'B1').click({ button: 'right' })
+  await menuItem(page, 'convert-table').click()
+  await expect(cell(page, 'B1')).toHaveText('=SUM(A1:A1)')
+  await expect(editor).toHaveJSProperty('value', `<!-- table: plain -->\n${markdown}`)
+  await props(editor, { value: '' })
+  await props(editor, { value: `<!-- table: plain -->\n${markdown}` })
+  await expect(cell(page, 'A1')).toHaveText('001')
+  await expect(cell(page, 'B1')).toHaveText('=SUM(A1:A1)')
+  await props(editor, { value: '' })
+  await content.click()
+  await page.keyboard.type('/sheet')
+  await expect(slashMenu(page).getByRole('option').first()).toHaveText(/Sheet/)
+  await page.keyboard.press('Enter')
+  await expect(nameField(page)).toBeFocused()
+  await expect(page.locator('c2-page-editor .column-letter')).toHaveCount(3)
+  await expect(editor).toHaveJSProperty('value', '<!-- table: sheet -->\n|  |  |  |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |')
+})
+
+test('a formula-like literal with leading whitespace cannot turn a plain table into a sheet on reload', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-page-editor label="Notes" value="| Item | Value |&#10;| --- | --- |&#10;| Pen |  |"></c2-page-editor>`)
+  const editor = host(page)
+  await cell(page, 'B1').click()
+  await page.keyboard.type(' =1+1')
+  await page.keyboard.press('Enter')
+  const saved = await editor.evaluate((element: HTMLElement & { value: string }) => element.value)
+  expect(saved).toContain('<!-- table: plain -->')
+  await props(editor, { value: '' })
+  await props(editor, { value: saved })
+  await expect(cell(page, 'B1')).toHaveText('=1+1')
+  await expect(page.locator('c2-page-editor .column-letter')).toHaveCount(0)
 })
 
 test('the slash menu inserts a table that takes the keyboard, and the arrows and Escape leave it', async ({ page, renderScenario }) => {
@@ -430,18 +581,18 @@ test('the slash menu inserts a table that takes the keyboard, and the arrows and
   await expect(editor).toHaveJSProperty('value', 'Intro!')
 })
 
-test('the right-click menu and the buttons under a table change its rows, columns and options', async ({ page, renderScenario }) => {
-  await renderScenario(`<c2-page-editor label="Notes" value="| A | B |&#10;| --- | --- |&#10;| 1 | 2 |"></c2-page-editor>`)
+test('the right-click menu and the buttons under a sheet change its rows, columns and options', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-page-editor label="Notes" value="&lt;!-- table: sheet --&gt;&#10;| A | B |&#10;| --- | --- |&#10;| 1 | 2 |"></c2-page-editor>`)
   const editor = host(page)
   await expect(cell(page, 'A1')).toHaveText('1')
   await cell(page, 'A1').click({ button: 'right' })
   await menuItem(page, 'row-below').click()
-  await expect(editor).toHaveJSProperty('value', '| A | B |\n| --- | --- |\n| 1 | 2 |\n|  |  |')
+  await expect(editor).toHaveJSProperty('value', '<!-- table: sheet -->\n| A | B |\n| --- | --- |\n| 1 | 2 |\n|  |  |')
 
   await cell(page, 'B1').click({ button: 'right' })
   await menuItem(page, 'formula-bar').click()
   await expect(page.locator('c2-page-editor c2-spreadsheet .formula-input')).toBeVisible()
-  await expect(editor).toHaveJSProperty('value', '<!-- table: formula-bar -->\n| A | B |\n| --- | --- |\n| 1 | 2 |\n|  |  |')
+  await expect(editor).toHaveJSProperty('value', '<!-- table: sheet formula-bar -->\n| A | B |\n| --- | --- |\n| 1 | 2 |\n|  |  |')
 
   await cell(page, 'B1').click({ button: 'right' })
   await menuItem(page, 'delete-columns').click()
@@ -450,7 +601,7 @@ test('the right-click menu and the buttons under a table change its rows, column
   await expect(nameField(page)).toBeFocused()
   await page.keyboard.type('C')
   await page.keyboard.press('Enter')
-  await expect(editor).toHaveJSProperty('value', '<!-- table: formula-bar -->\n| A | C |\n| --- | --- |\n| 1 |  |\n|  |  |')
+  await expect(editor).toHaveJSProperty('value', '<!-- table: sheet formula-bar -->\n| A | C |\n| --- | --- |\n| 1 |  |\n|  |  |')
 
   await cell(page, 'A1').click({ button: 'right' })
   await menuItem(page, 'rename-column').click()
@@ -465,8 +616,10 @@ test('the right-click menu and the buttons under a table change its rows, column
   await expect(editor).toHaveJSProperty('value', '')
 })
 
-test('the right-click menu adds a total under the selected cells', async ({ page, renderScenario }) => {
-  await renderScenario(`<c2-page-editor label="Notes" value="| Item | Cost |&#10;| --- | --- |&#10;| Hotel | 2 |&#10;| Taxi | 3 |"></c2-page-editor>`)
+test('the right-click menu adds a total under the selected sheet cells', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-page-editor label="Notes" value="&lt;!-- table: sheet --&gt;&#10;| Item | Cost |&#10;| --- | --- |&#10;| Hotel | 2 |&#10;| Taxi | 3 |"></c2-page-editor>`,
+  )
   const editor = host(page)
   // One cell: nothing to total.
   await cell(page, 'B1').click({ button: 'right' })
@@ -477,7 +630,7 @@ test('the right-click menu adds a total under the selected cells', async ({ page
   await cell(page, 'B2').click({ button: 'right' })
   await menuItem(page, 'total').hover()
   await menuItem(page, 'total-SUM').click()
-  await expect(editor).toHaveJSProperty('value', '| Item | Cost |\n| --- | --- |\n| Hotel | 2 |\n| Taxi | 3 |\n|  | =SUM(B1:B2) |')
+  await expect(editor).toHaveJSProperty('value', '<!-- table: sheet -->\n| Item | Cost |\n| --- | --- |\n| Hotel | 2 |\n| Taxi | 3 |\n|  | =SUM(B1:B2) |')
   await expect(cell(page, 'B3')).toHaveText('5')
 })
 
@@ -597,7 +750,7 @@ test('cells pasted from a sheet make a table, and a single cell is pasted as tex
       '<google-sheets-html-origin><table><tbody><tr><td>Item</td><td>Qty</td></tr><tr><td>Pens</td><td>4</td></tr></tbody></table></google-sheets-html-origin>',
     'text/plain': 'Item\tQty\nPens\t4',
   })
-  await expect(columnHeader(page, 0)).toHaveText(/A\s*Item/)
+  await expect(columnHeader(page, 0)).toHaveText('Item')
   await expect(cell(page, 'A1')).toHaveText('Pens')
   await expect(editor).toHaveJSProperty('value', '| Item | Qty |\n| --- | --- |\n| Pens | 4 |')
 
