@@ -3,6 +3,22 @@
 All `@c2n/*` packages are versioned together. This file is generated from the commit history by
 `pnpm run changelog` — do not edit it by hand.
 
+## [1.0.44](https://github.com/code2nguyen/web-components/releases/tag/v1.0.44) — 2026-12-21
+
+### Breaking changes
+
+- **page-editor:** Distinguish document tables from sheets ([8b42c53](https://github.com/code2nguyen/web-components/commit/8b42c53))
+
+  setBlock('table') now inserts a literal text table. Use setBlock('sheet') for formula-capable blocks and add sheet to restricted blocks lists.
+
+### Features
+
+- **notepad:** Show editable memo titles and restore pad ruling ([b3d5e87](https://github.com/code2nguyen/web-components/commit/b3d5e87))
+
+### Fixes
+
+- **rich-text-editor:** Resolve DOM selection endpoints safely ([795d22d](https://github.com/code2nguyen/web-components/commit/795d22d))
+
 ## [1.0.43](https://github.com/code2nguyen/web-components/releases/tag/v1.0.43) — 2026-12-21
 
 ### Features

@@ -2,6 +2,46 @@
   "repository": "https://github.com/code2nguyen/web-components",
   "releases": [
     {
+      "version": "1.0.44",
+      "date": "2026-12-21",
+      "sections": [
+        {
+          "type": "breaking",
+          "title": "Breaking changes",
+          "items": [
+            {
+              "scopes": ["page-editor"],
+              "text": "Distinguish document tables from sheets",
+              "hash": "8b42c53",
+              "note": "setBlock('table') now inserts a literal text table. Use setBlock('sheet') for formula-capable blocks and add sheet to restricted blocks lists."
+            }
+          ]
+        },
+        {
+          "type": "feat",
+          "title": "Features",
+          "items": [
+            {
+              "scopes": ["notepad"],
+              "text": "Show editable memo titles and restore pad ruling",
+              "hash": "b3d5e87"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "title": "Fixes",
+          "items": [
+            {
+              "scopes": ["rich-text-editor"],
+              "text": "Resolve DOM selection endpoints safely",
+              "hash": "795d22d"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.0.43",
       "date": "2026-12-21",
       "sections": [
