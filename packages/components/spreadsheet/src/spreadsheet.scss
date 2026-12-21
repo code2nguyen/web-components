@@ -12,6 +12,10 @@
     border-radius: 8px,
     max-height: null,
     width: auto,
+    plain-table--border: none,
+    plain-table--border-radius: 0px,
+    plain-table__cell--border-right: none,
+    plain-table__header--font-weight: 600,
     grid__focus--outline: 2px solid rgba(2, 101, 220, 0.4),
     cell--width: 112px,
     cell--height: 32px,
@@ -124,6 +128,22 @@
   font-size: css.cssVar(font-size);
   border: css.cssVar(border);
   border-radius: css.cssVar(border-radius);
+}
+
+// A document table uses its named header and gentle horizontal rules, with no spreadsheet coordinates.
+.spreadsheet.plain-table {
+  border: css.cssVar(plain-table--border);
+  border-radius: css.cssVar(plain-table--border-radius);
+  .scroller {
+    scroll-padding-left: 0;
+  }
+  .cell,
+  .header {
+    border-right: css.cssVar(plain-table__cell--border-right);
+  }
+  .column-header {
+    font-weight: css.cssVar(plain-table__header--font-weight);
+  }
 }
 
 // --- Formula bar -------------------------------------------------------------------------------------------------

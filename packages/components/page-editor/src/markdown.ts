@@ -1,6 +1,19 @@
 import { Fragment, type Mark, type Node as ProseNode } from 'prosemirror-model'
 import { imageFromMarkdown, imageToMarkdown, pendingImages, type EditorImageAttrs } from '@c2n/core/image-helper.js'
-import { MAX_INDENT, isColor, listNumbers, safeHref, schema, squareRows, tableCellRef, type TableAlign, type TableAttrs, type TableCellStyle } from './schema'
+import {
+  MAX_INDENT,
+  isColor,
+  listNumbers,
+  safeHref,
+  schema,
+  squareRows,
+  readTableWidths,
+  hasTableFormula,
+  tableCellRef,
+  type TableAlign,
+  type TableAttrs,
+  type TableCellStyle,
+} from './schema'
 
 /**
  * The value is GitHub-flavoured Markdown, so it reads well as plain text and renders anywhere:
@@ -191,13 +204,21 @@ function readStyledCell(cell: string): { text: string; style?: TableCellStyle } 
 
 /**
  * A table as a GitHub pipe table, its first row the header. Cells keep their raw input, so a formula reads
- * `=SUM(B2:B4)`. The formula bar and the selection totals, which Markdown has no syntax for, go in a comment above it.
+ * `=SUM(B2:B4)`. The formula bar, selection totals and preferred column widths go in a comment above it.
  */
-function tableToMarkdown({ rows, align, formulaBar, summary, styles = {} }: TableAttrs): string {
+function tableToMarkdown({ rows, sheet, align, widths, formulaBar, summary, styles = {} }: TableAttrs): string {
   const square = squareRows(rows)
   const line = (row: string[], index = -1) =>
     `| ${row.map((text, column) => (index < 0 ? tableCell(text) : styledCell(text, styles[tableCellRef(index, column)]))).join(' | ')} |`
-  const options = [formulaBar && 'formula-bar', summary && 'summary'].filter(Boolean)
+  // Bare pipe tables are ordinary tables. A new sheet always has an explicit marker, and a literal table whose
+  // cells resemble old spreadsheet formulas carries a plain marker to keep them literal on reload.
+  const options = [
+    sheet && 'sheet',
+    !sheet && hasTableFormula(rows) && 'plain',
+    sheet && formulaBar && 'formula-bar',
+    sheet && summary && 'summary',
+    widths.length && `widths=${widths.map((width) => width ?? 0).join(',')}`,
+  ].filter(Boolean)
   const lines = options.length ? [`<!-- table: ${options.join(' ')} -->`] : []
   lines.push(line(square[0]), `| ${square[0].map((_, index) => DELIMITER[align[index] ?? ''] ?? '---').join(' | ')} |`)
   square.slice(1).forEach((row, index) => lines.push(line(row, index)))
@@ -540,7 +561,7 @@ export function tableFromText(text: string): string[][] | null {
 }
 
 /** Parses Markdown into a page. */
-export function fromMarkdown(markdown: string): ProseNode {
+export function fromMarkdown(markdown: string, legacySheets = true): ProseNode {
   const lines = (markdown ?? '').replace(/\r\n?/g, '\n').split('\n')
   const blocks: ProseNode[] = []
   /** Leading widths of the open list levels. */
@@ -589,8 +610,12 @@ export function fromMarkdown(markdown: string): ProseNode {
         blocks.push(
           schema.nodes.table.create({
             rows: squareRows(read),
+            sheet:
+              !flags.includes('plain') &&
+              (flags.includes('sheet') || flags.includes('formula-bar') || flags.includes('summary') || (legacySheets && hasTableFormula(read))),
             styles,
             align: align.some(Boolean) ? align : [],
+            widths: readTableWidths(flags.find((flag) => flag.startsWith('widths='))?.slice('widths='.length), head.length),
             formulaBar: flags.includes('formula-bar'),
             summary: flags.includes('summary'),
           }),

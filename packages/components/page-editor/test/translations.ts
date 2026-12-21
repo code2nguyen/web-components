@@ -29,7 +29,9 @@ const fr: typeof pageEditorMessages.en = {
   divider: 'Séparateur',
   dividerDescription: 'Séparer les sections',
   table: 'Tableau',
-  tableDescription: 'Lignes et colonnes, avec sommes et formules',
+  tableDescription: 'Lignes et colonnes simples',
+  sheet: 'Feuille de calcul',
+  sheetDescription: 'Feuille de calcul avec sommes et formules',
   image: 'Image',
   imageDescription: 'Une image, collée ou déposée',
   resizeImage: 'Faites glisser pour redimensionner, double-cliquez pour la taille d’origine (Alt+← et Alt+→ sur une image sélectionnée)',
@@ -109,6 +111,7 @@ const fr: typeof pageEditorMessages.en = {
   hintLeave: 'quitter le bloc',
 
   tableActions: 'Actions du tableau',
+  sheetActions: 'Actions de la feuille de calcul',
   newRow: 'Nouvelle ligne',
   newColumn: 'Nouvelle colonne',
   insertRowAbove: 'Insérer une ligne au-dessus',
@@ -133,6 +136,9 @@ const fr: typeof pageEditorMessages.en = {
   totalMin: 'Minimum',
   totalMax: 'Maximum',
   deleteTable: 'Supprimer le tableau',
+  deleteSheet: 'Supprimer la feuille de calcul',
+  convertToTable: 'Convertir en tableau',
+  convertToSheet: 'Convertir en feuille de calcul',
 }
 
 const vi: typeof pageEditorMessages.en = {
@@ -161,7 +167,9 @@ const vi: typeof pageEditorMessages.en = {
   divider: 'Đường phân cách',
   dividerDescription: 'Phân tách các phần',
   table: 'Bảng',
-  tableDescription: 'Hàng và cột, có tổng và công thức',
+  tableDescription: 'Hàng và cột đơn giản',
+  sheet: 'Bảng tính',
+  sheetDescription: 'Bảng tính có tổng và công thức',
   image: 'Hình ảnh',
   imageDescription: 'Một hình ảnh, dán hoặc thả vào',
   resizeImage: 'Kéo để đổi kích thước, nhấp đúp để về kích thước gốc (Alt+← và Alt+→ khi ảnh đang được chọn)',
@@ -241,6 +249,7 @@ const vi: typeof pageEditorMessages.en = {
   hintLeave: 'thoát khối',
 
   tableActions: 'Thao tác bảng',
+  sheetActions: 'Thao tác bảng tính',
   newRow: 'Thêm hàng',
   newColumn: 'Thêm cột',
   insertRowAbove: 'Chèn hàng phía trên',
@@ -265,6 +274,9 @@ const vi: typeof pageEditorMessages.en = {
   totalMin: 'Nhỏ nhất',
   totalMax: 'Lớn nhất',
   deleteTable: 'Xóa bảng',
+  deleteSheet: 'Xóa bảng tính',
+  convertToTable: 'Chuyển thành bảng',
+  convertToSheet: 'Chuyển thành bảng tính',
 }
 
 addTranslations({ fr: { 'page-editor': fr }, vi: { 'page-editor': vi } })
