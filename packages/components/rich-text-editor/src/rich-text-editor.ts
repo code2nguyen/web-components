@@ -1100,9 +1100,10 @@ export class RichTextEditor extends LitElement {
       const anchor = view.posAtDOM(dom.anchorNode, dom.anchorOffset)
       const head = view.posAtDOM(dom.focusNode, dom.focusOffset)
       if (view.state.selection.anchor === anchor && view.state.selection.head === head) return
-      view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, anchor, head)))
+      const next = TextSelection.between(view.state.doc.resolve(anchor), view.state.doc.resolve(head))
+      if (!view.state.selection.eq(next)) view.dispatch(view.state.tr.setSelection(next))
     } catch {
-      // A position inside a marker has no text selection; keep ProseMirror's own.
+      // A stale DOM position may no longer correspond to the current document; keep the editor’s selection.
     }
   }
 
