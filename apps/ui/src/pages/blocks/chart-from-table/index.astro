@@ -1,0 +1,28 @@
+---
+import BlockPage from '../../../components/BlockPage.astro'
+import ChartFromTablePreview from '../../../components/ChartFromTablePreview.astro'
+import { chartFromTable as block } from '../../../blocks/catalog'
+const base = import.meta.env.BASE_URL
+---
+
+<BlockPage {block} hint="ask about the dataset, aggregation and chart scope">
+  <ChartFromTablePreview />
+  <Fragment slot="connect">
+    <h3>3. Connect your data</h3>
+    <p>
+      Supply <code>initial</code> with your records, stable IDs, category and numeric value. Filter the table or choose records with its checkboxes, then change
+      the chart scope to compare the results.
+    </p>
+    <p>
+      The chart reads <code>getExportData()</code> with explicit column IDs. A remote data source can supply complete results through <code>exportRows</code>.
+      Adapt the pure aggregation and chart fields to the host application. The optional <code>onError</code> reports a failed read.
+    </p>
+    <p>
+      Built with <a href={base + '/components/table/'}>Table</a>, <a href={base + '/components/bar-chart/'}>Bar chart</a> and{' '}
+      <a href={base + '/components/select/'}>Select</a>.
+    </p>
+  </Fragment>
+</BlockPage>
+<script>
+  import '../../../blocks/chart-from-table/page'
+</script>

@@ -1,0 +1,6 @@
+---
+import { ChartFromTable } from './chart-from-table'
+interface Props { initial?: InstanceType<typeof ChartFromTable>['initial'] }
+const { initial } = Astro.props
+---
+<ChartFromTable client:load {...(initial ? { initial } : {})} />

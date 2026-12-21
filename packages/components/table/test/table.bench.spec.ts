@@ -9,7 +9,7 @@ import { test, expect, SMALL, HUGE } from './fixture'
  * as the new baseline once a change is understood.
  *
  * Each case reports the median of `REPEATS` runs, in milliseconds of table work: from the change through Lit's
- * render to the layout it forces, measured in the page so no driver round-trip is included.
+ * settled render (including follow-up updates) to the layout it forces, measured in the page so no driver round-trip is included.
  */
 const HERE = dirname(fileURLToPath(import.meta.url))
 const BASELINE = resolve(HERE, 'bench/baseline.json')

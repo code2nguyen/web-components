@@ -40,10 +40,12 @@ declare module 'vue' {
         'checkbox-selection'?: unknown
         sort?: unknown
         'multi-sort'?: unknown
+        'sort-cycle'?: unknown
         'animate-updates'?: unknown
         'update-duration'?: unknown
         'highlight-updates'?: unknown
         'update-highlight-field'?: unknown
+        'virtual-columns'?: unknown
         'row-height'?: unknown
         'virtual-threshold'?: unknown
         'block-size'?: unknown
@@ -52,11 +54,23 @@ declare module 'vue' {
         'summary-values'?: unknown
         'summary-scope'?: unknown
         'detail-height'?: unknown
+        'detail-auto-height'?: unknown
         'expanded-details'?: unknown
         'detail-label'?: unknown
         'bulk-select'?: unknown
         'selection-scope'?: unknown
+        'inline-filters'?: unknown
+        'search-columns'?: unknown
+        'advanced-filter'?: unknown
+        'filter-debounce'?: unknown
+        'column-state'?: unknown
+        'header-groups'?: unknown
+        'collapsed-header-groups'?: unknown
         onGroupToggle?: (event: EventOf<AllocationGrid, 'group-toggle'>) => void
+        onColumnStateChange?: (event: EventOf<AllocationGrid, 'column-state-change'>) => void
+        onStateChange?: (event: EventOf<AllocationGrid, 'state-change'>) => void
+        onRowsChange?: (event: EventOf<AllocationGrid, 'rows-change'>) => void
+        onFilterChange?: (event: EventOf<AllocationGrid, 'filter-change'>) => void
         onPageChange?: (event: EventOf<AllocationGrid, 'page-change'>) => void
         onRangeChange?: (event: EventOf<AllocationGrid, 'range-change'>) => void
         onSortChange?: (event: EventOf<AllocationGrid, 'sort-change'>) => void
@@ -67,8 +81,6 @@ declare module 'vue' {
         onSelectionChange?: (event: EventOf<AllocationGrid, 'selection-change'>) => void
         onColumnResize?: (event: EventOf<AllocationGrid, 'column-resize'>) => void
         onCellChange?: (event: EventOf<AllocationGrid, 'cell-change'>) => void
-        onFilterChange?: (event: EventOf<AllocationGrid, 'filter-change'>) => void
-        onRowsChange?: (event: EventOf<AllocationGrid, 'rows-change'>) => void
       }
     >
     'c2-flowsheet': DefineComponent<
@@ -87,10 +99,12 @@ declare module 'vue' {
         'checkbox-selection'?: unknown
         sort?: unknown
         'multi-sort'?: unknown
+        'sort-cycle'?: unknown
         'animate-updates'?: unknown
         'update-duration'?: unknown
         'highlight-updates'?: unknown
         'update-highlight-field'?: unknown
+        'virtual-columns'?: unknown
         'row-height'?: unknown
         'virtual-threshold'?: unknown
         'block-size'?: unknown
@@ -99,11 +113,23 @@ declare module 'vue' {
         'summary-values'?: unknown
         'summary-scope'?: unknown
         'detail-height'?: unknown
+        'detail-auto-height'?: unknown
         'expanded-details'?: unknown
         'detail-label'?: unknown
         'bulk-select'?: unknown
         'selection-scope'?: unknown
+        'inline-filters'?: unknown
+        'search-columns'?: unknown
+        'advanced-filter'?: unknown
+        'filter-debounce'?: unknown
+        'column-state'?: unknown
+        'header-groups'?: unknown
+        'collapsed-header-groups'?: unknown
         onGroupToggle?: (event: EventOf<Flowsheet, 'group-toggle'>) => void
+        onColumnStateChange?: (event: EventOf<Flowsheet, 'column-state-change'>) => void
+        onStateChange?: (event: EventOf<Flowsheet, 'state-change'>) => void
+        onRowsChange?: (event: EventOf<Flowsheet, 'rows-change'>) => void
+        onFilterChange?: (event: EventOf<Flowsheet, 'filter-change'>) => void
         onPageChange?: (event: EventOf<Flowsheet, 'page-change'>) => void
         onRangeChange?: (event: EventOf<Flowsheet, 'range-change'>) => void
         onSortChange?: (event: EventOf<Flowsheet, 'sort-change'>) => void
@@ -114,8 +140,6 @@ declare module 'vue' {
         onSelectionChange?: (event: EventOf<Flowsheet, 'selection-change'>) => void
         onColumnResize?: (event: EventOf<Flowsheet, 'column-resize'>) => void
         onCellChange?: (event: EventOf<Flowsheet, 'cell-change'>) => void
-        onFilterChange?: (event: EventOf<Flowsheet, 'filter-change'>) => void
-        onRowsChange?: (event: EventOf<Flowsheet, 'rows-change'>) => void
       }
     >
     'c2-group-table': DefineComponent<
@@ -131,10 +155,12 @@ declare module 'vue' {
         'checkbox-selection'?: unknown
         sort?: unknown
         'multi-sort'?: unknown
+        'sort-cycle'?: unknown
         'animate-updates'?: unknown
         'update-duration'?: unknown
         'highlight-updates'?: unknown
         'update-highlight-field'?: unknown
+        'virtual-columns'?: unknown
         'row-height'?: unknown
         'virtual-threshold'?: unknown
         'block-size'?: unknown
@@ -143,11 +169,23 @@ declare module 'vue' {
         'summary-values'?: unknown
         'summary-scope'?: unknown
         'detail-height'?: unknown
+        'detail-auto-height'?: unknown
         'expanded-details'?: unknown
         'detail-label'?: unknown
         'bulk-select'?: unknown
         'selection-scope'?: unknown
+        'inline-filters'?: unknown
+        'search-columns'?: unknown
+        'advanced-filter'?: unknown
+        'filter-debounce'?: unknown
+        'column-state'?: unknown
+        'header-groups'?: unknown
+        'collapsed-header-groups'?: unknown
         onGroupToggle?: (event: EventOf<GroupTable, 'group-toggle'>) => void
+        onColumnStateChange?: (event: EventOf<GroupTable, 'column-state-change'>) => void
+        onStateChange?: (event: EventOf<GroupTable, 'state-change'>) => void
+        onRowsChange?: (event: EventOf<GroupTable, 'rows-change'>) => void
+        onFilterChange?: (event: EventOf<GroupTable, 'filter-change'>) => void
         onPageChange?: (event: EventOf<GroupTable, 'page-change'>) => void
         onRangeChange?: (event: EventOf<GroupTable, 'range-change'>) => void
         onSortChange?: (event: EventOf<GroupTable, 'sort-change'>) => void
@@ -158,8 +196,6 @@ declare module 'vue' {
         onSelectionChange?: (event: EventOf<GroupTable, 'selection-change'>) => void
         onColumnResize?: (event: EventOf<GroupTable, 'column-resize'>) => void
         onCellChange?: (event: EventOf<GroupTable, 'cell-change'>) => void
-        onFilterChange?: (event: EventOf<GroupTable, 'filter-change'>) => void
-        onRowsChange?: (event: EventOf<GroupTable, 'rows-change'>) => void
       }
     >
     'c2-table': DefineComponent<
@@ -170,10 +206,12 @@ declare module 'vue' {
         'checkbox-selection'?: unknown
         sort?: unknown
         'multi-sort'?: unknown
+        'sort-cycle'?: unknown
         'animate-updates'?: unknown
         'update-duration'?: unknown
         'highlight-updates'?: unknown
         'update-highlight-field'?: unknown
+        'virtual-columns'?: unknown
         'row-height'?: unknown
         'virtual-threshold'?: unknown
         'block-size'?: unknown
@@ -182,10 +220,22 @@ declare module 'vue' {
         'summary-values'?: unknown
         'summary-scope'?: unknown
         'detail-height'?: unknown
+        'detail-auto-height'?: unknown
         'expanded-details'?: unknown
         'detail-label'?: unknown
         'bulk-select'?: unknown
         'selection-scope'?: unknown
+        'inline-filters'?: unknown
+        'search-columns'?: unknown
+        'advanced-filter'?: unknown
+        'filter-debounce'?: unknown
+        'column-state'?: unknown
+        'header-groups'?: unknown
+        'collapsed-header-groups'?: unknown
+        onColumnStateChange?: (event: EventOf<Table, 'column-state-change'>) => void
+        onStateChange?: (event: EventOf<Table, 'state-change'>) => void
+        onRowsChange?: (event: EventOf<Table, 'rows-change'>) => void
+        onFilterChange?: (event: EventOf<Table, 'filter-change'>) => void
         onPageChange?: (event: EventOf<Table, 'page-change'>) => void
         onRangeChange?: (event: EventOf<Table, 'range-change'>) => void
         onSortChange?: (event: EventOf<Table, 'sort-change'>) => void
@@ -196,14 +246,14 @@ declare module 'vue' {
         onSelectionChange?: (event: EventOf<Table, 'selection-change'>) => void
         onColumnResize?: (event: EventOf<Table, 'column-resize'>) => void
         onCellChange?: (event: EventOf<Table, 'cell-change'>) => void
-        onFilterChange?: (event: EventOf<Table, 'filter-change'>) => void
-        onRowsChange?: (event: EventOf<Table, 'rows-change'>) => void
       }
     >
     'c2-table-column': DefineComponent<
       C2Props<TableColumn> & {
         'column-id'?: unknown
         'min-width'?: unknown
+        'max-width'?: unknown
+        'sort-cycle'?: unknown
         'format-options'?: unknown
         'cell-class'?: unknown
         'cell-slot'?: unknown
@@ -212,6 +262,10 @@ declare module 'vue' {
         'summary-align'?: unknown
         'summary-span'?: unknown
         'group-column'?: unknown
+        'filter-type'?: unknown
+        'inline-filter'?: unknown
+        'header-group'?: unknown
+        'group-show'?: unknown
         'variance-threshold'?: unknown
         'reference-range'?: unknown
         'critical-range'?: unknown
@@ -229,10 +283,12 @@ declare module 'vue' {
         'checkbox-selection'?: unknown
         sort?: unknown
         'multi-sort'?: unknown
+        'sort-cycle'?: unknown
         'animate-updates'?: unknown
         'update-duration'?: unknown
         'highlight-updates'?: unknown
         'update-highlight-field'?: unknown
+        'virtual-columns'?: unknown
         'row-height'?: unknown
         'virtual-threshold'?: unknown
         'block-size'?: unknown
@@ -241,12 +297,24 @@ declare module 'vue' {
         'summary-values'?: unknown
         'summary-scope'?: unknown
         'detail-height'?: unknown
+        'detail-auto-height'?: unknown
         'expanded-details'?: unknown
         'detail-label'?: unknown
         'bulk-select'?: unknown
         'selection-scope'?: unknown
+        'inline-filters'?: unknown
+        'search-columns'?: unknown
+        'advanced-filter'?: unknown
+        'filter-debounce'?: unknown
+        'column-state'?: unknown
+        'header-groups'?: unknown
+        'collapsed-header-groups'?: unknown
         onRowToggle?: (event: EventOf<TreeTable, 'row-toggle'>) => void
         onChildrenError?: (event: EventOf<TreeTable, 'children-error'>) => void
+        onColumnStateChange?: (event: EventOf<TreeTable, 'column-state-change'>) => void
+        onStateChange?: (event: EventOf<TreeTable, 'state-change'>) => void
+        onRowsChange?: (event: EventOf<TreeTable, 'rows-change'>) => void
+        onFilterChange?: (event: EventOf<TreeTable, 'filter-change'>) => void
         onPageChange?: (event: EventOf<TreeTable, 'page-change'>) => void
         onRangeChange?: (event: EventOf<TreeTable, 'range-change'>) => void
         onSortChange?: (event: EventOf<TreeTable, 'sort-change'>) => void
@@ -257,8 +325,6 @@ declare module 'vue' {
         onSelectionChange?: (event: EventOf<TreeTable, 'selection-change'>) => void
         onColumnResize?: (event: EventOf<TreeTable, 'column-resize'>) => void
         onCellChange?: (event: EventOf<TreeTable, 'cell-change'>) => void
-        onFilterChange?: (event: EventOf<TreeTable, 'filter-change'>) => void
-        onRowsChange?: (event: EventOf<TreeTable, 'rows-change'>) => void
       }
     >
   }

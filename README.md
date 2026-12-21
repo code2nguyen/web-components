@@ -141,12 +141,13 @@ pnpm run ui                                    # build everything, start the doc
 pnpm run ui:dev                                # start the docs site using existing builds
 pnpm --dir packages/components/button run dev     # work on one component
 pnpm test                                      # browser tests for changed components
+pnpm benchmark --component table               # compare C2N Table and AG Grid
 pnpm run generate                              # scaffold a new component
 ```
 
 The docs site opens at [http://localhost:4321/web-components/](http://localhost:4321/web-components/). If port 4321 is busy, use the URL Astro prints in the terminal.
 
-More in [`tests/README.md`](tests/README.md) and [`CLAUDE.md`](CLAUDE.md).
+More in [`tests/README.md`](tests/README.md), [`benchmarks/README.md`](benchmarks/README.md) and [`CLAUDE.md`](CLAUDE.md).
 
 ## License
 

@@ -55,7 +55,7 @@ function rowElements(): Element[] {
 async function timed(action: () => void): Promise<number> {
   const start = performance.now()
   action()
-  await table.updateComplete
+  await settle()
   void viewport().offsetHeight
   return performance.now() - start
 }
@@ -112,11 +112,9 @@ const api: TableBenchApi = {
     await customElements.whenDefined('c2-table')
     if (options.rowPart) table.rowPart = ({ rowIndex }) => (rowIndex % 3 === 0 ? 'row-flagged' : undefined)
     table.rows = rows
-    await table.updateComplete
-    void viewport().offsetHeight
-    const ms = performance.now() - start
     await settle()
-    return ms
+    void viewport().offsetHeight
+    return performance.now() - start
   },
 
   async patch(index) {

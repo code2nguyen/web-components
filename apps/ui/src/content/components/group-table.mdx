@@ -110,9 +110,46 @@ into `expandedGroups`, so it can be stored and handed back. `group-toggle` repor
 its rows and aggregates. A group's checkbox selects the rows under it (the selection still holds row keys only),
 and ←/→ on a group's first cell close, open and climb the tree.
 
+### Grouping controls
+
+Build grouping and aggregate controls in the `toolbar` slot with `c2-select` or `c2-menu`. Set `groupBy` to the chosen fields in order, and set each measure column's `summary` to its chosen aggregate. The group and table totals update together. When switching layouts, clear `expandedGroups` to use the new group's default expansion state.
+
+```typescript tag=CodeBlock
+table.groupBy = ['status', 'region']
+table.expandedGroups = undefined
+amountColumn.summary = 'avg'
+```
+
+The [group table gallery](/web-components/components/group-table/gallery) demonstrates both controls.
+
 The groups of the rows at the top of the view stay under the header while their rows scroll. Pages count display
 lines, so a closed group takes one line, and a page that starts inside a group repeats that group's headers above
-its first line. Grouping is done on the client: with a `dataSource` the table only holds the rows it fetched, so it
-ignores `group-by` and says so in the console. Style a group with `--c2-table__group-row--*`,
+its first line. For an ordinary `dataSource`, grouping requires the optional `getGroups()` method described below. Style a group with `--c2-table__group-row--*`,
 `--c2-table__group-band--background`, `--c2-table__group--indent`, `--c2-table__group-toggle--*` and
 `--c2-table__group-count--*`, or with the `group-row`, `group-cell`, `group-label` and `group-count` parts.
+
+
+### Server grouping
+
+Implement `dataSource.getGroups(request)` alongside `getRows(request)` to delegate grouping, aggregate calculation, sorting and filtering to the source. `getGroups` receives the ordered `groupBy` fields and `aggregates` (column ID, field and operation), plus the same sort, filters, search and advanced filter as `getRows`. Its abort signal is triggered when a new query supersedes it.
+
+Return the complete group **metadata** for that query, including nested `children`, the record `total`, optional grand `summary`, and each group's stable `key`, `field`, `value`, global `start`, `count`, `selectableCount` and `summary` keyed by column ID. Sibling ranges must partition their parent, and top-level ranges must partition the total. The metadata must match the depth-first record order returned by `getRows`; records themselves are fetched only in visible blocks. The pager counts display lines including group headers. Group counts and summary values remain authoritative before records are loaded.
+
+```typescript tag=CodeBlock
+const source: TableDataSource = {
+  async getGroups({ signal, ...query }) {
+    return fetchGroupedMetadata(query, signal)
+  },
+  async getRows(request) {
+    return fetchOrderedRecords(request)
+  },
+  async exportRows(request) {
+    return fetchExportRecords(request)
+  },
+}
+table.dataSource = source
+```
+
+For remote selection, set a stable `row-key` or `getRowKey`. The server can return a complete `selectableKeys` list on a group descriptor to enable whole-group selection, including unloaded rows. A parent can also derive its keys from complete child lists. When full membership is unavailable, the group checkbox is disabled. Return a block's `selectableKeys` in `getRows` when eligibility varies and metadata omits the keys. A custom client `isRowSelectable` restricts selection to known loaded eligible rows. Select-all uses complete eligible keys when supplied for the hierarchy, or the loaded eligible keys otherwise, and reports explicit row selection. `getGroups()` and `group-toggle` expose the loaded `rows`, authoritative `count`, `selectableCount`, `complete` and `summary`. Use `exportRows` for a complete filtered or selected export containing unloaded records. An unpaginated grouped `page` export includes expanded data rows only. When any are unloaded, the table requests a full `filtered` export in the same record order as `getRows` and selects the expanded ranges.
+
+The [server grouping gallery](/web-components/components/group-table/gallery) demonstrates server counts, subtotals, pagination, search and whole-group selection with a simulated asynchronous source.

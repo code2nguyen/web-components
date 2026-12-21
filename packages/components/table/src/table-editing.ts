@@ -171,6 +171,15 @@ export class TableEditing {
     return this.host.table
   }
 
+  /** Reordering keeps the edit on its logical column; removing that column ends the edit. */
+  columnsChanged(columns: TableColumnConfig[]) {
+    const active = this.#active
+    if (!active) return
+    const index = columns.findIndex((column) => columnId(column) === active.column)
+    if (index < 0) this.#active = undefined
+    else active.columnIndex = index
+  }
+
   /** The display lines of the page on show, end exclusive. */
   #lines(): [number, number] {
     const table = this.#table
@@ -186,7 +195,7 @@ export class TableEditing {
     }
     for (const node of path) {
       if (!(node instanceof HTMLElement) || !node.matches('.row--body > .cell')) continue
-      const line = Number(node.parentElement?.getAttribute('aria-rowindex')) - 2
+      const line = Number(node.parentElement?.dataset.line)
       void this.begin(line, Number(node.getAttribute('aria-colindex')) - 1, 'edit')
       return
     }
@@ -555,7 +564,7 @@ export class TableEditing {
         row = {}
         cells.forEach((text, step) => {
           const column = columns[columnIndex + step]
-          if (!column?.field || !(column.editor || column.renderEditor)) return
+          if (!column?.field || column.valueGetter || !(column.editor || column.renderEditor)) return
           const next = this.#change(row!, column, this.#parse(column, text, row!))
           if (next) row = next
         })
@@ -664,7 +673,7 @@ export class TableEditing {
   #check(row: TableRow): Map<string, string> {
     const found = new Map<string, string>()
     for (const column of this.host.columns()) {
-      if (!column.editor && !column.renderEditor && !column.validate) continue
+      if (column.valueGetter || (!column.editor && !column.renderEditor && !column.validate)) continue
       const message = this.#messageFor(column, row)
       if (message) found.set(columnId(column), message)
     }

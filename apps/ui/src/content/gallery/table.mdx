@@ -318,6 +318,165 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 
 `filterable` on a column (or on the table, for every column) puts a funnel in its header. It opens a `c2-facet-list` of the column's values with their counts (the rows the other filters let through), searchable, each value included, excluded or picked alone, with the two sorts and a way to clear. Alt+↓ opens it from the header. The filters live in `filters`, a JSON attribute too, so a filtered view can be written in markup and applies before the filter's code loads; `filter-change` reports each change, and a `dataSource` receives them in its request. `baseline` takes last period's rows, matched by `row-key`: a column with `compare="delta"` or `compare="percent"` shows each cell's change from it, and `variance-threshold` marks the cells that moved further than that share.
 
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Typed and inline filters
+<style>
+  .typed-orders { height: 330px; width: 100%; --c2-table__filter-input--height: 34px; --c2-table__inline-filter--height: 44px; }
+</style>
+<c2-table client:only="lit" class="typed-orders" aria-label="Orders with typed filters" filterable inline-filters row-key="id" rows='[{"id":"1","customer":"Pine & Co","status":"Overdue","created":"2026-12-18","amount":2310,"reviewed":false},{"id":"2","customer":"Lumen Health","status":"Open","created":"2026-12-19","amount":4120,"reviewed":true},{"id":"3","customer":"Halcyon","status":"Open","created":"2026-12-16","amount":620,"reviewed":false},{"id":"4","customer":"Kiwi Freight","status":"Overdue","created":"2026-12-14","amount":450,"reviewed":true},{"id":"5","customer":"Brio Labs","status":"Paid","created":"2026-12-12","amount":3100,"reviewed":true},{"id":"6","customer":"Arbor Studio","status":"Open","created":"2026-12-07","amount":2650,"reviewed":false}]'>
+  <c2-table-column field="id" header="No." filterable="false" width="48px"></c2-table-column>
+  <c2-table-column field="customer" filter-type="text" width="2fr" min-width="120"></c2-table-column>
+  <c2-table-column field="status" filter-type="set" width="104px"></c2-table-column>
+  <c2-table-column field="created" filter-type="date" format="date" width="130px"></c2-table-column>
+  <c2-table-column field="amount" filter-type="auto" format="currency" align="end" width="115px"></c2-table-column>
+  <c2-table-column field="reviewed" filter-type="boolean" width="116px"></c2-table-column>
+</c2-table>
+```
+
+```html tag=MdxCodeBlock,label=Advanced filters and search
+<style>
+  .advanced-orders { height: 340px; width: 100%; }
+  .filter-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+</style>
+<c2-table client:only="lit" class="advanced-orders" aria-label="Search and advanced order filters" data-table-example="advanced-filters" sortable filterable row-key="id" rows='[{"id":"1","name":"Ada Lovelace","status":"Open","amount":2300},{"id":"2","name":"Grace Hopper","status":"Paid","amount":4100},{"id":"3","name":"Alan Turing","status":"Overdue","amount":620},{"id":"4","name":"Katherine Johnson","status":"Open","amount":450},{"id":"5","name":"Radia Perlman","status":"Paid","amount":3100},{"id":"6","name":"Barbara Liskov","status":"Open","amount":2650}]'>
+  <div slot="toolbar" class="filter-toolbar">
+    <c2-search-field placeholder="Search orders" aria-label="Search orders" data-action="search"></c2-search-field>
+    <c2-button data-action="clear-filters">Clear filters</c2-button>
+    <c2-filter-builder fields='[{"id":"name","label":"Customer","type":"text"},{"id":"status","label":"Status","type":"enum","options":[{"value":"Open","label":"Open"},{"value":"Paid","label":"Paid"},{"value":"Overdue","label":"Overdue"}]},{"id":"amount","label":"Amount","type":"number"}]'></c2-filter-builder>
+    <div class="filter-chips" data-filter-chips></div>
+  </div>
+  <c2-table-column field="name" header="Customer" filter-type="text" width="2fr"></c2-table-column>
+  <c2-table-column field="status" filter-type="set" width="130px"></c2-table-column>
+  <c2-table-column field="amount" filter-type="number" format="currency" align="end" width="130px"></c2-table-column>
+</c2-table>
+```
+
+```html tag=MdxCodeBlock,label=Custom filter interfaces
+<style>
+  .custom-orders { height: 290px; width: 100%; }
+  .filter-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+</style>
+<c2-table client:only="lit" class="custom-orders" aria-label="Orders with custom filters" data-table-example="custom-filters" inline-filters sortable row-key="id" rows='[{"id":"1","customer":"Acme","status":"Open","amount":850},{"id":"2","customer":"Brío Labs","status":"Paid","amount":3100},{"id":"3","customer":"Kiwi Freight","status":"Overdue","amount":450},{"id":"4","customer":"Arbor Studio","status":"Open","amount":2650}]'>
+  <div slot="toolbar" class="filter-presets"><c2-button data-action="high-value">High-value orders</c2-button><c2-button data-action="clear-filters">Reset</c2-button></div>
+  <div slot="filter:status" class="filter-presets"><c2-button data-action="open-only">Open only</c2-button><c2-button data-action="paid-only">Paid only</c2-button><c2-button data-action="all-statuses">All</c2-button></div>
+  <c2-button slot="inline-filter:status" data-action="open-only">Open only</c2-button>
+  <c2-table-column field="customer" filter-type="text" width="2fr"></c2-table-column>
+  <c2-table-column field="status" filter-type="set" width="150px"></c2-table-column>
+  <c2-table-column field="amount" filter-type="number" format="currency" width="145px" align="end"></c2-table-column>
+</c2-table>
+```
+
+```html tag=MdxCodeBlock,label=Server-side filters and asynchronous values
+<style>
+  .remote-orders { height: 320px; width: 100%; }
+</style>
+<c2-table client:only="lit" class="remote-orders" aria-label="Server filtered orders" data-table-example="remote-filters" filterable inline-filters row-key="id" page-size="3">
+  <c2-search-field slot="toolbar" placeholder="Search remote records" aria-label="Search remote records" data-action="search"></c2-search-field>
+  <c2-pagination slot="footer" variant="compact" page-size="3"></c2-pagination>
+  <c2-table-column field="customer" filter-type="text" width="2fr" min-width="150"></c2-table-column>
+  <c2-table-column field="status" filter-type="set" width="130px"></c2-table-column>
+  <c2-table-column field="amount" filter-type="number" format="currency" width="135px" align="end"></c2-table-column>
+</c2-table>
+```
+
+```html tag=MdxCodeBlock,label=Column chooser and grouped headers
+<style>
+  .managed-orders { height: 320px; width: 100%; --c2-table__header-group--height: 34px; }
+  .column-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+<c2-table client:only="lit" class="managed-orders" aria-label="Orders with grouped sales columns" data-table-example="managed-columns" sortable reorderable row-key="id" header-groups='[{"id":"sales","label":"Sales","collapsible":true},{"id":"plan","label":"Plan vs actual","parent":"sales","collapsible":true}]' rows='[{"id":"1","customer":"Acme","actual":850,"budget":1000,"orders":2},{"id":"2","customer":"Brio Labs","actual":3100,"budget":2800,"orders":9},{"id":"3","customer":"Kiwi Freight","actual":450,"budget":700,"orders":3},{"id":"4","customer":"Arbor Studio","actual":2650,"budget":2400,"orders":5}]'>
+  <div slot="toolbar" class="column-actions">
+    <c2-menu keep-open aria-label="Columns" data-column-chooser>
+      <c2-button slot="trigger">Columns</c2-button>
+      <c2-menu-item type="checkbox" checked value="customer">Customer</c2-menu-item>
+      <c2-menu-item type="checkbox" checked value="actual">Actual</c2-menu-item>
+      <c2-menu-item type="checkbox" checked value="budget">Budget</c2-menu-item>
+      <c2-menu-item type="checkbox" checked value="orders">Orders</c2-menu-item>
+    </c2-menu>
+    <c2-menu aria-label="Column actions" data-column-actions>
+      <c2-button slot="trigger">Layout</c2-button>
+      <c2-menu-item value="pin">Pin Customer</c2-menu-item>
+      <c2-menu-item value="unpin">Unpin Customer</c2-menu-item>
+      <c2-menu-item value="move">Move Orders left</c2-menu-item>
+      <c2-menu-item value="fit">Fit contents</c2-menu-item>
+      <c2-menu-item value="viewport">Fit viewport</c2-menu-item>
+      <c2-menu-item value="reset">Reset columns</c2-menu-item>
+    </c2-menu>
+  </div>
+  <c2-table-column field="customer" pinned="start" width="2fr" min-width="140"></c2-table-column>
+  <c2-table-column field="actual" header-group="plan" format="currency" width="120px" align="end"></c2-table-column>
+  <c2-table-column field="budget" header-group="plan" format="currency" width="120px" align="end"></c2-table-column>
+  <c2-table-column field="orders" header-group="sales" width="110px" align="end"></c2-table-column>
+</c2-table>
+```
+
+```html tag=MdxCodeBlock,label=Sort cycles and eligible rows
+<style>
+  .eligible-orders { height: 270px; width: 100%; }
+</style>
+<c2-table client:only="lit" class="eligible-orders" data-table-example="eligible-rows" aria-label="Selectable orders" sortable sort-cycle="desc;asc" row-key="id" selection="multiple" checkbox-selection bulk-select page-size="3" rows='[{"id":"1","customer":"Acme","status":"Open","amount":650},{"id":"2","customer":"Brio Labs","status":"Locked","amount":350},{"id":"3","customer":"Kiwi Freight","status":"Open","amount":1250},{"id":"4","customer":"Arbor Studio","status":"Locked","amount":950},{"id":"5","customer":"Delta Works","status":"Open","amount":540}]'>
+  <c2-table-column field="customer" sort-cycle="asc;desc;none" width="2fr" min-width="140"></c2-table-column>
+  <c2-table-column field="status" sortable="false" width="120px"></c2-table-column>
+  <c2-table-column field="amount" format="currency" width="135px" align="end"></c2-table-column>
+  <c2-pagination slot="footer" variant="compact" page-size="3"></c2-pagination>
+</c2-table>
+```
+
+```html tag=MdxCodeBlock,label=Saved views and export
+<style>
+  .saved-orders { height: 330px; width: 100%; }
+  .view-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .view-status { font-size: 13px; }
+</style>
+<c2-table client:only="lit" class="saved-orders" aria-label="Saved order views" data-table-example="saved-views" sortable filterable reorderable row-key="id" selection="multiple" checkbox-selection page-size="3" rows='[{"id":"1","customer":"Acme","price":150,"quantity":4},{"id":"2","customer":"Brio Labs","price":85,"quantity":3},{"id":"3","customer":"Kiwi Freight","price":250,"quantity":5},{"id":"4","customer":"Arbor Studio","price":90,"quantity":2},{"id":"5","customer":"Delta Works","price":320,"quantity":3}]'>
+  <div slot="toolbar" class="view-actions">
+    <c2-menu aria-label="Saved views" data-view-menu>
+      <c2-button slot="trigger">Views</c2-button>
+      <c2-menu-item value="all">All orders</c2-menu-item>
+      <c2-menu-item value="high">High value orders</c2-menu-item>
+      <c2-menu-item value="save">Save current view</c2-menu-item>
+      <c2-menu-item value="restore">Restore saved view</c2-menu-item>
+      <c2-menu-item value="recreate">Recreate and restore</c2-menu-item>
+    </c2-menu>
+    <c2-menu aria-label="Export orders" data-export-menu>
+      <c2-button slot="trigger">Export</c2-button>
+      <c2-menu-item value="csv">Filtered CSV</c2-menu-item>
+      <c2-menu-item value="tsv">Filtered TSV</c2-menu-item>
+      <c2-menu-item value="selected">Selected rows CSV</c2-menu-item>
+    </c2-menu>
+    <span class="view-status" data-view-status role="status">All orders</span>
+  </div>
+  <c2-table-column field="customer" width="2fr" min-width="130"></c2-table-column>
+  <c2-table-column field="price" format="currency" width="105px" align="end"></c2-table-column>
+  <c2-table-column field="quantity" format="number" width="135px" align="end"></c2-table-column>
+  <c2-table-column column-id="total" header="Total" filter-type="number" format="currency" summary="sum" width="125px" align="end"></c2-table-column>
+  <c2-pagination slot="footer" variant="compact" page-size="3"></c2-pagination>
+</c2-table>
+```
+
+</GalleryGrid>
+
+The examples use the public methods from an application toolbar. The custom column's renderer is replaceable independently from the inline control.
+
+```ts tag=CodeBlock
+table.setSearch(query)
+table.setAdvancedFilter(builder.value)
+table.setColumnFilter('amount', { conditions: [{ operator: 'gte', type: 'number', value: 1000 }] })
+amountColumn.renderFilter = ({ apply, clear }) => html`
+  <c2-button @click=${() => apply({ conditions: [{ operator: 'gte', type: 'number', value: 1000 }] })}>High value</c2-button>
+  <c2-button @click=${clear}>All</c2-button>
+`
+// Match Brío Labs when the customer filter contains "brio".
+const normalize = (value: unknown) => String(value ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+customerColumn.filterPredicate = ({ value, condition }) =>
+  condition.operator === 'contains' ? normalize(value).includes(normalize(condition.value)) : undefined
+table.setColumnVisibility('budget', false)
+table.pinColumn('customer', 'start')
+table.autoSizeColumns('viewport')
+```
+
 <GalleryGrid min="560">
 
 ```html tag=MdxCodeBlock,label=Column filters
@@ -397,6 +556,45 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 ```
 
 </GalleryGrid>
+
+## Measured row heights
+
+Scroll through 1,000 service tickets with wrapped descriptions and content-sized details. The table measures the
+visible rows and maintains the scroll position as they resize. Use the toolbar to jump directly to a distant ticket.
+
+<GalleryGrid min="560">
+
+```html tag=MdxCodeBlock,label=Variable-height tickets
+<c2-table client:only="lit" data-table-example="variable-height" aria-label="Service tickets" row-key="id"
+  virtual="variable" wrap detail-height="120" detail-auto-height style="width:100%;height:440px">
+  <c2-button slot="toolbar" data-jump-ticket>Jump to ticket 750</c2-button>
+  <c2-table-column field="id" header="Ticket" width="120px" pinned="start"></c2-table-column>
+  <c2-table-column field="description" header="Description" width="2fr" min-width="180"></c2-table-column>
+  <c2-table-column field="status" width="100px"></c2-table-column>
+</c2-table>
+```
+
+</GalleryGrid>
+
+## Wide tables and row transactions
+
+Scroll across the weekly sales columns. The product and annual total remain pinned while `virtual-columns` limits
+the mounted body cells. Apply a feed update to replace one keyed product record, even after sorting the table.
+
+<GalleryGrid min="560">
+
+```html tag=MdxCodeBlock,label=Sales feed
+<c2-table client:only="lit" data-table-example="wide-transactions" aria-label="Weekly sales" row-key="id"
+  virtual-columns virtual="always" sortable selection="multiple" checkbox-selection style="width:100%;height:380px">
+  <c2-button slot="toolbar" data-feed-update>Apply feed update</c2-button>
+</c2-table>
+```
+
+</GalleryGrid>
+
+```js tag=CodeBlock
+table.applyRowTransaction({ update: [updatedProduct] })
+```
 
 ## Realtime updates
 

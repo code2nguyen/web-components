@@ -1,0 +1,75 @@
+name: Component benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      component:
+        description: Component suite
+        type: choice
+        options:
+          - table
+        default: table
+      suite:
+        description: Benchmark workload
+        type: choice
+        options:
+          - operations
+          - interactions
+        default: operations
+      scenarios:
+        description: Optional comma-separated scenario IDs (empty uses suite defaults)
+        type: string
+        default: ''
+      samples:
+        description: Measured repetitions per implementation and scenario
+        type: number
+        default: 3
+      cpu_rate:
+        description: Chromium renderer CPU slowdown (1 = normal, 4 = slower CPU profile)
+        type: number
+        default: 1
+
+permissions:
+  contents: read
+
+concurrency:
+  group: component-benchmark-${{ github.ref }}-${{ inputs.component }}-${{ inputs.suite }}
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Run measurements
+        env:
+          COMPONENT: ${{ inputs.component }}
+          SUITE: ${{ inputs.suite }}
+          SCENARIOS: ${{ inputs.scenarios }}
+          SAMPLES: ${{ inputs.samples }}
+          CPU_RATE: ${{ inputs.cpu_rate }}
+        run: |
+          args=(--component "$COMPONENT" --suite "$SUITE" --samples "$SAMPLES" --cpu-rate "$CPU_RATE" --output "benchmarks/results/latest/$COMPONENT/$SUITE")
+          if [[ -n "$SCENARIOS" ]]; then args+=(--scenario "$SCENARIOS"); fi
+          pnpm benchmark "${args[@]}"
+      - name: Publish job summary
+        if: success()
+        env:
+          COMPONENT: ${{ inputs.component }}
+          SUITE: ${{ inputs.suite }}
+        run: cat "benchmarks/results/latest/$COMPONENT/$SUITE/report.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-${{ inputs.component }}-${{ inputs.suite }}-${{ github.run_id }}
+          path: benchmarks/results/latest/${{ inputs.component }}/${{ inputs.suite }}/
+          retention-days: 90

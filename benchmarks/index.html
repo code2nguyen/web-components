@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Component benchmarks</title>
+  </head>
+  <body>
+    <header class="top">
+      <div class="shell"><strong>C2N Benchmarks</strong><span>Table comparison</span></div>
+    </header>
+    <main class="shell">
+      <h1>Data grid performance</h1>
+      <p class="intro">Compare C2N Table and AG Grid Community using the same deterministic data.</p>
+      <section class="controls" aria-label="Benchmark controls">
+        <div class="field">
+          <label for="scenario">Workload</label>
+          <c2-select id="scenario" aria-label="Workload" value="wide-10k" required></c2-select>
+        </div>
+        <c2-button id="run" aria-label="Run comparison">Run comparison</c2-button>
+        <p id="status" role="status">Choose a workload to compare.</p>
+      </section>
+      <div class="grids">
+        <section class="panel">
+          <div class="panel-heading">
+            <h2>C2N Table</h2>
+            <span>Workspace build</span>
+          </div>
+          <iframe title="C2N Table preview" id="c2-preview" src="./table/c2.html"></iframe>
+        </section>
+        <section class="panel">
+          <div class="panel-heading">
+            <h2>AG Grid</h2>
+            <span>Community 37.0.0</span>
+          </div>
+          <iframe title="AG Grid preview" id="ag-preview" src="./table/ag.html"></iframe>
+        </section>
+      </div>
+      <section class="panel results">
+        <div class="panel-heading">
+          <h2>Interactive results</h2>
+          <span id="results-profile">Choose a workload to compare</span>
+        </div>
+        <c2-table id="results" aria-label="Comparison results" row-key="metric"></c2-table>
+        <p>
+          These are single-run browser preview timings. Run <code>pnpm benchmark --component table</code> for isolated, repeated measurements of timing, CPU,
+          memory, DOM and production bundle sizes.
+        </p>
+      </section>
+      <section class="panel results">
+        <div class="panel-heading">
+          <h2>Recorded reference</h2>
+          <div class="reference-controls">
+            <span id="reference-profile">Loading reference…</span>
+            <c2-select id="reference-rate" aria-label="Reference CPU profile" value="1" required>
+              <c2-list-item value="1">Normal CPU</c2-list-item>
+              <c2-list-item value="4">4× CPU slowdown</c2-list-item>
+            </c2-select>
+          </div>
+        </div>
+        <c2-table id="reference" aria-label="Recorded CPU, memory, size and performance results" row-key="metric"></c2-table>
+        <p>Median of isolated Chromium runs. The reference changes with the workload. Browser RSS is an approximate process-group total.</p>
+      </section>
+      <section class="panel results">
+        <div class="panel-heading">
+          <h2>Interaction smoothness</h2>
+          <span id="interaction-profile">Loading reference…</span>
+        </div>
+        <c2-table id="interaction-reference" aria-label="Recorded interaction latency and late frame comparison" row-key="operation"></c2-table>
+        <p>
+          Trusted wheel, click and keyboard interactions. Lower latency is better. Late % is the share of actions with a delayed frame. The reference uses the
+          CPU profile above.
+        </p>
+      </section>
+    </main>
+    <script type="module" src="./dashboard.ts"></script>
+  </body>
+</html>

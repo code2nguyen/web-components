@@ -13,6 +13,12 @@ const en = {
   selectGroupRows: 'Select group rows',
   /** Label of the group of rows whose value is empty, in `c2-group-table`. */
   emptyGroup: 'No value',
+  /** The server group metadata does not partition the ordered records. */
+  remoteGroupInvalidMetadata: 'Invalid remote group metadata. Refresh the table.',
+  /** The server metadata and fetched records disagree. */
+  remoteGroupRowsMismatch: 'Remote group metadata and rows do not describe the same result. Refresh the table.',
+  /** A page export needs the server's display-line metadata. */
+  remoteGroupLoading: 'Wait for the groups to load before exporting the page.',
   /** Accessible name of a column's filter button, `{0}` being the column's header. */
   filterColumn: (column: string) => `Filter ${column}`,
   /** The value of an empty cell in a column's filter. */
@@ -21,6 +27,52 @@ const en = {
   sortAscending: 'Sort A to Z',
   sortDescending: 'Sort Z to A',
   clearFilter: 'Clear filter',
+  applyFilter: 'Apply',
+  cancelFilter: 'Cancel',
+  closeFilter: 'Close filter',
+  addFilterCondition: 'Add condition',
+  removeFilterCondition: 'Remove condition',
+  filterCondition: 'Condition',
+  filterValue: 'Value',
+  filterFrom: 'From',
+  filterTo: 'To',
+  filterAnd: 'AND',
+  filterOr: 'OR',
+  filterContains: 'Contains',
+  filterNotContains: 'Does not contain',
+  filterEquals: 'Equals',
+  filterNotEquals: 'Does not equal',
+  filterStartsWith: 'Starts with',
+  filterEndsWith: 'Ends with',
+  filterLess: 'Less than',
+  filterAtMost: 'At most',
+  filterGreater: 'Greater than',
+  filterAtLeast: 'At least',
+  filterBetween: 'Between',
+  filterBefore: 'Before',
+  filterAfter: 'After',
+  filterRelative: 'In the last',
+  filterDays: 'Days',
+  filterWeeks: 'Weeks',
+  filterMonths: 'Months',
+  filterEmpty: 'Is empty',
+  filterNotEmpty: 'Is not empty',
+  filterTrue: 'True',
+  filterFalse: 'False',
+  filterAll: 'All',
+  filterSearch: 'Search values',
+  filterLoading: 'Loading values',
+  filterLoadError: 'Could not load filter values',
+  filterActive: 'Filtered',
+  filterConditionCount: (count: string) => `${count} conditions`,
+  filterExcluded: (values: string) => `Except ${values}`,
+  filterSearchPlaceholder: 'Contains…',
+  filterMinPlaceholder: 'Min amount',
+  filterInlineDate: 'On or after',
+  filterCollapseGroup: (group: string) => `Collapse ${group}`,
+  filterExpandGroup: (group: string) => `Expand ${group}`,
+  moveColumn: (column: string) => `Move ${column} (Alt + Left or Right)`,
+  fitColumn: (column: string) => `Fit ${column} to content`,
   /** Tooltip of a cell's change from the baseline, `{0}` being the baseline value. */
   previousValue: (value: string) => `Was ${value}`,
   /** The mark of a cell outside its row's `reference-range` or `critical-range`, as a lab report prints it. */
@@ -68,3 +120,25 @@ const en = {
 
 /** The table's interface text in English. An app adds its languages with `addTranslations`; each shows for the nearest `lang`. */
 export const tableMessages = defineMessages('table', en)
+export type TableMessageKey = keyof typeof en
+
+export const filterOperatorMessages = {
+  contains: 'filterContains',
+  not_contains: 'filterNotContains',
+  eq: 'filterEquals',
+  neq: 'filterNotEquals',
+  starts_with: 'filterStartsWith',
+  ends_with: 'filterEndsWith',
+  lt: 'filterLess',
+  lte: 'filterAtMost',
+  gt: 'filterGreater',
+  gte: 'filterAtLeast',
+  between: 'filterBetween',
+  before: 'filterBefore',
+  after: 'filterAfter',
+  last: 'filterRelative',
+  empty: 'filterEmpty',
+  not_empty: 'filterNotEmpty',
+  is_true: 'filterTrue',
+  is_false: 'filterFalse',
+} as const satisfies Record<string, TableMessageKey>

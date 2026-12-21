@@ -2,6 +2,91 @@
   "repository": "https://github.com/code2nguyen/web-components",
   "releases": [
     {
+      "version": "1.0.43",
+      "date": "2026-12-21",
+      "sections": [
+        {
+          "type": "feat",
+          "title": "Features",
+          "items": [
+            {
+              "scopes": ["table"],
+              "text": "Add advanced data grid capabilities and variable-height virtualization",
+              "hash": "033a0c6"
+            },
+            {
+              "scopes": ["components"],
+              "text": "Support AI-native application composition",
+              "hash": "ff9ff24"
+            },
+            {
+              "scopes": ["chat-message-list"],
+              "text": "Virtualize variable-height histories with per-message estimates",
+              "hash": "2c9c778"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "title": "Fixes",
+          "items": [
+            {
+              "scopes": ["form-field"],
+              "text": "Defer inherited markers until hydration completes",
+              "hash": "42a8dec"
+            },
+            {
+              "scopes": ["form"],
+              "text": "Restore hydrated submit handling and guard in-flight requests",
+              "hash": "71b586e"
+            }
+          ]
+        },
+        {
+          "type": "perf",
+          "title": "Performance",
+          "items": [
+            {
+              "scopes": ["table"],
+              "text": "Optimize virtualization and column interactions",
+              "hash": "c4b740c"
+            }
+          ]
+        },
+        {
+          "type": "site",
+          "title": "Docs site & examples",
+          "items": [
+            {
+              "scopes": ["ui"],
+              "text": "Optimize docs shell, themes and showcase previews",
+              "hash": "87031e0"
+            },
+            {
+              "scopes": ["ui"],
+              "text": "Defer docs features and consolidate client bundles",
+              "hash": "04b7ab7"
+            },
+            {
+              "scopes": ["ui"],
+              "text": "Add a validated work signup block with a status panel and login link",
+              "hash": "f7de7bc"
+            },
+            {
+              "scopes": ["ui"],
+              "text": "Mirror Broker Chatroom JSON message corners by alignment",
+              "hash": "7b798d2"
+            },
+            {
+              "scopes": ["ui"],
+              "text": "Keep Broker Chatroom message colors consistent by sender",
+              "hash": "5356d17"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.0.42",
       "date": "2026-12-17",
       "sections": [

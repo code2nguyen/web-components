@@ -1,0 +1,41 @@
+<script lang="ts">
+  import { untrack } from 'svelte'
+  import './chart-from-table.css'
+  /* model */
+  let { initial = defaults, onError }: ChartTableOptions = $props()
+  let table: TableElement | undefined = $state()
+  let scope = $state<Scope>('filtered')
+  let result = $state.raw(untrack(() => initialResult(initial)))
+  let busy = $state(false)
+  let failed = $state(false)
+  let pending: AbortController | undefined
+  async function refresh() {
+    if (!table) return
+    pending?.abort()
+    const request = new AbortController()
+    pending = request
+    busy = true
+    failed = false
+    try {
+      const next = await readChart(table, scope, request.signal)
+      if (!request.signal.aborted) result = next
+    } catch (error) {
+      if (!request.signal.aborted) { failed = true; onError?.(error) }
+    } finally { if (!request.signal.aborted) busy = false }
+  }
+  $effect(() => { initial; scope; if (table) void refresh(); return () => pending?.abort() })
+</script>
+
+<section class="chart-from-table">
+  <div class="chart-panel"><h2>Orders</h2>
+    <c2-table bind:this={table} aria-label="Orders" row-key="id" sortable filterable selection="multiple" checkbox-selection rows={JSON.stringify(initial)} onstate-change={refresh}>
+      <c2-table-column field="customer" width="2fr" min-width="120"></c2-table-column><c2-table-column field="region" width="135px"></c2-table-column><c2-table-column field="amount" format="currency" width="135px" align="end"></c2-table-column>
+    </c2-table>
+  </div>
+  <div class="chart-panel"><div class="chart-toolbar"><h2>Revenue by region</h2><c2-select aria-label="Chart records" value={scope} onchange={(event: Event) => { scope = readScope(event) }}><c2-list-item value="filtered">Filtered rows</c2-list-item><c2-list-item value="selected">Selected rows</c2-list-item></c2-select></div>
+    <div class="chart-feedback"><span role="status" data-chart-status>{chartStatus(result, busy, failed)}</span>
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (c2-button supplies the native button role and keyboard activation inside its shadow root.) -->
+      <c2-button hidden={!failed} data-chart-retry onclick={refresh}>Retry</c2-button></div>
+    <c2-bar-chart aria-label="Revenue by region" label-field="region" x-type="category" legend="none" value-labels data={JSON.stringify(result.points)}><c2-chart-series field="amount" label="Revenue"></c2-chart-series></c2-bar-chart>
+  </div>
+</section>

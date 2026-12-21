@@ -9,6 +9,8 @@ import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/
 import type { Checkbox } from '@c2n/checkbox'
 import styles from './group-table.scss?inline'
 import { Table, type TableEventMap } from './table.js'
+import { sortMatches } from './table-state.js'
+import { RemoteGroupMetadataError, validateRemoteGroups } from './table-remote-groups.js'
 import { aggregate, CHEVRON, columnKey, hierarchyColumn, keyListConverter, SELECTION_FIELD, type PinPlacement, type TableRowLevel } from './table-shared.js'
 import {
   getFieldValue,
@@ -20,6 +22,12 @@ import {
   type TableGroupRenderer,
   type TableGroupToggleEventDetail,
   type TableRow,
+  type TableDataSource,
+  type TableRowsRequest,
+  type TableRemoteGroup,
+  type TableRemoteGroupsRequest,
+  type TableRemoteGroupsResult,
+  type TableViewExpansionState,
 } from './table-types.js'
 
 /** One group of the row tree, built from the sorted rows whenever they or `groupBy` change. */
@@ -30,14 +38,17 @@ interface GroupNode {
   value: unknown
   /** Indices of the group's rows, sub-groups included, in the array the tree was built from. */
   rowIndices: number[]
+  remote?: TableRemoteGroup
+  remoteKeys?: string[]
+  remoteKeySet?: Set<string>
   children: GroupNode[]
   parent?: GroupNode
   /** Where the group's own row sits in the display list; -1 while a closed parent hides it. */
   position: number
   /** The rows, their keys and the aggregates, computed on first use: the tree is rebuilt whenever the rows change. */
   rows?: TableRow[]
-  keys?: string[]
-  selection?: { value: string[]; count: number }
+  keys?: { predicate: GroupTable['isRowSelectable']; keys: string[] }
+  selection?: { value: string[]; keys: string[]; count: number }
   summary?: { inputs: unknown[]; values: Map<string, unknown> }
 }
 
@@ -50,7 +61,74 @@ interface Grouping {
   source: TableRow[]
   roots: GroupNode[]
   nodes: Map<string, GroupNode>
-  items: DisplayItem[]
+  items: DisplayItem[] | RemoteDisplayItems
+  allKeys?: string[]
+  allKeySet?: Set<string>
+}
+
+/** One contiguous visible range of remote data rows, or a single group header. */
+interface RemoteSegment {
+  line: number
+  count: number
+  node: GroupNode
+  rowStart?: number
+}
+
+/** Keeps a remote display list proportional to group count, even when a group has millions of records. */
+class RemoteDisplayItems {
+  readonly segments: RemoteSegment[] = []
+  readonly #rows: RemoteSegment[] = []
+  length = 0
+
+  add(node: GroupNode, rowStart?: number, count = 1) {
+    if (count === 0) return
+    const segment = { line: this.length, count, node, rowStart }
+    this.segments.push(segment)
+    if (rowStart !== undefined) this.#rows.push(segment)
+    this.length += count
+  }
+
+  at(line: number): DisplayItem | undefined {
+    if (line < 0 || line >= this.length) return undefined
+    let low = 0
+    let high = this.segments.length - 1
+    while (low <= high) {
+      const middle = Math.floor((low + high) / 2)
+      const segment = this.segments[middle]
+      if (line < segment.line) high = middle - 1
+      else if (line >= segment.line + segment.count) low = middle + 1
+      else
+        return segment.rowStart === undefined
+          ? { kind: 'group', node: segment.node }
+          : { kind: 'row', rowIndex: segment.rowStart + line - segment.line, parent: segment.node }
+    }
+    return undefined
+  }
+
+  lineOfRow(index: number): number {
+    let low = 0
+    let high = this.#rows.length - 1
+    while (low <= high) {
+      const middle = Math.floor((low + high) / 2)
+      const segment = this.#rows[middle]
+      const start = segment.rowStart!
+      if (index < start) high = middle - 1
+      else if (index >= start + segment.count) low = middle + 1
+      else return segment.line + index - start
+    }
+    return -1
+  }
+}
+
+function itemAt(grouping: Grouping | undefined, line: number): DisplayItem | undefined {
+  const items = grouping?.items
+  return items instanceof RemoteDisplayItems ? items.at(line) : items?.[line]
+}
+
+/** Complete eligible keys for a subtree, or undefined when the source did not enumerate it. */
+function completeRemoteKeys(nodes: GroupNode[]): string[] | undefined {
+  if (nodes.some((node) => !node.remoteKeys)) return undefined
+  return nodes.flatMap((node) => node.remoteKeys!)
 }
 
 /** Group keys are `field=value` pairs joined by `/`, so those characters (and `;`, the list separator) are escaped. */
@@ -98,7 +176,7 @@ export interface GroupTable {
  * then, or closed with `groups-collapsed`), `group-toggle` reports a click, and a group's checkbox selects its rows.
  * The groups of the rows at the top stay under the header while their rows scroll, and a page that starts inside a
  * group repeats its headers; pages count display lines, so a closed group takes one. Grouping is done on the client
- * and does not apply to a `dataSource`.
+ * and supports server grouping through `dataSource.getGroups()`.
  *
  * @tag c2-group-table
  *
@@ -132,7 +210,7 @@ export class GroupTable extends Table {
 
   /**
    * Groups the rows by these fields, outermost first: `group-by="region,status"` in the attribute, and field names or
-   * {@link TableGroupBy} objects in the property. Not applied to a `dataSource`, which only holds the rows it fetched.
+   * {@link TableGroupBy} objects in the property. With `dataSource.getGroups`, the source supplies the group tree, counts and summary values.
    */
   @property({ converter: groupByConverter, attribute: 'group-by' }) groupBy: (string | TableGroupBy)[] = []
 
@@ -156,6 +234,11 @@ export class GroupTable extends Table {
 
   #groupingCache?: { treeInputs: unknown[]; itemInputs: unknown[]; grouping: Grouping }
 
+  #remoteResult?: TableRemoteGroupsResult
+  #remoteSource?: TableDataSource
+  #remoteQueryKey?: string
+  #remoteController?: AbortController
+  #remotePending = false
   #warnedGroupedSource = false
   #warnedDetail = false
 
@@ -164,7 +247,7 @@ export class GroupTable extends Table {
   /** Keys of the group rows stuck under the header at the last render, to re-render only when they change. */
   #echoSignature = ''
 
-  /** Whether the rows are currently grouped: `groupBy` names a level and the rows are the table's own. */
+  /** Whether a local or server-supplied group tree is ready. */
   get grouped(): boolean {
     return this.#grouping() !== undefined
   }
@@ -213,8 +296,8 @@ export class GroupTable extends Table {
         : column
           ? this.formatValue(column, node.value)
           : String(node.value)
-    const content = html`<span class="group-label" part="group-label">${label}</span>
-      <span class="group-count" part="group-count">${node.rowIndices.length}</span>`
+    const count = node.remote?.count ?? node.rowIndices.length
+    const content = html`<span class="group-label" part="group-label">${label}</span> <span class="group-count" part="group-count">${count}</span>`
     // Two slots of one name would split the slotted label between the row and its stuck copy; the copy shows the fallback.
     return echo ? content : html`<slot name=${`group:${node.key}`}>${content}</slot>`
   }
@@ -223,9 +306,9 @@ export class GroupTable extends Table {
     if (this.selection !== 'multiple') return nothing
     const keys = this.#groupKeys(node, grouping)
     // Counted once per selection rather than on every scroll frame: a group can hold thousands of rows.
-    if (node.selection?.value !== this.value) {
+    if (node.selection?.value !== this.value || node.selection.keys !== keys) {
       const selected = new Set(this.value)
-      node.selection = { value: this.value, count: keys.filter((key) => selected.has(key)).length }
+      node.selection = { value: this.value, keys, count: keys.filter((key) => selected.has(key)).length }
     }
     const count = node.selection.count
     const all = count > 0 && count === keys.length
@@ -233,6 +316,7 @@ export class GroupTable extends Table {
       aria-label=${this.msg.t('selectGroupRows')}
       ?checked=${all}
       ?indeterminate=${count > 0 && !all}
+      ?disabled=${keys.length === 0}
       @click=${(event: Event) => event.stopPropagation()}
       @change=${(event: Event) => {
         event.stopPropagation()
@@ -324,9 +408,10 @@ export class GroupTable extends Table {
         role=${ifDefined(echo ? undefined : 'row')}
         part=${rowParts}
         data-group-key=${node.key}
+        data-line=${ifDefined(echo ? undefined : line)}
         aria-level=${ifDefined(echo ? undefined : node.level + 1)}
         aria-expanded=${ifDefined(echo ? undefined : String(expanded))}
-        aria-rowindex=${ifDefined(echo ? undefined : line + 2)}
+        aria-rowindex=${ifDefined(echo ? undefined : line + this.headerRowCount + 1)}
         aria-hidden=${ifDefined(echo ? 'true' : undefined)}
         @click=${() => this.#toggleGroup(node)}
       >
@@ -351,23 +436,27 @@ export class GroupTable extends Table {
     // Read per rendered row, so an ungrouped table leaves before allocating anything.
     if (!this.groupBy?.length) return undefined
     const levels = this.#groupLevels()
-    if (this.dataSource || !levels.length) return undefined
+    if (!levels.length || (this.dataSource && !this.#remoteResult)) return undefined
+    const remote = this.#remoteGrouping ? this.#remoteResult : undefined
+    if (this.dataSource && !remote) return undefined
     const source = this.displayRows
-    const treeInputs = [source, this.groupBy, this.sortModel, this.columnElements, this.columns, this.rowKey, this.getRowKey]
+    const treeInputs = [remote ?? source, this.groupBy, this.sortModel, this.columnElements, this.columns, this.rowKey, this.getRowKey]
     const itemInputs = [this.expandedGroups, this.groupsCollapsed]
     const cached = this.#groupingCache
     const sameTree = cached && cached.treeInputs.every((input, index) => input === treeInputs[index])
     if (sameTree && cached.itemInputs.every((input, index) => input === itemInputs[index])) return cached.grouping
 
-    const tree = sameTree ? cached.grouping : this.#buildGroupTree(source, levels)
+    const tree = sameTree ? cached.grouping : remote ? this.#buildRemoteTree(remote, levels) : this.#buildGroupTree(source, levels)
     const expanded = this.expandedGroups ? new Set(this.expandedGroups) : undefined
-    const items: DisplayItem[] = []
+    const items = remote ? new RemoteDisplayItems() : ([] as DisplayItem[])
     const flatten = (node: GroupNode) => {
       node.position = items.length
-      items.push({ kind: 'group', node })
+      if (items instanceof RemoteDisplayItems) items.add(node)
+      else items.push({ kind: 'group', node })
       if (expanded ? expanded.has(node.key) : !this.groupsCollapsed) {
         if (node.children.length) node.children.forEach(flatten)
-        else for (const rowIndex of node.rowIndices) items.push({ kind: 'row', rowIndex, parent: node })
+        else if (items instanceof RemoteDisplayItems && node.remote) items.add(node, node.remote.start, node.remote.count)
+        else if (Array.isArray(items)) for (const rowIndex of node.rowIndices) items.push({ kind: 'row', rowIndex, parent: node })
       }
     }
     for (const node of tree.nodes.values()) node.position = -1
@@ -382,15 +471,46 @@ export class GroupTable extends Table {
    * Buckets `source` level by level. Rows keep their order inside a bucket; the buckets of a level are ordered by
    * their value, following the level's `sort`, else the direction the table is sorted by that field, else ascending.
    */
+  protected override viewExpansionState(): TableViewExpansionState {
+    return { ...super.viewExpansionState(), expandedGroups: this.expandedGroups, groupsCollapsed: this.groupsCollapsed }
+  }
+
+  protected override restoreExpansionState(state: TableViewExpansionState) {
+    super.restoreExpansionState(state)
+    this.expandedGroups = state.expandedGroups
+    this.groupsCollapsed = state.groupsCollapsed ?? false
+  }
+
+  protected override viewExpansionChanged(changed: PropertyValues): boolean {
+    return super.viewExpansionChanged(changed) || changed.has('expandedGroups') || changed.has('groupsCollapsed')
+  }
+
+  #buildRemoteTree(result: TableRemoteGroupsResult, levels: TableGroupBy[]): Omit<Grouping, 'items'> {
+    const nodes = new Map<string, GroupNode>()
+    const build = (groups: TableRemoteGroup[], level: number, parent?: GroupNode): GroupNode[] =>
+      groups.map((remote) => {
+        const node: GroupNode = { key: remote.key, field: remote.field, value: remote.value, level, parent, position: -1, rowIndices: [], children: [], remote }
+        nodes.set(node.key, node)
+        node.children = build(remote.children ?? [], level + 1, node)
+        node.remoteKeys = remote.selectableCount === 0 ? [] : (remote.selectableKeys ?? (node.children.length ? completeRemoteKeys(node.children) : undefined))
+        if (node.remoteKeys) node.remoteKeySet = new Set(node.remoteKeys)
+        return node
+      })
+    const roots = build(result.groups, 0)
+    const allKeys = completeRemoteKeys(roots)
+    return { levels, source: [], roots, nodes, allKeys, allKeySet: allKeys ? new Set(allKeys) : undefined }
+  }
+
   #buildGroupTree(source: TableRow[], levels: TableGroupBy[]): Omit<Grouping, 'items'> {
     const nodes = new Map<string, GroupNode>()
     const build = (indices: number[], level: number, parent: GroupNode | undefined): GroupNode[] => {
       const spec = levels[level]
       const comparator = this.#groupComparator(spec)
+      const column = this.#fieldColumn(spec.field)
       const buckets = new Map<string, { value: unknown; indices: number[] }>()
       for (const index of indices) {
         const row = source[index]
-        const value = spec.getValue ? spec.getValue(row) : getFieldValue(row, spec.field)
+        const value = spec.getValue ? spec.getValue(row) : column?.valueGetter ? this.columnValue(row, column) : getFieldValue(row, spec.field)
         const id = groupBucketId(value)
         const bucket = buckets.get(id)
         if (bucket) bucket.indices.push(index)
@@ -426,14 +546,14 @@ export class GroupTable extends Table {
     if (typeof spec.sort === 'function') return spec.sort
     const column = this.#fieldColumn(spec.field)
     const compare = column?.comparator ?? defaultCompare
-    const direction = spec.sort ?? this.sortModel.find((entry) => entry.field === spec.field)?.direction ?? 'asc'
+    const direction = spec.sort ?? this.sortModel.find((entry) => (column ? sortMatches(column, entry) : entry.field === spec.field))?.direction ?? 'asc'
     return direction === 'desc' ? (a, b) => -compare(a, b) : compare
   }
 
   /** The column definition showing `field`, hidden ones included: a grouped column is usually hidden, but formats the label. */
   #fieldColumn(field: string): TableColumnConfig | undefined {
-    const source: TableColumnConfig[] = this.columnElements.length ? this.columnElements : (this.columns ?? [])
-    return source.find((column) => column.field === field)
+    const source = this.allColumns()
+    return source.find((column) => columnKey(column) === field) ?? source.find((column) => column.field === field)
   }
 
   #isGroupExpanded(key: string): boolean {
@@ -464,22 +584,42 @@ export class GroupTable extends Table {
   }
 
   #groupRows(node: GroupNode, grouping: Grouping): TableRow[] {
+    if (node.remote) {
+      const entries: { index: number; row: TableRow }[] = []
+      const { start, count } = node.remote
+      this.forEachLoadedRow((row, _key, index) => {
+        if (index >= start && index < start + count) entries.push({ index, row })
+      })
+      return entries.sort((a, b) => a.index - b.index).map(({ row }) => row)
+    }
     node.rows ??= node.rowIndices.map((index) => grouping.source[index])
     return node.rows
   }
 
   #groupKeys(node: GroupNode, grouping: Grouping): string[] {
-    node.keys ??= node.rowIndices.map((index) => this.keyAt(index, grouping.source[index]))
-    return node.keys
+    if (node.remote) return !this.isRowSelectable && (this.rowKey || this.getRowKey) ? (node.remoteKeys ?? []) : []
+    if (!node.keys || node.keys.predicate !== this.isRowSelectable) {
+      const keys = node.rowIndices.flatMap((index) => {
+        const row = grouping.source[index]
+        return this.rowSelectable(row, index) ? [this.keyAt(index, row)] : []
+      })
+      node.keys = { predicate: this.isRowSelectable, keys }
+    }
+    return node.keys.keys
   }
 
   #groupContext(node: GroupNode, grouping: Grouping): TableGroupContext {
+    const rows = this.#groupRows(node, grouping)
+    const count = node.remote?.count ?? node.rowIndices.length
     return {
       key: node.key,
       level: node.level,
       field: node.field,
       value: node.value,
-      rows: this.#groupRows(node, grouping),
+      rows,
+      count,
+      selectableCount: node.remote?.selectableCount ?? this.#groupKeys(node, grouping).length,
+      complete: rows.length === count,
       expanded: this.#isGroupExpanded(node.key),
       summary: Object.fromEntries(this.#groupSummary(node, grouping)),
     }
@@ -487,6 +627,7 @@ export class GroupTable extends Table {
 
   /** The column aggregates of a group's rows, keyed by column id; the same `summary` the totals row uses. */
   #groupSummary(node: GroupNode, grouping: Grouping): Map<string, unknown> {
+    if (node.remote) return new Map(Object.entries(node.remote.summary))
     const columns = this.resolvedColumns
     const inputs = [this.columnElements, this.columns, ...columns.map(columnKey), ...columns.map((column) => column.summary)]
     const cached = node.summary
@@ -495,7 +636,7 @@ export class GroupTable extends Table {
     const values = new Map<string, unknown>()
     for (const column of columns) {
       if (typeof column.summary === 'function') values.set(columnKey(column), column.summary({ column, rows }))
-      else if (column.summary && (column.field || column.running || column.countValue !== undefined))
+      else if (column.summary && (column.field || column.valueGetter || column.running || column.countValue !== undefined))
         values.set(
           columnKey(column),
           aggregate(
@@ -526,7 +667,7 @@ export class GroupTable extends Table {
    * `pageSize` lines of its own; the repeated headers come on top.
    */
   #pagePrefix(grouping: Grouping): number {
-    return this.paginated && this.pageStart > 0 ? this.#depthOf(grouping.items[this.pageStart]) : 0
+    return this.paginated && this.pageStart > 0 ? this.#depthOf(itemAt(grouping, this.pageStart)) : 0
   }
 
   /**
@@ -545,7 +686,7 @@ export class GroupTable extends Table {
     const stuck: GroupNode[] = []
     for (let level = 0; level < grouping.levels.length; level++) {
       const line = Math.min(end, Math.max(start, base + level))
-      const node = this.#groupAtLevel(grouping.items[line], level)
+      const node = this.#groupAtLevel(itemAt(grouping, line), level)
       if (!node || node.position >= Math.max(start, base + level)) break
       stuck.push(node)
     }
@@ -598,29 +739,33 @@ export class GroupTable extends Table {
   protected override rowIndexAt(line: number): number {
     const grouping = this.#grouping()
     if (!grouping) return line
-    const item = grouping.items[line]
+    const item = itemAt(grouping, line)
     return item?.kind === 'row' ? item.rowIndex : -1
   }
 
   protected override lineOfRow(index: number): number {
     const grouping = this.#grouping()
-    return grouping ? grouping.items.findIndex((item) => item.kind === 'row' && item.rowIndex === index) : index
+    return grouping
+      ? grouping.items instanceof RemoteDisplayItems
+        ? grouping.items.lineOfRow(index)
+        : grouping.items.findIndex((item) => item.kind === 'row' && item.rowIndex === index)
+      : index
   }
 
   protected override renderLine(line: number, columns: TableColumnConfig[], pins: Map<string, PinPlacement>): unknown {
     const grouping = this.#grouping()
-    const item = grouping?.items[line]
+    const item = itemAt(grouping, line)
     return item?.kind === 'group' ? this.#renderGroupRow(item.node, line, columns, pins, grouping!, false) : undefined
   }
 
   protected override lineKey(line: number): string | undefined {
-    const item = this.#grouping()?.items[line]
+    const item = itemAt(this.#grouping(), line)
     return item?.kind === 'group' ? `group:${item.node.key}` : undefined
   }
 
   protected override rowLevel(line: number, columns?: TableColumnConfig[]): TableRowLevel | undefined {
     const grouping = this.#grouping()
-    const item = grouping?.items[line]
+    const item = itemAt(grouping, line)
     if (item?.kind === 'row') {
       const depth = item.parent.level + 1
       return { level: depth + 1, indent: depth, column: this.groupDisplay !== 'band' && columns ? hierarchyColumn(columns) : undefined }
@@ -647,6 +792,7 @@ export class GroupTable extends Table {
   }
 
   protected override onViewportScroll() {
+    super.onViewportScroll()
     const grouping = this.#grouping()
     if (!grouping) return
     const signature = this.#stuckGroups(grouping)
@@ -659,7 +805,7 @@ export class GroupTable extends Table {
     let { row, column } = this.focusedCell
     const first = this.pageStart
     const grouping = this.#grouping()
-    const groupItem = grouping && row >= 0 ? grouping.items[row] : undefined
+    const groupItem = grouping && row >= 0 ? itemAt(grouping, row) : undefined
     const groupNode = groupItem?.kind === 'group' ? groupItem.node : undefined
     // The treegrid keys act on the cell holding the tree (the whole row in a band): elsewhere ←/→ keep moving between cells.
     const onTree = Boolean(groupNode && (this.groupDisplay === 'band' || columns[column] === hierarchyColumn(columns)))
@@ -693,7 +839,7 @@ export class GroupTable extends Table {
     if (!viewport) return true
     const height = this.rowHeightPx
     const top = (line - this.pageStart + this.#pagePrefix(grouping)) * height
-    const covered = this.#depthOf(grouping.items[line]) * height
+    const covered = this.#depthOf(itemAt(grouping, line)) * height
     const visible = viewport.clientHeight - this.headerHeight() - this.footerHeight()
     if (top - covered < viewport.scrollTop) viewport.scrollTop = Math.max(0, top - covered)
     else if (top + height > viewport.scrollTop + visible) viewport.scrollTop = top + height - visible
@@ -704,13 +850,148 @@ export class GroupTable extends Table {
     return this.#grouping()?.items
   }
 
+  get #remoteGrouping(): boolean {
+    return Boolean(this.dataSource?.getGroups && this.#groupLevels().length)
+  }
+
+  protected override sourceQuery(): Omit<TableRowsRequest, 'start' | 'count'> {
+    const query = super.sourceQuery()
+    if (!this.#remoteGrouping) return query
+    const groupBy = this.#groupLevels().map((level) => {
+      const column = this.#fieldColumn(level.field)
+      const direction = this.sortModel.find((entry) => (column ? sortMatches(column, entry) : entry.field === level.field))?.direction
+      return { field: level.field, sort: typeof level.sort === 'string' ? level.sort : (direction ?? ('asc' as const)) }
+    })
+    const aggregates = this.allColumns().flatMap((column) =>
+      column.summary
+        ? [{ id: columnKey(column), field: column.field, aggregate: typeof column.summary === 'function' ? ('custom' as const) : column.summary }]
+        : [],
+    )
+    return { ...query, groupBy, aggregates }
+  }
+
+  protected override get canLoadSourceRows(): boolean {
+    return !this.#remoteGrouping || Boolean(this.#remoteResult)
+  }
+
+  protected override get remoteMetadataTotal(): number | undefined {
+    return this.#remoteGrouping ? this.#remoteResult?.total : undefined
+  }
+
+  protected override get effectiveSummaryValues(): Record<string, unknown> | undefined {
+    return super.effectiveSummaryValues ?? (this.#remoteGrouping && this.summaryScope !== 'page' ? this.#remoteResult?.summary : undefined)
+  }
+
+  protected override get supportsImplicitSelection(): boolean {
+    return !this.#remoteGrouping && super.supportsImplicitSelection
+  }
+
+  protected override allSelectionKeys(): string[] {
+    if (this.#remoteGrouping && !this.isRowSelectable && (this.rowKey || this.getRowKey)) return this.#grouping()?.allKeys ?? super.allSelectionKeys()
+    return super.allSelectionKeys()
+  }
+
+  protected override rowSelectable(row: TableRow, index: number, key = this.keyAt(index, row)): boolean {
+    if (!super.rowSelectable(row, index, key)) return false
+    if (!this.#remoteGrouping) return true
+    if (!this.rowKey && !this.getRowKey) return false
+    const grouping = this.#grouping()
+    if (grouping?.allKeySet) return grouping.allKeySet.has(key)
+    const find = (nodes: GroupNode[]): GroupNode | undefined => {
+      let low = 0
+      let high = nodes.length - 1
+      while (low <= high) {
+        const middle = Math.floor((low + high) / 2)
+        const node = nodes[middle]
+        const { start, count } = node.remote!
+        if (index < start) high = middle - 1
+        else if (index >= start + count) low = middle + 1
+        else return node
+      }
+      return undefined
+    }
+    let node = find(grouping?.roots ?? [])
+    let confirmed = false
+    while (node) {
+      if (node.remoteKeySet) {
+        if (!node.remoteKeySet.has(key)) return false
+        confirmed = true
+      }
+      if (!node.children.length) {
+        const { count, selectableCount } = node.remote!
+        return Boolean(selectableCount && (confirmed || selectableCount === count || this.sourceRowEligibility(index, key) === true))
+      }
+      node = find(node.children)
+    }
+    return false
+  }
+
+  #resetGroupingSource() {
+    this.#remoteController?.abort()
+    this.#remoteController = undefined
+    this.#remoteResult = undefined
+    this.#remoteQueryKey = undefined
+    this.#remoteSource = undefined
+    this.#remotePending = false
+    this.#groupingCache = undefined
+  }
+
+  override refresh() {
+    if (this.#remoteGrouping) this.#resetGroupingSource()
+    super.refresh()
+  }
+
+  override connectedCallback() {
+    super.connectedCallback()
+    if (this.#remoteGrouping) this.requestUpdate()
+  }
+
+  override disconnectedCallback() {
+    if (this.#remoteController) this.#resetGroupingSource()
+    super.disconnectedCallback()
+  }
+
+  async #loadRemoteGroups() {
+    const source = this.dataSource
+    if (!this.isConnected || !source?.getGroups || !this.#remotePending || this.#remoteController) return
+    const controller = new AbortController()
+    this.#remoteController = controller
+    const query = JSON.parse(JSON.stringify(this.sourceQuery())) as Omit<TableRemoteGroupsRequest, 'signal'>
+    try {
+      const result = await source.getGroups({ ...query, signal: controller.signal })
+      if (controller.signal.aborted || this.#remoteController !== controller) return
+      this.#remoteResult = validateRemoteGroups(result, query.groupBy)
+      this.setRemoteTotal(result.total)
+    } catch (error) {
+      if (controller.signal.aborted || this.#remoteController !== controller) return
+      this.error = error instanceof RemoteGroupMetadataError ? this.msg.t('remoteGroupInvalidMetadata') : error instanceof Error ? error.message : String(error)
+      this.setRemoteTotal(0)
+    } finally {
+      if (this.#remoteController === controller) {
+        this.#remoteController = undefined
+        this.#remotePending = false
+        this.requestUpdate()
+      }
+    }
+  }
+
   protected override willUpdate(changed: PropertyValues) {
+    const remote = this.#remoteGrouping
+    const signature = remote ? JSON.stringify(this.sourceQuery()) : undefined
+    if (signature !== this.#remoteQueryKey || (remote && this.#remoteSource !== this.dataSource)) {
+      this.#resetGroupingSource()
+      this.#remoteQueryKey = signature
+      this.#remoteSource = remote ? this.dataSource : undefined
+      this.#remotePending = remote
+      this.error = ''
+      this.resetRemoteRows()
+    }
     super.willUpdate(changed)
     if (this.detailHeight > 0 && !this.#warnedDetail && this.#groupLevels().length) {
       this.#warnedDetail = true
       console.warn('[c2-group-table] detail-height is ignored while the rows are grouped (group-by).')
     }
-    if (this.dataSource && this.#groupLevels().length && !this.#warnedGroupedSource) {
+    if (this.dataSource && this.#groupLevels().length && !this.#remoteGrouping && !this.#warnedGroupedSource) {
       this.#warnedGroupedSource = true
       console.warn(
         '[c2-group-table] group-by is ignored with a dataSource: the table only holds the rows it has fetched, so it cannot know every group. Group the rows yourself, or pass them in rows.',
@@ -720,6 +1001,7 @@ export class GroupTable extends Table {
 
   protected override updated(changed: PropertyValues) {
     super.updated(changed)
+    if (this.#remotePending) void this.#loadRemoteGroups()
     this.#measureHeaderHeight()
   }
 }

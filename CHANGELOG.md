@@ -3,6 +3,31 @@
 All `@c2n/*` packages are versioned together. This file is generated from the commit history by
 `pnpm run changelog` — do not edit it by hand.
 
+## [1.0.43](https://github.com/code2nguyen/web-components/releases/tag/v1.0.43) — 2026-12-21
+
+### Features
+
+- **table:** Add advanced data grid capabilities and variable-height virtualization ([033a0c6](https://github.com/code2nguyen/web-components/commit/033a0c6))
+- **components:** Support AI-native application composition ([ff9ff24](https://github.com/code2nguyen/web-components/commit/ff9ff24))
+- **chat-message-list:** Virtualize variable-height histories with per-message estimates ([2c9c778](https://github.com/code2nguyen/web-components/commit/2c9c778))
+
+### Fixes
+
+- **form-field:** Defer inherited markers until hydration completes ([42a8dec](https://github.com/code2nguyen/web-components/commit/42a8dec))
+- **form:** Restore hydrated submit handling and guard in-flight requests ([71b586e](https://github.com/code2nguyen/web-components/commit/71b586e))
+
+### Performance
+
+- **table:** Optimize virtualization and column interactions ([c4b740c](https://github.com/code2nguyen/web-components/commit/c4b740c))
+
+### Docs site & examples
+
+- **ui:** Optimize docs shell, themes and showcase previews ([87031e0](https://github.com/code2nguyen/web-components/commit/87031e0))
+- **ui:** Defer docs features and consolidate client bundles ([04b7ab7](https://github.com/code2nguyen/web-components/commit/04b7ab7))
+- **ui:** Add a validated work signup block with a status panel and login link ([f7de7bc](https://github.com/code2nguyen/web-components/commit/f7de7bc))
+- **ui:** Mirror Broker Chatroom JSON message corners by alignment ([7b798d2](https://github.com/code2nguyen/web-components/commit/7b798d2))
+- **ui:** Keep Broker Chatroom message colors consistent by sender ([5356d17](https://github.com/code2nguyen/web-components/commit/5356d17))
+
 ## [1.0.42](https://github.com/code2nguyen/web-components/releases/tag/v1.0.42) — 2026-12-17
 
 ### Fixes
