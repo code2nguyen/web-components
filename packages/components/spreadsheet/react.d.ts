@@ -27,6 +27,7 @@ declare module 'react' {
         'rename-columns'?: Attribute
         'context-menu'?: Attribute
         'hide-selection-on-blur'?: Attribute
+        'plain-table'?: Attribute
         'formula-bar'?: Attribute
         data?: Spreadsheet['data'] | string
         columns?: Spreadsheet['columns'] | string

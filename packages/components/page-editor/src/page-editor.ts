@@ -137,11 +137,14 @@ const ICONS = {
   none: icon(stroke('M5 15L15 5')),
   indent: icon(stroke('M9 5h8M9 10h8M9 15h8M3 7l3 3-3 3')),
   outdent: icon(stroke('M9 5h8M9 10h8M9 15h8M6 7l-3 3 3 3')),
-  table: icon(svg`<rect x="3" y="4" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />${stroke('M3 8h14M3 12h14M8 4v12')}`),
+  table: icon(svg`<rect x="3" y="4" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />${stroke('M3 8h14M3 12h14')}`),
+  sheet: icon(
+    svg`<rect x="3" y="4" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />${stroke('M3 8h14M3 12h14M8 4v12M12 4v12')}`,
+  ),
 }
 
 /** Blocks the menus insert rather than turn the current block into. */
-const INSERTED = new Set<PageEditorBlock>(['divider', 'table'])
+const INSERTED = new Set<PageEditorBlock>(['divider', 'table', 'sheet'])
 
 const glyph = (text: string) => html`<span class="glyph" aria-hidden="true">${text}</span>`
 
@@ -156,12 +159,10 @@ const glyph = (text: string) => html`<span class="glyph" aria-hidden="true">${te
  * The value is GitHub-flavoured Markdown, with inline HTML for underline and colours, and the element is a form
  * control. Code blocks load their syntax colours on demand from shiki, only when a block names a language.
  *
- * A table is a `c2-spreadsheet`, loaded with the first table on the page: formulas, keyboard editing like Sheets, and
- * a right-click menu to insert or delete rows and columns and to show the formula bar or the totals of the selection.
- * Its header names the columns (double-click one, or right-click, to rename it), and its rows are numbered from the
- * first under the header. It is written as a pipe table holding each cell's raw input (`=SUM(B1:B3)`). Pasting
- * cells from a sheet makes a table. ArrowDown on the line above enters it, ArrowUp on its first row leaves it, and
- * Escape selects it as a block, which Enter goes back into and Backspace removes.
+ * A table has named columns and literal text cells; a sheet also has coordinates, formulas, a formula bar and
+ * selection totals. Both use the same editable grid and right-click row and column actions, and are saved as
+ * Markdown pipe tables. Plain Markdown and pasted cells make a table; `/sheet` inserts a sheet. ArrowDown on the
+ * line above enters the grid, ArrowUp on its first row leaves it, and Escape selects the whole block.
  *
  * An image pasted (a screenshot, a copied image) or dropped (a file) becomes an image block, written `![alt](src)`,
  * or `![alt|320](src)` once resized. `imageUpload` saves the file and gives the `src` to store, so an application can
@@ -300,7 +301,7 @@ export class PageEditor extends LitElement {
   @property({ attribute: 'aria-label' }) override ariaLabel: string | null = null
   /** Shown while the page is empty. */
   @property() placeholder = ''
-  /** Space-separated block types the writer may use (`paragraph heading1 heading2 heading3 bullet ordered todo quote code divider table image`). The menus and Markdown shortcuts offer only these, and pasted blocks outside the list become text. Empty allows all. */
+  /** Space-separated block types the writer may use (`paragraph heading1 heading2 heading3 bullet ordered todo quote code divider table sheet image`). The menus and Markdown shortcuts offer only these, and pasted blocks outside the list become text. Empty allows all. */
   @property() blocks = ''
   /** Prevents editing and removes the page from keyboard navigation. */
   @property({ type: Boolean, reflect: true }) disabled = false
@@ -468,11 +469,11 @@ export class PageEditor extends LitElement {
     this.syncFormState()
   }
 
-  /** Turns the blocks at the selection into `block` (`divider` and `table` insert one). Returns whether anything was applied. */
+  /** Turns the blocks at the selection into `block` (`divider`, `table` and `sheet` insert one). Returns whether anything was applied. */
   setBlock(block: PageEditorBlock): boolean {
     const applied = this.run(setBlockCommand(block), this.allowedBlocks.has(block))
     // A new table takes the keyboard on the name of its first column.
-    if (applied && block === 'table') this.enterSelectedTable('name')
+    if (applied && (block === 'table' || block === 'sheet')) this.enterSelectedTable('name')
     return applied
   }
 
@@ -546,7 +547,12 @@ export class PageEditor extends LitElement {
         nodeViews: {
           item: (node, view, getPos, decorations) => new ItemView(node, view, getPos, decorations, (pos) => this.toggleTodo(pos), this.viewText),
           code_block: (node, view, getPos) => new CodeBlockView(node, view, getPos, { ...this.viewText, modKey: this.modKey }),
-          table: (node, view, getPos) => new TableView(node, view, getPos, { ...this.viewText, onLeave: (pos, exit) => this.leaveTable(pos, exit) }),
+          table: (node, view, getPos) =>
+            new TableView(node, view, getPos, {
+              ...this.viewText,
+              onLeave: (pos, exit) => this.leaveTable(pos, exit),
+              canConvert: (sheet) => this.allowedBlocks.has(sheet ? 'sheet' : 'table'),
+            }),
           image: (node, view, getPos) => {
             const image = new ImageView(node, view, getPos, this.imageHost)
             this.liveViews.add(image)
@@ -571,6 +577,10 @@ export class PageEditor extends LitElement {
         handleDOMEvents: {
           keydown: (view, event) => {
             if (!event.isComposing) this.syncSelectionFromDom(view)
+            return false
+          },
+          paste: (view) => {
+            this.syncSelectionFromDom(view)
             return false
           },
           focus: (view) => {
@@ -857,6 +867,8 @@ export class PageEditor extends LitElement {
       part: 'content',
       role: 'textbox',
       'aria-multiline': 'true',
+      autocorrect: 'off',
+      spellcheck: 'false',
     }
     const name = this.label || this.ariaLabel || this.field.label
     if (name) attributes['aria-label'] = name
@@ -908,7 +920,7 @@ export class PageEditor extends LitElement {
 
   /**
    * ProseMirror learns where a click put the caret from `selectionchange`, which the browser fires asynchronously. A
-   * key pressed before it arrives (Enter, Backspace, a shortcut) would run against the old selection, so read the real one first.
+   * key press or paste before it arrives would run against the old selection, so read the real one first.
    */
   private syncSelectionFromDom(view: EditorView) {
     const dom = composedSelection(this.renderRoot)
@@ -918,9 +930,10 @@ export class PageEditor extends LitElement {
       const head = view.posAtDOM(dom.focusNode, dom.focusOffset)
       const { selection } = view.state
       if (selection.anchor === anchor && selection.head === head) return
-      view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, anchor, head)))
+      const next = TextSelection.between(view.state.doc.resolve(anchor), view.state.doc.resolve(head))
+      if (!view.state.selection.eq(next)) view.dispatch(view.state.tr.setSelection(next))
     } catch {
-      // A position inside a marker or between nodes has no text selection; keep ProseMirror's own.
+      // A stale DOM position may no longer correspond to the current document; keep the editor’s selection.
     }
   }
 
@@ -953,7 +966,7 @@ export class PageEditor extends LitElement {
     // Cells copied from a sheet arrive as tab-separated text when the clipboard has no HTML.
     const rows = this.allowedBlocks.has('table') ? tableFromText(text) : null
     if (rows) return new Slice(Fragment.from(schema.nodes.table.create({ rows })), 0, 0)
-    const content = fromMarkdown(text).content
+    const content = fromMarkdown(text, false).content
     const open = (node: ProseNode | null) => (node && node.type === schema.nodes.paragraph ? 1 : 0)
     return new Slice(content, open(content.firstChild), open(content.lastChild))
   }
@@ -1968,7 +1981,8 @@ const BLOCK_ENTRIES: ReadonlyArray<{ block: PageEditorBlock; keywords: string; s
   { block: 'quote', keywords: 'quote blockquote citation', shortcut: '>', icon: ICONS.quote },
   { block: 'code', keywords: 'code block code snippet pre programming', shortcut: '```', icon: ICONS.code },
   { block: 'divider', keywords: 'divider line rule hr separator', shortcut: '---', icon: ICONS.divider },
-  { block: 'table', keywords: 'table grid spreadsheet sheet rows columns formula', icon: ICONS.table },
+  { block: 'table', keywords: 'table rows columns grid', icon: ICONS.table },
+  { block: 'sheet', keywords: 'sheet spreadsheet formulas calculations excel', icon: ICONS.sheet },
 ]
 
 const isSelectedTable = (state: EditorState) => state.selection instanceof NodeSelection && state.selection.node.type === schema.nodes.table

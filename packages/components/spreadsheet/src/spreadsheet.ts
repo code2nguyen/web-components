@@ -335,6 +335,10 @@ const ARROWS: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: 
  * @cssproperty {border-radius} [--c2-spreadsheet--border-radius=8px]
  * @cssproperty {pixel} --c2-spreadsheet--max-height - The grid scrolls when it is taller than this.
  * @cssproperty {width} [--c2-spreadsheet--width=auto] - Width of the frame: `auto` fills the line; `fit-content` ends it with the last column, a sheet wider than its container still scrolling inside it.
+ * @cssproperty {border} [--c2-spreadsheet__plain-table--border=none] - Frame of a plain table.
+ * @cssproperty {border-radius} [--c2-spreadsheet__plain-table--border-radius=0px]
+ * @cssproperty {border} [--c2-spreadsheet__plain-table__cell--border-right=none] - Vertical rules in a plain table.
+ * @cssproperty {font-weight} [--c2-spreadsheet__plain-table__header--font-weight=600]
  * @cssproperty {outline} [--c2-spreadsheet__grid__focus--outline=2px solid rgba(2, 101, 220, 0.4)] - Ring around the grid when it has keyboard focus.
  *
  * @cssproperty {pixel} [--c2-spreadsheet__cell--width=112px] - Width of a column without its own `width`.
@@ -457,6 +461,9 @@ export class Spreadsheet extends LitElement {
    * highlight left behind reads as still being there.
    */
   @property({ type: Boolean, attribute: 'hide-selection-on-blur' }) hideSelectionOnBlur = false
+
+  /** A plain editable table: column names and text cells, without coordinates, formulas or totals. */
+  @property({ type: Boolean, attribute: 'plain-table' }) plainTable = false
 
   /** Shows the current cell's address and raw input above the grid. The formula bar is editable. */
   @property({ type: Boolean, attribute: 'formula-bar' }) formulaBar = false
@@ -646,9 +653,10 @@ export class Spreadsheet extends LitElement {
   /**
    * Writes a total of `range` (the selection when left out) as a formula, as the totals bar's buttons do: under each
    * column of a range taller than one row (`=SUM(C1:C4)` in C5), or after a one-row range. A row or column is inserted
-   * first when that place is taken or past the sheet. Returns the cells written, `''` for a single cell. Fires no event.
+   * first when that place is taken or past the sheet. Returns the cells written, `''` for a single cell or a plain table. Fires no event.
    */
   insertTotal(total: SpreadsheetTotal, range?: string): string {
+    if (this.plainTable) return ''
     const box = range ? parseRange(range) : this.selectedBox()
     return box ? this.writeTotal(total, { start: this.clamp(box.start), end: this.clamp(box.end) }, false) : ''
   }
@@ -675,6 +683,11 @@ export class Spreadsheet extends LitElement {
   // Lifecycle
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('plainTable')) {
+      this.model.setLiteralMode(this.plainTable)
+      this.editing = null
+      this.resetHelp()
+    }
     if (changed.has('columns') || changed.has('data') || changed.has('rows')) {
       const declared = typeof this.columns === 'number' ? this.columns : Array.isArray(this.columns) ? this.columns.length : 8
       const widest = Math.max(0, ...(this.data ?? []).map((row) => (Array.isArray(row) ? row.length : 0)))
@@ -761,7 +774,7 @@ export class Spreadsheet extends LitElement {
     const multi = box.start.row !== box.end.row || box.start.column !== box.end.column
     const references = this.editing ? this.referencedCells(this.editing.value) : new Map<string, number>()
     const columns = this.columnDefs
-    const template = `var(--_row-header-width) ${this.columnTracks().join(' ')}`
+    const template = this.gridTracks(this.columnTracks())
     const activeKey = cellRef(this.cursor.row, this.cursor.column)
     const suggestions = this.suggestions()
     const suggestionIndex = Math.min(this.suggestionIndex, suggestions.length - 1)
@@ -800,12 +813,12 @@ export class Spreadsheet extends LitElement {
             ${
               editingHere && this.editing!.inCell
                 ? html`<input
-                    class=${this.editing!.value.startsWith('=') ? 'editor formula' : 'editor'}
-                    role="combobox"
+                    class=${!this.plainTable && this.editing!.value.startsWith('=') ? 'editor formula' : 'editor'}
+                    role=${this.plainTable ? 'textbox' : 'combobox'}
                     aria-label=${this.msg.t('editCell', key)}
-                    aria-autocomplete="list"
-                    aria-controls="formula-functions"
-                    aria-expanded=${suggestions.length ? 'true' : 'false'}
+                    aria-autocomplete=${this.plainTable ? nothing : 'list'}
+                    aria-controls=${this.plainTable ? nothing : 'formula-functions'}
+                    aria-expanded=${this.plainTable ? nothing : suggestions.length ? 'true' : 'false'}
                     aria-activedescendant=${ifDefined(suggestions.length ? `function-${suggestionIndex}` : undefined)}
                     spellcheck="false"
                     autocomplete="off"
@@ -823,7 +836,7 @@ export class Spreadsheet extends LitElement {
       }
       rows.push(
         html`<div role="row" class="row">
-          <div role="rowheader" class=${classMap({ header: true, 'row-header': true, selected: rowSelected })} data-row=${row}>${row + 1}</div>
+          ${this.plainTable ? nothing : html`<div role="rowheader" class=${classMap({ header: true, 'row-header': true, selected: rowSelected })} data-row=${row}>${row + 1}</div>`}
           ${cells}
         </div>`,
       )
@@ -849,7 +862,7 @@ export class Spreadsheet extends LitElement {
         @paste=${this.onPaste}
       >
         <div role="row" class="row">
-          <div role="columnheader" class="header corner" data-corner><span class="visually-hidden">${this.msg.t('rowHeader')}</span></div>
+          ${this.plainTable ? nothing : html`<div role="columnheader" class="header corner" data-corner><span class="visually-hidden">${this.msg.t('rowHeader')}</span></div>`}
           ${columns.map(
             (column, index) =>
               html`<div
@@ -857,7 +870,7 @@ export class Spreadsheet extends LitElement {
                 class=${classMap({ header: true, 'column-header': true, selected: index >= box.start.column && index <= box.end.column })}
                 data-column=${index}
               >
-                <span class="column-letter">${columnName(index)}</span>${
+                ${this.plainTable ? nothing : html`<span class="column-letter">${columnName(index)}</span>`}${
                   this.renaming?.index === index
                     ? html`<input
                         class="label-editor"
@@ -896,12 +909,13 @@ export class Spreadsheet extends LitElement {
       <div
         class=${classMap({
           spreadsheet: true,
+          'plain-table': this.plainTable,
           readonly: this.readonly,
           blurred: this.hideSelectionOnBlur && !this.focusWithin && !this.cellMenuOpen && !this.editing,
         })}
       >
         ${
-          this.formulaBar
+          this.formulaBar && !this.plainTable
             ? html`<div class="formula-bar">
                 <div class="name-box">${rangeRef(box)}</div>
                 ${
@@ -952,10 +966,15 @@ export class Spreadsheet extends LitElement {
               >`
             : scroller
         }
-        ${this.summary ? html`<div class="summary">${this.renderSummary(box)}</div>` : nothing} ${this.renderHelp(suggestions, suggestionIndex)}
+        ${this.summary && !this.plainTable ? html`<div class="summary">${this.renderSummary(box)}</div>` : nothing}
+        ${this.renderHelp(suggestions, suggestionIndex)}
         <div class="visually-hidden" role="status">${this.announcement || nothing}</div>
       </div>
     `
+  }
+
+  private gridTracks(tracks: string[]): string {
+    return (this.plainTable ? tracks : ['var(--_row-header-width)', ...tracks]).join(' ')
   }
 
   private columnTracks(): string[] {
@@ -1045,7 +1064,7 @@ export class Spreadsheet extends LitElement {
       }
       ${columns && this.renameColumns ? html`<c2-menu-item value="rename-column">${MENU_ICONS.rename}${t('renameColumn')}</c2-menu-item>` : nothing}
       ${
-        several
+        several && !this.plainTable
           ? html`<c2-menu-item value="total"
               >${MENU_ICONS.total}${t('addTotal')}
               <c2-menu slot="submenu">
@@ -1100,7 +1119,7 @@ export class Spreadsheet extends LitElement {
       const box = parseRange(range)
       if (box) this.restyle(box, change, true)
       this.notifyChanged()
-    } else if (value.startsWith('total-')) {
+    } else if (!this.plainTable && value.startsWith('total-')) {
       const box = parseRange(range)
       if (box) this.writeTotal(value.slice(6) as SpreadsheetTotal, box, true)
     } else {
@@ -1188,7 +1207,7 @@ export class Spreadsheet extends LitElement {
   /** The functions whose name starts with the one typed at the caret; every function after `=` or from fx. */
   private suggestions(): { name: string; builtin: boolean }[] {
     const editing = this.editing
-    if (!editing || this.helpClosed || !editing.value.startsWith('=')) return []
+    if (this.plainTable || !editing || this.helpClosed || !editing.value.startsWith('=')) return []
     const context = formulaContext(editing.value, this.caret)
     const typed = context.name ?? (this.showAllFunctions ? { start: this.caret, text: '' } : undefined)
     if (!typed) return []
@@ -1204,6 +1223,7 @@ export class Spreadsheet extends LitElement {
 
   /** The suggestions, or else the hint for the call the caret is in with the formula's result so far. */
   private renderHelp(suggestions: { name: string; builtin: boolean }[], active: number) {
+    if (this.plainTable) return nothing
     const editing = this.editing
     let content: unknown = nothing
     if (editing && suggestions.length) {
@@ -1366,7 +1386,7 @@ export class Spreadsheet extends LitElement {
   /** Cells read by the formula being edited, each with its reference colour (1 to 4). */
   private referencedCells(text: string): Map<string, number> {
     const cells = new Map<string, number>()
-    if (!text.startsWith('=')) return cells
+    if (this.plainTable || !text.startsWith('=')) return cells
     const body = text.slice(1).replace(/"(?:[^"]|"")*"?/g, (quoted) => ' '.repeat(quoted.length))
     const pattern = /(\$?[A-Za-z]{1,3}\$?\d+)(?::(\$?[A-Za-z]{1,3}\$?\d+))?(?![A-Za-z0-9_.(])/g
     let match: RegExpExecArray | null
@@ -1441,7 +1461,7 @@ export class Spreadsheet extends LitElement {
     this.editing = null
     this.resetHelp()
     // A formula left open (`=SUM(C1:C4`) is closed, as Sheets does.
-    const value = editing.value.startsWith('=') ? closeFormula(editing.value) : editing.value
+    const value = !this.plainTable && editing.value.startsWith('=') ? closeFormula(editing.value) : editing.value
     if (value !== editing.original) this.applyChanges([{ key: cellRef(editing.row, editing.column), input: value }], { record: true, notify: true })
     if (rowStep || columnStep) {
       const next = { row: editing.row + rowStep, column: editing.column + columnStep }
@@ -1507,7 +1527,7 @@ export class Spreadsheet extends LitElement {
     } else if (event.key === 'Escape') {
       event.preventDefault()
       this.cancelEdit()
-    } else if (ARROWS[event.key] && editing.inCell && editing.typed && !editing.value.startsWith('=')) {
+    } else if (ARROWS[event.key] && editing.inCell && editing.typed && (this.plainTable || !editing.value.startsWith('='))) {
       event.preventDefault()
       const [rowStep, columnStep] = ARROWS[event.key]
       this.commitEdit(rowStep, columnStep)
@@ -1705,14 +1725,15 @@ export class Spreadsheet extends LitElement {
     return this.applyChanges(changes, { record: true, notify: true })
   }
 
-  /** The inputs as `data` holds them: trailing empty rows and cells trimmed, plain numbers and booleans typed. */
+  /** The inputs as `data` holds them: trim empty rows and cells; type numbers and booleans only in a sheet. */
   private serialise(): CellInput[][] {
     const rows: CellInput[][] = []
     for (const key of this.model.keys()) {
       const position = parseCellRef(key)
       if (!position) continue
       const row = (rows[position.row] ??= [])
-      row[position.column] = toCellInput(this.model.getInput(key))
+      const input = this.model.getInput(key)
+      row[position.column] = this.plainTable ? input : toCellInput(input)
     }
     return Array.from(rows, (row) => Array.from(row ?? [], (cell) => cell ?? null))
   }
@@ -1834,7 +1855,7 @@ export class Spreadsheet extends LitElement {
 
   private canPoint(): boolean {
     const editing = this.editing
-    if (!editing?.value.startsWith('=')) return false
+    if (this.plainTable || !editing?.value.startsWith('=')) return false
     if (this.pointing) return this.pointing.end === this.caret
     return formulaContext(editing.value, this.caret).referable
   }
@@ -1968,7 +1989,7 @@ export class Spreadsheet extends LitElement {
     // A `max-content` track is as wide as the column's widest header or cell, padding and border included.
     const template = grid.style.gridTemplateColumns
     const tracks = this.columnTracks().map((track, column) => (column === index ? 'max-content' : track))
-    grid.style.gridTemplateColumns = `var(--_row-header-width) ${tracks.join(' ')}`
+    grid.style.gridTemplateColumns = this.gridTracks(tracks)
     const content = header.getBoundingClientRect().width
     grid.style.gridTemplateColumns = template
     const width = Math.max(this.columnDefs[index]?.minWidth ?? MIN_COLUMN_WIDTH, Math.ceil(content))
@@ -2112,7 +2133,9 @@ export class Spreadsheet extends LitElement {
     const own = this.copied && this.copied.text === text.replace(/\r\n?/g, '\n').replace(/\n$/, '') ? this.copied : undefined
     const grid = own
       ? own.inputs.map((row) =>
-          row.map((input) => (input.startsWith('=') ? shiftFormula(input, target.row - own.origin.row, target.column - own.origin.column) : input)),
+          row.map((input) =>
+            !this.plainTable && input.startsWith('=') ? shiftFormula(input, target.row - own.origin.row, target.column - own.origin.column) : input,
+          ),
         )
       : parseTsv(text)
     const height = Math.max(1, grid.length)

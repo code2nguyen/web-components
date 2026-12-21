@@ -39,6 +39,26 @@ const answer = 42
 
 Read the [guide](https://example.com/guide).`
 
+test('a whole-editor DOM selection is valid when a key arrives before selectionchange', async ({ page, renderScenario }) => {
+  const warnings: string[] = []
+  page.on('console', (message) => {
+    if (message.text().includes('TextSelection endpoint not pointing into a node with inline content')) warnings.push(message.text())
+  })
+  await renderScenario('<c2-rich-text-editor label="Comment" value="First line&#10;&#10;Second line"></c2-rich-text-editor>')
+  const editor = text$(page)
+  await editor.click()
+  await editor.evaluate((element) => {
+    const root = element.getRootNode() as ShadowRoot & { getSelection?: () => Selection | null }
+    const selection = root.getSelection?.() ?? document.getSelection()!
+    // A native whole-editor selection can end directly on the document's DOM element.
+    selection.setBaseAndExtent(element, 0, element, element.childNodes.length)
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', code: 'ShiftLeft', bubbles: true, cancelable: true }))
+  })
+  await page.keyboard.type('Replacement')
+  await expect(host(page)).toHaveJSProperty('value', 'Replacement')
+  expect(warnings).toEqual([])
+})
+
 test('renders every format from Markdown and writes the same Markdown back', async ({ page, renderScenario }) => {
   await renderScenario(`<c2-rich-text-editor label="Comment"></c2-rich-text-editor>`)
   await props(host(page), { value: SAMPLE })

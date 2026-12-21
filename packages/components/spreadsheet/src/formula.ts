@@ -575,6 +575,7 @@ interface CellRecord {
 export class SheetModel {
   private rowCount: number
   private columnCount: number
+  private literalMode = false
   private extraFunctions: Record<string, SpreadsheetFunction>
   private readonly cells = new Map<string, CellRecord>()
   /** Cell → the cells its formula reads. */
@@ -610,6 +611,14 @@ export class SheetModel {
   setFunctions(functions: Record<string, SpreadsheetFunction> = {}): void {
     this.extraFunctions = normaliseFunctions(functions)
     this.values.clear()
+  }
+
+  /** In a plain table, cell inputs are literal text, including numbers and expressions beginning with =. */
+  setLiteralMode(enabled: boolean): void {
+    if (enabled === this.literalMode) return
+    const inputs = Array.from(this.cells, ([key, record]): [string, string] => [key, record.input])
+    this.literalMode = enabled
+    this.load(inputs)
   }
 
   /** Replaces every input. */
@@ -701,6 +710,10 @@ export class SheetModel {
     this.reads.delete(key)
     if (input === '') {
       this.cells.delete(key)
+      return
+    }
+    if (this.literalMode) {
+      this.cells.set(key, { input, literal: input })
       return
     }
     if (input.startsWith('=') && input.length > 1) {

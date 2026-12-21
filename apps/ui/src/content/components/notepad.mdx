@@ -180,7 +180,7 @@ Choose **Memo** in Paper or set `pad="memo"` for a compact note with blank paper
 
 Every pad understands `# ` for a heading and `- ` for a bullet. Enter continues a list and Enter on an empty bullet ends it. Start a literal line with `\# ` or `\- ` in stored Markdown. Checklists still use `- [ ] `.
 
-A memo gives its first heading a coloured bar. Set `--c2-notepad__memo--background` and `--c2-notepad__memo--color` to customise it. With `paper-picker`, click the emoji to jump to the icon choices. The default is 📄. Set `paper-icon=""` to hide it. A slotted header keeps its own row and replaces the icon.
+A memo always has a coloured title bar. Click its Title placeholder to write a heading directly, or type `# ` in the first writing line as before. Untitled notes retain their body text. Set `--c2-notepad__memo--background` and `--c2-notepad__memo--color` to customise it. With `paper-picker`, click the emoji to jump to the icon choices. The default is 💡. Set `paper-icon=""` to hide it. A slotted header keeps its own row and replaces the icon.
 
 ## Hashtags
 
@@ -229,7 +229,7 @@ The picker fires `paper-change` with `pad`, `paper` and `paperColor` (`paper-col
 notepad.addEventListener('paper-change', (event) => savePreference(event.detail))
 ```
 
-A pad is only a preset of the paper's CSS variables: binding, corners, shadow, line spacing, margin and the size of the writing. A variable you set on the element, or on a class on it, still wins over the preset, so you can tune a pad without leaving it. A sticky note leans as if stuck on by hand, at a random angle between 1° and 4° either way, picked again each time the pad is switched to a sticky note; set `--c2-notepad__sheet--rotate` to choose the angle, or `0deg` to keep it straight. Each pad's colour has its own variable (`--c2-notepad__pad-legal--background`, `--c2-notepad__pad-sticky--background`, `--c2-notepad__pad-index-card--background`); the notebook uses `--c2-notepad__sheet--background`. Under `@c2n/theme` these darken with the surface in dark mode.
+Switching pads in the Paper picker changes the ruling to the new pad’s default when the current ruling is the old pad’s default. A custom ruling stays selected. A pad is a preset of the paper's CSS variables: binding, corners, shadow, line spacing, margin and the size of the writing. A variable you set on the element, or on a class on it, still wins over the preset, so you can tune a pad without leaving it. A sticky note leans as if stuck on by hand, at a random angle between 1° and 4° either way, picked again each time the pad is switched to a sticky note; set `--c2-notepad__sheet--rotate` to choose the angle, or `0deg` to keep it straight. Each pad's colour has its own variable (`--c2-notepad__pad-legal--background`, `--c2-notepad__pad-sticky--background`, `--c2-notepad__pad-index-card--background`); the notebook uses `--c2-notepad__sheet--background`. Under `@c2n/theme` these darken with the surface in dark mode.
 
 Every pad shares the same ten colours. Light mode uses pale paper and dark ink. Dark mode uses deep tints and light ink. Memo titles use a brighter shade of the paper colour that softens in dark mode. Compare the [paper styles](/web-components/components/notepad/gallery/#paper-and-binding). Try the [live palette](/web-components/components/notepad/gallery/#memo-colours) and switch the site theme.
 

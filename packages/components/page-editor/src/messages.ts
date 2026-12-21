@@ -33,7 +33,9 @@ const en = {
   resizeImage: 'Drag to resize, double-click for the natural size (Alt+← and Alt+→ on a selected image)',
   imageMissing: 'Image not available on this device',
   imageSaving: 'Saving image…',
-  tableDescription: 'Rows and columns, with sums and formulas',
+  tableDescription: 'Simple rows and columns',
+  sheet: 'Sheet',
+  sheetDescription: 'Spreadsheet with sums and formulas',
 
   // Slash menu.
   blocksSection: 'Blocks',
@@ -116,6 +118,7 @@ const en = {
 
   // Tables: the buttons under a table and its right-click menu.
   tableActions: 'Table actions',
+  sheetActions: 'Sheet actions',
   newRow: 'New row',
   newColumn: 'New column',
   insertRowAbove: 'Insert row above',
@@ -142,6 +145,9 @@ const en = {
   totalMin: 'Minimum',
   totalMax: 'Maximum',
   deleteTable: 'Delete table',
+  deleteSheet: 'Delete sheet',
+  convertToTable: 'Convert to table',
+  convertToSheet: 'Convert to sheet',
 }
 
 export type PageEditorMessages = typeof en

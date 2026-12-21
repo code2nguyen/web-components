@@ -6,7 +6,21 @@ export const COLORS = ['gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'pu
 export type PageEditorColor = (typeof COLORS)[number]
 
 /** Block types accepted by `blocks`, `setBlock()` and reported by `format-change`. */
-export const BLOCK_NAMES = ['paragraph', 'heading1', 'heading2', 'heading3', 'bullet', 'ordered', 'todo', 'quote', 'code', 'divider', 'table', 'image'] as const
+export const BLOCK_NAMES = [
+  'paragraph',
+  'heading1',
+  'heading2',
+  'heading3',
+  'bullet',
+  'ordered',
+  'todo',
+  'quote',
+  'code',
+  'divider',
+  'table',
+  'sheet',
+  'image',
+] as const
 export type PageEditorBlock = (typeof BLOCK_NAMES)[number]
 
 /** Inline formats accepted by `toggleMark()`. */
@@ -42,7 +56,10 @@ export type TableAlign = 'start' | 'center' | 'end' | null
 /** A table's attributes: raw cell inputs row by row (formulas as `=SUM(B2:B4)`), the first row being the header. */
 export interface TableAttrs {
   rows: string[][]
+  sheet: boolean
   align: TableAlign[]
+  /** Preferred column widths in pixels; null leaves a column at the spreadsheet default. */
+  widths: (number | null)[]
   formulaBar: boolean
   summary: boolean
   /** Cell styles keyed by address, `A1` being the first row under the header: a named colour and background, a size, bold. */
@@ -64,6 +81,9 @@ export function tableCellRef(row: number, column: number): string {
   return `${name}${row + 1}`
 }
 
+/** Older pages stored spreadsheet formulas without a block type. Keep those sheets working. */
+export const hasTableFormula = (rows: string[][]): boolean => rows.slice(1).some((row) => row.some((cell) => /^=\s*\S/.test(cell.trimStart())))
+
 /** A new table: three columns, a header row and two rows to fill. */
 export const emptyTableRows = (): string[][] => Array.from({ length: 3 }, () => ['', '', ''])
 
@@ -71,6 +91,20 @@ export const emptyTableRows = (): string[][] => Array.from({ length: 3 }, () => 
 export function squareRows(rows: string[][]): string[][] {
   const width = Math.max(1, ...rows.map((row) => row.length))
   return (rows.length ? rows : [['']]).map((row) => Array.from({ length: width }, (_, index) => row[index] ?? ''))
+}
+
+/** Preserve only valid pixel widths and their column positions; an entirely default-sized table needs no widths. */
+export function tableWidths(widths: readonly (number | null | undefined)[], count: number): (number | null)[] {
+  const normalized = Array.from({ length: count }, (_, index) => {
+    const width = widths[index]
+    return typeof width === 'number' && Number.isSafeInteger(width) && width > 0 ? width : null
+  })
+  return normalized.some(Boolean) ? normalized : []
+}
+
+/** A comma-separated width list, with 0 for a column that retains its default width. */
+export function readTableWidths(value: string | null | undefined, count: number): (number | null)[] {
+  return tableWidths(value?.split(',').map(Number) ?? [], count)
 }
 
 const ALIGN_STYLE: Record<string, TableAlign> = { left: 'start', start: 'start', center: 'center', right: 'end', end: 'end' }
@@ -94,9 +128,12 @@ function tableFromDOM(table: HTMLElement): TableAttrs | false {
     if (row.length) rows.push(row)
   }
   if (!rows.length || (rows.length === 1 && rows[0].length === 1)) return false
+  const square = squareRows(rows)
   return {
-    rows: squareRows(rows),
+    rows: square,
+    sheet: table.dataset.sheet === 'true' || (table.dataset.sheet !== 'false' && (table.dataset.formulaBar === 'true' || table.dataset.summary === 'true')),
     align: align.some(Boolean) ? align : [],
+    widths: readTableWidths(table.dataset.columnWidths, square[0].length),
     formulaBar: table.dataset.formulaBar === 'true',
     summary: table.dataset.summary === 'true',
     styles: {},
@@ -233,14 +270,16 @@ export const schema = new Schema({
       selectable: true,
       attrs: {
         rows: { default: emptyTableRows() },
+        sheet: { default: false },
         align: { default: [] },
+        widths: { default: [] },
         formulaBar: { default: false },
         summary: { default: false },
         styles: { default: {} },
       },
       parseDOM: [{ tag: 'table', getAttrs: (dom) => tableFromDOM(dom as HTMLElement) }],
       toDOM: (node) => {
-        const { rows, align, formulaBar, summary } = node.attrs as TableAttrs
+        const { rows, sheet, align, widths, formulaBar, summary } = node.attrs as TableAttrs
         const cell = (tag: 'th' | 'td', text: string, index: number) => {
           const side = align[index]
           return side ? [tag, { style: `text-align: ${TEXT_ALIGN[side]}` }, text] : [tag, text]
@@ -248,7 +287,12 @@ export const schema = new Schema({
         const [head = [], ...body] = rows
         return [
           'table',
-          { 'data-formula-bar': String(formulaBar), 'data-summary': String(summary) },
+          {
+            'data-sheet': String(sheet),
+            'data-formula-bar': String(formulaBar),
+            'data-summary': String(summary),
+            ...(widths.length ? { 'data-column-widths': widths.map((width) => width ?? 0).join(',') } : {}),
+          },
           ['thead', ['tr', ...head.map((text, index) => cell('th', text, index))]],
           ['tbody', ...body.map((row) => ['tr', ...row.map((text, index) => cell('td', text, index))])],
         ] as unknown as DOMOutputSpec
@@ -376,7 +420,7 @@ export function blockOf(node: ProseNode): PageEditorBlock {
     case 'divider':
       return 'divider'
     case 'table':
-      return 'table'
+      return node.attrs.sheet ? 'sheet' : 'table'
     case 'image':
       return 'image'
     default:

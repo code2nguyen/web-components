@@ -29,6 +29,8 @@ a `label`, a `width` in pixels, a `format` (`general`, `number`, `currency`, `pe
 column letter stays in the header next to the label, because formulas use the letter. Edits write a new array to
 `data` and fire `cell-change` with every cell the user changed.
 
+Set `plain-table` for an editable document table with column names, literal text cells, and horizontal rules. It hides row numbers and column letters and turns off formula calculation, formula suggestions and totals. Inputs are saved as text, even when they look like numbers, booleans or formulas. The row and column actions, resizing and cell styling remain available.
+
 Formulas support `+ - * / ^ &`, comparisons, a `%` suffix, `A1` references and `A1:B5` ranges, and the functions
 `SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT`, `COUNTA`, `ROUND`, `ABS`, `IF`, `IFERROR`, `AND`, `OR`, `NOT`, `SUMIF`,
 `CONCAT`, `LEN`, `UPPER`, `LOWER`, `TRIM` and `TODAY`. Add your own through the `functions` property. Changing a cell
