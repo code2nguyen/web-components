@@ -66,7 +66,7 @@ The requirements the component lab's builds met with c2n components (`lab/specs`
 
 | Requirement | Build used | Rank | Top 3 |
 | --- | --- | ---: | --- |
-| appointment-booking/R1: The three services are shown at once and one is picked; each shows its duration and price. | radio, format-number | — | candlestick-chart, trace-waterfall, overlap-chart |
+| appointment-booking/R1: The three services are shown at once and one is picked; each shows its duration and price. | radio, format-number | — | candlestick-chart, overlap-chart, trace-waterfall |
 | appointment-booking/R2: The calendar offers 2 to 15 March only; Sundays, 13 March and past days cannot be picked and say why to a screen reader. | date-strip, date-selector | 2 | time-range-picker, date-selector, heatmap-chart |
 | appointment-booking/R5: Name and phone are required; the errors show on the fields when "Confirm booking" is chosen. | form, form-field, text-field | 5 | phone-input, time-slot-picker, confirm-dialog |
 | appointment-booking/R6: Confirming shows progress, then the confirmation; a refused number shows its error on the phone field. | form, phone-input | 3 | confirm-dialog, popconfirm, phone-input |
