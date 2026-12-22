@@ -45,5 +45,14 @@ test('a message sent before the flow is hydrated shows once it is, and the hydra
   await expect(page.locator('c2-flow .node[data-node-id="api"]')).toHaveAttribute('aria-label', /succeeded/i)
   // Out of view from the start, its endless animations rest once it is hydrated.
   await expect(page.locator('c2-flow .traffic--head')).toHaveCSS('animation-play-state', 'paused')
+  // The style's gap, which the server did not know, reaches the edges as well as the nodes.
+  const reach = await page.locator('c2-flow').evaluate((flow) => {
+    const nodes = [...flow.shadowRoot!.querySelectorAll<HTMLElement>('.node')].map((node) => node.getBoundingClientRect())
+    const edge = flow.shadowRoot!.querySelector('.edge')!.getBoundingClientRect()
+    const zoom = nodes[0].width / flow.shadowRoot!.querySelector<HTMLElement>('.node')!.offsetWidth
+    return { gap: (nodes[1].left - nodes[0].right) / zoom, edge: edge.width / zoom }
+  })
+  expect(reach.gap).toBeCloseTo(160, 0)
+  expect(Math.abs(reach.edge - 160)).toBeLessThan(12)
   expect(problems).toEqual([])
 })

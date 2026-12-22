@@ -1113,7 +1113,8 @@ export class Flow extends LitElement {
   // Layout
 
   private readPixels(name: string, fallback: number) {
-    if (isServer) return fallback
+    // The first render has to match what a server drew, which knows no style; measuring the nodes then lays them out again.
+    if (isServer || !this.hasUpdated) return fallback
     const value = Number.parseFloat(getComputedStyle(this).getPropertyValue(name))
     return Number.isFinite(value) ? value : fallback
   }
