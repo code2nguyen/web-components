@@ -5,6 +5,13 @@ addTranslations({
   fr: {
     rate: {
       label: 'Note',
+      valueMissing: 'Veuillez choisir une note.',
+    },
+  },
+  // An entry left untranslated, as a translation file may hold.
+  de: {
+    rate: {
+      valueMissing: '',
     },
   },
 })

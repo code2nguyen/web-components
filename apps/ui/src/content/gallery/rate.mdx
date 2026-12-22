@@ -94,7 +94,7 @@ import { Rate } from '@c2n/components/rate'
 
 <RateExamplesRuntime />
 
-The rating's fallback name is a message token: an app translates it once with `addTranslations`, and each rating speaks the language of its nearest `lang`. An `aria-label` still names one instance.
+The rating's fallback name and its required message are message tokens: an app translates them once with `addTranslations`, and each rating speaks the language of its nearest `lang`. An `aria-label` still names one instance.
 
 <GalleryGrid>
 
@@ -113,6 +113,7 @@ addTranslations({
   fr: {
     rate: {
       label: 'Note',
+      valueMissing: 'Veuillez choisir une note.',
     },
   },
 })
