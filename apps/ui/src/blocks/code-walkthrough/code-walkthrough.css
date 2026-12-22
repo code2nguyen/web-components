@@ -1,0 +1,109 @@
+.code-walkthrough {
+  /* The pinned column fits the window below the offset. In a scrolling container, set --walkthrough-height to the
+     container's height. A long list of steps scrolls within its share,
+     which is smaller in a short window, so that a few lines of code always fit. */
+  --walkthrough-panel: clamp(204px, var(--walkthrough-height, 100dvh) - var(--walkthrough-offset, 24px) - 16px, 500px);
+  --walkthrough-links: clamp(56px, var(--walkthrough-panel) - 148px, 112px);
+  container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+  color: var(--c2-theme--color-on-surface, #18181b);
+}
+.code-walkthrough h2,
+.code-walkthrough h3,
+.code-walkthrough p {
+  margin: 0;
+}
+.code-walkthrough h2 {
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+/* The focus ring follows the text after a step link moves focus here. */
+.code-walkthrough h3 {
+  width: fit-content;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.code-walkthrough h3:focus-visible {
+  outline: 2px solid var(--c2-theme--color-primary, rgb(2, 101, 220));
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.code-walkthrough p {
+  margin-top: 8px;
+  color: var(--c2-theme--color-on-surface-variant, #52525b);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.code-walkthrough .walkthrough-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: clamp(24px, 5cqi, 56px);
+  margin-top: 24px;
+}
+.code-walkthrough .walkthrough-step {
+  min-height: 320px;
+  padding-left: 18px;
+  border-left: 2px solid transparent;
+}
+/* The last explanation is as tall as the code, so the code stays pinned until its heading reaches the top. In a tall
+   window it is taller still: at the end of the page, the step before it must reach the top first. */
+.code-walkthrough .walkthrough-step:last-child {
+  min-height: max(var(--walkthrough-panel), var(--walkthrough-height, 100dvh) - var(--walkthrough-offset, 24px) - 160px);
+}
+.code-walkthrough .walkthrough-step[data-active] {
+  border-left-color: var(--c2-theme--color-primary, rgb(2, 101, 220));
+}
+.code-walkthrough .walkthrough-panel {
+  align-self: start;
+  --c2-sticky--offset: var(--walkthrough-offset, 24px);
+  --c2-sticky__stuck--background: transparent;
+  --c2-sticky__stuck--box-shadow: none;
+}
+.code-walkthrough .walkthrough-panel > div {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+.code-walkthrough c2-table-of-contents {
+  --c2-table-of-contents__title--display: none;
+  max-height: var(--walkthrough-links);
+  overflow-y: auto;
+}
+.code-walkthrough c2-code-viewer {
+  min-width: 0;
+  --c2-code-viewer__line__highlighted--background: color-mix(in srgb, var(--c2-theme--color-primary, rgb(2, 101, 220)) 12%, transparent);
+  --c2-code-viewer__line__highlighted--border-left: 3px solid var(--c2-theme--color-primary, rgb(2, 101, 220));
+}
+.code-walkthrough .walkthrough-panel c2-code-viewer {
+  /* What the links, the gap and the file name leave. */
+  --c2-code-viewer--max-height: calc(var(--walkthrough-panel) - var(--walkthrough-links) - 52px);
+}
+.code-walkthrough .walkthrough-excerpt {
+  display: none;
+}
+/* Without room for two columns, each explanation is followed by its own lines. */
+@container (max-width: 760px) {
+  .code-walkthrough .walkthrough-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .code-walkthrough .walkthrough-step,
+  .code-walkthrough .walkthrough-step:last-child {
+    min-height: 0;
+    padding-left: 0;
+    border-left: 0;
+  }
+  .code-walkthrough .walkthrough-step + .walkthrough-step {
+    margin-top: 32px;
+  }
+  .code-walkthrough .walkthrough-panel {
+    display: none;
+  }
+  .code-walkthrough .walkthrough-excerpt {
+    display: block;
+    margin-top: 14px;
+  }
+}

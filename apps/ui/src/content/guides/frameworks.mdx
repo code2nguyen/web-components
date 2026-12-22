@@ -359,7 +359,7 @@ Register the elements at module scope before anything renders — the root `+lay
 
 Events take the `on` prefix and the event's real name, with no colon: `onclick`, `oninput`, `onselection-change`. Svelte 4's `on:selection-change` still compiles but is deprecated. `selection-change` does not bubble, so the handler belongs on the element itself.
 
-A route that server-renders its data hits both conversions above. Svelte writes `running="false"` rather than omitting the attribute, which now reads as false; and `String(rows)` is `[object Object]`, so pass `rows={JSON.stringify(orders)}` — the server writes it as an attribute and the client sets the same string as a property, and both parse. Spell camelCase properties as the attribute the component declares (`row-key`, not `rowKey`). Write numbers in braces: for an attribute that is also a property (`precision`, `position`), Svelte assigns the property, and `precision="0"` would hand it the string `"0"`, which a `Number` property does not convert; `precision={0}` passes the number.
+A route that server-renders its data hits both conversions above. Svelte writes `running="false"` rather than omitting the attribute, which now reads as false; and `String(rows)` is `[object Object]`, so pass `rows={JSON.stringify(orders)}` — the server writes it as an attribute and the client sets the same string as a property, and both parse. Spell camelCase properties as the attribute the component declares (`row-key`, not `rowKey`). A number may be written either way: `precision="0"` and `precision={0}` both store `0`.
 
 `bind:value` applies to form elements and Svelte components, not to a custom element, so bind by hand. Every c2n form control re-emits the inner control's native `input` and `change`, which is what makes that one line enough:
 
@@ -367,7 +367,7 @@ A route that server-renders its data hits both conversions above. Svelte writes 
 <c2-text-field value={draft} oninput={(event) => (draft = event.currentTarget.value)}></c2-text-field>
 ```
 
-In SvelteKit, register the elements from the client `init` hook rather than a layout script: `src/hooks.client.ts` exports `init`, which SvelteKit awaits before it hydrates, so every element is defined by the time the first binding runs, and the server never imports the components. A function property such as `renderItem` or `rowPart` must not reach the server at all (it would stringify its source into an attribute), so set it from an attachment, which runs only in the browser. For an array property whose converter does not parse a string assigned as a property, return JSON on the server and the value in the browser (`browser ? rows : JSON.stringify(rows)`). The [Month-End Close Workbench](../examples/close-workbench-sveltekit) prerenders every route this way:
+In SvelteKit, register the elements from the client `init` hook rather than a layout script: `src/hooks.client.ts` exports `init`, which SvelteKit awaits before it hydrates, so every element is defined by the time the first binding runs, and the server never imports the components. A function property such as `renderItem` or `rowPart` must not reach the server at all (it would stringify its source into an attribute), so set it from an attachment, which runs only in the browser. For an array property whose converter does not parse a string assigned as a property, return JSON on the server and the value in the browser (`browser ? rows : (JSON.stringify(rows) as never)`; the cast is for the types below, which refuse a string there). The [Month-End Close Workbench](../examples/close-workbench-sveltekit) prerenders every route this way:
 
 ```ts tag=CodeBlock
 // src/hooks.client.ts
@@ -380,7 +380,15 @@ export const init = async () => {
 <c2-kanban editable items={data(items)} oncard-move={onCardMove} {@attach (board) => (board.renderItem = renderCard)}>
 ```
 
-There is no JSX-style declaration file to maintain, because Svelte accepts unknown elements. Point the editor at the generated `html-custom-data.json` below for attribute completion, and take event detail types from each package's event map.
+### Types in Svelte templates
+
+Svelte accepts any attribute on an element it does not know. Import the types once, in `src/app.d.ts` or next to the registrations, and `svelte-check` and the editor know every `c2-*` tag:
+
+```typescript tag=CodeBlock
+import '@c2n/components/svelte'
+```
+
+A misspelt property and a value outside an attribute's options are then errors, and `event` in an inline handler is typed, `event.detail` and `event.currentTarget` included. Where a component parses a string assigned to an array or object property, the types accept the JSON string too; where they refuse it, use the `browser ? … : …` form above. The types need Svelte 5, and `skipLibCheck: true` in `tsconfig.json` (the default of a new Svelte project) unless every optional chart and editor library is installed. The icon packages are not declared: their tags still accept any attribute.
 
 ## Editor support for templates TypeScript never sees
 

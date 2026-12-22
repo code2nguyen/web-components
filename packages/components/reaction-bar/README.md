@@ -21,7 +21,7 @@ pressed when the current user reacted. Pressing a pill toggles their reaction; t
 and, in the `picker` slot, a `c2-emoji-picker`.
 
 - `reactions`: an array (or JSON attribute) of `{ emoji, count, reacted }`.
-- `quick`: the reactions offered first in the popup, as emoji separated by spaces.
+- `quick`: the reactions offered first in the popup, as emoji separated by spaces or a JSON array.
 - `readonly`: shows the reactions without toggling or the add button.
 - Every change fires a cancelable `reaction-change` (`emoji`, `reacted`, `count`), then updates `reactions`; cancel it
   to keep the bar controlled.

@@ -129,6 +129,9 @@ jobs:
         run: pnpm run check:agent-docs
       - name: Verify generated component manifests are committed
         run: git diff --exit-code -- ':(glob)packages/components/*/custom-elements.json' ':(glob)packages/icons/*/custom-elements.json'
+      # `build:umbrella` above regenerated them from the manifests. deploy.yml checks them too, but only on `main`.
+      - name: Svelte types are up to date (`pnpm run build:umbrella` regenerates them)
+        run: git diff --exit-code -- packages/umbrella/src/svelte.d.ts
       # Also in deploy.yml as a backstop; here so a stale file fails the pull request, not the deploy after the merge.
       - name: Slot-styling audit and lab/GAPS.md are up to date
         run: |
