@@ -32,13 +32,15 @@ console.log(Object.keys(peers.required)) // ['shiki']
 
 ## Entries
 
-| Import                      | What it gives you                                                           |
-| --------------------------- | --------------------------------------------------------------------------- |
-| `@c2n/components/<name>`    | The classes, types and registrations included in that entry                 |
-| `@c2n/components`           | Every component, registered at once                                         |
-| `@c2n/components/react`     | JSX types for every `c2-*` tag                                              |
-| `@c2n/components/vue`       | Volar template types for every `c2-*` tag                                   |
-| `@c2n/components/theme.css` | The base theme (`base.css` and `tokens.css` separately, as in `@c2n/theme`) |
+| Import                         | What it gives you                                                           |
+| ------------------------------ | --------------------------------------------------------------------------- |
+| `@c2n/components/<name>`       | The classes, types and registrations included in that entry                 |
+| `@c2n/components`              | Every component, registered at once                                         |
+| `@c2n/components/react`        | JSX types for every `c2-*` tag                                              |
+| `@c2n/components/vue`          | Volar template types for every `c2-*` tag                                   |
+| `@c2n/components/svelte`       | Svelte 5 template types for every `c2-*` tag                                |
+| `@c2n/components/theme.css`    | The base theme (`base.css` and `tokens.css` separately, as in `@c2n/theme`) |
+| `@c2n/components/tailwind.css` | Tailwind v4 utilities for the theme tokens, optional                        |
 
 ```ts
 import '@c2n/components/theme.css'
@@ -51,7 +53,7 @@ Look up the tag's declaration in `@c2n/components/custom-elements.json`. Its `im
 
 **Prefer the per-component entries in an application you ship.** Registering a custom element is a side effect, so no bundler can drop one that is never used: `import '@c2n/components'` puts every component in the bundle. The barrel suits prototypes, internal tools and a `<script type="module">` from a CDN.
 
-## React and Vue
+## React, Vue and Svelte
 
 In a strict TypeScript app, load declarations for the families you use. This avoids resolving unrelated editor and chart types. Use the family name for nested entries, for example `chart` for `chart/line-chart`. Type-only imports do not register elements.
 
@@ -60,11 +62,11 @@ import type {} from '@c2n/components/react/button' // or '@c2n/components/vue/bu
 import '@c2n/components/button'
 ```
 
-For all families together, the global declarations below need the type dependencies of all components. See the `types` list for the corresponding framework entry in the manifest.
+For all families together, the global declarations below need the type dependencies of all components. See the `types` list for the corresponding framework entry in the manifest. Svelte has only this global form; with `skipLibCheck: true`, the default of a new Svelte project, it works without those dependencies.
 
 ```ts
 // src/c2-elements.d.ts
-import '@c2n/components/react' // or '@c2n/components/vue'
+import '@c2n/components/react' // or '@c2n/components/vue', '@c2n/components/svelte'
 ```
 
 These declare every tag, with props and events typed from the element classes. The rules each framework needs followed (register the elements before the first render, kebab-case attribute names in server-rendered React, the `isCustomElement` option in Vue) are in the [Frameworks guide](https://code2nguyen.github.io/web-components/guides/frameworks).
@@ -204,7 +206,7 @@ This change affects `c2-autocomplete`, `c2-card-input`, `c2-cascader`, `c2-comme
 
 The component packages (`packages/components/*`) are private workspaces. Everything here except this README, `scripts/` and the hand-written fields of `package.json` (name, description, scripts, …) is generated:
 
-- `pnpm exec turbo run build --filter=@c2n/framework-types` (every component and the theme first) writes the bundle inputs under `src/` (one entry per component package, the barrel, the React and Vue declarations), the three stylesheets, and the `exports`, `files`, `customElements`, `dependencies`, `peerDependencies` and `devDependencies` of `package.json`. A new component package joins the next time it runs; CI fails when the committed output is stale.
+- `pnpm exec turbo run build --filter=@c2n/framework-types` (every component and the theme first) writes the bundle inputs under `src/` (one entry per component package, the barrel, the React, Vue and Svelte declarations), the four stylesheets, and the `exports`, `files`, `customElements`, `dependencies`, `peerDependencies` and `devDependencies` of `package.json`. A new component package joins the next time it runs; CI fails when the committed output is stale.
 - `pnpm run build:umbrella` (the component packages and `@c2n/framework-types` through Turborepo, then `scripts/bundle.ts`) builds `dist/` from `src/` with Vite, inlining the workspace packages, copies their declarations under `dist/types/` with `@c2n/<name>` specifiers rewritten to relative paths, and merges their manifests into `custom-elements.json`. It fails when the bundle imports a package `package.json` does not list. `prepack` runs `scripts/bundle.ts` alone, so `pnpm pack` and `pnpm publish` always ship a fresh bundle of the built components.
 
-`pnpm --dir packages/umbrella run type-check` compiles the bundled declarations with `skipLibCheck` off, which is what reports two packages exporting the same name from the barrel, and type-checks the React and Vue fixtures in `test/`. `test/umbrella.spec.ts` imports the barrel in a browser and checks that every tag in the merged manifest is registered.
+`pnpm --dir packages/umbrella run type-check` compiles the bundled declarations with `skipLibCheck` off, which is what reports two packages exporting the same name from the barrel, and type-checks the React, Vue and Svelte fixtures in `test/`. `test/umbrella.spec.ts` imports the barrel in a browser and checks that every tag in the merged manifest is registered.

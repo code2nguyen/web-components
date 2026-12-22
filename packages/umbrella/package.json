@@ -1282,9 +1282,14 @@
       "types": "./dist/vue.d.ts",
       "default": "./dist/vue.js"
     },
+    "./svelte": {
+      "types": "./dist/svelte.d.ts",
+      "default": "./dist/svelte.js"
+    },
     "./theme.css": "./theme.css",
     "./base.css": "./base.css",
     "./tokens.css": "./tokens.css",
+    "./tailwind.css": "./tailwind.css",
     "./custom-elements.json": "./custom-elements.json",
     "./package.json": "./package.json"
   },
@@ -1293,7 +1298,8 @@
     "custom-elements.json",
     "theme.css",
     "base.css",
-    "tokens.css"
+    "tokens.css",
+    "tailwind.css"
   ],
   "customElements": "custom-elements.json",
   "dependencies": {
@@ -1339,6 +1345,7 @@
     "prosemirror-view": "^1.42.6",
     "react": ">=18.0.0",
     "shiki": "^4.4.3",
+    "svelte": ">=3",
     "temml": "^0.14.0",
     "topojson-client": "^3.1.0",
     "uplot": "^1.6.31",
@@ -1430,6 +1437,9 @@
       "optional": true
     },
     "shiki": {
+      "optional": true
+    },
+    "svelte": {
       "optional": true
     },
     "temml": {
@@ -1691,6 +1701,7 @@
     "prosemirror-view": "^1.42.6",
     "react": "19.3.0",
     "shiki": "4.4.3",
+    "svelte": "5.57.2",
     "temml": "0.14.0",
     "topojson-client": "3.1.0",
     "typescript": "6.0.3",
