@@ -5,6 +5,7 @@ import FlowExamplesRuntime from '../../components/FlowExamplesRuntime.astro'
 
 import { Button } from '@c2n/components/button'
 import { Flow } from '@c2n/components/flow'
+import { FlowPlayer } from '@c2n/components/flow-player'
 import ExampleModules from '../../components/ExampleModules.astro'
 
 <ExampleModules />
@@ -173,6 +174,24 @@ Messages travel along the edges as light, with `send()`, and a `rate` draws stea
   <c2-button client:only="lit" slot="actions" class="flow-run" data-flow-run="parcel">Send a parcel</c2-button>
 </c2-flow>
 <output>Nothing opened yet</output>
+```
+
+```html tag=MdxCodeBlock,label=Recorded run,description=A recording played by a c2-flow-player. With follow the canvas pans so the message stays in view.
+<style>
+  .flow-replay {
+    display: grid;
+    gap: 12px;
+    width: 100%;
+  }
+  .flow-replay c2-flow {
+    --c2-flow--height: 180px;
+    --c2-flow__rank--gap: 160px;
+  }
+</style>
+<div class="flow-replay">
+  <c2-flow id="flow-replay" follow playback-rate="2" fit-min-zoom="1" aria-label="Order pipeline" nodes='[{"id":"a","label":"Checkout"},{"id":"b","label":"Orders"},{"id":"c","label":"Payments"},{"id":"d","label":"Stock"},{"id":"e","label":"Shipping"},{"id":"f","label":"Parcel"}]' edges='[{"source":"a","target":"b"},{"source":"b","target":"c"},{"source":"c","target":"d"},{"source":"d","target":"e"},{"source":"e","target":"f"}]' recording='[{"source":"a","target":"b","label":"order.created"},{"source":"b","target":"c","label":"order.priced"},{"source":"c","target":"d","label":"order.paid"},{"source":"d","target":"e","label":"stock.reserved"},{"source":"e","target":"f","label":"parcel.booked"}]'></c2-flow>
+  <c2-flow-player for="flow-replay"></c2-flow-player>
+</div>
 ```
 
 ```html tag=MdxCodeBlock,label=Live traffic,description=Each edge has a rate. The busier the edge; the denser its light. The label gives the figure.

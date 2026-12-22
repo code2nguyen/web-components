@@ -41,6 +41,8 @@ test('a message sent before the flow is hydrated shows once it is, and the hydra
   await page.evaluate((html) => window.sendThenHydrate(html), markup)
   await expect(page.locator('c2-flow .message-label')).toHaveText('early')
   await expect(page.locator('c2-flow .beam')).toHaveCount(1)
+  // The recording was moved to its end before the hydration.
+  await expect(page.locator('c2-flow .node[data-node-id="api"]')).toHaveAttribute('aria-label', /succeeded/i)
   // Out of view from the start, its endless animations rest once it is hydrated.
   await expect(page.locator('c2-flow .traffic--head')).toHaveCSS('animation-play-state', 'paused')
   expect(problems).toEqual([])

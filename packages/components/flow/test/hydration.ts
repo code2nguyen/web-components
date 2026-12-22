@@ -16,6 +16,8 @@ window.sendThenHydrate = async (markup) => {
   await import('../src/flow')
   const flow = document.querySelector<Flow>('c2-flow')!
   void flow.send({ source: 'web', target: 'api', label: 'early', duration: 60_000 })
+  // The server drew the start of the recording: moving it first must not change what is hydrated.
+  flow.seek(5000)
   // Long enough for the observer to report where the flow is.
   await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 50)))
   flow.removeAttribute('defer-hydration')

@@ -646,6 +646,8 @@ export const overrides: Record<string, Override> = {
   // outline grey. The claimable green and its halo are accents the theme has no token for.
   '--c2-progress__mark--border-color': { token: 'color-surface' },
   '--c2-progress__mark--background-color': { token: 'color-outline-strong' },
+  '--c2-flow-player__track--background-color': { token: 'color-outline-variant' },
+  '--c2-flow-player__mark--background-color': { token: 'color-outline-strong' },
   '--c2-progress__mark__claimable--background-color': { exclude: 'reward accent, like the meter optimum green' },
   '--c2-progress__mark__claimable--box-shadow': { exclude: 'halo in the claimable accent' },
   '--c2-navigation-progress__indicator--border-radius': { exclude: 'a square bar by default; rounding is a look, not a theme scale' },

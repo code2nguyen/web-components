@@ -25,7 +25,8 @@ import {
   type EdgeRoute,
   type Rect,
 } from './flow-geometry.js'
-import { FlowFlight, rateOf, trafficGap, type FlowChip } from './flow-flight.js'
+import { FlowPlayback } from './flow-playback.js'
+import { FlowFlight, chipOf, rateOf, trafficGap, type FlowChip } from './flow-flight.js'
 import { MENU_ICONS, STATUS_ICONS } from './flow-icons.js'
 import { flowMessages } from './messages.js'
 import type {
@@ -57,6 +58,10 @@ import type {
   FlowRenderContext,
   FlowRenderer,
   FlowRowMoveDetail,
+  FlowPlaybackChangeDetail,
+  FlowPlaybackReason,
+  FlowPlaybackState,
+  FlowRecordedMessage,
   FlowRowsToggleDetail,
   FlowSelectionChangeDetail,
   FlowSide,
@@ -88,6 +93,7 @@ export interface FlowEventMap {
   'row-move': CustomEvent<FlowRowMoveDetail>
   'message-arrive': CustomEvent<FlowMessageEventDetail>
   'message-click': CustomEvent<FlowMessageClickDetail>
+  'playback-change': CustomEvent<FlowPlaybackChangeDetail>
 }
 
 export interface Flow {
@@ -370,6 +376,12 @@ const isSide = (value: unknown): value is FlowSide => typeof value === 'string' 
  * still. Messages are not read out, nor reachable by keyboard, since they pass: list the ones that matter next to the
  * flow (`c2-log-viewer`, `c2-timeline`).
  *
+ * **Playback.** `recording` is a run to replay: messages with the time each leaves (`at`) and a `note` about it. The flow
+ * plays it like a media element: `play()`, `pause()`, `seek(time)`, `playbackRate`, and `playback` for where it stands,
+ * with `playback-change` at every step. The nodes the run touches take their state from it (waiting, holding a
+ * message, done, failed) in place of their own `status`. `follow` keeps the message in view on a large canvas.
+ * `c2-flow-player` is the control bar.
+ *
  * @tag c2-flow
  *
  * @slot node:{id} - Body of the node whose `id` is `{id}`, e.g. `slot="node:build"`. Replaces `renderNode` and the default body for that node.
@@ -388,8 +400,9 @@ const isSide = (value: unknown): value is FlowSide => typeof value === 'string' 
  * @event {CustomEvent<FlowRowMoveDetail>} row-move - `editable` only: the user moved row `detail.row` of node `detail.id` from index `detail.from` to `detail.to` of its `rows`, by its grip, the keyboard (`R`) or the row's context menu. Move it in `rows`. Does not bubble.
  * @event {CustomEvent<FlowRowsToggleDetail>} rows-toggle - The user showed or folded the rows of node `detail.id` past the `row-limit` (the "+ N more" row, Shift+Enter or the context menu). Does not bubble.
  * @event {CustomEvent<FlowEdgeEditDetail>} edge-edit - `editable` only: the user changed the label of the edge from `detail.source` to `detail.target` to `detail.label` with the inline editor; an empty `label` removes it. Does not bubble.
- * @event {CustomEvent<FlowMessageEventDetail>} message-arrive - A message given to `send()` reached its target. `detail.message` is the object that was sent. Does not bubble.
+ * @event {CustomEvent<FlowMessageEventDetail>} message-arrive - A message given to `send()`, or one of the `recording` being played, reached its target (not when `seek()` jumps past it). `detail.message` is the object that was sent. Does not bubble.
  * @event {CustomEvent<FlowMessageClickDetail>} message-click - A passing message was pressed, on its edge or its label (only the label in an `editable` flow): `detail.message`, and `detail.messages` for a beam that carries several. Does not bubble.
+ * @event {CustomEvent<FlowPlaybackChangeDetail>} playback-change - The playback of the `recording` started, stopped, moved, changed speed, ended, or a message left or arrived (`detail.reason`). `detail` also holds the state of `playback`. Does not bubble.
  *
  * @csspart message - What shows halfway along the edge while a message passes: its label and count, or what `renderMessage` returns.
  * @csspart actions - The toolbar around the `actions` slot.
@@ -618,6 +631,18 @@ export class Flow extends LitElement {
   /** Draws what shows halfway along the edge while a message passes, in place of its label; see {@link FlowMessageRenderer}. */
   @property({ attribute: false }) renderMessage: FlowMessageRenderer | undefined = undefined
 
+  /**
+   * A run to replay with `play()`: the messages, each leaving at its `at` or after the one before it. As a property or
+   * a JSON attribute. A new array rewinds to its start, paused; an empty one gives the nodes their own `status` back.
+   */
+  @property({ converter: jsonPropertyConverter }) recording: FlowRecordedMessage[] = []
+
+  /** Speed of the playback, from 0.1 to 16; 1 is the recorded one. */
+  @property({ type: Number, attribute: 'playback-rate' }) playbackRate = 1
+
+  /** Pans the canvas, when needed, so both ends of the message being played are in view. */
+  @property({ type: Boolean }) follow = false
+
   /** Rows of the context menu; see {@link FlowContextMenuRenderer}. A property only. */
   @property({ attribute: false }) renderContextMenu: FlowContextMenuRenderer | undefined = undefined
 
@@ -728,6 +753,24 @@ export class Flow extends LitElement {
     () => this.requestUpdate(),
     (message) => this.dispatchEvent(new CustomEvent<FlowMessageEventDetail>('message-arrive', { detail: { message } })),
   )
+  private readonly run = new FlowPlayback(
+    (reason) => {
+      // Going back to a step, or playing it again, brings it back into view.
+      if (reason === 'play' || reason === 'seek') this.followed = -1
+      this.requestUpdate()
+      this.emitPlayback(reason)
+    },
+    (message) => {
+      // Like `send()`: a message no edge carries does not arrive.
+      if (this.wayOf(message)) this.dispatchEvent(new CustomEvent<FlowMessageEventDetail>('message-arrive', { detail: { message } }))
+    },
+  )
+  /** The state the run gives each node it touches, as of this render. */
+  private runStatuses = new Map<string, FlowStatus>()
+  /** The `recording` that `run` holds. */
+  private loaded: FlowRecordedMessage[] | null = null
+  /** The step `follow` last brought into view. */
+  private followed = -1
   /** The route of each edge as last drawn, by key, for the messages to follow. */
   private paths = new Map<string, EdgeRoute>()
   /** What shows on each edge while a message passes, as last drawn. */
@@ -775,6 +818,8 @@ export class Flow extends LitElement {
     })
     this.visibilityObserver.observe(this)
     if (this.hasUpdated) this.observe()
+    // Put back in the page, a light starts over: this holds it where the playback stands.
+    if (this.hasUpdated && this.run.steps.length) this.requestUpdate()
   }
 
   override disconnectedCallback() {
@@ -785,6 +830,7 @@ export class Flow extends LitElement {
     this.visibilityObserver?.disconnect()
     this.visibilityObserver = null
     this.flight.clear()
+    this.run.pause()
     cancelAnimationFrame(this.tween)
     this.clearCardTimers()
     // A kept node is one focus has already left: removed, the flow has nothing to keep it for.
@@ -861,8 +907,95 @@ export class Flow extends LitElement {
     return this.flight.send(message, edgeKey(way.edge), way.back)
   }
 
+  /** Plays the `recording` from where it stands, or from its start once it has ended. Does nothing without one. */
+  play(): void {
+    this.loadRecording()
+    if (this.isConnected) this.run.play()
+  }
+
+  /** Pauses the playback: the messages on their way stop where they are. */
+  pause(): void {
+    this.run.pause()
+  }
+
+  /** Moves the playback to `time`, in milliseconds from the start of the run; it goes on playing if it was. */
+  seek(time: number): void {
+    this.loadRecording()
+    this.run.seek(time)
+  }
+
+  /** Where the playback of the `recording` stands: its time, its length, whether it is paused, and its steps. */
+  get playback(): FlowPlaybackState {
+    this.loadRecording()
+    const { time, duration, paused, step, steps } = this.run
+    return { time, duration, paused, playbackRate: this.usableRate(), step, steps }
+  }
+
+  /** Loads a new `recording` once: at the next render, or sooner when the application goes on to play it. */
+  private loadRecording() {
+    if (this.loaded === this.recording) return
+    this.loaded = this.recording
+    this.run.load(Array.isArray(this.recording) ? this.recording : [])
+    this.followed = -1
+  }
+
+  private usableRate(): number {
+    const rate = Number(this.playbackRate)
+    return Number.isFinite(rate) && rate > 0 ? Math.min(16, Math.max(0.1, rate)) : 1
+  }
+
+  private emitPlayback(reason: FlowPlaybackReason) {
+    // Nothing is drawn before the first render, which reports `load`; a server fires no events.
+    if (!this.hasUpdated) return
+    this.dispatchEvent(new CustomEvent<FlowPlaybackChangeDetail>('playback-change', { detail: { ...this.playback, reason } }))
+  }
+
+  /** The beams of the playback, whose keys are below 0. */
+  private get playedChips(): FlowChip[] {
+    return this.run.active().flatMap(({ index, message }) => {
+      const way = this.wayOf(message)
+      return way ? [chipOf(message, -1 - index, edgeKey(way.edge), way.back)] : []
+    })
+  }
+
+  /** The beams to draw: those of the playback, then those of `send()`. */
   private get chips(): FlowChip[] {
-    return this.hasUpdated ? this.flight.chips : []
+    return this.hasUpdated ? [...this.playedChips, ...this.flight.chips] : []
+  }
+
+  /** Puts the light of each message of the playback where its time says, moving or still. */
+  private syncBeams() {
+    const { time, paused, steps } = this.run
+    for (const beam of this.renderRoot.querySelectorAll<SVGGElement>('.beam[data-step]')) {
+      const { start, end } = steps[Number(beam.dataset.step)] ?? {}
+      if (start === undefined || end === undefined) continue
+      for (const path of beam.children) {
+        for (const animation of path.getAnimations()) {
+          animation.playbackRate = this.usableRate()
+          animation.currentTime = Math.min(end - start, Math.max(0, time - start))
+          if (paused) animation.pause()
+          // Played at its end, a light would start over.
+          else if (time < end) animation.play()
+        }
+      }
+    }
+  }
+
+  private followStep() {
+    const { step, steps } = this.run
+    // Not before the view is fitted, which would undo it. A view panned already, by the user or by this, is not fitted again.
+    if (!this.follow || (!this.fitted && !this.viewTouched) || step === this.followed) return
+    this.followed = step
+    const message = steps[step]?.message
+    if (!message) return
+    // The end it goes to comes last: it wins when the view cannot hold both.
+    this.reveal(message.source)
+    this.reveal(message.target)
+  }
+
+  /** The state a node shows: the run's, for a node the run touches, else its own. */
+  private statusFor(node: FlowNode): FlowStatus {
+    return this.runStatuses.get(node.id) ?? statusOf(node)
   }
 
   /** The message under a press: the one named halfway along the edge, or the one whose light is nearest to the press. */
@@ -1846,7 +1979,8 @@ export class Flow extends LitElement {
     }
     const dx = shift(p.x * this.zoom + this.tx, size.width * this.zoom, stage.clientWidth)
     const dy = shift(p.y * this.zoom + this.ty, size.height * this.zoom, stage.clientHeight)
-    if (!dx && !dy) return
+    // A fitted view puts a node right on the margin, give or take a rounding error.
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return
     this.tx += dx
     this.ty += dy
     this.viewTouched = true
@@ -2607,6 +2741,14 @@ export class Flow extends LitElement {
   }
 
   override willUpdate(changed: PropertyValues<this>) {
+    if (changed.has('playbackRate')) this.run.setRate(this.usableRate())
+    if (changed.has('recording')) {
+      this.loadRecording()
+      // The first message is not in the markup a server drew; see `send()`.
+      if (!this.hasUpdated && !isServer && this.run.steps.length) void this.updateComplete.then(() => this.requestUpdate())
+    }
+    // The first render draws the start of the run, as the server did, wherever the application has moved it since.
+    this.runStatuses = this.hasUpdated ? this.run.statuses() : this.run.statuses(0)
     if (!isServer && (!this.storageLoaded || (changed.has('storageKey') && this.hasUpdated))) this.loadStorage()
     let applied = new Set<string>()
     if (changed.has('nodes')) {
@@ -2684,7 +2826,10 @@ export class Flow extends LitElement {
         this.editedLayout ||= idsChanged || !wasCustom
         // Keep the user's pan and zoom: refitting would move the canvas under the pointer.
         this.viewTouched = true
-      } else this.fitted = false
+      } else {
+        this.fitted = false
+        this.followed = -1
+      }
     } else if (applied.size) this.relayout()
     // A new least zoom refits a view the user has not panned or zoomed.
     if (changed.has('fitMinZoom') && this.hasUpdated && !this.viewTouched) this.fitted = false
@@ -2740,6 +2885,12 @@ export class Flow extends LitElement {
     }
     this.measure()
     if (!this.fitted && !this.viewTouched) this.fitView()
+    if (this.run.steps.length) {
+      this.syncBeams()
+      this.followStep()
+    }
+    if (changed.has('recording') && (this.run.steps.length || changed.get('recording')?.length)) this.emitPlayback('load')
+    else if (changed.has('playbackRate') && this.run.steps.length) this.emitPlayback('rate')
     const own = changed as Map<PropertyKey, unknown>
     if (own.has('cardId') || own.has('cardPort') || changed.has('nodes') || changed.has('direction')) this.syncCard()
   }
@@ -2748,7 +2899,7 @@ export class Flow extends LitElement {
   // Render
 
   private context(node: FlowNode): FlowRenderContext {
-    return { node, status: statusOf(node), selected: node.id === this.selected, direction: this.direction }
+    return { node, status: this.statusFor(node), selected: node.id === this.selected, direction: this.direction }
   }
 
   private icon(status: FlowStatus, part?: string) {
@@ -2768,7 +2919,7 @@ export class Flow extends LitElement {
   }
 
   private defaultNode(node: FlowNode) {
-    const status = statusOf(node)
+    const status = this.statusFor(node)
     return html`<div class="body">
         ${this.icon(status)} ${node.icon ? html`<span class="node-icon" aria-hidden="true">${node.icon}</span>` : nothing}
         <span class="text">
@@ -2821,7 +2972,7 @@ export class Flow extends LitElement {
   }
 
   private defaultCard(node: FlowNode) {
-    const status = statusOf(node)
+    const status = this.statusFor(node)
     const rows = [...(node.meta ? [[this.msg.t('duration'), node.meta] as [string, string]] : []), ...detailRows(node.details)]
     return html`<div class="card-content status--${status}">
       <div class="card-head">
@@ -2913,13 +3064,13 @@ export class Flow extends LitElement {
     const rects = this.nodeRects()
     const busiest = this.edges.reduce((max, edge) => (this.byId.has(edge.source) && this.byId.has(edge.target) ? Math.max(max, rateOf(edge.rate)) : max), 0)
     const chips = this.chips
-    this.names = this.namesOf(chips.length > 1 ? this.flight.chipsByLastSend : chips)
+    this.names = this.namesOf(chips.length > 1 ? [...this.playedChips, ...this.flight.chipsByLastSend] : chips)
     this.paths = new Map()
     this.edges.forEach((edge, index) => {
       const route = this.routeOf(edge, index, this.positions, rects)
       if (!route) return
       const back = this.graph.backEdges.has(index) && !this.sidedEdge(edge)
-      const edgeClass = edgeState(statusOf(this.byId.get(edge.source)!), statusOf(this.byId.get(edge.target)!))
+      const edgeClass = edgeState(this.statusFor(this.byId.get(edge.source)!), this.statusFor(this.byId.get(edge.target)!))
       const on = port ? this.touchesPort(edge, port) : highlight !== null && (edge.source === highlight || edge.target === highlight)
       const key = edgeKey(edge)
       const selected = key === this.selectedEdge
@@ -2986,6 +3137,7 @@ export class Flow extends LitElement {
         const { d } = this.paths.get(edge)!
         return svg`<g
           class=${`beam message--${kind}${back ? ' is-back' : ''}`}
+          data-step=${key < 0 ? -1 - key : nothing}
           style=${`--_duration: ${duration}ms${color ? `; --_message-color: ${color}` : ''}`}
         >
           <path class="beam-glow" pathLength="100" d=${d}></path>
@@ -3212,7 +3364,7 @@ export class Flow extends LitElement {
   }
 
   private renderNodeElement(node: FlowNode, index: number, ends: NodeEnds) {
-    const status = statusOf(node)
+    const status = this.statusFor(node)
     const p = this.positions.get(node.id) ?? { x: 0, y: 0 }
     const before = this.graph.predecessors.get(node.id) ?? []
     const after = this.graph.successors.get(node.id) ?? []

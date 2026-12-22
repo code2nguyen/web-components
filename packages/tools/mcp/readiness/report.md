@@ -6,9 +6,9 @@
 
 Component readiness 50% · discovery 20% · agent run 30%.
 
-**Component readiness: 99.3/100 (A)** over 269 components · **Discovery: 95.1/100** (hit@1 94%, hit@3 96% over 95 requirements) · **Agent: 100/100** (28/28 tasks)
+**Component readiness: 99.3/100 (A)** over 270 components · **Discovery: 95.2/100** (hit@1 94%, hit@3 96% over 96 requirements) · **Agent: 100/100** (28/28 tasks)
 
-**Complete component Markdown:** 269/269 public docs pages, with a versioned API reference (reported separately from the headline score).
+**Complete component Markdown:** 270/270 public docs pages, with a versioned API reference (reported separately from the headline score).
 
 ## Dimensions
 
@@ -21,7 +21,7 @@ Component readiness 50% · discovery 20% · agent run 30%.
 | Framework integration — Does it know how to import, configure and use the component in each framework? | 15% | 100 | `████████████████████` |
 | Validation — Can generated usage be checked against the real API and compiled? | 10% | 99.8 | `████████████████████` |
 
-Grades: A 269 · B 0 · C 0 · D 0 · F 0
+Grades: A 270 · B 0 · C 0 · D 0 · F 0
 
 ## Where the points go
 
@@ -29,18 +29,18 @@ Library points lost per check (averaged over components). Fix the top rows first
 
 | Dimension | Check | Components | Points lost |
 | --- | --- | ---: | ---: |
-| Usage examples | Attributes demonstrated in examples | 77 | 0.34 |
+| Usage examples | Attributes demonstrated in examples | 76 | 0.33 |
 | API documentation | get_component answers in full in one response | 48 | 0.2 |
 | API documentation | Attribute defaults stated | 49 | 0.03 |
 | API documentation | Slots described | 8 | 0.03 |
 | Validation | Validator knows its properties (property bindings checkable) | 3 | 0.02 |
 | Composition knowledge | Named slots used in an example | 1 | 0.01 |
 | Usage examples | Every element appears in an example | 3 | 0.01 |
+| Usage examples | Usage examples in the docs | 1 | 0.01 |
 | Composition knowledge | Other components it is shown with are named in its docs | 2 | 0.01 |
 | API documentation | Public methods described | 5 | 0.01 |
 | API documentation | Attributes typed | 4 | 0.01 |
 | API documentation | Attributes described | 2 | 0 |
-| API documentation | Property-only API typed | 1 | 0 |
 
 ## Discovery misses
 
@@ -129,6 +129,7 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | bullet-chart | 97.1 A | 100 | 95 | 91 | 100 | 100 | 100 |
 | overlap-chart | 97.1 A | 100 | 95 | 91 | 100 | 100 | 100 |
 | depth-chart | 97.2 A | 100 | 95 | 92 | 100 | 100 | 100 |
+| flow-player | 97.2 A | 100 | 100 | 86 | 100 | 100 | 100 |
 | heatmap-chart | 97.3 A | 100 | 95 | 92 | 100 | 100 | 100 |
 | map-chart | 97.3 A | 100 | 95 | 92 | 100 | 100 | 100 |
 | radar-chart | 97.3 A | 100 | 95 | 92 | 100 | 100 | 100 |
@@ -156,7 +157,6 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | mat-icon | 98 A | 100 | 100 | 100 | 100 | 100 | 80 |
 | sunburst-chart | 98 A | 100 | 95 | 96 | 100 | 100 | 100 |
 | document-checklist | 98.1 A | 100 | 100 | 90 | 100 | 100 | 100 |
-| flow | 98.1 A | 100 | 96 | 96 | 100 | 100 | 100 |
 | sankey-chart | 98.1 A | 100 | 95 | 96 | 100 | 100 | 100 |
 | barcode-scanner | 98.2 A | 100 | 100 | 91 | 100 | 100 | 100 |
 | bubble-chart | 98.2 A | 100 | 95 | 97 | 100 | 100 | 100 |
@@ -177,6 +177,7 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | bottom-nav | 98.9 A | 100 | 100 | 94 | 100 | 100 | 100 |
 | command | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | dashboard | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
+| flow | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | gantt | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | kanban | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | list-item | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
@@ -476,6 +477,10 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 - **API documentation · Attribute defaults stated** (97%): 1/36 missing: aria-label
 - **Usage examples · Attributes demonstrated in examples** (65%): 39% shown; not: mid, mirror, price-precision, size-precision, y-min, y-max
 
+### flow-player — 97.2 (A)
+
+- **Usage examples · Usage examples in the docs** (60%): 2 usage example(s)
+
 ### heatmap-chart — 97.3 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
@@ -520,10 +525,4 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
 - **API documentation · Attribute defaults stated** (98%): 1/48 missing: aria-label
 - **Usage examples · Attributes demonstrated in examples** (74%): 45% shown; not: bar-width, bar-gap, axes, y-min, y-max, zoom
-
-### pyramid-chart — 97.6 (A)
-
-- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attribute defaults stated** (97%): 1/37 missing: aria-label
-- **Usage examples · Attributes demonstrated in examples** (74%): 44% shown; not: renderer, revision, series, x-field, x-type, legend-action
 

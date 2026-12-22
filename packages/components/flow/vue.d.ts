@@ -30,6 +30,8 @@ declare module 'vue' {
         'no-context-menu'?: unknown
         'open-delay'?: unknown
         'close-delay'?: unknown
+        'playback-rate'?: unknown
+        onPlaybackChange?: (event: EventOf<Flow, 'playback-change'>) => void
         onLayoutChange?: (event: EventOf<Flow, 'layout-change'>) => void
         onSelectionChange?: (event: EventOf<Flow, 'selection-change'>) => void
         onNodeClick?: (event: EventOf<Flow, 'node-click'>) => void

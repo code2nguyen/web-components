@@ -1,5 +1,5 @@
 {
-  "commit": "d68ad5e200fbbd13d028a51dc25c9ad355f1e49d",
+  "commit": "3268e651491f8d997b2196a0f26d4ec47cd18538",
   "c2nVersion": "1.0.44",
   "overall": 98.7,
   "score": 99.3,
@@ -12,17 +12,17 @@
     "validation": 99.8
   },
   "grades": {
-    "A": 269,
+    "A": 270,
     "B": 0,
     "C": 0,
     "D": 0,
     "F": 0
   },
   "discovery": {
-    "score": 95.1,
-    "hitAt1": 93.7,
+    "score": 95.2,
+    "hitAt1": 93.8,
     "hitAt3": 95.8,
-    "tasks": 95
+    "tasks": 96
   },
   "lab": {
     "score": 73.3,
@@ -130,7 +130,8 @@
     "filter-builder": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "float-button": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "floating-panel": {"score":99.9,"grade":"A","dimensions":{"identity":100,"api":100,"examples":99.3,"composition":100,"framework":100,"validation":100},"checks":{"examples/attributes-shown":97.2}},
-    "flow": {"score":98.1,"grade":"A","dimensions":{"identity":100,"api":95.5,"examples":96.1,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":50,"examples/attributes-shown":83.3}},
+    "flow": {"score":98.9,"grade":"A","dimensions":{"identity":100,"api":95.5,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":50}},
+    "flow-player": {"score":97.2,"grade":"A","dimensions":{"identity":100,"api":100,"examples":85.9,"composition":100,"framework":100,"validation":100},"checks":{"examples/usage":60}},
     "flowsheet": {"score":96.1,"grade":"A","dimensions":{"identity":100,"api":95.5,"examples":86,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":50,"examples/attributes-shown":40.4}},
     "form": {"score":99.7,"grade":"A","dimensions":{"identity":100,"api":100,"examples":98.3,"composition":100,"framework":100,"validation":100},"checks":{"examples/attributes-shown":92.6}},
     "form-field": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},

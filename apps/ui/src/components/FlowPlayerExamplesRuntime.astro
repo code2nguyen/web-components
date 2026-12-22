@@ -1,0 +1,45 @@
+---
+/**
+ * Plays the application's part in the flow player gallery: `[data-flow-player-example="runs"]` swaps the recording from
+ * the button in `actions`, and `"step"` draws the current step's payload with `renderStep`.
+ */
+---
+
+<script>
+  import { html } from 'lit'
+  import type { Flow, FlowRecordedMessage } from '@c2n/components/flow'
+  import type { FlowPlayer } from '@c2n/components/flow-player'
+
+  const VALID: FlowRecordedMessage[] = [
+    { source: 'raw', target: 'validate', label: 'order.created', note: 'The validator reads the next order.' },
+    { source: 'validate', target: 'warehouse', label: 'order.valid', note: 'The schema matches, so the order is stored.' },
+  ]
+
+  function seed() {
+    document.querySelectorAll<HTMLElement>('[data-flow-player-example]:not([data-seeded])').forEach((example) => {
+      const flow = example.querySelector<Flow>('c2-flow')
+      const player = example.querySelector<FlowPlayer>('c2-flow-player')
+      if (!flow || !player) return
+      example.dataset.seeded = ''
+      if (example.dataset.flowPlayerExample === 'step') {
+        player.renderStep = ({ step, position, total }) =>
+          html`<div>${position} of ${total}: <strong>${step.message.label}</strong></div>
+            <code>${JSON.stringify(step.message.data)}</code>`
+        return
+      }
+      const runs = [flow.recording, VALID]
+      let current = 0
+      example.querySelector('.fpg-swap')?.addEventListener('click', () => {
+        if (!current && !runs[0].length) runs[0] = flow.recording
+        current = 1 - current
+        flow.recording = runs[current]
+        void flow.updateComplete.then(() => flow.play())
+      })
+    })
+  }
+
+  void Promise.all([customElements.whenDefined('c2-flow'), customElements.whenDefined('c2-flow-player')]).then(() => {
+    seed()
+    new MutationObserver(seed).observe(document.documentElement, { childList: true, subtree: true })
+  })
+</script>

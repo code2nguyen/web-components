@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Flow Player</title>
+    <script type="module" src="/src/flow-player.ts"></script>
+    <script type="module">
+      import '@c2n/flow'
+    </script>
+    <style>
+      body {
+        padding: 24px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <c2-flow
+      id="shop"
+      aria-label="Shop"
+      nodes='[{"id":"web","label":"Web app","description":"browser"},{"id":"gateway","label":"API gateway","description":"public"},{"id":"orders","label":"Orders","description":"service"},{"id":"db","label":"Orders DB","description":"relational"},{"id":"mail","label":"Email","description":"worker"}]'
+      edges='[{"source":"web","target":"gateway"},{"source":"gateway","target":"orders"},{"source":"orders","target":"db"},{"source":"orders","target":"mail"}]'
+      recording='[{"source":"web","target":"gateway","kind":"request","label":"POST /orders","note":"The customer pays in the browser."},{"source":"gateway","target":"orders","kind":"request","label":"create order","note":"The request reaches the service that owns orders."},{"source":"orders","target":"db","kind":"request","label":"INSERT","note":"The order is saved as pending."},{"source":"db","target":"orders","kind":"response","label":"1 row","note":"Saved."},{"source":"orders","target":"mail","label":"order.paid","note":"The email worker sends a receipt. No one waits for it."},{"source":"orders","target":"gateway","kind":"response","label":"201 Created","note":"The answer travels back along the same edges."},{"source":"gateway","target":"web","kind":"response","label":"201 Created","note":"The browser shows the confirmation."}]'
+    ></c2-flow>
+    <c2-flow-player for="shop"></c2-flow-player>
+  </body>
+</html>

@@ -724,6 +724,9 @@ importers:
       '@c2n/flow':
         specifier: workspace:*
         version: link:../../packages/components/flow
+      '@c2n/flow-player':
+        specifier: workspace:*
+        version: link:../../packages/components/flow-player
       '@c2n/form':
         specifier: workspace:*
         version: link:../../packages/components/form
@@ -3649,6 +3652,37 @@ importers:
       '@floating-ui/dom':
         specifier: 1.8.0
         version: 1.8.0
+      lit:
+        specifier: 3.3.3
+        version: 3.3.3
+    devDependencies:
+      '@c2n/config':
+        specifier: workspace:*
+        version: link:../../tools/config
+      '@c2n/sass':
+        specifier: workspace:*
+        version: link:../../tools/sass
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.4.1
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.2.2(@types/node@26.4.1)(esbuild@0.28.2)(sass@1.104.0)(yaml@2.9.0)
+      vite-plugin-cem:
+        specifier: 'catalog:'
+        version: 0.8.5(vite@8.2.2(@types/node@26.4.1)(esbuild@0.28.2)(sass@1.104.0)(yaml@2.9.0))
+
+  packages/components/flow-player:
+    dependencies:
+      '@c2n/core':
+        specifier: workspace:*
+        version: link:../../core
+      '@c2n/flow':
+        specifier: workspace:*
+        version: link:../flow
       lit:
         specifier: 3.3.3
         version: 3.3.3
@@ -8893,6 +8927,9 @@ importers:
       '@c2n/flow':
         specifier: workspace:*
         version: link:../components/flow
+      '@c2n/flow-player':
+        specifier: workspace:*
+        version: link:../components/flow-player
       '@c2n/form':
         specifier: workspace:*
         version: link:../components/form
