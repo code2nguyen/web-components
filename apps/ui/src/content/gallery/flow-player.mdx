@@ -66,6 +66,76 @@ A flow with a `recording`, and the bar that plays it.
 
 </GalleryGrid>
 
+## Showcase
+
+Whole systems, with the messages moving through each part of them. Each card has a second run in its button.
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Data pipeline,description=An order goes from the storefront to the warehouse; the button plays one that is rejected.
+<style>
+  .fpg-pipeline {
+    display: grid;
+    gap: 12px;
+    width: 100%;
+  }
+  .fpg-pipeline c2-flow {
+    --c2-flow--height: 720px;
+    --c2-flow__node--width: 146px;
+    --c2-flow__rank--gap: 64px;
+    --c2-flow__group--padding: 12px;
+    --c2-flow__group-label--height: 30px;
+  }
+</style>
+<div class="fpg-pipeline" data-flow-player-example="runs">
+  <c2-flow id="fpg-pipeline" direction="TB" aria-label="Order pipeline" groups='[{"id":"sources","label":"Sources"},{"id":"topics","label":"Topics","color":"light-dark(#7c3aed, #c4b5fd)"},{"id":"work","label":"Processing","color":"light-dark(#0d9488, #5eead4)"},{"id":"serving","label":"Serving"}]' nodes='[{"id":"web","label":"Storefront","description":"web app","group":"sources"},{"id":"cdc","label":"Orders DB","description":"change feed","group":"sources","shape":"database"},{"id":"raw","label":"orders.raw","description":"topic","group":"topics","shape":"queue"},{"id":"validate","label":"Validate","description":"schema check","group":"work"},{"id":"enrich","label":"Enrich","description":"adds customer","group":"work"},{"id":"crm","label":"Customer API","description":"lookup","shape":"cloud"},{"id":"rejected","label":"orders.dlq","description":"dead letters","shape":"queue"},{"id":"warehouse","label":"Warehouse","description":"orders table","group":"serving","shape":"database"},{"id":"dash","label":"Dashboard","description":"live sales","group":"serving"}]' edges='[{"source":"web","target":"raw","line":"dashed"},{"source":"cdc","target":"raw","line":"dashed"},{"source":"raw","target":"validate","line":"dashed"},{"source":"validate","target":"enrich"},{"source":"validate","target":"rejected","line":"dashed"},{"source":"enrich","target":"crm"},{"source":"enrich","target":"warehouse"},{"source":"enrich","target":"dash"}]' recording='[{"source":"web","target":"raw","label":"order.created","note":"The storefront publishes the order and moves on. It does not wait for the pipeline."},{"source":"raw","target":"validate","label":"order.created","note":"The validator reads the next message from the topic."},{"source":"validate","target":"enrich","label":"order.valid","note":"The schema matches, so the order moves on."},{"source":"enrich","target":"crm","kind":"request","label":"GET customer","note":"Enrich needs the segment of the customer."},{"source":"crm","target":"enrich","kind":"response","label":"200 OK","note":"The reply travels back along the same edge."},{"source":"enrich","target":"warehouse","label":"order.enriched","note":"The finished order is stored.","at":6500},{"source":"enrich","target":"dash","label":"order.enriched","note":"At the same time the dashboard updates.","at":6500}]'></c2-flow>
+  <c2-flow-player for="fpg-pipeline"><c2-button slot="actions" class="fpg-swap">Rejected order</c2-button></c2-flow-player>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Application architecture,description=A checkout crosses every service; the button plays a session that has expired.
+<style>
+  .fpg-architecture {
+    display: grid;
+    gap: 12px;
+    width: 100%;
+  }
+  .fpg-architecture c2-flow {
+    --c2-flow--height: 720px;
+    --c2-flow__node--width: 140px;
+    --c2-flow__rank--gap: 64px;
+    --c2-flow__group--padding: 12px;
+    --c2-flow__group-label--height: 30px;
+  }
+</style>
+<div class="fpg-architecture" data-flow-player-example="runs">
+  <c2-flow id="fpg-architecture" direction="TB" aria-label="Shop architecture" groups='[{"id":"clients","label":"Clients"},{"id":"services","label":"Services","color":"light-dark(#0d9488, #5eead4)"},{"id":"data","label":"Data","color":"light-dark(#b45309, #f5b04c)"},{"id":"workers","label":"Workers"}]' nodes='[{"id":"web","label":"Web app","description":"browser","group":"clients"},{"id":"app","label":"Mobile app","description":"iOS, Android","group":"clients"},{"id":"gateway","label":"API gateway","description":"public"},{"id":"auth","label":"Auth","description":"sessions","group":"services"},{"id":"orders","label":"Orders","description":"service","group":"services"},{"id":"payments","label":"Payments","description":"service","group":"services"},{"id":"cache","label":"Sessions","description":"cache","group":"data","shape":"database"},{"id":"db","label":"Orders DB","description":"relational","group":"data","shape":"database"},{"id":"bus","label":"Event bus","description":"topics","group":"data","shape":"queue"},{"id":"mail","label":"Email","description":"worker","group":"workers"},{"id":"ship","label":"Shipping","description":"worker","group":"workers"}]' edges='[{"source":"web","target":"gateway"},{"source":"app","target":"gateway"},{"source":"gateway","target":"auth"},{"source":"gateway","target":"orders"},{"source":"gateway","target":"payments"},{"source":"auth","target":"cache"},{"source":"orders","target":"db"},{"source":"payments","target":"bus","line":"dashed"},{"source":"bus","target":"mail","line":"dashed"},{"source":"bus","target":"ship","line":"dashed"}]' recording='[{"source":"web","target":"gateway","kind":"request","label":"POST /orders","note":"The customer pays in the browser."},{"source":"gateway","target":"auth","kind":"request","label":"verify","note":"The gateway checks the session first."},{"source":"auth","target":"gateway","kind":"response","label":"valid","note":"The session is good."},{"source":"gateway","target":"orders","kind":"request","label":"create order","note":"The request reaches the service that owns orders."},{"source":"orders","target":"db","kind":"request","label":"INSERT","note":"The order is saved as pending."},{"source":"db","target":"orders","kind":"response","label":"1 row","note":"Saved."},{"source":"orders","target":"gateway","kind":"response","label":"created","note":"The order has a number."},{"source":"gateway","target":"payments","kind":"request","label":"charge €89","note":"Payments charges the card."},{"source":"payments","target":"gateway","kind":"response","label":"captured","note":"The charge succeeds.","at":10400},{"source":"payments","target":"bus","label":"payment.captured","note":"Payments also announces it once, to anyone listening.","at":10400},{"source":"gateway","target":"web","kind":"response","label":"201 Created","note":"The customer has the answer. It does not wait for the workers.","at":11700},{"source":"bus","target":"mail","label":"payment.captured","note":"The email worker sends a receipt.","at":13000},{"source":"bus","target":"ship","label":"payment.captured","note":"The shipping worker books a parcel.","at":13000}]'></c2-flow>
+  <c2-flow-player for="fpg-architecture"><c2-button slot="actions" class="fpg-swap">Expired session</c2-button></c2-flow-player>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Approval workflow,description=A purchase is sent back once and then approved; the button plays a small one that needs no one.
+<style>
+  .fpg-approval {
+    display: grid;
+    gap: 12px;
+    width: 100%;
+  }
+  .fpg-approval c2-flow {
+    --c2-flow--height: 260px;
+    --c2-flow__node--width: 130px;
+    --c2-flow__rank--gap: 44px;
+    --c2-flow__node--gap: 48px;
+  }
+</style>
+<div class="fpg-approval" data-flow-player-example="runs">
+  <c2-flow id="fpg-approval" aria-label="Purchase approval" nodes='[{"id":"request","label":"Request","description":"employee","shape":"pill"},{"id":"check","label":"Policy","description":"automatic"},{"id":"limit","label":"Over €500?","shape":"diamond"},{"id":"manager","label":"Manager","description":"review"},{"id":"auto","label":"Automatic","description":"rule"},{"id":"pay","label":"Payment","description":"finance","shape":"pill"}]' edges='[{"source":"request","target":"check"},{"source":"check","target":"limit"},{"source":"limit","target":"manager","label":"yes"},{"source":"limit","target":"auto","label":"no"},{"source":"manager","target":"pay"},{"source":"auto","target":"pay"},{"source":"manager","target":"request","label":"changes","sourceSide":"top","targetSide":"top"}]' recording='[{"source":"request","target":"check","label":"PR-208","note":"An employee asks for a new laptop."},{"source":"check","target":"limit","label":"PR-208","note":"The supplier is on the approved list."},{"source":"limit","target":"manager","label":"PR-208","note":"Over €500, so a person decides."},{"source":"manager","target":"request","kind":"error","label":"changes needed","note":"The manager asks for a cheaper model. The loop runs back to the start."},{"source":"request","target":"check","label":"PR-208 v2","note":"The employee sends it again."},{"source":"check","target":"limit","label":"PR-208 v2","note":"The policy check passes again."},{"source":"limit","target":"manager","label":"PR-208 v2","note":"Still over €500."},{"source":"manager","target":"pay","label":"approved","note":"Approved. Finance pays the supplier."}]'></c2-flow>
+  <c2-flow-player for="fpg-approval"><c2-button slot="actions" class="fpg-swap">Small purchase</c2-button></c2-flow-player>
+</div>
+```
+
+</GalleryGrid>
+
 ## Extension
 
 The `actions` slot holds the app's own controls, and `renderStep` draws the text about a step.
@@ -87,7 +157,7 @@ The `actions` slot holds the app's own controls, and `renderStep` draws the text
 </style>
 <div class="fpg-runs" data-flow-player-example="runs">
   <c2-flow id="fpg-runs" aria-label="Order pipeline" nodes='[{"id":"raw","label":"orders.raw","description":"topic"},{"id":"validate","label":"Validate","description":"schema check"},{"id":"rejected","label":"Rejected","description":"dead letters"},{"id":"warehouse","label":"Warehouse","description":"orders table"}]' edges='[{"source":"raw","target":"validate"},{"source":"validate","target":"warehouse"},{"source":"validate","target":"rejected"}]' recording='[{"source":"raw","target":"validate","label":"order.created","note":"The validator reads the next order."},{"source":"validate","target":"rejected","kind":"error","label":"order.invalid","note":"The total is missing. The order is set aside and the pipeline goes on."}]'></c2-flow>
-  <c2-flow-player for="fpg-runs"><c2-button slot="actions" class="fpg-swap">Other run</c2-button></c2-flow-player>
+  <c2-flow-player for="fpg-runs"><c2-button slot="actions" class="fpg-swap">Valid order</c2-button></c2-flow-player>
 </div>
 ```
 
