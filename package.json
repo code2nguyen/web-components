@@ -36,7 +36,7 @@
     "ui:dev": "pnpm --dir apps/ui run dev",
     "ui:build": "turbo run build --filter=@c2n/ui",
     "examples:build": "turbo run build --filter=./apps/examples/*",
-    "build": "turbo run build --filter=./packages/components/* --filter=!@c2n/design-board --filter=./packages/icons/* --filter=@c2n/core --filter=@c2n/theme --filter=@c2n/angular",
+    "build": "turbo run build --filter=./packages/components/* --filter=!@c2n/design-board --filter=./packages/icons/* --filter=@c2n/core --filter=@c2n/data --filter=@c2n/theme --filter=@c2n/angular",
     "build:generator": "pnpm --dir scripts/generator run build",
     "pregenerate": "pnpm run build:generator",
     "generate": "pnpm --dir scripts/generator run plop",

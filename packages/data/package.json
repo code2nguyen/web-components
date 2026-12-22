@@ -1,0 +1,46 @@
+{
+  "name": "@c2n/data",
+  "version": "1.0.44",
+  "description": "Data connectors for the c2n web components: read CSV, TSV and Excel files into table rows and columns.",
+  "keywords": [
+    "csv",
+    "tsv",
+    "excel",
+    "xlsx",
+    "data",
+    "table",
+    "web components"
+  ],
+  "scripts": {
+    "dev": "tsc -p tsconfig.json -w",
+    "build": "tsc -p tsconfig.json"
+  },
+  "author": "code2nguyen@gmail.com",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./file.js": {
+      "types": "./dist/file.d.ts",
+      "default": "./dist/file.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org",
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/code2nguyen/web-components.git"
+  },
+  "dependencies": {
+    "@c2n/core": "workspace:*",
+    "read-excel-file": "9.3.26"
+  },
+  "devDependencies": {
+    "@c2n/config": "workspace:*",
+    "typescript": "6.0.3"
+  }
+}

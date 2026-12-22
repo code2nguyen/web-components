@@ -75,6 +75,13 @@ test('a component filter keeps its changes and the shared ones', () => {
   assert.doesNotMatch(answer.text, /Old fix/)
 })
 
+test('a component filter keeps the changes of the data connectors', () => {
+  const data: typeof releases = [
+    { version: '1.0.4', date: '2026-12-22', sections: [{ type: 'fix', items: [{ scopes: ['data'], text: 'Read dates', hash: 'f' }] }] },
+  ]
+  assert.match(changesAnswer({ ...registry, c2nVersion: '1.0.4', changes: [...data, ...releases] }, { from: '1.0.3', tags: ['c2-table'] }).text, /Read dates/)
+})
+
 test('breaking changes come first, then fixes', () => {
   const text = renderChanges(selectChanges(releases, { from: '1.0.0' }))
   assert.ok(text.includes('## Breaking changes') && text.includes('## Fixes') && text.includes('## Features'))

@@ -9,6 +9,10 @@
   "license": "MIT",
   "type": "module",
   "exports": {
+    "./csv.js": {
+      "types": "./dist/csv.d.ts",
+      "default": "./dist/csv.js"
+    },
     "./css-helper.js": {
       "types": "./dist/css-helper.d.ts",
       "default": "./dist/css-helper.js"

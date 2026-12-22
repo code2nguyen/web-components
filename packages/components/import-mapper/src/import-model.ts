@@ -1,3 +1,5 @@
+export { detectDelimiter, parseCsv } from '@c2n/core/csv.js'
+
 /** How a target field's values are checked. `text` (the default) accepts anything. */
 export type ImportFieldType = 'text' | 'number' | 'integer' | 'date' | 'email' | 'url' | 'boolean'
 
@@ -66,68 +68,6 @@ export function rowCells(row: ImportSourceRow | null | undefined, columns: reado
   if (Array.isArray(row)) return columns.length ? columns.map((_, i) => cellText(row[i])) : row.map(cellText)
   const record = row as Readonly<Record<string, unknown>>
   return columns.map((column) => cellText(record[column]))
-}
-
-const DELIMITERS = [',', ';', '\t', '|']
-
-/** The delimiter that splits the first line into the most fields, ignoring quoted text. Comma on a tie. */
-export function detectDelimiter(text: string): string {
-  let best = ','
-  let bestCount = 0
-  for (const delimiter of DELIMITERS) {
-    let count = 0
-    let quoted = false
-    for (let i = 0; i < text.length; i++) {
-      const char = text[i]
-      if (char === '"') quoted = !quoted
-      else if (!quoted && (char === '\n' || char === '\r')) break
-      else if (!quoted && char === delimiter) count++
-    }
-    if (count > bestCount) {
-      best = delimiter
-      bestCount = count
-    }
-  }
-  return best
-}
-
-/**
- * Splits delimited text into rows of cells, as RFC 4180 reads it: a quoted cell may hold the delimiter, line breaks
- * and doubled quotes. The delimiter is detected from the first line unless given. A byte-order mark and a final line
- * break are dropped, and so are lines that are entirely empty.
- */
-export function parseCsv(text: string, delimiter = detectDelimiter(text)): string[][] {
-  const source = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text
-  const rows: string[][] = []
-  let row: string[] = []
-  let cell = ''
-  let quoted = false
-  const endRow = () => {
-    row.push(cell)
-    if (row.length > 1 || row[0] !== '') rows.push(row)
-    row = []
-    cell = ''
-  }
-  for (let i = 0; i < source.length; i++) {
-    const char = source[i]
-    if (quoted) {
-      if (char === '"') {
-        if (source[i + 1] === '"') {
-          cell += '"'
-          i++
-        } else quoted = false
-      } else cell += char
-    } else if (char === '"' && cell === '') quoted = true
-    else if (char === delimiter) {
-      row.push(cell)
-      cell = ''
-    } else if (char === '\n' || char === '\r') {
-      if (char === '\r' && source[i + 1] === '\n') i++
-      endRow()
-    } else cell += char
-  }
-  if (cell !== '' || row.length) endRow()
-  return rows
 }
 
 /** Lower case, accents dropped, every run of other characters a single space. */
