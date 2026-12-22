@@ -1475,7 +1475,7 @@ declare module 'svelte/elements' {
           | 'open-delay'
           | 'close-delay'
           | 'playback-rate'
-        strings: 'nodes' | 'edges' | 'recording'
+        strings: 'nodes' | 'edges' | 'groups' | 'recording'
         numbers: 'fitMinZoom' | 'rowLimit' | 'openDelay' | 'closeDelay' | 'playbackRate'
         events:
           | 'playback-change'
