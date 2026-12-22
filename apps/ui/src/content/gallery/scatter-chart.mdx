@@ -53,6 +53,21 @@ The default card uses illustrative usage data (weekly active hours against 90-da
 </c2-scatter-chart>
 ```
 
+```html tag=MdxCodeBlock,label=Select an area
+<style>
+  .area-scatter { display: grid; width: 100%; gap: 8px; }
+  .area-scatter p { margin: 0; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+</style>
+<div class="area-scatter">
+  <c2-scatter-chart area-select x-field="hours" data='[{"hours":2.5,"starter":33.2},{"hours":4.2,"starter":32.6},{"hours":4.9,"starter":35.9},{"hours":5.7,"starter":34.9},{"hours":7.4,"starter":42.8},{"hours":7.9,"starter":32.1},{"hours":9.1,"starter":44.6},{"hours":10.3,"growth":45.9},{"hours":11.0,"starter":28.8},{"hours":11.5,"growth":51.9},{"hours":12.5,"starter":51.1},{"hours":13.3,"starter":43.9},{"hours":13.7,"growth":62.3},{"hours":13.9,"starter":30.7},{"hours":15.3,"growth":58.7},{"hours":15.4,"starter":33.1},{"hours":16.7,"growth":60.2},{"hours":18.2,"growth":52.2},{"hours":20.5,"growth":70.6},{"hours":21.8,"growth":64.8},{"hours":22.5,"growth":54.1},{"hours":23.4,"scale":81.1},{"hours":23.5,"scale":67.5},{"hours":23.9,"growth":51.4},{"hours":26.1,"growth":60.7},{"hours":26.4,"scale":74.9},{"hours":27.8,"growth":61.5},{"hours":28.0,"scale":74.4},{"hours":28.1,"scale":79.4},{"hours":30.7,"scale":73.3},{"hours":31.1,"scale":75.0},{"hours":33.9,"scale":85.9},{"hours":34.2,"scale":75.1},{"hours":35.7,"scale":72.0},{"hours":38.2,"scale":76.2},{"hours":39.3,"scale":82.7}]'>
+    <c2-chart-series field="starter" label="Starter"></c2-chart-series>
+    <c2-chart-series field="growth" label="Growth"></c2-chart-series>
+    <c2-chart-series field="scale" label="Scale"></c2-chart-series>
+  </c2-scatter-chart>
+  <p>Drag a rectangle over the points to select them; click to clear.</p>
+</div>
+```
+
 </GalleryGrid>
 
 ## Slots and states

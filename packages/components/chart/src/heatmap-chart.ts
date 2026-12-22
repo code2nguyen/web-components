@@ -47,6 +47,7 @@ export type {
   HeatmapWeekStart,
   HeatmapWeekdays,
 } from './heatmap-layout.js'
+import { dateTimeFormat, numberFormat } from './chart-format.js'
 
 /** A cell as the events and the tooltip report it: its keys and labels, its aggregate, and the rows behind it. */
 export interface HeatmapCellDetail {
@@ -786,7 +787,7 @@ export class HeatmapChart extends EchartsChartBase {
   #formatTick(value: number): string {
     if (this.format) return this.format(value)
     if (Math.abs(value) < 10_000) return `${this.formatValue(value)}${this.unit}`
-    return `${new Intl.NumberFormat(this.#locale(), { notation: 'compact', maximumFractionDigits: 1 }).format(value || 0)}${this.unit}`
+    return `${numberFormat(this.#locale(), { notation: 'compact', maximumFractionDigits: 1 }).format(value || 0)}${this.unit}`
   }
 
   #renderChrome(api: RenderApi): unknown {
@@ -960,7 +961,7 @@ export class HeatmapChart extends EchartsChartBase {
   #cellTitle(model: HeatmapModel, cell: HeatmapCellDetail): string {
     if (cell.date) {
       const [year, month, day] = cell.date.split('-').map(Number)
-      return new Intl.DateTimeFormat(this.#locale(), { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(Date.UTC(year, month - 1, day)))
+      return dateTimeFormat(this.#locale(), { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(Date.UTC(year, month - 1, day)))
     }
     const group = cell.group ? ` · ${cell.group}` : ''
     return model.layout === 'grid' ? `${cell.yLabel} · ${cell.xLabel}${group}` : cell.xLabel

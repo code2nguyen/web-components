@@ -15,6 +15,7 @@ import { buildHierarchy, hierarchyEngineName, preorderHierarchy, type HierarchyN
 import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
 import type { EchartsFeature } from './engines/echarts-loader.js'
 import type { ChartFrame, ChartPointEventDetail, ChartSeriesConfig, ChartTooltipContext } from './chart-types.js'
+import { numberFormat } from './chart-format.js'
 import './chart-series.js'
 
 /** One tile or group of the treemap, as the tooltip, the events and `nodes` describe it. */
@@ -164,8 +165,19 @@ export class TreemapChart extends EchartsChartBase {
   /** The tile labels are fitted to the laid-out tiles; a resize lays them out again, so the labels are fitted again. */
   protected override async createAdapter(): Promise<ChartAdapter> {
     const adapter = await super.createAdapter()
+    // A rebuild carries the tiles (see `seriesOption`), so the data push that always follows it would only lay the same
+    // tree out a second time.
+    let rebuilt = false
     return {
       ...adapter,
+      setOptions: (options, mode) => {
+        rebuilt = true
+        adapter.setOptions(options, mode)
+      },
+      setData: (data) => {
+        if (!rebuilt) adapter.setData(data)
+        rebuilt = false
+      },
       resize: (width, height) => {
         adapter.resize(width, height)
         if (width > 0 && height > 0 && this.frame) adapter.setData(this.projectData(this.frame, { ...this.buildContext(), width, height }))
@@ -268,7 +280,7 @@ export class TreemapChart extends EchartsChartBase {
   }
 
   protected override projectData(_frame: ChartFrame, context: ChartBuildContext): unknown {
-    this.#renderAccessibleSummary()
+    if (!this.updatingEngine) this.#renderAccessibleSummary()
     return [this.#engineNodes(this.#computeModel().tree, context)]
   }
 
@@ -331,6 +343,7 @@ export class TreemapChart extends EchartsChartBase {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed)
+    if (this.isHoverRender(changed)) return
     this.#renderAccessibleSummary()
     const plot = this.plotElement
     const label = this.#summary()
@@ -518,8 +531,16 @@ export class TreemapChart extends EchartsChartBase {
     const order = this.#computeModel().order
     // A tree with one top-level group takes the series colour, as a one-series chart does.
     if (order.length === 1 && series?.color) return series.color
-    const index = Math.max(0, order.indexOf(name))
+    const index = this.#paletteSlots(order).get(name) ?? 0
     return theme.palette[index % theme.palette.length]
+  }
+
+  #slots?: { order: readonly string[]; map: Map<string, number> }
+
+  /** Each top-level name's place in the palette, worked out once per model rather than searched per mark. */
+  #paletteSlots(order: readonly string[]): Map<string, number> {
+    if (this.#slots?.order !== order) this.#slots = { order, map: new Map(order.map((name, index) => [name, index])) }
+    return this.#slots.map
   }
 
   #colorLimit(): number {
@@ -544,12 +565,12 @@ export class TreemapChart extends EchartsChartBase {
 
   #formatColor(value: number): string {
     if (this.formatColor) return this.formatColor(value)
-    const text = new Intl.NumberFormat(this.intlLocale, { maximumFractionDigits: 2, signDisplay: 'exceptZero' }).format(value)
+    const text = numberFormat(this.intlLocale, { maximumFractionDigits: 2, signDisplay: 'exceptZero' }).format(value)
     return `${text}${this.colorSuffix}`
   }
 
   #percent(share: number): string {
-    return new Intl.NumberFormat(this.intlLocale, { style: 'percent', maximumFractionDigits: 1 }).format(share)
+    return numberFormat(this.intlLocale, { style: 'percent', maximumFractionDigits: 1 }).format(share)
   }
 }
 

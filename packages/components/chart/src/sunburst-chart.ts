@@ -23,6 +23,7 @@ import {
 import type { ChartBuildContext } from './chart-adapter.js'
 import type { EchartsFeature } from './engines/echarts-loader.js'
 import type { ChartFrame, ChartPointEventDetail, ChartSeriesConfig, ChartTooltipContext } from './chart-types.js'
+import { numberFormat } from './chart-format.js'
 import './chart-series.js'
 
 /** One segment of the sunburst (a leaf or a group), as the tooltip, the events and `nodes` describe it. */
@@ -379,7 +380,7 @@ export class SunburstChart extends EchartsChartBase {
   }
 
   protected override projectData(_frame: ChartFrame, context: ChartBuildContext): unknown {
-    this.#renderAccessibleSummary()
+    if (!this.updatingEngine) this.#renderAccessibleSummary()
     return [this.#engineData(context)]
   }
 
@@ -471,6 +472,7 @@ export class SunburstChart extends EchartsChartBase {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed)
+    if (this.isHoverRender(changed)) return
     this.#renderAccessibleSummary()
     this.#renderFocus()
     const plot = this.plotElement
@@ -928,6 +930,14 @@ export class SunburstChart extends EchartsChartBase {
     return { neutral: this.themeController.resolveColor('var(--c2-chart__neutral--color, #d4d4d8)', '#d4d4d8'), limit: this.#colorLimit() }
   }
 
+  #slots?: { order: readonly string[]; map: Map<string, number> }
+
+  /** Each top-level name's place in the palette, worked out once per model rather than searched per mark. */
+  #paletteSlots(order: readonly string[]): Map<string, number> {
+    if (this.#slots?.order !== order) this.#slots = { order, map: new Map(order.map((name, index) => [name, index])) }
+    return this.#slots.map
+  }
+
   #colorLimit(): number {
     if (this.colorMax !== undefined && Number.isFinite(this.colorMax) && this.colorMax > 0) return this.colorMax
     let largest = 0
@@ -942,7 +952,7 @@ export class SunburstChart extends EchartsChartBase {
     const order = this.#computeModel().order
     // One top-level branch takes the series colour, as a one-series chart does.
     if (order.length === 1 && series?.color) return series.color
-    const index = Math.max(0, order.indexOf(name))
+    const index = this.#paletteSlots(order).get(name) ?? 0
     return theme.palette[index % theme.palette.length]
   }
 
@@ -1076,12 +1086,12 @@ export class SunburstChart extends EchartsChartBase {
 
   #formatColor(value: number): string {
     if (this.formatColor) return this.formatColor(value)
-    const text = new Intl.NumberFormat(this.intlLocale, { maximumFractionDigits: 2, signDisplay: 'exceptZero' }).format(value)
+    const text = numberFormat(this.intlLocale, { maximumFractionDigits: 2, signDisplay: 'exceptZero' }).format(value)
     return `${text}${this.colorSuffix}`
   }
 
   #percent(share: number): string {
-    return new Intl.NumberFormat(this.intlLocale, { style: 'percent', maximumFractionDigits: 1 }).format(share)
+    return numberFormat(this.intlLocale, { style: 'percent', maximumFractionDigits: 1 }).format(share)
   }
 }
 

@@ -73,6 +73,9 @@
     annotation-marker--border-color: #ffffff,
     annotation-marker__focus--outline: 2px solid #0265dc,
 
+    selection--border-color: #0265dc,
+    selection__outside--opacity: 0.6,
+
     state--color: #71717a,
     state--font-size: 14px,
   )
@@ -248,6 +251,32 @@
 .tooltip-value {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
+}
+
+/* `area-select`: a drag is the rectangle's, sideways ones on touch too; a vertical swipe still scrolls the page. */
+.plot-area--select > .plot {
+  cursor: crosshair;
+  touch-action: pan-y pinch-zoom;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Clips the rectangle, and the veil around it, to the plotting box inside the axes. */
+.selection-layer {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.selection-layer[hidden] {
+  display: none;
+}
+
+.selection {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid css.cssVar(selection--border-color);
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, css.cssVar(surface--color) calc(css.cssVar(selection__outside--opacity) * 100%), transparent);
 }
 
 /* Annotations: boxes positioned in CSS pixels by the element from the engine's x scale. The layer lets the pointer

@@ -59,9 +59,11 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onTooltipChange?: (event: EventOf<AreaChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<AreaChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<AreaChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<AreaChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<AreaChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<AreaChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<AreaChart, 'chart-error'>) => void
@@ -86,9 +88,11 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onTooltipChange?: (event: EventOf<BarChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<BarChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<BarChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<BarChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<BarChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<BarChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<BarChart, 'chart-error'>) => void
@@ -110,9 +114,11 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onTooltipChange?: (event: EventOf<BoxplotChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<BoxplotChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<BoxplotChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<BoxplotChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<BoxplotChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<BoxplotChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<BoxplotChart, 'chart-error'>) => void
@@ -143,9 +149,11 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onTooltipChange?: (event: EventOf<BubbleChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<BubbleChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<BubbleChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<BubbleChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<BubbleChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<BubbleChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<BubbleChart, 'chart-error'>) => void
@@ -173,9 +181,11 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onTooltipChange?: (event: EventOf<BulletChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<BulletChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<BulletChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<BulletChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<BulletChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<BulletChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<BulletChart, 'chart-error'>) => void
@@ -195,9 +205,11 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onTooltipChange?: (event: EventOf<ButterflyChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<ButterflyChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<ButterflyChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<ButterflyChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<ButterflyChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<ButterflyChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<ButterflyChart, 'chart-error'>) => void
@@ -221,9 +233,11 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onTooltipChange?: (event: EventOf<CandlestickChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<CandlestickChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<CandlestickChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<CandlestickChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<CandlestickChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<CandlestickChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<CandlestickChart, 'chart-error'>) => void
@@ -255,6 +269,7 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onGroupHover?: (event: EventOf<ChordChart, 'group-hover'>) => void
         onRibbonHover?: (event: EventOf<ChordChart, 'ribbon-hover'>) => void
         onRibbonClick?: (event: EventOf<ChordChart, 'ribbon-click'>) => void
@@ -262,6 +277,7 @@ declare module 'vue' {
         onTooltipChange?: (event: EventOf<ChordChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<ChordChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<ChordChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<ChordChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<ChordChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<ChordChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<ChordChart, 'chart-error'>) => void
@@ -287,11 +303,13 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onPriceSelect?: (event: EventOf<DepthChart, 'price-select'>) => void
         onRangeChange?: (event: EventOf<DepthChart, 'range-change'>) => void
         onTooltipChange?: (event: EventOf<DepthChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<DepthChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<DepthChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<DepthChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<DepthChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<DepthChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<DepthChart, 'chart-error'>) => void
@@ -314,9 +332,11 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onTooltipChange?: (event: EventOf<GaugeChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<GaugeChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<GaugeChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<GaugeChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<GaugeChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<GaugeChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<GaugeChart, 'chart-error'>) => void
@@ -354,12 +374,14 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onCellHover?: (event: EventOf<HeatmapChart, 'cell-hover'>) => void
         onCellClick?: (event: EventOf<HeatmapChart, 'cell-click'>) => void
         onScaleFilterChange?: (event: EventOf<HeatmapChart, 'scale-filter-change'>) => void
         onTooltipChange?: (event: EventOf<HeatmapChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<HeatmapChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<HeatmapChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<HeatmapChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<HeatmapChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<HeatmapChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<HeatmapChart, 'chart-error'>) => void
@@ -388,10 +410,12 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onChartError?: (event: EventOf<HistogramChart, 'chart-error'>) => void
         onTooltipChange?: (event: EventOf<HistogramChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<HistogramChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<HistogramChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<HistogramChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<HistogramChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<HistogramChart, 'chart-ready'>) => void
         onRangeChange?: (event: EventOf<HistogramChart, 'range-change'>) => void
@@ -413,9 +437,11 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onTooltipChange?: (event: EventOf<LineChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<LineChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<LineChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<LineChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<LineChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<LineChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<LineChart, 'chart-error'>) => void
@@ -442,6 +468,7 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onUnmatchedRows?: (event: EventOf<MapChart, 'unmatched-rows'>) => void
         onViewChange?: (event: EventOf<MapChart, 'view-change'>) => void
         onSelectionChange?: (event: EventOf<MapChart, 'selection-change'>) => void
@@ -450,6 +477,7 @@ declare module 'vue' {
         onTooltipChange?: (event: EventOf<MapChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<MapChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<MapChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<MapChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<MapChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<MapChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<MapChart, 'chart-error'>) => void
@@ -487,6 +515,7 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onSetHover?: (event: EventOf<OverlapChart, 'set-hover'>) => void
         onRegionHover?: (event: EventOf<OverlapChart, 'region-hover'>) => void
         onRegionClick?: (event: EventOf<OverlapChart, 'region-click'>) => void
@@ -495,6 +524,7 @@ declare module 'vue' {
         onTooltipChange?: (event: EventOf<OverlapChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<OverlapChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<OverlapChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<OverlapChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<OverlapChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<OverlapChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<OverlapChart, 'chart-error'>) => void
@@ -518,9 +548,11 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onTooltipChange?: (event: EventOf<PieChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<PieChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<PieChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<PieChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<PieChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<PieChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<PieChart, 'chart-error'>) => void
@@ -541,9 +573,11 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onTooltipChange?: (event: EventOf<PyramidChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<PyramidChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<PyramidChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<PyramidChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<PyramidChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<PyramidChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<PyramidChart, 'chart-error'>) => void
@@ -566,9 +600,11 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onTooltipChange?: (event: EventOf<RadarChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<RadarChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<RadarChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<RadarChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<RadarChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<RadarChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<RadarChart, 'chart-error'>) => void
@@ -592,9 +628,11 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onTooltipChange?: (event: EventOf<RadialBarChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<RadialBarChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<RadialBarChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<RadialBarChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<RadialBarChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<RadialBarChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<RadialBarChart, 'chart-error'>) => void
@@ -619,6 +657,7 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onNodeHover?: (event: EventOf<SankeyChart, 'node-hover'>) => void
         onLinkHover?: (event: EventOf<SankeyChart, 'link-hover'>) => void
         onLinkClick?: (event: EventOf<SankeyChart, 'link-click'>) => void
@@ -626,6 +665,7 @@ declare module 'vue' {
         onTooltipChange?: (event: EventOf<SankeyChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<SankeyChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<SankeyChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<SankeyChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<SankeyChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<SankeyChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<SankeyChart, 'chart-error'>) => void
@@ -647,9 +687,11 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onTooltipChange?: (event: EventOf<ScatterChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<ScatterChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<ScatterChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<ScatterChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<ScatterChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<ScatterChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<ScatterChart, 'chart-error'>) => void
@@ -671,9 +713,11 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onTooltipChange?: (event: EventOf<Sparkline, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<Sparkline, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<Sparkline, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<Sparkline, 'points-select'>) => void
         onLegendChange?: (event: EventOf<Sparkline, 'legend-change'>) => void
         onChartReady?: (event: EventOf<Sparkline, 'chart-ready'>) => void
         onChartError?: (event: EventOf<Sparkline, 'chart-error'>) => void
@@ -701,10 +745,12 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onZoomChange?: (event: EventOf<SunburstChart, 'zoom-change'>) => void
         onTooltipChange?: (event: EventOf<SunburstChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<SunburstChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<SunburstChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<SunburstChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<SunburstChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<SunburstChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<SunburstChart, 'chart-error'>) => void
@@ -731,9 +777,11 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onTooltipChange?: (event: EventOf<TreemapChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<TreemapChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<TreemapChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<TreemapChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<TreemapChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<TreemapChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<TreemapChart, 'chart-error'>) => void
@@ -756,9 +804,11 @@ declare module 'vue' {
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
+        'area-select'?: unknown
         onTooltipChange?: (event: EventOf<WaterfallChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<WaterfallChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<WaterfallChart, 'series-highlight'>) => void
+        onPointsSelect?: (event: EventOf<WaterfallChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<WaterfallChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<WaterfallChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<WaterfallChart, 'chart-error'>) => void
