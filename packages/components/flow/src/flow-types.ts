@@ -144,7 +144,7 @@ export interface FlowEdge {
   source: string
   target: string
   /**
-   * Short text drawn halfway along the edge, such as the "yes" and "no" of a decision's branches. It is read out with
+   * Short text drawn halfway along the edge, or beside the nodes the edge goes round, such as the "yes" and "no" of a decision's branches. It is read out with
    * the relations of both nodes. In an `editable` flow the user edits it in place (`edge-edit`).
    */
   label?: string
@@ -155,8 +155,8 @@ export interface FlowEdge {
   sourceSide?: FlowSide
   /**
    * The side of the target node the edge arrives by. Unset, it is the incoming side of the `direction` (`left` in
-   * `LR`, `top` in `TB`). An edge with neither side set is routed exactly as before, back edges looping round the
-   * outside of the nodes; one with a side set runs from the middle of one side to the middle of the other.
+   * `LR`, `top` in `TB`). An edge with neither side set runs along the direction, round the nodes in between where
+   * there is a way, and one that closes a cycle loops round the outside of the nodes; one with a side set runs from the middle of one side to the middle of the other.
    */
   targetSide?: FlowSide
   /**

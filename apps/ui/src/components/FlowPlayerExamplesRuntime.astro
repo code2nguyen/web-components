@@ -1,19 +1,15 @@
 ---
 /**
  * Plays the application's part in the flow player gallery: `[data-flow-player-example="runs"]` swaps the recording from
- * the button in `actions`, and `"step"` draws the current step's payload with `renderStep`.
+ * the button in `actions` (`data/flow-player-runs.ts`), and `"step"` draws the current step's payload with `renderStep`.
  */
 ---
 
 <script>
   import { html } from 'lit'
-  import type { Flow, FlowRecordedMessage } from '@c2n/components/flow'
+  import type { Flow } from '@c2n/components/flow'
   import type { FlowPlayer } from '@c2n/components/flow-player'
-
-  const VALID: FlowRecordedMessage[] = [
-    { source: 'raw', target: 'validate', label: 'order.created', note: 'The validator reads the next order.' },
-    { source: 'validate', target: 'warehouse', label: 'order.valid', note: 'The schema matches, so the order is stored.' },
-  ]
+  import { OTHER_RUNS } from '../data/flow-player-runs'
 
   function seed() {
     document.querySelectorAll<HTMLElement>('[data-flow-player-example]:not([data-seeded])').forEach((example) => {
@@ -27,12 +23,18 @@
             <code>${JSON.stringify(step.message.data)}</code>`
         return
       }
-      const runs = [flow.recording, VALID]
+      const other = OTHER_RUNS[flow.id]
+      const button = example.querySelector('.fpg-swap')
+      if (!other || !button) return
+      // The button names the run it plays next.
+      const names = [other.back, button.textContent]
+      const runs = [flow.recording, other.run]
       let current = 0
-      example.querySelector('.fpg-swap')?.addEventListener('click', () => {
+      button.addEventListener('click', () => {
         if (!current && !runs[0].length) runs[0] = flow.recording
         current = 1 - current
         flow.recording = runs[current]
+        button.textContent = names[1 - current]
         void flow.updateComplete.then(() => flow.play())
       })
     })
