@@ -508,6 +508,10 @@
       "types": "./dist/flow.d.ts",
       "default": "./dist/flow.js"
     },
+    "./flow-player": {
+      "types": "./dist/flow-player.d.ts",
+      "default": "./dist/flow-player.js"
+    },
     "./form": {
       "types": "./dist/form.d.ts",
       "default": "./dist/form.js"
@@ -1526,6 +1530,7 @@
     "@c2n/float-button": "workspace:*",
     "@c2n/floating-panel": "workspace:*",
     "@c2n/flow": "workspace:*",
+    "@c2n/flow-player": "workspace:*",
     "@c2n/form": "workspace:*",
     "@c2n/form-field": "workspace:*",
     "@c2n/format-date": "workspace:*",

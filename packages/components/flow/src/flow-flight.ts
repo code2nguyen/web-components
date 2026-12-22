@@ -67,12 +67,8 @@ export class FlowFlight {
   }
 
   send(message: FlowMessage, edge: string, back: boolean): Promise<boolean> {
-    const kind = message.kind && KINDS.has(message.kind) ? message.kind : 'event'
-    // It ends up in a style attribute and may come from data: a second declaration does not get through. What a `var()`
-    // stands for is unknown here; the style sheet reads the value through `color`, which takes only a colour.
-    const color = message.color && CSS.supports('color', message.color) ? message.color : undefined
-    const wanted = Number(message.duration ?? MESSAGE_DURATION)
-    const duration = Number.isFinite(wanted) && wanted >= 0 ? Math.min(wanted, MAX_DURATION) : MESSAGE_DURATION
+    const chip = chipOf(message, this.nextKey, edge, back)
+    const { kind, color, duration } = chip
     const start = performance.now()
     const alike = this.beams.filter(({ chip }) => chip.edge === edge && chip.back === back && chip.kind === kind && chip.color === color)
     let beam = alike[alike.length - 1]
@@ -82,7 +78,8 @@ export class FlowFlight {
     if (beam && (together || alike.length >= MAX_CHIPS) && unlit <= duration / MAX_CHIPS) {
       beam.chip.messages.push(message)
     } else {
-      beam = { chip: { key: this.nextKey++, edge, back, kind, color, duration, messages: [message] }, start }
+      this.nextKey++
+      beam = { chip, start }
       this.beams.push(beam)
     }
     return new Promise((settle) => {
@@ -123,6 +120,21 @@ export class FlowFlight {
       trip.settle(false)
     }
   }
+}
+
+/** How long `message` travels, in ms: its own `duration` when it is usable. */
+export function messageDuration({ duration }: FlowMessage): number {
+  const wanted = Number(duration ?? MESSAGE_DURATION)
+  return Number.isFinite(wanted) && wanted >= 0 ? Math.min(wanted, MAX_DURATION) : MESSAGE_DURATION
+}
+
+/** The beam that draws `message` on `edge`. */
+export function chipOf(message: FlowMessage, key: number, edge: string, back: boolean): FlowChip {
+  const kind = message.kind && KINDS.has(message.kind) ? message.kind : 'event'
+  // It ends up in a style attribute and may come from data: a second declaration does not get through. What a `var()`
+  // stands for is unknown here; the style sheet reads the value through `color`, which takes only a colour.
+  const color = message.color && CSS.supports('color', message.color) ? message.color : undefined
+  return { key, edge, back, kind, color, duration: messageDuration(message), messages: [message] }
 }
 
 /** From one beam to the next on the busiest edge, in canvas pixels. */

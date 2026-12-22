@@ -1,39 +1,191 @@
-# AI readiness — changes since c4fd9b3
+# AI readiness — changes since 3c07cb1
 
-Scored 8 new or modified components; the other 261 keep their last score. Full report: [report.md](report.md).
+Full run: every component scored; the 26 whose result moved are listed. Full report: [report.md](report.md).
 
-**AI readiness 98.6/100** (-0.1) · component readiness 99.3 (0) · discovery 94.5 · held-out 78.2 (0) · agent 100 · lab requirements 73.3 (0, 23 requirements)
+**AI readiness 98.6/100** (0) · component readiness 99.3 (0) · discovery 94.6 · held-out 78.2 (0) · agent 100 · lab requirements 73.3 (0, 23 requirements)
 
 | Component | Score | Change | Got better | Got worse |
 | --- | ---: | ---: | --- | --- |
-| facet-list | 100 A | 0 | — | — |
-| heatmap-chart | 97.3 A | 0 | — | — |
-| markdown | 99.1 A | 0 | — | — |
-| pagination | 99 A | 0 | — | — |
-| reaction-bar | 100 A | 0 | — | — |
-| table | 98.9 A | 0 | — | — |
-| view-options | 100 A | 0 | — | — |
-| virtual-list | 100 A | 0 | — | — |
+| sankey-chart | 97.9 A | -0.2 | api/attributes-defaults | examples/attributes-shown |
+| area-chart | 96.9 A | -0.1 | — | examples/attributes-shown |
+| boxplot-chart | 97.8 A | -0.1 | api/attributes-defaults | examples/attributes-shown |
+| bullet-chart | 97 A | -0.1 | — | examples/attributes-shown |
+| butterfly-chart | 96.8 A | -0.1 | api/attributes-defaults | examples/attributes-shown |
+| chord-chart | 97.9 A | -0.1 | api/attributes-defaults | examples/attributes-shown |
+| depth-chart | 97.1 A | -0.1 | api/attributes-defaults | examples/attributes-shown |
+| gauge-chart | 97.3 A | -0.1 | api/attributes-defaults | examples/attributes-shown |
+| line-chart | 97.8 A | -0.1 | api/attributes-defaults | examples/attributes-shown |
+| map-chart | 97.2 A | -0.1 | api/attributes-defaults | examples/attributes-shown |
+| overlap-chart | 97 A | -0.1 | api/attributes-defaults | examples/attributes-shown |
+| pie-chart | 96.8 A | -0.1 | — | examples/attributes-shown |
+| pyramid-chart | 97.5 A | -0.1 | api/attributes-defaults | examples/attributes-shown |
+| radar-chart | 97.2 A | -0.1 | api/attributes-defaults | examples/attributes-shown |
+| radial-bar-chart | 97.7 A | -0.1 | api/attributes-defaults | examples/attributes-shown |
+| sunburst-chart | 97.9 A | -0.1 | api/attributes-defaults | examples/attributes-shown |
+| waterfall-chart | 97.3 A | -0.1 | api/attributes-defaults | examples/attributes-shown |
+| bubble-chart | 98.2 A | 0 | — | examples/attributes-shown |
+| candlestick-chart | 96.3 A | 0 | api/attributes-defaults | examples/attributes-shown |
+| flow-player | 97.2 A | new | — | — |
+| histogram-chart | 97.6 A | 0 | api/attributes-defaults | examples/attributes-shown |
+| sparkline | 96.8 A | 0 | api/attributes-defaults | examples/attributes-shown |
+| treemap-chart | 97.6 A | 0 | api/attributes-defaults | examples/attributes-shown |
+| bar-chart | 97.1 A | +0.1 | api/attributes-defaults, examples/attributes-shown | — |
+| scatter-chart | 96.5 A | +0.1 | api/attributes-defaults, examples/attributes-shown | — |
+| flow | 98.9 A | +0.8 | examples/attributes-shown | — |
 
 ## What is still missing
 
-### heatmap-chart — 97.3 (A)
+### sankey-chart — 97.9 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attribute defaults stated** (98%): 1/53 missing: aria-label
-- **Usage examples · Every element appears in an example** (67%): 1/3 missing: c2-chart-legend
+- **API documentation · Attribute defaults stated** (97%): 1/34 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (81%): 48% shown; not: renderer, revision, series, x-field, label-field, x-type
 
-### markdown — 99.1 (A)
+### area-chart — 96.9 (A)
 
-- **API documentation · Attribute defaults stated** (90%): 1/10 missing: value
-- **Usage examples · Attributes demonstrated in examples** (83%): 50% shown; not: reveal, image-origins, math, heading-anchors, code
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (98%): 1/42 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (58%): 35% shown; not: points, grid, axes, y-min, y-max, zoom
 
-### pagination — 99 (A)
+### boxplot-chart — 97.8 (A)
 
-- **API documentation · Attribute defaults stated** (96%): 1/23 missing: aria-label
-- **Usage examples · Attributes demonstrated in examples** (80%): 48% shown; not: boundary-count, page-size-options, hide-range, previous-label, next-label, first-label
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (98%): 1/40 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (77%): 46% shown; not: renderer, revision, series, x-field, x-type, legend-action
 
-### table — 98.9 (A)
+### bullet-chart — 97 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (98%): 1/51 missing: aria-label
+- **Usage examples · Every element appears in an example** (75%): 1/4 missing: c2-chart-legend
+- **Usage examples · Attributes demonstrated in examples** (85%): 51% shown; not: max-field, color-field, precision, renderer, revision, series
+
+### butterfly-chart — 96.8 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (97%): 1/33 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (57%): 34% shown; not: renderer, revision, series, x-field, x-type, legend-action
+
+### chord-chart — 97.9 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (97%): 1/32 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (81%): 48% shown; not: renderer, revision, series, x-field, label-field, x-type
+
+### depth-chart — 97.1 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (97%): 1/37 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (63%): 38% shown; not: mid, mirror, price-precision, size-precision, y-min, y-max
+
+### gauge-chart — 97.3 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (98%): 1/43 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (67%): 40% shown; not: start-angle, end-angle, progress, renderer, revision, series
+
+### line-chart — 97.8 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (98%): 1/41 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (77%): 46% shown; not: grid, axes, y-max, zoom, cursor, revision
+
+### map-chart — 97.2 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (98%): 1/61 missing: aria-label
+- **Usage examples · Every element appears in an example** (75%): 1/4 missing: c2-chart-legend
+- **Usage examples · Attributes demonstrated in examples** (91%): 54% shown; not: region-key, projection, domain, max-zoom, renderer, revision
+
+### overlap-chart — 97 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (97%): 1/38 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (61%): 37% shown; not: sets-field, size-field, selected, selected-set, renderer, revision
+
+### pie-chart — 96.8 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (97%): 1/39 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (57%): 34% shown; not: start-angle, sort, renderer, revision, series, x-field
+
+### pyramid-chart — 97.5 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (97%): 1/38 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (72%): 43% shown; not: renderer, revision, series, x-field, x-type, legend-action
+
+### radar-chart — 97.2 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (97%): 1/37 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (65%): 39% shown; not: min, start-angle, renderer, revision, series, x-field
+
+### radial-bar-chart — 97.7 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (98%): 1/41 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (75%): 45% shown; not: renderer, revision, series, x-field, x-type, legend-action
+
+### sunburst-chart — 97.9 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (98%): 1/45 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (80%): 48% shown; not: children-field, breadcrumb, renderer, revision, series, x-field
+
+### waterfall-chart — 97.3 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (97%): 1/36 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (67%): 40% shown; not: renderer, revision, series, x-field, x-type, legend-action
+
+### bubble-chart — 98.2 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (98%): 1/44 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (85%): 51% shown; not: size-max, renderer, revision, series, x-type, legend-action
+
+### candlestick-chart — 96.3 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (97%): 1/38 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (45%): 27% shown; not: open-field, close-field, low-field, high-field, renderer, revision
+
+### flow-player — 97.2 (A)
+
+- **Usage examples · Usage examples in the docs** (60%): 2 usage example(s)
+
+### histogram-chart — 97.6 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (98%): 1/49 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (73%): 44% shown; not: bar-width, bar-gap, axes, y-min, y-max, zoom
+
+### sparkline — 96.8 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (98%): 1/40 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (56%): 33% shown; not: grid, axes, y-min, y-max, zoom, revision
+
+### treemap-chart — 97.6 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (98%): 1/40 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (73%): 44% shown; not: children-field, renderer, revision, series, x-field, x-type
+
+### bar-chart — 97.1 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (98%): 1/43 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (63%): 38% shown; not: grid, axes, y-min, y-max, zoom, cursor
+
+### scatter-chart — 96.5 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (97%): 1/37 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (51%): 31% shown; not: large, large-threshold, renderer, revision, series, label-field
+
+### flow — 98.9 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
 

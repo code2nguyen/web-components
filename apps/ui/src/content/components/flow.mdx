@@ -259,6 +259,8 @@ For steady traffic, give each edge a `rate`, in any unit: a stream of light flow
 ></c2-flow>
 ```
 
+To replay a run instead of sending messages one by one, give the flow a `recording` and a [`c2-flow-player`](/web-components/components/flow-player/): it plays, pauses, steps and seeks, and the nodes take their state from the run.
+
 With reduced motion, a message lights its whole edge and the stream stands still; arrivals keep their timing. Messages pass too quickly to be read out or reached with the keyboard, so list the ones that matter next to the flow, for example in a `c2-log-viewer`, and put a rate's figure in the edge's `label`, which screen readers hear.
 
 ## Sides
