@@ -1,7 +1,7 @@
 {
-  "commit": "52b63d3ddcd7e8d7e6db890ab7e654f70c16bb88",
+  "commit": "432c9377904c9d5c44774ac336b79591c00e500e",
   "c2nVersion": "1.0.44",
-  "overall": 98.7,
+  "overall": 98.6,
   "score": 99.3,
   "dimensions": {
     "identity": 100,
@@ -19,8 +19,8 @@
     "F": 0
   },
   "discovery": {
-    "score": 95.1,
-    "hitAt1": 93.7,
+    "score": 94.5,
+    "hitAt1": 92.6,
     "hitAt3": 95.8,
     "tasks": 95
   },

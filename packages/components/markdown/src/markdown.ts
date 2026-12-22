@@ -2,7 +2,7 @@ import { LitElement, html, isServer, nothing, unsafeCSS, type PropertyValues } f
 import { state } from 'lit/decorators.js'
 import { guard } from 'lit/directives/guard.js'
 import { repeat } from 'lit/directives/repeat.js'
-import { property } from '@c2n/core/lit-helper.js'
+import { property, wordListPropertyConverter } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { DEFAULT_FLUSH_DURATION, DEFAULT_MAX_LAG, StreamRevealController, parseCssTime, type RevealMode } from '@c2n/core/stream-reveal.js'
@@ -29,11 +29,6 @@ export interface MarkdownEventMap {
 export interface Markdown {
   addEventListener: TypedAddEventListener<Markdown, MarkdownEventMap>
   removeEventListener: TypedRemoveEventListener<Markdown, MarkdownEventMap>
-}
-
-const spaceSeparated = {
-  fromAttribute: (value: string | null) => (value ? value.split(/\s+/).filter(Boolean) : []),
-  toAttribute: (value: string[]) => value.join(' '),
 }
 
 const loaders: Record<LazyModule, () => Promise<unknown>> = {
@@ -171,8 +166,8 @@ export class Markdown extends LitElement {
   /** `load` (default) loads images lazily; `click` makes each image wait for a click, except those from `image-origins`. */
   @property({ attribute: 'image-policy' }) imagePolicy: ImagePolicy = 'load'
 
-  /** Origins whose images load without a click under `image-policy="click"` (space-separated in the attribute). */
-  @property({ attribute: 'image-origins', converter: spaceSeparated }) imageOrigins: string[] = []
+  /** Origins whose images load without a click under `image-policy="click"` (in the attribute, separated by spaces or a JSON array). */
+  @property({ attribute: 'image-origins', converter: wordListPropertyConverter }) imageOrigins: string[] = []
 
   /** Rewrites or drops link and image URLs after the protocol check: return a new URL (a proxy) or `null`. */
   @property({ attribute: false }) urlTransform?: UrlTransform

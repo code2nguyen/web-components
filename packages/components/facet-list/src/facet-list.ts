@@ -25,11 +25,12 @@ export type FacetAction = 'only' | 'exclude'
 
 const FACET_ACTIONS: readonly FacetAction[] = ['only', 'exclude']
 
-/** `actions` from its attribute: words separated by spaces (or `;`); `none` and an empty value mean no buttons. */
+/** `actions` from its attribute: words separated by spaces (or `;`), or a JSON array; `none` and an empty value mean no buttons. */
 const facetActionsConverter = {
   fromAttribute(value: string | null): FacetAction[] {
     if (value === null) return [...FACET_ACTIONS]
-    return value.split(/[\s;,]+/).filter((word): word is FacetAction => (FACET_ACTIONS as readonly string[]).includes(word))
+    // The brackets and quotes of a JSON array only separate the known words too.
+    return value.split(/[\s;,[\]"]+/).filter((word): word is FacetAction => (FACET_ACTIONS as readonly string[]).includes(word))
   },
   toAttribute(value: FacetAction[]) {
     return value.length ? value.join(' ') : 'none'
@@ -136,7 +137,7 @@ export class FacetList extends LitElement {
   @property({ converter: arrayPropertyConverter }) exclude: string[] = []
 
   /**
-   * The buttons each value carries, separated by spaces: `only`, `exclude`, both (the default), or `none` for include
+   * The buttons each value carries, separated by spaces or a JSON array: `only`, `exclude`, both (the default), or `none` for include
    * checkboxes alone.
    */
   @property({ converter: facetActionsConverter }) actions: FacetAction[] = ['only', 'exclude']

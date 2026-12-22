@@ -103,3 +103,13 @@ test('the title chevron is a part an app can hide, and the title then starts at 
   await expect(chevron).toBeHidden()
   expect(await textStart()).toBeCloseTo(0, 0)
 })
+
+test('actions reads a JSON array, as an attribute or assigned to the property', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-facet-list label="Service" actions='["only"]' ${VALUES}></c2-facet-list>`)
+  await expect(facet(page)).toHaveJSProperty('actions', ['only'])
+  const assign = (value: string) => facet(page).evaluate((element, actions) => Object.assign(element, { actions }), value)
+  await assign('["only","exclude"]')
+  await expect(facet(page)).toHaveJSProperty('actions', ['only', 'exclude'])
+  await assign('[]')
+  await expect(facet(page)).toHaveJSProperty('actions', [])
+})

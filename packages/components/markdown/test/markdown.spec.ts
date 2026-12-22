@@ -297,3 +297,17 @@ test('heal repairs the unfinished tail of a stream', async ({ page, renderScenar
   )
   expect(results).toEqual(cases.map(([, expected]) => expected))
 })
+
+test('image-origins reads a JSON array or a list, as an attribute or assigned to the property', async ({ page, renderScenario }) => {
+  await page.route(/https:\/\/(a|b)\.test\//, (route) => route.fulfill({ status: 404 }))
+  await renderScenario(
+    `<c2-markdown image-policy="click" image-origins='["https://a.test"]' value="![a](https://a.test/1.png) ![b](https://b.test/2.png)"></c2-markdown>`,
+  )
+  const loading = () => md(page).evaluate((node) => [...node.shadowRoot!.querySelectorAll('c2-image')].map((image) => image.getAttribute('loading')))
+  await expect.poll(loading).toEqual(['lazy', 'click'])
+  await props(md(page), { imageOrigins: '["https://b.test"]' })
+  await expect.poll(loading).toEqual(['click', 'lazy'])
+  // An origin that only begins like an allowed one stays blocked.
+  await props(md(page), { imageOrigins: 'https://a.test.example https://b.test' })
+  await expect.poll(loading).toEqual(['click', 'lazy'])
+})

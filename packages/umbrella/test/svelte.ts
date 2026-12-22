@@ -26,7 +26,8 @@ export const word: SvelteHTMLElements['c2-progress'] = { value: 'forty' }
 // `form` is a getter on the class and an id in markup.
 export const submit: SvelteHTMLElements['c2-button'] = { type: 'submit', form: 'checkout' }
 export const questions: SvelteHTMLElements['c2-questionnaire'] = { questions: '[]' }
-// @ts-expect-error: this property stores a string as it is, so the types do not offer the JSON form
 export const sizes: SvelteHTMLElements['c2-pagination'] = { pageSizeOptions: '[10]' }
+// @ts-expect-error: this property stores a string as it is, so the types do not offer the JSON form
+export const source: SvelteHTMLElements['c2-table'] = { dataSource: '{}' }
 // @ts-expect-error: the detail comes from the element's event map
 export const detail: SvelteHTMLElements['c2-table'] = { 'onselection-change': (event) => event.detail.nope }
