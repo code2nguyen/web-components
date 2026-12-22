@@ -307,3 +307,20 @@ function componentFields(component: ComponentEntry): Field[] {
   fieldCache.set(component, result)
   return result
 }
+
+/** Task search across complete blocks. Keep template metadata out of the result list. */
+export function searchBlocks(registry: Registry, query: string, limit = 12, only?: ComponentEntry) {
+  const terms = [...new Set(tokens(query))].filter((term) => !STOP_WORDS.has(term))
+  return Object.values(registry.blocks ?? {})
+    .filter((block) => !only || block.tags.includes('c2-' + only.id))
+    .map(({ id, title, description, tags, category, keywords, docsUrl, sources }) => {
+      const name = tokens(title)
+      const details = tokens([description, keywords, category, ...tags].join(' '))
+      const score = terms.reduce((sum, term) => sum + Math.max(1.5 * termMatch(name, term), termMatch(details, term)), 0)
+      return { score, result: { id, title, description, tags, docsUrl, frameworks: Object.keys(sources) } }
+    })
+    .filter((hit) => hit.score > 0)
+    .sort((a, b) => b.score - a.score || a.result.title.length - b.result.title.length)
+    .slice(0, limit)
+    .map((hit) => hit.result)
+}

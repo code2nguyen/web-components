@@ -5,7 +5,7 @@ import { importPath, installedPackage, projectRoot, umbrellaInstalled, umbrellaV
 import { FEEDBACK_KINDS, buildIssueDraft, detectFramework, findDuplicates, renderFeedbackReport, type FeedbackEnvironment } from './feedback.ts'
 import { generateCode, type CodeFormat } from './lib/generate-code.ts'
 import { formatFindings, validateMarkup } from './lib/validate.ts'
-import { loadRegistry, loadComponentMarkdown, resolveElement, suggest } from './registry.ts'
+import { loadRegistry, loadComponentMarkdown, resolveElement, suggest, type ResolvedElement } from './registry.ts'
 import type { GuideTopic, Registry } from './registry-types.ts'
 import {
   MAX_CHARS,
@@ -20,7 +20,9 @@ import {
   renderTheme,
   truncate,
 } from './render.ts'
-import { searchComponents, searchExamples } from './search.ts'
+import { searchBlocks, searchComponents, searchExamples } from './search.ts'
+import { apiContract, contractFilters, contractSchema } from './contract.ts'
+import { compositionGuide } from './composition.ts'
 import { changesAnswer } from './changes.ts'
 import { deferLog, logCall } from './call-log.ts'
 
@@ -115,9 +117,12 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
         'call get_component for every component before using it, and use only the names it returns.',
         'Start with list_components or search_components, then get_component for the API and get_examples for markup.',
         'Use the import lines get_component gives: a project that installed @c2n/components imports @c2n/components/<name>, not @c2n/<name>.',
+        'For a machine-readable API use get_api_contract. Pass framework for binding syntax. Filter by kind or exact name, check source and follow nextOffset until null.',
+        'Use get_composition with the tags you plan to combine for slot rules, references, shared state and a matching example.',
         'get_component also names the child elements a container expects (c2-dashboard holds c2-dash-card, c2-tabs holds c2-tab): build them in.',
         'Call get_theme before writing CSS: apps set ~35 --c2-theme--* tokens once; restyle a component only through the --c2-<component>__<part>--<property> variables get_component lists, set on a class or the element,',
         'never with border, padding, background, color or size rules on the c2-* host, and use only documented ::part() hooks when variables cannot express the change.',
+        'For complete UI tasks, try search_examples with collection "blocks", then get_pattern with the block id and project framework for verified source instructions.',
         'For the look, browse the docs gallery before inventing CSS: get_examples with view "index" lists every card of a component (summary, screenshot), search_examples finds a look across components;',
         'adapt the chosen card to the application tokens (its remaining colour literals are accents to swap), and start a variant from it with generate_variant `example`.',
         'When a look repeats, call generate_variant (css | html | lit) instead of repeating inline styles.',
@@ -131,7 +136,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
   // With the components only the project's installed `@c2n/components` knows: read on each call, as installs change.
   const live = () => withInstalledComponents(registry)
 
-  const INSTALLED_API_TOOLS = new Set(['validate_markup', 'report_issue'])
+  const INSTALLED_API_TOOLS = new Set(['validate_markup', 'report_issue', 'get_api_contract'])
   // `C2N_MCP_LOG=<file>` records every call while that file exists (the lab measures how a build found its components).
   const logFile = process.env.C2N_MCP_LOG
   if (logFile) {
@@ -160,6 +165,10 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
       })
   }
 
+  const missingBlocks = () => ({
+    ...text('This registry has no blocks. Update @c2n/mcp or use https://code2nguyen.github.io/web-components/blocks/index.json.'),
+    isError: true,
+  })
   const formatSchema = z.enum(['markdown', 'json']).default('markdown').describe('Output format')
   const tagSchema = z
     .string()
@@ -296,6 +305,49 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
   )
 
   server.registerTool(
+    'get_api_contract',
+    {
+      title: 'Get a machine-readable element API',
+      description:
+        'One tag, with installed manifest precedence. Filter by kind or exact name. Pass framework for setup and binding fragments using value, handleEvent and an element reference. Returns attributes and their public property names, script properties, method signatures, events, slots, CSS parts and custom properties. Repeat with offset set to nextOffset until null. Check source before using registry fallback or a missing tag.',
+      inputSchema: { tag: tagSchema, ...contractFilters },
+      outputSchema: contractSchema,
+      annotations: readOnly,
+    },
+    ({ tag, ...filters }) => {
+      const view = live()
+      // A newer installed package may have added a companion to a known component.
+      const resolved = resolveElement(view, tag) ?? resolveElement(withInstalledApi(registry), tag)
+      if (!resolved) return notFound(view, tag)
+      const installed = installedPackage(resolved.component.package) ?? (resolved.component.install.umbrella ? umbrellaInstalled() : null)
+      const contract = apiContract(resolved, registry.c2nVersion, installed, filters)
+      return { structuredContent: contract, content: [{ type: 'text' as const, text: JSON.stringify(contract) }] }
+    },
+  )
+
+  server.registerTool(
+    'get_composition',
+    {
+      title: 'Plan a component composition',
+      description:
+        'Combine c2n elements. Pass one container or a set of tags such as ["c2-table", "c2-table-column", "c2-pagination"]. Returns registration paths, slot and parent rules, ID references, shared state, and matching examples and blocks when available. Check actual markup with validate_markup.',
+      inputSchema: { tags: z.array(tagSchema).min(1).max(8) },
+      annotations: readOnly,
+    },
+    ({ tags }) => {
+      const view = live()
+      const elements: ResolvedElement[] = []
+      for (const tag of tags) {
+        const resolved = resolveElement(view, tag)
+        if (!resolved) return notFound(view, tag)
+        if (!elements.some((item) => item.tag === resolved.tag)) elements.push(resolved)
+      }
+      const { components, ...details } = compositionGuide(view, elements)
+      return jsonList('components', components, details)
+    },
+  )
+
+  server.registerTool(
     'get_examples',
     {
       title: 'Get examples',
@@ -350,21 +402,26 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
   server.registerTool(
     'search_examples',
     {
-      title: 'Search gallery looks',
+      title: 'Search gallery looks or blocks',
       description:
-        'Search every component\'s gallery for a look or a use case ("compact", "glass", "pill", "danger", "underline input", "KPI"): returns matching cards across components with their summary and screenshot. Fetch one with get_examples `label: <slug>`.',
+        'Search every component\'s gallery for a look or a use case ("compact", "glass", "pill", "danger", "underline input", "KPI"): returns matching cards across components with their summary and screenshot. Fetch one with get_examples `label: <slug>`. Set collection to "blocks" for complete tasks like "undo unsaved preferences", then use get_pattern.',
       inputSchema: {
+        collection: z.enum(['gallery', 'blocks']).default('gallery'),
         query: z.string().min(2).describe('The look or situation you want'),
         tag: tagSchema.optional().describe('Limit to one component'),
         limit: z.number().int().min(1).max(30).default(12),
       },
       annotations: readOnly,
     },
-    ({ query, tag, limit }) => {
+    ({ query, tag, limit, collection }) => {
       // One view for the tag and the search, read once.
       const view = live()
       const resolved = tag ? resolveElement(view, tag) : undefined
       if (tag && !resolved) return notFound(view, tag)
+      if (collection === 'blocks') {
+        if (!registry.blocks) return missingBlocks()
+        return json({ blocks: searchBlocks(registry, query, limit, resolved?.component) })
+      }
       const hits = searchExamples(view, query, limit, resolved?.component)
       if (hits.length === 0) return text(`No gallery card matches "${query}". Try \`get_examples\` with \`view: "index"\` for one component.`)
       return text(
@@ -376,6 +433,51 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
             )
             .join('\n'),
       )
+    },
+  )
+
+  server.registerTool(
+    'get_pattern',
+    {
+      title: 'Get block source manifest',
+      description:
+        'Use a block id from search_examples (collection "blocks"). Omit framework to list targets or supply one for the source URL and SHA-256 file revisions.',
+      inputSchema: {
+        id: z.string().trim().min(1),
+        framework: z.string().trim().min(1).toLowerCase().optional(),
+      },
+      annotations: readOnly,
+    },
+    ({ id, framework }) => {
+      if (!registry.blocks) return missingBlocks()
+      if (!Object.hasOwn(registry.blocks, id)) {
+        return { ...text(`Unknown block "${id}". Search with search_examples collection "blocks".`), isError: true }
+      }
+      const { title, docsUrl, sources, tags } = registry.blocks[id]
+      const frameworks = Object.keys(sources)
+      if (!framework) return json({ id, title, docsUrl, tags, frameworks })
+      if (!Object.hasOwn(sources, framework)) {
+        return { ...text(`Unsupported framework "${framework}" for ${id}. Choose ${frameworks.join(', ')}.`), isError: true }
+      }
+      const source = sources[framework]
+      const installed = umbrellaInstalled()
+      const elements = installed?.elements
+      const missingTags = elements && tags.filter((tag) => !elements.has(tag))
+      return json({
+        id,
+        title,
+        docsUrl,
+        tags,
+        framework,
+        ...source,
+        missingTags: missingTags?.length ? missingTags : undefined,
+        warning:
+          installed && installed.version !== source.version
+            ? `Installed @c2n/components ${installed.version} differs from block version ${source.version}. Check each tag with get_component and flag missing APIs before integrating.`
+            : undefined,
+        instructions:
+          'Fetch url as JSON. Verify id, framework, version, exact filenames and SHA-256 of each UTF-8 source against these revisions. If different, report the mismatch and request the pinned files. Follow setup and usage, including styles. See get_workflow_guide topic workflow.',
+      })
     },
   )
 

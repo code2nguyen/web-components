@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { apiContract, contractSchema } from '../src/contract.ts'
+import type { InstalledInfo } from '../src/installed.ts'
+import type { ResolvedElement } from '../src/registry.ts'
+import type { ComponentEntry, ElementEntry } from '../src/registry-types.ts'
+
+const element: ElementEntry = {
+  tag: 'c2-test',
+  className: 'Test',
+  modulePath: '@c2n/components/test',
+  description: '',
+  attributes: [
+    { name: 'item-key', fieldName: 'itemKey', type: 'string' },
+    { name: 'aria-label', fieldName: 'privateLabel', type: 'string | null' },
+  ],
+  properties: ['itemKey', 'count'],
+  scriptApi: [
+    { kind: 'method', name: 'reset', type: '() => void' },
+    { kind: 'property', name: 'count', readonly: true, type: 'number' },
+  ],
+  events: [{ name: 'pick', type: 'CustomEvent<Pick<Item, "id">>' }],
+  cssParts: [{ name: 'body' }],
+  cssProperties: [],
+  slots: [{ name: '' }],
+}
+const resolved: ResolvedElement = { ...element, element, component: { package: '@c2n/test' } as ComponentEntry }
+const page = { offset: 0, limit: 20 }
+
+test('contract members preserve public bindings, signatures, slots and event details', () => {
+  const result = contractSchema.parse(apiContract(resolved, '2', null, page))
+  assert.equal(result.source, 'registry')
+  assert.equal(result.installedVersion, null)
+  assert.equal(result.members.find((m) => m.name === 'itemKey')?.attribute, 'item-key')
+  assert.ok(!JSON.stringify(result).includes('privateLabel'))
+  assert.equal(result.members.find((m) => m.name === 'count')?.readonly, true)
+  assert.equal(result.members.find((m) => m.name === 'reset')?.type, '() => void')
+  assert.equal(result.members.find((m) => m.name === 'pick')?.detailType, 'Pick<Item, "id">')
+  assert.equal(result.members.find((m) => m.kind === 'slot')?.name, 'default')
+  assert.equal(result.members.find((m) => m.kind === 'cssPart')?.name, 'body')
+})
+
+test('the installed manifest replaces the registry API, including when a tag has disappeared', () => {
+  const installed: InstalledInfo = {
+    version: '1',
+    entries: new Set(),
+    elements: new Map([[element.tag, { ...element, attributes: [{ name: 'old', type: "'a' | string" }] }]]),
+  }
+  const result = apiContract(resolved, '2', installed, { ...page, kind: 'attribute' })
+  assert.equal(result.source, 'installed')
+  assert.equal(result.total, 1)
+  assert.equal(result.members[0].name, 'old')
+  assert.equal(result.members[0].values, undefined)
+  const missing = apiContract(resolved, '2', { ...installed, elements: new Map() }, page)
+  assert.equal(missing.source, 'missing')
+  assert.deepEqual(missing.members, [])
+  const fallback = apiContract(resolved, '2', { ...installed, elements: undefined }, page)
+  assert.equal(fallback.source, 'registry')
+  assert.ok(fallback.warning)
+})
+
+test('exact filters apply before pagination and exhausting the list terminates it', () => {
+  const first = apiContract(resolved, '2', null, { kind: 'property', offset: 0, limit: 1 })
+  assert.equal(first.total, 2)
+  assert.equal(first.nextOffset, 1)
+  const last = apiContract(resolved, '2', null, { kind: 'property', offset: 1, limit: 1 })
+  assert.equal(last.members[0].name, 'count')
+  assert.equal(last.nextOffset, null)
+  assert.equal(apiContract(resolved, '2', null, { ...page, name: 'itemkey' }).total, 0)
+})
+
+test('binding fragments preserve attribute, property and event names in each framework', () => {
+  for (const [framework, attr, prop, event] of [
+    ['html', "el.setAttribute('item-key', String(value))", 'el.itemKey = value', "el.addEventListener('pick', handleEvent)"],
+    ['astro', 'item-key={value}', 'el.itemKey = value', "el.addEventListener('pick', handleEvent)"],
+    ['lit', 'item-key=${value}', '.itemKey=${value}', '@pick=${handleEvent}'],
+    ['vue', ':item-key.attr="value"', ':itemKey.prop="value"', '@pick="handleEvent"'],
+    ['angular', '[attr.item-key]="value"', '[itemKey]="value"', '(pick)="handleEvent($event)"'],
+    ['svelte', 'item-key={value}', '{@attach (el) => { el.itemKey = value }}', 'onpick={handleEvent}'],
+    ['react', 'item-key={value}', 'ref.current.itemKey = value', "el.addEventListener('pick', handleEvent)"],
+  ] as const) {
+    const result = contractSchema.parse(apiContract(resolved, '2', null, { ...page, framework }))
+    assert.equal(result.integration?.framework, framework)
+    const binding = (name: string) => result.members.find((m) => m.name === name)?.binding
+    assert.equal(binding('item-key')?.code, attr)
+    assert.ok(binding('itemKey')?.code.includes(prop))
+    assert.ok(binding('pick')?.code.includes(event))
+    assert.equal(binding('count')?.code, 'el.count')
+    assert.equal(binding('default'), undefined)
+    if (framework === 'react') assert.match(binding('pick')!.code, /return .*removeEventListener/)
+    if (framework === 'html' || framework === 'astro') assert.equal(binding('pick')?.cleanup, "el.removeEventListener('pick', handleEvent)")
+  }
+})

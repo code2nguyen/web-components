@@ -2,6 +2,8 @@
 
 All components are standard custom elements (Lit 3). Register with a side-effect import; then they are plain HTML.
 
+Use `get_api_contract` with `framework` (`html`, `react`, `vue`, `angular`, `svelte`, `lit` or `astro`). Use React for Next.js and Svelte for SvelteKit. Follow `integration.setup` and `integration.registration`. Put `binding.code` in its indicated context, replace placeholders and run any `binding.cleanup` on detach. Ask for `kind: "property"` for objects and functions.
+
 ## Slots and bare text
 
 Style elements assigned to slots with consumer-owned classes and style component-owned placement or fallback regions through documented CSS parts or custom properties. Bare text nodes cannot receive a class or be targeted directly: use inherited host styling or a documented host property, or wrap the text in an element you own. A parent part never reaches inside an assigned custom element's shadow root.

@@ -47,6 +47,7 @@
     "gallery:shots": "node apps/ui/scripts/gallery-shots.mjs",
     "gallery:audit": "node apps/ui/scripts/gallery-shots.mjs --audit",
     "mcp:smoke": "pnpm --dir packages/tools/mcp run smoke",
+    "mcp:eval": "node packages/tools/mcp/scripts/readiness/integration.ts",
     "mcp:readiness": "pnpm --dir packages/tools/mcp run readiness",
     "docs:check": "node scripts/check-component-docs.mjs",
     "check:docs-mdx": "node scripts/check-docs-mdx.mjs",

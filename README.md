@@ -69,7 +69,7 @@ See a working [Account Form](https://code2nguyen.github.io/web-components/exampl
 
 ## Highlights
 
-- **Built for AI agents**: an MCP server (`@c2n/mcp`) and a Claude Code / Codex / Copilot skill (`@c2n/skill`) give your agent exact APIs, examples and themes. The [documentation map](https://code2nguyen.github.io/web-components/llms.txt) also links to complete Markdown for every component and icon set.
+- **Built for AI agents**: an MCP server (`@c2n/mcp`) and a Claude Code / Codex / Copilot skill (`@c2n/skill`) give your agent machine-readable API contracts, framework bindings, composition guidance, block discovery and themes. The [documentation map](https://code2nguyen.github.io/web-components/llms.txt) also links to complete Markdown for every component and icon set.
 - **260+ components, 2,200+ gallery variants**: inputs, tables, charts, maps, overlays, navigation, chat, dashboards, plus icon sets and illustrations.
 - **One package, ship only what you use**: `npm install @c2n/components`, import `@c2n/components/table`; bundlers drop the rest.
 - **Themed with CSS variables**: ~35 `--c2-theme--*` tokens restyle the whole app, light and dark built in.

@@ -1,6 +1,6 @@
 # @c2n/skill
 
-Build application UI with the `c2-*` elements from `@c2n/*`. The `c2n-components` skill teaches the agent the UI workflow; the matching MCP server supplies component APIs, examples, and theme tokens. The package supports Claude Code, Codex, Google Antigravity and GitHub Copilot (VS Code).
+Build application UI with the `c2-*` elements from `@c2n/*`. The `c2n-components` skill teaches the agent the UI workflow; the matching MCP server supplies machine-readable API contracts, framework bindings, composition rules, examples, framework-specific block links, and theme tokens. The package supports Claude Code, Codex, Google Antigravity and GitHub Copilot (VS Code).
 
 ## Install both skills with the skills CLI
 

@@ -113,6 +113,8 @@ jobs:
       # caught here, on the pull request, not after the merge (`node lab/scripts/readiness.mjs --all` regenerates them).
       - name: Lab reports' AI readiness sections are up to date
         run: node lab/scripts/readiness.mjs --check
+      - name: Check agent integration tasks without a model
+        run: pnpm run mcp:eval
       - name: Every component is reachable through MCP and llms.txt
         run: pnpm run check:reachability
       # Packs every public package as the release does and fails on a `workspace:` or `catalog:` range left in a packed

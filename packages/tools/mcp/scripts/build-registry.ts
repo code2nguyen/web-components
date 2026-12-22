@@ -15,6 +15,7 @@
  * remain deterministic.
  */
 import { renderComponentMarkdown, stripAstroDirectives } from '../src/component-markdown.ts'
+import { buildBlocks } from './blocks.ts'
 import { REPO_SCOPES, SITE_SCOPES } from '../../../../scripts/generate-changelog.mjs'
 import { flowList, introOf, parseFrontmatter, PLACEHOLDER_INTENT } from './frontmatter.ts'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -337,6 +338,7 @@ for (const dir of packageDirs.sort()) {
           description: prop.description?.trim() || undefined,
         })
       }
+      const properties = publicProperties(decl.members)
       elements.push({
         tag: decl.tagName,
         className: decl.name,
@@ -344,6 +346,7 @@ for (const dir of packageDirs.sort()) {
         description: decl.description?.trim() ?? '',
         attributes: (decl.attributes ?? []).map((a) => ({
           name: a.name,
+          fieldName: a.fieldName && properties.includes(a.fieldName) ? a.fieldName : undefined,
           type: a.type?.text ?? '',
           default: a.default,
           description: a.description?.trim() || undefined,
@@ -354,7 +357,7 @@ for (const dir of packageDirs.sort()) {
           .map((e) => ({ name: e.name, type: e.type?.text, description: e.description?.trim() || undefined })),
         cssParts: (decl.cssParts ?? []).map((part) => ({ name: part.name, description: part.description?.trim() || undefined })),
         cssProperties,
-        properties: publicProperties(decl.members),
+        properties,
         scriptApi: scriptApi(decl.members, decl.attributes),
         grammar: mergeGrammar(grammarChain(decl.name)),
       })
@@ -560,6 +563,7 @@ const protocols = protocolsOf(Object.values(components), (name) => {
 problems.push(...oneSidedProtocols(protocols))
 
 const registry: Registry = {
+  blocks: await buildBlocks(uiRoot, DOCS_BASE),
   schemaVersion: 1,
   c2nVersion,
   categories: CATEGORIES,
