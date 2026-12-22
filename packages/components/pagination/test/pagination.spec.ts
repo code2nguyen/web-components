@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { test, expect, watch, accessible } from '../../../../tests/component-fixture'
+import { test, expect, props, watch, accessible } from '../../../../tests/component-fixture'
 
 // The rows-per-page menu is a `c2-select`, whose `c2-list` and `c2-list-item` hosts state their roles through
 // ElementInternals, which getByRole cannot see: find them by tag.
@@ -287,4 +287,16 @@ test('a pager connects to a table that upgrades after the pager', async ({ page 
   await page.getByRole('button', { name: 'Next' }).click()
   await expect(page.locator('c2-table')).toHaveJSProperty('page', 2)
   await expect(pager).toHaveJSProperty('page', 2)
+})
+
+test('page-size-options reads a JSON array or a list, as an attribute or assigned to the property', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-pagination variant="compact" total-items="100" page-size="5" page-size-options="[5, 15]"></c2-pagination>')
+  const host = page.locator('c2-pagination')
+  await expect(host).toHaveJSProperty('pageSizeOptions', [5, 15])
+  await props(host, { pageSizeOptions: '[5,20,40]' })
+  await expect(host).toHaveJSProperty('pageSizeOptions', [5, 20, 40])
+  await page.getByRole('button', { name: 'Rows per page' }).click()
+  await expect(pageSizeOption(page, '40')).toBeVisible()
+  await props(host, { pageSizeOptions: '5,30' })
+  await expect(host).toHaveJSProperty('pageSizeOptions', [5, 30])
 })

@@ -339,7 +339,7 @@ export class ChatMessageList extends LitElement {
     const anchor = model.indexAt(model.top + model.gap)
     const before = model.offset(anchor)
     model.setEstimates(this.dataSource ? undefined : this.items, this.estimateItemHeight)
-    model.reset(0)
+    model.remap((index) => index)
     if (this.dataSource && this.estimateItemHeight) {
       for (const [start, items] of this.pages.loadedPages()) model.estimatePage(start, items, this.estimateItemHeight)
     }
@@ -353,7 +353,6 @@ export class ChatMessageList extends LitElement {
     const items = this.dataSource ? undefined : this.items
     const oldCount = model.count
     const anchor = model.indexAt(model.top + model.gap)
-    const inset = model.top - model.offset(anchor)
     const count = this.dataSource?.total ?? items?.length ?? 0
     model.count = Number.isSafeInteger(count) && count > 0 && count < 2 ** 31 ? count : 0
     this.restorePosition = true
@@ -363,12 +362,15 @@ export class ChatMessageList extends LitElement {
       // Match the visible message and the previous tail by id on prepend or trim.
       const last = previous[previous.length - 1].id
       const end = items[oldCount - 1]?.id === last ? oldCount - 1 : items.findIndex((item) => item.id === last)
-      const next = items[anchor]?.id === previous[anchor]?.id ? anchor : items.findIndex((item) => item.id === previous[anchor]?.id)
-      if (next >= 0) {
-        const shift = next - anchor
+      const kept = this.keptMessage(previous, items, anchor)
+      if (kept) {
+        const { row, next, find } = kept
+        const shift = next - row
+        const inset = model.top - model.offset(row)
         const rebase = model.setEstimates(items, this.estimateItemHeight, changed.has('estimateItemHeight') ? undefined : previous)
-        if (shift || model.count < oldCount || rebase) model.reset(shift)
-        model.top = model.offset(next) + inset
+        model.remap((index) => (index === row || items[index + shift]?.id === previous[index]?.id ? index + shift : find(previous[index]?.id)), rebase)
+        // The place of a deleted message can lie above the start, where the list cannot scroll.
+        model.top = Math.max(-this.windowStart(), model.offset(next) + inset)
         if (end >= 0 && end < items.length - 1) {
           if (!this.following) this.unread += items.length - 1 - end
           this.announcement = items[items.length - 1].text
@@ -381,6 +383,32 @@ export class ChatMessageList extends LitElement {
     this.following = true
     this.unread = 0
     model.top = 0
+  }
+
+  /**
+   * The message that holds the reading position when the array is replaced: the first visible one, the one that took
+   * its place under a new id (a reply that finished streaming), or the nearest one left. Undefined when most are
+   * gone and others came: that is another conversation, even if both start with the same greeting.
+   */
+  private keptMessage(previous: readonly ChatMessageListItem[], items: readonly ChatMessageListItem[], anchor: number) {
+    let indexes: Map<ChatMessageListItem['id'], number> | undefined
+    const find = (id?: ChatMessageListItem['id']) => {
+      indexes ??= new Map(items.map((item, index) => [item.id, index]))
+      return id === undefined ? -1 : (indexes.get(id) ?? -1)
+    }
+    const at = (row: number) => (items[row]?.id === previous[row]?.id ? row : find(previous[row]?.id))
+    if (at(anchor) >= 0) return { row: anchor, next: at(anchor), find }
+    const left = previous.filter((item) => find(item.id) >= 0).length
+    if (left * 2 < previous.length && left < items.length) return
+    let row = anchor + 1
+    while (row < previous.length && at(row) < 0) row++
+    if (row >= previous.length) for (row = anchor - 1; row >= 0 && at(row) < 0;) row--
+    if (row < 0) return
+    const next = anchor ? at(anchor - 1) + 1 : 0
+    // Its neighbours are still side by side around one new message; with more between them, history was inserted there.
+    const adjacent = row < anchor || at(row) === next + 1
+    const replaced = adjacent && (!anchor || next > 0) && next < items.length && !previous.some((item) => item.id === items[next].id)
+    return replaced ? { row: anchor, next, find } : { row, next: at(row), find }
   }
 
   private windowStart() {

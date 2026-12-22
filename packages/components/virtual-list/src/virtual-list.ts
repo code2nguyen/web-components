@@ -192,7 +192,7 @@ export class VirtualList extends LitElement {
   /** Primary data status. Read after updateComplete. Errors take precedence over loading and empty results. */
   get dataState(): 'loading' | 'empty' | 'error' | 'ready' {
     if (this.error) return 'error'
-    if (this.loading || this.#isBootstrapping) return 'loading'
+    if (this.loading || this.#isBootstrapping || this.#recovering) return 'loading'
     return this.itemCount ? 'ready' : 'empty'
   }
 
@@ -253,7 +253,7 @@ export class VirtualList extends LitElement {
   /** Wraps the matched part of a row's text in `<mark part="highlight">`. */
   @property({ type: Boolean }) highlight = false
 
-  /** The sort: `SortEntry` in the property, `field:asc` in the `sort` attribute. */
+  /** The sort: `SortEntry` in the property, `field:asc` or its JSON in the `sort` attribute. */
   @property({ converter: sortEntryConverter, attribute: 'sort', reflect: true }) sort?: SortEntry
 
   /** `single` selects one row at a time, `multiple` supports ⌘/ctrl-click and shift-click ranges. */
@@ -333,6 +333,10 @@ export class VirtualList extends LitElement {
   #visibleItems: unknown[] = []
   #blocks = new Map<number, unknown[]>()
   #pendingBlocks = new Set<number>()
+  /** A retry is waiting for the blocks that failed: the state is `loading` until they are in. */
+  #recovering = false
+  /** The `error` a failed request set, told apart from one the application set. */
+  #requestError = ''
   #measuredItemHeight = 0
   /** `value` as a set, rebuilt only when the array identity changes, so a big selection costs one lookup per row. */
   #selectedKeysOf: string[] | undefined
@@ -345,6 +349,7 @@ export class VirtualList extends LitElement {
     this.#requests?.abort()
     this.#requests = undefined
     this.#pendingBlocks.clear()
+    this.#recovering = false
   }
   #pendingFocus = false
   #pendingScrollTop = false
@@ -435,9 +440,17 @@ export class VirtualList extends LitElement {
     this.#moveFocus(index)
   }
 
-  /** Retries a failed data source. Does nothing while healthy or loading. */
+  /** Asks again for what failed to load, keeping the loaded rows and the position. An `error` the application set itself reloads from the start. Does nothing while healthy or loading. */
   retry(): void {
-    if (this.dataSource && this.error) this.refresh()
+    if (!this.dataSource || !this.error) return
+    // An error that no request raised (the application's own) is about rows that count as loaded: ask for them again.
+    if (!this.#blocks.size || this.error !== this.#requestError) return this.refresh()
+    // A request left from the outage could bring the error back.
+    this.#abortRequests()
+    this.error = ''
+    this.#paused = false
+    this.#ensureBlocks()
+    this.#recovering = this.#pendingBlocks.size > 0
   }
 
   /** Aborts outstanding requests and pauses automatic fetching until refresh or a new query. */
@@ -543,6 +556,7 @@ export class VirtualList extends LitElement {
   }
 
   protected override updated(changed: PropertyValues) {
+    if (!this.error) this.#requestError = ''
     super.updated(changed)
     if (this.#pendingScrollTop) {
       this.#pendingScrollTop = false
@@ -878,7 +892,12 @@ export class VirtualList extends LitElement {
         )
         .then((result) => {
           // A query or sort changed while this was in flight: its rows belong to a list that no longer exists.
-          if (!result || signal.aborted || source !== this.dataSource) return
+          if (signal.aborted || source !== this.dataSource) return
+          if (!result) {
+            // The source may have said what went wrong itself.
+            if (this.error) return
+            throw new Error(this.msg.t('loadFailed'))
+          }
           this.#blocks.set(block, result.items ?? [])
           if (result.total !== undefined) this.remoteTotal = result.total
           else if (this.remoteTotal < 0) this.remoteTotal = (result.items ?? []).length
@@ -886,10 +905,15 @@ export class VirtualList extends LitElement {
         })
         .catch((reason: unknown) => {
           if (signal.aborted || source !== this.dataSource) return
-          this.error = (reason instanceof Error ? reason.message : String(reason ?? '')) || this.msg.t('loadFailed')
+          this.error = this.#requestError = (reason instanceof Error ? reason.message : String(reason ?? '')) || this.msg.t('loadFailed')
         })
         .finally(() => {
-          if (!signal.aborted) this.#pendingBlocks.delete(block)
+          if (signal.aborted) return
+          this.#pendingBlocks.delete(block)
+          if (this.#recovering && !this.#pendingBlocks.size) {
+            this.#recovering = false
+            this.requestUpdate()
+          }
         })
     }
   }

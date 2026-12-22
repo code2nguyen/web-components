@@ -180,6 +180,27 @@ export interface ChartRangeEventDetail {
   max: number
 }
 
+/** A rectangle of a cartesian plot, in axis values. `x` ≤ `x2` and `y` ≤ `y2` in an event; either order is taken. */
+export interface ChartArea {
+  /**
+   * The bounds along the x axis: `x-field` values (epoch milliseconds on a time chart), else row indexes. On a category
+   * axis, which a candlestick chart always has, they are positions along the categories: `0` is the first one's middle.
+   */
+  x: number
+  x2: number
+  /** The bounds along the y axis, the left one when there are two. */
+  y: number
+  y2: number
+}
+
+/** Detail of the `points-select` event. */
+export interface ChartPointsSelectEventDetail {
+  /** Every visible datum inside the rectangle, by series and then by row. Empty when there is none, or no selection. */
+  points: ChartPointEventDetail[]
+  /** The rectangle, or `null` when the selection was cleared. */
+  area: ChartArea | null
+}
+
 /** The colour family an annotation is drawn in, each with its own `--c2-chart__annotation__<tone>--color`. */
 export type ChartAnnotationTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
 

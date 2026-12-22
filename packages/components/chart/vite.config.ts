@@ -107,6 +107,7 @@ export default defineConfig({
         'src/chart-base.ts',
         'src/uplot-chart-base.ts',
         'src/echarts-chart-base.ts',
+        'src/point-cloud-chart-base.ts',
       ],
       lit: true,
       output: '../custom-elements.json',

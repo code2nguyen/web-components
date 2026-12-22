@@ -429,8 +429,10 @@ export class TextField extends LitElement {
   private syncFormState() {
     this.internals.setFormValue(this.value, this.value)
     // A read-only input may have a custom error but no validation message until it becomes editable.
+    // Just enabled again, the native input is still disabled until the next render: a custom error counts already.
     if (!this.input?.willValidate || this.effectiveDisabled) {
-      this.internals.setValidity({})
+      const pending = !this.effectiveDisabled && this.input?.disabled ? this.customValidityMessage : ''
+      this.internals.setValidity(pending ? { customError: true } : {}, pending)
       return
     }
     this.input.setCustomValidity(this.customValidityMessage)

@@ -148,6 +148,36 @@ test('event guidance belongs to the resolved manifest and does not leak into old
   assert.equal(apiContract(current, '2', older, filters).members[0].behavior, undefined)
 })
 
+test('boolean attributes are removed when false, and flags that default to on receive the text "false"', () => {
+  const flags = {
+    ...resolved,
+    element: {
+      ...element,
+      attributes: [
+        { name: 'disabled', fieldName: 'disabled', type: 'boolean', default: 'false' },
+        { name: 'auto-upload', fieldName: 'autoUpload', type: 'boolean', default: 'true' },
+        { name: 'sortable', fieldName: 'sortable', type: 'boolean | undefined' },
+      ],
+    },
+  }
+  for (const [framework, off, on, optional] of [
+    ['html', "el.toggleAttribute('disabled', value)", "el.setAttribute('auto-upload', String(value))", "el.setAttribute('sortable', String(value))"],
+    ['lit', '?disabled=${value}', 'auto-upload=${value}', 'sortable=${value}'],
+    ['vue', `:disabled.attr="value ? '' : null"`, ':auto-upload.attr="value"', ':sortable.attr="value"'],
+    ['angular', `[attr.disabled]="value ? '' : null"`, '[attr.auto-upload]="value"', '[attr.sortable]="value"'],
+    ['react', 'disabled={value || undefined}', 'auto-upload={String(value)}', 'sortable={value}'],
+    ['svelte', 'disabled={value || undefined}', 'auto-upload={String(value)}', 'sortable={value}'],
+    ['astro', 'disabled={value || undefined}', 'auto-upload={String(value)}', 'sortable={value == null ? undefined : String(value)}'],
+  ] as const) {
+    const { members } = apiContract(flags, '2', null, { ...page, kind: 'attribute', framework })
+    assert.deepEqual(
+      members.map((m) => m.binding?.code),
+      [off, on, optional],
+      framework,
+    )
+  }
+})
+
 test('peer guidance follows the installed release and never executes manifest strings', () => {
   const peers = { required: { 'example-engine': '^1' }, lazy: { 'optional-engine': '^2' }, types: {} }
   const registry = { ...resolved, element: { ...element, peers } }

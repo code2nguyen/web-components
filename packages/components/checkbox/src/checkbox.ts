@@ -240,6 +240,7 @@ export class Checkbox extends LitElement {
 
   setCustomValidity(message: string): void {
     this.customValidityMessage = message
+    this.syncValidity()
     this.requestUpdate()
   }
 
@@ -328,10 +329,14 @@ export class Checkbox extends LitElement {
     if (this.field.invalid && !this.effectiveDisabled) this.internals.states.add('error')
     else this.internals.states.delete('error')
     this.internals.setFormValue(this.checked ? this.value : null, this.checked ? 'checked' : 'unchecked')
+    this.syncValidity()
+  }
+
+  private syncValidity() {
     const missing = this.required && !this.checked
     const flags = this.customValidityMessage ? { customError: true } : missing ? { valueMissing: true } : {}
     const message = this.customValidityMessage || (missing ? this.msg.t('valueMissing') : '')
-    this.internals.setValidity(flags, message, this.formElement)
+    this.internals.setValidity(flags, message, this.formElement ?? undefined)
   }
 
   private get effectiveDisabled() {

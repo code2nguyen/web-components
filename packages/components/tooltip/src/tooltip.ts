@@ -337,9 +337,12 @@ export class Tooltip extends LitElement {
     target.removeEventListener('pointerdown', this.handlePress)
     target.removeEventListener('keydown', this.handleKeydown)
     this.unlinkDescription()
-    this.hovered = this.focused = this.bubbleHovered = false
+    this.hovered = this.focused = this.focusSpent = this.bubbleHovered = false
     this._target = null
   }
+
+  /** A press or Escape dismissed the hint of this focus: from then on only the pointer opens and holds it. */
+  private focusSpent = false
 
   private handlePointerEnter = () => {
     this.hovered = true
@@ -358,7 +361,7 @@ export class Tooltip extends LitElement {
   }
 
   private handleBlur = () => {
-    this.focused = false
+    this.focused = this.focusSpent = false
     this.handleLeave()
   }
 
@@ -413,7 +416,7 @@ export class Tooltip extends LitElement {
     // Close hints left behind by the pointer when the new one opens, even during their hide grace period.
     // A hint still held by focus or hover must stay visible (WCAG 1.4.13).
     for (const other of state.visible) {
-      if (other !== this && !other.hovered && !other.bubbleHovered && !other.focused) other.hideHint(true)
+      if (other !== this && !other.hovered && !other.bubbleHovered && (!other.focused || other.focusSpent)) other.hideHint(true)
     }
     this.hoverDelay = state
     state.visible.add(this)
@@ -436,11 +439,13 @@ export class Tooltip extends LitElement {
   /** Hides once nothing holds the tooltip open: neither the target nor the bubble is hovered, and the target lost focus. */
   private handleLeave = () => {
     if (this.hovered || this.bubbleHovered) return
-    if (this.focused) {
+    if (this.dismissed) this.focusSpent = this.focused
+    if (this.focused && !this.focusSpent) {
       // A focused hint may persist long after the pointer has left. It must not keep hover timing warm indefinitely.
       this.releaseHoverDelay(true)
       return
     }
+    // The press or Escape dismissed this visit only: the next hover shows the hint again, though focus never left.
     this.dismissed = false
     clearTimeout(this.showTimer)
     this.showTimer = undefined

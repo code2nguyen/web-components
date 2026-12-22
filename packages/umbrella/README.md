@@ -193,7 +193,7 @@ These are breaking changes. Update templates, property assignments and any attri
 
 Use `element.readOnly = true` in JavaScript and TypeScript. Replace property bindings such as `.readonly` in Lit or `[readonly]` in Angular with `.readOnly` or `[readOnly]`. The lowercase JavaScript property has been removed. Assigning to it can silently create an unrelated field.
 
-HTML stays the same, for example `<c2-select readonly></c2-select>`. Remove the attribute to allow editing. The same spelling applies to `setAttribute('readonly', '')` and `removeAttribute('readonly')`.
+HTML stays the same, for example `<c2-select readonly></c2-select>`. Remove the attribute to allow editing. In Svelte 5, write `readOnly={locked}` instead of `readonly={locked}`: without the lowercase property, Svelte writes `readonly="false"`, and the control stays editable but some keep their read-only look. The same spelling applies to `setAttribute('readonly', '')` and `removeAttribute('readonly')`.
 
 This change affects `c2-autocomplete`, `c2-card-input`, `c2-cascader`, `c2-comment-thread`, `c2-document-checklist`, `c2-image-annotator`, `c2-json-editor`, `c2-json-form`, `c2-phone-input`, `c2-rate`, `c2-reaction-bar`, `c2-select`, `c2-signature-pad`, `c2-spreadsheet`, `c2-todo-list` and `c2-tree-select`.
 

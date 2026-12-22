@@ -401,3 +401,13 @@ test('overlay controls emit one toggle per transition', async ({ page, renderSce
   await renderScenario('<c2-view-options></c2-view-options>')
   await checkOverlayControls(page.locator('c2-view-options'))
 })
+
+test('layouts reads a JSON array, as an attribute or assigned to the property', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-view-options layouts='["list","board"]'>${fields}</c2-view-options>`)
+  const host = page.locator('c2-view-options')
+  await expect(host).toHaveJSProperty('layouts', ['list', 'board'])
+  await props(host, { layouts: '["table","calendar"]' })
+  await expect(host).toHaveJSProperty('layouts', ['table', 'calendar'])
+  await props(host, { layouts: 'list board' })
+  await expect(host).toHaveJSProperty('layouts', ['list', 'board'])
+})

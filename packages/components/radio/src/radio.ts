@@ -207,6 +207,7 @@ export class Radio extends LitElement {
 
   setCustomValidity(message: string): void {
     this.customValidityMessage = message
+    this.syncFormState()
     this.requestUpdate()
   }
 
@@ -266,7 +267,7 @@ export class Radio extends LitElement {
     const missing = this.required && !this.hasCheckedStandaloneSibling()
     const flags = this.customValidityMessage ? { customError: true } : missing ? { valueMissing: true } : {}
     const message = this.customValidityMessage || (missing ? 'Please select an option.' : '')
-    this.internals.setValidity(flags, message, this.formElement)
+    this.internals.setValidity(flags, message, this.formElement ?? undefined)
   }
 
   private hasCheckedStandaloneSibling() {

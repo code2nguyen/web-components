@@ -5,7 +5,7 @@ import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { observeSubmitAttempts, onReportedInvalid } from '@c2n/core/submit-attempt.js'
-import { createState, renderUiElement, type CategoryStep, type EngineHost } from './engine'
+import { createState, renderUiElement, type CategoryStep, type EngineHost, isHidden } from './engine'
 import { jsonFormMessages } from './messages'
 import type { JsonFormRenderer } from './registry'
 import { applyDefaults, generateLayout, isUnder, placedPaths, schemaAt, scopeToPath, setAt, toPointer, type DataPath } from './schema'
@@ -142,6 +142,8 @@ export class JsonForm extends LitElement {
   private allErrors: JsonFormError[] = []
   private readonly touched = new Set<string>()
   private readonly hiddenPaths = new Set<string>()
+  /** Fields a control was rendered for: they count even if a rule hid another control of the same field. */
+  private readonly shownPaths = new Set<string>()
   private readonly categoryOf = new Map<string, readonly CategoryStep[]>()
   private readonly categorySelection = new Map<string, number>()
   private readonly fields = new Set<JsonFieldLike>()
@@ -167,7 +169,7 @@ export class JsonForm extends LitElement {
 
   /** Every current validation error, except those of fields a rule hides. */
   get errors(): JsonFormError[] {
-    return this.allErrors.filter((error) => ![...this.hiddenPaths].some((hidden) => isUnder(error.path, hidden)))
+    return this.allErrors.filter((error) => !isHidden(error.path, this.hiddenPaths, this.shownPaths))
   }
 
   get form(): HTMLFormElement | null {
@@ -278,6 +280,7 @@ export class JsonForm extends LitElement {
 
   /** @internal */
   recordCategory(pointer: string, steps: readonly CategoryStep[]) {
+    this.shownPaths.add(pointer)
     if (steps.length) this.categoryOf.set(pointer, steps)
   }
 
@@ -344,6 +347,7 @@ export class JsonForm extends LitElement {
 
   protected override render() {
     this.hiddenPaths.clear()
+    this.shownPaths.clear()
     this.categoryOf.clear()
     const schema = this.schema ?? {}
     const layout = this.uiSchema ?? generateLayout(schema, schema)

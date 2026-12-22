@@ -7,6 +7,7 @@ import '@c2n/button'
 import type { Table } from './table.js'
 import { filterOperatorMessages as operatorLabels, type TableMessageKey } from './messages.js'
 import { columnKey, filterText } from './table-shared.js'
+import { numberValue } from './number-value.js'
 import { activeFilter, conditionType, filterTypeOf } from './table-query.js'
 import type {
   SortDirection,
@@ -108,6 +109,27 @@ export class TableFilter {
       this.#draft = applied
     }
     if (filterTypeOf(column) === 'set' || column.renderFilter) void this.#loadValues(this.#query)
+  }
+
+  /** New definitions for the same columns, as a framework hands over on every render, leave the popover open. */
+  rebind(column: TableColumnConfig | undefined) {
+    if (!column) return this.disconnect()
+    const previous = this.#column
+    this.#column = column
+    // The list of values depends on the definition only through these; a remote one is not worth another request.
+    if (previous && this.host.table.dataSource?.getFilterValues && previous.field === column.field && filterTypeOf(previous) === filterTypeOf(column)) return
+    this.refresh()
+  }
+
+  /** Follows the column's button to its new place after the headers rendered, or closes with it. */
+  reanchor(button: HTMLElement | null) {
+    if (!this.openColumn || button === this.#anchor) return
+    this.#anchor = button ?? undefined
+    const overlay = this.host.table.shadowRoot?.querySelector<HTMLElement & { anchor?: HTMLElement; open: boolean }>('.filter-popover')
+    if (!overlay) return
+    // Its toggle event closes this module's side too.
+    if (button) overlay.anchor = button
+    else overlay.open = false
   }
 
   disconnect() {
@@ -365,7 +387,7 @@ export class TableFilter {
             class="filter-input"
             type="number"
             min="1"
-            .value=${live(String(value?.amount ?? ''))}
+            .value=${numberValue(String(value?.amount ?? ''))}
             @input=${(event: Event) => update({ amount: Number((event.target as HTMLInputElement).value), unit: value?.unit ?? 'day' })}
         /></label>
         <label
@@ -388,7 +410,7 @@ export class TableFilter {
         <input
           class="filter-input"
           type=${type === 'number' ? 'number' : type === 'date' ? 'date' : 'text'}
-          .value=${live(value == null ? '' : type === 'date' && typeof value === 'string' ? value.slice(0, 10) : String(value))}
+          .value=${type === 'number' ? numberValue(value == null ? '' : String(value)) : live(value == null ? '' : type === 'date' && typeof value === 'string' ? value.slice(0, 10) : String(value))}
           @input=${(event: Event) => {
             const raw = (event.target as HTMLInputElement).value
             change(type === 'number' && raw !== '' ? Number(raw) : raw)

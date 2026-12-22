@@ -77,6 +77,29 @@ export const arrayPropertyConverter = {
 } satisfies StringTolerantConverter & Record<string, unknown>
 
 /**
+ * Converter for a list of words, none of which holds a space: emoji, origins, ids. The attribute is separated by spaces
+ * (`list board`) or a JSON array of strings, and a string assigned to the property is read the same way.
+ */
+export const wordListPropertyConverter = {
+  toAttribute: (value: string[]) => (Array.isArray(value) ? value.join(' ') : null),
+  fromAttribute: (value: string | null) => parseWordList(value),
+  fromProperty: (value: unknown) => (typeof value === 'string' ? parseWordList(value) : value),
+} satisfies StringTolerantConverter & Record<string, unknown>
+
+function parseWordList(value: string | null): string[] {
+  const text = (value ?? '').trim()
+  if (text.startsWith('[')) {
+    try {
+      const parsed: unknown = JSON.parse(text)
+      if (Array.isArray(parsed)) return parsed.filter((item) => typeof item === 'string')
+    } catch {
+      // Not JSON: words that happen to start with a bracket.
+    }
+  }
+  return text.split(/\s+/).filter(Boolean)
+}
+
+/**
  * Converter for a list whose items are strings or small objects (`disabled-dates`: a day, or `{ date, label }`). The
  * attribute is `;`-separated strings, as for {@link arrayPropertyConverter}, or a JSON array whose items may be
  * objects. A string assigned to the property is read the same way.

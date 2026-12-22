@@ -750,7 +750,7 @@ export const groupByConverter = {
   fromProperty: (value: unknown) => (typeof value === 'string' ? parseGroupBy(value) : value),
 }
 
-/** `name:asc;age:desc` ⇄ `SortModel[]`, so the sort can be set from markup. */
+/** `name:asc;age:desc` or a JSON array ⇄ `SortModel[]`; a string assigned to the property is parsed the same way. */
 export const sortModelConverter = {
   toAttribute: (value: SortModel[]) => {
     if (!Array.isArray(value) || !value.length) return null
@@ -758,32 +758,35 @@ export const sortModelConverter = {
       ? JSON.stringify(value)
       : value.map((item) => `${item.field}:${item.direction}`).join(';')
   },
-  fromAttribute: (value: string | null): SortModel[] => {
-    if (!value) return []
-    if (value.trimStart().startsWith('[') && value.trimEnd().endsWith(']')) {
-      try {
-        const entries: unknown = JSON.parse(value)
-        return Array.isArray(entries)
-          ? entries.filter((entry): entry is SortModel =>
-              Boolean(
-                entry &&
-                typeof entry.field === 'string' &&
-                (entry.columnId === undefined || typeof entry.columnId === 'string') &&
-                (entry.direction === 'asc' || entry.direction === 'desc'),
-              ),
-            )
-          : []
-      } catch {
-        return []
-      }
+  fromAttribute: (value: string | null) => parseSortModel(value),
+  fromProperty: (value: unknown) => (typeof value === 'string' ? parseSortModel(value) : value),
+}
+
+function parseSortModel(value: string | null): SortModel[] {
+  if (!value) return []
+  if (value.trimStart().startsWith('[') && value.trimEnd().endsWith(']')) {
+    try {
+      const entries: unknown = JSON.parse(value)
+      return Array.isArray(entries)
+        ? entries.filter((entry): entry is SortModel =>
+            Boolean(
+              entry &&
+              typeof entry.field === 'string' &&
+              (entry.columnId === undefined || typeof entry.columnId === 'string') &&
+              (entry.direction === 'asc' || entry.direction === 'desc'),
+            ),
+          )
+        : []
+    } catch {
+      return []
     }
-    return value
-      .split(';')
-      .map((entry) => entry.trim())
-      .filter(Boolean)
-      .map((entry) => {
-        const [field, direction] = entry.split(':')
-        return { field: field.trim(), direction: direction?.trim() === 'desc' ? ('desc' as const) : ('asc' as const) }
-      })
-  },
+  }
+  return value
+    .split(';')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry) => {
+      const [field, direction] = entry.split(':')
+      return { field: field.trim(), direction: direction?.trim() === 'desc' ? ('desc' as const) : ('asc' as const) }
+    })
 }

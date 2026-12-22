@@ -204,8 +204,10 @@ export class ChatInput extends LitElement {
 
   private syncFormState() {
     this.internals.setFormValue(this.effectiveDisabled ? null : this.value, this.value)
-    if (!this.input || this.effectiveDisabled) {
-      this.internals.setValidity({})
+    // Just enabled again, the native control is still disabled until the next render: a custom error counts already.
+    if (!this.input?.willValidate || this.effectiveDisabled) {
+      const pending = !this.effectiveDisabled && this.input?.disabled ? this.customValidityMessage : ''
+      this.internals.setValidity(pending ? { customError: true } : {}, pending)
       return
     }
     this.input.setCustomValidity(this.customValidityMessage)

@@ -347,7 +347,8 @@ test('large-title: a bar too narrow to centre the title still shows it beside th
 test('large-title: a header holding only its title condenses on the page scroller too', async ({ page, renderScenario }) => {
   await renderScenario(`<div class="frame narrow"><c2-page-header sticky large-title><h1>Inbox</h1></c2-page-header><div class="tall"></div></div>`)
   const host = page.locator('c2-page-header')
-  await page.mouse.wheel(0, 300)
+  // Not one turn of the wheel, which a busy page can miss.
+  await page.evaluate(() => window.scrollTo(0, 300))
   await expect(host).toHaveState('condensed')
   await expect(host.locator('[part="condensed"]')).toBeInViewport()
   await expect(host.locator('[part="condensed"]')).toContainText('Inbox')

@@ -16,6 +16,7 @@ import type { ChartBuildContext } from './chart-adapter.js'
 import type { ChartTheme } from './chart-theme.js'
 import type { EchartsFeature } from './engines/echarts-loader.js'
 import type { ChartFrame, ChartPointEventDetail, ChartSeriesConfig, ChartTooltipContext, ChartTooltipEntry } from './chart-types.js'
+import { numberFormat } from './chart-format.js'
 import './chart-series.js'
 
 export type { BulletBand, BulletBetter, BulletRow } from './bullet-model.js'
@@ -322,7 +323,7 @@ export class BulletChart extends EchartsChartBase {
     const rows = this.#computeRows()
     this.#layout = undefined
     // `updateData()` and a data source reach the engine through here alone: the height and the table follow the rows.
-    this.#renderAccessibleSummary()
+    if (!this.updatingEngine) this.#renderAccessibleSummary()
     if (this.hasUpdated && rows.length !== this.#rowCount) this.requestUpdate()
     return [rows.map((row) => [row.index])]
   }
@@ -414,6 +415,7 @@ export class BulletChart extends EchartsChartBase {
   protected override updated(changed: PropertyValues): void {
     super.updated(changed)
     if (changed.size === 0) this.#redrawEngine()
+    if (this.isHoverRender(changed)) return
     this.#renderAccessibleSummary()
     const plot = this.plotElement
     const label = this.#summary()
@@ -942,7 +944,7 @@ export class BulletChart extends EchartsChartBase {
 
   #number(value: number): string {
     const precision = typeof this.precision === 'number' && Number.isFinite(this.precision) ? Math.max(0, Math.min(20, Math.trunc(this.precision))) : 2
-    return new Intl.NumberFormat(this.canonicalLocale(this.msg.locale), { maximumFractionDigits: precision }).format(value)
+    return numberFormat(this.canonicalLocale(this.msg.locale), { maximumFractionDigits: precision }).format(value)
   }
 
   #format(value: number, row: BulletRow): string {
@@ -958,7 +960,7 @@ export class BulletChart extends EchartsChartBase {
   }
 
   #percent(share: number): string {
-    return new Intl.NumberFormat(this.canonicalLocale(this.msg.locale), { style: 'percent', maximumFractionDigits: 0 }).format(share)
+    return numberFormat(this.canonicalLocale(this.msg.locale), { style: 'percent', maximumFractionDigits: 0 }).format(share)
   }
 
   #valueText(row: BulletRow): string {
@@ -977,7 +979,7 @@ export class BulletChart extends EchartsChartBase {
   /** A tick's value: compact past a thousand, so a row's axis stays short. */
   #tick(value: number): string {
     const compact = Math.abs(value) >= 1000
-    return new Intl.NumberFormat(
+    return numberFormat(
       this.canonicalLocale(this.msg.locale),
       compact ? { notation: 'compact', maximumFractionDigits: 1 } : { maximumFractionDigits: 4 },
     ).format(value)
@@ -987,11 +989,7 @@ export class BulletChart extends EchartsChartBase {
     const rows = this.#computeRows()
     const withTarget = rows.filter((row) => row.onTarget !== null)
     if (withTarget.length === 0) return this.msg.t('summaryNoTargets', rows.length)
-    return this.msg.t(
-      'summary',
-      rows.length,
-      new Intl.NumberFormat(this.canonicalLocale(this.msg.locale)).format(withTarget.filter((row) => row.onTarget).length),
-    )
+    return this.msg.t('summary', rows.length, numberFormat(this.canonicalLocale(this.msg.locale)).format(withTarget.filter((row) => row.onTarget).length))
   }
 
   #announcement(row: BulletRow): string {

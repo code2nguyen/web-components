@@ -39,16 +39,32 @@ export function defaultCompare(a: unknown, b: unknown): number {
   return collator.compare(String(a), String(b))
 }
 
-/** `name:asc` ⇄ `SortEntry`, so a single-key sort can be set from markup. */
+/** `name:asc` or its JSON ⇄ `SortEntry`; a string assigned to the property is parsed the same way. */
 export const sortEntryConverter = {
-  toAttribute: (value: SortEntry | undefined) => (value?.field ? `${value.field}:${value.direction}` : null),
-  fromAttribute: (value: string | null): SortEntry | undefined => {
-    if (!value) return undefined
-    const [field, direction] = value.split(':')
-    const name = field?.trim()
-    if (!name) return undefined
-    return { field: name, direction: direction?.trim() === 'desc' ? 'desc' : 'asc' }
+  toAttribute: (value: SortEntry | undefined) => {
+    if (!value?.field) return null
+    // A field that would read back as something else is written as JSON.
+    return /^\s*\{|:/.test(value.field) ? JSON.stringify({ field: value.field, direction: value.direction }) : `${value.field}:${value.direction}`
   },
+  fromAttribute: (value: string | null) => parseSortEntry(value),
+  fromProperty: (value: unknown) => (typeof value === 'string' ? parseSortEntry(value) : value),
+}
+
+function parseSortEntry(value: string | null): SortEntry | undefined {
+  const text = value?.trim()
+  if (!text) return undefined
+  if (text.startsWith('{')) {
+    try {
+      const entry = JSON.parse(text) as Partial<SortEntry>
+      return typeof entry.field === 'string' && entry.field ? { field: entry.field, direction: entry.direction === 'desc' ? 'desc' : 'asc' } : undefined
+    } catch {
+      return undefined
+    }
+  }
+  const [field, direction] = text.split(':')
+  const name = field?.trim()
+  if (!name) return undefined
+  return { field: name, direction: direction?.trim() === 'desc' ? 'desc' : 'asc' }
 }
 
 /** State of a component's primary dataset, independent of how it was supplied. */

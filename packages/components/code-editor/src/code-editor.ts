@@ -289,6 +289,7 @@ export class CodeEditor extends LitElement {
 
   setCustomValidity(message: string): void {
     this.customValidityMessage = message
+    this.syncValidity()
     this.requestUpdate()
   }
 
@@ -387,10 +388,14 @@ export class CodeEditor extends LitElement {
       }
     }
     this.internals.setFormValue(this.value, this.value)
+    this.syncValidity()
+  }
+
+  private syncValidity() {
     const missing = this.required && !this.value
     const flags = this.customValidityMessage ? { customError: true } : missing ? { valueMissing: true } : {}
     const message = this.customValidityMessage || (missing ? this.msg.t('valueMissing') : '')
-    this.internals.setValidity(flags, message, this.surface)
+    this.internals.setValidity(flags, message, this.surface ?? undefined)
   }
 
   /**
