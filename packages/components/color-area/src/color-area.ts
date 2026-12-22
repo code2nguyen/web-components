@@ -16,7 +16,7 @@ export interface Point {
 
 /** Events fired by {@link ColorArea}, keyed for `addEventListener`. */
 export interface ColorAreaEventMap {
-  change: CustomEvent<{ saturation: number; value: number }>
+  change: CustomEvent<{ h: number; s: number; v: number }>
 }
 
 export interface ColorArea {
@@ -33,7 +33,7 @@ export interface ColorArea {
  *
  * @tag c2-color-area
  *
- * @event {CustomEvent<{ saturation: number; value: number }>} change - Fired while the selected saturation or value changes.
+ * @event {CustomEvent<{ h: number; s: number; v: number }>} change - Fires continuously during a drag and on each keyboard adjustment. Read `detail.h` (hue), `detail.s` (saturation) and `detail.v` (brightness). Direct property writes are silent.
  *
  * @cssproperty {pixel} [--c2-color-area--width=240px]
  * @cssproperty {pixel} [--c2-color-area--height=240px]
@@ -166,7 +166,7 @@ export class ColorArea extends LitElement {
   /** @internal */
   dispatchChangeColor() {
     this.dispatchEvent(
-      new CustomEvent('change', {
+      new CustomEvent<ColorAreaEventMap['change']['detail']>('change', {
         bubbles: true,
         cancelable: true,
         detail: {

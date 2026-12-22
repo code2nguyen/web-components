@@ -1,3 +1,4 @@
+import { checkOverlayControls } from '../../../../tests/overlay-controls'
 import { test, expect, accessible, watch } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
 
@@ -137,4 +138,9 @@ test('open fires once the dialog is shown; the QR code takes the sheet size', as
   await expect(sheet(page)).toHaveAttribute('data-open-seen', 'true')
   const box = await sheet(page).locator('c2-qr-code').boundingBox()
   expect(Math.round(box!.width)).toBe(160)
+})
+
+test('overlay controls emit one toggle per transition', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-share-sheet></c2-share-sheet>')
+  await checkOverlayControls(page.locator('c2-share-sheet'))
 })

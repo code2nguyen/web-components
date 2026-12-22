@@ -68,6 +68,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<AreaChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<AreaChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<AreaChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<AreaChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<AreaChart, 'point-click'>) => void
       }
     >
@@ -94,6 +95,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<BarChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<BarChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<BarChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<BarChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<BarChart, 'point-click'>) => void
       }
     >
@@ -117,6 +119,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<BoxplotChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<BoxplotChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<BoxplotChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<BoxplotChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<BoxplotChart, 'point-click'>) => void
       }
     >
@@ -149,6 +152,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<BubbleChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<BubbleChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<BubbleChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<BubbleChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<BubbleChart, 'point-click'>) => void
       }
     >
@@ -178,6 +182,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<BulletChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<BulletChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<BulletChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<BulletChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<BulletChart, 'point-click'>) => void
       }
     >
@@ -199,6 +204,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<ButterflyChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<ButterflyChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<ButterflyChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<ButterflyChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<ButterflyChart, 'point-click'>) => void
       }
     >
@@ -224,6 +230,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<CandlestickChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<CandlestickChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<CandlestickChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<CandlestickChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<CandlestickChart, 'point-click'>) => void
       }
     >
@@ -261,6 +268,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<ChordChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<ChordChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<ChordChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<ChordChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<ChordChart, 'point-click'>) => void
       }
     >
@@ -289,6 +297,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<DepthChart, 'chart-error'>) => void
         onPointHover?: (event: EventOf<DepthChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<DepthChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<DepthChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<DepthChart, 'point-click'>) => void
       }
     >
@@ -314,6 +323,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<GaugeChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<GaugeChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<GaugeChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<GaugeChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<GaugeChart, 'point-click'>) => void
       }
     >
@@ -356,6 +366,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<HeatmapChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<HeatmapChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<HeatmapChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<HeatmapChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<HeatmapChart, 'point-click'>) => void
       }
     >
@@ -386,6 +397,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<HistogramChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<HistogramChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<HistogramChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<HistogramChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<HistogramChart, 'point-click'>) => void
       }
     >
@@ -410,6 +422,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<LineChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<LineChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<LineChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<LineChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<LineChart, 'point-click'>) => void
       }
     >
@@ -443,6 +456,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<MapChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<MapChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<MapChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<MapChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<MapChart, 'point-click'>) => void
       }
     >
@@ -487,6 +501,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<OverlapChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<OverlapChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<OverlapChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<OverlapChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<OverlapChart, 'point-click'>) => void
       }
     >
@@ -512,6 +527,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<PieChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<PieChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<PieChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<PieChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<PieChart, 'point-click'>) => void
       }
     >
@@ -534,6 +550,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<PyramidChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<PyramidChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<PyramidChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<PyramidChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<PyramidChart, 'point-click'>) => void
       }
     >
@@ -558,6 +575,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<RadarChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<RadarChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<RadarChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<RadarChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<RadarChart, 'point-click'>) => void
       }
     >
@@ -583,6 +601,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<RadialBarChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<RadialBarChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<RadialBarChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<RadialBarChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<RadialBarChart, 'point-click'>) => void
       }
     >
@@ -613,6 +632,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<SankeyChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<SankeyChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<SankeyChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<SankeyChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<SankeyChart, 'point-click'>) => void
       }
     >
@@ -636,6 +656,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<ScatterChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<ScatterChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<ScatterChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<ScatterChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<ScatterChart, 'point-click'>) => void
       }
     >
@@ -659,6 +680,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<Sparkline, 'range-change'>) => void
         onPointHover?: (event: EventOf<Sparkline, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<Sparkline, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<Sparkline, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<Sparkline, 'point-click'>) => void
       }
     >
@@ -689,6 +711,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<SunburstChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<SunburstChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<SunburstChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<SunburstChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<SunburstChart, 'point-click'>) => void
       }
     >
@@ -717,6 +740,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<TreemapChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<TreemapChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<TreemapChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<TreemapChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<TreemapChart, 'point-click'>) => void
       }
     >
@@ -741,6 +765,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<WaterfallChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<WaterfallChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<WaterfallChart, 'annotation-click'>) => void
+        onDataStateChange?: (event: EventOf<WaterfallChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<WaterfallChart, 'point-click'>) => void
       }
     >

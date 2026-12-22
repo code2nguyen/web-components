@@ -416,7 +416,7 @@ export class Tabs extends LitElement {
   }
 
   /** Selects a tab and notifies listeners. Ignores unknown or disabled tabs. */
-  select(value: string) {
+  select(value: string): void {
     const tab = this.pick(value)
     const label = tab && this.syncKey ? syncLabel(tab) : ''
     if (!label) return

@@ -140,7 +140,17 @@ export interface ElementEntry {
    */
   scriptApi?: ScriptMember[]
   slots: { name: string; description?: string }[]
-  events: { name: string; type?: string; description?: string }[]
+  events: {
+    name: string
+    type?: string
+    description?: string
+    behavior?: {
+      timing: 'edit' | 'commit' | 'continuous' | 'component-specific'
+      readFrom: 'detail' | 'element'
+      properties?: string[]
+      silentWrites?: string[]
+    }
+  }[]
   cssParts: { name: string; description?: string }[]
   cssProperties: CssProperty[]
   /** What the element expects of the elements around it. Absent when its class says nothing. */
@@ -150,6 +160,8 @@ export interface ElementEntry {
 export interface ScriptMember {
   kind: 'property' | 'method'
   name: string
+  /** Method parameter names mapped to their unevaluated default expressions. */
+  parameterDefaults?: Record<string, string>
   /** Property type, or a method's signature `(rows: TableRow[]) => void`. */
   type?: string
   description?: string

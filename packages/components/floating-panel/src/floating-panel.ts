@@ -38,6 +38,7 @@ export interface FloatingPanelRectChangeDetail {
 
 /** Events fired by {@link FloatingPanel}, keyed for `addEventListener`. */
 export interface FloatingPanelEventMap {
+  toggle: ToggleEvent
   open: Event
   'before-close': Event
   close: Event
@@ -215,6 +216,7 @@ function flatParent(node: Element): Element | null {
  * @csspart footer - The box around the `footer` slot.
  * @csspart grip - The resize grip in the bottom-right corner.
  *
+ * @event {ToggleEvent} toggle - Fired after opening or closing. `newState` is `open` or `closed`.
  * @event {Event} open - The panel opened (`open` became true after the first render). Does not bubble.
  * @event {Event} before-close - Cancelable: the user, or `close()`, is about to close the panel. Call `preventDefault()` to keep it open, for "Discard the draft?". Does not bubble.
  * @event {Event} close - The panel closed. Does not bubble.
@@ -437,17 +439,18 @@ export class FloatingPanel extends LitElement {
   // ── Public methods ───────────────────────────────────────────────────────────
 
   /** Opens the panel, brings it to the front and moves focus into it: its first focusable element, else the title bar. */
-  show() {
+  show(): void {
     if (!this.open) this.returnFocus = deepActiveElement()
     this.open = true
     void this.updateComplete.then(() => {
+      if (!this.open) return
       this.bringToFront()
       this.focusInitial()
     })
   }
 
   /** Closes the panel unless a `before-close` listener cancels it. Focus returns to where it was before `show()`. */
-  close() {
+  close(): void {
     if (!this.open) return
     const event = new Event('before-close', { cancelable: true })
     this.dispatchEvent(event)
@@ -459,23 +462,30 @@ export class FloatingPanel extends LitElement {
     if (hadFocus && target?.isConnected) (target as HTMLElement).focus?.()
   }
 
+  /** Toggles visibility, or forces the requested open state. */
+  toggle(force?: boolean): void {
+    if (force === this.open) return
+    if (this.open) this.close()
+    else this.show()
+  }
+
   /** Minimises the panel: docked to the bottom edge, or collapsed to its title bar with `minimize="collapse"`. */
-  minimize() {
+  minimize(): void {
     this.changeState('minimized')
   }
 
   /** Makes the panel fill its boundary, less `--c2-floating-panel__maximized--inset`. */
-  maximize() {
+  maximize(): void {
     this.changeState('maximized')
   }
 
   /** Returns a minimised or maximised panel to its place: a panel minimised while maximised goes back to maximised. */
-  restore() {
+  restore(): void {
     this.changeState(this.state === 'minimized' ? this.restoreState : 'normal')
   }
 
   /** Puts the panel in front of every other panel in the same boundary. */
-  bringToFront() {
+  bringToFront(): void {
     const key = this.groupKey
     const stack = key && FloatingPanel.stacks.get(key)
     if (!stack || stack[stack.length - 1] === this) return
@@ -485,21 +495,21 @@ export class FloatingPanel extends LitElement {
   }
 
   /** Moves the panel's top-left corner to `x`, `y` in boundary pixels, kept inside the boundary. */
-  moveTo(x: number, y: number) {
+  moveTo(x: number, y: number): void {
     const base = this.open ? this.baseRect() : validRect(this.rect)
     if (!base) return
     this.commitRect(this.fit({ ...base, x, y }), 'method')
   }
 
   /** Resizes the panel to `width` by `height`, within its minimum, its maximum and the boundary. */
-  resizeTo(width: number, height: number) {
+  resizeTo(width: number, height: number): void {
     const base = this.open ? this.baseRect() : validRect(this.rect)
     if (!base) return
     this.commitRect(this.fit({ ...base, width, height }), 'method')
   }
 
   /** Puts the panel back at its CSS place and size (`rect` becomes `null`). */
-  resetRect() {
+  resetRect(): void {
     this.reset('method')
   }
 
@@ -860,7 +870,8 @@ export class FloatingPanel extends LitElement {
     }
     if (changed.has('rect') || changed.has('state')) this.keepInside()
     // The first render's `open` is the author's, not a change.
-    if (changed.has('open') && changed.get('open') !== undefined) {
+    if (changed.has('open') && changed.get('open') !== undefined && changed.get('open') !== this.open) {
+      this.dispatchEvent(new ToggleEvent('toggle', { oldState: this.open ? 'closed' : 'open', newState: this.open ? 'open' : 'closed' }))
       if (this.open) this.dispatchEvent(new Event('open'))
       else this.dispatchEvent(new Event('close'))
     }

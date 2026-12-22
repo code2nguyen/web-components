@@ -1,4 +1,5 @@
 /* oxlint-disable no-case-declarations */
+import { eventBehavior } from './events.js'
 import { grammarOf } from './grammar.js'
 
 export function customLitCemPlugin() {
@@ -8,6 +9,8 @@ export function customLitCemPlugin() {
   // keeps only what the class documents itself. Members, attributes and events are still inherited.
   // Declaration → the slot, CSS part and CSS variable names it documents itself, taken before inheritance.
   const ownTemplates = new Map()
+  const instanceFields = new Map()
+  const ownEvents = new Map()
 
   return {
     // Make sure to always give your plugins a name, this helps when debugging
@@ -19,6 +22,15 @@ export function customLitCemPlugin() {
           const className = node.name.getText()
           const classDeclaration = moduleDoc.declarations.find((declaration) => declaration.name === className)
           if (!classDeclaration) break
+          // Lit removes styles and properties by name, including instance fields such as spreadsheet.styles.
+          const fields = classDeclaration.members?.filter((item) => item.kind === 'field' && !item.static && ['styles', 'properties'].includes(item.name))
+          if (fields?.length) instanceFields.set(classDeclaration, fields)
+          // Keep the generic declaration alongside parameter and return types that refer to it.
+          for (const member of node.members ?? []) {
+            if (!member.typeParameters?.length || !ts.isMethodDeclaration(member)) continue
+            const method = classDeclaration.members?.find((item) => item.kind === 'method' && item.name === member.name.getText())
+            if (method && !method.privacy && !method.name.startsWith('#')) method.typeParameters = member.typeParameters.map((parameter) => parameter.getText())
+          }
           // Every tag of the class, for the composition grammar (`grammar.js`): what the element accepts, where it
           // belongs, the protocols it shares and the attributes it reads or resolves.
           const grammarTags = []
@@ -73,7 +85,23 @@ export function customLitCemPlugin() {
       }
     },
     // Runs once for the whole package, after inheritance has been applied.
-    packageLinkPhase() {
+    packageLinkPhase({ customElementsManifest }) {
+      // Bind the contract to the concrete element after inheritance (e.g. tier-editor vs key-value-editor).
+      for (const mod of customElementsManifest.modules) {
+        for (const declaration of mod.declarations ?? []) {
+          for (const field of instanceFields.get(declaration) ?? []) {
+            declaration.members ??= []
+            if (!declaration.members.some((item) => item.name === field.name && !item.static)) declaration.members.push(field)
+          }
+          if (!declaration.tagName || !declaration.events) continue
+          declaration.events = declaration.events.map((inherited) => {
+            // The analyzer can overwrite a subclass's more specific payload (e.g. matrix-board card-move).
+            const event = ownEvents.get(declaration)?.get(inherited.name) ?? inherited
+            const behavior = eventBehavior(declaration.tagName, event)
+            return behavior ? { ...event, behavior } : event
+          })
+        }
+      }
       for (const [declaration, own] of ownTemplates) {
         for (const key of ['slots', 'cssParts', 'cssProperties']) {
           if (!declaration[key]) continue
@@ -94,8 +122,14 @@ export function customLitCemPlugin() {
         // analyzer does not resolve identifiers. Every such event is an undocumented protocol between a component
         // and its parent (`c2-table-column` → `c2-table`, a pager → its host), not public API — a documented one has
         // an `@event` line with its real name — so the manifest drops it rather than publish a name nobody fires.
+        // Forwarding new Event(event.type) also produces an unnamed entry alongside the documented events.
         if (declaration.events) {
-          declaration.events = declaration.events.filter((event) => !/^[A-Z_$][A-Z0-9_$]*$/.test(event.name ?? ''))
+          declaration.events = declaration.events.filter((event) => event.name && !/^[A-Z_$][A-Z0-9_$]*$/.test(event.name))
+          if (declaration.superclass)
+            ownEvents.set(
+              declaration,
+              new Map(declaration.events.filter((event) => event.description && event.type?.text).map((event) => [event.name, { ...event }])),
+            )
           if (declaration.events.length === 0) delete declaration.events
         }
         // The TS formatter can introduce a leading pipe and newlines in a string-literal union. Keep the

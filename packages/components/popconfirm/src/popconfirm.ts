@@ -1,3 +1,4 @@
+import { redispatchEvent } from '@c2n/core/dom-helper.js'
 import { LitElement, html, nothing, unsafeCSS, isServer, type PropertyValues } from 'lit'
 import { query, state } from 'lit/decorators.js'
 import { property } from '@c2n/core/lit-helper.js'
@@ -12,6 +13,7 @@ export type { Placement }
 
 /** Events fired by {@link Popconfirm}, keyed for `addEventListener`. */
 export interface PopconfirmEventMap {
+  toggle: ToggleEvent
   confirm: Event
   cancel: Event
   show: Event
@@ -49,6 +51,7 @@ export interface Popconfirm {
  * @slot - Optional description below the heading: what happens and whether it can be undone.
  * @slot icon - Icon beside the heading. Defaults to a warning sign; slot an empty element to remove it.
  *
+ * @event {ToggleEvent} toggle - Fired after opening or closing. `newState` is `open` or `closed`.
  * @event {Event} confirm - The user chose OK. Cancelable: `preventDefault()` keeps the popup open.
  * @event {Event} cancel - The user dismissed the popup: Cancel, Escape, a click outside or focus moving away.
  * @event {Event} show - The popup opened.
@@ -159,6 +162,29 @@ export class Popconfirm extends LitElement {
   private offsetValue = ''
   private ariaSynced = false
 
+  /** Opens immediately. */
+  show(): void {
+    if (this.disabled || this.open) return
+    this.open = true
+    void this.updateComplete.then(() => {
+      if (this.open) this.cancelButton?.focus()
+    })
+  }
+
+  /** Closes without waiting for a dismissal gesture. */
+  close(): void {
+    if (!this.open) return
+    this.open = false
+    if (this.panel?.matches(':focus-within')) this.focusTrigger()
+  }
+
+  /** Toggles visibility, or forces the requested open state. */
+  toggle(force?: boolean): void {
+    if (force === this.open) return
+    if (this.open) this.close()
+    else this.show()
+  }
+
   override disconnectedCallback() {
     super.disconnectedCallback()
     this.stopListening()
@@ -175,9 +201,7 @@ export class Popconfirm extends LitElement {
       this.dismiss(false)
       return
     }
-    if (this.disabled) return
-    this.open = true
-    void this.updateComplete.then(() => this.cancelButton?.focus())
+    this.show()
   }
 
   private handleConfirm = () => {
@@ -303,11 +327,15 @@ export class Popconfirm extends LitElement {
     }
   }
 
-  private show() {
+  private showPanel() {
     const panel = this.panel
     if (!panel || panel.matches(':popover-open')) return
     try {
       panel.showPopover()
+      if (!panel.matches(':popover-open')) {
+        this.open = false
+        return
+      }
     } catch {
       return /* not connected yet */
     }
@@ -316,7 +344,7 @@ export class Popconfirm extends LitElement {
     this.dispatchEvent(new Event('show'))
   }
 
-  private hide() {
+  private hidePanel() {
     const panel = this.panel
     this.stopPositioning()
     this.stopListening()
@@ -332,8 +360,8 @@ export class Popconfirm extends LitElement {
   override updated(changed: PropertyValues<this>) {
     if (isServer) return
     if (changed.has('open')) {
-      if (this.open) this.show()
-      else this.hide()
+      if (this.open) this.showPanel()
+      else this.hidePanel()
       if (this.open) this.ariaSynced = true
       if (this.ariaSynced) void this.syncTriggerAria()
     }
@@ -356,6 +384,7 @@ export class Popconfirm extends LitElement {
         class="panel"
         part="panel"
         popover="manual"
+        @toggle=${(event: ToggleEvent) => redispatchEvent(this, event)}
         role="alertdialog"
         aria-labelledby=${labelled ? 'heading' : this.hasDescription ? 'description' : nothing}
         aria-describedby=${labelled && this.hasDescription ? 'description' : nothing}

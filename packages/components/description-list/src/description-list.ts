@@ -78,7 +78,7 @@ export interface DescriptionList {
  *
  * @csspart header - The header row above the grid. It contains the heading slot and, at its end, the actions slot; hidden while both slots are empty.
  * @csspart grid - The grid the items are laid out in.
- * @event selection-change - A column name was pressed with `column-selectable` set. `detail.column` is the new `selected-column`, or `null` once it is pressed again. Does not bubble.
+ * @event {CustomEvent<DescriptionListSelectionChangeEventDetail>} selection-change - A column name was pressed with `column-selectable` set. `detail.column` is the new `selected-column`, or `null` once it is pressed again. Does not bubble.
  *
  * @csspart value-header - The row of column names drawn from `value-labels`, aligned with the items' value columns. Hidden while the values stack.
  *

@@ -82,7 +82,7 @@ export class Rate extends LitElement {
   @property({ type: Boolean, reflect: true }) clearable = false
 
   /** Prevents changes while keeping the rating visually available. */
-  @property({ type: Boolean, reflect: true }) readonly = false
+  @property({ type: Boolean, reflect: true }) readOnly = false
 
   /** Disables interaction and form submission. */
   @property({ type: Boolean, reflect: true }) disabled = false
@@ -189,18 +189,18 @@ export class Rate extends LitElement {
   }
 
   private handlePointerMove(event: PointerEvent, index: number): void {
-    if (this.readonly || this.effectiveDisabled) return
+    if (this.readOnly || this.effectiveDisabled) return
     this.previewValue = this.valueFromPointer(event, index)
   }
 
   private handleClick(event: PointerEvent, index: number): void {
-    if (this.readonly || this.effectiveDisabled) return
+    if (this.readOnly || this.effectiveDisabled) return
     const next = this.valueFromPointer(event, index)
     this.commit(this.clearable && next === this.value ? 0 : next)
   }
 
   private handleKeydown(event: KeyboardEvent): void {
-    if (this.readonly || this.effectiveDisabled) return
+    if (this.readOnly || this.effectiveDisabled) return
     let next: number | undefined
     if (event.key === 'ArrowRight' || event.key === 'ArrowUp') next = this.value + this.step
     if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') next = this.value - this.step
@@ -247,7 +247,7 @@ export class Rate extends LitElement {
       <div
         class="rate"
         role="slider"
-        tabindex=${this.readonly || this.effectiveDisabled ? -1 : 0}
+        tabindex=${this.readOnly || this.effectiveDisabled ? -1 : 0}
         aria-label=${this.ariaLabel || this.field.label || this.msg.t('label')}
         aria-describedby=${this.field.describedBy()}
         aria-invalid=${this.field.invalid ? 'true' : nothing}
@@ -256,7 +256,7 @@ export class Rate extends LitElement {
         aria-valuenow=${this.value}
         aria-valuetext=${`${this.value} out of ${this.max}`}
         aria-disabled=${this.effectiveDisabled ? 'true' : 'false'}
-        aria-readonly=${this.readonly ? 'true' : 'false'}
+        aria-readonly=${this.readOnly ? 'true' : 'false'}
         @keydown=${this.handleKeydown}
         @pointerleave=${() => (this.previewValue = null)}
       >

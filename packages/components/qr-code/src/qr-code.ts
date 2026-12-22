@@ -89,7 +89,7 @@ export class QrCode extends LitElement {
   }
 
   /** Returns a data URL for the current code. PNG export requires a browser document. */
-  async toDataURL(format: 'svg' | 'png' = 'png', scale = 4): Promise<string> {
+  async toDataURL(format: 'svg' | 'png' = 'png', scale: number = 4): Promise<string> {
     const svg = this.toSVG()
     if (!svg) return ''
     const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
@@ -109,7 +109,7 @@ export class QrCode extends LitElement {
   }
 
   /** Downloads the current QR code as SVG or PNG. */
-  async download(filename = 'qr-code', format: 'svg' | 'png' = 'png'): Promise<void> {
+  async download(filename: string = 'qr-code', format: 'svg' | 'png' = 'png'): Promise<void> {
     const url = await this.toDataURL(format)
     if (!url) return
     const anchor = document.createElement('a')

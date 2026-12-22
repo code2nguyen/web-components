@@ -142,6 +142,7 @@ export class AddressField extends LitElement {
   @state() private announcement = ''
 
   private readonly internals = this.attachInternals()
+  private customValidityMessage = ''
   private readonly msg = new LocalizeController(this, addressFieldMessages)
   /** In a `c2-form-field`, its label names the group and its hint and error describe it. */
   private readonly field = new FieldContextConsumer(this, { kind: 'text' })
@@ -180,8 +181,18 @@ export class AddressField extends LitElement {
     return this.internals.validity
   }
 
+  get willValidate(): boolean {
+    return this.internals.willValidate
+  }
+
   get validationMessage(): string {
     return this.internals.validationMessage
+  }
+
+  /** Blocks form submission until cleared with `setCustomValidity('')`. */
+  setCustomValidity(message: string): void {
+    this.customValidityMessage = message
+    this.syncForm()
   }
 
   checkValidity(): boolean {
@@ -314,10 +325,15 @@ export class AddressField extends LitElement {
       data.append(`${this.name}[country]`, this.value.country)
       this.internals.setFormValue(data, JSON.stringify(this.value))
     }
+    if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage)
+    else this.syncAddressValidity()
+  }
+
+  private syncAddressValidity(): void {
     const [error] = this.errors(true)
     // The validation anchor is a plain element of ours, never a part's host: WebKit's own validation bubble (Linux) is
     // built in a shadow root it adds to the anchor, which on a component with a shadow root of its own blanks it.
-    const anchor = error ? (this.renderRoot.querySelector<HTMLElement>(`[data-anchor="${error.part}"]`) ?? undefined) : undefined
+    const anchor = error ? (this.renderRoot?.querySelector<HTMLElement>(`[data-anchor="${error.part}"]`) ?? undefined) : undefined
     if (!error) this.internals.setValidity({})
     else this.internals.setValidity(error.missing ? { valueMissing: true } : { patternMismatch: true }, error.message, anchor)
   }

@@ -28,6 +28,10 @@ import '@c2n/components/import-mapper'
 
 ## Usage
 
+Read `dataState` after the first update and listen for `data-state-change` on the component. `detail.state` is `loading`, `empty`, `error` or `ready`. The state describes the source rows. A file with invalid cells can still be ready. Call `validate()` to check the mapped cells and `retry()` to retry a failed request.
+
+Use `cancelLoad()` to stop a pending request and `refresh()` to clear the row cache and reload. Preview pages start at 1. Use `goToPage(page)`, `pageCount` and `setPageSize(size)`. Listen for `page-change` on the mapper. The request to `getRows` includes a zero-based `start`, a `count` and an abort `signal`.
+
 ```html tag=UsageBlock,package=@c2n/import-mapper
 <style>
   .import-demo {

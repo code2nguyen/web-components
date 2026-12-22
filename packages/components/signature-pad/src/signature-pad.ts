@@ -131,7 +131,7 @@ export class SignaturePad extends LitElement {
   @property({ type: Boolean, reflect: true }) required = false
 
   /** Shows the signature without letting it change; the Undo and Clear buttons are hidden. */
-  @property({ type: Boolean, reflect: true }) readonly = false
+  @property({ type: Boolean, reflect: true }) readOnly = false
 
   /** Turns the pad off; as for a disabled form control, the signature is not submitted. */
   @property({ type: Boolean, reflect: true }) disabled = false
@@ -175,15 +175,15 @@ export class SignaturePad extends LitElement {
     return this.internals.willValidate
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }
@@ -256,12 +256,12 @@ export class SignaturePad extends LitElement {
    * The signature as an image `data:` URL, drawn at the screen's pixel density. PNG and WebP keep a transparent
    * background; formats without transparency (JPEG) get a white one.
    */
-  toDataURL(type = 'image/png', quality?: number): string {
+  toDataURL(type: string = 'image/png', quality?: number): string {
     return this.draw(type).toDataURL(type, quality)
   }
 
   /** The signature as an image `Blob`, like {@link toDataURL}. */
-  toBlob(type = 'image/png', quality?: number): Promise<Blob | null> {
+  toBlob(type: string = 'image/png', quality?: number): Promise<Blob | null> {
     const canvas = this.draw(type)
     return new Promise((resolve) => canvas.toBlob(resolve, type, quality))
   }
@@ -320,7 +320,7 @@ export class SignaturePad extends LitElement {
   }
 
   private get locked() {
-    return this.effectiveDisabled || this.readonly
+    return this.effectiveDisabled || this.readOnly
   }
 
   protected override willUpdate(changed: PropertyValues<this>) {
@@ -347,7 +347,7 @@ export class SignaturePad extends LitElement {
     const anchor = this.focusTarget()
     if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage, anchor)
     // A read-only pad cannot be signed, so it never asks for a signature.
-    else if (this.required && !this.readonly && empty) this.internals.setValidity({ valueMissing: true }, this.msg.t('required'), anchor)
+    else if (this.required && !this.readOnly && empty) this.internals.setValidity({ valueMissing: true }, this.msg.t('required'), anchor)
     else this.internals.setValidity({})
   }
 

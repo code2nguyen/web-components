@@ -23,7 +23,9 @@ declare module 'vue' {
         'sample-count'?: unknown
         'page-size'?: unknown
         'errors-only'?: unknown
+        onPageChange?: (event: EventOf<ImportMapper, 'page-change'>) => void
         onMappingChange?: (event: EventOf<ImportMapper, 'mapping-change'>) => void
+        onDataStateChange?: (event: EventOf<ImportMapper, 'data-state-change'>) => void
       }
     >
   }

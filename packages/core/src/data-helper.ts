@@ -50,3 +50,26 @@ export const sortEntryConverter = {
     return { field: name, direction: direction?.trim() === 'desc' ? 'desc' : 'asc' }
   },
 }
+
+/** State of a component's primary dataset, independent of how it was supplied. */
+export type DataState = 'loading' | 'empty' | 'error' | 'ready'
+
+export interface DataStateChangeDetail {
+  previous: DataState
+  state: DataState
+}
+
+/** Report committed transitions only. The first render establishes the baseline. */
+export function observeDataState(host: import('lit').ReactiveControllerHost & EventTarget & { readonly dataState: DataState }): void {
+  let previous: DataState | undefined
+  host.addController({
+    hostUpdated() {
+      const state = host.dataState
+      const before = previous
+      previous = state
+      if (before !== undefined && before !== state) {
+        host.dispatchEvent(new CustomEvent<DataStateChangeDetail>('data-state-change', { detail: { previous: before, state } }))
+      }
+    },
+  })
+}

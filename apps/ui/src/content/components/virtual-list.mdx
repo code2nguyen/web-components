@@ -33,6 +33,12 @@ The examples use icons from the separate `@c2n/feather-icons` package: `npm inst
 
 ## Usage
 
+Read `dataState` after the first update and listen for `data-state-change` on the component. `detail.state` is `loading`, `empty`, `error` or `ready`. Call `refresh()` to retry a failed source. The next page of an append-only list has its own `more-loading` and `more-error` slots.
+
+Pass the `signal` received by `getItems` to `fetch`. Use `cancelLoad()` to stop pending source requests and `retry()` after a failure. For append-only lists use `retryLoadMore()` instead.
+
+Use `isSelected(key)` even for a row outside the viewport. In multiple mode, `selectAll()` selects enabled loaded items. `clearSelection()` removes every key. Assigning `value` directly leaves `selection-change` silent.
+
 Hand the list its `items` — an array in the property, JSON in the attribute — and say which field is the label. Without `label-field` the list falls back to `label`, `name`, `title` or `value`, so a list of plain objects (or of bare strings) needs no configuration at all.
 
 ```html tag=UsageBlock,package=@c2n/virtual-list
@@ -93,8 +99,9 @@ With a `dataSource` the list holds nothing: it asks for one block at a time as r
 const list = document.querySelector('c2-virtual-list')
 
 list.dataSource = {
-  async getItems({ start, count, search, sort }) {
-    const response = await fetch(`/api/people?start=${start}&count=${count}&q=${search}&sort=${sort?.field ?? ''}`)
+  async getItems({ start, count, search, sort, signal }) {
+    const response = await fetch(`/api/people?start=${start}&count=${count}&q=${encodeURIComponent(search)}&sort=${sort?.field ?? ''}`, { signal })
+    if (!response.ok) throw new Error('Could not load people')
     const page = await response.json()
     return { items: page.rows, total: page.total }
   },

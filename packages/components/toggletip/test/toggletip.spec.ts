@@ -1,3 +1,4 @@
+import { checkOverlayControls } from '../../../../tests/overlay-controls'
 import type { Page } from '@playwright/test'
 import { test, expect, accessible } from '../../../../tests/component-fixture'
 
@@ -158,4 +159,9 @@ test('an svg title in the icon slot does not replace the translatable name', asy
     '<c2-toggletip><svg slot="icon" viewBox="0 0 24 24"><title>info</title><circle cx="12" cy="12" r="10"></circle></svg>Help.</c2-toggletip>',
   )
   await expect(button(page)).toBeVisible()
+})
+
+test('overlay controls emit one toggle per transition', async ({ page, renderScenario }) => {
+  await renderScenario(help)
+  await checkOverlayControls(page.locator('c2-toggletip'))
 })

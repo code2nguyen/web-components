@@ -243,17 +243,17 @@ export class AppShell extends LitElement {
   }
 
   /** Opens or closes the navigation as a user action would (fires `navigation-opened-change`). */
-  toggleNavigation(force?: boolean) {
+  toggleNavigation(force?: boolean): void {
     this.setNavigation(force ?? !this.navigationOpened)
   }
 
   /** Opens or closes the aside as a user action would (fires `aside-opened-change`). */
-  toggleAside(force?: boolean) {
+  toggleAside(force?: boolean): void {
     this.setAside(force ?? !this.asideOpened)
   }
 
   /** Moves focus to the start of main, as the skip link does. */
-  focusMain() {
+  focusMain(): void {
     this.mainElement?.focus({ preventScroll: false })
   }
 

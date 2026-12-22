@@ -209,7 +209,7 @@ test('read-only evidence keeps statuses legible without file controls', async ({
 
   await checklist.evaluate((el: DocumentChecklist) => {
     el.addFiles([new File(['x'], 'statement.pdf', { type: 'application/pdf' })], 'statements')
-    el.readonly = true
+    el.readOnly = true
   })
   await expect(checklist.getByText('statement.pdf')).toBeVisible()
   await expect(checklist.getByRole('button')).toHaveCount(0)

@@ -304,17 +304,17 @@ export class TagInput extends LitElement {
   }
 
   /** Checks all current constraints and fires `invalid` on this element when they fail. */
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
   /** Checks all current constraints and asks the browser to show validation feedback. */
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
   /** Sets or clears a custom validation error. */
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }
@@ -354,7 +354,7 @@ export class TagInput extends LitElement {
   }
 
   /** Commits the pending text in the input. */
-  commit() {
+  commit(): void {
     this.commitText(this.text, true)
   }
 

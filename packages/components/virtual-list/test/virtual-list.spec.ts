@@ -1,3 +1,6 @@
+import { checkDataRequests } from '../../../../tests/data-requests'
+import { checkDataState } from '../../../../tests/data-state'
+import { checkSelectionControls } from '../../../../tests/selection-controls'
 import { test, expect, props, watch, accessible, slotPresenceMatrix } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
 import type {} from './scenario-api'
@@ -383,4 +386,36 @@ test('a part on what renderItem returns is reachable as c2-virtual-list::part()'
 test('the empty and no-results messages follow the page language', async ({ page, renderScenario }) => {
   await renderScenario(`<div lang="fr"><c2-virtual-list aria-label="Personnes" items="[]"></c2-virtual-list></div>`)
   await expect(page.locator('c2-virtual-list')).toContainText('Aucun élément')
+})
+
+test('shared selection controls commit once and value assignments stay silent', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-virtual-list selection="multiple" item-key="id" disabled-field="blocked" items='[{"id":"a"},{"id":"b","blocked":true},{"id":"c"}]'></c2-virtual-list>`,
+  )
+  await checkSelectionControls(page.locator('c2-virtual-list'))
+})
+
+test('data state reports committed changes and retries a failed first request', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-virtual-list style="height:240px"></c2-virtual-list>')
+  const host = page.locator('c2-virtual-list')
+  await checkDataState(host)
+  await host.evaluate((node) => {
+    let calls = 0
+    Object.assign(node, {
+      dataSource: {
+        getItems() {
+          if (++calls === 1) throw new Error('')
+          return Promise.resolve({ items: [{ id: 'one' }], total: 1 })
+        },
+      },
+    })
+  })
+  await expect(host).toHaveJSProperty('dataState', 'error')
+  await host.evaluate((node) => (node as HTMLElement & { refresh(): void }).refresh())
+  await expect(host).toHaveJSProperty('dataState', 'ready')
+})
+
+test('data request controls abort, refresh, retry and ignore stale replies', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-virtual-list></c2-virtual-list>`)
+  await checkDataRequests(page.locator('c2-virtual-list'))
 })

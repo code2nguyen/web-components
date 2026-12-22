@@ -200,7 +200,7 @@ function collatorFor(locale: string): Intl.Collator {
  *
  * @event {CustomEvent<FileBrowserFolderChangeDetail>} folder-change - The user opened another folder.
  * @event {CustomEvent<FileBrowserItemDetail>} item-open - The user opened a file (double-click or Enter).
- * @event {CustomEvent<FileBrowserSelectionChangeDetail>} selection-change - The user changed the selection. Does not bubble.
+ * @event {CustomEvent<FileBrowserSelectionChangeDetail>} selection-change - Fired when the user changes the entry selection or a selection method updates it. Does not bubble.
  * @event {CustomEvent<FileBrowserItemActionDetail>} item-action - The user picked an action for the selected items.
  * @event {CustomEvent<FileBrowserItemRenameDetail>} item-rename - The user renamed an item in place.
  * @event {CustomEvent<FileBrowserItemMoveDetail>} item-move - The user dropped items on a folder.
@@ -351,6 +351,16 @@ export class FileBrowser extends LitElement {
     for (const id of stale) this.loadGeneration.set(id, (this.loadGeneration.get(id) ?? 0) + 1)
     if (stale.length) this.loading = new Set([...this.loading].filter((id) => !stale.includes(id)))
     void this.ensureLoaded(this.folder)
+  }
+
+  /** Whether the given key is in the current selection. */
+  isSelected(value: string): boolean {
+    return this.value.includes(value)
+  }
+
+  /** Selects the visible entries in the current folder in multiple mode. */
+  selectAll(): void {
+    if (this.selection === 'multiple') this.select(this.visible.map((entry) => entry.id))
   }
 
   /** Clears the selection. */
@@ -740,7 +750,7 @@ export class FileBrowser extends LitElement {
       case 'A':
         if (mod && this.selection === 'multiple') {
           event.preventDefault()
-          this.select(ids)
+          this.selectAll()
           return
         }
         break

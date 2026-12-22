@@ -223,20 +223,28 @@ export interface ManifestMember {
   attribute?: string
   description?: string
   type?: unknown
-  parameters?: { name?: string; type?: unknown; optional?: boolean; rest?: boolean }[]
+  typeParameters?: string[]
+  parameters?: { name?: string; type?: unknown; optional?: boolean; rest?: boolean; default?: string }[]
   return?: { type?: unknown }
   inheritedFrom?: { name?: string; package?: string; module?: string }
 }
 
 /**
- * The platform's own API of a form-associated element (ElementInternals passthroughs) and Lit's lifecycle: documented
- * elsewhere, and noise in a component's API.
+ * Skip platform fields and lifecycle hooks. Keep validation methods because custom elements must
+ * explicitly implement them and an installed version may expose only a subset.
  */
 const NOT_COMPONENT_API = new Set(
-  'focus blur click form labels validity validationMessage willValidate internals checkValidity reportValidity setCustomValidity connectedCallback disconnectedCallback attributeChangedCallback adoptedCallback firstUpdated updated willUpdate render update shouldUpdate createRenderRoot getUpdateComplete scheduleUpdate performUpdate requestUpdate formResetCallback formDisabledCallback formStateRestoreCallback formAssociatedCallback'.split(
+  'focus blur click form labels validity validationMessage willValidate internals connectedCallback disconnectedCallback attributeChangedCallback adoptedCallback firstUpdated updated willUpdate render update shouldUpdate createRenderRoot getUpdateComplete scheduleUpdate performUpdate requestUpdate formResetCallback formDisabledCallback formStateRestoreCallback formAssociatedCallback'.split(
     ' ',
   ),
 )
+
+// Describe only methods present in the manifest. Component-specific guidance takes priority.
+const validationDescriptions = new Map([
+  ['checkValidity', 'Returns whether the control passes validation without showing errors.'],
+  ['reportValidity', 'Checks validity and reports any validation error to the user.'],
+  ['setCustomValidity', 'Sets a custom validation message. Pass an empty string to clear it.'],
+])
 
 /**
  * The script-only API of a declaration: public properties no attribute reflects (`renderCell`, `dataSource`) and
@@ -262,16 +270,27 @@ export function scriptApi(members: ManifestMember[] = [], attributes: { name?: s
         readonly: m.readonly || undefined,
       })
     } else if (m.kind === 'method') {
-      const params = (m.parameters ?? []).map(
-        (p) =>
-          `${p.rest ? '...' : ''}${p.name?.startsWith('{') ? 'options' : p.name}${p.optional ? '?' : ''}${typeText(p.type) ? `: ${typeText(p.type)}` : ''}`,
-      )
+      const generics = Array.isArray(m.typeParameters) && m.typeParameters.length ? `<${m.typeParameters.join(', ')}>` : ''
+      const parameters = m.parameters ?? []
+      // A default before a required argument still needs a positional placeholder.
+      const lastRequired = parameters.findLastIndex((p) => !p.optional && !p.rest && p.default === undefined)
+      const defaults: [string, string][] = []
+      const params = parameters.map((p, index) => {
+        const name = p.name?.startsWith('{') ? 'options' : p.name
+        const hasDefault = p.default !== undefined
+        if (p.default !== undefined && name) defaults.push([name, p.default])
+        const optional = !p.rest && (p.optional || (hasDefault && index > lastRequired))
+        let type = typeText(p.type)
+        if (type && hasDefault && !optional) type = `(${type}) | undefined`
+        return `${p.rest ? '...' : ''}${name}${optional ? '?' : ''}${type ? `: ${type}` : ''}`
+      })
       const returns = typeText(m.return?.type)
       result.push({
         kind: 'method',
+        ...(defaults.length && { parameterDefaults: Object.fromEntries(defaults) }),
         name: m.name,
-        type: `(${params.join(', ')})${returns ? ` => ${returns}` : ''}`,
-        description: m.description?.trim() || undefined,
+        type: `${generics}(${params.join(', ')})${returns ? ` => ${returns}` : ''}`,
+        description: m.description?.trim() || validationDescriptions.get(m.name),
       })
     } else continue
     seen.add(m.name)

@@ -159,7 +159,7 @@ test('object tables respect defaults, readonly fields, row bounds, and fall back
   await expect(form.getByRole('textbox')).toHaveValue('Bond')
   await expect(form.getByRole('spinbutton')).not.toBeEditable()
   await expect(form).toHaveJSProperty('value', { orders: [{ name: 'Bond', id: 1 }] })
-  await props(form, { readonly: true })
+  await props(form, { readOnly: true })
   await expect(form.getByRole('textbox')).not.toBeEditable()
   await expect(form.locator('c2-menu')).toHaveCount(0)
   await props(form, {

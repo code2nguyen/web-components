@@ -219,7 +219,7 @@ export class ImageAnnotator extends LitElement {
   @property() src = ''
 
   /** Passed to the image; `anonymous` lets an image from another origin with CORS be exported. */
-  @property() crossorigin: '' | 'anonymous' | 'use-credentials' | undefined = undefined
+  @property({ attribute: 'crossorigin' }) crossOrigin: '' | 'anonymous' | 'use-credentials' | undefined = undefined
 
   /** The shapes, in image pixels. */
   @property({ converter: jsonPropertyConverter }) shapes: AnnotatorShape[] = []
@@ -231,7 +231,7 @@ export class ImageAnnotator extends LitElement {
   @property({ converter: arrayPropertyConverter }) colors: string[] = ['#e11d48', '#f59e0b', '#16a34a', '#2563eb', '#18181b']
 
   /** Shows the shapes with no toolbar and no editing. */
-  @property({ type: Boolean, reflect: true }) readonly = false
+  @property({ type: Boolean, reflect: true }) readOnly = false
 
   /** The image's accessible description, read before its shapes. */
   @property() alt = ''
@@ -332,7 +332,7 @@ export class ImageAnnotator extends LitElement {
   }
 
   /** The annotated image as a `Blob`; `image/png` unless another type is given. */
-  async toBlob(type = 'image/png', quality?: number): Promise<Blob> {
+  async toBlob(type: string = 'image/png', quality?: number): Promise<Blob> {
     try {
       const canvas = await this.toCanvas()
       return await new Promise<Blob>((resolve, reject) =>
@@ -344,7 +344,7 @@ export class ImageAnnotator extends LitElement {
   }
 
   /** The annotated image as a data URL. */
-  async toDataURL(type = 'image/png', quality?: number): Promise<string> {
+  async toDataURL(type: string = 'image/png', quality?: number): Promise<string> {
     try {
       return (await this.toCanvas()).toDataURL(type, quality)
     } catch (cause) {
@@ -465,7 +465,7 @@ export class ImageAnnotator extends LitElement {
     if (changed.has('colors') && (!this.color || !this.colors.includes(this.color))) this.color = this.colors[0] ?? '#e11d48'
     if (changed.has('src')) this.natural = { width: 0, height: 0 }
     // Turning readonly on drops an editing selection, unless shapes stay selectable.
-    if (changed.get('readonly') === false && this.readonly && !this.selectable) this.choose(null)
+    if (changed.get('readOnly') === false && this.readOnly && !this.selectable) this.choose(null)
     // New shapes without the active one (the next document, an undo): the choice is gone, and said so.
     const before = changed.get('shapes') as AnnotatorShape[] | undefined
     if (this.active && before?.some((shape) => shape.id === this.active) && !this.shapes.some((shape) => shape.id === this.active)) this.choose(null)
@@ -583,7 +583,7 @@ export class ImageAnnotator extends LitElement {
   private onPointerDown(event: PointerEvent): void {
     if (event.button !== 0 || !this.natural.width) return
     const target = (event.composedPath() as Element[]).find((node) => node instanceof Element && (node as Element).getAttribute?.('data-id'))
-    if (this.readonly) {
+    if (this.readOnly) {
       // Review mode: a click chooses a shape (and focuses it, so the arrow keys go on from there) or clears the choice.
       if (!this.selectable) return
       event.preventDefault()
@@ -728,7 +728,7 @@ export class ImageAnnotator extends LitElement {
       if (event.key === 'Escape') this.focusActive()
       return
     }
-    if (this.readonly) {
+    if (this.readOnly) {
       if (this.selectable) this.onReviewKey(event, path)
       return
     }
@@ -829,7 +829,7 @@ export class ImageAnnotator extends LitElement {
 
   /** Whether shapes can be chosen: the `select` tool, or `readonly selectable`. */
   private get pickable(): boolean {
-    return this.readonly ? this.selectable : this.tool === 'select'
+    return this.readOnly ? this.selectable : this.tool === 'select'
   }
 
   private get stageElement(): HTMLElement | null {
@@ -1000,7 +1000,7 @@ export class ImageAnnotator extends LitElement {
             [box.x, box.y + box.h],
             [box.x + box.w, box.y + box.h],
           ]
-    const resizable = !this.readonly && shape.type !== 'number' && shape.type !== 'text'
+    const resizable = !this.readOnly && shape.type !== 'number' && shape.type !== 'text'
     return svg`<g class="selection">
       <rect class="outline" x=${box.x - 2} y=${box.y - 2} width=${box.w + 4} height=${box.h + 4}></rect>
       ${resizable ? points.map(([x, y], index) => svg`<rect class="handle" data-handle=${index} x=${x - size / 2} y=${y - size / 2} width=${size} height=${size}></rect>`) : nothing}
@@ -1146,20 +1146,20 @@ export class ImageAnnotator extends LitElement {
     const { width, height } = this.natural
     const count = this.shapes.length
     return html`<div class="frame" @keydown=${this.onKeydown}>
-      ${this.readonly ? nothing : this.renderToolbar()}
+      ${this.readOnly ? nothing : this.renderToolbar()}
       <div class="canvas">
         <div
           class="stage tool-${this.tool} ${this.pickable ? 'pickable' : ''}"
           part="stage"
           role="group"
-          tabindex=${this.readonly ? -1 : 0}
+          tabindex=${this.readOnly ? -1 : 0}
           aria-label=${this.alt || this.msg.t('stage')}
         >
           <img
             part="image"
             src=${this.src}
             alt=""
-            crossorigin=${this.crossorigin ?? nothing}
+            crossorigin=${this.crossOrigin ?? nothing}
             draggable="false"
             @load=${(event: Event) => {
               const image = event.target as HTMLImageElement

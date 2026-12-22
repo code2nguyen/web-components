@@ -162,17 +162,17 @@ export class OtpInput extends LitElement {
     this.input?.focus(options)
   }
   /** Clears the code and focuses the first cell. */
-  clear() {
+  clear(): void {
     this.value = ''
     this.input?.focus()
   }
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }

@@ -109,6 +109,7 @@ export class JsonForm extends LitElement {
   static override shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true }
 
   private readonly internals = this.attachInternals()
+  @state() private customValidityMessage = ''
   private readonly msg = new LocalizeController(this, jsonFormMessages)
 
   /** The JSON Schema of the value. A JSON string is parsed. */
@@ -124,7 +125,7 @@ export class JsonForm extends LitElement {
   @property({ type: Boolean, reflect: true }) disabled = false
 
   /** Every control is read-only. */
-  @property({ type: Boolean }) readonly = false
+  @property({ type: Boolean }) readOnly = false
 
   /** Keep missing properties absent when loading an existing document. New array rows still use their defaults. */
   @property({ type: Boolean, attribute: 'no-defaults' }) noDefaults = false
@@ -185,23 +186,29 @@ export class JsonForm extends LitElement {
     return this.internals.willValidate
   }
 
+  /** Blocks form submission until cleared with `setCustomValidity('')`. */
+  setCustomValidity(message: string): void {
+    this.customValidityMessage = message
+    this.syncValidity()
+  }
+
   /** True when the value is valid. Shows nothing. */
   checkValidity(): boolean {
     this.computeErrors()
-    return this.errors.length === 0
+    this.syncValidity()
+    return !this.willValidate || this.validity.valid
   }
 
   /** Shows every field's error, focuses the first invalid field and returns true when the value is valid. */
   reportValidity(): boolean {
-    this.computeErrors()
+    const valid = this.checkValidity()
     this.submitted = true
-    const valid = this.errors.length === 0
     if (!valid) void this.focusFirstError()
     return valid
   }
 
   /** Puts back the last value the application set and hides every error. */
-  reset() {
+  reset(): void {
     this.touched.clear()
     this.submitted = false
     this.value = this.appValue === undefined ? undefined : structuredClone(this.appValue)
@@ -345,7 +352,8 @@ export class JsonForm extends LitElement {
     const generated = !this.templated || (this.serverRendered && !this.hasUpdated)
     return html`${generated ? renderUiElement(this.engine, layout, createState('jf', placedPaths(layout))) : nothing}<slot
         @slotchange=${this.handleSlotChange}
-      ></slot>`
+      ></slot
+      >${this.submitted && this.customValidityMessage ? html`<div role="alert">${this.customValidityMessage}</div>` : nothing}`
   }
 
   protected override firstUpdated() {
@@ -355,8 +363,14 @@ export class JsonForm extends LitElement {
   protected override updated() {
     for (const field of this.fields) field.requestUpdate()
     this.internals.setFormValue(this._data === undefined ? null : JSON.stringify(this._data))
+    this.syncValidity()
+  }
+
+  private syncValidity(): void {
     const first = this.errors[0]
-    if (first && !(this.disabled || this.parentDisabled)) {
+    if (this.customValidityMessage && !this.disabled && !this.parentDisabled) {
+      this.internals.setValidity({ customError: true }, this.customValidityMessage)
+    } else if (first && !(this.disabled || this.parentDisabled)) {
       const anchor = this.controlFor(first.path) ?? undefined
       this.internals.setValidity({ customError: true }, this.messageFor(first), anchor)
     } else {
@@ -485,7 +499,7 @@ function createEngine(form: JsonForm): EngineHost {
       return internal.disabled || internal.parentDisabled
     },
     get formReadOnly() {
-      return form.readonly
+      return form.readOnly
     },
     t: (key, ...args) => internal.msg.t(key, ...args),
     setValueAt: (path, value, commit) => form.setValueAt(path, value, commit),

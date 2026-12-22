@@ -28,6 +28,7 @@ declare module 'vue' {
         onClose?: (event: EventOf<ConfirmDialog, 'close'>) => void
         onConfirm?: (event: EventOf<ConfirmDialog, 'confirm'>) => void
         onConfirmError?: (event: EventOf<ConfirmDialog, 'confirm-error'>) => void
+        onToggle?: (event: EventOf<ConfirmDialog, 'toggle'>) => void
         onOpen?: (event: EventOf<ConfirmDialog, 'open'>) => void
       }
     >

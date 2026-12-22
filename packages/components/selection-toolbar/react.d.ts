@@ -24,7 +24,7 @@ declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
       'c2-selection-toolbar': C2Props<SelectionToolbar> & {
-        'min-length'?: Attribute
+        minlength?: Attribute
       }
     }
   }

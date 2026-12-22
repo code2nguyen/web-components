@@ -199,7 +199,7 @@ export class ImageCropper extends LitElement {
   }
 
   /** Selects the centred 80% of the image again, at the current `aspect-ratio`. */
-  reset() {
+  reset(): void {
     if (this.loaded) this.crop = this.initialCrop()
   }
 
@@ -230,7 +230,7 @@ export class ImageCropper extends LitElement {
   }
 
   /** The selection as an image file (PNG unless `type` says otherwise; `quality` from 0 to 1 for JPEG and WebP). */
-  toBlob(type = 'image/png', quality?: number, options?: ImageCropperOutputOptions): Promise<Blob> {
+  toBlob(type: string = 'image/png', quality?: number, options?: ImageCropperOutputOptions): Promise<Blob> {
     const canvas = this.toCanvas(options)
     return new Promise((resolve, reject) =>
       canvas.toBlob(

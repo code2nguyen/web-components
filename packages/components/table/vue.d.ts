@@ -80,6 +80,7 @@ declare module 'vue' {
         onCellClick?: (event: EventOf<AllocationGrid, 'cell-click'>) => void
         onSelectionChange?: (event: EventOf<AllocationGrid, 'selection-change'>) => void
         onColumnResize?: (event: EventOf<AllocationGrid, 'column-resize'>) => void
+        onDataStateChange?: (event: EventOf<AllocationGrid, 'data-state-change'>) => void
         onCellChange?: (event: EventOf<AllocationGrid, 'cell-change'>) => void
       }
     >
@@ -139,6 +140,7 @@ declare module 'vue' {
         onCellClick?: (event: EventOf<Flowsheet, 'cell-click'>) => void
         onSelectionChange?: (event: EventOf<Flowsheet, 'selection-change'>) => void
         onColumnResize?: (event: EventOf<Flowsheet, 'column-resize'>) => void
+        onDataStateChange?: (event: EventOf<Flowsheet, 'data-state-change'>) => void
         onCellChange?: (event: EventOf<Flowsheet, 'cell-change'>) => void
       }
     >
@@ -195,6 +197,7 @@ declare module 'vue' {
         onCellClick?: (event: EventOf<GroupTable, 'cell-click'>) => void
         onSelectionChange?: (event: EventOf<GroupTable, 'selection-change'>) => void
         onColumnResize?: (event: EventOf<GroupTable, 'column-resize'>) => void
+        onDataStateChange?: (event: EventOf<GroupTable, 'data-state-change'>) => void
         onCellChange?: (event: EventOf<GroupTable, 'cell-change'>) => void
       }
     >
@@ -245,6 +248,7 @@ declare module 'vue' {
         onCellClick?: (event: EventOf<Table, 'cell-click'>) => void
         onSelectionChange?: (event: EventOf<Table, 'selection-change'>) => void
         onColumnResize?: (event: EventOf<Table, 'column-resize'>) => void
+        onDataStateChange?: (event: EventOf<Table, 'data-state-change'>) => void
         onCellChange?: (event: EventOf<Table, 'cell-change'>) => void
       }
     >
@@ -324,6 +328,7 @@ declare module 'vue' {
         onCellClick?: (event: EventOf<TreeTable, 'cell-click'>) => void
         onSelectionChange?: (event: EventOf<TreeTable, 'selection-change'>) => void
         onColumnResize?: (event: EventOf<TreeTable, 'column-resize'>) => void
+        onDataStateChange?: (event: EventOf<TreeTable, 'data-state-change'>) => void
         onCellChange?: (event: EventOf<TreeTable, 'cell-change'>) => void
       }
     >

@@ -232,7 +232,7 @@ test('regressions: a choice that disappears is reported, a wide shape gets its c
   await expect(overlay(element)).not.toHaveClass(/has-active/)
   await props(element, { active: 'other' })
   // Turning readonly on drops the editing choice, reported too.
-  await props(element, { readonly: true })
+  await props(element, { readOnly: true })
   await expect.poll(() => active(element)).toBeNull()
   await expect.poll(() => ids(element)).toEqual([null, null])
 })

@@ -24,6 +24,7 @@ declare module 'vue' {
         'aria-label'?: unknown
         'aria-labelledby'?: unknown
         'aria-describedby'?: unknown
+        onInput?: (event: EventOf<Checkbox, 'input'>) => void
         onChange?: (event: EventOf<Checkbox, 'change'>) => void
       }
     >

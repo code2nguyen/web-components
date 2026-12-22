@@ -197,7 +197,7 @@ export class Form extends LitElement {
   }
 
   /** Submits the form as a submit button would: validation always runs. */
-  submit() {
+  submit(): void {
     if (!this.formElement) return
     this.submitIntent = true
     this.formElement.requestSubmit()
@@ -205,12 +205,12 @@ export class Form extends LitElement {
   }
 
   /** Resets the form to its authored values and clears every error and the summary. */
-  reset() {
+  reset(): void {
     this.formElement?.reset()
   }
 
   /** Shows errors keyed by control `name` on their fields, as if the server had returned them. `{}` clears them. */
-  setErrors(errors: FormErrors) {
+  setErrors(errors: FormErrors): void {
     this.errors = { ...errors }
   }
 
@@ -228,7 +228,7 @@ export class Form extends LitElement {
   }
 
   /** Takes the current values as the new pristine state, e.g. after a save the app did itself. */
-  markPristine() {
+  markPristine(): void {
     if (!this.formElement) return
     this.pristine = serialize(this.formElement)
     this.checkDirty()

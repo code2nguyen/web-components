@@ -39,6 +39,10 @@ import '@c2n/components/chat-message-list'
 
 ## Usage
 
+Read `dataState` after the first update and listen for `data-state-change` on the component. `detail.state` is `loading`, `empty`, `error` or `ready`. An empty conversation hides the empty message while history loads. Use `retry()` to request failed pages in the visible window again.
+
+Use `cancelLoad()` to abort pending history requests. `refresh()` drops cached pages and loads the current window again.
+
 ```html tag=UsageBlock,package=@c2n/chat-message-list
 <style>
   .chat-room {

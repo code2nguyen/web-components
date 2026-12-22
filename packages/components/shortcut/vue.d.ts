@@ -28,6 +28,7 @@ declare module 'vue' {
       C2Props<ShortcutSheet> & {
         'no-bindings'?: unknown
         'no-search'?: unknown
+        onToggle?: (event: EventOf<ShortcutSheet, 'toggle'>) => void
         onOpen?: (event: EventOf<ShortcutSheet, 'open'>) => void
         onClose?: (event: EventOf<ShortcutSheet, 'close'>) => void
       }

@@ -392,7 +392,7 @@ export interface TableRemoteGroupsResult {
   summary?: Record<string, unknown>
 }
 
-export interface TableRemoteGroupsRequest extends Omit<TableRowsRequest, 'start' | 'count'> {
+export interface TableRemoteGroupsRequest extends Omit<TableRowsRequest, 'start' | 'count' | 'signal'> {
   groupBy: TableRemoteGroupField[]
   aggregates: TableRemoteAggregate[]
   signal: AbortSignal
@@ -472,6 +472,8 @@ export interface TableChildrenErrorEventDetail {
 }
 
 export interface TableRowsRequest {
+  /** Aborted when the request is cancelled or superseded. Pass it to fetch. */
+  signal: AbortSignal
   /** Index of the first row requested. */
   start: number
   /** Number of rows requested. */
@@ -642,7 +644,7 @@ export interface TableExportData {
 }
 
 /** Query for a full remote export. A selected export can resolve explicit keys, including unloaded rows. */
-export interface TableExportRequest extends Omit<TableRowsRequest, 'start' | 'count'> {
+export interface TableExportRequest extends Omit<TableRowsRequest, 'start' | 'count' | 'signal'> {
   scope: TableExportScope
   columns: TableExportColumn[]
   selectedKeys: string[]

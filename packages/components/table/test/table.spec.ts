@@ -1,3 +1,6 @@
+import { checkDataRequests } from '../../../../tests/data-requests'
+import { checkDataState } from '../../../../tests/data-state'
+import { checkSelectionControls } from '../../../../tests/selection-controls'
 import type { Page } from '@playwright/test'
 import { test, expect, props, watch, accessible, slotPresenceMatrix } from '../../../../tests/component-fixture'
 
@@ -1180,4 +1183,70 @@ test('direct focus in a virtual checkbox grid activates the focused row on Enter
   await page.keyboard.press('Enter')
   await expect(host).toHaveJSProperty('value', ['2'])
   expect(JSON.parse((await host.getAttribute('data-events')) ?? '[]')).toMatchObject([{ key: '2' }])
+})
+
+test('shared selection controls commit once and value assignments stay silent', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-table row-key="id" selection="multiple" rows='[{"id":"a"},{"id":"c"}]'><c2-table-column field="id"></c2-table-column></c2-table>`)
+  await checkSelectionControls(page.locator('c2-table'))
+})
+
+test('data state reports committed changes and retries a failed first request', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-table style="height:240px"></c2-table>')
+  const host = page.locator('c2-table')
+  await checkDataState(host)
+  await host.evaluate((node) => {
+    let calls = 0
+    Object.assign(node, {
+      dataSource: {
+        getRows() {
+          if (++calls === 1) throw new Error('')
+          return Promise.resolve({ rows: [{ id: 'one' }], total: 1 })
+        },
+      },
+    })
+  })
+  await expect(host).toHaveJSProperty('dataState', 'error')
+  await host.evaluate((node) => (node as HTMLElement & { refresh(): void }).refresh())
+  await expect(host).toHaveJSProperty('dataState', 'ready')
+})
+
+test('data request controls abort, refresh, retry and ignore stale replies', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-table><c2-table-column field="name"></c2-table-column></c2-table>`)
+  await checkDataRequests(page.locator('c2-table'))
+})
+
+test('moving pages aborts pending requests and preserves cached rows', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-table page-size="2" row-key="id"><c2-table-column field="name"></c2-table-column></c2-table>')
+  const host = page.locator('c2-table')
+  await host.evaluate((node) => {
+    let calls = 0
+    Object.assign(node, {
+      dataSource: {
+        async getRows({ start, signal }: { start: number; signal: AbortSignal }) {
+          node.setAttribute('data-calls', String(++calls))
+          if (start === 2)
+            await new Promise<void>((resolve) =>
+              signal.addEventListener('abort', () => {
+                node.setAttribute('data-aborted', 'yes')
+                resolve()
+              }),
+            )
+          return {
+            total: 4,
+            rows: [
+              { id: start, name: 'Row ' + start },
+              { id: start + 1, name: 'Row ' + (start + 1) },
+            ],
+          }
+        },
+      },
+    })
+  })
+  await expect(host).toContainText('Row 0')
+  await props(host, { page: 2 })
+  await expect(host).toHaveAttribute('data-calls', '2')
+  await props(host, { page: 1 })
+  await expect(host).toHaveAttribute('data-aborted', 'yes')
+  await expect(host).toContainText('Row 0')
+  await expect(host).toHaveAttribute('data-calls', '2')
 })

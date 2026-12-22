@@ -201,7 +201,7 @@ export class UnitInput extends NumberInput {
   }
 
   /** Selects another unit and converts the number into it (24 ea becomes 2 dozen). Fires no event. */
-  convertTo(unit: string) {
+  convertTo(unit: string): void {
     const to = this.units.find((item) => item.value === unit)
     if (!to) return
     const base = this.baseValue

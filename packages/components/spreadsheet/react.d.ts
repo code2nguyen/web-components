@@ -23,12 +23,14 @@ type Attribute = string | number | boolean
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
-      'c2-spreadsheet': Omit<C2Props<Spreadsheet>, 'data' | 'columns'> & {
+      'c2-spreadsheet': Omit<C2Props<Spreadsheet>, 'styles' | 'data' | 'columns'> & {
         'rename-columns'?: Attribute
         'context-menu'?: Attribute
         'hide-selection-on-blur'?: Attribute
         'plain-table'?: Attribute
         'formula-bar'?: Attribute
+        readonly?: Attribute
+        styles?: Spreadsheet['styles'] | string
         data?: Spreadsheet['data'] | string
         columns?: Spreadsheet['columns'] | string
       }

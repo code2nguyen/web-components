@@ -285,13 +285,13 @@ export class Questionnaire extends LitElement {
   }
 
   /** Return to the previous question. Does nothing in `inline` mode, which asks one question. */
-  previous() {
+  previous(): void {
     if (this.effectiveDisabled || this.inline || this.current === 0) return
     this.goTo(this.current - 1)
   }
 
   /** Skip the current question when it is marked `skippable`. */
-  skip() {
+  skip(): void {
     const question = this.question
     if (!question?.skippable || this.effectiveDisabled) return
     const answers = { ...this.answers }
@@ -307,7 +307,7 @@ export class Questionnaire extends LitElement {
   }
 
   /** Clear all answers and return to the first question; in `inline` mode, to the question that was asked. */
-  reset() {
+  reset(): void {
     this.answers = {}
     if (!this.inline) this.current = 0
     this.completed = false

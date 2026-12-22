@@ -22,6 +22,7 @@ const FLICK_WINDOW = 100
 
 /** Events fired by {@link Sheet}, keyed for `addEventListener`. */
 export interface SheetEventMap {
+  toggle: ToggleEvent
   open: Event
   close: CustomEvent<{ returnValue: string }>
   cancel: Event
@@ -58,6 +59,7 @@ export interface Sheet {
  * @slot footer - Actions row (a flex row, see the `footer--*` variables).
  * @slot close-icon - Replaces the default × icon of the close button.
  *
+ * @event {ToggleEvent} toggle - Fired after opening or closing. `newState` is `open` or `closed`.
  * @event {Event} open - Fired after the sheet has been shown.
  * @event {CustomEvent<{ returnValue: string }>} close - Fired after the sheet has closed; `detail.returnValue` is what `close()` received (`''` for Escape / backdrop / the × button). Also fired, with `''`, when opening was cancelled (a `beforetoggle` handler) and `open` went back to false.
  * @event {Event} cancel - Native, cancelable: fired on Escape before closing.
@@ -184,15 +186,22 @@ export class Sheet extends LitElement {
   }
 
   /** Opens the sheet (modal). */
-  show() {
+  show(): void {
     this.open = true
   }
 
   /** Closes the sheet with an optional `returnValue`. */
-  close(returnValue = '') {
+  close(returnValue: string = ''): void {
     this.returnValue = returnValue
     if (this.dialog?.open) this.dialog.close(returnValue)
     else this.open = false
+  }
+
+  /** Toggles visibility, or forces the requested open state. */
+  toggle(force?: boolean): void {
+    if (force === this.open) return
+    if (this.open) this.close()
+    else this.show()
   }
 
   private lockScroll() {
@@ -213,6 +222,7 @@ export class Sheet extends LitElement {
     this.unlockScroll()
     this.open = false
     this.dispatchEvent(new CustomEvent('close', { detail: { returnValue: this.returnValue }, bubbles: true, composed: true }))
+    this.dispatchEvent(new ToggleEvent('toggle', { oldState: 'open', newState: 'closed' }))
   }
 
   private handleDialogCancel = (event: Event) => {
@@ -343,6 +353,7 @@ export class Sheet extends LitElement {
           this.dispatchEvent(new CustomEvent('close', { detail: { returnValue: '' }, bubbles: true, composed: true }))
           return
         }
+        this.dispatchEvent(new ToggleEvent('toggle', { oldState: 'closed', newState: 'open' }))
         this.dispatchEvent(new Event('open', { bubbles: true, composed: true }))
       } else if (!this.open && this.dialog.open) {
         this.dialog.close(this.returnValue)

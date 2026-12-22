@@ -106,7 +106,7 @@ export class Keypad extends LitElement {
   @property({ type: Number }) decimals = 2
 
   /** The most characters an amount takes, the decimal point included. */
-  @property({ type: Number, attribute: 'max-length' }) maxLength = 12
+  @property({ type: Number, attribute: 'maxlength' }) maxLength = 12
 
   /** ISO 4217 code of the currency the amount is shown in (`USD`, `EUR`); empty shows a plain number. */
   @property() currency = ''
@@ -154,15 +154,15 @@ export class Keypad extends LitElement {
     return this.internals.willValidate
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }

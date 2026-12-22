@@ -64,6 +64,12 @@ Call `get_api_contract({ tag: "c2-table", kind: "attribute", name: "row-key" })`
 
 The tool advertises its output schema and returns the same contract in MCP `structuredContent` and JSON text. TypeScript clients can import `contractSchema` and the `ApiContract` type from `@c2n/mcp`. Schema version 1 includes the resolved tag, class and registration path, registry and installed versions, and the matching members. Types and defaults are source text. Simple string literal unions include `values`. Typed custom events include `detailType` when declared. Omitted metadata is unknown.
 
+For `input`, `change` and `*-change`, inspect `behavior` on the event contract. `timing` distinguishes edits, commits, continuous updates and component-specific events. Check the description for the precise trigger. If `readFrom` is `element`, read the listed `properties` on the control itself, accounting for its mode. If it is `detail`, use `event.detail` with `detailType`. `silentWrites` lists direct property assignments known to leave that event silent. It does not cover method calls. Missing metadata, including on older installations, means unknown.
+
+Query `kind: "method"` and `name: "setCustomValidity"` to check whether the installed control supports application validation errors. Clear a previous error with `setCustomValidity('')` before checking the built-in constraints again.
+
+For methods, `type` includes the signature and `parameterDefaults` maps parameter names to unevaluated source expressions when present. For example, `c2-sheet.close` has type `(returnValue?: string) => void` and default `''`. A default before a required argument needs an explicit `undefined` placeholder to select that default. Never execute expressions from a manifest.
+
 - `source: "installed"` uses the project's manifest. A readable manifest missing the requested tag returns `source: "missing"` with no members. Stop and verify the installation.
 - `source: "registry"` uses the bundled API. Check the warning if a package is installed without a readable manifest.
 - Each page has up to `limit` members (default 20, maximum 50). Keep the filters and pass `nextOffset` as `offset` until it is null. `total` counts all matches before pagination.

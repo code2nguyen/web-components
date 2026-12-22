@@ -277,15 +277,16 @@ export class Menu extends LitElement {
   }
 
   /** Closes the menu. */
-  hide(): void {
+  close(): void {
     this.open = false
   }
 
   /** Opens the menu when closed and closes it when open; pass `true` or `false` to force one. Never opens while `disabled`. */
   toggle(force?: boolean): void {
+    if (force === this.open) return
     const next = force ?? !this.open
     if (next) this.show()
-    else this.hide()
+    else this.close()
   }
 
   /** Moves focus to the first enabled row. */
@@ -430,7 +431,7 @@ export class Menu extends LitElement {
     for (const item of this.items) {
       if (item === except || !item.hasSubmenu) continue
       const submenu = item.submenuElement
-      if (submenu instanceof Menu) submenu.hide()
+      if (submenu instanceof Menu) submenu.close()
       item.expanded = false
     }
   }
@@ -456,7 +457,7 @@ export class Menu extends LitElement {
     this.openBeforePress = undefined
     if (this.disabled) return
     event.preventDefault()
-    if (wasOpen) this.hide()
+    if (wasOpen) this.close()
     else this.show('first')
   }
 
@@ -551,7 +552,7 @@ export class Menu extends LitElement {
         if (this.ownerItem) {
           event.preventDefault()
           event.stopPropagation()
-          this.hide()
+          this.close()
           this.ownerItem.focus()
         }
         return
@@ -566,7 +567,7 @@ export class Menu extends LitElement {
       case 'Tab':
         event.preventDefault()
         event.stopPropagation()
-        this.hide()
+        this.close()
         return
     }
 
@@ -594,7 +595,7 @@ export class Menu extends LitElement {
     }
 
     if (this.keepOpen || source?.keepOpen) return
-    this.hide()
+    this.close()
   }
 
   private handleOverlayToggle = (event: Event) => {
@@ -662,7 +663,7 @@ export class Menu extends LitElement {
   protected override updated(changed: PropertyValues<this>): void {
     if (changed.has('open') && this.ownerItem) this.ownerItem.expanded = this.open
     if ((changed as Map<PropertyKey, unknown>).has('anchorElement')) void this.syncTriggerAria()
-    if (changed.has('disabled') && this.disabled) this.hide()
+    if (changed.has('disabled') && this.disabled) this.close()
   }
 
   override render() {

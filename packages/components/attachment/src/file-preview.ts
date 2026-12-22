@@ -238,17 +238,17 @@ export class FilePreview extends LitElement {
   }
 
   /** Shows the next file. */
-  next() {
+  next(): void {
     this.go(1)
   }
 
   /** Shows the previous file. */
-  previous() {
+  previous(): void {
     this.go(-1)
   }
 
   /** Opens the preview as a modal dialog. */
-  async showModal() {
+  async showModal(): Promise<void> {
     this.modal = true
     await this.updateComplete
     const dialog = this.renderRoot.querySelector('dialog')
@@ -258,22 +258,22 @@ export class FilePreview extends LitElement {
   }
 
   /** Closes the dialog. */
-  close() {
+  close(): void {
     this.renderRoot.querySelector('dialog')?.close()
   }
 
   /** Zooms the preview in one step. */
-  zoomIn() {
+  zoomIn(): void {
     this.setZoom(this.zoom * ZOOM_STEP)
   }
 
   /** Zooms the preview out one step. */
-  zoomOut() {
+  zoomOut(): void {
     this.setZoom(this.zoom / ZOOM_STEP)
   }
 
   /** Fits the image to the viewer again. */
-  resetZoom() {
+  resetZoom(): void {
     this.setZoom(1)
   }
 

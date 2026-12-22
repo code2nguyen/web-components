@@ -185,11 +185,11 @@ export class WheelPicker extends LitElement {
     return this.internals.willValidate
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     this.showReported()
     return this.internals.reportValidity()
   }
@@ -201,7 +201,7 @@ export class WheelPicker extends LitElement {
     if (this.isConnected) this.performUpdate()
   }
 
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
     // The error look reads the message too.

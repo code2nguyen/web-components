@@ -33,14 +33,14 @@ Library points lost per check (averaged over components). Fix the top rows first
 | API documentation | get_component answers in full in one response | 48 | 0.2 |
 | API documentation | Attribute defaults stated | 49 | 0.03 |
 | API documentation | Slots described | 8 | 0.03 |
-| API documentation | Attributes typed | 33 | 0.02 |
 | Validation | Validator knows its properties (property bindings checkable) | 3 | 0.02 |
 | Composition knowledge | Named slots used in an example | 1 | 0.01 |
 | Usage examples | Every element appears in an example | 3 | 0.01 |
 | Composition knowledge | Other components it is shown with are named in its docs | 2 | 0.01 |
+| API documentation | Public methods described | 5 | 0.01 |
+| API documentation | Attributes typed | 4 | 0.01 |
 | API documentation | Attributes described | 2 | 0 |
-| API documentation | Property-only API typed | 2 | 0 |
-| API documentation | Event detail typed | 1 | 0 |
+| API documentation | Property-only API typed | 1 | 0 |
 
 ## Discovery misses
 
@@ -57,7 +57,7 @@ Requirements where `search_components` did not rank an expected component first.
 
 ## Held-out requirements
 
-Requirements written by an agent that never saw the components or the search (`readiness/heldout.json`), searched the same way: **78.3/100** (hit@1 68%, hit@3 88% over 97 requirements). Not part of the headline, and its misses are deliberately not listed: it measures whether a change to the search, the keywords or the intents generalizes, which it stops doing once anyone tunes against it. A gain on the discovery benchmark above with none here is overfitting.
+Requirements written by an agent that never saw the components or the search (`readiness/heldout.json`), searched the same way: **78.2/100** (hit@1 68%, hit@3 88% over 97 requirements). Not part of the headline, and its misses are deliberately not listed: it measures whether a change to the search, the keywords or the intents generalizes, which it stops doing once anyone tunes against it. A gain on the discovery benchmark above with none here is overfitting.
 
 ## Lab requirements
 
@@ -66,7 +66,7 @@ The requirements the component lab's builds met with c2n components (`lab/specs`
 | Requirement | Build used | Rank | Top 3 |
 | --- | --- | ---: | --- |
 | appointment-booking/R1: The three services are shown at once and one is picked; each shows its duration and price. | radio, format-number | — | trace-waterfall, candlestick-chart, state-timeline |
-| appointment-booking/R2: The calendar offers 2 to 15 March only; Sundays, 13 March and past days cannot be picked and say why to a screen reader. | date-strip, date-selector | 2 | time-range-picker, date-selector, time-slot-picker |
+| appointment-booking/R2: The calendar offers 2 to 15 March only; Sundays, 13 March and past days cannot be picked and say why to a screen reader. | date-strip, date-selector | 2 | time-range-picker, date-selector, heatmap-chart |
 | appointment-booking/R5: Name and phone are required; the errors show on the fields when "Confirm booking" is chosen. | form, form-field, text-field | 5 | phone-input, time-slot-picker, confirm-dialog |
 | appointment-booking/R6: Confirming shows progress, then the confirmation; a refused number shows its error on the phone field. | form, phone-input | 3 | confirm-dialog, popconfirm, phone-input |
 | appointment-booking/R8: On a phone the steps stack and the summary follows them. | card, form | — | steps, scheduler, details |
@@ -115,64 +115,64 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | flowsheet | 96.1 A | 100 | 96 | 86 | 100 | 100 | 100 |
 | group-table | 96.1 A | 100 | 96 | 86 | 100 | 100 | 100 |
-| candlestick-chart | 96.2 A | 100 | 95 | 87 | 100 | 100 | 100 |
-| scatter-chart | 96.3 A | 100 | 95 | 88 | 100 | 100 | 100 |
+| candlestick-chart | 96.3 A | 100 | 95 | 87 | 100 | 100 | 100 |
 | tier-editor | 96.3 A | 100 | 100 | 98 | 79 | 100 | 100 |
 | allocation-grid | 96.4 A | 100 | 96 | 88 | 100 | 100 | 100 |
+| scatter-chart | 96.4 A | 100 | 95 | 88 | 100 | 100 | 100 |
 | tour | 96.4 A | 100 | 100 | 82 | 100 | 100 | 100 |
 | tree-table | 96.5 A | 100 | 96 | 88 | 100 | 100 | 100 |
-| sparkline | 96.7 A | 100 | 95 | 90 | 100 | 100 | 100 |
-| butterfly-chart | 96.8 A | 100 | 95 | 90 | 100 | 100 | 100 |
-| pie-chart | 96.8 A | 100 | 95 | 90 | 100 | 100 | 100 |
-| area-chart | 96.9 A | 100 | 95 | 91 | 100 | 100 | 100 |
-| bar-chart | 96.9 A | 100 | 95 | 91 | 100 | 100 | 100 |
-| bullet-chart | 97 A | 100 | 95 | 91 | 100 | 100 | 100 |
-| overlap-chart | 97 A | 100 | 95 | 91 | 100 | 100 | 100 |
-| depth-chart | 97.1 A | 100 | 95 | 92 | 100 | 100 | 100 |
-| heatmap-chart | 97.2 A | 100 | 95 | 92 | 100 | 100 | 100 |
-| radar-chart | 97.2 A | 100 | 95 | 92 | 100 | 100 | 100 |
-| gauge-chart | 97.3 A | 100 | 95 | 93 | 100 | 100 | 100 |
+| sparkline | 96.8 A | 100 | 95 | 90 | 100 | 100 | 100 |
+| butterfly-chart | 96.9 A | 100 | 95 | 90 | 100 | 100 | 100 |
+| pie-chart | 96.9 A | 100 | 95 | 90 | 100 | 100 | 100 |
+| area-chart | 97 A | 100 | 95 | 91 | 100 | 100 | 100 |
+| bar-chart | 97 A | 100 | 95 | 91 | 100 | 100 | 100 |
+| bullet-chart | 97.1 A | 100 | 95 | 91 | 100 | 100 | 100 |
+| overlap-chart | 97.1 A | 100 | 95 | 91 | 100 | 100 | 100 |
+| depth-chart | 97.2 A | 100 | 95 | 92 | 100 | 100 | 100 |
+| heatmap-chart | 97.3 A | 100 | 95 | 92 | 100 | 100 | 100 |
 | map-chart | 97.3 A | 100 | 95 | 92 | 100 | 100 | 100 |
-| waterfall-chart | 97.3 A | 100 | 95 | 93 | 100 | 100 | 100 |
+| radar-chart | 97.3 A | 100 | 95 | 92 | 100 | 100 | 100 |
+| gauge-chart | 97.4 A | 100 | 95 | 93 | 100 | 100 | 100 |
+| waterfall-chart | 97.4 A | 100 | 95 | 93 | 100 | 100 | 100 |
 | emoji-picker | 97.5 A | 100 | 100 | 88 | 100 | 100 | 100 |
 | inline-edit | 97.5 A | 100 | 100 | 100 | 83 | 100 | 100 |
-| pyramid-chart | 97.5 A | 100 | 95 | 94 | 100 | 100 | 100 |
 | histogram-chart | 97.6 A | 100 | 95 | 94 | 100 | 100 | 100 |
+| pyramid-chart | 97.6 A | 100 | 95 | 94 | 100 | 100 | 100 |
 | treemap-chart | 97.6 A | 100 | 95 | 94 | 100 | 100 | 100 |
 | carousel | 97.7 A | 100 | 100 | 89 | 100 | 100 | 100 |
 | navigation-menu | 97.7 A | 100 | 96 | 94 | 100 | 100 | 100 |
-| radial-bar-chart | 97.7 A | 100 | 95 | 95 | 100 | 100 | 100 |
-| boxplot-chart | 97.8 A | 100 | 95 | 95 | 100 | 100 | 100 |
-| line-chart | 97.8 A | 100 | 95 | 95 | 100 | 100 | 100 |
+| radial-bar-chart | 97.8 A | 100 | 95 | 95 | 100 | 100 | 100 |
+| boxplot-chart | 97.9 A | 100 | 95 | 95 | 100 | 100 | 100 |
 | color-area | 97.9 A | 100 | 100 | 90 | 100 | 100 | 100 |
-| flow | 97.9 A | 100 | 95 | 96 | 100 | 100 | 100 |
 | icon-button | 97.9 A | 100 | 100 | 90 | 100 | 100 | 100 |
 | label | 97.9 A | 100 | 92 | 100 | 100 | 100 | 100 |
+| line-chart | 97.9 A | 100 | 95 | 95 | 100 | 100 | 100 |
 | link-button | 97.9 A | 100 | 95 | 96 | 100 | 100 | 100 |
-| sunburst-chart | 97.9 A | 100 | 95 | 96 | 100 | 100 | 100 |
 | tab-nav | 97.9 A | 100 | 100 | 90 | 100 | 100 | 100 |
 | tree-select | 97.9 A | 100 | 96 | 95 | 100 | 100 | 100 |
 | chord-chart | 98 A | 100 | 95 | 96 | 100 | 100 | 100 |
+| hover-card | 98 A | 100 | 92 | 100 | 100 | 100 | 100 |
 | kbd | 98 A | 100 | 100 | 100 | 100 | 100 | 80 |
 | mat-icon | 98 A | 100 | 100 | 100 | 100 | 100 | 80 |
-| sankey-chart | 98 A | 100 | 95 | 96 | 100 | 100 | 100 |
+| sunburst-chart | 98 A | 100 | 95 | 96 | 100 | 100 | 100 |
 | document-checklist | 98.1 A | 100 | 100 | 90 | 100 | 100 | 100 |
+| flow | 98.1 A | 100 | 96 | 96 | 100 | 100 | 100 |
+| sankey-chart | 98.1 A | 100 | 95 | 96 | 100 | 100 | 100 |
 | barcode-scanner | 98.2 A | 100 | 100 | 91 | 100 | 100 | 100 |
 | bubble-chart | 98.2 A | 100 | 95 | 97 | 100 | 100 | 100 |
 | menu | 98.2 A | 100 | 96 | 100 | 100 | 100 | 93 |
 | switch | 98.2 A | 100 | 98 | 94 | 100 | 100 | 100 |
 | checkbox | 98.3 A | 100 | 98 | 94 | 100 | 100 | 100 |
 | page-header | 98.4 A | 100 | 100 | 92 | 100 | 100 | 100 |
-| spreadsheet | 98.4 A | 100 | 94 | 100 | 100 | 100 | 100 |
 | context-menu | 98.5 A | 100 | 100 | 100 | 90 | 100 | 100 |
-| hover-card | 98.5 A | 100 | 94 | 100 | 100 | 100 | 100 |
 | page-editor | 98.5 A | 100 | 96 | 98 | 100 | 100 | 100 |
 | description-list | 98.6 A | 100 | 95 | 100 | 100 | 100 | 100 |
 | text-field | 98.6 A | 100 | 95 | 100 | 100 | 100 | 100 |
+| overlay | 98.7 A | 100 | 98 | 96 | 100 | 100 | 100 |
 | reorder-list | 98.7 A | 100 | 95 | 100 | 100 | 100 | 100 |
+| spreadsheet | 98.7 A | 100 | 95 | 100 | 100 | 100 | 100 |
 | beacon | 98.8 A | 100 | 100 | 94 | 100 | 100 | 100 |
 | month-planner | 98.8 A | 100 | 95 | 100 | 100 | 100 | 100 |
-| quantity-picker | 98.8 A | 100 | 95 | 100 | 100 | 100 | 100 |
 | text-annotator | 98.8 A | 100 | 100 | 94 | 100 | 100 | 100 |
 | bottom-nav | 98.9 A | 100 | 100 | 94 | 100 | 100 | 100 |
 | command | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
@@ -200,35 +200,36 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | in-view | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | mermaid | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | modal | 99.2 A | 100 | 98 | 99 | 100 | 100 | 100 |
-| overlay | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
-| pan-zoom | 99.2 A | 100 | 97 | 100 | 100 | 100 | 100 |
 | promo-code-field | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | quick-time-menu | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | totp-code | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
+| popconfirm | 99.3 A | 100 | 98 | 99 | 100 | 100 | 100 |
 | json-editor | 99.4 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | json-viewer | 99.4 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | money-input | 99.4 A | 100 | 100 | 97 | 100 | 100 | 100 |
+| quantity-picker | 99.4 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | sheet | 99.4 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | theme-select | 99.4 A | 100 | 100 | 98 | 100 | 100 | 100 |
+| toggletip | 99.4 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | button | 99.5 A | 100 | 100 | 98 | 100 | 100 | 100 |
 | details | 99.5 A | 100 | 98 | 100 | 100 | 100 | 100 |
-| scheduler | 99.5 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | search-field | 99.5 A | 100 | 100 | 98 | 100 | 100 | 100 |
+| tooltip | 99.5 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | attachment | 99.6 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | checkbox-group | 99.6 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | image | 99.6 A | 100 | 100 | 98 | 100 | 100 | 100 |
 | json-form | 99.6 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | streaming-text | 99.6 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | time-range-picker | 99.6 A | 100 | 98 | 100 | 100 | 100 | 100 |
-| autocomplete | 99.7 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | citation | 99.7 A | 100 | 100 | 98 | 100 | 100 | 100 |
 | form | 99.7 A | 100 | 100 | 98 | 100 | 100 | 100 |
+| pan-zoom | 99.7 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | radio | 99.7 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | record-merge | 99.7 A | 100 | 100 | 99 | 100 | 100 | 100 |
+| autocomplete | 99.8 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | button-group | 99.8 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | password-field | 99.8 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | phone-input | 99.8 A | 100 | 99 | 100 | 100 | 100 | 100 |
-| popconfirm | 99.8 A | 100 | 100 | 99 | 100 | 100 | 100 |
 | slider | 99.8 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | time-slot-picker | 99.8 A | 100 | 100 | 99 | 100 | 100 | 100 |
 | floating-panel | 99.9 A | 100 | 100 | 99 | 100 | 100 | 100 |
@@ -332,6 +333,7 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | relative-time | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | rich-text-editor | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | save-bar | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| scheduler | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | scorecard | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | scroll-area | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | scroll-progress | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
@@ -367,8 +369,6 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | timeline | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | toast | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | todo-list | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
-| toggletip | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
-| tooltip | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | trace-waterfall | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | transcript | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | truncate | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
@@ -395,19 +395,11 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
 - **Usage examples · Attributes demonstrated in examples** (41%): 25% shown; not: expanded-groups, empty-group-label, aria-labelledby, columns, sort, multi-sort
 
-### candlestick-chart — 96.2 (A)
+### candlestick-chart — 96.3 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attributes typed** (97%): 1/37 missing: aria-label
 - **API documentation · Attribute defaults stated** (97%): 1/37 missing: aria-label
 - **Usage examples · Attributes demonstrated in examples** (46%): 28% shown; not: open-field, close-field, low-field, high-field, renderer, revision
-
-### scatter-chart — 96.3 (A)
-
-- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attributes typed** (97%): 1/36 missing: aria-label
-- **API documentation · Attribute defaults stated** (97%): 1/36 missing: aria-label
-- **Usage examples · Attributes demonstrated in examples** (48%): 29% shown; not: large, large-threshold, renderer, revision, series, label-field
 
 ### tier-editor — 96.3 (A)
 
@@ -420,6 +412,12 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
 - **Usage examples · Attributes demonstrated in examples** (48%): 29% shown; not: group-display, expanded-groups, groups-collapsed, empty-group-label, aria-labelledby, columns
 
+### scatter-chart — 96.4 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (97%): 1/36 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (48%): 29% shown; not: large, large-threshold, renderer, revision, series, label-field
+
 ### tour — 96.4 (A)
 
 - **Usage examples · Attributes demonstrated in examples** (24%): 14% shown; not: open, current, storage-key, autostart, skip-limit, skip-delay
@@ -429,96 +427,83 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
 - **Usage examples · Attributes demonstrated in examples** (49%): 30% shown; not: aria-labelledby, columns, multi-sort, sort-cycle, resizable, stripe
 
-### sparkline — 96.7 (A)
+### sparkline — 96.8 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attributes typed** (97%): 1/39 missing: aria-label
 - **API documentation · Attribute defaults stated** (97%): 1/39 missing: aria-label
 - **Usage examples · Attributes demonstrated in examples** (57%): 34% shown; not: grid, axes, y-min, y-max, zoom, revision
 
-### butterfly-chart — 96.8 (A)
+### butterfly-chart — 96.9 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attributes typed** (97%): 1/32 missing: aria-label
 - **API documentation · Attribute defaults stated** (97%): 1/32 missing: aria-label
 - **Usage examples · Attributes demonstrated in examples** (59%): 35% shown; not: renderer, revision, series, x-field, x-type, legend-action
 
-### pie-chart — 96.8 (A)
+### pie-chart — 96.9 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attributes typed** (97%): 1/38 missing: aria-label
 - **API documentation · Attribute defaults stated** (97%): 1/38 missing: aria-label
 - **Usage examples · Attributes demonstrated in examples** (59%): 35% shown; not: start-angle, sort, renderer, revision, series, x-field
 
-### area-chart — 96.9 (A)
+### area-chart — 97 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attributes typed** (98%): 1/41 missing: aria-label
 - **API documentation · Attribute defaults stated** (98%): 1/41 missing: aria-label
 - **Usage examples · Attributes demonstrated in examples** (60%): 36% shown; not: points, grid, axes, y-min, y-max, zoom
 
-### bar-chart — 96.9 (A)
+### bar-chart — 97 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attributes typed** (98%): 1/42 missing: aria-label
 - **API documentation · Attribute defaults stated** (98%): 1/42 missing: aria-label
 - **Usage examples · Attributes demonstrated in examples** (61%): 37% shown; not: grid, axes, y-min, y-max, zoom, cursor
 
-### bullet-chart — 97 (A)
+### bullet-chart — 97.1 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attributes typed** (98%): 1/50 missing: aria-label
 - **API documentation · Attribute defaults stated** (98%): 1/50 missing: aria-label
 - **Usage examples · Every element appears in an example** (75%): 1/4 missing: c2-chart-legend
 - **Usage examples · Attributes demonstrated in examples** (87%): 52% shown; not: max-field, color-field, precision, renderer, revision, series
 
-### overlap-chart — 97 (A)
+### overlap-chart — 97.1 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attributes typed** (97%): 1/37 missing: aria-label
 - **API documentation · Attribute defaults stated** (97%): 1/37 missing: aria-label
 - **Usage examples · Attributes demonstrated in examples** (63%): 38% shown; not: sets-field, size-field, selected, selected-set, renderer, revision
 
-### depth-chart — 97.1 (A)
+### depth-chart — 97.2 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attributes typed** (97%): 1/36 missing: aria-label
 - **API documentation · Attribute defaults stated** (97%): 1/36 missing: aria-label
 - **Usage examples · Attributes demonstrated in examples** (65%): 39% shown; not: mid, mirror, price-precision, size-precision, y-min, y-max
 
-### heatmap-chart — 97.2 (A)
+### heatmap-chart — 97.3 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attributes typed** (98%): 1/52 missing: aria-label
 - **API documentation · Attribute defaults stated** (98%): 1/52 missing: aria-label
 - **Usage examples · Every element appears in an example** (67%): 1/3 missing: c2-chart-legend
-
-### radar-chart — 97.2 (A)
-
-- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attributes typed** (97%): 1/36 missing: aria-label
-- **API documentation · Attribute defaults stated** (97%): 1/36 missing: aria-label
-- **Usage examples · Attributes demonstrated in examples** (67%): 40% shown; not: min, start-angle, renderer, revision, series, x-field
-
-### gauge-chart — 97.3 (A)
-
-- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attributes typed** (98%): 1/42 missing: aria-label
-- **API documentation · Attribute defaults stated** (98%): 1/42 missing: aria-label
-- **Usage examples · Attributes demonstrated in examples** (69%): 41% shown; not: start-angle, end-angle, progress, renderer, revision, series
 
 ### map-chart — 97.3 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attributes typed** (98%): 1/60 missing: aria-label
 - **API documentation · Attribute defaults stated** (98%): 1/60 missing: aria-label
 - **Usage examples · Every element appears in an example** (75%): 1/4 missing: c2-chart-legend
 - **Usage examples · Attributes demonstrated in examples** (92%): 55% shown; not: region-key, projection, domain, max-zoom, renderer, revision
 
-### waterfall-chart — 97.3 (A)
+### radar-chart — 97.3 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attributes typed** (97%): 1/35 missing: aria-label
+- **API documentation · Attribute defaults stated** (97%): 1/36 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (67%): 40% shown; not: min, start-angle, renderer, revision, series, x-field
+
+### gauge-chart — 97.4 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (98%): 1/42 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (69%): 41% shown; not: start-angle, end-angle, progress, renderer, revision, series
+
+### waterfall-chart — 97.4 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
 - **API documentation · Attribute defaults stated** (97%): 1/35 missing: aria-label
 - **Usage examples · Attributes demonstrated in examples** (69%): 41% shown; not: renderer, revision, series, x-field, x-type, legend-action
 
@@ -530,17 +515,15 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 
 - **Composition knowledge · Other components it is shown with are named in its docs** (50%): 1/2 missing: c2-list-item
 
-### pyramid-chart — 97.5 (A)
-
-- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attributes typed** (97%): 1/37 missing: aria-label
-- **API documentation · Attribute defaults stated** (97%): 1/37 missing: aria-label
-- **Usage examples · Attributes demonstrated in examples** (74%): 44% shown; not: renderer, revision, series, x-field, x-type, legend-action
-
 ### histogram-chart — 97.6 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attributes typed** (98%): 1/48 missing: aria-label
 - **API documentation · Attribute defaults stated** (98%): 1/48 missing: aria-label
 - **Usage examples · Attributes demonstrated in examples** (74%): 45% shown; not: bar-width, bar-gap, axes, y-min, y-max, zoom
+
+### pyramid-chart — 97.6 (A)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **API documentation · Attribute defaults stated** (97%): 1/37 missing: aria-label
+- **Usage examples · Attributes demonstrated in examples** (74%): 44% shown; not: renderer, revision, series, x-field, x-type, legend-action
 

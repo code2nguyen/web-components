@@ -1,3 +1,4 @@
+import { redispatchEvent } from '@c2n/core/dom-helper.js'
 import { html, nothing, unsafeCSS, type TemplateResult } from 'lit'
 import { live } from 'lit/directives/live.js'
 import { formatKeys, formatShortcut } from '@c2n/core/shortcut-helper.js'
@@ -150,7 +151,13 @@ export function renderSheet(sheet: ShortcutSheet, { msg, query, setQuery }: Shor
     return html`<div class="panel inline" part="panel">${content}</div>
       ${footer}`
 
-  return html`<c2-modal class="modal" ?open=${sheet.open} @open=${focusSearch} @close=${(event: Event) => event.target === event.currentTarget && sheet.hide()}>
+  return html`<c2-modal
+    class="modal"
+    ?open=${sheet.open}
+    @toggle=${(event: ToggleEvent) => redispatchEvent(sheet, event)}
+    @open=${focusSearch}
+    @close=${(event: Event) => event.target === event.currentTarget && sheet.close()}
+  >
     <span slot="title" part="title"><slot name="title">${msg.t('title')}</slot></span>
     <div class="panel" part="panel">${content}</div>
     ${footer}

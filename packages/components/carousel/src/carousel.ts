@@ -239,7 +239,7 @@ export class Carousel extends LitElement {
   }
 
   /** Show the slide at `index`, clamped to the reachable range. Fires `slide-change` when it moves. */
-  goTo(index: number) {
+  goTo(index: number): void {
     const previousIndex = this.currentIndex
     const next = Math.min(Math.max(0, Math.floor(index) || 0), Math.max(0, this.count - 1))
     this.index = next
@@ -247,14 +247,14 @@ export class Carousel extends LitElement {
   }
 
   /** Show the next slide; past the last one it wraps with `loop` and stays put without. */
-  next() {
+  next(): void {
     const index = this.currentIndex
     if (index < this.count - 1) this.goTo(index + 1)
     else if (this.loop) this.goTo(0)
   }
 
   /** Show the previous slide; before the first one it wraps with `loop` and stays put without. */
-  previous() {
+  previous(): void {
     const index = this.currentIndex
     if (index > 0) this.goTo(index - 1)
     else if (this.loop) this.goTo(this.count - 1)

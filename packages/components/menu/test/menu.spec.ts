@@ -1,3 +1,4 @@
+import { checkOverlayControls } from '../../../../tests/overlay-controls'
 import type { Page } from '@playwright/test'
 import { test, expect, watch, accessible, slotPresenceMatrix } from '../../../../tests/component-fixture'
 
@@ -404,8 +405,8 @@ test('an anchor with a button inside is not a trigger, and a removed menu takes 
     card.setAttribute('aria-label', 'Card')
     card.attachShadow({ mode: 'open' }).innerHTML = '<button>Dismiss</button>'
     document.querySelector('main')!.prepend(card)
-    const menu = document.querySelector('c2-menu[aria-label="Suggestions"]') as HTMLElement & { anchor: string; hide(): void; show(): void }
-    menu.hide()
+    const menu = document.querySelector('c2-menu[aria-label="Suggestions"]') as HTMLElement & { anchor: string; close(): void; show(): void }
+    menu.close()
     menu.anchor = 'card'
     menu.show()
   })
@@ -740,4 +741,9 @@ test('the indicator column is hidden through ::part(indicator) and reserves no s
     // The label starts where the indicator did: neither its column nor its gap is left.
     await expect.poll(async () => (await content.boundingBox())!.x).toBeCloseTo(start, 1)
   }
+})
+
+test('overlay controls emit one toggle per transition', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-menu><button slot="trigger">Menu</button><c2-menu-item>Item</c2-menu-item></c2-menu>')
+  await checkOverlayControls(page.locator('c2-menu'))
 })

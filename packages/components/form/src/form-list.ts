@@ -148,7 +148,7 @@ export class FormList extends LitElement {
   }
 
   /** Inserts a row from the template at `index` (default: the end), filled with `values`. Returns it, or `null` at `max` or without a template. */
-  addRow(values?: FormListRowValue, index = this.rows.length): HTMLElement | null {
+  addRow(values?: FormListRowValue, index: number = this.rows.length): HTMLElement | null {
     if (this.rows.length >= this.limit) return null
     const row = this.createRow()
     if (!row) return null

@@ -383,7 +383,7 @@ export class Pagination extends LitElement {
   }
 
   /** Show `page`, clamped to the available range. Fires `page-change` when the page actually moves. */
-  goToPage(page: number) {
+  goToPage(page: number): void {
     const previousPage = this.currentPage
     const next = Math.min(Math.max(1, Math.floor(page) || 1), this.pageCount)
     if (next === previousPage && next === this.page) return

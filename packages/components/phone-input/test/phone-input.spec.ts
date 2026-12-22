@@ -163,6 +163,16 @@ test('submits the E.164 value with its form, validates and resets', async ({ pag
   expect(await read()).toBeNull()
 })
 
+test('the readonly attribute controls readOnly without a lowercase property alias', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-phone-input readonly></c2-phone-input>')
+  const phone = page.locator('c2-phone-input')
+  await expect(phone).toHaveJSProperty('readOnly', true)
+  expect(await phone.evaluate((element) => 'readonly' in element)).toBe(false)
+  await props(phone, { readOnly: false })
+  await expect(number(page)).toBeEditable()
+  await expect(countryButton(page)).toBeEnabled()
+})
+
 test('disabled and readonly', async ({ page, renderScenario }) => {
   await renderScenario('<form><c2-phone-input name="p" value="+33612345678" disabled></c2-phone-input></form>')
   await expect(number(page)).toBeDisabled()
@@ -170,7 +180,7 @@ test('disabled and readonly', async ({ page, renderScenario }) => {
   await expect(page.locator('c2-phone-input')).toHaveState('disabled')
   expect(await page.locator('form').evaluate((form) => new FormData(form as HTMLFormElement).has('p'))).toBe(false)
 
-  await props(page.locator('c2-phone-input'), { disabled: false, readonly: true })
+  await props(page.locator('c2-phone-input'), { disabled: false, readOnly: true })
   await expect(number(page)).toHaveAttribute('readonly', '')
   await expect(countryButton(page)).toBeDisabled()
   expect(await page.locator('form').evaluate((form) => new FormData(form as HTMLFormElement).get('p'))).toBe('+33612345678')

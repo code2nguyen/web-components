@@ -203,16 +203,16 @@ export class NativeSelect extends LitElement {
     return this.select?.selectedIndex ?? -1
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
   /** Sets or clears a custom validation error. */
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }

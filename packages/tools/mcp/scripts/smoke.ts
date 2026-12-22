@@ -33,6 +33,46 @@ async function contract(connection: Client, args: Record<string, unknown>) {
   assert(JSON.stringify(parsed) === JSON.stringify(result.structuredContent), 'Contract JSON and structured content disagree')
   return parsed
 }
+async function checkInteractionContracts(connection: Client) {
+  const prompt = await contract(connection, { tag: 'c2-confirm-dialog', kind: 'method', name: 'prompt' })
+  assert(prompt.members[0]?.type === '<T = string>(options?: PromptOptions<T>) => Promise<T | null>', 'Prompt preserves its generic and default type')
+  const styles = await contract(connection, { tag: 'c2-spreadsheet', kind: 'property', name: 'styles' })
+  assert(styles.members[0]?.attribute === 'styles', 'Spreadsheet exposes the instance styles binding')
+  const toggle = await contract(connection, { tag: 'c2-switch', kind: 'event', name: 'input' })
+  const behavior = toggle.members[0]?.behavior
+  assert(behavior?.readFrom === 'element' && behavior.properties[0] === 'checked' && behavior.silentWrites.includes('checked'), 'Switch input reads checked')
+  const color = await contract(connection, { tag: 'c2-color-area', kind: 'event', name: 'change' })
+  assert(color.members[0]?.behavior?.timing === 'continuous' && color.members[0].detailType.includes('h: number'), 'Color area reports continuous HSV changes')
+  const validity = await contract(connection, { tag: 'c2-phone-input', kind: 'method', name: 'setCustomValidity' })
+  assert(validity.members[0]?.type === '(message: string) => void', 'Form controls expose custom validation')
+  for (const name of ['refresh', 'retry', 'cancelLoad']) {
+    const request = await contract(connection, { tag: 'c2-import-mapper', kind: 'method', name })
+    assert(request.members[0]?.type === '() => void', 'Missing data request control ' + name)
+  }
+  const navigation = await contract(connection, { tag: 'c2-import-mapper', kind: 'event', name: 'page-change' })
+  assert(navigation.members[0]?.behavior?.silentWrites?.includes('page'), 'Missing preview pagination contract')
+  const status = await contract(connection, { tag: 'c2-virtual-list', kind: 'property', name: 'dataState' })
+  assert(status.members[0]?.readonly && status.members[0].type === "'loading' | 'empty' | 'error' | 'ready'", 'Missing dataState union')
+  const stateEvent = await contract(connection, { tag: 'c2-line-chart', kind: 'event', name: 'data-state-change' })
+  assert(stateEvent.members[0]?.detailType === 'DataStateChangeDetail' && stateEvent.members[0].behavior.timing === 'commit', 'Missing chart state transitions')
+  const selection = await contract(connection, { tag: 'c2-tree-select', kind: 'event', name: 'selection-change' })
+  const selectionBehavior = selection.members[0]?.behavior
+  assert(selectionBehavior?.timing === 'commit' && selectionBehavior.silentWrites.includes('value'), 'Selection value writes are silent')
+  const query = await contract(connection, { tag: 'c2-list', kind: 'method', name: 'isSelected' })
+  assert(query.members[0]?.type === '(value: string) => boolean', 'Lists expose selection by key')
+  const menu = await contract(connection, { tag: 'c2-menu', kind: 'method', name: 'close' })
+  assert(menu.members[0]?.type === '() => void', 'Menu exposes close()')
+  const visibility = await contract(connection, { tag: 'c2-modal', kind: 'method', name: 'toggle' })
+  assert(visibility.members[0]?.type === '(force?: boolean) => void', 'Modal accepts an optional forced state')
+  const transition = await contract(connection, { tag: 'c2-popconfirm', kind: 'event', name: 'toggle' })
+  assert(transition.members[0]?.type === 'ToggleEvent', 'Popconfirm exposes native toggle states')
+  const close = await contract(connection, { tag: 'c2-sheet', kind: 'method', name: 'close' })
+  assert(close.members[0].type === '(returnValue?: string) => void', 'Sheet.close accepts an omitted return value')
+  assert(close.members[0].parameterDefaults?.returnValue === "''", 'Sheet.close preserves its empty string default')
+  const dirty = await contract(connection, { tag: 'c2-text-field', kind: 'method', name: 'isDirty' })
+  assert(dirty.members[0].type === '() => boolean', 'TextField.isDirty returns a boolean')
+}
+await checkInteractionContracts(client)
 const binding = await contract(client, { tag: 'table', kind: 'attribute', name: 'row-key' })
 assert(binding.schemaVersion === 1 && binding.members[0].property === 'rowKey', 'Missing public property mapping')
 assert(!binding.integration && !binding.members[0].binding, 'Framework guidance is opt-in')
@@ -330,6 +370,7 @@ try {
       env: { ...process.env, C2N_PROJECT_ROOT: project } as Record<string, string>,
     }),
   )
+  await checkInteractionContracts(umbrellaClient)
   const localContract = await contract(umbrellaClient, { tag: 'table', kind: 'property', name: 'rowKey' })
   assert(
     localContract.source === 'installed' && localContract.members[0].attribute === 'row-key',

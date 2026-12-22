@@ -29,3 +29,19 @@ test('public border-left and corner radius variables reach the gradient', async 
   await expect(gradient).toHaveCSS('border-left-color', 'rgb(231, 17, 73)')
   await expect(gradient).toHaveCSS('border-top-left-radius', '21px')
 })
+
+test('the commit follows input and assignments are silent', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-color-slider value="120"></c2-color-slider>')
+  const host = page.locator('c2-color-slider')
+  await host.evaluate((node) => {
+    const field = node as HTMLElement & { value: number }
+    for (const name of ['input', 'change'])
+      field.addEventListener(name, () => {
+        field.dataset.seen = (field.dataset.seen ?? '') + name + field.value
+      })
+  })
+  await page.getByRole('slider').press('ArrowRight')
+  await expect(host).toHaveAttribute('data-seen', 'input121change121')
+  await props(host, { value: 90 })
+  await expect(host).toHaveAttribute('data-seen', 'input121change121')
+})

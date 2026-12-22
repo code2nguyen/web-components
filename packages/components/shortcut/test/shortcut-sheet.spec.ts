@@ -1,3 +1,4 @@
+import { checkOverlayControls } from '../../../../tests/overlay-controls'
 import AxeBuilder from '@axe-core/playwright'
 import { test, expect } from './fixture'
 import { isApple } from '../../../../tests/component-fixture'
@@ -80,7 +81,7 @@ test('a command button toggles it, and methods open and close it', async ({ page
   await sheetScenario()
   await page.getByRole('button', { name: 'Toggle shortcuts' }).click()
   await expect(dialog(page)).toBeVisible()
-  await page.locator('c2-shortcut-sheet').evaluate((sheet: HTMLElementTagNameMap['c2-shortcut-sheet']) => sheet.hide())
+  await page.locator('c2-shortcut-sheet').evaluate((sheet: HTMLElementTagNameMap['c2-shortcut-sheet']) => sheet.close())
   await expect(dialog(page)).toBeHidden()
   await page.locator('c2-shortcut-sheet').evaluate((sheet: HTMLElementTagNameMap['c2-shortcut-sheet']) => sheet.show())
   await expect(dialog(page)).toBeVisible()
@@ -171,3 +172,8 @@ for (const state of ['default', 'inline']) {
     expect(results.violations).toEqual([])
   })
 }
+
+test('overlay controls emit one toggle per transition', async ({ page, sheetScenario }) => {
+  await sheetScenario()
+  await checkOverlayControls(page.locator('c2-shortcut-sheet'))
+})

@@ -147,19 +147,19 @@ export class ChatInput extends LitElement {
     this.input?.blur()
   }
   /** Selects all message text. */
-  select() {
+  select(): void {
     this.input?.select()
   }
   /** Selects a range using native UTF-16 character offsets. */
-  setSelectionRange(start: number, end: number, direction?: 'forward' | 'backward' | 'none') {
+  setSelectionRange(start: number, end: number, direction?: 'forward' | 'backward' | 'none'): void {
     this.input?.setSelectionRange(start, end, direction)
   }
   /** Whether the user has edited the value since the last reset. */
-  isDirty() {
+  isDirty(): boolean {
     return this.dirty
   }
   /** Restores the initial `value` attribute and clears the dirty state. */
-  reset() {
+  reset(): void {
     this.dirty = false
     this.value = this.getAttribute('value') ?? ''
   }
@@ -173,15 +173,15 @@ export class ChatInput extends LitElement {
     if (typeof state === 'string') this.value = state
   }
   /** Checks the native textarea constraints. Await `updateComplete` after changing properties. */
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
   /** Shows the browser's native validation feedback. */
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
   /** Sets or clears the native validation message. */
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.input?.setCustomValidity(message)
     this.syncFormState()

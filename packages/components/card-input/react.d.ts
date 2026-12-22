@@ -17,11 +17,14 @@ import type { CardInput } from '@c2n/card-input'
 
 /** Standard React host-element attributes plus the element's own public properties. */
 type C2Props<T> = DetailedHTMLProps<HTMLAttributes<T>, T> & Partial<Omit<T, keyof HTMLElement>>
+/** What React writes to a custom element's attribute: true becomes the empty string, false removes it. */
+type Attribute = string | number | boolean
 
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
       'c2-card-input': Omit<C2Props<CardInput>, 'brands'> & {
+        readonly?: Attribute
         brands?: CardInput['brands'] | string
       }
     }

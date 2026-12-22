@@ -1,3 +1,4 @@
+import { checkOverlayControls } from '../../../../tests/overlay-controls'
 import { test, expect } from '../../../../tests/component-fixture'
 import type { Locator, Page } from '@playwright/test'
 
@@ -363,4 +364,9 @@ test('retargeting cancels a pending show and removing an active tooltip releases
   expect(await shown(hint(page, 'three'))).toBe(false)
   await page.clock.runFor(1)
   await expect.poll(() => shown(hint(page, 'three'))).toBe(true)
+})
+
+test('overlay controls emit one toggle per transition', async ({ page, renderScenario }) => {
+  await renderScenario(markup)
+  await checkOverlayControls(page.locator('c2-tooltip'))
 })

@@ -1,3 +1,4 @@
+import { checkSelectionControls } from '../../../../tests/selection-controls'
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { test, expect, watch, accessible } from '../../../../tests/component-fixture'
@@ -447,4 +448,37 @@ test('typeahead reads options inserted or relabelled while the dropdown is close
   await page.keyboard.press('r')
   await expect(page.locator('c2-select')).toHaveJSProperty('selectedValue', 'b')
   await expect(selectTrigger(page)).toHaveText('Raspberry')
+})
+
+test('shared selection controls commit once and value assignments stay silent', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-select multiple><c2-list-item value="a">A</c2-list-item><c2-list-item disabled value="b">B</c2-list-item><c2-list-item value="c">C</c2-list-item></c2-select>`,
+  )
+  await checkSelectionControls(page.locator('c2-select'))
+})
+
+test('bulk selection respects single, disabled, read-only and required controls', async ({ page, renderScenario }) => {
+  await renderScenario(
+    ['', 'multiple disabled', 'multiple readonly', 'multiple required']
+      .map((attrs) => `<c2-select ${attrs} value="a"><c2-list-item value="a">A</c2-list-item><c2-list-item value="b">B</c2-list-item></c2-select>`)
+      .join(''),
+  )
+  const results = await page.locator('c2-select').evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const field = node as HTMLElement & { selectAll(): void; clearSelection(): void; value: string[] }
+      field.selectAll()
+      const afterSelect = field.value
+      field.clearSelection()
+      return [afterSelect, field.value]
+    }),
+  )
+  expect(results).toEqual([
+    [['a'], []],
+    [['a'], ['a']],
+    [['a'], ['a']],
+    [
+      ['a', 'b'],
+      ['a', 'b'],
+    ],
+  ])
 })

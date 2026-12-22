@@ -79,8 +79,8 @@ const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(n
  *
  * @slot actions - Shown in the summary once every hunk is decided, after Start over: the app's Apply button.
  *
- * @event review-change - After a decision, an undo, Accept all, Reject all or Start over; `detail` is `{ decisions, result, index }`.
- * @event review-complete - When the last open hunk is decided; `detail` is `{ decisions, result }`.
+ * @event {CustomEvent<ChangeReviewChangeDetail>} review-change - After a decision, an undo, Accept all, Reject all or Start over; `detail` is `{ decisions, result, index }`.
+ * @event {CustomEvent<ChangeReviewCompleteDetail>} review-complete - When the last open hunk is decided; `detail` is `{ decisions, result }`.
  *
  * @csspart header - The label, file name and line counts.
  * @csspart bar - The review bar, or the summary once every hunk is decided.
@@ -198,12 +198,12 @@ export class ChangeReview extends LitElement {
   }
 
   /** Accepts a hunk (the current one by default). */
-  accept(index = this.current): void {
+  accept(index: number = this.current): void {
     this.decide(index, 'accepted')
   }
 
   /** Rejects a hunk (the current one by default). */
-  reject(index = this.current): void {
+  reject(index: number = this.current): void {
     this.decide(index, 'rejected')
   }
 

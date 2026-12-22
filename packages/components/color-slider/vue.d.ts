@@ -22,6 +22,7 @@ declare module 'vue' {
       C2Props<ColorSlider> & {
         'aria-label'?: unknown
         onInput?: (event: EventOf<ColorSlider, 'input'>) => void
+        onChange?: (event: EventOf<ColorSlider, 'change'>) => void
       }
     >
   }

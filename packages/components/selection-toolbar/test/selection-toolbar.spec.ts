@@ -59,8 +59,9 @@ test('pressing a control keeps the selection and fires selection-action with its
   await expect(toolbar(page)).toBeVisible()
 })
 
-test('it hides when the selection collapses or is outside the content, and stays hidden below min-length', async ({ page, renderScenario }) => {
-  await renderScenario(SCENARIO)
+test('it hides when the selection collapses or is outside the content, and stays hidden below minlength', async ({ page, renderScenario }) => {
+  await renderScenario(SCENARIO.replace('<c2-selection-toolbar>', '<c2-selection-toolbar minlength="5">'))
+  await expect(host(page)).toHaveJSProperty('minLength', 5)
   await watch(host(page), 'toggle')
   await select(page, 'text', 'quick')
   await expect(toolbar(page)).toBeVisible()

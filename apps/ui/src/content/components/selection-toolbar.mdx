@@ -54,7 +54,7 @@ import '@c2n/components/selection-toolbar'
   </c2-selection-toolbar>
 </div>
 <div data-label="Whole phrases only">
-  <c2-selection-toolbar class="selection-demo" min-length="12" label="Quote actions">
+  <c2-selection-toolbar class="selection-demo" minlength="12" label="Quote actions">
     <p>Double-click one short word here and nothing shows. Select twelve characters or more and the toolbar appears, so a stray selection does not open it.</p>
     <c2-button slot="toolbar" class="selection-demo-button" data-action="quote">Quote</c2-button>
     <c2-button slot="toolbar" class="selection-demo-button" data-action="highlight">Highlight</c2-button>
@@ -77,7 +77,7 @@ import '@c2n/components/selection-toolbar'
 
 ### When it shows
 
-The toolbar appears once a selection inside the content is complete: when the pointer is released, or after a short pause in a keyboard selection. The selection needs at least `min-length` characters (1 by default), once trimmed. The toolbar sits centred above the selection; `placement="bottom"` puts it below, and it flips when there is no room. It renders in the top layer, so no overflow or z-index clips it, and it follows the selection on scroll. It hides when the selection collapses or leaves the content, and on Escape. `disabled` turns it off.
+The toolbar appears once a selection inside the content is complete: when the pointer is released, or after a short pause in a keyboard selection. The selection needs at least `minlength` characters (1 by default), once trimmed. The toolbar sits centred above the selection; `placement="bottom"` puts it below, and it flips when there is no room. It renders in the top layer, so no overflow or z-index clips it, and it follows the selection on scroll. It hides when the selection collapses or leaves the content, and on Escape. `disabled` turns it off.
 
 ### Acting on the selection
 

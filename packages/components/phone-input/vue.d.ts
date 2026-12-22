@@ -24,6 +24,7 @@ declare module 'vue' {
         'aria-label'?: unknown
         'search-label'?: unknown
         'empty-label'?: unknown
+        readonly?: unknown
         onCountryChange?: (event: EventOf<PhoneInput, 'country-change'>) => void
         onInput?: (event: EventOf<PhoneInput, 'input'>) => void
         onChange?: (event: EventOf<PhoneInput, 'change'>) => void

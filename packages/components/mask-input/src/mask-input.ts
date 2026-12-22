@@ -241,20 +241,20 @@ export class MaskInput extends LitElement {
   }
 
   /** Selects the whole text. */
-  select() {
+  select(): void {
     this.input?.select()
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
   /** Sets a custom validation message; an empty string clears it. */
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }

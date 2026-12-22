@@ -25,6 +25,7 @@ declare module 'vue' {
         onCancel?: (event: EventOf<Popconfirm, 'cancel'>) => void
         onShow?: (event: EventOf<Popconfirm, 'show'>) => void
         onHide?: (event: EventOf<Popconfirm, 'hide'>) => void
+        onToggle?: (event: EventOf<Popconfirm, 'toggle'>) => void
         onConfirm?: (event: EventOf<Popconfirm, 'confirm'>) => void
       }
     >

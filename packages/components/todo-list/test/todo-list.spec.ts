@@ -993,7 +993,7 @@ test('editHeading() opens the heading editor; it does nothing when the heading i
   await page.keyboard.press('Enter')
   await expect(list).toHaveJSProperty('heading', 'Weekend')
 
-  await list.evaluate((element: TodoList) => (element.readonly = true))
+  await list.evaluate((element: TodoList) => (element.readOnly = true))
   await expect(list.locator('.heading-edit')).toHaveCount(0)
   await expect(list.getByRole('heading', { name: 'Weekend' })).toBeVisible()
   expect(await list.evaluate((element: TodoList) => element.editHeading())).toBe(false)

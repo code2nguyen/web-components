@@ -5,7 +5,7 @@ import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { styleMap } from 'lit/directives/style-map.js'
 import { repeat } from 'lit/directives/repeat.js'
-import { ToastController, type ToastOptions, type ToastDismissReason } from './toast-controller.js'
+import { ToastController, type ToastOptions, type ToastRecord, type ToastDismissReason } from './toast-controller.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { toastMessages } from './messages.js'
 import styles from './toast.scss?inline'
@@ -17,8 +17,8 @@ export type { ToastOptions, ToastRecord, ToastVariant, ToastDismissReason, Toast
 
 /** Events fired by {@link Toast}, keyed for `addEventListener`. */
 export interface ToastEventMap {
-  'toast-close': CustomEvent
-  'toast-action': CustomEvent
+  'toast-close': CustomEvent<{ reason: 'close' }>
+  'toast-action': CustomEvent<null>
 }
 
 export interface Toast {
@@ -33,8 +33,8 @@ export interface Toast {
  * @slot icon - Leading icon, with a variant-specific SVG default.
  * @slot action - Custom action content, replacing the action-label button.
  * @slot close-icon - Replaces the dismiss button icon.
- * @event {CustomEvent} toast-close - Dismiss requested by the close button or Escape; detail contains reason.
- * @event {CustomEvent} toast-action - The action-label button was activated.
+ * @event {CustomEvent<{ reason: 'close' }>} toast-close - Dismiss requested by the close button or Escape; detail contains reason.
+ * @event {CustomEvent<null>} toast-action - The action-label button was activated.
  * @csspart container - The notification card surface.
  * @csspart icon - Container wrapping the assigned leading `icon` slot.
  * @csspart heading - The optional notification heading.
@@ -104,7 +104,7 @@ export class Toast extends LitElement {
   @property({ type: Boolean }) managed = false
 
   /** Requests dismissal. Standalone toasts are hidden; a region removes managed toasts. */
-  dismiss() {
+  dismiss(): void {
     this.dispatchEvent(new CustomEvent('toast-close', { bubbles: true, composed: true, detail: { reason: 'close' } }))
     if (!this.managed) this.hidden = true
   }
@@ -169,8 +169,8 @@ export class Toast extends LitElement {
 
 /** Events fired by {@link ToastRegion}, keyed for `addEventListener`. */
 export interface ToastRegionEventMap {
-  'toast-dismiss': CustomEvent
-  'toast-action': CustomEvent
+  'toast-dismiss': CustomEvent<{ id: string; toast: ToastRecord; reason: ToastDismissReason }>
+  'toast-action': CustomEvent<{ id: string; toast: ToastRecord }>
 }
 
 export interface ToastRegion {
@@ -188,8 +188,8 @@ const MODAL_OVERLAYS = new Set(['c2-modal', 'c2-sheet', 'c2-confirm-dialog'])
  * buttons answer again once the dialog closes. An `inline` region stays in the page.
  * @tag c2-toast-region
  * @internalcomponent c2-toast
- * @event {CustomEvent} toast-dismiss - A toast was removed; detail contains id, toast and reason.
- * @event {CustomEvent} toast-action - Action activated; detail contains id and toast. The toast is then dismissed.
+ * @event {CustomEvent<{ id: string; toast: ToastRecord; reason: ToastDismissReason }>} toast-dismiss - A toast was removed; detail contains id, toast and reason.
+ * @event {CustomEvent<{ id: string; toast: ToastRecord }>} toast-action - Action activated; detail contains id and toast. The toast is then dismissed.
  * @csspart stack - The live-region container that positions and stacks visible toasts.
  * @csspart toast-icon - The leading icon of each toast the region shows (`c2-toast`'s `icon` part). Hide it with `::part(toast-icon) { display: none }`, or per toast with the `noIcon` option.
  * @csspart toast-close - The dismiss button of each toast the region shows (`c2-toast`'s `close` part). Hide it with `::part(toast-close) { display: none }`, or per toast with `dismissible: false`. A toast that does not close by itself (`duration: 0`) then needs an action of its own to close it.
@@ -398,15 +398,15 @@ export class ToastRegion extends LitElement {
     return this.controller.dismiss(id, reason)
   }
   /** Removes all visible and queued notifications and cancels their timers. */
-  clear() {
+  clear(): void {
     this.controller.clear()
   }
   /** Pauses all visible timers until resume is called. */
-  pause() {
+  pause(): void {
     this.controller.pause()
   }
   /** Restarts the timers stopped by `pause()`. */
-  resume() {
+  resume(): void {
     this.controller.resume()
   }
 

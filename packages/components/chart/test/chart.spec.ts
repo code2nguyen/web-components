@@ -1,3 +1,4 @@
+import { checkDataRequests } from '../../../../tests/data-requests'
 import { test, expect } from './fixture'
 import { niceScale } from '../src/chart-scale'
 import { layoutPyramid, pyramidShapes, readableTextOn, roundedPolygonPath, spreadLabels } from '../src/pyramid-layout'
@@ -1310,4 +1311,79 @@ test('the no-data and loading texts follow the page language', async ({ page, sc
   const state = (id: string) => page.locator(`#${id}`).evaluate((element) => element.shadowRoot?.querySelector('.state')?.textContent?.trim())
   await expect.poll(() => state('chart')).toBe('Aucune donnée')
   await expect.poll(() => state('loading-chart')).toBe('Chargement…')
+})
+
+test('data state ignores superseded windows and recovers from a rejected chart source', async ({ page, scenario }) => {
+  await scenario('default')
+  const chart = page.locator('c2-line-chart')
+  await expect(chart).toHaveJSProperty('dataState', 'ready')
+  await chart.evaluate((node) => {
+    const target = node as HTMLElement & { dataSource: unknown }
+    target.dataSource = {
+      getWindow: () =>
+        new Promise((resolve) => {
+          node.addEventListener('finish-old', () => resolve({ data: [] }), { once: true })
+        }),
+    }
+  })
+  await expect(chart).toHaveJSProperty('dataState', 'loading')
+  await expect(chart.locator('slot[name="loading"]')).toHaveCount(1)
+  await chart.evaluate((node) => {
+    Object.assign(node, { dataSource: { getWindow: () => Promise.reject(new Error('offline')) } })
+  })
+  await expect(chart).toHaveJSProperty('dataState', 'error')
+  await expect(chart.locator('slot[name="error"]')).toHaveCount(1)
+  await chart.evaluate((node) => {
+    Object.assign(node, {
+      dataSource: {
+        getWindow: async () => ({
+          data: [
+            [1, 2],
+            [4, 5],
+          ],
+        }),
+      },
+    })
+  })
+  await expect(chart).toHaveJSProperty('dataState', 'ready')
+  await chart.evaluate(async (node) => {
+    node.dispatchEvent(new Event('finish-old'))
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+  })
+  await expect(chart).toHaveJSProperty('dataState', 'ready')
+  await chart.evaluate((node) => {
+    Object.assign(node, { dataSource: undefined, data: [] })
+  })
+  await expect(chart).toHaveJSProperty('dataState', 'empty')
+  await expect(chart.locator('slot[name="empty"]')).toHaveCount(1)
+})
+
+test('data request controls abort, refresh, retry and ignore stale replies', async ({ page, scenario }) => {
+  await scenario(`default`)
+  await checkDataRequests(page.locator('c2-line-chart'))
+})
+
+test('refresh replaces a live subscription and cancelLoad stops it once', async ({ page, scenario }) => {
+  await scenario('default')
+  const result = await page.locator('c2-line-chart').evaluate(async (node) => {
+    const chart = node as HTMLElement & { refresh(): void; cancelLoad(): void; updateComplete: Promise<boolean> }
+    const events: string[] = []
+    Object.assign(chart, {
+      dataSource: {
+        getWindow: () => new Promise(() => {}),
+        subscribe: () => {
+          events.push('start')
+          return () => events.push('stop')
+        },
+      },
+    })
+    chart.refresh()
+    await chart.updateComplete
+    chart.refresh()
+    chart.cancelLoad()
+    chart.cancelLoad()
+    await chart.updateComplete
+    return events
+  })
+  expect(result).toEqual(['start', 'stop', 'start', 'stop'])
 })

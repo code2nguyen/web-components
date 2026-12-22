@@ -1,3 +1,4 @@
+import { checkOverlayControls } from '../../../../tests/overlay-controls'
 import { test, expect, props, watch, accessible, slotPresenceMatrix } from '../../../../tests/component-fixture'
 
 test('footer presence follows assignment, insertion, removal and reassignment', async ({ page, renderScenario }) => {
@@ -326,4 +327,9 @@ test('cancelled opening releases the page scroll lock', async ({ page, renderSce
   await expect(sheet).toHaveJSProperty('open', false)
   await expect(sheet).toHaveAttribute('data-closed', 'empty')
   await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden')
+})
+
+test('overlay controls emit one toggle per transition', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-sheet></c2-sheet>')
+  await checkOverlayControls(page.locator('c2-sheet'))
 })

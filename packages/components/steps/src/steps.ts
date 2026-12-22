@@ -364,12 +364,12 @@ export class Steps extends LitElement {
   }
 
   /** Brings every group back into view. */
-  expandAll() {
+  expandAll(): void {
     this.setCollapsedOfAll(false)
   }
 
   /** Folds every group away, leaving the top-level stages. */
-  collapseAll() {
+  collapseAll(): void {
     this.setCollapsedOfAll(true)
   }
 

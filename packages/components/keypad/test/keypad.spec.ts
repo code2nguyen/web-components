@@ -123,7 +123,8 @@ test('it is a form control: submits under its name, required asks for a value, r
 })
 
 test('long amounts show every digit typed', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-keypad max-length="20" value="12345678901234567"></c2-keypad>')
+  await renderScenario('<c2-keypad maxlength="20" value="12345678901234567"></c2-keypad>')
+  await expect(keypad(page)).toHaveJSProperty('maxLength', 20)
   await expect(display(page)).toHaveText('12,345,678,901,234,567')
 })
 
@@ -151,7 +152,7 @@ test('a disabled keypad turns off its biometric key too', async ({ page, renderS
 })
 
 test('a long amount shrinks to fit the keypad rather than losing digits', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-keypad max-length="16" currency="USD" value="123456789012.34"></c2-keypad>')
+  await renderScenario('<c2-keypad maxlength="16" currency="USD" value="123456789012.34"></c2-keypad>')
   const [display, size] = await keypad(page)
     .locator('[part="display"]')
     .evaluate((element) => [element.scrollWidth <= element.clientWidth, parseFloat(getComputedStyle(element).fontSize)])

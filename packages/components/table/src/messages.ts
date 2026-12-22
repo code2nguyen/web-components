@@ -1,6 +1,8 @@
 import { defineMessages } from '@c2n/core/localize.js'
 
 const en = {
+  /** Default message for a failed request. */
+  loadFailed: 'Could not load rows',
   /** Shown when the table has no rows and `empty-message` is not set. */
   empty: 'No rows',
   /** Accessible name of the chevron that opens a row's detail panel. */

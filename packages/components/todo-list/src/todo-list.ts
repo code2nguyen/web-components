@@ -721,7 +721,7 @@ export class TodoList extends LitElement {
   @property({ type: Boolean, attribute: 'persist-tasks' }) persistTasks = false
 
   /** Tasks cannot be checked, added, reordered, swiped, removed or edited. The look can still be customized. */
-  @property({ type: Boolean }) readonly = false
+  @property({ type: Boolean }) readOnly = false
 
   /** Placeholder of the add field. Unset, `Add a task — a note after a dash` in the list's language. */
   @property() placeholder = ''
@@ -915,14 +915,14 @@ export class TodoList extends LitElement {
   }
 
   private toggleTask(task: TodoTask): void {
-    if (this.readonly) return
+    if (this.readOnly) return
     const index = this.shown().findIndex((item) => item.id === task.id)
     const changed = this.replaceTask(task, { done: !task.done, dropped: false }, (detail) => new CustomEvent('task-toggle', { detail }))
     this.focusIfLeft(changed, index)
   }
 
   private toggleDropped(task: TodoTask): void {
-    if (this.readonly) return
+    if (this.readOnly) return
     const index = this.shown().findIndex((item) => item.id === task.id)
     const changed = this.replaceTask(task, { dropped: !task.dropped, done: false }, (detail) => new CustomEvent('task-change', { detail }))
     this.focusIfLeft(changed, index)
@@ -936,7 +936,7 @@ export class TodoList extends LitElement {
   }
 
   private patchTask(task: TodoTask, patch: Partial<TodoTask>): void {
-    if (this.readonly) return
+    if (this.readOnly) return
     this.replaceTask(task, patch, (detail) => new CustomEvent('task-change', { detail }))
   }
 
@@ -949,7 +949,7 @@ export class TodoList extends LitElement {
   }
 
   private archiveTask(task: TodoTask): void {
-    if (this.readonly) return
+    if (this.readOnly) return
     // The row's position in the tab, where the focus goes once it has left.
     const index = this.shown().findIndex((item) => item.id === task.id)
     this.closeRow(task)
@@ -963,7 +963,7 @@ export class TodoList extends LitElement {
   }
 
   private removeTask(task: TodoTask): void {
-    if (this.readonly) return
+    if (this.readOnly) return
     const position = this.tasks.findIndex((item) => item.id === task.id)
     const index = this.shown().findIndex((item) => item.id === task.id)
     this.closeRow(task)
@@ -983,7 +983,7 @@ export class TodoList extends LitElement {
   private addTask(event: Event): void {
     event.preventDefault()
     const { label, note } = splitDraft(this.draft)
-    if (!label || this.readonly) return
+    if (!label || this.readOnly) return
     const task: TodoTask = { id: newTaskId(), label, ...(note ? { note } : {}) }
     this.draft = ''
     if (this.filter === 'done') this.filter = 'all'
@@ -1151,7 +1151,7 @@ export class TodoList extends LitElement {
   }
 
   private openIconPicker(task: TodoTask, returnTo: string): void {
-    if (this.readonly) return
+    if (this.readOnly) return
     this.closeMenus()
     this.iconQuery = ''
     this.iconReturn = returnTo
@@ -1183,7 +1183,7 @@ export class TodoList extends LitElement {
   }
 
   private startEdit(task: TodoTask): void {
-    if (this.readonly || this.editingId === task.id) return
+    if (this.readOnly || this.editingId === task.id) return
     this.closeMenus()
     this.iconPickerId = undefined
     this.editingId = task.id
@@ -1237,7 +1237,7 @@ export class TodoList extends LitElement {
 
   private handleRowKey(event: KeyboardEvent, task: TodoTask): void {
     const target = event.target as HTMLElement
-    if (target.closest('textarea, input, .menu, .icon-popover') || event.metaKey || event.ctrlKey || event.altKey || this.readonly) return
+    if (target.closest('textarea, input, .menu, .icon-popover') || event.metaKey || event.ctrlKey || event.altKey || this.readOnly) return
     const key = event.key.toLowerCase()
     if (key === 'f2') this.startEdit(task)
     else if (key === 'e') this.archiveTask(task)
@@ -1414,7 +1414,7 @@ export class TodoList extends LitElement {
       [`progress-${progress}`]: true,
       [`background-${preset ? this.look.background : 0}`]: true,
       'all-done': allDone,
-      readonly: this.readonly,
+      readonly: this.readOnly,
       customizing: panel,
     }
 
@@ -1426,7 +1426,7 @@ export class TodoList extends LitElement {
           <slot name="subheading" @slotchange=${this.slots.handleSlotChange}></slot>
         </div>
         <div class="view">
-          ${total > 0 ? this.renderFilteredTasks(active, total, closed) : this.renderTasks(active)} ${this.readonly ? nothing : this.renderAdd()}
+          ${total > 0 ? this.renderFilteredTasks(active, total, closed) : this.renderTasks(active)} ${this.readOnly ? nothing : this.renderAdd()}
           ${this.renderArchive()}
         </div>
         ${panel ? this.renderPanel() : nothing}
@@ -1499,7 +1499,7 @@ export class TodoList extends LitElement {
   /** The heading: plain text, or with `heading-editable` an inline edit that renames the list. */
   private renderHeading() {
     const level = Math.min(6, Math.max(1, Math.round(this.headingLevel) || 2))
-    if (this.headingEditable && !this.readonly) {
+    if (this.headingEditable && !this.readOnly) {
       return html`<div class="heading" role="heading" aria-level=${level}>
         <c2-inline-edit
           class="heading-edit"
@@ -1534,7 +1534,7 @@ export class TodoList extends LitElement {
    * command). Returns `false` when the heading cannot be edited: `heading-editable` is off or the list is `readonly`.
    */
   async editHeading(): Promise<boolean> {
-    if (!this.headingEditable || this.readonly) return false
+    if (!this.headingEditable || this.readOnly) return false
     await this.updateComplete
     const field = this.renderRoot.querySelector<InlineEdit>('.heading-edit')
     if (!field) return false
@@ -1579,13 +1579,13 @@ export class TodoList extends LitElement {
     if (visible.length === 0) {
       return html`<p class="empty">${this.filter === 'done' ? this.msg.t('nothingDone') : this.msg.t('everythingDone')}</p>`
     }
-    const reorderable = !this.readonly && visible.length > 1
+    const reorderable = !this.readOnly && visible.length > 1
     return html`
       <c2-reorder-list
         class="tasks"
         aria-label=${this.heading ? this.msg.t('tasksOf', this.heading) : this.msg.t('tasks')}
         ?editable=${reorderable}
-        ?swipeable=${!this.readonly}
+        ?swipeable=${!this.readOnly}
         .swipeActions=${this.swipeActions}
         @reorder=${this.handleReorder}
         @swipe-action=${this.handleSwipeAction}
@@ -1630,7 +1630,7 @@ export class TodoList extends LitElement {
           style=${styleMap(colorStyle(ink, highlight))}
           @keydown=${(event: KeyboardEvent) => this.handleRowKey(event, task)}
           @contextmenu=${(event: MouseEvent) => {
-            if (this.readonly) return
+            if (this.readOnly) return
             event.preventDefault()
             this.openMenu(task, false)
           }}
@@ -1654,14 +1654,14 @@ export class TodoList extends LitElement {
             role="checkbox"
             aria-checked=${task.done ? 'true' : 'false'}
             aria-label=${status}
-            ?disabled=${this.readonly}
+            ?disabled=${this.readOnly}
             @click=${() => this.toggleTask(task)}
           >
             ${this.renderMark(task)}
           </button>
           ${
             icon
-              ? this.readonly
+              ? this.readOnly
                 ? html`<span class="task-icon">${renderTaskIcon(icon)}</span>`
                 : html`<button
                     class="task-icon"
@@ -1715,7 +1715,7 @@ export class TodoList extends LitElement {
           </div>
           ${task.due ? html`<span class=${classMap({ due: true, urgent: !!task.urgent && !closed })}>${task.due}</span>` : nothing}
           ${
-            this.readonly
+            this.readOnly
               ? nothing
               : html`<button
                   class=${classMap({ more: true, open: this.menuId === id })}
@@ -2300,7 +2300,7 @@ export class TodoList extends LitElement {
                     <li class="archived-task">
                       <span class="archived-label">${task.label}</span>
                       ${
-                        this.readonly
+                        this.readOnly
                           ? nothing
                           : html`<button
                                 class="text-button"

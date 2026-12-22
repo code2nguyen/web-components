@@ -11,6 +11,7 @@ import styles from './modal.scss?inline'
 
 /** Events fired by {@link Modal}, keyed for `addEventListener`. */
 export interface ModalEventMap {
+  toggle: ToggleEvent
   open: Event
   close: CustomEvent<{ returnValue: string }>
   cancel: Event
@@ -41,6 +42,7 @@ export interface Modal {
  * @csspart body - Component-owned body region wrapping the default slot.
  * @csspart footer - Conditional footer region wrapping the `footer` slot.
  *
+ * @event {ToggleEvent} toggle - Fired after opening or closing. `newState` is `open` or `closed`.
  * @event {Event} open - Fired after the dialog has been shown.
  * @event {CustomEvent<{ returnValue: string }>} close - Fired after the dialog has closed; `detail.returnValue` is what `close()` received (`''` for Escape / backdrop / the × button).
  * @event {Event} cancel - Native, cancelable: fired on Escape before closing.
@@ -142,15 +144,22 @@ export class Modal extends LitElement {
   }
 
   /** Opens the dialog (modal). */
-  show() {
+  show(): void {
     this.open = true
   }
 
   /** Closes the dialog with an optional `returnValue`. */
-  close(returnValue = '') {
+  close(returnValue: string = ''): void {
     this.returnValue = returnValue
     if (this.dialog?.open) this.dialog.close(returnValue)
     else this.open = false
+  }
+
+  /** Toggles visibility, or forces the requested open state. */
+  toggle(force?: boolean): void {
+    if (force === this.open) return
+    if (this.open) this.close()
+    else this.show()
   }
 
   private lockScroll() {
@@ -170,6 +179,7 @@ export class Modal extends LitElement {
     this.unlockScroll()
     this.open = false
     this.dispatchEvent(new CustomEvent('close', { detail: { returnValue: this.returnValue }, bubbles: true, composed: true }))
+    this.dispatchEvent(new ToggleEvent('toggle', { oldState: 'open', newState: 'closed' }))
   }
 
   private handleDialogCancel = (event: Event) => {
@@ -197,7 +207,13 @@ export class Modal extends LitElement {
         this.returnValue = ''
         this.dialog.returnValue = ''
         this.dialog.showModal()
+        if (!this.dialog.open) {
+          this.open = false
+          this.dispatchEvent(new CustomEvent('close', { detail: { returnValue: '' }, bubbles: true, composed: true }))
+          return
+        }
         this.lockScroll()
+        this.dispatchEvent(new ToggleEvent('toggle', { oldState: 'closed', newState: 'open' }))
         this.dispatchEvent(new Event('open', { bubbles: true, composed: true }))
       } else if (!this.open && this.dialog.open) {
         this.dialog.close(this.returnValue)

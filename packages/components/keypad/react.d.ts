@@ -24,7 +24,7 @@ declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
       'c2-keypad': C2Props<Keypad> & {
-        'max-length'?: Attribute
+        maxlength?: Attribute
       }
     }
   }

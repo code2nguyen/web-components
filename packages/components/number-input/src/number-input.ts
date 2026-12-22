@@ -168,24 +168,24 @@ export class NumberInput extends LitElement {
     this.input?.focus(options)
   }
   /** Selects the numeric text. */
-  select() {
+  select(): void {
     this.input?.select()
   }
   /** Increases the value by `step` a given number of times. */
-  stepUp(amount = 1) {
+  stepUp(amount: number = 1): void {
     this.stepBy(Math.max(1, Math.trunc(amount)))
   }
   /** Decreases the value by `step` a given number of times. */
-  stepDown(amount = 1) {
+  stepDown(amount: number = 1): void {
     this.stepBy(-Math.max(1, Math.trunc(amount)))
   }
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.input?.setCustomValidity(message)
     this.syncFormState()

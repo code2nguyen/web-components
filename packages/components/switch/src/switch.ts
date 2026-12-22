@@ -13,6 +13,7 @@ import styles from './switch.scss?inline'
 
 /** Events fired by {@link Switch}, keyed for `addEventListener`. */
 export interface SwitchEventMap {
+  input: Event
   change: Event
 }
 
@@ -34,7 +35,8 @@ export interface Switch {
  * @slot checked-icon - Small icon shown inside the thumb while on (an inline SVG, a `c2-feather-*` icon or a `c2-mat-icon`).
  * @slot unchecked-icon - Small icon shown inside the thumb while off.
  *
- * @event {Event} change - Re-dispatched from the inner input when the state changes.
+ * @event {Event} input - Fires after `checked` updates, before `change`. Assigning `checked` directly fires neither event. Calling `toggle()` also fires the pair if it changes the state.
+ * @event {Event} change - Commits the toggle. Read `checked` on the control.
  *
  * @csspart control - The switch control, excluding its label and description.
  * @csspart track - The switch track.
@@ -198,15 +200,15 @@ export class Switch extends LitElement {
     this.checked = state === 'checked'
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.requestUpdate()
   }
@@ -215,12 +217,13 @@ export class Switch extends LitElement {
     this.formElement?.focus(options)
   }
 
-  /** Flips the state (or forces it) and fires `change`, as a click would. */
-  toggle(force?: boolean) {
+  /** Flips the state (or forces it) and fires `input` then `change`, as a click would. */
+  toggle(force?: boolean): void {
     if (this.effectiveDisabled) return
     const next = force ?? !this.checked
     if (next === this.checked) return
     this.checked = next
+    this.dispatchEvent(new Event('input', { bubbles: true, composed: true }))
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }))
   }
 
@@ -245,8 +248,12 @@ export class Switch extends LitElement {
     this.slotPresence.handleSlotChange(event)
   }
 
-  private handleChange(event: Event) {
+  // The composed native input reaches host listeners before change. Publish the new state first.
+  private handleInput() {
     this.checked = this.formElement.checked
+  }
+
+  private handleChange(event: Event) {
     redispatchEvent(this, event)
   }
 
@@ -287,10 +294,7 @@ export class Switch extends LitElement {
     // Swallow the click the browser fires after the pointer sequence, then settle on the side the thumb was released.
     this.suppressClick = true
     const next = drag.position > drag.travel / 2
-    if (next !== this.checked) {
-      this.checked = next
-      this.dispatchEvent(new Event('change', { bubbles: true, composed: true }))
-    }
+    this.toggle(next)
   }
 
   private handlePointerCancel(event: PointerEvent) {
@@ -328,6 +332,7 @@ export class Switch extends LitElement {
             ?checked=${this.checked}
             ?disabled=${this.effectiveDisabled}
             ?required=${this.required}
+            @input=${this.handleInput}
             @change=${this.handleChange}
             @click=${this.handleClick}
             @pointerdown=${this.handlePointerDown}

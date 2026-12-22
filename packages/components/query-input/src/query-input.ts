@@ -318,12 +318,12 @@ export class QueryInput extends LitElement {
   }
 
   /** Selects the whole query. */
-  select() {
+  select(): void {
     this.input?.select()
   }
 
   /** Empties the field as the clear button does: fires `clear`, `input`, `change` and `search`. */
-  clear() {
+  clear(): void {
     if (!this.value && !this.chips.length && !this.draft) return
     this.setParts([], '')
     this.caret = 0

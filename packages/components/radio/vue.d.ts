@@ -23,6 +23,7 @@ declare module 'vue' {
       C2Props<Radio> & {
         'aria-label'?: unknown
         'aria-describedby'?: unknown
+        onInput?: (event: EventOf<Radio, 'input'>) => void
         onChange?: (event: EventOf<Radio, 'change'>) => void
       }
     >

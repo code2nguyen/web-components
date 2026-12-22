@@ -440,11 +440,11 @@ export class PageEditor extends LitElement {
     this.surface?.blur()
   }
   /** Whether the writer has edited the page since the last reset. */
-  isDirty() {
+  isDirty(): boolean {
     return this.dirty
   }
   /** Restores the `value` attribute. */
-  reset() {
+  reset(): void {
     this.dirty = false
     this.value = this.getAttribute('value') ?? ''
   }
@@ -457,14 +457,14 @@ export class PageEditor extends LitElement {
   formStateRestoreCallback(restored: string | File | FormData | null) {
     if (typeof restored === 'string') this.value = restored
   }
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
   /** Sets or clears a custom validation message. */
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }

@@ -278,15 +278,15 @@ export class Slider extends LitElement {
     }
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     for (const input of this.inputs) input.setCustomValidity(message)
     this.syncFormState()

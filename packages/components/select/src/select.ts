@@ -105,7 +105,7 @@ const rowOf = (element: Element): ListItem | undefined => findWrapped(element, (
  * @csspart loading - The wrapper of the `loading` slot.
  * @csspart create - The "Create" row shown with `creatable`.
  *
- * @event {CustomEvent<SelectionChangeEventDetail>} selection-change - Fired after the user picks an option. `detail.value` is the array of selected values (one entry unless `multiple`), `detail.data` the `data` of each selected row. Does not bubble: several components fire `selection-change`, so a listener belongs on the element itself rather than on an ancestor.
+ * @event {CustomEvent<SelectionChangeEventDetail>} selection-change - Fired when the user changes the option selection or a selection method updates it. `detail.value` is the array of selected values (one entry unless `multiple`), `detail.data` the `data` of each selected row. Does not bubble: several components fire `selection-change`, so a listener belongs on the element itself rather than on an ancestor.
  * @event {Event} input - Fired with `selection-change`, after `value` is updated. Carries no detail: it exists so the select behaves like the other form controls, which is what `v-model`, `ngModel` and any generic form binding listen for.
  * @event {Event} change - Fired with `input`. A select commits on every pick, so the two always fire together.
  * @event {CustomEvent<SelectSearchChangeEventDetail>} search-change - Fired, with `searchable`, when the search text changes (and with an empty `detail.query` when closing clears it). Cancel it to filter the options yourself: the select then shows every option it holds. Does not bubble.
@@ -234,7 +234,7 @@ export class Select extends LitElement {
   @property({ type: Boolean, reflect: true }) open = false
 
   /** Shows the current value but never opens the dropdown. */
-  @property({ type: Boolean, reflect: true }) readonly = false
+  @property({ type: Boolean, reflect: true }) readOnly = false
 
   /** Dims the trigger and ignores interaction. */
   @property({ type: Boolean, reflect: true }) disabled = false
@@ -405,15 +405,15 @@ export class Select extends LitElement {
     if (typeof state === 'string') this.value = arrayPropertyConverter.fromAttribute(state)
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }
@@ -425,7 +425,7 @@ export class Select extends LitElement {
 
   private onKeydown = (event: KeyboardEvent): void => {
     this.focused = true
-    if (event.defaultPrevented || isComposingKey(event) || this.readonly || this.effectiveDisabled) return
+    if (event.defaultPrevented || isComposingKey(event) || this.readOnly || this.effectiveDisabled) return
     const showing = this.menu.matches(':popover-open')
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       this.resetTypeahead()
@@ -509,7 +509,7 @@ export class Select extends LitElement {
 
   /** Opens the dropdown when closed and closes it when open; pass `true` or `false` to force one. While `disabled` or `readonly` it never opens, and closes a dropdown left open. */
   public toggle(value?: boolean): void {
-    if (this.readonly || this.effectiveDisabled) {
+    if (this.readOnly || this.effectiveDisabled) {
       if (this.menu.matches(':popover-open')) this.menu.hidePopover()
       return
     }
@@ -588,6 +588,32 @@ export class Select extends LitElement {
 
   private renderButtonSuffixIcon() {
     return svg`<svg class="default-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>`
+  }
+
+  /** Whether the given key is in the current selection. */
+  isSelected(value: string): boolean {
+    return this.value.includes(value)
+  }
+
+  /** Selects all enabled options in multiple mode, including options hidden by search. */
+  selectAll(): void {
+    if (!this.multiple || this.effectiveDisabled || this.readOnly) return
+    const options = new Map<string, unknown>()
+    for (const row of this.visibleRows(true)) {
+      if (!row.disabled && !options.has(row.value)) options.set(row.value, row.data)
+    }
+    this.commitSelection([...options.keys()], [...options.values()])
+  }
+
+  /** Clears the selection unless the select is required, disabled or read-only. */
+  clearSelection(): void {
+    if (!this.effectiveDisabled && !this.readOnly) this.commitSelection([], [])
+  }
+
+  private commitSelection(value: string[], data: unknown[]) {
+    if (this.required && !value.length) return
+    if (value.length === this.value.length && value.every((key, i) => key === this.value[i])) return
+    this.handleSelectionChange(new CustomEvent<SelectionChangeEventDetail>('selection-change', { detail: { value, data }, cancelable: true }))
   }
 
   private handleSelectionChange(event: CustomEvent<SelectionChangeEventDetail>) {
@@ -884,7 +910,7 @@ export class Select extends LitElement {
     if (this.field.invalid && !this.effectiveDisabled) this.internals.states.add('error')
     else this.internals.states.delete('error')
     if (_changedProperties.has('ariaLabelledByAttr')) this.syncLabelText()
-    if (_changedProperties.has('open') || _changedProperties.has('readonly') || _changedProperties.has('disabled')) {
+    if (_changedProperties.has('open') || _changedProperties.has('readOnly') || _changedProperties.has('disabled')) {
       this.toggle(this.open)
     }
     if (_changedProperties.has('value')) {
@@ -1003,7 +1029,7 @@ export class Select extends LitElement {
         aria-haspopup="listbox"
         aria-expanded=${this.open ? 'true' : 'false'}
         id="button"
-        popovertarget=${this.readonly || this.effectiveDisabled ? nothing : 'menu-overlay'}
+        popovertarget=${this.readOnly || this.effectiveDisabled ? nothing : 'menu-overlay'}
         class="button"
         @blur=${this.onButtonBlur}
         @keydown=${this.onKeydown}

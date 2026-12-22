@@ -190,14 +190,14 @@ export class TraceWaterfall extends LitElement {
   }
 
   /** Opens every span. */
-  expandAll() {
+  expandAll(): void {
     this.openDepth = Number.POSITIVE_INFINITY
     this.overrides = new Map()
     this.searchOverrides = new Map()
   }
 
   /** Closes every span, leaving the roots. */
-  collapseAll() {
+  collapseAll(): void {
     this.openDepth = 1
     this.overrides = new Map()
     this.searchOverrides = new Map()

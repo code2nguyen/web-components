@@ -129,7 +129,7 @@ export class CardInput extends LitElement {
   @property({ type: Boolean, reflect: true }) disabled = false
 
   /** Shows the card without letting it be edited. */
-  @property({ type: Boolean, reflect: true }) readonly = false
+  @property({ type: Boolean, reflect: true }) readOnly = false
 
   /** The accessible name of the group. Inside a `c2-form-field`, the field's label names it. */
   @property() label = ''
@@ -230,11 +230,11 @@ export class CardInput extends LitElement {
     return this.internals.willValidate
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     // Reported, so announced from now on, as before any change; the parts are touched only if the report fails.
     this.validityShown = true
     // Drawn before the browser moves the focus in, even if the report goes unrecognised.
@@ -250,7 +250,7 @@ export class CardInput extends LitElement {
     if (this.isConnected) this.performUpdate()
   }
 
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
     // The error look reads the message too.
@@ -513,7 +513,7 @@ export class CardInput extends LitElement {
           placeholder=${this.msg.t('numberPlaceholder')}
           .value=${live(formatNumber(this.numberDigits, rules.gaps))}
           ?disabled=${disabled}
-          ?readonly=${this.readonly}
+          ?readonly=${this.readOnly}
           @input=${this.handleNumberInput}
           @change=${(event: Event) => redispatchEvent(this, event)}
           @blur=${() => this.handleBlur('number')}
@@ -534,7 +534,7 @@ export class CardInput extends LitElement {
             placeholder=${this.msg.t('expiryPlaceholder')}
             .value=${live(formatExpiry(this.expiryDigits))}
             ?disabled=${disabled}
-            ?readonly=${this.readonly}
+            ?readonly=${this.readOnly}
             @input=${this.handleExpiryInput}
             @change=${(event: Event) => redispatchEvent(this, event)}
             @keydown=${(event: KeyboardEvent) => this.handleKeydown('expiry', event)}
@@ -556,7 +556,7 @@ export class CardInput extends LitElement {
             placeholder=${this.cvcLength === 4 ? '1234' : this.msg.t('cvcPlaceholder')}
             .value=${live(this.cvcDigits)}
             ?disabled=${disabled}
-            ?readonly=${this.readonly}
+            ?readonly=${this.readOnly}
             @input=${this.handleCvcInput}
             @change=${(event: Event) => redispatchEvent(this, event)}
             @keydown=${(event: KeyboardEvent) => this.handleKeydown('cvc', event)}

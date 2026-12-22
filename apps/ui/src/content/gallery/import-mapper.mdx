@@ -319,7 +319,7 @@ Alan Turing,alan@bletchley.org,,2024-05-17,Call back"
 >
   <div slot="error" class="mapper-error">
     <span>The file could not be read. It may have moved since you picked it.</span>
-    <c2-button onclick="this.closest('c2-import-mapper').reload()">Try again</c2-button>
+    <c2-button onclick="this.closest('c2-import-mapper').retry()">Try again</c2-button>
   </div>
 </c2-import-mapper>
 ```
@@ -330,5 +330,5 @@ The two cards get their state from the `dataSource`: one that has not answered y
 
 ```ts tag=CodeBlock
 mapper.dataSource = { getRows: () => fetchRows() } // `loading` shows until the promise settles
-// A rejected promise shows `error`; `mapper.reload()` asks again.
+// A rejected promise shows `error`; `mapper.retry()` asks again.
 ```

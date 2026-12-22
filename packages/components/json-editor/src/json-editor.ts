@@ -62,6 +62,7 @@ export class JsonEditor extends LitElement {
   static override styles = unsafeCSS(styles)
   static formAssociated = true
   private readonly internals = this.attachInternals()
+  @state() private customValidityMessage = ''
   private readonly msg = new LocalizeController(this, jsonEditorMessages)
   private readonly slots = new SlotPresenceController(this, ['actions'])
   private pendingCommit = false
@@ -85,7 +86,7 @@ export class JsonEditor extends LitElement {
   /** Field name for submitting the document as JSON. */
   @property({ reflect: true }) name = ''
   /** Prevent edits while allowing inspection in either mode. */
-  @property({ type: Boolean }) readonly = false
+  @property({ type: Boolean }) readOnly = false
   /** Disable editing, mode changes and form submission for this field. */
   @property({ type: Boolean, reflect: true }) disabled = false
 
@@ -153,20 +154,38 @@ export class JsonEditor extends LitElement {
     return this.schema ? validateSchema(this.schema, this.data) : []
   }
 
+  get validity(): ValidityState {
+    return this.internals.validity
+  }
+
+  get willValidate(): boolean {
+    return this.internals.willValidate
+  }
+
   /** First issue preventing submission, or an empty string. */
   get validationMessage(): string {
+    return this.customValidityMessage || this.documentError
+  }
+
+  private get documentError(): string {
     const first = this.errors[0]
     if (!first) return ''
     return first.message ?? this.msg.t('invalid', first.path || '#', first.keyword)
   }
 
+  /** Blocks form submission until cleared with `setCustomValidity('')`. */
+  setCustomValidity(message: string): void {
+    this.customValidityMessage = message
+    this.syncForm()
+  }
+
   /** Whether the draft parses and satisfies the supplied schema. */
-  checkValidity() {
-    return !this.validationMessage
+  checkValidity(): boolean {
+    return !this.willValidate || !this.validationMessage
   }
 
   /** Show field errors and focus the first invalid input. */
-  reportValidity() {
+  reportValidity(): boolean {
     if (this.checkValidity()) return true
     this.renderRoot.querySelector<JsonForm>('c2-json-form')?.reportValidity()
     this.renderRoot.querySelector<HTMLElement>('c2-code-editor')?.focus()
@@ -174,7 +193,7 @@ export class JsonEditor extends LitElement {
   }
 
   /** Restore the last document supplied by the application. */
-  reset() {
+  reset(): void {
     this.replace(this.baseline)
     this.syncForm()
   }
@@ -251,15 +270,18 @@ export class JsonEditor extends LitElement {
   }
 
   private syncForm() {
-    const message = this.validationMessage
+    const documentError = this.documentError
+    const message = this.customValidityMessage || documentError
     this.internals.setValidity(message ? { customError: true } : {}, message)
-    this.internals.setFormValue(message ? null : JSON.stringify(this.data))
+    this.internals.setFormValue(documentError ? null : JSON.stringify(this.data))
   }
 
   override render() {
     const disabled = this.disabled || this.parentDisabled
     const code = this.mode === 'code'
-    const message = !this.draft.trim() ? '' : this.syntax || (this.supportsForm && !isObject(this.data) ? this.msg.t('object') : this.validationMessage)
+    const message =
+      this.customValidityMessage ||
+      (!this.draft.trim() ? '' : this.syntax || (this.supportsForm && !isObject(this.data) ? this.msg.t('object') : this.documentError))
     return html`
       <div class="toolbar" part="toolbar">
         ${
@@ -272,7 +294,7 @@ export class JsonEditor extends LitElement {
               </div>`
             : nothing
         }
-        ${code && !this.readonly ? html`<button type="button" ?disabled=${disabled || !!this.syntax} @click=${this.format}>${this.msg.t('format')}</button>` : nothing}
+        ${code && !this.readOnly ? html`<button type="button" ?disabled=${disabled || !!this.syntax} @click=${this.format}>${this.msg.t('format')}</button>` : nothing}
         <div class="actions" part="actions" ?hidden=${!this.slots.has('actions')}><slot name="actions" @slotchange=${this.slots.handleSlotChange}></slot></div>
       </div>
       ${
@@ -286,7 +308,7 @@ export class JsonEditor extends LitElement {
               wrap
               aria-label=${this.label || this.msg.t('source')}
               .value=${this.draft}
-              ?readonly=${this.readonly}
+              ?readonly=${this.readOnly}
               ?disabled=${disabled}
               .error=${!!message}
               @input=${this.edit}
@@ -299,7 +321,7 @@ export class JsonEditor extends LitElement {
               .schema=${this.schema}
               .uiSchema=${this.uiSchema}
               .value=${this.data}
-              ?readonly=${this.readonly}
+              ?readonly=${this.readOnly}
               ?disabled=${disabled}
               @input=${this.edit}
               @change=${this.commit}

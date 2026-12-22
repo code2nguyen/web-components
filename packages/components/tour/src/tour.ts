@@ -257,7 +257,7 @@ export class Tour extends LitElement {
   }
 
   /** Forgets the progress stored under `storage-key`, so `autostart` opens the tour again on the next load. */
-  reset() {
+  reset(): void {
     if (!this.storageKey) return
     try {
       localStorage.removeItem(this.storageKey)
@@ -322,13 +322,13 @@ export class Tour extends LitElement {
   }
 
   /** Opens the tour on step `index` (the first by default). */
-  start(index = 0) {
+  start(index: number = 0): void {
     this.current = index
     this.open = true
   }
 
   /** Moves to the next step, or finishes the tour on the last one. */
-  next() {
+  next(): void {
     const steps = this.steps
     const index = this.currentIndex(steps)
     if (index >= steps.length - 1) this.finish()
@@ -336,12 +336,12 @@ export class Tour extends LitElement {
   }
 
   /** Moves back one step. */
-  previous() {
+  previous(): void {
     this.goTo(this.currentIndex() - 1)
   }
 
   /** Moves to step `index`, firing `step-change` when that is another step. */
-  goTo(index: number) {
+  goTo(index: number): void {
     const steps = this.steps
     const previous = this.currentIndex(steps)
     const next = Math.min(Math.max(Math.trunc(index), 0), Math.max(steps.length - 1, 0))
@@ -351,7 +351,7 @@ export class Tour extends LitElement {
   }
 
   /** Closes the tour as completed, firing `finish`. */
-  finish() {
+  finish(): void {
     if (!this.open) return
     this.open = false
     this.saveProgress('finished')
@@ -359,7 +359,7 @@ export class Tour extends LitElement {
   }
 
   /** Closes the tour before its end, firing `skip`. */
-  skip() {
+  skip(): void {
     if (!this.open) return
     const index = this.currentIndex()
     this.open = false

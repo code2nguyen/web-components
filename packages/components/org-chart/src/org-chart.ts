@@ -197,17 +197,17 @@ export class OrgChart extends LitElement {
   }
 
   /** Shows every node. */
-  expandAll() {
+  expandAll(): void {
     this.collapsedItems = []
   }
 
   /** Hides everything below the roots. */
-  collapseAll() {
+  collapseAll(): void {
     this.collapsedItems = this.allNodes.filter(hasChildren).map((node) => node.id)
   }
 
   /** Expands every manager above a node so its card is drawn, then scrolls the card into view. */
-  async reveal(id: string) {
+  async reveal(id: string): Promise<void> {
     const ancestors = new Set(this.#ancestors(id).map((node) => node.id))
     if (this.collapsedItems.some((item) => ancestors.has(item))) {
       this.collapsedItems = this.collapsedItems.filter((item) => !ancestors.has(item))
@@ -217,7 +217,7 @@ export class OrgChart extends LitElement {
   }
 
   /** Moves keyboard focus to a node's card, expanding its managers first if it is hidden. */
-  async focusItem(id: string) {
+  async focusItem(id: string): Promise<void> {
     if (!this.#entries.has(id)) return
     await this.reveal(id)
     this.#focus(id)
