@@ -269,3 +269,181 @@ test('a report a valid-submit handler makes still shows its error', async ({ pag
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.locator('c2-form-field')).toHaveState('user-invalid')
 })
+
+test('a second submit while an async validator decides is ignored, and a rejected one can be sent again', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-form><form><input name="email" value="a@b.c" aria-label="Email" /><button>Save</button></form></c2-form>')
+  const result = await page.evaluate(async () => {
+    const element = document.querySelector('c2-form')!
+    const button = document.querySelector('button')!
+    const answers: ((errors: Record<string, string>) => void)[] = []
+    let submits = 0
+    element.addEventListener('valid-submit', () => submits++)
+    element.validator = () => new Promise((resolve) => answers.push(resolve))
+    const settle = () => new Promise((resolve) => setTimeout(resolve))
+    button.click()
+    button.click()
+    const asked = answers.length
+    answers.forEach((answer) => answer({}))
+    await settle()
+    const first = submits
+    button.click()
+    answers.at(-1)!({})
+    await settle()
+    return { asked, first, again: submits }
+  })
+  expect(result).toEqual({ asked: 1, first: 1, again: 2 })
+})
+
+test('values changed and submitted again during validation are validated too, with their own submitter', async ({ page, renderScenario }) => {
+  await renderScenario(
+    '<c2-form><form><input name="user" value="ada" aria-label="User" /><button id="save">Save</button><button id="publish">Publish</button></form></c2-form>',
+  )
+  const result = await page.evaluate(async () => {
+    const element = document.querySelector('c2-form')!
+    const input = document.querySelector('input')!
+    const asked: unknown[] = []
+    const answers: ((errors: Record<string, string>) => void)[] = []
+    const sent: unknown[] = []
+    element.addEventListener('valid-submit', (event) => {
+      const { values, submitter } = (event as CustomEvent<{ values: Record<string, unknown>; submitter: HTMLElement | null }>).detail
+      sent.push([values.user, submitter?.id])
+    })
+    element.validator = (values) => {
+      asked.push(values.user)
+      return new Promise((resolve) => answers.push(resolve))
+    }
+    const settle = () => new Promise((resolve) => setTimeout(resolve))
+    document.getElementById('save')!.click()
+    input.value = 'bob'
+    document.getElementById('publish')!.click()
+    answers[0]({})
+    await settle()
+    const early = [...sent]
+    answers[1]?.({})
+    await settle()
+    return { asked, early, sent }
+  })
+  expect(result).toEqual({ asked: ['ada', 'bob'], early: [], sent: [['bob', 'publish']] })
+})
+
+test('the last button pressed during validation is the one that submits, and a failed check does not lose it', async ({ page, renderScenario }) => {
+  await renderScenario(
+    '<c2-form><form><input name="user" value="ada" aria-label="User" /><button id="save">Save</button><button id="publish">Publish</button></form></c2-form>',
+  )
+  const sent = await page.evaluate(async () => {
+    const element = document.querySelector('c2-form')!
+    const checks: { resolve(errors: Record<string, string>): void; reject(reason: Error): void }[] = []
+    const sent: unknown[] = []
+    window.addEventListener('unhandledrejection', (event) => event.preventDefault())
+    element.addEventListener('valid-submit', (event) => sent.push((event as CustomEvent<{ submitter: HTMLElement | null }>).detail.submitter?.id))
+    element.validator = () => new Promise((resolve, reject) => checks.push({ resolve, reject }))
+    const settle = () => new Promise((resolve) => setTimeout(resolve))
+    const click = (id: string) => document.getElementById(id)!.click()
+    click('save')
+    click('publish')
+    checks[0].resolve({})
+    await settle()
+    checks[1]?.resolve({})
+    await settle()
+    click('save')
+    document.querySelector('input')!.value = 'bob'
+    click('save')
+    checks[2].reject(new Error('offline'))
+    await settle()
+    checks[3]?.resolve({})
+    await settle()
+    return sent
+  })
+  expect(sent).toEqual(['publish', 'save'])
+})
+
+test('a submit ignored during validation does not lend its button to a later one', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-form><form><input name="user" value="ada" aria-label="User" /><c2-button id="publish" type="submit">Publish</c2-button></form></c2-form>`,
+  )
+  const submitter = await page.evaluate(async () => {
+    const element = document.querySelector('c2-form')!
+    const form = document.querySelector('form')!
+    const answers: ((errors: Record<string, string>) => void)[] = []
+    let submitter: unknown = 'none'
+    element.addEventListener('valid-submit', (event) => (submitter = (event as CustomEvent<{ submitter: HTMLElement | null }>).detail.submitter))
+    element.validator = () => new Promise((resolve) => answers.push(resolve))
+    const settle = () => new Promise((resolve) => setTimeout(resolve))
+    form.requestSubmit()
+    // c2-button is remembered by its click, since its requestSubmit() names no submitter.
+    document.getElementById('publish')!.click()
+    form.requestSubmit()
+    answers[0]({ user: 'Taken' })
+    await settle()
+    document.querySelector('input')!.value = 'bob'
+    form.requestSubmit()
+    answers.at(-1)!({})
+    await settle()
+    return submitter
+  })
+  expect(submitter).toBeNull()
+})
+
+test('a reset allows an immediate repeat submit even if the first validator never answers', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-form><form><button>Save</button></form></c2-form>')
+  const attempts = await page.evaluate(() => {
+    const element = document.querySelector('c2-form')!
+    const form = document.querySelector('form')!
+    let calls = 0
+    element.validator = () => {
+      calls++
+      return new Promise(() => {})
+    }
+    form.requestSubmit()
+    form.reset()
+    form.requestSubmit()
+    return calls
+  })
+  expect(attempts).toBe(2)
+})
+
+test('a reset stops validation even when the answer comes before the next timer', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-form><form><input name="user" value="ada" aria-label="User" /><button>Save</button></form></c2-form>')
+  const submits = await page.evaluate(async () => {
+    const element = document.querySelector('c2-form')!
+    const button = document.querySelector('button')!
+    const answers: ((errors: Record<string, string>) => void)[] = []
+    let submits = 0
+    element.addEventListener('valid-submit', () => submits++)
+    element.validator = () => new Promise((resolve) => answers.push(resolve))
+    const settle = () => new Promise((resolve) => setTimeout(resolve))
+    button.click()
+    document.querySelector('form')!.reset()
+    // The validator may answer before the timer that reads the reset controls.
+    answers[0]({})
+    await settle()
+    const stale = submits
+    button.click()
+    // The page keeps the values after all: so does the submit.
+    document.addEventListener('reset', (event) => event.preventDefault(), { once: true })
+    document.querySelector('form')!.reset()
+    await settle()
+    answers[1]?.({})
+    await settle()
+    return [stale, submits]
+  })
+  expect(submits).toEqual([0, 1])
+})
+
+test('a submit being validated goes on when the form is moved', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-form><form><input name="user" value="ada" aria-label="User" /><button>Save</button></form></c2-form><main></main>')
+  const submits = await page.evaluate(async () => {
+    const element = document.querySelector('c2-form')!
+    let answer = (_errors: Record<string, string>) => {}
+    let submits = 0
+    element.addEventListener('valid-submit', () => submits++)
+    element.validator = () => new Promise((resolve) => (answer = resolve))
+    document.querySelector('button')!.click()
+    document.querySelector('main')!.append(element)
+    await element.updateComplete
+    answer({})
+    await new Promise((resolve) => setTimeout(resolve))
+    return submits
+  })
+  expect(submits).toBe(1)
+})

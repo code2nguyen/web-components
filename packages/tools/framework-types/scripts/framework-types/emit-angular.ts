@@ -59,7 +59,14 @@ export class C2ValueAccessor implements ControlValueAccessor {
   private notifyTouched: () => void = () => {}
 
   writeValue(value: unknown): void {
-    this.element.value = value ?? (Array.isArray(this.element.value) ? [] : '')
+    this.element.value = value ?? this.emptyValue()
+  }
+
+  private emptyValue(): unknown {
+    // To these two '' is the JSON string "". The editor needs a document: undefined is what it holds while a draft is broken.
+    if (this.element.localName === 'c2-json-editor') return {}
+    if (this.element.localName === 'c2-json-form') return undefined
+    return Array.isArray(this.element.value) ? [] : ''
   }
 
   registerOnChange(fn: (value: unknown) => void): void {

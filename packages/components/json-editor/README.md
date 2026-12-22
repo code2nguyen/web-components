@@ -26,7 +26,8 @@ import '@c2n/components/json-editor'
 
 ## Reading edits
 
-Read `value` for the latest parsed document and `text` for the exact draft. Set the `value` property to a JavaScript value. Bind `text` instead when restoring raw drafts, including incomplete JSON and whitespace.
+Read `value` for the latest parsed document and `text` for the exact draft. Set the `value` property to a JavaScript value. Assigning `value` back on `input`, as `v-model` or a controlled React field does, keeps the draft and the reset value. Assigning the saved document later makes it the reset value. Bind `text` instead when restoring raw drafts, including incomplete JSON and whitespace.
+Numbers JavaScript cannot hold exactly, such as 64-bit ids, are kept in `text` and submitted as written. `value` rounds them, and Form is unavailable for such a document.
 The HTML attribute accepts serialized JSON. Set `mode="code"` to start with source even when a schema is present.
 The optional `ui-schema` controls the form layout. Switching views preserves additional properties and missing fields.
 

@@ -198,7 +198,7 @@ amountColumn.renderInlineFilter = ({ apply }) => html`
 
 Enable `reorderable` to move columns by dragging their headers or using Alt+Left/Right when a header has focus. Moves stay within the same pinned region. Double-click a resizer to fit the header and currently rendered cell contents, or call `autoSizeColumn(id)`, `autoSizeColumns()` or `autoSizeColumns('viewport')`. Column `min-width` and `max-width` bound resizing and fitting.
 
-`columnState` is an ordered, serializable array of overrides keyed by each column's ID. Use `getColumnState()` to read the current layout, `setColumnState()` to restore it and `resetColumns()` to restore the declared configuration. `moveColumn(id, index)`, `setColumnVisibility(id, visible)` and `pinColumn(id, 'start' | 'end' | null)` let application-owned menus control the same state. `column-state-change` reports these operations.
+`columnState` is an ordered, serializable array of overrides keyed by each column's ID. Use `getColumnState()` to read the current layout, `setColumnState()` to restore it and `resetColumns()` to restore the declared configuration. `moveColumn(id, index)`, `setColumnVisibility(id, visible)` and `pinColumn(id, 'start' | 'end' | null)` let application-owned menus control the same state. `column-state-change` reports these operations. Sizing, hiding or pinning a column keeps the order you declare. After a move or `setState()`, a column added later goes next to the one it is declared after. In a `columnState` you assign yourself, the columns it lists come first.
 
 ```html tag=CodeBlock
 <c2-table reorderable header-groups='[{"id":"sales","label":"Sales","collapsible":true}]' rows="...">

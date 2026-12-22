@@ -522,6 +522,47 @@ export class TableEditing {
     return copy
   }
 
+  /**
+   * Rows the application changed by key (`applyRowTransaction`), `replaced` mapping each to its new version or to
+   * nothing when it was removed. Those rows are as the application says; the changes made to every other row stay.
+   */
+  transaction(replaced: Map<TableRow, TableRow | undefined>, appended: TableRow[], after: TableRow[]) {
+    this.#sync()
+    const given = new Map<TableRow, TableRow | undefined>()
+    const confirmed: TableRow[] = []
+    for (const [row, next] of replaced) {
+      given.set(this.#original.get(row) ?? row, next)
+      this.#original.delete(row)
+      this.#errors.delete(row)
+      // The application has the row the user added: it is one of the given rows now.
+      if (this.#added.delete(row) && next) confirmed.push(next)
+      if (this.#active?.row !== row) continue
+      if (!next) {
+        this.#active = undefined
+        continue
+      }
+      const { column, draft } = this.#active
+      const field = this.host.columns().find((candidate) => columnId(candidate) === column)?.field
+      // An editor nobody typed in shows the new value, or leaving it would write the old one back.
+      if (field && same(draft, getFieldValue(row, field))) this.#active.draft = getFieldValue(next, field)
+      this.#active.row = next
+    }
+    if (this.#removed.length && appended.length) {
+      // A row the user deleted that the application adds back is not deleted any more.
+      const back = new Map(appended.map((row) => [this.#table.keyOf(row), row]))
+      this.#removed = this.#removed.filter((row) => {
+        const next = back.get(this.#table.keyOf(row))
+        if (!next) return true
+        given.set(row, next)
+        return false
+      })
+    }
+    const returned = new Set(given.values())
+    const kept = this.#baseline.map((row) => (given.has(row) ? given.get(row) : row)).filter((row) => row !== undefined)
+    this.#baseline = [...kept, ...confirmed, ...appended.filter((row) => !returned.has(row))]
+    this.#written = after
+  }
+
   deleteRows(rows: TableRow[]) {
     this.#sync()
     const drop = new Set(rows)
