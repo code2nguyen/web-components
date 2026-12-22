@@ -166,6 +166,7 @@ export class DateFields extends LitElement {
   }
   setCustomValidity(message: string): void {
     this.customValidityMessage = message
+    this.syncValidity()
     this.requestUpdate()
   }
 
@@ -258,11 +259,15 @@ export class DateFields extends LitElement {
   }
 
   protected override updated() {
+    this.internals.setFormValue(this.disabled || this.disabledByForm ? null : this.value, this.value)
+    this.syncValidity()
+  }
+
+  private syncValidity() {
     const disabled = this.disabled || this.disabledByForm
     const message = this.validationText()
     const parts = this.problem?.[1] ?? 'dmy'
-    const anchor = this.renderRoot.querySelector<HTMLInputElement>(`[data-part=${this.partOrder().find((part) => parts.includes(part))}]`) ?? undefined
-    this.internals.setFormValue(disabled ? null : this.value, this.value)
+    const anchor = this.renderRoot?.querySelector<HTMLInputElement>(`[data-part=${this.partOrder().find((part) => parts.includes(part))}]`) ?? undefined
     // A custom error rather than `badInput`, so that a `c2-form-field` shows this message, which names the part.
     this.internals.setValidity(
       disabled || !message ? {} : this.problem?.[0] === 'required' && !this.customValidityMessage ? { valueMissing: true } : { customError: true },

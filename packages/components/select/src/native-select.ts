@@ -345,8 +345,10 @@ export class NativeSelect extends LitElement {
     const select = this.select
     // `value`: what the select shows once options exist, and the kept value while they have not arrived.
     this.internals.setFormValue(this.value)
-    if (this.effectiveDisabled) {
-      this.internals.setValidity({})
+    // Just enabled again, the native control is still disabled until the next render: a custom error counts already.
+    if (this.effectiveDisabled || (select && !select.willValidate)) {
+      const pending = !this.effectiveDisabled && select?.disabled ? this.customValidityMessage : ''
+      this.internals.setValidity(pending ? { customError: true } : {}, pending)
       return
     }
     if (!select) {

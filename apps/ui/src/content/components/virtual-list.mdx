@@ -33,9 +33,9 @@ The examples use icons from the separate `@c2n/feather-icons` package: `npm inst
 
 ## Usage
 
-Read `dataState` after the first update and listen for `data-state-change` on the component. `detail.state` is `loading`, `empty`, `error` or `ready`. Call `refresh()` to retry a failed source. The next page of an append-only list has its own `more-loading` and `more-error` slots.
+Read `dataState` after the first update and listen for `data-state-change` on the component. `detail.state` is `loading`, `empty`, `error` or `ready`. The next page of an append-only list has its own `more-loading` and `more-error` slots.
 
-Pass the `signal` received by `getItems` to `fetch`. Use `cancelLoad()` to stop pending source requests and `retry()` after a failure. For append-only lists use `retryLoadMore()` instead.
+Pass the `signal` received by `getItems` to `fetch`. Use `cancelLoad()` to stop pending source requests. After a failure, `retry()` asks for the missing rows and keeps the loaded ones (an `error` you set yourself reloads from the start); `refresh()` drops everything and reloads. For append-only lists use `retryLoadMore()` instead.
 
 Use `isSelected(key)` even for a row outside the viewport. In multiple mode, `selectAll()` selects enabled loaded items. `clearSelection()` removes every key. Assigning `value` directly leaves `selection-change` silent.
 

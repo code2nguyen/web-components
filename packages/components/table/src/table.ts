@@ -627,7 +627,7 @@ export class Table extends LitElement {
   /** Primary data status. Read after updateComplete. Errors take precedence over loading and empty results. */
   get dataState(): 'loading' | 'empty' | 'error' | 'ready' {
     if (this.error) return 'error'
-    if (this.loading || this.#isBootstrapping) return 'loading'
+    if (this.loading || this.#isBootstrapping || this.#awaitsPage || this.#recovering) return 'loading'
     return this.rowCount ? 'ready' : 'empty'
   }
 
@@ -686,7 +686,7 @@ export class Table extends LitElement {
    */
   @property({ converter: rowKeysConverter, reflect: true }) value: string[] = []
 
-  /** The sort, in priority order: `SortModel[]` in the property, `field:asc;other:desc` in the `sort` attribute. */
+  /** The sort, in priority order: `SortModel[]` in the property, `field:asc;other:desc` or a JSON array in the `sort` attribute. */
   @property({ converter: sortModelConverter, attribute: 'sort', reflect: true }) sortModel: SortModel[] = []
 
   /** Lets shift-click add a column to the sort instead of replacing it. */
@@ -935,6 +935,10 @@ export class Table extends LitElement {
   #headerSelectionCache?: { keys: string[]; value: string[]; total: number; result: { all: boolean; some: boolean } }
   #prunedSelection?: unknown[]
   #pendingBlocks = new Set<number>()
+  /** A retry is waiting for the blocks that failed: the state is `loading` until they are in. */
+  #recovering = false
+  /** The `error` a failed request set, told apart from one the application set. */
+  #requestError = ''
   #measuredWidths = new Map<string, number>()
   #fixedTrackWidths?: Map<string, number>
   #fixedTrackOverrides = new Map<string, number>()
@@ -965,6 +969,7 @@ export class Table extends LitElement {
     this.#requests?.abort()
     this.#requests = undefined
     this.#pendingBlocks.clear()
+    this.#recovering = false
   }
   /** The pagers that have announced themselves, so only their events are swallowed — not a pager inside a cell. */
   #pagers = new WeakSet<EventTarget>()
@@ -1114,6 +1119,11 @@ export class Table extends LitElement {
 
   protected get rowHeightPx(): number {
     return this.#measuredRowHeight || this.rowHeight
+  }
+
+  /** A page of a `dataSource` with a known total has not arrived yet: skeleton rows stand in for it. */
+  get #awaitsPage(): boolean {
+    return Boolean(this.dataSource) && this.paginated && !this.structured && this.canLoadSourceRows && !this.#paused && !this.#blocks.has(this.page - 1)
   }
 
   get #isBootstrapping(): boolean {
@@ -2137,9 +2147,17 @@ export class Table extends LitElement {
     return this.#animation?.transitionRows ?? this.sortedRows
   }
 
-  /** Retries a failed data source. Does nothing while healthy or loading. */
+  /** Asks again for what failed to load, keeping the loaded rows and the position. A grouped or tree table, or an `error` the application set itself, reloads from the start. Does nothing while healthy or loading. */
   retry(): void {
-    if (this.dataSource && this.error) this.refresh()
+    if (!this.dataSource || !this.error) return
+    // An error that no request raised (the application's own) is about rows that count as loaded: ask for them again.
+    if (this.structured || !this.#blocks.size || this.error !== this.#requestError) return this.refresh()
+    // A request left from the outage could bring the error back.
+    this.#abortRequests()
+    this.error = ''
+    this.#paused = false
+    this.#ensureBlocks()
+    this.#recovering = this.#pendingBlocks.size > 0
   }
 
   /** Aborts outstanding requests and pauses automatic fetching until refresh or a new query. */
@@ -2440,7 +2458,8 @@ export class Table extends LitElement {
       if (current) this.pager = undefined
       return
     }
-    const busy = this.dataState === 'loading'
+    // Not while a page loads: the pager disables its buttons when busy, which would drop the focus of the one just pressed.
+    const busy = !this.error && (this.loading || this.#isBootstrapping)
     const totalItems = this.#lineCount
     if (current && current.page === this.page && current.pageSize === this.pageSize && current.totalItems === totalItems && current.busy === busy) {
       return
@@ -2491,6 +2510,7 @@ export class Table extends LitElement {
   }
 
   protected override updated(changed: PropertyValues) {
+    if (!this.error) this.#requestError = ''
     super.updated(changed)
     if (this.#reanchorFilter) {
       this.#reanchorFilter = false
@@ -4567,11 +4587,15 @@ export class Table extends LitElement {
       this.requestUpdate()
     } catch (error) {
       if (!signal.aborted && dataSource === this.dataSource) {
-        this.error = (error instanceof Error ? error.message : String(error ?? '')) || this.msg.t('loadFailed')
+        this.error = this.#requestError = (error instanceof Error ? error.message : String(error ?? '')) || this.msg.t('loadFailed')
         if (this.remoteTotal < 0) this.remoteTotal = 0
       }
     } finally {
       if (!signal.aborted) this.#pendingBlocks.delete(block)
+      if (this.#recovering && !this.#pendingBlocks.size) {
+        this.#recovering = false
+        this.requestUpdate()
+      }
     }
   }
 

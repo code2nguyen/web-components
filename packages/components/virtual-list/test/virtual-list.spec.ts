@@ -419,3 +419,179 @@ test('data request controls abort, refresh, retry and ignore stale replies', asy
   await renderScenario(`<c2-virtual-list></c2-virtual-list>`)
   await checkDataRequests(page.locator('c2-virtual-list'))
 })
+
+test('retry asks only for the failed block and keeps the rows and the position', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-virtual-list style="height:300px" aria-label="People"></c2-virtual-list>')
+  const list = page.locator('c2-virtual-list')
+  await list.evaluate((node) => {
+    const element = node as HTMLElement & { dataSource: unknown }
+    let offline = false
+    node.addEventListener('go-offline', () => (offline = true))
+    node.addEventListener('go-online', () => ((offline = false), (node.dataset.asked = '')))
+    element.dataSource = {
+      getItems: async ({ start, count }: { start: number; count: number }) => {
+        if (offline) throw new Error('offline')
+        node.dataset.asked = `${node.dataset.asked ?? ''} ${start}`
+        return { items: Array.from({ length: count }, (_, index) => `Row ${start + index}`), total: 5000 }
+      },
+    }
+  })
+  await expect(list).toHaveJSProperty('dataState', 'ready')
+  const viewport = list.locator('.viewport')
+  await list.evaluate((node) => node.dispatchEvent(new Event('go-offline')))
+  await viewport.evaluate((node) => (node.scrollTop = 60_000))
+  await expect(list).toHaveJSProperty('dataState', 'error')
+  await list.evaluate((node) => {
+    node.dispatchEvent(new Event('go-online'))
+    ;(node as HTMLElement & { retry(): void }).retry()
+  })
+  await expect(list).toHaveJSProperty('dataState', 'ready')
+  await expect(list).toHaveAttribute('data-asked', /\d/)
+  await expect(viewport).toHaveJSProperty('scrollTop', 60_000)
+  expect((await list.getAttribute('data-asked'))!.trim().split(' ')).not.toContain('0')
+})
+
+test('a data source that answers with nothing is an error, not endless loading', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-virtual-list aria-label="People"></c2-virtual-list>')
+  const list = page.locator('c2-virtual-list')
+  await list.evaluate((node) => void Object.assign(node, { dataSource: { getItems: async () => undefined } }))
+  await expect(list).toHaveJSProperty('dataState', 'error')
+})
+
+test('a request left from an outage does not bring the error back after a retry', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-virtual-list style="height:600px" block-size="5" aria-label="People"></c2-virtual-list>')
+  const list = page.locator('c2-virtual-list')
+  await list.evaluate((node) => {
+    let offline = false
+    let hanging = 0
+    node.addEventListener('go-offline', () => (offline = true))
+    node.addEventListener('go-online', () => (offline = false))
+    const getItems = async ({ start, count }: { start: number; count: number }) => {
+      if (offline) {
+        // The first request fails at once, the others hang until they time out.
+        node.dataset.hanging = String(++hanging)
+        if (hanging > 1) await new Promise((resolve) => node.addEventListener('time-out', resolve, { once: true }))
+        throw new Error('offline')
+      }
+      return { items: Array.from({ length: count }, (_, index) => `Row ${start + index}`), total: 5000 }
+    }
+    Object.assign(node, { dataSource: { getItems } })
+  })
+  await expect(list).toHaveJSProperty('dataState', 'ready')
+  await list.evaluate((node) => node.dispatchEvent(new Event('go-offline')))
+  await list.locator('.viewport').evaluate((node) => (node.scrollTop = 20_000))
+  await expect(list).toHaveJSProperty('dataState', 'error')
+  expect(Number(await list.getAttribute('data-hanging'))).toBeGreaterThan(1)
+  await list.evaluate(async (node) => {
+    node.dispatchEvent(new Event('go-online'))
+    ;(node as HTMLElement & { retry(): void }).retry()
+    // `loading` until the missing rows are in, not `ready` over placeholders.
+    node.dataset.retrying = (node as HTMLElement & { dataState: string }).dataState
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    node.dispatchEvent(new Event('time-out'))
+    await new Promise((resolve) => setTimeout(resolve))
+  })
+  await expect(list).toHaveJSProperty('dataState', 'ready')
+  await expect(list).toHaveAttribute('data-retrying', 'loading')
+  await expect(list.locator('.viewport')).toHaveJSProperty('scrollTop', 20_000)
+})
+
+test('retry reloads when the source reported its own error and answered with no rows', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-virtual-list style="height:300px" aria-label="People"></c2-virtual-list>')
+  const host = page.locator('c2-virtual-list')
+  await host.evaluate((node) => {
+    let asked = 0
+    const load = async () => {
+      if (++asked > 1) return { items: [{ id: 1, label: 'Row' }], total: 1 }
+      Object.assign(node, { error: 'Offline' })
+      return { items: [], total: 0 }
+    }
+    Object.assign(node, { dataSource: { getItems: load } })
+  })
+  await expect(host).toHaveJSProperty('dataState', 'error')
+  await host.evaluate((node) => (node as HTMLElement & { retry(): void }).retry())
+  await expect(host).toHaveJSProperty('dataState', 'ready')
+})
+
+test('retry keeps the loaded rows when the ones that failed are out of view', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-virtual-list style="height:300px" block-size="20" aria-label="People"></c2-virtual-list>')
+  const list = page.locator('c2-virtual-list')
+  await list.evaluate((node) => {
+    const getItems = async ({ start, count }: { start: number; count: number }) => {
+      node.dataset.asked = `${node.dataset.asked ?? ''} ${start}`
+      if (start >= 100) throw new Error('offline')
+      return { items: Array.from({ length: count }, (_, index) => `Row ${start + index}`), total: 5000 }
+    }
+    Object.assign(node, { dataSource: { getItems } })
+  })
+  await expect(list).toHaveJSProperty('dataState', 'ready')
+  const viewport = list.locator('.viewport')
+  await viewport.evaluate((node) => (node.scrollTop = 20_000))
+  await expect(list).toHaveJSProperty('dataState', 'error')
+  await viewport.evaluate((node) => {
+    const scrolled = new Promise((resolve) => node.addEventListener('scroll', () => requestAnimationFrame(resolve), { once: true }))
+    node.scrollTop = 40
+    return scrolled
+  })
+  await list.evaluate((node) => (node as HTMLElement & { retry(): void }).retry())
+  await expect(list).toHaveJSProperty('dataState', 'ready')
+  await expect(viewport).toHaveJSProperty('scrollTop', 40)
+  expect((await list.getAttribute('data-asked'))!.match(/ 0(?= |$)/g)).toHaveLength(1)
+})
+
+test('retry reloads for an error of the application with the text of an earlier request error', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-virtual-list style="height:300px" aria-label="People"></c2-virtual-list>')
+  const host = page.locator('c2-virtual-list')
+  await host.evaluate((node) => {
+    let asked = 0
+    const load = async () => {
+      node.dataset.asked = String(++asked)
+      if (asked === 1) return { items: Array.from({ length: 100 }, (_, id) => ({ id, label: String(id) })), total: 200 }
+      if (asked === 2) throw new Error('Failed to fetch')
+      return { items: Array.from({ length: 100 }, (_, id) => ({ id, label: String(id) })), total: 200 }
+    }
+    Object.assign(node, { blockSize: 100, dataSource: { getItems: load } })
+  })
+  await expect(host).toHaveJSProperty('dataState', 'ready')
+  const retry = () => host.evaluate((node) => (node as HTMLElement & { retry(): void }).retry())
+  await host.evaluate((node) => (node as HTMLElement & { refresh(): void }).refresh())
+  await expect(host).toHaveJSProperty('dataState', 'error')
+  await retry()
+  await expect(host).toHaveJSProperty('dataState', 'ready')
+  const asked = Number(await host.getAttribute('data-asked'))
+  await host.evaluate((node) => Object.assign(node, { error: 'Failed to fetch' }))
+  await expect(host).toHaveJSProperty('dataState', 'error')
+  await retry()
+  await expect(host).toHaveJSProperty('dataState', 'ready')
+  expect(Number(await host.getAttribute('data-asked'))).toBeGreaterThan(asked)
+})
+
+test('an error the source sets itself is kept when it answers with nothing', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-virtual-list style="height:300px" aria-label="People"></c2-virtual-list>')
+  const list = page.locator('c2-virtual-list')
+  await list.evaluate(async (node) => {
+    const answered = new Promise((resolve) => {
+      const getItems = async () => {
+        Object.assign(node, { error: 'You are offline' })
+        setTimeout(resolve)
+        return undefined
+      }
+      Object.assign(node, { dataSource: { getItems } })
+    })
+    await answered
+  })
+  await expect(list).toHaveJSProperty('error', 'You are offline')
+})
+
+test('sort reads JSON or field:direction, as an attribute or assigned to the property', async ({ page, renderScenario }) => {
+  await renderScenario(list(`sort='{"field":"name","direction":"desc"}'`))
+  await expect(options(page).first()).toContainText('Katherine Johnson')
+  await props(page.locator('c2-virtual-list'), { sort: '{"field":"name","direction":"asc"}' })
+  await expect(options(page).first()).toContainText('Ada Lovelace')
+  await props(page.locator('c2-virtual-list'), { sort: 'name:desc' })
+  await expect(options(page).first()).toContainText('Katherine Johnson')
+  // `sort` is reflected: a field holding `:` must read back as itself.
+  const entry = { field: 'meta:name', direction: 'desc' }
+  await props(page.locator('c2-virtual-list'), { sort: entry })
+  await expect(page.locator('c2-virtual-list')).toHaveAttribute('sort', JSON.stringify(entry))
+})

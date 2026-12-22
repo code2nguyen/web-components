@@ -74,8 +74,8 @@ test('a reply that takes its server id while it is being read stays in place', a
   await renderScenario('<c2-chat-message-list></c2-chat-message-list>')
   const list = await show(page, [...Array(20).fill(80), 1500], 400)
   await expect(list).toHaveJSProperty('atBottom', true)
-  await page.getByRole('log').hover()
-  await page.mouse.wheel(0, -600)
+  // In one step: a wheel scroll can still be moving when the position is read.
+  await page.getByRole('log').evaluate((log) => (log.scrollTop -= 600))
   await expect(list).toHaveJSProperty('atBottom', false)
   const before = await top(page, 'm20')
   await change(page, (rows) => rows.map((row) => (row.id === 20 ? { ...row, id: 'server' } : row)))
