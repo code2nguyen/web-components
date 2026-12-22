@@ -99,6 +99,8 @@ export default defineConfig({
                     name: 'preview-controls',
                     test: /(?:\/packages\/umbrella\/dist\/(?:chunks\/)?|virtual:c2n-theme\/)(?:slider|steps?|switch|checkbox(?:-group)?|text-field(?:-clear)?|kbd)(?:$|(?:-[\w-]{8}){0,2}\.js$)/,
                     entriesAware: true,
+                    // Fold small registration shims into their nearest preview chunk without combining the larger controls.
+                    entriesAwareMergeThreshold: 2_048,
                     priority: 4,
                   },
                   {
