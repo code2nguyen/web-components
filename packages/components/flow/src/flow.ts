@@ -298,7 +298,8 @@ const isSide = (value: unknown): value is FlowSide => typeof value === 'string' 
  * **Sides.** An edge leaves its source by the outgoing side of the `direction` and arrives by the incoming side,
  * unless it names a `sourceSide` or `targetSide` (`top`, `right`, `bottom`, `left`): it then runs from the middle of
  * that side, leaving and arriving perpendicular to it, in either edge type. The dots where edges meet a node sit on
- * the sides they use. The auto layout does not read the sides.
+ * the sides they use. The auto layout does not read the sides. An edge between the default sides goes round the nodes
+ * in between, such as those of a step it skips, where there is a way.
  *
  * **Layout.** Nodes are placed by a built-in layered layout: one column (`direction="LR"`) or row (`"TB"`) per
  * dependency depth, siblings ordered to reduce crossings. Cycles are allowed; the edges that close them are routed

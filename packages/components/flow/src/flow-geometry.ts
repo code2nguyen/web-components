@@ -19,10 +19,10 @@ const point = (p: FlowPoint) => `${round(p.x)},${round(p.y)}`
 const flip = (rect: Rect): Rect => ({ x: rect.y, y: rect.x, width: rect.height, height: rect.width })
 
 /**
- * Where an edge's route runs: its SVG path, the point halfway along it (where its label goes), its end point and the
+ * Where an edge's route runs: its SVG path, where its label goes (halfway along it, or beside the nodes it goes round), its end point and the
  * angle (degrees, clockwise from pointing right) it arrives at the target with, which is where its arrowhead points.
  * `start` and `startAngle` are the same for the source end: the angle points into the source, as a marker drawn there
- * does. A route between chosen sides also carries its bounding box, which can reach past the two nodes.
+ * does. A route between chosen sides, or round other nodes, also carries its bounding box, which can reach past the two nodes.
  */
 export interface EdgeRoute {
   d: string
@@ -449,8 +449,8 @@ function detour(
 /**
  * The route of an edge leaving `source` by `sourceSide` and arriving at `target` by `targetSide`. A side left out is
  * the default for the direction (the outgoing side of the source, the incoming side of the target); when both sides
- * are the defaults and no end is anchored to a row, the edge takes the {@link edgeRoute} it always had, back-edge loop
- * included.
+ * are the defaults and no end is anchored to a row, the edge takes the plain {@link edgeRoute}, back-edge loop
+ * included, unless that runs behind one of `anchors.nodes` and there is a way round ({@link detour}).
  */
 export function routeBetween(
   source: Rect,
