@@ -153,6 +153,9 @@ const FUNNEL = html`<svg
  */
 const VARIANT_ATTRIBUTES: [attribute: string, property: string, variant: string][] = [
   ['group-by', 'groupBy', 'group-table'],
+  ['group-display', 'groupDisplay', 'group-table'],
+  ['subtotal-label', 'subtotalLabel', 'group-table'],
+  ['hide-grand-total', 'hideGrandTotal', 'group-table'],
   ['expanded-groups', 'expandedGroups', 'group-table'],
   ['children-field', 'childrenField', 'tree-table'],
   ['expanded-rows', 'expandedRows', 'tree-table'],
@@ -1416,12 +1419,25 @@ export class Table extends LitElement {
     const definitions = (options.columns ? options.columns.flatMap((id) => all.find((column) => columnKey(column) === id) ?? []) : this.resolvedColumns).map(
       copyColumn,
     )
-    const columns = definitions.map((column) => ({
+    const columns = this.exportHeaders(definitions)
+    const rows = this.dataSource ? await this.#remoteExportRows({ ...options, scope }, columns) : this.#localExportRows(scope)
+    return this.exportRecords(rows, definitions, columns, options)
+  }
+
+  protected exportHeaders(definitions: TableColumnConfig[]) {
+    return definitions.map((column) => ({
       id: columnKey(column),
       field: column.field,
       header: column.header ?? humanize(column.field || columnKey(column)),
     }))
-    const rows = this.dataSource ? await this.#remoteExportRows({ ...options, scope }, columns) : this.#localExportRows(scope)
+  }
+
+  protected exportRecords(
+    rows: TableRow[],
+    definitions: TableColumnConfig[],
+    columns: TableExportData['columns'],
+    options: TableExportOptions,
+  ): TableExportData {
     options.signal?.throwIfAborted()
     const format = options.formatted ? this.#bulkFormatter() : undefined
     return {
@@ -2413,7 +2429,7 @@ export class Table extends LitElement {
       this.#reanchorFilter = true
     }
     if (queryChanged || changed.has('dataSource') || changed.has('rows')) this.#filter?.refresh()
-    if (this.focusedCell.row !== HEADER_ROW && (this.rowCount === 0 || (this.focusedCell.row === SUMMARY_ROW && !this.#hasSummary(this.#renderColumns())))) {
+    if (this.focusedCell.row !== HEADER_ROW && (this.rowCount === 0 || (this.focusedCell.row === SUMMARY_ROW && !this.hasSummary(this.#renderColumns())))) {
       this.focusedCell = { row: HEADER_ROW, column: this.focusedCell.column }
     }
   }
@@ -2606,7 +2622,7 @@ export class Table extends LitElement {
     this.#variableRendered = this.#variableWindow ? range : undefined
     // The virtualizer windows the page; the body renders dataset indices, so shift its range by the page offset.
     const offset = this.pageStart
-    const summary = this.#hasSummary(columns)
+    const summary = this.hasSummary(columns)
 
     return html`
       <div class="toolbar" part="toolbar" ?hidden=${!this.slotPresence.has('toolbar')}>
@@ -3794,14 +3810,14 @@ export class Table extends LitElement {
     return this.summaryValues
   }
 
-  #hasSummary(columns: TableColumnConfig[]): boolean {
+  protected hasSummary(columns: TableColumnConfig[]): boolean {
     if (this.error || this.rowCount === 0) return false
     if (this.effectiveSummaryValues) return true
     return columns.some((column) => column.summary !== undefined || column.summaryLabel !== undefined || column.renderSummary !== undefined)
   }
 
   /** The summary row's cells: one per column, except that a `summary-span` cell stands in for the columns it covers. */
-  #summaryCells(columns: TableColumnConfig[]): SummaryCell[] {
+  protected summaryCells(columns: TableColumnConfig[]): SummaryCell[] {
     const cells: SummaryCell[] = []
     for (let index = 0; index < columns.length;) {
       const column = columns[index]
@@ -3816,7 +3832,7 @@ export class Table extends LitElement {
    * The rows the summary covers and the value of every column, keyed by column id. Cached on its inputs: the table
    * re-renders on every scroll frame while virtualizing, and aggregating a large dataset each time would be wasted.
    */
-  #summaryData(columns: TableColumnConfig[]): { rows: TableRow[]; values: Map<string, unknown> } {
+  protected summaryData(columns: TableColumnConfig[]): { rows: TableRow[]; values: Map<string, unknown> } {
     const pageScope = this.summaryScope === 'page'
     // A `dataSource` only holds the blocks it has fetched, so an aggregate over "all" of it would be a partial sum
     // presented as a total. Its page, once loaded, is complete; otherwise the server's figures come in `summaryValues`.
@@ -3882,10 +3898,10 @@ export class Table extends LitElement {
   }
 
   #renderSummaryRow(columns: TableColumnConfig[], pins: Map<string, PinPlacement>) {
-    const { rows, values } = this.#summaryData(columns)
+    const { rows, values } = this.summaryData(columns)
     return html`
       <div class="row row--summary" role="row" part="summary-row" aria-rowindex=${this.#lineCount + this.headerRowCount + 1}>
-        ${this.#summaryCells(columns).map((cell) => this.#renderSummaryCell(cell, rows, values, pins))}
+        ${this.summaryCells(columns).map((cell) => this.#renderSummaryCell(cell, rows, values, pins))}
       </div>
     `
   }
@@ -4133,17 +4149,21 @@ export class Table extends LitElement {
     return this.focusedCell.row === rowIndex && this.focusedCell.column === columnIndex ? 0 : -1
   }
 
+  /** A tally's values with their counts, in the order of the column's `options`. */
+  protected tallyEntries(column: TableColumnConfig, value: Map<unknown, unknown>): [unknown, unknown][] {
+    const order = (column.options ?? []).map((option) => String(typeof option === 'object' ? option.value : option))
+    const rank = (entry: unknown) => order.indexOf(String(entry)) + 1 || order.length + 1
+    return [...value].sort(([a], [b]) => rank(a) - rank(b))
+  }
+
   /**
    * A summary or group value as its cell shows it. A count is a number of rows, not an amount: a currency or date
    * column must not format it as one. A tally lists each value with its count, as a status where the column has them.
    */
   protected formatAggregate(column: TableColumnConfig, value: unknown, explicit: boolean): unknown {
     if (value instanceof Map) {
-      const order = (column.options ?? []).map((option) => String(typeof option === 'object' ? option.value : option))
-      const rank = (entry: unknown) => order.indexOf(String(entry)) + 1 || order.length + 1
-      const entries = [...value].sort(([a], [b]) => rank(a) - rank(b))
       return html`<span class="tally"
-        >${entries.map(
+        >${this.tallyEntries(column, value).map(
           ([entry, count]) =>
             html`<span class="tally-entry"
               >${column.format === 'status' ? this.#renderStatus(column, entry) : this.formatValue(column, entry)}
@@ -5091,9 +5111,9 @@ export class Table extends LitElement {
     const last = first + this.rowCount - 1
     // Rows per viewport, for PageUp/PageDown — unrelated to the `pageSize` property, which is rows per data page.
     const viewportRows = Math.max(1, Math.floor((this.viewport?.clientHeight ?? 0) / this.rowHeightPx) - 1)
-    const summary = this.#hasSummary(columns)
+    const summary = this.hasSummary(columns)
     // A spanning summary cell covers several column indices; on that row, left/right move from cell to cell.
-    const summaryCells = summary ? this.#summaryCells(columns) : []
+    const summaryCells = summary ? this.summaryCells(columns) : []
     const summaryCellAt = (index: number) => [...summaryCells].reverse().find((cell) => cell.index <= index) ?? summaryCells[0]
     // A hierarchy's own keys come first: the treegrid's ←/→ on a group or a tree row, Enter on a group.
     if (this.handleLineKey(event, columns)) return
