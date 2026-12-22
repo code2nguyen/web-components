@@ -524,3 +524,16 @@ test('a linked c2-chart-legend leaves the colour key in the chart', async ({ pag
   // The series entries moved out: the chart keeps no legend slot of its own beside the linked one.
   await expect(chart.locator('.legend > slot[name="legend"]')).toHaveCount(0)
 })
+
+test('the orders read a JSON list of keys or a keyword assigned to the property', async ({ page }) => {
+  await open(page, 'groups')
+  const chart = page.locator('c2-heatmap-chart')
+  await expect(chart).toHaveState('ready')
+  const keys = (axis: 'x' | 'y') =>
+    chart.evaluate((element, name) => [...new Set((element as unknown as HeatmapInternals).cells.map((cell) => cell[name]))], axis)
+  await chart.evaluate((element) => Object.assign(element, { xOrder: '["1Y","ON","1M"]', groupOrder: '["EM","G10"]', yOrder: '["GBPUSD","EURUSD"]' }))
+  await expect.poll(() => keys('x')).toEqual(['1Y', 'ON', '1M'])
+  await expect.poll(() => keys('y')).toEqual(['USDBRL', 'GBPUSD', 'EURUSD'])
+  await chart.evaluate((element) => Object.assign(element, { xOrder: 'tenor' }))
+  await expect.poll(() => keys('x')).toEqual(['ON', '1M', '1Y'])
+})

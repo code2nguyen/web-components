@@ -22,7 +22,7 @@ const STRUCTURED_SAMPLES = ['["a"]', '{"a":1}', '1,2']
  *
  * A framework may assign a template's string to the property rather than the attribute, and only a converter with
  * `fromProperty` (`@c2n/core/lit-helper.js`) parses it there. The manifest has the type's text but not the converter, so
- * types derived from it would promise `page-size-options={JSON.stringify(…)}` on an element that then stores the string. The
+ * types derived from it would promise `items={JSON.stringify(…)}` on an element that then stores the string. The
  * component modules load under Node, as they do for server rendering.
  */
 export async function readStringForms(packages: DiscoveredPackage[]): Promise<Map<string, StringForms>> {

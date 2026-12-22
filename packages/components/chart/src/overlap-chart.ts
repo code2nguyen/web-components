@@ -29,6 +29,7 @@ import {
   type OverlapRegion,
   type OverlapRow,
 } from './overlap-layout.js'
+import { numberFormat } from './chart-format.js'
 import './chart-series.js'
 
 export type { OverlapRegion, OverlapRow, OverlapLayoutMode } from './overlap-layout.js'
@@ -412,7 +413,7 @@ export class OverlapChart extends EchartsChartBase {
   protected override projectData(_frame: ChartFrame, _context: ChartBuildContext): unknown {
     const model = this.#computeModel()
     // A data-only change skips Lit's update, so the region table is refreshed on the data path too.
-    this.#renderAccessibleSummary()
+    if (!this.updatingEngine) this.#renderAccessibleSummary()
     if (!model) return [[], [], []]
     const sets = model.sets.map((set, index) => ({ name: set.label, value: [index] }))
     return [sets, model.drawn.map((region) => ({ name: this.regionName(region), value: [region.mask] })), sets]
@@ -582,6 +583,7 @@ export class OverlapChart extends EchartsChartBase {
 
   protected override updated(changed: Map<PropertyKey, unknown>): void {
     super.updated(changed)
+    if (this.isHoverRender(changed)) return
     this.#renderAccessibleSummary()
     const model = this.#computeModel()
     const label = model ? this.chartMsg.t('vennSummary', model.sets.map((set) => set.label).join(', ')) : this.chartMsg.t('vennDiagram')
@@ -1085,7 +1087,7 @@ export class OverlapChart extends EchartsChartBase {
   }
 
   #formatShare(share: number): string {
-    return new Intl.NumberFormat(this.intlLocale, { style: 'percent', maximumFractionDigits: 1 }).format(share)
+    return numberFormat(this.intlLocale, { style: 'percent', maximumFractionDigits: 1 }).format(share)
   }
 
   /** Click or Enter: fires `region-click` and, on a selectable chart, toggles the selection. */

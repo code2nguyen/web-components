@@ -1,7 +1,7 @@
 import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
-import { EchartsChartBase } from './echarts-chart-base.js'
+import { drawsSymbol, PointCloudChartBase } from './point-cloud-chart-base.js'
 import type { ChartEventMap } from './chart-base.js'
 import type { ChartBuildContext } from './chart-adapter.js'
 import type { EchartsFeature } from './engines/echarts-loader.js'
@@ -32,12 +32,12 @@ export interface ScatterChart {
  * @cssproperty {opacity} [--c2-chart__series__dimmed--opacity=0.25] - Opacity the other series (or slices) keep while one is highlighted.
  */
 @customElement('c2-scatter-chart')
-export class ScatterChart extends EchartsChartBase {
+export class ScatterChart extends PointCloudChartBase {
   protected override get chartKind(): ChartKindMessage {
     return 'scatterChart'
   }
 
-  protected override readonly features: readonly EchartsFeature[] = ['scatter', 'grid']
+  protected override readonly features: readonly EchartsFeature[] = ['scatter', 'custom', 'grid']
 
   /** Diameter of each point in CSS pixels. */
   @property({ type: Number, attribute: 'symbol-size' }) symbolSize = 10
@@ -45,7 +45,10 @@ export class ScatterChart extends EchartsChartBase {
   /** Shape used for points. */
   @property({ type: String }) symbol: 'circle' | 'rect' | 'roundRect' | 'triangle' | 'diamond' | 'pin' | 'arrow' = 'circle'
 
-  /** Enables ECharts' large-point rendering path. */
+  /**
+   * Draws with ECharts' large-point path, one shape for all points with a coarser hover. Rarely needed: from 2,000
+   * points on, the chart already draws them in one pass, without the entrance animation, and this opts out of it.
+   */
   @property({ type: Boolean }) large = false
 
   /** Point count at which the large rendering path takes effect. */
@@ -54,6 +57,14 @@ export class ScatterChart extends EchartsChartBase {
   constructor() {
     super()
     this.tooltip = 'item'
+  }
+
+  /**
+   * `large` asks for ECharts' own fast path, a pin or an arrow is a shape only ECharts draws,
+   * and a category axis collects its categories from every point.
+   */
+  protected override cloudAllowed(): boolean {
+    return super.cloudAllowed() && !this.large && this.xType !== 'category' && drawsSymbol(this.symbol)
   }
 
   protected override get drawsAnnotations(): boolean {

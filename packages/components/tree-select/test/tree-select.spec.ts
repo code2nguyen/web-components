@@ -429,3 +429,12 @@ test('bulk selection projects checked descendants onto parent keys', async ({ pa
   await host(page).evaluate((node) => (node as HTMLElement & { selectAll(): void }).selectAll())
   await expect(host(page)).toHaveJSProperty('value', ['eng', 'design', 'sales'])
 })
+
+test('multiple: a click takes out the only selected row', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-tree-select aria-label="Visible to" multiple ${items}></c2-tree-select>`)
+  await trigger(page).click()
+  await row(page, 'eng').click()
+  await expect(host(page)).toHaveJSProperty('value', ['eng'])
+  await row(page, 'eng').click()
+  await expect(host(page)).toHaveJSProperty('value', [])
+})

@@ -1,5 +1,5 @@
 import { LitElement, html, nothing, unsafeCSS } from 'lit'
-import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
+import { property, jsonPropertyConverter, wordListPropertyConverter } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
@@ -38,26 +38,6 @@ export interface ReactionBarEventMap {
 export interface ReactionBar {
   addEventListener: TypedAddEventListener<ReactionBar, ReactionBarEventMap>
   removeEventListener: TypedRemoveEventListener<ReactionBar, ReactionBarEventMap>
-}
-
-/** Reads `quick` from emoji separated by spaces or a JSON array, in the attribute or in a string assigned to the property. */
-const emojiListConverter = {
-  fromAttribute: (value: string | null) => parseEmojiList(value),
-  fromProperty: (value: unknown) => (typeof value === 'string' ? parseEmojiList(value) : value),
-  toAttribute: (value: string[]) => (Array.isArray(value) ? value.join(' ') : ''),
-}
-
-function parseEmojiList(value: string | null): string[] {
-  const source = (value ?? '').trim()
-  if (source.startsWith('[')) {
-    try {
-      const parsed: unknown = JSON.parse(source)
-      if (Array.isArray(parsed)) return parsed.filter((item) => typeof item === 'string')
-    } catch {
-      // Not JSON: read as separated by spaces.
-    }
-  }
-  return source.split(/\s+/).filter(Boolean)
 }
 
 const DEFAULT_QUICK = ['👍', '❤️', '😂', '🎉', '😮', '😢']
@@ -124,7 +104,7 @@ export class ReactionBar extends LitElement {
   @property({ converter: jsonPropertyConverter }) reactions: Reaction[] = []
 
   /** The reactions offered first in the popup. As an attribute, emoji separated by spaces or a JSON array. */
-  @property({ converter: emojiListConverter }) quick: string[] = DEFAULT_QUICK
+  @property({ converter: wordListPropertyConverter }) quick: string[] = DEFAULT_QUICK
 
   /** Shows the reactions without the add button, and pressing them does nothing. */
   @property({ type: Boolean, reflect: true }) readOnly = false

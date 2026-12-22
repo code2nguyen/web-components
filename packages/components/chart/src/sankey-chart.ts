@@ -13,6 +13,7 @@ import { sankeyMessages } from './messages.js'
 import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
 import type { EchartsFeature } from './engines/echarts-loader.js'
 import type { ChartFrame, ChartPointEventDetail, ChartSeriesConfig, ChartTooltipContext } from './chart-types.js'
+import { numberFormat } from './chart-format.js'
 
 /** One entry of `nodes`: what the rows cannot say about a node. Every field but `id` is optional. */
 export interface SankeyNodeConfig {
@@ -251,9 +252,8 @@ export class SankeyChart extends EchartsChartBase {
 
   /** The visible flows, one per source and target pair, in row order. */
   get flows(): SankeyLinkDetail[] {
-    return this.#computeModel()
-      .links.map((link) => this.#linkDetail(link.source, link.target))
-      .filter((link): link is SankeyLinkDetail => link !== undefined)
+    const { links } = this.#computeModel()
+    return links.map((link) => this.#linkDetail(link))
   }
 
   /** Shows or hides one node and every flow that touches it, as the legend does. The last two nodes stay on. */
@@ -279,6 +279,9 @@ export class SankeyChart extends EchartsChartBase {
     return {
       ...adapter,
       setSeriesVisibility: () => undefined,
+      // `projectData` sends the nodes with their links, and a rebuild carries both: sending the nodes again would lay
+      // the whole diagram out a second time.
+      setData: () => undefined,
       // The label room and widths are in pixels; a resize does not rebuild the options, so they are pushed here.
       resize: (width, height) => {
         adapter.resize(width, height)
@@ -379,8 +382,13 @@ export class SankeyChart extends EchartsChartBase {
     }
   }
 
+  /** Set by a rebuild until the data push that follows it, which then has nothing left to send. */
+  #rebuilt = false
+
   /** One series, so the series list is always exactly the sankey. */
   protected override buildOptions(context: ChartBuildContext): unknown {
+    this.#model = undefined
+    this.#rebuilt = true
     const options = super.buildOptions(context) as { series?: Record<string, unknown>[] }
     // The base class dims every series but the highlighted one; a sankey's highlight is a node, handled per datum.
     return { ...options, series: [{ name: 'sankey', ...this.seriesOption(0, context) }] }
@@ -390,11 +398,13 @@ export class SankeyChart extends EchartsChartBase {
   protected override projectData(_frame: ChartFrame, context: ChartBuildContext): unknown {
     // `updateData()` and a data source reach the engine through here alone, without rebuilding the options: the links
     // go with the nodes, or the engine would draw the new nodes against the old links.
-    this.#model = undefined
+    // Right after a rebuild the engine has both already.
+    if (!this.#rebuilt) this.#model = undefined
     const nodes = this.#nodes(context)
-    this.adapter?.setOptions({ series: [{ data: nodes, links: this.#links(context) }] }, 'merge')
+    if (!this.#rebuilt) this.adapter?.setOptions({ series: [{ data: nodes, links: this.#links(context) }] }, 'merge')
+    this.#rebuilt = false
     // That path also skips Lit's update, so the flow table is refreshed here too.
-    this.#renderAccessibleSummary()
+    if (!this.updatingEngine) this.#renderAccessibleSummary()
     return [nodes]
   }
 
@@ -483,6 +493,7 @@ export class SankeyChart extends EchartsChartBase {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed)
+    if (this.isHoverRender(changed)) return
     this.#renderAccessibleSummary()
     const plot = this.plotElement
     if (!plot) return
@@ -761,14 +772,13 @@ export class SankeyChart extends EchartsChartBase {
 
   #linkAt(index: number): SankeyLinkDetail | undefined {
     const flow = this.#computeModel().links[index]
-    return flow ? this.#linkDetail(flow.source, flow.target) : undefined
+    return flow ? this.#linkDetail(flow) : undefined
   }
 
-  #linkDetail(source: string, target: string): SankeyLinkDetail | undefined {
+  #linkDetail(flow: SankeyModel['links'][number]): SankeyLinkDetail {
     const model = this.#computeModel()
-    const flow = model.links.find((item) => item.source === source && item.target === target)
-    if (!flow) return undefined
-    const from = model.nodes.find((node) => node.key === source)
+    const { source, target } = flow
+    const from = this.#lookups().nodes.get(source)
     return {
       source,
       target,
@@ -793,17 +803,29 @@ export class SankeyChart extends EchartsChartBase {
   }
 
   /** The `nodes` entries and the palette slots by key, built once per model and `nodes` list rather than searched per node. */
-  #lookups(): { config: Map<string, SankeyNodeConfig>; slots: Map<string, number> } {
+  #lookups(): { config: Map<string, SankeyNodeConfig>; slots: Map<string, number>; nodes: Map<string, SankeyNodeDetail> } {
     const model = this.#computeModel()
-    if (this.#lookupCache?.model !== model || this.#lookupCache.nodes !== this.nodes) {
+    if (this.#lookupCache?.model !== model || this.#lookupCache.source !== this.nodes) {
       const config = new Map<string, SankeyNodeConfig>()
       for (const entry of this.nodes ?? []) if (entry && typeof entry === 'object' && entry.id !== undefined) config.set(String(entry.id), entry)
-      this.#lookupCache = { model, nodes: this.nodes, config, slots: new Map(model.keys.map((key, index) => [key, index])) }
+      this.#lookupCache = {
+        model,
+        source: this.nodes,
+        config,
+        slots: new Map(model.keys.map((key, index) => [key, index])),
+        nodes: new Map(model.nodes.map((node) => [node.key, node])),
+      }
     }
     return this.#lookupCache
   }
 
-  #lookupCache?: { model: SankeyModel; nodes: unknown; config: Map<string, SankeyNodeConfig>; slots: Map<string, number> }
+  #lookupCache?: {
+    model: SankeyModel
+    source: unknown
+    config: Map<string, SankeyNodeConfig>
+    slots: Map<string, number>
+    nodes: Map<string, SankeyNodeDetail>
+  }
 
   #readStyle(): { nodeWidth: number; nodeGap: number; radius: number; linkOpacity: number; hoverOpacity: number; curveness: number } {
     const style = typeof getComputedStyle === 'function' ? getComputedStyle(this) : undefined
@@ -827,7 +849,7 @@ export class SankeyChart extends EchartsChartBase {
   }
 
   #formatShare(share: number): string {
-    return new Intl.NumberFormat(this.canonicalLocale(this.msg.locale), { style: 'percent', maximumFractionDigits: 1 }).format(share)
+    return numberFormat(this.canonicalLocale(this.msg.locale), { style: 'percent', maximumFractionDigits: 1 }).format(share)
   }
 }
 

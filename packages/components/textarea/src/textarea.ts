@@ -188,7 +188,8 @@ export class Textarea extends LitElement {
 
   private syncFormState() {
     this.internals.setFormValue(this.value, this.value)
-    if (!this.input || this.effectiveDisabled) {
+    // A read-only input may have a custom error but no validation message until it becomes editable.
+    if (!this.input?.willValidate || this.effectiveDisabled) {
       this.internals.setValidity({})
       return
     }

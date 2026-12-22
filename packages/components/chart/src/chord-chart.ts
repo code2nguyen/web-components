@@ -13,6 +13,7 @@ import { chordMessages } from './messages.js'
 import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
 import type { EchartsFeature } from './engines/echarts-loader.js'
 import type { ChartFrame, ChartPointEventDetail, ChartSeriesConfig, ChartTooltipContext } from './chart-types.js'
+import { numberFormat } from './chart-format.js'
 
 /** One group (an arc on the circle), as `group-hover` and `group-click` report it and the tooltip describes it. */
 export interface ChordGroupDetail {
@@ -202,10 +203,8 @@ export class ChordChart extends EchartsChartBase {
 
   /** The visible flows, one per source and target pair, largest first. */
   get flows(): ChordRibbonDetail[] {
-    return this.#computeModel()
-      .flows.map((flow) => this.#ribbonDetail(flow.source, flow.target))
-      .filter((flow): flow is ChordRibbonDetail => flow !== undefined)
-      .sort((a, b) => b.value - a.value)
+    const { flows } = this.#computeModel()
+    return flows.map((flow) => this.#ribbonDetail(flow)).sort((a, b) => b.value - a.value)
   }
 
   /** Shows or hides one group and every flow that touches it, as the legend does. The last two groups stay on. */
@@ -228,6 +227,9 @@ export class ChordChart extends EchartsChartBase {
     return {
       ...adapter,
       setSeriesVisibility: () => undefined,
+      // `projectData` sends the nodes with their links, and a rebuild carries both: sending the nodes again would lay
+      // the whole diagram out a second time.
+      setData: () => undefined,
       // The radius is in pixels so the arc keeps its documented width; a resize does not rebuild the options, so it is pushed here.
       resize: (width, height) => {
         adapter.resize(width, height)
@@ -295,12 +297,19 @@ export class ChordChart extends EchartsChartBase {
       emphasis: { focus: 'adjacency', lineStyle: { opacity: style.hoverOpacity } },
       // The engine's own blur is how hover dims the rest; match it to the documented dimmed opacity.
       blur: { itemStyle: { opacity: theme.dimmedOpacity }, lineStyle: { opacity: theme.dimmedOpacity * style.ribbonOpacity } },
+      // Nodes and links travel together, so a rebuild needs no data push after it.
+      data: this.#nodes(context),
       links: this.#links(context),
     }
   }
 
+  /** Set by a rebuild until the data push that follows it, which then has nothing left to send. */
+  #rebuilt = false
+
   /** One series, so the series list is always exactly the chord. */
   protected override buildOptions(context: ChartBuildContext): unknown {
+    this.#model = undefined
+    this.#rebuilt = true
     const options = super.buildOptions(context) as { series?: Record<string, unknown>[] }
     // The base class dims every series but the highlighted one; a chord's highlight is a group, handled per datum.
     return { ...options, series: [{ name: 'chord', ...this.seriesOption(0, context) }] }
@@ -311,11 +320,14 @@ export class ChordChart extends EchartsChartBase {
    * fast path, which sends the data alone, so the links are pushed alongside it here.
    */
   protected override projectData(_frame: ChartFrame, context: ChartBuildContext): unknown {
-    this.#model = undefined
+    // Right after a rebuild the engine has both already.
+    if (!this.#rebuilt) this.#model = undefined
     const nodes = this.#nodes(context)
-    this.adapter?.setOptions({ series: [{ data: nodes, links: this.#links(context), startAngle: this.#computeModel().startAngle }] }, 'merge')
+    if (!this.#rebuilt)
+      this.adapter?.setOptions({ series: [{ data: nodes, links: this.#links(context), startAngle: this.#computeModel().startAngle }] }, 'merge')
+    this.#rebuilt = false
     // A data-only change skips Lit's update, so the flow table is refreshed on the data path too.
-    this.#renderAccessibleSummary()
+    if (!this.updatingEngine) this.#renderAccessibleSummary()
     return [nodes]
   }
 
@@ -333,7 +345,7 @@ export class ChordChart extends EchartsChartBase {
     const base = { index: detail.index, x: detail.index, entries: [], px: detail.px, py: detail.py }
     if (detail.dataType === 'edge') {
       const flow = this.#computeModel().flows[detail.index]
-      const ribbon = flow ? this.#ribbonDetail(flow.source, flow.target) : undefined
+      const ribbon = flow ? this.#ribbonDetail(flow) : undefined
       return ribbon ? { ...base, formattedX: this.msg.t('flowName', ribbon.source, ribbon.target), ribbon } : { ...base, formattedX: '' }
     }
     const group = this.#computeModel().groups[detail.index]
@@ -345,7 +357,7 @@ export class ChordChart extends EchartsChartBase {
     const kind = detail ? (detail.dataType === 'edge' ? 'ribbon' : 'group') : null
     const group = kind === 'group' && detail ? this.#computeModel().groups[detail.index] : undefined
     const flow = kind === 'ribbon' && detail ? this.#computeModel().flows[detail.index] : undefined
-    const ribbon = flow ? this.#ribbonDetail(flow.source, flow.target) : undefined
+    const ribbon = flow ? this.#ribbonDetail(flow) : undefined
     // Straight from an arc to a ribbon, or back, with no leave in between: the first one is left before the second is entered.
     if (previous === 'group' && kind !== 'group') this.dispatchEvent(new CustomEvent<ChordGroupDetail | null>('group-hover', { detail: null }))
     if (previous === 'ribbon' && kind !== 'ribbon') this.dispatchEvent(new CustomEvent<ChordRibbonDetail | null>('ribbon-hover', { detail: null }))
@@ -358,7 +370,7 @@ export class ChordChart extends EchartsChartBase {
   protected override handleEngineClick(detail: { index: number; seriesIndex: number; dataType?: string }): void {
     if (detail.dataType === 'edge') {
       const flow = this.#computeModel().flows[detail.index]
-      const ribbon = flow ? this.#ribbonDetail(flow.source, flow.target) : undefined
+      const ribbon = flow ? this.#ribbonDetail(flow) : undefined
       if (ribbon) this.dispatchEvent(new CustomEvent<ChordRibbonDetail>('ribbon-click', { detail: ribbon }))
       return
     }
@@ -406,6 +418,7 @@ export class ChordChart extends EchartsChartBase {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed)
+    if (this.isHoverRender(changed)) return
     this.#renderAccessibleSummary()
     const plot = this.plotElement
     if (!plot) return
@@ -583,18 +596,34 @@ export class ChordChart extends EchartsChartBase {
     return key !== null && this.#computeModel().groups.some((group) => group.key === key) ? key : null
   }
 
-  #ribbonDetail(source: string, target: string): ChordRibbonDetail | undefined {
+  #ribbonDetail(flow: ChordModel['flows'][number]): ChordRibbonDetail {
     const model = this.#computeModel()
-    const flow = model.flows.find((item) => item.source === source && item.target === target)
-    if (!flow) return undefined
-    const reverse = model.flows.find((item) => item.source === target && item.target === source)?.value ?? 0
+    const { source, target } = flow
+    const reverse = this.#lookups().values.get(target)?.get(source) ?? 0
     return { source, target, value: flow.value, reverse, share: model.total > 0 ? flow.value / model.total : 0 }
+  }
+
+  #lookupCache?: { model: ChordModel; slots: Map<string, number>; values: Map<string, Map<string, number>> }
+
+  /** The palette slots by key and the flows by source and target, built once per model rather than searched per ribbon. */
+  #lookups(): { slots: Map<string, number>; values: Map<string, Map<string, number>> } {
+    const model = this.#computeModel()
+    if (this.#lookupCache?.model !== model) {
+      const values = new Map<string, Map<string, number>>()
+      for (const flow of model.flows) {
+        const targets = values.get(flow.source)
+        if (targets) targets.set(flow.target, flow.value)
+        else values.set(flow.source, new Map([[flow.target, flow.value]]))
+      }
+      this.#lookupCache = { model, slots: new Map(model.keys.map((key, index) => [key, index])), values }
+    }
+    return this.#lookupCache
   }
 
   /** A group's colour is its palette slot in order of first appearance, so hiding or sorting never recolours it. */
   #colorOf(key: string, context?: ChartBuildContext): string {
     const palette = (context?.theme ?? this.themeController.theme).palette
-    const index = Math.max(0, this.#computeModel().keys.indexOf(key))
+    const index = this.#lookups().slots.get(key) ?? 0
     return palette[index % palette.length]
   }
 
@@ -638,7 +667,7 @@ export class ChordChart extends EchartsChartBase {
   }
 
   #formatShare(share: number): string {
-    return new Intl.NumberFormat(this.canonicalLocale(this.msg.locale), { style: 'percent', maximumFractionDigits: 1 }).format(share)
+    return numberFormat(this.canonicalLocale(this.msg.locale), { style: 'percent', maximumFractionDigits: 1 }).format(share)
   }
 }
 

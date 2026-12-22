@@ -10,7 +10,7 @@
 import type uPlot from 'uplot'
 import type { AlignedData, Options } from 'uplot'
 import { loadUplot } from './uplot-loader.js'
-import type { ChartAdapter, ChartAdapterEvents } from '../chart-adapter.js'
+import type { ChartAdapter, ChartAdapterEvents, ChartPixelBox } from '../chart-adapter.js'
 
 /**
  * How the cursor picks a series. `nearest` takes the line closest to the pointer; `band` (area charts) takes the fill
@@ -25,7 +25,13 @@ export type UplotHitMode = 'nearest' | 'band'
  */
 export type UplotPick = (self: uPlot, index: number) => number | undefined
 
-export async function createUplotAdapter(hitMode: UplotHitMode = 'nearest', pick?: UplotPick): Promise<ChartAdapter<Options, AlignedData>> {
+/** The box one datum's mark fills, in scale values, or `undefined` when it draws none. Without it a datum is a point. */
+export type UplotMark = (self: uPlot, seriesIndex: number, index: number) => { x: [number, number]; y: [number, number] } | undefined
+
+/** More than the hair of a pixel `ChartBase` widens a rectangle by, and less than twice it. */
+const EDGE = 0.015
+
+export async function createUplotAdapter(hitMode: UplotHitMode = 'nearest', pick?: UplotPick, mark?: UplotMark): Promise<ChartAdapter<Options, AlignedData>> {
   const UPlot = await loadUplot()
 
   let instance: uPlot | undefined
@@ -131,6 +137,14 @@ export async function createUplotAdapter(hitMode: UplotHitMode = 'nearest', pick
     instance.over.addEventListener('click', handleClick)
   }
 
+  /** Where uPlot put its plotting box, in our container. */
+  const origin = (self: uPlot) => ({ left: parseFloat(self.over.style.left) || 0, top: parseFloat(self.over.style.top) || 0 })
+  /** The left axis, or the right one while no series is shown on the left. */
+  const valueScale = (self: uPlot): string => {
+    const shown = self.series.slice(1).filter((series) => series.show)
+    return shown.some((series) => (series.scale ?? 'y') === 'y') ? 'y' : ((shown[0] ?? self.series[1])?.scale ?? 'y')
+  }
+
   return {
     engine: 'uplot',
 
@@ -195,6 +209,66 @@ export async function createUplotAdapter(hitMode: UplotHitMode = 'nearest', pick
           return Number.isFinite(offset) ? offset : null
         }),
       }
+    },
+
+    /** uPlot sets the scales of a chart it has just built in a microtask; ending a batch does it now. */
+    flush() {
+      instance?.batch(() => undefined)
+    },
+
+    valueAxis: () => instance && valueScale(instance),
+
+    valueAt(px, py) {
+      if (!instance) return null
+      const { left, top } = origin(instance)
+      // `ori` 1 is a horizontal bar chart, whose x scale runs down the side.
+      const [along, across] = instance.scales.x.ori === 1 ? [py - top, px - left] : [px - left, py - top]
+      const value = { x: instance.posToVal(along, 'x'), y: instance.posToVal(across, valueScale(instance)) }
+      return Number.isFinite(value.x) && Number.isFinite(value.y) ? value : null
+    },
+
+    pixelAt(x, y) {
+      if (!instance) return null
+      const { left, top } = origin(instance)
+      const along = instance.valToPos(x, 'x', false)
+      const across = instance.valToPos(y, valueScale(instance), false)
+      if (!Number.isFinite(along) || !Number.isFinite(across)) return null
+      return instance.scales.x.ori === 1 ? { x: left + across, y: top + along } : { x: left + along, y: top + across }
+    },
+
+    itemsWithin(box: ChartPixelBox) {
+      if (!instance) return []
+      const self = instance
+      const { left, top } = origin(self)
+      const turned = self.scales.x.ori === 1
+      const [low, high] = turned ? [box.top - top, box.bottom - top] : [box.left - left, box.right - left]
+      const [near, far] = turned ? [box.left - left, box.right - left] : [box.top - top, box.bottom - top]
+      const overlaps = (a: number, b: number, from: number, to: number) => {
+        const shared = Math.min(Math.max(a, b), to) - Math.max(Math.min(a, b), from)
+        // A mark with a width shares its edge with the next one, a histogram's bins always: touching it is not enough.
+        return Math.abs(a - b) > 1 ? shared > EDGE : shared >= 0
+      }
+      const found: { index: number; seriesIndex: number }[] = []
+      const xs = data[0]
+      for (let engineIndex = 1; engineIndex < self.series.length; engineIndex += 1) {
+        const series = self.series[engineIndex]
+        if (!series?.show) continue
+        const scale = series.scale ?? 'y'
+        for (let index = 0; index < xs.length; index += 1) {
+          const value = data[engineIndex]?.[index]
+          if (value === null || value === undefined || !Number.isFinite(value)) continue
+          let x: [number, number] = [xs[index], xs[index]]
+          let y: [number, number] = [value, value]
+          if (mark) {
+            const drawn = mark(self, engineIndex - 1, index)
+            if (!drawn) continue
+            ;({ x, y } = drawn)
+          }
+          if (!overlaps(self.valToPos(x[0], 'x', false), self.valToPos(x[1], 'x', false), low, high)) continue
+          if (overlaps(self.valToPos(y[0], scale, false), self.valToPos(y[1], scale, false), near, far)) found.push({ index, seriesIndex: engineIndex - 1 })
+        }
+      }
+      return found
     },
 
     destroy() {

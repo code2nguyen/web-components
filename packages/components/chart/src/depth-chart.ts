@@ -99,6 +99,11 @@ const RANGE_STEPS = [0.001, 0.0025, 0.005, 0.01, 0.02, 0.05, 0.1, 0.25]
  */
 @customElement('c2-depth-chart')
 export class DepthChart extends UplotChartBase {
+  /** Its own levels and gestures are what a pointer acts on here. */
+  protected override get selectsAreas(): boolean {
+    return false
+  }
+
   /** Describes itself: its own summary, table and keyboard model. */
   protected override get usesSharedAccessibleView(): boolean {
     return false

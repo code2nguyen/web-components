@@ -1,3 +1,4 @@
+import type { LitElement } from 'lit'
 import { test, expect, watch, accessible } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
 
@@ -260,4 +261,19 @@ test('Enter submits a form whose only text field it is, as a native input does',
   })
   await page.getByRole('textbox', { name: 'Plate' }).press('Enter')
   await expect(page.locator('form')).toHaveAttribute('data-submitted', 'true')
+})
+
+test('a server error arriving while read-only applies once editing resumes', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-mask-input readonly mask="999" value="123"></c2-mask-input>')
+  const field = page.locator('c2-mask-input')
+  await field.evaluate(async (node) => {
+    const control = node as LitElement & { setCustomValidity(message: string): void }
+    control.setCustomValidity('Refused by the server.')
+    // A read-only control used to throw here.
+    control.requestUpdate()
+    await control.updateComplete
+  })
+  await expect(field).toHaveJSProperty('validationMessage', '')
+  await field.evaluate((node) => node.removeAttribute('readonly'))
+  await expect(field).toHaveJSProperty('validationMessage', 'Refused by the server.')
 })

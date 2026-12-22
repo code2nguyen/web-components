@@ -167,7 +167,7 @@ The energy demos use a France extract from the public [Our World in Data Energy 
 
 Read `dataState` after the first update and listen for `data-state-change` on the component. `detail.state` is `loading`, `empty`, `error` or `ready`. The chart tracks its initial window request and ignores late replies from a replaced source. Use `chart-ready` to wait for the plotting engine.
 
-Use `retry()` after a failed window request. `cancelLoad()` aborts the request and stops the live feed. `refresh()` requests a new window and subscription.
+Use `retry()` after a failed window request. Until then, `data` you set replaces the error. `cancelLoad()` aborts the request and stops the live feed. `refresh()` requests a new window and subscription.
 
 `data` is an array of row objects. `x-field` names the key holding the x value (the row index is used when
 it is omitted) and `x-type` says how to read it — `linear` by default, `time` for epoch milliseconds,
