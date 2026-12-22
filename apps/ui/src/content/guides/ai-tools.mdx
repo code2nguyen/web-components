@@ -17,6 +17,8 @@ See [AI-native applications](./runtime-agents) for component compositions and an
 
 ## Integrate a block
 
+An agent can find a block directly with `search_examples({ collection: "blocks", query: "undo unsaved preferences" })`. Calling `get_pattern({ id: "notification-settings", framework: "react" })` gives it the source URL and file checksums for React.
+
 Open [Notification settings](/web-components/blocks/notification-settings/), choose your framework and set the starting preferences.
 Select **AI Prompt** to copy a prompt with a link to the selected framework’s source. Paste it into your coding agent. The prompt asks the agent to clarify your panel title, settings, defaults and save behavior before writing code. You can choose a switch, a single choice or multiple choices for each setting. If the agent cannot reach the link, provide the files from **Source**.
 It uses the app's existing theme and preferences service when available. Without a service, the example keeps changes in memory.
@@ -208,6 +210,12 @@ For an existing application, ask the agent to inspect the current token bridge a
 Use c2n to add an attachment picker to this application. Preserve its existing theme,
 check the installed c2n versions, and verify the attachment API and examples through MCP first.
 ```
+
+For a precise binding, an agent can call `get_api_contract({ tag: "c2-table", kind: "attribute", name: "row-key" })`. The structured result links the HTML attribute to the JavaScript property `rowKey`. It reports whether the API came from the installed manifest or bundled registry. If the installed manifest lacks that element, the response flags it as missing. For a full inventory, follow `nextOffset` until it is null.
+
+Add `framework` to request registration and binding examples. For instance, `get_api_contract({ tag: "c2-table", framework: "vue", kind: "event", name: "page-change" })` returns `@page-change="handleEvent"`. For React, the same event lookup shows how to attach and remove the listener through a ref.
+
+When combining components, ask the agent to call `get_composition({ tags: ["c2-table", "c2-table-column", "c2-pagination"] })`. It can see which children go where, who supplies paging state and a working example. The table accepts columns in the default slot and one optional pager in `slot="footer"`.
 
 The recommended sequence is `search_components` → `get_component` → `get_examples` → optionally `get_presets` → `get_theme` → `generate_variant`. Gallery examples provide complete usage and composition context; presets provide structured attributes and CSS values that are easier to turn directly into an application variant.
 

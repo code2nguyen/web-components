@@ -3,6 +3,8 @@
  * `scripts/build-registry.ts` from the component manifests, the docs site content and the theme package.
  */
 export interface Registry {
+  /** Older registries predate block discovery. */
+  blocks?: Record<string, BlockEntry>
   schemaVersion: 1
   /** The published packages' shared version (the root package.json's). */
   c2nVersion: string
@@ -129,7 +131,7 @@ export interface ElementEntry {
   /** Import specifier of the module defining the element, e.g. `@c2n/tabs/tab.js`. */
   modulePath: string
   description: string
-  attributes: { name: string; type: string; default?: string; description?: string }[]
+  attributes: { name: string; fieldName?: string; type: string; default?: string; description?: string }[]
   /** Public instance properties, attribute-backed or not (`rows`, `renderCell`): what a property binding may set. */
   properties?: string[]
   /**
@@ -222,4 +224,15 @@ export interface ThemeEntry {
   /** Component variable → token. */
   mapping: Record<string, string>
   darkMode: string
+}
+
+export interface BlockEntry {
+  id: string
+  title: string
+  description: string
+  category: string
+  keywords: string
+  tags: string[]
+  docsUrl: string
+  sources: Record<string, { url: string; version: string; files: { filename: string; revision: string }[] }>
 }

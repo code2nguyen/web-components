@@ -82,7 +82,7 @@ Use this file as a map of the documentation. Component pages contain installatio
 
 Exact component facts (attributes, slots, events, CSS parts, CSS variables) come from structured sources, never from memory:
 
-- **MCP server**: \`npx -y @c2n/mcp\` (stdio) exposes \`list_components\`, \`search_components\`, \`get_component\`, \`get_examples\`, \`search_examples\`, \`get_presets\`, \`get_theme\`, \`generate_variant\`, \`validate_markup\`, \`report_issue\` (drafts a component issue for the developer to submit), \`get_changes\` (what changed between two versions, for an upgrade) and \`get_workflow_guide\` over a bundled registry built from every package.
+- **MCP server**: \`npx -y @c2n/mcp\` (stdio) exposes \`list_components\`, \`search_components\`, \`get_component\`, \`get_api_contract\` (structured members by tag, kind and exact name, with optional framework bindings, installed version and pagination), \`get_composition\` (pass tags together for slot limits, references, shared state and examples), \`get_examples\`, \`search_examples\`, \`get_pattern\`, \`get_presets\`, \`get_theme\`, \`generate_variant\`, \`validate_markup\`, \`report_issue\` (drafts a component issue for the developer to submit), \`get_changes\` (what changed between two versions, for an upgrade) and \`get_workflow_guide\` over a bundled registry built from every package.
 - **Skills only**: from the project root, run \`npx -y skills add code2nguyen/web-components --skill c2n-components --skill c2n-upgrade -a <agent> -y\`, with your own agent id for \`<agent>\` (for example \`claude-code\` or \`codex\`); \`-a\` and \`-y\` keep the command from waiting for input. It installs the skills without MCP. Skip it when you use the package installer below or the Claude Code plugin (\`/plugin install c2n@c2n\`), which install the skills themselves.
 - **Skills and MCP**: \`npm install --save-dev @c2n/skill && npx @c2n/skill install\` copies the \`c2n-components\` skill (build and theme with c2n) and the \`c2n-upgrade\` skill (move the app to a newer c2n version) into a project for Claude Code, Codex, Google Antigravity or GitHub Copilot and merges the MCP server into their configuration.
 - **Manifests**: \`@c2n/components\` ships one merged \`custom-elements.json\` (\`node_modules/@c2n/components/custom-elements.json\`, also exported as \`@c2n/components/custom-elements.json\`), the same data the API pages render.
@@ -104,7 +104,7 @@ ${guideItems}
 
 ## Blocks
 
-[Editable source index](${link('/blocks/index.json')}) for the c2n-components skill. Choose the app's framework and integrate every listed file, including styles, using the setup and usage notes.
+Use \`search_examples\` with \`collection: "blocks"\` and a task, then \`get_pattern\` with the ID and framework for the source URL and SHA-256 checksums. See the [Editable source index](${link('/blocks/index.json')}) for the c2n-components skill. Choose the app's framework and integrate every listed file, including styles, using the setup and usage notes.
 
 ${blocks.map((block) => `- [${block.title}](${link('/blocks/' + block.id + '/')}) — ${block.description} ${targets.map((id) => `[${id}](${link('/blocks/' + block.id + '/' + id + '.json')})`).join(', ')}`).join('\n')}
 

@@ -15,7 +15,7 @@ import { validateMarkup } from './lib/validate.ts'
 import { installedPackage } from './installed.ts'
 import { resolveElement } from './registry.ts'
 import type { Registry } from './registry-types.ts'
-import { searchComponents, searchExamples } from './search.ts'
+import { searchBlocks, searchComponents, searchExamples } from './search.ts'
 
 /**
  * The arguments logged as written: what an agent asked for (a query, a tag, a file name, an option). Every other string
@@ -25,6 +25,8 @@ import { searchComponents, searchExamples } from './search.ts'
  */
 const VERBATIM = new Set([
   'query',
+  'collection',
+  'framework',
   'keyword',
   'label',
   'section',
@@ -62,6 +64,8 @@ export interface CallLogEntry {
   args: Record<string, unknown>
   /** search_components, search_examples, list_components with a keyword: the component ids returned, best first. */
   results?: string[]
+  /** Keep block IDs out of the component discovery scores in lab/scripts/readiness.mjs. */
+  blockResults?: string[]
   /** Tools that take a `tag`: the component it resolved to. */
   component?: string
   /** validate_markup: what it reported, as severity and rule (`error unknown-attribute`); the messages quote the code. */
@@ -97,7 +101,9 @@ export function callLogEntry(registry: Registry, tool: string, args: Record<stri
   if (tool === 'search_examples' && typeof args.query === 'string') {
     const only = typeof args.tag === 'string' ? resolveElement(registry, args.tag)?.component : undefined
     // A tag that does not resolve is answered "unknown component": no search happened, so no results are logged.
-    if (typeof args.tag !== 'string' || only)
+    if (args.collection === 'blocks') {
+      if (typeof args.tag !== 'string' || only) entry.blockResults = searchBlocks(registry, args.query, limit, only).map((hit) => hit.id)
+    } else if (typeof args.tag !== 'string' || only)
       // Components in the order of their first card: the rank is the component's place among those shown.
       entry.results = [...new Set(searchExamples(registry, args.query, limit ?? 12, only).map((hit) => hit.component.id))]
   }

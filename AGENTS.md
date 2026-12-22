@@ -42,6 +42,7 @@ pnpm run check:pr                  # CI's gates in one run, one summary table; c
 pnpm exec turbo run build --filter=@c2n/theme  # regenerate @c2n/theme (tokens.css, base.css, tokens.json, report.json) from the component manifests
 pnpm run build:tools               # after the root build: @c2n/mcp registry (packages/tools/mcp/data/registry.json) + @c2n/skill catalog/version sync
 pnpm run mcp:smoke                 # spawn the MCP server over stdio and exercise every tool
+pnpm run mcp:eval                  # after build:registry, grade 16 MCP integration tasks without calling a model
 pnpm run mcp:readiness             # AI readiness: components changed since the last run vs their last score (--full for all) → packages/tools/mcp/readiness/ (committed); skill: ai-readiness
 pnpm run mcp:inspect               # MCP Inspector against packages/tools/mcp/src/cli.ts
 pnpm run generate                  # scaffold a new component (plop)
