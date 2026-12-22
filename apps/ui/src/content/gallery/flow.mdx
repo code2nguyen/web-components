@@ -119,6 +119,59 @@ Looks for `c2-flow`. The node variables (`--c2-flow__node--*`) and the edge colo
 
 </GalleryGrid>
 
+## Architecture
+
+Groups frame the nodes that belong together, and nest. The layout keeps each group in one piece.
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Application architecture,description=A cluster and its data inside a cloud. The dashed edges are asynchronous; their light shows the traffic.
+<style>
+  .flow-architecture {
+    width: 100%;
+    --c2-flow--height: 300px;
+    --c2-flow__node--width: 132px;
+    --c2-flow__rank--gap: 44px;
+    --c2-flow__group--padding: 12px;
+    --c2-flow__marker--display: none;
+  }
+</style>
+<c2-flow client:only="lit" class="flow-architecture" aria-label="Shop architecture" groups='[{"id":"clients","label":"Clients"},{"id":"cloud","label":"Production cloud"},{"id":"services","label":"Cluster","group":"cloud","color":"light-dark(#0d9488, #5eead4)"},{"id":"data","label":"Data","group":"cloud","color":"light-dark(#b45309, #f5b04c)"}]' nodes='[{"id":"web","label":"Web app","description":"browser","group":"clients"},{"id":"app","label":"Mobile app","description":"iOS and Android","group":"clients"},{"id":"gateway","label":"API gateway","description":"public","group":"cloud"},{"id":"orders","label":"Orders","description":"3 pods","group":"services"},{"id":"catalog","label":"Catalog","description":"2 pods","group":"services"},{"id":"events","label":"order.events","description":"topic","shape":"queue","group":"data"},{"id":"db","label":"Orders DB","description":"Postgres","shape":"database","group":"data"},{"id":"mail","label":"Email provider","shape":"cloud"}]' edges='[{"source":"web","target":"gateway"},{"source":"app","target":"gateway"},{"source":"gateway","target":"orders"},{"source":"gateway","target":"catalog"},{"source":"orders","target":"events","line":"dashed","rate":4},{"source":"orders","target":"db"},{"source":"catalog","target":"db"},{"source":"events","target":"mail","line":"dashed","rate":2}]'></c2-flow>
+```
+
+```html tag=MdxCodeBlock,label=Who does what,description=Solid square frames with a tinted title row for each team. The flow runs from top to bottom.
+<style>
+  .flow-teams {
+    width: 100%;
+    --c2-flow--height: 640px;
+    --c2-flow__node--width: 170px;
+    --c2-flow__marker--display: none;
+    --c2-flow__group--border-style: solid;
+    --c2-flow__group--border-radius: 4px;
+    --c2-flow__group--background-color: light-dark(#eef4ff, #17233a);
+    --c2-flow__group--border-color: light-dark(#b9cdf5, #33496f);
+    --c2-flow__group-label--color: light-dark(#1d4fb8, #a9c5ff);
+    --c2-flow__group-label--font-size: 13px;
+  }
+</style>
+<c2-flow client:only="lit" class="flow-teams" direction="TB" aria-label="Leave request" groups='[{"id":"staff","label":"Employee"},{"id":"lead","label":"Team lead"},{"id":"hr","label":"People team"}]' nodes='[{"id":"ask","label":"Request leave","group":"staff"},{"id":"check","label":"Check cover","group":"lead"},{"id":"ok","label":"Approved?","shape":"diamond","group":"lead"},{"id":"log","label":"Log days","group":"hr"},{"id":"talk","label":"Offer other dates","group":"hr"},{"id":"tell","label":"Tell the team","group":"hr"}]' edges='[{"source":"ask","target":"check"},{"source":"check","target":"ok"},{"source":"ok","target":"talk","label":"no"},{"source":"ok","target":"log","label":"yes"},{"source":"log","target":"tell","line":"dotted"}]'></c2-flow>
+```
+
+```html tag=MdxCodeBlock,label=Node shapes,description=Every shape a node can take.
+<style>
+  .flow-shapes {
+    width: 100%;
+    --c2-flow--height: 460px;
+    --c2-flow__node--width: 170px;
+    --c2-flow__marker--display: none;
+    --c2-flow__shape--cap-size: 20px;
+  }
+</style>
+<c2-flow client:only="lit" class="flow-shapes" aria-label="Node shapes" nodes='[{"id":"rect","label":"Service","description":"rect","shape":"rect","position":{"x":0,"y":0}},{"id":"pill","label":"Start","description":"pill","shape":"pill","position":{"x":230,"y":0}},{"id":"diamond","label":"Valid?","description":"diamond","shape":"diamond","position":{"x":460,"y":0}},{"id":"circle","label":"Retry","description":"circle","shape":"circle","position":{"x":0,"y":155}},{"id":"note","label":"Remember","description":"note","shape":"note","position":{"x":230,"y":155}},{"id":"slanted","label":"Upload","description":"slanted","shape":"slanted","position":{"x":460,"y":155}},{"id":"database","label":"Orders DB","description":"database","shape":"database","position":{"x":0,"y":310}},{"id":"queue","label":"order.events","description":"queue","shape":"queue","position":{"x":230,"y":310}},{"id":"cloud","label":"Internet","description":"cloud","shape":"cloud","position":{"x":460,"y":310}}]'></c2-flow>
+```
+
+</GalleryGrid>
+
 ## Movement
 
 Messages travel along the edges as light, with `send()`, and a `rate` draws steady traffic.

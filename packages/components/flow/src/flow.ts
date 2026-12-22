@@ -11,7 +11,19 @@ import { ariaKeyShortcuts, isApplePlatform, matchesStroke, parseShortcut } from 
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import type { ContextMenuContext, ContextMenuSelectEventDetail } from '@c2n/context-menu'
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom'
-import { avoidOverlap, buildGraph, layoutGraph, mergeLayout, type Graph, type LayoutOptions } from './flow-layout.js'
+import {
+  avoidOverlap,
+  buildGraph,
+  groupRects,
+  groupTree,
+  layoutGraph,
+  layoutGroups,
+  mergeLayout,
+  type Graph,
+  type GroupSpace,
+  type GroupTree,
+  type LayoutOptions,
+} from './flow-layout.js'
 import {
   FLOW_SIDES,
   defaultSides,
@@ -57,6 +69,7 @@ import type {
   FlowPoint,
   FlowRenderContext,
   FlowRenderer,
+  FlowGroup,
   FlowRowMoveDetail,
   FlowPlaybackChangeDetail,
   FlowPlaybackReason,
@@ -124,17 +137,21 @@ const NUDGE_LARGE = 24
 const TWEEN_DURATION = 320
 const ESTIMATED_SIZE: FlowSize = { width: 200, height: 56 }
 
-const SHAPES = new Set<FlowNodeShape>(['rect', 'pill', 'diamond', 'circle', 'note', 'slanted'])
+const SHAPES = new Set<FlowNodeShape>(['rect', 'pill', 'diamond', 'circle', 'note', 'slanted', 'database', 'queue', 'cloud'])
+/** A colour from the data, unless it would end its declaration and start another one. */
+const colourOf = (value: unknown) => (typeof value === 'string' && value && !/[;{}]/.test(value) ? value : undefined)
+const LINES = new Set<unknown>(['solid', 'dashed', 'dotted'])
 
 /**
  * The outlines CSS cannot draw with a border, in a 100×100 box stretched over the node; the stroke keeps its width
- * however the box is stretched. A pill and a note are the node's own border.
+ * however the box is stretched. A pill, a note, a database and a queue are the node's own border.
  */
 const OUTLINES: Partial<Record<FlowNodeShape, unknown>> = {
   diamond: svg`<polygon points="50,0.5 99.5,50 50,99.5 0.5,50" vector-effect="non-scaling-stroke"></polygon>`,
   circle: svg`<ellipse cx="50" cy="50" rx="49.5" ry="49.5" vector-effect="non-scaling-stroke"></ellipse>`,
   // Its sides lean out past the box at the corners, so their middles, where the edges arrive, are the box's sides.
   slanted: svg`<polygon points="5,0.5 105,0.5 95,99.5 -5,99.5" vector-effect="non-scaling-stroke"></polygon>`,
+  cloud: svg`<path d="M21 99.5C8 99.5 .5 80 .5 56C.5 42 7 31 18 30C22 12 35 .5 50 .5C64 .5 75 9 80 25C92 24 99.5 38 99.5 55C99.5 80 92 99.5 79 99.5Z" vector-effect="non-scaling-stroke"></path>`,
 }
 /** Two presses this close in time (ms) and space (px) on the same thing are a double click, or a double tap. */
 const DOUBLE_TAP_TIME = 500
@@ -300,9 +317,14 @@ const isSide = (value: unknown): value is FlowSide => typeof value === 'string' 
  * status, description and `details`. The pointer can move into the card, so it can hold links and buttons.
  * `renderCard`, or a `card:<id>` slot, replaces its content; `no-card` turns it off.
  *
- * **Shapes and colours.** A node's `shape` draws it as a pill, a diamond, a circle, a folded note or a slanted
- * box instead of a rounded rectangle; `background` and `color` paint that one node, and `icon` puts an icon before its
+ * **Shapes and colours.** A node's `shape` draws it as a pill, a diamond, a circle, a folded note, a slanted
+ * box, a database, a queue or a cloud instead of a rounded rectangle; `background` and `color` paint that one node, and `icon` puts an icon before its
  * label. Edges still meet the middle of a side, which is where each shape's outline is.
+ *
+ * **Groups (architecture diagrams).** `groups` draws a labelled frame round the nodes that name it as their `group`: a
+ * network, a cluster, a team. Groups nest. The auto layout keeps the nodes of a group together, and a frame follows its
+ * nodes when the user moves them. Screen readers hear the groups with each node ("In Services, in Cloud."). A group
+ * without nodes is not drawn. `line` draws an edge `dashed` or `dotted`, such as an asynchronous call.
  *
  * **Custom nodes.** `renderNode` returns the body of each node (a Lit template, a DOM node or a string), or a
  * framework renders it into the `node:<id>` slot. Handles, dragging, edges and the card still come from the flow.
@@ -546,12 +568,24 @@ const isSide = (value: unknown): value is FlowSide => typeof value === 'string' 
  * @cssproperty {color} [--c2-flow__row__moving--background-color=rgba(2, 101, 220, 0.12)] - The row being moved, by its grip or the keyboard.
  * @cssproperty {color} [--c2-flow__row-more--color=rgb(2, 101, 220)] - The "+ N more" row of a node past its `row-limit`.
  * @cssproperty {font-size} [--c2-flow__row-more--font-size=12px]
- * @cssproperty {color} [--c2-flow__shape--border-color=#bcbcc6] - Outline of a diamond, circle or slanted node, and the fold of a note.
+ * @cssproperty {color} [--c2-flow__shape--border-color=#bcbcc6] - Outline of a diamond, circle, slanted or cloud node, and the fold of a note.
  * @cssproperty {pixel} [--c2-flow__shape--border-width=1px] - Width of that outline.
  * @cssproperty {pixel} [--c2-flow__shape__diamond--min-height=88px] - A diamond's least height, so its middle has room for the label.
  * @cssproperty {pixel} [--c2-flow__shape__circle--size=128px] - Width and height of a circle node.
  * @cssproperty {pixel} [--c2-flow__shape__note--fold-size=14px] - Size of a note's folded corner.
- * @cssproperty {color} [--c2-flow__shape__focus--color=rgba(2, 101, 220, 0.6)] - Focus ring of a diamond, circle or slanted node, drawn along its outline in place of `--c2-flow__node__focus--outline`.
+ * @cssproperty {pixel} [--c2-flow__shape--cap-size=16px] - Height of a database's lid, and width of a queue's open end.
+ * @cssproperty {pixel} [--c2-flow__shape__cloud--min-height=84px] - A cloud's least height, so its middle has room for the label.
+ * @cssproperty {color} [--c2-flow__group--background-color=rgba(24, 24, 27, 0.03)] - Fill of a group's frame; a group's own `background` or `color` replaces it.
+ * @cssproperty {color} [--c2-flow__group--border-color=#d4d4d8]
+ * @cssproperty {border-style} [--c2-flow__group--border-style=dashed]
+ * @cssproperty {pixel} [--c2-flow__group--border-width=1px]
+ * @cssproperty {border-radius} [--c2-flow__group--border-radius=12px]
+ * @cssproperty {pixel} [--c2-flow__group--padding=16px] - Space between a group's frame and its nodes, in pixels, on every side but the top.
+ * @cssproperty {pixel} [--c2-flow__group-label--height=36px] - Space above the nodes of a group, in pixels, where its label is.
+ * @cssproperty {color} [--c2-flow__group-label--color=#71717a]
+ * @cssproperty {font-size} [--c2-flow__group-label--font-size=12px]
+ * @cssproperty {font-weight} [--c2-flow__group-label--font-weight=600]
+ * @cssproperty {color} [--c2-flow__shape__focus--color=rgba(2, 101, 220, 0.6)] - Focus ring of a diamond, circle, slanted or cloud node, drawn along its outline in place of `--c2-flow__node__focus--outline`.
  * @cssproperty {pixel} [--c2-flow__shape__focus--width=2px] - How much wider than the outline that ring is.
  */
 @customElement('c2-flow')
@@ -563,6 +597,12 @@ export class Flow extends LitElement {
 
   /** The dependencies between steps. A property, or a JSON attribute. */
   @property({ converter: jsonPropertyConverter }) edges: FlowEdge[] = []
+
+  /**
+   * Frames round nodes: a network, a cluster, a team. A node, or another group, names the one it is in as its `group`,
+   * and the auto layout keeps the nodes of a group together. A property, or a JSON attribute.
+   */
+  @property({ converter: jsonPropertyConverter }) groups: FlowGroup[] = []
 
   /** Main axis of the auto layout. The user can switch it from the context menu; the choice is saved with the layout. */
   @property() direction: FlowDirection = 'LR'
@@ -685,6 +725,8 @@ export class Flow extends LitElement {
   private readonly internals = isServer ? undefined : this.attachInternals()
 
   private graph: Graph = buildGraph([], [])
+  private tree: GroupTree = groupTree([], [])
+  private groupSpace: GroupSpace = { padding: 0, header: 0 }
   private layers: string[][] = []
   private rank = new Map<string, number>()
   private positions = new Map<string, FlowPoint>()
@@ -1136,9 +1178,21 @@ export class Flow extends LitElement {
     const result = layoutGraph(this.graph, this.sizeOf, options)
     this.layers = result.layers
     this.rank = result.rank
-    this.positions = this.custom ? mergeLayout(result.positions, this.pinned, this.graph, this.edges, this.sizeOf, options) : result.positions
+    let auto = result.positions
+    let first = this.layers.flat()[0] ?? null
+    if (this.tree.ofNode.size) {
+      this.groupSpace = { padding: this.readPixels('--c2-flow__group--padding', 16), header: this.readPixels('--c2-flow__group-label--height', 36) }
+      const grouped = layoutGroups(ids, this.edges, this.tree, result, this.sizeOf, options, this.groupSpace)
+      auto = grouped.positions
+      // The first one on screen, along the axis and then across it.
+      const [main, cross] = this.direction === 'LR' ? (['x', 'y'] as const) : (['y', 'x'] as const)
+      first = [...auto].reduce((a, b) => ((b[1][main] - a[1][main] || b[1][cross] - a[1][cross]) < 0 ? b : a))[0]
+      // Which edges run back is a matter of where the groups stand.
+      this.graph = { ...this.graph, backEdges: grouped.backEdges }
+    }
+    this.positions = this.custom ? mergeLayout(auto, this.pinned, this.graph, this.edges, this.sizeOf, options) : auto
     this.layoutDirection = this.direction
-    if (this.focusId === null || !this.byId.has(this.focusId)) this.focusId = this.layers.flat()[0] ?? null
+    if (this.focusId === null || !this.byId.has(this.focusId)) this.focusId = first
     this.requestUpdate()
   }
 
@@ -1286,13 +1340,19 @@ export class Flow extends LitElement {
       x1 = Math.max(x1, p.x + size.width)
       y1 = Math.max(y1, p.y + size.height)
     }
+    const rects = this.nodeRects(positions)
+    for (const frame of groupRects(this.tree, rects, this.groupSpace).values()) {
+      x0 = Math.min(x0, frame.x)
+      y0 = Math.min(y0, frame.y)
+      x1 = Math.max(x1, frame.x + frame.width)
+      y1 = Math.max(y1, frame.y + frame.height)
+    }
     // Leave room for back edges looping below or beside the nodes.
     if (this.graph.backEdges.size) {
       if (this.direction === 'LR') y1 += 36
       else x1 += 36
     }
     // And for the edges between chosen sides, which can run out past the nodes.
-    const rects = this.nodeRects(positions)
     this.edges.forEach((edge, index) => {
       const bounds = this.sidedEdge(edge) ? this.routeOf(edge, index, positions, rects)?.bounds : undefined
       if (!bounds) return
@@ -2265,6 +2325,7 @@ export class Flow extends LitElement {
     let next: string | undefined
     if (along > 0) next = this.nearest(id, this.graph.successors.get(id) ?? [])
     else if (along < 0) next = this.nearest(id, this.graph.predecessors.get(id) ?? [])
+    else if (this.tree.ofNode.size) next = this.beside(id, across)
     else {
       const layer = [...(this.layers[this.rank.get(id) ?? 0] ?? [])]
       const axis = horizontal ? 'y' : 'x'
@@ -2282,6 +2343,26 @@ export class Flow extends LitElement {
     const axis = this.direction === 'LR' ? 'y' : 'x'
     const from = this.positions.get(id)![axis]
     return [...candidates].sort((a, b) => Math.abs(this.positions.get(a)![axis] - from) - Math.abs(this.positions.get(b)![axis] - from))[0]
+  }
+
+  /**
+   * With groups the ranks are not what is drawn: the closest node before (`way` -1) or after `id` on the cross axis,
+   * one level with it along the main axis first.
+   */
+  private beside(id: string, way: number) {
+    const [main, cross, length] = this.direction === 'LR' ? (['x', 'y', 'width'] as const) : (['y', 'x', 'height'] as const)
+    const rects = this.nodeRects()
+    const own = rects.get(id)!
+    let best: string | undefined
+    let least = Infinity
+    for (const [other, rect] of rects) {
+      const distance = (rect[cross] - own[cross]) * way
+      if (other === id || distance <= 0) continue
+      const aside = Math.max(0, rect[main] - own[main] - own[length], own[main] - rect[main] - rect[length])
+      const score = distance + aside * 4
+      if (score < least) [best, least] = [other, score]
+    }
+    return best
   }
 
   private keyZoom(event: KeyboardEvent, factor: number) {
@@ -2806,17 +2887,21 @@ export class Flow extends LitElement {
     if (changed.has('nodes') && this.rowMove) this.portsDirty = true
     if (this.selectedEdge !== null && !this.edgeByKey(this.selectedEdge)) this.selectedEdge = null
     if (this.editingEdge !== null && !this.edgeByKey(this.editingEdge)) this.editingEdge = null
+    if (changed.has('nodes') || changed.has('groups')) this.tree = groupTree(this.nodes, Array.isArray(this.groups) ? this.groups.filter(Boolean) : [])
     const ids = this.nodes.map((node) => node.id).join('\u0000')
-    const key = `${ids}\u0001${this.edges.map((edge) => `${edge.source}\u0000${edge.target}`).join('\u0001')}`
+    const key = `${ids}\u0001${this.edges.map((edge) => `${edge.source}\u0000${edge.target}`).join('\u0001')}\u0002${[...this.tree.ofNode].map(([id, path]) => [id, ...path].join('\u0000')).join('\u0001')}`
     if (this.layoutDirection !== null && this.direction !== this.layoutDirection && !changed.has('storageKey')) {
       // The direction was set from outside: a custom layout drawn for the other axis no longer applies.
       this.pinned = {}
       this.custom = false
     }
     const topologyChanged = key !== this.topologyKey
+    // Other groups round the same graph are not an edit: an automatic layout is made again for them.
+    const graphChanged = key.slice(0, key.indexOf('\u0002')) !== this.topologyKey.slice(0, this.topologyKey.indexOf('\u0002'))
     if (topologyChanged || this.direction !== this.layoutDirection || changed.has('storageKey')) {
       // In an editable flow the user is drawing: a node or edge added or removed must not move the others.
-      const edit = this.editable && this.hasUpdated && this.positions.size > 0 && this.direction === this.layoutDirection && !changed.has('storageKey')
+      const edit =
+        graphChanged && this.editable && this.hasUpdated && this.positions.size > 0 && this.direction === this.layoutDirection && !changed.has('storageKey')
       const idsChanged = ids !== this.topologyKey.slice(0, this.topologyKey.indexOf('\u0001'))
       const wasCustom = this.custom
       if (edit) this.pinCurrentLayout(applied)
@@ -3057,6 +3142,38 @@ export class Flow extends LitElement {
     return this.edges.some((edge) => this.touchesPort(edge, port)) ? port : null
   }
 
+  private groupLabel(id: string) {
+    return this.tree.groups.find((group) => group.id === id)?.label ?? ''
+  }
+
+  /** The frames of the groups, behind the edges and the nodes. Each node says which it is in, so they are not read. */
+  private renderGroups() {
+    if (!this.tree.ofNode.size) return nothing
+    const frames = groupRects(this.tree, this.nodeRects(), this.groupSpace)
+    return html`<div class="groups" aria-hidden="true">
+      ${repeat(
+        this.tree.groups.filter(({ id }) => frames.has(id)),
+        ({ id }) => id,
+        ({ id, label, icon, color, background }) => {
+          const { x, y, width, height } = frames.get(id)!
+          return html`<div
+            class=${`group${colourOf(color) ? ' is-coloured' : ''}`}
+            data-group-id=${id}
+            style=${styleMap({
+              transform: `translate(${x}px, ${y}px)`,
+              width: `${width}px`,
+              height: `${height}px`,
+              '--_group-color': colourOf(color),
+              '--_group-background': colourOf(background),
+            })}
+          >
+            <div class="group-label">${icon ? html`<span class="node-icon">${icon}</span>` : nothing}<span class="group-name">${label}</span></div>
+          </div>`
+        },
+      )}
+    </div>`
+  }
+
   private renderEdges(port: { node: string; port: string } | null) {
     const highlight = this.highlightId ?? this.selected
     const paths: unknown[] = []
@@ -3076,8 +3193,9 @@ export class Flow extends LitElement {
       const key = edgeKey(edge)
       const selected = key === this.selectedEdge
       if (!this.paths.has(key)) this.paths.set(key, route)
+      const line = LINES.has(edge.line) ? ` line--${edge.line}` : ''
       const states = `${on ? ' is-highlighted' : ''}${selected ? ' is-selected' : ''}`
-      paths.push(svg`<path class=${`edge edge--${edgeClass}${back ? ' edge--back' : ''}${states}`} d=${route.d}></path>`)
+      paths.push(svg`<path class=${`edge edge--${edgeClass}${back ? ' edge--back' : ''}${line}${states}`} d=${route.d}></path>`)
       const rate = rateOf(edge.rate)
       // A tail, then the bright head over it. An edge without a rate keeps their places in the list: the streams after it
       // would otherwise move to other elements, and restart, when its rate starts or stops.
@@ -3382,7 +3500,15 @@ export class Flow extends LitElement {
     ]
       .filter(Boolean)
       .join(' ')
-    const relations = [this.relation('after', node.id, before), this.relation('before', node.id, after), rowsText].filter(Boolean).join(' ')
+    const groups = (this.tree.ofNode.get(node.id) ?? []).map((id) => this.groupLabel(id)).reverse()
+    const relations = [
+      groups.length ? this.msg.t('inGroup', groups) : '',
+      this.relation('after', node.id, before),
+      this.relation('before', node.id, after),
+      rowsText,
+    ]
+      .filter(Boolean)
+      .join(' ')
     const context = this.context(node)
     const body = this.renderNode ? this.renderNode(context) : this.defaultNode(node)
     const connection = this.connection
@@ -3456,8 +3582,8 @@ export class Flow extends LitElement {
       aria-describedby=${relations ? `relations-${index}` : nothing}
       style=${styleMap({
         transform: `translate(${p.x}px, ${p.y}px)`,
-        '--_node-background': node.background || undefined,
-        '--_node-color': node.color || undefined,
+        '--_node-background': colourOf(node.background),
+        '--_node-color': colourOf(node.color),
       })}
       @pointerenter=${this.handleNodeEnter}
       @pointerover=${this.handleNodeOver}
@@ -3606,7 +3732,7 @@ export class Flow extends LitElement {
           @focusout=${this.handleFocusOut}
         >
           <div class="viewport" style=${`transform: translate(${this.tx}px, ${this.ty}px) scale(${this.zoom})`}>
-            ${this.renderEdges(port)}
+            ${this.renderGroups()} ${this.renderEdges(port)}
             ${repeat(
               this.nodes,
               (node) => node.id,

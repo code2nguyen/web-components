@@ -50,6 +50,8 @@ const en = {
   rowPicked: (row: string, position: number, total: number) => `${row}, ${position} of ${total}`,
   rowMoved: (row: string, position: number, total: number) => `${row} moved to ${position} of ${total}.`,
   rowMoveEnded: 'Done reordering rows.',
+  /** The groups a node is in, from the innermost out. */
+  inGroup: (groups: string[]) => `In ${groups.join(', in ')}.`,
   duration: 'Duration',
   /** How many messages one passing beam stands for. */
   messageCount: (count: number) => `×${count}`,
