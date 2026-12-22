@@ -203,7 +203,8 @@ $_divider: css.cssVar(divider--width) solid css.cssVar(divider--color);
   position: relative;
   z-index: 1;
   min-width: 0;
-  overflow: hidden;
+  // `hidden` would make this the scroll container of the sticky panel inside, which then never follows the page.
+  overflow: clip;
   box-sizing: border-box;
   background-color: css.cssVar(navigation--background-color);
   color: css.cssVar(navigation--color);
@@ -266,7 +267,7 @@ $_divider: css.cssVar(divider--width) solid css.cssVar(divider--color);
   grid-area: aside;
   position: relative;
   min-width: 0;
-  overflow: hidden;
+  overflow: clip;
   box-sizing: border-box;
   background-color: css.cssVar(aside--background-color);
   border-inline-start: $_divider;
