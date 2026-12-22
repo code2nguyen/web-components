@@ -975,7 +975,11 @@ export class Flow extends LitElement {
           animation.currentTime = Math.min(end - start, Math.max(0, time - start))
           if (paused) animation.pause()
           // Played at its end, a light would start over.
-          else if (time < end) animation.play()
+          else if (time < end) {
+            animation.play()
+            // `play()` alone starts it at the next frame, which on a busy page leaves the light behind the clock for good.
+            animation.startTime = performance.now() - (time - start) / this.usableRate()
+          }
         }
       }
     }

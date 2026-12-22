@@ -101,12 +101,18 @@ test('the light follows play, pause and the speed', async ({ page, renderScenari
   await host(page).evaluate((element: Flow) => element.play())
   await expect.poll(async () => (await light(page)).state).toBe('running')
   expect((await light(page)).rate).toBe(2)
-  // The clock and the light keep the same time.
-  const gap = await host(page).evaluate((element: Flow) => {
+  // The clock and the light keep the same time from the start: one left to begin at the next frame, however late that
+  // comes, has no start time yet and stays behind the clock.
+  const gap = await host(page).evaluate(async (element: Flow) => {
+    element.pause()
+    await element.updateComplete
+    element.play()
+    await element.updateComplete
     const [animation] = element.shadowRoot!.querySelector('.beam-head')!.getAnimations()
-    return Math.abs(element.playback.time - Number(animation.currentTime))
+    return animation.startTime === null ? null : Math.abs(element.playback.time - (performance.now() - Number(animation.startTime)) * 2)
   })
-  expect(gap).toBeLessThan(150)
+  expect(gap).not.toBeNull()
+  expect(gap).toBeLessThan(20)
   await host(page).evaluate((element: Flow) => element.pause())
   await expect.poll(async () => (await light(page)).state).toBe('paused')
   const time = await host(page).evaluate((element: Flow) => element.playback.time)
