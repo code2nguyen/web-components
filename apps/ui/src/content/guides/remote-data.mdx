@@ -1,0 +1,122 @@
+---
+title: 'Data from an API'
+description: 'Connect a table or a virtual list to a REST API with @c2n/data: paging, sorting, filters, search and exports on the server.'
+order: 26
+---
+
+import CodeBlock from '../../components/CodeBlock.astro'
+
+A [`c2-table`](/web-components/components/table/) with a `dataSource` loads its rows block by block and leaves sorting, filtering and search to the server. `restTableSource` is that `dataSource` for an HTTP API: it turns each request of the table into a `fetch`, and the answer into rows.
+
+```bash tag=CodeBlock
+npm install @c2n/data
+```
+
+```typescript tag=CodeBlock
+import { restTableSource } from '@c2n/data/rest.js'
+
+const columns = [
+  { field: 'number', header: 'Order' },
+  { field: 'placedOn', header: 'Placed on', format: 'date' as const },
+]
+table.columns = columns
+table.dataSource = restTableSource({ url: '/api/orders', columns })
+```
+
+Give it the `columns`: the table names columns by id and the server knows fields, so the connector translates one into the other. Give it all of them, hidden ones included: a filter stays on when its column is hidden, so `table.resolvedColumns`, which lists the visible ones, is not enough.
+
+## What your server receives
+
+A `GET` with these parameters. Only `start` and `count` are always there.
+
+| Parameter         | Example                                                                                         |
+| ----------------- | ----------------------------------------------------------------------------------------------- |
+| `start`, `count`  | `start=200&count=100`                                                                           |
+| `sort`            | `sort=-placedOn,customer`, with `-` for descending                                              |
+| `search`          | `search=ada paris`                                                                              |
+| `searchFields`    | `searchFields=customer,city`                                                                    |
+| `filter`, as JSON | `{"op":"and","rules":[{"field":"amount","operator":"gt","value":100,"type":"number"}]}`          |
+
+It answers `{ "rows": [...], "total": 1234 }`.
+
+`filter` holds the column filters and the advanced filter as one tree, so the server handles one format. Each rule has a `type`, which says how the values compare. A group can hold groups, and `"not": true` inverts it.
+
+A filter that would make the address longer than 2,000 characters is an error that tells you to set `method: 'POST'`. The same query is then sent as JSON.
+
+## Values and exports
+
+Two more addresses, each optional:
+
+```typescript tag=CodeBlock
+restTableSource({
+  url: '/api/orders',
+  columns,
+  filterValuesUrl: '/api/orders/values', // the list of values in a column's filter
+  exportUrl: '/api/orders/export', // every matching row, for toCSV() and getExportData()
+})
+```
+
+- **Values:** the query of the rows, plus `field`, `valueSearch` and `selected`. It answers `{ "values": [{ "value": "Paris", "count": 12 }] }`.
+- **Export:** always a `POST`, with `scope`, `fields`, `selectedKeys` and `selectionScope`. It answers `{ "rows": [...] }`.
+
+## Sign-in, tokens and errors
+
+`fetch` replaces the browser's own. It is the place for a token, a retry, or the way back to the sign-in page:
+
+```typescript tag=CodeBlock
+restTableSource({
+  url: '/api/orders',
+  columns,
+  fetch: async (url, init) => {
+    const response = await fetch(url, init)
+    if (response.status === 401) location.assign('/sign-in')
+    return response
+  },
+})
+```
+
+A request that fails rejects with a `DataSourceError`, which has the `status` and the `body`. The table shows its own translated message, never the server's text. `errorMessage` changes it.
+
+For a form, `toFormErrors` reads the messages of a validation answer, such as `{ "errors": { "email": "Already used" } }`:
+
+```typescript tag=CodeBlock
+import { toFormErrors } from '@c2n/data/rest.js'
+
+form.addEventListener('valid-submit', ({ detail }) => {
+  detail.waitUntil(
+    save(detail.values).catch((error) => {
+      throw toFormErrors(error) ?? error
+    }),
+  )
+})
+```
+
+## An API with its own format
+
+`serialize` writes the request and `parse` reads the answer:
+
+```typescript tag=CodeBlock
+restTableSource({
+  url: '/api/orders',
+  columns,
+  serialize: ({ start, count }) => ({ url: `/api/orders?offset=${start}&limit=${count}` }),
+  parse: (body) => ({ rows: body.data, total: body.meta.count }),
+})
+```
+
+Groups made by the server have no common format. Spread the source and add your own `getGroups`: `{ ...restTableSource(options), getGroups }`.
+
+## A list
+
+`restListSource` does the same for a [`c2-virtual-list`](/web-components/components/virtual-list/), and expects `{ "items": [...], "total": 1234 }`.
+
+## On the server
+
+The query comes from the browser, so anyone can write one. Before it reaches your database:
+
+- accept only the fields and operators you list;
+- limit `count`, the depth of the filter and its number of rules;
+- pass values as bound parameters, never inside the SQL text;
+- add the user's own restrictions, such as their organization, to every query.
+
+The [reference app](https://github.com/code2nguyen/web-components/tree/develop/apps/reference/admin-nextjs) does this for Postgres in `lib/table-query.ts`. You can copy the file.
