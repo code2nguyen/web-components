@@ -47,6 +47,9 @@ built-in auto layout, draggable nodes saved to `localStorage`, a hover card and 
   `edge-delete { source, target }` for an edge selected by a click or `E`. Give the new node `position` to put it
   where the user asked; in an editable flow the other nodes never move when the graph changes. `editLabel(id)`
   opens the editor from script.
+- **Architecture:** `groups` (`{ id, label, group, icon, color, background }`) draws nested frames round the nodes that name them as their
+  `group`, and the layout keeps each in one piece. Node shapes include `database`, `queue` and `cloud`; an edge's `line` is
+  `solid`, `dashed` or `dotted`.
 - **Movement:** `send({ source, target, kind, label, duration, color, data })` makes a message travel along an edge as a
   beam of light (back along it for a reply) and resolves when it arrives; `renderMessage` draws its label. A `rate` on
   an edge draws steady traffic.

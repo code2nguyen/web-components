@@ -23,7 +23,7 @@ type Attribute = string | number | boolean
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
-      'c2-flow': Omit<C2Props<Flow>, 'nodes' | 'edges' | 'recording'> & {
+      'c2-flow': Omit<C2Props<Flow>, 'nodes' | 'edges' | 'groups' | 'recording'> & {
         'edge-type'?: Attribute
         'storage-key'?: Attribute
         'no-double-click-add'?: Attribute
@@ -37,6 +37,7 @@ declare module 'react' {
         'playback-rate'?: Attribute
         nodes?: Flow['nodes'] | string
         edges?: Flow['edges'] | string
+        groups?: Flow['groups'] | string
         recording?: Flow['recording'] | string
       }
     }

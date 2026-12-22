@@ -7,6 +7,7 @@ intents:
   - 'Draw a dependency graph with automatic layout.'
   - 'Show a database schema with tables joined row to row.'
   - 'Show events, requests and messages moving through a system, such as a data pipeline or an application architecture.'
+  - 'Draw an application architecture with services, databases and queues grouped by network, cluster or team.'
   - 'Let users pan the canvas and drag nodes around.'
 ---
 
@@ -262,6 +263,34 @@ For steady traffic, give each edge a `rate`, in any unit: a stream of light flow
 To replay a run instead of sending messages one by one, give the flow a `recording` and a [`c2-flow-player`](/web-components/components/flow-player/): it plays, pauses, steps and seeks, and the nodes take their state from the run.
 
 With reduced motion, a message lights its whole edge and the stream stands still; arrivals keep their timing. Messages pass too quickly to be read out or reached with the keyboard, so list the ones that matter next to the flow, for example in a `c2-log-viewer`, and put a rate's figure in the edge's `label`, which screen readers hear.
+
+## Groups and architecture diagrams
+
+`groups` draws a labelled frame round the nodes that name it as their `group`: a network, a cluster, a team. A group can be in another one the same way. The auto layout places each group in one piece, and a frame follows its nodes when the user moves them. A group without nodes is not drawn, and a `group` that is not in the list is ignored.
+
+```ts tag=CodeBlock
+flow.groups = [
+  { id: 'cloud', label: 'Production cloud' },
+  { id: 'cluster', label: 'Cluster', group: 'cloud', color: '#0d9488' },
+]
+flow.nodes = [
+  { id: 'web', label: 'Web app' },
+  { id: 'orders', label: 'Orders', group: 'cluster' },
+  { id: 'events', label: 'order.events', shape: 'queue', group: 'cloud' },
+  { id: 'db', label: 'Orders DB', shape: 'database', group: 'cloud' },
+  { id: 'mail', label: 'Email provider', shape: 'cloud' },
+]
+flow.edges = [
+  { source: 'web', target: 'orders' },
+  { source: 'orders', target: 'db' },
+  { source: 'orders', target: 'events', line: 'dashed' },
+  { source: 'events', target: 'mail', line: 'dashed' },
+]
+```
+
+A node's `shape` can be a `database`, a `queue` (also a topic or a stream) or a `cloud`, besides the shapes of a flowchart. An edge's `line` draws it `solid`, `dashed` or `dotted`: say in the text what a dashed line means, since a screen reader does not hear it. A group's `color` paints its line, its label and a light wash of its fill; the variables that start with `--c2-flow__group` set the look of all of them.
+
+Screen readers hear the groups with each node: "In Cluster, in Production cloud." In an `editable` flow the groups are shown but not edited: the application changes `groups` and the `group` of its nodes. Nodes the user has moved stay where they are then; `resetLayout()` lays out the new groups.
 
 ## Sides
 
