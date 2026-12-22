@@ -6,7 +6,7 @@ import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/
 import { getFieldValue } from '@c2n/core/data-helper.js'
 import bubbleStyles from './bubble-chart.scss?inline'
 import { ChartBase, type ChartEventMap } from './chart-base.js'
-import { EchartsChartBase } from './echarts-chart-base.js'
+import { PointCloudChartBase } from './point-cloud-chart-base.js'
 import type { ChartBuildContext } from './chart-adapter.js'
 import type { EchartsFeature } from './engines/echarts-loader.js'
 import { columnValue, type NormalizeContext } from './chart-data.js'
@@ -161,14 +161,14 @@ function roundNicely(value: number): number {
  * @cssproperty {opacity} [--c2-chart__series__dimmed--opacity=0.25] - Opacity the other series (or slices) keep while one is highlighted.
  */
 @customElement('c2-bubble-chart')
-export class BubbleChart extends EchartsChartBase {
+export class BubbleChart extends PointCloudChartBase {
   protected override get chartKind(): ChartKindMessage {
     return 'bubbleChart'
   }
 
   static override styles: CSSResultGroup = [ChartBase.styles, unsafeCSS(bubbleStyles)]
 
-  protected override readonly features: readonly EchartsFeature[] = ['scatter', 'grid']
+  protected override readonly features: readonly EchartsFeature[] = ['scatter', 'custom', 'grid']
 
   /** Row field holding the y value. Required with `series-field`; otherwise the shortcut for a single series. */
   @property({ type: String, attribute: 'y-field' }) yField = ''
@@ -266,6 +266,11 @@ export class BubbleChart extends EchartsChartBase {
     return super.inferredSeries().filter((series) => series.field !== this.sizeField)
   }
 
+  /** In long format a row is one point, of the one series it names. */
+  protected override pointCount(frame: ChartFrame): number {
+    return this.seriesField ? frame.length : super.pointCount(frame)
+  }
+
   protected override validationError(): string {
     return this.seriesField && !this.yField ? 'series-field needs a y-field to read the values from.' : ''
   }
@@ -286,7 +291,7 @@ export class BubbleChart extends EchartsChartBase {
    * One `[x, y, size, row, diameter]` list per series, largest first. Points a log axis cannot place, and rows
    * that are gaps for the series, are left out; `#rows` maps each draw index back to its frame row.
    */
-  protected override projectData(frame: ChartFrame): BubblePoint[][] {
+  protected override projectPoints(frame: ChartFrame): BubblePoint[][] {
     const sizes = this.sizeField ? frame.extras?.[this.sizeField] : undefined
     let largest = 0
     if (sizes) {
