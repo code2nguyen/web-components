@@ -34,6 +34,10 @@ async function contract(connection: Client, args: Record<string, unknown>) {
   return parsed
 }
 async function checkInteractionContracts(connection: Client) {
+  const subtotal = await contract(connection, { tag: 'c2-group-table', kind: 'property', name: 'subtotalLabel' })
+  assert(subtotal.members[0]?.attribute === 'subtotal-label', 'Group reports expose the subtotal template')
+  const print = await contract(connection, { tag: 'c2-group-table', kind: 'method', name: 'printReport' })
+  assert(print.members[0]?.type.includes('Promise<void>'), 'Remote reports prepare rows asynchronously before printing')
   const prompt = await contract(connection, { tag: 'c2-confirm-dialog', kind: 'method', name: 'prompt' })
   assert(prompt.members[0]?.type === '<T = string>(options?: PromptOptions<T>) => Promise<T | null>', 'Prompt preserves its generic and default type')
   const styles = await contract(connection, { tag: 'c2-spreadsheet', kind: 'property', name: 'styles' })
