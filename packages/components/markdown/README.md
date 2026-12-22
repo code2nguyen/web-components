@@ -3,8 +3,10 @@
 `c2-markdown` ships in the single `@c2n/components` package.
 
 ```bash
-npm install @c2n/components
+npm install @c2n/components marked
 ```
+
+Add `shiki` for highlighted code, `temml` for math and `mermaid` for diagrams. Bundlers that resolve dynamic imports at build time may require all three.
 
 ```js
 import '@c2n/components/markdown'
