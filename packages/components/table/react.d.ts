@@ -52,6 +52,8 @@ declare module 'react' {
         'row-totals'?: Attribute
         'group-by'?: Attribute
         'group-display'?: Attribute
+        'subtotal-label'?: Attribute
+        'hide-grand-total'?: Attribute
         'expanded-groups'?: Attribute
         'groups-collapsed'?: Attribute
         'empty-group-label'?: Attribute
@@ -127,6 +129,8 @@ declare module 'react' {
         'time-format'?: Attribute
         'group-by'?: Attribute
         'group-display'?: Attribute
+        'subtotal-label'?: Attribute
+        'hide-grand-total'?: Attribute
         'expanded-groups'?: Attribute
         'groups-collapsed'?: Attribute
         'empty-group-label'?: Attribute
@@ -198,6 +202,8 @@ declare module 'react' {
       > & {
         'group-by'?: Attribute
         'group-display'?: Attribute
+        'subtotal-label'?: Attribute
+        'hide-grand-total'?: Attribute
         'expanded-groups'?: Attribute
         'groups-collapsed'?: Attribute
         'empty-group-label'?: Attribute

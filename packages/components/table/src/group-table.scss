@@ -101,3 +101,51 @@
 .row--group-echo {
   box-shadow: css.cssVar(group-row__echo--box-shadow);
 }
+
+.row--subtotal {
+  cursor: default;
+}
+.print-report {
+  display: none;
+}
+
+@media print {
+  :host(:state(printing-report)) {
+    display: block;
+    height: auto !important;
+    max-height: none;
+    overflow: visible;
+  }
+  :host(:state(printing-report)) > :not(.print-report) {
+    display: none;
+  }
+  .print-report {
+    display: block;
+  }
+  .print-report table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .print-report thead {
+    display: table-header-group;
+  }
+  .print-report tbody,
+  .print-report tr {
+    break-inside: avoid;
+  }
+  .print-report th,
+  .print-report td {
+    text-align: start;
+    padding: 0.4em;
+  }
+  .print-report .caption {
+    break-after: avoid;
+    background: css.cssVar(group-band--background);
+  }
+  .print-report .subtotal,
+  .print-report .total {
+    break-before: avoid;
+    font-weight: css.cssVar(group-row--font-weight);
+    background: css.cssVar(group-row--background);
+  }
+}

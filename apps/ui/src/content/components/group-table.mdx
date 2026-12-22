@@ -7,6 +7,7 @@ tag: 'c2-group-table'
 apiTags: ['c2-group-table', 'c2-table-column']
 intents:
   - 'Group table rows by a field with collapsible sections and subtotals.'
+  - 'Print a grouped sales report or invoice with subtotal rows below the details and a grand total.'
   - 'Show per-group totals or averages above each set of rows.'
   - 'Select all rows of a group with one checkbox.'
   - 'Keep the current group''s heading visible while scrolling a long table.'
@@ -109,6 +110,32 @@ into `expandedGroups`, so it can be stored and handed back. `group-toggle` repor
 `collapseGroup(key)`, `expandAll()` and `collapseAll()` do it from script, and `getGroups()` lists every group with
 its rows and aggregates. A group's checkbox selects the rows under it (the selection still holds row keys only),
 and ←/→ on a group's first cell close, open and climb the tree.
+
+### Printable reports
+
+Set `group-display="report"` to show a caption above the records and an aligned subtotal below them. With nested
+groups, the inner subtotal appears first. Collapsing a group keeps its own subtotal visible. Use a descriptive
+column for the label (the first visible column or one marked `group-column`) and put `summary` on the numeric
+columns. The localized `subtotal-label` template accepts `{value}` and `{count}`. Set `hide-grand-total` to omit
+the final summary without affecting group subtotals.
+
+```html tag=CodeBlock
+<c2-group-table group-display="report" group-by="region,status" subtotal-label="{value} · {count} orders"
+  rows='[{"region":"West","status":"Paid","customer":"Acme","amount":450},{"region":"West","status":"Due","customer":"Birch","amount":200}]'>
+  <c2-table-column field="customer" summary-label="Grand total" summary-span="2"></c2-table-column>
+  <c2-table-column field="status"></c2-table-column>
+  <c2-table-column field="amount" align="end" format="currency" summary="sum"></c2-table-column>
+</c2-group-table>
+```
+
+The default filtered `getExportData()`, `toCSV()` and `toTSV()` include captions, all filtered records and subtotals,
+even for collapsed groups. Page and selection exports contain records only. A page-scoped summary is omitted
+from full reports. Use the default `summary-scope="all"` for a grand total.
+
+Local reports respond to the browser's print command. They print all filtered records across pages with repeating
+column headers. For remote reports, wait for group metadata and call `await table.printReport()` from a print action.
+Provide `dataSource.exportRows` for unloaded rows in the same order as `getRows`, and return the grand total in
+`getGroups().summary`. The browser's native print event cannot wait for an asynchronous fetch.
 
 ### Grouping controls
 
