@@ -34,6 +34,13 @@ async function contract(connection: Client, args: Record<string, unknown>) {
   return parsed
 }
 async function checkInteractionContracts(connection: Client) {
+  const viewer = await contract(connection, { tag: 'c2-code-viewer', framework: 'react', limit: 1 })
+  assert(viewer.installation?.npm === 'npm install @c2n/components shiki', 'Code viewer requires Shiki')
+  assert(viewer.integration?.typeImport === "import type {} from '@c2n/components/react/code-viewer'", 'Scoped JSX declarations')
+  const map = await contract(connection, { tag: 'c2-map-chart', limit: 1 })
+  assert(map.installation?.required['d3-geo'] && map.installation.lazy.echarts && map.installation.types['@types/geojson'], 'Map entry peer categories')
+  const line = await contract(connection, { tag: 'c2-line-chart', limit: 1 })
+  assert(line.installation?.lazy.uplot && !line.installation.required['d3-geo'], 'Line chart must not require map dependencies')
   const prompt = await contract(connection, { tag: 'c2-confirm-dialog', kind: 'method', name: 'prompt' })
   assert(prompt.members[0]?.type === '<T = string>(options?: PromptOptions<T>) => Promise<T | null>', 'Prompt preserves its generic and default type')
   const styles = await contract(connection, { tag: 'c2-spreadsheet', kind: 'property', name: 'styles' })
@@ -355,7 +362,7 @@ try {
   assert(olderGuide.includes('Missing from the installed manifest'), 'Warn about missing composition participants')
   const absent = await contract(olderClient, { tag: 'c2-chat-input', framework: 'react' })
   assert(
-    absent.source === 'missing' && absent.installedVersion === '0.1.0' && absent.total === 0 && !absent.integration,
+    absent.source === 'missing' && absent.installedVersion === '0.1.0' && absent.total === 0 && !absent.integration && !absent.installation,
     'Missing installed tags must not borrow registry APIs',
   )
   await olderClient.close()

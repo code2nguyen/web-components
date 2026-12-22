@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "@c2n/components": "workspace:*",
-    "@c2n/feather-icons": "workspace:*"
+    "@c2n/feather-icons": "workspace:*",
+    "shiki": "4.4.3"
   },
   "devDependencies": {
     "@c2n/config": "workspace:*",

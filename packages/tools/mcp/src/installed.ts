@@ -4,13 +4,17 @@
  * for an installed component matches the installed version.
  */
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { entryPeers } from './installation.ts'
 import { dirname, join } from 'node:path'
 import type { ComponentEntry, ElementEntry, Registry, ScriptMember } from './registry-types.ts'
 
 /** The published component package: bundles every component package and exposes each one as `@c2n/components/<name>`. */
 export const UMBRELLA = '@c2n/components'
 
-export type InstalledElement = Pick<ElementEntry, 'className' | 'attributes' | 'slots' | 'events' | 'cssParts' | 'cssProperties' | 'properties' | 'scriptApi'>
+export type InstalledElement = Pick<
+  ElementEntry,
+  'className' | 'attributes' | 'slots' | 'events' | 'cssParts' | 'cssProperties' | 'properties' | 'scriptApi' | 'peers'
+>
 
 export interface InstalledInfo {
   version: string
@@ -62,6 +66,7 @@ interface ManifestIndex {
 const NONE: ReadonlySet<string> = new Set()
 
 interface ManifestJson {
+  installations?: Record<string, unknown>
   modules?: {
     path?: string
     declarations?: {
@@ -175,7 +180,9 @@ function manifestIndex(path: string): ManifestIndex | null {
           owned.add(decl.tagName)
         }
         declared.set(decl.tagName, { path: modulePath, description: decl.description ?? '', ...(decl.importPath && { importPath: decl.importPath }) })
+        const peers = decl.importPath && manifest.installations ? entryPeers.safeParse(manifest.installations[decl.importPath]).data : undefined
         elements.set(decl.tagName, {
+          ...(peers && { peers }),
           className: decl.name ?? '',
           properties: publicProperties(decl.members),
           scriptApi: scriptApi(decl.members, decl.attributes),
@@ -318,6 +325,10 @@ function findPackageJson(from: string, name: string): string | undefined {
     if (existsSync(candidate)) return candidate
     if (dirname(dir) === dir) return undefined
   }
+}
+
+export function missingPeers(required: Record<string, string>): string[] {
+  return Object.keys(required).filter((name) => !findPackageJson(projectRoot(), name))
 }
 
 /** The installed `@c2n/components`, when it bundles `name`: it has an entry `./<name>` in its exports. */
