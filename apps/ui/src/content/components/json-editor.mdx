@@ -1,0 +1,88 @@
+---
+title: 'JSON Editor'
+description: 'Edit JSON with a schema-generated form and a synchronized source code editor, with validation in both views.'
+category: 'Editors & viewers'
+keywords: ['JSON editor', 'JSON source', 'schema editor', 'JSON configuration']
+intents:
+  - 'Switch between a schema-driven form and raw JSON without losing edits.'
+  - 'Edit and format a JSON document with syntax feedback.'
+  - 'Let users edit configuration as fields or code and validate it before saving.'
+---
+
+import UsageBlock from '../../components/UsageBlock.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import { JsonEditor } from '@c2n/components/json-editor'
+
+Supply an object schema to start in **Form**. The editor uses [JSON Form](/web-components/components/json-form/) for fields, grids and editable tables.
+Switch to **Code** to edit the full document with [Code Editor](/web-components/components/code-editor/).
+Without a schema, Code accepts any JSON value. CodeMirror is optional. A plain text area works without it.
+
+## Import
+
+```typescript tag=CodeBlock
+import '@c2n/components/json-editor'
+```
+
+## Usage
+
+```html tag=UsageBlock,package=@c2n/json-editor
+<div data-label="Default">
+<c2-json-editor
+  schema='{"type":"object","required":["desk"],"properties":{"desk":{"type":"string"},"size":{"type":"integer","minimum":1}}}'
+  value='{"desk":"Treasury","size":25}'
+></c2-json-editor>
+</div>
+<div data-label="Start in Code">
+  <c2-json-editor mode="code" name="config" label="Order settings"
+    schema='{"type":"object","properties":{"limit":{"type":"integer","minimum":1}}}'
+    value='{"limit":25}'
+  ></c2-json-editor>
+</div>
+<div data-label="Review">
+  <c2-json-editor readonly label="Saved ticket"
+    schema='{"type":"object","properties":{"reference":{"type":"string"}}}'
+    value='{"reference":"A-20481"}'
+  ></c2-json-editor>
+</div>
+<div data-label="Code only">
+<c2-json-editor value='[{"id":1,"active":true},{"id":2,"active":false}]'></c2-json-editor>
+</div>
+```
+
+## Reading edits
+
+Use `value` for the latest parsed document. In HTML, the `value` attribute accepts serialized JSON.
+In JavaScript, assign the object itself. Assigning a string to the property sets a JSON string.
+
+Use `text` for an exact draft, including whitespace and incomplete JSON. A parse error keeps the previous
+`value` available, so check validity before saving. To restore a draft, assign it to `text`.
+
+```typescript tag=CodeBlock
+const editor = document.querySelector('c2-json-editor')!
+const saved = sessionStorage.getItem('settings-draft')
+if (saved !== null) editor.text = saved
+
+editor.addEventListener('input', () => {
+  sessionStorage.setItem('settings-draft', editor.text)
+})
+```
+
+The editor emits `input` for each edit and `change` on commit. Switching views emits `mode-change`
+with `event.detail.mode` set to `form` or `code`. Switching views alone leaves the data unchanged.
+
+## Choosing a view
+
+Set `mode="code"` to start in Code with a schema. Use `ui-schema` to choose which fields appear in Form.
+Other properties stay in the document. For a compact source editor, use `hide-line-numbers` and set
+`placeholder` to a short hint. Use `readonly` for inspection or `disabled` to exclude the editor from submission.
+
+## Validation and submission
+
+Set `name` to submit the parsed document as JSON with a native form. Malformed JSON blocks submission
+and disables Form until the syntax is fixed. With an object schema, a parsed object missing required fields
+can still open in Form. Use `checkValidity()` to check silently or `reportValidity()` to show field errors.
+The `errors` array includes JSON pointers and validation rules. Call `reset()` to restore the last document
+supplied by the application.
+
+Try the [Trade, LF, Table and Chart examples](/web-components/components/json-editor/gallery#broker-chatroom)
+or [edit a message in Broker Chatroom](/web-components/blocks/broker-chatroom/).

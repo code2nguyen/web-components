@@ -29,6 +29,7 @@
         "c2-duration-input": true,
         "c2-inline-edit": true,
         "c2-input-matrix": true,
+        "c2-json-editor": true,
         "c2-json-form": true,
         "c2-keypad": true,
         "c2-map-chart": true,

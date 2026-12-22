@@ -21,6 +21,8 @@ a checkbox, a radio group (five options or fewer) or a select, a date or time in
 checkbox group for a list of choices, a card for an object and a repeatable group for a list of objects. Labels come from
 `title`, hints from `description`, the required marker from `required`.
 
+To let users switch between these fields and the JSON source, use [JSON Editor](/web-components/components/json-editor/) with the same schema and layout.
+
 How the form is laid out is decided in three layers, each optional:
 
 - **Nothing**: one field per property, in schema order.
@@ -53,6 +55,9 @@ import '@c2n/components/json-form'
   .json-form-demo {
     width: min(560px, 100%);
   }
+  .json-form-trade {
+    width: 100%;
+  }
   .json-form-names {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -74,6 +79,22 @@ import '@c2n/components/json-form'
     ui-schema='{"type":"VerticalLayout","elements":[{"type":"GridLayout","elements":[{"type":"Control","scope":"#/properties/firstName"},{"type":"Control","scope":"#/properties/lastName"}]},{"type":"Control","scope":"#/properties/sameAsShipping"},{"type":"Group","label":"Billing address","rule":{"effect":"HIDE","condition":{"scope":"#/properties/sameAsShipping","schema":{"const":true}}},"elements":[{"type":"HorizontalLayout","elements":[{"type":"Control","scope":"#/properties/billing/properties/street"},{"type":"Control","scope":"#/properties/billing/properties/city"}]}]}]}'
   ></c2-json-form>
 </div>
+<div data-label="Compact trade">
+  <c2-json-form
+    class="c2-json-form-compact json-form-trade"
+    schema='{"type":"object","required":["type","title","size","level","desk","time","status","reference"],"properties":{"type":{"const":"trade"},"title":{"type":"string","minLength":1},"size":{"type":"string","minLength":1},"level":{"type":"string","minLength":1},"desk":{"type":"string","enum":["Treasury","Trading"]},"time":{"type":"string","format":"time"},"status":{"type":"string","enum":["In OMS","Confirmed","Settled"]},"reference":{"type":"string","minLength":1}}}'
+    value='{"type":"trade","title":"ACOSS · EUR 5M","size":"25m","level":"3.08%","time":"14:54","desk":"Treasury","status":"In OMS","reference":"A-20481"}'
+    ui-schema='{"type":"GridLayout","options":{"columns":{"small":1,"medium":2,"large":4}},"elements":[{"type":"Control","scope":"title","options":{"span":{"medium":2,"large":2}}},{"type":"Control","scope":"size"},{"type":"Control","scope":"level"},{"type":"Control","scope":"desk","options":{"widget":"select"}},{"type":"Control","scope":"time"},{"type":"Control","scope":"status","options":{"widget":"select"}},{"type":"Control","scope":"reference"}]}'
+  ></c2-json-form>
+</div>
+<div data-label="Inspect a saved document">
+  <c2-json-form
+    no-defaults
+    readonly
+    schema='{"type":"object","properties":{"desk":{"type":"string"},"reference":{"type":"string","default":"New ticket"}}}'
+    value='{"desk":"Treasury"}'
+  ></c2-json-form>
+</div>
 <div data-label="Your own markup">
   <c2-json-form
     class="json-form-demo"
@@ -87,3 +108,76 @@ import '@c2n/components/json-form'
   </c2-json-form>
 </div>
 ```
+
+Use `no-defaults` when loading a saved document to preserve missing fields. In the inspection example,
+the reference stays empty even though its schema has a default. New rows still use their item defaults.
+
+## Responsive forms
+
+A numeric `options.columns` keeps the original layout, stacking below 480px. For a responsive `GridLayout`, set
+`columns` to an object. Each grid measures its own width, so a nested grid or a sidebar can use a narrower layout
+than the page. A child’s `options.span` accepts the same size names or a fixed number. Spans fit within the available
+columns. Missing sizes inherit from the previous size, starting at one.
+
+```json tag=CodeBlock
+{
+  "type": "GridLayout",
+  "options": {
+    "columns": { "small": 1, "medium": 2, "large": 4 },
+    "breakpoints": { "medium": 400, "large": 640 },
+    "minColumnWidth": 140
+  },
+  "elements": [
+    { "type": "Control", "scope": "title", "options": { "span": { "medium": 2 } } },
+    { "type": "Control", "scope": "size" },
+    { "type": "Control", "scope": "level" }
+  ]
+}
+```
+
+The example shows the default breakpoints in pixels. The optional `minColumnWidth` reduces the column count when
+the tracks and their gaps would exceed the available width. Use `options.part` to name a layout and set
+`align-items` on its part to align fields at the start, center or end of a row.
+
+## Compact styling
+
+Add the CSS class `c2-json-form-compact` to the form. It sets an 8px row gap, 12px column gap, 12px labels and
+a 4px gap below each label. Single-line controls use a 32px minimum height, increasing to 44px for a coarse
+primary pointer. Hints and validation errors retain their own space. Nested fields inherit the preset.
+
+Override individual variables on the form or a field part. For example, to put a label beside its control when
+there is room, set `--c2-form-field--direction` to `row`. The label wraps above the control in narrow spaces.
+
+```css tag=CodeBlock
+c2-json-form.c2-json-form-compact {
+  --c2-json-form__grid--column-gap: 16px;
+}
+c2-json-form::part(field-reference) {
+  --c2-form-field__label--font-size: 14px;
+}
+```
+
+See the [Trade and LF examples](/web-components/components/json-form/gallery#broker-chatroom) for complete message forms.
+
+## Editable arrays
+
+Use `options.arrayLayout: "table"` to edit an array of flat objects or fixed-length tuples in a `c2-table`.
+Column labels come from property or cell titles. Each cell uses the form's control and validation for its schema.
+Tab follows the controls. Enter and Shift+Enter move forward and back between text and number fields.
+Below 520px the rows stack into cards with visible labels.
+
+Use **Add row** and the row menu to duplicate, move or remove entries. Drag a handle to reorder on wide screens.
+When the outer array is also a fixed tuple, each row title identifies a series and the order stays fixed.
+Nested objects, incompatible columns and explicit `options.detail` layouts keep their regular form layout.
+Table mode renders all rows to keep edits and errors available, so use it for form-sized datasets.
+
+Set `options.arrayLayout` to `"rows"` on an array control to add Duplicate, Move up and Move down alongside Add and Remove.
+Row actions respect `minItems`, `maxItems` and read-only state. Removing the last row leaves an empty array.
+For object rows, use `options.detail` to lay out the fields in each row with a responsive `GridLayout`.
+
+For rows like `["Mon", 14, 9]`, define one schema per cell in `items.prefixItems`. Give each cell a `title`
+and a type. Set the row's `minItems` and `maxItems` to the number of cells to keep the columns fixed.
+Use a row `default` such as `["", 0, 0]` for new rows. The form generates a responsive grid and preserves the
+array shape. A custom detail layout can address the second cell with `#/prefixItems/1`.
+
+See the [Table and Chart examples](/web-components/components/json-form/gallery#editable-arrays) to compare editable rows with fixed series.

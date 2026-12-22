@@ -25,6 +25,8 @@ import '@c2n/tag-input'
 import '@c2n/text-field'
 import '@c2n/textarea'
 import '@c2n/time-input'
+import { fixedLength, renderTable, tableLayout } from './array-table'
+import { responsiveGrid, sizes } from './responsive-grid'
 import { applyDefaults, deref, schemaType } from './schema'
 import {
   and,
@@ -108,8 +110,12 @@ function field(ctx: JsonFormRenderContext, control: TemplateResult, selfLabelled
 }
 
 function spanStyle(element: UiElement): Record<string, string> {
-  const span = Number(element.options?.span)
-  return span > 0 ? { 'grid-column': `span ${span}` } : {}
+  const span = element.options?.span
+  if (span && typeof span === 'object') {
+    const { small, medium, large } = sizes(span)
+    return { '--_small': String(small), '--_medium': String(medium), '--_large': String(large) }
+  }
+  return Number(span) > 0 ? { 'grid-column': `span min(${Number(span)}, var(--_tracks, ${Number(span)}))` } : {}
 }
 
 const placeholder = (ctx: JsonFormRenderContext) => ifDefined(ctx.options.placeholder as string | undefined)
@@ -371,7 +377,7 @@ const radio: JsonFormRenderer = {
   },
 }
 
-const itemsHaveChoices = (s: JsonSchema) => !!s.items && hasChoices(s.items)
+const itemsHaveChoices = (s: JsonSchema) => !s.prefixItems?.length && !!s.items && hasChoices(s.items)
 
 const checkboxes: JsonFormRenderer = {
   name: 'checkboxes',
@@ -408,7 +414,7 @@ const tags: JsonFormRenderer = {
     and(
       isControl,
       schemaTypeIs('array'),
-      schemaMatches((s) => schemaType(s.items) === 'string' && !itemsHaveChoices(s)),
+      schemaMatches((s) => !s.prefixItems?.length && schemaType(s.items) === 'string' && !itemsHaveChoices(s)),
     ),
   ),
   render(ctx) {
@@ -438,7 +444,7 @@ function groupError(message: string) {
   return message ? html`<div class="group-error" part="group-error">${message}</div>` : nothing
 }
 
-function group(ctx: JsonFormRenderContext, label: string, body: unknown) {
+function group(ctx: JsonFormRenderContext, label: string, body: unknown, action?: TemplateResult) {
   const labelId = `${ctx.id}-label`
   if (ctx.options.collapsible) {
     return html`<c2-details
@@ -447,7 +453,7 @@ function group(ctx: JsonFormRenderContext, label: string, body: unknown) {
       style=${styleMap(spanStyle(ctx.element))}
       label=${label}
       .expanded=${ctx.options.expanded !== false}
-      ><div class="layout vertical">${body}</div></c2-details
+      ><div class="layout vertical">${action}${body}</div></c2-details
     >`
   }
   return html`<c2-card
@@ -456,7 +462,7 @@ function group(ctx: JsonFormRenderContext, label: string, body: unknown) {
     style=${styleMap(spanStyle(ctx.element))}
     role="group"
     aria-labelledby=${ifDefined(label ? labelId : undefined)}
-    >${label ? html`<span slot="header" class="group-label" part="group-label" id=${labelId}>${label}</span>` : nothing}
+    >${action ? html`<div slot="header" class="table-heading"><span class="group-label" part="group-label" id=${labelId}>${label || nothing}</span>${action}</div>` : label ? html`<span slot="header" class="group-label" part="group-label" id=${labelId}>${label}</span>` : nothing}
     <div class="layout vertical">${body}</div></c2-card
   >`
 }
@@ -465,9 +471,24 @@ const object: JsonFormRenderer = {
   name: 'object',
   tester: rankWith(1, and(isControl, schemaTypeIs('object'))),
   render(ctx) {
-    const detail = ctx.options.detail as UiElement | undefined
+    const detail = ctx.options.detail
     return group(ctx, ctx.label, html`${groupError(ctx.error)}${ctx.renderDetail(ctx.path, detail)}`)
   },
+}
+
+// Fixed tuples have named positions. Moving or removing one cell would change the meaning of its neighbours.
+function tupleLayout(ctx: JsonFormRenderContext, schema: JsonSchema): UiElement {
+  const cells = schema.prefixItems!
+  const length = cells.length
+  return {
+    type: 'GridLayout',
+    options: { columns: { small: 1, medium: Math.min(length, 2), large: length }, minColumnWidth: 120 },
+    elements: cells.map((cell, i) => ({
+      type: 'Control',
+      scope: `#/prefixItems/${i}`,
+      label: deref(cell, ctx.rootSchema)?.title ?? ctx.t('item', i + 1),
+    })),
+  }
 }
 
 const array: JsonFormRenderer = {
@@ -475,31 +496,99 @@ const array: JsonFormRenderer = {
   tester: rankWith(1, and(isControl, schemaTypeIs('array'))),
   render(ctx) {
     const items = Array.isArray(ctx.value) ? ctx.value : []
-    const detail = ctx.options.detail as UiElement | undefined
-    const itemSchema = ctx.schema?.items ?? {}
-    const max = ctx.schema?.maxItems
-    const add = () => {
-      const created = applyDefaults(itemSchema, schemaType(deref(itemSchema, ctx.rootSchema)) === 'object' ? {} : undefined, ctx.rootSchema)
-      ctx.setValue([...items, created], true)
+    const length = fixedLength(ctx.schema)
+    const table = tableLayout(ctx)
+    if (length && !table) {
+      const layout = ctx.options.detail ?? tupleLayout(ctx, ctx.schema!)
+      return group(ctx, ctx.label, html`${groupError(ctx.error)}${ctx.renderDetail(ctx.path, layout)}`)
     }
-    const remove = (index: number) => {
+    const rows = !!table || (ctx.options.arrayLayout === 'rows' && !ctx.schema?.prefixItems?.length)
+    const itemSchema = deref(ctx.schema?.items, ctx.rootSchema) ?? {}
+    const cells = fixedLength(itemSchema)
+    const detail = ctx.options.detail ?? (cells ? tupleLayout(ctx, itemSchema) : undefined)
+    const locked = ctx.disabled || ctx.readOnly
+    const full = items.length >= (ctx.schema?.maxItems ?? Infinity)
+    const atMin = rows && items.length <= (ctx.schema?.minItems ?? 0)
+
+    // Locate the new position after Lit updates, including when a field owns the shadow root.
+    const commit = (event: Event, next: unknown[], index: number) => {
+      const root = (event.currentTarget as HTMLElement).getRootNode() as ShadowRoot
+      ctx.setValue(rows || next.length ? next : undefined, true)
+      if (!rows) return
+      requestAnimationFrame(() => {
+        const row = root.getElementById(`${ctx.id}-row-${index}${table ? '-0' : ''}`)
+        const field = row?.querySelector<HTMLElement & { controlElement?: HTMLElement }>('c2-form-field')
+        const target = field?.controlElement ?? row ?? root.getElementById(`${ctx.id}-add`)
+        target?.focus()
+      })
+    }
+    const add = (event: Event) => {
+      const seed = cells ? Array.from({ length: cells }) : schemaType(itemSchema) === 'object' ? {} : undefined
+      const created = applyDefaults(itemSchema, itemSchema.default === undefined ? seed : undefined, ctx.rootSchema)
+      commit(event, [...items, created], items.length)
+    }
+    const move = (event: Event, from: number, to: number) => {
+      const next = [...items]
+      next.splice(to, 0, ...next.splice(from, 1))
+      commit(event, next, to)
+    }
+    const duplicate = (event: Event, index: number) => {
+      const next = [...items]
+      next.splice(index + 1, 0, structuredClone(items[index]))
+      commit(event, next, index + 1)
+    }
+    const remove = (event: Event, index: number) => {
       const next = items.filter((_item, i) => i !== index)
-      ctx.setValue(next.length ? next : undefined, true)
+      commit(event, next, Math.min(index, next.length - 1))
+    }
+    if (table) {
+      const action =
+        table.fixed || locked
+          ? undefined
+          : html`<div class="array-actions" part="array-actions">
+              <c2-button id="${ctx.id}-add" type="button" ?disabled=${full} @click=${add}>+ ${ctx.t('addRow')}</c2-button>
+            </div>`
+      return group(ctx, ctx.label, html`${groupError(ctx.error)}${renderTable(ctx, table, items, { move, duplicate, remove, full, atMin })}`, action)
     }
     const body = items.map(
       (_item, index) =>
-        html`<div class="array-item" part="array-item" role="group" aria-labelledby="${ctx.id}-item-${index}">
+        html`<div class="array-item" part="array-item" role="group" id="${ctx.id}-row-${index}" tabindex="-1" aria-labelledby="${ctx.id}-item-${index}">
           <div class="array-item-header" part="array-item-header">
             <span id="${ctx.id}-item-${index}">${ctx.t('item', index + 1)}</span>
-            <c2-button type="button" ?disabled=${ctx.disabled || ctx.readOnly} @click=${() => remove(index)}>${ctx.t('removeItem')}</c2-button>
+            <div class="row-actions">
+              ${
+                rows
+                  ? html`
+                      <c2-button
+                        type="button"
+                        aria-label=${ctx.t('moveUp')}
+                        title=${ctx.t('moveUp')}
+                        ?disabled=${locked || !index}
+                        @click=${(event: Event) => move(event, index, index - 1)}
+                        >↑</c2-button
+                      >
+                      <c2-button
+                        type="button"
+                        aria-label=${ctx.t('moveDown')}
+                        title=${ctx.t('moveDown')}
+                        ?disabled=${locked || index === items.length - 1}
+                        @click=${(event: Event) => move(event, index, index + 1)}
+                        >↓</c2-button
+                      >
+                      <c2-button type="button" ?disabled=${locked || full} @click=${(event: Event) => duplicate(event, index)}
+                        >${ctx.t('duplicateItem')}</c2-button
+                      >
+                    `
+                  : nothing
+              }
+              <c2-button type="button" ?disabled=${locked || atMin} @click=${(event: Event) => remove(event, index)}>${ctx.t('removeItem')}</c2-button>
+            </div>
           </div>
-          ${ctx.renderDetail([...ctx.path, index], detail)}
+          ${cells ? groupError(ctx.errorFor([...ctx.path, index])) : nothing} ${ctx.renderDetail([...ctx.path, index], detail)}
         </div>`,
     )
     const actions = html`<div class="array-actions" part="array-actions">
-      <c2-button type="button" ?disabled=${ctx.disabled || ctx.readOnly || (max !== undefined && items.length >= max)} @click=${add}
-        >${ctx.t('addItem')}</c2-button
-      >
+      <c2-button id="${ctx.id}-add" type="button" ?disabled=${locked || full} @click=${add}>${ctx.t('addItem')}</c2-button>
     </div>`
     return group(ctx, ctx.label, html`${groupError(ctx.error)}${body}${actions}`)
   },
@@ -529,9 +618,16 @@ const grid: JsonFormRenderer = {
   name: 'grid',
   tester: rankWith(1, uiTypeIs('GridLayout')),
   render(ctx) {
-    const columns = Number(ctx.options.columns) || 2
+    const { columns } = ctx.options
+    const responsive = columns && typeof columns === 'object'
     return html`<div class="grid-container" style=${styleMap(spanStyle(ctx.element))}>
-      <div part=${ctx.parts('layout')} class="layout grid" style=${styleMap({ '--_columns': String(columns) })}>
+      <div
+        part=${ctx.parts('layout')}
+        class="layout grid"
+        ?data-responsive=${responsive}
+        style=${styleMap({ '--_columns': responsive ? '1' : String(Number(columns) || 2) })}
+        ${responsive ? responsiveGrid(ctx.options) : nothing}
+      >
         ${ctx.renderElements(ctx.element.elements ?? [])}
       </div>
     </div>`
@@ -567,8 +663,14 @@ const tabs: JsonFormRenderer = {
       const value = (event as CustomEvent<{ value: string }>).detail.value
       host.selectCategory(ctx.id, Number(value.slice(value.lastIndexOf('-') + 1)))
     }
-    return html`<c2-tabs part=${ctx.parts('categorization')} class="categorization" selected-tab=${panelId(selected)} @selection-change=${onSelect}>
-      ${items.map((item, i) => html`<c2-tab for=${panelId(i)} class=${host.categoryHasErrors(ctx.id, i) ? 'has-error' : ''}>${item.label || ''}</c2-tab>`)}
+    return html`<c2-tabs
+      part=${ctx.parts('categorization')}
+      class="categorization"
+      style=${styleMap(spanStyle(ctx.element))}
+      selected-tab=${panelId(selected)}
+      @selection-change=${onSelect}
+    >
+      ${items.map((item, i) => html`<c2-tab for=${panelId(i)} class=${host.categoryHasErrors(ctx.id, i) ? 'has-error' : ''}>${item.label || nothing}</c2-tab>`)}
       ${items.map((_item, i) => html`<div id=${panelId(i)} class="category">${panels[i]}</div>`)}
     </c2-tabs>`
   },
@@ -593,7 +695,7 @@ const stepper: JsonFormRenderer = {
       host.selectCategory(ctx.id, index)
     }
     const status = (i: number) => (i === current ? 'current' : host.categoryHasErrors(ctx.id, i) ? 'error' : i < current ? 'success' : 'pending')
-    return html`<div part=${ctx.parts('categorization')} class="categorization stepper">
+    return html`<div part=${ctx.parts('categorization')} class="categorization stepper" style=${styleMap(spanStyle(ctx.element))}>
       <c2-steps
         orientation="horizontal"
         interactive

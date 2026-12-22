@@ -88,6 +88,7 @@ import importMapper from '@c2n/import-mapper/custom-elements.json'
 import inView from '@c2n/in-view/custom-elements.json'
 import indicator from '@c2n/indicator/custom-elements.json'
 import inlineEdit from '@c2n/inline-edit/custom-elements.json'
+import jsonEditor from '@c2n/json-editor/custom-elements.json'
 import jsonForm from '@c2n/json-form/custom-elements.json'
 import jsonViewer from '@c2n/json-viewer/custom-elements.json'
 import kanban from '@c2n/kanban/custom-elements.json'
@@ -310,6 +311,7 @@ export const componentManifests = (function () {
     inView,
     indicator,
     inlineEdit,
+    jsonEditor,
     jsonForm,
     jsonViewer,
     kanban,

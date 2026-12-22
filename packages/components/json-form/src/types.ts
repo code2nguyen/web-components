@@ -33,6 +33,8 @@ export interface JsonSchema {
   required?: string[]
   dependentRequired?: Record<string, string[]>
   // array
+  /** Per-position schemas for tuple cells. */
+  prefixItems?: JsonSchema[]
   items?: JsonSchema
   minItems?: number
   maxItems?: number
@@ -54,10 +56,27 @@ export interface UiRule {
  */
 export type UiCondition = { scope: string; schema: JsonSchema } | { type: 'AND' | 'OR'; conditions: UiCondition[] }
 
+/** Positive grid counts, from the narrowest container up. Omitted tiers reuse the previous count. */
+export interface UiGridSizes {
+  small?: number
+  medium?: number
+  large?: number
+}
+
 /** Options every element accepts. Renderers read their own options from the same object. */
 export interface UiOptions {
   /** Column span inside a `GridLayout`. */
-  span?: number
+  span?: number | UiGridSizes
+  /** A fixed count (stacks below 480px) or responsive counts for a GridLayout. */
+  columns?: number | UiGridSizes
+  /** Container widths in pixels where responsive columns change. Defaults to 400 and 640. */
+  breakpoints?: Pick<UiGridSizes, 'medium' | 'large'>
+  /** Limit responsive columns so each track has this many pixels where possible. */
+  minColumnWidth?: number
+  /** Layout for each array item or the fields of an object. */
+  detail?: UiElement
+  /** Show repeated groups, reorderable rows or an editable table of scalar fields. */
+  arrayLayout?: 'rows' | 'list' | 'table'
   /** Extra `part` names on the rendered element, so `c2-json-form::part(<name>)` can style it. */
   part?: string
   [option: string]: unknown

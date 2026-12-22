@@ -1,0 +1,82 @@
+@use '@c2n/sass/css-variable' as css with (
+  $prefix: c2-json-editor,
+  $theme: (
+    gap: 12px,
+    toolbar--gap: 8px,
+    button--border: 1px solid #d4d4d8,
+    button--border-radius: 6px,
+    button--background-color: #ffffff,
+    button--color: #18181b,
+    button__selected--background-color: #edf1fe,
+    error--color: #dc2626,
+  )
+);
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: css.cssVar(gap);
+}
+:host([hidden]),
+[hidden],
+.toolbar:not(:has(> :not([hidden]))) {
+  display: none;
+}
+.toolbar,
+.actions,
+.modes {
+  display: flex;
+  align-items: center;
+}
+.toolbar,
+.actions {
+  gap: css.cssVar(toolbar--gap);
+  flex-wrap: wrap;
+}
+.actions {
+  margin-inline-start: auto;
+}
+button {
+  font: inherit;
+  font-size: 13px;
+  min-height: 32px;
+  padding: 4px 12px;
+  background-color: css.cssVar(button--background-color);
+  color: css.cssVar(button--color);
+  border: css.cssVar(button--border);
+  border-radius: css.cssVar(button--border-radius);
+  cursor: pointer;
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}
+.modes button:first-child {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.modes button:last-child {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  border-inline-start: 0;
+}
+button[aria-pressed='true'],
+button:enabled:hover {
+  background-color: css.cssVar(button__selected--background-color);
+}
+button[aria-pressed='true'] {
+  font-weight: 600;
+}
+button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  z-index: 1;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.error {
+  font-size: 13px;
+  color: css.cssVar(error--color);
+  overflow-wrap: anywhere;
+}

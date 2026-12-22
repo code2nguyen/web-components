@@ -1,0 +1,317 @@
+import { LitElement, html, nothing, unsafeCSS } from 'lit'
+import { state } from 'lit/decorators.js'
+import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
+import { customElement } from '@c2n/core/element-helper.js'
+import { disabledByAncestor, SlotPresenceController } from '@c2n/core/dom-helper.js'
+import { LocalizeController } from '@c2n/core/localize.js'
+import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
+import { validateSchema, type JsonForm, type JsonFormError, type JsonSchema, type UiElement } from '@c2n/json-form'
+import '@c2n/code-editor'
+import { jsonEditorMessages } from './messages'
+import styles from './json-editor.scss?inline'
+
+export type JsonEditorMode = 'form' | 'code'
+export interface JsonEditorEventMap {
+  input: Event
+  change: Event
+  'mode-change': CustomEvent<{ mode: JsonEditorMode }>
+}
+export interface JsonEditor {
+  addEventListener: TypedAddEventListener<JsonEditor, JsonEditorEventMap>
+  removeEventListener: TypedRemoveEventListener<JsonEditor, JsonEditorEventMap>
+}
+
+const pretty = (value: unknown) => JSON.stringify(value, null, 2)
+const isObject = (value: unknown) => value !== null && typeof value === 'object' && !Array.isArray(value)
+
+// The attribute contains serialized JSON. A string assigned through the property is itself a JSON string.
+class Source {
+  constructor(
+    readonly text: string,
+    readonly raw = false,
+  ) {}
+}
+
+/**
+ * Edit JSON as a compact schema-generated form or as source code. Supply an object schema to enable
+ * Form mode. Without one the code editor handles arbitrary JSON, including arrays and primitive roots.
+ * An invalid draft stays in Code mode and blocks form submission without replacing the last parsed value.
+ *
+ * @tag c2-json-editor
+ * @event {Event} input - Every user edit, including incomplete source. Read text for the draft and value for parsed data.
+ * @event {Event} change - A field was committed, source editing ended or Format changed the document.
+ * @event {CustomEvent<{mode: JsonEditorMode}>} mode-change - The user switched between Form and Code.
+ * @slot actions - Application commands beside the mode controls.
+ * @csspart toolbar - The mode selector and action area.
+ * @csspart actions - Wrapper of the actions slot.
+ * @csspart form - The compact JSON Form.
+ * @csspart source - The editable source surface inside Code mode.
+ * @csspart code - The JSON source editor.
+ * @csspart error - Validation feedback for the document.
+ * @cssproperty {length} [--c2-json-editor--gap=12px] - Space between the toolbar and editor.
+ * @cssproperty {length} [--c2-json-editor__toolbar--gap=8px] - Space between toolbar controls.
+ * @cssproperty {border} [--c2-json-editor__button--border=1px solid #d4d4d8] - Button outline.
+ * @cssproperty {pixel} [--c2-json-editor__button--border-radius=6px] - Button corner radius.
+ * @cssproperty {color} [--c2-json-editor__button--background-color=#ffffff] - Resting button surface.
+ * @cssproperty {color} [--c2-json-editor__button--color=#18181b] - Button text.
+ * @cssproperty {color} [--c2-json-editor__button__selected--background-color=#edf1fe] - Selected mode.
+ * @cssproperty {color} [--c2-json-editor__error--color=#dc2626] - Validation message.
+ */
+@customElement('c2-json-editor')
+export class JsonEditor extends LitElement {
+  static override styles = unsafeCSS(styles)
+  static formAssociated = true
+  private readonly internals = this.attachInternals()
+  private readonly msg = new LocalizeController(this, jsonEditorMessages)
+  private readonly slots = new SlotPresenceController(this, ['actions'])
+  private pendingCommit = false
+  private data: unknown = {}
+  private baseline: unknown = this.data
+  @state() private draft = '{}'
+  @state() private syntax = ''
+  @state() private parentDisabled = false
+  @state() private preferred: JsonEditorMode = 'form'
+
+  /** Accessible name of the editor. */
+  @property() label = ''
+  /** Hint shown in the empty source editor. */
+  @property() placeholder = ''
+  /** Omit the line-number gutter in compact composers. */
+  @property({ attribute: 'hide-line-numbers', type: Boolean }) hideLineNumbers = false
+  /** JSON Schema used to validate both modes and generate the form. */
+  @property({ converter: jsonPropertyConverter }) schema?: JsonSchema
+  /** Optional JSON Form layout, including responsive grids and editable tables. */
+  @property({ attribute: 'ui-schema', converter: jsonPropertyConverter }) uiSchema?: UiElement
+  /** Field name for submitting the document as JSON. */
+  @property({ reflect: true }) name = ''
+  /** Prevent edits while allowing inspection in either mode. */
+  @property({ type: Boolean }) readonly = false
+  /** Disable editing, mode changes and form submission for this field. */
+  @property({ type: Boolean, reflect: true }) disabled = false
+
+  /** Last parsed JSON value. Set a JavaScript value or use serialized JSON in the attribute. */
+  @property({ converter: { fromAttribute: (text: string | null) => new Source(text ?? '{}') } })
+  get value(): unknown {
+    return this.data
+  }
+  set value(next: unknown) {
+    this.baseline = next
+    this.replace(next)
+  }
+
+  private replace(next: unknown) {
+    this.pendingCommit = false
+    const old = this.data
+    if (next instanceof Source) {
+      this.data = undefined
+      this.parse(next.text)
+      if (!this.syntax && !next.raw) this.draft = pretty(this.data)
+    } else {
+      this.data = next === undefined ? {} : next
+      this.draft = pretty(this.data)
+      this.syntax = ''
+    }
+    this.requestUpdate('value', old)
+  }
+
+  /** Bind a raw source draft, including incomplete JSON. Echoing the current draft keeps the selection and undo history. */
+  @property({ attribute: false })
+  get text(): string {
+    return this.draft
+  }
+
+  set text(source: string) {
+    if (source === this.draft) return
+    this.baseline = new Source(source, true)
+    this.pendingCommit = false
+    this.parse(source)
+  }
+
+  override focus(options?: FocusOptions) {
+    this.renderRoot?.querySelector<HTMLElement>(this.mode === 'code' ? 'c2-code-editor' : 'button[aria-pressed=true]')?.focus(options)
+  }
+
+  private get supportsForm() {
+    return !!(this.schema?.properties || (this.uiSchema && this.schema))
+  }
+  private get canShowForm() {
+    return this.supportsForm && !this.syntax && isObject(this.data)
+  }
+
+  /** Active view. Code is used while the document cannot be represented as a form. */
+  @property()
+  get mode(): JsonEditorMode {
+    return this.canShowForm ? this.preferred : 'code'
+  }
+  set mode(next: JsonEditorMode) {
+    this.preferred = next === 'code' ? 'code' : 'form'
+  }
+
+  /** JSON pointer errors for the current document. Syntax errors use the root pointer. */
+  get errors(): JsonFormError[] {
+    if (this.syntax) return [{ path: '', keyword: 'syntax', message: this.syntax }]
+    return this.schema ? validateSchema(this.schema, this.data) : []
+  }
+
+  /** First issue preventing submission, or an empty string. */
+  get validationMessage(): string {
+    const first = this.errors[0]
+    if (!first) return ''
+    return first.message ?? this.msg.t('invalid', first.path || '#', first.keyword)
+  }
+
+  /** Whether the draft parses and satisfies the supplied schema. */
+  checkValidity() {
+    return !this.validationMessage
+  }
+
+  /** Show field errors and focus the first invalid input. */
+  reportValidity() {
+    if (this.checkValidity()) return true
+    this.renderRoot.querySelector<JsonForm>('c2-json-form')?.reportValidity()
+    this.renderRoot.querySelector<HTMLElement>('c2-code-editor')?.focus()
+    return false
+  }
+
+  /** Restore the last document supplied by the application. */
+  reset() {
+    this.replace(this.baseline)
+    this.syncForm()
+  }
+
+  formResetCallback() {
+    this.reset()
+  }
+  formDisabledCallback(disabled: boolean) {
+    this.parentDisabled = disabledByAncestor(this, disabled)
+  }
+
+  private parse(text: string) {
+    this.draft = text
+    try {
+      this.data = JSON.parse(text)
+      this.syntax = ''
+    } catch (error) {
+      const match = /line (\d+) column (\d+)/i.exec(String(error))
+      this.syntax = match ? this.msg.t('syntaxAt', Number(match[1]), Number(match[2])) : this.msg.t('syntax')
+    }
+  }
+
+  private select(mode: JsonEditorMode) {
+    if (mode === this.mode) return
+    // CodeMirror can report blur after the view has already been removed.
+    if (this.pendingCommit) this.commit()
+    this.mode = mode
+    this.dispatchEvent(new CustomEvent('mode-change', { detail: { mode }, bubbles: true, composed: true }))
+  }
+
+  private edit(event: Event) {
+    event.stopPropagation()
+    const control = event.currentTarget as JsonForm | HTMLElementTagNameMap['c2-code-editor']
+    if (control.localName === 'c2-code-editor') {
+      // An incomplete draft must not switch views as soon as the closing brace is typed.
+      this.preferred = 'code'
+      this.parse(control.value as string)
+    } else {
+      // JSON Form also emits input on commit. Avoid publishing the same field edit again on blur.
+      const draft = pretty(control.value)
+      if (draft === this.draft) return
+      this.data = control.value
+      this.draft = draft
+    }
+    this.publishInput()
+  }
+
+  private publishInput() {
+    // Input listeners may submit or read FormData before Lit renders this edit.
+    this.syncForm()
+    this.pendingCommit = true
+    this.dispatchEvent(new Event('input', { bubbles: true, composed: true }))
+  }
+
+  private commit(event?: Event) {
+    event?.stopPropagation()
+    if (!this.pendingCommit) return
+    this.pendingCommit = false
+    this.dispatchEvent(new Event('change', { bubbles: true, composed: true }))
+  }
+
+  private format() {
+    const next = pretty(this.data)
+    if (this.draft === next) return
+    this.draft = next
+    this.publishInput()
+    this.commit()
+  }
+
+  protected override updated() {
+    this.internals.role = 'group'
+    this.internals.ariaLabel = this.label || this.msg.t('label')
+    this.syncForm()
+  }
+
+  private syncForm() {
+    const message = this.validationMessage
+    this.internals.setValidity(message ? { customError: true } : {}, message)
+    this.internals.setFormValue(message ? null : JSON.stringify(this.data))
+  }
+
+  override render() {
+    const disabled = this.disabled || this.parentDisabled
+    const code = this.mode === 'code'
+    const message = !this.draft.trim() ? '' : this.syntax || (this.supportsForm && !isObject(this.data) ? this.msg.t('object') : this.validationMessage)
+    return html`
+      <div class="toolbar" part="toolbar">
+        ${
+          this.supportsForm
+            ? html`<div class="modes">
+                <button type="button" aria-pressed=${String(!code)} ?disabled=${disabled || !this.canShowForm} @click=${() => this.select('form')}>
+                  ${this.msg.t('form')}
+                </button>
+                <button type="button" aria-pressed=${String(code)} ?disabled=${disabled} @click=${() => this.select('code')}>${this.msg.t('code')}</button>
+              </div>`
+            : nothing
+        }
+        ${code && !this.readonly ? html`<button type="button" ?disabled=${disabled || !!this.syntax} @click=${this.format}>${this.msg.t('format')}</button>` : nothing}
+        <div class="actions" part="actions" ?hidden=${!this.slots.has('actions')}><slot name="actions" @slotchange=${this.slots.handleSlotChange}></slot></div>
+      </div>
+      ${
+        code
+          ? html`<c2-code-editor
+              part="code"
+              language="json"
+              ?line-numbers=${!this.hideLineNumbers}
+              placeholder=${this.placeholder}
+              exportparts="editor:source"
+              wrap
+              aria-label=${this.label || this.msg.t('source')}
+              .value=${this.draft}
+              ?readonly=${this.readonly}
+              ?disabled=${disabled}
+              .error=${!!message}
+              @input=${this.edit}
+              @change=${this.commit}
+            ></c2-code-editor>`
+          : html`<c2-json-form
+              part="form"
+              class="c2-json-form-compact"
+              no-defaults
+              .schema=${this.schema}
+              .uiSchema=${this.uiSchema}
+              .value=${this.data}
+              ?readonly=${this.readonly}
+              ?disabled=${disabled}
+              @input=${this.edit}
+              @change=${this.commit}
+            ></c2-json-form>`
+      }
+      <div class="error" part="error" role="status" ?hidden=${!message}>${message || nothing}</div>
+    `
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'c2-json-editor': JsonEditor
+  }
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>JSON Editor</title>
+    <script type="module" src="/src/json-editor.ts"></script>
+    <style>
+      body {
+        margin: 2rem auto;
+        max-width: 640px;
+        font: 14px system-ui;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>JSON Editor</h1>
+    <c2-json-editor
+      schema='{"type":"object","required":["desk"],"properties":{"desk":{"type":"string"},"size":{"type":"integer","minimum":1}}}'
+      value='{"desk":"Treasury","size":25}'
+    ></c2-json-editor>
+    <h2>Code only</h2>
+    <c2-json-editor value='[{"id":1,"active":true},{"id":2,"active":false}]'></c2-json-editor>
+  </body>
+</html>

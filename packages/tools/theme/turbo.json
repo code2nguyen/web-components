@@ -93,6 +93,7 @@
         "@c2n/in-view#build",
         "@c2n/indicator#build",
         "@c2n/inline-edit#build",
+        "@c2n/json-editor#build",
         "@c2n/json-form#build",
         "@c2n/json-viewer#build",
         "@c2n/kanban#build",

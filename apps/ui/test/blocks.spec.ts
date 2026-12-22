@@ -517,6 +517,80 @@ test('Broker Chatroom sends immediately, settles out of order and retries in pla
   await expect(field).toHaveValue('Keep this draft')
 })
 
+test('Broker Chatroom completes partial JSON in Form without sending incomplete messages', async ({ page }) => {
+  await page.goto(brokerPath)
+  const panel = page.locator('.broker-chatroom')
+  const editor = panel.locator('c2-json-editor')
+  const form = editor.getByRole('button', { name: 'Form', exact: true })
+  const send = panel.locator('.json-actions').getByRole('button', { name: 'Send message' })
+  const rows = panel.locator('c2-chat-message')
+  await panel.getByRole('radio', { name: 'JSON' }).click()
+  const common = { title: 'EUR', time: '14:54', status: 'Pending', level: '3%', size: '25m' }
+  const cases = [
+    { draft: { type: 'trade', ...common, desk: 'Rates' }, label: 'Reference', key: 'reference', value: 'A-31' },
+    { draft: { type: 'LF', ...common, side: 'Treasury buys', size: '' }, label: 'Size', key: 'size', value: '35m' },
+    { draft: { type: 'table', columns: ['Qty'], value: [[5]] }, label: 'Title', key: 'title', value: 'Orders' },
+    { draft: { type: 'chart', columns: ['Mon'], series: ['Placed'], value: [[4]] }, label: 'Title', key: 'title', value: 'Daily' },
+  ]
+  for (const [index, { draft, label, key, value }] of cases.entries()) {
+    await writeJson(page, JSON.stringify(draft))
+    await form.click()
+    await send.click()
+    await expect(panel.locator('footer > [role=status]')).toContainText(key)
+    await expect(rows).toHaveCount(11 + index)
+    await editor.getByRole('textbox', { name: label }).fill(value)
+    await send.click()
+    await expect(rows).toHaveCount(12 + index)
+    await expect(rows.last().locator('c2-copy-button')).toHaveJSProperty('value', JSON.stringify({ ...draft, [key]: value }, null, 2))
+  }
+  await writeJson(page, '{"type":"chart","columns":["Mon"],"value":[[]]}')
+  await expect(form).toHaveCount(0)
+})
+
+test('Broker Chatroom sends form edits for tickets and matrices and preserves annotated history cells', async ({ page }) => {
+  await page.goto(brokerPath)
+  const panel = page.locator('.broker-chatroom')
+  const rows = panel.locator('c2-chat-message')
+  const editor = panel.locator('c2-json-editor')
+  const send = panel.locator('.json-actions').getByRole('button', { name: 'Send message' })
+  await panel.getByRole('radio', { name: 'JSON' }).click()
+  for (const type of ['Trade', 'LF', 'Table', 'Chart']) {
+    await panel.getByRole('button', { name: type + ' example' }).click()
+    const ticket = type === 'Trade' || type === 'LF'
+    const field = ticket ? editor.getByRole('textbox', { name: 'Size' }) : editor.getByRole('spinbutton').first()
+    await field.fill(ticket ? '31m' : '42')
+    await editor.getByRole('button', { name: 'Code', exact: true }).click()
+    const source = await editor.evaluate((n) => (n as HTMLElement & { text: string }).text)
+    const data = JSON.parse(source)
+    if (ticket) expect(data.size).toBe('31m')
+    else expect(data.value[0][type === 'Table' ? 1 : 0]).toBe(42)
+    await editor.getByRole('button', { name: 'Form', exact: true }).click()
+    await send.click()
+    await expect(rows.last().locator('c2-copy-button')).toHaveJSProperty('value', source)
+  }
+  await writeJson(page, JSON.stringify({ type: 'table', title: 'Draft', columns: ['Qty'], value: [[5]] }))
+  await editor.getByRole('button', { name: 'Form', exact: true }).click()
+  for (const [index, path] of [
+    [2, '4/3'],
+    [4, '0/4'],
+  ] as const) {
+    const row = rows.nth(index)
+    const copy = row.locator('c2-copy-button')
+    const data = await copy.evaluate((n) => JSON.parse((n as HTMLElement & { value: string }).value))
+    await row.locator('.report').hover()
+    await row.getByRole('button', { name: 'Edit message' }).click()
+    await editor
+      .locator('[data-json-path="/value/' + path + '/value"]')
+      .getByRole('spinbutton')
+      .fill('-3.5')
+    await panel.locator('.json-actions').getByRole('button', { name: 'Save' }).click()
+    const [r, c] = path.split('/').map(Number)
+    data.value[r][c].value = -3.5
+    await expect(copy).toHaveJSProperty('value', JSON.stringify(data, null, 2))
+    await expect(editor.getByRole('spinbutton')).toHaveValue('5')
+  }
+})
+
 test('Broker Chatroom edits JSON under the original message and restores both drafts', async ({ page }) => {
   await page.goto(brokerPath)
   const panel = page.locator('.broker-chatroom')
@@ -531,13 +605,14 @@ test('Broker Chatroom edits JSON under the original message and restores both dr
   const edit = async () => {
     await trade.locator('.report').hover()
     await trade.getByRole('button', { name: 'Edit message' }).click()
+    await panel.locator('c2-json-editor').getByRole('button', { name: 'Code', exact: true }).click()
     await expect(panel.locator('.cm-content')).toContainText('A-20481')
   }
   await edit()
   await writeJson(page, '{bad')
   const save = panel.locator('.json-actions').getByRole('button', { name: 'Save' })
   await save.click()
-  await expect(panel.locator('footer [role=status]')).toContainText('Invalid JSON')
+  await expect(panel.locator('footer > [role=status]')).toContainText('Invalid JSON')
   await panel.getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(field).toHaveValue('Next question')
   await edit()
@@ -564,6 +639,7 @@ test('tables grow to eight rows and scroll longer payloads inside the message', 
   await table.hover()
   await panel.locator('c2-chat-message:has(c2-table)').getByRole('button', { name: 'Edit message' }).click()
   const value = Array.from({ length: 16 }, (_, i) => ['Order ' + (i + 1), i + 1])
+  await panel.locator('c2-json-editor').getByRole('button', { name: 'Code', exact: true }).click()
   await writeJson(page, JSON.stringify({ type: 'table', title: 'Desk orders', columns: ['Order', 'Quantity'], value }))
   await panel.locator('.json-actions').getByRole('button', { name: 'Save' }).click()
   await expect(table.getByRole('grid', { name: 'Desk orders' })).toBeVisible()
@@ -602,6 +678,7 @@ test('compact charts plot and copy all series after editing on a narrow phone', 
       [2, 4, 3],
     ],
   }
+  await panel.locator('c2-json-editor').getByRole('button', { name: 'Code', exact: true }).click()
   await writeJson(page, JSON.stringify(data))
   await panel.locator('.json-actions').getByRole('button', { name: 'Save' }).click()
   await expect(legend).toHaveText(data.series)
@@ -737,6 +814,8 @@ test('the format switch stays below both inputs with examples only above an empt
   await panel.getByRole('button', { name: 'Table example' }).click()
   await expect(examples).toBeHidden()
   await expect(send).toBeEnabled()
+  await expect(panel.locator('c2-json-form c2-table')).toBeVisible()
+  await panel.locator('c2-json-editor').getByRole('button', { name: 'Code', exact: true }).click()
   await editor.getByRole('textbox', { name: 'JSON message' }).focus()
   await expect(editor.locator('.cm-lineNumbers')).toHaveCount(0)
   const surface = editor.locator('[part=editor]')
@@ -857,6 +936,7 @@ test('JSON validation keeps drafts separate and retry sends the original data un
   await json.click()
   await expect(editor).toHaveJSProperty('value', '')
   await panel.getByRole('button', { name: 'Chart example' }).click()
+  await panel.locator('c2-json-editor').getByRole('button', { name: 'Code', exact: true }).click()
   await expect(editor).toHaveJSProperty('engine', 'codemirror')
   await expect(editor.locator('.cm-line span').first()).toBeVisible()
   const example = await editor.evaluate((n) => (n as HTMLElement & { value: string }).value)
@@ -882,7 +962,7 @@ test('JSON validation keeps drafts separate and retry sends the original data un
   ]) {
     await writeJson(page, input)
     await send.click()
-    await expect(panel.locator('footer [role=status]')).toContainText(error)
+    await expect(panel.locator('footer > [role=status]')).toContainText(error)
     await expect(editor).toHaveJSProperty('value', input)
     await expect(rows).toHaveCount(11)
   }

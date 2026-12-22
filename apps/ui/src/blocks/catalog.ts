@@ -45,7 +45,7 @@ export const brokerChatroom = {
     'button-group',
     'line-chart',
     'stat',
-    'code-editor',
+    'json-editor',
     'badge',
   ],
   keywords:

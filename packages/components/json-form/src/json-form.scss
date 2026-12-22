@@ -66,14 +66,25 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(var(--_columns, 2), minmax(0, 1fr));
+  // Reset inherited track and span values at each grid boundary.
+  --_tracks: initial;
+  --_small: 1;
+  --_medium: 1;
+  --_large: 1;
+  grid-template-columns: repeat(var(--_tracks, var(--_columns, 2)), minmax(0, 1fr));
   column-gap: css.cssVar(grid--column-gap);
   row-gap: css.cssVar(grid--row-gap);
 }
 
-// Narrow containers stack the grid into one column, whatever the spans say.
+@each $size in small, medium, large {
+  .grid[data-size='#{$size}'] > * {
+    grid-column: span min(var(--_tracks), var(--_#{$size}));
+  }
+}
+
+// Fixed grids retain their original stacking behaviour.
 @container (width < 480px) {
-  .grid > * {
+  .grid:not([data-responsive]) > * {
     grid-column: 1 / -1 !important;
   }
 }
@@ -95,6 +106,7 @@ c2-slider {
 }
 
 // List and navigation buttons are secondary; a stepper's Next stays the primary action.
+.table-container c2-menu c2-button,
 .array-item-header c2-button,
 .array-actions c2-button,
 .stepper-actions .previous {
@@ -165,4 +177,156 @@ c2-slider {
 
 c2-tabs .category {
   padding-top: css.cssVar(gap);
+}
+
+// An opt-in recipe using existing public variables. Author styles on the form or a field part win.
+:host(.c2-json-form-compact) {
+  --c2-json-form--gap: 8px;
+  --c2-json-form__grid--row-gap: 8px;
+  --c2-json-form__grid--column-gap: 12px;
+  --c2-json-form__array-item--padding-bottom: 8px;
+  --c2-json-form__group-label--font-size: 13px;
+  --c2-card--padding-top: 10px;
+  --c2-card--padding-bottom: 10px;
+  --c2-form-field--gap: 4px;
+  --c2-form-field--column-gap: 12px;
+  --c2-form-field__label--font-size: 12px;
+  --c2-form-field__label--line-height: 16px;
+  --c2-text-field--padding-top: 4px;
+  --c2-text-field--padding-bottom: 4px;
+  --c2-number-input__value--padding: 4px 8px;
+  --c2-select__button--padding: 4px 8px;
+  --c2-password-field--padding: 4px 8px;
+  --c2-time-input--padding: 4px 8px;
+  --c2-date-input--padding: 4px 8px;
+  --c2-date-time-picker--padding: 4px 8px;
+  --c2-textarea__container--padding: 6px 8px;
+
+  @each $control in text-field, number-input, password-field, time-input, date-input, date-time-picker, select__button {
+    --c2-#{$control}--min-height: 32px;
+    @media (pointer: coarse) {
+      --c2-#{$control}--min-height: 44px;
+    }
+  }
+}
+
+.array-item-header,
+.row-actions {
+  flex-wrap: wrap;
+}
+
+.row-actions {
+  display: flex;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
+:host(.c2-json-form-compact) .row-actions {
+  --c2-button__container--height: 32px;
+  --c2-button__container--padding-left: 8px;
+  --c2-button__container--padding-right: 8px;
+
+  c2-button {
+    min-inline-size: 32px;
+  }
+
+  @media (pointer: coarse) {
+    --c2-button__container--height: 44px;
+    c2-button {
+      min-inline-size: 44px;
+    }
+  }
+}
+
+.table-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.table-container {
+  container: array-table / inline-size;
+  contain-intrinsic-inline-size: css.cssVar(grid--preferred-width);
+  min-width: 0;
+  c2-table {
+    --c2-table__cell__wrap--padding: 5px 6px;
+    --c2-table__header-cell--padding: 0 12px;
+    --c2-button__container--padding-left: 8px;
+    --c2-button__container--padding-right: 8px;
+    --c2-button__container--height: 32px;
+  }
+  c2-table:not(:defined) {
+    visibility: hidden;
+  }
+  c2-table::part(cell-content) {
+    width: 100%;
+  }
+  c2-table::part(cell-handle),
+  c2-table::part(cell-series) {
+    align-items: center;
+  }
+  c2-table::part(cell-actions) {
+    text-align: center;
+  }
+  .row-handle {
+    display: block;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    text-align: center;
+    line-height: 32px;
+  }
+  .row-handle:active {
+    cursor: grabbing;
+  }
+  .drop-target {
+    outline: 2px solid currentColor;
+  }
+}
+
+@container array-table (width >= 520px) {
+  .table-cell c2-form-field::part(label-row) {
+    display: none;
+  }
+}
+
+@container array-table (width < 520px) {
+  .table-container c2-table::part(grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .table-container c2-table::part(header-row),
+  .table-container c2-table::part(cell-handle) {
+    display: none;
+  }
+  .table-container c2-table::part(row) {
+    grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+    padding: 6px;
+  }
+  .table-container .matrix::part(row) {
+    grid-template-columns: repeat(auto-fit, minmax(min(96px, 100%), 1fr));
+  }
+  .table-container c2-table::part(cell-series) {
+    grid-column: 1 / -1;
+  }
+  .table-container c2-table::part(cell-actions) {
+    grid-column: -2/-1;
+    grid-row: 1;
+    align-items: end;
+  }
+  .table-container c2-table::part(cell-actions) {
+    text-align: end;
+  }
+  .table-container c2-table::part(cell) {
+    border: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .table-container c2-menu c2-button,
+  .table-heading c2-button {
+    --c2-button__container--height: 44px;
+    min-inline-size: 44px;
+  }
 }

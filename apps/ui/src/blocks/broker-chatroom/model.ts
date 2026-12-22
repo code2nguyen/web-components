@@ -128,7 +128,12 @@ const webLink = (href: string) => /^https?:$/.test(URL.parse(href)?.protocol ?? 
 
 const invalidJson = 'Invalid JSON. Check your quotes, commas and brackets.'
 
-function parseReport(source: string): Report | string {
+// Tickets have static fields. Matrices need a complete shape before we can build cell controls.
+type DraftTicket<T extends Trade | LookingForward> = Pick<T, 'type'> & Partial<T> & { link?: Report['link'] }
+type DraftReport = Dataset | DraftTicket<Trade> | DraftTicket<LookingForward> | { type: 'value' }
+function parseReport(source: string): Report | string
+function parseReport(source: string, purpose: 'draft'): DraftReport | string
+function parseReport(source: string, purpose: 'draft' | 'send' = 'send'): DraftReport | string {
   let data
   try {
     data = JSON.parse(source)
@@ -138,7 +143,7 @@ function parseReport(source: string): Report | string {
   if (!data || typeof data.type !== 'string' || !Object.hasOwn(examples, data.type)) return 'Set type to "table", "chart", "value", "LF" or "trade".'
   if ('sender' in data || 'mine' in data) return 'Your account supplies the sender. Remove sender and mine from the JSON.'
   if ('text' in data) return 'Send text separately in Text mode.'
-  if (typeof data.title !== 'string' || !data.title.trim()) return 'Give the data a title.'
+  if (purpose === 'send' && (typeof data.title !== 'string' || !data.title.trim())) return 'Give the data a title.'
   if (
     data.link !== undefined &&
     (!data.link || typeof data.link.label !== 'string' || !data.link.label.trim() || typeof data.link.href !== 'string' || !webLink(data.link.href))
@@ -147,7 +152,7 @@ function parseReport(source: string): Report | string {
   if (data.type === 'LF' || data.type === 'trade') {
     const required = ['size', 'level', 'time', 'status', ...(data.type === 'LF' ? ['side'] : ['desk', 'reference'])]
     const missing = required.filter((key) => typeof data[key] !== 'string' || !data[key].trim())
-    if (missing.length) return 'Provide text for ' + missing.join(', ') + '.'
+    if (purpose === 'send' && missing.length) return 'Provide text for ' + missing.join(', ') + '.'
     return data
   }
   if (data.type === 'value') {
@@ -259,12 +264,98 @@ function forDisplay(message: Message) {
 type Format = Message['type']
 type Delivery = { message: Message; failed: boolean }
 type ChatRow = ReturnType<typeof forDisplay> & { delivery?: Delivery; edited?: boolean }
-type DataEdit = { id: string; format: Format; json: string; error: string }
+type Editor = import('@c2n/components/json-editor').JsonEditor
+type JsonSchema = NonNullable<Editor['schema']>
+type UiElement = NonNullable<Editor['uiSchema']>
+type Composer = { mode: 'form' | 'code'; schema?: JsonSchema; uiSchema?: UiElement }
+const codeOnly: Composer = { mode: 'code' }
+
+function tuple(prefixItems: JsonSchema[]): JsonSchema {
+  return { type: 'array', prefixItems, minItems: prefixItems.length, maxItems: prefixItems.length }
+}
+
+// Keep named rows aligned with their series. Ordinary tables can grow and reorder rows.
+function matrixSchema(data: Dataset): JsonSchema {
+  const kinds = data.value.map((row) => row.map((cell) => (typeof cellOf(cell).value === 'number' ? 'number' : 'string')))
+  const fixed = data.type === 'chart' || !!data.series || kinds.some((row) => row.some((kind, i) => kind !== kinds[0][i]))
+  function rowSchema(index: number): JsonSchema {
+    const cells = data.columns.map((title, i): JsonSchema => {
+      const kind = kinds[index][i]
+      return { title, type: [kind, 'object'], properties: { value: { type: kind } }, required: ['value'] }
+    })
+    return tuple(cells)
+  }
+  if (fixed) return tuple(data.value.map((_, i) => ({ ...rowSchema(i), title: data.series?.[i] ?? 'Series ' + (i + 1) })))
+  return { type: 'array', minItems: 1, items: { ...rowSchema(0), default: kinds[0].map((kind) => (kind === 'number' ? 0 : '')) } }
+}
+
+function composerFor(data: DraftReport | string, mode: Composer['mode'] = 'form'): Composer {
+  if (typeof data === 'string' || data.type === 'value') return codeOnly
+  const field: JsonSchema = { type: 'string', minLength: 1 }
+  const properties: Record<string, JsonSchema> = { type: { const: data.type }, title: field }
+  const schema: JsonSchema = { type: 'object', properties }
+  const control = (scope: string): UiElement => ({ type: 'Control', scope })
+  if (data.type === 'table' || data.type === 'chart') {
+    properties.value = matrixSchema(data)
+    schema.required = ['type', 'title', 'value']
+    return {
+      mode,
+      schema,
+      uiSchema: { type: 'VerticalLayout', elements: [control('title'), { type: 'Control', scope: 'value', label: false, options: { arrayLayout: 'table' } }] },
+    }
+  }
+  const choice = (current: unknown, ...choices: string[]): JsonSchema => {
+    if (typeof current === 'string' && current.trim() && !choices.includes(current)) choices.push(current)
+    return { type: 'string', enum: choices }
+  }
+  const select = (scope: string): UiElement => ({ type: 'Control', scope, options: { widget: 'select' } })
+  const trade = data.type === 'trade'
+  properties.size = properties.level = field
+  properties.time = !data.time || /^([01]\d|2[0-3]):[0-5]\d$/.test(data.time) ? { type: 'string', format: 'time' } : field
+  properties.status = trade ? choice(data.status, 'In OMS', 'Confirmed', 'Settled') : choice(data.status, 'Open', 'Filled', 'Expired')
+  if (trade) {
+    properties.desk = choice(data.desk, 'Treasury', 'Trading')
+    properties.reference = field
+  } else properties.side = choice(data.side, 'Treasury buys', 'Treasury sells')
+  schema.required = Object.keys(properties)
+  const elements: UiElement[] = trade
+    ? [
+        { type: 'Control', scope: 'title', options: { span: { medium: 2, large: 2 } } },
+        control('size'),
+        control('level'),
+        select('desk'),
+        control('time'),
+        select('status'),
+        control('reference'),
+      ]
+    : [control('title'), select('side'), control('size'), control('level'), control('time'), select('status')]
+  const large = trade ? 4 : 3
+  if (data.link) {
+    properties.link = { type: 'object', properties: { label: field, href: field }, required: ['label', 'href'] }
+    elements.push({
+      type: 'Group',
+      label: 'Based on',
+      options: { collapsible: true, expanded: false, span: large },
+      elements: [
+        { type: 'Control', scope: 'link.label', label: 'Link text' },
+        { type: 'Control', scope: 'link.href', label: 'URL' },
+      ],
+    })
+  }
+  return {
+    mode,
+    schema,
+    uiSchema: { type: 'GridLayout', options: { columns: { small: 1, medium: 2, large }, breakpoints: { medium: 380, large: trade ? 680 : 560 } }, elements },
+  }
+}
+
+type DataEdit = { composer: Composer; id: string; format: Format; json: string; error: string }
 export function startChat(initial = defaults.history ? sample : []) {
   return {
     messages: initial.map<ChatRow>(forDisplay),
     format: 'text' as Format,
     jsonOpened: false,
+    composer: codeOnly,
     editing: null as DataEdit | null,
     drafts: { text: '', json: '' },
     error: '',
@@ -285,7 +376,7 @@ function mergeReceived(messages: ChatRow[], message: Message) {
 function restoreDraft(state: ChatState): ChatState {
   const { editing } = state
   if (!editing) return state
-  return { ...state, editing: null, format: editing.format, error: editing.error, drafts: { ...state.drafts, json: editing.json } }
+  return { ...state, editing: null, composer: editing.composer, format: editing.format, error: editing.error, drafts: { ...state.drafts, json: editing.json } }
 }
 
 export function createSender(update: (change: (state: ChatState) => ChatState) => void) {
@@ -299,7 +390,12 @@ export function createSender(update: (change: (state: ChatState) => ChatState) =
       pending.clear()
     },
     input(format: Format, value: string) {
-      update((state) => ({ ...state, error: '', drafts: { ...state.drafts, [format]: value } }))
+      update((state) => ({
+        ...state,
+        error: '',
+        drafts: { ...state.drafts, [format]: value },
+        composer: format === 'json' && state.composer.mode === 'code' ? composerFor(parseReport(value, 'draft'), 'code') : state.composer,
+      }))
     },
     format(event: Event) {
       const format = (event as CustomEvent<{ value: Format }>).detail.value
@@ -307,24 +403,26 @@ export function createSender(update: (change: (state: ChatState) => ChatState) =
     },
     example(type: Report['type']) {
       const source = JSON.stringify(examples[type], null, 2)
-      update((state) => ({ ...state, error: '', drafts: { ...state.drafts, json: source } }))
+      update((state) => ({ ...state, composer: composerFor(examples[type]), error: '', drafts: { ...state.drafts, json: source } }))
     },
-    formatJson() {
-      update((state) => {
-        try {
-          const json = JSON.stringify(JSON.parse(state.drafts.json), null, 2)
-          return { ...state, error: '', drafts: { ...state.drafts, json } }
-        } catch {
-          return { ...state, error: invalidJson }
-        }
-      })
+    mode(event: Event) {
+      const { mode } = (event as CustomEvent<Pick<Composer, 'mode'>>).detail
+      update((state) => ({ ...state, composer: { ...state.composer, mode } }))
     },
     editData(id: string) {
       update((state) => {
         const row = state.messages.find((m) => m.id === id)
         if (!row?.mine || !row.grid || row.delivery || state.editing) return state
-        const editing = { id, format: state.format, json: state.drafts.json, error: state.error }
-        return { ...state, editing, jsonOpened: true, format: 'json', error: '', drafts: { ...state.drafts, json: row.grid.json } }
+        const editing = { id, composer: state.composer, format: state.format, json: state.drafts.json, error: state.error }
+        return {
+          ...state,
+          editing,
+          composer: composerFor(parseReport(row.grid.json)),
+          jsonOpened: true,
+          format: 'json',
+          error: '',
+          drafts: { ...state.drafts, json: row.grid.json },
+        }
       })
     },
     cancelEdit() {
@@ -383,7 +481,13 @@ export function createSender(update: (change: (state: ChatState) => ChatState) =
       update((state) =>
         retryId
           ? { ...state, messages: setDelivery(state.messages, retryId, delivery) }
-          : { ...state, messages: [...state.messages, { ...forDisplay(message), delivery }], drafts: { ...state.drafts, [format]: '' }, error: '' },
+          : {
+              ...state,
+              composer: format === 'json' ? codeOnly : state.composer,
+              messages: [...state.messages, { ...forDisplay(message), delivery }],
+              drafts: { ...state.drafts, [format]: '' },
+              error: '',
+            },
       )
       try {
         const reply = await onSend?.(structuredClone(message), request.signal)

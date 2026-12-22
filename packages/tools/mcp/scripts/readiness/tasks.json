@@ -2,6 +2,13 @@
   "$comment": "AI readiness benchmark: requirements as an app developer would write them, without the component's name where possible. `expect` lists the component ids that are a correct answer (the first is the best one). `tags`: the agent run passes when the code uses at least one of them; `attributes`: attributes (or slots, written `slot:<name>`) the code must also use. Add a task whenever an agent picked the wrong component in real use. The last 25 tasks were written after keyword tuning as a held-out check (discovery 54 before the keywords and rarity weighting, 85 after); keep adding requirements you did not tune against. The last 8 (`weekly-signups` to `edit-bills`) were written with the intents added for the misses of that time, in other words than those intents, to check they generalize. `agentSet` is the fixed subset `readiness:agent` runs by default (about $10), so agent scores stay comparable between runs; pass --all for every task.",
   "tasks": [
     {
+      "id": "edit-json-source",
+      "requirement": "Let people switch between a generated form and raw JSON while editing a configuration document",
+      "expect": ["json-editor"],
+      "tags": ["c2-json-editor"],
+      "attributes": ["schema"]
+    },
+    {
       "id": "data-grid",
       "requirement": "Show 10,000 orders in a sortable grid with row selection and a pinned first column",
       "expect": ["table"],

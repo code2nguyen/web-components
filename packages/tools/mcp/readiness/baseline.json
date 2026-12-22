@@ -1,6 +1,6 @@
 {
-  "commit": "f5b471d70ac36f29524421d5a1199b646a8d379a",
-  "c2nVersion": "1.0.42",
+  "commit": "0d70d89c6d73ee55ea3c1199fa6931131b33d190",
+  "c2nVersion": "1.0.44",
   "overall": 98.7,
   "score": 99.3,
   "dimensions": {
@@ -12,7 +12,7 @@
     "validation": 99.8
   },
   "grades": {
-    "A": 268,
+    "A": 269,
     "B": 0,
     "C": 0,
     "D": 0,
@@ -20,9 +20,9 @@
   },
   "discovery": {
     "score": 95.1,
-    "hitAt1": 93.6,
-    "hitAt3": 95.7,
-    "tasks": 94
+    "hitAt1": 93.7,
+    "hitAt3": 95.8,
+    "tasks": 95
   },
   "lab": {
     "score": 73.3,
@@ -158,7 +158,8 @@
     "indicator": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "inline-edit": {"score":97.5,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":83.3,"framework":100,"validation":100},"checks":{"composition/related-documented":50}},
     "input-matrix": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
-    "json-form": {"score":98.3,"grade":"A","dimensions":{"identity":100,"api":98,"examples":93.9,"composition":100,"framework":100,"validation":100},"checks":{"api/attributes-typed":88.9,"api/attributes-defaults":88.9,"examples/attributes-shown":74.1}},
+    "json-editor": {"score":99.4,"grade":"A","dimensions":{"identity":100,"api":97.5,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{"api/attributes-typed":90,"api/attributes-defaults":80}},
+    "json-form": {"score":99.6,"grade":"A","dimensions":{"identity":100,"api":98.2,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{"api/attributes-typed":90,"api/attributes-defaults":90}},
     "json-viewer": {"score":99.4,"grade":"A","dimensions":{"identity":100,"api":97.8,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{"api/attributes-typed":87.5,"api/attributes-defaults":87.5}},
     "kanban": {"score":98.9,"grade":"A","dimensions":{"identity":100,"api":95.5,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":50}},
     "kbd": {"score":98,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":80},"checks":{"validation/properties-known":0}},
@@ -258,7 +259,7 @@
     "spinner": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "split-button": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "split-panel": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
-    "spreadsheet": {"score":98.4,"grade":"A","dimensions":{"identity":100,"api":93.7,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":50,"api/attributes-typed":92.9,"api/attributes-defaults":92.9}},
+    "spreadsheet": {"score":98.4,"grade":"A","dimensions":{"identity":100,"api":93.8,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":50,"api/attributes-typed":93.3,"api/attributes-defaults":93.3}},
     "stat": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "state-timeline": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "status-light": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},

@@ -757,6 +757,9 @@ importers:
       '@c2n/inline-edit':
         specifier: workspace:*
         version: link:../../packages/components/inline-edit
+      '@c2n/json-editor':
+        specifier: workspace:*
+        version: link:../../packages/components/json-editor
       '@c2n/json-form':
         specifier: workspace:*
         version: link:../../packages/components/json-form
@@ -4165,6 +4168,40 @@ importers:
         specifier: 'catalog:'
         version: 0.8.5(vite@8.2.2(@types/node@26.4.1)(esbuild@0.28.2)(sass@1.104.0)(yaml@2.9.0))
 
+  packages/components/json-editor:
+    dependencies:
+      '@c2n/code-editor':
+        specifier: workspace:*
+        version: link:../code-editor
+      '@c2n/core':
+        specifier: workspace:*
+        version: link:../../core
+      '@c2n/json-form':
+        specifier: workspace:*
+        version: link:../json-form
+      lit:
+        specifier: 3.3.3
+        version: 3.3.3
+    devDependencies:
+      '@c2n/config':
+        specifier: workspace:*
+        version: link:../../tools/config
+      '@c2n/sass':
+        specifier: workspace:*
+        version: link:../../tools/sass
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.4.1
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.2.2(@types/node@26.4.1)(esbuild@0.28.2)(sass@1.104.0)(yaml@2.9.0)
+      vite-plugin-cem:
+        specifier: 'catalog:'
+        version: 0.8.5(vite@8.2.2(@types/node@26.4.1)(esbuild@0.28.2)(sass@1.104.0)(yaml@2.9.0))
+
   packages/components/json-form:
     dependencies:
       '@c2n/button':
@@ -4194,6 +4231,9 @@ importers:
       '@c2n/list-item':
         specifier: workspace:*
         version: link:../list-item
+      '@c2n/menu':
+        specifier: workspace:*
+        version: link:../menu
       '@c2n/number-input':
         specifier: workspace:*
         version: link:../number-input
@@ -4215,6 +4255,9 @@ importers:
       '@c2n/switch':
         specifier: workspace:*
         version: link:../switch
+      '@c2n/table':
+        specifier: workspace:*
+        version: link:../table
       '@c2n/tabs':
         specifier: workspace:*
         version: link:../tabs
@@ -8934,6 +8977,9 @@ importers:
       '@c2n/inline-edit':
         specifier: workspace:*
         version: link:../components/inline-edit
+      '@c2n/json-editor':
+        specifier: workspace:*
+        version: link:../components/json-editor
       '@c2n/json-form':
         specifier: workspace:*
         version: link:../components/json-form

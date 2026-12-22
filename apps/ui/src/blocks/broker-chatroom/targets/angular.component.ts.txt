@@ -166,16 +166,17 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, inject, input, s
               </div>
             }
             @if (chat().jsonOpened) {
-              <c2-code-editor
+              <c2-json-editor
                 #editor
-                aria-label="JSON message"
-                language="json"
-                wrap
+                label="JSON message" hide-line-numbers
                 placeholder="Paste or write JSON…"
-                [value]="chat().drafts.json"
-                [error]="!!chat().error"
-                (input)="sender.input('json', editor.value)"
-              ></c2-code-editor>
+                [text]="chat().drafts.json"
+                [schema]="chat().composer.schema"
+                [uiSchema]="chat().composer.uiSchema"
+                [mode]="chat().composer.mode"
+                (mode-change)="sender.mode($event)"
+                (input)="sender.input('json', editor.text)"
+              ></c2-json-editor>
             }
           </div>
         </div>
@@ -194,7 +195,6 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, inject, input, s
             <c2-button value="json">JSON</c2-button>
           </c2-button-group>
           <div class="json-actions" [inert]="chat().format !== 'json'">
-            <c2-link-button [disabled]="!chat().drafts.json.trim()" (click)="sender.formatJson()">Format</c2-link-button>
             <c2-button [attr.aria-label]="chat().editing ? 'Save' : 'Send message'" [disabled]="!chat().drafts.json.trim()" (click)="editorRef()?.nativeElement.focus(); send()">
               @if (chat().editing) { Save } @else {
                 <svg viewBox="1 -2 25 25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4ZM22 2 11 13"></path></svg>
@@ -209,7 +209,7 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, inject, input, s
 export class BrokerChatroomComponent {
   readonly currentUser = input<string>()
   readonly initial = input<Message[]>()
-  readonly editorRef = viewChild<ElementRef<HTMLElementTagNameMap['c2-code-editor']>>('editor')
+  readonly editorRef = viewChild<ElementRef<HTMLElementTagNameMap['c2-json-editor']>>('editor')
   readonly messageSide = messageSide
   readonly leftOnly = input(defaults.leftOnly)
   readonly showTimes = input(defaults.timestamps)

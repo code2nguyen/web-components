@@ -1,4 +1,4 @@
-# AI readiness — c2n 1.0.42
+# AI readiness — c2n 1.0.44
 
 > Given a user requirement, can an AI independently find the correct c2n component, understand its API, generate valid code and use it correctly?
 
@@ -6,9 +6,9 @@
 
 Component readiness 50% · discovery 20% · agent run 30%.
 
-**Component readiness: 99.3/100 (A)** over 268 components · **Discovery: 95.1/100** (hit@1 94%, hit@3 96% over 94 requirements) · **Agent: 100/100** (28/28 tasks)
+**Component readiness: 99.3/100 (A)** over 269 components · **Discovery: 95.1/100** (hit@1 94%, hit@3 96% over 95 requirements) · **Agent: 100/100** (28/28 tasks)
 
-**Complete component Markdown:** 268/268 public docs pages, with a versioned API reference (reported separately from the headline score).
+**Complete component Markdown:** 269/269 public docs pages, with a versioned API reference (reported separately from the headline score).
 
 ## Dimensions
 
@@ -21,7 +21,7 @@ Component readiness 50% · discovery 20% · agent run 30%.
 | Framework integration — Does it know how to import, configure and use the component in each framework? | 15% | 100 | `████████████████████` |
 | Validation — Can generated usage be checked against the real API and compiled? | 10% | 99.8 | `████████████████████` |
 
-Grades: A 268 · B 0 · C 0 · D 0 · F 0
+Grades: A 269 · B 0 · C 0 · D 0 · F 0
 
 ## Where the points go
 
@@ -29,11 +29,11 @@ Library points lost per check (averaged over components). Fix the top rows first
 
 | Dimension | Check | Components | Points lost |
 | --- | --- | ---: | ---: |
-| Usage examples | Attributes demonstrated in examples | 78 | 0.34 |
+| Usage examples | Attributes demonstrated in examples | 77 | 0.34 |
 | API documentation | get_component answers in full in one response | 48 | 0.2 |
-| API documentation | Attribute defaults stated | 48 | 0.03 |
+| API documentation | Attribute defaults stated | 49 | 0.03 |
 | API documentation | Slots described | 8 | 0.03 |
-| API documentation | Attributes typed | 32 | 0.02 |
+| API documentation | Attributes typed | 33 | 0.02 |
 | Validation | Validator knows its properties (property bindings checkable) | 3 | 0.02 |
 | Composition knowledge | Named slots used in an example | 1 | 0.01 |
 | Usage examples | Every element appears in an example | 3 | 0.01 |
@@ -162,7 +162,6 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | menu | 98.2 A | 100 | 96 | 100 | 100 | 100 | 93 |
 | switch | 98.2 A | 100 | 98 | 94 | 100 | 100 | 100 |
 | checkbox | 98.3 A | 100 | 98 | 94 | 100 | 100 | 100 |
-| json-form | 98.3 A | 100 | 98 | 94 | 100 | 100 | 100 |
 | page-header | 98.4 A | 100 | 100 | 92 | 100 | 100 | 100 |
 | spreadsheet | 98.4 A | 100 | 94 | 100 | 100 | 100 | 100 |
 | context-menu | 98.5 A | 100 | 100 | 100 | 90 | 100 | 100 |
@@ -206,6 +205,7 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | promo-code-field | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | quick-time-menu | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | totp-code | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
+| json-editor | 99.4 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | json-viewer | 99.4 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | money-input | 99.4 A | 100 | 100 | 97 | 100 | 100 | 100 |
 | sheet | 99.4 A | 100 | 98 | 100 | 100 | 100 | 100 |
@@ -217,6 +217,7 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | attachment | 99.6 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | checkbox-group | 99.6 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | image | 99.6 A | 100 | 100 | 98 | 100 | 100 | 100 |
+| json-form | 99.6 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | streaming-text | 99.6 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | time-range-picker | 99.6 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | autocomplete | 99.7 A | 100 | 99 | 100 | 100 | 100 | 100 |

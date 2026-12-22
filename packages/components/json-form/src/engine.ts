@@ -28,6 +28,7 @@ export interface EngineHost {
 
 export interface RenderState {
   base: DataPath
+  readOnly?: boolean
   disabled: boolean
   categories: readonly CategoryStep[]
   /** Paths placed elsewhere, which a `*` control skips. */
@@ -100,7 +101,8 @@ export function renderUiElement(engine: EngineHost, element: UiElement, state: R
   const key = path[path.length - 1]
   const elementLabel = element.label
   const label = elementLabel === false ? '' : (elementLabel ?? (isControl ? (schema?.title ?? (typeof key === 'string' ? humanize(key) : '')) : ''))
-  const childState: RenderState = { ...state, base: path, disabled }
+  const readOnly = engine.formReadOnly || !!state.readOnly || !!schema?.readOnly || options.readonly === true
+  const childState: RenderState = { ...state, base: path, disabled, readOnly }
 
   const context: JsonFormRenderContext = {
     host: engine.host,
@@ -114,7 +116,7 @@ export function renderUiElement(engine: EngineHost, element: UiElement, state: R
     hint: isControl ? (schema?.description ?? '') : '',
     required: isControl && isRequired(engine.rootSchema, path),
     disabled: disabled || engine.formDisabled,
-    readOnly: engine.formReadOnly || !!schema?.readOnly || options.readonly === true,
+    readOnly,
     error: isControl ? engine.errorFor(path, false) : '',
     options,
     id,
