@@ -45,25 +45,31 @@ export interface ThemeSelect {
 
 const BUILT_IN_LABELS: Record<string, string> = { system: 'System', light: 'Light', dark: 'Dark' }
 
-/** `modes="system,light,dark"` in markup, a JSON array for richer rows, an array of objects from script. */
+/**
+ * `modes="system,light,dark"` in markup, a JSON array for richer rows, an array of objects from script. Either string
+ * may also be assigned to the property.
+ */
 const modesConverter = {
   toAttribute: () => null,
-  fromAttribute: (value: string | null): Array<string | ThemeSelectMode> => {
-    const source = value?.trim()
-    if (!source) return []
-    if (source.startsWith('[')) {
-      try {
-        const parsed: unknown = JSON.parse(source)
-        return Array.isArray(parsed) ? (parsed as Array<string | ThemeSelectMode>) : []
-      } catch {
-        return []
-      }
+  fromAttribute: (value: string | null) => parseModes(value),
+  fromProperty: (value: unknown) => (typeof value === 'string' ? parseModes(value) : value),
+}
+
+function parseModes(value: string | null): Array<string | ThemeSelectMode> {
+  const source = value?.trim()
+  if (!source) return []
+  if (source.startsWith('[')) {
+    try {
+      const parsed: unknown = JSON.parse(source)
+      return Array.isArray(parsed) ? (parsed as Array<string | ThemeSelectMode>) : []
+    } catch {
+      return []
     }
-    return source
-      .split(/[,;]/)
-      .map((entry) => entry.trim())
-      .filter(Boolean)
-  },
+  }
+  return source
+    .split(/[,;]/)
+    .map((entry) => entry.trim())
+    .filter(Boolean)
 }
 
 const SUN_ICON = html`<svg

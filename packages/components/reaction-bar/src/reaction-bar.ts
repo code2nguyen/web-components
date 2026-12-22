@@ -40,10 +40,24 @@ export interface ReactionBar {
   removeEventListener: TypedRemoveEventListener<ReactionBar, ReactionBarEventMap>
 }
 
-/** Reads `quick` from an attribute as emoji separated by spaces. */
+/** Reads `quick` from emoji separated by spaces or a JSON array, in the attribute or in a string assigned to the property. */
 const emojiListConverter = {
-  fromAttribute: (value: string | null) => (value ?? '').split(/\s+/).filter(Boolean),
+  fromAttribute: (value: string | null) => parseEmojiList(value),
+  fromProperty: (value: unknown) => (typeof value === 'string' ? parseEmojiList(value) : value),
   toAttribute: (value: string[]) => (Array.isArray(value) ? value.join(' ') : ''),
+}
+
+function parseEmojiList(value: string | null): string[] {
+  const source = (value ?? '').trim()
+  if (source.startsWith('[')) {
+    try {
+      const parsed: unknown = JSON.parse(source)
+      if (Array.isArray(parsed)) return parsed.filter((item) => typeof item === 'string')
+    } catch {
+      // Not JSON: read as separated by spaces.
+    }
+  }
+  return source.split(/\s+/).filter(Boolean)
 }
 
 const DEFAULT_QUICK = ['👍', '❤️', '😂', '🎉', '😮', '😢']
@@ -109,7 +123,7 @@ export class ReactionBar extends LitElement {
   /** The reactions, in the order they are shown. As an attribute, a JSON array of `{ emoji, count, reacted }`. */
   @property({ converter: jsonPropertyConverter }) reactions: Reaction[] = []
 
-  /** The reactions offered first in the popup. As an attribute, emoji separated by spaces. */
+  /** The reactions offered first in the popup. As an attribute, emoji separated by spaces or a JSON array. */
   @property({ converter: emojiListConverter }) quick: string[] = DEFAULT_QUICK
 
   /** Shows the reactions without the add button, and pressing them does nothing. */

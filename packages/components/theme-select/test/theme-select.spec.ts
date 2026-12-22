@@ -305,3 +305,13 @@ test('the menu offset sets the gap between the trigger and the menu', async ({ p
   await expect(page.getByRole('menu')).toBeVisible()
   await expect.poll(gap).toBeCloseTo(24, 0)
 })
+
+test('reads modes from a string assigned to the property, as JSON or as a list', async ({ page, scenario }) => {
+  await scenario()
+  const subject = page.locator('c2-theme-select')
+  const assign = (value: string) => subject.evaluate((element, text) => Object.assign(element, { modes: text, value: 'dark' }), value)
+  await assign('[{"value":"light","label":"Daylight"},{"value":"dark","label":"Midnight"}]')
+  await expect(page.getByRole('button', { name: 'Theme: Midnight', exact: true })).toBeVisible()
+  await assign('light,dark')
+  await expect(page.getByRole('button', { name: 'Theme: Dark', exact: true })).toBeVisible()
+})
