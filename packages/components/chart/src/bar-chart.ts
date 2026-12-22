@@ -83,7 +83,11 @@ export class BarChart extends UplotChartBase {
   @property({ attribute: false }) formatLabel?: BarLabelFormatter
 
   protected override createAdapter(): Promise<ChartAdapter> {
-    return createUplotAdapter(this.hitMode, (self, index) => this.#pick(self, index)) as unknown as Promise<ChartAdapter>
+    return createUplotAdapter(
+      this.hitMode,
+      (self, index) => this.#pick(self, index),
+      (self, seriesIndex, index) => this.#mark(self, seriesIndex, index),
+    ) as unknown as Promise<ChartAdapter>
   }
 
   /** A stacked bar's segments depend on which series are shown, so a toggle has to repaint all of them. */
@@ -197,6 +201,28 @@ export class BarChart extends UplotChartBase {
     if (offset < 0 || offset > band) return undefined
     const slot = Math.min(count - 1, Math.floor(offset / (band / count)))
     return self.series[slot + 1]?.show === false ? undefined : slot
+  }
+
+  /** The rectangle of one bar, in scale values: its slot in a group, or its segment in a stack. */
+  #mark(self: uPlot, seriesIndex: number, index: number): { x: [number, number]; y: [number, number] } | undefined {
+    const xs = self.data[0] as unknown as number[]
+    if (this.stack !== 'none') {
+      const { y0, y1 } = stackExtents(self, this.stack)
+      const start = y0[seriesIndex + 1]?.[index]
+      const end = y1[seriesIndex + 1]?.[index]
+      if (start === null || start === undefined || end === null || end === undefined || start === end) return undefined
+      const half = (bandStep(xs) * this.barWidth) / 2
+      return { x: [xs[index] - half, xs[index] + half], y: [start, end] }
+    }
+    const value = self.data[seriesIndex + 1][index]
+    // A bar of nothing is not there to be touched.
+    if (!value) return undefined
+    const slots = Math.max(1, self.series.length - 1)
+    const slot = (bandStep(xs) * this.barWidth) / slots
+    // The gap is between the bars of a group: a series on its own fills the band.
+    const width = slots > 1 ? slot * (1 - this.barGap) : slot
+    const left = xs[index] - (slot * slots) / 2 + slot * seriesIndex + (slot - width) / 2
+    return { x: [left, left + width], y: [0, value] }
   }
 
   #categorySplits(self: uPlot, context: ChartBuildContext): number[] {

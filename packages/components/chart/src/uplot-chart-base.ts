@@ -66,7 +66,7 @@ export abstract class UplotChartBase extends ChartBase {
   /** Upper bound of the y scale. Auto-ranged when unset. */
   @property({ type: Number, attribute: 'y-max' }) yMax?: number
 
-  /** Lets the user drag horizontally to zoom the x scale. */
+  /** Lets the user drag horizontally to zoom the x scale. With `area-select` a drag selects instead. */
   @property({ type: Boolean }) zoom = false
 
   /** The cursor crosshair. */
@@ -137,7 +137,8 @@ export abstract class UplotChartBase extends ChartBase {
       height: Math.max(1, Math.floor(height)),
       // We render our own legend in the light of the shadow DOM; uPlot's is DOM inside the plot.
       legend: { show: false },
-      cursor: this.cursor === 'none' ? { show: false } : { show: true, x: true, y: false, drag: { x: this.zoom, y: false, setScale: this.zoom } },
+      cursor:
+        this.cursor === 'none' ? { show: false } : { show: true, x: true, y: false, drag: { x: this.zoom && !this.areaSelect, y: false, setScale: this.zoom } },
       scales: {
         x: {
           // uPlot's own time scale works in seconds. We keep epoch milliseconds in the frame and format

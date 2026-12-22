@@ -19,15 +19,18 @@ import styles from './chart.scss?inline'
 import { ChartFrameBuilder, columnValue, type NormalizeContext } from './chart-data.js'
 import { ChartThemeController, PROBE_COLORS, type ChartTheme } from './chart-theme.js'
 import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
+import { AreaSelect } from './chart-area-select.js'
 import { SERIES_CHANGE_EVENT, SERIES_TAG, type ChartSeries } from './chart-series.js'
 import { chartMessages, type ChartKindMessage } from './messages.js'
 import type {
   ChartAnnotation,
   ChartAnnotationEventDetail,
+  ChartArea,
   ChartDataSource,
   ChartFrame,
   ChartInput,
   ChartPointEventDetail,
+  ChartPointsSelectEventDetail,
   ChartRangeEventDetail,
   ChartSeriesConfig,
   ChartSeriesToggleEventDetail,
@@ -147,6 +150,7 @@ export interface ChartEventMap {
   'point-hover': CustomEvent<ChartPointEventDetail | null>
   'tooltip-change': CustomEvent<ChartTooltipContext | null>
   'legend-change': CustomEvent<ChartLegendChangeEventDetail>
+  'points-select': CustomEvent<ChartPointsSelectEventDetail>
   'range-change': CustomEvent<ChartRangeEventDetail>
   'series-toggle': CustomEvent<ChartSeriesToggleEventDetail>
   'series-highlight': CustomEvent<ChartSeriesHighlightEventDetail>
@@ -211,6 +215,7 @@ const CANONICAL_LOCALES = new Map<string, string>()
  * @event {CustomEvent<ChartPointEventDetail | null>} point-hover - Fired as the pointer moves between data points, and with a `null` detail when it leaves the plot. Does not bubble.
  * @event {CustomEvent<ChartTooltipContext | null>} tooltip-change - Fired with the complete tooltip model as the pointer moves, and with `null` when it leaves. Used by `c2-chart-tooltip`.
  * @event {CustomEvent<ChartLegendChangeEventDetail>} legend-change - Fired when legend entries or visibility change. Used by `c2-chart-legend`.
+ * @event {CustomEvent<ChartPointsSelectEventDetail>} points-select - Fired when the reader has drawn a rectangle over the plot of a chart with `area-select`, or cleared it by clicking the plot, and by `selectArea()`. `detail.points` holds the points inside, as `point-click` describes one, and `detail.area` the rectangle in axis values, or `null` once cleared. New rows do not fire it: the rectangle stays on its values, and `selectArea(detail.area)` reports what is inside it now. Does not bubble.
  * @event {CustomEvent<ChartRangeEventDetail>} range-change - Fired after the user zooms or brushes. `detail.min` and `detail.max` are the new x bounds. Does not bubble.
  * @event {CustomEvent<ChartSeriesToggleEventDetail>} series-toggle - Fired when a series is hidden or shown, from the legend with `legend-action="toggle"` or through `setSeriesVisible`. Does not bubble.
  * @event {CustomEvent<ChartAnnotationEventDetail>} annotation-click - Fired when an annotation's marker is clicked, or activated from the keyboard. `detail.annotation` is the entry and `detail.index` its position in `annotations`. Does not bubble.
@@ -227,6 +232,7 @@ const CANONICAL_LOCALES = new Map<string, string>()
  * @csspart annotation-range - The shaded fill of a range annotation.
  * @csspart annotation-line - The rule drawn at an annotation's `x`.
  * @csspart annotation-marker - The focusable button at the top of an annotation's rule.
+ * @csspart selection - The rectangle drawn with `area-select`.
  * @csspart state - Shared message layer containing the `empty`, `loading`, or `error` slot and its fallback state.
  * @csspart legend - Component-owned container wrapping the `legend` slot and generated legend fallback. With a linked `c2-chart-legend` it holds only what the chart adds to its legend (a colour or size key), or is absent.
  * @csspart legend-item - One legend entry, a toggle button.
@@ -297,6 +303,8 @@ const CANONICAL_LOCALES = new Map<string, string>()
  * @cssproperty {color} [--c2-chart__annotation-marker--border-color=#ffffff] - Ring drawn around a marker, so it stands out from the bars or lines behind it.
  * @cssproperty {outline} [--c2-chart__annotation-marker__focus--outline=2px solid #0265dc] - Focus ring of a marker.
  *
+ * @cssproperty {color} [--c2-chart__selection--border-color=#0265dc] - Colour of the outline of the rectangle drawn with `area-select`.
+ * @cssproperty {opacity} [--c2-chart__selection__outside--opacity=0.6] - How far the plot outside that rectangle fades into the surface colour, from 0 to 1.
  * @cssproperty {color} [--c2-chart__state--color=#71717a] - Colour of the empty, loading and error text.
  * @cssproperty {font-size} [--c2-chart__state--font-size=14px] - Font size of the empty, loading and error text.
  *
@@ -443,6 +451,14 @@ export abstract class ChartBase extends LitElement {
    */
   @property({ converter: jsonPropertyConverter }) annotations?: ChartAnnotation[]
 
+  /**
+   * Lets the reader select points by dragging a rectangle over the plot of a cartesian chart (line, area, bar,
+   * histogram, sparkline, scatter, bubble, candlestick), which fires `points-select`. The rectangle stays, the rest of
+   * the plot faded, until a click clears it; Escape abandons one being drawn. On touch, start sideways: a vertical
+   * swipe scrolls the page. Off by default. The other charts ignore it.
+   */
+  @property({ type: Boolean, attribute: 'area-select' }) areaSelect = false
+
   /** Renders the tooltip body from a function instead of the `tooltip` slot. Property only. */
   @property({ attribute: false }) renderTooltip?: (context: ChartTooltipContext) => unknown
 
@@ -564,6 +580,11 @@ export abstract class ChartBase extends LitElement {
     return false
   }
 
+  /** Whether a rectangle drawn over the plot selects points: on every chart with a pair of axes the engine can read back. */
+  protected get selectsAreas(): boolean {
+    return this.drawsAnnotations
+  }
+
   /**
    * Whether the chart uses the shared text alternative: `role="img"` on the plot, named by the host's `aria-label` or a
    * generated summary, and a visually hidden table of the series data. A chart that describes itself (its own table,
@@ -646,6 +667,7 @@ export abstract class ChartBase extends LitElement {
     this.removeEventListener(SERIES_CHANGE_EVENT, this.#handleSeriesChange)
     this.#resizeObserver?.disconnect()
     this.#intersectionObserver?.disconnect()
+    this.#areaSelect.cancel()
     clearTimeout(this.#accessibleViewTimer)
     this.#accessibleViewTimer = undefined
     if (!isServer) {
@@ -762,7 +784,14 @@ export abstract class ChartBase extends LitElement {
     this.#syncTooltipPopover()
     this.#renderLegendEntries()
     // A hover-only render moves nothing; any other one may have new boxes or a new language for their names.
-    if (!this.isHoverRender(changed)) this.#placeAnnotations()
+    if (!this.isHoverRender(changed)) {
+      this.#placeAnnotations()
+      if (!this.areaSelect) {
+        this.#areaSelect.cancel()
+        this.#areaSelect.area = null
+      }
+      this.#areaSelect.place()
+    }
     if ([...changed.keys()].some((key) => key !== 'hoverContext' && key !== 'annotations')) this.notifyLegendChange()
     if (!this.isHoverRender(changed)) this.#renderAccessibleView()
   }
@@ -818,6 +847,45 @@ export abstract class ChartBase extends LitElement {
     if (this.highlighted === key) return
     this.highlighted = key
     this.dispatchEvent(new CustomEvent<ChartSeriesHighlightEventDetail>('series-highlight', { detail: { key } }))
+  }
+
+  /**
+   * Selects the points inside a rectangle given in axis values, as drawing it does, or clears the selection with
+   * `null`, and fires `points-select`. For a selection made without a pointer (a form, a button, a stored view). Works
+   * once the chart has drawn, and needs `area-select`. On a category axis, as a candlestick chart's, `x` is the row index.
+   */
+  selectArea(area: ChartArea | null): void {
+    // Rows set just before this are the ones meant.
+    if (this.hasUpdated && this.isUpdatePending) this.performUpdate()
+    if (!this.areaSelect || !this.selectsAreas || !this.adapter) return
+    if (area && ![area.x, area.x2, area.y, area.y2].every(Number.isFinite)) return
+    if (!area && !this.#areaSelect.area) return
+    this.#areaSelect.set(area && { x: Math.min(area.x, area.x2), x2: Math.max(area.x, area.x2), y: Math.min(area.y, area.y2), y2: Math.max(area.y, area.y2) })
+  }
+
+  #areaSelect = new AreaSelect({
+    enabled: () => this.areaSelect && this.selectsAreas,
+    adapter: () => this.adapter,
+    plot: () => this.plotElement ?? null,
+    layer: () => this.renderRoot?.querySelector<HTMLElement>('.selection-layer') ?? null,
+    started: () => this.handleEngineHover(null),
+    selected: (area) => this.#announceArea(area),
+  })
+
+  #announceArea(area: ChartArea | null): void {
+    this.adapter?.flush?.()
+    const box = area && this.#areaSelect.boxOf(area)
+    // A hair wider: a point exactly on a bound is inside, whatever converting it to pixels rounds to.
+    const around = box && { left: box.left - 0.01, right: box.right + 0.01, top: box.top - 0.01, bottom: box.bottom + 0.01 }
+    // The engine keeps what it last drew while the chart shows its empty, loading or error state instead.
+    const items = (around && this.dataState === 'ready' && this.adapter?.itemsWithin?.(around)) || []
+    const points = items.flatMap((item) => this.selectedPointAt(item) ?? []).sort((a, b) => a.seriesIndex - b.seriesIndex || a.index - b.index)
+    this.dispatchEvent(new CustomEvent<ChartPointsSelectEventDetail>('points-select', { detail: { points, area } }))
+  }
+
+  /** The detail of one datum the engine found inside the rectangle. A chart whose engine indexes are not its rows overrides it. */
+  protected selectedPointAt(detail: { index: number; seriesIndex: number }): ChartPointEventDetail | undefined {
+    return this.pointAt(detail.index, detail.seriesIndex)
   }
 
   /**
@@ -988,11 +1056,16 @@ export abstract class ChartBase extends LitElement {
       }
       const context = this.buildContext()
       await adapter.create(this.plotElement, this.buildOptions(context), this.projectData(this.frame, context), {
-        hover: (detail) => this.handleEngineHover(detail),
+        hover: (detail) => {
+          if (!this.#areaSelect.dragging) this.handleEngineHover(detail)
+        },
         click: (detail) => this.handleEngineClick(detail),
         rangeChange: (detail) => this.handleEngineRangeChange(detail),
         viewChange: (detail) => this.handleEngineViewChange(detail),
-        draw: () => this.#placeAnnotations(),
+        draw: () => {
+          this.#placeAnnotations()
+          this.#areaSelect.place()
+        },
       })
       this.adapter = adapter
       this.#optionsDirty = false
@@ -1001,6 +1074,7 @@ export abstract class ChartBase extends LitElement {
       this.internals.states.add(`engine-${this.engineName}`)
       this.internals.states.add('ready')
       this.#placeAnnotations()
+      this.#areaSelect.place()
       this.dispatchEvent(new CustomEvent('chart-ready', { detail: { engine: this.engineName } }))
     } catch (error) {
       this.engineFailed = true
@@ -1341,10 +1415,16 @@ export abstract class ChartBase extends LitElement {
     return html`
       <div class="frame ${side ? 'frame--side' : ''}" part="frame" aria-busy=${this.#renderedState === 'loading' ? 'true' : 'false'}>
         ${legendBefore ? legend : nothing}
-        <div class="plot-area" part="plot-area">
+        <div
+          class="plot-area ${this.areaSelect && this.selectsAreas ? 'plot-area--select' : ''}"
+          part="plot-area"
+          @pointerdown=${this.#areaSelect.handlePointerDown}
+          @click=${this.#areaSelect.handleClick}
+        >
           <!-- No bindings inside: Lit never patches this node, so the engine's canvas survives updates. -->
           <div class="plot" part="plot"></div>
           <div class="overlay" part="overlay">
+            ${this.areaSelect && this.selectsAreas ? html`<div class="selection-layer" hidden><div class="selection" part="selection"></div></div>` : nothing}
             ${this.renderAnnotations()}
             <div class="tooltip" part="tooltip" role="tooltip" popover="manual">${this.renderTooltipBody()}</div>
             <div class="actions" part="actions">${this.renderActionsExtras()}<slot name="actions"></slot></div>

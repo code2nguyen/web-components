@@ -90,4 +90,21 @@ This chart draws with [ECharts](https://echarts.apache.org), a peer dependency i
 </div>
 ```
 
-`x-field` supplies the horizontal measure and each `c2-chart-series` supplies a vertical measure; a row may carry only one series' field, and the others skip it. Both axes fit the data rather than starting at zero, so a cluster fills the plot. `symbol`, `symbol-size`, `large` and `large-threshold` tune the marks and opt into ECharts' high-volume rendering path. The replay seeds its first observation, waits for `chart-ready`, then interpolates each new point from the preceding year; a streaming UI should use the same readiness boundary before starting a high-frequency feed.
+`x-field` supplies the horizontal measure and each `c2-chart-series` supplies a vertical measure; a row may carry only one series' field, and the others skip it. Both axes fit the data rather than starting at zero, so a cluster fills the plot. `symbol` and `symbol-size` tune the marks. From 2,000 points on, over all series, the chart draws them in one pass, without the entrance animation, so new rows and hovering stay fast; `large` and `large-threshold` opt into ECharts' own high-volume path instead. The replay seeds its first observation, waits for `chart-ready`, then interpolates each new point from the preceding year; a streaming UI should use the same readiness boundary before starting a high-frequency feed.
+
+### Select points with a rectangle
+
+With `area-select`, dragging over the plot draws a rectangle and `points-select` reports the points inside it. The rectangle stays, following its data through a resize or new rows, until a click clears it. New rows do not fire the event again: call `chart.selectArea(detail.area)` for what the rectangle holds now. It works the same way on the line, area, bar, histogram, sparkline, bubble and candlestick charts; a bar or a candle is selected when the rectangle touches any part of it.
+
+```typescript tag=CodeBlock
+const chart = document.querySelector('c2-scatter-chart')
+chart.areaSelect = true
+chart.addEventListener('points-select', ({ detail }) => {
+  console.log(detail.points.map((point) => point.index)) // the selected rows, empty once cleared
+  console.log(detail.area) // { x, x2, y, y2 } in axis values, or null
+})
+
+// The same selection without a pointer: from a form, a button or a saved view.
+chart.selectArea({ x: 10, x2: 20, y: 40, y2: 60 })
+chart.selectArea(null)
+```

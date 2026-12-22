@@ -456,6 +456,10 @@ export class BubbleChart extends PointCloudChartBase {
     super.handleEngineHover(detail ? this.#toRow(detail) : null)
   }
 
+  protected override selectedPointAt(detail: { index: number; seriesIndex: number }): ChartPointEventDetail | undefined {
+    return super.selectedPointAt(this.#toRow(detail))
+  }
+
   protected override handleEngineClick(detail: { index: number; seriesIndex: number }): void {
     super.handleEngineClick(this.#toRow(detail))
   }

@@ -9,7 +9,7 @@
  * The input is the options and data the chart builds for a `scatter` series, so a chart describes its points once.
  */
 import type * as echarts from 'echarts/core'
-import type { ChartAdapter, ChartAdapterEvents } from '../chart-adapter.js'
+import type { ChartAdapter, ChartAdapterEvents, ChartPixelBox } from '../chart-adapter.js'
 import type { EchartsOptions } from './echarts-adapter.js'
 
 /** One datum as the chart projects it: x, y, then whatever its `symbolSize` and label callbacks read. */
@@ -329,6 +329,19 @@ export class PointCloud {
     return nearest
   }
 
+  #within({ left, right, top, bottom }: ChartPixelBox): { seriesIndex: number; index: number }[] {
+    const hidden = this.#hidden()
+    const found: { seriesIndex: number; index: number }[] = []
+    this.#series.forEach((_, seriesIndex) => {
+      const layout = this.#layouts[seriesIndex]
+      if (!layout || hidden.has(seriesIndex)) return
+      const { x, y, size } = layout
+      for (let index = 0; index < x.length; index += 1)
+        if (size[index] > 0 && x[index] >= left && x[index] <= right && y[index] >= top && y[index] <= bottom) found.push({ seriesIndex, index })
+    })
+    return found
+  }
+
   #measure({ labels = [], font }: Layout): Float64Array {
     this.#canvas ??= document.createElement('canvas').getContext('2d')
     const ctx = this.#canvas
@@ -420,6 +433,12 @@ export class PointCloud {
 
     return {
       ...adapter,
+      leave: () => {
+        adapter.leave?.()
+        this.#clearHover()
+        this.#reported = false
+      },
+      itemsWithin: (box) => (this.active ? this.#within(box) : (adapter.itemsWithin?.(box) ?? [])),
       create: async (host, options, data, events) => {
         await adapter.create(host, options, data, {
           ...events,

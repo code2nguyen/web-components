@@ -15,15 +15,24 @@ export interface EchartsOptions extends EChartsCoreOption {
   series?: Record<string, unknown>[]
 }
 
+/** Half a candle's width, as a share of its category. */
+const CANDLE_REACH = 0.3
+
 /** The slice of ECharts' internal model `xGeometry` and `itemLayout` read: the first grid's rectangle and a series' laid-out data. */
 interface GridOwner {
   getComponent?(
     type: string,
     index: number,
   ): { option?: Record<string, unknown>; coordinateSystem?: { getRect?(): { x: number; y: number; width: number; height: number } } } | undefined
-  getSeriesByIndex?(
-    index: number,
-  ): { getData?(): { getItemLayout?(index: number): { x?: number; y?: number; width?: number; height?: number } | null | undefined } } | undefined
+  getSeriesByIndex?(index: number):
+    | {
+        getData?(): {
+          get?(dimension: string, index: number): unknown
+          mapDimension?(name: string): string | undefined
+          getItemLayout?(index: number): { x?: number; y?: number; width?: number; height?: number } | null | undefined
+        }
+      }
+    | undefined
 }
 
 /**
@@ -44,17 +53,39 @@ export async function createEchartsAdapter(
   /** The series names by index, as the options sent them: `getOption()` would clone every datum to read one back. */
   let names: (string | undefined)[] = []
 
+  /** The projected data last sent, and what kind of series each list is, for {@link ChartAdapter.itemsWithin}. */
+  let sent: unknown[] = []
+  let types: (string | undefined)[] = []
+
   const rememberNames = (options: EchartsOptions, replace: boolean) => {
-    if (replace) names = []
+    if (replace) [names, types] = [[], []]
     options.series?.forEach((series, index) => {
       // A label may be a number, a year say.
       if (series.name !== undefined && series.name !== null) names[index] = String(series.name)
+      if (typeof series.type === 'string') types[index] = series.type
     })
   }
 
+  const gridOwner = () => (instance as unknown as { getModel?: () => GridOwner } | undefined)?.getModel?.()
+
   /** One component's current option, read from the model rather than through `getOption()`, which clones the data too. */
-  const componentOption = (type: 'geo' | 'dataZoom'): Record<string, unknown> | undefined =>
-    (instance as unknown as { getModel?: () => GridOwner } | undefined)?.getModel?.()?.getComponent?.(type, 0)?.option
+  const componentOption = (type: 'geo' | 'dataZoom' | 'xAxis' | 'yAxis'): Record<string, unknown> | undefined => gridOwner()?.getComponent?.(type, 0)?.option
+
+  const toPixel = (value: [number, number]): [number, number] | null => {
+    const pixel = instance?.convertToPixel({ gridIndex: 0 }, value) as number[] | undefined
+    return Array.isArray(pixel) && Number.isFinite(pixel[0]) && Number.isFinite(pixel[1]) ? [pixel[0], pixel[1]] : null
+  }
+
+  /** A category axis rounds to a whole category either way, so places between two are worked out from the first pair. */
+  const categories = (y: number): { first: number; step: number } | null => {
+    if (componentOption('xAxis')?.type !== 'category') return null
+    const [first, second] = [toPixel([0, y]), toPixel([1, y])]
+    if (!first) return null
+    if (second && second[0] !== first[0]) return { first: first[0], step: second[0] - first[0] }
+    // A single category has the plot to itself.
+    const width = adapter.xGeometry?.([])?.plot.width
+    return width ? { first: first[0], step: width } : null
+  }
 
   /** Merges the projected data into whatever series the last option build produced. */
   const withData = (options: EchartsOptions, data: unknown[]): EchartsOptions => ({
@@ -73,6 +104,7 @@ export async function createEchartsAdapter(
       // canvas repaint is the correctness-first default and still keeps data updates coalesced below.
       instance = echarts.init(host, undefined, { renderer, useDirtyRect: false })
       rememberNames(options, true)
+      sent = data
       instance.setOption(withData(options, data), { notMerge: true })
 
       instance.on('click', (params) => {
@@ -122,6 +154,7 @@ export async function createEchartsAdapter(
 
     /** Series data only: ECharts merges it without re-evaluating axes, colours or layout. */
     setData(data) {
+      sent = data
       instance?.setOption({ series: data.map((series) => ({ data: series })) }, { notMerge: false, lazyUpdate: lazy, silent: true })
     },
 
@@ -185,6 +218,64 @@ export async function createEchartsAdapter(
           return typeof pixel === 'number' && Number.isFinite(pixel) ? pixel - rect.x : null
         }),
       }
+    },
+
+    leave() {
+      // A move to nowhere. zrender's own `mouseout` keeps the element as hovered, and would not report it again.
+      ;(instance?.getZr().handler as unknown as { mousemove?(event: object): void } | undefined)?.mousemove?.({ zrX: -1, zrY: -1 })
+    },
+
+    /** What the next frame would do: a lazy `setOption` is applied, and the chart laid out, there. */
+    flush() {
+      instance?.getZr().animation.update()
+    },
+
+    valueAt(px, py) {
+      const value = instance?.convertFromPixel({ gridIndex: 0 }, [px, py]) as number[] | undefined
+      if (!Array.isArray(value) || !Number.isFinite(value[0]) || !Number.isFinite(value[1])) return null
+      const scale = categories(value[1])
+      return { x: scale ? (px - scale.first) / scale.step : value[0], y: value[1] }
+    },
+
+    pixelAt(x, y) {
+      // Zero and below are off a log axis, further than any of its values: that is the edge of the plot.
+      const [offX, offY] = [x <= 0 && componentOption('xAxis')?.type === 'log', y <= 0 && componentOption('yAxis')?.type === 'log']
+      const scale = categories(offY ? 1 : y)
+      const pixel = toPixel([scale || offX ? (offX ? 1 : 0) : x, offY ? 1 : y])
+      const plot = offX || offY ? adapter.xGeometry?.([])?.plot : undefined
+      if (!pixel || ((offX || offY) && !plot)) return null
+      if (plot && offX) pixel[0] = plot.left
+      if (plot && offY) pixel[1] = plot.top + plot.height
+      return { x: scale ? scale.first + x * scale.step : pixel[0], y: pixel[1] }
+    },
+
+    itemsWithin({ left, right, top, bottom }) {
+      const from = adapter.valueAt?.(left, bottom)
+      const to = adapter.valueAt?.(right, top)
+      if (!from || !to) return []
+      // Compared as values: both axes only ever rise, and converting two corners is cheaper than every point.
+      const [x, x2, y, y2] = [Math.min(from.x, to.x), Math.max(from.x, to.x), Math.min(from.y, to.y), Math.max(from.y, to.y)]
+      const onCategories = componentOption('xAxis')?.type === 'category'
+      const found: { index: number; seriesIndex: number }[] = []
+      sent.forEach((points, seriesIndex) => {
+        if (hidden.has(seriesIndex) || !Array.isArray(points)) return
+        const candles = types[seriesIndex] === 'candlestick'
+        // On a category axis ECharts numbers the categories as it meets them, and the rectangle is in those numbers.
+        const placed = !candles && onCategories ? gridOwner()?.getSeriesByIndex?.(seriesIndex)?.getData?.() : undefined
+        const dimension = placed?.mapDimension?.('x')
+        points.forEach((point: (number | null)[], index) => {
+          if (candles) {
+            const [, , low, high] = point
+            if (low === null || high === null) return
+            if (index + CANDLE_REACH >= x && index - CANDLE_REACH <= x2 && high >= y && low <= y2) found.push({ index, seriesIndex })
+          } else {
+            const [value, py] = point
+            const px = dimension === undefined ? value : Number(placed?.get?.(dimension, index))
+            if (px !== null && py !== null && px >= x && px <= x2 && py >= y && py <= y2) found.push({ index, seriesIndex })
+          }
+        })
+      })
+      return found
     },
 
     itemLayout(seriesIndex, dataIndex) {
