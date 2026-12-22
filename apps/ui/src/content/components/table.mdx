@@ -647,9 +647,9 @@ c2-table::part(row-failed) {
 
 ### Loading rows lazily
 
-Read `dataState` after the first update and listen for `data-state-change` on the component. `detail.state` is `loading`, `empty`, `error` or `ready`. Call `refresh()` to retry a failed request. The table can keep rows visible while `loading` is set.
+Read `dataState` after the first update and listen for `data-state-change` on the component. `detail.state` is `loading`, `empty`, `error` or `ready`. With a `dataSource` and paging, the state is `loading` until the rows of the page arrive. The table can keep rows visible while `loading` is set.
 
-Use `retry()` after a failed request and `cancelLoad()` to stop pending row and group requests. Forward the request’s `signal` to `fetch`. `goToPage(2)` starts at offset `pageSize`.
+Use `retry()` after a failed request: it asks for the missing rows and keeps the loaded ones, though a grouped or tree table, or an `error` you set yourself, reloads from the start. `refresh()` drops everything and reloads. Use `cancelLoad()` to stop pending row and group requests. Forward the request’s `signal` to `fetch`. `goToPage(2)` starts at offset `pageSize`.
 
 Set `dataSource` instead of `rows` and the table asks for one block at a time as rows scroll into view, using the total to size the scrollbar. Sorting is delegated to the source: it arrives as `request.sort`, and the cache is dropped whenever the sort changes.
 

@@ -1251,6 +1251,181 @@ test('moving pages aborts pending requests and preserves cached rows', async ({ 
   await expect(host).toHaveAttribute('data-calls', '2')
 })
 
+test('a remote page is loading until its rows arrive, and retry keeps the pages already loaded', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-table page-size="5" aria-label="Orders"><c2-table-column field="id"></c2-table-column></c2-table>')
+  const table = page.locator('c2-table')
+  await table.evaluate((node) => {
+    let failed = false
+    const getRows = async ({ start }: { start: number }) => {
+      node.dataset.asked = `${node.dataset.asked ?? ''} ${start}`
+      if (start === 15 && !failed) {
+        await new Promise((resolve) => node.addEventListener('fail', resolve, { once: true }))
+        failed = true
+        throw new Error('offline')
+      }
+      return { rows: Array.from({ length: 5 }, (_, index) => ({ id: start + index })), total: 100 }
+    }
+    Object.assign(node, { dataSource: { getRows } })
+  })
+  await expect(table).toHaveJSProperty('dataState', 'ready')
+  await table.evaluate((node) => (node as HTMLElement & { goToPage(page: number): void }).goToPage(4))
+  await expect(table).toHaveAttribute('data-asked', ' 0 15')
+  await expect(table).toHaveJSProperty('dataState', 'loading')
+  await table.evaluate((node) => node.dispatchEvent(new Event('fail')))
+  await expect(table).toHaveJSProperty('dataState', 'error')
+  await table.evaluate((node) => (node as HTMLElement & { retry(): void }).retry())
+  await expect(table).toHaveJSProperty('dataState', 'ready')
+  await table.evaluate((node) => (node as HTMLElement & { goToPage(page: number): void }).goToPage(1))
+  await expect(table).toHaveJSProperty('dataState', 'ready')
+  await expect(table).toHaveAttribute('data-asked', ' 0 15 15')
+})
+
+test('the pager keeps the focus and stays usable while a remote page loads', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-table page-size="5" aria-label="Orders"><c2-table-column field="id"></c2-table-column></c2-table>')
+  const table = page.locator('c2-table')
+  await table.evaluate((node) => {
+    const getRows = ({ start }: { start: number }) =>
+      start ? new Promise(() => {}) : Promise.resolve({ rows: Array.from({ length: 5 }, (_, index) => ({ id: index })), total: 100 })
+    Object.assign(node, { dataSource: { getRows } })
+  })
+  await expect(table).toHaveJSProperty('dataState', 'ready')
+  const busy = await table.evaluate(async (node) => {
+    const element = node as HTMLElement & { goToPage(page: number): void; updateComplete: Promise<unknown>; pager: { busy: boolean; page: number } }
+    element.goToPage(2)
+    await element.updateComplete
+    return [element.pager.page, element.pager.busy]
+  })
+  expect(busy).toEqual([2, false])
+  await expect(table).toHaveJSProperty('dataState', 'loading')
+  // An error leaves the way to another page open, even when the application still has `loading` set.
+  const failed = await table.evaluate(async (node) => {
+    const element = node as HTMLElement & { updateComplete: Promise<unknown>; pager: { busy: boolean } }
+    Object.assign(element, { loading: true, error: 'Offline' })
+    await element.updateComplete
+    return element.pager.busy
+  })
+  expect(failed).toBe(false)
+})
+
+test('retry in a scrolled remote table loads the failed rows in place', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-table style="height:300px" virtual="true" aria-label="Orders"><c2-table-column field="id"></c2-table-column></c2-table>')
+  const table = page.locator('c2-table')
+  await table.evaluate((node) => {
+    const states: string[] = []
+    let failures = 0
+    node.addEventListener('data-state-change', (event) => {
+      states.push((event as CustomEvent<{ state: string }>).detail.state)
+      node.dataset.states = states.join(' ')
+    })
+    const getRows = async ({ start, count }: { start: number; count: number }) => {
+      node.dataset.asked = `${node.dataset.asked ?? ''} ${start}`
+      if (start && !failures++) throw new Error('offline')
+      return { rows: Array.from({ length: count }, (_, index) => ({ id: start + index })), total: 5000 }
+    }
+    Object.assign(node, { dataSource: { getRows } })
+  })
+  await expect(table).toHaveJSProperty('dataState', 'ready')
+  const viewport = table.locator('.viewport')
+  await viewport.evaluate((node) => (node.scrollTop = 60_000))
+  await expect(table).toHaveJSProperty('dataState', 'error')
+  await table.evaluate((node) => (node as HTMLElement & { retry(): void }).retry())
+  await expect(table).toHaveJSProperty('dataState', 'ready')
+  await expect(viewport).toHaveJSProperty('scrollTop', 60_000)
+  await expect(table).toHaveAttribute('data-states', /ready error loading ready$/)
+  expect((await table.getAttribute('data-asked'))!.match(/\b0\b/g)).toHaveLength(1)
+})
+
+test('retry reloads when the source reported its own error and answered with no rows', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-table aria-label="Orders"><c2-table-column field="id"></c2-table-column></c2-table>')
+  const host = page.locator('c2-table')
+  await host.evaluate((node) => {
+    let asked = 0
+    const load = async () => {
+      if (++asked > 1) return { rows: [{ id: 1, label: 'Row' }], total: 1 }
+      Object.assign(node, { error: 'Offline' })
+      return { rows: [], total: 0 }
+    }
+    Object.assign(node, { dataSource: { getRows: load } })
+  })
+  await expect(host).toHaveJSProperty('dataState', 'error')
+  await host.evaluate((node) => (node as HTMLElement & { retry(): void }).retry())
+  await expect(host).toHaveJSProperty('dataState', 'ready')
+})
+
+test('retry keeps the loaded pages when the source throws at once again', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-table page-size="5" aria-label="Orders"><c2-table-column field="id"></c2-table-column></c2-table>')
+  const table = page.locator('c2-table')
+  await table.evaluate((node) => {
+    const getRows = ({ start }: { start: number }) => {
+      node.dataset.asked = `${node.dataset.asked ?? ''} ${start}`
+      if (start) throw new Error('offline')
+      return Promise.resolve({ rows: Array.from({ length: 5 }, (_, index) => ({ id: index })), total: 100 })
+    }
+    Object.assign(node, { dataSource: { getRows } })
+  })
+  await expect(table).toHaveJSProperty('dataState', 'ready')
+  await table.evaluate((node) => (node as HTMLElement & { goToPage(page: number): void }).goToPage(2))
+  await expect(table).toHaveJSProperty('dataState', 'error')
+  await table.evaluate((node) => (node as HTMLElement & { retry(): void }).retry())
+  await expect(table).toHaveJSProperty('dataState', 'error')
+  await expect(table).toHaveAttribute('data-asked', ' 0 5 5')
+  await expect(table).toHaveJSProperty('page', 2)
+})
+
+test('retry reloads for an error of the application with the text of an earlier request error', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-table aria-label="Orders"><c2-table-column field="id"></c2-table-column></c2-table>')
+  const host = page.locator('c2-table')
+  await host.evaluate((node) => {
+    let asked = 0
+    const load = async () => {
+      node.dataset.asked = String(++asked)
+      if (asked === 1) return { rows: Array.from({ length: 100 }, (_, id) => ({ id, label: String(id) })), total: 200 }
+      if (asked === 2) throw new Error('Failed to fetch')
+      return { rows: Array.from({ length: 100 }, (_, id) => ({ id, label: String(id) })), total: 200 }
+    }
+    Object.assign(node, { blockSize: 100, dataSource: { getRows: load } })
+  })
+  await expect(host).toHaveJSProperty('dataState', 'ready')
+  const retry = () => host.evaluate((node) => (node as HTMLElement & { retry(): void }).retry())
+  await host.evaluate((node) => (node as HTMLElement & { refresh(): void }).refresh())
+  await expect(host).toHaveJSProperty('dataState', 'error')
+  await retry()
+  await expect(host).toHaveJSProperty('dataState', 'ready')
+  const asked = Number(await host.getAttribute('data-asked'))
+  await host.evaluate((node) => Object.assign(node, { error: 'Failed to fetch' }))
+  await expect(host).toHaveJSProperty('dataState', 'error')
+  await retry()
+  await expect(host).toHaveJSProperty('dataState', 'ready')
+  expect(Number(await host.getAttribute('data-asked'))).toBeGreaterThan(asked)
+})
+
+test('retry reloads for an error of the application after paging away from a failed page', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-table page-size="5" aria-label="Orders"><c2-table-column field="id"></c2-table-column></c2-table>')
+  const table = page.locator('c2-table')
+  await table.evaluate((node) => {
+    const getRows = async ({ start }: { start: number }) => {
+      node.dataset.asked = `${node.dataset.asked ?? ''} ${start}`
+      if (start) throw new Error('offline')
+      return { rows: Array.from({ length: 5 }, (_, index) => ({ id: index })), total: 100 }
+    }
+    Object.assign(node, { dataSource: { getRows } })
+  })
+  await expect(table).toHaveJSProperty('dataState', 'ready')
+  const goTo = (target: number) => table.evaluate((node, target) => (node as HTMLElement & { goToPage(page: number): void }).goToPage(target), target)
+  await goTo(3)
+  await expect(table).toHaveJSProperty('dataState', 'error')
+  await goTo(1)
+  await expect(table).toHaveJSProperty('dataState', 'ready')
+  await table.evaluate(async (node) => {
+    const element = node as HTMLElement & { error: string; updateComplete: Promise<unknown>; retry(): void }
+    element.error = 'offline'
+    await element.updateComplete
+    element.retry()
+  })
+  await expect(table).toHaveAttribute('data-asked', ' 0 10 0')
+  await expect(table).toHaveJSProperty('dataState', 'ready')
+})
+
 test('sortModel reads a string assigned to the property, as JSON or field:direction', async ({ page, renderScenario }) => {
   await renderScenario(table('sortable'))
   const host = page.locator('c2-table')

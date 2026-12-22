@@ -42,6 +42,9 @@ import { dateTimeFormat, numberFormat } from './chart-format.js'
 /** Properties that only ever move data. A change limited to these takes the fast path. */
 const DATA_KEYS: ReadonlySet<string> = new Set(['data', 'revision'])
 
+/** Reactive properties through which the application hands over data, those of the depth chart included. */
+const SUPPLIED_KEYS = ['data', 'revision', 'bids', 'asks']
+
 /**
  * Reactive properties that change only this component's own DOM and never the engine's options.
  *
@@ -346,7 +349,7 @@ export abstract class ChartBase extends LitElement {
   /** Bump after mutating `data` in place. The cheap escape hatch for a large buffer you own. */
   @property({ type: Number }) revision = 0
 
-  /** Lazy or streaming source used instead of `data`. Property only. */
+  /** Lazy or streaming source used instead of `data`. If a window fails to load, `data` you set replaces the error. Property only. */
   @property({ attribute: false }) dataSource?: ChartDataSource
 
   // -------------------------------------------------------- presentation ---
@@ -683,11 +686,22 @@ export abstract class ChartBase extends LitElement {
     this.internals.states.delete('ready')
   }
 
+  /** Data the application sets after a window failed to load replaces the error; an empty array does not. */
+  #supersedeSourceError(changed: PropertyValues, frame: () => ChartFrame | undefined): void {
+    if (this.sourceState !== 'error') return
+    // The rows of a window that could not be drawn are the failure, not a replacement.
+    if (this.#undrawable !== undefined && this.data === this.#undrawable) return
+    if (!SUPPLIED_KEYS.some((key) => changed.has(key)) || !frame()?.length) return
+    this.sourceState = undefined
+    this.#fallback = true
+  }
+
   /**
    * The fast path. A change confined to `data`/`revision` on a live chart is pushed into the engine here
    * and `false` is returned, so Lit skips render and commit entirely and the canvas is never touched.
    */
   protected override shouldUpdate(changed: PropertyValues): boolean {
+    this.#supersedeSourceError(changed, () => this.buildFrame())
     // A bare requestUpdate() (a language change, a new aria-label) changes no data: it renders.
     // A language change batched with data still renders: the engine's names follow it in `update`.
     if (!this.hasUpdated || !this.adapter || changed.size === 0 || this.#engineLocale !== this.chartMsg.resolve()) return true
@@ -716,6 +730,8 @@ export abstract class ChartBase extends LitElement {
     ) {
       this.frame = this.buildFrame()
       this.#dataDirty = true
+      // Again here: a chart that always renders new data skips the base `shouldUpdate`.
+      this.#supersedeSourceError(changed, () => this.frame)
     }
     if (this.isConnected && (this.dataSource !== this.#boundSource || (this.dataSource && !this.#paused && !this.#unsubscribe))) this.#bindDataSource()
 
@@ -1153,6 +1169,12 @@ export abstract class ChartBase extends LitElement {
   }
 
   #paused = false
+  /** Kept when data of the application replaces the error, so that `retry()` can still ask for the missing window. */
+  #windowFailed = false
+  /** The rows of a window that loaded but could not be drawn. */
+  #undrawable: unknown
+  /** The application set data in place of the error: another failure of the same source leaves it on show. */
+  #fallback = false
   #boundSource?: ChartDataSource
 
   /** Requests a fresh window and replaces the live subscription. */
@@ -1162,7 +1184,7 @@ export abstract class ChartBase extends LitElement {
 
   /** Fetches the window again after a source failure. */
   retry(): void {
-    if (this.sourceState === 'error') this.refresh()
+    if (this.#windowFailed) this.refresh()
   }
 
   /** Aborts the pending window and stops the live feed until refresh or a new source. */
@@ -1179,8 +1201,11 @@ export abstract class ChartBase extends LitElement {
     this.#unsubscribe?.()
     this.#unsubscribe = undefined
     const source = this.dataSource
+    if (source !== this.#boundSource) this.#fallback = false
     this.#boundSource = source
     this.sourceState = source ? 'loading' : undefined
+    this.#windowFailed = false
+    this.#undrawable = undefined
     if (!source) return
 
     const controller = new AbortController()
@@ -1188,14 +1213,20 @@ export abstract class ChartBase extends LitElement {
     const current = () => !signal.aborted && source === this.dataSource
     this.#unsubscribe = () => controller.abort()
     const load = async () => {
+      let loaded = false
       try {
         const result = await source.getWindow({ maxPoints: this.maxPoints || 2000, signal })
         if (!current()) return
+        const { data } = result
         this.sourceState = undefined
-        this.updateData(result.data)
+        loaded = true
+        this.#fallback = false
+        this.updateData(data)
       } catch (error) {
         if (!current()) return
-        this.sourceState = 'error'
+        this.sourceState = this.#fallback && this.frame?.length ? undefined : 'error'
+        this.#windowFailed = true
+        if (loaded) this.#undrawable = this.data
         this.dispatchEvent(new CustomEvent('chart-error', { detail: { error } }))
       }
     }

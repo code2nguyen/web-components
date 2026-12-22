@@ -566,8 +566,9 @@ export class InlineEdit extends LitElement {
   }
 
   private syncValidity(): void {
-    if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage, this.display ?? undefined)
-    else if (!this.isDisabled && this.required && this.value.trim() === '') {
+    if (this.isDisabled) this.internals.setValidity({})
+    else if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage, this.display ?? undefined)
+    else if (this.required && this.value.trim() === '') {
       this.internals.setValidity({ valueMissing: true }, this.msg.t('valueMissing'), this.display ?? undefined)
     } else {
       this.internals.setValidity({})

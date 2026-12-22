@@ -13,6 +13,7 @@ export function checkCustomValidity(tag: string) {
         validationMessage: string
         validity: ValidityState
         updateComplete: Promise<boolean>
+        disabled: boolean
       }
       const form = field.closest('form')!
       let submits = 0
@@ -35,10 +36,39 @@ export function checkCustomValidity(tag: string) {
       field.removeAttribute('disabled')
       await field.updateComplete
       const restored = !form.checkValidity() && field.validationMessage === 'Try again'
+      // An error set in the same tick as the attribute goes blocks a submit at once.
+      field.setCustomValidity('')
+      field.setAttribute('disabled', '')
+      await field.updateComplete
+      field.removeAttribute('disabled')
+      field.setCustomValidity('Try again')
+      const immediate = !form.checkValidity()
+      await field.updateComplete
+      // The property alone, as a framework binds it, and an error set in the same tick as the control is enabled again.
+      field.disabled = true
+      await field.updateComplete
+      const disabledProperty = form.checkValidity()
+      field.disabled = false
+      field.setCustomValidity('Try again')
+      await field.updateComplete
+      const kept = field.validationMessage === 'Try again'
       field.setCustomValidity('')
       const cleared = field.checkValidity() && field.validity.valid && !field.validationMessage && form.checkValidity()
       form.requestSubmit()
-      return { blocked, blockedSubmits, afterReset, disabled, restored, cleared, submits, before, after: [...new FormData(form)] }
+      return {
+        blocked,
+        blockedSubmits,
+        afterReset,
+        disabled,
+        restored,
+        immediate,
+        disabledProperty,
+        kept,
+        cleared,
+        submits,
+        before,
+        after: [...new FormData(form)],
+      }
     })
     expect(result).toEqual({
       blocked: true,
@@ -46,6 +76,9 @@ export function checkCustomValidity(tag: string) {
       afterReset: 'Try again',
       disabled: true,
       restored: true,
+      immediate: true,
+      disabledProperty: true,
+      kept: true,
       cleared: true,
       submits: 1,
       before: result.before,
