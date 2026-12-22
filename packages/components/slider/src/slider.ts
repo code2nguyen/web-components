@@ -411,8 +411,10 @@ export class Slider extends LitElement {
       const value = inputs[0].value
       this.internals.setFormValue(value, value)
     }
-    if (this.effectiveDisabled) {
-      this.internals.setValidity({})
+    // Just enabled again, the native control is still disabled until the next render: a custom error counts already.
+    if (this.effectiveDisabled || !inputs[0].willValidate) {
+      const pending = !this.effectiveDisabled && inputs[0].disabled ? this.customValidityMessage : ''
+      this.internals.setValidity(pending ? { customError: true } : {}, pending)
       return
     }
     for (const input of inputs) input.setCustomValidity(this.customValidityMessage)
