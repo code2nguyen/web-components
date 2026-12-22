@@ -379,7 +379,8 @@ test('a rate draws traffic, denser on the busier edge, and none for an unusable 
   await expect(traffic.first()).toHaveCSS('animation-duration', '4.4s')
   // Longer than the gap, the beams would join into a line.
   await host(page).evaluate((element) => element.style.setProperty('--c2-flow__traffic--length', '90px'))
-  await expect(page.locator('c2-flow .traffic--tail').first()).toHaveCSS('stroke-dasharray', '35.2px, 8.8px')
+  // WebKit computes 35.200001px.
+  await expect(page.locator('c2-flow .traffic--tail').first()).toHaveCSS('stroke-dasharray', /^35\.2\d*px, 8\.8\d*px$/)
 })
 
 test('live rates move a stream only when its traffic about doubles or halves', async ({ page, renderScenario }) => {
