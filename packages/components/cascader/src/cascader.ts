@@ -258,7 +258,8 @@ export class Cascader extends LitElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     if (changed.has('open') || changed.has('disabled') || changed.has('readOnly')) this.toggle(this.open)
-    if (changed.has('value') || changed.has('required') || changed.has('disabled') || changed.has('name')) this.syncFormState()
+    // On every update: the validation message follows a language change, which changes no property.
+    this.syncFormState()
   }
 
   private get effectiveDisabled(): boolean {
@@ -380,7 +381,7 @@ export class Cascader extends LitElement {
     this.internals.setFormValue(this.effectiveDisabled ? null : serialized || null, serialized)
     const missing = this.required && this.value.length === 0
     const flags = this.customValidityMessage ? { customError: true } : missing ? { valueMissing: true } : {}
-    const message = this.customValidityMessage || (missing ? 'Please select an option.' : '')
+    const message = this.customValidityMessage || (missing ? this.msg.t('valueMissing') : '')
     this.internals.setValidity(flags, message, this.trigger)
   }
 

@@ -121,7 +121,7 @@ Every example is driven by nested `options`. Open a trigger to see each hierarch
 
 <CascaderExamplesRuntime />
 
-The placeholder, the empty state and the names of the panel and its columns are message tokens: an app translates them once with `addTranslations`, and each cascader speaks the language of its nearest `lang`. A `placeholder` attribute still overrides one instance.
+The placeholder, the empty state, the required message and the names of the panel and its columns are message tokens: an app translates them once with `addTranslations`, and each cascader speaks the language of its nearest `lang`. A `placeholder` attribute still overrides one instance.
 
 <GalleryGrid columns="2">
 
@@ -147,6 +147,7 @@ addTranslations({
       panel: 'Options',
       level: 'Niveau {0}',
       empty: 'Aucune option disponible.',
+      valueMissing: 'Veuillez sélectionner une option.',
     },
   },
 })
