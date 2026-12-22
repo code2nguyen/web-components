@@ -75,8 +75,11 @@ button:disabled {
   opacity: 0.55;
   cursor: default;
 }
-.error {
+.error,
+.notice {
   font-size: 13px;
-  color: css.cssVar(error--color);
   overflow-wrap: anywhere;
+}
+.error {
+  color: css.cssVar(error--color);
 }

@@ -164,6 +164,12 @@ export function generateLayout(schema: JsonSchema | undefined, root: JsonSchema)
   return { type: 'VerticalLayout', elements }
 }
 
+/** The number of cells of a tuple whose length cannot change, otherwise 0. */
+export function fixedLength(schema?: JsonSchema) {
+  const size = schema?.prefixItems?.length
+  return size && size === schema?.minItems && size === schema.maxItems ? size : 0
+}
+
 /** Every data path a UI schema places with a `Control`, relative to `base`. `*` places nothing. */
 export function placedPaths(element: UiElement | undefined, base: DataPath = []): DataPath[] {
   if (!element) return []

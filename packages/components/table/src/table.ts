@@ -83,6 +83,7 @@ import {
   type PinPlacement,
   type TableRowLevel,
 } from './table-shared.js'
+import { numberValue } from './number-value.js'
 import { activeFilter, compileColumnCondition, compileColumnFilter, filterTypeOf } from './table-query.js'
 import { columnSort, restoreViewState, sortMatches } from './table-state.js'
 import '@c2n/checkbox'
@@ -906,6 +907,19 @@ export class Table extends LitElement {
   #lastSearchColumnIds = ''
   #viewStateJSON?: string
   #restoringState = false
+  /** The page `setState()` asked for while there were no local rows to page yet. */
+  #awaitedPage?: number
+  /** What `setState()` wrote, to tell a page or query the application sets in the same tick. */
+  #restoredQuery?: unknown[]
+  /** `setState()` came before the local rows: until they arrive, `getState()` still answers with the whole view. */
+  #restoreAwaitsRows = false
+  /**
+   * How to read the order of a `columnState` the table wrote itself: `declared` only sizes, hides or pins columns, whose
+   * order stays the declared one; `placed` lists every column there was, so one added since goes where it is declared.
+   * `reported` recognizes the state when an application assigns back what `column-state-change` gave it.
+   */
+  #columnOrder?: { state: TableColumnState[]; kind: 'declared' | 'placed'; reported?: string }
+  #reanchorFilter = false
   #dragColumn?: string
   @state() protected focusedCell: { row: number; column: number } = { row: HEADER_ROW, column: 0 }
   private readonly slotPresence = new SlotPresenceController(this, ['toolbar', 'footer'])
@@ -1143,12 +1157,45 @@ export class Table extends LitElement {
         if (!state || (state.hidden === undefined && state.pinned === undefined)) return column
         return { ...copyColumn(column), hidden: state.hidden ?? column.hidden, pinned: state.pinned === null ? undefined : (state.pinned ?? column.pinned) }
       })
-    if (states.size) columns.sort((a, b) => (states.get(columnKey(a))?.index ?? Infinity) - (states.get(columnKey(b))?.index ?? Infinity))
+    const kind = this.#columnOrderKind()
+    let ordered = columns
+    if (kind === 'placed') ordered = this.#orderColumns(columns, states)
+    else if (states.size && kind !== 'declared')
+      ordered = columns.sort((a, b) => (states.get(columnKey(a))?.index ?? Infinity) - (states.get(columnKey(b))?.index ?? Infinity))
     return [
-      ...columns.filter((column) => column.pinned === 'start'),
-      ...columns.filter((column) => !column.pinned),
-      ...columns.filter((column) => column.pinned === 'end'),
+      ...ordered.filter((column) => column.pinned === 'start'),
+      ...ordered.filter((column) => !column.pinned),
+      ...ordered.filter((column) => column.pinned === 'end'),
     ]
+  }
+
+  #columnOrderKind() {
+    const order = this.#columnOrder
+    if (!order || !this.columnState?.length) return undefined
+    if (order.state !== this.columnState) {
+      if (order.reported === JSON.stringify(this.columnState)) order.state = this.columnState
+      else this.#columnOrder = undefined
+    }
+    return this.#columnOrder?.kind
+  }
+
+  #writeColumnState(columns: TableColumnState[], kind: 'declared' | 'placed') {
+    this.columnState = columns
+    this.#columnOrder = { state: this.columnState, kind }
+  }
+
+  /** The order of the column state; a column it does not know follows the one it is declared after. */
+  #orderColumns(columns: TableColumnConfig[], states: Map<string, { index: number }>): TableColumnConfig[] {
+    const index = (column: TableColumnConfig) => states.get(columnKey(column))?.index
+    const ordered = columns.filter((column) => index(column) !== undefined).sort((a, b) => index(a)! - index(b)!)
+    if (ordered.length === columns.length) return ordered
+    const followers = new Map<TableColumnConfig | undefined, TableColumnConfig[]>()
+    let previous: TableColumnConfig | undefined
+    for (const column of columns) {
+      if (index(column) !== undefined) previous = column
+      else followers.set(previous, [...(followers.get(previous) ?? []), column])
+    }
+    return [...(followers.get(undefined) ?? []), ...ordered.flatMap((column) => [column, ...(followers.get(column) ?? [])])]
   }
 
   /** Current column state, including hidden columns and any user-sized widths, in display order. */
@@ -1164,18 +1211,32 @@ export class Table extends LitElement {
   /** Applies a column state snapshot, keeping declarative definitions intact. */
   setColumnState(columns: TableColumnState[]): void {
     this.widthOverrides = {}
-    this.columnState = columns.map((column) => ({ ...column }))
+    if (!this.hasUpdated) this.#collectColumns()
+    const known = new Set(columns.map((column) => column.id))
+    const current = this.allColumns()
+    const whole = current.length > 0 && current.every((column) => known.has(columnKey(column)))
+    const state = columns.map((column) => ({ ...column }))
+    if (whole) this.#writeColumnState(state, 'placed')
+    else this.columnState = state
     this.#reportColumnState()
   }
 
   #reportColumnState() {
+    const columns = this.getColumnState()
+    if (this.#columnOrder) this.#columnOrder.reported = JSON.stringify(columns)
     this.dispatchEvent(
       new CustomEvent<TableColumnStateChangeEventDetail>('column-state-change', {
-        detail: { columns: this.getColumnState(), collapsedHeaderGroups: [...(this.collapsedHeaderGroups ?? [])] },
+        detail: { columns, collapsedHeaderGroups: [...(this.collapsedHeaderGroups ?? [])] },
         bubbles: true,
         composed: true,
       }),
     )
+  }
+
+  /** Writes sizes, visibility and pins without fixing an order nobody chose. */
+  #overrideColumns(columns: TableColumnState[]) {
+    this.#writeColumnState(columns, this.columnState?.length ? (this.#columnOrderKind() ?? 'placed') : 'declared')
+    this.#reportColumnState()
   }
 
   #setColumnOverride(id: string, patch: Partial<TableColumnState>) {
@@ -1183,13 +1244,14 @@ export class Table extends LitElement {
     if (!columns.some((column) => columnKey(column) === id)) return
     const states = this.#columnStateById()
     const previous = states.get(id)
-    // Populate order for every current column before changing one, so one override never moves it to the front.
-    this.columnState = columns.map((column) => {
-      const key = columnKey(column)
-      const state = states.get(key)
-      return key === id ? { ...previous, ...patch, id } : { ...state, id: key }
-    })
-    this.#reportColumnState()
+    // Every current column is listed, so one override never moves its column to the front.
+    this.#overrideColumns(
+      columns.map((column) => {
+        const key = columnKey(column)
+        const state = states.get(key)
+        return key === id ? { ...previous, ...patch, id } : { ...state, id: key }
+      }),
+    )
   }
 
   #columnStateById(): Map<string, TableColumnState> {
@@ -1219,7 +1281,10 @@ export class Table extends LitElement {
     const destination = ordered.indexOf(columnKey(target))
     ordered.splice(ordered.indexOf(id), 1)
     ordered.splice(destination, 0, id)
-    this.columnState = ordered.map((key) => ({ ...existing.get(key), id: key }))
+    this.#writeColumnState(
+      ordered.map((key) => ({ ...existing.get(key), id: key })),
+      'placed',
+    )
     this.#reportColumnState()
   }
 
@@ -1244,14 +1309,15 @@ export class Table extends LitElement {
     if (!this.hasUpdated) this.#collectColumns()
     const state: TableViewState = {
       version: 1,
-      columns: this.getColumnState(),
+      // A view restored before its rows arrive is still whole: auto-generated columns and pages come with the rows.
+      columns: this.#restoreAwaitsRows && !this.allColumns().length ? (this.columnState ?? []) : this.getColumnState(),
       collapsedHeaderGroups: this.collapsedHeaderGroups ?? [],
       sort: this.sortModel,
       filters: this.filters ?? {},
       search: this.search ?? '',
       searchColumns: this.searchColumns,
       advancedFilter: this.advancedFilter,
-      page: this.page,
+      page: this.#awaitedPage ?? this.page,
       pageSize: this.pageSize,
       value: this.value,
       selectionScope: this.selectionScope,
@@ -1268,7 +1334,7 @@ export class Table extends LitElement {
     this.#restoringState = true
     this.#cancelInlineFilters()
     this.widthOverrides = {}
-    this.columnState = snapshot.columns
+    this.#writeColumnState(snapshot.columns, 'placed')
     this.collapsedHeaderGroups = snapshot.collapsedHeaderGroups ?? []
     this.sortModel = snapshot.sort
     this.filters = snapshot.filters
@@ -1278,11 +1344,18 @@ export class Table extends LitElement {
     this.#adoptedPageSize = 0
     this.pageSize = Math.max(0, Math.floor(snapshot.pageSize) || 0)
     this.page = Math.max(1, Math.floor(snapshot.page) || 1)
+    this.#restoreAwaitsRows = !this.dataSource && !this.sourceRows().length
+    this.#awaitedPage = this.#restoreAwaitsRows ? this.page : undefined
+    this.#restoredQuery = this.#viewQuery()
     this.value = snapshot.value
     this.selectionScope = snapshot.selectionScope ?? 'rows'
     this.#committingSelection = true
     this.restoreExpansionState(snapshot)
     this.requestUpdate()
+  }
+
+  #viewQuery(): unknown[] {
+    return [this.page, this.sortModel, this.filters, this.search, this.searchColumns, this.advancedFilter]
   }
 
   /** Expansion state owned by this element. Companion tables extend this with their own expanded keys. */
@@ -1716,6 +1789,7 @@ export class Table extends LitElement {
   /**
    * Atomically adds, replaces and removes local rows by `row-key` or `getRowKey`. Existing rows keep their input
    * positions and additions append. All keys must be unique; unknown update/removal keys and duplicate adds throw.
+   * Unsaved edits of the other rows stay in `getChanges()`; an updated or removed row takes the given version instead.
    * Returns the new immutable array and fires `rows-change`. Remote sources and nested tree rows are unsupported.
    */
   applyRowTransaction({ add = [], update = [], remove = [] }: TableRowTransaction): TableRow[] {
@@ -1746,11 +1820,13 @@ export class Table extends LitElement {
     }
     const next = before.slice()
     const replaced = new Set<TableRow>()
+    const updated = new Map<TableRow, number>()
     for (const row of update) {
       const key = keyOf(row)
       claim(key, true)
       const index = positions.get(key)!
       replaced.add(before[index])
+      updated.set(row, index)
       next[index] = row
     }
     const dropped = new Set<number>()
@@ -1765,6 +1841,11 @@ export class Table extends LitElement {
     for (const row of add) after.push(row)
     if (dropped.size || add.length) positions = new Map(after.map((row, index) => [keyOf(row), index]))
     this.#transactionIndex = { rows: after, rowKey: this.rowKey, getRowKey: this.getRowKey, positions }
+    if (this.#editing) {
+      const versions = new Map<TableRow, TableRow | undefined>([...dropped].map((index) => [before[index], undefined]))
+      for (const row of update) versions.set(before[updated.get(row)!], row)
+      this.#editing.transaction(versions, add, after)
+    }
     this.#transaction = { before, after, replaced, inserted: [...update, ...add], positions }
     this.rows = after
     if (remove.length) {
@@ -2290,9 +2371,26 @@ export class Table extends LitElement {
         this.#prunedSelection = [this.value, ...inputs.slice(1)]
       }
     } else this.#prunedSelection = undefined
+    let pageRestored = false
+    if (this.#restoreAwaitsRows) {
+      const rowsArrived = this.dataSource || this.sourceRows().length > 0
+      // The page the view was saved on, unless the user or the application has asked for another since.
+      const asked = this.#restoringState
+        ? this.#viewQuery().some((value, index) => value !== this.#restoredQuery?.[index])
+        : ['page', 'pageSize', 'sortModel', 'filters', 'search', 'searchColumns', 'advancedFilter'].some((key) => changed.has(key))
+      if (asked) this.#awaitedPage = undefined
+      else if (rowsArrived && !this.#restoringState && this.#awaitedPage) {
+        this.page = this.#awaitedPage
+        pageRestored = true
+      }
+      if (rowsArrived) {
+        this.#awaitedPage = undefined
+        this.#restoreAwaitsRows = false
+      }
+    }
     if (this.paginated) {
       // A new sort is a new dataset; start it at the top rather than on a page that may no longer exist.
-      if (this.hasUpdated && !this.#restoringState && (changed.has('sortModel') || queryChanged)) this.page = 1
+      if (this.hasUpdated && !this.#restoringState && !pageRestored && (changed.has('sortModel') || queryChanged)) this.page = 1
       if (!this.dataSource || (this.remoteTotal >= 0 && !this.error)) {
         const clamped = Math.min(Math.max(1, Math.floor(this.page) || 1), this.pageCount)
         if (clamped !== this.page) this.page = clamped
@@ -2325,8 +2423,12 @@ export class Table extends LitElement {
     }
     this.#lastRenderedColumnIds = ids
     if (layoutChanged) this.#editing?.columnsChanged(renderColumns)
-    if (layoutChanged || changed.has('columns') || changed.has('columnElements')) this.#filter?.disconnect()
-    else if (queryChanged || changed.has('dataSource') || changed.has('rows')) this.#filter?.refresh()
+    const filtered = this.#filter?.openColumn
+    if (filtered && (layoutChanged || changed.has('columns') || changed.has('columnElements'))) {
+      this.#filter!.rebind(renderColumns.find((column) => columnKey(column) === filtered && this.#isFilterable(column)))
+      this.#reanchorFilter = true
+    }
+    if (queryChanged || changed.has('dataSource') || changed.has('rows')) this.#filter?.refresh()
     if (this.focusedCell.row !== HEADER_ROW && (this.rowCount === 0 || (this.focusedCell.row === SUMMARY_ROW && !this.hasSummary(this.#renderColumns())))) {
       this.focusedCell = { row: HEADER_ROW, column: this.focusedCell.column }
     }
@@ -2390,6 +2492,12 @@ export class Table extends LitElement {
 
   protected override updated(changed: PropertyValues) {
     super.updated(changed)
+    if (this.#reanchorFilter) {
+      this.#reanchorFilter = false
+      const id = this.#filter?.openColumn
+      // Header cells are reused by position, so the button that opened the popover may now be another column's.
+      if (id) this.#filter!.reanchor(this.#filterButton(id))
+    }
     if (this.#pendingScrollTop) {
       this.#pendingScrollTop = false
       if (this.viewport) this.viewport.scrollTop = 0
@@ -2730,7 +2838,7 @@ export class Table extends LitElement {
       type=${type === 'number' ? 'number' : type === 'date' ? 'date' : 'search'}
       aria-label=${label}
       placeholder=${type === 'text' ? this.msg.t('filterSearchPlaceholder') : type === 'number' ? this.msg.t('filterMinPlaceholder') : this.msg.t('filterInlineDate')}
-      .value=${live(condition?.value == null ? '' : String(condition.value))}
+      .value=${(type === 'number' ? numberValue : live)(condition?.value == null ? '' : String(condition.value))}
       @input=${(event: Event) => {
         const value = (event.target as HTMLInputElement).value
         apply(value ? { conditions: [{ operator, type, value: type === 'number' ? Number(value) : value }] } : undefined)
@@ -3276,6 +3384,10 @@ export class Table extends LitElement {
     </button>`
   }
 
+  #filterButton(id: string): HTMLElement | null {
+    return this.renderRoot.querySelector<HTMLElement>(`.cell--header[data-column-id="${CSS.escape(id)}"] .filter-button`)
+  }
+
   #openFilter(column: TableColumnConfig, anchor: HTMLElement) {
     const pending = this.pendingInlineFilters.get(columnKey(column))
     if (pending) this.setColumnFilter(columnKey(column), pending.filter)
@@ -3295,9 +3407,15 @@ export class Table extends LitElement {
       })
       return this.#filter
     })
-    void this.#filterLoad.then((filter) => {
-      if (this.isConnected && anchor.isConnected) filter.open(column, anchor)
-    })
+    // The first open waits for the code: a press meanwhile means the user went elsewhere, or pressed the button again.
+    let pressed = false
+    const press = () => (pressed = true)
+    document.addEventListener('pointerdown', press, true)
+    void this.#filterLoad
+      .then((filter) => {
+        if (!pressed && this.isConnected && anchor.isConnected) filter.open(column, anchor)
+      })
+      .finally(() => document.removeEventListener('pointerdown', press, true))
   }
 
   /**
@@ -4823,11 +4941,13 @@ export class Table extends LitElement {
     const startWidth = headerCell.getBoundingClientRect().width
     const startX = event.clientX
     const direction = getComputedStyle(headerCell).direction === 'rtl' ? -1 : 1
-    let width = Math.round(startWidth)
+    const id = columnKey(column)
+    const initial = this.widthOverrides
+    let width: number | undefined
 
     const move = (moveEvent: PointerEvent) => {
       width = this.#clampWidth(column, startWidth + direction * (moveEvent.clientX - startX))
-      this.widthOverrides = { ...this.widthOverrides, [columnKey(column)]: width }
+      this.widthOverrides = { ...this.widthOverrides, [id]: width }
     }
     const finish = (upEvent: PointerEvent) => {
       if (handle.hasPointerCapture(upEvent.pointerId)) handle.releasePointerCapture(upEvent.pointerId)
@@ -4835,13 +4955,19 @@ export class Table extends LitElement {
       handle.removeEventListener('pointerup', finish)
       handle.removeEventListener('pointercancel', finish)
       handle.classList.remove('resizer--active')
+      if (width === undefined) return
+      // A press that leaves the divider where it was, or a cancelled drag, sizes nothing: a flexible column stays flexible.
+      if (upEvent.type === 'pointercancel' || width === Math.round(startWidth)) {
+        this.widthOverrides = initial
+        return
+      }
       const overrides = { ...this.widthOverrides }
-      delete overrides[columnKey(column)]
+      delete overrides[id]
       this.widthOverrides = overrides
-      this.#setColumnOverride(columnKey(column), { width })
+      this.#setColumnOverride(id, { width })
       this.dispatchEvent(
         new CustomEvent<TableColumnResizeEventDetail>('column-resize', {
-          detail: { id: columnKey(column), field: column.field, width },
+          detail: { id, field: column.field, width },
           bubbles: true,
           composed: true,
         }),
@@ -4914,7 +5040,8 @@ export class Table extends LitElement {
     }
     const sizes = new Map(columns.map((column, index) => [columnKey(column), widths[index]]))
     const states = new Map((this.columnState ?? []).map((state) => [state.id, state]))
-    this.setColumnState(
+    this.widthOverrides = {}
+    this.#overrideColumns(
       this.allColumns().map((column) => {
         const id = columnKey(column)
         const width = sizes.get(id)
@@ -5009,7 +5136,7 @@ export class Table extends LitElement {
     }
     if (row === HEADER_ROW && event.altKey && event.key === 'ArrowDown' && this.#isFilterable(columns[column])) {
       event.preventDefault()
-      const button = this.renderRoot.querySelector<HTMLElement>(`.cell--header[data-column-id="${CSS.escape(columnKey(columns[column]))}"] .filter-button`)
+      const button = this.#filterButton(columnKey(columns[column]))
       if (button) this.#openFilter(columns[column], button)
       return
     }
