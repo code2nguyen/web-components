@@ -25,9 +25,9 @@ import '@c2n/tag-input'
 import '@c2n/text-field'
 import '@c2n/textarea'
 import '@c2n/time-input'
-import { fixedLength, renderTable, tableLayout } from './array-table'
+import { renderTable, tableLayout } from './array-table'
 import { responsiveGrid, sizes } from './responsive-grid'
-import { applyDefaults, deref, schemaType } from './schema'
+import { applyDefaults, deref, fixedLength, schemaType } from './schema'
 import {
   and,
   formatIs,

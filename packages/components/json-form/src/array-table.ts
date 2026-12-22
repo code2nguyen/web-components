@@ -1,17 +1,12 @@
 import { html, isServer, nothing } from 'lit'
 import type { TableColumnConfig } from '@c2n/table/table-types.js'
 import type { JsonFormRenderContext } from './registry'
-import { deref, getAt, humanize, schemaType, schemaAt, type DataPath } from './schema'
+import { deref, fixedLength, getAt, humanize, schemaType, schemaAt, type DataPath } from './schema'
 import type { JsonSchema } from './types'
 
 // Lit upgrades the slotted controls in place when these definitions arrive.
 let tableElements: Promise<unknown> | undefined
 const loadTable = () => (tableElements ??= Promise.all([import('@c2n/table'), import('@c2n/menu')]))
-
-export function fixedLength(schema?: JsonSchema) {
-  const size = schema?.prefixItems?.length
-  return size && size === schema?.minItems && size === schema.maxItems ? size : 0
-}
 
 function columnsOf(ctx: JsonFormRenderContext, row?: JsonSchema) {
   const entries: [string | number, JsonSchema][] = fixedLength(row)

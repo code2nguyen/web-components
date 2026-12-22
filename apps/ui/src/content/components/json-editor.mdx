@@ -53,6 +53,8 @@ import '@c2n/components/json-editor'
 
 Use `value` for the latest parsed document. In HTML, the `value` attribute accepts serialized JSON.
 In JavaScript, assign the object itself. Assigning a string to the property sets a JSON string.
+Assigning `value` back while handling `input` or `change`, as a two-way binding does, keeps the draft and the reset value.
+Assigning the saved document later makes it the one a reset restores.
 
 Use `text` for an exact draft, including whitespace and incomplete JSON. A parse error keeps the previous
 `value` available, so check validity before saving. To restore a draft, assign it to `text`.
@@ -78,9 +80,14 @@ Other properties stay in the document. For a compact source editor, use `hide-li
 
 ## Validation and submission
 
-Set `name` to submit the parsed document as JSON with a native form. Malformed JSON blocks submission
+Set `name` to submit the document as JSON with a native form. Malformed JSON blocks submission
 and disables Form until the syntax is fixed. With an object schema, a parsed object missing required fields
-can still open in Form. Use `checkValidity()` to check silently or `reportValidity()` to show field errors.
+can still open in Form. A field that a `ui-schema` rule hides does not block submission.
+
+Numbers JavaScript cannot hold exactly, such as 64-bit ids, are submitted as written in Code. `value` rounds them, so
+Form is unavailable for such a document, and a notice says why.
+
+Use `checkValidity()` to check silently or `reportValidity()` to show field errors.
 The `errors` array includes JSON pointers and validation rules. Call `reset()` to restore the last document
 supplied by the application.
 
