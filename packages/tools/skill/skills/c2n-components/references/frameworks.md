@@ -148,7 +148,8 @@ binding on a tag that has not upgraded yet silently falls back to an attribute.
   them into attributes. For an array property whose converter does not parse a string property, pass
   `browser ? value : (JSON.stringify(value) as never)`; the types refuse the plain string there, because it would break
   in the browser. See the `close-workbench-sveltekit` example app.
-- **camelCase properties**: spell the attribute the component declares (`row-key`, not `rowKey`).
+- **camelCase properties**: spell the attribute the component declares (`row-key`, not `rowKey`). Except
+  `readOnly={locked}`: `readonly="false"` keeps the read-only look.
 - **Numbers**: `precision="0"` and `precision={0}` both store `0`.
 - **Two-way binding**: `bind:value` applies to form elements and Svelte components, not to a custom element, so
   bind by hand. Every c2n form control re-emits the inner control's native `input` and `change`, which is what
