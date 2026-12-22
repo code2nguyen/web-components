@@ -27,7 +27,16 @@ test('only numbers a double cannot hold lose precision', () => {
     '"12345678901234567890"',
   ])
     assert.equal(losesPrecision(`[${text}]`), false, text)
-  for (const text of ['12345678901234567890', '12345678901234567', '9007199254740993', '1e400', '-1e-400', '0.1234567890123456789'])
+  for (const text of [
+    '12345678901234567890',
+    '12345678901234567',
+    '9007199254740993',
+    '72057594037927936',
+    '36028797018963968',
+    '1e400',
+    '-1e-400',
+    '0.1234567890123456789',
+  ])
     assert.equal(losesPrecision(`[${text}]`), true, text)
 })
 

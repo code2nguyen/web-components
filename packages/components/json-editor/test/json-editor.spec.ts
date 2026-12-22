@@ -251,6 +251,26 @@ test('echoing value back in Form mode still commits the edit', async ({ page, re
   await expect(host).toHaveAttribute('data-change', '{"name":"B"}')
 })
 
+test('submission preserves integer IDs whose shortest decimal spelling changes', async ({ page, renderScenario }) => {
+  await renderScenario('<form><c2-json-editor name="p"></c2-json-editor></form>')
+  for (const id of ['72057594037927936', '36028797018963968']) {
+    const text = `{"id":${id}}`
+    await source(page, text)
+    expect(await page.locator('form').evaluate((form) => new FormData(form as HTMLFormElement).get('p'))).toBe(text)
+  }
+})
+
+test('null replaces an overflowing number even after a binding echo', async ({ page, renderScenario }) => {
+  await renderScenario('<form><c2-json-editor name="p"></c2-json-editor></form>')
+  const host = editor(page)
+  await source(page, '{"id":1e400}')
+  await host.evaluate((node) => ((node as Editor).value = structuredClone((node as Editor).value)))
+  await expect(host).toHaveJSProperty('text', '{"id":1e400}')
+  await host.evaluate((node) => ((node as Editor).value = { id: null }))
+  await expect(host).toHaveJSProperty('value', { id: null })
+  expect(await page.locator('form').evaluate((form) => new FormData(form as HTMLFormElement).get('p'))).toBe('{"id":null}')
+})
+
 test('numbers a double cannot hold are submitted, formatted and kept out of Form as written', async ({ page, renderScenario }) => {
   await renderScenario(
     `<form><c2-json-editor name="p" schema='{"type":"object","properties":{"id":{"type":"integer"}}}' value='{"id":12345678901234567890}'></c2-json-editor></form>`,

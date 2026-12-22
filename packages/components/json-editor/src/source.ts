@@ -47,6 +47,8 @@ function decimal(text: string): string {
 function exact(token: string): boolean {
   const written = decimal(token)
   const value = Number(token)
+  // Integer IDs must survive the actual JSON serialization, even if toPrecision can reproduce the input.
+  if (Number.isInteger(value)) return written === decimal(String(value))
   const digits = written.indexOf('e')
   return written === decimal(String(value)) || (digits > 0 && digits <= 17 && written === decimal(value.toPrecision(digits)))
 }

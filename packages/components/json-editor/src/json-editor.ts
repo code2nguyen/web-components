@@ -23,6 +23,15 @@ export interface JsonEditor {
   removeEventListener: TypedRemoveEventListener<JsonEditor, JsonEditorEventMap>
 }
 
+// JSON.stringify turns overflow into null. Tag strings so an actual "Infinity" also stays distinct.
+function snapshotOf(value: unknown) {
+  return JSON.stringify(value, (_, item: unknown) => {
+    if (typeof item === 'string') return ':' + item
+    if (typeof item === 'number' && !Number.isFinite(item)) return String(item)
+    return item
+  })
+}
+
 const pretty = (value: unknown) => JSON.stringify(value, null, 2)
 const isObject = (value: unknown) => value !== null && typeof value === 'object' && !Array.isArray(value)
 
@@ -121,12 +130,12 @@ export class JsonEditor extends LitElement {
   }
 
   private isCurrent(next: unknown) {
-    return next === undefined ? this.data === undefined : JSON.stringify(next) === this.snapshot && JSON.stringify(this.data) === this.snapshot
+    return next === undefined ? this.data === undefined : snapshotOf(next) === this.snapshot && snapshotOf(this.data) === this.snapshot
   }
 
   private assign(next: unknown) {
     this.data = next
-    this.snapshot = JSON.stringify(next)
+    this.snapshot = snapshotOf(next)
   }
 
   private replace(next: unknown) {
