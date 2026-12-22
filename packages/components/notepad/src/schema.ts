@@ -1,5 +1,6 @@
 import { Schema, type Mark, type MarkSpec } from 'prosemirror-model'
 import { imageFromHtml, isDataUrl } from '@c2n/core/image-helper.js'
+import { checkboxOf } from '@c2n/core/paste-helper.js'
 
 /**
  * The default inks, in order: ink `1` is blue, `2` black and so on. Each resolves to `--c2-notepad__ink-<name>--color`.
@@ -38,6 +39,27 @@ export type NotepadMark = (typeof MARK_NAMES)[number]
 const inkIndex = (value: unknown) => colorIndex(value, INKS)
 const highlightIndex = (value: unknown) => colorIndex(value, HIGHLIGHTS)
 
+/** List items nest this deep: level 0 plus three indents. */
+export const MAX_INDENT = 3
+
+/** The level of an item in HTML: the lists around it, or the one an editor or a word processor wrote on it. */
+export function indentFromDOM(item: HTMLElement): number {
+  let depth = -1
+  for (let parent = item.parentElement; parent; parent = parent.parentElement) if (parent.tagName === 'UL' || parent.tagName === 'OL') depth++
+  return Math.min(MAX_INDENT, Math.max(0, depth, Math.floor(Number(item.dataset.indent)) || 0))
+}
+
+/** The level of the item code is in, plus one: the lists around it (see `prepare`), or the one a notepad wrote on it. */
+const codeIndent = (block: HTMLElement): number => Math.min(MAX_INDENT + 1, Math.max(0, Math.floor(Number(block.dataset.indent)) || 0))
+
+/** The language of pasted code, from its class (`language-ts`), or all a notepad's fence says after it (`data-language`). */
+const languageFromDOM = (block: HTMLElement): string => {
+  const source = `${block.className} ${block.querySelector('code')?.className ?? ''}`
+  return /(?:^|\s)lang(?:uage)?-([\w+#.-]+)/.exec(source)?.[1] ?? (block.dataset.language ?? '').replace(/\s+/g, ' ').trim()
+}
+
+const indentAttr = (indent: number): Record<string, string> => (indent ? { 'data-indent': String(indent) } : {})
+
 /** An `<img>` read from pasted HTML, or nothing for an inline icon or an image only the copying application can open. */
 const imageFromDOM = (dom: HTMLImageElement) => imageFromHtml(dom) ?? false
 
@@ -54,11 +76,11 @@ const tagMark = (tags: string[], tag: string): MarkSpec => ({
  */
 export const schema = new Schema({
   nodes: {
-    doc: { content: '(line | heading | bullet | task | image)+' },
+    doc: { content: '(line | heading | bullet | task | code_block | image)+' },
     line: {
       content: 'text*',
       marks: '_',
-      parseDOM: [{ tag: 'p' }, { tag: 'div' }, { tag: 'h2' }, { tag: 'h3' }, { tag: 'h4' }, { tag: 'h5' }, { tag: 'h6' }, { tag: 'pre' }],
+      parseDOM: [{ tag: 'p' }, { tag: 'div' }, { tag: 'h2' }, { tag: 'h3' }, { tag: 'h4' }, { tag: 'h5' }, { tag: 'h6' }],
       toDOM: () => ['p', 0],
     },
     heading: {
@@ -68,25 +90,51 @@ export const schema = new Schema({
     },
     bullet: {
       content: 'text*',
-      parseDOM: [{ tag: 'li' }, { tag: 'p[data-bullet]', priority: 60 }],
-      toDOM: () => ['p', { 'data-bullet': '' }, 0],
+      attrs: { indent: { default: 0 } },
+      parseDOM: [
+        { tag: 'li', getAttrs: (dom) => ({ indent: indentFromDOM(dom as HTMLElement) }) },
+        { tag: 'p[data-bullet]', priority: 60, getAttrs: (dom) => ({ indent: indentFromDOM(dom as HTMLElement) }) },
+      ],
+      toDOM: (node) => ['p', { 'data-bullet': '', ...indentAttr(node.attrs.indent) }, 0],
     },
     task: {
       content: 'text*',
       marks: '_',
-      attrs: { checked: { default: false } },
+      attrs: { checked: { default: false }, indent: { default: 0 } },
       parseDOM: [
         {
           tag: 'li',
           priority: 60,
           getAttrs: (dom) => {
-            const box = (dom as HTMLElement).querySelector('input[type=checkbox]') as HTMLInputElement | null
+            const box = checkboxOf(dom as HTMLElement)
+            const indent = indentFromDOM(dom as HTMLElement)
             if (!box && !(dom as HTMLElement).hasAttribute('data-checked')) return false
-            return { checked: box ? box.checked : (dom as HTMLElement).getAttribute('data-checked') === 'true' }
+            return { checked: box ? box.checked : (dom as HTMLElement).getAttribute('data-checked') === 'true', indent }
           },
         },
       ],
-      toDOM: (node) => ['li', { 'data-checked': String(node.attrs.checked) }, 0],
+      toDOM: (node) => ['li', { 'data-checked': String(node.attrs.checked), ...indentAttr(node.attrs.indent) }, 0],
+    },
+    code_block: {
+      content: 'text*',
+      marks: '',
+      code: true,
+      defining: true,
+      // Kept for other Markdown editors; the page draws no colours for it.
+      // `indent` is the level of the item it is written in, plus one.
+      attrs: { language: { default: '' }, indent: { default: 0 } },
+      parseDOM: [
+        {
+          tag: 'pre',
+          preserveWhitespace: 'full',
+          getAttrs: (dom) => ({ language: languageFromDOM(dom as HTMLElement), indent: codeIndent(dom as HTMLElement) }),
+        },
+      ],
+      toDOM: (node) => [
+        'pre',
+        { spellcheck: 'false', ...(node.attrs.language ? { 'data-language': node.attrs.language } : {}), ...indentAttr(node.attrs.indent) },
+        ['code', 0],
+      ],
     },
     // A picture between the lines, pasted or dropped: its `src` is the application's (see `imageUpload`), its width
     // the one it was resized to. `pending` is the id of a pasted image still being saved, which no Markdown is written
