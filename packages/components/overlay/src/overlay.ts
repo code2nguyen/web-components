@@ -106,6 +106,23 @@ export class Overlay extends LitElement {
     }
   }
 
+  /** Opens immediately. */
+  show(): void {
+    this.open = true
+  }
+
+  /** Closes without waiting for a dismissal gesture. */
+  close(): void {
+    this.open = false
+  }
+
+  /** Toggles visibility, or forces the requested open state. */
+  toggle(force?: boolean): void {
+    if (force === this.open) return
+    if (this.open) this.close()
+    else this.show()
+  }
+
   override connectedCallback() {
     super.connectedCallback()
     if (!isServer && !this.hasAttribute('popover')) this.setAttribute('popover', 'auto')
@@ -293,8 +310,10 @@ export class Overlay extends LitElement {
     if (changed.has('open') && !isServer && this.isConnected) {
       const isOpen = this.matches(':popover-open')
       try {
-        if (this.open && !isOpen) this.showPopover()
-        else if (!this.open && isOpen) this.hidePopover()
+        if (this.open && !isOpen) {
+          this.showPopover()
+          if (!this.matches(':popover-open')) this.open = false
+        } else if (!this.open && isOpen) this.hidePopover()
       } catch {
         // Not a popover (attribute removed) or not yet rendered: nothing to do.
       }

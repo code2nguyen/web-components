@@ -1,3 +1,4 @@
+import { redispatchEvent } from '@c2n/core/dom-helper.js'
 import { LitElement, html, nothing, unsafeCSS, isServer, type PropertyValues } from 'lit'
 import { query, state } from 'lit/decorators.js'
 import { property } from '@c2n/core/lit-helper.js'
@@ -12,6 +13,7 @@ export type { Placement }
 
 /** Events fired by {@link Toggletip}, keyed for `addEventListener`. */
 export interface ToggletipEventMap {
+  toggle: ToggleEvent
   show: Event
   hide: Event
 }
@@ -40,6 +42,7 @@ export interface Toggletip {
  * @slot - The help content: text, links, a short list.
  * @slot icon - Replaces the ⓘ inside the button: another icon, or a few words such as "What's this?".
  *
+ * @event {ToggleEvent} toggle - Fired after opening or closing. `newState` is `open` or `closed`.
  * @event {Event} show - The bubble opened.
  * @event {Event} hide - The bubble closed.
  *
@@ -113,6 +116,23 @@ export class Toggletip extends LitElement {
   private offsetObserver: MutationObserver | null = null
   private offsetValue = ''
 
+  /** Opens immediately. */
+  show(): void {
+    this.open = true
+  }
+
+  /** Closes without waiting for a dismissal gesture. */
+  close(): void {
+    this.dismiss(!!this.panel?.matches(':focus-within'))
+  }
+
+  /** Toggles visibility, or forces the requested open state. */
+  toggle(force?: boolean): void {
+    if (force === this.open) return
+    if (this.open) this.close()
+    else this.show()
+  }
+
   override disconnectedCallback() {
     super.disconnectedCallback()
     this.stopListening()
@@ -137,7 +157,7 @@ export class Toggletip extends LitElement {
     this.open = !this.open
   }
 
-  private close(returnFocus: boolean) {
+  private dismiss(returnFocus: boolean) {
     if (!this.open) return
     this.open = false
     if (returnFocus) this.button?.focus()
@@ -148,19 +168,19 @@ export class Toggletip extends LitElement {
     // Only the innermost layer closes: not an enclosing dialog, which would otherwise take the key as its close request.
     event.preventDefault()
     event.stopPropagation()
-    this.close(true)
+    this.dismiss(true)
   }
 
   private handleDocumentPointerDown = (event: PointerEvent) => {
     if (event.composedPath().includes(this)) return
-    this.close(false)
+    this.dismiss(false)
   }
 
   private handleFocusOut = (event: FocusEvent) => {
     const next = event.relatedTarget as Node | null
     // No related target: the window lost focus, or the press went to something unfocusable, which pointerdown handles.
     if (!next || next === this || this.contains(next) || this.renderRoot.contains(next)) return
-    this.close(false)
+    this.dismiss(false)
   }
 
   private startListening() {
@@ -227,12 +247,16 @@ export class Toggletip extends LitElement {
     }
   }
 
-  private show() {
+  private showPanel() {
     const panel = this.panel
     const anchor = this.button
     if (!panel || !anchor || panel.matches(':popover-open')) return
     try {
       panel.showPopover()
+      if (!panel.matches(':popover-open')) {
+        this.open = false
+        return
+      }
     } catch {
       return /* not connected yet */
     }
@@ -243,7 +267,7 @@ export class Toggletip extends LitElement {
     this.dispatchEvent(new Event('show'))
   }
 
-  private hide() {
+  private hidePanel() {
     const panel = this.panel
     cancelAnimationFrame(this.fillFrame)
     this.filled = false
@@ -261,8 +285,8 @@ export class Toggletip extends LitElement {
   override updated(changed: PropertyValues<this>) {
     if (isServer) return
     if (changed.has('open')) {
-      if (this.open) this.show()
-      else this.hide()
+      if (this.open) this.showPanel()
+      else this.hidePanel()
     }
     if (changed.has('placement') && this.open && this.panel && this.button) void this.updatePosition(this.panel, this.button)
   }
@@ -289,7 +313,14 @@ export class Toggletip extends LitElement {
           </slot>
         </span>
       </button>
-      <div id="panel" class="panel" part="panel" popover="manual" @keydown=${this.handleKeydown}>
+      <div
+        id="panel"
+        class="panel"
+        part="panel"
+        popover="manual"
+        @toggle=${(event: ToggleEvent) => redispatchEvent(this, event)}
+        @keydown=${this.handleKeydown}
+      >
         <span class="arrow" part="arrow"></span>
         <!-- The live region is exposed first and filled a frame later, which is what makes it announced. -->
         <div class="content" part="content" role="status">${this.open && this.filled ? html`<slot></slot>` : nothing}</div>

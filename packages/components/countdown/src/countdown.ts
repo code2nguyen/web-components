@@ -147,7 +147,7 @@ export function splitRemaining(remaining: number, units: CountdownUnit[], trim =
  *
  * @slot ended - Content shown in place of the digits once the time is over, such as "We are live!".
  *
- * @event tick - Fired whenever the shown value changes; `detail.remaining` is the time left in milliseconds.
+ * @event {CustomEvent<{ remaining: number }>} tick - Fired whenever the shown value changes; `detail.remaining` is the time left in milliseconds.
  * @event complete - Fired once when the countdown reaches zero while the element is on the page.
  *
  * @csspart segment - The box around one unit's value and label (`display="segments"`).
@@ -251,18 +251,18 @@ export class Countdown extends LitElement {
   }
 
   /** Resumes a paused countdown. A timer that ran out starts again from its full `duration`. */
-  start() {
+  start(): void {
     if (!toDate(this.date) && this.#endsAt === undefined && this.#left <= 0) this.reset()
     this.paused = false
   }
 
   /** Stops the countdown where it is; `start()` resumes it. */
-  pause() {
+  pause(): void {
     this.paused = true
   }
 
   /** Puts a timer back to its full `duration`, running unless paused, and arms `complete` again. A countdown to a `date` has nothing to reset. */
-  reset() {
+  reset(): void {
     if (toDate(this.date)) return
     this.#left = (toSeconds(this.duration) ?? 0) * SECOND
     this.#endsAt = this.paused || !this.isConnected ? undefined : Date.now() + this.#left

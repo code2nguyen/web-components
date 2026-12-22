@@ -331,7 +331,7 @@ export class ThemeSelect extends LitElement {
   }
 
   /** Selects a mode by value and fires `theme-change`. Unknown values are ignored. */
-  select(value: string) {
+  select(value: string): void {
     if (this.disabled) return
     const mode = this.resolvedModes.find((entry) => entry.value === value)
     if (!mode || mode.value === this.value) return
@@ -344,21 +344,21 @@ export class ThemeSelect extends LitElement {
   }
 
   /** Advances to the next mode, wrapping around — what a click on the trigger does. */
-  next() {
+  next(): void {
     const modes = this.resolvedModes
     const index = modes.findIndex((mode) => mode.value === this.value)
     this.select(modes[(index + 1) % modes.length].value)
   }
 
   /** Opens the dropdown, when there is one. */
-  showMenu() {
+  showMenu(): void {
     this.clearTimers()
     if (!this.hasMenu || this.disabled) return
     this.open = true
   }
 
   /** Closes the dropdown. */
-  hideMenu() {
+  hideMenu(): void {
     this.clearTimers()
     this.open = false
   }

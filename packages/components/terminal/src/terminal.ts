@@ -105,7 +105,7 @@ function isAsyncIterable(value: unknown): value is AsyncIterable<string | Node> 
  * @slot banner - The first lines, above every command: a product name, a welcome, a hint to type `help`.
  * @slot prompt - Shown before the prompt mark on the command line, such as a path and branch. Echoed commands keep its text.
  *
- * @event command - A command was entered (not `clear`, nor `help` while `commands` is set). `detail` is `{ command, name, args, print, signal }`; without a `handler`, print the answer from here.
+ * @event {CustomEvent<TerminalCommandDetail>} command - A command was entered (not `clear`, nor `help` while `commands` is set). `detail` is `{ command, name, args, print, signal }`; without a `handler`, print the answer from here.
  *
  * @csspart titlebar - The title bar `heading` adds.
  * @csspart screen - The scrolling screen: banner, output and command line.

@@ -29,6 +29,7 @@ declare module 'vue' {
         'no-close'?: unknown
         onRectChange?: (event: EventOf<FloatingPanel, 'rect-change'>) => void
         onStateChange?: (event: EventOf<FloatingPanel, 'state-change'>) => void
+        onToggle?: (event: EventOf<FloatingPanel, 'toggle'>) => void
         onOpen?: (event: EventOf<FloatingPanel, 'open'>) => void
         onClose?: (event: EventOf<FloatingPanel, 'close'>) => void
         onBeforeClose?: (event: EventOf<FloatingPanel, 'before-close'>) => void

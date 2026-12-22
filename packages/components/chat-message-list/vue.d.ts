@@ -25,6 +25,7 @@ declare module 'vue' {
         onRangeChange?: (event: EventOf<ChatMessageList, 'range-change'>) => void
         onLoadOlder?: (event: EventOf<ChatMessageList, 'load-older'>) => void
         onAtBottomChange?: (event: EventOf<ChatMessageList, 'at-bottom-change'>) => void
+        onDataStateChange?: (event: EventOf<ChatMessageList, 'data-state-change'>) => void
       }
     >
   }

@@ -1,3 +1,4 @@
+import { checkSelectionControls } from '../../../../tests/selection-controls'
 import type { Page } from '@playwright/test'
 import { test, expect, props, watch, accessible } from '../../../../tests/component-fixture'
 
@@ -243,4 +244,11 @@ test('a list rendered in the browser updates once on connect, with no update sch
   await renderScenario(`<c2-list value="b"><c2-list-item value="a">A</c2-list-item><c2-list-item value="b">B</c2-list-item></c2-list>`)
   await expect(page.locator('c2-list-item[value="b"]')).toHaveJSProperty('selected', true)
   expect(warnings).toEqual([])
+})
+
+test('shared selection controls commit once and value assignments stay silent', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-list multiple><c2-list-item value="a">A</c2-list-item><c2-list-item disabled value="b">B</c2-list-item><c2-list-item value="c">C</c2-list-item></c2-list>`,
+  )
+  await checkSelectionControls(page.locator('c2-list'))
 })

@@ -289,6 +289,8 @@ The header checkbox selects the rows on show: every row, or the page while the t
 caret beside it with a menu of the three choices a long list needs: this page, all N rows, or none. `selectPage()`,
 `selectAll()` and `clearSelection()` do the same from script.
 
+Use `isSelected(key)` to check a string key or `isSelected(row)` to check the row’s eligibility as well. With remote bulk selection, check `detail.scope` for selections that extend beyond the loaded rows. Assigning `value` directly leaves `selection-change` silent.
+
 ```html tag=CodeBlock
 <c2-table selection="multiple" checkbox-selection bulk-select page-size="25" row-key="id" rows="..."></c2-table>
 ```
@@ -645,14 +647,19 @@ c2-table::part(row-failed) {
 
 ### Loading rows lazily
 
+Read `dataState` after the first update and listen for `data-state-change` on the component. `detail.state` is `loading`, `empty`, `error` or `ready`. Call `refresh()` to retry a failed request. The table can keep rows visible while `loading` is set.
+
+Use `retry()` after a failed request and `cancelLoad()` to stop pending row and group requests. Forward the request’s `signal` to `fetch`. `goToPage(2)` starts at offset `pageSize`.
+
 Set `dataSource` instead of `rows` and the table asks for one block at a time as rows scroll into view, using the total to size the scrollbar. Sorting is delegated to the source: it arrives as `request.sort`, and the cache is dropped whenever the sort changes.
 
 ```typescript tag=CodeBlock
 table.dataSource = {
-  async getRows({ start, count, sort }) {
+  async getRows({ start, count, sort, signal }) {
     const params = new URLSearchParams({ offset: String(start), limit: String(count) })
     if (sort[0]) params.set('sort', `${sort[0].field}:${sort[0].direction}`)
-    const response = await fetch(`/api/people?${params}`)
+    const response = await fetch(`/api/people?${params}`, { signal })
+    if (!response.ok) throw new Error('Could not load people')
     const { items, total } = await response.json()
     return { rows: items, total }
   },
@@ -683,10 +690,11 @@ const table = document.querySelector('c2-table')
 table.pageSize = 25
 
 table.dataSource = {
-  async getRows({ start, count, sort }) {
+  async getRows({ start, count, sort, signal }) {
     const params = new URLSearchParams({ offset: String(start), limit: String(count) })
     if (sort[0]) params.set('sort', `${sort[0].field}:${sort[0].direction}`)
-    const response = await fetch(`/api/people?${params}`)
+    const response = await fetch(`/api/people?${params}`, { signal })
+    if (!response.ok) throw new Error('Could not load people')
     const { items, total } = await response.json()
     return { rows: items, total }
   },

@@ -236,7 +236,7 @@ export class TextField extends LitElement {
   }
 
   /** Restores the initial value (the `value` attribute) and clears the dirty and error flags. */
-  reset() {
+  reset(): void {
     this.dirty = false
     this.value = this.getAttribute('value') ?? ''
     this.error = false
@@ -255,17 +255,17 @@ export class TextField extends LitElement {
   }
 
   /** Checks all current constraints and fires `invalid` on this element when they fail. */
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
   /** Checks all current constraints and asks the browser to show validation feedback. */
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
   /** Sets or clears a custom validation error. */
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.input?.setCustomValidity(message)
     this.syncFormState()
@@ -287,7 +287,7 @@ export class TextField extends LitElement {
   }
 
   /** True once the user has typed in the field. */
-  isDirty() {
+  isDirty(): boolean {
     return this.dirty
   }
 

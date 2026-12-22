@@ -9,6 +9,7 @@ import { TinyColor } from '@ctrl/tinycolor'
 /** Events fired by {@link ColorSlider}, keyed for `addEventListener`. */
 export interface ColorSliderEventMap {
   input: Event
+  change: Event
 }
 
 export interface ColorSlider {
@@ -21,7 +22,8 @@ export interface ColorSlider {
  *
  * @tag c2-color-slider
  *
- * @event {Event} input - Re-dispatched from the inner range input while its value changes.
+ * @event {Event} input - Fires as the user adjusts the slider, after `value` updates.
+ * @event {Event} change - Fires when the native range commits the adjustment. Setting `value` directly fires neither event.
  *
  *
  * @cssproperty {border-radius} [--c2-color-slider--border-top-left-radius=8px]
@@ -131,6 +133,7 @@ export class ColorSlider extends LitElement {
           step="1"
           .value=${String(this.value)}
           @input=${this.handleInput}
+          @change=${(event: Event) => redispatchEvent(this, event)}
         />
         <div class="gradient">
           <slot></slot>

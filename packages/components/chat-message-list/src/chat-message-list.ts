@@ -1,3 +1,4 @@
+import { observeDataState, type DataStateChangeDetail } from '@c2n/core/data-helper.js'
 import { LitElement, html, nothing, unsafeCSS, type PropertyValues } from 'lit'
 import { guard } from 'lit/directives/guard.js'
 import { repeat } from 'lit/directives/repeat.js'
@@ -35,6 +36,7 @@ const TOP_THRESHOLD = 64
 
 /** Events fired by {@link ChatMessageList}, keyed for `addEventListener`. */
 export interface ChatMessageListEventMap {
+  'data-state-change': CustomEvent<DataStateChangeDetail>
   'range-change': CustomEvent<{ start: number; end: number; mounted: number }>
   'load-older': CustomEvent<void>
   'at-bottom-change': CustomEvent<boolean>
@@ -62,6 +64,7 @@ export interface ChatMessageList {
  * @slot empty - Content shown while the list has no messages.
  * @slot jump-icon - Icon inside the jump-to-latest button.
  *
+ * @event {CustomEvent<DataStateChangeDetail>} data-state-change - After a transition, read `detail.previous` and `detail.state`. Does not bubble or fire on first render.
  * @event {CustomEvent<{start: number, end: number, mounted: number}>} range-change - Virtual window or mounted row count changed. Zero-based start inclusive, end exclusive, including the buffer. Does not bubble.
  * @event {CustomEvent<void>} load-older - Fired once when the reader scrolls near the top while `has-more` is set and `loading` is not. Does not bubble.
  * @event {CustomEvent<boolean>} at-bottom-change - Fired when the list starts or stops following the latest message; `detail` is `true` at the bottom. Does not bubble.
@@ -109,6 +112,26 @@ export interface ChatMessageList {
  */
 @customElement('c2-chat-message-list')
 export class ChatMessageList extends LitElement {
+  constructor() {
+    super()
+    observeDataState(this)
+  }
+
+  /** Primary data status. Read after updateComplete. Errors take precedence over loading and empty results. */
+  get dataState(): 'loading' | 'empty' | 'error' | 'ready' {
+    const model = this.window
+    let pending = this.loading
+    if (this.dataSource && model.count) {
+      const last = model.indexAt(model.top + model.viewport)
+      for (let index = model.indexAt(model.top); index <= last; index++) {
+        if (this.pages.hasError(index)) return 'error'
+        if (!this.paused && !this.pages.get(index)) pending = true
+      }
+    }
+    if (pending) return 'loading'
+    return this.empty || (this.paused && this.dataSource && this.pages.loadedPages().next().done) ? 'empty' : 'ready'
+  }
+
   static override styles = unsafeCSS(styles)
 
   /** Accessible name of the conversation log. Empty, it is the `label` message ("Conversation"). */
@@ -185,7 +208,7 @@ export class ChatMessageList extends LitElement {
   }
 
   /** Scrolls to the latest message and follows new ones again. Virtual histories jump directly to avoid loading intermediate pages. */
-  scrollToBottom(behavior: ScrollBehavior = 'auto') {
+  scrollToBottom(behavior: ScrollBehavior = 'auto'): void {
     const scroller = this.scroller
     if (!scroller) return
     this.setFollowing(true)
@@ -199,7 +222,7 @@ export class ChatMessageList extends LitElement {
   }
 
   /** Scrolls to a zero-based virtual message index, clamped to the available history. The last rows align to the bottom. */
-  scrollToIndex(index: number) {
+  scrollToIndex(index: number): void {
     if (!this.virtual || !Number.isFinite(index)) return
     if (this.isUpdatePending) {
       void this.updateComplete.then(() => this.scrollToIndex(index))
@@ -214,8 +237,25 @@ export class ChatMessageList extends LitElement {
     this.requestUpdate()
   }
 
+  private paused = false
+
+  /** Drops cached history and fetches the current window again. */
+  refresh(): void {
+    this.paused = false
+    this.pages.clear()
+    this.requestUpdate()
+  }
+
+  /** Stops pending history requests until refresh or a new source. */
+  cancelLoad(): void {
+    if (!this.pages.loading) return
+    this.paused = true
+    this.pages.cancel()
+    this.requestUpdate()
+  }
+
   /** Requests any failed pages in the current virtual window again. */
-  retry() {
+  retry(): void {
     this.pages.retry()
   }
 
@@ -242,7 +282,10 @@ export class ChatMessageList extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>) {
-    if (changed.has('dataSource')) this.pages.clear()
+    if (changed.has('dataSource')) {
+      this.paused = false
+      this.pages.clear()
+    }
     if (this.virtual) {
       if (changed.has('dataSource') || (!this.dataSource && changed.has('items')) || !this.hasUpdated) this.updateHistory(changed)
       else if (changed.has('estimateItemHeight')) this.reestimate()
@@ -416,7 +459,7 @@ export class ChatMessageList extends LitElement {
         })
       }
     }
-    if (this.dataSource) this.pages.load(this.dataSource, start, end)
+    if (this.isConnected && !this.paused && this.dataSource) this.pages.load(this.dataSource, start, end)
     const mounted = rows.size
     if (this.rendered?.start !== start || this.rendered.end !== end || this.rendered.mounted !== mounted) {
       this.rendered = { start, end, mounted }
@@ -532,15 +575,9 @@ export class ChatMessageList extends LitElement {
 
   override render() {
     const model = this.window
-    let pending = false
-    let failed = false
-    if (this.dataSource && model.count) {
-      const last = model.indexAt(model.top + model.viewport)
-      for (let index = model.indexAt(model.top); index <= last; index++) {
-        if (this.pages.hasError(index)) failed = true
-        else if (!this.pages.get(index)) pending = true
-      }
-    }
+    const state = this.dataState
+    const pending = state === 'loading'
+    const failed = state === 'error'
     return html`
       <div
         class="c2-chat-message-list__scroller"
@@ -549,15 +586,15 @@ export class ChatMessageList extends LitElement {
         aria-label=${this.label || this.msg.t('label')}
         aria-live=${this.virtual ? 'off' : 'polite'}
         aria-relevant="additions"
-        aria-busy=${this.loading || pending ? 'true' : 'false'}
+        aria-busy=${pending ? 'true' : 'false'}
         tabindex="0"
         @scroll=${this.handleScroll}
       >
         <div class="c2-chat-message-list__content" part="content">
           <slot name="start"></slot>
-          ${this.loading ? html`<div class="c2-chat-message-list__loading" part="loading"><slot name="loading">${this.msg.t('loading')}</slot></div>` : nothing}
+          ${pending && this.loading ? html`<div class="c2-chat-message-list__loading" part="loading"><slot name="loading">${this.msg.t('loading')}</slot></div>` : nothing}
           ${this.virtual ? (model.count ? this.renderHistory() : nothing) : html`<slot @slotchange=${this.readMessages}></slot>`}
-          <div class="c2-chat-message-list__empty" part="empty" ?hidden=${!this.empty}><slot name="empty"></slot></div>
+          <div class="c2-chat-message-list__empty" part="empty" ?hidden=${state !== 'empty'}><slot name="empty"></slot></div>
         </div>
       </div>
       ${

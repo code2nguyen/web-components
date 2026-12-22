@@ -37,6 +37,7 @@ export type ShortcutSheetItemRenderer = (context: ShortcutSheetItemContext) => u
 
 /** Events fired by {@link ShortcutSheet}, keyed for `addEventListener`. */
 export interface ShortcutSheetEventMap {
+  toggle: ToggleEvent
   open: Event
   close: CustomEvent<{ returnValue: string }>
 }
@@ -73,7 +74,7 @@ const loadView = () =>
  * come first, under "General" when others have a group.
  *
  * Open it with `show()`, the `open` attribute, the sheet's own `keys` (`keys="mod+/"`), or a button with
- * `commandfor="<sheet id>" command="--show"` (`--toggle`, `--hide`). The dialog is a `c2-modal`, loaded with the
+ * `commandfor="<sheet id>" command="--show"` (`--toggle`, `--close`). The dialog is a `c2-modal`, loaded with the
  * rest of the sheet the first time it opens; `inline` lists the shortcuts in the page instead, for a help or settings
  * page. The `footer` slot is an action zone for the app's own links ("Customize shortcuts").
  *
@@ -95,8 +96,9 @@ const loadView = () =>
  * @csspart empty - The empty-state region wrapping the `empty` slot.
  * @csspart footer - The footer region wrapping the `footer` slot.
  *
+ * @event {ToggleEvent} toggle - Fired after opening or closing. `newState` is `open` or `closed`.
  * @event {Event} open - Fired after the dialog has opened.
- * @event {CustomEvent<{ returnValue: string }>} close - Fired after the dialog has closed, by Escape, the × button, the backdrop or `hide()`.
+ * @event {CustomEvent<{ returnValue: string }>} close - Fired after the dialog has closed, by Escape, the × button, the backdrop or `close()`.
  *
  * @cssproperty {pixel} [--c2-shortcut-sheet--width=min(720px, calc(100vw - 32px))] - Width of the dialog; the other `--c2-modal…` variables reach it too.
  * @cssproperty {pixel} [--c2-shortcut-sheet__groups--column-width=260px] - Narrowest column; groups flow into as many columns as fit.
@@ -164,22 +166,24 @@ export class ShortcutSheet extends LitElement {
   }
 
   /** Opens the dialog. */
-  show() {
+  show(): void {
     this.open = true
   }
 
   /** Closes the dialog. */
-  hide() {
+  close(): void {
     this.open = false
   }
 
-  /** Opens the dialog when it is closed, closes it when it is open. */
-  toggle() {
-    this.open = !this.open
+  /** Toggles visibility, or forces the requested open state. */
+  toggle(force?: boolean): void {
+    if (force === this.open) return
+    if (this.open) this.close()
+    else this.show()
   }
 
   /** Reads the `c2-shortcut` bindings again, after they changed while the sheet is shown. */
-  refresh() {
+  refresh(): void {
     this.requestUpdate()
   }
 
@@ -222,7 +226,7 @@ export class ShortcutSheet extends LitElement {
   private runCommand(event: Event, command: string | null) {
     if (event.defaultPrevented) return
     if (command === '--show') this.show()
-    else if (command === '--hide') this.hide()
+    else if (command === '--close') this.close()
     else if (command === '--toggle') this.toggle()
   }
 }

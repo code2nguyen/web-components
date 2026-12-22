@@ -26,6 +26,7 @@ declare module 'vue' {
         'swipe-close'?: unknown
         'no-scroll-lock'?: unknown
         onClose?: (event: EventOf<Sheet, 'close'>) => void
+        onToggle?: (event: EventOf<Sheet, 'toggle'>) => void
         onOpen?: (event: EventOf<Sheet, 'open'>) => void
         onCancel?: (event: EventOf<Sheet, 'cancel'>) => void
       }

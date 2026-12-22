@@ -63,7 +63,7 @@ function rowItem(element: Element): ListItem | undefined {
  *
  * @slot default - The rows: `c2-list-item` elements, or wrappers around one (a framework island, a `c2-swipe-action` for swipe actions), plus `<hr>` dividers and heading elements.
  *
- * @event {CustomEvent<SelectionChangeEventDetail>} selection-change - Fired after the user changes the selection. `detail.value` is the array of selected values, `detail.data` the matching `data` of each row. Does not bubble: several components fire `selection-change`, so a listener belongs on the element itself rather than on an ancestor.
+ * @event {CustomEvent<SelectionChangeEventDetail>} selection-change - Fired when the user changes the row selection or a selection method updates it. `detail.value` is the array of selected values, `detail.data` the matching `data` of each row. Does not bubble: several components fire `selection-change`, so a listener belongs on the element itself rather than on an ancestor.
  *
  * @cssproperty {color} [--c2-list--background=#ffffff]
  * @cssproperty {pixel} --c2-list--gap
@@ -238,21 +238,27 @@ export class List extends LitElement {
    */
   private syncRows() {
     const items = this.items
-    if (items.length === 0) return
+    // Bulk selection must not scan the whole list once per selected key.
+    const selectedKeys = new Set(this.value)
+    const data = new Map<string, unknown>()
+    for (const item of items) {
+      if (selectedKeys.has(item.value) && !data.has(item.value)) data.set(item.value, item.data)
+    }
+    this.data = this.value.map((value) => data.get(value))
 
-    this.data = this.value.map((value) => items.find((item) => item.value === value)?.data)
+    if (!items.length) return
 
     items.forEach((item, index) => {
-      const selected = this.value.includes(item.value)
+      const selected = selectedKeys.has(item.value)
       // Properties, not attributes: this runs on the first render, and an attribute written on a row before a framework
       // hydrates is one the server never rendered. The row exposes them as `:state(joined-before)` / `:state(joined-after)`.
-      item.joinedBefore = selected && index > 0 && this.value.includes(items[index - 1].value)
-      item.joinedAfter = selected && index < items.length - 1 && this.value.includes(items[index + 1].value)
+      item.joinedBefore = selected && index > 0 && selectedKeys.has(items[index - 1].value)
+      item.joinedAfter = selected && index < items.length - 1 && selectedKeys.has(items[index + 1].value)
     })
 
     const enabled = this.enabledItems
     if (!this.focusedItem || !enabled.includes(this.focusedItem)) {
-      this.focusedItem = enabled.find((item) => this.value.includes(item.value)) ?? enabled[0]
+      this.focusedItem = enabled.find((item) => selectedKeys.has(item.value)) ?? enabled[0]
     }
     if (this.rovingActive) this.writeRovingTabindex(items)
   }
@@ -306,6 +312,22 @@ export class List extends LitElement {
     }
   }
 
+  /** Whether the given key is in the current selection. */
+  isSelected(value: string): boolean {
+    return this.value.includes(value)
+  }
+
+  /** Selects all enabled rows in multiple mode, in list order. */
+  selectAll(): void {
+    if (this.disabled || !this.multiple) return
+    this.commitSelection([...new Set(this.enabledItems.map((item) => item.value))])
+  }
+
+  /** Clears the selection unless the list is disabled or required. */
+  clearSelection(): void {
+    if (!this.disabled) this.commitSelection([])
+  }
+
   /** Applies a user selection of `value` (toggle in `multiple` mode) and fires `selection-change`. */
   private select(value: string) {
     const wasSelected = this.value.includes(value)
@@ -315,6 +337,12 @@ export class List extends LitElement {
       this.dispatchSelectionChangeEvent()
       return
     }
+    this.commitSelection(updatedValues)
+  }
+
+  private commitSelection(updatedValues: string[]) {
+    if (this.required && !updatedValues.length) return
+    if (updatedValues.length === this.value.length && updatedValues.every((value, i) => value === this.value[i])) return
     this.value = updatedValues
     this.syncRows()
     this.dispatchSelectionChangeEvent()

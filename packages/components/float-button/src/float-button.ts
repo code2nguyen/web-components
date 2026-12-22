@@ -199,19 +199,21 @@ export class FloatButton extends LitElement {
   }
 
   /** Opens the speed dial. */
-  show() {
+  show(): void {
     if (this.hasActions && !this.disabled) this.open = true
   }
 
   /** Closes the speed dial. */
-  hide() {
+  close(): void {
+    if (this.open && this.matches(':focus-within')) this.button.focus()
     this.open = false
     this.openedByHover = false
   }
 
-  /** Opens or closes the speed dial. */
-  toggle() {
-    if (this.open) this.hide()
+  /** Toggles visibility, or forces the requested open state. */
+  toggle(force?: boolean): void {
+    if (force === this.open) return
+    if (this.open) this.close()
     else this.show()
   }
 
@@ -226,7 +228,7 @@ export class FloatButton extends LitElement {
     if (this.open) document.addEventListener('pointerdown', this.onDocumentPointerDown, true)
     else document.removeEventListener('pointerdown', this.onDocumentPointerDown, true)
     // The first render is not a change.
-    if (previous === undefined) return
+    if (previous === undefined || previous === this.open) return
     const states = { oldState: this.open ? 'closed' : 'open', newState: this.open ? 'open' : 'closed' }
     // Safari before 17 has no ToggleEvent constructor: hand listeners the same two fields on a plain event.
     this.dispatchEvent(typeof ToggleEvent === 'function' ? new ToggleEvent('toggle', states) : Object.assign(new Event('toggle'), states))
@@ -314,7 +316,7 @@ export class FloatButton extends LitElement {
     if (!this.hasActions) return
     if (event.key === 'Escape' && this.open) {
       event.preventDefault()
-      this.hide()
+      this.close()
       return
     }
     const step = ARROW_STEPS[this.direction]?.[event.key]
@@ -349,8 +351,7 @@ export class FloatButton extends LitElement {
         break
       case 'Escape':
         event.preventDefault()
-        this.hide()
-        this.button.focus()
+        this.close()
         break
       case 'Enter':
       case ' ':
@@ -374,9 +375,7 @@ export class FloatButton extends LitElement {
       cancelable: true,
     })
     if (!this.dispatchEvent(selected)) return
-    const hadFocus = this.matches(':focus-within')
-    this.hide()
-    if (hadFocus) this.button.focus()
+    this.close()
   }
 
   private actionFrom(event: Event): FloatButtonAction | undefined {
@@ -397,11 +396,11 @@ export class FloatButton extends LitElement {
     const next = event.relatedTarget as Node | null
     // Focus leaving the window (another app, a notification) is not focus leaving the dial.
     if (!next && !document.hasFocus()) return
-    if (this.open && (!next || (next !== this && !this.contains(next) && !this.shadowRoot?.contains(next)))) this.hide()
+    if (this.open && (!next || (next !== this && !this.contains(next) && !this.shadowRoot?.contains(next)))) this.close()
   }
 
   private readonly onDocumentPointerDown = (event: PointerEvent) => {
-    if (!event.composedPath().includes(this)) this.hide()
+    if (!event.composedPath().includes(this)) this.close()
   }
 
   private readonly onPointerEnter = (event: PointerEvent) => {
@@ -416,7 +415,7 @@ export class FloatButton extends LitElement {
   private readonly onPointerLeave = (event: PointerEvent) => {
     if (this.trigger !== 'hover' || !isMouse(event)) return
     clearTimeout(this.hoverTimer)
-    this.hoverTimer = setTimeout(() => this.hide(), HOVER_CLOSE_DELAY)
+    this.hoverTimer = setTimeout(() => this.close(), HOVER_CLOSE_DELAY)
   }
 }
 

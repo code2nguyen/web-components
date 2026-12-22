@@ -272,23 +272,23 @@ export class DateTimePicker extends LitElement {
   }
 
   /** Opens the popup. Does nothing while disabled or read-only. */
-  showPicker() {
+  showPicker(): void {
     if (this.effectiveDisabled || this.readOnly) return
     this.picker?.showPopover()
   }
 
   /** Closes the popup. */
-  hidePicker() {
+  hidePicker(): void {
     if (this.picker?.matches(':popover-open')) this.picker.hidePopover()
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.input?.setCustomValidity(message)
     this.syncFormState()

@@ -107,7 +107,7 @@ export class QuantityPicker extends LitElement {
   @property() placeholder = ''
 
   /** The most the counters may add up to. */
-  @property({ attribute: 'max-total', type: Number }) maxTotal = Number.POSITIVE_INFINITY
+  @property({ attribute: 'max-total', type: Number }) maxTotal: number = Number.POSITIVE_INFINITY
 
   /** Shows the counters directly, with no trigger or popover. */
   @property({ type: Boolean, reflect: true }) inline = false

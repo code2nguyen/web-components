@@ -24,6 +24,8 @@ import '@c2n/components/tree-select'
 
 ## Usage
 
+Use `selectAll()` in multiple or checkbox mode to select enabled loaded nodes. `isSelected(value)` checks the keys stored after `leaf-only` and `value-display` are applied. Use `clearSelection()` to empty the field. Assigning `value` directly leaves `selection-change` silent.
+
 ```html tag=UsageBlock,package=@c2n/tree-select
 <style>
   .team {

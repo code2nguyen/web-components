@@ -127,6 +127,7 @@ export class InlineEdit extends LitElement {
   static override styles = unsafeCSS(styles)
 
   private readonly internals = this.attachInternals()
+  private customValidityMessage = ''
   /** The display's name, the save and cancel buttons' labels and the validation message in the nearest `lang` (English, or a language the app adds). */
   private readonly msg = new LocalizeController(this, inlineEditMessages)
   /** Label and description handed down by an enclosing `c2-form-field` (`field` is the built-in input). */
@@ -252,11 +253,17 @@ export class InlineEdit extends LitElement {
     return this.internals.willValidate
   }
 
-  checkValidity() {
+  /** Blocks form submission until cleared with `setCustomValidity('')`. */
+  setCustomValidity(message: string): void {
+    this.customValidityMessage = message
+    this.syncValidity()
+  }
+
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
@@ -558,14 +565,19 @@ export class InlineEdit extends LitElement {
     }
   }
 
-  protected override updated(changed: PropertyValues): void {
-    // A disabled control is left out of its form and barred from validation, whichever way it was disabled.
-    this.internals.setFormValue(this.isDisabled ? null : this.value)
-    if (!this.isDisabled && this.required && this.value.trim() === '') {
+  private syncValidity(): void {
+    if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage, this.display ?? undefined)
+    else if (!this.isDisabled && this.required && this.value.trim() === '') {
       this.internals.setValidity({ valueMissing: true }, this.msg.t('valueMissing'), this.display ?? undefined)
     } else {
       this.internals.setValidity({})
     }
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    // A disabled control is left out of its form and barred from validation, whichever way it was disabled.
+    this.internals.setFormValue(this.isDisabled ? null : this.value)
+    this.syncValidity()
 
     const editor = this.hasEditor ? this.slottedEditor : null
     if (editor && (changed.has('invalid') || changed.has('editing'))) {

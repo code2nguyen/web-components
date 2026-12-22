@@ -40,6 +40,7 @@ declare module 'vue' {
         onLoadMore?: (event: EventOf<VirtualList, 'load-more'>) => void
         onItemClick?: (event: EventOf<VirtualList, 'item-click'>) => void
         onSelectionChange?: (event: EventOf<VirtualList, 'selection-change'>) => void
+        onDataStateChange?: (event: EventOf<VirtualList, 'data-state-change'>) => void
       }
     >
   }

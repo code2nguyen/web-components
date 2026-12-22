@@ -22,6 +22,7 @@ declare module 'vue' {
       C2Props<Toggletip> & {
         onShow?: (event: EventOf<Toggletip, 'show'>) => void
         onHide?: (event: EventOf<Toggletip, 'hide'>) => void
+        onToggle?: (event: EventOf<Toggletip, 'toggle'>) => void
       }
     >
   }

@@ -1,3 +1,4 @@
+import { observeDataState, type DataStateChangeDetail } from '@c2n/core/data-helper.js'
 import { LitElement, html, isServer, nothing, render, unsafeCSS, type CSSResultGroup, type PropertyValues, type TemplateResult } from 'lit'
 import { query, state } from 'lit/decorators.js'
 import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
@@ -39,6 +40,7 @@ const VIEW_ONLY_KEYS: ReadonlySet<string> = new Set([
   // Applied through `adapter.setSeriesVisibility`, which does not rebuild anything.
   'hiddenSeries',
   'engineFailed',
+  'sourceState',
   'loading',
   'error',
   'emptyMessage',
@@ -126,6 +128,7 @@ function warnIfPlotCollapsed(host: HTMLElement): void {
 
 /** Events fired by every chart, keyed for `addEventListener`. */
 export interface ChartEventMap {
+  'data-state-change': CustomEvent<DataStateChangeDetail>
   'chart-ready': CustomEvent<{ engine: 'uplot' | 'echarts' }>
   'chart-error': CustomEvent<{ error: unknown }>
   'point-click': CustomEvent<ChartPointEventDetail>
@@ -189,8 +192,9 @@ const CANONICAL_LOCALES = new Map<string, string>()
  * @slotcomponent c2-chart-series
  * @accepts default c2-chart-series closed
  *
+ * @event {CustomEvent<DataStateChangeDetail>} data-state-change - After a transition, read `detail.previous` and `detail.state`. Does not bubble or fire on first render.
  * @event {CustomEvent<{ engine: string }>} chart-ready - Fired after the engine has loaded and drawn for the first time. The host also matches `:state(ready)` from then on, which is what a test should wait on.
- * @event {CustomEvent<{ error: unknown }>} chart-error - Fired when the engine fails to load or to draw. `detail.error` is the underlying failure.
+ * @event {CustomEvent<{ error: unknown }>} chart-error - Fired when a data request fails or the engine cannot load or draw. `detail.error` is the underlying failure.
  * @event {CustomEvent<ChartPointEventDetail>} point-click - Fired when a datum is clicked; the chart then highlights the clicked series (a second click on it clears the highlight). Cancelable: `preventDefault()` keeps the highlight as it is. Does not bubble: several components fire point events, so a listener belongs on the element itself.
  * @event {CustomEvent<ChartPointEventDetail | null>} point-hover - Fired as the pointer moves between data points, and with a `null` detail when it leaves the plot. Does not bubble.
  * @event {CustomEvent<ChartTooltipContext | null>} tooltip-change - Fired with the complete tooltip model as the pointer moves, and with `null` when it leaves. Used by `c2-chart-tooltip`.
@@ -284,9 +288,21 @@ const CANONICAL_LOCALES = new Map<string, string>()
  * @cssproperty {color} [--c2-chart__state--color=#71717a] - Colour of the empty, loading and error text.
  * @cssproperty {font-size} [--c2-chart__state--font-size=14px] - Font size of the empty, loading and error text.
  *
- * @attr aria-label - The chart's accessible name, read by a screen reader on the plot before its data table. Without it the chart describes itself from its type, series and size.
+ * @attr {string} aria-label - The chart's accessible name, read by a screen reader on the plot before its data table. Without it the chart describes itself from its type, series and size.
  */
 export abstract class ChartBase extends LitElement {
+  constructor() {
+    super()
+    observeDataState(this)
+  }
+
+  /** Primary data status. Read after updateComplete. Errors take precedence over loading and empty results. */
+  get dataState(): 'loading' | 'empty' | 'error' | 'ready' {
+    if (this.stateError) return 'error'
+    if (this.loading || this.sourceState === 'loading') return 'loading'
+    return this.frame?.length || this.rendersWithoutData ? 'ready' : 'empty'
+  }
+
   static override styles: CSSResultGroup = unsafeCSS(styles)
 
   /** Whether the first render hydrates server-rendered markup (a declarative shadow root was there on construction). */
@@ -427,6 +443,8 @@ export abstract class ChartBase extends LitElement {
   @state() protected hiddenSeries = new Set<number>()
   @state() protected hoverContext: ChartTooltipContext | null = null
   @state() private engineFailed = false
+  @state() private sourceState: 'loading' | 'error' | undefined
+  #renderedState?: ChartBase['dataState']
   @state() private hasLinkedLegend = false
   @state() private hasLinkedTooltip = false
   // oxlint-disable-next-line no-unused-private-class-members -- Lit observes this reactive state to schedule updates.
@@ -570,6 +588,7 @@ export abstract class ChartBase extends LitElement {
     this.addEventListener(SERIES_CHANGE_EVENT, this.#handleSeriesChange)
     if (isServer) return
 
+    if (this.hasUpdated && this.dataSource && !this.#unsubscribe) this.requestUpdate()
     window.addEventListener('resize', this.#handleViewportChange)
     // modern-web-ignore: scroll-listener-visual keeps the floating tooltip on its hovered point; anchor positioning would be a rewrite
     window.addEventListener('scroll', this.#handleViewportChange, true)
@@ -640,6 +659,7 @@ export abstract class ChartBase extends LitElement {
     if (!this.hasUpdated || !this.adapter || changed.size === 0 || this.#engineLocale !== this.chartMsg.resolve()) return true
     for (const key of changed.keys()) if (!this.isDataKey(key as string)) return true
     this.frame = this.buildFrame()
+    if (this.dataState !== this.#renderedState) return true
     this.#flushData()
     return false
   }
@@ -660,7 +680,7 @@ export abstract class ChartBase extends LitElement {
       this.frame = this.buildFrame()
       this.#dataDirty = true
     }
-    if (changed.has('dataSource')) this.#bindDataSource()
+    if (this.isConnected && (this.dataSource !== this.#boundSource || (this.dataSource && !this.#paused && !this.#unsubscribe))) this.#bindDataSource()
 
     for (const key of changed.keys()) {
       const name = key as string
@@ -722,7 +742,9 @@ export abstract class ChartBase extends LitElement {
       this.frame = this.frameBuilder.build([], this.normalizeContext())
       if (!this.frame) return
     }
+    const wasEmpty = !this.frame.length
     this.frameBuilder.push(this.frame, x, values, this.maxPoints)
+    if (wasEmpty && this.frame.length) this.requestUpdate()
     this.#appended += 1
     this.#flushData()
   }
@@ -882,7 +904,7 @@ export abstract class ChartBase extends LitElement {
 
   /** True once there is something to draw and somewhere to draw it. */
   #canRender(): boolean {
-    if (!this.#visible || this.engineFailed || this.error || this.validationError() || this.loading || !this.readyToDraw) return false
+    if (!this.#visible || this.stateError || this.loading || this.sourceState === 'loading' || !this.readyToDraw) return false
     if (!this.plotElement || !this.frame || (this.frame.length === 0 && !this.rendersWithoutData)) return false
     const { width, height } = this.buildContext()
     return width > 0 && height > 0
@@ -1010,31 +1032,63 @@ export abstract class ChartBase extends LitElement {
     this.seriesElements = found
   }
 
+  #paused = false
+  #boundSource?: ChartDataSource
+
+  /** Requests a fresh window and replaces the live subscription. */
+  refresh(): void {
+    if (this.dataSource && this.isConnected) this.#bindDataSource()
+  }
+
+  /** Fetches the window again after a source failure. */
+  retry(): void {
+    if (this.sourceState === 'error') this.refresh()
+  }
+
+  /** Aborts the pending window and stops the live feed until refresh or a new source. */
+  cancelLoad(): void {
+    if (!this.#unsubscribe) return
+    this.#paused = true
+    this.#unsubscribe()
+    this.#unsubscribe = undefined
+    if (this.sourceState === 'loading') this.sourceState = undefined
+  }
+
   #bindDataSource(): void {
+    this.#paused = false
     this.#unsubscribe?.()
     this.#unsubscribe = undefined
     const source = this.dataSource
+    this.#boundSource = source
+    this.sourceState = source ? 'loading' : undefined
     if (!source) return
 
     const controller = new AbortController()
-    void source
-      .getWindow({ maxPoints: this.maxPoints || 2000, signal: controller.signal })
-      .then((result) => {
+    const { signal } = controller
+    const current = () => !signal.aborted && source === this.dataSource
+    this.#unsubscribe = () => controller.abort()
+    const load = async () => {
+      try {
+        const result = await source.getWindow({ maxPoints: this.maxPoints || 2000, signal })
+        if (!current()) return
+        this.sourceState = undefined
         this.updateData(result.data)
-      })
-      .catch((error: unknown) => {
+      } catch (error) {
+        if (!current()) return
+        this.sourceState = 'error'
         this.dispatchEvent(new CustomEvent('chart-error', { detail: { error } }))
-      })
-
+      }
+    }
     if (source.subscribe) {
-      const stop = source.subscribe((x, values) => this.appendPoint(x, values))
+      const stop = source.subscribe((x, values) => {
+        if (current()) this.appendPoint(x, values)
+      })
       this.#unsubscribe = () => {
         controller.abort()
         stop()
       }
-    } else {
-      this.#unsubscribe = () => controller.abort()
     }
+    void load()
   }
 
   /** The engine reports a new x window, from a zoom or a brush. A chart that owns its window itself overrides it. */
@@ -1231,6 +1285,7 @@ export abstract class ChartBase extends LitElement {
   // --------------------------------------------------------------- render ---
 
   protected override render(): TemplateResult {
+    this.#renderedState = this.dataState
     const legendBefore = this.legend === 'top' || this.legend === 'start'
     const legendAfter = this.legend === 'bottom' || this.legend === 'end'
     const legend = legendBefore || legendAfter ? this.renderLegend() : nothing
@@ -1238,7 +1293,7 @@ export abstract class ChartBase extends LitElement {
     // this the frame stays a column and they differ from `top`/`bottom` only in stacking their own entries.
     const side = this.legend === 'start' || this.legend === 'end'
     return html`
-      <div class="frame ${side ? 'frame--side' : ''}" part="frame">
+      <div class="frame ${side ? 'frame--side' : ''}" part="frame" aria-busy=${this.#renderedState === 'loading' ? 'true' : 'false'}>
         ${legendBefore ? legend : nothing}
         <div class="plot-area" part="plot-area">
           <!-- No bindings inside: Lit never patches this node, so the engine's canvas survives updates. -->
@@ -1392,15 +1447,21 @@ export abstract class ChartBase extends LitElement {
     `
   }
 
-  private renderState(): TemplateResult | typeof nothing {
+  private get stateError(): string {
     // A server cannot see the `c2-chart-series` children, so it cannot tell a chart missing a series from one whose
     // series are declared in markup: validating there rendered "needs two series" for a correct chart, and the
     // client then failed to hydrate it. The client reads the children before its first render and validates then.
     // A client hydrating that markup renders it once as the server did, then validates (see `firstUpdated`).
-    const error = this.error || (isServer || this.#hydrating ? '' : this.validationError())
+    if (this.error) return this.error
+    if (this.engineFailed || this.sourceState === 'error') return this.chartMsg.t('loadFailed')
+    return isServer || this.#hydrating || this.sourceState === 'loading' ? '' : this.validationError()
+  }
+
+  private renderState(): TemplateResult | typeof nothing {
+    const error = this.stateError
     if (error) return html`<div class="state" part="state"><slot name="error">${error}</slot></div>`
-    if (this.loading) return html`<div class="state" part="state"><slot name="loading">${this.chartMsg.t('loading')}</slot></div>`
-    if ((!this.frame || this.frame.length === 0) && !this.rendersWithoutData) {
+    if (this.#renderedState === 'loading') return html`<div class="state" part="state"><slot name="loading">${this.chartMsg.t('loading')}</slot></div>`
+    if (this.#renderedState === 'empty') {
       return html`<div class="state" part="state"><slot name="empty">${(this.emptyMessage ?? this.chartMsg.t('noData')) || nothing}</slot></div>`
     }
     return nothing

@@ -248,14 +248,14 @@ export class JsonViewer extends LitElement {
   }
 
   /** Opens every branch. */
-  expandAll() {
+  expandAll(): void {
     this.openDepth = Number.POSITIVE_INFINITY
     this.overrides = new Map()
     this.searchOverrides = new Map()
   }
 
   /** Closes every branch, leaving the top-level entries. */
-  collapseAll() {
+  collapseAll(): void {
     this.openDepth = 1
     this.overrides = new Map()
     this.searchOverrides = new Map()

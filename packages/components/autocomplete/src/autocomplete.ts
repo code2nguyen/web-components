@@ -2,7 +2,7 @@ import { LitElement, html, nothing, unsafeCSS, type PropertyValues } from 'lit'
 import { query, state } from 'lit/decorators.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
-import { getFieldValue } from '@c2n/core/data-helper.js'
+import { observeDataState, type DataStateChangeDetail, getFieldValue } from '@c2n/core/data-helper.js'
 import { disabledByAncestor, isComposingKey, redispatchEvent, SlotPresenceController } from '@c2n/core/dom-helper.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
 import { property, arrayPropertyConverter, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
@@ -71,6 +71,7 @@ export interface AutocompleteItemRemoveEventDetail {
 
 /** Events fired by {@link Autocomplete}, keyed for `addEventListener`. */
 export interface AutocompleteEventMap {
+  'data-state-change': CustomEvent<DataStateChangeDetail>
   'query-change': CustomEvent<{ query: string }>
   'suggestion-select': CustomEvent<AutocompleteSelectEventDetail>
   'create-request': CustomEvent<AutocompleteCreateRequestEventDetail>
@@ -119,6 +120,7 @@ let autocompleteId = 0
  * @slot empty - Replaces the empty-result message inside the list.
  * @slot error - Replaces the remote-source error message inside the list.
  *
+ * @event {CustomEvent<DataStateChangeDetail>} data-state-change - After a transition, read `detail.previous` and `detail.state`. Does not bubble or fire on first render.
  * @event {CustomEvent<{ query: string }>} query-change - Fired on every user edit, before local filtering or a remote request.
  * @event {CustomEvent<AutocompleteSelectEventDetail>} suggestion-select - Fired after a row is chosen. The detail contains the selected key (the label when there is no `itemKey`), original item and visible index.
  * @event {InputEvent} input - Re-dispatched from the inner input on every edit; also fired after a suggestion replaces the value.
@@ -190,6 +192,18 @@ let autocompleteId = 0
  */
 @customElement('c2-autocomplete')
 export class Autocomplete extends LitElement {
+  constructor() {
+    super()
+    observeDataState(this)
+  }
+
+  /** Primary data status. Read after updateComplete. Errors take precedence over loading and empty results. */
+  get dataState(): 'loading' | 'empty' | 'error' | 'ready' {
+    if (this.loadError) return 'error'
+    if (this.loading) return 'loading'
+    return this.results.length || this.showCreate ? 'ready' : 'empty'
+  }
+
   static formAssociated = true
 
   static override styles = unsafeCSS(styles)
@@ -206,6 +220,7 @@ export class Autocomplete extends LitElement {
   private requestController: AbortController | undefined
   private pendingQuery: string | undefined
   private requestSequence = 0
+  private resultsSource: AutocompleteDataSource | undefined
   private cachedDataSource: AutocompleteDataSource | undefined
   private cachedQuery: string | undefined
   private cachedResults: unknown[] = []
@@ -280,7 +295,7 @@ export class Autocomplete extends LitElement {
   @property({ type: Boolean, attribute: 'show-empty' }) showEmpty = false
 
   /** Shows the value without allowing edits or opening suggestions. */
-  @property({ type: Boolean, reflect: true }) readonly = false
+  @property({ type: Boolean, reflect: true }) readOnly = false
 
   /** Disables the control and excludes it from form submission. */
   @property({ type: Boolean, reflect: true }) disabled = false
@@ -319,7 +334,7 @@ export class Autocomplete extends LitElement {
 
   @state() private results: unknown[] = []
   @state() private loading = false
-  @state() private loadError: unknown
+  @state() private loadError = false
   @state() private focused = false
   @state() private activeIndex = -1
   @state() private disabledByForm = false
@@ -404,15 +419,15 @@ export class Autocomplete extends LitElement {
     return this.internals.willValidate
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }
@@ -428,7 +443,7 @@ export class Autocomplete extends LitElement {
    * the item's key (its label with `label`). Fires `input` and `change` when the form value changed, not `suggestion-select`. A
    * `create-request` handler hands the new record back this way.
    */
-  pick(item: unknown) {
+  pick(item: unknown): void {
     if (this.applyPick(item)) {
       this.dispatchEvent(new Event('input', { bubbles: true, composed: true }))
       this.dispatchEvent(new Event('change', { bubbles: true, composed: true }))
@@ -452,17 +467,37 @@ export class Autocomplete extends LitElement {
     return changed
   }
 
-  /** Runs local matching or the remote data source immediately, bypassing the debounce. */
-  async load(query = this.value): Promise<void> {
+  private lastQuery = ''
+
+  /** Fetches the current input again, bypassing the suggestion cache. */
+  refresh(): void {
+    void this.load()
+  }
+
+  /** Repeats the last failed query, including a query supplied to load(). */
+  retry(): void {
+    if (this.loadError) void this.load(this.lastQuery)
+  }
+
+  /** Cancels the debounce timer and any in-flight query without clearing the input. */
+  cancelLoad(): void {
+    if (!this.loading) return
     this.cancelPendingRequest()
+    this.close()
+  }
+
+  /** Runs local matching or the remote data source immediately, bypassing the debounce. */
+  async load(query: string = this.value): Promise<void> {
+    this.cancelPendingRequest()
+    this.resultsSource = this.dataSource
     this.showingRecent = false
     const normalizedQuery = query.trim()
-    if (normalizedQuery.length < this.minQueryLength || this.effectiveDisabled || this.readonly) {
+    if (normalizedQuery.length < this.minQueryLength || this.effectiveDisabled || this.readOnly) {
       this.results = []
       this.loading = false
-      this.loadError = undefined
+      this.loadError = false
       const recent = this.focused && normalizedQuery.length < this.minQueryLength ? this.visible(this.recentItems) : []
-      if (recent.length && !this.effectiveDisabled && !this.readonly) {
+      if (recent.length && !this.effectiveDisabled && !this.readOnly) {
         this.results = recent
         this.showingRecent = true
         this.finishResults()
@@ -474,7 +509,7 @@ export class Autocomplete extends LitElement {
 
     if (!this.dataSource) {
       this.loading = false
-      this.loadError = undefined
+      this.loadError = false
       this.results = this.visible(this.suggestions.filter((item) => this.itemMatches(item, normalizedQuery)))
       this.finishResults()
       return
@@ -484,10 +519,11 @@ export class Autocomplete extends LitElement {
     const controller = new AbortController()
     const sequence = ++this.requestSequence
     this.requestController = controller
+    this.lastQuery = normalizedQuery
     this.pendingQuery = normalizedQuery
     this.activeIndex = -1
     this.loading = true
-    this.loadError = undefined
+    this.loadError = false
     this.results = []
     this.open = this.focused
     try {
@@ -497,10 +533,10 @@ export class Autocomplete extends LitElement {
       this.cachedQuery = normalizedQuery
       this.cachedResults = loaded
       this.results = this.visible(this.cachedResults)
-    } catch (error) {
-      if (controller.signal.aborted || sequence !== this.requestSequence) return
+    } catch {
+      if (controller.signal.aborted || sequence !== this.requestSequence || dataSource !== this.dataSource) return
       this.results = []
-      this.loadError = error
+      this.loadError = true
     } finally {
       if (!controller.signal.aborted && sequence === this.requestSequence) {
         this.requestController = undefined
@@ -512,7 +548,7 @@ export class Autocomplete extends LitElement {
   }
 
   /** Closes the result panel and clears keyboard highlighting. */
-  close() {
+  close(): void {
     this.open = false
     this.activeIndex = -1
   }
@@ -619,13 +655,13 @@ export class Autocomplete extends LitElement {
 
   private finishResults() {
     this.activeIndex = this.results.findIndex((item) => !this.isDisabled(item))
-    this.open = this.focused && (this.results.length > 0 || this.showEmpty || !!this.loadError || this.showCreate)
+    this.open = this.focused && (this.results.length > 0 || this.showEmpty || this.loadError || this.showCreate)
   }
 
   private restoreCachedResults(query: string): boolean {
     if (!this.dataSource || this.cachedDataSource !== this.dataSource || this.cachedQuery !== query) return false
     this.loading = false
-    this.loadError = undefined
+    this.loadError = false
     this.results = this.visible(this.cachedResults)
     this.finishResults()
     return true
@@ -651,7 +687,7 @@ export class Autocomplete extends LitElement {
     this.activeIndex = -1
     this.loading = true
     this.results = []
-    this.loadError = undefined
+    this.loadError = false
     this.open = this.focused
     this.pendingQuery = normalizedQuery
     this.debounceTimer = setTimeout(() => void this.load(), this.debounce)
@@ -663,6 +699,8 @@ export class Autocomplete extends LitElement {
     this.requestController?.abort()
     this.requestController = undefined
     this.pendingQuery = undefined
+    this.loading = false
+    this.loadError = false
   }
 
   private handleInput = (event: InputEvent) => {
@@ -689,7 +727,7 @@ export class Autocomplete extends LitElement {
 
   private handleFieldClick = () => {
     this.focus()
-    if ((this.value.trim().length < this.minQueryLength && !this.recentItems.length) || this.effectiveDisabled || this.readonly) return
+    if ((this.value.trim().length < this.minQueryLength && !this.recentItems.length) || this.effectiveDisabled || this.readOnly) return
     if (!this.loading && this.results.length === 0 && !this.showEmpty && !this.loadError) this.scheduleLoad()
     else {
       if (this.activeIndex < 0) this.activeIndex = this.results.findIndex((item) => !this.isDisabled(item))
@@ -714,7 +752,7 @@ export class Autocomplete extends LitElement {
     if (isComposingKey(event)) return
     const enabledIndexes = this.results.map((item, index) => ({ item, index })).filter(({ item }) => !this.isDisabled(item))
     if (this.showCreate) enabledIndexes.push({ item: undefined, index: this.results.length })
-    if (this.multiple && this.selectedItems.length && !this.value && !this.effectiveDisabled && !this.readonly) {
+    if (this.multiple && this.selectedItems.length && !this.value && !this.effectiveDisabled && !this.readOnly) {
       if (event.key === 'Backspace') {
         this.removePick(this.selectedItems.length - 1)
         return
@@ -820,7 +858,7 @@ export class Autocomplete extends LitElement {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault()
       this.focusPick(event.key === 'ArrowLeft' ? Math.max(0, index - 1) : index + 1)
-    } else if ((event.key === 'Backspace' || event.key === 'Delete') && !this.effectiveDisabled && !this.readonly) {
+    } else if ((event.key === 'Backspace' || event.key === 'Delete') && !this.effectiveDisabled && !this.readOnly) {
       event.preventDefault()
       const next = event.key === 'Backspace' ? index - 1 : index
       this.removePick(index, false)
@@ -938,13 +976,14 @@ export class Autocomplete extends LitElement {
     // Out of the tab order, though it scrolls (Firefox makes a scroller with no focusable child a tab stop), and a press
     // on it keeps focus in the input, as one on an option does: focus stays on the combobox.
     const keepFocus = (event: PointerEvent) => event.preventDefault()
-    if (this.loading)
+    const state = this.dataState
+    if (state === 'loading')
       return html`<div class="status" role="status" tabindex="-1" @pointerdown=${keepFocus}><slot name="loading">${this.msg.t('loading')}</slot></div>`
-    if (this.loadError)
+    if (state === 'error')
       return html`<div class="status status--error" role="status" tabindex="-1" @pointerdown=${keepFocus}>
         <slot name="error">${this.msg.t('loadError')}</slot>
       </div>`
-    if (!this.results.length && !this.showCreate)
+    if (state === 'empty')
       return html`<div class="status" role="status" tabindex="-1" @pointerdown=${keepFocus}><slot name="empty">${this.msg.t('empty')}</slot></div>`
     return nothing
   }
@@ -959,7 +998,7 @@ export class Autocomplete extends LitElement {
 
   private renderPicks() {
     if (!this.multiple) return nothing
-    const removable = !this.effectiveDisabled && !this.readonly
+    const removable = !this.effectiveDisabled && !this.readOnly
     return this.selectedItems.map(
       (item, index) =>
         html`<c2-chip
@@ -1000,6 +1039,17 @@ export class Autocomplete extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues) {
+    // A caller can set dataSource and call load() before Lit processes the property change.
+    // In that case the pending request already belongs to the new source.
+    if (changed.has('dataSource') && this.resultsSource !== this.dataSource) {
+      this.cancelPendingRequest()
+      this.resultsSource = this.dataSource
+      this.cachedDataSource = undefined
+      this.cachedQuery = undefined
+      this.cachedResults = []
+      this.results = []
+      if (this.focused && this.value.trim().length >= this.minQueryLength) this.scheduleLoad()
+    }
     // Chips only exist in `multiple` mode, so a single-value autocomplete never loads them.
     if (changed.has('multiple') && this.multiple && !customElements.get('c2-chip')) void import('@c2n/chip')
   }
@@ -1011,13 +1061,6 @@ export class Autocomplete extends LitElement {
     }
     // New results change how much room the list needs, which need not move the overlay.
     if (this.panelSpaceObserver && (changed.has('results') || changed.has('loading') || changed.has('loadError'))) this.measurePanelSpace()
-    if (changed.has('dataSource')) {
-      this.cancelPendingRequest()
-      this.cachedDataSource = undefined
-      this.cachedQuery = undefined
-      this.cachedResults = []
-      if (this.focused && this.value.trim().length >= this.minQueryLength) this.scheduleLoad()
-    }
     if (changed.has('suggestions') && !this.dataSource && this.focused && this.value.trim().length >= this.minQueryLength) void this.load()
     if (changed.has('open') && this.overlay && this.overlay.open !== this.open) this.overlay.open = this.open
     if ((changed.has('activeIndex') || changed.has('open')) && this.open && this.activeIndex >= 0) {
@@ -1059,7 +1102,7 @@ export class Autocomplete extends LitElement {
           placeholder=${this.placeholder || nothing}
           .value=${live(this.value)}
           ?disabled=${this.effectiveDisabled}
-          ?readonly=${this.readonly}
+          ?readonly=${this.readOnly}
           ?required=${this.required}
           @input=${this.handleInput}
           @change=${this.handleChange}
@@ -1068,7 +1111,7 @@ export class Autocomplete extends LitElement {
           @keydown=${this.handleKeydown}
         />
         ${
-          this.value && !this.effectiveDisabled && !this.readonly
+          this.value && !this.effectiveDisabled && !this.readOnly
             ? html`<button class="clear" part="clear-button" type="button" aria-label=${this.msg.t('clear')} tabindex="-1" @click=${this.handleClear}>
                 <slot name="clear-icon">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">

@@ -98,7 +98,7 @@ test('required, reset and a read-only picker follow the picks', async ({ page, s
 
   await host.evaluate((element: Autocomplete) => {
     element.selectedItems = [{ value: 'paris', label: 'Paris' }]
-    element.readonly = true
+    element.readOnly = true
   })
   await expect(page.getByRole('button', { name: 'Remove Paris' })).toHaveCount(0)
 })

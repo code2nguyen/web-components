@@ -23,6 +23,7 @@ declare module 'vue' {
         'aria-label'?: unknown
         'aria-labelledby'?: unknown
         'aria-describedby'?: unknown
+        onInput?: (event: EventOf<Switch, 'input'>) => void
         onChange?: (event: EventOf<Switch, 'change'>) => void
       }
     >

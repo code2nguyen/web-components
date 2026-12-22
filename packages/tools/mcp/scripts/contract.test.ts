@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { apiContract, contractSchema } from '../src/contract.ts'
-import type { InstalledInfo } from '../src/installed.ts'
+import { scriptApi, type InstalledInfo } from '../src/installed.ts'
 import type { ResolvedElement } from '../src/registry.ts'
 import type { ComponentEntry, ElementEntry } from '../src/registry-types.ts'
 
@@ -90,4 +90,59 @@ test('binding fragments preserve attribute, property and event names in each fra
     if (framework === 'react') assert.match(binding('pick')!.code, /return .*removeEventListener/)
     if (framework === 'html' || framework === 'astro') assert.equal(binding('pick')?.cleanup, "el.removeEventListener('pick', handleEvent)")
   }
+})
+
+test('registry and installed contracts preserve method defaults and positional requirements', () => {
+  const methods = scriptApi([
+    { kind: 'method', name: 'close', parameters: [{ name: 'confirmed', type: { text: 'boolean' }, default: 'false' }], return: { type: { text: 'void' } } },
+    {
+      kind: 'method',
+      name: 'updateRows',
+      parameters: [
+        { name: 'start', type: 'number', default: '0' },
+        { name: 'rows', type: 'Row[]' },
+        { name: 'mode', type: 'Mode', default: 'DEFAULT_MODE' },
+        { name: 'extra', type: 'string[]', rest: true },
+      ],
+    },
+  ])
+  const target = { ...element, scriptApi: methods }
+  const installed = { version: '1', entries: new Set<string>(), elements: new Map([[element.tag, target]]) }
+  for (const local of [installed, null]) {
+    const result = contractSchema.parse(apiContract(local ? resolved : { ...resolved, element: target }, '2', local, { ...page, kind: 'method' }))
+    assert.equal(result.source, local ? 'installed' : 'registry')
+    assert.deepEqual(
+      result.members.map(({ type, parameterDefaults }) => [type, parameterDefaults]),
+      [
+        ['(confirmed?: boolean) => void', { confirmed: 'false' }],
+        ['(start: (number) | undefined, rows: Row[], mode?: Mode, ...extra: string[])', { start: '0', mode: 'DEFAULT_MODE' }],
+      ],
+    )
+  }
+})
+
+test('validation methods follow the installed element even when it lacks custom errors', () => {
+  const check = { kind: 'method', name: 'checkValidity', return: { type: 'boolean' } }
+  const custom = {
+    kind: 'method',
+    name: 'setCustomValidity',
+    parameters: [{ name: 'message', type: 'string' }],
+    return: { type: 'void' },
+    description: 'Clear with an empty string.',
+  }
+  const current = { ...resolved, element: { ...element, scriptApi: scriptApi([check, custom]) } }
+  const older = { version: '1', entries: new Set<string>(), elements: new Map([[element.tag, { ...element, scriptApi: scriptApi([check]) }]]) }
+  const query = { ...page, kind: 'method' as const, name: 'setCustomValidity' }
+  assert.equal(apiContract(current, '2', null, query).members[0].description, custom.description)
+  assert.equal(apiContract(current, '2', older, query).total, 0)
+})
+
+test('event guidance belongs to the resolved manifest and does not leak into older installations', () => {
+  const behavior = { readFrom: 'element' as const, properties: ['checked'], timing: 'commit' as const, silentWrites: ['checked'] }
+  const change = { name: 'change', type: 'Event' }
+  const current = { ...resolved, element: { ...element, events: [{ ...change, behavior }] } }
+  const filters = { ...page, kind: 'event' as const }
+  assert.deepEqual(contractSchema.parse(apiContract(current, '2', null, filters)).members[0].behavior, behavior)
+  const older = { version: '1', entries: new Set<string>(), elements: new Map([[element.tag, { ...element, events: [change] }]]) }
+  assert.equal(apiContract(current, '2', older, filters).members[0].behavior, undefined)
 })

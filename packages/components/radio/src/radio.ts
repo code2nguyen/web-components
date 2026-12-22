@@ -12,6 +12,7 @@ import styles from './radio.scss?inline'
 
 /** Events fired by {@link Radio}, keyed for `addEventListener`. */
 export interface RadioEventMap {
+  input: Event
   change: Event
 }
 
@@ -36,7 +37,8 @@ export interface Radio {
  * @slot icon - Replaces the ring with your own indicator. Shown while unchecked, and while checked too unless `checked-icon` is set.
  * @slot checked-icon - Indicator shown while checked, replacing the ring and dot. Without `icon` the default ring still shows while unchecked.
  *
- * @event {Event} change - Re-dispatched from the inner input when the user checks this radio.
+ * @event {Event} input - Fires after `checked` updates, before `change`. Assigning `checked` directly fires neither event.
+ * @event {Event} change - Commits the toggle. Read `checked` on the control.
  *
  * @csspart control - The default circular radio indicator.
  * @csspart dot - Checked-mark region containing the `dot` slot or fallback inside the default control.
@@ -195,15 +197,15 @@ export class Radio extends LitElement {
     this.checked = state === 'checked'
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.requestUpdate()
   }
@@ -283,8 +285,14 @@ export class Radio extends LitElement {
     this.slotPresence.handleSlotChange(event)
   }
 
-  private handleChange(event: Event) {
+  // The composed native input reaches host listeners before change. Publish the new state first.
+  private handleInput(event: Event) {
     this.checked = this.formElement.checked
+    // Deliver to the group synchronously before Lit propagates checked as a silent property update.
+    redispatchEvent(this, event)
+  }
+
+  private handleChange(event: Event) {
     redispatchEvent(this, event)
   }
 
@@ -312,6 +320,7 @@ export class Radio extends LitElement {
             ?checked=${this.checked}
             ?disabled=${disabled}
             ?required=${this.group?.required || this.required}
+            @input=${this.handleInput}
             @change=${this.handleChange}
           />
           <span class="c2-radio__background" part="control">

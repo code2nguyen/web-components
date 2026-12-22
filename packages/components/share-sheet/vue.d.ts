@@ -21,6 +21,7 @@ declare module 'vue' {
     'c2-share-sheet': DefineComponent<
       C2Props<ShareSheet> & {
         onShare?: (event: EventOf<ShareSheet, 'share'>) => void
+        onToggle?: (event: EventOf<ShareSheet, 'toggle'>) => void
         onOpen?: (event: EventOf<ShareSheet, 'open'>) => void
         onClose?: (event: EventOf<ShareSheet, 'close'>) => void
       }

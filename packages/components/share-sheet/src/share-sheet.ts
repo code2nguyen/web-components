@@ -1,3 +1,4 @@
+import { redispatchEvent } from '@c2n/core/dom-helper.js'
 import { LitElement, html, nothing, unsafeCSS } from 'lit'
 import { state } from 'lit/decorators.js'
 import { property, arrayPropertyConverter } from '@c2n/core/lit-helper.js'
@@ -17,6 +18,7 @@ export type ShareTarget = 'copy' | 'email' | 'sms' | 'x' | 'linkedin' | 'faceboo
 
 /** Events fired by {@link ShareSheet}, keyed for `addEventListener`. */
 export interface ShareSheetEventMap {
+  toggle: ToggleEvent
   share: CustomEvent<{ target: ShareTarget; url: string }>
   open: Event
   close: Event
@@ -112,6 +114,7 @@ const glyphs = {
  * @slot icon-reddit - Artwork for the Reddit target, in place of its tile.
  * @slot icon-native - Artwork for the "More" (the device share sheet) target, in place of its tile.
  *
+ * @event {ToggleEvent} toggle - Fired after opening or closing. `newState` is `open` or `closed`.
  * @event {CustomEvent<{ target: 'copy' | 'email' | 'sms' | 'x' | 'linkedin' | 'facebook' | 'whatsapp' | 'telegram' | 'reddit' | 'native'; url: string }>} share - Cancelable. Fired before a target opens, and after the link is copied (target `copy`).
  * @event {Event} open - Fired after the sheet has opened.
  * @event {Event} close - Fired after the sheet has closed.
@@ -185,6 +188,13 @@ export class ShareSheet extends LitElement {
   /** Closes the sheet. */
   close(): void {
     this.open = false
+  }
+
+  /** Toggles visibility, or forces the requested open state. */
+  toggle(force?: boolean): void {
+    if (force === this.open) return
+    if (this.open) this.close()
+    else this.show()
   }
 
   /** Opens the device's share sheet where there is one, and this sheet otherwise. What a Share button calls. */
@@ -279,6 +289,7 @@ export class ShareSheet extends LitElement {
       swipe-close
       exportparts="close: close-button, handle"
       @close=${this.handleSheetToggle}
+      @toggle=${(event: ToggleEvent) => redispatchEvent(this, event)}
       @open=${this.handleSheetToggle}
     >
       <span slot="title">${this.msg.t('heading', this.heading)}</span>

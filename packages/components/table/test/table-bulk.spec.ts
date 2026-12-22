@@ -106,12 +106,15 @@ test('with a data source, select all marks the rows that arrive later as selecte
   await expect(first).toContainText('Source 10')
   await expect(first).toHaveAttribute('aria-selected', 'true')
   await expect(first.locator('c2-checkbox')).toHaveAttribute('checked', '')
+  const selected = () => table(page).evaluate((element: HTMLElement & { isSelected(key: string): boolean }) => element.isSelected('s29'))
+  expect(await selected()).toBe(true)
   // Unticking one row turns "all" into the loaded rows less that one.
   await first.locator('c2-checkbox').click()
   await expect(table(page)).toHaveJSProperty('selectionScope', 'rows')
   const value = await table(page).evaluate((element: HTMLElement & { value: string[] }) => element.value)
   expect(value).toHaveLength(9)
   expect(value).not.toContain('s10')
+  expect(await selected()).toBe(false)
 })
 
 test('the caret closes its own menu, Alt+ArrowDown opens it, and a value set by the app makes the scope rows', async ({ page, renderScenario }) => {

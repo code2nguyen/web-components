@@ -175,8 +175,7 @@ export class ContextMenu extends LitElement {
 
   override disconnectedCallback() {
     super.disconnectedCallback()
-    this.cancelLongPress()
-    this.hide()
+    this.close()
     for (const menu of this.listenedMenus) menu.removeEventListener('toggle', this.handleMenuToggle)
     this.listenedMenus.clear()
     this.dynamicContent = nothing
@@ -206,9 +205,23 @@ export class ContextMenu extends LitElement {
   }
 
   /** Closes the open menu and cancels a pending long press. */
-  hide(): void {
+  close(): void {
     this.cancelLongPress()
-    this.activeMenu?.hide()
+    this.generation++
+    this.presenting = false
+    this.activeMenu?.close()
+  }
+
+  /** Toggles visibility, or forces the requested open state. Opens at the lower left of the host. */
+  toggle(force?: boolean): void {
+    // Rendering the menu and the native toggle event both lag behind a request to open.
+    const opening = this.presenting || !!this.activeMenu?.open
+    if (force === opening) return
+    if (opening) this.close()
+    else {
+      const rect = this.getBoundingClientRect()
+      this.show(rect.left, rect.bottom)
+    }
   }
 
   /** The light-DOM child of this element an event came through, when it belongs to the area (not the menu). */
@@ -334,7 +347,7 @@ export class ContextMenu extends LitElement {
     this.presenting = true
     const previous = this.activeMenu
     if (previous?.open) {
-      previous.hide()
+      previous.close()
       await previous.updateComplete
     }
     // Render the rows first: the menu measures them and moves focus to the first one as it opens.

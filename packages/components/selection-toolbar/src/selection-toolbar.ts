@@ -61,7 +61,7 @@ const KEYBOARD_SETTLE = 300
  * `toolbar` slot are what it shows.
  *
  * It appears once a selection inside the content is complete (on pointer up, or after a short pause in a keyboard
- * selection) of at least `min-length` characters, centred above it (`placement="bottom"` puts it below; it flips when
+ * selection) of at least `minlength` characters, centred above it (`placement="bottom"` puts it below; it flips when
  * there is no room), in the top layer so no overflow clips it, and follows the selection on scroll. It hides when the
  * selection collapses or leaves the content, and on Escape. Pressing one of its controls keeps the selection, so
  * `selection` (`{ text, range }`) is still there in the click handler; a control with `data-action` also fires
@@ -110,7 +110,7 @@ export class SelectionToolbar extends LitElement {
   @property({ reflect: true }) placement: 'top' | 'bottom' = 'top'
 
   /** The fewest characters, once trimmed, a selection needs for the toolbar to show. */
-  @property({ type: Number, attribute: 'min-length' }) minLength = 1
+  @property({ type: Number, attribute: 'minlength' }) minLength = 1
 
   /** Never shows the toolbar. */
   @property({ type: Boolean, reflect: true }) disabled = false

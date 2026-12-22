@@ -1,3 +1,4 @@
+import { checkOverlayControls } from '../../../../tests/overlay-controls'
 import type { Locator, Page } from '@playwright/test'
 import { test, expect, props, watch, accessible } from '../../../../tests/component-fixture'
 
@@ -753,4 +754,9 @@ test('animates minimise and maximise unless reduced motion is asked for', async 
   await page.getByRole('button', { name: 'Restore' }).click()
   await expect(host(page)).toHaveJSProperty('state', 'normal')
   await expect(panel(page)).toHaveAttribute('data-animations', '1')
+})
+
+test('overlay controls emit one toggle per transition', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-floating-panel></c2-floating-panel>')
+  await checkOverlayControls(page.locator('c2-floating-panel'))
 })

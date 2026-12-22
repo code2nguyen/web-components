@@ -26,6 +26,7 @@ declare module 'vue' {
         'target-strategy'?: unknown
         onShow?: (event: EventOf<Tooltip, 'show'>) => void
         onHide?: (event: EventOf<Tooltip, 'hide'>) => void
+        onToggle?: (event: EventOf<Tooltip, 'toggle'>) => void
       }
     >
   }

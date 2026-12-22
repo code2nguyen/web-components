@@ -543,7 +543,7 @@ export class Flow extends LitElement {
    * middle: the first rank sits at the left edge (`LR`) or the top edge (`TB`), centred across if it fits that way.
    * Raise it for a small preview whose labels must stay readable. Zooming by hand still goes down to 25%.
    */
-  @property({ type: Number, attribute: 'fit-min-zoom' }) fitMinZoom = DEFAULT_FIT_MIN_ZOOM
+  @property({ type: Number, attribute: 'fit-min-zoom' }) fitMinZoom: number = DEFAULT_FIT_MIN_ZOOM
 
   /**
    * How many rows a node shows before the rest fold into a "+ N more" row the user clicks to show them (Shift+Enter or

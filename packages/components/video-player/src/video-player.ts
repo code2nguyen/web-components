@@ -118,7 +118,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
  * @csspart spinner - The spinner shown while the video buffers. Hide it with `::part(spinner) { display: none }`.
  * @csspart error-icon - The alert icon of the error panel. Hide it with `::part(error-icon) { display: none }`.
  *
- * @event chapter-change - Playback entered another chapter. `detail` is `{ index, chapter }`.
+ * @event {CustomEvent<VideoPlayerChapterChangeDetail>} chapter-change - Playback entered another chapter. `detail` is `{ index, chapter }`.
  *
  * @cssproperty {length} [--c2-video-player--width=100%] - The player's width; it keeps it as a flex item too.
  * @cssproperty {string} [--c2-video-player--aspect-ratio=16 / 9] - The player's shape before the video reports its own.

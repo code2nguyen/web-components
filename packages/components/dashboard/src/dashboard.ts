@@ -331,7 +331,7 @@ export class Dashboard extends LitElement {
   }
 
   /** Back to the authored tracks of the layout in force, and its stored ones are forgotten. */
-  reset() {
+  reset(): void {
     const key = this.activeStorageKey
     if (key && !isServer) {
       try {
@@ -391,7 +391,7 @@ export class Dashboard extends LitElement {
   }
 
   /** Reorders known cards by stable `card-id`, persists the order, and reports one layout change. */
-  setPanelOrder(order: readonly string[]) {
+  setPanelOrder(order: readonly string[]): void {
     this.applyPanelOrder(order)
     this.persist()
     this.emitLayoutChange()

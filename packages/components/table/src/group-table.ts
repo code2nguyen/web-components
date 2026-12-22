@@ -266,23 +266,23 @@ export class GroupTable extends Table {
   }
 
   /** Opens the group with `key`. Does not fire `group-toggle`, which reports what the user did. */
-  expandGroup(key: string) {
+  expandGroup(key: string): void {
     this.#setGroupExpanded(key, true)
   }
 
   /** Closes the group with `key`. */
-  collapseGroup(key: string) {
+  collapseGroup(key: string): void {
     this.#setGroupExpanded(key, false)
   }
 
   /** Opens every group. */
-  expandAll() {
+  expandAll(): void {
     const grouping = this.#grouping()
     if (grouping) this.expandedGroups = [...grouping.nodes.keys()]
   }
 
   /** Closes every group. */
-  collapseAll() {
+  collapseAll(): void {
     this.expandedGroups = []
   }
 
@@ -854,7 +854,7 @@ export class GroupTable extends Table {
     return Boolean(this.dataSource?.getGroups && this.#groupLevels().length)
   }
 
-  protected override sourceQuery(): Omit<TableRowsRequest, 'start' | 'count'> {
+  protected override sourceQuery(): Omit<TableRowsRequest, 'start' | 'count' | 'signal'> {
     const query = super.sourceQuery()
     if (!this.#remoteGrouping) return query
     const groupBy = this.#groupLevels().map((level) => {
@@ -936,7 +936,19 @@ export class GroupTable extends Table {
     this.#groupingCache = undefined
   }
 
-  override refresh() {
+  /** Aborts pending group metadata as well as row requests. */
+  override cancelLoad(): void {
+    if (this.#remotePending) {
+      this.#remoteController?.abort()
+      this.#remoteController = undefined
+      this.#remotePending = false
+      this.setRemoteTotal(0)
+      this.requestUpdate()
+    }
+    super.cancelLoad()
+  }
+
+  override refresh(): void {
     if (this.#remoteGrouping) this.#resetGroupingSource()
     super.refresh()
   }

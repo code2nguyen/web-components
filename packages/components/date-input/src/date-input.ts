@@ -191,12 +191,12 @@ export class DateInput extends LitElement {
   }
 
   /** Opens the browser date picker when supported. Must be called from a user gesture. */
-  showPicker() {
+  showPicker(): void {
     this.input?.showPicker()
   }
 
   /** Opens the calendar popover of `picker="calendar"`, loading it first if this is the first time. */
-  async showCalendar() {
+  async showCalendar(): Promise<void> {
     if (this.picker !== 'calendar' || this.effectiveDisabled || this.readOnly) return
     try {
       this.calendar ??= (await import('./calendar.js')).createCalendar(this, (open) => (this.calendarOpen = open))
@@ -210,7 +210,7 @@ export class DateInput extends LitElement {
   }
 
   /** Closes the calendar popover, and returns focus to the field when it was inside the popover. */
-  hideCalendar() {
+  hideCalendar(): void {
     if (!this.calendarOpen) return
     this.calendar?.returnFocus()
     this.calendarOpen = false
@@ -220,7 +220,7 @@ export class DateInput extends LitElement {
    * Chooses `value` (`YYYY-MM-DD`, or an empty string to clear) the way a day of the calendar does: stores it, fires
    * `input` and `change` when it changed, and closes the popover. For a preset button in the `calendar-actions` slot.
    */
-  pick(value: string) {
+  pick(value: string): void {
     const changed = value !== this.value
     this.value = value
     this.hideCalendar()
@@ -232,13 +232,13 @@ export class DateInput extends LitElement {
     })
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.input?.setCustomValidity(message)
     this.syncFormState()

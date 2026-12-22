@@ -22,6 +22,7 @@ declare module 'vue' {
       C2Props<JsonEditor> & {
         'hide-line-numbers'?: unknown
         'ui-schema'?: unknown
+        readonly?: unknown
         onModeChange?: (event: EventOf<JsonEditor, 'mode-change'>) => void
         onInput?: (event: EventOf<JsonEditor, 'input'>) => void
         onChange?: (event: EventOf<JsonEditor, 'change'>) => void

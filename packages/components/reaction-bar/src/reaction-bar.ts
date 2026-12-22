@@ -113,7 +113,7 @@ export class ReactionBar extends LitElement {
   @property({ converter: emojiListConverter }) quick: string[] = DEFAULT_QUICK
 
   /** Shows the reactions without the add button, and pressing them does nothing. */
-  @property({ type: Boolean, reflect: true }) readonly = false
+  @property({ type: Boolean, reflect: true }) readOnly = false
 
   /** The accessible name of the bar. Defaults to "Reactions" in the page's language. */
   @property() label = ''
@@ -147,14 +147,14 @@ export class ReactionBar extends LitElement {
 
   override render() {
     const list = this.list
-    return html`${list.map((reaction) => this.renderReaction(reaction))}${this.readonly ? nothing : this.renderAdd()}`
+    return html`${list.map((reaction) => this.renderReaction(reaction))}${this.readOnly ? nothing : this.renderAdd()}`
   }
 
   private renderReaction(reaction: Reaction) {
     const count = this.formatCount(reaction.count)
     const content = html`<span class="emoji" part="emoji" aria-hidden="true">${reaction.emoji}</span
       ><span class="count" part="count" aria-hidden="true">${count}</span>`
-    if (this.readonly) {
+    if (this.readOnly) {
       return html`<span
         class="reaction ${reaction.reacted ? 'reaction--reacted' : ''}"
         part="reaction"
@@ -232,7 +232,7 @@ export class ReactionBar extends LitElement {
 
   /** Adds the current user's reaction with `emoji`, or removes it when they already reacted with it. */
   private toggle(emoji: string): void {
-    if (this.readonly) return
+    if (this.readOnly) return
     const list = this.list
     const existing = list.find((reaction) => reaction.emoji === emoji)
     const reacted = !existing?.reacted

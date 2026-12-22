@@ -124,7 +124,7 @@ export class Beacon extends Tour {
   }
 
   /** Dismisses tip `index` (the open one by default) for good: closes it, removes its dot and remembers it. */
-  dismiss(index = this.openIndex()) {
+  dismiss(index: number = this.openIndex()): void {
     const step = this.steps[index]
     if (!step) return
     const key = stepKey(step, index)

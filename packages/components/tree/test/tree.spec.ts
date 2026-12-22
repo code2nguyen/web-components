@@ -1,3 +1,4 @@
+import { checkSelectionControls } from '../../../../tests/selection-controls'
 import { test, expect, props, watch, accessible, pointerClick } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
 
@@ -696,4 +697,11 @@ test('the toggle and the drag handle hide through their parts, in markup and in 
   // The other exported parts reach the generated rows too.
   await page.addStyleTag({ content: '#data::part(item-label) { color: rgb(1, 2, 3) }' })
   await expect(page.locator('#data c2-tree-item[value="readme"] [part="label"]')).toHaveCSS('color', 'rgb(1, 2, 3)')
+})
+
+test('shared selection controls commit once and value assignments stay silent', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-tree selection="multiple"><c2-tree-item value="a">A</c2-tree-item><c2-tree-item disabled value="b">B</c2-tree-item><c2-tree-item value="c">C</c2-tree-item></c2-tree>`,
+  )
+  await checkSelectionControls(page.locator('c2-tree'))
 })

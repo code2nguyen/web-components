@@ -93,7 +93,7 @@ export class ListGroup extends LitElement {
   private readonly slotPresence = new SlotPresenceController(this, ['prefix-icon', 'suffix'])
 
   /** Opens the group, or closes it when `force` is `false`. Without `force` it flips the state. */
-  toggle(force?: boolean) {
+  toggle(force?: boolean): void {
     this.open = force ?? !this.open
   }
 

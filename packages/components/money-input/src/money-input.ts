@@ -232,16 +232,16 @@ export class MoneyInput extends LitElement {
     this.input?.focus(options)
   }
   /** Selects the amount text. */
-  select() {
+  select(): void {
     this.input?.select()
   }
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }

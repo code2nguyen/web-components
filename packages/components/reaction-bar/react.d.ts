@@ -17,11 +17,14 @@ import type { ReactionBar } from '@c2n/reaction-bar'
 
 /** Standard React host-element attributes plus the element's own public properties. */
 type C2Props<T> = DetailedHTMLProps<HTMLAttributes<T>, T> & Partial<Omit<T, keyof HTMLElement>>
+/** What React writes to a custom element's attribute: true becomes the empty string, false removes it. */
+type Attribute = string | number | boolean
 
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
       'c2-reaction-bar': Omit<C2Props<ReactionBar>, 'reactions' | 'quick'> & {
+        readonly?: Attribute
         reactions?: ReactionBar['reactions'] | string
         quick?: ReactionBar['quick'] | string
       }

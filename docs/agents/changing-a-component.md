@@ -39,7 +39,9 @@ Read this before changing an existing component: one checklist per kind of chang
 
 ## Adding an event
 
-- An `@event name - detail and when` line, and the entry in the exported `<Class>EventMap` merged through `TypedAddEventListener`/`TypedRemoveEventListener`: the two must match.
+- Match the lowercase kebab-case name and payload in the dispatch, the typed `@event {CustomEvent<Detail>} name - detail and when` line and the exported `<Class>EventMap`. Use `Event` or `InputEvent` for native payloads.
+- Publish state before notifying listeners. Prefer `input` for edits, `change` for commits and a specific `*-change` name for domain changes. Document exceptions, including methods that emit events and direct writes that stay silent.
+- Check the generated event's `behavior` in the manifest. Record nonstandard state fields, timing and verified silent assignments in `scripts/cem-plugin-customize/events.js`. Test the value inside the listener, event order and direct assignment.
 - Decide bubbling deliberately (`selection-change` does not bubble); a form control also fires plain `input`/`change` targeted at its host.
 
 ## Adding built-in text

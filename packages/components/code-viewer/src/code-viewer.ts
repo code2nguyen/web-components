@@ -318,7 +318,7 @@ export class CodeViewer extends LitElement {
   }
 
   /** Copies the displayed code to the clipboard. */
-  async copy() {
+  async copy(): Promise<void> {
     const code = this.source
     await navigator.clipboard.writeText(code)
     this.copied = true

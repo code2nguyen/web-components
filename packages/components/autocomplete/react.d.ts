@@ -34,6 +34,7 @@ declare module 'react' {
         'min-query-length'?: Attribute
         'max-results'?: Attribute
         'show-empty'?: Attribute
+        readonly?: Attribute
         'selected-items'?: Attribute
         'recent-items'?: Attribute
         suggestions?: Autocomplete['suggestions'] | string

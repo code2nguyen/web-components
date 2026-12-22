@@ -14,7 +14,7 @@ main.innerHTML =
 const subject = document.querySelector<Rate>('#subject')!
 if (scenario === 'half') subject.allowHalf = true
 if (scenario === 'clearable') subject.clearable = true
-if (scenario === 'readonly') subject.readonly = true
+if (scenario === 'readonly') subject.readOnly = true
 if (scenario === 'disabled') subject.disabled = true
 
 subject.addEventListener('rate-change', (event) => {

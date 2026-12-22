@@ -1,3 +1,4 @@
+import { checkOverlayControls } from '../../../../tests/overlay-controls'
 import { test, expect, props } from '../../../../tests/component-fixture'
 
 const markup = '<button id="anchor" popovertarget="menu">Open menu</button><c2-overlay id="menu" fit-anchor><button>Action</button></c2-overlay>'
@@ -225,4 +226,9 @@ test('an overlay opened by its property and moved right away is closed, and open
   await expect(host).toHaveJSProperty('open', false)
   await host.evaluate((overlay) => ((overlay as HTMLElement & { open: boolean }).open = true))
   await expect(page.getByRole('button', { name: 'Action', exact: true })).toBeVisible()
+})
+
+test('overlay controls emit one toggle per transition', async ({ page, renderScenario }) => {
+  await renderScenario(markup)
+  await checkOverlayControls(page.locator('c2-overlay'))
 })

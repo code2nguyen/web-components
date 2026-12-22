@@ -359,8 +359,15 @@ export class ViewOptions extends LitElement {
   }
 
   /** Closes the options panel. */
-  hide(): void {
+  close(): void {
     this.open = false
+  }
+
+  /** Toggles visibility, or forces the requested open state. */
+  toggle(force?: boolean): void {
+    if (force === this.open) return
+    if (this.open) this.close()
+    else this.show()
   }
 
   private normalizeView(input: Partial<ViewOptionsValue> | undefined): ViewOptionsValue {

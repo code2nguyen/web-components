@@ -30,6 +30,7 @@ declare module 'react' {
         'heading-level'?: Attribute
         'storage-key'?: Attribute
         'persist-tasks'?: Attribute
+        readonly?: Attribute
         tasks?: TodoList['tasks'] | string
         pens?: TodoList['pens'] | string
         highlights?: TodoList['highlights'] | string

@@ -21,6 +21,8 @@ export type VirtualListItemRenderer = (context: VirtualListItemContext) => unkno
 export type VirtualListMatcher = (item: unknown, query: string) => boolean
 
 export interface VirtualListItemsRequest {
+  /** Aborted when the request is cancelled or superseded. Pass it to fetch. */
+  signal: AbortSignal
   /** Index of the first item requested. */
   start: number
   /** Number of items requested. */

@@ -78,7 +78,7 @@ interface Manifest {
       customElement?: boolean
       attributes?: { name: string; fieldName?: string; type?: { text?: string }; default?: string; description?: string }[]
       slots?: { name?: string; description?: string }[]
-      events?: { name: string; type?: { text?: string }; description?: string }[]
+      events?: { name: string; type?: { text?: string }; description?: string; behavior?: ElementEntry['events'][number]['behavior'] }[]
       cssParts?: { name: string; description?: string }[]
       cssProperties?: { name?: string; type?: { text?: string }; default?: string; description?: string }[]
       members?: ManifestMember[]
@@ -354,7 +354,7 @@ for (const dir of packageDirs.sort()) {
         slots: (decl.slots ?? []).map((s) => ({ name: s.name ?? '', description: s.description?.trim() || undefined })),
         events: (decl.events ?? [])
           .filter((e) => typeof e.name === 'string' && e.name !== 'undefined' && /^[a-z][a-z0-9-]*$/.test(e.name))
-          .map((e) => ({ name: e.name, type: e.type?.text, description: e.description?.trim() || undefined })),
+          .map((e) => ({ name: e.name, type: e.type?.text, description: e.description?.trim() || undefined, behavior: e.behavior })),
         cssParts: (decl.cssParts ?? []).map((part) => ({ name: part.name, description: part.description?.trim() || undefined })),
         cssProperties,
         properties,

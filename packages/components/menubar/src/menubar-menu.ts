@@ -120,8 +120,15 @@ export class MenubarMenu extends LitElement {
   }
 
   /** Closes this menu. */
-  hide(): void {
+  close(): void {
     this.open = false
+  }
+
+  /** Toggles visibility, or forces the requested open state. */
+  toggle(force?: boolean): void {
+    if (force === this.open) return
+    if (this.open) this.close()
+    else this.show()
   }
 
   /** Focuses the trigger. */
@@ -171,7 +178,7 @@ export class MenubarMenu extends LitElement {
       const menu = this.menu
       if (menu && menu.open !== this.open) {
         if (this.open) menu.show(this.pendingFocus === 'first' || this.pendingFocus === 'last' ? this.pendingFocus : 'none')
-        else menu.hide()
+        else menu.close()
       }
     }
     if (this.internals) {

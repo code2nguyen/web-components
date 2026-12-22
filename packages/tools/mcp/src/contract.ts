@@ -13,17 +13,26 @@ export const contractFilters = {
   limit: z.number().int().min(1).max(50).default(20),
 }
 
+const eventBehavior = z.object({
+  timing: z.enum(['edit', 'commit', 'continuous', 'component-specific']),
+  readFrom: z.enum(['detail', 'element']),
+  properties: z.array(z.string()).optional().describe('Read these properties on the element handling the event. Some depend on the active mode.'),
+  silentWrites: z.array(z.string()).optional().describe('Direct assignments known not to fire this event. Omission makes no guarantee.'),
+})
+
 const member = z.object({
   binding: bindingSchema.optional(),
   kind,
   name: z.string(),
   type: z.string().optional().describe('Declared TypeScript type or method signature'),
+  parameterDefaults: z.record(z.string(), z.string()).optional().describe('Method parameter defaults as unevaluated source expressions'),
   default: z.string().optional().describe('Source expression, not an evaluated value'),
   description: z.string().optional(),
   property: z.string().optional().describe('Public property associated with this attribute'),
   attribute: z.string().optional().describe('HTML attribute associated with this property'),
   readonly: z.boolean().optional(),
   values: z.array(z.string()).optional().describe('Complete list for simple string literal unions'),
+  behavior: eventBehavior.optional(),
   detailType: z.string().optional().describe('Declared CustomEvent detail type'),
 })
 
@@ -72,7 +81,10 @@ function membersOf(api: InstalledElement): Member[] {
     for (const entry of entries) {
       const name = kind === 'slot' ? entry.name || 'default' : entry.name
       if (!name || name === 'undefined') continue
+      // Installed manifests can predate this metadata. Never fill gaps from another version.
+      const behavior = kind === 'event' && 'behavior' in entry ? eventBehavior.safeParse(entry.behavior).data : undefined
       members.push({
+        ...(behavior && { behavior }),
         kind,
         name,
         description: entry.description,

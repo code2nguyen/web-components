@@ -483,20 +483,20 @@ export class PasswordField extends LitElement {
   }
 
   /** Selects the whole password. */
-  select() {
+  select(): void {
     this.input?.select()
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
   /** Sets a custom validation message; an empty string clears it. */
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }
@@ -507,13 +507,13 @@ export class PasswordField extends LitElement {
   }
 
   /** Opens the generator popover. */
-  async showGenerator() {
+  async showGenerator(): Promise<void> {
     const { showGenerator } = await import('./generator-panel.js')
     showGenerator(this)
   }
 
   /** Closes the generator popover. */
-  hideGenerator() {
+  hideGenerator(): void {
     this.generatorPanel?.toggle(false)
   }
 

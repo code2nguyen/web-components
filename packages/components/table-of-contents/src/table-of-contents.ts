@@ -243,7 +243,7 @@ export class TableOfContents extends LitElement {
    * Moves to the section `id`, as activating its link does. `behavior` replaces the smooth scroll (`'instant'` jumps),
    * and `focus: false` leaves focus where it is.
    */
-  scrollToSection(id: string, options: { focus?: boolean; behavior?: ScrollBehavior } = {}) {
+  scrollToSection(id: string, options: { focus?: boolean; behavior?: ScrollBehavior } = {}): boolean {
     const target = this.resolveTarget(id)
     if (!target) return false
     this.setCurrent(id)

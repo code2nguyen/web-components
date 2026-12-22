@@ -129,12 +129,12 @@ export class TreeTable extends Table {
   #pendingChildren = new Set<string>()
 
   /** Opens the tree row with `key`, loading its children if needed. Does not fire `row-toggle`. */
-  expandRow(key: string) {
+  expandRow(key: string): void {
     this.#setRowExpanded(key, true)
   }
 
   /** Closes the tree row with `key`. */
-  collapseRow(key: string) {
+  collapseRow(key: string): void {
     this.#setRowExpanded(key, false)
   }
 
@@ -340,12 +340,12 @@ export class TreeTable extends Table {
   }
 
   /** Opens every row whose children are loaded. */
-  expandAll() {
+  expandAll(): void {
     if (this.#tree) this.expandedRows = this.#tree.nodes.filter((node) => node.children?.length).map((node) => node.key)
   }
 
   /** Closes every row. */
-  collapseAll() {
+  collapseAll(): void {
     this.expandedRows = []
   }
 

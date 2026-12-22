@@ -24,8 +24,9 @@ declare module 'vue' {
         'no-escape'?: unknown
         'hide-close'?: unknown
         'no-scroll-lock'?: unknown
-        onOpen?: (event: EventOf<Modal, 'open'>) => void
         onClose?: (event: EventOf<Modal, 'close'>) => void
+        onToggle?: (event: EventOf<Modal, 'toggle'>) => void
+        onOpen?: (event: EventOf<Modal, 'open'>) => void
         onCancel?: (event: EventOf<Modal, 'cancel'>) => void
       }
     >

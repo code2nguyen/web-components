@@ -419,3 +419,35 @@ test('wide remote grouped results keep row and column windows bounded across fil
   await expect(table).toHaveJSProperty('value', saved.value)
   expect(await table.evaluate((element: GroupTable) => element.getState().filters)).toEqual(saved.filters)
 })
+
+test('cancelLoad stops group metadata until refresh', async ({ page, renderScenario }) => {
+  await renderScenario(markup)
+  const host = page.locator('c2-group-table')
+  await host.evaluate((table: GroupTable) => {
+    let calls = 0
+    table.dataSource = {
+      async getGroups({ signal }) {
+        table.dataset.calls = String(++calls)
+        if (calls === 1)
+          await new Promise<void>((resolve) =>
+            signal.addEventListener('abort', () => {
+              table.dataset.aborted = 'yes'
+              resolve()
+            }),
+          )
+        return { total: 0, groups: [], summary: { amount: 0 } }
+      },
+      async getRows() {
+        return { total: 0, rows: [] }
+      },
+    }
+  })
+  await expect(host).toHaveAttribute('data-calls', '1')
+  await host.evaluate((table: GroupTable) => table.cancelLoad())
+  await expect(host).toHaveAttribute('data-aborted', 'yes')
+  await expect(host).toHaveJSProperty('dataState', 'empty')
+  await expect(host).toHaveAttribute('data-calls', '1')
+  await host.evaluate((table: GroupTable) => table.refresh())
+  await expect(host).toHaveAttribute('data-calls', '2')
+  await expect(host).toHaveJSProperty('dataState', 'empty')
+})

@@ -27,6 +27,7 @@ declare module 'vue' {
         'show-path'?: unknown
         'max-chips'?: unknown
         'search-placeholder'?: unknown
+        readonly?: unknown
         'fit-size'?: unknown
         'aria-label'?: unknown
         'aria-labelledby'?: unknown

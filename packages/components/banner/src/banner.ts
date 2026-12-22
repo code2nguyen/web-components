@@ -12,7 +12,7 @@ export type BannerPosition = 'inline' | 'top' | 'bottom'
 
 /** Events fired by {@link Banner}, keyed for `addEventListener`. */
 export interface BannerEventMap {
-  'banner-close': CustomEvent
+  'banner-close': CustomEvent<{ reason: 'close' }>
 }
 
 export interface Banner {
@@ -32,7 +32,7 @@ export interface Banner {
  * @slot icon - Leading icon, with a variant-specific SVG default.
  * @slot actions - Buttons or links shown after the message.
  * @slot close-icon - Replaces the dismiss button icon.
- * @event {CustomEvent} banner-close - The dismiss button was activated. Cancelable; unless prevented the banner hides itself.
+ * @event {CustomEvent<{ reason: 'close' }>} banner-close - The dismiss button was activated. Cancelable; unless prevented the banner hides itself.
  * @csspart container - The banner surface.
  * @csspart icon - Container wrapping the `icon` slot: the variant SVG by default, or the assigned icon.
  * @csspart content - Container for the heading and message.
@@ -123,7 +123,7 @@ export class Banner extends LitElement {
   }
 
   /** Shows a banner hidden by dismiss(). */
-  show() {
+  show(): void {
     this.hidden = false
   }
 

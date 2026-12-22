@@ -1,3 +1,4 @@
+import { checkOverlayControls } from '../../../../tests/overlay-controls'
 import type { Page } from '@playwright/test'
 import { test, expect, watch, accessible } from '../../../../tests/component-fixture'
 
@@ -241,4 +242,9 @@ test('right-to-left: inside a menu ArrowLeft goes to the next menu, as it opens 
   await expect(row(page, 'ruler')).toBeFocused()
   await page.keyboard.press('ArrowRight')
   await expect(row(page, 'undo')).toBeFocused()
+})
+
+test('overlay controls emit one toggle per transition', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-menubar><c2-menubar-menu label="File"><c2-menu-item>Open</c2-menu-item></c2-menubar-menu></c2-menubar>')
+  await checkOverlayControls(page.locator('c2-menubar-menu'))
 })

@@ -24,6 +24,7 @@ declare module 'vue' {
         'close-delay'?: unknown
         onShow?: (event: EventOf<HoverCard, 'show'>) => void
         onHide?: (event: EventOf<HoverCard, 'hide'>) => void
+        onToggle?: (event: EventOf<HoverCard, 'toggle'>) => void
       }
     >
   }

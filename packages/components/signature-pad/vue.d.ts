@@ -20,6 +20,7 @@ declare module 'vue' {
   interface GlobalComponents {
     'c2-signature-pad': DefineComponent<
       C2Props<SignaturePad> & {
+        readonly?: unknown
         onInput?: (event: EventOf<SignaturePad, 'input'>) => void
         onChange?: (event: EventOf<SignaturePad, 'change'>) => void
       }

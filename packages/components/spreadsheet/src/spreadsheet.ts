@@ -322,7 +322,7 @@ const ARROWS: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: 
  * @event {CustomEvent<SpreadsheetColumnResizeEventDetail>} column-resize - Fired when the user releases a column's resize handle or double-clicks it to fit the content. `detail.column` is the letter, `detail.index` the zero-based index and `detail.width` the new width in pixels, which is also written to `columns`.
  * @event {Event} input - Fired with every `cell-change`, for generic two-way bindings.
  * @event {Event} change - Fired with every `cell-change`, for generic two-way bindings.
- * @attr styles - Cell styles keyed by address (`{"D5": {"bold": true, "background": "yellow"}}`), as JSON. Edits write a new object to the `styles` property, so it always holds the current styles.
+ * @attr {Record<string, SpreadsheetCellStyle>} styles - Cell styles keyed by address (`{"D5": {"bold": true, "background": "yellow"}}`), as JSON. Edits write a new object to the `styles` property, so it always holds the current styles.
  *
  * @csspart resizer - The grab area at a column header's right edge.
  * @csspart menu-icon - The icon before each row of the built-in right-click menu (`context-menu`). Hide them with `::part(menu-icon) { display: none }`: the rows keep no space for them.
@@ -472,7 +472,7 @@ export class Spreadsheet extends LitElement {
   @property({ type: Boolean }) summary = false
 
   /** Selection and copy work; editing, paste, cut and delete do not. */
-  @property({ type: Boolean }) readonly = false
+  @property({ type: Boolean }) readOnly = false
 
   /** Accessible name of the grid. */
   @property() label = ''
@@ -619,7 +619,7 @@ export class Spreadsheet extends LitElement {
    * The rows below move down and every formula follows the cells it reads, so `=SUM(B1:B5)` becomes `=SUM(B1:B6)`
    * when a row goes in inside the range. Writes `data` and `rows`, clears the undo history and fires no event.
    */
-  insertRows(index: number, count = 1): void {
+  insertRows(index: number, count: number = 1): void {
     this.restructure('row', index, count, false)
   }
 
@@ -628,7 +628,7 @@ export class Spreadsheet extends LitElement {
    * The columns to the right move over with their options (`label`, `width`, `format`, `align`), and every formula
    * follows the cells it reads. Writes `data` and `columns`, clears the undo history and fires no event.
    */
-  insertColumns(index: number, count = 1): void {
+  insertColumns(index: number, count: number = 1): void {
     this.restructure('column', index, count, false)
   }
 
@@ -637,7 +637,7 @@ export class Spreadsheet extends LitElement {
    * reference to a deleted cell becomes `#REF!` and a range that loses rows shrinks (`=SUM(B1:B5)` becomes
    * `=SUM(B1:B4)`). At least one row always stays. Writes `data` and `rows`, clears the undo history and fires no event.
    */
-  deleteRows(index: number, count = 1): void {
+  deleteRows(index: number, count: number = 1): void {
     this.restructure('row', index, count, true)
   }
 
@@ -646,7 +646,7 @@ export class Spreadsheet extends LitElement {
    * over and formulas follow them, as `deleteRows` describes. At least one column always stays. Writes `data` and
    * `columns`, clears the undo history and fires no event.
    */
-  deleteColumns(index: number, count = 1): void {
+  deleteColumns(index: number, count: number = 1): void {
     this.restructure('column', index, count, true)
   }
 
@@ -666,7 +666,7 @@ export class Spreadsheet extends LitElement {
    * Escape cancels, Tab saves it and goes on to the next column. Does nothing on a read-only sheet.
    */
   renameColumn(index: number): void {
-    if (this.readonly || !(index >= 0 && index < this.columnDefs.length)) return
+    if (this.readOnly || !(index >= 0 && index < this.columnDefs.length)) return
     if (this.editing) this.commitEdit(0, 0, false)
     this.renaming = { index, value: this.columnDefs[index]?.label ?? '' }
     this.focusRename = true
@@ -848,7 +848,7 @@ export class Spreadsheet extends LitElement {
         role="grid"
         tabindex="0"
         aria-label=${this.label || nothing}
-        aria-readonly=${this.readonly ? 'true' : 'false'}
+        aria-readonly=${this.readOnly ? 'true' : 'false'}
         aria-multiselectable="true"
         aria-activedescendant=${`cell-${activeKey}`}
         style=${styleMap({ gridTemplateColumns: template })}
@@ -910,7 +910,7 @@ export class Spreadsheet extends LitElement {
         class=${classMap({
           spreadsheet: true,
           'plain-table': this.plainTable,
-          readonly: this.readonly,
+          readonly: this.readOnly,
           blurred: this.hideSelectionOnBlur && !this.focusWithin && !this.cellMenuOpen && !this.editing,
         })}
       >
@@ -919,7 +919,7 @@ export class Spreadsheet extends LitElement {
             ? html`<div class="formula-bar">
                 <div class="name-box">${rangeRef(box)}</div>
                 ${
-                  this.readonly
+                  this.readOnly
                     ? html`<div class="fx" aria-hidden="true">fx</div>`
                     : html`<button
                         type="button"
@@ -942,7 +942,7 @@ export class Spreadsheet extends LitElement {
                   aria-activedescendant=${ifDefined(suggestions.length && this.editing && !this.editing.inCell ? `function-${suggestionIndex}` : undefined)}
                   spellcheck="false"
                   autocomplete="off"
-                  ?readonly=${this.readonly}
+                  ?readonly=${this.readOnly}
                   .value=${live(this.editing ? this.editing.value : this.model.getInput(activeKey))}
                   @focus=${this.onFormulaBarFocus}
                   @input=${this.onEditorInput}
@@ -955,7 +955,7 @@ export class Spreadsheet extends LitElement {
             : nothing
         }
         ${
-          this.contextMenu && !this.readonly
+          this.contextMenu && !this.readOnly
             ? html`<c2-context-menu
                 class="cell-menu"
                 exportparts="menu-icon"
@@ -992,7 +992,7 @@ export class Spreadsheet extends LitElement {
       }
     if (!count) return html`<span>${this.msg.t('selectToSum')}</span>`
     // Each total is a button that writes its formula next to the range, unless there is nowhere sensible to put it.
-    const targets = this.readonly ? [] : this.totalTargets(box)
+    const targets = this.readOnly ? [] : this.totalTargets(box)
     const item = (label: string, total: SpreadsheetTotal, value: string | number) => {
       if (!targets.length) return html`<span>${label} <b>${value}</b></span>`
       const where = targets.length === 1 ? targets[0].key : `${targets[0].key}:${targets[targets.length - 1].key}`
@@ -1019,7 +1019,7 @@ export class Spreadsheet extends LitElement {
 
   /** The built-in right-click menu, for the cells the request selected (`context-menu`). */
   private renderCellMenu = ({ data }: { data?: unknown }) => {
-    if (this.readonly || !data) return nothing
+    if (this.readOnly || !data) return nothing
     const { area, start, end, active } = data as SpreadsheetContextMenuData
     const t = this.msg.t.bind(this.msg)
     const rows = area !== 'column'
@@ -1102,7 +1102,7 @@ export class Spreadsheet extends LitElement {
     event.stopPropagation()
     const { value, context } = (event as CustomEvent<{ value: string; context: { data?: unknown } }>).detail
     const data = context?.data as SpreadsheetContextMenuData | undefined
-    if (!data || this.readonly) return
+    if (!data || this.readOnly) return
     const { start, end, range, active } = data
     const rowCount = end.row - start.row + 1
     const columnCount = end.column - start.column + 1
@@ -1329,7 +1329,7 @@ export class Spreadsheet extends LitElement {
 
   /** fx: every function, for the current cell. A cell without a formula starts one. */
   private onFxClick = (): void => {
-    if (this.readonly) return
+    if (this.readOnly) return
     if (!this.editing) {
       const key = cellRef(this.cursor.row, this.cursor.column)
       const original = this.model.getInput(key)
@@ -1445,7 +1445,7 @@ export class Spreadsheet extends LitElement {
   // Editing
 
   private startEdit(typed: boolean, initial?: string): void {
-    if (this.readonly) return
+    if (this.readOnly) return
     const key = cellRef(this.cursor.row, this.cursor.column)
     const original = this.model.getInput(key)
     this.extent = this.cursor
@@ -1478,7 +1478,7 @@ export class Spreadsheet extends LitElement {
   }
 
   private onFormulaBarFocus = (): void => {
-    if (this.readonly || this.editing) return
+    if (this.readOnly || this.editing) return
     const key = cellRef(this.cursor.row, this.cursor.column)
     const original = this.model.getInput(key)
     this.editing = { row: this.cursor.row, column: this.cursor.column, value: original, original, inCell: false, typed: false }
@@ -2051,14 +2051,14 @@ export class Spreadsheet extends LitElement {
       if (letter === 'a') {
         event.preventDefault()
         this.userSelect({ row: 0, column: 0 }, { row: lastRow, column: lastColumn })
-      } else if (letter === 'z' && !this.readonly) {
+      } else if (letter === 'z' && !this.readOnly) {
         event.preventDefault()
         if (event.shiftKey) this.redo()
         else this.undo()
-      } else if (letter === 'y' && !this.readonly) {
+      } else if (letter === 'y' && !this.readOnly) {
         event.preventDefault()
         this.redo()
-      } else if (letter === 'b' && !this.readonly) {
+      } else if (letter === 'b' && !this.readOnly) {
         event.preventDefault()
         this.toggleBold()
       }
@@ -2068,7 +2068,7 @@ export class Spreadsheet extends LitElement {
       if (this.extent.row !== this.cursor.row || this.extent.column !== this.cursor.column) this.userSelect(this.cursor)
       return
     }
-    if (this.readonly) return
+    if (this.readOnly) return
     if (key === 'Enter' || key === 'F2') {
       event.preventDefault()
       this.startEdit(false)
@@ -2113,7 +2113,7 @@ export class Spreadsheet extends LitElement {
   private onCut = (event: ClipboardEvent): void => {
     if (this.editing) return
     this.onCopy(event)
-    if (this.readonly) return
+    if (this.readOnly) return
     // A cut takes the styles along: the cells it leaves are plain.
     const box = this.selectedBox()
     const cleared = this.clearSelection()
@@ -2124,7 +2124,7 @@ export class Spreadsheet extends LitElement {
   }
 
   private onPaste = (event: ClipboardEvent): void => {
-    if (this.editing || this.readonly || !event.clipboardData) return
+    if (this.editing || this.readOnly || !event.clipboardData) return
     event.preventDefault()
     const text = event.clipboardData.getData('text/plain')
     if (!text) return

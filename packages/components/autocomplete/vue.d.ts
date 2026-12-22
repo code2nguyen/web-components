@@ -30,6 +30,7 @@ declare module 'vue' {
         'min-query-length'?: unknown
         'max-results'?: unknown
         'show-empty'?: unknown
+        readonly?: unknown
         'selected-items'?: unknown
         'recent-items'?: unknown
         onInput?: (event: EventOf<Autocomplete, 'input'>) => void
@@ -37,6 +38,7 @@ declare module 'vue' {
         onSuggestionSelect?: (event: EventOf<Autocomplete, 'suggestion-select'>) => void
         onCreateRequest?: (event: EventOf<Autocomplete, 'create-request'>) => void
         onItemRemove?: (event: EventOf<Autocomplete, 'item-remove'>) => void
+        onDataStateChange?: (event: EventOf<Autocomplete, 'data-state-change'>) => void
         onQueryChange?: (event: EventOf<Autocomplete, 'query-change'>) => void
       }
     >

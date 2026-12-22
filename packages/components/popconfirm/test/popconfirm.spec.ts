@@ -1,3 +1,5 @@
+import type { Popconfirm } from '../src/popconfirm'
+import { checkOverlayControls } from '../../../../tests/overlay-controls'
 import { test, expect, accessible } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
 
@@ -213,4 +215,19 @@ test('a zero arrow size removes the arrow', async ({ page, renderScenario }) => 
   )
   await expect(panel(page)).toBeVisible()
   expect((await page.locator('c2-popconfirm .arrow').boundingBox())?.width ?? 0).toBe(0)
+})
+
+test('overlay controls emit one toggle per transition', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-popconfirm heading="Delete?"><button slot="trigger">Delete</button></c2-popconfirm>')
+  await checkOverlayControls(page.locator('c2-popconfirm'))
+})
+
+test('programmatic close restores focus without cancelling', async ({ page, renderScenario }) => {
+  await renderScenario(markup())
+  await record(page)
+  await host(page).evaluate((node) => (node as Popconfirm).show())
+  await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused()
+  await host(page).evaluate((node) => (node as Popconfirm).close())
+  await expect(trigger(page)).toBeFocused()
+  expect(await events(page)).toEqual(['show', 'hide'])
 })

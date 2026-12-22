@@ -26,6 +26,7 @@ declare module 'vue' {
         'heading-level'?: unknown
         'storage-key'?: unknown
         'persist-tasks'?: unknown
+        readonly?: unknown
         onLookChange?: (event: EventOf<TodoList, 'look-change'>) => void
         onTasksChange?: (event: EventOf<TodoList, 'tasks-change'>) => void
         onTaskReorder?: (event: EventOf<TodoList, 'task-reorder'>) => void

@@ -3,7 +3,7 @@ import { query } from 'lit/decorators.js'
 import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
-import { SlotPresenceController } from '@c2n/core/dom-helper.js'
+import { SlotPresenceController, redispatchEvent } from '@c2n/core/dom-helper.js'
 import '@c2n/modal'
 import '@c2n/button'
 import type { Modal } from '@c2n/modal'
@@ -16,6 +16,7 @@ import styles from './confirm-dialog.scss?inline'
 
 /** Events fired by {@link ConfirmDialog}, keyed for `addEventListener`. */
 export interface ConfirmDialogEventMap {
+  toggle: ToggleEvent
   open: Event
   confirm: Event
   cancel: Event
@@ -100,6 +101,7 @@ const loadFieldsModule = () =>
  * @csspart cancel-button - The Cancel `c2-button`.
  * @csspart confirm-button - The confirm `c2-button`.
  *
+ * @event {ToggleEvent} toggle - Fired after opening or closing. `newState` is `open` or `closed`.
  * @event {Event} open - Fired after the dialog has been shown.
  * @event {Event} confirm - Cancelable: fired when the user confirms, after the input is validated and before the action runs and the dialog closes; `preventDefault()` keeps it open.
  * @event {Event} cancel - Fired when the dialog is dismissed without confirming: Cancel, Escape or `close(false)`.
@@ -227,11 +229,18 @@ export class ConfirmDialog extends LitElement {
   }
 
   /** Closes the dialog with the given answer (`false` by default). */
-  close(confirmed = false) {
+  close(confirmed: boolean = false): void {
     if (!this.open) return
     const returnValue = confirmed ? 'confirm' : 'cancel'
     if (this.modal?.open) this.modal.close(returnValue)
     else this.settle(confirmed)
+  }
+
+  /** Toggles visibility, or forces the requested open state. */
+  toggle(force?: boolean): void {
+    if (force === this.open) return
+    if (this.open) this.close()
+    else void this.show()
   }
 
   private get needsFields() {
@@ -316,8 +325,10 @@ export class ConfirmDialog extends LitElement {
 
   private handleModalOpen = async (event: Event) => {
     event.stopPropagation()
+    const question = this.question
     const fields = await this.loadFields().catch(() => undefined)
     await this.updateComplete
+    if (!this.open || question !== this.question) return
     // A field to type in takes the focus. Otherwise a destructive dialog lands on Cancel, so a reflexive Enter does not
     // run the action.
     if (!(await fields?.focus())) (this.destructive ? this.cancelButton : this.confirmButton)?.focus()
@@ -370,6 +381,7 @@ export class ConfirmDialog extends LitElement {
         no-backdrop-close
         ?no-escape=${this.busy}
         .open=${this.open}
+        @toggle=${(event: ToggleEvent) => redispatchEvent(this, event)}
         @open=${this.handleModalOpen}
         @cancel=${this.handleModalCancel}
         @close=${this.handleModalClose}

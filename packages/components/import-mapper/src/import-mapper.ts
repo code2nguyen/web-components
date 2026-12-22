@@ -1,3 +1,4 @@
+import { observeDataState, type DataStateChangeDetail } from '@c2n/core/data-helper.js'
 import { LitElement, html, nothing, svg, unsafeCSS, type PropertyValues } from 'lit'
 import { customElement } from '@c2n/core/element-helper.js'
 import { jsonPropertyConverter, property } from '@c2n/core/lit-helper.js'
@@ -32,6 +33,8 @@ export { importMapperMessages } from './messages.js'
 export type ImportMapperView = 'map' | 'preview'
 
 export interface ImportMapperRowsRequest {
+  /** Aborted when the request is cancelled or superseded. Pass it to fetch. */
+  signal: AbortSignal
   /** Index of the first data row requested (0 is the first row under the header). */
   start: number
   /** How many rows are requested. */
@@ -107,8 +110,21 @@ export interface ImportMapperValidation {
   checked: number
 }
 
+/** The preview page is one-based. Row offsets are zero-based. */
+export interface ImportMapperPageChangeDetail {
+  page: number
+  previousPage: number
+  pageSize: number
+  pageCount: number
+  start: number
+  count: number
+  totalRows: number
+}
+
 /** Events fired by {@link ImportMapper}, keyed for `addEventListener`. */
 export interface ImportMapperEventMap {
+  'page-change': CustomEvent<ImportMapperPageChangeDetail>
+  'data-state-change': CustomEvent<DataStateChangeDetail>
   'mapping-change': CustomEvent<ImportMapperChangeDetail>
 }
 
@@ -167,7 +183,9 @@ const alert = svg`<path d="M12 7.5v5.5M12 16.5v.5" />`
  * @slot loading - Replaces the message shown while a `dataSource` loads rows.
  * @slot error - Replaces the message shown when a `dataSource` fails.
  *
- * @event mapping-change - After the user picks a field for a column, and after `autoMatch()` or `clearMapping()`; `detail` is `{ mapping, column, field, missing }`.
+ * @event {CustomEvent<ImportMapperPageChangeDetail>} page-change - Fired by preview navigation and goToPage(). Read the one-based `detail.page` and zero-based `detail.start`.
+ * @event {CustomEvent<DataStateChangeDetail>} data-state-change - After a transition, read `detail.previous` and `detail.state`. Does not bubble or fire on first render.
+ * @event {CustomEvent<ImportMapperChangeDetail>} mapping-change - After the user picks a field for a column, and after `autoMatch()` or `clearMapping()`; `detail` is `{ mapping, column, field, missing }`.
  *
  * @csspart toolbar - Region wrapping the `toolbar` slot above the mapping or the preview; hidden while the slot is empty.
  * @csspart footer - Region wrapping the `footer` slot below the mapping or the preview; hidden while the slot is empty.
@@ -239,6 +257,13 @@ const alert = svg`<path d="M12 7.5v5.5M12 16.5v.5" />`
  */
 @customElement('c2-import-mapper')
 export class ImportMapper extends LitElement {
+  /** Primary data status. Read after updateComplete. Errors take precedence over loading and empty results. */
+  get dataState(): 'loading' | 'empty' | 'error' | 'ready' {
+    if (this.status === 'error') return 'error'
+    if (this.status === 'loading') return 'loading'
+    return this.sourceColumns.length && this.rowCount ? 'ready' : 'empty'
+  }
+
   static override styles = unsafeCSS(styles)
 
   /** The fields a column can be imported as. Set as JSON in markup; a field's `validate` function needs the property. */
@@ -274,8 +299,8 @@ export class ImportMapper extends LitElement {
   /** How many rows a preview page shows. */
   @property({ type: Number, attribute: 'page-size' }) pageSize = 10
 
-  /** The preview page shown, from 0. */
-  @property({ type: Number }) page = 0
+  /** The preview page shown, from 1. */
+  @property({ type: Number }) page = 1
 
   /** The preview shows only the rows with an error. With a `dataSource`, only within the loaded page. */
   @property({ type: Boolean, attribute: 'errors-only' }) errorsOnly = false
@@ -301,7 +326,9 @@ export class ImportMapper extends LitElement {
   private loaded = new Map<number, string[]>()
   private total = 0
   private status: 'idle' | 'loading' | 'error' = 'idle'
-  private request = 0
+  private request?: AbortController
+  private resumeLoad = false
+  private refreshPending = false
   private autoColumns = new Set<number>()
   /** Whether the mapping has been applied to a file's columns yet. */
   private mapped = false
@@ -316,6 +343,7 @@ export class ImportMapper extends LitElement {
 
   constructor() {
     super()
+    observeDataState(this)
     this.internals.role = 'group'
   }
 
@@ -354,11 +382,87 @@ export class ImportMapper extends LitElement {
     )
   }
 
+  private get previewTotal(): number {
+    return !this.remote && this.errorsOnly ? this.analyze().issues.size : this.rowCount
+  }
+
+  /** Number of preview pages, at least one. */
+  get pageCount(): number {
+    return Math.max(1, Math.ceil(this.previewTotal / Math.max(1, this.pageSize)))
+  }
+
+  /** Shows a one-based preview page and fires page-change if the page moved. */
+  goToPage(page: number): void {
+    const next = Math.min(this.pageCount, Math.max(1, Math.floor(page) || 1))
+    const previousPage = this.page
+    if (previousPage === next) return
+    this.page = next
+    this.dispatchEvent(
+      new CustomEvent<ImportMapperPageChangeDetail>('page-change', {
+        bubbles: true,
+        composed: true,
+        detail: {
+          page: next,
+          previousPage,
+          pageSize: this.pageSize,
+          pageCount: this.pageCount,
+          start: (next - 1) * this.pageSize,
+          count: this.pageSize,
+          totalRows: this.previewTotal,
+        },
+      }),
+    )
+  }
+
+  /** Changes the preview page size, keeping the first row of the previous page in view. */
+  setPageSize(pageSize: number): void {
+    const next = Math.floor(pageSize)
+    if (!Number.isFinite(next) || next <= 0 || next === this.pageSize) return
+    const first = (this.page - 1) * this.pageSize
+    this.pageSize = next
+    this.page = Math.floor(first / next) + 1
+  }
+
+  /** Cancels the pending page and keeps previously loaded rows. */
+  cancelLoad(): void {
+    this.resumeLoad = false
+    this.refreshPending = false
+    if (!this.request) return
+    this.request.abort()
+    this.request = undefined
+    this.status = 'idle'
+    this.requestUpdate()
+  }
+
+  /** Requests the failed page again without dropping cached pages. */
+  retry(): void {
+    if (this.status === 'error') void this.load()
+  }
+
+  override disconnectedCallback() {
+    super.disconnectedCallback()
+    if (this.request) {
+      this.cancelLoad()
+      this.resumeLoad = true
+    }
+  }
+
+  override connectedCallback() {
+    super.connectedCallback()
+    if (this.resumeLoad) {
+      this.resumeLoad = false
+      void this.load()
+    }
+  }
+
   /** Asks the `dataSource` again for the rows shown, after an error or a change in the file. */
-  reload(): void {
+  refresh(): void {
+    this.cancelLoad()
     this.loaded.clear()
+    this.total = 0
     this.analysis = undefined
-    void this.load()
+    this.refreshPending = true
+    this.requestUpdate()
   }
 
   /**
@@ -390,13 +494,14 @@ export class ImportMapper extends LitElement {
     if (!Array.isArray(this.rows)) this.rows = []
     if (!Array.isArray(this.mapping)) this.mapping = []
     const sourceChanged = changed.has('csv') || changed.has('columns') || changed.has('rows') || changed.has('dataSource')
-    if (sourceChanged) this.readSource()
-    if (changed.has('dataSource') || (this.remote && (changed.has('columns') || changed.has('csv')))) {
+    if (sourceChanged || this.refreshPending) this.readSource()
+    if (changed.has('dataSource') || changed.has('csv') || (this.remote && changed.has('columns'))) {
       // Cached rows were split by the old source's headers.
       this.loaded.clear()
       this.total = 0
       this.status = 'idle'
-      this.request++
+      this.request?.abort()
+      this.request = undefined
     }
     // The first update lists `mapping` as changed for its default alone; only a mapping with entries was set.
     const mappingSet = changed.has('mapping') && (changed.get('mapping') !== undefined || this.mapping.some((key) => key != null))
@@ -416,8 +521,13 @@ export class ImportMapper extends LitElement {
     }
     if (sourceChanged) this.mapped = this.sourceColumns.length > 0
     if (sourceChanged || changed.has('fields') || changed.has('mapping') || changed.has('errorsOnly')) this.analysis = undefined
-    if ((sourceChanged || changed.has('errorsOnly') || changed.has('pageSize')) && !changed.has('page')) this.page = 0
-    if (this.remote && (sourceChanged || changed.has('page') || changed.has('pageSize') || changed.has('view'))) {
+    if ((sourceChanged || changed.has('errorsOnly')) && !changed.has('page')) this.page = 1
+    this.pageSize = Number.isFinite(this.pageSize) ? Math.max(1, Math.floor(this.pageSize)) : 10
+    this.page = Number.isFinite(this.page) ? Math.max(1, Math.floor(this.page)) : 1
+    if (!this.remote || this.total) this.page = Math.min(this.page, this.pageCount)
+    const refresh = this.refreshPending
+    this.refreshPending = false
+    if (this.remote && (refresh || sourceChanged || changed.has('page') || changed.has('pageSize') || changed.has('view'))) {
       void this.load()
     }
   }
@@ -446,36 +556,47 @@ export class ImportMapper extends LitElement {
   private async load(): Promise<void> {
     const source = this.dataSource
     if (!source || !this.remote) return
+    this.request?.abort()
+    this.request = undefined
+    if (!this.isConnected) {
+      this.resumeLoad = true
+      return
+    }
     const size = Math.max(1, this.pageSize)
-    const start = this.view === 'preview' ? this.page * size : 0
+    const start = this.view === 'preview' ? (this.page - 1) * size : 0
     const count = Math.max(size, this.view === 'preview' ? 0 : this.sampleCount)
     let complete = Boolean(this.total) && start >= this.total
     if (!complete) {
       complete = this.loaded.size > 0
       for (let i = start; i < start + count && (!this.total || i < this.total); i++) complete &&= this.loaded.has(i)
     }
-    const id = ++this.request
     if (complete) {
       // The rows are cached: drop any request still in flight for another page.
-      if (this.status === 'loading') {
+      if (this.status !== 'idle') {
         this.status = 'idle'
         this.requestUpdate()
       }
       return
     }
+    const controller = new AbortController()
+    this.request = controller
+    const { signal } = controller
     this.status = 'loading'
     this.requestUpdate()
     try {
-      const result = await source.getRows({ start, count })
-      if (id !== this.request || source !== this.dataSource) return
+      const result = await source.getRows({ start, count, signal })
+      if (signal.aborted || source !== this.dataSource) return
       result.rows.forEach((row, i) => this.loaded.set(start + i, rowCells(row, this.sourceColumns)))
       if (typeof result.total === 'number') this.total = result.total
       else this.total = Math.max(this.total, start + result.rows.length)
       this.status = 'idle'
       this.analysis = undefined
+      if (this.page > this.pageCount) this.page = this.pageCount
     } catch {
-      if (id !== this.request || source !== this.dataSource) return
+      if (signal.aborted || source !== this.dataSource) return
       this.status = 'error'
+    } finally {
+      if (this.request === controller) this.request = undefined
     }
     this.requestUpdate()
   }
@@ -604,9 +725,10 @@ export class ImportMapper extends LitElement {
 
   override render() {
     this.internals.ariaLabel = this.label || this.msg.t('mapper')
+    this.internals.ariaBusy = String(this.dataState === 'loading')
     let body: unknown
-    if (!this.sourceColumns.length) body = this.renderState('empty', this.msg.t('empty'))
-    else if (this.status === 'error') body = this.renderState('error', this.msg.t('loadError'))
+    if (this.dataState === 'error') body = this.renderState('error', this.msg.t('loadError'))
+    else if (!this.sourceColumns.length) body = this.renderState('empty', this.msg.t('empty'))
     else body = this.view === 'preview' ? this.renderPreview() : this.renderMap()
     return html`
       <div class="toolbar" part="toolbar" ?hidden=${!this.slots.has('toolbar')}>
@@ -664,7 +786,7 @@ export class ImportMapper extends LitElement {
 
   private renderMap() {
     const loading = this.status === 'loading' && !this.loaded.size
-    return html`${this.renderSummary()}
+    return html`${this.renderSummary()} ${loading ? this.renderState('loading', this.msg.t('loading')) : nothing}
       <div class="map">
         <div class="map__head" aria-hidden="true">
           <span>${this.msg.t('sourceColumn')}</span><span>${this.msg.t('samples')}</span><span></span><span>${this.msg.t('target')}</span>
@@ -728,7 +850,7 @@ export class ImportMapper extends LitElement {
     const remote = this.remote
     let rows: number[]
     let total: number
-    let page = this.page
+    let page = this.page - 1
     if (remote) {
       const start = page * size
       rows = []
@@ -833,7 +955,7 @@ export class ImportMapper extends LitElement {
 
   /** Shows a page; when the button pressed turns disabled at either end, focus moves to the other one. */
   private async goTo(page: number, button: 0 | 1): Promise<void> {
-    this.page = Math.max(0, page)
+    this.goToPage(page + 1)
     await this.updateComplete
     const buttons = this.renderRoot.querySelectorAll<HTMLButtonElement>('.page-button')
     if (buttons[button]?.disabled && !buttons[1 - button]?.disabled) buttons[1 - button]?.focus()

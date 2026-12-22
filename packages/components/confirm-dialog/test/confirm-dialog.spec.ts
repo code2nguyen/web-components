@@ -1,3 +1,5 @@
+import type { ConfirmDialog } from '../src/confirm-dialog'
+import { checkOverlayControls } from '../../../../tests/overlay-controls'
 import type { Page } from '@playwright/test'
 import { test, expect, watch, accessible } from '../../../../tests/component-fixture'
 
@@ -167,4 +169,22 @@ test('the default button labels follow the nearest lang; set labels win', async 
   await expect(page.getByRole('alertdialog')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Publier', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Annuler', exact: true })).toBeVisible()
+})
+
+test('overlay controls emit one toggle per transition', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-confirm-dialog></c2-confirm-dialog>')
+  await checkOverlayControls(page.locator('c2-confirm-dialog'))
+})
+
+test('forced close settles the original question and restores focus', async ({ page, renderScenario }) => {
+  await renderScenario(markup())
+  await launch(page)
+  await expect(page.getByRole('alertdialog')).toBeVisible()
+  await page.locator('c2-confirm-dialog').evaluate((node) => {
+    const dialog = node as ConfirmDialog
+    dialog.toggle(true)
+    dialog.toggle(false)
+  })
+  await expect(page.locator('#launch')).toHaveAttribute('data-answer', 'false')
+  await expect(page.locator('#launch')).toBeFocused()
 })

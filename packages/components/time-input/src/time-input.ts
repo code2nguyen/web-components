@@ -234,23 +234,23 @@ export class TimeInput extends LitElement {
   }
 
   /** Opens the time picker. Does nothing while disabled or read-only. */
-  showPicker() {
+  showPicker(): void {
     if (this.effectiveDisabled || this.readOnly) return
     this.picker?.showPopover()
   }
 
   /** Closes the time picker. */
-  hidePicker() {
+  hidePicker(): void {
     if (this.picker?.matches(':popover-open')) this.picker.hidePopover()
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.input?.setCustomValidity(message)
     this.syncFormState()

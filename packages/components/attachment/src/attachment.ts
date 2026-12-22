@@ -176,7 +176,7 @@ export class Attachment extends LitElement {
   private previewing = false
 
   /** Opens the preview, with the previewable attachments of the same group as its set. */
-  async openPreview() {
+  async openPreview(): Promise<void> {
     if (this.disabled || this.previewing) return
     if (!this.dispatchEvent(new CustomEvent('attachment-preview', { detail: { name: this.name }, bubbles: true, composed: true, cancelable: true }))) return
     this.previewing = true

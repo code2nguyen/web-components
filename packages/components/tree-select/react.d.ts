@@ -31,6 +31,7 @@ declare module 'react' {
         'show-path'?: Attribute
         'max-chips'?: Attribute
         'search-placeholder'?: Attribute
+        readonly?: Attribute
         'fit-size'?: Attribute
         'aria-label'?: Attribute
         'aria-labelledby'?: Attribute

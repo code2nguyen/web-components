@@ -347,7 +347,7 @@ export class MindMap extends LitElement {
   // Public methods
 
   /** Adds a subtopic to `id` (the selected topic by default) and opens it in the editor. Returns the new id. */
-  addChild(id = this.#selected): string | null {
+  addChild(id: string = this.#selected): string | null {
     this.#sync()
     const entry = this.#entries.get(id)
     if (!entry || !this.#doc) return null
@@ -366,7 +366,7 @@ export class MindMap extends LitElement {
    * Adds a sibling after `id` (the selected topic by default), or before it with `before`, and opens it in the
    * editor. On the central topic it adds a subtopic. Returns the new id.
    */
-  addSibling(id = this.#selected, before = false): string | null {
+  addSibling(id: string = this.#selected, before: boolean = false): string | null {
     this.#sync()
     const entry = this.#entries.get(id)
     if (!entry || !this.#doc) return null
@@ -386,7 +386,7 @@ export class MindMap extends LitElement {
   }
 
   /** Opens the inline editor on `id` (the selected topic by default). */
-  edit(id = this.#selected) {
+  edit(id: string = this.#selected): void {
     this.#sync()
     if (!this.#entries.has(id)) return
     this.#revealHidden(id)
@@ -399,7 +399,7 @@ export class MindMap extends LitElement {
    * Removes `id` (the selected topic by default) and its subtopics. The central topic cannot be removed. (Named
    * `removeTopic` because `remove()` takes the element itself out of the page.)
    */
-  removeTopic(id = this.#selected): boolean {
+  removeTopic(id: string = this.#selected): boolean {
     this.#sync()
     const entry = this.#entries.get(id)
     if (!entry?.parent || !this.#doc) return false
@@ -415,7 +415,7 @@ export class MindMap extends LitElement {
   }
 
   /** Selects `id` and brings it into view, without `selection-change`. Focus moves to it when the map holds focus. */
-  select(id: string) {
+  select(id: string): void {
     this.#sync()
     if (!this.#entries.has(id)) return
     this.#revealHidden(id)
@@ -426,7 +426,7 @@ export class MindMap extends LitElement {
   }
 
   /** Folds `id` (the selected topic by default), unfolds it with `folded = false`, or toggles it. */
-  fold(id = this.#selected, folded?: boolean): boolean {
+  fold(id: string = this.#selected, folded?: boolean): boolean {
     this.#sync()
     const entry = this.#entries.get(id)
     if (!entry?.parent || !childrenOf(entry.node).length || !this.#doc) return false
@@ -446,7 +446,7 @@ export class MindMap extends LitElement {
    * topics only, so a deeper topic colours its first-level ancestor's whole branch. `null` goes back to the branch
    * colours in turn. The central topic has no branch: it returns false.
    */
-  setColor(id = this.#selected, color: string | null = null): boolean {
+  setColor(id: string = this.#selected, color: string | null = null): boolean {
     this.#sync()
     let entry = this.#entries.get(id)
     while (entry && entry.level > 1) entry = entry.parent ? this.#entries.get(entry.parent.id) : undefined
@@ -474,7 +474,7 @@ export class MindMap extends LitElement {
   }
 
   /** Fits the whole map in the canvas. */
-  fit() {
+  fit(): void {
     this.panZoom?.fit()
   }
 

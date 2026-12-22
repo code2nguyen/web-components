@@ -143,15 +143,15 @@ export class RadioGroup extends LitElement {
     if (typeof state === 'string') this.value = state
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }
@@ -264,6 +264,7 @@ export class RadioGroup extends LitElement {
     const radio = event.target
     if (radio === this || !(radio instanceof Radio) || radio.closest('c2-radio-group') !== this) return
     event.stopImmediatePropagation()
+    this.select(radio)
   }
 
   private handleKeydown = (event: KeyboardEvent) => {

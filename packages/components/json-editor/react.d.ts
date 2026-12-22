@@ -26,6 +26,7 @@ declare module 'react' {
       'c2-json-editor': C2Props<JsonEditor> & {
         'hide-line-numbers'?: Attribute
         'ui-schema'?: Attribute
+        readonly?: Attribute
       }
     }
   }
