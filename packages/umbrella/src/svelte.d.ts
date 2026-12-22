@@ -1488,6 +1488,8 @@ declare module 'svelte/elements' {
           | 'edge-edit'
           | 'node-edit'
           | 'flow-menu-select'
+          | 'message-arrive'
+          | 'message-click'
       }
     >
     'c2-form': C2Props<
