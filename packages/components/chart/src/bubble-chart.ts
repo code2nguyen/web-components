@@ -13,6 +13,7 @@ import { columnValue, type NormalizeContext } from './chart-data.js'
 import type { ChartFrame, ChartPointEventDetail, ChartSeriesConfig, ChartTooltipContext } from './chart-types.js'
 import './chart-series.js'
 import type { ChartKindMessage } from './messages.js'
+import { numberFormat } from './chart-format.js'
 
 export interface BubbleChart {
   addEventListener: TypedAddEventListener<BubbleChart, ChartEventMap>
@@ -236,6 +237,9 @@ export class BubbleChart extends EchartsChartBase {
     return super.reshapesFrame(changed) || changed.has('yField') || changed.has('sizeField') || changed.has('seriesField')
   }
 
+  /** The groups last found in `series-field`, with what they were read from. */
+  #groups?: { rows: unknown; length: number; revision: number; field: string; series: ChartSeriesConfig[] }
+
   /**
    * With `series-field`, one series per distinct group value in the order it first appears; with only `y-field`,
    * that one field; otherwise the scatter rule, minus the size field.
@@ -244,13 +248,19 @@ export class BubbleChart extends EchartsChartBase {
     const rows = this.data
     if (this.seriesField) {
       if (!Array.isArray(rows)) return []
+      // Read several times per render, and it scans every row: kept until the rows or the field change.
+      const cached = this.#groups
+      if (cached && cached.rows === rows && cached.length === rows.length && cached.revision === this.revision && cached.field === this.seriesField)
+        return cached.series
       const seen = new Set<string>()
       for (const row of rows) {
         if (typeof row !== 'object' || row === null || Array.isArray(row) || ArrayBuffer.isView(row)) continue
         const group = getFieldValue(row as Record<string, unknown>, this.seriesField)
         if (group !== undefined && group !== null && group !== '') seen.add(String(group))
       }
-      return [...seen].map((group) => ({ field: group, label: group }))
+      const series = [...seen].map((group) => ({ field: group, label: group }))
+      this.#groups = { rows, length: rows.length, revision: this.revision, field: this.seriesField, series }
+      return series
     }
     if (this.yField) return [{ field: this.yField, label: this.yLabel || humanize(this.yField) }]
     return super.inferredSeries().filter((series) => series.field !== this.sizeField)
@@ -375,15 +385,21 @@ export class BubbleChart extends EchartsChartBase {
    * update refits without rebuilding the options.
    */
   #bubbleBounds(axis: 0 | 1, log: boolean, length: () => number): { min: (extent: { min: number }) => number; max: (extent: { max: number }) => number } {
+    // ECharts asks for the minimum and the maximum in turn, several times per layout: one answer serves them all.
+    let last: { points: unknown; outline: number; length: number; extent: ReturnType<typeof bubbleAxisExtent> } | undefined
     const extent = () => {
       const points = this.#points
       const outline = this.bubbleStyle().borderWidth
-      return bubbleAxisExtent(
+      const pixels = length()
+      if (last && last.points === points && last.outline === outline && last.length === pixels) return last.extent
+      const value = bubbleAxisExtent(
         points.map((point) => point[axis]),
         points.map((point) => point[4] / 2 + outline),
-        length(),
+        pixels,
         log,
       )
+      last = { points, outline, length: pixels, extent: value }
+      return value
     }
     return { min: (data) => extent()?.[0] ?? data.min, max: (data) => extent()?.[1] ?? data.max }
   }
@@ -502,7 +518,7 @@ export class BubbleChart extends EchartsChartBase {
       .filter((circle, index) => index === 0 || circle.diameter > style.minSize)
     const size = circles[0]?.diameter ?? style.maxSize
     const format = (value: number): string =>
-      this.formatSize?.(value) ?? new Intl.NumberFormat(this.intlLocale, { notation: 'compact', maximumFractionDigits: 1 }).format(value)
+      this.formatSize?.(value) ?? numberFormat(this.intlLocale, { notation: 'compact', maximumFractionDigits: 1 }).format(value)
     const labelX = size + 10
     return html`
       <div class="size-legend" part="size-legend">

@@ -211,12 +211,25 @@ export class BarChart extends UplotChartBase {
       const ctx = self.ctx
       ctx.save()
       ctx.font = this.#font(context, context.theme.axisFontSize)
-      const labels = this.frame?.labels ?? []
-      need = Math.max(...labels.map((label) => ctx.measureText(label).width / devicePixelRatio)) + 8
+      need = this.#widestLabel(ctx) / devicePixelRatio + 8
       ctx.restore()
     }
     const step = band > 0 ? Math.max(1, Math.ceil(need / band)) : 1
     return xs.filter((_, index) => index % step === 0)
+  }
+
+  #widest?: { frame: unknown; revision: number; font: string; width: number }
+
+  /** The widest category name in canvas pixels, in the context's font. uPlot asks on every draw; the names rarely change. */
+  #widestLabel(ctx: CanvasRenderingContext2D): number {
+    const { frame } = this
+    const cached = this.#widest
+    if (cached && cached.frame === frame && cached.revision === frame?.revision && cached.font === ctx.font) return cached.width
+    let width = 0
+    for (const label of frame?.labels ?? []) if (label !== undefined) width = Math.max(width, ctx.measureText(label).width)
+    // Until the page's fonts are in, a width is a fallback font's: measure again next time.
+    if (document.fonts?.status !== 'loading') this.#widest = { frame, revision: frame?.revision ?? 0, font: ctx.font, width }
+    return width
   }
 
   /** Room on the left for the longest category name, measured with the axis font, plus the tick and a gap. */
@@ -289,8 +302,6 @@ export class BarChart extends UplotChartBase {
       for (let index = 0; index < xs.length; index += 1) {
         const value = column[index]
         if (value === null || value === undefined || !Number.isFinite(value)) continue
-        const text = this.#labelText(value, series, index)
-        const width = ctx.measureText(text).width
         const centre = self.valToPos(lefts ? lefts[index] + group.barWidth / 2 : xs[index], 'x', true)
 
         if (extents) {
@@ -300,11 +311,12 @@ export class BarChart extends UplotChartBase {
           const from = self.valToPos(start, scale, true)
           const to = self.valToPos(end, scale, true)
           const length = Math.abs(to - from)
+          // The height is known without the text, and a dense stack fails on it: leave before formatting and measuring.
+          if ((horizontal ? thickness : length) < fontSize + offset) continue
+          const text = this.#labelText(value, series, index)
+          const width = ctx.measureText(text).width
           // Along the bar the segment has to hold the text; across it, the bar has to be thicker than the text.
-          const fits = horizontal
-            ? length >= width + offset * 2 && thickness >= fontSize + offset
-            : length >= fontSize + offset && thickness >= width + offset * 2
-          if (!fits) continue
+          if ((horizontal ? length : thickness) < width + offset * 2) continue
           ctx.fillStyle = readableOn(this.colorOf(series, seriesIndex - 1, context.theme))
           ctx.textAlign = 'center'
           ctx.textBaseline = 'middle'
@@ -315,6 +327,7 @@ export class BarChart extends UplotChartBase {
         }
 
         const end = self.valToPos(value, scale, true)
+        const text = this.#labelText(value, series, index)
         const negative = value < 0
         ctx.fillStyle = context.theme.color
         if (horizontal) {

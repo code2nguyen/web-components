@@ -359,3 +359,24 @@ test('cuts a label longer than its room with an ellipsis instead of letting the 
   // Labels between columns are left whole.
   expect(labels).toEqual({ left: 90, first: ['truncate', 80], middle: [undefined, undefined] })
 })
+
+for (const first of ['the language', 'the hover'] as const) {
+  test(`the hidden table follows a language change in one update with a hover, ${first} first`, async ({ page, scenario }) => {
+    await scenario('sankey')
+    const chart = page.locator('c2-sankey-chart')
+    await expect(chart).toHaveState('ready')
+    const headers = await chart.evaluate(async (element, first) => {
+      const sankey = element as SankeyElement & { updateComplete: Promise<boolean>; handleEngineHover(detail: object | null): void }
+      const header = () => sankey.shadowRoot?.querySelector('.sankey-a11y th')?.textContent
+      const texts = [header()]
+      const hover = () => sankey.handleEngineHover({ index: 0, seriesIndex: 0, px: 1, py: 1, dataType: 'node' })
+      if (first === 'the hover') hover()
+      document.documentElement.lang = 'fr'
+      if (first === 'the language') hover()
+      await Promise.resolve()
+      await sankey.updateComplete
+      return [...texts, header()]
+    }, first)
+    expect(headers).toEqual(['From', 'De'])
+  })
+}

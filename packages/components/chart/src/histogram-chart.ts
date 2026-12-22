@@ -16,6 +16,7 @@ import { histogramMessages } from './histogram-messages.js'
 import type { ChartBuildContext } from './chart-adapter.js'
 import type { ChartFrame, ChartInput, ChartPointEventDetail, ChartSeriesConfig, ChartTooltipContext } from './chart-types.js'
 import type * as Overlay from './histogram-overlay.js'
+import { numberFormat } from './chart-format.js'
 import './chart-series.js'
 
 export { binHistogram, histogramPercentile } from './histogram-bins.js'
@@ -350,7 +351,7 @@ export class HistogramChart extends BarChart {
   #formatEdge(value: number): string {
     const step = this.#computeModel().model.step
     const digits = step > 0 ? Math.min(20, Math.max(2, Math.ceil(-Math.log10(step)) + 1)) : 2
-    return new Intl.NumberFormat(this.intlLocale, { maximumFractionDigits: digits }).format(value)
+    return numberFormat(this.intlLocale, { maximumFractionDigits: digits }).format(value)
   }
 
   #marks(): number[] {

@@ -17,7 +17,10 @@ export interface EchartsOptions extends EChartsCoreOption {
 
 /** The slice of ECharts' internal model `xGeometry` and `itemLayout` read: the first grid's rectangle and a series' laid-out data. */
 interface GridOwner {
-  getComponent?(type: string, index: number): { coordinateSystem?: { getRect?(): { x: number; y: number; width: number; height: number } } } | undefined
+  getComponent?(
+    type: string,
+    index: number,
+  ): { option?: Record<string, unknown>; coordinateSystem?: { getRect?(): { x: number; y: number; width: number; height: number } } } | undefined
   getSeriesByIndex?(
     index: number,
   ): { getData?(): { getItemLayout?(index: number): { x?: number; y?: number; width?: number; height?: number } | null | undefined } } | undefined
@@ -38,6 +41,20 @@ export async function createEchartsAdapter(
   let instance: ECharts | undefined
   let events: ChartAdapterEvents | undefined
   let hidden = new Set<number>()
+  /** The series names by index, as the options sent them: `getOption()` would clone every datum to read one back. */
+  let names: (string | undefined)[] = []
+
+  const rememberNames = (options: EchartsOptions, replace: boolean) => {
+    if (replace) names = []
+    options.series?.forEach((series, index) => {
+      // A label may be a number, a year say.
+      if (series.name !== undefined && series.name !== null) names[index] = String(series.name)
+    })
+  }
+
+  /** One component's current option, read from the model rather than through `getOption()`, which clones the data too. */
+  const componentOption = (type: 'geo' | 'dataZoom'): Record<string, unknown> | undefined =>
+    (instance as unknown as { getModel?: () => GridOwner } | undefined)?.getModel?.()?.getComponent?.(type, 0)?.option
 
   /** Merges the projected data into whatever series the last option build produced. */
   const withData = (options: EchartsOptions, data: unknown[]): EchartsOptions => ({
@@ -55,6 +72,7 @@ export async function createEchartsAdapter(
       // where later scatter points belong until pointer emphasis happens to repaint those regions. A complete
       // canvas repaint is the correctness-first default and still keeps data updates coalesced below.
       instance = echarts.init(host, undefined, { renderer, useDirtyRect: false })
+      rememberNames(options, true)
       instance.setOption(withData(options, data), { notMerge: true })
 
       instance.on('click', (params) => {
@@ -88,15 +106,14 @@ export async function createEchartsAdapter(
       })
       // A map's wheel zoom, drag and zoom buttons all end in the `geoRoam` action, which ECharts reports as this event.
       instance.on('georoam', () => {
-        const model = instance?.getOption() as { geo?: { zoom?: number }[] } | undefined
-        events?.viewChange?.({ zoom: model?.geo?.[0]?.zoom ?? 1 })
+        const geo = componentOption('geo') as { zoom?: number } | undefined
+        events?.viewChange?.({ zoom: geo?.zoom ?? 1 })
       })
       instance.on('mouseout', () => events?.hover(null))
       // `finished` follows every render that settles, including the data-only updates and a zoom.
       instance.on('finished', () => events?.draw?.())
       instance.on('dataZoom', () => {
-        const model = instance?.getOption() as { dataZoom?: { startValue?: number; endValue?: number }[] } | undefined
-        const zoom = model?.dataZoom?.[0]
+        const zoom = componentOption('dataZoom') as { startValue?: number; endValue?: number } | undefined
         if (zoom?.startValue !== undefined && zoom.endValue !== undefined) {
           events?.rangeChange({ min: zoom.startValue, max: zoom.endValue })
         }
@@ -113,6 +130,7 @@ export async function createEchartsAdapter(
      * forever. A merge otherwise keeps the current data and zoom, which is what a theme change wants.
      */
     setOptions(options, mode) {
+      rememberNames(options, mode === 'replace')
       instance?.setOption(options, { notMerge: mode === 'replace', lazyUpdate: lazy })
       // A replace drops the visibility state, so re-apply it.
       if (mode === 'replace') for (const index of hidden) adapter.setSeriesVisibility(index, false)
@@ -128,8 +146,7 @@ export async function createEchartsAdapter(
       else next.add(index)
       hidden = next
 
-      const option = instance?.getOption() as { series?: { name?: string }[] } | undefined
-      const name = option?.series?.[index]?.name
+      const name = names[index]
       if (!name) return
       instance?.dispatchAction({ type: visible ? 'legendSelect' : 'legendUnSelect', name })
     },

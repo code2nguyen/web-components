@@ -7,6 +7,7 @@ import type { ChartBuildContext } from './chart-adapter.js'
 import type { EchartsFeature } from './engines/echarts-loader.js'
 import './chart-series.js'
 import type { ChartKindMessage } from './messages.js'
+import { numberFormat } from './chart-format.js'
 
 export interface GaugeChart {
   addEventListener: TypedAddEventListener<GaugeChart, ChartEventMap>
@@ -84,7 +85,7 @@ export class GaugeChart extends EchartsChartBase {
   protected override seriesOption(index: number, context: ChartBuildContext): Record<string, unknown> {
     const color = this.colorOf(context.series[index] ?? { field: '' }, index, context.theme)
     const precision = Math.max(0, Math.min(20, Math.trunc(this.precision)))
-    const number = new Intl.NumberFormat(this.intlLocale, { maximumFractionDigits: precision, minimumFractionDigits: precision })
+    const number = numberFormat(this.intlLocale, { maximumFractionDigits: precision, minimumFractionDigits: precision })
     const formatValue = (value: number) => `${number.format(value)}${this.valueSuffix}`
     return {
       type: 'gauge',

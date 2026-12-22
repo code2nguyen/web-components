@@ -1,5 +1,16 @@
 import { observeDataState, type DataStateChangeDetail } from '@c2n/core/data-helper.js'
-import { LitElement, html, isServer, nothing, render, unsafeCSS, type CSSResultGroup, type PropertyValues, type TemplateResult } from 'lit'
+import {
+  LitElement,
+  html,
+  isServer,
+  nothing,
+  render,
+  unsafeCSS,
+  type CSSResultGroup,
+  type PropertyDeclaration,
+  type PropertyValues,
+  type TemplateResult,
+} from 'lit'
 import { query, state } from 'lit/decorators.js'
 import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
@@ -23,6 +34,7 @@ import type {
   ChartTooltipContext,
   ChartTooltipEntry,
 } from './chart-types.js'
+import { dateTimeFormat, numberFormat } from './chart-format.js'
 
 /** Properties that only ever move data. A change limited to these takes the fast path. */
 const DATA_KEYS: ReadonlySet<string> = new Set(['data', 'revision'])
@@ -665,6 +677,9 @@ export abstract class ChartBase extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues): void {
+    // A language set while this update was waiting is picked up by it, and asks for no other.
+    this.#fullRender = this.#fullRenderAsked || this.#engineLocale !== this.chartMsg.resolve()
+    this.#fullRenderAsked = false
     // Read the declared series before the first frame is built, so a hydrated chart does not start from inferred ones.
     if (!this.hasUpdated && !isServer) this.#collectSeries(true)
     // The fields that shape the frame count as data: a chart switched to another x or label field at runtime must
@@ -704,10 +719,41 @@ export abstract class ChartBase extends LitElement {
     super.update(changed)
   }
 
+  /** True for a render only the pointer caused: it moves the tooltip, never the data, the options or the hidden table. */
+  protected isHoverRender(changed: PropertyValues): boolean {
+    return !this.#fullRender && changed.size === 1 && changed.has('hoverContext')
+  }
+
+  /** Whether this render was also asked for with no property named, as a language change does: `changed` cannot tell. */
+  #fullRender = false
+  #fullRenderAsked = false
+
+  override requestUpdate(name?: PropertyKey, oldValue?: unknown, options?: PropertyDeclaration): void {
+    // Lit's own constructor asks for the first update, before there is a field to write.
+    if (name === undefined && this.hasUpdated) this.#fullRenderAsked = true
+    super.requestUpdate(name, oldValue, options)
+  }
+
+  /**
+   * True while `updated()` pushes a render into the engine. A chart that draws its own table refreshes it from
+   * `projectData` for the data path, which skips Lit; during a render `updated()` does that once for both.
+   */
+  protected get updatingEngine(): boolean {
+    return this.#updatingEngine
+  }
+
+  #updatingEngine = false
+
   protected override updated(changed: PropertyValues): void {
     super.updated(changed)
     if (isServer) return
-    void this.#sync()
+    this.#updatingEngine = true
+    try {
+      // Everything up to the engine's first load runs synchronously.
+      void this.#sync()
+    } finally {
+      this.#updatingEngine = false
+    }
     if (changed.has('tooltip') && this.tooltip === 'none') {
       this.#tooltipContext = null
       this.#setHover(null)
@@ -716,9 +762,9 @@ export abstract class ChartBase extends LitElement {
     this.#syncTooltipPopover()
     this.#renderLegendEntries()
     // A hover-only render moves nothing; any other one may have new boxes or a new language for their names.
-    if (!(changed.size === 1 && changed.has('hoverContext'))) this.#placeAnnotations()
+    if (!this.isHoverRender(changed)) this.#placeAnnotations()
     if ([...changed.keys()].some((key) => key !== 'hoverContext' && key !== 'annotations')) this.notifyLegendChange()
-    if (!(changed.size === 1 && changed.has('hoverContext'))) this.#renderAccessibleView()
+    if (!this.isHoverRender(changed)) this.#renderAccessibleView()
   }
 
   // ----------------------------------------------------------- public API ---
@@ -1260,7 +1306,7 @@ export abstract class ChartBase extends LitElement {
   /** Formats an x value for the tooltip. Time charts get a date, everything else a number. */
   protected formatX(value: number): string {
     if (this.xType === 'time') {
-      return new Intl.DateTimeFormat(this.intlLocale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
+      return dateTimeFormat(this.intlLocale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
     }
     return this.formatValue(value)
   }
@@ -1279,7 +1325,7 @@ export abstract class ChartBase extends LitElement {
 
   /** Formats a y value for the tooltip and the built-in labels. */
   protected formatValue(value: number): string {
-    return new Intl.NumberFormat(this.intlLocale, { maximumFractionDigits: 2 }).format(value)
+    return numberFormat(this.intlLocale, { maximumFractionDigits: 2 }).format(value)
   }
 
   // --------------------------------------------------------------- render ---
@@ -1346,7 +1392,7 @@ export abstract class ChartBase extends LitElement {
    * the axis), else in the tooltip's x format.
    */
   protected annotationName(annotation: ChartAnnotation): string {
-    const labels = this.#labelsByX()
+    const labels = this.labelsByX()
     const at = (value: number) => labels?.get(value) ?? this.formatX(value)
     const end = annotationEnd(annotation)
     if (end === undefined) return this.chartMsg.t('annotationAt', annotation.label, at(annotation.x))
@@ -1354,7 +1400,8 @@ export abstract class ChartBase extends LitElement {
     return this.chartMsg.t('annotationRange', annotation.label, at(from), at(to))
   }
 
-  #labelsByX(): Map<number, string> | undefined {
+  /** The row labels by x value, built once per frame. `undefined` when the rows carry no labels. */
+  protected labelsByX(): Map<number, string> | undefined {
     const frame = this.frame
     if (!frame?.labels) return undefined
     const cached = this.#xLabels

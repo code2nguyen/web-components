@@ -12,6 +12,7 @@ import type { ChartBuildContext } from './chart-adapter.js'
 import type { EchartsOptions } from './engines/echarts-adapter.js'
 import type { EchartsFeature } from './engines/echarts-loader.js'
 import type { ChartFrame, ChartPointEventDetail, ChartSeriesConfig, ChartTooltipContext, ChartTooltipEntry } from './chart-types.js'
+import { numberFormat } from './chart-format.js'
 import './chart-series.js'
 
 export { buildBoxplotModel, quantile, readSummary, summarizeSamples } from './boxplot-stats.js'
@@ -412,7 +413,7 @@ export class BoxplotChart extends EchartsChartBase {
     const horizontal = this.orientation === 'horizontal'
     data.push(this.#referenceLines().map((line) => (horizontal ? [line.value, 0] : [0, line.value])))
     // A data path that skips Lit's update still refreshes the table and the announcement.
-    this.#renderAccessibleSummary()
+    if (!this.updatingEngine) this.#renderAccessibleSummary()
     return data
   }
 
@@ -510,6 +511,7 @@ export class BoxplotChart extends EchartsChartBase {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed)
+    if (this.isHoverRender(changed)) return
     this.#renderAccessibleSummary()
     const plot = this.plotElement
     if (!plot) return
@@ -850,7 +852,7 @@ export class BoxplotChart extends EchartsChartBase {
 
   #formatNumber(value: number): string {
     const precision = Math.max(0, Math.min(20, Math.trunc(this.precision) || 0))
-    return new Intl.NumberFormat(this.intlLocale, { maximumFractionDigits: precision }).format(value)
+    return numberFormat(this.intlLocale, { maximumFractionDigits: precision }).format(value)
   }
 
   #format(value: number, series?: ChartSeriesConfig): string {
@@ -858,7 +860,7 @@ export class BoxplotChart extends EchartsChartBase {
   }
 
   #formatCount(value: number): string {
-    return new Intl.NumberFormat(this.intlLocale, { maximumFractionDigits: 0 }).format(value)
+    return numberFormat(this.intlLocale, { maximumFractionDigits: 0 }).format(value)
   }
 }
 
