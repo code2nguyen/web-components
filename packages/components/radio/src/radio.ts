@@ -3,11 +3,13 @@ import { query, state } from 'lit/decorators.js'
 import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
+import { LocalizeController } from '@c2n/core/localize.js'
 import { classMap } from 'lit/directives/class-map.js'
 import { ifDefined } from 'lit/directives/if-defined.js'
 import { consume } from '@lit/context'
 import { disabledByAncestor, redispatchEvent, SlotPresenceController } from '@c2n/core/dom-helper.js'
 import { radioGroupContext, type RadioGroupContext } from './radio-context'
+import { radioMessages } from './messages'
 import styles from './radio.scss?inline'
 
 /** Events fired by {@link Radio}, keyed for `addEventListener`. */
@@ -102,6 +104,8 @@ export class Radio extends LitElement {
   static override styles = unsafeCSS(styles)
 
   private readonly internals = this.attachInternals()
+  /** The built-in validation message in the nearest `lang` (English, or a language the app adds). */
+  private readonly msg = new LocalizeController(this, radioMessages)
   private customValidityMessage = ''
   @state() private disabledByForm = false
   private defaultChecked = false
@@ -265,7 +269,7 @@ export class Radio extends LitElement {
     }
     const missing = this.required && !this.hasCheckedStandaloneSibling()
     const flags = this.customValidityMessage ? { customError: true } : missing ? { valueMissing: true } : {}
-    const message = this.customValidityMessage || (missing ? 'Please select an option.' : '')
+    const message = this.customValidityMessage || (missing ? this.msg.t('valueMissing') : '')
     this.internals.setValidity(flags, message, this.formElement)
   }
 
