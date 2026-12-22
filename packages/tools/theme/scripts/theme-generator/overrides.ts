@@ -1100,6 +1100,12 @@ export const overrides: Record<string, Override> = {
   // semantic status colours, as on c2-steps.
   '--c2-flow__dot--color': { token: 'color-outline', value: 'color-mix(in srgb, var(--c2-theme--color-outline, #d4d4d8) 40%, transparent)' },
   '--c2-flow__edge--color': { token: 'color-outline' },
+  // The frame of a group: the resting outline grey, over a wash of the text colour that shows on either canvas.
+  '--c2-flow__group--border-color': { token: 'color-outline' },
+  '--c2-flow__group--background-color': {
+    token: 'color-on-surface',
+    value: 'color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 3%, transparent)',
+  },
   '--c2-flow__success--color': { exclude: 'success status colour' },
   '--c2-flow__warning--color': { exclude: 'warning status colour' },
   '--c2-flow__message__request--color': { exclude: 'tells requests apart from the other messages' },

@@ -150,6 +150,18 @@
     shape__diamond--min-height: 88px,
     shape__circle--size: 128px,
     shape__note--fold-size: 14px,
+    shape--cap-size: 16px,
+    shape__cloud--min-height: 84px,
+    group--background-color: rgba(24, 24, 27, 0.03),
+    group--border-color: #d4d4d8,
+    group--border-style: dashed,
+    group--border-width: 1px,
+    group--border-radius: 12px,
+    group--padding: 16px,
+    group-label--height: 36px,
+    group-label--color: #71717a,
+    group-label--font-size: 12px,
+    group-label--font-weight: 600,
     shape__focus--color: rgba(2, 101, 220, 0.6),
     shape__focus--width: 2px,
   )
@@ -258,6 +270,47 @@
   pointer-events: none;
 }
 
+// The frames of the groups. A press goes through to the canvas.
+.groups {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.group {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  border: css.cssVar(group--border-width) css.cssVar(group--border-style) var(--_group-color, #{css.cssVar(group--border-color)});
+  border-radius: css.cssVar(group--border-radius);
+  background-color: var(--_group-background, #{css.cssVar(group--background-color)});
+
+  &.is-coloured {
+    background-color: var(--_group-background, color-mix(in srgb, var(--_group-color) 8%, transparent));
+  }
+}
+
+.group-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: css.cssVar(group-label--height);
+  padding: 0 css.cssVar(group--padding);
+  color: var(--_group-color, #{css.cssVar(group-label--color)});
+  font-size: css.cssVar(group-label--font-size);
+  font-weight: css.cssVar(group-label--font-weight);
+  line-height: 1.35;
+}
+
+.group-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .edge {
   fill: none;
   stroke: css.cssVar(edge--color);
@@ -296,6 +349,19 @@
 
 .edge.edge--back:not(.edge--active) {
   stroke-dasharray: 5 4;
+}
+
+// The line an edge asks for wins over the one of its state, but for the moving dashes of a running one.
+.edge.line--solid:not(.edge--active) {
+  stroke-dasharray: none;
+}
+
+.edge.line--dashed:not(.edge--active) {
+  stroke-dasharray: 6 5;
+}
+
+.edge.line--dotted:not(.edge--active) {
+  stroke-dasharray: 2 4;
 }
 
 // The stream of an edge with a `rate`: dashes `--_gap` pixels apart. Two layers share their leading end, so a long faint
@@ -625,7 +691,7 @@
   border-color: css.cssVar(node__selected--border-color);
 }
 
-// ---- shapes: a pill and a note are the node's own border; a diamond, a circle and a slanted box an SVG behind it ----
+// ---- shapes: a pill, a note, a database and a queue are the node's own border; the others an SVG behind it ----
 
 .node.shape--pill {
   border-radius: 999px;
@@ -656,6 +722,36 @@
     css.cssVar(background-color) calc(50% + 0.5px)
   );
   pointer-events: none;
+}
+
+// A cylinder: the box's own corners are its two rims, and an ellipse of the same border at one end closes it.
+.node:is(.shape--database, .shape--queue)::after {
+  content: '';
+  position: absolute;
+  box-sizing: border-box;
+  border: inherit;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.node.shape--database {
+  border-radius: 50% / calc(#{css.cssVar(shape--cap-size)} / 2);
+  padding-top: calc(#{css.cssVar(node--padding-top)} + #{css.cssVar(shape--cap-size)});
+
+  &::after {
+    inset: -1px -1px auto;
+    height: css.cssVar(shape--cap-size);
+  }
+}
+
+.node.shape--queue {
+  border-radius: calc(#{css.cssVar(shape--cap-size)} / 2) / 50%;
+  padding-right: calc(#{css.cssVar(node--padding-right)} + #{css.cssVar(shape--cap-size)});
+
+  &::after {
+    inset: -1px -1px -1px auto;
+    width: css.cssVar(shape--cap-size);
+  }
 }
 
 .node.is-drawn,
@@ -748,9 +844,16 @@
   padding: 18px;
 }
 
-// A diamond and a circle centre their text and let it wrap: their middle is where the room is. Three lines fit a
-// circle; a diamond takes two (below).
-.node:is(.shape--diamond, .shape--circle) {
+.node.shape--cloud {
+  display: flex;
+  align-items: center;
+  min-height: css.cssVar(shape__cloud--min-height);
+  padding: 18px 14% 10px;
+}
+
+// These centre their text and let it wrap: their middle is where the room is. Three lines fit a circle; a diamond and
+// a cloud take two (below).
+.node:is(.shape--diamond, .shape--circle, .shape--cloud) {
   .body {
     flex: 1;
     align-items: center;
@@ -772,7 +875,7 @@
   }
 }
 
-.node.shape--diamond .label {
+.node:is(.shape--diamond, .shape--cloud) .label {
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
@@ -886,6 +989,11 @@
   border-top: css.cssVar(rows--border-top);
   border-radius: 0 0 calc(#{css.cssVar(node--border-radius)} - 1px) calc(#{css.cssVar(node--border-radius)} - 1px);
   overflow: hidden;
+}
+
+// The last row follows the round bottom of a database.
+.node.shape--database .rows {
+  border-radius: 0 0 50% 50% / 0 0 calc(#{css.cssVar(shape--cap-size)} / 2) calc(#{css.cssVar(shape--cap-size)} / 2);
 }
 
 .row {
