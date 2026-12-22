@@ -87,8 +87,8 @@ const table = document.querySelector('c2-table')
 | Quote            | `> `                                     |                             |
 | Code block       | ` ``` ` or ` ```ts ` then Space or Enter |                             |
 | Divider          | `---`                                    |                             |
-| Table            | `/table`, or paste Markdown or cells    |                             |
-| Sheet            | `/sheet`                                |                             |
+| Table            | `/table`, or paste Markdown or cells     |                             |
+| Sheet            | `/sheet`                                 |                             |
 | Bold             | `**bold**`                               | <kbd>Ctrl/⌘ B</kbd>         |
 | Italic           | `*italic*`                               | <kbd>Ctrl/⌘ I</kbd>         |
 | Underline        |                                          | <kbd>Ctrl/⌘ U</kbd>         |
@@ -101,7 +101,22 @@ const table = document.querySelector('c2-table')
 
 A few rules keep long writing smooth. Enter on an empty list item steps out one level, then out of the list. Enter at the end of a heading starts a paragraph. Backspace at the start of a heading, list item or quote makes it a paragraph before it joins the line above. Tab and Shift Tab nest list items (three levels) and indent code; elsewhere Tab moves focus as usual. Shift Enter breaks the line inside a block. In a code block, Enter keeps the indentation, and Enter three times at the end (or <kbd>Ctrl/⌘ Enter</kbd>) leaves the block. <kbd>Ctrl/⌘ Enter</kbd> on a to-do ticks it.
 
-Pasted rich text (from a web page, Google Docs or Word) keeps its headings, lists, quotes, code, links and emphasis; its own colours and fonts are dropped. Pasted plain text is read as Markdown. On touch screens a format bar sits on top of the keyboard while the page has focus.
+Pasted rich text (from a web page, Google Docs or Word) keeps its headings, lists, quotes, code, links and emphasis; its own colours and fonts are dropped. On touch screens a format bar sits on top of the keyboard while the page has focus.
+
+## Copy and paste
+
+Pasted text is read as the format it is written in:
+
+| On the clipboard                            | In the page                                       |
+| ------------------------------------------- | ------------------------------------------------- |
+| Rich text: Google Docs, Word, a web page    | Headings, lists, quotes, code, links and emphasis |
+| HTML source (`<h2>Steps</h2><ul>…`)         | What it describes, not its tags                   |
+| Markdown, also copied from a code editor    | Its blocks and formats                            |
+| CSV (`,` or `;`), tab-separated text, cells | A table, the first row its header                 |
+
+CSV is only read as a table when every line has the same number of cells and the first names each column, so prose with commas stays prose. Inside a code block, everything is pasted as it is; anywhere else, <kbd>Ctrl/⌘ Shift V</kbd> does the same.
+
+Copied blocks go out as Markdown text and as HTML with real lists and tables, so they keep their structure in a document or an email.
 
 ## Code blocks
 

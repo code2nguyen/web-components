@@ -5,6 +5,7 @@ import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { disabledByAncestor, SlotPresenceController } from '@c2n/core/dom-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
+import { withoutPasteContext } from '@c2n/core/paste-helper.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
 import { Fragment, Slice, type Mark, type Node as ProseNode } from 'prosemirror-model'
 import { EditorState, NodeSelection, Plugin, PluginKey, TextSelection, type Command, type Transaction } from 'prosemirror-state'
@@ -781,8 +782,9 @@ export class RichTextEditor extends LitElement {
           },
         },
         transformPastedHTML: (html) => {
-          this.pastingOwnHtml = html.includes('data-pm-slice')
-          return html
+          const own = withoutPasteContext(html)
+          this.pastingOwnHtml = own.includes('data-pm-slice')
+          return own
         },
         transformPasted: (slice, view, plain) => {
           const own = this.pastingOwnHtml || plain || Boolean(view.dragging)
@@ -919,7 +921,8 @@ export class RichTextEditor extends LitElement {
         else nodes.push(paragraph(node.content))
       } else if (type === schema.nodes.quote) nodes.push(allowed.has('quote') ? schema.nodes.quote.create(null, inline(node.content)) : paragraph(node.content))
       else if (type === schema.nodes.code_block) nodes.push(...(allowed.has('code-block') ? [node] : lines(node.textContent)))
-      else if (type === schema.nodes.table) for (const row of node.attrs.rows as string[][]) nodes.push(...lines(row.filter(Boolean).join(' | ')))
+      else if (type === schema.nodes.table)
+        for (const row of node.attrs.rows as string[][]) nodes.push(...lines(row.filter(Boolean).join(' | ').replace(/\n/g, ' ')))
     })
     return Fragment.fromArray(nodes)
   }

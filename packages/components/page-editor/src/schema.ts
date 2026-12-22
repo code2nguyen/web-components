@@ -1,5 +1,6 @@
 import { Schema, type DOMOutputSpec, type Mark, type Node as ProseNode } from 'prosemirror-model'
 import { imageFromHtml, isDataUrl } from '@c2n/core/image-helper.js'
+import { cellText, checkboxOf, tableCells } from '@c2n/core/paste-helper.js'
 
 /** The named colours a writer can give text or its background. Each resolves to a CSS variable, so themes and dark mode recolour them. */
 export const COLORS = ['gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'purple', 'red'] as const
@@ -109,24 +110,39 @@ export function readTableWidths(value: string | null | undefined, count: number)
 
 const ALIGN_STYLE: Record<string, TableAlign> = { left: 'start', start: 'start', center: 'center', right: 'end', end: 'end' }
 
+/** The cell styles a copied table carries (`data-cell-styles`), keeping only what a cell can have. */
+function readCellStyles(value: string | undefined): Record<string, TableCellStyle> {
+  const styles: Record<string, TableCellStyle> = {}
+  if (!value) return styles
+  let entries: [string, unknown][] = []
+  try {
+    entries = Object.entries((JSON.parse(value) as object | null) ?? {})
+  } catch {
+    // Not what an editor wrote: the table is pasted plain.
+  }
+  for (const [ref, entry] of entries) {
+    if (!/^[A-Z]+[1-9]\d*$/.test(ref) || !entry || typeof entry !== 'object') continue
+    const { color, background, size, bold } = entry as Record<string, unknown>
+    const style: TableCellStyle = {}
+    if (isColor(color)) style.color = color
+    if (isColor(background)) style.background = background
+    if (size === 'small' || size === 'large') style.size = size
+    if (bold === true) style.bold = true
+    if (Object.keys(style).length) styles[ref] = style
+  }
+  return styles
+}
+
 /**
  * A pasted HTML table (Sheets, Excel, a web page) read as cell text. A single cell is not a table: it is pasted as
  * text, so copying one value from a sheet does not drop a grid into the page.
  */
 function tableFromDOM(table: HTMLElement): TableAttrs | false {
-  const rows: string[][] = []
-  const align: TableAlign[] = []
-  for (const tr of table.querySelectorAll('tr')) {
-    if (tr.closest('table') !== table) continue
-    const row: string[] = []
-    for (const cell of tr.querySelectorAll<HTMLElement>(':scope > td, :scope > th')) {
-      const text = (cell.textContent ?? '').replace(/\u00a0/g, ' ').trim()
-      if (rows.length === 0) align[row.length] = ALIGN_STYLE[cell.style.textAlign || cell.getAttribute('align') || ''] ?? null
-      row.push(text)
-      for (let span = Number(cell.getAttribute('colspan')) || 1; span > 1; span--) row.push('')
-    }
-    if (row.length) rows.push(row)
-  }
+  const cells = tableCells(table)
+  // A table an editor copied holds each cell's raw input, line breaks included.
+  const own = table.dataset.sheet !== undefined
+  const rows = cells.map((row) => row.map((cell) => (own ? (cell?.textContent ?? '').replace(/\u00a0/g, ' ').trim() : cellText(cell))))
+  const align = (cells[0] ?? []).map((cell) => ALIGN_STYLE[cell?.style.textAlign || cell?.getAttribute('align') || ''] ?? null)
   if (!rows.length || (rows.length === 1 && rows[0].length === 1)) return false
   const square = squareRows(rows)
   return {
@@ -136,7 +152,7 @@ function tableFromDOM(table: HTMLElement): TableAttrs | false {
     widths: readTableWidths(table.dataset.columnWidths, square[0].length),
     formulaBar: table.dataset.formulaBar === 'true',
     summary: table.dataset.summary === 'true',
-    styles: {},
+    styles: readCellStyles(table.dataset.cellStyles),
   }
 }
 
@@ -185,7 +201,8 @@ export const schema = new Schema({
         { tag: 'h5', attrs: { level: 3 } },
         { tag: 'h6', attrs: { level: 3 } },
       ],
-      toDOM: (node) => [`h${node.attrs.level}`, 0],
+      // The level is checked: a pasted node's attributes may come from another page, and this one names an element.
+      toDOM: (node) => [node.attrs.level === 3 ? 'h3' : node.attrs.level === 2 ? 'h2' : 'h1', 0],
     },
     item: {
       group: 'block',
@@ -197,13 +214,13 @@ export const schema = new Schema({
           tag: 'li',
           getAttrs: (dom) => {
             const element = dom as HTMLElement
-            const box = element.querySelector(
-              ':scope > input[type=checkbox], :scope > p > input[type=checkbox], :scope > label > input[type=checkbox]',
-            ) as HTMLInputElement | null
+            const box = checkboxOf(element)
             const todo = box || element.hasAttribute('data-checked')
             const kind = todo ? 'todo' : element.parentElement?.tagName === 'OL' ? 'ordered' : 'bullet'
             const checked = box ? box.checked || box.hasAttribute('checked') : element.getAttribute('data-checked') === 'true'
-            return { kind, checked, indent: listDepth(element) }
+            // A list copied from an editor may start at an indent, with no list around it to count.
+            const indent = Math.max(listDepth(element), Math.min(MAX_INDENT, Math.trunc(Number(element.dataset.indent)) || 0))
+            return { kind, checked, indent }
           },
         },
         {
@@ -212,7 +229,7 @@ export const schema = new Schema({
             const element = dom as HTMLElement
             const kind = element.dataset.kind
             if (kind !== 'bullet' && kind !== 'ordered' && kind !== 'todo') return false
-            const indent = Math.max(0, Math.min(MAX_INDENT, Number(element.dataset.indent) || 0))
+            const indent = Math.max(0, Math.min(MAX_INDENT, Math.trunc(Number(element.dataset.indent)) || 0))
             return { kind, indent, checked: element.dataset.checked === 'true' }
           },
         },
@@ -470,7 +487,7 @@ export function formatOf(marks: readonly Mark[], block: PageEditorBlock): PageEd
  * The number each ordered item shows, by block index (0 for every other block). A run counts up per indent and
  * restarts after anything that is not a deeper list item.
  */
-export function listNumbers(doc: ProseNode): number[] {
+export function listNumbers(doc: Pick<ProseNode, 'forEach'>): number[] {
   const numbers: number[] = []
   let counters: number[] = []
   doc.forEach((block) => {
