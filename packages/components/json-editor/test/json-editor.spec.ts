@@ -15,7 +15,9 @@ async function source(page: Page, text: string) {
   const content = page.locator('.cm-content, c2-code-editor textarea')
   await content.click()
   await page.keyboard.press('Control+a')
-  await page.keyboard.insertText(text)
+  // Inserting nothing is an error in Firefox and leaves the selection in WebKit.
+  if (text) await page.keyboard.insertText(text)
+  else await page.keyboard.press('Delete')
   await expect(editor(page)).toHaveJSProperty('text', text)
 }
 
