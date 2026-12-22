@@ -686,7 +686,7 @@ export class Table extends LitElement {
    */
   @property({ converter: rowKeysConverter, reflect: true }) value: string[] = []
 
-  /** The sort, in priority order: `SortModel[]` in the property, `field:asc;other:desc` in the `sort` attribute. */
+  /** The sort, in priority order: `SortModel[]` in the property, `field:asc;other:desc` or a JSON array in the `sort` attribute. */
   @property({ converter: sortModelConverter, attribute: 'sort', reflect: true }) sortModel: SortModel[] = []
 
   /** Lets shift-click add a column to the sort instead of replacing it. */

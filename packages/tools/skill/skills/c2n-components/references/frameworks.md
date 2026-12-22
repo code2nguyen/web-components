@@ -145,9 +145,9 @@ binding on a tag that has not upgraded yet silently falls back to an attribute.
 - **SvelteKit**: register the elements from `init` in `src/hooks.client.ts` (awaited before hydration, never run
   on the server) rather than from a layout script. Set function properties (`renderItem`, `rowPart`,
   `renderCell`) from an attachment (`{@attach (el) => (el.renderItem = render)}`): the server would stringify
-  them into attributes. For an array property whose converter does not parse a string property, pass
-  `browser ? value : (JSON.stringify(value) as never)`; the types refuse the plain string there, because it would break
-  in the browser. See the `close-workbench-sveltekit` example app.
+  them into attributes. Exceptions: `c2-dashboard` `columns`/`rows` (write
+  `320px 1fr`), `c2-highlight`/`c2-text-annotator` `query` (set an array from an attachment) and `c2-json-editor` `value`
+  (`browser ? value : JSON.stringify(value)`). See the `close-workbench-sveltekit` example app.
 - **camelCase properties**: spell the attribute the component declares (`row-key`, not `rowKey`). Except
   `readOnly={locked}`: `readonly="false"` keeps the read-only look.
 - **Numbers**: `precision="0"` and `precision={0}` both store `0`.

@@ -253,7 +253,7 @@ export class VirtualList extends LitElement {
   /** Wraps the matched part of a row's text in `<mark part="highlight">`. */
   @property({ type: Boolean }) highlight = false
 
-  /** The sort: `SortEntry` in the property, `field:asc` in the `sort` attribute. */
+  /** The sort: `SortEntry` in the property, `field:asc` or its JSON in the `sort` attribute. */
   @property({ converter: sortEntryConverter, attribute: 'sort', reflect: true }) sort?: SortEntry
 
   /** `single` selects one row at a time, `multiple` supports ⌘/ctrl-click and shift-click ranges. */

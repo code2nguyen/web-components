@@ -830,7 +830,7 @@ declare module 'svelte/elements' {
           | 'max-points'
           | 'lazy-render'
           | 'area-select'
-        strings: 'domain' | 'thresholds' | 'scaleColors' | 'scalePoles' | 'scaleFilter' | 'data' | 'series' | 'annotations'
+        strings: 'xOrder' | 'yOrder' | 'groupOrder' | 'domain' | 'thresholds' | 'scaleColors' | 'scalePoles' | 'scaleFilter' | 'data' | 'series' | 'annotations'
         numbers: 'revision' | 'maxPoints'
         events:
           | 'cell-hover'
@@ -1793,7 +1793,12 @@ declare module 'svelte/elements' {
     'c2-log-viewer': C2Props<LogViewer, { attributes: 'find-shortcut'; events: 'entry-activate' | 'entry-click' }>
     'c2-markdown': C2Props<
       Markdown,
-      { attributes: 'image-policy' | 'image-origins' | 'heading-offset' | 'heading-anchors'; numbers: 'headingOffset'; events: 'reveal-end' | 'link-click' }
+      {
+        attributes: 'image-policy' | 'image-origins' | 'heading-offset' | 'heading-anchors'
+        strings: 'imageOrigins'
+        numbers: 'headingOffset'
+        events: 'reveal-end' | 'link-click'
+      }
     >
     'c2-marker': C2Props<Marker>
     'c2-marquee': C2Props<Marquee>
@@ -1956,6 +1961,7 @@ declare module 'svelte/elements' {
           | 'page-label-template'
           | 'jump-label-template'
           | 'aria-label'
+        strings: 'pageSizeOptions'
         numbers: 'page' | 'pageSize' | 'totalItems' | 'totalPages' | 'siblingCount' | 'boundaryCount'
         events: 'page-change' | 'page-size-change'
       }
@@ -2238,6 +2244,7 @@ declare module 'svelte/elements' {
           | 'rows'
           | 'columns'
           | 'value'
+          | 'sortModel'
           | 'sortCycle'
           | 'summaryValues'
           | 'expandedDetails'
@@ -2333,6 +2340,7 @@ declare module 'svelte/elements' {
           | 'rows'
           | 'columns'
           | 'value'
+          | 'sortModel'
           | 'sortCycle'
           | 'summaryValues'
           | 'expandedDetails'
@@ -2412,6 +2420,7 @@ declare module 'svelte/elements' {
           | 'rows'
           | 'columns'
           | 'value'
+          | 'sortModel'
           | 'sortCycle'
           | 'summaryValues'
           | 'expandedDetails'
@@ -2482,6 +2491,7 @@ declare module 'svelte/elements' {
           | 'rows'
           | 'columns'
           | 'value'
+          | 'sortModel'
           | 'sortCycle'
           | 'summaryValues'
           | 'expandedDetails'
@@ -2583,6 +2593,7 @@ declare module 'svelte/elements' {
           | 'rows'
           | 'columns'
           | 'value'
+          | 'sortModel'
           | 'sortCycle'
           | 'summaryValues'
           | 'expandedDetails'
@@ -2855,7 +2866,7 @@ declare module 'svelte/elements' {
           | 'block-size'
           | 'empty-message'
           | 'no-results-message'
-        strings: 'items' | 'searchFields' | 'value'
+        strings: 'items' | 'searchFields' | 'sort' | 'value'
         numbers: 'minSearchLength' | 'searchDebounce' | 'itemHeight' | 'overscan' | 'virtualThreshold' | 'loadMoreDistance' | 'blockSize'
         events: 'search-change' | 'load-more' | 'item-click' | 'selection-change' | 'data-state-change'
       }

@@ -582,3 +582,16 @@ test('an error the source sets itself is kept when it answers with nothing', asy
   })
   await expect(list).toHaveJSProperty('error', 'You are offline')
 })
+
+test('sort reads JSON or field:direction, as an attribute or assigned to the property', async ({ page, renderScenario }) => {
+  await renderScenario(list(`sort='{"field":"name","direction":"desc"}'`))
+  await expect(options(page).first()).toContainText('Katherine Johnson')
+  await props(page.locator('c2-virtual-list'), { sort: '{"field":"name","direction":"asc"}' })
+  await expect(options(page).first()).toContainText('Ada Lovelace')
+  await props(page.locator('c2-virtual-list'), { sort: 'name:desc' })
+  await expect(options(page).first()).toContainText('Katherine Johnson')
+  // `sort` is reflected: a field holding `:` must read back as itself.
+  const entry = { field: 'meta:name', direction: 'desc' }
+  await props(page.locator('c2-virtual-list'), { sort: entry })
+  await expect(page.locator('c2-virtual-list')).toHaveAttribute('sort', JSON.stringify(entry))
+})
