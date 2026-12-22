@@ -21,6 +21,7 @@ import {
 } from './pyramid-layout.js'
 import './chart-series.js'
 import type { ChartKindMessage } from './messages.js'
+import { numberFormat } from './chart-format.js'
 
 export interface PyramidChart {
   addEventListener: TypedAddEventListener<PyramidChart, ChartEventMap>
@@ -459,7 +460,7 @@ export class PyramidChart extends EchartsChartBase {
   #labelText(datum: PyramidDatum): string {
     const series = this.resolvedSeries[0]
     const value = series?.format?.(datum.real) ?? this.formatValue(datum.real)
-    const percent = `${new Intl.NumberFormat(this.intlLocale, { maximumFractionDigits: 1 }).format(datum.share * 100)}%`
+    const percent = `${numberFormat(this.intlLocale, { maximumFractionDigits: 1 }).format(datum.share * 100)}%`
     switch (this.labelContent) {
       case 'name':
         return datum.name

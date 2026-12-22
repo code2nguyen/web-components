@@ -49,6 +49,14 @@ export interface ChartXGeometry {
   offsets: (number | null)[]
 }
 
+/** A rectangle in CSS pixels from the top-left of the engine's container. */
+export interface ChartPixelBox {
+  left: number
+  right: number
+  top: number
+  bottom: number
+}
+
 /**
  * One drawing engine, wrapped. Only {@link create} is asynchronous — by the time it resolves the engine
  * module has loaded and the instance exists, so every later call is synchronous and cheap to reason about.
@@ -96,6 +104,24 @@ export interface ChartAdapter<TOptions = unknown, TData = unknown> {
    * against. What annotations are positioned from, so they sit exactly where the engine draws that x.
    */
   xGeometry?(values: readonly number[]): ChartXGeometry | null
+
+  /** Drops the engine's own hover: the pointer is taken for something else, though it is still over the plot. */
+  leave?(): void
+
+  /** Which value axis `valueAt` and `pixelAt` read, on a chart that may have two. */
+  valueAxis?(): string | undefined
+
+  /** Applies an update the engine keeps for its next frame, so that what is read next is of the current rows. */
+  flush?(): void
+
+  /** The axis values at a pixel of the plot, `y` on the left axis, or `null` without a pair of axes. */
+  valueAt?(px: number, py: number): { x: number; y: number } | null
+
+  /** The reverse of {@link valueAt}. */
+  pixelAt?(x: number, y: number): { x: number; y: number } | null
+
+  /** The visible data inside a rectangle of the plot, by their engine indexes: a point by its centre, a bar or a candle by any part of it. */
+  itemsWithin?(box: ChartPixelBox): { index: number; seriesIndex: number }[]
 
   /** Converts a value in a coordinate system (a map's `[lon, lat]`) to a pixel inside the plot. */
   convertToPixel?(finder: Record<string, unknown>, value: number[]): [number, number] | null

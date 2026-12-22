@@ -5,6 +5,7 @@ import { ChartBase } from './chart-base.js'
 import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
 import { createUplotAdapter, type UplotHitMode } from './engines/uplot-adapter.js'
 import type { ChartFrame, ChartSeriesConfig } from './chart-types.js'
+import { dateTimeFormat } from './chart-format.js'
 
 const DAY = 86_400_000
 const YEAR = 365 * DAY
@@ -65,7 +66,7 @@ export abstract class UplotChartBase extends ChartBase {
   /** Upper bound of the y scale. Auto-ranged when unset. */
   @property({ type: Number, attribute: 'y-max' }) yMax?: number
 
-  /** Lets the user drag horizontally to zoom the x scale. */
+  /** Lets the user drag horizontally to zoom the x scale. With `area-select` a drag selects instead. */
   @property({ type: Boolean }) zoom = false
 
   /** The cursor crosshair. */
@@ -136,7 +137,8 @@ export abstract class UplotChartBase extends ChartBase {
       height: Math.max(1, Math.floor(height)),
       // We render our own legend in the light of the shadow DOM; uPlot's is DOM inside the plot.
       legend: { show: false },
-      cursor: this.cursor === 'none' ? { show: false } : { show: true, x: true, y: false, drag: { x: this.zoom, y: false, setScale: this.zoom } },
+      cursor:
+        this.cursor === 'none' ? { show: false } : { show: true, x: true, y: false, drag: { x: this.zoom && !this.areaSelect, y: false, setScale: this.zoom } },
       scales: {
         x: {
           // uPlot's own time scale works in seconds. We keep epoch milliseconds in the frame and format
@@ -191,23 +193,12 @@ export abstract class UplotChartBase extends ChartBase {
     // Rows with a `label-field` name their own ticks, as the ECharts charts' category axes do: a year, a quarter or
     // a region is a name, not a quantity to print as "2,021". uPlot picks its own splits, and on a handful of rows
     // (a bar chart's bands) those land on halves; a tick between two rows has no name, so it stays blank.
-    const labels = this.frame?.labels
-    if (labels) {
-      const index = this.#indexOfX(value)
-      return index < 0 ? '' : (labels[index] ?? '')
-    }
+    const labels = this.labelsByX()
+    if (labels) return labels.get(value) ?? ''
     if (this.xType !== 'time') return this.formatValue(value)
     const span = this.xSpan()
     const options: Intl.DateTimeFormatOptions =
       span > 0 && span < DAY ? { hour: 'numeric', minute: '2-digit' } : span < YEAR ? { month: 'short', day: 'numeric' } : { month: 'short', year: 'numeric' }
-    return new Intl.DateTimeFormat(this.intlLocale, options).format(new Date(value))
-  }
-
-  /** The row whose x value is `value`, or `-1`. Label axes are short, so a scan is cheaper than an index. */
-  #indexOfX(value: number): number {
-    const frame = this.frame
-    if (!frame) return -1
-    for (let index = 0; index < frame.length; index += 1) if (frame.x[index] === value) return index
-    return -1
+    return dateTimeFormat(this.intlLocale, options).format(new Date(value))
   }
 }
