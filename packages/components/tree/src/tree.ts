@@ -134,7 +134,7 @@ export interface Tree {
  * @csspart item-group - With `items`: the container of each generated row's children.
  * @csspart drop-indicator - The line marking where a dragged row will land, in a `reorderable` tree.
  *
- * @event {CustomEvent<TreeSelectionChangeEventDetail>} selection-change - Fired when the user changes the node selection or a selection method updates it. Does not bubble: several components fire `selection-change`, so a listener belongs on the element itself.
+ * @event {CustomEvent<TreeSelectionChangeEventDetail>} selection-change - Fired when the user changes the node selection or a selection method updates it, and when a click or key leaves the only selected row selected. Does not bubble: several components fire `selection-change`, so a listener belongs on the element itself.
  * @event {CustomEvent<TreeExpansionChangeEventDetail>} expansion-change - Fired after a row is expanded or collapsed. Does not bubble.
  * @event {CustomEvent<TreeItemClickEventDetail>} item-click - Fired when a row is clicked, selected or not.
  * @event {CustomEvent<TreeItemExpandEventDetail>} item-expand - Fired when a row expands. Call `preventDefault()` to keep it closed. This is where a consumer authoring in markup appends children for a lazily loaded branch.
@@ -378,12 +378,12 @@ export class Tree extends LitElement {
   /** Selects every enabled row. Only meaningful while several rows may be selected. */
   selectAll(): void {
     if (this.disabled || !this.#multiple) return
-    this.#commitSelection(this.allItems.filter((item) => !item.disabled).map((item) => item.value))
+    this.#replaceSelection(this.allItems.filter((item) => !item.disabled).map((item) => item.value))
   }
 
   /** Clears the selection. */
   clearSelection(): void {
-    if (!this.disabled) this.#commitSelection([])
+    if (!this.disabled) this.#replaceSelection([])
   }
 
   /** Moves focus to a row, expanding its ancestors if needed. */
@@ -623,8 +623,13 @@ export class Tree extends LitElement {
     }
   }
 
+  /** Reports only a selection that differs from the current one. */
+  #replaceSelection(values: string[]) {
+    if (values.length !== this.value.length || values.some((key, i) => key !== this.value[i])) this.#commitSelection(values)
+  }
+
+  /** Always reports: a click on the only selected row leaves the value as it was, and `c2-tree-select` clears it then. */
   #commitSelection(values: string[]) {
-    if (values.length === this.value.length && values.every((key, i) => key === this.value[i])) return
     this.value = values
     this.#syncItems()
     this.dispatchEvent(
@@ -654,7 +659,7 @@ export class Tree extends LitElement {
       if (from !== -1 && to !== -1) {
         const [start, end] = from < to ? [from, to] : [to, from]
         const range = visible.slice(start, end + 1).filter((row) => !row.disabled)
-        this.#commitSelection([...new Set([...this.value, ...range.map((row) => row.value)])])
+        this.#replaceSelection([...new Set([...this.value, ...range.map((row) => row.value)])])
         return
       }
     }
@@ -697,7 +702,7 @@ export class Tree extends LitElement {
       }
     }
 
-    this.#commitSelection(this.allItems.filter((row) => next.has(row.value)).map((row) => row.value))
+    this.#replaceSelection(this.allItems.filter((row) => next.has(row.value)).map((row) => row.value))
   }
 
   #focus(item?: TreeItem) {
