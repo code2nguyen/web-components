@@ -71,16 +71,24 @@
   },
   "dependencies": {
     "@c2n/core": "workspace:*",
-    "lit": "3.3.3",
-    "@types/google.maps": "^3.66.4"
+    "lit": "3.3.3"
   },
   "devDependencies": {
     "@c2n/config": "workspace:*",
     "@c2n/sass": "workspace:*",
+    "@types/google.maps": "^3.66.4",
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plugin-cem": "catalog:"
   },
-  "customElements": "custom-elements.json"
+  "customElements": "custom-elements.json",
+  "peerDependencies": {
+    "@types/google.maps": "^3.66.4"
+  },
+  "peerDependenciesMeta": {
+    "@types/google.maps": {
+      "optional": true
+    }
+  }
 }

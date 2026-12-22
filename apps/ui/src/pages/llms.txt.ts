@@ -92,6 +92,7 @@ Exact component facts (attributes, slots, events, CSS parts, CSS variables) come
 ## Core conventions
 
 - Install the one component package, \`npm install @c2n/components\`, and import only the components you use.
+- Some components also need optional peer dependencies, such as \`shiki\` for \`code-viewer\`, \`marked\` for \`markdown\` and the \`prosemirror-*\` packages for the rich-text editors. Each component page gives its install command, and \`installations\` in \`custom-elements.json\` lists the \`required\`, \`lazy\` and \`types\` peers of every entry.
 - Importing a component's entry registers its custom element, for example \`import '@c2n/components/text-field'\`.
 - Theme components with inheritable CSS variables. Component variables follow \`--c2-<component>__<part>[__<state>]--<property>\`.
 - Prefer public properties for non-string values when using a framework.

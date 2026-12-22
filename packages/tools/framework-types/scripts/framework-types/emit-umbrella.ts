@@ -237,6 +237,10 @@ function emitPackageJson(entries: UmbrellaEntry[], umbrellaDir: string, packageD
       exports[`./${file.replace(/\.js$/, '')}`] = { types: `./dist/${file.replace(/\.js$/, '.d.ts')}`, default: `./dist/${file}` }
     }
   }
+  // A type-only import can load just one family's augmentations, leaving unrelated engines out of strict TS builds.
+  for (const framework of ['react', 'vue']) {
+    exports[`./${framework}/*`] = { types: `./dist/types/*/${framework}.d.ts` }
+  }
   exports['./react'] = { types: './dist/react.d.ts', default: './dist/react.js' }
   exports['./vue'] = { types: './dist/vue.d.ts', default: './dist/vue.js' }
   for (const stylesheet of THEME_STYLESHEETS) exports[`./${stylesheet}`] = `./${stylesheet}`
@@ -249,6 +253,7 @@ function emitPackageJson(entries: UmbrellaEntry[], umbrellaDir: string, packageD
   const bundled = new Set(entries.map((entry) => entry.pkg))
   const dependencies: Record<string, string> = {}
   const pinnedBy: Record<string, string> = {}
+  const peerVersions: Record<string, string> = {}
   const peerDependencies: Record<string, string> = {}
   const peerDependenciesMeta: Record<string, { optional: true }> = {}
   for (const entry of entries) {
@@ -267,6 +272,12 @@ function emitPackageJson(entries: UmbrellaEntry[], umbrellaDir: string, packageD
     // install a dependency's peers on its behalf, so they are surfaced here where the application can see them.
     for (const [peer, range] of Object.entries(manifest.peerDependencies ?? {})) {
       if (bundled.has(peer)) continue
+      if (peerDependencies[peer] && peerDependencies[peer] !== range) {
+        throw new Error(`${entry.pkg} needs ${peer}@${range}, conflicting with ${peerDependencies[peer]}`)
+      }
+      // Build and type-check the packed declarations with the same engines as their owners.
+      const version = manifest.devDependencies?.[peer]
+      if (version) peerVersions[peer] = version
       peerDependencies[peer] = range
       if (manifest.peerDependenciesMeta?.[peer]?.optional) peerDependenciesMeta[peer] = { optional: true }
     }
@@ -275,7 +286,7 @@ function emitPackageJson(entries: UmbrellaEntry[], umbrellaDir: string, packageD
   for (const peer of Object.keys(peerDependencies)) delete dependencies[peer]
 
   // The workspace packages the bundle is built from: devDependencies, so a consumer never installs them.
-  const devDependencies: Record<string, string> = { '@c2n/config': 'workspace:*' }
+  const devDependencies: Record<string, string> = { '@c2n/config': 'workspace:*', ...peerVersions }
   for (const entry of entries) devDependencies[entry.pkg] = 'workspace:*'
   // `dist/react.d.ts` and `dist/vue.d.ts` augment `react`, `vue` and `@vue/runtime-dom`, which resolve from the
   // umbrella's own directory.

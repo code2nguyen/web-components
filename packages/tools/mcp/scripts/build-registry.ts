@@ -21,6 +21,7 @@ import { flowList, introOf, parseFrontmatter, PLACEHOLDER_INTENT } from './front
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { entryPeers, installCommand } from '../src/installation.ts'
 import { publicProperties, scriptApi, type ManifestMember } from '../src/installed.ts'
 import { parseCssVarName } from '../src/lib/css-var-name.ts'
 import { exampleSlug, summarizeExample, themeExampleCss } from './gallery.ts'
@@ -48,6 +49,9 @@ const uiRoot = join(repoRoot, 'apps/ui/src')
 const outFile = join(packageRoot, 'data/registry.json')
 /** `@c2n/components`: every component package in one install, one entry per package (`@c2n/components/table`). */
 const UMBRELLA = '@c2n/components'
+// The published entry graph captures shared chunks and lazy feature imports across package boundaries.
+const installations = JSON.parse(readFileSync(join(repoRoot, 'packages/umbrella/custom-elements.json'), 'utf8')).installations
+if (!installations) throw new Error('Build @c2n/components before generating the MCP registry')
 const umbrellaExports = new Set(
   Object.keys((JSON.parse(readFileSync(join(repoRoot, 'packages/umbrella/package.json'), 'utf8')) as { exports?: Record<string, unknown> }).exports ?? {}),
 )
@@ -339,10 +343,12 @@ for (const dir of packageDirs.sort()) {
         })
       }
       const properties = publicProperties(decl.members)
+      const modulePath = modulePathFor(pkg, mod.path, docs.length > 1)
       elements.push({
         tag: decl.tagName,
         className: decl.name,
-        modulePath: modulePathFor(pkg, mod.path, docs.length > 1),
+        modulePath,
+        ...(umbrellaPackages.has(pkg.name) && { peers: entryPeers.parse(installations[modulePath]) }),
         description: decl.description?.trim() ?? '',
         attributes: (decl.attributes ?? []).map((a) => ({
           name: a.name,
@@ -494,7 +500,7 @@ for (const dir of packageDirs.sort()) {
         usedBy: [],
       },
       install: {
-        npm: umbrellaPackages.has(pkg.name) ? `npm install ${UMBRELLA}` : `npm install ${pkg.name} @c2n/theme`,
+        npm: docElements[0].peers ? installCommand(docElements[0].peers) : `npm install ${pkg.name} @c2n/theme`,
         // A package whose elements are documented one page at a time is also imported one element at a time.
         import: tagPattern || docs.length > 1 || umbrellaPackages.has(pkg.name) ? `import '${docElements[0].modulePath}'` : `import '${pkg.name}'`,
         importClass: `import { ${docElements[0].className} } from '${docElements[0].modulePath}'`,

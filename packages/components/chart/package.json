@@ -236,20 +236,20 @@
   },
   "dependencies": {
     "@c2n/core": "workspace:*",
-    "@types/geojson": "7946.0.16",
-    "@types/topojson-specification": "1.0.5",
-    "@upsetjs/venn.js": "2.0.0",
-    "d3-geo": "3.1.1",
-    "lit": "3.3.3",
-    "topojson-client": "3.1.0"
+    "lit": "3.3.3"
   },
   "devDependencies": {
     "@c2n/config": "workspace:*",
     "@c2n/sass": "workspace:*",
     "@types/d3-geo": "3.1.0",
+    "@types/geojson": "7946.0.16",
     "@types/node": "catalog:",
     "@types/topojson-client": "3.1.5",
+    "@types/topojson-specification": "1.0.5",
+    "@upsetjs/venn.js": "2.0.0",
+    "d3-geo": "3.1.1",
     "echarts": "^6.1.0",
+    "topojson-client": "3.1.0",
     "typescript": "catalog:",
     "uplot": "^1.6.32",
     "us-atlas": "3.0.1",
@@ -259,11 +259,31 @@
   },
   "customElements": "custom-elements.json",
   "peerDependencies": {
+    "@types/geojson": "^7946.0.16",
+    "@types/topojson-specification": "^1.0.5",
+    "@upsetjs/venn.js": "^2.0.0",
+    "d3-geo": "^3.1.1",
     "echarts": "^5.5.0 || ^6.0.0",
+    "topojson-client": "^3.1.0",
     "uplot": "^1.6.31"
   },
   "peerDependenciesMeta": {
+    "@types/geojson": {
+      "optional": true
+    },
+    "@types/topojson-specification": {
+      "optional": true
+    },
+    "@upsetjs/venn.js": {
+      "optional": true
+    },
+    "d3-geo": {
+      "optional": true
+    },
     "echarts": {
+      "optional": true
+    },
+    "topojson-client": {
       "optional": true
     },
     "uplot": {

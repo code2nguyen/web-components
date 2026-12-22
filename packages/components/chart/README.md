@@ -4,8 +4,12 @@ Line, area, bar, sparkline, pie, gauge, scatter, candlestick and overlap (Venn) 
 
 ```bash
 npm install @c2n/components uplot     # line, area, bar, sparkline
-npm install @c2n/components echarts   # pie, gauge, scatter, candlestick, overlap
+npm install @c2n/components echarts   # pie, gauge, scatter, candlestick
+npm install @c2n/components echarts @upsetjs/venn.js   # overlap
+npm install @c2n/components echarts d3-geo topojson-client   # map
 ```
+
+In TypeScript projects, the map chart also needs `npm install -D @types/geojson @types/topojson-specification`.
 
 ```html
 <c2-line-chart
