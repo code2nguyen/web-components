@@ -68,6 +68,18 @@ interface Grouping {
   allKeySet?: Set<string>
 }
 
+/** A group tree without its display list: what a report is made of. */
+type GroupTree = Omit<Grouping, 'items'>
+
+/** The records, columns and groups of one report, taken from the same view. */
+interface Report {
+  tree: GroupTree
+  data: TableExportData
+  columns: TableColumnConfig[]
+  /** The columns were chosen by the caller, so they may differ from those on screen. */
+  subset: boolean
+}
+
 /** One contiguous visible range of remote data rows, or a single group header. */
 interface RemoteSegment {
   line: number
@@ -132,6 +144,11 @@ function itemAt(grouping: Grouping | undefined, line: number): DisplayItem | und
 function completeRemoteKeys(nodes: GroupNode[]): string[] | undefined {
   if (nodes.some((node) => !node.remoteKeys)) return undefined
   return nodes.flatMap((node) => node.remoteKeys!)
+}
+
+/** What a render function returned, when it is text a file can hold. */
+function plainText(content: unknown): string | undefined {
+  return typeof content === 'string' || typeof content === 'number' ? String(content) : undefined
 }
 
 /** Group keys are `field=value` pairs joined by `/`, so those characters (and `;`, the list separator) are escaped. */
@@ -306,13 +323,25 @@ export class GroupTable extends Table {
     return column ? this.formatValue(column, node.value) : String(node.value)
   }
 
-  #subtotalLabel(node: GroupNode) {
-    const template = this.subtotalLabel || this.msg.t('subtotal')
-    return template.replace(/\{(value|count)\}/g, (_, key) => (key === 'value' ? this.#groupValue(node) : String(node.remote?.count ?? node.rowIndices.length)))
+  /** What `renderGroup` returned, else the formatted value. */
+  #groupLabel(node: GroupNode, grouping: GroupTree): unknown {
+    return this.renderGroup ? this.renderGroup(this.#groupContext(node, grouping)) : this.#groupValue(node)
+  }
+
+  /** The label as text, for exports: a `renderGroup` that returns a template leaves the formatted value. */
+  #groupText(node: GroupNode, grouping: GroupTree): string {
+    return plainText(this.#groupLabel(node, grouping)) ?? this.#groupValue(node)
+  }
+
+  #subtotalLabel(node: GroupNode, label: unknown): unknown[] {
+    const count = String(node.remote?.count ?? node.rowIndices.length)
+    return (this.subtotalLabel || this.msg.t('subtotal'))
+      .split(/(\{(?:value|count)\})/)
+      .map((part) => (part === '{value}' ? label : part === '{count}' ? count : part))
   }
 
   #renderGroupLabel(node: GroupNode, grouping: Grouping, echo: boolean) {
-    const label = this.renderGroup ? this.renderGroup(this.#groupContext(node, grouping)) : this.#groupValue(node)
+    const label = this.#groupLabel(node, grouping)
     const count = node.remote?.count ?? node.rowIndices.length
     const content = html`<span class="group-label" part="group-label">${label}</span> <span class="group-count" part="group-count">${count}</span>`
     // Two slots of one name would split the slotted label between the row and its stuck copy; the copy shows the fallback.
@@ -410,7 +439,7 @@ export class GroupTable extends Table {
             style=${style}
             @click=${() => this.focusLine(line, columnIndex)}
           >
-            ${subtotal ? this.#subtotalLabel(node) : html`${toggle} ${this.#renderGroupLabel(node, grouping, echo)}`}
+            ${subtotal ? this.#subtotalLabel(node, this.#groupLabel(node, grouping)) : html`${toggle} ${this.#renderGroupLabel(node, grouping, echo)}`}
           </div>`
         }
         const value = values.get(columnKey(column))
@@ -516,7 +545,7 @@ export class GroupTable extends Table {
     return super.viewExpansionChanged(changed) || changed.has('expandedGroups') || changed.has('groupsCollapsed')
   }
 
-  #buildRemoteTree(result: TableRemoteGroupsResult, levels: TableGroupBy[]): Omit<Grouping, 'items'> {
+  #buildRemoteTree(result: TableRemoteGroupsResult, levels: TableGroupBy[]): GroupTree {
     const nodes = new Map<string, GroupNode>()
     const build = (groups: TableRemoteGroup[], level: number, parent?: GroupNode): GroupNode[] =>
       groups.map((remote) => {
@@ -532,7 +561,7 @@ export class GroupTable extends Table {
     return { levels, source: [], roots, nodes, allKeys, allKeySet: allKeys ? new Set(allKeys) : undefined }
   }
 
-  #buildGroupTree(source: TableRow[], levels: TableGroupBy[]): Omit<Grouping, 'items'> {
+  #buildGroupTree(source: TableRow[], levels: TableGroupBy[]): GroupTree {
     const nodes = new Map<string, GroupNode>()
     const build = (indices: number[], level: number, parent: GroupNode | undefined): GroupNode[] => {
       const spec = levels[level]
@@ -614,7 +643,7 @@ export class GroupTable extends Table {
     )
   }
 
-  #groupRows(node: GroupNode, grouping: Grouping): TableRow[] {
+  #groupRows(node: GroupNode, grouping: GroupTree): TableRow[] {
     if (node.remote) {
       const entries: { index: number; row: TableRow }[] = []
       const { start, count } = node.remote
@@ -627,7 +656,7 @@ export class GroupTable extends Table {
     return node.rows
   }
 
-  #groupKeys(node: GroupNode, grouping: Grouping): string[] {
+  #groupKeys(node: GroupNode, grouping: GroupTree): string[] {
     if (node.remote) return !this.isRowSelectable && (this.rowKey || this.getRowKey) ? (node.remoteKeys ?? []) : []
     if (!node.keys || node.keys.predicate !== this.isRowSelectable) {
       const keys = node.rowIndices.flatMap((index) => {
@@ -639,7 +668,7 @@ export class GroupTable extends Table {
     return node.keys.keys
   }
 
-  #groupContext(node: GroupNode, grouping: Grouping): TableGroupContext {
+  #groupContext(node: GroupNode, grouping: GroupTree): TableGroupContext {
     const rows = this.#groupRows(node, grouping)
     const count = node.remote?.count ?? node.rowIndices.length
     return {
@@ -657,13 +686,18 @@ export class GroupTable extends Table {
   }
 
   /** The column aggregates of a group's rows, keyed by column id; the same `summary` the totals row uses. */
-  #groupSummary(node: GroupNode, grouping: Grouping): Map<string, unknown> {
+  #groupSummary(node: GroupNode, grouping: GroupTree): Map<string, unknown> {
     if (node.remote) return new Map(Object.entries(node.remote.summary))
     const columns = this.resolvedColumns
     const inputs = [this.columnElements, this.columns, ...columns.map(columnKey), ...columns.map((column) => column.summary)]
     const cached = node.summary
     if (cached && cached.inputs.length === inputs.length && cached.inputs.every((input, index) => input === inputs[index])) return cached.values
-    const rows = this.#groupRows(node, grouping)
+    const values = this.#aggregateRows(this.#groupRows(node, grouping), columns)
+    node.summary = { inputs, values }
+    return values
+  }
+
+  #aggregateRows(rows: TableRow[], columns: TableColumnConfig[]): Map<string, unknown> {
     const values = new Map<string, unknown>()
     for (const column of columns) {
       if (typeof column.summary === 'function') values.set(columnKey(column), column.summary({ column, rows }))
@@ -676,7 +710,6 @@ export class GroupTable extends Table {
           ),
         )
     }
-    node.summary = { inputs, values }
     return values
   }
 
@@ -986,60 +1019,105 @@ export class GroupTable extends Table {
 
   /** The filtered export includes every group, even when collapsed. Page and selection exports remain record-only. */
   override async getExportData(options: TableExportOptions = {}): Promise<TableExportData> {
+    await this.#viewApplied()
+    if (this.groupDisplay !== 'report' || (options.scope ?? 'filtered') !== 'filtered') return super.getExportData(options)
+    const tree = this.#reportTree()
+    if (!tree) {
+      if (this.#remoteGrouping) throw new Error(this.error || this.msg.t('remoteGroupLoading'))
+      return super.getExportData(options)
+    }
+    const report = await this.#loadReport(tree, options)
+    const sections = this.#reportSections(report, options.formatted ? 'formatted' : 'raw')
+    return { columns: report.data.columns, rows: sections.flat().map((line) => line.cells) }
+  }
+
+  async #viewApplied() {
     if (this.isConnected)
       while (!(await this.updateComplete)) {
         /* Wait for the applied view. */
       }
-    const grouping = this.groupDisplay === 'report' && (options.scope ?? 'filtered') === 'filtered' ? this.#grouping() : undefined
-    if (this.groupDisplay === 'report' && this.#remoteGrouping && !grouping && (options.scope ?? 'filtered') === 'filtered')
-      throw new Error(this.error || this.msg.t('remoteGroupLoading'))
-    const data = await super.getExportData(options)
-    if (!grouping) return data
-    const sections = this.#reportSections(grouping, data, Boolean(options.formatted))
-    return { columns: data.columns, rows: sections.flat().map((line) => line.cells) }
   }
 
-  #reportSections(grouping: Grouping, data: TableExportData, formatted: boolean) {
-    if (grouping !== this.#grouping() || data.rows.length !== (this.#remoteResult?.total ?? grouping.source.length))
-      throw new Error(this.msg.t('remoteGroupRowsMismatch'))
+  /** The groups of the current records. An animated update still draws the rows it removes, which a report leaves out. */
+  #reportTree(): GroupTree | undefined {
+    const grouping = this.#grouping()
+    return !grouping || this.dataSource || grouping.source === this.sortedRows ? grouping : this.#buildGroupTree(this.sortedRows, grouping.levels)
+  }
+
+  /** Fetches the records of `tree`. The view may change meanwhile, so the columns are read first. */
+  async #loadReport(tree: GroupTree, options: TableExportOptions): Promise<Report> {
     const all = this.allColumns()
-    const columns = data.columns.map(({ id }) => all.find((column) => columnKey(column) === id)!)
-    const labelColumn = hierarchyColumn(columns)
+    const columns = options.columns ? options.columns.flatMap((id) => all.find((column) => columnKey(column) === id) ?? []) : this.resolvedColumns
+    const remote = this.#remoteResult
+    const data = await super.getExportData(options)
+    // Opening a group or hiding a column leaves the records alone; other metadata or other rows do not.
+    if (remote ? remote !== this.#remoteResult || data.rows.length !== remote.total : tree.source !== this.sortedRows)
+      throw new Error(this.msg.t('remoteGroupRowsMismatch'))
+    return { tree, data, columns, subset: Boolean(options.columns) }
+  }
+
+  /** `print` cells may hold templates; the others hold values or text for a file. */
+  #reportSections({ tree, data, columns, subset }: Report, mode: 'raw' | 'formatted' | 'print') {
+    const print = mode === 'print'
+    // A chosen set of columns may leave out the one that carries the labels: another takes them, but never over a figure.
+    const treeColumn = hierarchyColumn(subset ? this.resolvedColumns : columns)
+    const labelColumn = columns.find((column) => treeColumn && columnKey(column) === columnKey(treeColumn)) ?? columns.find((column) => !column.summary)
     type Line = { kind: 'caption' | 'detail' | 'subtotal' | 'total'; cells: unknown[] }
-    const totals = (values: Map<string, unknown>, node?: GroupNode) =>
-      columns.map((column) => {
-        const key = columnKey(column)
-        const value = values.get(key)
-        if (node && column === labelColumn) return this.#subtotalLabel(node)
-        if (value == null || value === '') return node ? '' : (column.summaryLabel ?? '')
-        if (!formatted) return value
-        const explicit = !node && Object.prototype.hasOwnProperty.call(this.effectiveSummaryValues ?? {}, key)
-        return Array.isArray(value) ? value.map((entry) => this.formatValue(column, entry)).join(', ') : this.formatAggregate(column, value, explicit)
-      })
-    const sections = grouping.roots.map((root) => {
+    const figure = (column: TableColumnConfig, value: unknown, explicit = false): unknown => {
+      if (value === null || value === undefined || value === '') return ''
+      if (value instanceof Map && !print)
+        return this.tallyEntries(column, value)
+          .map(([entry, count]) => `${mode === 'raw' ? String(entry) : this.formatValue(column, entry)}: ${count}`)
+          .join(', ')
+      if (mode === 'raw') return value
+      return Array.isArray(value) ? value.map((entry) => this.formatValue(column, entry)).join(', ') : this.formatAggregate(column, value, explicit)
+    }
+    const sections = tree.roots.map((root) => {
       const lines: Line[] = []
       const visit = (node: GroupNode) => {
-        lines.push({ kind: 'caption', cells: columns.map((_, i) => (i === 0 ? this.#groupValue(node) : '')) })
+        const label = print ? this.#groupLabel(node, tree) : this.#groupText(node, tree)
+        lines.push({ kind: 'caption', cells: columns.map((_, index) => (index === 0 ? label : '')) })
         if (node.children.length) node.children.forEach(visit)
         else if (node.remote) {
           const { start, count } = node.remote
           for (let index = start; index < start + count; index++) lines.push({ kind: 'detail', cells: data.rows[index] })
         } else for (const index of node.rowIndices) lines.push({ kind: 'detail', cells: data.rows[index] })
-        lines.push({ kind: 'subtotal', cells: totals(this.#groupSummary(node, grouping), node) })
+        const values = subset && !node.remote ? this.#aggregateRows(this.#groupRows(node, tree), columns) : this.#groupSummary(node, tree)
+        const subtotal = this.#subtotalLabel(node, label)
+        lines.push({
+          kind: 'subtotal',
+          cells: columns.map((column) => (column === labelColumn ? (print ? subtotal : subtotal.join('')) : figure(column, values.get(columnKey(column))))),
+        })
       }
       visit(root)
       return lines
     })
-    if (this.summaryScope !== 'page' && this.hasSummary(columns)) sections.push([{ kind: 'total', cells: totals(this.summaryData(columns).values) }])
+    if (this.summaryScope !== 'page' && this.hasSummary(columns)) {
+      const { rows, values } = this.dataSource ? this.summaryData(columns) : { rows: tree.source, values: this.#aggregateRows(tree.source, columns) }
+      const explicit = this.effectiveSummaryValues ?? {}
+      const cells = columns.map((column) => {
+        const key = columnKey(column)
+        const given = Object.prototype.hasOwnProperty.call(explicit, key)
+        const value = given ? explicit[key] : values.get(key)
+        if (column.renderSummary && mode !== 'raw') {
+          const content = column.renderSummary({ column, rows, value })
+          const text = print ? content : plainText(content)
+          if (text !== undefined) return text
+        }
+        const content = figure(column, value, given)
+        return content === '' ? (column.summaryLabel ?? '') : content
+      })
+      sections.push([{ kind: 'total', cells }])
+    }
     return sections
   }
 
   #printContainer?: HTMLDivElement
   #internals?: ElementInternals
 
-  #showPrintTable(grouping: Grouping, data: TableExportData) {
-    const sections = this.#reportSections(grouping, data, true)
-    const columns = this.resolvedColumns
+  #showPrintTable(report: Report) {
+    const { data, columns } = report
+    const sections = this.#reportSections(report, 'print')
     const cells = columns.map((column, index) => ({ column, index, span: 1 }))
     const summary = this.summaryCells(columns)
     const container = this.ownerDocument.createElement('div')
@@ -1087,10 +1165,11 @@ export class GroupTable extends Table {
   // Native beforeprint cannot await a data source. Local rows are already available synchronously.
   #beforePrint = () => {
     if (this.#printContainer || this.groupDisplay !== 'report' || this.dataSource) return
-    const grouping = this.#grouping()
-    if (!grouping) return
+    const tree = this.#reportTree()
+    if (!tree) return
     const columns = this.resolvedColumns
-    this.#showPrintTable(grouping, this.exportRecords(grouping.source, columns, this.exportHeaders(columns), { formatted: true }))
+    const data = this.exportRecords(tree.source, columns, this.exportHeaders(columns), { formatted: true })
+    this.#showPrintTable({ tree, data, columns, subset: false })
   }
 
   #clearPrint = () => {
@@ -1101,12 +1180,12 @@ export class GroupTable extends Table {
 
   /** Print all filtered records with repeating column headers. Remote reports need dataSource.exportRows for unloaded records. */
   async printReport(): Promise<void> {
-    await this.updateComplete
-    const grouping = this.#grouping()
-    if (this.groupDisplay !== 'report' || !grouping || !this.isConnected) throw new Error('A connected report with loaded group metadata is required.')
-    const data = await super.getExportData({ formatted: true })
+    await this.#viewApplied()
+    const tree = this.groupDisplay === 'report' && this.isConnected ? this.#reportTree() : undefined
+    if (!tree) throw new Error('A connected report with loaded group metadata is required.')
+    const report = await this.#loadReport(tree, { formatted: true })
     if (!this.isConnected) return
-    this.#showPrintTable(grouping, data)
+    this.#showPrintTable(report)
     this.ownerDocument.defaultView?.print()
   }
 

@@ -4031,17 +4031,21 @@ export class Table extends LitElement {
     return this.focusedCell.row === rowIndex && this.focusedCell.column === columnIndex ? 0 : -1
   }
 
+  /** A tally's values with their counts, in the order of the column's `options`. */
+  protected tallyEntries(column: TableColumnConfig, value: Map<unknown, unknown>): [unknown, unknown][] {
+    const order = (column.options ?? []).map((option) => String(typeof option === 'object' ? option.value : option))
+    const rank = (entry: unknown) => order.indexOf(String(entry)) + 1 || order.length + 1
+    return [...value].sort(([a], [b]) => rank(a) - rank(b))
+  }
+
   /**
    * A summary or group value as its cell shows it. A count is a number of rows, not an amount: a currency or date
    * column must not format it as one. A tally lists each value with its count, as a status where the column has them.
    */
   protected formatAggregate(column: TableColumnConfig, value: unknown, explicit: boolean): unknown {
     if (value instanceof Map) {
-      const order = (column.options ?? []).map((option) => String(typeof option === 'object' ? option.value : option))
-      const rank = (entry: unknown) => order.indexOf(String(entry)) + 1 || order.length + 1
-      const entries = [...value].sort(([a], [b]) => rank(a) - rank(b))
       return html`<span class="tally"
-        >${entries.map(
+        >${this.tallyEntries(column, value).map(
           ([entry, count]) =>
             html`<span class="tally-entry"
               >${column.format === 'status' ? this.#renderStatus(column, entry) : this.formatValue(column, entry)}

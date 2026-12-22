@@ -132,6 +132,12 @@ The default filtered `getExportData()`, `toCSV()` and `toTSV()` include captions
 even for collapsed groups. Page and selection exports contain records only. A page-scoped summary is omitted
 from full reports. Use the default `summary-scope="all"` for a grand total.
 
+Captions and subtotal labels use what `renderGroup` returns, and a printed grand total uses `renderSummary`. Exported
+text uses them only when they return a string or a number, and `renderSummary` only with `formatted: true`. Content in
+a `group:<key>` slot is shown in the grid only. A `tally` exports as text, such as `Paid: 2, Due: 1`. With
+`columns`, subtotals are calculated for the columns you list, hidden ones included; when the label column is not
+listed, the first listed column without a `summary` carries the labels.
+
 Local reports respond to the browser's print command. They print all filtered records across pages with repeating
 column headers. For remote reports, wait for group metadata and call `await table.printReport()` from a print action.
 Provide `dataSource.exportRows` for unloaded rows in the same order as `getRows`, and return the grand total in
