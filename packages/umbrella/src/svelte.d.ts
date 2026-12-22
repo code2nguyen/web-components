@@ -125,6 +125,7 @@ import type { FloatButton } from '@c2n/float-button'
 import type { FloatButtonAction } from '@c2n/float-button/float-button-action.js'
 import type { FloatingPanel } from '@c2n/floating-panel'
 import type { Flow } from '@c2n/flow'
+import type { FlowPlayer } from '@c2n/flow-player'
 import type { Form } from '@c2n/form'
 import type { FormList } from '@c2n/form/form-list.js'
 import type { FormField } from '@c2n/form-field'
@@ -1473,9 +1474,11 @@ declare module 'svelte/elements' {
           | 'no-context-menu'
           | 'open-delay'
           | 'close-delay'
-        strings: 'nodes' | 'edges'
-        numbers: 'fitMinZoom' | 'rowLimit' | 'openDelay' | 'closeDelay'
+          | 'playback-rate'
+        strings: 'nodes' | 'edges' | 'recording'
+        numbers: 'fitMinZoom' | 'rowLimit' | 'openDelay' | 'closeDelay' | 'playbackRate'
         events:
+          | 'playback-change'
           | 'layout-change'
           | 'selection-change'
           | 'node-click'
@@ -1492,6 +1495,7 @@ declare module 'svelte/elements' {
           | 'message-click'
       }
     >
+    'c2-flow-player': C2Props<FlowPlayer>
     'c2-form': C2Props<
       Form,
       { attributes: 'validate-on' | 'error-summary' | 'warn-unsaved'; strings: 'errors'; events: 'valid-submit' | 'invalid-submit' | 'dirty-change' }
