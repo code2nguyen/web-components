@@ -7,10 +7,13 @@ const scriptDirectory = dirname(fileURLToPath(import.meta.url))
 const repositoryRoot = resolve(scriptDirectory, '..')
 const packageRoots = ['packages/components']
 const componentPackagePattern = /^(packages\/components)\/([^/]+)(?:\/|$)/
-const explicitTestPattern = /^(?:(packages\/components)\/[^/]+|packages\/umbrella)\/test(?:\/|$)/
+const explicitTestPattern = /^(?:(packages\/components)\/[^/]+|packages\/umbrella|packages\/data)\/test(?:\/|$)/
 // `@c2n/components` loads every component at once, so a change to any of them (a tag defined twice, a module that
 // throws while it is evaluated) can break its barrel without breaking the component's own suite.
 const umbrellaTestDirectory = 'packages/umbrella/test'
+// `@c2n/data` is no component: its suite runs when it changes, or when a core module it loads does.
+const dataPackage = 'packages/data'
+const dataTestDirectory = `${dataPackage}/test`
 const umbrellaImpactPattern = /^(?:packages\/components|packages\/umbrella)\//
 
 // Inputs every suite reads (the test harness, the Playwright and Vite setup, the Sass and TypeScript toolchain):
@@ -51,7 +54,7 @@ export function findComponentTestDirectories(root = repositoryRoot) {
         .filter((entry) => entry.isDirectory() && existsSync(resolve(absoluteRoot, entry.name, 'test')))
         .map((entry) => `${packageRoot}/${entry.name}/test`)
     })
-    .concat(existsSync(resolve(root, umbrellaTestDirectory)) ? [umbrellaTestDirectory] : [])
+    .concat([umbrellaTestDirectory, dataTestDirectory].filter((directory) => existsSync(resolve(root, directory))))
     .sort()
 }
 
@@ -77,7 +80,7 @@ function packageName(directory) {
 /**
  * What each package imports, for selecting the suites a change reaches:
  * - `packages`: every component, open and icon package with its npm name and the `@c2n/*` specifiers its sources,
- *   tests and harness use (generated `.d.ts` files left out);
+ *   tests and harness use (generated `.d.ts` files left out), and `@c2n/data`;
  * - `iconPackages`: icon directory → npm name;
  * - `coreImports`: each `packages/core/src` file → the core files it imports.
  */
@@ -98,6 +101,14 @@ export function buildImportGraph(root = repositoryRoot) {
       packages.push({ directory: `${packageRoot}/${entry.name}`, name, specifiers: [...specifiers] })
       if (packageRoot === 'packages/icons') iconPackages[entry.name] = name
     }
+  }
+  const dataDirectory = resolve(root, dataPackage)
+  if (existsSync(dataDirectory)) {
+    const specifiers = new Set()
+    walk(dataDirectory, (file) => {
+      for (const match of readFileSync(file, 'utf8').matchAll(specifierPattern)) specifiers.add(`@c2n/${match[1]}${match[2]}`)
+    })
+    packages.push({ directory: dataPackage, name: packageName(dataDirectory), specifiers: [...specifiers] })
   }
   const coreImports = {}
   const coreRoot = resolve(root, 'packages/core/src')
@@ -245,6 +256,7 @@ export function selectComponentTestDirectories(changedFiles, availableDirectorie
   for (const changedFile of changedFiles) {
     const path = normalizePath(changedFile)
     if (umbrellaImpactPattern.test(path) && available.has(umbrellaTestDirectory)) selected.add(umbrellaTestDirectory)
+    if (path.startsWith(`${dataPackage}/`) && available.has(dataTestDirectory)) selected.add(dataTestDirectory)
     const component = path.match(componentPackagePattern)
     if (component) {
       reached.add(`${component[1]}/${component[2]}`)

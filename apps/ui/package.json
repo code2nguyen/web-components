@@ -6,8 +6,8 @@
   "scripts": {
     "sync:examples": "node scripts/sync-examples.mjs",
     "docs:markdown": "pnpm --filter @c2n/mcp run build:registry",
-    "prestart": "pnpm --dir ../.. exec turbo run build --filter=@c2n/components --filter=./apps/examples/* && pnpm run docs:markdown && pnpm run sync:examples",
-    "predev": "pnpm --dir ../.. exec turbo run build --filter=@c2n/components && pnpm run docs:markdown && pnpm run sync:examples",
+    "prestart": "pnpm --dir ../.. exec turbo run build --filter=@c2n/components --filter=@c2n/data --filter=./apps/examples/* && pnpm run docs:markdown && pnpm run sync:examples",
+    "predev": "pnpm --dir ../.. exec turbo run build --filter=@c2n/components --filter=@c2n/data && pnpm run docs:markdown && pnpm run sync:examples",
     "dev": "astro dev",
     "start": "astro dev",
     "prebuild": "pnpm run docs:markdown && pnpm run sync:examples",
@@ -76,6 +76,7 @@
     "@c2n/core": "workspace:*",
     "@c2n/countdown": "workspace:*",
     "@c2n/dashboard": "workspace:*",
+    "@c2n/data": "workspace:*",
     "@c2n/date-input": "workspace:*",
     "@c2n/date-selector": "workspace:*",
     "@c2n/date-strip": "workspace:*",

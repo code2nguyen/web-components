@@ -3,6 +3,7 @@ packages:
   - packages/components/*
   - packages/icons/*
   - packages/core
+  - packages/data
   - packages/umbrella
   - packages/tools/*
   - apps/ui

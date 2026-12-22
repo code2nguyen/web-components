@@ -5,6 +5,7 @@
     "moduleResolution": "bundler",
     "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "experimentalDecorators": true,
     "useDefineForClassFields": false,
@@ -18,7 +19,7 @@
       "@c2n/form-field": ["../packages/components/form-field/src/form-field.ts"]
     }
   },
-  "include": ["../playwright.config.ts", "./**/*.ts", "../packages/components/*/test/**/*.ts"],
+  "include": ["../playwright.config.ts", "./**/*.ts", "../packages/components/*/test/**/*.ts", "../packages/data/test/**/*.ts"],
   // Server-only test code, run in Node through Vite's SSR loader: @lit-labs/ssr's declarations add a global
   // `Array.flat(depth: number): Array<T>` overload that would leak into every browser test of this program.
   // Every package's `test/hydration-server.ts` is that kind of file.

@@ -1,6 +1,6 @@
 # Application integration: data, auth and usage events
 
-Plan written on 2026-12-22. Status: proposed, nothing built yet.
+Plan agreed on 2026-12-22. Status: phase 1 (the file connector) is built, in `packages/data`. The other phases are not started.
 
 c2n has the interface of a business application but nothing that connects it to one. The components accept remote data
 (`dataSource`), server errors (`c2-form`) and session state (`SessionTimeout`), and no example app calls a real API.
@@ -37,12 +37,10 @@ The file connector comes first because it needs no server, so it can be shown li
 A public, framework-independent package of plain functions, with subpath exports only, like `@c2n/core`. An app that
 reads CSV never downloads the Excel parser.
 
-| Export              | Purpose                                                      |
-| ------------------- | ------------------------------------------------------------ |
-| `@c2n/data/file.js` | `readDataFile()`: detects the format, loads the right parser |
-| `@c2n/data/csv.js`  | CSV and TSV only                                             |
-| `@c2n/data/xlsx.js` | Excel only                                                   |
-| `@c2n/data/rest.js` | `restTableSource()`, `restListSource()`                      |
+| Export              | Purpose                                          |
+| ------------------- | ------------------------------------------------ |
+| `@c2n/data/file.js` | `readDataFile()`: CSV, TSV and Excel. Built      |
+| `@c2n/data/rest.js` | `restTableSource()`, `restListSource()`. Phase 2 |
 
 The component packages are private, so `@c2n/data` cannot depend on `@c2n/table` for its types. It declares the request
 and result shapes structurally, using `@c2n/core/filter-model.js`, and a type test asserts that they stay assignable to
@@ -62,37 +60,8 @@ upload.addEventListener('files-selected', async ({ detail }) => {
 })
 ```
 
-```ts
-interface ReadDataFileOptions {
-  /** Default: from the file's content, then its extension. */
-  format?: 'csv' | 'tsv' | 'xlsx'
-  /** Sheet name or zero-based index. Default: the first sheet. */
-  sheet?: string | number
-  /** Zero-based row holding the headers, or `false` when the file has none. Default: 0. */
-  headerRow?: number | false
-  /** CSV only. Default: detected. */
-  delimiter?: string
-  /** CSV only. Default: byte-order mark, then UTF-8. */
-  encoding?: string
-  /** Type per column, by key. Overrides what is inferred. */
-  types?: Record<string, 'text' | 'number' | 'boolean' | 'date' | 'datetime'>
-  limits?: { bytes?: number; rows?: number; columns?: number }
-  signal?: AbortSignal
-}
-
-interface DataFile {
-  name: string
-  format: 'csv' | 'tsv' | 'xlsx'
-  /** Every sheet of a workbook, so the app can offer a choice. Empty for CSV. */
-  sheets: string[]
-  sheet?: string
-  /** Usable as `c2-table` columns. Keys are unique, even when headers repeat or are blank. */
-  columns: DataFileColumn[]
-  rows: Record<string, unknown>[]
-  /** Problems that did not stop the read: a ragged row, a renamed duplicate header. */
-  warnings: DataFileWarning[]
-}
-```
+The options and the result are documented in the [types](../../packages/data/src/types.ts), the behaviour in the
+[README](../../packages/data/README.md).
 
 **Two uses, one read:**
 
@@ -111,36 +80,36 @@ interface DataFile {
   formats dates in the viewer's time zone, so without it `2023-03-15` shows as 14 March in New York.
 - **Never run a file's content.** Formulas are not evaluated; the value Excel saved is used. Cell text is data and is
   never inserted as HTML. Headers such as `__proto__` cannot become object keys.
-- **Limit before parsing.** Defaults to settle in phase 1: 20 MB, 100,000 rows, 500 columns. An `.xlsx` is a zip, so
+- **Limit before parsing.** Defaults: 20 MB, 100,000 rows, 500 columns, 5 million cells. An `.xlsx` is a zip, so
   its unpacked size is checked too: a small file can expand to gigabytes. Exceeding a limit is an error, never a
   silently shortened dataset.
 - **Fail with a code.** `DataFileError.code` is `unsupported-format`, `encrypted`, `too-large`, `malformed`,
-  `sheet-not-found` or `aborted`. The app writes the message.
+  or `sheet-not-found`. The app writes the message.
+  An aborted read rejects with the signal's own reason, like `fetch`.
 
 **Not supported:** legacy `.xls`, `.xlsb`, macros, styles, charts, images and writing `.xlsx`. An `.xls` file gets
 `unsupported-format`, so the app can ask for a `.xlsx` or CSV copy.
 
-**CSV parser.** `c2-import-mapper` already has `parseCsv` and `detectDelimiter`. Move them to `@c2n/core/csv.js` and
-re-export them from the import mapper, whose public API does not change.
+**CSV parser.** `parseCsv` and `detectDelimiter` moved from `c2-import-mapper` to `@c2n/core/csv.js`. The import mapper
+re-exports them, so its public API did not change.
 
-**Excel parser.** Proposed: [`read-excel-file`](https://www.npmjs.com/package/read-excel-file), loaded on demand.
+**Excel parser.** Chosen: [`read-excel-file`](https://www.npmjs.com/package/read-excel-file), loaded on demand.
 
 | Candidate         | Finding (npm, 2026-12-22)                                                                                                                                | Decision |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `read-excel-file` | MIT, maintained, read-only. 19 KB gzipped without its worker, 22 KB with it                                                                              | Proposed |
+| `read-excel-file` | MIT, maintained, read-only. 19 KB gzipped without its worker, 22 KB with it                                                                              | Chosen   |
 | `xlsx` (SheetJS)  | npm still has 0.18.5, which has known prototype pollution and denial-of-service advisories. Fixed versions are published only on the vendor's own server | Reject   |
 | `exceljs`         | Last published in December 2024, 9 direct dependencies, reads and writes                                                                                 | Reject   |
 
-Tried on version 9.3.32 in Node with handmade workbooks:
+Checked with files from openpyxl, XlsxWriter and LibreOffice (both Excel date systems, Zip64, formulas, errors, a
+password-protected file); not yet with files saved by Excel, Google Sheets or Numbers themselves.
 
-- Leading zeros, booleans, saved formula results and both Excel date systems (1900 and 1904) read correctly.
-- 50,000 rows of 10 columns took 1.1 s, so parsing must leave the main thread.
-- An error cell (`#DIV/0!`) reads as empty, with no way to tell. Document it.
-- Its browser build starts a worker from a `blob:` URL, which a strict Content Security Policy blocks. Use its
-  single-thread build inside a module worker of our own, with a main-thread fallback.
-
-Still to check in phase 1: files saved by Excel, Google Sheets, LibreOffice and Numbers, encrypted files, and how to
-apply the unpacked-size limit before this parser expands the file.
+- 100,000 rows of 10 columns take about 4 s, so files over 256 KB are parsed in a worker, with the page as a fallback.
+- The parser's own worker starts from a `blob:` URL, which a strict Content Security Policy blocks. The package uses the
+  single-thread build inside its own module worker.
+- The parser fills every gap between cells, so a tiny file with one cell at `XFD1048576` would exhaust memory. The
+  package follows the cell addresses first and refuses such a file.
+- Its releases are frequent and move internal files, so the version is pinned and only its public API is used.
 
 ### REST connector
 
@@ -231,8 +200,7 @@ Session replay, heatmaps and dashboards are out of scope: existing products do t
 Each new public package needs its first version published by hand, then a trusted publisher on npm: see
 [release and changelog](../agents/release-and-changelog.md).
 
-## Decisions needed
+## Decisions
 
-1. **Package name.** Proposed: `@c2n/data`.
-2. **Excel dependency.** Proposed: `read-excel-file`, a runtime dependency of `@c2n/data` only.
-3. **Reference stack.** Proposed: Next.js, Postgres, Drizzle, Better Auth.
+Agreed on 2026-12-22: the package is named `@c2n/data`; it depends on `read-excel-file`; the reference app uses Next.js,
+Postgres, Drizzle and Better Auth.

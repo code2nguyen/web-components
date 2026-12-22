@@ -18,7 +18,7 @@ import { ImportMapper } from '@c2n/components/import-mapper'
 
 Set `view="preview"` to show the rows as they will be imported: one column per mapped field, each invalid cell tinted with its message under the value (`required`, `type` such as `email`, `number` or `date`, `options`, `pattern`, and a `validate` function for your own rules), and a pager. `errors-only` keeps only the rows to fix.
 
-Give it the file as `csv` text (it detects the delimiter and reads quoted cells), as `columns` and `rows` from a spreadsheet library, or as `columns` and a `dataSource` for a file too large to hold in memory. The element never reads the file itself and has no buttons of its own: put Preview, Back and Import in the `toolbar` or `footer` slot, switch `view`, and read `mapping`, `missing`, `validate()` and `records()`.
+Give it the file as `csv` text (it detects the delimiter and reads quoted cells), as `columns` and `rows` (`columns` are names: for an Excel file, take the `field` of each column that `readDataFile` from `@c2n/data` returns, see [Data files](/web-components/guides/data-files)), or as `columns` and a `dataSource` for a file too large to hold in memory. The element never reads the file itself and has no buttons of its own: put Preview, Back and Import in the `toolbar` or `footer` slot, switch `view`, and read `mapping`, `missing`, `validate()` and `records()`.
 
 ## Import
 
@@ -88,7 +88,7 @@ mapper.fields = [
 ]
 
 upload.addEventListener('files-selected', async ({ detail }) => {
-  mapper.csv = await detail.files[0].text() // for .xlsx, set `columns` and `rows` from your spreadsheet library
+  mapper.csv = await detail.files[0].text()
 })
 mapper.addEventListener('mapping-change', ({ detail }) => {
   previewButton.disabled = detail.missing.length > 0
