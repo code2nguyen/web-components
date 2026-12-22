@@ -1,0 +1,7 @@
+---
+import { CodeWalkthrough } from './code-walkthrough'
+type Walkthrough = InstanceType<typeof CodeWalkthrough>
+interface Props { initial?: Walkthrough['initial']; display?: Walkthrough['display']; offset?: number }
+const { initial, display, offset } = Astro.props
+---
+<CodeWalkthrough client:load {...(initial ? { initial } : {})} {...(display ? { display } : {})} {...(offset === undefined ? {} : { offset })} />

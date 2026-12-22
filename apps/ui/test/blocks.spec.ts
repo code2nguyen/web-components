@@ -302,7 +302,7 @@ test('offer a retry for unavailable source and a manual copy on clipboard denial
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 })
 
-for (const id of ['notification-settings', 'validated-signup', 'chat', 'broker-chatroom', 'agent-workspace', 'chart-from-table'])
+for (const id of ['notification-settings', 'validated-signup', 'chat', 'broker-chatroom', 'agent-workspace', 'chart-from-table', 'code-walkthrough'])
   test(id + ' has complete, checksummed files in every framework', async ({ request, page }) => {
     const index = await request.get('./blocks/index.json')
     const { blocks } = await index.json()
@@ -336,6 +336,9 @@ for (const id of ['notification-settings', 'validated-signup', 'chat', 'broker-c
           let source = file.source
           if (file.filename === 'ValidatedSignup.tsx') source = source.replace("form.addEventListener('valid-submit', signup)", '')
           if (file.filename === 'AgentWorkspace.tsx') source = source.replace("input.addEventListener('submit-message', listener)", '')
+          if (file.filename === 'CodeWalkthrough.tsx') source = source.replace("element.addEventListener('active-change', listener)", '')
+          // The code viewer has no method to scroll to a line, so one marked workaround reads its lines.
+          if (id === 'code-walkthrough') source = source.replace(/\/\/ c2n-workaround: c2-code-viewer[\s\S]*?End of the workaround\./, '')
           // The shared signup model listens once for the form to finish its invalid-submit focus handling.
           if (id === 'validated-signup')
             source = source.replace("form.addEventListener('invalid-submit', () => form.setErrors(errors), { once: true, signal: request.signal })", '')
@@ -1478,4 +1481,272 @@ test('chart-from-table follows selected and filtered rows in a narrow preview', 
     parent.insertBefore(host, next)
   })
   await expect(block.locator('[data-chart-status]')).toHaveText('1 record')
+})
+
+test('code-walkthrough keeps its place while settings and views change', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-write', 'clipboard-read'])
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await page.goto('./blocks/code-walkthrough/?framework=react')
+  const block = page.locator('.code-walkthrough')
+  const viewer = block.locator('.walkthrough-panel c2-code-viewer')
+  const title = viewer.locator('[slot="title"]')
+  await expect(title).toHaveText('orders.ts')
+  await block.getByRole('link', { name: 'Show the count' }).press('Enter')
+  const heading = block.getByRole('heading', { name: 'Show the count' })
+  await expect(heading).toBeFocused()
+  await expect(title).toHaveText('search.ts')
+  await expect(viewer).toHaveJSProperty('highlightLines', '6-7')
+  // The heading and the code both clear the sticky site header.
+  const header = (await page.locator('.site-header').boundingBox())!
+  for (const part of [heading, block.locator('c2-table-of-contents')]) expect((await part.boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height)
+  await expect(viewer).toBeInViewport({ ratio: 1 })
+  await expect(page).toHaveURL(/code-walkthrough\/\?framework=react$/)
+
+  await page.getByRole('button', { name: 'Customize' }).click()
+  await page.getByRole('switch', { name: 'Show line numbers' }).press('Space')
+  await expect(viewer).toHaveJSProperty('lineNumbers', false)
+  await page.getByRole('radio', { name: 'Source' }).click()
+  const source = page.locator('[data-source]:visible')
+  await source.getByRole('button', { name: 'Copy code' }).click()
+  await expect(source.getByRole('button', { name: 'Copied' })).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('{ lineNumbers: false, wrap: true }')
+  await page.getByRole('button', { name: 'AI Prompt' }).click()
+  await expect(page.locator('[data-feedback]')).toContainText('Prompt copied')
+  const prompt = await page.evaluate(() => navigator.clipboard.readText())
+  expect(prompt).toContain('/blocks/code-walkthrough/react.json')
+  expect(prompt).toContain('line numbers be shown (currently off)')
+  expect(prompt).not.toMatch(/<c2-|import |```|searchOrders/)
+  await page.getByRole('radio', { name: 'Preview' }).click()
+  await expect(viewer).toHaveJSProperty('lineNumbers', false)
+  await page.getByRole('button', { name: 'Reset defaults' }).click()
+  await expect(viewer).toHaveJSProperty('lineNumbers', true)
+})
+
+test('code-walkthrough puts each excerpt after its explanation on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('./blocks/code-walkthrough/')
+  const block = page.locator('.code-walkthrough')
+  await expect(block.locator('.walkthrough-panel')).toBeHidden()
+  await expect(block.locator('.walkthrough-excerpt:visible')).toHaveCount(3)
+  const second = block.locator('.walkthrough-step').nth(1)
+  await expect(second.locator('c2-code-viewer')).toHaveJSProperty('startLine', 7)
+  await expect(second.locator('c2-code-viewer')).toContainText('orders.ts')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+})
+
+test('code-walkthrough fits long guides and short windows', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 520 })
+  await page.goto('./blocks/code-walkthrough/')
+  const host = page.locator('app-code-walkthrough')
+  const viewer = host.locator('.walkthrough-panel c2-code-viewer')
+  await expect(viewer.locator('.highlighted')).toHaveCount(2)
+  await host.evaluate((element: HTMLElement & { initial: unknown }) => {
+    const code = Array.from({ length: 40 }, (_, i) => `const value${i} = ${i}`).join('\n')
+    element.initial = {
+      title: 'Long guide',
+      intro: 'Eight steps',
+      files: { 'long.ts': { language: 'typescript', code }, 'one.ts': { language: 'typescript', code: "text.split('\\n')" } },
+      steps: Array.from({ length: 8 }, (_, i) => {
+        const line = i === 7 ? 1 : i * 5 + 1
+        return { id: `s${i}`, title: `Step ${i}`, body: 'Text', file: i === 7 ? 'one.ts' : 'long.ts', lines: [line, line] }
+      }),
+    }
+  })
+  await host.getByRole('link', { name: 'Step 3' }).press('Enter')
+  await expect(viewer).toHaveJSProperty('highlightLines', '16-16')
+  // The panel scrolls the file to line 16.
+  await expect(viewer.locator('.highlighted')).toHaveText('const value15 = 15')
+  await expect(viewer.locator('.highlighted')).toBeInViewport({ ratio: 1 })
+  await expect(host.getByRole('heading', { name: 'Step 3' })).toBeFocused()
+  await expect(viewer).toBeInViewport({ ratio: 1 })
+  const heights = await host.locator('.walkthrough-columns').evaluate((columns) => {
+    const height = (selector: string) => columns.querySelector(selector)!.getBoundingClientRect().height
+    const panel = columns.querySelector('.walkthrough-panel')!.getBoundingClientRect()
+    const code = columns.querySelector('.walkthrough-panel c2-code-viewer')!.getBoundingClientRect()
+    return { step: height('.walkthrough-step:last-child'), pinned: code.bottom - panel.top }
+  })
+  expect(heights.pinned).toBeLessThanOrEqual(heights.step)
+  await host.getByRole('link', { name: 'Step 7' }).press('Enter')
+  await expect(viewer.locator('[slot="title"]')).toHaveText('one.ts')
+  await expect(viewer.locator('.line').first()).toHaveText("text.split('\\n')")
+})
+
+test('code-walkthrough stops at every step in a tall window with nothing after it', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1100 })
+  await page.goto('./blocks/code-walkthrough/')
+  const host = page.locator('app-code-walkthrough')
+  await expect(host.locator('.walkthrough-panel .highlighted')).toHaveCount(2)
+  await page.locator('.instructions').evaluate((element) => element.remove())
+  const seen = await host.evaluate(async (element) => {
+    const toc = element.shadowRoot!.querySelector('c2-table-of-contents')!
+    const ids: (string | null)[] = []
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    for (let top = 0; top <= document.documentElement.scrollHeight; top += 40) {
+      scrollTo({ top, behavior: 'instant' })
+      await frame()
+      await frame()
+      if (ids.at(-1) !== toc.activeId) ids.push(toc.activeId)
+    }
+    return ids
+  })
+  expect(seen).toEqual(['step-read', 'step-filter', 'step-count'])
+})
+
+test('code-walkthrough pins the code within a scrolling container', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('./blocks/code-walkthrough/')
+  const host = page.locator('app-code-walkthrough')
+  const viewer = host.locator('.walkthrough-panel c2-code-viewer')
+  await expect(viewer.locator('.highlighted')).toHaveCount(2)
+  await host.evaluate((element: HTMLElement & { offset: number }) => {
+    element.offset = 16
+    const before = document.createElement('div')
+    before.style.height = '700px'
+    element.closest('#block-preview')!.prepend(before)
+    element.closest<HTMLElement>('#block-preview')!.style.cssText = 'height: 400px; overflow-y: auto; --walkthrough-height: 400px'
+  })
+  // Content before the walkthrough stays in view: only the reader scrolls the container.
+  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  expect(await page.locator('#block-preview').evaluate((element) => element.scrollTop)).toBe(0)
+  await host.getByRole('link', { name: 'Filter the orders' }).press('Enter')
+  await expect(viewer).toHaveJSProperty('highlightLines', '7-9')
+  await expect
+    .poll(() =>
+      host.evaluate((element) => {
+        const code = element.shadowRoot!.querySelector('.walkthrough-panel c2-code-viewer')!
+        const pane = element.closest('#block-preview')!.getBoundingClientRect()
+        const box = code.getBoundingClientRect()
+        return box.top >= pane.top && box.bottom <= pane.bottom
+      }),
+    )
+    .toBe(true)
+})
+
+test('code-walkthrough keeps the other setting when one changes before the preview loads', async ({ page }) => {
+  await page.goto('./blocks/code-walkthrough/?framework=react')
+  await expect(page.locator('[data-filename]').first()).toHaveText('CodeWalkthrough.tsx')
+  // Until its island loads, the preview element has no settings of its own.
+  await expect(page.locator('app-code-walkthrough .highlighted').first()).toBeAttached()
+  await page.locator('app-code-walkthrough').evaluate((element) => Object.defineProperty(element, 'display', { value: undefined, writable: true }))
+  await page.getByRole('button', { name: 'Customize' }).click()
+  await page.getByRole('switch', { name: 'Show line numbers' }).press('Space')
+  await expect(page.getByRole('switch', { name: 'Wrap long lines' })).toBeChecked()
+  const code = await page
+    .locator('[data-source]')
+    .first()
+    .evaluate((element: HTMLElementTagNameMap['c2-code-viewer']) => element.code)
+  expect(code).toContain('{ lineNumbers: false, wrap: true }')
+})
+
+test('code-walkthrough scrolls the pinned code to the lines of each step', async ({ page }) => {
+  // A phone in landscape: the panel has room for about four lines.
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.goto('./blocks/code-walkthrough/')
+  const host = page.locator('app-code-walkthrough')
+  const viewer = host.locator('.walkthrough-panel c2-code-viewer')
+  await expect(viewer.locator('.highlighted')).toHaveCount(2)
+  const shown = () =>
+    viewer.evaluate((element) => {
+      const body = element.shadowRoot!.querySelector('[part="body"]')!.getBoundingClientRect()
+      const lines = [...element.shadowRoot!.querySelectorAll('.highlighted')].map((line) => line.getBoundingClientRect())
+      const middle = (lines[0].top + lines.at(-1)!.bottom) / 2
+      return lines.length > 0 && middle > body.top && middle < body.bottom
+    })
+  await host.getByRole('link', { name: 'Filter the orders' }).press('Enter')
+  await expect(viewer.locator('.highlighted')).toHaveCount(3)
+  await expect.poll(shown).toBe(true)
+  // A window that only changes height, as when a browser toolbar collapses, leaves the reader's own scrolling alone.
+  const position = () =>
+    viewer.evaluate((element) => {
+      const { scrollTop, scrollLeft } = element.shadowRoot!.querySelector('[part="body"]')!
+      return { scrollTop, scrollLeft }
+    })
+  await viewer.evaluate((element) => element.shadowRoot!.querySelector('[part="body"]')!.scrollTo(0, 5))
+  await page.setViewportSize({ width: 844, height: 300 })
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  expect((await position()).scrollTop).toBe(5)
+  // Even under a sticky header, a few lines fit.
+  expect((await viewer.boundingBox())!.height).toBeGreaterThan(96)
+  await expect(viewer).toBeInViewport({ ratio: 0.9 })
+  // A parent that passes a new callback and equal settings does not move the code either.
+  await host.evaluate(async (element: HTMLElement & { onStepChange: unknown; display: object; updateComplete: Promise<unknown> }) => {
+    element.onStepChange = () => {}
+    element.display = { ...element.display }
+    await element.updateComplete
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  })
+  expect((await position()).scrollTop).toBe(5)
+  // Without wrapping, the next step starts at the beginning of its lines.
+  await host.evaluate((element: HTMLElement & { display: unknown }) => (element.display = { lineNumbers: true, wrap: false }))
+  await expect(viewer).toHaveJSProperty('wrap', false)
+  await expect.poll(shown).toBe(true)
+  await viewer.evaluate((element) => element.shadowRoot!.querySelector('[part="body"]')!.scrollTo(40, 0))
+  expect((await position()).scrollLeft).toBeGreaterThan(0)
+  // The reader's own scrolling in one step does not hide the lines of the next.
+  await viewer.evaluate((element) => element.shadowRoot!.querySelector('[part="body"]')!.scrollBy(0, 9999))
+  await host.getByRole('link', { name: 'Read the query' }).press('Enter')
+  await expect(viewer.locator('.highlighted')).toHaveCount(2)
+  await expect.poll(shown).toBe(true)
+  expect((await position()).scrollLeft).toBe(0)
+  // The list holds a link's step until its scroll ends: wait until the page has been still for a while.
+  await page.evaluate(async () => {
+    let [top, since] = [scrollY, performance.now()]
+    while (performance.now() - since < 400) {
+      await new Promise(requestAnimationFrame)
+      if (scrollY !== top) [top, since] = [scrollY, performance.now()]
+    }
+  })
+  // Turning the phone keeps the step, and shows its lines in the panel that appears.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(viewer).toBeHidden()
+  await host.getByRole('heading', { name: 'Filter the orders' }).evaluate((element) => element.scrollIntoView({ behavior: 'instant' }))
+  await expect(viewer).toHaveJSProperty('highlightLines', '7-9')
+  await page.setViewportSize({ width: 844, height: 390 })
+  await expect(viewer).toBeVisible()
+  await expect(viewer).toHaveJSProperty('highlightLines', '7-9')
+  await expect.poll(shown).toBe(true)
+})
+
+test('code-walkthrough keeps its list and code together after being hidden, and reports only steps the reader reached', async ({ page }) => {
+  await page.goto('./blocks/code-walkthrough/')
+  const host = page.locator('app-code-walkthrough')
+  const viewer = host.locator('.walkthrough-panel c2-code-viewer')
+  await expect(viewer.locator('.highlighted')).toHaveCount(2)
+  await host.evaluate((element: HTMLElement & { onStepChange: unknown }) => {
+    const read: string[] = []
+    Object.assign(window, { read })
+    element.onStepChange = (step: { id: string }) => read.push(step.id)
+  })
+  // Scrolled there, not followed a link: the list holds a link's step until its scroll ends.
+  await host
+    .getByRole('heading', { name: 'Show the count' })
+    .evaluate((element) => scrollBy({ top: element.getBoundingClientRect().top - 88, behavior: 'instant' }))
+  await expect(viewer).toHaveJSProperty('highlightLines', '6-7')
+  await host.evaluate((element) => (element.style.display = 'none'))
+  await expect.poll(() => host.locator('c2-table-of-contents').evaluate((element) => element.activeId)).toBe('step-read')
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+  expect(await page.evaluate(() => (window as unknown as { read: string[] }).read)).toEqual(['count'])
+  await host.evaluate((element) => (element.style.display = ''))
+  await expect(host.getByRole('link', { name: 'Read the query' })).toHaveAttribute('aria-current', 'true')
+  await expect(viewer).toHaveJSProperty('highlightLines', '4-5')
+  // The first step is reported once the reader is back at it, not while the block was hidden.
+  const read = () => page.evaluate(() => (window as unknown as { read: string[] }).read)
+  await expect.poll(read).toEqual(['count', 'read'])
+  // Removed just after it is shown again, it reports nothing more.
+  await host
+    .getByRole('heading', { name: 'Show the count' })
+    .evaluate((element) => scrollBy({ top: element.getBoundingClientRect().top - 88, behavior: 'instant' }))
+  await expect.poll(read).toEqual(['count', 'read', 'count'])
+  await host.evaluate((element) => (element.style.display = 'none'))
+  await expect.poll(() => host.locator('c2-table-of-contents').evaluate((element) => element.activeId)).toBe('step-read')
+  await host.evaluate(async (element) => {
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    element.style.display = ''
+    await frame()
+    element.remove()
+    for (let i = 0; i < 4; i++) await frame()
+  })
+  expect(await read()).toEqual(['count', 'read', 'count'])
 })
