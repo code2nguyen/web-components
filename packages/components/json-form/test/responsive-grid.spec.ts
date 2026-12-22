@@ -75,7 +75,8 @@ test('LF uses its own thresholds and preserves nested link data and validation',
   ]) {
     await resize(form, width)
     await tracks(grid, count)
-    expect((await form.locator('c2-details').boundingBox())!.width).toBe(width)
+    // WebKit can round a span across three fractional tracks down by 1/64 CSS pixel.
+    expect((await form.locator('c2-details').boundingBox())!.width).toBeCloseTo(width, 1)
   }
   const title = page.getByRole('textbox', { name: 'Title' })
   await title.fill('')
@@ -123,7 +124,7 @@ test('nested grids measure their own width, clamp spans and clean up when return
         .first()
         .evaluate((node) => node.getBoundingClientRect().width),
     )
-    .toBe(460)
+    .toBeCloseTo(460, 1)
 })
 
 test('compact spacing is opt-in and individual fields can override it', async ({ page, renderScenario }) => {

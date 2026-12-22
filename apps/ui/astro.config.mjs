@@ -93,6 +93,14 @@ export default defineConfig({
                   },
                   { name: 'editor', test: /\/(?:@codemirror|@lezer)\//, priority: 2, entriesAware: true, entriesAwareMergeThreshold: 16_384 },
                   { name: 'charts', test: /\/(?:echarts|zrender|uplot)\//, priority: 2, entriesAware: true, entriesAwareMergeThreshold: 16_384 },
+                  // Keep the homepage previews separate from heavier consumers like the color picker
+                  // and log viewer. Merging their shared dependencies pulls those consumers into the first load.
+                  {
+                    name: 'preview-controls',
+                    test: /(?:\/packages\/umbrella\/dist\/(?:chunks\/)?|virtual:c2n-theme\/)(?:slider|steps?|switch|checkbox(?:-group)?|text-field(?:-clear)?|kbd)(?:$|(?:-[\w-]{8}){0,2}\.js$)/,
+                    entriesAware: true,
+                    priority: 4,
+                  },
                   {
                     name: 'shared-components',
                     test: /\/packages\/umbrella\/|virtual:c2n-theme\//,
