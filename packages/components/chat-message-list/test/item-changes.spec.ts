@@ -43,6 +43,23 @@ const top = (page: Page, text: string) =>
     .getByRole('log')
     .getByText(text, { exact: true })
     .evaluate((row) => Math.round(row.getBoundingClientRect().top))
+/** The same once the list has come to rest: WebKit animates a wheel scroll, and rows are measured after a jump. */
+const settledTop = async (page: Page, text: string) => {
+  let last = NaN
+  let still = 0
+  await expect
+    .poll(
+      async () => {
+        const now = await top(page, text)
+        still = now === last ? still + 1 : 0
+        last = now
+        return still
+      },
+      { intervals: [100] },
+    )
+    .toBeGreaterThanOrEqual(4)
+  return last
+}
 
 test('removing, inserting or reordering messages keeps every row at its own height', async ({ page, renderScenario }) => {
   await renderScenario('<c2-chat-message-list></c2-chat-message-list>')
@@ -63,7 +80,7 @@ test('deleting the first visible message leaves the reader where they were', asy
   await list.evaluate((node) => (node as ChatMessageList).scrollToIndex(50))
   await expect(list).toHaveJSProperty('atBottom', false)
   await expect(page.getByText('m52', { exact: true })).toBeInViewport()
-  const before = await top(page, 'm52')
+  const before = await settledTop(page, 'm52')
   await change(page, (rows) => rows.filter((row) => row.id !== 50))
   await expect(page.getByText('m50', { exact: true })).toHaveCount(0)
   await expect(list).toHaveJSProperty('atBottom', false)
@@ -77,7 +94,7 @@ test('a reply that takes its server id while it is being read stays in place', a
   await page.getByRole('log').hover()
   await page.mouse.wheel(0, -600)
   await expect(list).toHaveJSProperty('atBottom', false)
-  const before = await top(page, 'm20')
+  const before = await settledTop(page, 'm20')
   await change(page, (rows) => rows.map((row) => (row.id === 20 ? { ...row, id: 'server' } : row)))
   await expect(list).toHaveJSProperty('atBottom', false)
   await expect.poll(() => top(page, 'm20')).toBe(before)
