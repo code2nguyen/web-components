@@ -485,15 +485,24 @@ test('a steady flow of messages on one edge is lit to the end of each trip', asy
   expect(most).toBeLessThan(12)
 })
 
-test('a name over a node in the middle of a long edge leaves that node to the pointer', async ({ page, renderScenario }) => {
+test('a name over a node close beside a long edge leaves that node to the pointer', async ({ page, renderScenario }) => {
   const nodes = [0, 200, 400].map((x, i) => ({ ...NODES[i], position: { x, y: 0 } }))
   await renderScenario(flow('', nodes, [{ source: 'web', target: 'db' }]))
   await reportClicks(page)
+  // The edge passes 4px under the node in the middle, so it stays straight and its name reaches over that node.
+  await host(page).evaluate((element: Flow) => {
+    const { height } = element.shadowRoot!.querySelector<HTMLElement>('.node[data-node-id="api"]')!.getBoundingClientRect()
+    const { height: end } = element.shadowRoot!.querySelector<HTMLElement>('.node[data-node-id="web"]')!.getBoundingClientRect()
+    const zoom = height / element.shadowRoot!.querySelector<HTMLElement>('.node[data-node-id="api"]')!.offsetHeight
+    element.nodes = element.nodes.map((node) => (node.id === 'api' ? { ...node, position: { x: 200, y: (end / 2 - height) / zoom - 4 } } : node))
+  })
   await send(page, { source: 'web', target: 'db', label: 'order', duration: 60_000, data: 1 })
   const label = (await labels(page).boundingBox())!
   const api = await nodeBox(page, 'api')
-  const point = { x: label.x + label.width / 2, y: Math.max(label.y, api.y) + 4 }
-  expect(point.y).toBeLessThan(label.y + label.height)
+  const point = { x: label.x + label.width / 2, y: (label.y + api.y + api.height) / 2 }
+  // Over both.
+  expect(point.y).toBeGreaterThan(label.y)
+  expect(point.y).toBeLessThan(api.y + api.height)
   await page.mouse.click(point.x, point.y)
   await expect(page.locator('c2-flow .node.is-selected')).toHaveAttribute('data-node-id', 'api')
   await expect(host(page)).not.toHaveAttribute('data-clicked')

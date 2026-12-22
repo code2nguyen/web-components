@@ -31,6 +31,7 @@ import {
   nearestSide,
   oppositeSide,
   routeBetween,
+  spreadLabel,
   rowPoint,
   sidePoint,
   type EdgeAnchors,
@@ -1356,9 +1357,9 @@ export class Flow extends LitElement {
       if (this.direction === 'LR') y1 += 36
       else x1 += 36
     }
-    // And for the edges between chosen sides, which can run out past the nodes.
+    // And for the edges between chosen sides, or going round a node, which can run out past the nodes.
     this.edges.forEach((edge, index) => {
-      const bounds = this.sidedEdge(edge) ? this.routeOf(edge, index, positions, rects)?.bounds : undefined
+      const bounds = this.routeOf(edge, index, positions, rects)?.bounds
       if (!bounds) return
       x0 = Math.min(x0, bounds.x)
       y0 = Math.min(y0, bounds.y)
@@ -3188,9 +3189,14 @@ export class Flow extends LitElement {
     const chips = this.chips
     this.names = this.namesOf(chips.length > 1 ? [...this.playedChips, ...this.flight.chipsByLastSend] : chips)
     this.paths = new Map()
+    const spots: FlowPoint[] = []
+    const labels: FlowPoint[] = []
     this.edges.forEach((edge, index) => {
-      const route = this.routeOf(edge, index, this.positions, rects)
-      if (!route) return
+      const own = this.routeOf(edge, index, this.positions, rects)
+      if (!own) return
+      const route = spreadLabel(own, spots, labels)
+      spots.push(route.mid)
+      if (edge.label?.trim()) labels.push(route.mid)
       const back = this.graph.backEdges.has(index) && !this.sidedEdge(edge)
       const edgeClass = edgeState(this.statusFor(this.byId.get(edge.source)!), this.statusFor(this.byId.get(edge.target)!))
       const on = port ? this.touchesPort(edge, port) : highlight !== null && (edge.source === highlight || edge.target === highlight)
@@ -3348,8 +3354,8 @@ export class Flow extends LitElement {
    * end. Any other end uses its own side, else the default of the direction.
    */
   private endsOf(edge: FlowEdge, positions: Map<string, FlowPoint> = this.positions, rects?: Map<string, Rect>): EdgeEnds | null {
-    const a = this.rectOf(edge.source, positions)
-    const b = this.rectOf(edge.target, positions)
+    const a = rects?.get(edge.source) ?? this.rectOf(edge.source, positions)
+    const b = rects?.get(edge.target) ?? this.rectOf(edge.target, positions)
     if (!a || !b) return null
     const sourcePort = portId(edge.sourcePort)
     const targetPort = portId(edge.targetPort)
@@ -3366,6 +3372,13 @@ export class Flow extends LitElement {
     const ported = !!(sp || tp)
     // A foreign key between two tables a rank apart would otherwise run behind the table between them. Only the route
     // needs them, so only a caller drawing it passes the node rectangles.
+    if (rects) {
+      anchors.nodes = rects
+      // A label is wider than it is high, so it needs room beside a line that runs down. Its width is a guess: it is
+      // not drawn yet.
+      const label = edge.label?.trim().length ?? 0
+      if (label && this.direction === 'TB') anchors.room = Math.min(80, label * 3.5 + 10) + 8
+    }
     if (ported && rects) anchors.obstacles = [...rects].filter(([id]) => id !== edge.source && id !== edge.target).map(([, rect]) => rect)
     return { a, b, sides: { source, target }, anchors, ported }
   }
@@ -3406,17 +3419,18 @@ export class Flow extends LitElement {
    */
   private draftRoute() {
     const connection = this.connection
-    const a = connection && this.rectOf(connection.source)
+    const rects = connection ? this.nodeRects() : undefined
+    const a = connection && rects?.get(connection.source)
     if (!connection || !a) return null
     const target = this.canConnect(connection.source, connection.target, connection.sourcePort, connection.targetPort) ? connection.target : null
-    const b = target === null ? null : this.rectOf(target)
+    const b = target === null ? undefined : rects?.get(target)
     const defaults = defaultSides(this.direction)
     // Out of the row it was dragged from, and into the row under the pointer.
-    const anchors: EdgeAnchors = {}
+    const anchors: EdgeAnchors = { nodes: rects }
     const sp = connection.sourcePort ? this.ports.get(connection.source)?.get(connection.sourcePort) : undefined
     if (sp && (connection.sourceSide === 'left' || connection.sourceSide === 'right')) anchors.start = rowPoint(a, connection.sourceSide, sp.top, sp.height)
     if (anchors.start) {
-      anchors.obstacles = [...this.nodeRects()].filter(([id]) => id !== connection.source && id !== target).map(([, rect]) => rect)
+      anchors.obstacles = [...rects!].filter(([id]) => id !== connection.source && id !== target).map(([, rect]) => rect)
     }
     if (b && target !== null) {
       const side = connection.targetSide ?? defaults.target
