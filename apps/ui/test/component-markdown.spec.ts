@@ -33,26 +33,10 @@ test('every component and icon page is linked from llms.txt and serves its exact
   }
 })
 
-test('the component header copies complete Markdown on demand and links to the plain reference', async ({ page, context }) => {
-  const markdown = readMarkdown()
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-  await page.goto('components/table/')
-  const button = page.locator('[data-component-markdown]')
-  await expect(button).toBeVisible()
-  const response = page.waitForResponse((response) => response.url().endsWith('/components/table/llms.txt') && response.ok())
-  await button.click()
-  await response
-  await expect(page.getByRole('status').filter({ hasText: 'Markdown copied' })).toBeVisible()
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(markdown.documents.table)
-  expect(markdown.documents.table.length).toBeGreaterThan(16_000)
-
-  for (const [pagePath, documentPath] of [
-    ['components/line-chart/api/', '/components/line-chart/llms.txt'],
-    ['components/button/gallery/', '/components/button/llms.txt'],
-    ['icons/feather-icons/', '/icons/feather-icons/llms.txt'],
-  ]) {
-    await page.goto(pagePath)
-    await expect(page.locator('[data-component-markdown]')).toHaveAttribute('data-component-markdown', '/web-components' + documentPath)
-    await expect(page.locator('c2-link-button').filter({ hasText: 'View Markdown' })).toHaveAttribute('href', '/web-components' + documentPath)
+test('component and icon pages omit Markdown actions', async ({ page }) => {
+  for (const path of ['components/table/', 'components/line-chart/api/', 'components/button/gallery/', 'icons/feather-icons/']) {
+    await page.goto(path)
+    await expect(page.locator('article.docs__content')).toBeVisible()
+    await expect(page.getByText(/^(Copy|View) Markdown$/)).toHaveCount(0)
   }
 })

@@ -3,7 +3,6 @@ import type { MarkdownHeading } from 'astro'
 import SiteSidebar from '../components/SiteSidebar.astro'
 import Toc from '../components/Toc.astro'
 import ViewTabs from '../components/ViewTabs.astro'
-import ComponentMarkdownActions from '../components/ComponentMarkdownActions.astro'
 import DocsShell from '../components/DocsShell.astro'
 
 interface Props {
@@ -56,11 +55,9 @@ const {
           <header class="docs__header">
             <h1>{title}</h1>
             {description && <p class="docs__lead">{description}</p>}
-            {componentId && section === 'components' && <ComponentMarkdownActions componentId={componentId} section={section} />}
             {componentId && <ViewTabs componentId={componentId} view={view} galleryCount={galleryCount} />}
           </header>
         )}
-        {componentId && section === 'icons' && !title && <ComponentMarkdownActions componentId={componentId} section={section} />}
         <slot />
       </div>
     </article>

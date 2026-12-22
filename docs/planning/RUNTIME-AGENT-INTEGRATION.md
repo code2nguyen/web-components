@@ -51,7 +51,7 @@ The SDK reference apps and reusable AI-facing UI blocks are future product work.
 
 ## Phase 8 — Component quality and knowledge
 
-1. Generate per-component Markdown and copy actions using current manifest and documentation data.
+1. Generate per-component Markdown using current manifest and documentation data.
 2. Review intent search, component descriptions, public events and methods, accessibility, native form behavior and framework binding examples. Use `@c2n/mcp` readiness reports to prioritize evidence-based gaps.
 3. Improve command ranking, tooltip coordination and select keyboard behavior from the component roadmap. Document changes in their normal galleries and reference consumer apps.
 4. Verify framework usage through existing examples and the browser test infrastructure. Maintain one documented API for all framework consumers.
@@ -61,7 +61,7 @@ The SDK reference apps and reusable AI-facing UI blocks are future product work.
 The Markdown documentation milestone is complete in the workspace.
 
 - Generate the authored guide, usage code, full versioned manifest API and a default gallery example from the existing MCP registry build. Preserve the actual import paths and the documented API of companion elements.
-- Serve all 268 documents at the component or icon page’s `llms.txt` URL and link them in the global documentation map. Copy Markdown fetches the complete document on demand.
+- Serve all 268 documents at the component or icon page’s `llms.txt` URL and link them in the global documentation map.
 - Expose the same versioned document through `c2n://component-markdown/{id}` for offline MCP clients. Search and component reference responses include the Markdown URL.
 - The reachability gate checks the URL, version and public API names against the generated reference. Node tests cover the MDX conversion, API rendering and quote-aware example scanning. The docs-site Playwright suite verifies all 268 HTTP responses and copying the complete table reference.
 
