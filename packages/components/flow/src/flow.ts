@@ -2913,7 +2913,7 @@ export class Flow extends LitElement {
     const rects = this.nodeRects()
     const busiest = this.edges.reduce((max, edge) => (this.byId.has(edge.source) && this.byId.has(edge.target) ? Math.max(max, rateOf(edge.rate)) : max), 0)
     const chips = this.chips
-    this.names = this.namesOf(chips)
+    this.names = this.namesOf(chips.length > 1 ? this.flight.chipsByLastSend : chips)
     this.paths = new Map()
     this.edges.forEach((edge, index) => {
       const route = this.routeOf(edge, index, this.positions, rects)

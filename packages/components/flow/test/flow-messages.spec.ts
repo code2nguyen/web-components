@@ -172,6 +172,34 @@ test('messages alike sent together share a beam, and a press reports them all', 
   await expect(labels(page)).toHaveClass(/message--error/)
 })
 
+test('a short message gets a new beam when the previous one is nearly over', async ({ page, renderScenario }) => {
+  await renderScenario(flow())
+  const now = Date.now()
+  await page.clock.install({ time: now - 1000 })
+  await page.clock.pauseAt(now)
+  const message = { source: 'web', target: 'api', duration: 120 }
+  await send(page, message)
+  await page.clock.runFor(100)
+  await send(page, message)
+  await expect(beams(page)).toHaveCount(2)
+  await page.clock.runFor(20)
+  await expect(beams(page)).toHaveCount(1)
+  expect(await results(page)).toEqual([true])
+  await page.clock.runFor(100)
+  expect(await results(page)).toEqual([true, true])
+})
+
+test('the latest message takes the label even when it joins an earlier beam', async ({ page, renderScenario }) => {
+  await renderScenario(flow())
+  await reportClicks(page)
+  const message = { source: 'web', target: 'api', duration: 60_000 }
+  await send(page, { ...message, label: 'A', data: 1 }, { ...message, label: 'B', kind: 'error', data: 2 }, { ...message, label: 'C', data: 3 })
+  await expect(beams(page)).toHaveCount(2)
+  await expect(labels(page)).toHaveText('A · C')
+  await labels(page).click()
+  await expect(host(page)).toHaveAttribute('data-clicked', '[1,3]')
+})
+
 test('two messages of one beam keep both names, and more show their count', async ({ page, renderScenario }) => {
   await renderScenario(flow())
   const message = { source: 'web', target: 'api', duration: 60_000 }

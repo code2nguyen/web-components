@@ -55,6 +55,17 @@ export class FlowFlight {
     return this.beams.map((beam) => beam.chip)
   }
 
+  /** Label priority is independent of the order of the animated paths, which must stay in place. */
+  get chipsByLastSend(): FlowChip[] {
+    // A later send can join an earlier beam. Keep the last send still in flight last, so its label wins.
+    const chips = new Set<FlowChip>()
+    for (const { beam } of this.trips) {
+      chips.delete(beam.chip)
+      chips.add(beam.chip)
+    }
+    return [...chips]
+  }
+
   send(message: FlowMessage, edge: string, back: boolean): Promise<boolean> {
     const kind = message.kind && KINDS.has(message.kind) ? message.kind : 'event'
     // It ends up in a style attribute and may come from data: a second declaration does not get through. What a `var()`
@@ -68,16 +79,16 @@ export class FlowFlight {
     const together = beam && start - beam.start < JOIN_WINDOW && beam.chip.duration === duration
     // Time the message would travel after the light of the last beam is gone.
     const unlit = beam ? start + duration - (beam.start + beam.chip.duration) : 0
-    if (beam && (together || (alike.length >= MAX_CHIPS && unlit <= duration / MAX_CHIPS))) {
+    if (beam && (together || alike.length >= MAX_CHIPS) && unlit <= duration / MAX_CHIPS) {
       beam.chip.messages.push(message)
     } else {
       beam = { chip: { key: this.nextKey++, edge, back, kind, color, duration, messages: [message] }, start }
       this.beams.push(beam)
     }
-    this.changed()
     return new Promise((settle) => {
       const trip: Trip = { beam, message, settle, timer: setTimeout(() => this.land(trip), duration) }
       this.trips.add(trip)
+      this.changed()
     })
   }
 
