@@ -86,7 +86,7 @@ The [JSON Forms](https://jsonforms.io/docs/uischema/) shape. A `Control` points 
 | ------------------ | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `VerticalLayout`   | a column                                  |                                                                                                                                                 |
 | `HorizontalLayout` | a row that wraps                          |                                                                                                                                                 |
-| `GridLayout`       | a CSS grid, one column under 480px        | `columns` (default 2); `span` on a child                                                                                                        |
+| `GridLayout`       | a fixed or responsive CSS grid            | `columns` (default 2); `span` on a child                                                                                                        |
 | `Group`            | `c2-card`, or `c2-details`                | `label`; `collapsible`, `expanded`                                                                                                              |
 | `Categorization`   | `c2-tabs`, or `c2-steps` with Back / Next | `variant: "stepper"`; children are `Category` elements                                                                                          |
 | `Label`            | a paragraph                               | `text`                                                                                                                                          |
@@ -99,6 +99,13 @@ The [JSON Forms](https://jsonforms.io/docs/uischema/) shape. A `Control` points 
 - `options.widget` names a renderer: `text`, `textarea`, `password`, `date`, `time`, `date-time`, `number`,
   `slider` (needs `minimum` and `maximum`), `checkbox`, `switch`, `select`, `radio`, `checkboxes`, `tags`.
 - `options.part` adds `part` names, for `c2-json-form::part(<name>)`.
+
+Numeric grids stack below 480px. For responsive columns, use `options.columns: { small: 1, medium: 2, large: 4 }`.
+Each grid responds to its own width. Set `options.breakpoints` to override the default `{ medium: 400, large: 640 }`
+in pixels. Optional `minColumnWidth` caps the number of columns to fit. A child can use a fixed span or
+`options.span: { medium: 2 }` to span two columns from medium up. Missing tiers inherit from the previous tier.
+Add the class `c2-json-form-compact` to the form for tighter spacing and smaller labels. Override inherited CSS
+variables on the form or on individual field parts.
 
 ### 3. Your own markup
 
@@ -145,6 +152,27 @@ registerRenderer({
 Everything renders in the form's shadow root. Spacing and colours are `--c2-json-form__*` variables, and the
 components' own variables (`--c2-form-field__*`, `--c2-card__*`, …) inherit, so set them on the form. `::part(field)`,
 `::part(field-<key>)`, `::part(group)` and the `options.part` names reach the rendered elements.
+
+## Editable arrays
+
+Use `options.arrayLayout: "table"` to edit an array of flat objects or fixed-length tuples in a `c2-table`.
+Column labels come from property or cell titles. Each cell uses the form's control and validation for its schema.
+Tab follows the controls. Enter and Shift+Enter move forward and back between text and number fields.
+Below 520px the rows stack into cards with visible labels.
+
+Use **Add row** and the row menu to duplicate, move or remove entries. Drag a handle to reorder on wide screens.
+When the outer array is also a fixed tuple, each row title identifies a series and the order stays fixed.
+Nested objects, incompatible columns and explicit `options.detail` layouts keep their regular form layout.
+Table mode renders all rows to keep edits and errors available, so use it for form-sized datasets.
+
+Set `options.arrayLayout` to `"rows"` on an array control to add Duplicate, Move up and Move down alongside Add and Remove.
+Row actions respect `minItems`, `maxItems` and read-only state. Removing the last row leaves an empty array.
+For object rows, use `options.detail` to lay out the fields in each row with a responsive `GridLayout`.
+
+For rows like `["Mon", 14, 9]`, define one schema per cell in `items.prefixItems`. Give each cell a `title`
+and a type. Set the row's `minItems` and `maxItems` to the number of cells to keep the columns fixed.
+Use a row `default` such as `["", 0, 0]` for new rows. The form generates a responsive grid and preserves the
+array shape. A custom detail layout can address the second cell with `#/prefixItems/1`.
 
 ## Validation
 

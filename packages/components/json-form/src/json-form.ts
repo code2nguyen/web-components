@@ -47,6 +47,11 @@ export interface JsonForm {
  * - **Markup**: put `c2-json-field` elements (with any HTML around them) inside the form and they replace the
  *   generated layout, each rendering the field its `scope` names.
  *
+ * A responsive grid accepts `options.columns: { small: 1, medium: 2, large: 4 }`. Each grid measures its own width.
+ * The thresholds default to 400 and 640 pixels. Override them with `options.breakpoints` and set `options.minColumnWidth`
+ * to limit how many columns fit. Children accept the same size keys in `options.span`. Missing tiers inherit from
+ * the narrower tier. Add the CSS class `c2-json-form-compact` for tighter field spacing, labels and controls.
+ *
  * A new kind of control or layout is a renderer: `registerRenderer({ name, tester, render })` for every form, or the
  * form's `renderers` property for one. The highest tester rank wins.
  *
@@ -68,7 +73,7 @@ export interface JsonForm {
  * @cssproperty {pixel} [--c2-json-form__horizontal__item--min-width=200px] - A horizontal layout wraps a child narrower than this onto the next row.
  * @cssproperty {pixel} [--c2-json-form__grid--column-gap=16px]
  * @cssproperty {pixel} [--c2-json-form__grid--row-gap=16px]
- * @cssproperty {pixel} [--c2-json-form__grid--preferred-width=480px] - The width a grid asks for when the form is sized to its content; narrower than 480px, it stacks into one column.
+ * @cssproperty {pixel} [--c2-json-form__grid--preferred-width=480px] - The width a grid asks for when the form is sized to its content; fixed grids stack below 480px.
  * @cssproperty {color} [--c2-json-form__label--color=#71717a] - Text of a `Label` element.
  * @cssproperty {font-size} [--c2-json-form__label--font-size=14px]
  * @cssproperty {color} [--c2-json-form__group-label--color=#18181b]
@@ -120,6 +125,9 @@ export class JsonForm extends LitElement {
 
   /** Every control is read-only. */
   @property({ type: Boolean }) readonly = false
+
+  /** Keep missing properties absent when loading an existing document. New array rows still use their defaults. */
+  @property({ type: Boolean, attribute: 'no-defaults' }) noDefaults = false
 
   /** Replaces the built-in validator, e.g. Ajv through `fromAjvErrors`. */
   @property({ attribute: false }) validator: JsonFormValidator | undefined = undefined
@@ -320,8 +328,8 @@ export class JsonForm extends LitElement {
   // Lifecycle -------------------------------------------------------------------------------------------------------
 
   protected override willUpdate(changed: PropertyValues<this>) {
-    if (changed.has('schema') || this.defaultsPending) {
-      this._data = applyDefaults(this.schema ?? {}, this._data)
+    if (changed.has('schema') || changed.has('noDefaults') || this.defaultsPending) {
+      if (!this.noDefaults) this._data = applyDefaults(this.schema ?? {}, this._data)
       this.defaultsPending = false
     }
     this.computeErrors()
@@ -360,7 +368,7 @@ export class JsonForm extends LitElement {
 
   private computeErrors() {
     if (this.defaultsPending) {
-      this._data = applyDefaults(this.schema ?? {}, this._data)
+      if (!this.noDefaults) this._data = applyDefaults(this.schema ?? {}, this._data)
       this.defaultsPending = false
     }
     const validator = this.validator ?? ((schema: JsonSchema, value: unknown) => validateSchema(schema, value))

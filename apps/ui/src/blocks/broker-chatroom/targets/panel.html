@@ -61,9 +61,7 @@
         <c2-link-button aria-label="Value example">Value</c2-link-button><c2-link-button aria-label="LF example" title="Looking forward">LF</c2-link-button
         ><c2-link-button aria-label="Trade example">Trade</c2-link-button>
       </div>
-      <template class="json-template"
-        ><c2-code-editor aria-label="JSON message" language="json" wrap placeholder="Paste or write JSON…"></c2-code-editor>
-      </template>
+      <template class="json-template"><c2-json-editor label="JSON message" hide-line-numbers placeholder="Paste or write JSON…"></c2-json-editor> </template>
     </div>
   </div>
   <div class="composer-tools">
@@ -72,7 +70,6 @@
       <c2-button value="text">Text</c2-button><c2-button value="json">JSON</c2-button>
     </c2-button-group>
     <div class="json-actions" inert>
-      <c2-link-button>Format</c2-link-button>
       <c2-button aria-label="Send message"
         ><svg viewBox="1 -2 25 25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m22 2-7 20-4-9-9-4ZM22 2 11 13"></path></svg

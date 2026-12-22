@@ -26,9 +26,12 @@ const settings = { history: 'Sample conversation', timestamps: 'Show times', lef
   <Fragment slot="connect">
     <h3>3. Send text or JSON</h3>
     <p>
-      Text supports Markdown. For structured data, select JSON and choose a table, chart or value example. Each mode keeps a separate draft. In the JSON editor,
-      Enter adds a line. Choose Format to indent the data, then select the same Send icon as in Text mode to share it. The following payload is ready to paste
-      into JSON mode.
+      Text supports Markdown. Select JSON and choose Trade, LF, Table or Chart to start in Form. Switch to Code to edit the full message or format it.
+      Text and JSON keep separate drafts. Single values use Code.
+    </p>
+    <p>
+      Paste JSON in Code, then select Form to complete a Trade or LF ticket. Tables and charts need column names and matching rows before Form is available.
+      You can fill in a missing title there. Send checks all required fields. Try this chart in Code.
     </p>
     <Fragment
       set:html={rawElement(
@@ -82,7 +85,7 @@ const settings = { history: 'Sample conversation', timestamps: 'Show times', lef
       retry. In Astro, connect these inside the client island. The demo uses sample data in memory.
     </p>
     <p>
-      Built with <a href={base + '/components/code-editor/'}>Code Editor</a>, <a href={base + '/components/markdown/'}>Markdown</a>, <a
+      Built with <a href={base + '/components/json-editor/'}>JSON Editor</a>, <a href={base + '/components/markdown/'}>Markdown</a>, <a
         href={base + '/components/stat/'}>Stat</a
       >, <a href={base + '/components/table/'}>Table</a>, <a href={base + '/components/line-chart/'}>Line Chart</a>, <a href={base + '/components/inline-edit/'}
         >Inline Edit</a

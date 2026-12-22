@@ -615,6 +615,10 @@
       "types": "./dist/inline-edit.d.ts",
       "default": "./dist/inline-edit.js"
     },
+    "./json-editor": {
+      "types": "./dist/json-editor.d.ts",
+      "default": "./dist/json-editor.js"
+    },
     "./json-form": {
       "types": "./dist/json-form.d.ts",
       "default": "./dist/json-form.js"
@@ -1477,6 +1481,7 @@
     "@c2n/in-view": "workspace:*",
     "@c2n/indicator": "workspace:*",
     "@c2n/inline-edit": "workspace:*",
+    "@c2n/json-editor": "workspace:*",
     "@c2n/json-form": "workspace:*",
     "@c2n/json-viewer": "workspace:*",
     "@c2n/kanban": "workspace:*",

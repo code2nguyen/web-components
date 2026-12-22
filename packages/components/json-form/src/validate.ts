@@ -62,7 +62,7 @@ function visit(schema: JsonSchema | undefined, value: unknown, path: DataPath, r
     if (s.minLength !== undefined && length < s.minLength) fail('minLength', { limit: s.minLength })
     if (s.maxLength !== undefined && length > s.maxLength) fail('maxLength', { limit: s.maxLength })
     if (s.pattern !== undefined && !new RegExp(s.pattern, 'u').test(value)) fail('pattern', { pattern: s.pattern })
-    if (s.format && FORMATS[s.format] && !FORMATS[s.format].test(value)) fail('format', { format: s.format })
+    if (s.format && Object.prototype.hasOwnProperty.call(FORMATS, s.format) && !FORMATS[s.format].test(value)) fail('format', { format: s.format })
   }
 
   if (typeof value === 'number') {
@@ -77,23 +77,27 @@ function visit(schema: JsonSchema | undefined, value: unknown, path: DataPath, r
     if (s.minItems !== undefined && value.length < s.minItems) fail('minItems', { limit: s.minItems })
     if (s.maxItems !== undefined && value.length > s.maxItems) fail('maxItems', { limit: s.maxItems })
     if (s.uniqueItems && value.some((item, i) => value.findIndex((other) => equal(other, item)) !== i)) fail('uniqueItems')
-    if (s.items) value.forEach((item, i) => visit(s.items, item, [...path, i], root, errors))
+    if (s.items || s.prefixItems) {
+      // A later cell may be filled first. Validate empty positions too.
+      for (let i = 0; i < value.length; i++) visit(s.prefixItems?.[i] ?? s.items, value[i], [...path, i], root, errors)
+    }
   }
 
   if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
     const object = value as Record<string, unknown>
+    const present = (key: string) => Object.prototype.hasOwnProperty.call(object, key) && object[key] !== undefined
     // A required property is reported on the property itself, so the error shows on its control.
     for (const key of s.required ?? []) {
-      if (object[key] === undefined) errors.push({ path: toPointer([...path, key]), keyword: 'required' })
+      if (!present(key)) errors.push({ path: toPointer([...path, key]), keyword: 'required' })
     }
     for (const [key, dependents] of Object.entries(s.dependentRequired ?? {})) {
-      if (object[key] === undefined) continue
+      if (!present(key)) continue
       for (const dependent of dependents) {
-        if (object[dependent] === undefined) errors.push({ path: toPointer([...path, dependent]), keyword: 'required' })
+        if (!present(dependent)) errors.push({ path: toPointer([...path, dependent]), keyword: 'required' })
       }
     }
     for (const [key, property] of Object.entries(s.properties ?? {})) {
-      if (object[key] !== undefined) visit(property, object[key], [...path, key], root, errors)
+      if (present(key)) visit(property, object[key], [...path, key], root, errors)
     }
   }
 }

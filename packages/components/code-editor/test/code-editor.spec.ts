@@ -174,6 +174,7 @@ test('the editor takes its whole look from the component variables', async ({ pa
   await expect(editor).toHaveCSS('border-color', 'rgb(48, 54, 61)')
   await expect(page.locator('.c2tok-keyword').first()).toHaveCSS('color', 'rgb(255, 123, 114)')
   await expect(page.locator('.c2tok-comment').first()).toHaveCSS('color', 'rgb(139, 148, 158)')
+  await expect(page.locator('.cm-gutters')).toHaveCSS('background-color', 'rgb(22, 27, 34)')
   await expect(page.locator('.cm-lineNumbers .cm-gutterElement:not(.cm-activeLineGutter)').first()).toHaveCSS('color', 'rgb(110, 118, 129)')
 })
 

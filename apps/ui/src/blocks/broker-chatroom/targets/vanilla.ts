@@ -2,7 +2,7 @@ import '@c2n/components/avatar'
 import '@c2n/components/chat-message-list'
 import '@c2n/components/chat-message'
 import '@c2n/components/chat-input'
-import '@c2n/components/code-editor'
+import '@c2n/components/json-editor'
 import '@c2n/components/badge'
 import '@c2n/components/button'
 import '@c2n/components/markdown'
@@ -30,9 +30,8 @@ export function mountBrokerChatroom(root: HTMLElement, options: ChatOptions = {}
   const format = root.querySelector('.composer-tools c2-button-group')!
   const jsonTemplate = root.querySelector<HTMLTemplateElement>('.json-template')!
   const jsonControls = document.importNode(jsonTemplate.content, true)
-  const editor = jsonControls.querySelector('c2-code-editor')!
+  const editor = jsonControls.querySelector('c2-json-editor')!
   const actions = root.querySelector<HTMLElement>('.json-actions')!
-  const pretty = actions.querySelector('c2-link-button')!
   const sendJson = actions.querySelector('c2-button')!
   const plane = sendJson.querySelector('svg')!
   let chat = startChat(options.initial)
@@ -210,10 +209,11 @@ export function mountBrokerChatroom(root: HTMLElement, options: ChatOptions = {}
     jsonPane.inert = !json
     actions.inert = !json
     input.value = chat.drafts.text
-    editor.value = chat.drafts.json
-    editor.error = !!chat.error
-    pretty.disabled = !chat.drafts.json.trim()
-    sendJson.disabled = pretty.disabled
+    editor.text = chat.drafts.json
+    editor.schema = chat.composer.schema
+    editor.uiSchema = chat.composer.uiSchema
+    editor.mode = chat.composer.mode
+    sendJson.disabled = !chat.drafts.json.trim()
     examples.hidden = !!chat.drafts.json
     status.textContent = chat.error
   }
@@ -228,9 +228,9 @@ export function mountBrokerChatroom(root: HTMLElement, options: ChatOptions = {}
     void sender.send(chat, options, retryId)
   }
   input.addEventListener('input', () => sender.input('text', input.value), { signal })
-  editor.addEventListener('input', () => sender.input('json', editor.value), { signal })
+  editor.addEventListener('input', () => sender.input('json', editor.text), { signal })
   cancelEdit.addEventListener('click', sender.cancelEdit, { signal })
-  pretty.addEventListener('click', () => sender.formatJson(), { signal })
+  editor.addEventListener('mode-change', sender.mode, { signal })
   sendJson.addEventListener('click', () => send(), { signal })
   format.addEventListener('change', sender.format, { signal })
   examples.querySelectorAll('c2-link-button').forEach((button, index) => {

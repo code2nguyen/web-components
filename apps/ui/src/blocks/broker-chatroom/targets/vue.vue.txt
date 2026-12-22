@@ -17,7 +17,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => sender.cancel())
 
-const editor = useTemplateRef<HTMLElementTagNameMap['c2-code-editor']>('editor')
+const editor = useTemplateRef<HTMLElementTagNameMap['c2-json-editor']>('editor')
 
 function send(retryId?: string) {
   const field = chat.value.format === 'json' ? editor : input
@@ -175,16 +175,17 @@ function send(retryId?: string) {
               <c2-link-button aria-label="Trade example" @click="sender.example('trade')">Trade</c2-link-button>
             </div>
           </template>
-          <c2-code-editor
+          <c2-json-editor
             v-if="chat.jsonOpened"
             ref="editor"
-            aria-label="JSON message"
-            language="json"
-            wrap
+            label="JSON message" hide-line-numbers
             placeholder="Paste or write JSON…"
-            :value="chat.drafts.json"
-            :error="!!chat.error"
-            @input="sender.input('json', editor!.value)"
+            :text.prop="chat.drafts.json"
+            :schema.prop="chat.composer.schema"
+            :uiSchema.prop="chat.composer.uiSchema"
+            :mode.prop="chat.composer.mode"
+            @mode-change="sender.mode($event)"
+            @input="sender.input('json', editor!.text)"
           />
         </div>
       </div>
@@ -195,7 +196,6 @@ function send(retryId?: string) {
           <c2-button value="json">JSON</c2-button>
         </c2-button-group>
         <div class="json-actions" :inert="chat.format !== 'json'">
-          <c2-link-button :disabled="!chat.drafts.json.trim()" @click="sender.formatJson()">Format</c2-link-button>
           <c2-button :aria-label="chat.editing ? 'Save' : 'Send message'" :disabled="!chat.drafts.json.trim()" @click="send()"><span v-if="chat.editing">Save</span><svg v-else viewBox="1 -2 25 25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4ZM22 2 11 13"></path></svg></c2-button>
         </div>
       </div>

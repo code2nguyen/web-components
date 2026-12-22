@@ -4,7 +4,7 @@ import '@c2n/components/avatar'
 import '@c2n/components/chat-message-list'
 import '@c2n/components/chat-message'
 import '@c2n/components/chat-input'
-import '@c2n/components/code-editor'
+import '@c2n/components/json-editor'
 import '@c2n/components/badge'
 import '@c2n/components/button'
 import '@c2n/components/markdown'
@@ -138,7 +138,7 @@ class BrokerChatroomElement extends LitElement {
   declare subscribe?: ChatOptions['subscribe']
   private unsubscribe?: () => void
   declare private chat: ReturnType<typeof startChat>
-  private editor = createRef<HTMLElementTagNameMap['c2-code-editor']>()
+  private editor = createRef<HTMLElementTagNameMap['c2-json-editor']>()
   private input = createRef<HTMLElementTagNameMap['c2-chat-input']>()
   private sender = createSender((change) => (this.chat = change(this.chat)))
 
@@ -275,16 +275,18 @@ class BrokerChatroomElement extends LitElement {
               ${
                 this.chat.jsonOpened
                   ? html`
-                      <c2-code-editor
+                      <c2-json-editor
                         ${ref(this.editor)}
-                        aria-label="JSON message"
-                        language="json"
-                        wrap
+                        label="JSON message"
+                        hide-line-numbers
                         placeholder="Paste or write JSON…"
-                        .value=${this.chat.drafts.json}
-                        ?error=${!!error}
-                        @input=${() => this.sender.input('json', this.editor.value!.value)}
-                      ></c2-code-editor>
+                        .text=${this.chat.drafts.json}
+                        .schema=${this.chat.composer.schema}
+                        .uiSchema=${this.chat.composer.uiSchema}
+                        .mode=${this.chat.composer.mode}
+                        @mode-change=${this.sender.mode}
+                        @input=${() => this.sender.input('json', this.editor.value!.text)}
+                      ></c2-json-editor>
                     `
                   : nothing
               }
@@ -301,7 +303,6 @@ class BrokerChatroomElement extends LitElement {
               ><c2-button value="text">Text</c2-button><c2-button value="json">JSON</c2-button></c2-button-group
             >
             <div class="json-actions" ?inert=${this.chat.format !== 'json'}>
-              <c2-link-button ?disabled=${!this.chat.drafts.json.trim()} @click=${() => this.sender.formatJson()}>Format</c2-link-button>
               <c2-button aria-label="${this.chat.editing ? 'Save' : 'Send message'}" ?disabled=${!this.chat.drafts.json.trim()} @click=${() => this.send()}
                 >${this.chat.editing ? 'Save' : html`<svg viewBox="1 -2 25 25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4ZM22 2 11 13"></path></svg>`}</c2-button
               >

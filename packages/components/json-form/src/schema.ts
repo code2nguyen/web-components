@@ -23,7 +23,11 @@ export function deref(schema: JsonSchema | undefined, root: JsonSchema): JsonSch
       .split('/')
       .filter(Boolean)
       .map((segment) => decodeURIComponent(segment).replace(/~1/g, '/').replace(/~0/g, '~'))
-      .reduce<unknown>((node, segment) => (node && typeof node === 'object' ? (node as Record<string, unknown>)[segment] : undefined), root)
+      .reduce<unknown>(
+        (node, segment) =>
+          node && typeof node === 'object' && Object.prototype.hasOwnProperty.call(node, segment) ? (node as Record<string, unknown>)[segment] : undefined,
+        root,
+      )
     if (!target || typeof target !== 'object') break
     const rest: JsonSchema = { ...current }
     delete rest.$ref
@@ -38,7 +42,7 @@ export function schemaType(schema: JsonSchema | undefined): JsonSchemaType | und
   const type = Array.isArray(schema.type) ? schema.type.find((t) => t !== 'null') : schema.type
   if (type) return type
   if (schema.properties) return 'object'
-  if (schema.items) return 'array'
+  if (schema.items || schema.prefixItems) return 'array'
   const sample = schema.const ?? schema.enum?.[0] ?? schema.oneOf?.[0]?.const
   if (typeof sample === 'string') return 'string'
   if (typeof sample === 'number') return 'number'
@@ -51,7 +55,7 @@ export function schemaAt(root: JsonSchema, path: DataPath): JsonSchema | undefin
   let schema = deref(root, root)
   for (const segment of path) {
     if (!schema) return undefined
-    schema = deref(typeof segment === 'number' ? schema.items : schema.properties?.[segment], root)
+    schema = deref(typeof segment === 'number' ? (schema.prefixItems?.[segment] ?? schema.items) : schema.properties?.[segment], root)
   }
   return schema
 }
@@ -74,7 +78,9 @@ export function scopeToPath(scope: string, base: DataPath = []): DataPath {
     const segments = scope.slice(2).split('/')
     const path: DataPath = []
     for (let i = 0; i < segments.length; i++) {
-      if (segments[i] === 'properties' && i + 1 < segments.length) {
+      if (segments[i] === 'prefixItems' && /^(0|[1-9]\d*)$/.test(segments[i + 1])) {
+        path.push(Number(segments[++i]))
+      } else if (segments[i] === 'properties' && i + 1 < segments.length) {
         path.push(segments[++i].replace(/~1/g, '/').replace(/~0/g, '~'))
       }
     }
@@ -86,10 +92,15 @@ export function scopeToPath(scope: string, base: DataPath = []): DataPath {
 export function getAt(value: unknown, path: DataPath): unknown {
   let current = value
   for (const segment of path) {
-    if (current === null || typeof current !== 'object') return undefined
+    if (current === null || typeof current !== 'object' || !Object.prototype.hasOwnProperty.call(current, segment)) return undefined
     current = (current as Record<string | number, unknown>)[segment]
   }
   return current
+}
+
+// JSON keys such as "__proto__" are ordinary data, including when a field is added for the first time.
+function defineKey(object: Record<string, unknown>, key: string, value: unknown) {
+  Object.defineProperty(object, key, { value, enumerable: true, writable: true, configurable: true })
 }
 
 /** Returns a copy of `value` with `next` at `path`, creating objects and arrays on the way. `undefined` removes the key. */
@@ -102,9 +113,9 @@ export function setAt(value: unknown, path: DataPath, next: unknown): unknown {
     return array
   }
   const object = value && typeof value === 'object' && !Array.isArray(value) ? { ...(value as Record<string, unknown>) } : {}
-  const child = setAt(object[head], rest, next)
+  const child = setAt(Object.prototype.hasOwnProperty.call(object, head) ? object[head] : undefined, rest, next)
   if (child === undefined) delete object[head]
-  else object[head] = child
+  else defineKey(object, head, child)
   return object
 }
 
@@ -128,13 +139,18 @@ export function applyDefaults(schema: JsonSchema, value: unknown, root: JsonSche
     if (value !== undefined && (value === null || typeof value !== 'object' || Array.isArray(value))) return value
     const object = { ...((value as Record<string, unknown>) ?? {}) }
     for (const [key, property] of Object.entries(resolved.properties)) {
-      const child = applyDefaults(property, object[key], root)
-      if (child !== undefined) object[key] = child
+      const child = applyDefaults(property, Object.prototype.hasOwnProperty.call(object, key) ? object[key] : undefined, root)
+      if (child !== undefined) defineKey(object, key, child)
     }
     // An object nothing was filled into stays absent rather than becoming `{}`.
     return value === undefined && Object.keys(object).length === 0 ? undefined : object
   }
-  if (Array.isArray(value) && resolved.items) return value.map((item) => applyDefaults(resolved.items!, item, root))
+  if (Array.isArray(value) && (resolved.items || resolved.prefixItems)) {
+    return value.map((item, index) => {
+      const cell = resolved.prefixItems?.[index] ?? resolved.items
+      return cell ? applyDefaults(cell, item, root) : item
+    })
+  }
   return value
 }
 
