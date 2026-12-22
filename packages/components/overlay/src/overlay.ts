@@ -318,7 +318,8 @@ export class Overlay extends LitElement {
         // Not a popover (attribute removed) or not yet rendered: nothing to do.
       }
     }
-    if ((changed.has('placement') || changed.has('offset') || changed.has('crossOffset')) && this.matches(':popover-open')) this.startPositioning()
+    if ((changed.has('anchor') || changed.has('placement') || changed.has('offset') || changed.has('crossOffset')) && this.matches(':popover-open'))
+      this.startPositioning()
   }
 
   override render() {
