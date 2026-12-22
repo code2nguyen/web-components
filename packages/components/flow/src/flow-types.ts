@@ -185,6 +185,51 @@ export interface FlowMessage<T = unknown> {
   data?: T
 }
 
+/** One message of a `recording`: what `send()` takes, and when it leaves. */
+export interface FlowRecordedMessage<T = unknown> extends FlowMessage<T> {
+  /**
+   * When it leaves, in milliseconds from the start of the run. Unset, it leaves 400 ms after the message before it in
+   * the list has arrived; give two messages the same `at` to send them side by side.
+   */
+  at?: number
+  /** A sentence about this step, which `c2-flow-player` shows while it is the current one. */
+  note?: string
+}
+
+/** One message of the recording, with the times it leaves and arrives. */
+export interface FlowStep<T = unknown> {
+  /** Its place in the recording, from 0. */
+  index: number
+  message: FlowRecordedMessage<T>
+  /** When it leaves, in milliseconds from the start of the run. */
+  start: number
+  /** When it arrives. */
+  end: number
+}
+
+/** Where the playback of a `recording` stands; see the flow's `playback`. */
+export interface FlowPlaybackState {
+  /** Milliseconds from the start of the run. */
+  time: number
+  /** When the last message arrives, in milliseconds; 0 without a recording. */
+  duration: number
+  paused: boolean
+  /** The speed: 1 is the recorded one. */
+  playbackRate: number
+  /** The message that left last, as an index into `steps`; -1 when none has. */
+  step: number
+  /** The messages of the recording, with their times. */
+  steps: readonly FlowStep[]
+}
+
+/** What moved the playback: a new `recording`, `play()`, `pause()`, `seek()`, a speed, a message that left or arrived, or the end. */
+export type FlowPlaybackReason = 'load' | 'play' | 'pause' | 'seek' | 'rate' | 'step' | 'end'
+
+/** `playback-change`: the playback started, stopped, moved to another time or reached a message's start or end. */
+export interface FlowPlaybackChangeDetail extends FlowPlaybackState {
+  reason: FlowPlaybackReason
+}
+
 /** `message-arrive`: a message reached its target. */
 export interface FlowMessageEventDetail<T = unknown> {
   message: FlowMessage<T>

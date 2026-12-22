@@ -50,7 +50,9 @@ built-in auto layout, draggable nodes saved to `localStorage`, a hover card and 
 - **Movement:** `send({ source, target, kind, label, duration, color, data })` makes a message travel along an edge as a
   beam of light (back along it for a reply) and resolves when it arrives; `renderMessage` draws its label. A `rate` on
   an edge draws steady traffic.
-- **Events:** `node-click`, `selection-change`, `layout-change`, `flow-menu-select`, `message-arrive`, `message-click`, and in editable mode `node-add`,
+- **Playback:** `recording` (messages with `at` and `note`) is a run to replay: `play()`, `pause()`, `seek(time)`,
+  `playback-rate`, `playback`, `playback-change`; `follow` keeps the message in view. `c2-flow-player` is the control bar.
+- **Events:** `node-click`, `selection-change`, `layout-change`, `flow-menu-select`, `message-arrive`, `message-click`, `playback-change`, and in editable mode `node-add`,
   `node-edit`, `node-delete`, `edge-add`, `edge-delete` (none bubble).
 - **Keyboard:** arrows follow edges, Enter selects, Alt+arrow moves, Ctrl/⌘ + `+` / `-` zoom and Ctrl/⌘ + `0` fits while focus is in the flow. Ctrl/⌘ + wheel zooms.
 - Theme it with the `--c2-flow--*` variables: canvas, dot grid, rank and node gaps, node box, edges, status colours and

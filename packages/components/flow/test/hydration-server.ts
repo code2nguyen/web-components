@@ -14,5 +14,18 @@ export async function renderFlow(): Promise<string> {
     { id: 'api', label: 'API' },
   ])
   const edges = JSON.stringify([{ source: 'web', target: 'api', label: '1.2k/s', rate: 5 }])
-  return collectResultSync(render(html`<c2-flow aria-label="Shop" nodes=${nodes} edges=${edges} defer-hydration></c2-flow>`))
+  const recording = JSON.stringify([{ source: 'web', target: 'api', label: 'GET' }])
+  return collectResultSync(
+    render(
+      html`<c2-flow
+        aria-label="Shop"
+        style="--c2-flow__rank--gap: 160px"
+        nodes=${nodes}
+        edges=${edges}
+        recording=${recording}
+        playback-rate="2"
+        defer-hydration
+      ></c2-flow>`,
+    ),
+  )
 }

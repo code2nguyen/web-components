@@ -1,0 +1,295 @@
+@use '@c2n/sass/variables';
+@use '@c2n/sass/css-variable' as css with (
+  $prefix: c2-flow-player,
+  $theme: (
+    width: 100%,
+    background-color: #ffffff,
+    border: 1px solid #e4e4e7,
+    border-radius: 8px,
+    padding: 8px 12px,
+    gap: 8px,
+    color: #18181b,
+    play--size: 36px,
+    play--background-color: rgb(2, 101, 220),
+    play--color: #ffffff,
+    button--size: 32px,
+    button--color: #18181b,
+    button__hover--background-color: #f4f4f5,
+    track--height: 4px,
+    track--background-color: #e4e4e7,
+    track__played--background-color: rgb(2, 101, 220),
+    thumb--size: 14px,
+    mark--background-color: #a1a1aa,
+    count--color: #71717a,
+    count--font-size: 12px,
+    speed--background-color: #f4f4f5,
+    speed--color: #18181b,
+    speed--font-size: 12px,
+    step--font-size: 14px,
+    step--min-height: 42px,
+    route--color: #71717a,
+    focus--outline: 2px solid rgba(2, 101, 220, 0.4),
+    disabled--opacity: variables.$disabled-content-opacity,
+  )
+);
+
+:host {
+  display: block;
+  box-sizing: border-box;
+  // The narrow layout below follows the player's own width.
+  container-type: inline-size;
+  width: css.cssVar(width);
+  max-width: 100%;
+  color: css.cssVar(color);
+}
+
+:host([hidden]),
+[hidden] {
+  display: none !important;
+}
+
+.player {
+  display: grid;
+  gap: css.cssVar(gap);
+  padding: css.cssVar(padding);
+  border: css.cssVar(border);
+  border-radius: css.cssVar(border-radius);
+  background-color: css.cssVar(background-color);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: css.cssVar(gap);
+}
+
+button {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: css.cssVar(focus--outline);
+    outline-offset: 2px;
+  }
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    opacity: css.cssVar(disabled--opacity);
+    cursor: default;
+  }
+}
+
+.play,
+.button {
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+}
+
+.play {
+  width: css.cssVar(play--size);
+  height: css.cssVar(play--size);
+  background-color: css.cssVar(play--background-color);
+  color: css.cssVar(play--color);
+}
+
+.button {
+  width: css.cssVar(button--size);
+  height: css.cssVar(button--size);
+  background: none;
+  color: css.cssVar(button--color);
+
+  &:hover:not(:disabled, [aria-disabled='true']) {
+    background-color: css.cssVar(button__hover--background-color);
+  }
+}
+
+svg {
+  width: 50%;
+  height: 50%;
+  fill: currentColor;
+}
+
+// Previous, next and the direction of play follow the direction of the text, as the seek bar does.
+:host(:dir(rtl)) .button svg,
+:host(:dir(rtl)) .play svg {
+  transform: scaleX(-1);
+}
+
+.seek {
+  position: relative;
+  flex: 1;
+  min-width: 60px;
+  height: 24px;
+}
+
+input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: css.cssVar(disabled--opacity);
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: css.cssVar(focus--outline);
+    border-radius: 4px;
+  }
+}
+
+@mixin track {
+  height: css.cssVar(track--height);
+  border-radius: 999px;
+  background: linear-gradient(css.cssVar(track__played--background-color) 0 0) no-repeat 0 / var(--_played) 100% css.cssVar(track--background-color);
+}
+
+@mixin thumb {
+  box-sizing: border-box;
+  width: css.cssVar(thumb--size);
+  height: css.cssVar(thumb--size);
+  border: 0;
+  border-radius: 999px;
+  background-color: css.cssVar(track__played--background-color);
+}
+
+input::-webkit-slider-runnable-track {
+  @include track;
+}
+
+input::-moz-range-track {
+  @include track;
+}
+
+:host(:dir(rtl)) input::-webkit-slider-runnable-track {
+  background-position: 100%;
+}
+
+:host(:dir(rtl)) input::-moz-range-track {
+  background-position: 100%;
+}
+
+input::-webkit-slider-thumb {
+  appearance: none;
+  @include thumb;
+  margin-top: calc((#{css.cssVar(track--height)} - #{css.cssVar(thumb--size)}) / 2);
+}
+
+input::-moz-range-thumb {
+  @include thumb;
+}
+
+// Under the track, where the centre of the thumb is at the start of the step.
+.mark {
+  position: absolute;
+  bottom: 1px;
+  inset-inline-start: calc(#{css.cssVar(thumb--size)} / 2 + (100% - #{css.cssVar(thumb--size)}) * var(--_at));
+  width: 2px;
+  height: 4px;
+  margin-inline-start: -1px;
+  border-radius: 1px;
+  background-color: css.cssVar(mark--background-color);
+}
+
+.count {
+  color: css.cssVar(count--color);
+  font-size: css.cssVar(count--font-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.speed {
+  min-width: 40px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background-color: css.cssVar(speed--background-color);
+  color: css.cssVar(speed--color);
+  font-size: css.cssVar(speed--font-size);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: css.cssVar(gap);
+}
+
+.step {
+  min-height: css.cssVar(step--min-height);
+  font-size: css.cssVar(step--font-size);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+
+strong {
+  font-weight: 600;
+}
+
+.route {
+  color: css.cssVar(route--color);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+// In a narrow place the seek bar takes a row of its own, under the buttons.
+@container (max-width: 420px) {
+  .controls {
+    flex-wrap: wrap;
+  }
+
+  .seek {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+
+@media (forced-colors: active) {
+  .play,
+  .speed {
+    border: 1px solid ButtonBorder;
+  }
+
+  input::-webkit-slider-runnable-track {
+    forced-color-adjust: none;
+    background-color: GrayText;
+  }
+
+  input::-moz-range-track {
+    forced-color-adjust: none;
+    background-color: GrayText;
+  }
+
+  .mark,
+  input::-webkit-slider-thumb {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+
+  input::-moz-range-thumb {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+}

@@ -142,12 +142,12 @@ export async function webAudioRuns(page: Page): Promise<boolean> {
 
 export async function accessible(page: Page) {
   // Audit the settled presentation, not an intermediate opacity transition.
-  // Infinite loading animations are deliberately left running.
+  // Infinite loading animations are deliberately left running, and a paused one would never finish.
   await page.locator('*').evaluateAll(async (elements) => {
     await Promise.all(
       elements
         .flatMap((element) => element.getAnimations())
-        .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+        .filter((animation) => animation.playState !== 'paused' && animation.effect?.getTiming().iterations !== Infinity)
         .map((animation) => animation.finished.catch(() => {})),
     )
   })

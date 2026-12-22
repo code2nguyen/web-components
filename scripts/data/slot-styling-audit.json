@@ -1986,6 +1986,13 @@
       "reason": "The node:{id} slot projects consumer-owned light DOM as the node's body; style the assigned node through its own class or public contract."
     },
     {
+      "tag": "c2-flow-player",
+      "slot": "actions",
+      "decision": "part",
+      "parts": ["actions"],
+      "reason": "The semantic actions region owns the actions slot's component-side presentation."
+    },
+    {
       "tag": "c2-flowsheet",
       "slot": "cell:{line}:{field}",
       "decision": "assigned-content",
