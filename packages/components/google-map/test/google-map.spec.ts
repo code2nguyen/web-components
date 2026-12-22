@@ -256,6 +256,14 @@ test.describe('c2-google-map-route', () => {
     expect(await fake(page, (log) => log.maps[0].fitted)).toBeUndefined()
   })
 
+  test('reads stops from a JSON string assigned to the property', async ({ page, renderScenario }) => {
+    await renderScenario(ROUTE)
+    await expect.poll(() => events(page, 'route-change')).toHaveLength(1)
+    await page.locator('c2-google-map-route').evaluate((route) => Object.assign(route, { waypoints: '["4,4", "Tan Dinh Market"]' }))
+    await expect.poll(() => events(page, 'route-change')).toHaveLength(2)
+    expect(await fake(page, (log) => log.routeRequests.at(-1)!.intermediates)).toEqual([{ location: { lat: 4, lng: 4 } }, { location: 'Tan Dinh Market' }])
+  })
+
   test('reports a route Google cannot find and draws nothing', async ({ page, renderScenario }) => {
     await renderScenario(`<c2-google-map center="1,1"><c2-google-map-route origin="1,1" destination="Nowhere"></c2-google-map-route></c2-google-map>`)
     await expect

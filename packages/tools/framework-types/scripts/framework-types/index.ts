@@ -9,7 +9,8 @@
  * - `packages/adapters/angular/src/value-accessors.ts` — the `ControlValueAccessor` directives of `@c2n/angular`
  * - `dist/html-custom-data.json` — VS Code / Volar completion for plain HTML, Vue and Angular templates
  * - `dist/web-types.json`        — the JetBrains equivalent
- * - `packages/umbrella/`         — `@c2n/components`: the bundle entries under `src/` and the package's manifest
+ * - `packages/umbrella/`         — `@c2n/components`: the bundle entries under `src/` (with the Svelte types, which have
+ *   no per-package file) and the package's manifest
  *
  * The two `.d.ts` files live in the package they describe: a single aggregate file would have to import from
  * every `@c2n` package, and a consumer who installed three of them would not be able to compile it.
@@ -59,4 +60,4 @@ await write(join(distDir, 'web-types.json'), emitWebTypes(packages, version))
 const umbrellaDir = resolve(packageDir, '../../umbrella')
 // `src/` holds nothing but generated entries: clearing it drops the entry of a package that no longer exists.
 rmSync(join(umbrellaDir, 'src'), { recursive: true, force: true })
-for (const file of emitUmbrella(packages, umbrellaDir, packageDirs())) await write(join(umbrellaDir, file.path), file.contents)
+for (const file of await emitUmbrella(packages, umbrellaDir, packageDirs())) await write(join(umbrellaDir, file.path), file.contents)

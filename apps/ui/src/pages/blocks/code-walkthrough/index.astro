@@ -1,0 +1,54 @@
+---
+import BlockPage from '../../../components/BlockPage.astro'
+import CodeWalkthroughPreview from '../../../components/CodeWalkthroughPreview.astro'
+import SiteButton from '../../../components/ui/SiteButton.astro'
+import { rawElement } from '../../../utils/raw-element'
+import { codeWalkthrough as block } from '../../../blocks/catalog'
+const base = import.meta.env.BASE_URL
+const settings = { lineNumbers: 'Show line numbers', wrap: 'Wrap long lines' }
+---
+
+<BlockPage {block} hint="ask about your files, steps and page header">
+  <div slot="settings" class="choices">
+    {Object.entries(settings).map(([name, label]) => (
+      <Fragment set:html={rawElement('c2-switch', { 'data-display': name, label, checked: true })} />
+    ))}
+    <SiteButton size="sm" hydrate="defined" variant="ghost" data-defaults>Reset defaults</SiteButton>
+  </div>
+  <CodeWalkthroughPreview />
+  <Fragment slot="connect">
+    <h3>3. Add your own steps</h3>
+    <p>
+      Supply <code>initial</code> with a title, the files to show and the steps. Each step names a file and the first and last line to highlight. Longer files
+      scroll to the lines of the current step.
+    </p>
+    <p>
+      The block follows the scrolling of the page or of the nearest scrolling container. Set <code>offset</code> to the height of a sticky header plus a margin.
+      The optional <code>onStepChange(step)</code> reports the step being read. In a scrolling container, also set the CSS variable
+      <code>--walkthrough-height</code> on an ancestor to the container's height. In a narrow container each explanation is followed by its own lines, coloured
+      on their own, so avoid steps that start inside a multi-line string or comment.
+    </p>
+    <p>
+      Two walkthroughs in one app work side by side. If a page mounts several Vue or React apps, give each its own prefix, with Vue's{' '}
+      <code>app.config.idPrefix</code>
+      or the <code>identifierPrefix</code> option of React's <code>createRoot</code>, so that step links stay within their walkthrough.
+    </p>
+    <p>
+      Built with <a href={base + '/components/table-of-contents/'}>Table of contents</a>, <a href={base + '/components/sticky/'}>Sticky</a> and{' '}
+      <a href={base + '/components/code-viewer/'}>Code viewer</a>.
+    </p>
+  </Fragment>
+</BlockPage>
+<script>
+  import '../../../blocks/code-walkthrough/page'
+</script>
+
+<style>
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    font-size: 14px;
+  }
+</style>

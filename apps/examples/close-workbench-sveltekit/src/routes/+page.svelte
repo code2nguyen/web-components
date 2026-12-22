@@ -185,7 +185,7 @@
         <h2>Bank vs book balance</h2>
         <p class="muted">Daily closing balance in September</p>
       </div>
-      <c2-line-chart class="balances" x-type="time" x-field="t" data={data(balances)} legend="bottom" points="never">
+      <c2-line-chart class="balances" x-type="time" x-field="t" data={data(balances)} legend="bottom" points="none">
         <c2-chart-series field="bank" label="Bank statement ($k)"></c2-chart-series>
         <c2-chart-series field="book" label="Books ($k)"></c2-chart-series>
       </c2-line-chart>

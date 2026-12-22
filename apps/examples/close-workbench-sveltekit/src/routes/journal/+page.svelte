@@ -2,6 +2,7 @@
   import { activate } from '#lib/activate.ts'
   import { resolve } from '$app/paths'
   import type { Spreadsheet, SpreadsheetEventMap } from '@c2n/components/spreadsheet'
+  import type { TableColumnConfig } from '@c2n/components/table'
 
   import { ACCOUNTS, accountLabel, SHEET_COLUMNS } from '#lib/close/journal.ts'
   import { formatMoney, formatSigned } from '#lib/close/money.ts'
@@ -167,7 +168,7 @@
             credit: line.credit ? line.credit / 100 : null,
           })),
         )}
-        columns={data([
+        columns={data<TableColumnConfig[]>([
           { field: 'ref', header: 'Ref', width: '90px' },
           { field: 'account', header: 'Account', width: '1fr' },
           { field: 'memo', header: 'Memo', width: '2fr' },

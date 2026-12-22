@@ -1,0 +1,79 @@
+'use client'
+
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
+import '@c2n/components/react'
+import './code-walkthrough.css'
+/* model */
+
+export default function CodeWalkthrough({ initial = defaults, display = defaultDisplay, offset = 24, onStepChange }: WalkthroughOptions) {
+  const { title, intro, steps, files } = initial
+  const prefix = useId()
+  const toc = useRef<HTMLElementTagNameMap['c2-table-of-contents']>(null)
+  const viewer = useRef<HTMLElementTagNameMap['c2-code-viewer']>(null)
+  const [current, setCurrent] = useState<string | null>(null)
+  const active = stepAt(steps, prefix, current)
+  const reported = useRef(active?.id)
+  const follow = useRef(() => {})
+  follow.current = () => {
+    const next = toc.current?.activeId ?? null
+    const step = stepAt(steps, prefix, next)
+    setCurrent(next)
+    if (!step || step.id === reported.current || waitUntilShown(toc.current, () => follow.current())) return
+    reported.current = step.id
+    onStepChange?.(step)
+  }
+  // React's server hydration does not reliably attach a non-standard custom event prop.
+  useEffect(() => {
+    const element = toc.current!
+    const listener = () => follow.current()
+    element.addEventListener('active-change', listener)
+    listener()
+    return () => element.removeEventListener('active-change', listener)
+  }, [])
+  useEffect(() => void reveal(viewer.current, active?.id))
+  return (
+    <section id={prefix} className="code-walkthrough" style={{ '--walkthrough-offset': `${offset}px` } as CSSProperties}>
+      <h2>{title}</h2>
+      <p>{intro}</p>
+      <div className="walkthrough-columns">
+        <div>
+          {steps.map((step) => (
+            <div key={step.id} className="walkthrough-step" data-active={step === active ? '' : undefined}>
+              <h3 id={headingId(prefix, step)}>{step.title}</h3>
+              <p>{step.body}</p>
+              <c2-code-viewer
+                className="walkthrough-excerpt"
+                language={files[step.file].language}
+                dark-theme="github-dark-default"
+                code={excerpt(initial, step)}
+                start-line={step.lines[0]}
+                line-numbers={display.lineNumbers}
+                wrap={display.wrap}
+              >
+                <span slot="title">{step.file}</span>
+              </c2-code-viewer>
+            </div>
+          ))}
+        </div>
+        <c2-sticky className="walkthrough-panel">
+          <div>
+            <c2-table-of-contents ref={toc} for={prefix} label="Steps" keep-url offset={offset} items={JSON.stringify(contents(steps, prefix))} />
+            {active && (
+              <c2-code-viewer
+                ref={viewer}
+                language={files[active.file].language}
+                dark-theme="github-dark-default"
+                code={fileCode(initial, active)}
+                highlight-lines={active.lines.join('-')}
+                line-numbers={display.lineNumbers}
+                wrap={display.wrap}
+              >
+                <span slot="title">{active.file}</span>
+              </c2-code-viewer>
+            )}
+          </div>
+        </c2-sticky>
+      </div>
+    </section>
+  )
+}

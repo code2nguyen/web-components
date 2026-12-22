@@ -231,3 +231,16 @@ test('lists a multiple answer under a malformed lang without breaking the summar
   })
   await expect(host.locator('dd').nth(1)).toHaveText('Progress, Risks')
 })
+
+// Svelte and other frameworks assign the property a template names, so the JSON written for the server lands on it.
+test('reads questions from a JSON string assigned to the property', async ({ page, scenario }) => {
+  await scenario()
+  const host = page.locator('c2-questionnaire')
+  const assign = (value: string) => host.evaluate((element, json) => Object.assign(element, { questions: json }), value)
+  await assign(JSON.stringify([{ id: 'size', title: 'Which size?', type: 'select', options: [{ value: 's', label: 'Small' }] }]))
+  await expect(host.getByRole('radio')).toHaveCount(1)
+  await expect(host.getByRole('radio', { name: 'Small' })).toBeVisible()
+  await assign('{"id":"not-a-list"}')
+  await expect(host.getByRole('radio')).toHaveCount(0)
+  expect(await host.evaluate((element: Questionnaire) => element.questions)).toEqual([])
+})
