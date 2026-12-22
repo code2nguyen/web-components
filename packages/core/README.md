@@ -46,6 +46,7 @@ announce('Upload failed', { politeness: 'assertive' })
 | `live-region.js`                     | `announce`, `clearAnnouncements`, `LiveAnnouncer`                                                  |
 | `session-timeout.js`                 | `SessionTimeout`: an idle-session model shared by an app's tabs, for a timeout warning             |
 | `controllers/session-timeout.js`     | The same model as a Lit reactive controller                                                        |
+| `csv.js`                             | `parseCsv`, `readCsv`, `detectDelimiter`, `detectHeaderDelimiter`: delimited text as rows of cells |
 | `event-helper.js`                    | `EventMapOf`, `TypedAddEventListener`, `TypedRemoveEventListener`                                  |
 | `dom-helper.js`                      | `redispatchEvent` and DOM utilities, for components built on top of the c2 ones                    |
 | `element-helper.js`, `lit-helper.js` | The `customElement` and `property` decorators the components use, and Lit utilities                |
