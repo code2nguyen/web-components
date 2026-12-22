@@ -48,14 +48,21 @@ type PaginationItem =
 
 const DEFAULT_PAGE_SIZE_OPTIONS = [10, 25, 50, 100]
 
-/** `page-size-options="10,25,50"`; invalid and non-positive entries are dropped. */
+/** `page-size-options="10,25,50"` or a JSON array, also as a string assigned to the property. */
 const numberListConverter = {
   toAttribute: (value: number[]) => (Array.isArray(value) && value.length > 0 ? value.join(',') : null),
-  fromAttribute: (value: string | null) =>
-    (value ?? '')
-      .split(',')
-      .map((entry) => Number(entry.trim()))
-      .filter((entry) => Number.isFinite(entry) && entry > 0),
+  fromAttribute: (value: string | null) => parseNumberList(value),
+  fromProperty: (value: unknown) => (typeof value === 'string' ? parseNumberList(value) : value),
+}
+
+/** Invalid and non-positive entries are dropped. The brackets of a JSON array of numbers are the only difference. */
+function parseNumberList(value: string | null): number[] {
+  return (value ?? '')
+    .trim()
+    .replace(/^\[(.*)\]$/s, '$1')
+    .split(',')
+    .map((entry) => Number(entry.trim()))
+    .filter((entry) => Number.isFinite(entry) && entry > 0)
 }
 
 /** Substitutes `{page}`, `{pageCount}`, `{start}`, `{end}` and `{total}` in a label template. */
@@ -224,7 +231,7 @@ export class Pagination extends LitElement {
   /** How many page numbers are always shown at each end of the range. */
   @property({ type: Number, attribute: 'boundary-count' }) boundaryCount = 1
 
-  /** Rows-per-page choices of the `compact` variant. Empty hides the select. */
+  /** Rows-per-page choices of the `compact` variant, in the attribute as `10,25,50` or a JSON array. Empty hides the select. */
   @property({ attribute: 'page-size-options', converter: numberListConverter })
   pageSizeOptions: number[] = DEFAULT_PAGE_SIZE_OPTIONS
 

@@ -227,23 +227,25 @@ function humanize(field: string): string {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 }
 
-/** An order as an attribute: a keyword, or a JSON list of keys. */
+/** An order as a string, in the attribute or assigned to the property: a keyword, or a JSON list of keys. */
 const orderConverter = {
-  fromAttribute(value: string | null): HeatmapOrder | undefined {
-    if (value === null) return undefined
-    const text = value.trim()
-    if (!text.startsWith('[')) return text
-    try {
-      const parsed: unknown = JSON.parse(text)
-      return Array.isArray(parsed) ? parsed.map(String) : text
-    } catch {
-      return text
-    }
-  },
+  fromAttribute: (value: string | null) => (value === null ? undefined : parseOrder(value)),
   toAttribute(value: HeatmapOrder | undefined): string | null {
     if (value === undefined) return null
     return typeof value === 'string' ? value : JSON.stringify(value)
   },
+  fromProperty: (value: unknown) => (typeof value === 'string' ? parseOrder(value) : value),
+}
+
+function parseOrder(value: string): HeatmapOrder {
+  const text = value.trim()
+  if (!text.startsWith('[')) return text
+  try {
+    const parsed: unknown = JSON.parse(text)
+    return Array.isArray(parsed) ? parsed.map(String) : text
+  } catch {
+    return text
+  }
 }
 
 /** Relative luminance of a colour, 0–1, or `undefined` when it cannot be parsed. */
