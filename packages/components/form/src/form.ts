@@ -158,6 +158,8 @@ export class Form extends LitElement {
 
   @state() private summary: FormFieldError[] = []
   @state() private busy = false
+  /** The submit an async `validator` is deciding about. Repeating it changes nothing; a different one takes its place. */
+  private validation?: { form: HTMLFormElement; submitter: HTMLElement | null; values: string }
 
   @query('.summary') private readonly summaryElement?: HTMLElement | null
 
@@ -274,6 +276,8 @@ export class Form extends LitElement {
       previous.removeEventListener('change', this.scheduleDirtyCheck, true)
     }
     this.formElement = form
+    // Moving this element detaches and attaches the same form: a submit being validated goes on.
+    if (form && this.validation?.form !== form) this.validation = undefined
     if (!form) return
     form.addEventListener('invalid', this.handleInvalid, true)
     form.addEventListener('submit', this.handleSubmit, true)
@@ -354,18 +358,31 @@ export class Form extends LitElement {
 
   private handleSubmit = (event: SubmitEvent) => {
     event.preventDefault()
-    if (this.busy) return
     const submitter = (event.submitter as HTMLElement | null) ?? this.lastSubmitter
     this.lastSubmitter = null
+    if (this.busy) return
+    const { validation } = this
+    if (validation && this.formElement && validation.submitter === submitter && validation.values === serialize(this.formElement)) return
     void this.runSubmit(submitter)
   }
 
-  private async runSubmit(submitter: HTMLElement | null) {
+  private async runSubmit(submitter: HTMLElement | null): Promise<void> {
     const form = this.formElement
     if (!form) return
     this.internals.states.add('submitted')
     if (this.validator) {
-      const extra = await this.validator(this.values, form)
+      const validation = { form, submitter, values: serialize(form) }
+      this.validation = validation
+      let extra: Awaited<ReturnType<FormValidator>>
+      let current: boolean
+      try {
+        extra = await this.validator(this.values, form)
+      } finally {
+        current = this.validation === validation
+        if (current) this.validation = undefined
+      }
+      // Another submit or a reset came since: this answer is about values nobody is sending any more.
+      if (!current) return
       this.applyServerErrors(extra ?? {}, false)
       const errors = this.collectErrors()
       if (errors.length > 0) return this.fail(errors)
@@ -479,13 +496,16 @@ export class Form extends LitElement {
     }
   }
 
-  private handleReset = () => {
+  private handleReset = (event: Event) => {
+    const { validation } = this
     this.summary = []
     this.invalidFieldList = []
     this.serverErrorNames.clear()
     this.internals.states.delete('submitted')
     // Controls reset after the event: re-read the values once they have.
     setTimeout(() => {
+      // A listener may have cancelled the reset; the submit being validated then still stands.
+      if (!event.defaultPrevented && this.validation === validation) this.validation = undefined
       this.syncStates()
       this.checkDirty()
     })
