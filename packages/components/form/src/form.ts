@@ -159,7 +159,7 @@ export class Form extends LitElement {
   @state() private summary: FormFieldError[] = []
   @state() private busy = false
   /** The submit an async `validator` is deciding about. Repeating it changes nothing; a different one takes its place. */
-  private validation?: { form: HTMLFormElement; submitter: HTMLElement | null; values: string }
+  private validation?: { form: HTMLFormElement; submitter: HTMLElement | null; values: string; reset?: Event }
 
   @query('.summary') private readonly summaryElement?: HTMLElement | null
 
@@ -356,12 +356,18 @@ export class Form extends LitElement {
     })
   }
 
+  // A reset takes effect before the timer that reads the controls. Later listeners can still cancel it.
+  private get pendingValidation() {
+    const { validation } = this
+    return validation?.reset && !validation.reset.defaultPrevented ? undefined : validation
+  }
+
   private handleSubmit = (event: SubmitEvent) => {
     event.preventDefault()
     const submitter = (event.submitter as HTMLElement | null) ?? this.lastSubmitter
     this.lastSubmitter = null
     if (this.busy) return
-    const { validation } = this
+    const validation = this.pendingValidation
     if (validation && this.formElement && validation.submitter === submitter && validation.values === serialize(this.formElement)) return
     void this.runSubmit(submitter)
   }
@@ -378,8 +384,8 @@ export class Form extends LitElement {
       try {
         extra = await this.validator(this.values, form)
       } finally {
-        current = this.validation === validation
-        if (current) this.validation = undefined
+        current = this.pendingValidation === validation
+        if (this.validation === validation) this.validation = undefined
       }
       // Another submit or a reset came since: this answer is about values nobody is sending any more.
       if (!current) return
@@ -497,7 +503,8 @@ export class Form extends LitElement {
   }
 
   private handleReset = (event: Event) => {
-    const { validation } = this
+    const validation = this.pendingValidation
+    if (validation) validation.reset = event
     this.summary = []
     this.invalidFieldList = []
     this.serverErrorNames.clear()

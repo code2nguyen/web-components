@@ -384,7 +384,25 @@ test('a submit ignored during validation does not lend its button to a later one
   expect(submitter).toBeNull()
 })
 
-test('a validator that never answers does not lock the form after a reset', async ({ page, renderScenario }) => {
+test('a reset allows an immediate repeat submit even if the first validator never answers', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-form><form><button>Save</button></form></c2-form>')
+  const attempts = await page.evaluate(() => {
+    const element = document.querySelector('c2-form')!
+    const form = document.querySelector('form')!
+    let calls = 0
+    element.validator = () => {
+      calls++
+      return new Promise(() => {})
+    }
+    form.requestSubmit()
+    form.reset()
+    form.requestSubmit()
+    return calls
+  })
+  expect(attempts).toBe(2)
+})
+
+test('a reset stops validation even when the answer comes before the next timer', async ({ page, renderScenario }) => {
   await renderScenario('<c2-form><form><input name="user" value="ada" aria-label="User" /><button>Save</button></form></c2-form>')
   const submits = await page.evaluate(async () => {
     const element = document.querySelector('c2-form')!
@@ -396,7 +414,7 @@ test('a validator that never answers does not lock the form after a reset', asyn
     const settle = () => new Promise((resolve) => setTimeout(resolve))
     button.click()
     document.querySelector('form')!.reset()
-    await settle()
+    // The validator may answer before the timer that reads the reset controls.
     answers[0]({})
     await settle()
     const stale = submits
