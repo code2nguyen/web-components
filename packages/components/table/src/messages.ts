@@ -15,6 +15,8 @@ const en = {
   selectGroupRows: 'Select group rows',
   /** Label of the group of rows whose value is empty, in `c2-group-table`. */
   emptyGroup: 'No value',
+  /** Report subtotal template. Keep the two placeholders in translations. */
+  subtotal: 'Subtotal {value} · {count}',
   /** The server group metadata does not partition the ordered records. */
   remoteGroupInvalidMetadata: 'Invalid remote group metadata. Refresh the table.',
   /** The server metadata and fetched records disagree. */

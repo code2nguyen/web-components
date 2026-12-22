@@ -31,6 +31,8 @@ declare module 'vue' {
         'row-totals'?: unknown
         'group-by'?: unknown
         'group-display'?: unknown
+        'subtotal-label'?: unknown
+        'hide-grand-total'?: unknown
         'expanded-groups'?: unknown
         'groups-collapsed'?: unknown
         'empty-group-label'?: unknown
@@ -91,6 +93,8 @@ declare module 'vue' {
         'time-format'?: unknown
         'group-by'?: unknown
         'group-display'?: unknown
+        'subtotal-label'?: unknown
+        'hide-grand-total'?: unknown
         'expanded-groups'?: unknown
         'groups-collapsed'?: unknown
         'empty-group-label'?: unknown
@@ -148,6 +152,8 @@ declare module 'vue' {
       C2Props<GroupTable> & {
         'group-by'?: unknown
         'group-display'?: unknown
+        'subtotal-label'?: unknown
+        'hide-grand-total'?: unknown
         'expanded-groups'?: unknown
         'groups-collapsed'?: unknown
         'empty-group-label'?: unknown

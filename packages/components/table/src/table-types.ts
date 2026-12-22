@@ -355,9 +355,9 @@ export interface TableGroupBy {
 
 /**
  * `group-display`: `row` puts each group on a row of the grid, with the column aggregates of its rows under their own
- * columns; `band` draws one full-width band per group, holding its label and row count.
+ * columns; `band` draws one full-width band per group, holding its label and row count. `report` adds a subtotal after each group.
  */
-export type TableGroupDisplay = 'row' | 'band'
+export type TableGroupDisplay = 'row' | 'band' | 'report'
 
 /** A serializable group level. A custom value getter/comparator is implemented by the source. */
 export interface TableRemoteGroupField {

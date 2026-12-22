@@ -10,6 +10,7 @@ const fr: typeof tableMessages.en = {
   summaryOffTarget: (target) => `devrait être ${target}`,
   selectGroupRows: 'Sélectionner les lignes du groupe',
   emptyGroup: 'Sans valeur',
+  subtotal: 'Sous-total {value} · {count}',
   remoteGroupInvalidMetadata: 'Métadonnées de groupe invalides. Actualisez le tableau.',
   remoteGroupRowsMismatch: 'Les métadonnées et les lignes du groupe ne correspondent pas. Actualisez le tableau.',
   remoteGroupLoading: 'Attendez le chargement des groupes avant d’exporter la page.',
