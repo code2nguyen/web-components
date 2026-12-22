@@ -1,0 +1,74 @@
+<script lang="ts">
+  import { onMount, untrack } from 'svelte'
+  import './code-walkthrough.css'
+  /* model */
+  let { initial = defaults, display = defaultDisplay, offset = 24, onStepChange }: WalkthroughOptions = $props()
+  const prefix = $props.id()
+  let toc: HTMLElementTagNameMap['c2-table-of-contents'] | undefined = $state()
+  let viewer: HTMLElementTagNameMap['c2-code-viewer'] | undefined = $state()
+  let current = $state<string | null>(null)
+  const active = $derived(stepAt(initial.steps, prefix, current))
+  let reported = untrack(() => active?.id)
+  function follow() {
+    current = toc?.activeId ?? null
+    if (!active || active.id === reported || waitUntilShown(toc, follow)) return
+    reported = active.id
+    onStepChange?.(active)
+  }
+  onMount(follow)
+  $effect(() => {
+    if (active && display) void reveal(viewer, active.id)
+  })
+</script>
+
+<section id={prefix} class="code-walkthrough" style="--walkthrough-offset: {offset}px">
+  <h2>{initial.title}</h2>
+  <p>{initial.intro}</p>
+  <div class="walkthrough-columns">
+    <div>
+      {#each initial.steps as step (step.id)}
+        <div class="walkthrough-step" data-active={step === active ? '' : undefined}>
+          <h3 id={headingId(prefix, step)}>{step.title}</h3>
+          <p>{step.body}</p>
+          <c2-code-viewer
+            class="walkthrough-excerpt"
+            language={initial.files[step.file].language}
+            dark-theme="github-dark-default"
+            code={excerpt(initial, step)}
+            start-line={step.lines[0]}
+            line-numbers={display.lineNumbers || undefined}
+            wrap={display.wrap || undefined}
+          >
+            <span slot="title">{step.file}</span>
+          </c2-code-viewer>
+        </div>
+      {/each}
+    </div>
+    <c2-sticky class="walkthrough-panel">
+      <div>
+        <c2-table-of-contents
+          bind:this={toc}
+          for={prefix}
+          label="Steps"
+          keep-url
+          {offset}
+          items={JSON.stringify(contents(initial.steps, prefix))}
+          onactive-change={follow}
+        ></c2-table-of-contents>
+        {#if active}
+          <c2-code-viewer
+            bind:this={viewer}
+            language={initial.files[active.file].language}
+            dark-theme="github-dark-default"
+            code={fileCode(initial, active)}
+            highlight-lines={active.lines.join('-')}
+            line-numbers={display.lineNumbers || undefined}
+            wrap={display.wrap || undefined}
+          >
+            <span slot="title">{active.file}</span>
+          </c2-code-viewer>
+        {/if}
+      </div>
+    </c2-sticky>
+  </div>
+</section>

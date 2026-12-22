@@ -194,6 +194,7 @@ for (const [query, id] of [
   ['user registration with password', 'validated-signup'],
   ['approve tool calls', 'agent-workspace'],
   ['chart selected records', 'chart-from-table'],
+  ['explain a code change step by step', 'code-walkthrough'],
 ]) {
   const result = await client.callTool({ name: 'search_examples', arguments: { collection: 'blocks', query, limit: 1 } })
   const { blocks } = JSON.parse(textOf(result))

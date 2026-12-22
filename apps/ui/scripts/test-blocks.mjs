@@ -2,7 +2,7 @@
 // dependencies of each example app without editing its source or using its runtime helpers.
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
@@ -32,16 +32,26 @@ async function build(target, folder, block) {
     .join('')
   const project = resolve(ui, fixtures[target])
   const modules = join(project, 'node_modules')
-  symlinkSync(modules, join(folder, 'node_modules'), 'dir')
+  if (target === 'next') {
+    // Next.js installs missing type packages itself. Through one link to the example app that install would
+    // replace the app's own packages, so link them one by one and add the @types/node Next.js looks for.
+    const packages = readdirSync(modules).filter((name) => name !== '@types')
+    const types = readdirSync(join(modules, '@types')).map((name) => join('@types', name))
+    mkdirSync(join(folder, 'node_modules/@types'), { recursive: true })
+    for (const name of [...packages, ...types]) symlinkSync(join(modules, name), join(folder, 'node_modules', name))
+    if (!types.includes('@types/node')) symlinkSync(resolve(ui, '../../node_modules/@types/node'), join(folder, 'node_modules/@types/node'), 'dir')
+  } else symlinkSync(modules, join(folder, 'node_modules'), 'dir')
   const write = (filename, source) => {
     mkdirSync(dirname(join(folder, filename)), { recursive: true })
     writeFileSync(join(folder, filename), source)
   }
   const run = (bin, ...args) =>
-    execFileSync(join(modules, '.bin', bin), args, {
+    // The site’s own node_modules has no Vite binary: the workspace root pins it.
+    execFileSync([modules, resolve(ui, '../../node_modules')].map((dir) => join(dir, '.bin', bin)).find(existsSync) ?? bin, args, {
       cwd: folder,
       stdio: 'inherit',
-      env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', NG_CLI_ANALYTICS: 'false' },
+      // With CI set, Next.js reports a missing package instead of installing it.
+      env: { ...process.env, CI: '1', NEXT_TELEMETRY_DISABLED: '1', NG_CLI_ANALYTICS: 'false' },
     })
   const framework = target === 'next' ? 'react' : target
   const path = `blocks/${block}/${framework}.json`
@@ -127,8 +137,13 @@ async function build(target, folder, block) {
              ? useHost
                ? `import { shallowRef, h } from 'vue'\n${hostImport}\nconst state=shallowRef(initialHostState())\nconst onAction=createHostAction(next=>state.value=next)\ncreateApp({setup:()=>()=>h(Block,{state:state.value,onAction})}).mount('#app')`
                : `createApp(Block).mount('#app')`
-             : block === 'validated-signup'
+             : block === 'code-walkthrough'
                ? `
+       const read: string[] = []
+       Object.assign(window, { read })
+       createApp(Block, { offset: 40, onStepChange: (step: {id: string}) => read.push(step.id) }).mount('#app')`
+               : block === 'validated-signup'
+                 ? `
        let attempts = 0
        createApp(Block, {
          loginUrl: '/team/login',
@@ -138,8 +153,8 @@ async function build(target, folder, block) {
            if (values.email !== 'new@example.com') throw new Error('Wrong email')
          }
        }).mount('#app')`
-               : block === 'broker-chatroom'
-                 ? `
+                 : block === 'broker-chatroom'
+                   ? `
        let firstId: string | undefined
        createApp(Block, {
          async onSend(message: {id:string, type:string}) {
@@ -150,8 +165,8 @@ async function build(target, folder, block) {
            if (message.type === 'text' && message.id !== firstId) throw new Error('Wrong retry')
          }
        }).mount('#app')`
-                 : block === 'chat'
-                   ? `
+                   : block === 'chat'
+                     ? `
        let failedId: string | undefined
        createApp(Block, {
          async onSend(message: {id:string}, signal: AbortSignal) {
@@ -163,7 +178,7 @@ async function build(target, folder, block) {
            return {id: 'reply', text: 'Received', mine: false, time: '10:32'}
          }
        }).mount('#app')`
-                   : `
+                     : `
        // Exercise the same integration an agent would make with an existing service.
        let first = true
        createApp(Block, {
@@ -264,7 +279,9 @@ if(island.hasAttribute('ssr')) island.addEventListener('astro:hydrate',connect,{
             return {id: 'reply', text: 'Received', mine: false, time: '10:32'}
           }
           </script><Block {onSend} />`
-              : '</script><Block/>'
+              : block === 'code-walkthrough'
+                ? '</script><Block display={{ lineNumbers: true, wrap: false }} />'
+                : '</script><Block/>'
         }`,
       )
       run('svelte-kit', 'sync')
@@ -592,6 +609,101 @@ async function checkChartFromTable(page, target) {
   if (target === 'astro') await expect(page.locator('.chart-from-table').last().locator('[data-chart-status]')).toHaveText('6 records')
 }
 
+async function checkCodeWalkthrough(page, target) {
+  const root = page.locator('.code-walkthrough').first()
+  const viewer = root.locator('.walkthrough-panel c2-code-viewer')
+  const link = (name) => root.getByRole('link', { name, exact: true })
+  const offset = target === 'vue' ? 40 : 24
+  async function expectStep(name, file, lines) {
+    await expect(viewer.locator('[slot="title"]')).toHaveText(file)
+    await expect(viewer).toHaveJSProperty('highlightLines', lines)
+    await expect(viewer).toBeInViewport({ ratio: 1 })
+    await expect(link(name)).toHaveAttribute('aria-current', 'true')
+    await expect(root.locator('.walkthrough-step[data-active] h3')).toHaveText(name)
+  }
+  const steps = [
+    ['Read the query', 'orders.ts', '4-5'],
+    ['Filter the orders', 'orders.ts', '7-9'],
+    ['Show the count', 'search.ts', '6-7'],
+    ['Read the query', 'orders.ts', '4-5'],
+  ]
+  await expect(root.locator('.walkthrough-columns')).toHaveCSS('display', 'grid')
+  await expectStep(...steps[0])
+  await expect(viewer).toHaveJSProperty('lineNumbers', true)
+  expect(await viewer.evaluate((element) => !!element.wrap)).toBe(target !== 'svelte')
+  if (target === 'svelte') await expect(root.locator('c2-code-viewer[wrap]')).toHaveCount(0)
+  await expect(viewer.locator('.highlighted')).toHaveCount(2)
+  for (const step of steps) {
+    const heading = root.getByRole('heading', { name: step[0] })
+    await heading.evaluate((element, top) => window.scrollBy({ top: element.getBoundingClientRect().top - top, behavior: 'instant' }), offset)
+    await expectStep(...step)
+  }
+  for (const step of steps) {
+    await link(step[0]).press('Enter')
+    await expectStep(...step)
+    await expect(root.getByRole('heading', { name: step[0] })).toBeFocused()
+  }
+  if (target === 'vue') expect(await page.evaluate(() => window.read)).toEqual(['filter', 'count', 'read', 'filter', 'count', 'read'])
+  if (target === 'astro') {
+    const second = page.locator('.code-walkthrough').last()
+    await second.getByRole('link', { name: 'Show the count', exact: true }).press('Enter')
+    await expect(second.locator('.walkthrough-panel c2-code-viewer [slot="title"]')).toHaveText('search.ts')
+    await expect(second.getByRole('heading', { name: 'Show the count' })).toBeFocused()
+  }
+  // Hiding the block, as in a closed tab, and showing it again keeps the step and reports nothing.
+  // Let the last link's own scroll end first: the list holds that link's step until the page has been still for a while.
+  await page.evaluate(async () => {
+    let [top, since] = [window.scrollY, performance.now()]
+    while (performance.now() - since < 400) {
+      await new Promise(requestAnimationFrame)
+      if (window.scrollY !== top) [top, since] = [window.scrollY, performance.now()]
+    }
+  })
+  await root
+    .getByRole('heading', { name: 'Show the count' })
+    .evaluate((element, top) => window.scrollBy({ top: element.getBoundingClientRect().top - top, behavior: 'instant' }), offset)
+  await expectStep(...steps[2])
+  const reported = target === 'vue' ? await page.evaluate(() => window.read.length) : 0
+  const place = await page.evaluate(() => window.scrollY)
+  for (const display of ['none', '']) {
+    await root.evaluate(
+      (element, { value, top }) => {
+        element.style.display = value
+        if (!value) window.scrollTo({ top, behavior: 'instant' })
+        return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 50))))
+      },
+      { value: display, top: place },
+    )
+  }
+  await expectStep(...steps[2])
+  if (target === 'vue') expect(await page.evaluate(() => window.read.length)).toBe(reported)
+  // In a short window the pinned code scrolls to the step's lines.
+  await page.setViewportSize({ width: 844, height: 300 })
+  for (const step of steps) {
+    await link(step[0]).press('Enter')
+    await expect(viewer).toHaveJSProperty('highlightLines', step[2])
+    await expect
+      .poll(() =>
+        viewer.evaluate((element) => {
+          const body = element.shadowRoot.querySelector('[part="body"]').getBoundingClientRect()
+          const lines = [...element.shadowRoot.querySelectorAll('.highlighted')].map((line) => line.getBoundingClientRect())
+          if (!lines.length) return false
+          const middle = (lines[0].top + lines.at(-1).bottom) / 2
+          return middle > body.top && middle < body.bottom
+        }),
+      )
+      .toBe(true)
+  }
+  await page.setViewportSize({ width: 390, height: 800 })
+  await expect(viewer).toBeHidden()
+  const excerpt = root.locator('.walkthrough-step').last().locator('c2-code-viewer')
+  await expect(excerpt).toBeVisible()
+  await expect(excerpt.locator('[slot="title"]')).toHaveText('search.ts')
+  await expect(excerpt).toHaveJSProperty('startLine', 6)
+  expect(await excerpt.evaluate((element) => element.source)).toMatch(/^const .*\nreturn .*$/)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+}
+
 async function checkTableIntegration(page) {
   const table = page.locator('c2-table')
   const row = (key) => table.locator(`.row--body[data-row-key="${key}"]`)
@@ -641,13 +753,15 @@ async function check(browser, root, target, block) {
       expect(html).toContain(
         block === 'chart-from-table'
           ? 'Revenue by region'
-          : block === 'agent-workspace'
-            ? 'Release assistant'
-            : block === 'validated-signup'
-              ? 'Create your account'
-              : block === 'notification-settings'
-                ? 'Weekly digest'
-                : 'Maya Chen',
+          : block === 'code-walkthrough'
+            ? 'Filter the orders'
+            : block === 'agent-workspace'
+              ? 'Release assistant'
+              : block === 'validated-signup'
+                ? 'Create your account'
+                : block === 'notification-settings'
+                  ? 'Weekly digest'
+                  : 'Maya Chen',
       )
       expect(html).toContain('shadowrootmode="open"')
     }
@@ -656,6 +770,11 @@ async function check(browser, root, target, block) {
     if (target === 'astro') await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
     if (block === 'chart-from-table') {
       await checkChartFromTable(page, target)
+      expect(errors).toEqual([])
+      return
+    }
+    if (block === 'code-walkthrough') {
+      await checkCodeWalkthrough(page, target)
       expect(errors).toEqual([])
       return
     }
@@ -726,7 +845,16 @@ async function check(browser, root, target, block) {
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
 try {
-  for (const block of ['table-integration', 'chart-from-table', 'agent-workspace', 'validated-signup', 'broker-chatroom', 'chat', 'notification-settings']) {
+  for (const block of [
+    'table-integration',
+    'code-walkthrough',
+    'chart-from-table',
+    'agent-workspace',
+    'validated-signup',
+    'broker-chatroom',
+    'chat',
+    'notification-settings',
+  ]) {
     if (process.env.BLOCK && process.env.BLOCK !== block) continue
     for (const target of Object.keys(fixtures)) {
       if (block === 'table-integration' && !['react', 'vue', 'angular', 'svelte'].includes(target)) continue

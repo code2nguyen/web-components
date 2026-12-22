@@ -1,0 +1,89 @@
+import { afterNextRender, Component, CUSTOM_ELEMENTS_SCHEMA, computed, effect, ElementRef, input, signal, viewChild } from '@angular/core'
+/* model */
+
+let instances = 0
+
+@Component({
+  selector: 'app-code-walkthrough',
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  styleUrl: './code-walkthrough.css',
+  template: `
+    <section [id]="prefix" class="code-walkthrough" [style.--walkthrough-offset]="offset() + 'px'">
+      <h2>{{ initial().title }}</h2>
+      <p>{{ initial().intro }}</p>
+      <div class="walkthrough-columns">
+        <div>
+          @for (step of initial().steps; track step.id) {
+            <div class="walkthrough-step" [attr.data-active]="step === active() ? '' : null">
+              <h3 [id]="headingId(prefix, step)">{{ step.title }}</h3>
+              <p>{{ step.body }}</p>
+              <c2-code-viewer
+                class="walkthrough-excerpt"
+                [language]="initial().files[step.file].language"
+                dark-theme="github-dark-default"
+                [code]="excerpt(initial(), step)"
+                [startLine]="step.lines[0]"
+                [lineNumbers]="display().lineNumbers"
+                [wrap]="display().wrap"
+              >
+                <span slot="title">{{ step.file }}</span>
+              </c2-code-viewer>
+            </div>
+          }
+        </div>
+        <c2-sticky class="walkthrough-panel">
+          <div>
+            <c2-table-of-contents #toc [attr.for]="prefix" label="Steps" keep-url [offset]="offset()" [items]="items()" (active-change)="follow(toc)"></c2-table-of-contents>
+            @if (active(); as step) {
+              <c2-code-viewer
+                #viewer
+                [language]="initial().files[step.file].language"
+                dark-theme="github-dark-default"
+                [code]="fileCode(initial(), step)"
+                [highlightLines]="step.lines.join('-')"
+                [lineNumbers]="display().lineNumbers"
+                [wrap]="display().wrap"
+              >
+                <span slot="title">{{ step.file }}</span>
+              </c2-code-viewer>
+            }
+          </div>
+        </c2-sticky>
+      </div>
+    </section>
+  `,
+})
+export class CodeWalkthroughComponent {
+  readonly initial = input(defaults)
+  readonly display = input(defaultDisplay)
+  readonly offset = input(24)
+  readonly onStepChange = input<WalkthroughOptions['onStepChange']>()
+  readonly prefix = `walkthrough-${++instances}`
+  private readonly list = viewChild<ElementRef<HTMLElementTagNameMap['c2-table-of-contents']>>('toc')
+  private readonly viewer = viewChild<ElementRef<HTMLElementTagNameMap['c2-code-viewer']>>('viewer')
+  private reported?: string
+  private readonly current = signal<string | null>(null)
+  readonly active = computed(() => stepAt(this.initial().steps, this.prefix, this.current()))
+  readonly items = computed(() => contents(this.initial().steps, this.prefix))
+  readonly headingId = headingId
+  readonly excerpt = excerpt
+  readonly fileCode = fileCode
+  constructor() {
+    // On a prerendered page the list can settle on a step before Angular listens to it.
+    afterNextRender(() => {
+      const toc = this.list()?.nativeElement
+      if (toc) this.follow(toc)
+    })
+    effect(() => {
+      if (this.display()) void reveal(this.viewer()?.nativeElement, this.active()?.id)
+    })
+  }
+  follow(toc: HTMLElementTagNameMap['c2-table-of-contents']) {
+    this.current.set(toc.activeId)
+    const step = this.active()
+    if (!step || step.id === (this.reported ?? this.initial().steps[0].id) || waitUntilShown(toc, () => this.follow(toc))) return
+    this.reported = step.id
+    this.onStepChange()?.(step)
+  }
+}

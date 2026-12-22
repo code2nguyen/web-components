@@ -88,7 +88,15 @@ export const chartFromTable = {
   components: ['table', 'bar-chart', 'select', 'button'],
   keywords: 'table data grid chart analytics selection filters aggregation revenue bar chart records',
 }
-export const blocks = [notificationSettings, validatedSignup, chat, brokerChatroom, agentWorkspace, chartFromTable]
+export const codeWalkthrough = {
+  id: 'code-walkthrough' as const,
+  title: 'Code walkthrough',
+  description: 'Explain a change step by step. The code stays in view, switches files and highlights the lines each step describes.',
+  category: 'Developer tools',
+  components: ['table-of-contents', 'sticky', 'code-viewer'],
+  keywords: 'code walkthrough tutorial guide steps scroll scrollytelling highlight lines explain diff documentation developer docs sticky files',
+}
+export const blocks = [notificationSettings, validatedSignup, codeWalkthrough, chat, brokerChatroom, agentWorkspace, chartFromTable]
 
 export interface BlockFile {
   filename: string
