@@ -801,6 +801,13 @@
       "fixture": "<c2-notepad label=\"Lavender\" paper-color=\"lavender\" value=\"Ink\"></c2-notepad>",
       "settledWhen": "c2-notepad .writing",
       "modules": ["/packages/components/notepad/src/notepad.ts"]
+    },
+    {
+      "id": "flow-traffic",
+      "tag": "c2-flow",
+      "fixture": "<c2-flow nodes='[{\"id\":\"a\",\"label\":\"A\"},{\"id\":\"b\",\"label\":\"B\"}]' edges='[{\"source\":\"a\",\"target\":\"b\",\"rate\":1}]'></c2-flow>",
+      "settledWhen": "c2-flow .traffic--head",
+      "modules": ["/packages/components/flow/src/flow.ts"]
     }
   ],
   "cases": [
@@ -9630,6 +9637,32 @@
       "assertion": "computed-style",
       "declaration": "color",
       "valueSyntax": "color",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "flow-traffic-color-base",
+      "tag": "c2-flow",
+      "name": "--c2-flow__traffic--color",
+      "context": "flow-traffic",
+      "state": "base",
+      "value": "rgb(231, 17, 73)",
+      "target": "c2-flow .traffic--head",
+      "assertion": "computed-style",
+      "declaration": "stroke",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "flow-traffic-width-base",
+      "tag": "c2-flow",
+      "name": "--c2-flow__traffic--width",
+      "context": "flow-traffic",
+      "state": "base",
+      "value": "9px",
+      "target": "c2-flow .traffic--head",
+      "assertion": "computed-style",
+      "declaration": "stroke-width",
       "browsers": ["chromium"],
       "reset": "remove-property"
     }
