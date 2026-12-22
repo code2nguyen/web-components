@@ -1568,7 +1568,7 @@ declare module 'svelte/elements' {
     >
     'c2-google-map-route': C2Props<
       GoogleMapRoute,
-      { attributes: 'travel-mode' | 'hide-markers' | 'no-fit'; strings: 'origin' | 'destination'; events: 'route-change' | 'route-error' }
+      { attributes: 'travel-mode' | 'hide-markers' | 'no-fit'; strings: 'origin' | 'destination' | 'waypoints'; events: 'route-change' | 'route-error' }
     >
     'c2-google-street-view': C2Props<
       GoogleStreetView,
@@ -1973,6 +1973,7 @@ declare module 'svelte/elements' {
       Questionnaire,
       {
         attributes: 'next-label' | 'complete-label' | 'previous-label' | 'skip-label' | 'skipped-label'
+        strings: 'questions'
         numbers: 'current'
         events: 'complete' | 'skip' | 'step-change' | 'answer-change'
       }
@@ -1981,7 +1982,7 @@ declare module 'svelte/elements' {
     'c2-radio': C2Props<Radio, { attributes: 'aria-label' | 'aria-describedby'; events: 'input' | 'change' }>
     'c2-radio-group': C2Props<RadioGroup, { attributes: 'aria-label'; events: 'input' | 'change' }>
     'c2-rate': C2Props<Rate, { attributes: 'allow-half' | 'readonly' | 'aria-label'; numbers: 'value' | 'max'; events: 'rate-change' | 'input' | 'change' }>
-    'c2-reaction-bar': C2Props<ReactionBar, { attributes: 'readonly'; strings: 'reactions'; events: 'reaction-change' }>
+    'c2-reaction-bar': C2Props<ReactionBar, { attributes: 'readonly'; strings: 'reactions' | 'quick'; events: 'reaction-change' }>
     'c2-recurrence-editor': C2Props<
       RecurrenceEditor,
       { attributes: 'week-start' | 'with-time' | 'preview-count' | 'aria-label'; numbers: 'previewCount'; events: 'input' | 'change' }
@@ -2592,6 +2593,7 @@ declare module 'svelte/elements' {
       ThemeSelect,
       {
         attributes: 'show-label' | 'theme-attribute' | 'storage-key' | 'open-delay' | 'close-delay' | 'aria-label'
+        strings: 'modes'
         numbers: 'openDelay' | 'closeDelay'
         events: 'theme-change'
       }

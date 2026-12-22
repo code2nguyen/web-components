@@ -60,15 +60,20 @@ export interface Questionnaire {
   removeEventListener: TypedRemoveEventListener<Questionnaire, QuestionnaireEventMap>
 }
 
-const jsonConverter = {
-  fromAttribute(value: string | null) {
-    if (!value) return []
-    try {
-      return JSON.parse(value) as unknown
-    } catch {
-      return []
-    }
-  },
+/** Reads `questions` from JSON, in the attribute or in a string assigned to the property. */
+const questionsConverter = {
+  fromAttribute: (value: string | null) => parseQuestions(value),
+  fromProperty: (value: unknown) => (typeof value === 'string' ? parseQuestions(value) : value),
+}
+
+function parseQuestions(value: string | null): QuestionnaireQuestion[] {
+  if (!value) return []
+  try {
+    const parsed: unknown = JSON.parse(value)
+    return Array.isArray(parsed) ? (parsed as QuestionnaireQuestion[]) : []
+  } catch {
+    return []
+  }
 }
 
 let instanceId = 0
@@ -156,7 +161,7 @@ export class Questionnaire extends LitElement {
   private readonly groupName = `c2-questionnaire-${++instanceId}`
 
   /** Questionnaire definition. Use `select` for one answer and `choice` for multiple answers (`single` / `multiple` remain aliases). May also be supplied as JSON. */
-  @property({ converter: jsonConverter }) questions: QuestionnaireQuestion[] = []
+  @property({ converter: questionsConverter }) questions: QuestionnaireQuestion[] = []
 
   /** Optional renderer for each option's content. Assign this as a JavaScript property; functions cannot be passed through HTML attributes. */
   @property({ attribute: false }) questionItemRender?: QuestionnaireItemRender

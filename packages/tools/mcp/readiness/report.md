@@ -113,7 +113,7 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 
 | Component | Score | Identity | API | Usage | Composition | Framework | Validation |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| flowsheet | 96.1 A | 100 | 96 | 86 | 100 | 100 | 100 |
+| flowsheet | 96 A | 100 | 96 | 86 | 100 | 100 | 100 |
 | group-table | 96.1 A | 100 | 96 | 86 | 100 | 100 | 100 |
 | candlestick-chart | 96.3 A | 100 | 95 | 87 | 100 | 100 | 100 |
 | tier-editor | 96.3 A | 100 | 100 | 98 | 79 | 100 | 100 |
@@ -385,15 +385,15 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 
 ## Details (lowest 25)
 
-### flowsheet — 96.1 (A)
+### flowsheet — 96 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **Usage examples · Attributes demonstrated in examples** (40%): 24% shown; not: readings-field, observations, group-display, expanded-groups, groups-collapsed, empty-group-label
+- **Usage examples · Attributes demonstrated in examples** (40%): 24% shown; not: readings-field, observations, group-display, subtotal-label, hide-grand-total, expanded-groups
 
 ### group-table — 96.1 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **Usage examples · Attributes demonstrated in examples** (41%): 25% shown; not: expanded-groups, empty-group-label, aria-labelledby, columns, sort, multi-sort
+- **Usage examples · Attributes demonstrated in examples** (40%): 24% shown; not: subtotal-label, hide-grand-total, expanded-groups, empty-group-label, aria-labelledby, columns
 
 ### candlestick-chart — 96.3 (A)
 
@@ -410,7 +410,7 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 ### allocation-grid — 96.4 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **Usage examples · Attributes demonstrated in examples** (48%): 29% shown; not: group-display, expanded-groups, groups-collapsed, empty-group-label, aria-labelledby, columns
+- **Usage examples · Attributes demonstrated in examples** (47%): 28% shown; not: group-display, subtotal-label, hide-grand-total, expanded-groups, groups-collapsed, empty-group-label
 
 ### scatter-chart — 96.4 (A)
 
