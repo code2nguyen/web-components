@@ -51,6 +51,8 @@ const en = {
   rowMoved: (row: string, position: number, total: number) => `${row} moved to ${position} of ${total}.`,
   rowMoveEnded: 'Done reordering rows.',
   duration: 'Duration',
+  /** How many messages one passing beam stands for. */
+  messageCount: (count: number) => `×${count}`,
   dragToConnect: 'Drag to connect',
   flowActions: 'Flow actions',
   flowMenu: 'Flow',

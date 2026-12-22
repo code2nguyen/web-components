@@ -1100,6 +1100,8 @@ export const overrides: Record<string, Override> = {
   '--c2-flow__edge--color': { token: 'color-outline' },
   '--c2-flow__success--color': { exclude: 'success status colour' },
   '--c2-flow__warning--color': { exclude: 'warning status colour' },
+  '--c2-flow__message__request--color': { exclude: 'tells requests apart from the other messages' },
+  '--c2-flow__message__response--color': { exclude: 'tells responses apart from the other messages' },
   // The lines between a node's rows are a fainter hairline than its outline, and a highlighted row is a wash of the
   // primary colour, so both stay quiet on a dark node.
   '--c2-flow__row--border-top': {

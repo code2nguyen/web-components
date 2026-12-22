@@ -25,6 +25,7 @@ import {
   type EdgeRoute,
   type Rect,
 } from './flow-geometry.js'
+import { FlowFlight, rateOf, trafficGap, type FlowChip } from './flow-flight.js'
 import { MENU_ICONS, STATUS_ICONS } from './flow-icons.js'
 import { flowMessages } from './messages.js'
 import type {
@@ -41,6 +42,10 @@ import type {
   FlowLayoutChangeDetail,
   FlowLayoutChangeReason,
   FlowMenuSelectDetail,
+  FlowMessage,
+  FlowMessageClickDetail,
+  FlowMessageEventDetail,
+  FlowMessageRenderer,
   FlowNode,
   FlowNodeAddDetail,
   FlowNodeDeleteDetail,
@@ -81,6 +86,8 @@ export interface FlowEventMap {
   'edge-edit': CustomEvent<FlowEdgeEditDetail>
   'rows-toggle': CustomEvent<FlowRowsToggleDetail>
   'row-move': CustomEvent<FlowRowMoveDetail>
+  'message-arrive': CustomEvent<FlowMessageEventDetail>
+  'message-click': CustomEvent<FlowMessageClickDetail>
 }
 
 export interface Flow {
@@ -353,6 +360,16 @@ const isSide = (value: unknown): value is FlowSide => typeof value === 'string' 
  * the canvas as a design tool drags a shape; `resetLayout()` goes back to the auto layout, `fitView()`,
  * `zoomIn()` and `zoomOut()` move the view. The toolbar's look and its alignment along the edge are CSS variables.
  *
+ * **Movement.** `send()` makes a message travel along the edge between two nodes as a beam of light, backwards when the
+ * only edge runs the other way (the response to a request). Its `kind` (`event`, `request`, `response`, `error`) gives
+ * it a colour, its `label` shows at the middle of the edge while it passes, and the promise resolves when it arrives
+ * (`message-arrive`), so awaiting one `send()` after another walks a message through a system. Messages alike sent at
+ * the same moment share one beam with a count. A press on the edge or the label (in an `editable` flow, the label only:
+ * a press on the edge selects it) fires `message-click` with its messages. `renderMessage` draws the label. For steady traffic, an edge's `rate` draws a stream of short beams, denser
+ * the higher the rate. With reduced motion a message lights its whole edge instead of travelling, and the stream stands
+ * still. Messages are not read out, nor reachable by keyboard, since they pass: list the ones that matter next to the
+ * flow (`c2-log-viewer`, `c2-timeline`).
+ *
  * @tag c2-flow
  *
  * @slot node:{id} - Body of the node whose `id` is `{id}`, e.g. `slot="node:build"`. Replaces `renderNode` and the default body for that node.
@@ -371,7 +388,10 @@ const isSide = (value: unknown): value is FlowSide => typeof value === 'string' 
  * @event {CustomEvent<FlowRowMoveDetail>} row-move - `editable` only: the user moved row `detail.row` of node `detail.id` from index `detail.from` to `detail.to` of its `rows`, by its grip, the keyboard (`R`) or the row's context menu. Move it in `rows`. Does not bubble.
  * @event {CustomEvent<FlowRowsToggleDetail>} rows-toggle - The user showed or folded the rows of node `detail.id` past the `row-limit` (the "+ N more" row, Shift+Enter or the context menu). Does not bubble.
  * @event {CustomEvent<FlowEdgeEditDetail>} edge-edit - `editable` only: the user changed the label of the edge from `detail.source` to `detail.target` to `detail.label` with the inline editor; an empty `label` removes it. Does not bubble.
+ * @event {CustomEvent<FlowMessageEventDetail>} message-arrive - A message given to `send()` reached its target. `detail.message` is the object that was sent. Does not bubble.
+ * @event {CustomEvent<FlowMessageClickDetail>} message-click - A passing message was pressed, on its edge or its label (only the label in an `editable` flow): `detail.message`, and `detail.messages` for a beam that carries several. Does not bubble.
  *
+ * @csspart message - What shows halfway along the edge while a message passes: its label and count, or what `renderMessage` returns.
  * @csspart actions - The toolbar around the `actions` slot.
  * @csspart menu-icon - The icon before a row of the built-in context menu. Hide them with `::part(menu-icon) { display: none }`: the rows keep no space for them.
  * @csspart row-grip - The grip an `editable` flow shows at the start of a hovered row. Hide it with `::part(row-grip) { display: none }`: the row's label moves to the row's padding, and rows are still moved with `R` or the context menu.
@@ -431,6 +451,25 @@ const isSide = (value: unknown): value is FlowSide => typeof value === 'string' 
  * @cssproperty {color} [--c2-flow__edge__failed--color=#dc2626] - Edge out of a failed step.
  * @cssproperty {pixel} [--c2-flow__edge__highlighted--width=2.5px] - Edges of the hovered or selected node.
  * @cssproperty {time} [--c2-flow__edge--animation-duration=600ms] - One cycle of the active edge's dash animation.
+ * @cssproperty {color} [--c2-flow__traffic--color=rgb(2, 101, 220)] - Stream of light along an edge with a `rate`.
+ * @cssproperty {pixel} [--c2-flow__traffic--width=2.5px] - Thickness of that stream.
+ * @cssproperty {pixel} [--c2-flow__traffic--length=28px] - Length of each beam of the stream, its tail included; at most 80% of the distance between two beams, 44px on the busiest edge.
+ * @cssproperty {time} [--c2-flow__traffic--animation-duration=1.5s] - Time the stream takes to cover 100 canvas pixels.
+ * @cssproperty {pixel} [--c2-flow__beam--width=2.5px] - Thickness of the light of a message.
+ * @cssproperty {number} [--c2-flow__beam--length=45] - Length of that light, its tail included, as a share of the edge from 0 to 100.
+ * @cssproperty {number} [--c2-flow__beam-glow--opacity=0.25] - Strength of the glow around it; 0 turns it off.
+ * @cssproperty {transition-timing-function} [--c2-flow__beam--animation-timing-function=ease-in-out] - Pace of a message along its edge.
+ * @cssproperty {color} [--c2-flow__message__event--color=rgb(2, 101, 220)] - Light and label border of a message of kind `event`.
+ * @cssproperty {color} [--c2-flow__message__request--color=#7c3aed] - A message of kind `request`.
+ * @cssproperty {color} [--c2-flow__message__response--color=#16a34a] - A message of kind `response`.
+ * @cssproperty {color} [--c2-flow__message__error--color=#dc2626] - A message of kind `error`.
+ * @cssproperty {color} [--c2-flow__message-label--background-color=#ffffff] - Background of the label of a passing message; its border takes the message's colour.
+ * @cssproperty {color} [--c2-flow__message-label--color=#18181b]
+ * @cssproperty {font-size} [--c2-flow__message-label--font-size=12px]
+ * @cssproperty {font-weight} [--c2-flow__message-label--font-weight=500]
+ * @cssproperty {padding} [--c2-flow__message-label--padding=1px 8px]
+ * @cssproperty {border-width} [--c2-flow__message-label--border-width=1px]
+ * @cssproperty {border-radius} [--c2-flow__message-label--border-radius=999px]
  * @cssproperty {pixel} [--c2-flow__arrow--size=8px] - Length and width of the arrowhead at the target end of every edge. It takes the edge's colour.
  * @cssproperty {display} [--c2-flow__arrow--display=block] - `none` draws the edges without arrowheads.
  * @cssproperty {pixel} [--c2-flow__edge-marker--size=12px] - Height of a crow's-foot end (`one`, `many`…); it is 5/3 as long. It takes the edge's colour and width.
@@ -576,9 +615,14 @@ export class Flow extends LitElement {
   /** Content of the hover card; see {@link FlowRenderer}. A property only. */
   @property({ attribute: false }) renderCard: FlowRenderer | undefined = undefined
 
+  /** Draws what shows halfway along the edge while a message passes, in place of its label; see {@link FlowMessageRenderer}. */
+  @property({ attribute: false }) renderMessage: FlowMessageRenderer | undefined = undefined
+
   /** Rows of the context menu; see {@link FlowContextMenuRenderer}. A property only. */
   @property({ attribute: false }) renderContextMenu: FlowContextMenuRenderer | undefined = undefined
 
+  /** Whether the flow is scrolled out of the window, where its endless animations rest. */
+  @state() private outOfView = false
   @state() private tx = 0
   @state() private ty = 0
   @state() private zoom = 1
@@ -645,7 +689,16 @@ export class Flow extends LitElement {
   /** A press on a node; `more` when it was on the node's "+ N more" row, which a click toggles. */
   private drag: { id: string; startX: number; startY: number; origin: FlowPoint; moved: boolean; pointerId: number; more: boolean } | null = null
   /** A press on empty canvas, or on an edge of an editable flow (`edge`), until it moves far enough to pan. */
-  private pan: { startX: number; startY: number; tx: number; ty: number; moved: boolean; pointerId: number; edge: string | null } | null = null
+  private pan: {
+    startX: number
+    startY: number
+    tx: number
+    ty: number
+    moved: boolean
+    pointerId: number
+    edge: string | null
+    messages: FlowMessage[]
+  } | null = null
   private tween = 0
   private menuNode: FlowNode | null = null
   private menuEdge: FlowEdge | null = null
@@ -670,6 +723,16 @@ export class Flow extends LitElement {
   /** A toolbar press blurred `lastFocusedId` without focusing anything (Safari): see `keepUntilFocusMoves()`. */
   private keepLastFocused: AbortController | null = null
   private newNodeDrag: { pointerId: number; startX: number; startY: number; moved: boolean } | null = null
+  /** The messages on their way. */
+  private readonly flight = new FlowFlight(
+    () => this.requestUpdate(),
+    (message) => this.dispatchEvent(new CustomEvent<FlowMessageEventDetail>('message-arrive', { detail: { message } })),
+  )
+  /** The route of each edge as last drawn, by key, for the messages to follow. */
+  private paths = new Map<string, EdgeRoute>()
+  /** What shows on each edge while a message passes, as last drawn. */
+  private names = new Map<string, { chip: FlowChip; custom: boolean; content: unknown }>()
+  private visibilityObserver: IntersectionObserver | null = null
   private readonly slotPresence = new SlotPresenceController(this, ['actions'])
   /** A keyboard delete: where focus goes once the application has removed the node. */
   private refocus: { removed: string; next: string | null } | null = null
@@ -703,6 +766,14 @@ export class Flow extends LitElement {
       this.portsDirty = true
       this.measure()
     })
+    // The endless animations (active edges, traffic) rest while the flow is out of view.
+    this.visibilityObserver = new IntersectionObserver((entries) => {
+      const out = !entries[entries.length - 1].isIntersecting
+      // Before the first render of a flow the server drew, it would be lost: hydration writes no attribute.
+      if (this.hasUpdated) this.outOfView = out
+      else void this.updateComplete.then(() => (this.outOfView = out))
+    })
+    this.visibilityObserver.observe(this)
     if (this.hasUpdated) this.observe()
   }
 
@@ -711,6 +782,9 @@ export class Flow extends LitElement {
     this.stageObserver?.disconnect()
     this.nodeObserver?.disconnect()
     this.stageObserver = this.nodeObserver = null
+    this.visibilityObserver?.disconnect()
+    this.visibilityObserver = null
+    this.flight.clear()
     cancelAnimationFrame(this.tween)
     this.clearCardTimers()
     // A kept node is one focus has already left: removed, the flow has nothing to keep it for.
@@ -772,6 +846,70 @@ export class Flow extends LitElement {
   /** Zooms out one step, around the centre of the viewport. */
   zoomOut(): void {
     this.zoomAround(1 / ZOOM_STEP)
+  }
+
+  /**
+   * Makes `message` travel along the edge from its `source` to its `target`, or back along the edge that joins them the
+   * other way. The promise resolves to `true` on arrival, right after `message-arrive`, and to `false` when the message
+   * could not arrive: no edge joins the two nodes, or the edge or the flow was removed on the way.
+   */
+  send(message: FlowMessage): Promise<boolean> {
+    const way = this.isConnected ? this.wayOf(message) : null
+    if (!way) return Promise.resolve(false)
+    // A flow the server drew is not hydrated yet: its first render has to match that markup, so the light waits for it.
+    if (!this.hasUpdated) void this.updateComplete.then(() => this.requestUpdate())
+    return this.flight.send(message, edgeKey(way.edge), way.back)
+  }
+
+  private get chips(): FlowChip[] {
+    return this.hasUpdated ? this.flight.chips : []
+  }
+
+  /** The message under a press: the one named halfway along the edge, or the one whose light is nearest to the press. */
+  private chipFromEvent(event: PointerEvent): FlowChip | undefined {
+    const chips = this.chips
+    const chipOf = (part: Element | null) => chips.find(({ key }) => String(key) === (part as HTMLElement | SVGElement | null)?.dataset.messageKey)
+    // Found by its place, not a class name: what `renderMessage` draws may use any.
+    const layer = this.renderRoot.querySelector('.viewport > .messages')
+    const named = event.composedPath().find((target): target is Element => target instanceof Element && target.parentElement === layer)
+    if (named) return chipOf(named)
+    // The hit bands of the messages on an edge cover one another, so the topmost says only which edge it is.
+    const band = this.fromPart(event, 'beam-hit') as SVGPathElement | null
+    const pressed = chipOf(band)
+    if (!band || !pressed) return undefined
+    const point = this.toCanvas(event.clientX, event.clientY)
+    const total = band.getTotalLength()
+    let at = 0
+    let closest = Infinity
+    for (let step = 0; step <= 100; step++) {
+      const { x, y } = band.getPointAtLength((total * step) / 100)
+      const distance = Math.hypot(x - point.x, y - point.y)
+      if (distance < closest) [closest, at] = [distance, step]
+    }
+    let nearest = pressed
+    let gap = Infinity
+    for (const other of this.renderRoot.querySelectorAll<SVGPathElement>('.beam-hit')) {
+      const chip = chipOf(other)
+      if (chip?.edge !== pressed.edge) continue
+      const { strokeDashoffset, strokeDasharray } = getComputedStyle(other.parentElement!.querySelector('.beam-tail')!)
+      // With reduced motion the whole edge is lit: every message is as near, and the last one sent is taken.
+      const centre = (parseFloat(strokeDasharray) || 0) / 2 - parseFloat(strokeDashoffset)
+      const distance = Math.abs(centre - at)
+      if (distance <= gap) [gap, nearest] = [distance, chip]
+    }
+    return nearest
+  }
+
+  /** The edge a message takes: one towards its target if there is one, else one from it. */
+  private wayOf({ source, target, sourcePort, targetPort }: FlowMessage): { edge: FlowEdge; back: boolean } | null {
+    if (!Array.isArray(this.nodes) || !Array.isArray(this.edges)) return null
+    const known = new Set(this.nodes.map((node) => node.id))
+    if (!known.has(source) || !known.has(target)) return null
+    const fits = (port: string | undefined, wanted: string | undefined) => !portId(wanted) || port === wanted
+    const there = this.edges.find((e) => e.source === source && e.target === target && fits(e.sourcePort, sourcePort) && fits(e.targetPort, targetPort))
+    if (there) return { edge: there, back: false }
+    const back = this.edges.find((e) => e.source === target && e.target === source && fits(e.sourcePort, targetPort) && fits(e.targetPort, sourcePort))
+    return back ? { edge: back, back: true } : null
   }
 
   /** The current position of every node, rounded to whole pixels. */
@@ -1232,8 +1370,10 @@ export class Flow extends LitElement {
       const more = !!this.fromPart(event, 'row-more')
       this.drag = { id, startX: event.clientX, startY: event.clientY, origin: { ...this.positions.get(id)! }, moved: false, pointerId: event.pointerId, more }
     } else {
+      // Copied with the press: the message moves on, or arrives and leaves its beam, before the release.
+      const messages = [...(this.chipFromEvent(event)?.messages ?? [])]
       const edge = this.editable ? this.edgeKeyFromEvent(event) : null
-      this.pan = { startX: event.clientX, startY: event.clientY, tx: this.tx, ty: this.ty, moved: false, pointerId: event.pointerId, edge }
+      this.pan = { startX: event.clientX, startY: event.clientY, tx: this.tx, ty: this.ty, moved: false, pointerId: event.pointerId, edge, messages }
     }
     this.stage.setPointerCapture(event.pointerId)
   }
@@ -1331,11 +1471,13 @@ export class Flow extends LitElement {
       }
     }
     if (this.pan && event.pointerId === this.pan.pointerId) {
-      const { moved, edge } = this.pan
+      const { moved, edge, messages } = this.pan
       this.pan = null
       this.panning = false
       if (!moved && released) {
-        if (edge) {
+        if (messages.length) {
+          this.dispatchEvent(new CustomEvent<FlowMessageClickDetail>('message-click', { detail: { message: messages[0], messages } }))
+        } else if (edge) {
           this.selectEdge(edge)
           // Delete and F2 act on the selected edge from wherever focus is in the flow; when it is outside (a click on an
           // edge, unlike one on a node, focuses nothing), the canvas takes it while the edge is selected, so they
@@ -2486,6 +2628,10 @@ export class Flow extends LitElement {
         if (!this.edgeLabels.has(key) && edge.label?.trim()) this.edgeLabels.set(key, edge.label.trim())
       }
     }
+    if (changed.has('nodes') || changed.has('edges')) {
+      const joined = this.edges.filter((edge) => this.byId.has(edge.source) && this.byId.has(edge.target))
+      this.flight.keepOnly(new Set(joined.map(edgeKey)))
+    }
     // Which rows show depends on the edges, the limit and the open nodes as well as on the rows.
     const own = changed as Map<PropertyKey, unknown>
     if (
@@ -2765,6 +2911,10 @@ export class Flow extends LitElement {
     const marks: unknown[] = []
     let editor: unknown = nothing
     const rects = this.nodeRects()
+    const busiest = this.edges.reduce((max, edge) => (this.byId.has(edge.source) && this.byId.has(edge.target) ? Math.max(max, rateOf(edge.rate)) : max), 0)
+    const chips = this.chips
+    this.names = this.namesOf(chips.length > 1 ? this.flight.chipsByLastSend : chips)
+    this.paths = new Map()
     this.edges.forEach((edge, index) => {
       const route = this.routeOf(edge, index, this.positions, rects)
       if (!route) return
@@ -2773,8 +2923,19 @@ export class Flow extends LitElement {
       const on = port ? this.touchesPort(edge, port) : highlight !== null && (edge.source === highlight || edge.target === highlight)
       const key = edgeKey(edge)
       const selected = key === this.selectedEdge
+      if (!this.paths.has(key)) this.paths.set(key, route)
       const states = `${on ? ' is-highlighted' : ''}${selected ? ' is-selected' : ''}`
       paths.push(svg`<path class=${`edge edge--${edgeClass}${back ? ' edge--back' : ''}${states}`} d=${route.d}></path>`)
+      const rate = rateOf(edge.rate)
+      // A tail, then the bright head over it. An edge without a rate keeps their places in the list: the streams after it
+      // would otherwise move to other elements, and restart, when its rate starts or stops.
+      for (const layer of ['tail', 'head']) {
+        paths.push(
+          rate
+            ? svg`<path class=${`traffic traffic--${layer}${on ? ' is-highlighted' : ''}`} style=${`--_gap: ${trafficGap(rate, busiest)}`} d=${route.d}></path>`
+            : nothing,
+        )
+      }
       // A wide transparent stroke over the edge, so a click or a right-click does not need to hit a 1.5px line.
       if (this.editable) {
         paths.push(svg`<path
@@ -2790,7 +2951,7 @@ export class Flow extends LitElement {
       marks.push(this.marker(markerOf(edge.sourceMarker, 'none'), classes, route.start, route.startAngle))
       const label = edge.label?.trim()
       if (key === this.editingEdge) editor = this.edgeLabelEditor(edge, route.mid)
-      else if (label) {
+      else if (label && !this.names.has(key)) {
         marks.push(
           html`<span
             class=${`edge-label ${classes}`}
@@ -2808,9 +2969,89 @@ export class Flow extends LitElement {
       marks.push(this.arrow('mark--draft', draft.end, draft.angle))
     }
     const dim = highlight !== null && this.byId.has(highlight)
-    return html`<svg class="edges${dim ? ' has-highlight' : ''}" aria-hidden="true">${paths}</svg>
+    return html`<svg class="edges${dim ? ' has-highlight' : ''}" aria-hidden="true">${paths}${this.renderBeams(chips)}</svg>
       <div class="edge-marks${dim ? ' has-highlight' : ''}" aria-hidden="true">${marks}</div>
       ${editor}`
+  }
+
+  /**
+   * The light of each message on its way: a glow, a tail and a bright head, strokes of the edge's own path that the
+   * style sheet moves along it. The hit band over them takes a press anywhere on the edge.
+   */
+  private renderBeams(chips: FlowChip[]) {
+    return svg`<g>${repeat(
+      chips.filter((chip) => this.paths.has(chip.edge)),
+      (chip) => chip.key,
+      ({ key, edge, back, kind, color, duration }) => {
+        const { d } = this.paths.get(edge)!
+        return svg`<g
+          class=${`beam message--${kind}${back ? ' is-back' : ''}`}
+          style=${`--_duration: ${duration}ms${color ? `; --_message-color: ${color}` : ''}`}
+        >
+          <path class="beam-glow" pathLength="100" d=${d}></path>
+          <path class="beam-tail" pathLength="100" d=${d}></path>
+          <path class="beam-head" pathLength="100" d=${d}></path>
+          ${this.editable ? nothing : svg`<path class="beam-hit" data-message-key=${key} d=${d}></path>`}
+        </g>`
+      },
+    )}</g>`
+  }
+
+  /** What shows on each edge while a message passes, in place of the edge's own label: the name of the last one sent that has one. */
+  private namesOf(chips: FlowChip[]): Map<string, { chip: FlowChip; custom: boolean; content: unknown }> {
+    const names = new Map<string, { chip: FlowChip; custom: boolean; content: unknown }>()
+    for (const chip of chips) {
+      const { kind, messages } = chip
+      const own = this.renderMessage?.({ message: messages[0], messages: [...messages], kind })
+      const custom = own !== undefined
+      const content = custom ? own : this.messageText(messages)
+      if (content !== null && content !== nothing && content !== '') names.set(chip.edge, { chip, custom, content })
+    }
+    return names
+  }
+
+  /** The names of the messages of one beam, unless they are too many to read, and how many the messages are. */
+  private messageText(messages: FlowMessage[]): string {
+    // A label may come from data, whatever its declared type.
+    const labels = [...new Set(messages.map(({ label }) => (typeof label === 'string' || typeof label === 'number' ? String(label).trim() : '')))]
+    const named = labels.length <= 2 && (labels.length === 1 || !labels.includes('')) ? labels.filter(Boolean) : []
+    const count = messages.length > Math.max(1, named.length) ? this.msg.t('messageCount', messages.length) : ''
+    return [named.join(' · '), count].filter(Boolean).join(' ')
+  }
+
+  /**
+   * The name of the last message on each edge, still, halfway along it: above an edge that runs across, where it would
+   * hide the light on a short one, and over the nodes, which could cut its ends.
+   */
+  private renderMessages() {
+    if (!this.names.size) return nothing
+    const rects = [...this.nodeRects().values()]
+    return repeat(
+      this.names.values(),
+      ({ chip }) => chip.key,
+      ({ chip: { key, edge, kind, color }, custom, content }) => {
+        const route = this.paths.get(edge)
+        if (!route) return nothing
+        const { mid, start, end } = route
+        const across = Math.abs(end.x - start.x) > Math.abs(end.y - start.y)
+        const lift = across ? 'calc(-100% - 8px)' : '-50%'
+        // The name can lie over nodes, at the ends of a short edge or on the way of a long one: only the part clear of
+        // them takes a press.
+        const top = across ? mid.y - 32 : mid.y - 12
+        const beside = rects.filter((rect) => rect.y < top + 24 && rect.y + rect.height > top)
+        const clear = Math.min(...beside.map((rect) => Math.max(0, rect.x - mid.x, mid.x - rect.x - rect.width)))
+        const room = `min(100%, ${Number.isFinite(clear) ? Math.round(clear * 2) : 9999}px)`
+        return html`<div
+          class=${`message--${kind} ${custom ? 'message-custom' : 'message-label'}`}
+          part="message"
+          data-message-key=${key}
+          @c2-context-menu-request=${this.editable ? (event: Event) => provideContextMenuData(event, this, { edge: this.edgeByKey(edge) }) : nothing}
+          style=${`transform: translate(${mid.x}px, ${mid.y}px) translate(-50%, ${lift})${color ? `; --_message-color: ${color}` : ''}`}
+        >
+          ${content}<span class="message-press" style=${`width: ${room}${across ? '' : '; bottom: 50%; transform: translate(-50%, 50%)'}`}></span>
+        </div>`
+      },
+    )
   }
 
   private edgeLabelEditor(edge: FlowEdge, mid: FlowPoint) {
@@ -3052,7 +3293,7 @@ export class Flow extends LitElement {
               ></span>`,
           )
     // A node drawn by the application has no label of ours to swap: the editor covers its whole body instead.
-    const custom = !!this.renderNode || !!this.querySelector(`:scope > [slot="node:${CSS.escape(node.id)}"]`)
+    const custom = !!this.renderNode || (!isServer && !!this.querySelector(`:scope > [slot="node:${CSS.escape(node.id)}"]`))
     return html`<div
       class=${classes.filter(Boolean).join(' ')}
       data-node-id=${node.id}
@@ -3170,6 +3411,7 @@ export class Flow extends LitElement {
       `direction--${direction}`,
       this.panning ? 'is-panning' : '',
       this.locked ? 'is-locked' : '',
+      this.outOfView ? 'is-out-of-view' : '',
       this.editable ? 'is-editable' : '',
       this.connection && !this.connection.keyboard ? 'is-connecting' : '',
     ]
@@ -3217,6 +3459,7 @@ export class Flow extends LitElement {
               (node) => node.id,
               (node, index) => this.renderNodeElement(node, index, ends),
             )}
+            <div class="messages" aria-hidden="true">${this.renderMessages()}</div>
             ${this.ghost ? this.renderGhost(this.ghost) : nothing}
           </div>
           ${emptyCanvas ? html`<span id="empty-hint" class="visually-hidden">${this.msg.t('emptyHint')}</span>` : nothing}
