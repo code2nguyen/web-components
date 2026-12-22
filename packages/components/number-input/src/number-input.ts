@@ -303,6 +303,11 @@ export class NumberInput extends LitElement {
       return
     }
     this.internals.setFormValue(this.formValue(), this.formState())
+    // A read-only input may have a custom error but no validation message until it becomes editable.
+    if (!this.input.willValidate) {
+      this.internals.setValidity({})
+      return
+    }
     this.input.setCustomValidity(this.customValidityMessage)
     this.internals.setValidity(this.input.validity, this.input.validationMessage, this.input)
   }

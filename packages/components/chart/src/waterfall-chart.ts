@@ -14,6 +14,7 @@ import { waterfallMessages } from './messages.js'
 import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
 import type { EchartsFeature } from './engines/echarts-loader.js'
 import type { ChartFrame, ChartPointEventDetail, ChartSeriesConfig, ChartTooltipContext } from './chart-types.js'
+import { numberFormat } from './chart-format.js'
 import './chart-series.js'
 
 /** What a waterfall bar shows: a step up, a step down, or the running total at that point. */
@@ -333,7 +334,7 @@ export class WaterfallChart extends EchartsChartBase {
   }
 
   protected override projectData(_frame: ChartFrame, _context: ChartBuildContext): unknown {
-    this.#renderAccessibleSummary()
+    if (!this.updatingEngine) this.#renderAccessibleSummary()
     const steps = this.#computeSteps()
     // `appendPoint` and a data source reach the engine through here alone, without rebuilding the options: the category
     // axis goes with the bars, or a new step would draw without its name.
@@ -397,6 +398,7 @@ export class WaterfallChart extends EchartsChartBase {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed)
+    if (this.isHoverRender(changed)) return
     this.#renderAccessibleSummary()
     const plot = this.plotElement
     const label = this.#summary()
@@ -548,7 +550,7 @@ export class WaterfallChart extends EchartsChartBase {
   /** A step's change with its sign, so a rise reads as one without its colour. The locale places the sign. */
   #signed(value: number): string {
     const format = (this.resolvedSeries[0] as ChartSeriesConfig | undefined)?.format
-    if (!format) return new Intl.NumberFormat(this.intlLocale, { maximumFractionDigits: 2, signDisplay: 'exceptZero' }).format(value)
+    if (!format) return numberFormat(this.intlLocale, { maximumFractionDigits: 2, signDisplay: 'exceptZero' }).format(value)
     // A series' own format takes the magnitude; the sign is put in front of what it returns.
     const text = format(Math.abs(value))
     return value < 0 ? `-${text}` : value > 0 ? `+${text}` : text

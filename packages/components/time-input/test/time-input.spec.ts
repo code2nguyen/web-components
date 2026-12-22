@@ -176,3 +176,18 @@ test('the picker labels and the 12/24-hour columns follow a lang change', async 
   await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible()
   await expect(page.getByRole('listbox', { name: 'AM/PM', exact: true })).toHaveCount(0)
 })
+
+test('a server error arriving while read-only applies once editing resumes', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-time-input readonly value="10:00"></c2-time-input>')
+  const field = page.locator('c2-time-input')
+  await field.evaluate(async (node) => {
+    const control = node as HTMLElementTagNameMap['c2-time-input']
+    control.setCustomValidity('Refused by the server.')
+    // A read-only control used to throw here.
+    control.requestUpdate()
+    await control.updateComplete
+  })
+  await expect(field).toHaveJSProperty('validationMessage', '')
+  await field.evaluate((node) => node.removeAttribute('readonly'))
+  await expect(field).toHaveJSProperty('validationMessage', 'Refused by the server.')
+})

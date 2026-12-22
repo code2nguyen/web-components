@@ -316,3 +316,18 @@ test('the calendar button hides through its part, leaving no space, and the keyb
   await page.keyboard.press('Alt+ArrowDown')
   await expect(host.getByRole('dialog').getByRole('gridcell', { name: /October 12, 2026/ })).toBeFocused()
 })
+
+test('a server error arriving while read-only applies once editing resumes', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-date-input readonly value="2026-01-02"></c2-date-input>')
+  const field = page.locator('c2-date-input')
+  await field.evaluate(async (node) => {
+    const control = node as HTMLElementTagNameMap['c2-date-input']
+    control.setCustomValidity('Refused by the server.')
+    // A read-only control used to throw here.
+    control.requestUpdate()
+    await control.updateComplete
+  })
+  await expect(field).toHaveJSProperty('validationMessage', '')
+  await field.evaluate((node) => node.removeAttribute('readonly'))
+  await expect(field).toHaveJSProperty('validationMessage', 'Refused by the server.')
+})

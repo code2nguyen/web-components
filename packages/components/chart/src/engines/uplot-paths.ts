@@ -128,6 +128,18 @@ export function layout(self: uPlot, width: number, gap: number, count: number) {
 
 /** Width of one band: the smallest gap between adjacent x values, which is how uPlot sizes bars itself. */
 export function bandStep(xs: readonly number[]): number {
+  // Every series of a group asks twice per draw. Keyed on the array and its ends: an append into spare capacity makes a
+  // new view, and one that has only just changed in place differs at an end.
+  const cached = bandSteps.get(xs)
+  if (cached && cached.length === xs.length && cached.first === xs[0] && cached.last === xs[xs.length - 1]) return cached.step
+  const step = smallestStep(xs)
+  bandSteps.set(xs, { length: xs.length, first: xs[0], last: xs[xs.length - 1], step })
+  return step
+}
+
+const bandSteps = new WeakMap<object, { length: number; first: number; last: number; step: number }>()
+
+function smallestStep(xs: readonly number[]): number {
   let smallest = Infinity
   for (let index = 1; index < xs.length; index += 1) {
     const delta = Math.abs(xs[index] - xs[index - 1])

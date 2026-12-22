@@ -1250,3 +1250,12 @@ test('moving pages aborts pending requests and preserves cached rows', async ({ 
   await expect(host).toContainText('Row 0')
   await expect(host).toHaveAttribute('data-calls', '2')
 })
+
+test('sortModel reads a string assigned to the property, as JSON or field:direction', async ({ page, renderScenario }) => {
+  await renderScenario(table('sortable'))
+  const host = page.locator('c2-table')
+  await props(host, { sortModel: '[{"field":"score","direction":"asc"}]' })
+  await expect(page.getByRole('row').nth(1)).toContainText('Alan Turing')
+  await props(host, { sortModel: 'name:desc' })
+  await expect(page.getByRole('row').nth(1)).toContainText('Grace Hopper')
+})

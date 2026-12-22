@@ -47,6 +47,7 @@ export type {
   HeatmapWeekStart,
   HeatmapWeekdays,
 } from './heatmap-layout.js'
+import { dateTimeFormat, numberFormat } from './chart-format.js'
 
 /** A cell as the events and the tooltip report it: its keys and labels, its aggregate, and the rows behind it. */
 export interface HeatmapCellDetail {
@@ -226,23 +227,25 @@ function humanize(field: string): string {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 }
 
-/** An order as an attribute: a keyword, or a JSON list of keys. */
+/** An order as a string, in the attribute or assigned to the property: a keyword, or a JSON list of keys. */
 const orderConverter = {
-  fromAttribute(value: string | null): HeatmapOrder | undefined {
-    if (value === null) return undefined
-    const text = value.trim()
-    if (!text.startsWith('[')) return text
-    try {
-      const parsed: unknown = JSON.parse(text)
-      return Array.isArray(parsed) ? parsed.map(String) : text
-    } catch {
-      return text
-    }
-  },
+  fromAttribute: (value: string | null) => (value === null ? undefined : parseOrder(value)),
   toAttribute(value: HeatmapOrder | undefined): string | null {
     if (value === undefined) return null
     return typeof value === 'string' ? value : JSON.stringify(value)
   },
+  fromProperty: (value: unknown) => (typeof value === 'string' ? parseOrder(value) : value),
+}
+
+function parseOrder(value: string): HeatmapOrder {
+  const text = value.trim()
+  if (!text.startsWith('[')) return text
+  try {
+    const parsed: unknown = JSON.parse(text)
+    return Array.isArray(parsed) ? parsed.map(String) : text
+  } catch {
+    return text
+  }
 }
 
 /** Relative luminance of a colour, 0–1, or `undefined` when it cannot be parsed. */
@@ -786,7 +789,7 @@ export class HeatmapChart extends EchartsChartBase {
   #formatTick(value: number): string {
     if (this.format) return this.format(value)
     if (Math.abs(value) < 10_000) return `${this.formatValue(value)}${this.unit}`
-    return `${new Intl.NumberFormat(this.#locale(), { notation: 'compact', maximumFractionDigits: 1 }).format(value || 0)}${this.unit}`
+    return `${numberFormat(this.#locale(), { notation: 'compact', maximumFractionDigits: 1 }).format(value || 0)}${this.unit}`
   }
 
   #renderChrome(api: RenderApi): unknown {
@@ -960,7 +963,7 @@ export class HeatmapChart extends EchartsChartBase {
   #cellTitle(model: HeatmapModel, cell: HeatmapCellDetail): string {
     if (cell.date) {
       const [year, month, day] = cell.date.split('-').map(Number)
-      return new Intl.DateTimeFormat(this.#locale(), { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(Date.UTC(year, month - 1, day)))
+      return dateTimeFormat(this.#locale(), { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(Date.UTC(year, month - 1, day)))
     }
     const group = cell.group ? ` · ${cell.group}` : ''
     return model.layout === 'grid' ? `${cell.yLabel} · ${cell.xLabel}${group}` : cell.xLabel

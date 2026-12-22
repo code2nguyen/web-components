@@ -1387,3 +1387,34 @@ test('refresh replaces a live subscription and cancelLoad stops it once', async 
   })
   expect(result).toEqual(['start', 'stop', 'start', 'stop'])
 })
+
+test('a series labelled with a number leaves an ECharts chart when it is hidden', async ({ page, scenario }) => {
+  await scenario('default')
+  const shown = await page.evaluate(async () => {
+    const chart = document.createElement('c2-scatter-chart')
+    const series = [
+      { field: 'y2024', label: 2024 },
+      { field: 'y2025', label: 2025 },
+    ]
+    Object.assign(chart, { data: [{ x: 1, y2024: 10, y2025: 50 }], xField: 'x', series, animation: 'none' })
+    chart.style.cssText = 'display:flex;width:600px;height:360px'
+    const ready = new Promise((resolve) => chart.addEventListener('chart-ready', resolve, { once: true }))
+    document.querySelector('main')?.replaceChildren(chart)
+    await ready
+    const painted = async () => {
+      for (let frame = 0; frame < 4; frame += 1) await new Promise(requestAnimationFrame)
+      const canvas = chart.shadowRoot?.querySelector('.plot canvas') as HTMLCanvasElement
+      const { data } = (canvas.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, canvas.width, canvas.height)
+      let coloured = 0
+      // The axes and the grid are grey.
+      for (let at = 0; at < data.length; at += 4)
+        if (data[at + 3] && Math.max(data[at], data[at + 1], data[at + 2]) - Math.min(data[at], data[at + 1], data[at + 2]) > 60) coloured += 1
+      return coloured
+    }
+    const before = await painted()
+    chart.setSeriesVisible(0, false)
+    chart.setSeriesVisible(1, false)
+    return [before > 0, await painted()]
+  })
+  expect(shown).toEqual([true, 0])
+})

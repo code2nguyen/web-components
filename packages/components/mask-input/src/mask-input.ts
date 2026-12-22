@@ -421,7 +421,8 @@ export class MaskInput extends LitElement {
   private syncFormState() {
     if (isServer) return
     this.internals.setFormValue(this.effectiveDisabled ? null : this.value, this.result.formatted)
-    if (!this.input || this.effectiveDisabled) {
+    // A read-only input may have a custom error but no validation message until it becomes editable.
+    if (!this.input?.willValidate || this.effectiveDisabled) {
       this.internals.setValidity({})
       return
     }

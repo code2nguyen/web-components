@@ -190,13 +190,15 @@ export class ChartFrameBuilder {
 
     const fields = context.series.length > 0 ? context.series.map((series) => series.field) : inferFields(rows, context)
     const { seriesField, valueField } = context
+    // Long format: each row's group and value are the same for every series, so they are read once, not once per series.
+    const groups = seriesField ? rows.map((row) => String(getFieldValue(row, seriesField))) : undefined
+    const measured = groups && valueField ? rows.map((row) => toNumber(getFieldValue(row, valueField))) : undefined
     const columns = fields.map((field) => {
       const values: (number | null)[] = new Array(length)
       for (let index = 0; index < length; index += 1) {
-        const row = rows[index]
-        // Long format: a row belongs to the one series its group value names and is a gap in every other.
-        if (seriesField) values[index] = String(getFieldValue(row, seriesField)) === field && valueField ? toNumber(getFieldValue(row, valueField)) : null
-        else values[index] = toNumber(getFieldValue(row, field))
+        // A row belongs to the one series its group value names and is a gap in every other.
+        if (groups) values[index] = groups[index] === field && measured ? measured[index] : null
+        else values[index] = toNumber(getFieldValue(rows[index], field))
       }
       return packColumn(values, capacity)
     })

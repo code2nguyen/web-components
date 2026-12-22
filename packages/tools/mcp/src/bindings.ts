@@ -23,6 +23,23 @@ export const bindingSchema = z.object({
   cleanup: z.string().optional(),
 })
 
+// A false flag must leave no attribute behind: the browser disables a form control for `disabled="false"` too.
+function booleanAttribute(target: Framework, name: string): z.infer<typeof bindingSchema> {
+  switch (target) {
+    case 'vue':
+      return { context: 'template', code: `:${name}.attr="value ? '' : null"` }
+    case 'angular':
+      return { context: 'template', code: `[attr.${name}]="value ? '' : null"` }
+    case 'lit':
+      return { context: 'template', code: '?' + name + '=${value}' }
+    case 'html':
+      return { context: 'script', code: `el.toggleAttribute('${name}', value)` }
+    default:
+      // React and Svelte may assign the property instead, where '' would read as false.
+      return { context: 'template', code: `${name}={value || undefined}` }
+  }
+}
+
 // Generate only from declared names. In particular a kebab-case attribute never implies a camelCase property.
 export function bindingFor(target: Framework, member: ApiContract['members'][number]): z.infer<typeof bindingSchema> | undefined {
   const { kind, name, readonly } = member
@@ -32,6 +49,9 @@ export function bindingFor(target: Framework, member: ApiContract['members'][num
   const script = (code: string) => ({ context: 'script' as const, code })
   const template = (code: string) => ({ context: 'template' as const, code })
   if (kind === 'attribute') {
+    if (member.type === 'boolean' && member.default !== 'true') return booleanAttribute(target, name)
+    // A flag that is on unless told otherwise reads the literal "false": React and Svelte would drop a kebab-case one.
+    const flag = /^boolean\b/.test(member.type ?? '')
     switch (target) {
       case 'vue':
         return template(`:${name}.attr="value"`)
@@ -42,7 +62,9 @@ export function bindingFor(target: Framework, member: ApiContract['members'][num
       case 'html':
         return script(`el.setAttribute('${name}', String(value))`)
       default:
-        return template(`${name}={value}`)
+        if (!flag || (target !== 'astro' && !name.includes('-'))) return template(`${name}={value}`)
+        // An unset optional flag stays off the element: the text "undefined" would turn it on.
+        return template(member.default === 'true' ? `${name}={String(value)}` : `${name}={value == null ? undefined : String(value)}`)
     }
   }
   if (kind === 'event') {
