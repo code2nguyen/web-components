@@ -42,6 +42,8 @@ declare module 'vue' {
         onEdgeEdit?: (event: EventOf<Flow, 'edge-edit'>) => void
         onNodeEdit?: (event: EventOf<Flow, 'node-edit'>) => void
         onFlowMenuSelect?: (event: EventOf<Flow, 'flow-menu-select'>) => void
+        onMessageArrive?: (event: EventOf<Flow, 'message-arrive'>) => void
+        onMessageClick?: (event: EventOf<Flow, 'message-click'>) => void
       }
     >
   }

@@ -6,17 +6,41 @@ Every c2n web component, in the one package c2n publishes for them.
 npm install @c2n/components
 ```
 
-The components are built in this repository as separate workspace packages, but only this package is published: it bundles all of them. Each entry is a separate module and what entries share sits in common chunks, so an application that imports three components ships those three and what they use. Its dependencies are what the bundle still imports: Lit, `@c2n/core`, `@c2n/theme`, the icon sets two components draw with, and the third-party libraries of a few components (Shiki, ProseMirror, d3-geo, …).
+The components are built in this repository as separate workspace packages, but only this package is published: it bundles all of them. Each entry is a separate module and what entries share sits in common chunks, so an application that imports three components ships those three and what they use. The base install includes Lit, core, theme and shared helpers.
+
+## Installing component peers
+
+**Migration** — Shiki, Marked, Temml, ProseMirror, map and overlap libraries and their specialist declarations are now optional peers of the package. Install the peers for each entry you import. A static import needs them even during server rendering.
+
+| Entry under `@c2n/components/`               | Install alongside the package                                                                                                                                                          |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `code-viewer`                                | `shiki`                                                                                                                                                                                |
+| `markdown`                                   | `marked`. Add `shiki`, `temml` or `mermaid` for highlighted code, math or diagrams.                                                                                                    |
+| `math`                                       | `temml`                                                                                                                                                                                |
+| `notepad`, `page-editor`, `rich-text-editor` | `prosemirror-commands prosemirror-history prosemirror-inputrules prosemirror-keymap prosemirror-model prosemirror-state prosemirror-view`. Page editor highlighting also uses `shiki`. |
+| `chart/map-chart`                            | `d3-geo topojson-client echarts` and, for TypeScript, `@types/geojson @types/topojson-specification`                                                                                   |
+| `chart/overlap-chart`                        | `@upsetjs/venn.js echarts`                                                                                                                                                             |
+| `google-map`                                 | `@types/google.maps` for TypeScript                                                                                                                                                    |
+
+The published `custom-elements.json` includes an `installations` map keyed by public import path. Each entry lists peer version ranges for `required` (static imports), `lazy` (dynamic imports) and `types` (additional declaration dependencies). A chart can register without its lazy engine but needs it to draw. Bundlers may resolve lazy imports at build time. The root barrel and the `chart` barrel collect dependencies across their exports.
+
+```js
+import manifest from '@c2n/components/custom-elements.json' with { type: 'json' }
+const peers = manifest.installations['@c2n/components/code-viewer']
+console.log(Object.keys(peers.required)) // ['shiki']
+```
 
 ## Entries
 
-| Import                      | What it gives you                                                           |
-| --------------------------- | --------------------------------------------------------------------------- |
-| `@c2n/components/<name>`    | The classes, types and registrations included in that entry                 |
-| `@c2n/components`           | Every component, registered at once                                         |
-| `@c2n/components/react`     | JSX types for every `c2-*` tag                                              |
-| `@c2n/components/vue`       | Volar template types for every `c2-*` tag                                   |
-| `@c2n/components/theme.css` | The base theme (`base.css` and `tokens.css` separately, as in `@c2n/theme`) |
+| Import                         | What it gives you                                                           |
+| ------------------------------ | --------------------------------------------------------------------------- |
+| `@c2n/components/<name>`       | The classes, types and registrations included in that entry                 |
+| `@c2n/components`              | Every component, registered at once                                         |
+| `@c2n/components/react`        | JSX types for every `c2-*` tag                                              |
+| `@c2n/components/vue`          | Volar template types for every `c2-*` tag                                   |
+| `@c2n/components/svelte`       | Svelte 5 template types for every `c2-*` tag                                |
+| `@c2n/components/theme.css`    | The base theme (`base.css` and `tokens.css` separately, as in `@c2n/theme`) |
+| `@c2n/components/tailwind.css` | Tailwind v4 utilities for the theme tokens, optional                        |
 
 ```ts
 import '@c2n/components/theme.css'
@@ -29,11 +53,20 @@ Look up the tag's declaration in `@c2n/components/custom-elements.json`. Its `im
 
 **Prefer the per-component entries in an application you ship.** Registering a custom element is a side effect, so no bundler can drop one that is never used: `import '@c2n/components'` puts every component in the bundle. The barrel suits prototypes, internal tools and a `<script type="module">` from a CDN.
 
-## React and Vue
+## React, Vue and Svelte
+
+In a strict TypeScript app, load declarations for the families you use. This avoids resolving unrelated editor and chart types. Use the family name for nested entries, for example `chart` for `chart/line-chart`. Type-only imports do not register elements.
+
+```ts
+import type {} from '@c2n/components/react/button' // or '@c2n/components/vue/button'
+import '@c2n/components/button'
+```
+
+For all families together, the global declarations below need the type dependencies of all components. See the `types` list for the corresponding framework entry in the manifest. Svelte has only this global form; with `skipLibCheck: true`, the default of a new Svelte project, it works without those dependencies.
 
 ```ts
 // src/c2-elements.d.ts
-import '@c2n/components/react' // or '@c2n/components/vue'
+import '@c2n/components/react' // or '@c2n/components/vue', '@c2n/components/svelte'
 ```
 
 These declare every tag, with props and events typed from the element classes. The rules each framework needs followed (register the elements before the first render, kebab-case attribute names in server-rendered React, the `isCustomElement` option in Vue) are in the [Frameworks guide](https://code2nguyen.github.io/web-components/guides/frameworks).
@@ -173,7 +206,7 @@ This change affects `c2-autocomplete`, `c2-card-input`, `c2-cascader`, `c2-comme
 
 The component packages (`packages/components/*`) are private workspaces. Everything here except this README, `scripts/` and the hand-written fields of `package.json` (name, description, scripts, …) is generated:
 
-- `pnpm exec turbo run build --filter=@c2n/framework-types` (every component and the theme first) writes the bundle inputs under `src/` (one entry per component package, the barrel, the React and Vue declarations), the three stylesheets, and the `exports`, `files`, `customElements`, `dependencies`, `peerDependencies` and `devDependencies` of `package.json`. A new component package joins the next time it runs; CI fails when the committed output is stale.
+- `pnpm exec turbo run build --filter=@c2n/framework-types` (every component and the theme first) writes the bundle inputs under `src/` (one entry per component package, the barrel, the React, Vue and Svelte declarations), the four stylesheets, and the `exports`, `files`, `customElements`, `dependencies`, `peerDependencies` and `devDependencies` of `package.json`. A new component package joins the next time it runs; CI fails when the committed output is stale.
 - `pnpm run build:umbrella` (the component packages and `@c2n/framework-types` through Turborepo, then `scripts/bundle.ts`) builds `dist/` from `src/` with Vite, inlining the workspace packages, copies their declarations under `dist/types/` with `@c2n/<name>` specifiers rewritten to relative paths, and merges their manifests into `custom-elements.json`. It fails when the bundle imports a package `package.json` does not list. `prepack` runs `scripts/bundle.ts` alone, so `pnpm pack` and `pnpm publish` always ship a fresh bundle of the built components.
 
-`pnpm --dir packages/umbrella run type-check` compiles the bundled declarations with `skipLibCheck` off, which is what reports two packages exporting the same name from the barrel, and type-checks the React and Vue fixtures in `test/`. `test/umbrella.spec.ts` imports the barrel in a browser and checks that every tag in the merged manifest is registered.
+`pnpm --dir packages/umbrella run type-check` compiles the bundled declarations with `skipLibCheck` off, which is what reports two packages exporting the same name from the barrel, and type-checks the React, Vue and Svelte fixtures in `test/`. `test/umbrella.spec.ts` imports the barrel in a browser and checks that every tag in the merged manifest is registered.

@@ -73,7 +73,7 @@ See a working [Account Form](https://code2nguyen.github.io/web-components/exampl
 - **260+ components, 2,200+ gallery variants**: inputs, tables, charts, maps, overlays, navigation, chat, dashboards, plus icon sets and illustrations.
 - **One package, ship only what you use**: `npm install @c2n/components`, import `@c2n/components/table`; bundlers drop the rest.
 - **Themed with CSS variables**: ~35 `--c2-theme--*` tokens restyle the whole app, light and dark built in.
-- **Any framework**: generated React/Vue types, an Angular forms adapter, SSR-safe elements.
+- **Any framework**: generated React/Vue/Svelte types, an Angular forms adapter, SSR-safe elements.
 
 ## Quick start
 
@@ -107,7 +107,7 @@ Make it yours by setting a few tokens, or style one component through its own va
 }
 ```
 
-React, Vue and Angular setup: [Frameworks guide](https://code2nguyen.github.io/web-components/guides/frameworks).
+React, Vue, Angular and Svelte setup: [Frameworks guide](https://code2nguyen.github.io/web-components/guides/frameworks).
 
 ## A gallery for every component
 

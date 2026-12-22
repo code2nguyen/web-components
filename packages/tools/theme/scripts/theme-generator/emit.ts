@@ -82,6 +82,39 @@ ${layered(values)}
 `
 }
 
+/** Tailwind theme namespace of a token category. The others (borders, focus ring, motion) have none. */
+const TAILWIND_NAMESPACES: Partial<Record<TokenDef['category'], string>> = { color: 'color', chart: 'color', radius: 'radius', shadow: 'shadow' }
+
+/**
+ * Tailwind v4 utilities for the tokens (`bg-c2-primary`, `text-c2-on-surface-variant`, `rounded-c2-lg`), for the markup an app
+ * writes around the components.
+ *
+ * It only adds names, all prefixed with `c2-`: redefining Tailwind's `text-sm`, or a `primary` colour the app already has,
+ * would restyle every element of an app that adopts the theme gradually.
+ * `inline` puts the token itself in the utility, so it resolves where it is used and follows a nested `data-theme`.
+ */
+export function renderTailwindCss(tokens: TokenDef[]): string {
+  const entries = tokens.flatMap((tk): [string, string][] => {
+    if (tk.light === null) return []
+    const name = tk.name.replace('--c2-theme--', '')
+    const value = `var(${tk.name})`
+    if (name.startsWith('font-size-')) return [[`--text-c2-${name.slice('font-size-'.length)}`, value]]
+    const namespace = TAILWIND_NAMESPACES[tk.category]
+    if (!namespace) return []
+    if (namespace === 'color') return [[`--color-c2-${name.replace(/^color-/, '')}`, value]]
+    return [[`--${namespace}-c2-${name.slice(namespace.length + 1)}`, value]]
+  })
+  return `${GENERATED}
+/*
+ * Tailwind CSS v4 utilities for the --c2-theme--* tokens. Optional: import it after 'tailwindcss' and the theme. It only
+ * adds names, all prefixed with c2-.
+ */
+@theme inline {
+${declarations(entries)}
+}
+`
+}
+
 /**
  * `covered` lists the longhand variables left out because they fall through to a shorthand variable that is mapped
  * to the same value (see `shorthands.ts`); writing them would make the shorthand unreachable.

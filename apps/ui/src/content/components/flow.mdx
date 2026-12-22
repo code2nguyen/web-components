@@ -6,6 +6,7 @@ intents:
   - 'Visualise a pipeline or job as connected steps with statuses.'
   - 'Draw a dependency graph with automatic layout.'
   - 'Show a database schema with tables joined row to row.'
+  - 'Show events, requests and messages moving through a system, such as a data pipeline or an application architecture.'
   - 'Let users pan the canvas and drag nodes around.'
 ---
 
@@ -226,6 +227,39 @@ c2-flow.diagram {
   --c2-flow__edge-label--color: #18181b;
 }
 ```
+
+## Messages and traffic
+
+`send()` makes a message travel along the edge from its `source` to its `target`, as a beam of light. The promise resolves to `true` when it arrives, so awaiting one after another walks a message through a system: a data pipeline, the services of an application, an approval. It resolves to `false` when it cannot arrive, because no edge joins the two nodes or the edge was removed on the way.
+
+```ts tag=CodeBlock
+// Live, from a WebSocket or server-sent events.
+source.onmessage = (event) => {
+  const { from, to, name, payload } = JSON.parse(event.data)
+  void flow.send({ source: from, target: to, label: name, data: payload })
+}
+
+// A request and its reply, which travels back along the same edge.
+await flow.send({ source: 'web', target: 'api', kind: 'request', label: 'POST /orders' })
+await flow.send({ source: 'api', target: 'web', kind: 'response', label: '201' })
+
+// Open the payload in a panel of your own.
+flow.addEventListener('message-click', ({ detail }) => showPayload(detail.message.data))
+```
+
+`kind` gives the message its colour: `event` (the default), `request`, `response` or `error`. Its `label` shows halfway along the edge while it passes; give one, since colour alone does not tell the kinds apart for everyone. `duration` sets how long it travels (900 ms), `color` paints that one message, and `sourcePort` and `targetPort` choose between edges that join [rows](#rows-and-schema-diagrams). Messages alike sent at the same moment share one beam with a count, and on an edge with six beams alike, so do those that leave close to the last one; each still arrives after its own `duration`. A press on the edge reports the message whose light is nearest; in an `editable` flow, where it selects the edge, press the label. `renderMessage` draws something else in place of the label: text and graphics, not controls.
+
+For steady traffic, give each edge a `rate`, in any unit: a stream of light flows along it, denser the higher the rate is against the busiest edge.
+
+```html tag=CodeBlock
+<c2-flow
+  aria-label="Orders per second"
+  nodes='[{"id":"store","label":"Storefront"},{"id":"queue","label":"Queue"},{"id":"load","label":"Loader"}]'
+  edges='[{"source":"store","target":"queue","rate":1200,"label":"1.2k/s"},{"source":"queue","target":"load","rate":300,"label":"300/s"}]'
+></c2-flow>
+```
+
+With reduced motion, a message lights its whole edge and the stream stands still; arrivals keep their timing. Messages pass too quickly to be read out or reached with the keyboard, so list the ones that matter next to the flow, for example in a `c2-log-viewer`, and put a rate's figure in the edge's `label`, which screen readers hear.
 
 ## Sides
 

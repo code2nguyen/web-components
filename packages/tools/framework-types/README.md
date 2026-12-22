@@ -6,7 +6,7 @@ Editor metadata for the [c2n web components](https://code2nguyen.github.io/web-c
 npm install --save-dev @c2n/framework-types
 ```
 
-React and Vue need nothing from this package for types: `@c2n/components/react` and `@c2n/components/vue` declare every tag (JSX `IntrinsicElements`, Volar `GlobalComponents`).
+React, Vue and Svelte need nothing from this package for types: `@c2n/components/react`, `@c2n/components/vue` and `@c2n/components/svelte` declare every tag (JSX `IntrinsicElements`, Volar `GlobalComponents`, `SvelteHTMLElements`).
 
 ## Files
 

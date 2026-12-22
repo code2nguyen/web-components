@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { bindingFor, bindingSchema, framework, setup } from './bindings.ts'
-import { importPath, typeText, type InstalledElement, type InstalledInfo } from './installed.ts'
+import { entryPeers, installCommand } from './installation.ts'
+import { importPath, missingPeers, typeText, type InstalledElement, type InstalledInfo } from './installed.ts'
 import type { ResolvedElement } from './registry.ts'
 
 const kind = z.enum(['attribute', 'property', 'method', 'event', 'slot', 'cssPart', 'cssProperty'])
@@ -38,7 +39,8 @@ const member = z.object({
 
 export const contractSchema = z.object({
   schemaVersion: z.literal(1),
-  integration: z.object({ framework, setup: z.string(), registration: z.string() }).optional(),
+  installation: entryPeers.extend({ npm: z.string(), missingRequired: z.array(z.string()) }).optional(),
+  integration: z.object({ framework, setup: z.string(), registration: z.string(), typeImport: z.string().optional() }).optional(),
   tag: z.string(),
   className: z.string(),
   modulePath: z.string(),
@@ -113,14 +115,30 @@ export function apiContract(
   const matches = source === 'missing' ? [] : membersOf(local ?? element).filter((item) => (!kind || item.kind === kind) && (!name || item.name === name))
   const members = matches.slice(offset, offset + limit)
   const path = importPath(modulePath, component.package, installed)
+  // Never apply today's peer requirements to a different installed release.
+  const peers = installed ? local?.peers : element.peers
   const target = filters.framework
-  const integration = target && source !== 'missing' ? { framework: target, setup: setup[target], registration: `import ${JSON.stringify(path)}` } : undefined
+  const family = /^@c2n\/components\/([a-z0-9-]+)(?:\/|$)/.exec(path)?.[1]
+  const typeImport =
+    peers && family && (target === 'react' || target === 'vue') && (!installed || installed.entries?.has(`./${target}/*`))
+      ? `import type {} from '@c2n/components/${target}/${family}'`
+      : undefined
+  const integration =
+    target && source !== 'missing'
+      ? {
+          framework: target,
+          setup: typeImport ? setup[target].replace(`@c2n/components/${target}`, 'the typeImport declaration') : setup[target],
+          registration: `import ${JSON.stringify(path)}`,
+          ...(typeImport && { typeImport }),
+        }
+      : undefined
   if (integration) for (const item of members) item.binding = bindingFor(integration.framework, item)
   return {
     schemaVersion: 1,
     tag,
     className: local?.className || className,
     modulePath: path,
+    ...(peers && { installation: { ...peers, npm: installCommand(peers), missingRequired: missingPeers(peers.required) } }),
     ...(integration && { integration }),
     source,
     registryVersion,

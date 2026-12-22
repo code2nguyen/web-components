@@ -51,7 +51,12 @@
   },
   "dependencies": {
     "@c2n/core": "workspace:*",
-    "lit": "3.3.3",
+    "lit": "3.3.3"
+  },
+  "devDependencies": {
+    "@c2n/config": "workspace:*",
+    "@c2n/sass": "workspace:*",
+    "@types/node": "catalog:",
     "prosemirror-commands": "^1.7.2",
     "prosemirror-history": "^1.5.1",
     "prosemirror-inputrules": "^1.5.1",
@@ -59,15 +64,42 @@
     "prosemirror-model": "^1.25.12",
     "prosemirror-state": "^1.4.4",
     "prosemirror-transform": "^1.12.2",
-    "prosemirror-view": "^1.42.6"
-  },
-  "devDependencies": {
-    "@c2n/config": "workspace:*",
-    "@c2n/sass": "workspace:*",
-    "@types/node": "catalog:",
+    "prosemirror-view": "^1.42.6",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plugin-cem": "catalog:"
   },
-  "customElements": "custom-elements.json"
+  "customElements": "custom-elements.json",
+  "peerDependencies": {
+    "prosemirror-commands": "^1.7.2",
+    "prosemirror-history": "^1.5.1",
+    "prosemirror-inputrules": "^1.5.1",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-model": "^1.25.12",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "^1.42.6"
+  },
+  "peerDependenciesMeta": {
+    "prosemirror-commands": {
+      "optional": true
+    },
+    "prosemirror-history": {
+      "optional": true
+    },
+    "prosemirror-inputrules": {
+      "optional": true
+    },
+    "prosemirror-keymap": {
+      "optional": true
+    },
+    "prosemirror-model": {
+      "optional": true
+    },
+    "prosemirror-state": {
+      "optional": true
+    },
+    "prosemirror-view": {
+      "optional": true
+    }
+  }
 }

@@ -11,7 +11,7 @@ export const setup: Record<Framework, string> = {
   vue: 'Vue 3: configure compilerOptions.isCustomElement for c2-* tags. Import modulePath before mount and @c2n/components/vue for Volar. Use .prop for objects.',
   angular: 'Import modulePath before rendering and add CUSTOM_ELEMENTS_SCHEMA to the component schemas. Bind properties with their exact case.',
   svelte:
-    'Svelte 5: import modulePath before rendering. Attachments require Svelte 5.29+. In SvelteKit register from init in hooks.client.ts before hydration. Keep function properties on the client.',
+    'Svelte 5: import modulePath before rendering and @c2n/components/svelte once for template types. Attachments require Svelte 5.29+. In SvelteKit register from init in hooks.client.ts before hydration. Keep function properties on the client.',
   lit: 'Import modulePath at module scope. Put template bindings in an html tagged template. Use property bindings for objects and functions.',
   astro:
     'Use a plain tag in the template. Import modulePath in a client script and obtain el there for properties and events. Keep functions out of frontmatter props.',

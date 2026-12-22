@@ -13,7 +13,7 @@ built-in auto layout, draggable nodes saved to `localStorage`, a hover card and 
 
 - **Data:** `nodes` (`id`, `label`, `status`, `description`, `meta`, `details`, `position`, `rows`, `data`) and `edges`
   (`source`, `target`, `label`, `sourceSide`, `targetSide`, `sourcePort`, `targetPort`, `sourceMarker`,
-  `targetMarker`), as properties or JSON attributes. Statuses: `pending`, `current`, `running`, `success`, `warning`,
+  `targetMarker`, `rate`), as properties or JSON attributes. Statuses: `pending`, `current`, `running`, `success`, `warning`,
   `error`, `skipped`. Edges take their style from the statuses at both ends.
 - **Sides:** an edge runs from the outgoing side of the `direction` to the incoming one, unless it names a `sourceSide`
   or `targetSide` (`top`, `right`, `bottom`, `left`): it then leaves and arrives perpendicular to those sides, in
@@ -47,7 +47,10 @@ built-in auto layout, draggable nodes saved to `localStorage`, a hover card and 
   `edge-delete { source, target }` for an edge selected by a click or `E`. Give the new node `position` to put it
   where the user asked; in an editable flow the other nodes never move when the graph changes. `editLabel(id)`
   opens the editor from script.
-- **Events:** `node-click`, `selection-change`, `layout-change`, `flow-menu-select`, and in editable mode `node-add`,
+- **Movement:** `send({ source, target, kind, label, duration, color, data })` makes a message travel along an edge as a
+  beam of light (back along it for a reply) and resolves when it arrives; `renderMessage` draws its label. A `rate` on
+  an edge draws steady traffic.
+- **Events:** `node-click`, `selection-change`, `layout-change`, `flow-menu-select`, `message-arrive`, `message-click`, and in editable mode `node-add`,
   `node-edit`, `node-delete`, `edge-add`, `edge-delete` (none bubble).
 - **Keyboard:** arrows follow edges, Enter selects, Alt+arrow moves, Ctrl/⌘ + `+` / `-` zoom and Ctrl/⌘ + `0` fits while focus is in the flow. Ctrl/⌘ + wheel zooms.
 - Theme it with the `--c2-flow--*` variables: canvas, dot grid, rank and node gaps, node box, edges, status colours and

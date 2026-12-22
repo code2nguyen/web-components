@@ -146,7 +146,64 @@ export interface FlowEdge {
   sourceMarker?: FlowEdgeMarker
   /** How the target end is drawn; `arrow` when unset. */
   targetMarker?: FlowEdgeMarker
+  /**
+   * How much traffic the edge carries, in any unit: a stream of light flows from source to target, denser the
+   * higher the rate is against the highest `rate` of the flow. Unset or 0 draws none. The figure itself is not shown
+   * nor read out: put it in the `label` ("1.2k/s").
+   */
+  rate?: number
 }
+
+/**
+ * What a message is, which decides its colour: an `event` (the default), a `request`, a `response` or an `error`.
+ */
+export type FlowMessageKind = 'event' | 'request' | 'response' | 'error'
+
+/** A message that travels along an edge; see `send()`. */
+export interface FlowMessage<T = unknown> {
+  /** The node it leaves. */
+  source: string
+  /**
+   * The node it goes to. When the only edge between the two runs the other way, the message travels back along it, as
+   * the response to a request does.
+   */
+  target: string
+  /** The row it leaves from, to tell apart several edges between the same two nodes. */
+  sourcePort?: string
+  /** The row it goes to; see `sourcePort`. */
+  targetPort?: string
+  /** `event` when unset. */
+  kind?: FlowMessageKind
+  /** Short text shown halfway along the edge while it passes, such as an event's name. The colour of a `kind` alone tells
+   * nothing to a reader who cannot tell the colours apart: name the message. */
+  label?: string
+  /** How long it travels, in milliseconds; 900 when unset. */
+  duration?: number
+  /** Colour of this message, any CSS colour, over the one of its `kind`. */
+  color?: string
+  /** Anything the application needs back in `message-arrive`, `message-click` and `renderMessage`: the payload. */
+  data?: T
+}
+
+/** `message-arrive`: a message reached its target. */
+export interface FlowMessageEventDetail<T = unknown> {
+  message: FlowMessage<T>
+}
+
+/** `message-click`: the user pressed a travelling message. */
+export interface FlowMessageClickDetail<T = unknown> extends FlowMessageEventDetail<T> {
+  /** Every message the pressed beam carries, in the order they were sent; `message` is the first. */
+  messages: FlowMessage<T>[]
+}
+
+/** Handed to `renderMessage`. */
+export interface FlowMessageContext<T = unknown> extends FlowMessageClickDetail<T> {
+  kind: FlowMessageKind
+}
+
+/** Returns what shows halfway along the edge while a message passes: a Lit template, a DOM node or a string. `undefined` keeps its label,
+ * `null` shows nothing. Keep it to text and graphics: it is hidden from assistive technology, so a button in it would be unreachable. */
+export type FlowMessageRenderer = (context: FlowMessageContext) => unknown
 
 /** Positions keyed by node id, in canvas pixels (the top-left corner of each node). */
 export type FlowLayout = Record<string, FlowPoint>

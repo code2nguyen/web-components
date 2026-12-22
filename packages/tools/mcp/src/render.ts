@@ -1,6 +1,7 @@
 /** Compact markdown renderers for tool results. */
 import { groupCssProperties } from './lib/group-css.ts'
-import { importPath, typeText, UMBRELLA, type InstalledInfo } from './installed.ts'
+import { installCommand } from './installation.ts'
+import { importPath, missingPeers, typeText, UMBRELLA, type InstalledInfo } from './installed.ts'
 import type { ComponentEntry, CssProperty, ElementEntry, ElementGrammar, Example, GrammarMatch, Registry, ThemeEntry } from './registry-types.ts'
 
 export const MAX_CHARS = 12_000
@@ -174,6 +175,8 @@ export function renderComponent(component: ComponentEntry, options: ComponentRen
   // A secondary element of a package (`c2-table-column` in `@c2n/table`) leads with its own API: the package
   // description is the main element's, and printed in full it pushed the requested tables past the length limit.
   const requested = component.elements.find((element) => element.tag === primary.tag)
+  const peers = installed ? installed.elements?.get(primary.tag)?.peers : (requested ?? component.elements[0]).peers
+  const npm = peers ? installCommand(peers) : component.install.npm
   const secondary = !!requested && requested !== component.elements[0]
   out.push(`# ${component.title} (${primary.tag})`)
   if (secondary) {
@@ -197,13 +200,19 @@ export function renderComponent(component: ComponentEntry, options: ComponentRen
       ? `(installed ${installed.version} through \`${UMBRELLA}\` ${installed.via.version}: import it from \`${component.install.umbrella ?? UMBRELLA}\`, not \`${component.package}\`)`
       : installed
         ? `(installed ${installed.version})`
-        : `— not installed. \`${component.install.npm}\``
+        : `— not installed. \`${npm}\``
   out.push(`- Package: \`${component.install.umbrella ? UMBRELLA : component.package}\` ${status}`)
   const referenceLink =
     component.markdownUrl && !documentation ? ` · Markdown: ${component.markdownUrl}` : component.docsUrl ? ` · Docs: ${component.docsUrl}` : ''
   out.push(`- Status: ${component.status} · Category: ${component.category}${referenceLink}`)
   if (component.markdownUrl && !documentation) out.push(`- Resource: c2n://component-markdown/${component.id}`)
-  if (documentation) out.push(`- Install: \`${component.install.npm}\``)
+  if (documentation) out.push(`- Install: \`${npm}\``)
+  if (peers) {
+    const missing = installed ? missingPeers(peers.required) : []
+    if (missing.length) out.push(`- Missing required peers: \`npm install ${missing.join(' ')}\``)
+    if (Object.keys(peers.lazy).length) out.push(`- Loaded on demand: ${Object.keys(peers.lazy).map(code).join(', ')}. Install the engines your features use.`)
+    if (Object.keys(peers.types).length) out.push(`- Additional TypeScript peers: ${Object.keys(peers.types).map(code).join(', ')}`)
+  }
   const modulePath = importPath(primary.modulePath, component.package, installed)
   out.push(`- Register: \`import '${modulePath}'\` · Class: \`import { ${primary.className} } from '${modulePath}'\``)
   if (component.composition.slotted.length && !secondary)

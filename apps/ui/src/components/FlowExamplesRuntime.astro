@@ -1,11 +1,12 @@
 ---
 /**
- * Plays the application's part in the flow gallery: the French of the En français card, under `lang="fr"`.
+ * Plays the application's part in the flow gallery: the live demos (`data/flow-examples.ts`), and the French of the En français card, under `lang="fr"`.
  */
 ---
 
 <script>
   import { addTranslations } from '@c2n/core/localize.js'
+  import '../data/flow-examples'
 
   addTranslations({
     fr: {
@@ -52,6 +53,7 @@
         rowMoved: '{0} déplacée en {1} sur {2}.',
         rowMoveEnded: 'Lignes réordonnées.',
         duration: 'Durée',
+        messageCount: '×{0}',
         dragToConnect: 'Glisser pour relier',
         flowActions: 'Actions du flux',
         flowMenu: 'Flux',

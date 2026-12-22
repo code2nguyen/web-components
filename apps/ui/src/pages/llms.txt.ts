@@ -86,12 +86,13 @@ Exact component facts (attributes, slots, events, CSS parts, CSS variables) come
 - **Skills only**: from the project root, run \`npx -y skills add code2nguyen/web-components --skill c2n-components --skill c2n-upgrade -a <agent> -y\`, with your own agent id for \`<agent>\` (for example \`claude-code\` or \`codex\`); \`-a\` and \`-y\` keep the command from waiting for input. It installs the skills without MCP. Skip it when you use the package installer below or the Claude Code plugin (\`/plugin install c2n@c2n\`), which install the skills themselves.
 - **Skills and MCP**: \`npm install --save-dev @c2n/skill && npx @c2n/skill install\` copies the \`c2n-components\` skill (build and theme with c2n) and the \`c2n-upgrade\` skill (move the app to a newer c2n version) into a project for Claude Code, Codex, Google Antigravity or GitHub Copilot and merges the MCP server into their configuration.
 - **Manifests**: \`@c2n/components\` ships one merged \`custom-elements.json\` (\`node_modules/@c2n/components/custom-elements.json\`, also exported as \`@c2n/components/custom-elements.json\`), the same data the API pages render.
-- **Framework glue**: \`@c2n/components/react\` (JSX types) and \`@c2n/components/vue\` (Volar types) declare every tag; \`@c2n/angular\` supplies the \`ControlValueAccessor\` pair for form controls; \`@c2n/framework-types\` ships \`html-custom-data.json\` and \`web-types.json\` for editors.
-- **Theme**: \`@c2n/theme\` defines the \`--c2-theme--*\` tokens; import \`@c2n/components/theme.css\` once and set tokens instead of per-component variables when a token exists.
+- **Framework glue**: \`@c2n/components/react\` (JSX types), \`@c2n/components/vue\` (Volar types) and \`@c2n/components/svelte\` (Svelte 5 template types) declare every tag; \`@c2n/angular\` supplies the \`ControlValueAccessor\` pair for form controls; \`@c2n/framework-types\` ships \`html-custom-data.json\` and \`web-types.json\` for editors.
+- **Theme**: \`@c2n/theme\` defines the \`--c2-theme--*\` tokens; import \`@c2n/components/theme.css\` once and set tokens instead of per-component variables when a token exists. With Tailwind v4, \`@c2n/components/tailwind.css\` adds the tokens as utilities.
 
 ## Core conventions
 
 - Install the one component package, \`npm install @c2n/components\`, and import only the components you use.
+- Some components also need optional peer dependencies, such as \`shiki\` for \`code-viewer\`, \`marked\` for \`markdown\` and the \`prosemirror-*\` packages for the rich-text editors. Each component page gives its install command, and \`installations\` in \`custom-elements.json\` lists the \`required\`, \`lazy\` and \`types\` peers of every entry.
 - Importing a component's entry registers its custom element, for example \`import '@c2n/components/text-field'\`.
 - Theme components with inheritable CSS variables. Component variables follow \`--c2-<component>__<part>[__<state>]--<property>\`.
 - Prefer public properties for non-string values when using a framework.

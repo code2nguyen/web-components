@@ -60,6 +60,10 @@ Restart the agent after adding its MCP configuration, then ask it to use the c2n
 
 ### Machine-readable API contracts
 
+Read `installation` on `get_api_contract` before generating imports. For example, `c2-code-viewer` returns `npm install @c2n/components shiki` in `installation.npm`. The command covers static imports. Check `lazy` for feature engines and `types` for additional TypeScript dependencies. Each map gives supported version ranges. Charts need their lazy engine to render. Some bundlers resolve all lazy imports during the build.
+
+`missingRequired` lists static peers absent from the project's Node module lookup path. It checks presence, not version compatibility. Older installed manifests without installation metadata omit this section.
+
 Call `get_api_contract({ tag: "c2-table", kind: "attribute", name: "row-key" })` to find its public property `rowKey`. Query `kind: "property"` for script bindings such as `dataSource`. The available kinds are `attribute`, `property`, `method`, `event`, `slot`, `cssPart` and `cssProperty`. Names are case-sensitive. Use `default` for the unnamed slot.
 
 The tool advertises its output schema and returns the same contract in MCP `structuredContent` and JSON text. TypeScript clients can import `contractSchema` and the `ApiContract` type from `@c2n/mcp`. Schema version 1 includes the resolved tag, class and registration path, registry and installed versions, and the matching members. Types and defaults are source text. Simple string literal unions include `values`. Typed custom events include `detailType` when declared. Omitted metadata is unknown.

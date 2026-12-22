@@ -3,7 +3,7 @@
 `c2-math` ships in the single `@c2n/components` package.
 
 ```bash
-npm install @c2n/components
+npm install @c2n/components temml
 ```
 
 ```js

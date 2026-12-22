@@ -3,6 +3,7 @@ import GalleryGrid from '../../components/GalleryGrid.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 import FlowExamplesRuntime from '../../components/FlowExamplesRuntime.astro'
 
+import { Button } from '@c2n/components/button'
 import { Flow } from '@c2n/components/flow'
 import ExampleModules from '../../components/ExampleModules.astro'
 
@@ -116,6 +117,119 @@ Looks for `c2-flow`. The node variables (`--c2-flow__node--*`) and the edge colo
 ```
 
 </GalleryGrid>
+
+## Movement
+
+Messages travel along the edges as light, with `send()`, and a `rate` draws steady traffic.
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Message through a pipeline,description=The buttons send an order through the pipeline with send(). A valid one reaches the warehouse; an invalid one is set aside.
+<style>
+  .flow-messages {
+    width: 100%;
+    --c2-flow--height: 300px;
+    --c2-flow__node--width: 150px;
+    --c2-flow__rank--gap: 96px;
+    --c2-flow__node--gap: 32px;
+  }
+</style>
+<c2-flow client:only="lit" class="flow-messages" data-flow-demo="messages" aria-label="Order pipeline" nodes='[{"id":"raw","label":"orders.raw","description":"topic"},{"id":"validate","label":"Validate","description":"schema check"},{"id":"enrich","label":"Enrich","description":"adds customer"},{"id":"rejected","label":"Rejected","description":"dead letters"},{"id":"warehouse","label":"Warehouse","description":"orders table"}]' edges='[{"source":"raw","target":"validate"},{"source":"validate","target":"enrich"},{"source":"validate","target":"rejected"},{"source":"enrich","target":"warehouse"}]'>
+  <c2-button client:only="lit" slot="actions" class="flow-run" data-flow-run="valid">Send an order</c2-button>
+  <c2-button client:only="lit" slot="actions" class="flow-run" data-flow-run="invalid">Send an invalid one</c2-button>
+</c2-flow>
+```
+
+```html tag=MdxCodeBlock,label=Requests and replies,description=A reply travels back along the edge of its request. Each kind of message has its colour.
+<style>
+  .flow-requests {
+    width: 100%;
+    --c2-flow--height: 280px;
+    --c2-flow__node--width: 130px;
+    --c2-flow__rank--gap: 96px;
+    --c2-flow__node--gap: 48px;
+    --c2-flow__marker--display: none;
+  }
+</style>
+<c2-flow client:only="lit" class="flow-requests" data-flow-demo="messages" aria-label="Shop architecture" nodes='[{"id":"web","label":"Web app","description":"browser"},{"id":"gateway","label":"API gateway","description":"public"},{"id":"orders","label":"Orders","description":"service"},{"id":"db","label":"Orders DB","description":"relational"},{"id":"mail","label":"Email","description":"worker"}]' edges='[{"source":"web","target":"gateway"},{"source":"gateway","target":"orders"},{"source":"orders","target":"db"},{"source":"orders","target":"mail"}]'>
+  <c2-button client:only="lit" slot="actions" class="flow-run" data-flow-run="checkout">Check out</c2-button>
+</c2-flow>
+```
+
+```html tag=MdxCodeBlock,label=Custom message,description=renderMessage draws a parcel in place of the label. Press it to open its payload under the flow. The light is wider; longer and has no glow.
+<style>
+  .flow-parcel {
+    width: 100%;
+    --c2-flow--height: 240px;
+    --c2-flow__node--width: 150px;
+    --c2-flow__rank--gap: 150px;
+    --c2-flow__beam--width: 4px;
+    --c2-flow__beam--length: 60;
+    --c2-flow__beam-glow--opacity: 0;
+    --c2-flow__message__event--color: light-dark(#b45309, #f5b04c);
+  }
+</style>
+<c2-flow client:only="lit" class="flow-parcel" data-flow-demo="parcel" aria-label="Parcel route" nodes='[{"id":"shop","label":"Shop","description":"packed"},{"id":"hub","label":"Sorting hub","description":"Lyon"},{"id":"door","label":"Front door","description":"signed"}]' edges='[{"source":"shop","target":"hub","label":"truck"},{"source":"hub","target":"door","label":"bike"}]'>
+  <c2-button client:only="lit" slot="actions" class="flow-run" data-flow-run="parcel">Send a parcel</c2-button>
+</c2-flow>
+<output>Nothing opened yet</output>
+```
+
+```html tag=MdxCodeBlock,label=Live traffic,description=Each edge has a rate. The busier the edge; the denser its light. The label gives the figure.
+<style>
+  .flow-traffic {
+    width: 100%;
+    --c2-flow--height: 280px;
+    --c2-flow__node--width: 150px;
+    --c2-flow__rank--gap: 110px;
+    --c2-flow__marker--display: none;
+    --c2-flow__traffic--color: light-dark(#0d9488, #8cc9c4);
+  }
+</style>
+<c2-flow client:only="lit" class="flow-traffic" aria-label="Orders per second" nodes='[{"id":"store","label":"Storefront","description":"web app"},{"id":"app","label":"Mobile app","description":"iOS and Android"},{"id":"raw","label":"orders.raw","description":"topic"},{"id":"load","label":"Loader","description":"4 workers"},{"id":"rejected","label":"orders.rejected","description":"dead letters"}]' edges='[{"source":"store","target":"raw","rate":900,"label":"900/s"},{"source":"app","target":"raw","rate":300,"label":"300/s"},{"source":"raw","target":"load","rate":1188,"label":"1.2k/s"},{"source":"raw","target":"rejected","rate":12,"label":"12/s"}]'></c2-flow>
+```
+
+```html tag=MdxCodeBlock,label=Energy at home,description=A rate on every link shows where the power goes. The light has a colour; a thickness; a length and a speed.
+<style>
+  .flow-energy {
+    width: 100%;
+    --c2-flow--height: 280px;
+    --c2-flow__node--width: 140px;
+    --c2-flow__node--border-radius: 999px;
+    --c2-flow__rank--gap: 110px;
+    --c2-flow__marker--display: none;
+    --c2-flow__traffic--color: light-dark(#d97706, #f5b04c);
+    --c2-flow__traffic--width: 3px;
+    --c2-flow__traffic--length: 40px;
+    --c2-flow__traffic--animation-duration: 2.5s;
+  }
+</style>
+<c2-flow client:only="lit" class="flow-energy" aria-label="Home energy" nodes='[{"id":"solar","label":"Solar","description":"4.2 kW"},{"id":"home","label":"Home","description":"1.4 kW"},{"id":"battery","label":"Battery","description":"82%"},{"id":"grid","label":"Grid","description":"selling"}]' edges='[{"source":"solar","target":"home","rate":1.4,"label":"1.4 kW"},{"source":"solar","target":"battery","rate":2,"label":"2.0 kW"},{"source":"solar","target":"grid","rate":0.8,"label":"0.8 kW"}]'></c2-flow>
+```
+
+</GalleryGrid>
+
+The code behind the first card: each step waits for the message to arrive before it passes it on.
+
+```ts tag=CodeBlock
+const journey = [
+  { source: 'raw', target: 'validate', label: 'order.created' },
+  { source: 'validate', target: 'enrich', label: 'order.valid' },
+  { source: 'enrich', target: 'warehouse', label: 'order.enriched' },
+]
+
+for (const message of journey) {
+  if (!(await flow.send(message))) break
+  flow.nodes = flow.nodes.map((node) => (node.id === message.target ? { ...node, status: 'success' } : node))
+}
+```
+
+Draw the message yourself, and open what it carries:
+
+```ts tag=CodeBlock
+flow.renderMessage = ({ message }) => html`<span class="parcel">Parcel ${message.data.weight}</span>`
+flow.addEventListener('message-click', ({ detail }) => openPanel(detail.message.data))
+```
 
 ## Language
 

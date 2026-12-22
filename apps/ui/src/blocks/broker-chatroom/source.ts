@@ -32,14 +32,14 @@ const targets = frameworkFiles({
 })
 
 export const installCommand =
-  'npm install uplot @codemirror/state @codemirror/view @codemirror/commands @codemirror/language @codemirror/autocomplete @codemirror/search @lezer/highlight @codemirror/lang-json'
+  'npm install marked uplot @codemirror/state @codemirror/view @codemirror/commands @codemirror/language @codemirror/autocomplete @codemirror/search @lezer/highlight @codemirror/lang-json'
 
 export function sourceFor(framework: Framework): BlockSource {
   const target = targets[framework]
   customize(target.files, { history: false, timestamps: false, leftOnly: true })
   return {
     ...target,
-    setup: target.setup + ' Install the chart and JSON editor dependencies with ' + installCommand,
+    setup: target.setup + ' Install the Markdown, chart and JSON editor dependencies with ' + installCommand,
     id: brokerChatroom.id,
     framework,
     version: packageVersion,

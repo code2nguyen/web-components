@@ -33,12 +33,13 @@ export function sourceFor(framework: Framework): BlockSource {
   const target = files[framework]
   return {
     ...target,
+    setup: target.setup + ' Install Markdown and syntax highlighting with npm install marked shiki.',
     id: agentWorkspace.id,
     framework,
     version: packageVersion,
     ...(framework === 'html'
       ? {
-          setup: 'Install lit@3.3.3 alongside c2n. Paste the HTML into a Vite entry and keep the module and stylesheet beside it.',
+          setup: 'Install lit@3.3.3, marked and shiki alongside c2n. Paste the HTML into a Vite entry and keep the module and stylesheet beside it.',
           usage: `// Replace the final automatic mount in agent-workspace.js.\nconst workspace = mountAgentWorkspace(document.querySelector('.agent-host'), { onAction })\nworkspace.setState(state)\n// Call workspace.cleanup() when removing the section.`,
         }
       : {}),
