@@ -11,6 +11,9 @@ const contentTypes = new Map([
   ['.js', 'text/javascript; charset=utf-8'],
   ['.json', 'application/json; charset=utf-8'],
   ['.svg', 'image/svg+xml'],
+  // Next.js reads a static export's RSC payloads only as text/plain, as GitHub Pages serves them. Any other type makes a client
+  // navigation fall back to a full document load, which a test's own reload can collide with.
+  ['.txt', 'text/plain; charset=utf-8'],
 ])
 
 createServer((request, response) => {

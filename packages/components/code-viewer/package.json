@@ -46,17 +46,25 @@
   "dependencies": {
     "@c2n/core": "workspace:*",
     "@lit/task": "1.0.3",
-    "lit": "3.3.3",
-    "shiki": "4.4.3"
+    "lit": "3.3.3"
   },
   "devDependencies": {
     "@c2n/config": "workspace:*",
     "@c2n/sass": "workspace:*",
     "@types/hast": "^3.0.5",
     "@types/node": "catalog:",
+    "shiki": "4.4.3",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plugin-cem": "catalog:"
   },
-  "customElements": "custom-elements.json"
+  "customElements": "custom-elements.json",
+  "peerDependencies": {
+    "shiki": "^4.4.3"
+  },
+  "peerDependenciesMeta": {
+    "shiki": {
+      "optional": true
+    }
+  }
 }

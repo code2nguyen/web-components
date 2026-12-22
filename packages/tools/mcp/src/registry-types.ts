@@ -126,6 +126,7 @@ export interface Protocol {
 }
 
 export interface ElementEntry {
+  peers?: import('./installation.ts').EntryPeers
   tag: string
   className: string
   /** Import specifier of the module defining the element, e.g. `@c2n/tabs/tab.js`. */

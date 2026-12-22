@@ -50,16 +50,24 @@
     "@c2n/image": "workspace:*",
     "@c2n/math": "workspace:*",
     "@c2n/mermaid": "workspace:*",
-    "lit": "3.3.3",
-    "marked": "18.1.0"
+    "lit": "3.3.3"
   },
   "devDependencies": {
     "@c2n/config": "workspace:*",
     "@c2n/sass": "workspace:*",
     "@types/node": "catalog:",
+    "marked": "18.1.0",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plugin-cem": "catalog:"
   },
-  "customElements": "custom-elements.json"
+  "customElements": "custom-elements.json",
+  "peerDependencies": {
+    "marked": "^18.1.0"
+  },
+  "peerDependenciesMeta": {
+    "marked": {
+      "optional": true
+    }
+  }
 }

@@ -14,11 +14,11 @@ test('searches traces, opens detail, correlates logs, and restores return contex
   await expect(page.getByRole('heading', { name: 'Trace explorer' })).toBeVisible()
   await expect(page.getByText(/traces\. Page 1 of/)).toBeVisible()
   await page.getByText('trace-00008', { exact: true }).click()
-  await expect(page).toHaveURL(/\/traces\/trace-00008\?/)
+  await expect(page).toHaveURL(/\/traces\/trace-00008\/?\?/)
   await expect(page.getByRole('heading', { name: /GET|POST|SELECT/ })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Complete span details' })).toBeVisible()
   await page.getByRole('link', { name: 'View correlated logs' }).click()
-  await expect(page).toHaveURL(/\/logs\?trace=trace-00008/)
+  await expect(page).toHaveURL(/\/logs\/?\?trace=trace-00008/)
   await expect(page.getByText(/logs\. Page 1 of/)).toBeVisible()
 })
 
@@ -36,7 +36,7 @@ test('supports keyboard table entry, pagination, selected log detail, and correl
     await traceLink.click()
     await expect(page).toHaveURL(/\/traces\/trace-/)
     await page.getByRole('link', { name: 'Return to trace results' }).click()
-    await expect(page).toHaveURL(/\/logs\?/)
+    await expect(page).toHaveURL(/\/logs\/?\?/)
   }
 })
 

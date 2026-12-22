@@ -3,7 +3,7 @@
 Syntax-highlighted code blocks powered by [shiki](https://shiki.style), built with Lit.
 
 ```bash
-npm install @c2n/components
+npm install @c2n/components shiki
 ```
 
 ```html

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { entryPeers } from '../src/installation.ts'
 import { apiContract, contractSchema } from '../src/contract.ts'
 import { scriptApi, type InstalledInfo } from '../src/installed.ts'
 import type { ResolvedElement } from '../src/registry.ts'
@@ -145,4 +146,18 @@ test('event guidance belongs to the resolved manifest and does not leak into old
   assert.deepEqual(contractSchema.parse(apiContract(current, '2', null, filters)).members[0].behavior, behavior)
   const older = { version: '1', entries: new Set<string>(), elements: new Map([[element.tag, { ...element, events: [change] }]]) }
   assert.equal(apiContract(current, '2', older, filters).members[0].behavior, undefined)
+})
+
+test('peer guidance follows the installed release and never executes manifest strings', () => {
+  const peers = { required: { 'example-engine': '^1' }, lazy: { 'optional-engine': '^2' }, types: {} }
+  const registry = { ...resolved, element: { ...element, peers } }
+  const contract = contractSchema.parse(apiContract(registry, '2', null, page))
+  assert.equal(contract.installation?.npm, 'npm install @c2n/components example-engine')
+  assert.deepEqual(contract.installation?.missingRequired, ['example-engine'])
+  const old = { version: '1', elements: new Map([[element.tag, element]]) }
+  assert.equal(apiContract(registry, '2', old, page).installation, undefined)
+  assert.equal(apiContract(registry, '2', { version: '1' }, page).installation, undefined)
+  for (const name of ['--option', 'fake package', '../path', 'foo;echo', 'foo/bar']) {
+    assert.equal(entryPeers.safeParse({ ...peers, required: { [name]: '*' } }).success, false)
+  }
 })

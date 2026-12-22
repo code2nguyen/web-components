@@ -388,7 +388,7 @@ Svelte accepts any attribute on an element it does not know. Import the types on
 import '@c2n/components/svelte'
 ```
 
-A misspelt property and a value outside an attribute's options are then errors, and `event` in an inline handler is typed, `event.detail` and `event.currentTarget` included. Where a component parses a string assigned to an array or object property, the types accept the JSON string too; where they refuse it, use the `browser ? … : …` form above. The types need Svelte 5. The icon packages are not declared: their tags still accept any attribute.
+A misspelt property and a value outside an attribute's options are then errors, and `event` in an inline handler is typed, `event.detail` and `event.currentTarget` included. Where a component parses a string assigned to an array or object property, the types accept the JSON string too; where they refuse it, use the `browser ? … : …` form above. The types need Svelte 5, and `skipLibCheck: true` in `tsconfig.json` (the default of a new Svelte project) unless every optional chart and editor library is installed. The icon packages are not declared: their tags still accept any attribute.
 
 ## Editor support for templates TypeScript never sees
 

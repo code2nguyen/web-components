@@ -14,6 +14,9 @@
     "@c2n/components": "workspace:*",
     "ai": "7.1.15",
     "lit": "3.3.3",
+    "marked": "18.1.0",
+    "shiki": "4.4.3",
+    "temml": "0.14.0",
     "zod": "^4.5.4"
   },
   "devDependencies": {

@@ -12,6 +12,9 @@
   "dependencies": {
     "@c2n/components": "workspace:*",
     "@c2n/feather-icons": "workspace:*",
+    "marked": "18.1.0",
+    "shiki": "4.4.3",
+    "temml": "0.14.0",
     "vue": "3.5.42"
   },
   "devDependencies": {

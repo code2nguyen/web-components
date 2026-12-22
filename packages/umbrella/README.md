@@ -6,7 +6,29 @@ Every c2n web component, in the one package c2n publishes for them.
 npm install @c2n/components
 ```
 
-The components are built in this repository as separate workspace packages, but only this package is published: it bundles all of them. Each entry is a separate module and what entries share sits in common chunks, so an application that imports three components ships those three and what they use. Its dependencies are what the bundle still imports: Lit, `@c2n/core`, `@c2n/theme`, the icon sets two components draw with, and the third-party libraries of a few components (Shiki, ProseMirror, d3-geo, …).
+The components are built in this repository as separate workspace packages, but only this package is published: it bundles all of them. Each entry is a separate module and what entries share sits in common chunks, so an application that imports three components ships those three and what they use. The base install includes Lit, core, theme and shared helpers.
+
+## Installing component peers
+
+**Migration** — Shiki, Marked, Temml, ProseMirror, map and overlap libraries and their specialist declarations are now optional peers of the package. Install the peers for each entry you import. A static import needs them even during server rendering.
+
+| Entry under `@c2n/components/`               | Install alongside the package                                                                                                                                                          |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `code-viewer`                                | `shiki`                                                                                                                                                                                |
+| `markdown`                                   | `marked`. Add `shiki`, `temml` or `mermaid` for highlighted code, math or diagrams.                                                                                                    |
+| `math`                                       | `temml`                                                                                                                                                                                |
+| `notepad`, `page-editor`, `rich-text-editor` | `prosemirror-commands prosemirror-history prosemirror-inputrules prosemirror-keymap prosemirror-model prosemirror-state prosemirror-view`. Page editor highlighting also uses `shiki`. |
+| `chart/map-chart`                            | `d3-geo topojson-client echarts` and, for TypeScript, `@types/geojson @types/topojson-specification`                                                                                   |
+| `chart/overlap-chart`                        | `@upsetjs/venn.js echarts`                                                                                                                                                             |
+| `google-map`                                 | `@types/google.maps` for TypeScript                                                                                                                                                    |
+
+The published `custom-elements.json` includes an `installations` map keyed by public import path. Each entry lists peer version ranges for `required` (static imports), `lazy` (dynamic imports) and `types` (additional declaration dependencies). A chart can register without its lazy engine but needs it to draw. Bundlers may resolve lazy imports at build time. The root barrel and the `chart` barrel collect dependencies across their exports.
+
+```js
+import manifest from '@c2n/components/custom-elements.json' with { type: 'json' }
+const peers = manifest.installations['@c2n/components/code-viewer']
+console.log(Object.keys(peers.required)) // ['shiki']
+```
 
 ## Entries
 
@@ -32,6 +54,15 @@ Look up the tag's declaration in `@c2n/components/custom-elements.json`. Its `im
 **Prefer the per-component entries in an application you ship.** Registering a custom element is a side effect, so no bundler can drop one that is never used: `import '@c2n/components'` puts every component in the bundle. The barrel suits prototypes, internal tools and a `<script type="module">` from a CDN.
 
 ## React, Vue and Svelte
+
+In a strict TypeScript app, load declarations for the families you use. This avoids resolving unrelated editor and chart types. Use the family name for nested entries, for example `chart` for `chart/line-chart`. Type-only imports do not register elements.
+
+```ts
+import type {} from '@c2n/components/react/button' // or '@c2n/components/vue/button'
+import '@c2n/components/button'
+```
+
+For all families together, the global declarations below need the type dependencies of all components. See the `types` list for the corresponding framework entry in the manifest. Svelte has only this global form; with `skipLibCheck: true`, the default of a new Svelte project, it works without those dependencies.
 
 ```ts
 // src/c2-elements.d.ts

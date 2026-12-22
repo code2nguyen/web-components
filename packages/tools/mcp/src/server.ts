@@ -309,7 +309,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
     {
       title: 'Get a machine-readable element API',
       description:
-        'One tag, with installed manifest precedence. Filter by kind or exact name. Pass framework for setup and binding fragments using value, handleEvent and an element reference. Returns attributes and their public property names, script properties, method signatures, events, slots, CSS parts and custom properties. Repeat with offset set to nextOffset until null. Check source before using registry fallback or a missing tag.',
+        'One tag, with installed manifest precedence. Check installation for the npm command, missing required peers, lazy engines and type dependencies. Filter by kind or exact name. Pass framework for setup and binding fragments using value, handleEvent and an element reference. Returns attributes and their public property names, script properties, method signatures, events, slots, CSS parts and custom properties. Repeat with offset set to nextOffset until null. Check source before using registry fallback or a missing tag.',
       inputSchema: { tag: tagSchema, ...contractFilters },
       outputSchema: contractSchema,
       annotations: readOnly,
