@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { THEME_LAYER, renderBaseCss, renderComponentBaseCss, renderTokensCss } from './emit.ts'
-import type { TokenDef } from '../../src/tokens.ts'
+import { THEME_LAYER, renderBaseCss, renderComponentBaseCss, renderTailwindCss, renderTokensCss } from './emit.ts'
+import { tokens as themeTokens, type TokenDef } from '../../src/tokens.ts'
 
 const tokens = [{ name: '--c2-theme--color-primary', light: '#2563eb', dark: '#60a5fa' }] as TokenDef[]
 
@@ -87,4 +87,17 @@ test('per-component CSS includes transitive runtime component dependencies', () 
   assert.match(css, /--c2-menu--color:/)
   assert.match(css, /--c2-list--color:/)
   assert.doesNotMatch(css, /--c2-button--color:/)
+})
+
+test('tailwind.css adds a utility per colour token and prefixes every name', () => {
+  const css = renderTailwindCss(themeTokens)
+  assert.match(css, /@theme inline \{/)
+  assert.match(css, /--color-c2-primary: var\(--c2-theme--color-primary\);/)
+  assert.match(css, /--color-c2-chart-series-1: var\(--c2-theme--chart-series-1\);/)
+  assert.match(css, /--radius-c2-lg: var\(--c2-theme--radius-lg\);/)
+  assert.match(css, /--shadow-c2-md: var\(--c2-theme--shadow-md\);/)
+  assert.match(css, /--text-c2-sm: var\(--c2-theme--font-size-sm\);/)
+  for (const [, name] of css.matchAll(/^ {2}--(?:color|text|radius|shadow|font)-([\w-]+):/gm)) assert.match(name, /^c2-/)
+  // A token with no default has no value to resolve to.
+  assert.doesNotMatch(css, /var\(--c2-theme--(?:font-family|border)\)/)
 })
