@@ -1,3 +1,4 @@
+import type { LitElement } from 'lit'
 import { test, expect, props, watch, accessible } from '../../../../tests/component-fixture'
 
 test('editing emits input/change, exposes a name, and reset restores the default', async ({ page, renderScenario }) => {
@@ -42,4 +43,19 @@ test('participates in FormData and form reset', async ({ page, renderScenario })
   await expect.poll(() => page.locator('form').evaluate((form) => new FormData(form as HTMLFormElement).get('notes'))).toBe('Edited')
   await page.locator('form').evaluate((form) => (form as HTMLFormElement).reset())
   await expect(host).toHaveJSProperty('value', 'Original')
+})
+
+test('a server error arriving while read-only applies once editing resumes', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-textarea readonly value="1"></c2-textarea>')
+  const field = page.locator('c2-textarea')
+  await field.evaluate(async (node) => {
+    const control = node as LitElement & { setCustomValidity(message: string): void }
+    control.setCustomValidity('Refused by the server.')
+    // A read-only control used to throw here.
+    control.requestUpdate()
+    await control.updateComplete
+  })
+  await expect(field).toHaveJSProperty('validationMessage', '')
+  await field.evaluate((node) => node.removeAttribute('readonly'))
+  await expect(field).toHaveJSProperty('validationMessage', 'Refused by the server.')
 })

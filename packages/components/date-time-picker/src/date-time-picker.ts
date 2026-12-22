@@ -652,6 +652,11 @@ export class DateTimePicker extends LitElement {
       data.append(this.timeZoneName, this.resolvedTimeZone)
       this.internals.setFormValue(data, state)
     } else this.internals.setFormValue(this.value, state)
+    // A read-only input may have a custom error but no validation message until it becomes editable.
+    if (!this.input.willValidate) {
+      this.internals.setValidity({})
+      return
+    }
     this.input.setCustomValidity(this.customValidityMessage)
     this.internals.setValidity(this.input.validity, this.input.validationMessage, this.input)
   }

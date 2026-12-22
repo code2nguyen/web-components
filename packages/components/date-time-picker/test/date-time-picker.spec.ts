@@ -246,3 +246,18 @@ test('by default the popup shows its previous and next month buttons', async ({ 
   await expect(dialog.locator('[part~="next-month-button"]')).toBeVisible()
   await expect(dialog.locator('[part~="navigation"]')).toHaveCount(2)
 })
+
+test('a server error arriving while read-only applies once editing resumes', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-date-time-picker readonly value="2026-01-02T10:00"></c2-date-time-picker>')
+  const field = page.locator('c2-date-time-picker')
+  await field.evaluate(async (node) => {
+    const control = node as HTMLElementTagNameMap['c2-date-time-picker']
+    control.setCustomValidity('Refused by the server.')
+    // A read-only control used to throw here.
+    control.requestUpdate()
+    await control.updateComplete
+  })
+  await expect(field).toHaveJSProperty('validationMessage', '')
+  await field.evaluate((node) => node.removeAttribute('readonly'))
+  await expect(field).toHaveJSProperty('validationMessage', 'Refused by the server.')
+})
