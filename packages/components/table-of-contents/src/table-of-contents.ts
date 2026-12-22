@@ -366,7 +366,7 @@ export class TableOfContents extends LitElement {
     // the scroller of the content itself, which is the reader's.
     const box = scrollParent(link)
     const content = this.observedRoot
-    if (box && !(content && box.contains(content))) {
+    if (box && !(content && composedContains(box, content))) {
       const area = box.getBoundingClientRect()
       const rect = link.getBoundingClientRect()
       if (rect.top < area.top) box.scrollTop -= area.top - rect.top
@@ -498,6 +498,16 @@ function scrollParent(element: Element): HTMLElement | null {
     node = node.parentNode
   }
   return null
+}
+
+/** Whether `ancestor` holds `node`, also through shadow roots, which `Node.contains()` does not enter. */
+function composedContains(ancestor: Element, node: Element): boolean {
+  let current: Node | null = node
+  while (current && !ancestor.contains(current)) {
+    const root: Node = current.getRootNode()
+    current = root instanceof ShadowRoot ? root.host : null
+  }
+  return current !== null
 }
 
 function isAtEnd(scroller: HTMLElement | null) {

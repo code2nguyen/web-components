@@ -265,6 +265,24 @@ test('keeps the current entry in view inside a scrolling wrapper', async ({ page
     .toBe(true)
 })
 
+test('leaves the scroller of the content alone when both are in a shadow root inside it', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-table-of-contents></c2-table-of-contents>')
+  const scrollTop = await page.evaluate(async () => {
+    const pane = document.createElement('div')
+    pane.style.cssText = 'height: 200px; overflow-y: auto'
+    pane.innerHTML = '<div style="height: 600px">Before</div><div></div>'
+    const root = pane.lastElementChild!.attachShadow({ mode: 'open' })
+    root.innerHTML = '<c2-table-of-contents for="content"></c2-table-of-contents><div id="content"><h2 id="one">One</h2><div style="height: 600px"></div></div>'
+    document.body.prepend(pane)
+    const toc = root.querySelector('c2-table-of-contents')!
+    while (!toc.shadowRoot?.querySelector('.link.active')) await new Promise(requestAnimationFrame)
+    // The first measure and the one of the resize observer.
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
+    return pane.scrollTop
+  })
+  expect(scrollTop).toBe(0)
+})
+
 test('renders nothing without sections', async ({ page, renderScenario }) => {
   await renderScenario('<c2-table-of-contents></c2-table-of-contents><article><p>No headings.</p></article>')
   await expect(page.getByRole('navigation')).toHaveCount(0)
