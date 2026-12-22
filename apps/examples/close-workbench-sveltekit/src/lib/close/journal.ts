@@ -2,6 +2,7 @@
  * Adjusting journal entries: proposed from the exceptions marked for adjustment, edited by hand in a spreadsheet,
  * checked, and posted. The spreadsheet's raw inputs are the draft; this module reads them back into lines.
  */
+import type { SpreadsheetColumn } from '@c2n/components/spreadsheet'
 import { looksTransposed, unrecordedCategory, type UnrecordedCategory } from './exceptions.ts'
 import { sum, toCents, toDollars } from './money.ts'
 import type { BankLine, Cents, JournalLine, LedgerEntry, ReconException } from './types.ts'
@@ -100,13 +101,13 @@ export function cashEffectOf(lines: JournalLine[]): Cents {
 export type SheetCell = string | number | boolean | null
 export type SheetData = SheetCell[][]
 
-export const SHEET_COLUMNS = [
+export const SHEET_COLUMNS: SpreadsheetColumn[] = [
   { label: 'Ref', width: 84 },
   { label: 'Account', width: 220 },
   { label: 'Memo', width: 300 },
   { label: 'Debit', width: 120, format: 'currency', align: 'end' },
   { label: 'Credit', width: 120, format: 'currency', align: 'end' },
-] as const
+]
 
 const TOTAL_LABEL = 'Total'
 
