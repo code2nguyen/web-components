@@ -761,6 +761,20 @@
       "modules": ["/packages/components/notepad/src/notepad.ts"]
     },
     {
+      "id": "notepad-nested-list",
+      "tag": "c2-notepad",
+      "fixture": "<c2-notepad label=\"Notes\" value=\"- one&#10;  - two\"></c2-notepad>",
+      "settledWhen": "c2-notepad [data-indent]",
+      "modules": ["/packages/components/notepad/src/notepad.ts"]
+    },
+    {
+      "id": "notepad-code-block",
+      "tag": "c2-notepad",
+      "fixture": "<c2-notepad label=\"Notes\" value=\"```&#10;code&#10;```\"></c2-notepad>",
+      "settledWhen": "c2-notepad pre",
+      "modules": ["/packages/components/notepad/src/notepad.ts"]
+    },
+    {
       "id": "notepad-paper-orange",
       "tag": "c2-notepad",
       "fixture": "<c2-notepad label=\"Orange\" paper-color=\"orange\" value=\"Ink\"></c2-notepad>",
@@ -9427,6 +9441,73 @@
       "assertion": "computed-style",
       "declaration": "background-color",
       "valueSyntax": "color",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "notepad-code-block-background",
+      "tag": "c2-notepad",
+      "name": "--c2-notepad__code-block--background",
+      "context": "notepad-code-block",
+      "state": "base",
+      "value": "rgb(231, 17, 73)",
+      "target": "c2-notepad pre",
+      "assertion": "computed-style",
+      "declaration": "background-color",
+      "valueSyntax": "color",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "notepad-code-block-border-radius",
+      "tag": "c2-notepad",
+      "name": "--c2-notepad__code-block--border-radius",
+      "context": "notepad-code-block",
+      "state": "base",
+      "value": "13px",
+      "target": "c2-notepad pre",
+      "assertion": "computed-style",
+      "declaration": "border-radius",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "notepad-code-block-font-family",
+      "tag": "c2-notepad",
+      "name": "--c2-notepad__code-block--font-family",
+      "context": "notepad-code-block",
+      "state": "base",
+      "value": "serif",
+      "target": "c2-notepad pre",
+      "assertion": "computed-style",
+      "declaration": "font-family",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "notepad-code-block-font-size",
+      "tag": "c2-notepad",
+      "name": "--c2-notepad__code-block--font-size",
+      "context": "notepad-code-block",
+      "state": "base",
+      "value": "17px",
+      "target": "c2-notepad pre",
+      "assertion": "computed-style",
+      "declaration": "font-size",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "notepad-item-indent",
+      "tag": "c2-notepad",
+      "name": "--c2-notepad__item--indent",
+      "context": "notepad-nested-list",
+      "state": "base",
+      "value": "37px",
+      "target": "c2-notepad [data-indent]",
+      "assertion": "computed-style",
+      "declaration": "margin-left",
+      "valueSyntax": "width",
       "browsers": ["chromium"],
       "reset": "remove-property"
     },

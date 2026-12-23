@@ -88,6 +88,20 @@ Switch the site theme to compare the ten paper colours. Click the empty Title ba
 - Simplify onboarding"></c2-notepad>
 ```
 
+```html tag=MdxCodeBlock,label=Nested lists
+<style>
+  .trip-memo { --c2-notepad__item--indent: 1.5em; }
+</style>
+<c2-notepad class="trip-memo" pad="memo" paper-color="mint" paper-icon="📋" paper-picker label="Trip" value="# Trip&#10;- Pack&#10;  - [x] Passport&#10;  - [ ] Chargers&#10;    - Phone&#10;    - Camera&#10;- Book the train"></c2-notepad>
+```
+
+```html tag=MdxCodeBlock,label=Code block
+<style>
+  .deploy-memo { --c2-notepad__code-block--border-radius: 6px; }
+</style>
+<c2-notepad class="deploy-memo" pad="memo" paper-color="blue" paper-icon="💻" paper-picker label="Deploy" value="# Deploy&#10;Run from the main branch:&#10;```bash&#10;pnpm build&#10;pnpm deploy --env staging&#10;```&#10;- [ ] Check the logs"></c2-notepad>
+```
+
 ```html tag=MdxCodeBlock,label=Custom title colours
 <style>
   .project-memo {

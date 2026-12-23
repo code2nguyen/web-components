@@ -1,5 +1,7 @@
 import { Fragment, type Mark, type Node as ProseNode } from 'prosemirror-model'
 import { imageFromMarkdown, imageToMarkdown, pendingImages, type EditorImageAttrs } from '@c2n/core/image-helper.js'
+import { fenced, hasCaretLine, isFence, splitCode } from './code'
+import { goesOn, leadWidth, listLevels, numberedWidth, pageLevels } from './lists'
 import { schema, highlightIndex, inkIndex } from './schema'
 
 /**
@@ -9,6 +11,8 @@ import { schema, highlightIndex, inkIndex } from './schema'
  * - one line of the page is one line of the value, so a blank line is a blank ruled line;
  * - `# Title` is a heading and `- item` a bullet;
  * - `- [ ] task` / `- [x] done` are checklist lines;
+ * - a bullet or a checklist line nests under the one above when it is indented further, and is written under its text (two spaces a level under `- `);
+ * - lines between two fences (three backticks, a language after the first) are a code block, kept as they are;
  * - `![alt](src)` on a line of its own is an image, `![alt|320](src)` one resized to 320px;
  * - `**bold**`, `*italic*`, `~~strike~~` and `==highlight==` (the first highlighter) are the usual delimiters;
  * - what Markdown has no syntax for is written as inline HTML, which Markdown passes through:
@@ -20,6 +24,8 @@ import { schema, highlightIndex, inkIndex } from './schema'
  */
 
 const TASK = /^(?:[-*+]\s+)?\[([ xX])\](?:\s|$)/
+/** A list item, at any level: a bullet, or a checklist line with its marker. */
+const ITEM = /^[ \t]*(?:- |[-*+]\s+\[[ xX]\](?:\s|$))/
 const RANK = ['ink', 'highlight', 'bold', 'italic', 'underline', 'strike']
 const PUNCTUATION = /[!-/:-@[-`{-~]/
 
@@ -130,35 +136,68 @@ function savedPage(doc: ProseNode): ProseNode {
   return blocks.length ? doc.copy(Fragment.fromArray(blocks)) : schema.nodes.doc.create(null, schema.nodes.line.create())
 }
 
-/** Serializes a page to the notepad Markdown dialect. */
-export function toMarkdown(page: ProseNode): string {
-  // The empty line after an image that ends the page is where the caret rests, not a line of the value (nor while
-  // that image is still being saved).
+/** Serializes a page to the notepad Markdown dialect. `drawn` is for the page of an editor, with a line for the caret after code at its end. */
+export function toMarkdown(page: ProseNode, drawn = false): string {
+  // The empty line after an image or a code block that ends the page is where the caret rests, not a line of the value
+  // (nor while that image is still being saved).
   const last = page.lastChild
-  const caretLine = page.childCount > 1 && last?.type === schema.nodes.line && !last.content.size && page.child(page.childCount - 2).type === schema.nodes.image
+  const caretLine =
+    (drawn && hasCaretLine(page)) ||
+    (page.childCount > 1 && last?.type === schema.nodes.line && !last.content.size && page.child(page.childCount - 2).type === schema.nodes.image)
   const doc = savedPage(page)
   const lines: string[] = []
+  /** Where the text of the item above at each level starts: what is nested in it is written there, as Markdown asks. */
+  let margins: number[] = []
+  const levels = pageLevels(doc)
+  const nested = (level: number) => {
+    margins.length = Math.min(level, margins.length)
+    return margins[margins.length - 1] ?? 0
+  }
   doc.forEach((block, _offset, index) => {
     if (block.type === schema.nodes.image) {
       lines.push(imageToMarkdown(block.attrs as EditorImageAttrs))
       return
     }
+    if (block.type === schema.nodes.code_block) {
+      const lead = ' '.repeat(margins[Math.min(block.attrs.indent as number, margins.length) - 1] ?? 0)
+      return void lines.push(
+        fenced(block)
+          .split('\n')
+          .map((line) => (line ? lead + line : line))
+          .join('\n'),
+      )
+    }
     if (caretLine && index > 0 && index === doc.childCount - 1) return
-    let body = serializeInline(block)
+    const level = levels[index]
+    const number = block.type === schema.nodes.line ? /^([ \t]*)(\d{1,9}[.)])(?=\s|$)/.exec(block.textContent) : null
+    // A numbered line's level is the white space it starts with; one nested in nothing keeps its own.
+    let body = serializeInline(number && level ? block.copy(block.content.cut(number[1].length)) : block)
+    let lead = ''
+    if (block.type === schema.nodes.task || block.type === schema.nodes.bullet) {
+      lead = ' '.repeat(nested(level))
+      margins.push(lead.length + 2)
+    } else if (number) {
+      const width = level ? nested(level) : leadWidth(number[1])
+      if (level) body = ' '.repeat(width) + body
+      else margins = []
+      margins.push(width + number[2].length + 1)
+    } else if (body.trim() && !goesOn(block.textContent)) margins = []
     if (block.type.name === 'task') {
-      lines.push((block.attrs.checked ? '- [x]' : '- [ ]') + (body ? ' ' + body : ''))
+      lines.push(lead + (block.attrs.checked ? '- [x]' : '- [ ]') + (body ? ' ' + body : ''))
       return
     }
     if (block.type === schema.nodes.heading) return void lines.push('# ' + body)
     if (block.type === schema.nodes.bullet) {
       // Keep a literal checkbox at the start of a bullet from becoming a task on reload.
-      if (TASK.test('- ' + body)) body = '\\' + body
-      lines.push('- ' + body)
+      if (TASK.test('- ' + body) || isFence('- ' + body)) body = body.replace(/^\s*/, '$&\\')
+      lines.push(lead + '- ' + body)
       return
     }
     // A written line that happens to look like a checklist item stays a written line.
     if (/^[#-] /.test(body)) body = '\\' + body
+    else if (/^\s/.test(body) && ITEM.test(body)) body = body.replace(/^(\s+)/, '$1\\')
     else if (TASK.test(body)) body = body.replace('[', '\\[')
+    else if (isFence(body)) body = body.replace(/^\s*(?:(?:[*+]|\d+[.)])\s+)?/, '$&\\')
     // And one that reads as an image stays text.
     else if (imageFromMarkdown(body)) body = body.replace('!', '\\!')
     lines.push(body)
@@ -213,7 +252,7 @@ function closes(source: string, from: number, token: string): boolean {
   return false
 }
 
-function parseInline(source: string): ProseNode[] {
+export function parseInline(source: string): ProseNode[] {
   const nodes: ProseNode[] = []
   let marks: readonly Mark[] = []
   let buffer = ''
@@ -280,19 +319,60 @@ function parseInline(source: string): ProseNode[] {
   return nodes
 }
 
+/** How far a line of Markdown that reads as a numbered one is indented, its number formatted or not; `null` for any other. */
+function numberWidth(line: string): number | null {
+  const width = numberedWidth(line)
+  if (width !== null || !/^\s*[*=~<]/.test(line)) return width
+  return numberedWidth(
+    parseInline(line)
+      .map((node) => node.text)
+      .join(''),
+  )
+}
+
+/** The blocks of Markdown lines, those already read (code) in their place. */
+export function blocksFromLines(lines: readonly (string | ProseNode)[]): ProseNode[] {
+  const isList = (line: string) => ITEM.test(line) || TASK.test(line)
+  const widths = lines.map((line) => {
+    // Code ends no list.
+    if (typeof line !== 'string') return line.type === schema.nodes.code_block ? undefined : null
+    if (isList(line)) return leadWidth(/^[ \t]*/.exec(line)![0])
+    return line.trim() ? (numberWidth(line) ?? (goesOn(line) || imageFromMarkdown(line) ? undefined : null)) : undefined
+  })
+  const levels = listLevels(widths)
+  // The lines of a list with a bullet or a checklist item in it, as opposed to numbered lines alone, which are text.
+  const inList = new Set<number>()
+  for (let start = 0, index = 0; index <= lines.length; index++) {
+    if (index < lines.length && widths[index] !== null) continue
+    const run = lines.slice(start, index)
+    if (run.some((line) => typeof line === 'string' && isList(line)) || levels.slice(start, index).some(Boolean)) run.forEach((_, at) => inList.add(start + at))
+    start = index + 1
+  }
+  /** The level of code indented by some spaces: in the closest item above whose marker is further out. */
+  const codeLevel = (index: number, width: number): number => {
+    for (let above = index - 1; above >= 0 && widths[above] !== null; above--) if (widths[above]! < width) return levels[above] + 1
+    return 0
+  }
+  return lines.map((source, index) => {
+    if (typeof source !== 'string')
+      return source.type === schema.nodes.code_block
+        ? source.type.create({ ...source.attrs, indent: codeLevel(index, source.attrs.indent) }, source.content)
+        : source
+    const image = imageFromMarkdown(source)
+    if (image) return schema.nodes.image.create(image)
+    const indent = levels[index]
+    // A numbered line keeps its level as text, two spaces a level. Outside such a list
+    // its white space is only text.
+    const line = isList(source) ? source.trimStart() : numberWidth(source) && inList.has(index) ? '  '.repeat(indent) + source.trimStart() : source
+    const task = TASK.exec(line)
+    if (task) return schema.nodes.task.create({ checked: task[1] !== ' ', indent }, parseInline(line.slice(task[0].length)))
+    if (line.startsWith('# ')) return schema.nodes.heading.create(null, parseInline(line.slice(2)))
+    if (line.startsWith('- ')) return schema.nodes.bullet.create({ indent }, parseInline(line.slice(2)))
+    return schema.nodes.line.create(null, parseInline(line))
+  })
+}
+
 /** Parses the notepad Markdown dialect into a page. */
 export function fromMarkdown(markdown: string): ProseNode {
-  const blocks = (markdown ?? '')
-    .replace(/\r\n?/g, '\n')
-    .split('\n')
-    .map((line) => {
-      const image = imageFromMarkdown(line)
-      if (image) return schema.nodes.image.create(image)
-      const task = TASK.exec(line)
-      if (task) return schema.nodes.task.create({ checked: task[1] !== ' ' }, parseInline(line.slice(task[0].length)))
-      if (line.startsWith('# ')) return schema.nodes.heading.create(null, parseInline(line.slice(2)))
-      if (line.startsWith('- ')) return schema.nodes.bullet.create(null, parseInline(line.slice(2)))
-      return schema.nodes.line.create(null, parseInline(line))
-    })
-  return schema.nodes.doc.create(null, blocks)
+  return schema.nodes.doc.create(null, blocksFromLines(splitCode((markdown ?? '').replace(/\r\n?/g, '\n').split('\n'))))
 }

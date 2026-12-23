@@ -1226,6 +1226,8 @@ export const overrides: Record<string, Override> = {
   },
   '--c2-page-editor__quote--border-left': { exclude: 'follows the text colour' },
   '--c2-page-editor__link--color': { exclude: 'follows the text colour, underlined' },
+  '--c2-notepad__code-block--background': { exclude: 'tint follows the ink of the page' },
+  '--c2-notepad__code-block--font-family': { exclude: 'monospace code face' },
   '--c2-page-editor__code--font-family': { exclude: 'monospace code face' },
   '--c2-page-editor__inline-code--background': { exclude: 'translucent tint, reads on any surface' },
   '--c2-page-editor__color-gray--color': { exclude: 'named hue, mixed with the text colour inside the component' },

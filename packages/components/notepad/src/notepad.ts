@@ -8,10 +8,10 @@ import { composedSelectionRanges, disabledByAncestor, SlotPresenceController } f
 import { LocalizeController } from '@c2n/core/localize.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
 import { Fragment, Slice, type Mark, type MarkType, type Node as ProseNode } from 'prosemirror-model'
-import { EditorState, Plugin, TextSelection, type Command, type Transaction } from 'prosemirror-state'
+import { EditorState, NodeSelection, Plugin, TextSelection, type Command, type Transaction } from 'prosemirror-state'
 import { Decoration, DecorationSet, EditorView, type NodeView } from 'prosemirror-view'
 import { keymap } from 'prosemirror-keymap'
-import { baseKeymap, chainCommands, setBlockType, splitBlockAs, toggleMark } from 'prosemirror-commands'
+import { newlineInCode, baseKeymap, chainCommands, setBlockType, splitBlockAs, toggleMark } from 'prosemirror-commands'
 import { closeHistory, history, redo, undo } from 'prosemirror-history'
 import { InputRule, inputRules, textblockTypeInputRule, undoInputRule } from 'prosemirror-inputrules'
 import { fromMarkdown, toMarkdown } from './markdown'
@@ -19,6 +19,10 @@ import { HIGHLIGHTS, INKS, MARK_NAMES, colorIndex, emptyFormat, formatOf, schema
 import { NOTEPAD_FONT_FAMILY, loadNotepadFont } from './font'
 import { imageFiles, readPastedHtml, type ImageResolver, type ImageUploader } from '@c2n/core/image-helper.js'
 import { adoptPastedImages, copySelectedImage, ImageView, insertImages, resizeSelectedImage, savedImages, type ImageHost } from './images'
+import { showsNothing, textToPrefer, withoutPasteContext } from '@c2n/core/paste-helper.js'
+import { clipboardParser, clipboardSerializer, linesFromText, literalLines } from './paste'
+import { currentIndent, indentItems, itemInputRule, levelOf, listNesting, numberedWidth, outdented, settledLevels, shiftItems } from './lists'
+import { backIntoCode, codeLines, exitCode, hasCaretLine, indentCode, joinCode, leaveCode, leaveForward, openCode, unwrapCode, valueLines } from './code'
 import { hashtags, linkAtCaret, links } from './links'
 import { notepadMessages } from './messages'
 import styles from './notepad.scss?inline'
@@ -30,7 +34,7 @@ export { NOTEPAD_FONT_FAMILY, loadNotepadFont } from './font'
 
 /** Detail of `check-change`. */
 export interface NotepadCheckChangeEventDetail {
-  /** Zero-based line number of the checklist item. */
+  /** Zero-based line number of the checklist item in the value. */
   line: number
   checked: boolean
   /** The item's plain text. */
@@ -198,11 +202,49 @@ const BOX = html`<svg viewBox="0 0 22 22" aria-hidden="true">
   <path class="tick" d="M5.5 11.5l4 4.2L19 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
 </svg>`
 
-const textLength = (doc: ProseNode) => doc.textContent.length
+const textLength = (doc: ProseNode) => doc.textContent.replace(/\n/g, '').length
 
-/** A page that ends with an image gets an empty line after it, where the caret can go. */
-function withLineAfterImage(doc: ProseNode): ProseNode {
-  return doc.lastChild?.type === schema.nodes.image ? doc.copy(doc.content.append(Fragment.from(schema.nodes.line.create()))) : doc
+/** Whether a page ends with an image or a code block, which then has an empty line after it, where the caret can go. */
+const needsCaretLine = (doc: ProseNode) => doc.lastChild?.type === schema.nodes.image || doc.lastChild?.type === schema.nodes.code_block
+
+function withCaretLine(doc: ProseNode): ProseNode {
+  // An empty line the value ends with after code is its own: one more, for the caret, keeps it when the page is saved.
+  return hasCaretLine(doc) || needsCaretLine(doc) ? doc.copy(doc.content.append(Fragment.from(schema.nodes.line.create()))) : doc
+}
+
+/** A pasted slice whose code stays a block: only words copied from a line of code in a notepad join the line they go in. */
+function closeCode(slice: Slice, fromEditor: boolean): Slice {
+  const stays = (node: ProseNode | null) =>
+    node?.type === schema.nodes.code_block && (!fromEditor || slice.content.childCount > 1 || node.textContent.includes('\n'))
+  const { content, openStart, openEnd } = slice
+  return new Slice(content, stays(content.firstChild) ? 0 : openStart, stays(content.lastChild) ? 0 : openEnd)
+}
+
+/** Inserts lines in place of the selection, at the level of its item: in place of its line when that is empty, else before, after or between its two halves. */
+function insertBetween(tr: Transaction, content: Fragment): Transaction {
+  // An image is selected: they take its place.
+  if (tr.selection instanceof NodeSelection) {
+    const { from, to } = tr.selection
+    tr.replaceWith(from, to, content)
+    return tr.setSelection(TextSelection.near(tr.doc.resolve(from + content.size), -1))
+  }
+  const { $from } = tr.deleteSelection().selection
+  const blocks = shiftItems(content, Math.max(0, levelOf($from.parent)))
+  const { size } = $from.parent.content
+  let at = $from.before()
+  if (!size) tr.replaceWith(at, $from.after(), blocks)
+  else {
+    if ($from.parentOffset > 0 && $from.parentOffset < size) {
+      // As Enter leaves them: text after a title is a line, and what is split from a ticked item is not ticked.
+      const { type, attrs } = $from.parent
+      tr.split($from.pos, 1, [
+        type === schema.nodes.heading ? { type: schema.nodes.line } : { type, attrs: { ...attrs, ...('checked' in attrs ? { checked: false } : {}) } },
+      ])
+    }
+    if ($from.parentOffset) at = tr.doc.resolve($from.pos).after()
+    tr.insert(at, blocks)
+  }
+  return tr.setSelection(TextSelection.near(tr.doc.resolve(at + blocks.size), -1))
 }
 
 /** Wraps `inner` in the mark when the typed delimiter closes it: `**bold**`, `*italic*`, `~~strike~~`, `==hi==`. */
@@ -266,6 +308,9 @@ class TaskView implements NodeView {
     const checked = String(this.node.attrs.checked)
     this.dom.dataset.checked = checked
     this.box.setAttribute('aria-checked', checked)
+    const indent = this.node.attrs.indent as number
+    if (indent) this.dom.dataset.indent = String(indent)
+    else delete this.dom.dataset.indent
   }
 
   stopEvent(event: Event) {
@@ -288,6 +333,15 @@ class TaskView implements NodeView {
  * `--c2-notepad__spiral--display` / `--c2-notepad__glue--display` for a glued legal pad. `pad` picks a ready-made
  * preset of those variables (notebook, legal pad, sticky note, index card, memo); a variable set on the element
  * still wins over the preset.
+ *
+ * Bullets and checklist items nest: Tab moves the item, with those under it, one level in and Shift+Tab one out, up to
+ * four levels. Escape, then Tab, leaves the notepad.
+ *
+ * Three backticks (a language may follow) and Enter start a code block, where Enter and Tab write line breaks and spaces;
+ * Enter on an empty last line, or Ctrl/⌘+Enter, goes on after it. Its text has no formatting, links or syntax colours.
+ *
+ * Pasted text is read as the format it is written in: HTML source, CSV and cells (a list, an item per row) or Markdown. Pasted
+ * without formatting (Ctrl/⌘+Shift+V) it stays as written. Copied lines are Markdown, and HTML with real lists.
  *
  * An image pasted (a screenshot, a copied image) or dropped (a file) goes between the lines, written `![alt](src)` on
  * a line of its own, or `![alt|320](src)` once resized, and its height is rounded up to whole rules so the writing
@@ -372,6 +426,11 @@ class TaskView implements NodeView {
  * @cssproperty {color} [--c2-notepad__highlight-yellow--background=rgba(255, 214, 64, 0.55)]
  * @cssproperty {color} [--c2-notepad__highlight-green--background=rgba(110, 220, 120, 0.4)]
  * @cssproperty {color} [--c2-notepad__highlight-pink--background=rgba(255, 120, 170, 0.38)]
+ * @cssproperty {color} [--c2-notepad__code-block--background=color-mix(in srgb, currentColor 8%, transparent)] - Behind a code block; the rules show through a translucent one.
+ * @cssproperty {border-radius} [--c2-notepad__code-block--border-radius=4px]
+ * @cssproperty {font-family} [--c2-notepad__code-block--font-family=ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace]
+ * @cssproperty {length} [--c2-notepad__code-block--font-size=0.8em] - Font size of a code block.
+ * @cssproperty {length} [--c2-notepad__item--indent=1.25em] - Indentation of one level of a nested bullet, checklist item or code block. A numbered line is indented by the spaces it starts with.
  * @cssproperty {number} [--c2-notepad__task__checked--opacity=0.55] - Opacity of a ticked checklist item.
  * @cssproperty {border-radius} [--c2-notepad__image--border-radius=2px]
  * @cssproperty {outline} [--c2-notepad__image__selected--outline=2px solid rgba(2, 101, 220, 0.7)] - Around a selected image.
@@ -431,7 +490,7 @@ export class Notepad extends LitElement {
   /** Language the checklist boxes, which ProseMirror draws outside Lit, were last named in. */
   private boxLocale = ''
 
-  /** The page, in the notepad Markdown dialect: `# ` headings, `- ` bullets, `- [ ]` checklist items, `**bold**`, `*italic*`, `~~strike~~`, `==highlight==`, `<u>`, `<span data-ink>` and `<mark data-color>`. */
+  /** The page, in the notepad Markdown dialect: `# ` headings, `- ` bullets, `- [ ]` checklist items (two more spaces before either nest it), code blocks between ` ``` ` lines, `**bold**`, `*italic*`, `~~strike~~`, `==highlight==`, `<u>`, `<span data-ink>` and `<mark data-color>`. */
   @property() value = ''
   /** Name submitted with the form. */
   @property({ reflect: true }) name = ''
@@ -577,12 +636,13 @@ export class Notepad extends LitElement {
   get willValidate() {
     return this.internals.willValidate
   }
-  /** The page as plain text, one line per line, without formatting or block markers. */
+  /** The page as plain text, one line per line, without formatting, block markers or the fences of a code block. */
   get text(): string {
-    const doc = this.view?.state.doc ?? fromMarkdown(this.value)
+    const doc = this.view?.state.doc ?? withCaretLine(fromMarkdown(this.value))
     const lines: string[] = []
     doc.forEach((block, _offset, index) => {
-      if (index || !this.isEmptyMemoTitle(doc)) lines.push(block.textContent)
+      const isCaretLine = index === doc.childCount - 1 && hasCaretLine(doc)
+      if ((index || !this.isEmptyMemoTitle(doc)) && !isCaretLine) lines.push(block.textContent)
     })
     return lines.join('\n')
   }
@@ -827,9 +887,20 @@ export class Notepad extends LitElement {
         handleDOMEvents: {
           keydown: (view, event) => {
             if (!event.isComposing) this.syncSelectionFromDom(view)
+            if (event.key !== 'Tab' && event.key !== 'Shift') this.tabLeaves = event.key === 'Escape'
+            return false
+          },
+          blur: (view) => {
+            const settled = settledLevels(view.state)
+            if (settled) view.dispatch(settled.setMeta('addToHistory', false))
+            return false
+          },
+          mousedown: () => {
+            this.tabLeaves = false
             return false
           },
           focus: () => {
+            this.tabLeaves = false
             this.changedSinceFocus = false
             this.updateToolbar()
             return false
@@ -855,10 +926,38 @@ export class Notepad extends LitElement {
             return this.handleLinkClick(view, event)
           },
           auxclick: (view, event) => this.handleLinkClick(view, event),
+          paste: (view, event) => {
+            // The browser may not have told of a selection made just before. A selected image has none of its own.
+            if (!(view.state.selection instanceof NodeSelection)) this.syncSelectionFromDom(view)
+            this.pastesAsWritten = false
+            this.pastedText = textToPrefer(event.clipboardData)
+            return false
+          },
+          drop: (_view, event) => {
+            this.pastedText = textToPrefer(event.dataTransfer)
+            return false
+          },
           copy: (view, event) => copySelectedImage(view, schema.nodes.image, event, false),
           cut: (view, event) => copySelectedImage(view, schema.nodes.image, event, true),
         },
-        transformPasted: (slice, view) => {
+        transformPastedHTML: (html) => {
+          const own = withoutPasteContext(html)
+          this.pastesOwnHtml = own.includes('data-c2-clipboard="notepad"')
+          this.pastesWords = own.includes('data-pm-slice="')
+          return own
+        },
+        transformPasted: (slice, view, plain) => {
+          const text = plain || view.dragging ? null : this.pastedText
+          const own = this.pastesOwnHtml
+          this.pastedText = null
+          this.pastesOwnHtml = false
+          this.pastedOwn = own
+          // Pasted into code, text stays text.
+          if (plain && slice.content.firstChild?.isText) return slice
+          if (text !== null) slice = this.parsePastedText(text)
+          // Lines of code dragged within it stay in it.
+          if (!view.dragging || slice.content.childCount > 1) slice = closeCode(slice, this.pastesWords || Boolean(view.dragging))
+          this.pastesWords = false
           const filtered = this.filterSlice(slice)
           if (view.dragging) return filtered
           const nodes: ProseNode[] = []
@@ -866,9 +965,22 @@ export class Notepad extends LitElement {
           return new Slice(Fragment.fromArray(adoptPastedImages(view, this.imageHost, nodes)), filtered.openStart, filtered.openEnd)
         },
         // A dropped image file goes in where it is dropped; an image dragged within the page moves.
-        handleDrop: (view, event, _slice, moved) => {
+        handleDrop: (view, event, slice, moved) => {
           const files = moved ? [] : imageFiles(event.dataTransfer)
-          if (!files.length) return false
+          if (!files.length) {
+            // Lists, titles and code from elsewhere go in whole, as when they are pasted.
+            const first = slice.content.firstChild
+            const at = view.dragging || this.pastedOwn ? undefined : view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos
+            if (at === undefined || !first?.isTextblock || (first.type === schema.nodes.line && numberedWidth(first.textContent) === null)) return false
+            if (slice.content.childCount < 2 && slice.openStart > 0) return false
+            const tr = view.state.tr
+            tr.setSelection(TextSelection.near(tr.doc.resolve(at)))
+            if (!tr.selection.$from.parent.isTextblock || tr.selection.$from.parent.type.spec.code) return false
+            event.preventDefault()
+            view.dispatch(insertBetween(tr, outdented(slice.content)).scrollIntoView())
+            view.focus()
+            return true
+          }
           event.preventDefault()
           return insertImages(view, this.imageHost, files, view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos)
         },
@@ -880,19 +992,53 @@ export class Notepad extends LitElement {
             const pasted = readPastedHtml(event.clipboardData?.getData('text/html') ?? '')
             if (!pasted.ownImage && pasted.onlyImages) return insertImages(view, this.imageHost, files)
           }
-          // Pasted onto an empty line, the pasted lines replace it whole, so a checklist item stays a checklist item.
           const { $from, empty } = view.state.selection
-          if (!empty || $from.parent.content.size > 0 || !slice.content.firstChild?.isTextblock || slice.content.firstChild.type === schema.nodes.line)
+          const first = slice.content.firstChild
+          if (
+            this.pastesAsWritten ||
+            !first?.isTextblock ||
+            (first.type === schema.nodes.line && numberedWidth(first.textContent) === null) ||
+            $from.parent.type.spec.code
+          )
             return false
-          const tr = view.state.tr.replaceWith($from.before(), $from.after(), slice.content)
-          view.dispatch(tr.scrollIntoView())
+          // One numbered line is text for the line it goes in.
+          if (first.type === schema.nodes.line && slice.content.childCount === 1) return false
+          // Words copied from a line of code join the line they go in, as text.
+          if (first.type === schema.nodes.code_block && slice.openStart > 0 && slice.content.childCount === 1) {
+            view.dispatch(view.state.tr.insertText(first.textContent).scrollIntoView())
+            return true
+          }
+          // Pasted in a written line, a list or code goes after what comes before it, whole.
+          if (!empty || $from.parent.content.size > 0) {
+            // Items copied here join the item they go in, at its level.
+            const level = levelOf($from.parent)
+            if (this.pastedOwn && slice.content.childCount > 1 && level >= 0 && levelOf(first) >= 0) {
+              const items = shiftItems(slice.content, level - levelOf(first))
+              view.dispatch(view.state.tr.replaceSelection(new Slice(items, slice.openStart, slice.openEnd)).scrollIntoView())
+              return true
+            }
+            if (this.pastedOwn || (slice.content.childCount < 2 && (slice.openStart > 0 || first.type !== schema.nodes.code_block))) return false
+            view.dispatch(insertBetween(view.state.tr, outdented(slice.content)).scrollIntoView())
+            return true
+          }
+          // Pasted onto an empty line, the pasted lines replace it whole, so a checklist item stays a checklist item.
+          view.dispatch(insertBetween(view.state.tr, outdented(slice.content)).scrollIntoView())
           return true
         },
-        clipboardTextParser: (text) => this.parsePastedText(text),
+        clipboardParser,
+        clipboardSerializer,
+        clipboardTextParser: (text, _context, plain) => {
+          this.pastesAsWritten = plain
+          return plain ? new Slice(literalLines(text), 1, 1) : this.parsePastedText(text)
+        },
         clipboardTextSerializer: (slice) => {
           try {
-            const doc = schema.nodes.doc.create(null, slice.content)
-            return this.emptyMemoTitle && this.view!.state.selection.from <= 1 ? this.serializePage(doc) : toMarkdown(doc)
+            const only = slice.content.childCount === 1 ? slice.content.firstChild! : null
+            if (only?.type === schema.nodes.code_block) return only.textContent
+            const doc = schema.nodes.doc.create(null, outdented(slice.content))
+            return this.emptyMemoTitle && this.view!.state.selection.from <= 1
+              ? this.serializePage(doc)
+              : toMarkdown(doc, this.view!.state.selection.to >= this.view!.state.doc.content.size - 1)
           } catch {
             return slice.content.textBetween(0, slice.content.size, '\n')
           }
@@ -969,8 +1115,8 @@ export class Notepad extends LitElement {
 
   /** The empty editable title is UI only. It must not turn a blank memo into a written note. */
   private serializePage(doc: ProseNode): string {
-    if (!this.isEmptyMemoTitle(doc)) return toMarkdown(doc)
-    return doc.childCount === 1 ? '' : toMarkdown(doc.copy(doc.content.cut(doc.firstChild!.nodeSize)))
+    if (!this.isEmptyMemoTitle(doc)) return toMarkdown(doc, true)
+    return doc.childCount === 1 ? '' : toMarkdown(doc.copy(doc.content.cut(doc.firstChild!.nodeSize)), true)
   }
 
   /** Clicking the title bar puts the caret in a heading without requiring a Markdown shortcut. */
@@ -989,7 +1135,7 @@ export class Notepad extends LitElement {
   }
 
   private createState(markdown: string) {
-    return EditorState.create({ schema, doc: withLineAfterImage(fromMarkdown(markdown)), plugins: this.plugins() })
+    return EditorState.create({ schema, doc: withCaretLine(fromMarkdown(markdown)), plugins: this.plugins() })
   }
 
   private plugins(): Plugin[] {
@@ -1005,13 +1151,15 @@ export class Notepad extends LitElement {
       if (type === heading) return splitBlockAs(() => ({ type: line }))(state, dispatch)
       if (type !== task && type !== bullet) return false
       // An empty item ends the list, as in every notes app.
-      if (state.selection.empty && state.selection.$from.parent.content.size === 0) return setBlockType(line)(state, dispatch)
-      return splitBlockAs(() => (type === task ? { type, attrs: { checked: false } } : { type }))(state, dispatch)
+      // A nested one moves out a level first.
+      const indent = currentIndent(state)
+      if (state.selection.empty && state.selection.$from.parent.content.size === 0) return (indent ? indentItems(-1) : setBlockType(line))(state, dispatch)
+      return splitBlockAs(() => ({ type, attrs: type === task ? { checked: false, indent } : { indent } }))(state, dispatch)
     }
     const backspaceBlock: Command = (state, dispatch) => {
       const { $from, empty } = state.selection
       if (!empty || ![task, heading, bullet].includes($from.parent.type) || $from.parentOffset > 0) return false
-      return setBlockType(line)(state, dispatch)
+      return (currentIndent(state) ? indentItems(-1) : setBlockType(line))(state, dispatch)
     }
     const toggleChecked: Command = (state, dispatch) => {
       const { $from } = state.selection
@@ -1021,8 +1169,25 @@ export class Notepad extends LitElement {
     }
     const toggleTaskLine: Command = (state, dispatch) => {
       const type = state.selection.$from.parent.type === task ? line : task
-      return setBlockType(type, type === task ? { checked: false } : undefined)(state, dispatch)
+      let hasCode = false
+      state.doc.nodesBetween(state.selection.from, state.selection.to, (node) => void (hasCode ||= !!node.type.spec.code))
+      if (hasCode) return true
+      if (type === line) return setBlockType(line)(state, dispatch)
+      const { from, to } = state.selection
+      const tr = state.tr.setBlockType(from, to, task, (node) => ({ checked: false, indent: Math.max(0, levelOf(node)) }))
+      // The level of a numbered line was its white space.
+      state.doc.nodesBetween(from, to, (node, pos) => {
+        const space = node.type === line && levelOf(node) >= 0 ? /^[ \t]*/.exec(node.textContent)![0].length : 0
+        if (space) tr.delete(tr.mapping.map(pos + 1), tr.mapping.map(pos + 1 + space))
+      })
+      dispatch?.(tr.scrollIntoView())
+      return true
     }
+    // Escape hands Tab back to the browser, so a keyboard can leave a page that is all list.
+    const nest =
+      (delta: 1 | -1): Command =>
+      (state, dispatch) =>
+        this.editable && !this.tabLeaves && (indentCode(delta)(state, dispatch) || indentItems(delta)(state, dispatch))
     const focusToolbar: Command = () => {
       if (!this.toolbarEl?.matches(':popover-open')) return false
       this.toolbarButtons()[0]?.focus()
@@ -1038,8 +1203,8 @@ export class Notepad extends LitElement {
     const enabled = (mark: NotepadMark) => () => this.editable && this.allowedMarks.has(mark)
     const rules = [
       textblockTypeInputRule(/^# $/, heading),
-      textblockTypeInputRule(/^- $/, bullet),
-      textblockTypeInputRule(/^(?:[-*+]\s)?\[([ xX]?)\]\s$/, task, (match) => ({ checked: /x/i.test(match[1]) })),
+      itemInputRule(/^- $/, bullet),
+      itemInputRule(/^(?:[-*+]\s)?\[([ xX]?)\]\s$/, task, (match) => ({ checked: /x/i.test(match[1]) })),
       markRule(/()\*\*([^*\s](?:[^*]*[^*\s])?)\*\*$/, 2, () => schema.marks.bold.create(), enabled('bold')),
       markRule(/(^|[^*])\*([^*\s](?:[^*]*[^*\s])?)\*$/, 1, () => schema.marks.italic.create(), enabled('italic')),
       markRule(/()~~([^~\s](?:[^~]*[^~\s])?)~~$/, 2, () => schema.marks.strike.create(), enabled('strike')),
@@ -1061,11 +1226,10 @@ export class Notepad extends LitElement {
       },
     })
 
-    // An image that ends the page has a line after it for the caret.
-    const lineAfterImage = new Plugin({
+    const caretLine = new Plugin({
       appendTransaction: (transactions, _old, state) => {
-        if (!transactions.some((tr) => tr.docChanged) || state.doc.lastChild?.type !== schema.nodes.image) return null
-        return state.tr.insert(state.doc.content.size, line.create()).setMeta('addToHistory', false)
+        if (!transactions.some((tr) => tr.docChanged) || !needsCaretLine(state.doc)) return null
+        return state.tr.insert(state.doc.content.size, line.create())
       },
     })
 
@@ -1086,14 +1250,18 @@ export class Notepad extends LitElement {
         'Shift-Mod-x': allowed('strike'),
         'Shift-Mod-h': () => this.formatSelection('highlight'),
         'Mod-\\': () => this.clearFormatting(),
-        'Mod-Enter': toggleChecked,
+        'Mod-Enter': chainCommands(toggleChecked, exitCode),
         'Alt-Enter': (state) => {
           const href = linkAtCaret(state)
           return href ? this.openLink(href) : false
         },
         'Shift-Mod-l': toggleTaskLine,
-        Enter: enterBlock,
-        Backspace: chainCommands(undoInputRule, backspaceBlock),
+        'Shift-Enter': (state, dispatch) => this.editable && newlineInCode(state, dispatch),
+        Enter: chainCommands(openCode, leaveCode, enterBlock),
+        Delete: chainCommands(leaveForward, joinCode),
+        Backspace: chainCommands(undoInputRule, unwrapCode, backspaceBlock, backIntoCode),
+        Tab: nest(1),
+        'Shift-Tab': nest(-1),
         'Alt-F10': focusToolbar,
         'Alt-ArrowLeft': resizeSelectedImage(this.imageHost, -1),
         'Alt-ArrowRight': resizeSelectedImage(this.imageHost, 1),
@@ -1103,7 +1271,9 @@ export class Notepad extends LitElement {
       placeholder,
       links(() => !this.disabled && !this.disabledByForm),
       limit,
-      lineAfterImage,
+      codeLines(),
+      caretLine,
+      listNesting(),
       savedImages(schema.nodes.image),
     ]
   }
@@ -1187,22 +1357,39 @@ export class Notepad extends LitElement {
     const node = view.state.doc.nodeAt(pos)
     if (!node || node.type !== schema.nodes.task) return
     const checked = !node.attrs.checked
-    view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { checked }))
+    view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, checked }))
     let line = 0
-    view.state.doc.forEach((_child, offset, index) => {
-      if (offset === pos) line = index
+    view.state.doc.forEach((child, offset) => {
+      if (offset < pos) line += valueLines(child)
     })
     if (this.isEmptyMemoTitle(view.state.doc)) line--
     this.dispatchEvent(new CustomEvent<NotepadCheckChangeEventDetail>('check-change', { detail: { line, checked, text: node.textContent } }))
   }
 
+  /** Escape was the last key pressed: the next Tab leaves the page rather than nesting a list item. */
+  private tabLeaves = false
+
+  /** The HTML of the paste under way was copied from a notepad. */
+  private pastesOwnHtml = false
+  /** Or from any editor of this library, which says where in a block the copy starts and ends. */
+  private pastesWords = false
+  /** The text of the paste under way goes in as it is. */
+  private pastesAsWritten = false
+  /** And the slice made from it, which may start and end inside a line. */
+  private pastedOwn = false
+
+  /** The text of the paste under way to read in place of its HTML (see `textToPrefer`). */
+  private pastedText: string | null = null
+
   /**
-   * Pasted plain text is read as notepad Markdown. Its first and last lines join the line being written on, unless
+   * Pasted text is read as the format it is written in: HTML source, CSV or Markdown (see `linesFromText`). Its first and last lines join the line being written on, unless
    * they have a block marker, which keeps them on their own line.
    */
   private parsePastedText(text: string): Slice {
-    const content = fromMarkdown(text).content
-    const open = (node: ProseNode | null) => (node?.isTextblock && node.type !== schema.nodes.line ? 0 : 1)
+    // An icon, or an image the notepad does not take, leaves its source.
+    const read = linesFromText(text)
+    const content = text.trim() && showsNothing(this.filterSlice(new Slice(read, 0, 0)).content) ? literalLines(text) : read
+    const open = (node: ProseNode | null) => (node?.type === schema.nodes.line ? 1 : 0)
     return new Slice(content, open(content.firstChild), open(content.lastChild))
   }
 
@@ -1275,8 +1462,9 @@ export class Notepad extends LitElement {
     } else {
       // A format is active when all of the selected text carries it.
       const formats: NotepadFormat[] = []
-      state.doc.nodesBetween(from, to, (node) => {
-        if (node.isText) formats.push(formatOf(node.marks))
+      // Code carries none.
+      state.doc.nodesBetween(from, to, (node, _pos, parent) => {
+        if (node.isText && !parent?.type.spec.code) formats.push(formatOf(node.marks))
       })
       format = formats.reduce(
         (all, each) => ({
@@ -1338,7 +1526,9 @@ export class Notepad extends LitElement {
       selection instanceof TextSelection &&
       !this.dismissedSelection &&
       this.allowedMarks.size > 0
-    if (!show) {
+    const { $from, $to } = selection
+    // Code takes no formatting.
+    if (!show || ($from.parent.type.spec.code && $from.sameParent($to))) {
       this.hideToolbar()
       return
     }

@@ -61,6 +61,10 @@
       "types": "./dist/live-region.d.ts",
       "default": "./dist/live-region.js"
     },
+    "./paste-helper.js": {
+      "types": "./dist/paste-helper.d.ts",
+      "default": "./dist/paste-helper.js"
+    },
     "./pan-zoom.js": {
       "types": "./dist/pan-zoom.d.ts",
       "default": "./dist/pan-zoom.js"

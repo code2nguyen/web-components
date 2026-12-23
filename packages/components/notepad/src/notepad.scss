@@ -54,6 +54,11 @@
     highlight-yellow--background: rgba(255, 214, 64, 0.55),
     highlight-green--background: rgba(110, 220, 120, 0.4),
     highlight-pink--background: rgba(255, 120, 170, 0.38),
+    code-block--background: color-mix(in srgb, currentColor 8%, transparent),
+    code-block--border-radius: 4px,
+    code-block--font-size: 0.8em,
+    code-block--font-family: string.unquote("ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace"),
+    item--indent: 1.25em,
     task__checked--opacity: 0.55,
     image--border-radius: 2px,
     image__selected--outline: 2px solid rgba(2, 101, 220, 0.7),
@@ -801,6 +806,23 @@ $papers: (
     font-weight: 700;
     margin: 0;
   }
+  // Whole rules high: no padding above or below, and long lines wrap rather than add a scrollbar.
+  pre {
+    margin: 0;
+    min-height: var(--_rule);
+    padding-inline: 8px;
+    border-radius: css.cssVar(code-block--border-radius);
+    background: css.cssVar(code-block--background);
+    font-family: css.cssVar(code-block--font-family);
+    font-size: #{css.cssVar(code-block--font-size)};
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    tab-size: 2;
+
+    code {
+      font: inherit;
+    }
+  }
   p[data-bullet] {
     padding-inline-start: 1.25em;
     &::before {
@@ -814,6 +836,18 @@ $papers: (
   .task {
     margin: 0;
     min-height: var(--_rule);
+  }
+  // Code is one deeper than the item it is in.
+  @for $level from 1 through 4 {
+    [data-indent='#{$level}'] {
+      margin-inline-start: calc(#{$level} * #{css.cssVar(item--indent)});
+    }
+  }
+  p[data-bullet][data-indent='1']::before {
+    content: '◦';
+  }
+  p[data-bullet]:is([data-indent='2'], [data-indent='3'])::before {
+    content: '▪';
   }
   strong {
     font-weight: 700;

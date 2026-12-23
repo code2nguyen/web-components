@@ -87,6 +87,10 @@ The toolbar opens when a selection settles in the page and closes on Escape, whe
 | Clear formatting        | <kbd>Ctrl/⌘ \\</kbd>      |                    |
 | Checklist item          | <kbd>Ctrl/⌘ Shift L</kbd> | `[ ] ` or `- [ ] ` |
 | Tick or untick the item | <kbd>Ctrl/⌘ Enter</kbd>   |                    |
+| Nest a list item        | <kbd>Tab</kbd>            |                    |
+| Move it out a level     | <kbd>Shift Tab</kbd>      |                    |
+| Code block              | <kbd>Enter</kbd> after it | ` ``` `            |
+| Leave a code block      | <kbd>Ctrl/⌘ Enter</kbd>   |                    |
 | Move to the toolbar     | <kbd>Alt F10</kbd>        |                    |
 
 In the toolbar, the arrow keys move between buttons and Escape goes back to the page. On the ink or highlighter button, ArrowDown or Enter opens its colours, the arrow keys move between them, and Escape closes them. `toolbar="none"` keeps the shortcuts and hides the strip. `marks="bold italic"` limits what can be applied, through the toolbar, the shortcuts and pasted content. Buttons slotted into `toolbar` are added at the end of the strip.
@@ -163,7 +167,9 @@ Thursday sync
 <span data-ink="3">third ink</span> and <mark data-color="3">third highlighter</mark>
 ```
 
-Formats Markdown has no syntax for are written as inline HTML, which every Markdown renderer passes through. Anything else is kept as text. `text` gives the same page as plain text, without formatting or checklist markers. Pasted plain text is read as this dialect, and copied text is written in it.
+Formats Markdown has no syntax for are written as inline HTML, which every Markdown renderer passes through. Anything else is kept as text. `text` gives the same page as plain text, without formatting or checklist markers. Copied text is written in this dialect, beside HTML with real lists for other applications.
+
+Pasted text is read as the format it is written in. HTML source becomes what it describes, Markdown keeps its nested lists and formats, its smaller headings as bold lines. A table (from a web page, a sheet, CSV or Markdown) becomes a list: an item per row, its other cells nested under it with their column's name (`Qty: 4`). Code from a web page or an AI chat becomes a code block. A page holds single lines, so a second paragraph inside a pasted list item becomes a line of its own, which ends the list. <kbd>Ctrl/⌘ Shift V</kbd> pastes the text as it is.
 
 ```ts tag=CodeBlock
 import '@c2n/components/notepad'
@@ -180,7 +186,13 @@ notepad.value = '- [ ] Call the bank'
 
 Choose **Memo** in Paper or set `pad="memo"` for a compact note with blank paper by default. Type `# ` followed by a title on the first line. The title stays in the same editor as the body, so you can select across both and undo changes together. Press Enter to continue in the body or Backspace at the start of the title to remove its formatting.
 
-Every pad understands `# ` for a heading and `- ` for a bullet. Enter continues a list and Enter on an empty bullet ends it. Start a literal line with `\# ` or `\- ` in stored Markdown. Checklists still use `- [ ] `.
+Every pad understands `# ` for a heading and `- ` for a bullet. Enter continues a list and Enter on an empty bullet ends it.
+
+Bullets, checklist items and numbered lines nest up to four levels. In the value, a nested item starts under the text of the item it is in, as Markdown asks: two spaces in under `- `, three under `1. `. Any deeper indentation is read. <kbd>Tab</kbd> moves an item in with everything under it, <kbd>Shift Tab</kbd> moves it out, and Enter on an empty nested item moves it out before ending the list. Outside a list, or after <kbd>Escape</kbd>, <kbd>Tab</kbd> moves on to the next control as usual.
+
+Lines between two ` ``` ` (or `~~~`) lines are a code block, kept as they are: no formatting, links or syntax colours. Type ` ``` `, with a language after it if you like (` ```bash `), and press <kbd>Enter</kbd> to start one. In it, <kbd>Tab</kbd> indents by two spaces. Enter on an empty last line leaves it, and Backspace at its start turns it back into written lines. The language is kept in the value and not shown. Use `c2-page-editor` for code with syntax colours.
+
+Start a literal line with `\# `, `\- ` or ` \``` ` in stored Markdown. Checklists still use `- [ ] `.
 
 A memo always has a coloured title bar. Click its Title placeholder to write a heading directly, or type `# ` in the first writing line as before. Untitled notes retain their body text. Set `--c2-notepad__memo--background` and `--c2-notepad__memo--color` to customise it. With `paper-picker`, click the emoji to jump to the icon choices. The default is 💡. Set `paper-icon=""` to hide it. A slotted header keeps its own row and replaces the icon.
 
