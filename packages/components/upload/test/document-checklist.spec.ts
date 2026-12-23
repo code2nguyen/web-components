@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test'
-import { accessible, expect, test } from '../../../../tests/component-fixture'
+import { accessible, expect, test, interceptFileChoosers } from '../../../../tests/component-fixture'
 import type { DocumentChecklist, DocumentRequirement } from '../src/document-checklist'
 
 const pdf = (name: string, contents = 'pdf') => ({ name, mimeType: 'application/pdf', buffer: Buffer.from(contents) })
@@ -37,6 +37,7 @@ test('shows each document with its status, dates and reason, and counts the requ
 })
 
 test('uploads a file to the row whose button was pressed from the keyboard', async ({ page, renderScenario, tab }) => {
+  interceptFileChoosers(page)
   await renderScenario(`<button>Before</button>${markup()}`)
   const checklist = page.locator('c2-document-checklist')
   await checklist.evaluate((element: DocumentChecklist) => {

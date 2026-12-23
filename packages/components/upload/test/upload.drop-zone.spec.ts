@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
-import { accessible, expect, test } from '../../../../tests/component-fixture'
+import { accessible, expect, test, interceptFileChoosers } from '../../../../tests/component-fixture'
 import type { Upload } from '../src/upload'
 
 // The drop zone behaviour `c2-upload` takes from `@c2n/core`'s DropZoneController: the drag-over state, drops and
@@ -114,6 +114,7 @@ test('a disabled zone takes no drag state, drop or paste', async ({ page, render
 })
 
 test('Enter and Space on the zone open the file picker', async ({ page, renderScenario }) => {
+  interceptFileChoosers(page)
   await renderScenario('<c2-upload aria-label="Project files"></c2-upload>')
   const upload = page.locator('c2-upload')
   const zone = upload.locator('.dropzone')

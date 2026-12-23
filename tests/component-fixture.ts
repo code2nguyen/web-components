@@ -38,6 +38,15 @@ export const test = base.extend<{ renderScenario: (html: string) => Promise<void
 })
 
 /**
+ * Has Playwright take over the page's file choosers from now on. Call it at the start of a test that waits for a
+ * `filechooser` event: `waitForEvent` alone turns this on as it is called, and a key or click sent right after can open
+ * the chooser first, whose event is then lost.
+ */
+export function interceptFileChoosers(page: Page): void {
+  page.on('filechooser', () => {})
+}
+
+/**
  * Reads an ARIA value the way the accessibility tree resolves it: a host attribute (an author override) wins, then the
  * component's `ElementInternals`. Components state their own semantics through internals so they never write an
  * attribute a server did not render — which also means Playwright's `getByRole` and `toHaveAttribute` cannot see them.
