@@ -256,3 +256,26 @@ test('tags pushed in place and an unnamed requestUpdate each get an icon', async
   })
   await expect(host.locator('[part="remove-button"] .custom-remove')).toHaveCount(5)
 })
+
+test('the message for an invalid tag follows the nearest lang', async ({ page, scenario }) => {
+  await scenario()
+  const host = page.locator('c2-tag-input')
+  const lang = (value: string) => page.locator('html').evaluate((element, value) => element.setAttribute('lang', value), value)
+  // `pattern` and a validator without a message of its own share the text.
+  for (const rule of [{ pattern: '[a-z]+' }, { pattern: '', refuse: true }]) {
+    await host.evaluate((element: TagInput, { pattern, refuse }: { pattern: string; refuse?: boolean }) => {
+      element.pattern = pattern
+      element.validator = refuse ? () => false : undefined
+      element.value = ['42']
+    }, rule)
+    await lang('fr')
+    await expect(host).toHaveJSProperty('validationMessage', '« 42 » n’est pas valide.')
+    await lang('en')
+    await expect(host).toHaveJSProperty('validationMessage', '"42" is not valid.')
+    // An empty translation shows the English message: the browser refuses an invalid state without one.
+    await lang('es')
+    await expect(host).toHaveJSProperty('validationMessage', '"42" is not valid.')
+  }
+  await host.evaluate((element: TagInput) => (element.validator = () => 'Outside the company'))
+  await expect(host).toHaveJSProperty('validationMessage', 'Outside the company')
+})
