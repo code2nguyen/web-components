@@ -1,0 +1,113 @@
+import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, input, signal } from '@angular/core'
+/* model */
+
+@Component({
+  selector: 'app-login',
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  styleUrl: './login.css',
+  template: `
+    <section class="login-card" [attr.data-view]="state().view">
+      <div class="login-wordmark">Wayline</div>
+      @if (state().done; as done) {
+        <c2-status-panel status="success" [description]="state().message">
+          <span slot="title" tabindex="-1">{{ doneTitles[done] }}</span>
+          @if (done === 'password' && can().login) { <c2-button slot="actions" (click)="choose($event, first())">Log in</c2-button> }
+        </c2-status-panel>
+      } @else {
+        <h2>{{ text().title }}</h2>
+        <p class="login-intro">{{ text().intro }}</p>
+        <p data-login-status="" role="status" [class.error]="state().error">{{ state().message }}</p>
+        @for (view of form(); track view) {
+          <c2-form necessity="none" error-summary="none" (valid-submit)="submit($event)">
+            <form method="post" [attr.aria-label]="text().title">
+              @if (view === 'verify') {
+                <c2-form-field label="6-digit code">
+                  <c2-otp-input name="code" length="6" required [readOnly]="busy()" (keydown)="submitOnEnter($event)"></c2-otp-input>
+                  <span slot="error">Enter the 6 digits from your email.</span>
+                </c2-form-field>
+              } @else if (view === 'new-password') {
+                <c2-form-field label="New password">
+                  <c2-password-field name="password" autocomplete="new-password" required minlength="12" requirements="length"
+                    requirements-message="Make your password at least 12 characters long." [inert]="busy()"></c2-password-field>
+                  <span slot="error" data-match="valueMissing">Choose a new password.</span>
+                  <span slot="error">Make your password at least 12 characters long.</span>
+                </c2-form-field>
+              } @else {
+                <c2-form-field label="Work email">
+                  <c2-text-field name="email" type="email" autocomplete="username" required placeholder="alex&#64;northwind.com" [value]="state().email" [readOnly]="busy()"></c2-text-field>
+                  <span slot="error" data-match="valueMissing">Enter the email you signed up with.</span>
+                  <span slot="error">Use a complete email address, like alex&#64;northwind.com.</span>
+                </c2-form-field>
+              }
+              @if (view === 'password') {
+                <c2-form-field label="Password">
+                  @if (can().reset) { <c2-link-button slot="label-action" (click)="choose($event, 'reset')">Forgot your password?</c2-link-button> }
+                  <c2-password-field name="password" autocomplete="current-password" required [inert]="busy()"></c2-password-field>
+                  <span slot="error">Enter your password.</span>
+                </c2-form-field>
+              }
+              <c2-button type="submit">{{ text().submit }}</c2-button>
+            </form>
+          </c2-form>
+        }
+        <div class="login-actions">
+          @for (action of actions(); track action.label) {
+            <c2-button [running]="action.running" [disabled]="action.disabled" (click)="choose($event, action.does)">{{ action.label }}</c2-button>
+          }
+        </div>
+        <p class="login-signup">New to Wayline? <c2-link-button [href]="signupUrl()">Create an account</c2-link-button></p>
+      }
+    </section>
+  `,
+})
+export class LoginComponent {
+  readonly initial = input<LoginOptions['initial']>()
+  readonly ways = input(defaultWays)
+  readonly signupUrl = input(defaultSignupUrl)
+  readonly onLogin = input<LoginOptions['onLogin']>()
+  readonly onSendCode = input<LoginOptions['onSendCode']>()
+  readonly onVerifyCode = input<LoginOptions['onVerifyCode']>()
+  readonly onPasskey = input<LoginOptions['onPasskey']>()
+  readonly onRequestReset = input<LoginOptions['onRequestReset']>()
+  readonly onResetPassword = input<LoginOptions['onResetPassword']>()
+  readonly doneTitles = doneTitles
+  readonly submitOnEnter = submitOnEnter
+  readonly state = signal(startLogin({}))
+  readonly text = computed(() => views[this.state().view])
+  readonly busy = computed(() => this.state().pending === 'submit')
+  private readonly options = computed<LoginOptions>(() => ({
+    initial: this.initial(),
+    ways: this.ways(),
+    onLogin: this.onLogin(),
+    onSendCode: this.onSendCode(),
+    onVerifyCode: this.onVerifyCode(),
+    onPasskey: this.onPasskey(),
+    onRequestReset: this.onRequestReset(),
+    onResetPassword: this.onResetPassword(),
+  }))
+  readonly can = computed(() => offered(this.options()))
+  readonly first = computed(() => firstView(this.options()))
+  // Tracked by its view, so each view starts with a new form.
+  readonly form = computed(() => (hasForm(this.state(), this.options()) ? [this.state().view] : []))
+  readonly actions = computed(() => otherActions(this.state(), this.options()))
+  private pending?: AbortController
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.pending?.abort())
+  }
+
+  ngOnInit() {
+    this.state.set(startLogin(this.options()))
+  }
+
+  submit(event: Event) {
+    this.pending?.abort()
+    this.pending = submitLogin(event, this.state(), this.options(), next => this.state.set(next))
+  }
+
+  choose(event: Event, does: Action) {
+    this.pending?.abort()
+    this.pending = chooseAction(event, does, this.state(), this.options(), next => this.state.set(next))
+  }
+}

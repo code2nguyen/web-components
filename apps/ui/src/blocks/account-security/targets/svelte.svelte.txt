@@ -1,0 +1,66 @@
+<script lang="ts">
+  import { onDestroy, untrack } from 'svelte'
+  import './account-security.css'
+  /* model */
+
+  let options: AccountOptions = $props()
+  let security = $state.raw(untrack(() => startAccount(options)))
+  // The lists may load after the first render. Later changes belong to the block.
+  let loaded = untrack(() => Boolean(options.initial))
+  $effect.pre(() => {
+    if (loaded || !options.initial) return
+    loaded = true
+    security = loadAccount(untrack(() => security), options.initial)
+  })
+  const show = $derived(shown(security, options))
+  let pending: AbortController | undefined
+  onDestroy(() => pending?.abort())
+
+  // The inner button of a c2-button handles Enter and Space.
+  function bind(action: Action) {
+    return { ...buttonState(security, action), onclick: (event: Event) => {
+      pending?.abort()
+      pending = runAction(event, action, options, change => security = change(security))
+    } }
+  }
+</script>
+
+<div class="account-security">
+  <p data-account-status="" role="status" class:error={security.error}>{security.message}</p>
+  {#if show.passkeys}<section>
+    <header>
+      <div>
+        <h3 tabindex="-1">Passkeys</h3>
+        <p>Log in with your fingerprint, your face or your device’s PIN.</p>
+      </div>
+      {#if show.add}<c2-button {...bind({ does: 'add' })}>Add a passkey</c2-button>{/if}
+    </header>
+    {#if !security.account.passkeys.length}<p class="account-empty">No passkeys yet.</p>{/if}
+    <ul>
+      {#each security.account.passkeys as { id, name, detail } (id)}
+        <li data-kind="passkey">
+          <div><strong>{name}</strong><small>{detail}</small></div>
+          {#if show.remove}<c2-button aria-label={`Delete ${name}`} {...bind({ does: 'delete', id, name })}>Delete</c2-button>{/if}
+        </li>
+      {/each}
+    </ul>
+  </section>{/if}
+  {#if show.devices}<section>
+    <header>
+      <div>
+        <h3 tabindex="-1">Where you’re logged in</h3>
+        <p>Log out any device you don’t recognize or no longer use.</p>
+      </div>
+      {#if show.others}<c2-button {...bind({ does: 'others' })}>Log out other devices</c2-button>{/if}
+    </header>
+    <ul>
+      {#each security.account.devices as { id, name, detail, kind, current } (id)}
+        <li data-kind={kind}>
+          <div><strong>{name}</strong><small>{detail}</small></div>
+          {#if current}<c2-badge>This device</c2-badge>
+          {:else if show.logout}<c2-button aria-label={`Log out ${name}`} {...bind({ does: 'logout', id, name })}>Log out</c2-button>{/if}
+        </li>
+      {/each}
+    </ul>
+  </section>{/if}
+</div>

@@ -1,0 +1,68 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, shallowRef } from 'vue'
+import './login.css'
+/* model */
+
+const props = defineProps<LoginOptions>()
+// Vue passes an absent object as undefined, which startLogin and offered read as the default.
+const state = shallowRef(startLogin(props))
+const text = computed(() => views[state.value.view])
+const busy = computed(() => state.value.pending === 'submit')
+let pending: AbortController | undefined
+onBeforeUnmount(() => pending?.abort())
+
+function submit(event: Event) {
+  pending?.abort()
+  pending = submitLogin(event, state.value, props, next => state.value = next)
+}
+
+function choose(event: Event, does: Action) {
+  pending?.abort()
+  pending = chooseAction(event, does, state.value, props, next => state.value = next)
+}
+</script>
+
+<template>
+  <section class="login-card" :data-view="state.view">
+    <div class="login-wordmark">Wayline</div>
+    <c2-status-panel v-if="state.done" status="success" :description="state.message">
+      <span slot="title" tabindex="-1">{{ doneTitles[state.done] }}</span>
+      <c2-button v-if="state.done === 'password' && offered(props).login" slot="actions" @click="choose($event, firstView(props))">Log in</c2-button>
+    </c2-status-panel>
+    <template v-else>
+      <h2>{{ text.title }}</h2>
+      <p class="login-intro">{{ text.intro }}</p>
+      <p data-login-status="" role="status" :class="{ error: state.error }">{{ state.message }}</p>
+      <c2-form v-if="hasForm(state, props)" :key="state.view" necessity="none" error-summary="none" @valid-submit="submit">
+        <form method="post" :aria-label="text.title">
+          <c2-form-field v-if="state.view === 'verify'" label="6-digit code">
+            <c2-otp-input name="code" length="6" required :readOnly.prop="busy" @keydown="submitOnEnter"></c2-otp-input>
+            <span slot="error">Enter the 6 digits from your email.</span>
+          </c2-form-field>
+          <c2-form-field v-else-if="state.view === 'new-password'" label="New password">
+            <c2-password-field name="password" autocomplete="new-password" required minlength="12" requirements="length"
+              requirements-message="Make your password at least 12 characters long." :inert.prop="busy"></c2-password-field>
+            <span slot="error" data-match="valueMissing">Choose a new password.</span>
+            <span slot="error">Make your password at least 12 characters long.</span>
+          </c2-form-field>
+          <c2-form-field v-else label="Work email">
+            <c2-text-field name="email" type="email" autocomplete="username" required placeholder="alex@northwind.com" :value.attr="state.email" :readOnly.prop="busy"></c2-text-field>
+            <span slot="error" data-match="valueMissing">Enter the email you signed up with.</span>
+            <span slot="error">Use a complete email address, like alex@northwind.com.</span>
+          </c2-form-field>
+          <c2-form-field v-if="state.view === 'password'" label="Password">
+            <c2-link-button v-if="offered(props).reset" slot="label-action" @click="choose($event, 'reset')">Forgot your password?</c2-link-button>
+            <c2-password-field name="password" autocomplete="current-password" required :inert.prop="busy"></c2-password-field>
+            <span slot="error">Enter your password.</span>
+          </c2-form-field>
+          <c2-button type="submit">{{ text.submit }}</c2-button>
+        </form>
+      </c2-form>
+      <div class="login-actions">
+        <c2-button v-for="action in otherActions(state, props)" :key="action.label" :running.prop="action.running" :disabled.prop="action.disabled"
+          @click="choose($event, action.does)">{{ action.label }}</c2-button>
+      </div>
+      <p class="login-signup">New to Wayline? <c2-link-button :href="props.signupUrl ?? defaultSignupUrl">Create an account</c2-link-button></p>
+    </template>
+  </section>
+</template>

@@ -1,0 +1,42 @@
+---
+import BlockPreview from './BlockPreview.astro'
+import { AccountSecurity } from '../blocks/account-security/targets/account-security'
+import { sample } from '../blocks/account-security/model'
+const { interactive = false } = Astro.props
+---
+
+<BlockPreview {interactive} action="change">
+  <AccountSecurity client:load initial={interactive ? sample : undefined} />
+  <Fragment slot="help">
+    <strong>Test a failed change</strong>
+    Turn this on to simulate a connection failure once. The list keeps the passkey or device, and you can try again.
+  </Fragment>
+  <span slot="tools">Demo only. No real passkey is created.</span>
+</BlockPreview>
+<script>
+  import type { AccountSecurity } from '../blocks/account-security/targets/account-security'
+  import type { Switch } from '@c2n/components/switch'
+
+  for (const preview of document.querySelectorAll<HTMLElement>('[data-account-preview]')) {
+    const security = preview.querySelector<InstanceType<typeof AccountSecurity>>('app-account-security')!
+    const fail = preview.querySelector<Switch>('[data-fail]')
+    if (!fail) continue
+    const answer = async () => {
+      const reject = fail.checked
+      fail.checked = false
+      await new Promise<void>((resolve) => setTimeout(resolve, 750))
+      if (reject) throw new Error('Simulated failure')
+    }
+    security.onAddPasskey = async () => {
+      await answer()
+      return { id: crypto.randomUUID(), name: 'Demo passkey', detail: 'Added just now' }
+    }
+    security.onDeletePasskey = answer
+    security.onLogOut = answer
+    security.onLogOutOthers = answer
+    preview.querySelector('[data-reset]')!.addEventListener('click', () => {
+      fail.checked = false
+      security.reset()
+    })
+  }
+</script>

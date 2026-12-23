@@ -193,6 +193,8 @@ for (const [query, id] of [
   ['trade chart', 'broker-chatroom'],
   ['user registration with password', 'validated-signup'],
   ['approve tool calls', 'agent-workspace'],
+  ['sign in with passkey or one-time code', 'login'],
+  ['log out other devices active sessions', 'account-security'],
   ['chart selected records', 'chart-from-table'],
   ['explain a code change step by step', 'code-walkthrough'],
 ]) {

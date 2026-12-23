@@ -1,0 +1,79 @@
+<script lang="ts">
+  import { onDestroy, untrack } from 'svelte'
+  import './login.css'
+  /* model */
+
+  let options: LoginOptions = $props()
+  let login = $state.raw(untrack(() => startLogin(options)))
+  const text = $derived(views[login.view])
+  const busy = $derived(login.pending === 'submit')
+  let pending: AbortController | undefined
+  onDestroy(() => pending?.abort())
+
+  function submit(event: Event) {
+    pending?.abort()
+    pending = submitLogin(event, login, options, next => login = next)
+  }
+
+  // The inner button of a c2-button and a c2-link-button handles Enter and Space.
+  function press(does: Action) {
+    return { onclick: (event: Event) => {
+      pending?.abort()
+      pending = chooseAction(event, does, login, options, next => login = next)
+    } }
+  }
+</script>
+
+<section class="login-card" data-view={login.view}>
+  <div class="login-wordmark">Wayline</div>
+  {#if login.done}
+    <c2-status-panel status="success" description={login.message}>
+      <span slot="title" tabindex="-1">{doneTitles[login.done]}</span>
+      {#if login.done === 'password' && offered(options).login}<c2-button slot="actions" {...press(firstView(options))}>Log in</c2-button>{/if}
+    </c2-status-panel>
+  {:else}
+    <h2>{text.title}</h2>
+    <p class="login-intro">{text.intro}</p>
+    <p data-login-status="" role="status" class:error={login.error}>{login.message}</p>
+    {#key login.view}
+      {#if hasForm(login, options)}<c2-form necessity="none" error-summary="none" onvalid-submit={submit}>
+        <form method="post" aria-label={text.title}>
+          {#if login.view === 'verify'}
+            <c2-form-field label="6-digit code">
+              <!-- svelte-ignore a11y_no_static_element_interactions (c2-otp-input has a native text box inside its shadow root.) -->
+              <c2-otp-input name="code" length={6} required readOnly={busy} onkeydown={submitOnEnter}></c2-otp-input>
+              <span slot="error">Enter the 6 digits from your email.</span>
+            </c2-form-field>
+          {:else if login.view === 'new-password'}
+            <c2-form-field label="New password">
+              <c2-password-field name="password" autocomplete="new-password" required minlength="12" requirements="length"
+                requirements-message="Make your password at least 12 characters long." inert={busy}></c2-password-field>
+              <span slot="error" data-match="valueMissing">Choose a new password.</span>
+              <span slot="error">Make your password at least 12 characters long.</span>
+            </c2-form-field>
+          {:else}
+            <c2-form-field label="Work email">
+              <c2-text-field name="email" type="email" autocomplete="username" required placeholder="alex@northwind.com" value={untrack(() => login.email)} readOnly={busy}></c2-text-field>
+              <span slot="error" data-match="valueMissing">Enter the email you signed up with.</span>
+              <span slot="error">Use a complete email address, like alex@northwind.com.</span>
+            </c2-form-field>
+          {/if}
+          {#if login.view === 'password'}
+            <c2-form-field label="Password">
+              {#if offered(options).reset}<c2-link-button slot="label-action" {...press('reset')}>Forgot your password?</c2-link-button>{/if}
+              <c2-password-field name="password" autocomplete="current-password" required inert={busy}></c2-password-field>
+              <span slot="error">Enter your password.</span>
+            </c2-form-field>
+          {/if}
+          <c2-button type="submit">{text.submit}</c2-button>
+        </form>
+      </c2-form>{/if}
+    {/key}
+    <div class="login-actions">
+      {#each otherActions(login, options) as { does, label, running, disabled } (label)}
+        <c2-button {running} {disabled} {...press(does)}>{label}</c2-button>
+      {/each}
+    </div>
+    <p class="login-signup">New to Wayline? <c2-link-button href={options.signupUrl ?? defaultSignupUrl}>Create an account</c2-link-button></p>
+  {/if}
+</section>

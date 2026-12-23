@@ -302,7 +302,17 @@ test('offer a retry for unavailable source and a manual copy on clipboard denial
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 })
 
-for (const id of ['notification-settings', 'validated-signup', 'chat', 'broker-chatroom', 'agent-workspace', 'chart-from-table', 'code-walkthrough'])
+for (const id of [
+  'notification-settings',
+  'validated-signup',
+  'login',
+  'account-security',
+  'chat',
+  'broker-chatroom',
+  'agent-workspace',
+  'chart-from-table',
+  'code-walkthrough',
+])
   test(id + ' has complete, checksummed files in every framework', async ({ request, page }) => {
     const index = await request.get('./blocks/index.json')
     const { blocks } = await index.json()
@@ -314,7 +324,10 @@ for (const id of ['notification-settings', 'validated-signup', 'chat', 'broker-c
       expect(blockSource.framework).toBe(framework)
       expect(blockSource.id).toBe(block.id)
       const { files } = blockSource
-      const artwork = id === 'validated-signup' ? ['logo.svg', 'route.svg', 'ready.svg'] : []
+      const artwork =
+        { 'validated-signup': ['logo.svg', 'route.svg', 'ready.svg'], login: ['logo.svg'], 'account-security': ['passkey.svg', 'computer.svg', 'phone.svg'] }[
+          id
+        ] ?? []
       const styleIndex = framework === 'astro' || framework === 'html' ? 2 : 1
       expect(files.slice(styleIndex).map((file) => file.filename)).toEqual([id + '.css', ...artwork])
       if (framework === 'astro')
@@ -335,6 +348,7 @@ for (const id of ['notification-settings', 'validated-signup', 'chat', 'broker-c
           // Next.js needs a React ref for this non-bubbling event during hydration.
           let source = file.source
           if (file.filename === 'ValidatedSignup.tsx') source = source.replace("form.addEventListener('valid-submit', signup)", '')
+          if (file.filename === 'Login.tsx') source = source.replace("form.addEventListener('valid-submit', login)", '')
           if (file.filename === 'AgentWorkspace.tsx') source = source.replace("input.addEventListener('submit-message', listener)", '')
           if (file.filename === 'CodeWalkthrough.tsx') source = source.replace("element.addEventListener('active-change', listener)", '')
           // The code viewer has no method to scroll to a line, so one marked workaround reads its lines.
@@ -1424,12 +1438,13 @@ test('signup links to the local login demo without passing credentials', async (
   await expect(email).toHaveValue('')
   await expect(password).toHaveValue('')
   await page.getByRole('button', { name: 'Log in' }).click()
-  await expect(email).toHaveAccessibleDescription(/email you used to sign up/)
+  await expect(email).toHaveAccessibleDescription(/email you signed up with/)
   await email.fill('test@example.com')
   await password.fill('demo password only')
   await password.press('Enter')
-  await expect(page.locator('[data-login-status]')).toHaveText('Demo complete. No login details were sent.')
-  await expect(password).toHaveValue('')
+  await expect(page.getByText('Demo complete. Nobody was logged in.')).toBeVisible()
+  await expect(password).toHaveCount(0)
+  await page.reload()
   await page.getByRole('link', { name: 'Create an account' }).click()
   await expect(page).toHaveURL(/\/blocks\/validated-signup\/$/)
 })
@@ -1749,4 +1764,231 @@ test('code-walkthrough keeps its list and code together after being hidden, and 
     for (let i = 0; i < 4; i++) await frame()
   })
   expect(await read()).toEqual(['count', 'read', 'count'])
+})
+
+test('login recovers from refusals, switches ways and exports the chosen ones', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-write', 'clipboard-read'])
+  await page.setViewportSize({ width: 360, height: 900 })
+  await page.goto('./blocks/login/?framework=react')
+  const preview = page.locator('[data-login-preview]')
+  const login = preview.locator('.login-card')
+  const email = login.getByRole('textbox', { name: 'Work email' })
+  const password = login.locator('c2-password-field input')
+  const status = login.locator('[data-login-status]')
+  const button = (name: string) => login.getByRole('button', { name, exact: true })
+  await expect(preview.locator('astro-island[ssr]')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+
+  await email.fill('sam@example.com')
+  await password.fill('wrong')
+  await button('Log in').press('Enter')
+  await expect(status).toHaveText('Logging you in…')
+  await expect(status).toHaveText(/don’t match/)
+  await expect(button('Log in')).toBeFocused()
+  await expect(password).toHaveValue('wrong')
+
+  await preview.getByRole('switch', { name: /Fail/ }).press('Space')
+  await button('Use a passkey').click()
+  await expect(status).toHaveText('Waiting for your passkey…')
+  await expect(status).toHaveText(/couldn’t reach the service/)
+
+  // Leaving a view cancels its request: the late answer changes nothing.
+  await password.fill('right password')
+  await button('Log in').click()
+  await button('Email me a code').click()
+  await expect(login.getByRole('heading', { name: 'Log in with a code' })).toBeVisible()
+  await page.waitForTimeout(1000)
+  await expect(login.getByRole('heading', { name: 'Log in with a code' })).toBeVisible()
+
+  await button('Email me a code').click()
+  await expect(login.getByRole('heading', { name: 'Enter your code' })).toBeVisible()
+  await expect(login.locator('c2-otp-input input').first()).toBeFocused()
+  const [form, code] = await Promise.all(['form', 'c2-otp-input'].map((selector) => login.locator(selector).boundingBox()))
+  expect(code!.x + code!.width).toBeLessThanOrEqual(form!.x + form!.width)
+  await page.keyboard.type('000000')
+  await button('Log in').click()
+  await expect(login.getByText('That code is wrong or has expired. Check it, or send a new one.', { exact: true })).toBeVisible()
+  // The refused code left the field, so the next one can be typed at once.
+  await expect(login.locator('c2-otp-input input').first()).toBeFocused()
+  await page.keyboard.type('123')
+  await expect(login.locator('c2-otp-input')).toHaveJSProperty('value', '123')
+  await preview.getByRole('button', { name: 'Reset' }).click()
+  await expect(login.getByRole('heading', { name: 'Log in to Wayline' })).toBeVisible()
+  await email.fill('sam@example.com')
+  await password.fill('half typed')
+  await preview.getByRole('button', { name: 'Reset' }).click()
+  await expect(password).toHaveValue('')
+  await expect(email).toHaveValue('')
+
+  await page.getByRole('button', { name: 'Customize' }).click()
+  await page.getByRole('switch', { name: 'Passkey' }).press('Space')
+  await expect(button('Use a passkey')).toHaveCount(0)
+  await expect
+    .poll(() => page.locator('[data-source]').evaluateAll((viewers) => viewers.map((viewer) => (viewer as HTMLElement & { code: string }).code).join()))
+    .toContain('{ code: true, passkey: false }')
+  await page.getByRole('button', { name: 'AI Prompt' }).click()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('Start with a password and a 6-digit code sent by email.')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).not.toContain('sam@example.com')
+})
+
+for (const colorScheme of ['light', 'dark'] as const)
+  test('account security keeps a row until its change succeeds, ' + colorScheme, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await page.setViewportSize({ width: 360, height: 900 })
+    await page.goto('./blocks/account-security/')
+    const preview = page.locator('[data-account-preview]')
+    const status = preview.locator('[data-account-status]')
+    const button = (name: string) => preview.getByRole('button', { name, exact: true })
+    await expect(preview.locator('astro-island[ssr]')).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+    await preview.getByRole('switch', { name: /Fail/ }).press('Space')
+    await button('Log out Safari on iPhone').press('Enter')
+    await expect(button('Log out Firefox on Windows')).toBeDisabled()
+    await expect(status).toHaveText(/That didn’t work/)
+    await expect(button('Log out Safari on iPhone')).toBeFocused()
+    await button('Log out Safari on iPhone').press('Enter')
+    await expect(status).toHaveText('Logged out Safari on iPhone.')
+    await expect(preview.getByRole('heading', { name: 'Where you’re logged in' })).toBeFocused()
+    await button('Log out other devices').click()
+    await expect(button('Log out other devices')).toHaveCount(0)
+    await button('Delete MacBook Pro').click()
+    await page.getByRole('button', { name: 'Delete', exact: true }).last().click()
+    await expect(preview.getByText('No passkeys yet.')).toBeVisible()
+    await preview.getByRole('button', { name: 'Reset' }).click()
+    await expect(preview.locator('li')).toHaveCount(4)
+    // The question leaves with the block.
+    await button('Delete MacBook Pro').click()
+    await expect(page.getByRole('alertdialog')).toBeVisible()
+    await page.locator('app-account-security').evaluate((app) => app.remove())
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  })
+
+test('login and account security offer only what the host connects', async ({ page }) => {
+  await page.goto('./blocks/login/')
+  await expect(page.locator('[data-login-preview] astro-island[ssr]')).toHaveCount(0)
+  await page.evaluate(() => {
+    const add = (id: string, functions: object) => document.body.append(Object.assign(document.createElement('app-login'), { id }, functions))
+    add('code', { onSendCode: async () => {}, onVerifyCode: async () => {} })
+    add('passkey', { onPasskey: async () => {} })
+    add('password', {
+      onLogin: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 400))
+        throw { code: 'INVALID_LOGIN', message: 'Developer text', status: 401 }
+      },
+    })
+    const slow = async () => new Promise((_, reject) => setTimeout(() => reject({ code: 'Wait a minute before asking again.' }), 600))
+    let sent = false
+    add('resend', { onVerifyCode: async () => {}, onSendCode: async () => (sent ? slow() : void (sent = true)) })
+  })
+  await expect(page.locator('#code').getByRole('heading')).toHaveText('Log in with a code')
+  await expect(page.locator('#code').getByRole('button')).toHaveCount(1)
+  await expect(page.locator('#code').getByRole('button', { name: 'Email me a code' })).toBeVisible()
+  await expect(page.locator('#passkey').getByRole('heading')).toHaveText('Log in to Wayline')
+  await expect(page.locator('#passkey').getByRole('textbox')).toHaveCount(0)
+  await expect(page.locator('#passkey').getByRole('button')).toHaveCount(1)
+  await expect(page.locator('#passkey').getByRole('button', { name: 'Use a passkey' })).toBeVisible()
+  await expect(page.locator('#password').getByRole('button', { name: 'Log in', exact: true })).toBeVisible()
+  await expect(page.locator('#password .login-actions')).toBeHidden()
+
+  // The error object of a client is no text to show, and Enter keeps the focus in its field.
+  const refused = page.locator('#password')
+  const secret = refused.locator('c2-password-field input')
+  await refused.getByRole('textbox', { name: 'Work email' }).fill('sam@example.com')
+  await secret.fill('demo password')
+  await secret.press('Enter')
+  await expect(refused.locator('[data-login-status]')).toHaveText(/^We couldn’t reach the service/)
+  await expect(secret).toBeFocused()
+
+  // A refused resend says why, and leaves the focus with someone who is typing the code.
+  const resend = page.locator('#resend')
+  await resend.getByRole('textbox', { name: 'Work email' }).fill('sam@example.com')
+  await resend.getByRole('button', { name: 'Email me a code' }).click()
+  await expect(resend.getByRole('heading')).toHaveText('Enter your code')
+  await resend.getByRole('button', { name: 'Send a new code' }).click()
+  await resend.locator('c2-otp-input input').first().focus()
+  await page.keyboard.type('12')
+  await expect(resend.locator('[data-login-status]')).toHaveText('Wait a minute before asking again.')
+  await page.keyboard.type('3')
+  await expect(resend.locator('c2-otp-input')).toHaveJSProperty('value', '123')
+  // The code in the inbox is still good after a look at the other view.
+  await resend.getByRole('button', { name: 'Use another email' }).click()
+  await resend.getByRole('button', { name: 'I have a code' }).click()
+  await expect(resend.getByRole('heading')).toHaveText('Enter your code')
+
+  await page.goto('./blocks/account-security/')
+  await expect(page.locator('[data-account-preview] astro-island[ssr]')).toHaveCount(0)
+  await page.evaluate(() => {
+    document.body.append(
+      Object.assign(document.createElement('app-account-security'), {
+        id: 'partial',
+        // A cancelled request is a failure here: only a passkey prompt may be closed without a word.
+        onLogOutOthers: async () => {
+          throw new DOMException('Timed out', 'AbortError')
+        },
+      }),
+    )
+  })
+  await page.evaluate(() => {
+    const initial = { passkeys: [], devices: [{ id: 'd', name: 'Safari', detail: 'Paris', kind: 'phone' }] }
+    document.body.append(Object.assign(document.createElement('app-account-security'), { id: 'lists', initial }))
+  })
+  // Nothing is said or offered before the lists have loaded.
+  await page.evaluate(() => {
+    const options = { id: 'loading', initial: null, onAddPasskey: async () => {}, onLogOut: async () => {} }
+    document.body.append(Object.assign(document.createElement('app-account-security'), options))
+  })
+  const loading = page.locator('#loading')
+  await expect(loading).toHaveText('Loading your passkeys and devices…')
+  await expect(loading.getByRole('button')).toHaveCount(0)
+  await loading.evaluate((app) => Object.assign(app, { initial: { passkeys: [], devices: [{ id: 'd', name: 'Safari', detail: 'Paris', kind: 'phone' }] } }))
+  await expect(loading.getByRole('button')).toHaveCount(2)
+  await expect(loading.locator('[data-account-status]')).toHaveText('')
+  // The lists of this one load while an action runs.
+  await page.evaluate(() => {
+    const app = Object.assign(document.createElement('app-account-security'), { id: 'late' })
+    document.body.append(
+      Object.assign(app, {
+        onAddPasskey: async () => {
+          Object.assign(app, { initial: { passkeys: [{ id: 'k', name: 'Old key', detail: '' }], devices: [] } })
+          await new Promise((resolve) => setTimeout(resolve, 200))
+          return { id: 'n', name: 'New key', detail: '' }
+        },
+      }),
+    )
+  })
+  await page.locator('#late').getByRole('button', { name: 'Add a passkey' }).click()
+  await expect(page.locator('#late strong')).toHaveText(['Old key', 'New key'])
+  // Real lists without functions are read only: nothing pretends to log a device out.
+  await expect(page.locator('#lists').getByRole('listitem')).toHaveCount(1)
+  await expect(page.locator('#lists').getByRole('button')).toHaveCount(0)
+  await expect(page.locator('#partial').getByRole('heading')).toHaveText(['Where you’re logged in'])
+  await expect(page.locator('#partial').getByRole('listitem')).toHaveCount(0)
+  await expect(page.locator('#partial').getByRole('button')).toHaveCount(1)
+  await expect(page.locator('#partial').getByRole('button', { name: 'Log out other devices' })).toBeVisible()
+  await page.locator('#partial').getByRole('button').click()
+  await expect(page.locator('#partial [data-account-status]')).toContainText('That didn’t work.')
+})
+
+test('login switches work before the preview has loaded', async ({ page }) => {
+  let load = () => {}
+  const ready = new Promise<void>((resolve) => (load = resolve))
+  await page.goto('blocks/login/')
+  const url = await page
+    .locator('astro-island:has(app-login)')
+    .first()
+    .evaluate((island) => new URL(island.getAttribute('component-url')!, document.baseURI).href)
+  await page.route(url, async (route) => {
+    await ready
+    await route.continue()
+  })
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.reload({ waitUntil: 'commit' })
+  await page.getByRole('button', { name: 'Customize' }).click()
+  await page.getByRole('switch', { name: 'Emailed code' }).press('Space')
+  await expect(page.locator('app-login')).toHaveJSProperty('reset', undefined)
+  load()
+  await expect(page.locator('app-login').getByRole('button', { name: 'Use a passkey' })).toBeVisible()
+  await expect(page.locator('app-login').getByRole('button', { name: 'Email me a code' })).toHaveCount(0)
+  expect(errors).toEqual([])
 })
