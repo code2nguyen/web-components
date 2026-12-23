@@ -230,6 +230,18 @@ export class Rate extends LitElement {
     this.internals.setValidity(flags, message, this.renderRoot.querySelector('.rate') as HTMLElement | undefined)
   }
 
+  /** The value a screen reader says, its numbers written in the language: `2,5 sur 5`. */
+  private get valueText(): string {
+    let format: Intl.NumberFormat
+    try {
+      format = new Intl.NumberFormat(this.msg.locale)
+    } catch {
+      // A `lang` that is no language tag (`fr_FR`) must not stop the render.
+      format = new Intl.NumberFormat('en')
+    }
+    return this.msg.t('valueText', format.format(this.value), format.format(this.max))
+  }
+
   private fillFor(index: number): number {
     const value = this.previewValue ?? this.value
     return Math.max(0, Math.min(1, value - index)) * 100
@@ -254,7 +266,7 @@ export class Rate extends LitElement {
         aria-valuemin="0"
         aria-valuemax=${this.max}
         aria-valuenow=${this.value}
-        aria-valuetext=${`${this.value} out of ${this.max}`}
+        aria-valuetext=${this.valueText}
         aria-disabled=${this.effectiveDisabled ? 'true' : 'false'}
         aria-readonly=${this.readOnly ? 'true' : 'false'}
         @keydown=${this.handleKeydown}
