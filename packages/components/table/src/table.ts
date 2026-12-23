@@ -832,8 +832,9 @@ export class Table extends LitElement {
   @property({ type: String, attribute: 'selection-scope' }) selectionScope: TableSelectionScope = 'rows'
 
   /**
-   * Adds a filter of its values to every column's header; a column's own `filterable` still wins. With a `dataSource`
-   * a column lists the values of its `options`, and one without `options` gets no filter.
+   * Adds a filter to every column's header; a column's own `filterable` still wins. `filter-type` picks its kind, a list
+   * of the column's values by default. With a `dataSource`, that list needs the column's `options` or the source's
+   * `getFilterValues`, else the column gets no filter; the other types need neither.
    */
   @property({ type: Boolean }) filterable = false
 
