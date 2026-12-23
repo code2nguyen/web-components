@@ -154,6 +154,9 @@ test('the required message follows the nearest lang', async ({ page, renderScena
     ['fr', 'Veuillez sélectionner une option.'],
     ['vi', 'Vui lòng chọn một mục.'],
     ['de', 'Please select an option.'],
+    ['fr', 'Veuillez sélectionner une option.'],
+    // An empty translation shows the English message: the browser refuses an invalid state without one.
+    ['es', 'Please select an option.'],
   ]) {
     await page.locator('div[lang]').evaluate((el, value) => el.setAttribute('lang', value), lang)
     await expect(radio).toHaveJSProperty('validationMessage', message)

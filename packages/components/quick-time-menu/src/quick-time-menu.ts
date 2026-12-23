@@ -365,7 +365,7 @@ export class QuickTimeMenu extends LitElement {
     this.internals.setFormValue(this.isDisabled || !this.value ? null : this.value)
     const anchor = this.renderRoot?.querySelector<HTMLElement>('.anchor') ?? undefined
     if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage, anchor)
-    else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, this.msg.t('valueMissing'), anchor)
+    else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, this.msg.validity('valueMissing'), anchor)
     else this.internals.setValidity({})
   }
 

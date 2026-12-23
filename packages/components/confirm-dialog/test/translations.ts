@@ -13,4 +13,5 @@ const fr: typeof confirmDialogMessages.en = {
   invalid: 'Saisissez une valeur valide.',
 }
 
-addTranslations({ fr: { 'confirm-dialog': fr } })
+// `es` holds an entry left untranslated, as a translation file may.
+addTranslations({ fr: { 'confirm-dialog': fr }, es: { 'confirm-dialog': { valueMissing: '' } } })

@@ -422,7 +422,7 @@ export class RecurrenceEditor extends LitElement {
     this.internals.setFormValue(this.value, this.value)
     if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage)
     else if (this.required && !this.model)
-      this.internals.setValidity({ valueMissing: true }, this.msg.t('valueMissing'), this.renderRoot?.querySelector('c2-select') ?? undefined)
+      this.internals.setValidity({ valueMissing: true }, this.msg.validity('valueMissing'), this.renderRoot?.querySelector('c2-select') ?? undefined)
     else this.internals.setValidity({})
   }
 

@@ -347,7 +347,7 @@ export class SignaturePad extends LitElement {
     const anchor = this.focusTarget()
     if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage, anchor)
     // A read-only pad cannot be signed, so it never asks for a signature.
-    else if (this.required && !this.readOnly && empty) this.internals.setValidity({ valueMissing: true }, this.msg.t('required'), anchor)
+    else if (this.required && !this.readOnly && empty) this.internals.setValidity({ valueMissing: true }, this.msg.validity('required'), anchor)
     else this.internals.setValidity({})
   }
 

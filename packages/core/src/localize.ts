@@ -351,6 +351,15 @@ export class LocalizeController<M extends Messages> extends LocaleController {
     return formatMessage(this.catalog, this.locale, key, ...args)
   }
 
+  /**
+   * A validation message: `t`, but in English when the translation is empty, as an untranslated entry of a file is.
+   * `ElementInternals.setValidity` throws on a flag without a message, and the control would then submit as valid. For
+   * every other text `t` keeps an empty translation, which an app may use to show nothing.
+   */
+  validity<K extends keyof M & string>(key: K, ...args: MessageArgs<M[K]>): string {
+    return this.t(key, ...args) || render(this.catalog.en[key] as TranslatedMessage, 'en', args as unknown[])
+  }
+
   /** Also when the app added messages in the host's language, which the server may not have had (`en` included). */
   protected override differsFromServer(): boolean {
     const byLocale = translations.get(this.catalogName)

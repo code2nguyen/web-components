@@ -608,7 +608,8 @@ export class TagInput extends LitElement {
     const invalid = this.value.map((tag) => this.validate(tag)).find((result) => result !== true)
     if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage, this.input ?? undefined)
     else if (invalid) this.internals.setValidity({ typeMismatch: true }, invalid, this.input ?? undefined)
-    else if (this.required && this.value.length === 0) this.internals.setValidity({ valueMissing: true }, this.msg.t('valueMissing'), this.input ?? undefined)
+    else if (this.required && this.value.length === 0)
+      this.internals.setValidity({ valueMissing: true }, this.msg.validity('valueMissing'), this.input ?? undefined)
     else this.internals.setValidity({})
   }
 

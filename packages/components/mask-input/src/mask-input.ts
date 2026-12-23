@@ -427,7 +427,7 @@ export class MaskInput extends LitElement {
       return
     }
     const incomplete = this.result.raw !== '' && !this.result.complete
-    this.input.setCustomValidity(this.customValidityMessage || (incomplete ? this.msg.t('incomplete', this.template()) : ''))
+    this.input.setCustomValidity(this.customValidityMessage || (incomplete ? this.msg.validity('incomplete', this.template()) : ''))
     this.internals.setValidity(this.input.validity, this.input.validationMessage, this.input)
   }
 

@@ -669,9 +669,9 @@ export class PhoneInput extends LitElement {
     const anchor = this.input ?? undefined
     if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage, anchor)
     else if (this.required && !value) {
-      this.internals.setValidity({ valueMissing: true }, this.msg.t('valueMissing'), anchor)
+      this.internals.setValidity({ valueMissing: true }, this.msg.validity('valueMissing'), anchor)
     } else if (invalid || (this.pendingText !== undefined && digitsOf(this.pendingText))) {
-      this.internals.setValidity({ patternMismatch: true }, this.msg.t('patternMismatch', this.countryName(this.currentCountry)), anchor)
+      this.internals.setValidity({ patternMismatch: true }, this.msg.validity('patternMismatch', this.countryName(this.currentCountry)), anchor)
     } else {
       this.internals.setValidity({})
     }

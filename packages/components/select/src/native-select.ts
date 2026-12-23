@@ -358,7 +358,7 @@ export class NativeSelect extends LitElement {
     }
     select.setCustomValidity(this.customValidityMessage)
     const { validity } = select
-    const message = validity.valueMissing && !validity.customError ? this.msg.t('valueMissing') : select.validationMessage
+    const message = validity.valueMissing && !validity.customError ? this.msg.validity('valueMissing') : select.validationMessage
     this.internals.setValidity(validity, message, select)
   }
 

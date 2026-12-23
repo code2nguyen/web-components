@@ -410,21 +410,23 @@ export class JsonForm extends LitElement {
     const limit = Number(error.params?.limit)
     switch (error.keyword) {
       case 'required':
-        return schema?.enum || schema?.oneOf || schema?.type === 'boolean' || schema?.type === 'array' ? this.msg.t('requiredChoice') : this.msg.t('required')
+        return schema?.enum || schema?.oneOf || schema?.type === 'boolean' || schema?.type === 'array'
+          ? this.msg.validity('requiredChoice')
+          : this.msg.validity('required')
       case 'format': {
         const format = String(error.params?.format ?? schema?.format ?? '')
-        if (format === 'email') return this.msg.t('formatEmail')
-        if (format === 'uri' || format === 'url') return this.msg.t('formatUri')
-        if (format === 'date' || format === 'date-time') return this.msg.t('formatDate')
-        if (format === 'time') return this.msg.t('formatTime')
-        return this.msg.t('invalid')
+        if (format === 'email') return this.msg.validity('formatEmail')
+        if (format === 'uri' || format === 'url') return this.msg.validity('formatUri')
+        if (format === 'date' || format === 'date-time') return this.msg.validity('formatDate')
+        if (format === 'time') return this.msg.validity('formatTime')
+        return this.msg.validity('invalid')
       }
       case 'pattern':
-        return this.msg.t('pattern')
+        return this.msg.validity('pattern')
       case 'enum':
-        return this.msg.t('enum')
+        return this.msg.validity('enum')
       case 'uniqueItems':
-        return this.msg.t('uniqueItems')
+        return this.msg.validity('uniqueItems')
       case 'minLength':
       case 'maxLength':
       case 'minimum':
@@ -434,9 +436,9 @@ export class JsonForm extends LitElement {
       case 'multipleOf':
       case 'minItems':
       case 'maxItems':
-        return Number.isFinite(limit) ? this.msg.t(error.keyword, limit) : this.msg.t('invalid')
+        return Number.isFinite(limit) ? this.msg.validity(error.keyword, limit) : this.msg.validity('invalid')
       default:
-        return this.msg.t('invalid')
+        return this.msg.validity('invalid')
     }
   }
 

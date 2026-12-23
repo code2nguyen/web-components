@@ -177,7 +177,7 @@ export class DocumentChecklist extends Upload {
   }
 
   protected override get valueMissingText(): string {
-    return this.strings.t('valueMissing')
+    return this.strings.validity('valueMissing')
   }
 
   private get requirementList(): DocumentRequirement[] {

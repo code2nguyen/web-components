@@ -401,3 +401,9 @@ test('submitting an emptied editor says what is wrong and focuses the source', a
   await source(page, '{}')
   await expect(page.locator('c2-json-editor [part=error]')).toBeHidden()
 })
+
+test('a broken document stays invalid when the syntax message has an empty translation', async ({ page, renderScenario }) => {
+  await renderScenario('<div lang="es"><c2-json-editor mode="code" value=\'{"a":1}\'></c2-json-editor></div>')
+  await source(page, '{"a":')
+  await expect.poll(() => editor(page).evaluate((element) => (element as HTMLElement & { checkValidity(): boolean }).checkValidity())).toBe(false)
+})

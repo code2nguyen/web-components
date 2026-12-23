@@ -1693,10 +1693,10 @@ export class Notepad extends LitElement {
       message = this.customValidityMessage
     } else if (this.required && !text.trim()) {
       flags.valueMissing = true
-      message = this.msg.t('valueMissing')
+      message = this.msg.validity('valueMissing')
     } else if (this.maxLength >= 0 && text.replace(/\n/g, '').length > this.maxLength) {
       flags.tooLong = true
-      message = this.msg.t('tooLong', this.maxLength)
+      message = this.msg.validity('tooLong', this.maxLength)
     }
     this.internals.setValidity(flags, message, this.surface)
   }

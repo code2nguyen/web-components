@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { addMessages, addTranslations, defineMessages, formatMessage } from './localize.ts'
+import { addMessages, addTranslations, defineMessages, formatMessage, LocalizeController } from './localize.ts'
 
 const catalog = defineMessages('localize-test', {
   close: 'Close',
@@ -69,4 +69,16 @@ test('defining a catalog again merges its new keys, keeps the first English and 
   // Translations of a merged key apply like any other.
   addTranslations({ fr: { 'localize-merge': { next: 'Suivant' } } })
   assert.equal(formatMessage(companion, 'fr', 'next'), 'Suivant')
+})
+
+test('an empty translation stays empty, except as a validation message, which falls back to English', () => {
+  const field = defineMessages('localize-validity', { hint: 'A hint', missing: 'Fill this in.', tooLong: (max: number) => `At most ${max}.` })
+  addTranslations({ fr: { 'localize-validity': { hint: '', missing: '', tooLong: { '1': 'Un seul.' } } } })
+  const host = { addController() {} } as unknown as ConstructorParameters<typeof LocalizeController>[0]
+  const msg = new LocalizeController(host, field, () => 'fr')
+  assert.equal(msg.t('hint'), '')
+  assert.equal(msg.validity('missing'), 'Fill this in.')
+  assert.equal(msg.validity('tooLong', 1), 'Un seul.')
+  // No choice matches and there is no `other`: empty too.
+  assert.equal(msg.validity('tooLong', 5), 'At most 5.')
 })
