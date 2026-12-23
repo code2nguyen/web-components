@@ -27,6 +27,7 @@ A back-office application: a navigation of sections, lists of records, a page pe
 4. Ask before a destructive action with `c2-confirm-dialog`, and report each outcome with a `c2-toast` from the one `c2-toast-region`.
 5. Give each empty list, failed request and missing record a `c2-status-panel` with its next step, not a blank page.
 6. Theme the whole application once (`references/theming.md`, `get_workflow_guide` `theming`), so every page follows the same tokens and dark mode.
+7. When the app reports usage to its analytics, call `trackComponents({ events, track })` from `@c2n/core/track-components.js` once in the frame instead of adding listeners. It passes the event, the tag and the nearest `data-track`, never the content, and returns a function that stops it.
 
 ## Layout
 

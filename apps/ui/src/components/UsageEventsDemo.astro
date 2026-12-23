@@ -1,0 +1,85 @@
+---
+/** The live example of the Usage events guide: what `trackComponents` hands to `track`, drawn as text. Nothing is sent. */
+import { rawElement } from '../utils/raw-element'
+---
+
+<div class="usage-demo not-prose" data-usage-demo>
+  <div data-track="orders">
+    <Fragment set:html={rawElement('c2-table', { 'aria-label': 'Orders', 'row-key': 'id', selection: 'multiple', 'checkbox-selection': true })} />
+    <Fragment set:html={rawElement('c2-button', { 'data-track': 'export-orders' }, 'Export')} />
+  </div>
+  <p>Sort a column, select a row or press Export. This is all that <code>track</code> receives:</p>
+  <pre role="log" aria-label="Usage events" tabindex="0" data-usage-demo-log>Nothing yet.</pre>
+</div>
+
+<style>
+  .usage-demo {
+    display: grid;
+    gap: 12px;
+    margin-block: 24px;
+  }
+
+  .usage-demo > div {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    min-inline-size: 0;
+  }
+
+  .usage-demo :global(c2-table) {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .usage-demo p {
+    margin: 0;
+  }
+
+  .usage-demo pre {
+    margin: 0;
+    padding: 12px;
+    block-size: 132px;
+    overflow: auto;
+    border: 1px solid var(--site-color-outline-variant);
+    border-radius: 8px;
+    font-size: 13px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+</style>
+
+<script>
+  import '@c2n/components/button'
+  import '@c2n/components/table'
+  import type { Table } from '@c2n/components/table'
+  import { trackComponents } from '@c2n/core/track-components.js'
+
+  function setup(demo: HTMLElement) {
+    if (demo.dataset.ready !== undefined) return
+    demo.dataset.ready = ''
+    const table = demo.querySelector<Table>('c2-table')!
+    table.columns = [
+      { field: 'id', header: 'Order', sortable: true },
+      { field: 'customer', header: 'Customer', sortable: true },
+    ]
+    table.rows = [
+      { id: '1041', customer: 'Ada Lovelace' },
+      { id: '1042', customer: 'Grace Hopper' },
+      { id: '1043', customer: 'Alan Turing' },
+    ]
+    const log = demo.querySelector<HTMLElement>('[data-usage-demo-log]')!
+    const lines: string[] = []
+    trackComponents({
+      roots: [demo],
+      events: ['click', 'sort-change', 'selection-change'],
+      track: (usage) => {
+        lines.unshift(JSON.stringify(usage))
+        log.textContent = lines.join('\n')
+      },
+    })
+  }
+
+  const setupAll = () => document.querySelectorAll<HTMLElement>('[data-usage-demo]').forEach(setup)
+  setupAll()
+  document.addEventListener('astro:page-load', setupAll)
+</script>

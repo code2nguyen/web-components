@@ -1,6 +1,6 @@
 # Application integration: data, auth and usage events
 
-Plan agreed on 2026-12-22. Status: phases 1 and 2 (the file and REST connectors) are built in `packages/data`, phase 3 (the reference app) in `apps/reference/admin-nextjs`, and phase 4 (the `login` and `account-security` blocks, with the Authentication guide) in `apps/ui/src/blocks`. Phases 5 and 6 are not started.
+Plan agreed on 2026-12-22. Status: phases 1 and 2 (the file and REST connectors) are built in `packages/data`, phase 3 (the reference app) in `apps/reference/admin-nextjs`, and phase 4 (the `login` and `account-security` blocks, with the Authentication guide) in `apps/ui/src/blocks`, and phase 5 (`trackComponents`, with the Usage events guide) in `packages/core`. Phase 6 is not started.
 
 c2n has the interface of a business application but nothing that connects it to one. The components accept remote data
 (`dataSource`), server errors (`c2-form`) and session state (`SessionTimeout`), and no example app calls a real API.
@@ -27,7 +27,7 @@ Nothing here is added to `@c2n/components`: an app that wants only the interface
 | 2     | REST connector                                                | `@c2n/data`                         | none       |
 | 3     | Reference app: login, roles, a server-side table, file import | `apps/reference/admin-nextjs`       | 1, 2       |
 | 4     | Auth blocks                                                   | `apps/ui/src/blocks`                | 3          |
-| 5     | Usage events bridge                                           | decided after 3                     | 3          |
+| 5     | Usage events bridge                                           | `@c2n/core`                         | 3          |
 | 6     | Guides, MCP and skill coverage                                | ships with each phase, audited here | 1 to 5     |
 
 The file connector comes first because it needs no server, so it can be shown live on the static docs site.
@@ -176,20 +176,23 @@ permission. A guide shows Better Auth and one hosted provider. No `@c2n/auth` pa
 
 ## Usage events
 
-One function that listens to component events and calls the app's own `track()`:
+One function in `@c2n/core/track-components.js` that listens to component events and calls the app's own `track()`:
 
 ```ts
 const stop = trackComponents({
-  track: (event) => posthog.capture(event.name, event.properties),
-  events: ['valid-submit', 'sort-change', 'filter-change'],
+  events: ['valid-submit', 'sort-change', 'click'],
+  track: ({ event, component, name }) => posthog.capture(event, { component, name }),
 })
 ```
 
 - **Off by default.** It sends nothing itself, and only listed events are reported.
 - **No content.** It reports the component, the event and an app-supplied `data-track` name. `event.detail` can hold row
   data, form values and search text, so it is never forwarded. An app that needs a value adds it explicitly.
-- **To check first:** which events reach `document` from inside shadow roots. The reference app settles whether this is
-  a package or a 40-line recipe in a guide.
+- **Which events reach `document`:** those that bubble, once the components had their say (a radio group stops the
+  events of its options), and the others in the capture phase only. An event that is not composed stays inside the
+  shadow root of an app's own element (`roots` adds those).
+- **Function or recipe:** a function, because leaving out the parts is easy to get wrong in a copy. It is in `@c2n/core`,
+  which is already published, so no package is added.
 
 Session replay, heatmaps and dashboards are out of scope: existing products do them.
 

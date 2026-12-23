@@ -1,0 +1,82 @@
+---
+title: 'Usage events'
+description: 'Report which components people use to your own analytics, without form values, rows or search text.'
+order: 28
+---
+
+import CodeBlock from '../../components/CodeBlock.astro'
+import UsageEventsDemo from '../../components/UsageEventsDemo.astro'
+
+`trackComponents` tells your analytics when someone sorts a table, submits a form or presses a button. It sends nothing itself: you list the events, and your `track` function decides where they go.
+
+```bash tag=CodeBlock
+npm install @c2n/core
+```
+
+```typescript tag=CodeBlock
+import { trackComponents } from '@c2n/core/track-components.js'
+
+const stop = trackComponents({
+  events: ['valid-submit', 'invalid-submit', 'sort-change', 'filter-change', 'click'],
+  track: ({ event, component, name }) => posthog.capture(event, { component, name }),
+})
+```
+
+<UsageEventsDemo />
+
+Call it once, in the browser, and call `stop()` to end it. In React:
+
+```tsx tag=CodeBlock
+useEffect(() => trackComponents({ events, track }), [])
+```
+
+## What is reported
+
+| Field | Example | |
+| --- | --- | --- |
+| `event` | `sort-change` | the event's name; each component's API page lists its events |
+| `component` | `c2-table` | the tag that fired it |
+| `name` | `orders` | the nearest `data-track`, on the component or around it |
+
+Give a `data-track` to what you want to tell apart:
+
+```html tag=CodeBlock
+<section data-track="orders">
+  <c2-table></c2-table>
+  <c2-button data-track="export-orders">Export</c2-button>
+</section>
+```
+
+- **`click`** is reported for `c2-button`, `c2-icon-button`, `c2-link-button`, `c2-copy-button` and `c2-float-button`, unless they are disabled or running. A `c2-split-button` has its own event, `action`, and so has a float button with actions, `action-select`.
+- **The parts of a component are left out.** The checkboxes inside a table fire events too, and you get only the table's own. Two components pass on an event of a part without firing it themselves, so it is not reported: `range-change` of `c2-time-slot-picker`, and `open` and `close` of `c2-shortcut-sheet`.
+- **Your own tags count.** A tag that extends a component is reported under its own name, such as `app-orders-table`.
+- **In a table cell,** give a component that `renderCell` returns, or your own element around it, a `data-track` of its own. Without one it counts as a part of the table. Events that are not composed, such as `change`, stay inside the table: add its `shadowRoot` to `roots` to hear those.
+- **Folded actions of a `c2-page-header`:** on a narrow screen a link or a submit button in its “More actions” menu works without a click of its own, so it is not reported. Track the page view or `valid-submit` instead.
+- **A stopped event is not reported.** If one of your handlers calls `stopPropagation()`, `track` does not hear a bubbling event. An event cancelled with `preventDefault()` is reported.
+
+## Keep content out
+
+An event's `detail` can hold what people typed, the rows of a table or their search text, so none of it is in the report. To add a value, read it from the second argument, one field at a time:
+
+```typescript tag=CodeBlock
+trackComponents({
+  events: ['sort-change', 'page-change'],
+  track: (usage, event) => {
+    const page = event.type === 'page-change' ? (event as CustomEvent<{ page: number }>).detail.page : undefined
+    analytics.track(usage.event, { ...usage, page })
+  },
+})
+```
+
+Never put a person's name, an email or an id in `data-track`. Where your analytics need consent, call `trackComponents` once the visitor has agreed, and `stop()` when they change their mind.
+
+## Components in your own shadow roots
+
+Some events do not leave the shadow root they are fired in. When your own custom elements hold c2 components, add their shadow roots:
+
+```typescript tag=CodeBlock
+await customElements.whenDefined('orders-page')
+trackComponents({ events, track, roots: [document, ordersPage.shadowRoot!] })
+```
+
+An event that reaches both is reported once.
