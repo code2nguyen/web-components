@@ -383,6 +383,333 @@ test('an answer to validate() still shows after a reset that the page cancelled'
   await expect(summary(page).locator('[part="summary-link"]')).toHaveText(['The period is closed.'])
 })
 
+test('setErrors() shows a message for no field at once, without a submit and without taking the focus', async ({ page, renderScenario }) => {
+  await renderScenario(account())
+  const links = summary(page).locator('[part="summary-link"]')
+  const handle = page.getByRole('textbox', { name: 'Handle' })
+  await handle.focus()
+  await host(page).evaluate((element) => (element as Form).setErrors({ plan: 'No seats left.', email: 'Already registered.' }))
+  await expect(links).toHaveText(['No seats left.'])
+  await expect(page.getByRole('textbox', { name: 'Email' })).toHaveAccessibleDescription('Error: Already registered.')
+  await expect(handle).toBeFocused()
+  await host(page).evaluate((element) => (element as Form).setErrors({ plan: 'Your plan expired.' }))
+  await expect(links).toHaveText(['Your plan expired.'])
+  await host(page).evaluate((element) => (element as Form).setErrors({}))
+  await expect(summary(page)).toHaveCount(0)
+})
+
+test('an errors attribute shows its message for no field when the page loads, not with error-summary="none"', async ({ page, renderScenario }) => {
+  const errors = `errors='{"handle": "That handle is taken.", "plan": "Your plan expired."}'`
+  await renderScenario(account(errors) + account(`${errors} error-summary="none"`))
+  const forms = page.locator('c2-form')
+  await expect(forms.nth(0).locator('[part="summary-link"]')).toHaveText(['Your plan expired.'])
+  await expect(forms.nth(1).getByRole('textbox', { name: 'Handle' })).toHaveAccessibleDescription('Error: That handle is taken.')
+  await expect(forms.nth(1).locator('[part="summary"]')).toHaveCount(0)
+})
+
+test('a message for no field in errors does not stop the next submit, also with a validator', async ({ page, renderScenario }) => {
+  await renderScenario(account())
+  await record(page, 'valid-submit')
+  await fillValid(page)
+  const valid = await host(page).evaluate((element) => {
+    const form = element as Form
+    form.validator = (values) => (values.handle === 'taken' ? { handle: 'Taken.' } : {})
+    form.setErrors({ plan: 'No seats left.' })
+    return form.validate()
+  })
+  expect(valid).toBe(true)
+  await expect(summary(page)).toHaveCount(1)
+  await page.getByRole('textbox', { name: 'Handle' }).fill('taken')
+  expect(await host(page).evaluate((element) => (element as Form).validate())).toBe(false)
+  await page.getByRole('textbox', { name: 'Handle' }).fill('ada')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect.poll(async () => JSON.parse((await host(page).getAttribute('data-events')) ?? '[]').length).toBe(1)
+  await expect(summary(page)).toHaveCount(0)
+})
+
+test('a message for no field that a submit took off does not come back with another refusal or a move', async ({ page, renderScenario }) => {
+  await renderScenario(account())
+  await record(page, 'invalid-submit')
+  const email = page.getByRole('textbox', { name: 'Email' })
+  await fillValid(page)
+  await host(page).evaluate((element) => {
+    const form = element as Form
+    form.setErrors({ plan: 'No seats left.', email: 'Already registered.' })
+    form.addEventListener('valid-submit', (event) => {
+      document.querySelector<HTMLElement & { disabled: boolean }>('c2-text-field[name="email"]')!.disabled = true
+      event.detail.waitUntil(Promise.reject({}))
+    })
+  })
+  await expect(summary(page)).toHaveCount(1)
+  await expect(email).toHaveAccessibleDescription('Error: Already registered.')
+  await email.fill('grace@example.com')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect.poll(async () => JSON.parse((await host(page).getAttribute('data-events')) ?? '[]')).toEqual([{ errors: [] }])
+  await expect(summary(page)).toHaveCount(0)
+  await host(page).evaluate(async (element) => {
+    element.after(document.createElement('hr'), element)
+    await (element as Form).updateComplete
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  })
+  await expect(summary(page)).toHaveCount(0)
+})
+
+test('a message in errors replaces the one a refused save left for the same name', async ({ page, renderScenario }) => {
+  await renderScenario(account())
+  await host(page).evaluate((element) => {
+    ;(element as Form).addEventListener('valid-submit', (event) => event.detail.waitUntil(Promise.reject({ plan: 'No seats left.' })))
+  })
+  await fillValid(page)
+  await page.getByRole('button', { name: 'Save' }).click()
+  const links = summary(page).locator('[part="summary-link"]')
+  await expect(links).toHaveText(['No seats left.'])
+  await host(page).evaluate((element) => ((element as Form).errors = { plan: 'Your plan expired.' }))
+  await expect(links).toHaveText(['Your plan expired.'])
+})
+
+test('a reset takes off a message set just before it, not one set after it, and a cancelled reset keeps it', async ({ page, renderScenario }) => {
+  await renderScenario(account() + account() + account())
+  await page.evaluate(async () => {
+    const [first, second, third] = document.querySelectorAll<Form>('c2-form')
+    third.reset()
+    third.setErrors({ plan: 'Your plan expired.' })
+    second.form!.addEventListener('reset', (event) => event.preventDefault())
+    for (const form of [first, second]) {
+      form.setErrors({ plan: 'No seats left.' })
+      form.reset()
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  })
+  await expect(page.locator('c2-form').nth(1).locator('[part="summary-link"]')).toHaveText(['No seats left.'])
+  await expect(page.locator('c2-form').nth(2).locator('[part="summary-link"]')).toHaveText(['Your plan expired.'])
+  await expect(page.locator('c2-form').nth(0).locator('[part="summary"]')).toHaveCount(0)
+})
+
+test('a message for no field shows while a field of the form still waits for its hydration', async ({ page, renderScenario }) => {
+  await renderScenario(account())
+  await host(page).evaluate((element) => {
+    const late = document.createElement('c2-form-field')
+    Object.defineProperty(late, 'updateComplete', { value: new Promise(() => {}) })
+    ;(element as Form).form!.append(late)
+    ;(element as Form).setErrors({ plan: 'No seats left.' })
+  })
+  await expect(summary(page).locator('[part="summary-link"]')).toHaveText(['No seats left.'])
+})
+
+test('a message for a second control inside a field shows in the summary', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-form><form>
+    <c2-form-field label="Price"><c2-text-field name="amount"><input slot="suffix" name="currency" aria-label="Currency" /></c2-text-field></c2-form-field>
+  </form></c2-form>`)
+  await host(page).evaluate((element) => (element as Form).setErrors({ currency: 'Not supported.' }))
+  await expect(summary(page).locator('[part="summary-link"]')).toHaveText(['Not supported.'])
+})
+
+test('an errors attribute finds the rows a c2-form-list numbers, and no summary repeats them', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-form errors='{"contacts.0.email": "Taken."}'><form>
+    <c2-form-list name="contacts" min="1"><template><c2-form-field label="Email"><c2-text-field name="email"></c2-text-field></c2-form-field></template></c2-form-list>
+  </form></c2-form>`)
+  await expect(page.getByRole('textbox', { name: 'Email' })).toHaveAccessibleDescription('Error: Taken.')
+  await expect(summary(page)).toHaveCount(0)
+})
+
+for (const wait of [true, false]) {
+  test(`an errors object assigned again after another one shows its message again${wait ? '' : ', also within one update'}`, async ({
+    page,
+    renderScenario,
+  }) => {
+    await renderScenario(account())
+    await fillValid(page)
+    await host(page).evaluate(async (element, wait) => {
+      const form = element as Form
+      const refused = { plan: 'No seats left.' }
+      form.addEventListener('valid-submit', async () => {
+        form.errors = {}
+        if (wait) await form.updateComplete
+        form.errors = refused
+      })
+      form.errors = refused
+      await form.updateComplete
+    }, wait)
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(summary(page).locator('[part="summary-link"]')).toHaveText(['No seats left.'])
+  })
+}
+
+test("a message shows beside a control's own error of the same name when no field wraps it", async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-form error-summary="always"><form><input name="country" aria-label="Country" required /><c2-button type="submit">Save</c2-button></form></c2-form>`,
+  )
+  await page.getByRole('button', { name: 'Save' }).click()
+  const links = summary(page).locator('[part="summary-link"]')
+  await expect(links).toHaveCount(1)
+  await host(page).evaluate((element) => (element as Form).setErrors({ country: 'Not served.' }))
+  await expect(links.last()).toHaveText('Not served.')
+  await page.getByRole('textbox', { name: 'Country' }).fill('France')
+  await expect(links).toHaveText(['Not served.'])
+})
+
+test('a message set together with another native form shows on it, whichever comes first', async ({ page, renderScenario }) => {
+  await renderScenario(account())
+  const links = summary(page).locator('[part="summary-link"]')
+  for (const [first, plan] of [
+    ['form', 'No seats left.'],
+    ['errors', 'Your plan expired.'],
+  ]) {
+    await host(page).evaluate(
+      (element, [first, plan]) => {
+        const swap = () => element.querySelector('form')!.replaceWith(element.querySelector('form')!.cloneNode(true))
+        if (first === 'form') swap()
+        ;(element as Form).errors = { plan }
+        if (first === 'errors') swap()
+      },
+      [first, plan],
+    )
+    await expect(links).toHaveText([plan])
+  }
+})
+
+test('an entry for a field that was disabled leaves when setErrors() gave it another text and the field is fixed', async ({ page, renderScenario }) => {
+  await renderScenario(account())
+  await host(page).evaluate((element) => {
+    const form = element as Form
+    const email = element.querySelector<HTMLElement & { disabled: boolean }>('c2-text-field[name="email"]')!
+    form.addEventListener('invalid-submit', () => {
+      form.setErrors({ email: 'Already registered.' })
+      email.disabled = false
+    })
+    form.addEventListener('valid-submit', (event) => {
+      email.disabled = true
+      event.detail.waitUntil(Promise.reject({ email: 'Taken.' }))
+    })
+  })
+  await fillValid(page)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(summary(page).locator('[part="summary-link"]')).toHaveText(['Already registered.'])
+  await page.getByRole('textbox', { name: 'Email' }).fill('grace@example.com')
+  await expect(summary(page)).toHaveCount(0)
+})
+
+test('a message for no field stays in the summary while a field is added, after a cancelled reset and a failed submit', async ({ page, renderScenario }) => {
+  await renderScenario(account())
+  const links = summary(page).locator('[part="summary-link"]')
+  await host(page).evaluate(async (element) => {
+    const form = element as Form
+    form.setErrors({ company: 'Not known.' })
+    await form.updateComplete
+    form.form!.insertAdjacentHTML('beforeend', '<c2-form-field label="Company"><c2-text-field name="company"></c2-text-field></c2-form-field>')
+  })
+  await page.getByRole('textbox', { name: 'Handle' }).fill('grace')
+  await expect(links).toHaveText(['Not known.'])
+  await host(page).evaluate(async (element) => {
+    const form = element as Form
+    form.form!.addEventListener('reset', (event) => event.preventDefault())
+    form.reset()
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  })
+  await expect(links).toHaveText(['Not known.'])
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(links).toHaveCount(4)
+  await expect(links.last()).toHaveText('Not known.')
+  await host(page).evaluate((element) => (element as Form).setErrors({ plan: 'No seats left.' }))
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(links).toHaveCount(4)
+  await expect(links.last()).toHaveText('No seats left.')
+})
+
+test('a field error does not turn into a message for no field when its field goes', async ({ page, renderScenario }) => {
+  await renderScenario(account())
+  await host(page).evaluate((element) => (element as Form).setErrors({ email: 'Taken.' }))
+  const email = page.getByRole('textbox', { name: 'Email' })
+  await expect(email).toHaveAccessibleDescription('Error: Taken.')
+  await email.fill('grace@example.com')
+  await host(page).evaluate(async (element) => {
+    const next = document.createElement('form')
+    next.innerHTML = '<c2-form-field label="Code"><c2-text-field name="code"></c2-text-field></c2-form-field>'
+    element.querySelector('form')!.replaceWith(next)
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  })
+  await expect(page.getByRole('textbox', { name: 'Code' })).toBeVisible()
+  await expect(summary(page)).toHaveCount(0)
+})
+
+test('errors set just before a submit leave with it, and the same object set again during a reset or a validator shows', async ({ page, renderScenario }) => {
+  await renderScenario(account())
+  await fillValid(page)
+  const links = summary(page).locator('[part="summary-link"]')
+  const settle = () => page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)))
+  await host(page).evaluate((element) => {
+    const form = element as Form
+    form.setErrors({ plan: 'No seats left.' })
+    form.submit()
+  })
+  await settle()
+  await expect(summary(page)).toHaveCount(0)
+  await host(page).evaluate(async (element) => {
+    const form = element as Form
+    const refused = { plan: 'Refused.' }
+    form.errors = refused
+    await form.updateComplete
+    form.validator = async () => {
+      form.errors = {}
+      await form.updateComplete
+      form.errors = refused
+      return {}
+    }
+    form.submit()
+  })
+  await settle()
+  await expect(links).toHaveText(['Refused.'])
+  await host(page).evaluate((element) => {
+    const form = element as Form
+    const refused = form.errors
+    form.reset()
+    form.errors = {}
+    form.errors = refused
+  })
+  await settle()
+  await expect(links).toHaveText(['Refused.'])
+})
+
+test('a message shown on one native form is not shown on the one that replaces it', async ({ page, renderScenario }) => {
+  await renderScenario(account())
+  await host(page).evaluate((element) => (element as Form).setErrors({ plan: 'No seats left.' }))
+  await expect(summary(page)).toHaveCount(1)
+  await host(page).evaluate(async (element) => {
+    const old = element.querySelector('form')!
+    old.replaceWith(old.cloneNode(true))
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  })
+  await expect(summary(page)).toHaveCount(0)
+})
+
+test('a message waits for a list added later to draw its rows, then shows', async ({ page, renderScenario }) => {
+  await renderScenario(account())
+  await host(page).evaluate((element) => {
+    const form = element as Form
+    const list = document.createElement('c2-form-list')
+    form.form!.append(list)
+    form.setErrors({ plan: 'No seats left.' })
+  })
+  await expect(summary(page).locator('[part="summary-link"]')).toHaveText(['No seats left.'])
+})
+
+test('a message set while an async validator decides stays when the submit goes through', async ({ page, renderScenario }) => {
+  await renderScenario(account())
+  await record(page, 'valid-submit')
+  await host(page).evaluate((element) => {
+    const form = element as Form
+    form.validator = async () => {
+      form.setErrors({ plan: 'No seats left.' })
+      await form.updateComplete
+      return {}
+    }
+  })
+  await fillValid(page)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect.poll(async () => JSON.parse((await host(page).getAttribute('data-events')) ?? '[]').length).toBe(1)
+  await expect(summary(page).locator('[part="summary-link"]')).toHaveText(['No seats left.'])
+})
+
 test('server errors from the errors attribute show on fields and in the summary', async ({ page, renderScenario }) => {
   await renderScenario(account(`errors='{"handle": "That handle is taken.", "plan": "Your plan expired."}'`))
   const handle = page.getByRole('textbox', { name: 'Handle' })

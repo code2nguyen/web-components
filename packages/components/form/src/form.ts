@@ -88,10 +88,11 @@ const SUBMITTERS = 'button:not([type]), button[type="submit"], input[type="submi
  * `waitUntil` keeps the form busy while the app saves.
  *
  * Server errors (`errors`, `setErrors`, or a rejected `waitUntil`) show on the field whose control has that `name`
- * and clear when the user edits it. A message from `validator` or a rejected `waitUntil` whose name no field has
- * (`{ plan: 'No seats left' }`) shows in the summary until the next attempt, and so does one from the server for a disabled
- * control (`validator` cannot fail a disabled control). One in `errors` shows with the next attempt that fails; with a
- * `validator`, or in `validate()`, it fails the attempt itself. `necessity` and `validate-on` are the defaults of every `c2-form-field` inside.
+ * and clear when the user edits it. One whose name no field has (`{ plan: 'No seats left' }`) shows in the summary:
+ * from `errors` or `setErrors`, at once and until a submit passes its checks or the form is reset, and it stops no
+ * submit; from `validator` (which stops the submit) or a rejected `waitUntil`, until the next attempt.
+ * For a field whose control is disabled, only a rejected `waitUntil` shows its message, in the summary. `necessity`
+ * and `validate-on` are the defaults of every `c2-form-field` inside.
  *
  * The form is laid out as a grid of its children: `--c2-form--columns: repeat(auto-fill, minmax(220px, 1fr))` gives
  * several columns, and `--c2-form-field--grid-column: 1 / -1` on a field spans them all. Put the buttons in a row
@@ -150,12 +151,13 @@ export class Form extends LitElement {
   @property({ type: String }) necessity: FormNecessity = 'required'
 
   /**
-   * `auto`: a summary above the form for two or more errors, or for a message whose name no field has; focus on the
-   * control for any other single error. `always`: a summary for one too. `none`: never, so show `invalid-submit` errors yourself.
+   * `auto`: a summary above the form for two or more errors, or for a message whose name no field has (at once for
+   * one in `errors`); focus on the control for any other single error. `always`: a summary for one too. `none`: never,
+   * so show the errors of `invalid-submit`, and those you set in `errors` that no field has, yourself.
    */
   @property({ attribute: 'error-summary' }) errorSummary: FormErrorSummary = 'auto'
 
-  /** Server errors keyed by control `name`, e.g. `{"email": "Already registered"}`. Each one clears when its control is edited. */
+  /** Server errors keyed by control `name`, e.g. `{"email": "Already registered"}`. Each one clears when its control is edited; one whose name no field has shows in the summary. A new object, even an equal one, shows its messages again. */
   @property({ converter: jsonPropertyConverter }) errors: FormErrors = {}
 
   /** Asks before the page unloads while the form has unsaved changes. */
@@ -185,6 +187,14 @@ export class Form extends LitElement {
   private resetEvent?: Event
   /** The errors that came from the `errors` property, and leave the summary with it. */
   private propertyErrors = new WeakSet<FormFieldError>()
+  /** Counts the assignments of `errors`: the same object assigned again is news. */
+  private errorsVersion = 0
+  /** The version whose messages for no field a submit or a reset has answered. */
+  private answeredVersion = -1
+  /** The version last shown: it is not about a form that comes later. */
+  private shownVersion = -1
+  /** The names of that version a field has taken: they are no messages for no field once it is gone. */
+  private taken = { version: 0, names: new Set<string>() }
   /** The last form slotted; moving this element takes the same one off and on. */
   private knownForm: HTMLFormElement | null = null
   private dirtyTimer: ReturnType<typeof setTimeout> | undefined
@@ -227,29 +237,30 @@ export class Form extends LitElement {
     this.formElement?.reset()
   }
 
-  /** Shows errors keyed by control `name` on their fields, as if the server had returned them. `{}` clears them. */
+  /** Shows errors keyed by control `name` on their fields, or in the summary when no field has the name, as if the server had returned them. `{}` clears them. */
   setErrors(errors: FormErrors): void {
     this.errors = { ...errors }
     this.replaceInSummary(this.errors, (error) => !error.control)
   }
 
-  /** Runs every check without submitting and shows the result, in the summary for a message whose name no field has (with `error-summary="none"`, read `invalidFields`). Resolves to true when the form is valid. */
+  /** Runs every check without submitting and shows the result, in the summary for a message whose name no field has (with `error-summary="none"`, read `invalidFields`). Resolves to true when the form is valid; a message in `errors` for no field does not make it invalid, and is not in `invalidFields` then. */
   async validate(): Promise<boolean> {
     const attempt = ++this.attempt
     this.resetEvent = undefined
-    const errors = this.collectErrors()
-    if (errors.length === 0 && this.validator && this.formElement) {
+    let errors = this.collectErrors()
+    if (!this.blocks(errors) && this.validator && this.formElement) {
       const extra = (await this.validator(this.values, this.formElement)) ?? {}
       const reset = this.resetEvent as Event | undefined
       if (attempt !== this.attempt || (reset && !reset.defaultPrevented)) return !Object.values(extra).some(Boolean)
       this.applyServerErrors(extra, false)
-      errors.push(...this.collectErrors(this.withoutDisabled(extra)))
+      errors = this.collectErrors(this.withoutDisabled(extra))
     }
-    this.invalidFieldList = errors
+    const valid = !this.blocks(errors)
+    this.invalidFieldList = valid ? [] : errors
     const unplaced = this.errorSummary === 'none' ? [] : errors.filter((error) => !error.control)
     this.summary = [...this.summary.filter((error) => error.control), ...unplaced]
     this.syncStates()
-    return errors.length === 0
+    return valid
   }
 
   /** Takes the current values as the new pristine state, e.g. after a save the app did itself. */
@@ -272,14 +283,22 @@ export class Form extends LitElement {
     this.attachForm(null)
   }
 
+  /** @internal */
+  override requestUpdate(...change: Parameters<LitElement['requestUpdate']>): void {
+    if (change[0] === 'errors' && change[1] !== this.errors) this.errorsVersion++
+    super.requestUpdate(...change)
+  }
+
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
     if (changed.has('errors')) {
       this.applyServerErrors(this.errors ?? {}, true)
       if (this.summary.length > 0) {
-        this.replaceInSummary(this.errors ?? {}, (error) => this.propertyErrors.has(error))
+        this.replaceInSummary(this.errors ?? {}, (error) => this.propertyErrors.has(error) || (!error.control && !!this.errors?.[error.name]))
         this.refreshSummary()
       }
+      // The first ones show when the form is attached, which knows whether its fields are parsed.
+      if (changed.get('errors') || document.readyState !== 'loading') this.showUnplacedErrors()
     }
     if (changed.has('necessity') || changed.has('validateOn')) {
       for (const field of this.fields()) field.requestUpdate?.()
@@ -294,6 +313,7 @@ export class Form extends LitElement {
 
   private attachForm(form: HTMLFormElement | null) {
     if (form === this.formElement) return
+    document.removeEventListener('DOMContentLoaded', this.handleParsed)
     const previous = this.formElement
     if (previous) {
       previous.removeEventListener('invalid', this.handleInvalid, true)
@@ -313,6 +333,7 @@ export class Form extends LitElement {
       this.summary = []
       this.invalidFieldList = []
       this.internals.states.delete('submitted')
+      if (this.shownVersion === this.errorsVersion) this.answeredVersion = this.errorsVersion
     }
     this.knownForm = form
     form.addEventListener('invalid', this.handleInvalid, true)
@@ -329,8 +350,14 @@ export class Form extends LitElement {
       this.wasDirty = false
       this.applyServerErrors(this.errors ?? {}, true)
       this.syncStates()
+      if (document.readyState !== 'loading') this.showUnplacedErrors()
     })
+    // At once too: one control that hydrates late holds back the rest. While the page loads, the fields may not be parsed yet.
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', this.handleParsed, { once: true })
+    else this.showUnplacedErrors()
   }
+
+  private handleParsed = () => this.showUnplacedErrors()
 
   private async settleControls() {
     const form = this.formElement
@@ -411,6 +438,7 @@ export class Form extends LitElement {
   private async runSubmit(submitter: HTMLElement | null): Promise<void> {
     const form = this.formElement
     if (!form) return
+    const version = this.errorsVersion
     this.attempt++
     this.internals.states.add('submitted')
     if (this.validator) {
@@ -428,9 +456,11 @@ export class Form extends LitElement {
       if (!current) return
       this.applyServerErrors(extra, false)
       const errors = this.collectErrors(this.withoutDisabled(extra))
-      if (errors.length > 0) return this.fail(errors)
+      if (this.blocks(errors)) return this.fail(errors)
     }
-    this.summary = []
+    // Errors set while the validator decided are news.
+    this.summary = this.errorsVersion === version ? [] : this.summary.filter((error) => this.propertyErrors.has(error))
+    if (this.errorsVersion === version) this.answeredVersion = version
     this.invalidFieldList = []
     this.syncStates()
     const formData = new FormData(form)
@@ -508,14 +538,73 @@ export class Form extends LitElement {
       const shown = errors.some((error) => (field ? error.control === field.controlElement : error.name === name))
       if (message && !shown) errors.push({ name, message, control: null })
     }
-    // A field that has the name and shows nothing was edited since `errors` was set.
-    for (const [name, message] of Object.entries(this.errors ?? {})) {
-      if (!message || this.fieldFor(name) || errors.some((error) => error.name === name)) continue
+    for (const [name, message] of this.unplacedErrors()) {
+      if (errors.some((error) => !error.control && error.name === name)) continue
       const error = { name, message, control: null }
       this.propertyErrors.add(error)
       errors.push(error)
     }
+    // A message in the summary stays there when a field with its name has come since: that field does not show it.
+    for (const error of this.summary) {
+      const kept =
+        this.propertyErrors.has(error) && !errors.some(({ name, message, control }) => name === error.name && (!control || message === error.message))
+      if (kept) errors.push(error)
+    }
     return errors
+  }
+
+  /** Whether the errors stop an attempt. A message the app set in `errors` for no field does not: the user has nothing to correct. */
+  private blocks(errors: FormFieldError[]): boolean {
+    return errors.some((error) => !this.propertyErrors.has(error))
+  }
+
+  /** The messages of `errors` whose name no field has, until a submit or a reset answers them. */
+  private unplacedErrors(): [string, string][] {
+    if (this.errorsVersion === this.answeredVersion) return []
+    const taken = this.taken.version === this.errorsVersion ? this.taken.names : undefined
+    return Object.entries(this.errors ?? {}).filter((entry): entry is [string, string] => !!entry[1] && !taken?.has(entry[0]) && !this.fieldFor(entry[0]))
+  }
+
+  /** Whether a field may still turn out to have the name: one without its control yet, or a list that has yet to draw its rows. */
+  private awaitsField(name: string): boolean {
+    const named = (element: Element) => (element as HTMLElement & { name?: string }).name || element.getAttribute('name')
+    return (
+      this.fields().some((field) => !field.controlElement && [...field.querySelectorAll('*')].some((element) => named(element) === name)) ||
+      [...(this.formElement?.querySelectorAll('c2-form-list') ?? [])].some(
+        (list) => !(list as Partial<LitElement>).hasUpdated && (!named(list) || name.startsWith(`${named(list)}.`)),
+      )
+    )
+  }
+
+  private pendingLists(): Partial<LitElement>[] {
+    return [...(this.formElement?.querySelectorAll('c2-form-list') ?? [])].map((list) => list as Partial<LitElement>).filter((list) => !list.hasUpdated)
+  }
+
+  /** Shows those messages at once, without taking the focus: the user did nothing. One that awaits its field shows once the form's lists have drawn their rows, or with a failed attempt. */
+  private showUnplacedErrors(retry = true) {
+    // A form without a parent has been replaced: the one that comes shows them.
+    if (!this.formElement?.parentNode || this.errorSummary === 'none') return
+    this.shownVersion = this.errorsVersion
+    const added: FormFieldError[] = []
+    let waiting = false
+    for (const [name, message] of this.unplacedErrors()) {
+      if (this.summary.some((error) => !error.control && error.name === name)) continue
+      if (this.awaitsField(name)) {
+        waiting = true
+        continue
+      }
+      const error = { name, message, control: null }
+      this.propertyErrors.add(error)
+      added.push(error)
+    }
+    if (added.length > 0) this.summary = [...this.summary, ...added]
+    const lists = this.pendingLists()
+    if (!waiting || !retry || lists.length === 0) return
+    // Once: a list taken out of the page before it loads never draws.
+    void customElements
+      .whenDefined('c2-form-list')
+      .then(() => Promise.all(lists.map((list) => list.updateComplete)))
+      .then(() => this.showUnplacedErrors(false))
   }
 
   private async fail(errors: FormFieldError[]) {
@@ -568,7 +657,12 @@ export class Form extends LitElement {
     }
     for (const [name, message] of Object.entries(errors)) {
       if (!message) continue
-      this.fieldFor(name)?.setServerError(message)
+      const field = this.fieldFor(name)
+      field?.setServerError(message)
+      if (field && replace) {
+        if (this.taken.version !== this.errorsVersion) this.taken = { version: this.errorsVersion, names: new Set() }
+        this.taken.names.add(name)
+      }
       this.serverErrorNames.add(name)
     }
   }
@@ -577,6 +671,8 @@ export class Form extends LitElement {
     const validation = this.pendingValidation
     if (validation) validation.reset = event
     this.resetEvent = event
+    const version = this.errorsVersion
+    const kept = this.summary.filter((error) => this.propertyErrors.has(error))
     this.summary = []
     this.invalidFieldList = []
     this.serverErrorNames.clear()
@@ -585,22 +681,36 @@ export class Form extends LitElement {
     setTimeout(() => {
       // A listener may have cancelled the reset; the submit being validated then still stands.
       if (!event.defaultPrevented && this.validation === validation) this.validation = undefined
+      if (event.defaultPrevented) {
+        if (this.errorsVersion === version && this.summary.length === 0) this.summary = kept
+        this.showUnplacedErrors()
+      }
+      // Errors set since the reset are news.
+      else if (this.errorsVersion === version) {
+        this.answeredVersion = version
+        if (this.summary.some((error) => this.propertyErrors.has(error))) this.summary = this.summary.filter((error) => !this.propertyErrors.has(error))
+      }
       this.syncStates()
       this.checkDirty()
     })
   }
 
-  private scheduleDirtyCheck = () => {
-    if (this.summary.length > 0) this.refreshSummary()
+  private scheduleDirtyCheck = (event: Event) => {
+    if (this.summary.length > 0) this.refreshSummary(event.target)
     clearTimeout(this.dirtyTimer)
     // Controls publish their form value in their own update: read it once that has run.
     this.dirtyTimer = setTimeout(() => this.checkDirty())
   }
 
-  /** While the summary shows, entries leave it as their fields are fixed. A message for no field stays until the next attempt. */
-  private refreshSummary() {
+  /** While the summary shows, entries leave it as their fields are fixed. A message for no field stays: see `unplacedErrors()` for those in `errors`; the others, until the next attempt. */
+  private refreshSummary(edited?: EventTarget | null) {
     setTimeout(() => {
       const remaining = this.summary.filter((error) => {
+        if (this.propertyErrors.has(error)) {
+          // It stays until a submit, a reset or other `errors`, unless a field has the name by now and this edit fixed it.
+          const late = this.fieldFor(error.name)
+          return !late || late.controlElement !== edited || late.errorMessage !== ''
+        }
         const field = (error.control ? error.control.closest('c2-form-field') : this.fieldFor(error.name)) as FieldLike | null | undefined
         // No field has the name, or it was disabled when the server answered and still is.
         if (!error.control && (!field || field.controlElement?.matches(':disabled'))) return true
