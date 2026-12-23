@@ -921,6 +921,15 @@ export class Table extends LitElement {
   #columnOrder?: { state: TableColumnState[]; kind: 'declared' | 'placed'; reported?: string }
   #reanchorFilter = false
   #dragColumn?: string
+  /**
+   * Counts the updates that draw what `renderCell` and `renderHeader` make. A press focuses its cell before the button
+   * is released, and a renderer that makes a DOM node would put a new one in the place of the pressed one: the browser
+   * then sends no click. So an update that only moves the focus is not counted, and leaves that content as it is.
+   */
+  #redraws = 0
+  /** Until an update completes: when a renderer throws, the redraw is still to be done, whatever the next update is for. */
+  #redrawing = false
+  #focusMoved = false
   @state() protected focusedCell: { row: number; column: number } = { row: HEADER_ROW, column: 0 }
   private readonly slotPresence = new SlotPresenceController(this, ['toolbar', 'footer'])
   protected readonly msg = new LocalizeController(this, tableMessages)
@@ -2272,6 +2281,8 @@ export class Table extends LitElement {
 
   override requestUpdate(...args: Parameters<LitElement['requestUpdate']>) {
     if (args[0] === 'rows' && this.hasUpdated && this.animateUpdates && !this.#animation) this.#awaitAnimation = true
+    // The application asks for a redraw. A property is named; and Lit calls this before the private fields exist.
+    if (args[0] === undefined && this.hasUpdated) this.#focusMoved = false
     super.requestUpdate(...args)
   }
 
@@ -2286,6 +2297,9 @@ export class Table extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues) {
+    this.#redrawing ||= !this.#focusMoved || changed.size > 1
+    if (this.#redrawing) this.#redraws++
+    this.#focusMoved = false
     const transaction = this.#transaction
     this.#transaction = undefined
     if (this.#transactionIndex?.rows !== this.rows || changed.has('rowKey') || changed.has('getRowKey')) this.#transactionIndex = undefined
@@ -2510,6 +2524,7 @@ export class Table extends LitElement {
   }
 
   protected override updated(changed: PropertyValues) {
+    this.#redrawing = false
     if (!this.error) this.#requestError = ''
     super.updated(changed)
     if (this.#reanchorFilter) {
@@ -2953,7 +2968,8 @@ export class Table extends LitElement {
     const sortIndex = this.sortModel.findIndex((entry) => sortMatches(column, entry))
     const sort = sortIndex >= 0 ? this.sortModel[sortIndex] : undefined
     const resizable = column.resizable ?? this.resizable
-    const label = column.renderHeader ? column.renderHeader({ column }) : (column.header ?? humanize(column.field || columnKey(column)))
+    const drawHeader = column.renderHeader && this.#drawOnce(() => column.renderHeader!({ column }))
+    const label = drawHeader ? guard([this.#redraws], drawHeader) : (column.header ?? humanize(column.field || columnKey(column)))
 
     return html`
       <div
@@ -3153,9 +3169,10 @@ export class Table extends LitElement {
       : row && (column.running || column.countValue !== undefined || !column.field)
         ? this.cellValue(this.#sourceRowAt(rowIndex) ?? row, column)
         : row && this.columnValue(row, column)
+    const draw = row && column.renderCell ? this.#drawOnce(() => column.renderCell!({ value, row, rowIndex, column })) : undefined
     const rendered = row
-      ? column.renderCell
-        ? column.renderCell({ value, row, rowIndex, column })
+      ? draw
+        ? guard([this.#redraws], draw)
         : value instanceof Map
           ? // A tree parent's `tally` rollup: each value with its count, as the summary row draws it.
             this.formatAggregate(column, value, false)
@@ -3188,6 +3205,10 @@ export class Table extends LitElement {
             : rendered
         : html`<span class="skeleton" part="skeleton"></span>`
 
+    // A string, not `classMap`: the binding goes from a guarded to a plain value, and `classMap` changes behind its back.
+    const contentClass = (output: unknown) =>
+      `cell-content${indent > 0 ? ' cell-content--indented' : ''}${typeof Node !== 'undefined' && output instanceof Node ? ' cell-content--node' : ''}`
+
     // A cell and its content each carry a part named after the column, so one column can be styled from outside —
     // the cell for its box, the content for the text itself, which is what a pill or a chip needs.
     const fieldPart = columnKey(column).replace(/[^\w-]/g, '-')
@@ -3218,13 +3239,25 @@ export class Table extends LitElement {
       >
         ${own && level.toggle ? level.toggle() : nothing} ${detail && row ? this.#renderDetailToggle(row, rowIndex, line, columnIndex) : nothing}
         <span
-          class=${classMap({ 'cell-content': true, 'cell-content--indented': indent > 0, 'cell-content--node': typeof Node !== 'undefined' && content instanceof Node })}
+          class=${draw && content === rendered ? guard([this.#redraws], () => contentClass(draw())) : contentClass(content)}
           part="cell-content cell-content-${fieldPart}"
           style=${styleMap(indent > 0 ? { '--_group-level': String(indent) } : {})}
           >${content}</span
         >${state?.error ? html`<span class="cell-error">${state.error}</span>` : nothing}
       </div>
     `
+  }
+
+  /**
+   * What a renderer makes, for the `guard`s that show it. It is made now, before anything of the page changes: an
+   * application's error in the middle of Lit's work would leave the rows half replaced. Only an update that moves the
+   * focus waits, for a cell that has nothing yet.
+   */
+  #drawOnce(render: () => unknown): () => unknown {
+    let made: { output: unknown } | undefined
+    const draw = () => (made ??= { output: render() }).output
+    if (this.#redrawing) draw()
+    return draw
   }
 
   /**
@@ -5119,7 +5152,11 @@ export class Table extends LitElement {
       return
     const row = cell.classList.contains('cell--header') ? HEADER_ROW : Number(cell.parentElement?.dataset.line)
     const column = Number(cell.getAttribute('aria-colindex')) - 1
-    if (row >= HEADER_ROW && column >= 0 && (this.focusedCell.row !== row || this.focusedCell.column !== column)) this.focusedCell = { row, column }
+    if (row >= HEADER_ROW && column >= 0 && (this.focusedCell.row !== row || this.focusedCell.column !== column)) {
+      // An update already on its way draws the cells anew, and so does a `requestUpdate()` that joins this one.
+      this.#focusMoved = !this.isUpdatePending
+      this.focusedCell = { row, column }
+    }
   }
 
   #handleKeyDown = (event: KeyboardEvent) => {
