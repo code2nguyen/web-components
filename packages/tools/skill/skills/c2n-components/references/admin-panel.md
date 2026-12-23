@@ -1,23 +1,24 @@
 # Recipe: an admin panel
 
-A back-office application: a navigation of sections, lists of records, a page per record, settings. Follow the usual workflow (`SKILL.md`, or `get_workflow_guide` `workflow`); this recipe names the components to look up and how they fit together. Call `get_component` for each one before writing it. The lists inside follow `references/data-tables.md`, the edit pages `references/forms.md`, an overview page `references/dashboard.md` (or `get_workflow_guide` with the topic `data-tables`, `forms` or `dashboard`).
+A back-office application: a navigation of sections, lists of records, a page per record, settings. Follow the usual workflow (`SKILL.md`, or `get_workflow_guide` `workflow`); this recipe names the components to look up and how they fit together. Call `get_component` for each one before writing it. The lists inside follow `references/data-tables.md`, their API and file imports `references/connect-data.md`, the edit pages `references/forms.md`, an overview page `references/dashboard.md` (or `get_workflow_guide` with the topic `data-tables`, `connect-data`, `forms` or `dashboard`).
 
 ## Components
 
-| Need                              | Component                                                                                                                       |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| The frame                         | `c2-app-shell`: banner, header, navigation, main, an aside and a footer, each in its own landmark, a skip link built in         |
-| The header                        | `c2-header` in the shell's `header` slot, with a `c2-app-shell-toggle` for the navigation drawer                                |
-| The navigation                    | a `c2-list` of `c2-list-item` links in the shell's `navigation` slot; `c2-side-nav` outside a shell                             |
-| Search and commands               | `c2-command` in a `c2-modal` for a ⌘K palette, `c2-shortcut` for the keys, `c2-shortcut-sheet` to list them                     |
-| The top of each page              | `c2-page-header`: breadcrumb, title with status badges, metadata, page actions that fold into a menu, tabs                      |
-| Sub-pages of a record             | `c2-tab-nav` when each tab is a route, `c2-tabs` for panels on one page                                                         |
-| A record's fields                 | `c2-description-list` to read, `c2-form` to edit, `c2-inline-edit` for one field in place                                       |
-| A list beside the record it opens | `c2-master-detail`, or a `c2-sheet` over the list                                                                               |
-| History of a record               | `c2-timeline`, `c2-comment-thread`                                                                                              |
-| Confirmations and outcomes        | `c2-confirm-dialog` before a destructive action, `c2-toast` (one `c2-toast-region` per app) after one, `c2-banner` for a notice |
-| Empty, loading and error pages    | `c2-status-panel`, `c2-skeleton`, `c2-loading-overlay`, `c2-navigation-progress` between routes                                 |
-| The user and their workspace      | `c2-avatar` and a `c2-menu` in the header's actions, `c2-theme-select` for light and dark                                       |
+| Need                              | Component                                                                                                                                 |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| The frame                         | `c2-app-shell`: banner, header, navigation, main, an aside and a footer, each in its own landmark, a skip link built in                   |
+| The header                        | `c2-header` in the shell's `header` slot, with a `c2-app-shell-toggle` for the navigation drawer                                          |
+| The navigation                    | a `c2-list` of `c2-list-item` links in the shell's `navigation` slot; `c2-side-nav` outside a shell                                       |
+| Search and commands               | `c2-command` in a `c2-modal` for a ⌘K palette, `c2-shortcut` for the keys, `c2-shortcut-sheet` to list them                               |
+| The top of each page              | `c2-page-header`: breadcrumb, title with status badges, metadata, page actions that fold into a menu, tabs                                |
+| Sub-pages of a record             | `c2-tab-nav` when each tab is a route, `c2-tabs` for panels on one page                                                                   |
+| A record's fields                 | `c2-description-list` to read, `c2-form` to edit, `c2-inline-edit` for one field in place                                                 |
+| A list beside the record it opens | `c2-master-detail`, or a `c2-sheet` over the list                                                                                         |
+| History of a record               | `c2-timeline`, `c2-comment-thread`                                                                                                        |
+| Confirmations and outcomes        | `c2-confirm-dialog` before a destructive action, `c2-toast` (one `c2-toast-region` per app) after one, `c2-banner` for a notice           |
+| Empty, loading and error pages    | `c2-status-panel`, `c2-skeleton`, `c2-loading-overlay`, `c2-navigation-progress` between routes                                           |
+| Sign-in, passkeys and sessions    | the `login` and `account-security` blocks: `get_pattern` with the ID and the project's framework, connected to the app's own auth service |
+| The user and their workspace      | `c2-avatar` and a `c2-menu` in the header's actions, `c2-theme-select` for light and dark                                                 |
 
 ## Build it
 

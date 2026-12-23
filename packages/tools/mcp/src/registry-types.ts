@@ -53,6 +53,7 @@ export type GuideTopic =
   | 'dashboard'
   | 'forms'
   | 'data-tables'
+  | 'connect-data'
   | 'admin-panel'
 
 export interface ComponentEntry {

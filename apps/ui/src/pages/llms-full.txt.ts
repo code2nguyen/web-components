@@ -9,6 +9,7 @@ import reporting from '../../../../packages/tools/skill/skills/c2n-components/re
 import dashboard from '../../../../packages/tools/skill/skills/c2n-components/references/dashboard.md?raw'
 import forms from '../../../../packages/tools/skill/skills/c2n-components/references/forms.md?raw'
 import dataTables from '../../../../packages/tools/skill/skills/c2n-components/references/data-tables.md?raw'
+import connectData from '../../../../packages/tools/skill/skills/c2n-components/references/connect-data.md?raw'
 import adminPanel from '../../../../packages/tools/skill/skills/c2n-components/references/admin-panel.md?raw'
 import catalog from '../../../../packages/tools/skill/skills/c2n-components/references/component-catalog.md?raw'
 
@@ -31,6 +32,7 @@ const references: Record<string, { title: string; body: string }> = {
   'references/dashboard.md': { title: 'Recipe: a dashboard', body: dashboard },
   'references/forms.md': { title: 'Recipe: forms', body: forms },
   'references/data-tables.md': { title: 'Recipe: data tables', body: dataTables },
+  'references/connect-data.md': { title: 'Recipe: connect data', body: connectData },
   'references/admin-panel.md': { title: 'Recipe: an admin panel', body: adminPanel },
   'references/component-catalog.md': { title: 'Component catalog', body: catalog },
 }

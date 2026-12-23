@@ -1,6 +1,6 @@
 # Application integration: data, auth and usage events
 
-Plan agreed on 2026-12-22. Status: phases 1 and 2 (the file and REST connectors) are built in `packages/data`, phase 3 (the reference app) in `apps/reference/admin-nextjs`, and phase 4 (the `login` and `account-security` blocks, with the Authentication guide) in `apps/ui/src/blocks`, and phase 5 (`trackComponents`, with the Usage events guide) in `packages/core`. Phase 6 is not started.
+Plan agreed on 2026-12-22. Status: phases 1 and 2 (the file and REST connectors) are built in `packages/data`, phase 3 (the reference app) in `apps/reference/admin-nextjs`, phase 4 (the `login` and `account-security` blocks, with the Authentication guide) in `apps/ui/src/blocks`, and phase 5 (`trackComponents`, with the Usage events guide) in `packages/core`. Phase 6 is built: the `connect-data` recipe of the skill and the MCP server.
 
 c2n has the interface of a business application but nothing that connects it to one. The components accept remote data
 (`dataSource`), server errors (`c2-form`) and session state (`SessionTimeout`), and no example app calls a real API.
@@ -195,6 +195,18 @@ const stop = trackComponents({
   which is already published, so no package is added.
 
 Session replay, heatmaps and dashboards are out of scope: existing products do them.
+
+## Coding agents
+
+Measured on 2026-12-23 with new agents that had only the MCP server and the skill, on two tasks: an orders table read
+from an API with its server, and a page that imports a French CSV or Excel file with its server.
+
+- **Before:** the sources named `@c2n/data` but not its options, errors or protocol. Both agents left it unused and
+  wrote about 1,500 lines, with a CSV reader, an Excel reader and a request protocol of their own.
+- **After the `connect-data` recipe:** both used the connectors, about 1,200 lines in all, and their code compiled and
+  worked in a browser on the first run. They also found mistakes in the recipe, now corrected.
+- **Still written by hand:** the server's half of the table query (about 400 lines). The recipe lists what to check and
+  links the reference app's file. A published helper would tie the package to a database library.
 
 ## Done when
 

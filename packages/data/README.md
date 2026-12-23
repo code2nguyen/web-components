@@ -29,19 +29,20 @@ The table then pages, sorts, filters and searches on the server. The [guide](htt
 
 ## What a value becomes
 
-| In the file                                                         | In `rows`                                          |
-| ------------------------------------------------------------------- | -------------------------------------------------- |
-| A column of numbers                                                 | numbers                                            |
-| Codes: `00123`, `+33612`, a number too long to be exact             | text, unchanged                                    |
-| A date in Excel, or `2026-03-15`                                    | `'2026-03-15'`                                     |
-| A date with a time                                                  | `'2026-03-15T09:30:00'`                            |
-| `03/04/2026` in a CSV                                               | text, unless `dateOrder` says `'dmy'` or `'mdy'`   |
-| `1,5` in a CSV                                                      | text, unless `decimal` is `','`                    |
-| `1.234` in a CSV with semicolons, where it may be 1234              | text, unless `decimal` is `'.'`                    |
-| A column of mixed values                                            | text                                               |
-| An Excel cell formatted as a time (`h:mm`) or a duration (`[h]:mm`) | text: `'09:30:00'`, `'36:00:00'`, `'00:01:23.400'` |
-| An empty cell, or an Excel error (`#DIV/0!`, with a warning)        | `null`                                             |
-| A formula                                                           | the result Excel saved, never computed             |
+| In the file                                                         | In `rows`                                            |
+| ------------------------------------------------------------------- | ---------------------------------------------------- |
+| A column of numbers                                                 | numbers                                              |
+| Codes: `00123`, `+33612`, a number too long to be exact             | text, unchanged                                      |
+| A date in Excel, or `2026-03-15`                                    | `'2026-03-15'`                                       |
+| A date with a time                                                  | `'2026-03-15T09:30:00'`                              |
+| `03/04/2026` in a CSV                                               | text, unless `dateOrder` says `'dmy'` or `'mdy'`     |
+| `1,5` in a CSV                                                      | text, unless `decimal` is `','`                      |
+| `1 234,50` in a CSV, with `decimal: ','`                            | `1234.5`. `552 100 554` stays text: it may be a code |
+| `1.234` in a CSV with semicolons, where it may be 1234              | text, unless `decimal` is `'.'`                      |
+| A column of mixed values                                            | text                                                 |
+| An Excel cell formatted as a time (`h:mm`) or a duration (`[h]:mm`) | text: `'09:30:00'`, `'36:00:00'`, `'00:01:23.400'`   |
+| An empty cell, or an Excel error (`#DIV/0!`, with a warning)        | `null`                                               |
+| A formula                                                           | the result Excel saved, never computed               |
 
 `types: { zip: 'text', amount: 'number' }` overrides the type found for a column. The full option list is in the type `ReadDataFileOptions`.
 

@@ -303,12 +303,23 @@ for (const [topic, full] of Object.entries(registry.guides)) {
 assert(registry.guides.frameworks.includes("getByRole('button'"), 'frameworks guide is missing the Playwright button example')
 const reporting = textOf(await client.callTool({ name: 'get_workflow_guide', arguments: { topic: 'reporting' } }))
 assert(reporting.includes('c2n-workaround'), 'reporting guide missing')
+const dataPackage = textOf(await client.callTool({ name: 'get_component', arguments: { tag: '@c2n/data' } }))
+assert(dataPackage.includes('connect-data'), '@c2n/data does not lead to its recipe')
+for (const [query, expected] of [
+  ['import a csv or excel file', true],
+  ['xlsx', true], // no component matches it
+  ['star rating', false],
+] as const) {
+  const found = textOf(await client.callTool({ name: 'search_components', arguments: { query } }))
+  assert(found.includes('connect-data') === expected, `search "${query}" and the connect-data recipe`)
+}
 const design = textOf(await client.callTool({ name: 'get_workflow_guide', arguments: { topic: 'design' } }))
 assert(design.includes('c2-status-panel'), 'design guide missing')
 for (const [topic, tag] of [
   ['dashboard', 'c2-dashboard'],
   ['forms', 'c2-form'],
   ['data-tables', 'c2-table'],
+  ['connect-data', 'c2-import-mapper'],
   ['admin-panel', 'c2-app-shell'],
 ]) {
   const recipe = textOf(await client.callTool({ name: 'get_workflow_guide', arguments: { topic } }))

@@ -56,7 +56,7 @@ Restart the agent after adding its MCP configuration, then ask it to use the c2n
 | `validate_markup`    | Checks markup/CSS you wrote: native controls to replace, unknown tags/attributes/slots/events/variables                                                                                                           |
 | `report_issue`       | Drafts a GitHub issue for a component problem (version, framework, checked repro and how it was run, existing issues) and a pre-filled form link; never submits                                                   |
 | `get_changes`        | What changed after a version, up to another: breaking changes with their migration notes, fixes, features; filtered to the components the app uses (`tags`)                                                       |
-| `get_workflow_guide` | `workflow`, `theming`, `design`, `variant-components`, `frameworks`, `reporting`, `dashboard`, `forms`, `data-tables`, `admin-panel`                                                                              |
+| `get_workflow_guide` | `workflow`, `theming`, `design`, `variant-components`, `frameworks`, `reporting`, `dashboard`, `forms`, `data-tables`, `connect-data`, `admin-panel`                                                              |
 
 ### Machine-readable API contracts
 

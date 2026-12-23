@@ -60,7 +60,7 @@ Each column has a `type`: `text`, `number`, `boolean`, `date` or `datetime`. An 
 
 ```typescript tag=CodeBlock
 await readDataFile(file, {
-  decimal: ',', // 1,5 is a number
+  decimal: ',', // 1,5 and 1 234,50 are numbers
   dateOrder: 'dmy', // 03/04/2026 is 3 April
   types: { 'Order number': 'text' }, // by column, whatever the values look like
 })

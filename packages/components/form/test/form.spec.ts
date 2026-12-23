@@ -326,7 +326,12 @@ test('values changed and submitted again during validation are validated too, wi
   expect(result).toEqual({ asked: ['ada', 'bob'], early: [], sent: [['bob', 'publish']] })
 })
 
-test('the last button pressed during validation is the one that submits, and a failed check does not lose it', async ({ page, renderScenario }) => {
+test('the last button pressed during validation is the one that submits, and a failed check does not lose it', async ({
+  page,
+  renderScenario,
+  expectedErrors,
+}) => {
+  expectedErrors.push('offline')
   await renderScenario(
     '<c2-form><form><input name="user" value="ada" aria-label="User" /><button id="save">Save</button><button id="publish">Publish</button></form></c2-form>',
   )
@@ -334,7 +339,6 @@ test('the last button pressed during validation is the one that submits, and a f
     const element = document.querySelector('c2-form')!
     const checks: { resolve(errors: Record<string, string>): void; reject(reason: Error): void }[] = []
     const sent: unknown[] = []
-    window.addEventListener('unhandledrejection', (event) => event.preventDefault())
     element.addEventListener('valid-submit', (event) => sent.push((event as CustomEvent<{ submitter: HTMLElement | null }>).detail.submitter?.id))
     element.validator = () => new Promise((resolve, reject) => checks.push({ resolve, reject }))
     const settle = () => new Promise((resolve) => setTimeout(resolve))

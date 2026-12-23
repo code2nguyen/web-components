@@ -1122,7 +1122,8 @@ test('moving the focus leaves what renderCell drew: a list read once, and two co
   await expect(row.getByRole('gridcell')).toHaveText(['GraceHopper', 'first Compilers', 'second Compilers'])
 })
 
-test('a renderCell that throws on one set of rows leaves the table able to show the next', async ({ page, renderScenario }) => {
+test('a renderCell that throws on one set of rows leaves the table able to show the next', async ({ page, renderScenario, expectedErrors }) => {
+  expectedErrors.push('no owner')
   await renderScenario(table('selection="none"'))
   const host = page.locator('c2-table')
   const show = (rows: unknown[]) =>
@@ -1136,10 +1137,6 @@ test('a renderCell that throws on one set of rows leaves the table able to show 
       if (row.owner === null) throw new Error('no owner')
       return row.owner?.name
     }
-    // The error is the point of this test: every other one still fails it.
-    addEventListener('unhandledrejection', (event) => {
-      if (event.reason?.message === 'no owner') event.preventDefault()
-    })
   })
   await show([{ id: 1, owner: { name: 'One' } }])
   await expect(page.getByRole('gridcell', { name: 'One' })).toBeVisible()

@@ -44,6 +44,6 @@ Without the MCP server, `references/workflow.md` (§2, "Without the MCP server")
 | `references/reporting.md`          | c2n has a bug, a gap or a papercut, or lacks a feature: the workaround and how to report |
 | `references/component-catalog.md`  | no MCP server: find the likely component                                                 |
 
-Recipes for common screens name the components to look up and how they fit together: `references/dashboard.md` (KPIs, charts, panels over a time range), `references/forms.md` (validation, server errors, unsaved changes, steps), `references/data-tables.md` (sorting, filtering, selection, bulk actions, server data) and `references/admin-panel.md` (app frame, navigation, list and record pages). Read the one that matches the screen before step 2.
+Recipes for common screens name the components to look up and how they fit together: `references/dashboard.md` (KPIs, charts, panels over a time range), `references/forms.md` (validation, server errors, unsaved changes, steps), `references/data-tables.md` (sorting, filtering, selection, bulk actions), `references/connect-data.md` (rows from an HTTP API, CSV and Excel files, imports, server validation) and `references/admin-panel.md` (app frame, navigation, list and record pages). Read the one that matches the screen before step 2.
 
 To upgrade the app's c2n packages, use the `c2n-upgrade` skill.

@@ -71,7 +71,7 @@ export interface RestTableSourceOptions extends RestSourceOptions {
   parse?: (body: unknown, response: Response) => { rows: Record<string, unknown>[]; total?: number }
   /** Where the values of a column are listed for its filter. Without it, only columns with `options` offer a list. */
   filterValuesUrl?: string
-  /** Where every matching row is read for an export. Without it, the table only exports what it has loaded. Always a `POST`. */
+  /** Where every matching row is read for an export. Without it, an export fails unless all the rows it needs are loaded. Always a `POST`. */
   exportUrl?: string
 }
 
