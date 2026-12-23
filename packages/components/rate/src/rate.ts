@@ -226,7 +226,8 @@ export class Rate extends LitElement {
     this.internals.setFormValue(this.effectiveDisabled ? null : serialized, serialized)
     const missing = this.required && this.value === 0
     const flags = this.customValidityMessage ? { customError: true } : missing ? { valueMissing: true } : {}
-    const message = this.customValidityMessage || (missing ? 'Please choose a rating.' : '')
+    // An empty translation falls back to English: `setValidity` throws on a flag without a message.
+    const message = this.customValidityMessage || (missing ? this.msg.t('valueMissing') || rateMessages.en.valueMissing : '')
     this.internals.setValidity(flags, message, this.renderRoot.querySelector('.rate') as HTMLElement | undefined)
   }
 

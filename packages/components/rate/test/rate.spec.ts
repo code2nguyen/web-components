@@ -7,6 +7,25 @@ test('its default name follows the language of the page', async ({ page, scenari
   await expect(page.locator('c2-rate [aria-label="Note"]')).toBeAttached()
 })
 
+test('the required message follows the nearest lang', async ({ page, scenario }) => {
+  await scenario('lang')
+  const host = page.locator('c2-rate')
+  await host.evaluate((element: Rate) => Object.assign(element, { required: true, value: 0 }))
+  await expect(host).toHaveJSProperty('validationMessage', 'Veuillez choisir une note.')
+  await page.locator('div[lang]').evaluate((element) => element.setAttribute('lang', 'en'))
+  await expect(host).toHaveJSProperty('validationMessage', 'Please choose a rating.')
+  await host.evaluate((element: Rate) => element.setCustomValidity('Not available'))
+  await expect(host).toHaveJSProperty('validationMessage', 'Not available')
+})
+
+test('an empty translation of the required message shows the English one', async ({ page, scenario }) => {
+  await scenario('lang')
+  const host = page.locator('c2-rate')
+  await page.locator('div[lang]').evaluate((element) => element.setAttribute('lang', 'de'))
+  await host.evaluate((element: Rate) => Object.assign(element, { required: true, value: 0 }))
+  await expect(host).toHaveJSProperty('validationMessage', 'Please choose a rating.')
+})
+
 test('selects a whole-star rating with the pointer', async ({ page, scenario }) => {
   await scenario()
   const host = page.locator('c2-rate')
