@@ -1,0 +1,118 @@
+.account-security {
+  --account-ink: var(--c2-theme--color-on-surface, light-dark(#10203a, #f8fafc));
+  --account-muted: light-dark(#53627a, #bbc5d8);
+  --account-line: light-dark(#dde3ec, #333e52);
+  container: account / inline-size;
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  max-width: 640px;
+  margin: auto;
+  color: var(--account-ink);
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+}
+.account-security section {
+  overflow: clip;
+  border: 1px solid var(--account-line);
+  border-radius: 14px;
+  background: var(--c2-theme--color-surface, light-dark(#fff, #151d2b));
+}
+.account-security [hidden] {
+  display: none;
+}
+.account-security header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 18px 20px;
+}
+.account-security header > div {
+  flex: 1 1 240px;
+}
+.account-security h3 {
+  margin: 0;
+  font:
+    620 16px/1.4 system-ui,
+    sans-serif;
+  letter-spacing: -0.015em;
+  outline: none;
+}
+.account-security p {
+  margin: 0;
+  color: var(--account-muted);
+}
+.account-security ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.account-security li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 40px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--account-line);
+}
+.account-security li > div {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.account-security strong {
+  font-weight: 570;
+}
+.account-security small {
+  color: var(--account-muted);
+  font-size: 13px;
+}
+.account-security li[data-kind]::before {
+  content: '';
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: var(--account-muted);
+  mask: url(computer.svg) center / contain no-repeat;
+}
+.account-security li[data-kind='passkey']::before {
+  mask-image: url(passkey.svg);
+}
+.account-security li[data-kind='phone']::before {
+  mask-image: url(phone.svg);
+}
+.account-security .account-empty {
+  padding: 16px 20px;
+  border-top: 1px solid var(--account-line);
+  color: var(--account-muted);
+}
+.account-security [data-account-status]:not(:empty) {
+  padding: 11px 14px;
+  border-radius: 9px;
+  color: var(--account-ink);
+  background: light-dark(#eaf6f3, #17342f);
+  overflow-wrap: anywhere;
+}
+.account-security [data-account-status].error {
+  color: light-dark(#a32332, #ffb1b8);
+  background: light-dark(#fff0f2, #3a1c24);
+}
+/* The empty live region takes no space. */
+.account-security [data-account-status]:empty {
+  position: absolute;
+}
+.account-security c2-button {
+  --c2-button__container--height: 36px;
+  --c2-button__container--border-radius: 9px;
+  --c2-button__container--font-size: 13px;
+  --c2-button__container--font-weight: 570;
+  --c2-button__container--color: var(--account-ink);
+  --c2-button__container--background-color: transparent;
+  --c2-button__container--border: 1px solid light-dark(#cbd4e1, #48536a);
+  --c2-button__container__hover--background-color: color-mix(in srgb, var(--account-ink) 5%, transparent);
+  --c2-button__container__active--background-color: color-mix(in srgb, var(--account-ink) 9%, transparent);
+  flex: none;
+}

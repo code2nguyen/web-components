@@ -1,0 +1,41 @@
+<div class="login-wordmark">Wayline</div>
+<c2-status-panel status="success" hidden>
+  <span slot="title" tabindex="-1"></span>
+  <c2-button slot="actions" data-login-again>Log in</c2-button>
+</c2-status-panel>
+<h2></h2>
+<p class="login-intro"></p>
+<p data-login-status="" role="status"></p>
+<c2-form necessity="none" error-summary="none">
+  <form method="post">
+    <c2-form-field label="Work email" data-views="password code reset">
+      <c2-text-field name="email" type="email" autocomplete="username" required placeholder="alex@northwind.com"></c2-text-field>
+      <span slot="error" data-match="valueMissing">Enter the email you signed up with.</span>
+      <span slot="error">Use a complete email address, like alex@northwind.com.</span>
+    </c2-form-field>
+    <c2-form-field label="Password" data-views="password">
+      <c2-link-button slot="label-action" data-login-forgot>Forgot your password?</c2-link-button>
+      <c2-password-field name="password" autocomplete="current-password" required></c2-password-field>
+      <span slot="error">Enter your password.</span>
+    </c2-form-field>
+    <c2-form-field label="6-digit code" data-views="verify">
+      <c2-otp-input name="code" length="6" required></c2-otp-input>
+      <span slot="error">Enter the 6 digits from your email.</span>
+    </c2-form-field>
+    <c2-form-field label="New password" data-views="new-password">
+      <c2-password-field
+        name="password"
+        autocomplete="new-password"
+        required
+        minlength="12"
+        requirements="length"
+        requirements-message="Make your password at least 12 characters long."
+      ></c2-password-field>
+      <span slot="error" data-match="valueMissing">Choose a new password.</span>
+      <span slot="error">Make your password at least 12 characters long.</span>
+    </c2-form-field>
+    <c2-button type="submit">Log in</c2-button>
+  </form>
+</c2-form>
+<div class="login-actions"></div>
+<p class="login-signup">New to Wayline? <c2-link-button href="/signup">Create an account</c2-link-button></p>

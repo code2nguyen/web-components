@@ -82,6 +82,7 @@ async function build(target, folder, block) {
     filenames.add(filename)
     write((target === 'html' ? '' : 'src/') + filename, source)
   }
+  const auth = block === 'login' || block === 'account-security'
   const useHost = block === 'agent-workspace' && controlled
   const hostImport = "import { initialHostState, createHostAction } from './agent-host'\n"
   const reactHost = `import {useState} from 'react'
@@ -95,9 +96,39 @@ async function build(target, folder, block) {
   const theme = "import '@c2n/components/theme.css'\n"
   const html = '<div id="app"></div><script type="module" src="/src/main.ts"></script>'
   write('index.html', html)
+  // A host whose lists load after the first render.
+  const late = `{passkeys:[],devices:[{id:'late',name:'Late device',detail:'Oslo',kind:'phone' as const}]}`
+  const reactLate =
+    block === 'account-security'
+      ? `import {useEffect,useState} from 'react'
+type Lists = {passkeys:[],devices:{id:string,name:string,detail:string,kind:'phone'}[]}
+function Late(){const [initial,load]=useState<Lists|null>(null);useEffect(()=>{const timer=setTimeout(()=>load(${late}),200);return()=>clearTimeout(timer)},[]);return <Block initial={initial} onLogOut={async()=>{}}/>}`
+      : ''
   switch (target) {
     case 'html':
-      write('index.html', `<script type="module">\n${theme}</script>\n${files[0].source}`)
+      write('index.html', `<meta charset="utf-8" /><script type="module">\n${theme}</script>\n${files[0].source}`)
+      if (block === 'login' || block === 'account-security') {
+        // A second copy whose host connects only some functions.
+        const markup = files[0].source
+        const section = markup.slice(markup.indexOf('>') + 1, markup.lastIndexOf('<script'))
+        write('index.html', `<meta charset="utf-8" /><script type="module">\n${theme}</script>\n${markup}${section}`)
+        const options =
+          block === 'login'
+            ? `{
+          initial: 'new-password',
+          onSendCode: async () => {},
+          onVerifyCode: async () => {},
+          onResetPassword: async ({ password }) => {
+            if (password === 'an older password') throw { password: 'Choose a password you have not used before.' }
+            if (password === 'an expired link') throw { token: 'This link has expired.' }
+          },
+        }`
+            : '{ onLogOutOthers: async () => {} }'
+        const script = files[1].source
+        const mount = `mount${name}(root)`
+        expect(script).toContain(mount)
+        write(files[1].filename, script.replace(`root => ${mount}`, `(root, index) => mount${name}(root, index ? ${options} : {})`))
+      }
       if (useHost) {
         const script = files.find((file) => file.filename === 'agent-workspace.js').source
         write(
@@ -113,8 +144,8 @@ async function build(target, folder, block) {
           `import { StrictMode } from 'react'
        import {createRoot} from 'react-dom/client'
        import Block from './${name}'
-       ${useHost ? reactHost : ''}
-       createRoot(document.querySelector('#app')!).render(<StrictMode>${useHost ? '<Controlled />' : '<Block />'}</StrictMode>)`,
+       ${useHost ? reactHost : reactLate}
+       createRoot(document.querySelector('#app')!).render(<StrictMode>${useHost ? '<Controlled />' : reactLate ? '<><Block /><Late /></>' : '<Block />'}</StrictMode>)`,
       )
       write('index.html', html.replace('main.ts', 'main.tsx'))
       run('tsc')
@@ -142,8 +173,48 @@ async function build(target, folder, block) {
        const read: string[] = []
        Object.assign(window, { read })
        createApp(Block, { offset: 40, onStepChange: (step: {id: string}) => read.push(step.id) }).mount('#app')`
-               : block === 'validated-signup'
+               : block === 'login'
                  ? `
+       import { h, ref } from 'vue'
+       const calls: string[] = []
+       const tick = ref(0)
+       Object.assign(window, { calls, rerender: () => tick.value++ })
+       let refused = false
+       const options = {
+         signupUrl: '/team/signup',
+         async onLogin(values: {email:string, password:string}, signal: AbortSignal) {
+           if (signal.aborted) throw new Error('Aborted')
+           calls.push(values.email + ' ' + values.password)
+           if (!refused) { refused = true; throw {form:'That email and password don’t match.'} }
+         },
+         async onSendCode(values: {email:string}) { calls.push('code ' + values.email) },
+         async onVerifyCode(values: {email:string, code:string}) {
+           calls.push(values.email + ' ' + values.code)
+           if (values.code === '000000') throw {code:'That code has expired.'}
+         },
+       }
+       // A parent that passes a new function on each of its renders.
+       createApp({ setup: () => () => h(Block, { ...options, 'data-tick': tick.value, onLogin: (values: {email:string, password:string}, signal: AbortSignal) => options.onLogin(values, signal) }) }).mount('#app')`
+                 : block === 'account-security'
+                   ? `
+       const calls: string[] = []
+       Object.assign(window, { calls })
+       import { h, shallowRef } from 'vue'
+       let first = true
+       const initial = shallowRef()
+       setTimeout(() => {
+         initial.value = {
+           passkeys: [{id:'k1', name:'<b>Key</b>', detail:'Added today'}],
+           devices: [{id:'d1', name:'Chrome', detail:'Lyon', kind:'computer', current:true}, {id:'d2', name:'Safari', detail:'Paris', kind:'phone'}],
+         }
+       }, 200)
+       const options = {
+         async onDeletePasskey(id: string) { calls.push('delete ' + id); throw {form:'Add a password first.'} },
+         async onLogOut(id: string) { calls.push('logout ' + id); if (first) { first = false; throw new Error('Offline') } },
+       }
+       createApp({ setup: () => () => h(Block, { ...options, initial: initial.value }) }).mount('#app')`
+                   : block === 'validated-signup'
+                     ? `
        let attempts = 0
        createApp(Block, {
          loginUrl: '/team/login',
@@ -153,8 +224,8 @@ async function build(target, folder, block) {
            if (values.email !== 'new@example.com') throw new Error('Wrong email')
          }
        }).mount('#app')`
-                 : block === 'broker-chatroom'
-                   ? `
+                     : block === 'broker-chatroom'
+                       ? `
        let firstId: string | undefined
        createApp(Block, {
          async onSend(message: {id:string, type:string}) {
@@ -165,8 +236,8 @@ async function build(target, folder, block) {
            if (message.type === 'text' && message.id !== firstId) throw new Error('Wrong retry')
          }
        }).mount('#app')`
-                   : block === 'chat'
-                     ? `
+                       : block === 'chat'
+                         ? `
        let failedId: string | undefined
        createApp(Block, {
          async onSend(message: {id:string}, signal: AbortSignal) {
@@ -178,7 +249,7 @@ async function build(target, folder, block) {
            return {id: 'reply', text: 'Received', mine: false, time: '10:32'}
          }
        }).mount('#app')`
-                     : `
+                         : `
        // Exercise the same integration an agent would make with an existing service.
        let first = true
        createApp(Block, {
@@ -213,10 +284,18 @@ ${hostImport}
 @Component({selector:'app-host',imports:[${name}Component],template:'<app-${block} [state]="state()" [onAction]="onAction" />'})
 class Host { state=signal(initialHostState()); onAction=createHostAction(next=>this.state.set(next)) }
 bootstrapApplication(Host)`
-           : `bootstrapApplication(${name}Component)`
+           : block === 'account-security'
+             ? `import {Component, signal} from '@angular/core'
+@Component({selector:'app-host',imports:[${name}Component],template:'<app-${block} /><app-${block} [initial]="lists()" [onLogOut]="logOut" />'})
+class Host { lists=signal<{passkeys:[],devices:{id:string,name:string,detail:string,kind:'phone'}[]}|null>(null); logOut=async()=>{}; constructor(){setTimeout(()=>this.lists.set(${late}),200)} }
+bootstrapApplication(Host)`
+             : `bootstrapApplication(${name}Component)`
        }`,
       )
-      write('src/index.html', `<!doctype html><html><head></head><body>${useHost ? '<app-host></app-host>' : `<app-${block}></app-${block}>`}</body></html>`)
+      write(
+        'src/index.html',
+        `<!doctype html><html><head></head><body>${useHost || block === 'account-security' ? '<app-host></app-host>' : `<app-${block}></app-${block}>`}</body></html>`,
+      )
       run('ng', 'build')
       return 'dist'
     }
@@ -235,10 +314,19 @@ bootstrapApplication(Host)`
       run('tsc')
       break
     case 'astro':
+      if (auth) {
+        // A host may also define its function in the element, or assign its lists before the island hydrates.
+        const source = files.find((file) => file.filename === block + '.ts').source
+        const start = /constructor\(\) \{\s+super\(\)/
+        expect(source).toMatch(start)
+        const connected = source.replace(start, (code) => `${code}\n    this.${block === 'login' ? 'onLogin' : 'onLogOut'} = async () => {}`)
+        write('src/connected.ts', connected.replace(`'app-${block}'`, `'app-connected'`))
+        write('src/Connected.astro', files[0].source.replace(`'./${block}'`, "'./connected'"))
+      }
       write('astro.config.mjs', "import lit from '@astrojs/lit'\nexport default {integrations: [lit()]}")
       write(
         'src/pages/index.astro',
-        `---\n${theme}import Block from '../${name}.astro'\n---\n<html lang="en"><head><meta charset="utf-8" /></head><body><Block /><Block />${
+        `---\n${theme}import Block from '../${name}.astro'\n${auth ? "import Connected from '../Connected.astro'\n" : ''}---\n<html lang="en"><head><meta charset="utf-8" /></head><body><Block />${auth ? '<Connected />' : ''}<Block />${
           useHost
             ? `<script>
 import {initialHostState, createHostAction} from '../agent-host'
@@ -246,7 +334,13 @@ const island=document.querySelector('astro-island')!
 const connect=()=>{const workspace=island.querySelector('app-${block}')! as import('../${block}').AgentWorkspace; workspace.state=initialHostState();workspace.onAction=createHostAction(next=>workspace.state=next)}
 if(island.hasAttribute('ssr')) island.addEventListener('astro:hydrate',connect,{once:true}); else connect()
 </script>`
-            : ''
+            : block === 'login' || block === 'account-security'
+              ? `<script is:inline>document.querySelectorAll('app-${block}')[1].${block === 'login' ? 'onLogin' : 'onLogOutOthers'} = async () => {}${
+                  block === 'login'
+                    ? ''
+                    : `;document.querySelector('app-connected').initial = {passkeys:[{id:'p',name:'Real passkey',detail:''}],devices:['a','b','c'].map((id)=>({id,name:'Real '+id,detail:'',kind:'phone'}))}`
+                }</script>`
+              : ''
         }</body></html>`,
       )
       run('astro', 'build')
@@ -266,22 +360,30 @@ if(island.hasAttribute('ssr')) island.addEventListener('astro:hydrate',connect,{
         write('src/routes/login/+page.ts', 'export const prerender=true')
         write('src/routes/login/+page.svelte', '<h1>Log in</h1>')
       }
+      if (block === 'login') {
+        write('src/routes/signup/+page.ts', 'export const prerender=true')
+        write('src/routes/signup/+page.svelte', '<h1>Sign up</h1>')
+      }
       write(
         'src/routes/+page.svelte',
         `<script lang="ts">\n${theme}import Block from '../${name}.svelte'
         ${
           useHost
             ? `import {initialHostState,createHostAction} from '../agent-host'\nlet hostState=$state.raw(initialHostState())\nconst onAction=createHostAction(next=>hostState=next)\n</script><Block state={hostState} {onAction} />`
-            : block === 'chat'
-              ? `let first = true
+            : block === 'account-security'
+              ? `let initial = $state.raw<{passkeys:[],devices:{id:string,name:string,detail:string,kind:'phone'}[]}|null>(null)
+        $effect(() => { const timer = setTimeout(() => initial = ${late}, 200); return () => clearTimeout(timer) })
+        </script><Block /><Block {initial} onLogOut={async () => {}} />`
+              : block === 'chat'
+                ? `let first = true
           async function onSend() {
             if (first) { first = false; throw new Error('Offline') }
             return {id: 'reply', text: 'Received', mine: false, time: '10:32'}
           }
           </script><Block {onSend} />`
-              : block === 'code-walkthrough'
-                ? '</script><Block display={{ lineNumbers: true, wrap: false }} />'
-                : '</script><Block/>'
+                : block === 'code-walkthrough'
+                  ? '</script><Block display={{ lineNumbers: true, wrap: false }} />'
+                  : '</script><Block/>'
         }`,
       )
       run('svelte-kit', 'sync')
@@ -297,13 +399,192 @@ if(island.hasAttribute('ssr')) island.addEventListener('astro:hydrate',connect,{
         'src/app/page.tsx',
         useHost
           ? `'use client'\nimport Block from '../${name}'\n${reactHost.replace("'./agent-host'", "'../agent-host'")}\nexport default Controlled`
-          : `import Block from '../${name}';export default function Page(){return <Block/>}`,
+          : reactLate
+            ? `'use client'\nimport Block from '../${name}'\n${reactLate}\nexport default function Page(){return <><Block/><Late/></>}`
+            : `import Block from '../${name}';export default function Page(){return <Block/>}`,
       )
       run('next', 'build', '--webpack')
       return 'out'
   }
   run('vite', 'build')
   return 'dist'
+}
+
+async function checkLogin(page, target) {
+  const login = page.locator('.login-card').first()
+  const title = login.getByRole('heading', { level: 2 })
+  const status = login.locator('[data-login-status]')
+  const email = login.getByRole('textbox', { name: 'Work email' })
+  const password = login.locator('c2-password-field input').filter({ visible: true })
+  const button = (name) => login.getByRole('button', { name, exact: true })
+  await expect(login).toHaveCSS('max-width', '440px')
+  await expect(title).toHaveText('Log in to Wayline')
+  await expect(login.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', target === 'vue' ? '/team/signup' : '/signup')
+  await button('Log in').click()
+  await expect(email).toBeFocused()
+  await email.fill('sam@example.com')
+  if (target === 'vue') {
+    await page.evaluate(() => window.rerender())
+    await expect(page.locator('[data-tick="1"]')).toHaveCount(1)
+    await expect(email).toHaveValue('sam@example.com')
+  }
+  await password.fill(' demo password ')
+  await password.press('Enter')
+  if (target === 'vue') {
+    // This host connects no passkey and no password reset, so neither is offered.
+    await expect(status).toHaveText('That email and password don’t match.')
+    await expect(status).toHaveClass(/error/)
+    await expect(password).toHaveValue(' demo password ')
+    await expect(button('Use a passkey')).toHaveCount(0)
+    await expect(button('Forgot your password?')).toHaveCount(0)
+  } else {
+    await expect(login.getByText('You’re logged in')).toBeFocused()
+    await expect(login.getByText('Demo complete. Nobody was logged in.')).toBeVisible()
+    await expect(password).toHaveCount(0)
+    await page.reload()
+    if (target === 'astro') await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(3)
+    await email.fill('sam@example.com')
+    await button('Forgot your password?').press('Enter')
+    await expect(title).toHaveText('Reset your password')
+    await expect(email).toBeFocused()
+    await expect(email).toHaveValue('sam@example.com')
+    await button('Send the link').click()
+    await expect(status).toHaveText('If sam@example.com has an account, a link to choose a new password is on its way.')
+    await button('Back to log in').click()
+    await expect(title).toHaveText('Log in to Wayline')
+  }
+  await button('Email me a code').click()
+  await expect(title).toHaveText('Log in with a code')
+  await expect(email).toHaveValue('sam@example.com')
+  await button('Email me a code').click()
+  await expect(title).toHaveText('Enter your code')
+  await expect(status).toHaveText('If sam@example.com has an account, a code is on its way.')
+  const code = login.locator('c2-otp-input input').first()
+  await expect(code).toBeFocused()
+  if (target === 'vue') {
+    await page.keyboard.type('000000')
+    await button('Log in').click()
+    await expect(login.getByText('That code has expired.', { exact: true })).toBeVisible()
+    await button('Send a new code').click()
+    await expect(status).toHaveText('If sam@example.com has an account, a code is on its way.')
+    await expect(login.getByText('That code has expired.', { exact: true })).toHaveCount(0)
+    await expect(code).toBeFocused()
+  }
+  await page.keyboard.type('123456')
+  await page.keyboard.press('Enter')
+  await expect(login.getByText('You’re logged in')).toBeFocused()
+  if (target === 'vue')
+    expect(await page.evaluate(() => window.calls)).toEqual([
+      'sam@example.com  demo password ',
+      'code sam@example.com',
+      'sam@example.com 000000',
+      'code sam@example.com',
+      'sam@example.com 123456',
+    ])
+  if (target === 'html') {
+    const reset = page.locator('.login-card').last()
+    const field = reset.locator('c2-password-field input')
+    const save = reset.getByRole('button', { name: 'Save password' })
+    await field.fill('an older password')
+    await save.click()
+    await expect(reset.getByText('Choose a password you have not used before.', { exact: true })).toBeVisible()
+    await expect(field).toBeFocused()
+    await field.fill('an expired link')
+    await save.click()
+    await expect(reset.locator('[data-login-status]')).toHaveText('This link has expired.')
+    await field.fill('a good new password')
+    await save.click()
+    await expect(reset.getByText('Password changed')).toBeFocused()
+    // This host has no password login, so people go on with a code.
+    await reset.getByRole('button', { name: 'Log in' }).click()
+    await expect(reset.getByRole('heading', { level: 2 })).toHaveText('Log in with a code')
+    await expect(reset.getByRole('button', { name: 'Use a password' })).toHaveCount(0)
+  }
+  if (target === 'astro') {
+    // This one got its login function before it hydrated, so it drops the other ways to log in.
+    const second = page.locator('.login-card').last()
+    await expect(second.getByRole('heading', { level: 2 })).toHaveText('Log in to Wayline')
+    await expect(second.getByRole('button', { name: 'Use a passkey' })).toHaveCount(0)
+    await expect(second.locator('.login-actions')).toBeHidden()
+    await second.getByRole('textbox', { name: 'Work email' }).fill('sam@example.com')
+    await second.locator('c2-password-field input').fill('demo password')
+    await second.getByRole('button', { name: 'Log in', exact: true }).click()
+    await expect(second.getByText('You’re logged in')).toBeFocused()
+    const connected = page.locator('app-connected')
+    await expect(connected.getByRole('button', { name: 'Use a passkey' })).toHaveCount(0)
+    await connected.getByRole('button', { name: 'Log in', exact: true }).click()
+    await expect(connected.getByRole('textbox', { name: 'Work email' })).toBeFocused()
+  }
+}
+
+async function checkAccountSecurity(page, target) {
+  const root = page.locator('.account-security').first()
+  const status = root.locator('[data-account-status]')
+  const button = (name) => root.getByRole('button', { name, exact: true })
+  // The buttons of the confirmation are slotted into its dialog, so they are found from the page.
+  const answer = (name) => page.getByRole('button', { name, exact: true })
+  await expect(root).toHaveCSS('max-width', '640px')
+  await expect(root.getByText('This device')).toHaveCount(1)
+  expect(await root.locator('[data-kind=phone]').evaluate((row) => getComputedStyle(row, '::before').maskImage)).toMatch(/phone|svg/)
+  if (target === 'vue') {
+    // A name from the service stays text.
+    await expect(button('Add a passkey')).toHaveCount(0)
+    await button('Delete <b>Key</b>').click()
+    await answer('Delete').click()
+    await expect(status).toHaveText('Add a password first.')
+    await expect(root.locator('[data-kind=passkey]')).toHaveCount(1)
+    await button('Log out Safari').click()
+    await expect(status).toContainText('That didn’t work.')
+    await expect(button('Log out Safari')).toBeFocused()
+    await button('Log out Safari').click()
+    await expect(status).toHaveText('Logged out Safari.')
+    await expect(root.getByRole('heading', { name: 'Where you’re logged in' })).toBeFocused()
+    await expect(button('Log out other devices')).toHaveCount(0)
+    expect(await page.evaluate(() => window.calls)).toEqual(['delete k1', 'logout d2', 'logout d2'])
+    return
+  }
+  await button('Delete MacBook Pro').click()
+  await answer('Cancel').click()
+  await expect(answer('Cancel')).toHaveCount(0)
+  await expect(root.locator('[data-kind=passkey]')).toHaveCount(1)
+  await button('Delete MacBook Pro').click()
+  await answer('Delete').click()
+  await expect(status).toHaveText('Deleted the passkey “MacBook Pro”.')
+  await expect(root.getByText('No passkeys yet.')).toBeVisible()
+  await expect(root.getByRole('heading', { name: 'Passkeys' })).toBeFocused()
+  await button('Add a passkey').click()
+  await expect(root.locator('[data-kind=passkey]')).toHaveText(/Demo passkey/)
+  await expect(root.getByText('No passkeys yet.')).toBeHidden()
+  await button('Log out Safari on iPhone').click()
+  await expect(root.locator('[data-kind=phone]')).toHaveCount(0)
+  await button('Log out other devices').click()
+  await expect(status).toHaveText('Logged out your other devices.')
+  await expect(root.locator('[data-kind=computer]')).toHaveCount(1)
+  if (['react', 'next', 'angular', 'svelte'].includes(target)) {
+    const late = page.locator('.account-security').last()
+    await expect(late.locator('strong')).toHaveText(['Late device'])
+    await expect(late.locator('[data-account-status]')).toHaveText('')
+    await late.getByRole('button', { name: 'Log out Late device' }).click()
+    await expect(late.locator('[data-account-status]')).toHaveText('Logged out Late device.')
+  }
+  if (target === 'html') {
+    // Without the lists and with one function, there is one section and one button, and no sample data.
+    const partial = page.locator('.account-security').last()
+    await expect(partial.getByRole('heading')).toHaveText(['Where you’re logged in'])
+    await expect(partial.getByRole('listitem')).toHaveCount(0)
+    await expect(partial.getByRole('button')).toHaveCount(1)
+    await partial.getByRole('button', { name: 'Log out other devices' }).click()
+    await expect(partial.locator('[data-account-status]')).toHaveText('Logged out your other devices.')
+  }
+  if (target === 'astro') {
+    // This one got a function before it hydrated, so it drops the sample data and the other actions.
+    await expect(page.locator('.account-security').last().getByRole('button')).toHaveCount(1)
+    await expect(page.locator('.account-security').last().getByRole('listitem')).toHaveCount(0)
+    const connected = page.locator('app-connected')
+    await expect(connected.getByRole('listitem')).toHaveCount(4)
+    await expect(connected.locator('strong')).toHaveText(['Real passkey', 'Real a', 'Real b', 'Real c'])
+    await expect(connected.getByRole('button', { name: 'Log out' })).toHaveCount(3)
+  }
 }
 
 async function checkSignup(page, target) {
@@ -757,17 +1038,24 @@ async function check(browser, root, target, block) {
             ? 'Filter the orders'
             : block === 'agent-workspace'
               ? 'Release assistant'
-              : block === 'validated-signup'
-                ? 'Create your account'
-                : block === 'notification-settings'
-                  ? 'Weekly digest'
-                  : 'Maya Chen',
+              : block === 'login'
+                ? '<app-login'
+                : block === 'account-security'
+                  ? '<app-account-security'
+                  : block === 'validated-signup'
+                    ? 'Create your account'
+                    : block === 'notification-settings'
+                      ? 'Weekly digest'
+                      : 'Maya Chen',
       )
       expect(html).toContain('shadowrootmode="open"')
+      // The server does not know what the page connects, so it sends no sample devices or ways to log in.
+      expect(html.replace(/<style>.*?<\/style>/gs, '')).not.toMatch(/Safari on iPhone|Use a passkey/)
     }
     await page.goto('https://consumer.test/')
     // Both server-rendered islands expose controls before the client attaches their listeners.
-    if (target === 'astro') await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
+    if (target === 'astro')
+      await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(block === 'login' || block === 'account-security' ? 3 : 2)
     if (block === 'chart-from-table') {
       await checkChartFromTable(page, target)
       expect(errors).toEqual([])
@@ -785,6 +1073,11 @@ async function check(browser, root, target, block) {
     }
     if (block === 'agent-workspace') {
       await checkAgentWorkspace(page, target)
+      expect(errors).toEqual([])
+      return
+    }
+    if (block === 'login' || block === 'account-security') {
+      await (block === 'login' ? checkLogin : checkAccountSecurity)(page, target)
       expect(errors).toEqual([])
       return
     }
@@ -851,6 +1144,8 @@ try {
     'chart-from-table',
     'agent-workspace',
     'validated-signup',
+    'login',
+    'account-security',
     'broker-chatroom',
     'chat',
     'notification-settings',

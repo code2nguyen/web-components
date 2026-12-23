@@ -59,6 +59,23 @@ export const validatedSignup = {
   components: ['form', 'form-field', 'text-field', 'password-field', 'button', 'link-button', 'status-panel'],
   keywords: 'sign up signup register account registration onboarding login log in company work email password validation submit server error retry',
 }
+export const login = {
+  id: 'login' as const,
+  title: 'Log in',
+  description: 'Log in with a password, an emailed code or a passkey, and reset a forgotten password. Your app connects its own auth service.',
+  category: 'Account',
+  components: ['form', 'form-field', 'text-field', 'password-field', 'otp-input', 'button', 'link-button', 'status-panel'],
+  keywords:
+    'log in login sign in signin authentication auth password passkey webauthn one-time code otp 2fa verification email code magic link forgot reset new password',
+}
+export const accountSecurity = {
+  id: 'account-security' as const,
+  title: 'Account security',
+  description: 'Add or delete passkeys, see where you are logged in, and log out one device or all the others.',
+  category: 'Account',
+  components: ['button', 'badge', 'confirm-dialog'],
+  keywords: 'account security sessions devices active sessions log out sign out everywhere revoke passkeys webauthn profile settings',
+}
 export const agentWorkspace = {
   id: 'agent-workspace' as const,
   title: 'Agent workspace',
@@ -96,7 +113,7 @@ export const codeWalkthrough = {
   components: ['table-of-contents', 'sticky', 'code-viewer'],
   keywords: 'code walkthrough tutorial guide steps scroll scrollytelling highlight lines explain diff documentation developer docs sticky files',
 }
-export const blocks = [notificationSettings, validatedSignup, codeWalkthrough, chat, brokerChatroom, agentWorkspace, chartFromTable]
+export const blocks = [notificationSettings, validatedSignup, login, accountSecurity, codeWalkthrough, chat, brokerChatroom, agentWorkspace, chartFromTable]
 
 export interface BlockFile {
   filename: string

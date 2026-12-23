@@ -1,0 +1,11 @@
+---
+import { Login } from './login'
+
+interface Props {
+  initial?: InstanceType<typeof Login>['initial']
+  ways?: InstanceType<typeof Login>['ways']
+  signupUrl?: string
+}
+---
+
+<Login client:load {...Astro.props} />

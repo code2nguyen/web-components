@@ -1,0 +1,81 @@
+---
+import BlockPage from '../../../components/BlockPage.astro'
+import LoginPreview from '../../../components/LoginPreview.astro'
+import { rawElement } from '../../../utils/raw-element'
+import { login as block } from '../../../blocks/catalog'
+import { defaultWays } from '../../../blocks/login/model'
+const base = import.meta.env.BASE_URL
+const ways = { code: 'Emailed code', passkey: 'Passkey' }
+---
+
+<BlockPage {block} hint="ask which auth service you use and which ways to log in to offer">
+  <div slot="settings" class="ways">
+    <strong>Besides a password</strong>
+    {
+      Object.entries(ways).map(([way, label]) => (
+        <Fragment set:html={rawElement('c2-switch', { 'data-way': way, label, checked: defaultWays[way as keyof typeof ways] })} />
+      ))
+    }
+  </div>
+  <LoginPreview interactive />
+  <Fragment slot="connect">
+    <h3>3. Add your brand</h3>
+    <p>
+      Replace <code>logo.svg</code> and edit the Wayline name and the text of each view. Set <code>--login-accent</code> in the stylesheet to change the button color.
+      Set <code>signupUrl</code> to your signup page.
+    </p>
+    <h3>4. Connect your auth service</h3>
+    <p>
+      Pass a function for each way to log in that you support. Once one is connected, the block shows only the ways that have their functions. With none, everything
+      is a demo.
+    </p>
+    <ul>
+      <li><code>onLogin({'{ email, password }'}, signal)</code> for a password.</li>
+      <li><code>onSendCode({'{ email }'}, signal)</code> and <code>onVerifyCode({'{ email, code }'}, signal)</code> for an emailed code.</li>
+      <li><code>onPasskey(signal)</code> for a passkey.</li>
+      <li><code>onRequestReset({'{ email }'}, signal)</code> to email a reset link.</li>
+      <li><code>onResetPassword({'{ password }'}, signal)</code> to save the new password.</li>
+    </ul>
+    <p>
+      When the service accepts, navigate from your function with <code>location.replace()</code> or your router, unless <code>signal</code> is aborted. Reject with <code>{"{ code: 'That code has expired.' }"}</code> to mark one field, with{' '}
+      <code>{"{ form: 'That email and password don’t match.' }"}</code> for a message above the form, or throw an Error for a failure worth another try. An Error’s own
+      text is never shown. Some auth clients return an error instead of throwing it: the <a href={base + '/guides/authentication/'}>authentication guide</a> has the
+      code for Better Auth and Supabase.
+    </p>
+    <h3>5. Add the page behind the reset link</h3>
+    <p>
+      Render the same block with <code>initial</code> set to <code>new-password</code> on the page your reset link opens, and read the token from the address in{' '}
+      <code>onResetPassword</code>. <code>initial</code> also takes <code>password</code>, <code>code</code> and <code>reset</code>.
+    </p>
+    <p>
+      The block keeps no password, token or session. Your server decides who is logged in. After asking for a code or a link, it shows the same words whether or not the
+      address has an account; keep your service just as quiet.
+    </p>
+    <p>
+      Pair it with <a href={base + '/blocks/validated-signup/'}>Validated signup</a> and <a href={base + '/blocks/account-security/'}>Account security</a>. Built with <a
+        href={base + '/components/form/'}>Form</a
+      >, <a href={base + '/components/text-field/'}>Text field</a>, <a href={base + '/components/password-field/'}>Password field</a>, <a
+        href={base + '/components/otp-input/'}>OTP input</a
+      > and <a href={base + '/components/status-panel/'}>Status panel</a>.
+    </p>
+  </Fragment>
+</BlockPage>
+<script>
+  import '../../../blocks/login/page'
+</script>
+<style>
+  .ways {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    font-size: 14px;
+  }
+  ul {
+    margin: 0 0 12px;
+    padding-left: 20px;
+    color: var(--site-color-on-surface-variant);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+</style>

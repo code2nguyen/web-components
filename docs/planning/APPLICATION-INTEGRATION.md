@@ -1,6 +1,6 @@
 # Application integration: data, auth and usage events
 
-Plan agreed on 2026-12-22. Status: phases 1 and 2 (the file and REST connectors) are built in `packages/data`, and phase 3 (the reference app) in `apps/reference/admin-nextjs`. The other phases are not started.
+Plan agreed on 2026-12-22. Status: phases 1 and 2 (the file and REST connectors) are built in `packages/data`, phase 3 (the reference app) in `apps/reference/admin-nextjs`, and phase 4 (the `login` and `account-security` blocks, with the Authentication guide) in `apps/ui/src/blocks`. Phases 5 and 6 are not started.
 
 c2n has the interface of a business application but nothing that connects it to one. The components accept remote data
 (`dataSource`), server errors (`c2-form`) and session state (`SessionTimeout`), and no example app calls a real API.
@@ -168,7 +168,10 @@ Extracted from the working reference app, not designed in advance. Copyable sour
 [blocks](BLOCKS-AND-INTERACTIONS.md): sign-in, one-time code, password reset, and account with sessions. Extend the
 existing `validated-signup` block, which already has a sign-in page, instead of duplicating it.
 
-Each block takes functions (`onSignIn`, `onVerifyCode`) and never imports a provider, stores a token or decides a
+The code, reset and passkey views are one `login` block, because people move between them. The signup block's login page
+shows it. `account-security` holds the passkeys and sessions.
+
+Each block takes functions (`onLogin`, `onVerifyCode`) and never imports a provider, stores a token or decides a
 permission. A guide shows Better Auth and one hosted provider. No `@c2n/auth` package.
 
 ## Usage events

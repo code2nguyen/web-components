@@ -1,0 +1,182 @@
+.login-card {
+  --login-accent: light-dark(#087866, #86efd5);
+  --login-ink: light-dark(#10203a, #f8fafc);
+  --login-muted: light-dark(#53627a, #bbc5d8);
+  --login-line: light-dark(#cbd4e1, #48536a);
+  --login-surface: var(--c2-theme--color-surface, light-dark(#fff, #151d2b));
+  container: login / inline-size;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 440px;
+  margin: auto;
+  padding: clamp(24px, 7%, 40px);
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  color: var(--login-ink);
+  background: var(--login-surface);
+  border-radius: 22px;
+  box-shadow:
+    0 18px 42px -18px #091c3b42,
+    0 0 0 1px #778ca42e;
+}
+.login-card .login-wordmark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+  font-size: 19px;
+  font-weight: 680;
+  letter-spacing: -0.045em;
+}
+.login-card .login-wordmark::before {
+  content: '';
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: #87f3d9 url(logo.svg) center / 24px no-repeat;
+}
+.login-card h2 {
+  margin: 0;
+  font:
+    670 clamp(24px, 6.6cqi, 28px) / 1.2 system-ui,
+    sans-serif;
+  letter-spacing: -0.045em;
+}
+.login-card .login-intro {
+  margin: 7px 0 22px;
+  color: var(--login-muted);
+}
+.login-card [data-login-status] {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.login-card [data-login-status]:not(:empty) {
+  margin-bottom: 18px;
+  padding: 11px 14px;
+  border-radius: 9px;
+  background: light-dark(#eaf6f3, #17342f);
+}
+.login-card [data-login-status].error {
+  color: light-dark(#a32332, #ffb1b8);
+  background: light-dark(#fff0f2, #3a1c24);
+}
+
+.login-card {
+  --field-edge: 1px solid var(--login-line);
+  --field-focus: 1px solid var(--login-accent);
+  --field-ring: 3px solid color-mix(in srgb, var(--login-accent) 15%, transparent);
+  --c2-form--gap: 16px;
+  --c2-form-field__error--color: light-dark(#b42332, #ff929c);
+  --c2-form-field__body--min-width: 0px;
+  --c2-form-field__label--color: var(--login-ink);
+  --c2-form-field__label--font-size: 13px;
+  --c2-form-field__label--font-weight: 570;
+  --c2-text-field--min-height: 44px;
+  --c2-text-field--border-top-left-radius: 9px;
+  --c2-text-field--border-top-right-radius: 9px;
+  --c2-text-field--border-bottom-left-radius: 9px;
+  --c2-text-field--border-bottom-right-radius: 9px;
+  --c2-text-field--border-top: var(--field-edge);
+  --c2-text-field--border-right: var(--field-edge);
+  --c2-text-field--border-left: var(--field-edge);
+  --c2-text-field--border-bottom: var(--field-edge);
+  --c2-text-field__focus--border-top: var(--field-focus);
+  --c2-text-field__focus--border-right: var(--field-focus);
+  --c2-text-field__focus--border-left: var(--field-focus);
+  --c2-text-field__focus--border-bottom: var(--field-focus);
+  --c2-text-field__focus--outline: var(--field-ring);
+  --c2-password-field--border: var(--field-edge);
+  --c2-password-field--min-height: 44px;
+  --c2-password-field--border-radius: 9px;
+  --c2-password-field__focus--border: var(--field-focus);
+  --c2-password-field__focus--outline: var(--field-ring);
+  --c2-password-field__requirement--color: var(--login-muted);
+  --c2-otp-input--gap: 8px;
+  --c2-otp-input__cell--height: 50px;
+  --c2-otp-input__cell--border: var(--field-edge);
+  --c2-otp-input__cell__hover--border: var(--field-edge);
+  --c2-otp-input__cell--border-radius: 9px;
+  --c2-otp-input__cell__focus--border: var(--field-focus);
+  --c2-otp-input__cell__focus--outline: var(--field-ring);
+  --c2-button__container--height: 46px;
+  --c2-button__container--width: 100%;
+  --c2-button__container--border-radius: 10px;
+  --c2-button__container--font-weight: 600;
+  --c2-button__container--background-color: var(--login-accent);
+  --c2-button__container__hover--background-color: light-dark(#056354, #a4ffea);
+  --c2-button__container__active--background-color: light-dark(#064e45, #63d7bb);
+  --c2-button__container--color: light-dark(white, #0d2430);
+  --c2-link-button__container--color: var(--login-accent);
+  --c2-link-button__container__hover--color: var(--login-accent);
+  --c2-link-button__container--font-weight: 600;
+  --c2-link-button__container__focus--outline: 2px solid var(--login-accent);
+}
+.login-card :is(c2-text-field, c2-password-field, c2-otp-input) {
+  width: 100%;
+  min-width: 0;
+}
+.login-card c2-link-button[slot='label-action'] {
+  --c2-link-button__container--padding-top: 0px;
+  --c2-link-button__container--padding-right: 0px;
+  --c2-link-button__container--padding-bottom: 0px;
+  --c2-link-button__container--font-size: 13px;
+}
+.login-card c2-button[type='submit'] {
+  margin-top: 4px;
+}
+.login-card .login-actions {
+  --c2-button__container--background-color: transparent;
+  --c2-button__container--color: var(--login-ink);
+  --c2-button__container--border: var(--field-edge);
+  --c2-button__container__hover--background-color: color-mix(in srgb, var(--login-ink) 5%, transparent);
+  --c2-button__container__active--background-color: color-mix(in srgb, var(--login-ink) 9%, transparent);
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.login-card .login-actions:not(:has(*)) {
+  display: none;
+}
+/* The other ways to log in come after an "or". */
+.login-card:is([data-view='password'], [data-view='code']) c2-form:not([hidden]) ~ .login-actions::before {
+  content: 'or';
+  color: var(--login-muted);
+  font-size: 12px;
+  text-align: center;
+  background: linear-gradient(var(--login-line), var(--login-line)) left / calc(50% - 20px) 1px no-repeat,
+    linear-gradient(var(--login-line), var(--login-line)) right / calc(50% - 20px) 1px no-repeat;
+}
+.login-card .login-signup {
+  margin: 22px 0 0;
+  color: var(--login-muted);
+  text-align: center;
+}
+.login-card c2-status-panel:not([hidden]) ~ * {
+  display: none;
+}
+.login-card c2-status-panel {
+  --c2-status-panel__container--padding: 0px;
+  --c2-status-panel__container--border: none;
+  --c2-status-panel__title--color: var(--login-ink);
+  --c2-status-panel__title--font-size: clamp(24px, 6.6cqi, 28px);
+  --c2-status-panel__title--font-weight: 670;
+  --c2-status-panel__description--color: var(--login-muted);
+  --c2-status-panel__description--font-size: 15px;
+  --c2-status-panel__media__success--background-color: light-dark(#ecfdf3, #17342f);
+  --c2-status-panel__media__success--color: var(--login-accent);
+}
+.login-card c2-status-panel [slot='title'] {
+  letter-spacing: -0.045em;
+  outline: none;
+}
+.login-card c2-status-panel::part(actions) {
+  width: min(100%, 276px);
+}
+@container login (width < 330px) {
+  .login-card c2-form {
+    --c2-otp-input--gap: 5px;
+    /* c2n-workaround: a stacked c2-form-field grows to the width of its content, so the cells cannot shrink by themselves. */
+    --c2-otp-input__cell--width: min(40px, (100cqi - 25px) / 6);
+  }
+}
