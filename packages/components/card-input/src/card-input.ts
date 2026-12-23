@@ -291,21 +291,23 @@ export class CardInput extends LitElement {
     const accepted = this.brands.length === 0 || (brand !== undefined && this.brands.includes(brand.id))
     if (shown('number')) {
       const number = numberState(this.numberDigits)
-      if (brand && !accepted) return { segment: 'number', message: this.msg.t('unsupported', brand.name) }
+      if (brand && !accepted) return { segment: 'number', message: this.msg.validity('unsupported', brand.name) }
       // A complete number of a network the component does not know is refused too when the brands are limited.
-      if (!brand && !accepted && number === 'complete') return { segment: 'number', message: this.msg.t('unsupportedUnknown') }
-      if (number === 'invalid') return { segment: 'number', message: this.msg.t('numberInvalid') }
-      if (number === 'incomplete' || (number === 'empty' && all && this.anyFilled())) return { segment: 'number', message: this.msg.t('numberIncomplete') }
+      if (!brand && !accepted && number === 'complete') return { segment: 'number', message: this.msg.validity('unsupportedUnknown') }
+      if (number === 'invalid') return { segment: 'number', message: this.msg.validity('numberInvalid') }
+      if (number === 'incomplete' || (number === 'empty' && all && this.anyFilled()))
+        return { segment: 'number', message: this.msg.validity('numberIncomplete') }
     }
     if (shown('expiry')) {
       const expiry = expiryState(this.expiryDigits)
-      if (expiry === 'invalid') return { segment: 'expiry', message: this.msg.t('expiryInvalid') }
-      if (expiry === 'past') return { segment: 'expiry', message: this.msg.t('expiryPast') }
-      if (expiry === 'incomplete' || (expiry === 'empty' && all && this.anyFilled())) return { segment: 'expiry', message: this.msg.t('expiryIncomplete') }
+      if (expiry === 'invalid') return { segment: 'expiry', message: this.msg.validity('expiryInvalid') }
+      if (expiry === 'past') return { segment: 'expiry', message: this.msg.validity('expiryPast') }
+      if (expiry === 'incomplete' || (expiry === 'empty' && all && this.anyFilled()))
+        return { segment: 'expiry', message: this.msg.validity('expiryIncomplete') }
     }
     if (shown('cvc')) {
       const short = this.cvcDigits.length !== this.cvcLength
-      if ((this.cvcDigits && short) || (!this.cvcDigits && all && this.anyFilled())) return { segment: 'cvc', message: this.msg.t('cvcIncomplete') }
+      if ((this.cvcDigits && short) || (!this.cvcDigits && all && this.anyFilled())) return { segment: 'cvc', message: this.msg.validity('cvcIncomplete') }
     }
     return null
   }
@@ -320,7 +322,7 @@ export class CardInput extends LitElement {
     if (this.customValidityMessage) return { segment: 'number', message: this.customValidityMessage }
     // A started card reports its first problem, untouched parts included, as the validity does.
     if (this.anyFilled()) return this.firstError(true)
-    return this.required ? { segment: 'number', message: this.msg.t('valueMissing') } : null
+    return this.required ? { segment: 'number', message: this.msg.validity('valueMissing') } : null
   }
 
   /**
@@ -344,7 +346,7 @@ export class CardInput extends LitElement {
     }
     const error = filled ? this.firstError(true) : null
     const missing = this.required && !filled
-    const message = this.customValidityMessage || error?.message || (missing ? this.msg.t('valueMissing') : '')
+    const message = this.customValidityMessage || error?.message || (missing ? this.msg.validity('valueMissing') : '')
     const flags = this.customValidityMessage || error ? { customError: true } : missing ? { valueMissing: true } : {}
     const anchor = this.input(error?.segment ?? 'number') ?? undefined
     this.internals.setValidity(flags, message, anchor)

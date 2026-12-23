@@ -215,7 +215,7 @@ export class JsonEditor extends LitElement {
   private get documentError(): string {
     const first = this.errors[0]
     if (!first) return ''
-    return first.message ?? this.msg.t('invalid', first.path || '#', first.keyword)
+    return first.message ?? this.msg.validity('invalid', first.path || '#', first.keyword)
   }
 
   /** Blocks form submission until cleared with `setCustomValidity('')`. */
@@ -279,7 +279,7 @@ export class JsonEditor extends LitElement {
       this.syntax = ''
     } catch (error) {
       const match = /line (\d+) column (\d+)/i.exec(String(error))
-      this.syntax = match ? this.msg.t('syntaxAt', Number(match[1]), Number(match[2])) : this.msg.t('syntax')
+      this.syntax = match ? this.msg.validity('syntaxAt', Number(match[1]), Number(match[2])) : this.msg.validity('syntax')
     }
   }
 

@@ -1034,7 +1034,7 @@ export class Autocomplete extends LitElement {
     }
     if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage, this.input)
     else if (this.required && (this.multiple ? !keys.length : !this.value))
-      this.internals.setValidity({ valueMissing: true }, this.msg.t('valueMissing'), this.input)
+      this.internals.setValidity({ valueMissing: true }, this.msg.validity('valueMissing'), this.input)
     else this.internals.setValidity({})
   }
 

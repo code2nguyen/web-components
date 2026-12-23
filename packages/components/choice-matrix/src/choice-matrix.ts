@@ -242,7 +242,7 @@ export class ChoiceMatrix extends MatrixBase<ChoiceMatrixValue> {
     const answered = (row: ChoiceMatrixRow) => this.chosen(row.value).length > 0
     const missing = this.required && (this.radio ? rows.some((row) => !row.disabled && !answered(row)) : !rows.some(answered))
     const flags = this.customValidityMessage ? { customError: true } : missing ? { valueMissing: true } : {}
-    const message = this.customValidityMessage || (missing ? this.msg.t(this.radio ? 'rowsMissing' : 'valueMissing') : '')
+    const message = this.customValidityMessage || (missing ? this.msg.validity(this.radio ? 'rowsMissing' : 'valueMissing') : '')
     const anchor = this.renderRoot?.querySelector<HTMLInputElement>('input.cell-control:not(:disabled)') ?? undefined
     this.internals.setValidity(flags, message, anchor)
   }

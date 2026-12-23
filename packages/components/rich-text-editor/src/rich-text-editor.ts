@@ -1486,10 +1486,10 @@ export class RichTextEditor extends LitElement {
       message = this.customValidityMessage
     } else if (this.required && !(this.view ? this.view.state.doc.textContent : this.text).trim()) {
       flags.valueMissing = true
-      message = this.msg.t('valueMissing')
+      message = this.msg.validity('valueMissing')
     } else if (this.overLimit) {
       flags.tooLong = true
-      message = this.msg.t('tooLong', this.maxLength)
+      message = this.msg.validity('tooLong', this.maxLength)
     }
     this.internals.setValidity(flags, message, this.surface ?? undefined)
   }

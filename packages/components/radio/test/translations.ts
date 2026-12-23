@@ -7,4 +7,5 @@ const fr: typeof radioMessages.en = { valueMissing: 'Veuillez sélectionner une 
 
 const vi: typeof radioMessages.en = { valueMissing: 'Vui lòng chọn một mục.' }
 
-addTranslations({ fr: { radio: fr }, vi: { radio: vi } })
+// `es` holds an entry left untranslated, as a translation file may.
+addTranslations({ fr: { radio: fr }, vi: { radio: vi }, es: { radio: { valueMissing: '' } } })

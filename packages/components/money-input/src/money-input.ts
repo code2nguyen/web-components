@@ -408,11 +408,11 @@ export class MoneyInput extends LitElement {
     if (this.customValidityMessage) {
       this.internals.setValidity({ customError: true }, this.customValidityMessage, this.input)
     } else if (this.required && this.value === '') {
-      this.internals.setValidity({ valueMissing: true }, this.msg.t('valueMissing'), this.input)
+      this.internals.setValidity({ valueMissing: true }, this.msg.validity('valueMissing'), this.input)
     } else if (this.value !== '' && min !== '' && compareMinorUnits(this.value, min) < 0) {
-      this.internals.setValidity({ rangeUnderflow: true }, this.msg.t('rangeUnderflow', this.displayAmount(min)), this.input)
+      this.internals.setValidity({ rangeUnderflow: true }, this.msg.validity('rangeUnderflow', this.displayAmount(min)), this.input)
     } else if (this.value !== '' && max !== '' && compareMinorUnits(this.value, max) > 0) {
-      this.internals.setValidity({ rangeOverflow: true }, this.msg.t('rangeOverflow', this.displayAmount(max)), this.input)
+      this.internals.setValidity({ rangeOverflow: true }, this.msg.validity('rangeOverflow', this.displayAmount(max)), this.input)
     } else {
       this.internals.setValidity({})
     }

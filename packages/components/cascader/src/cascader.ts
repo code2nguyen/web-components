@@ -381,7 +381,7 @@ export class Cascader extends LitElement {
     this.internals.setFormValue(this.effectiveDisabled ? null : serialized || null, serialized)
     const missing = this.required && this.value.length === 0
     const flags = this.customValidityMessage ? { customError: true } : missing ? { valueMissing: true } : {}
-    const message = this.customValidityMessage || (missing ? this.msg.t('valueMissing') : '')
+    const message = this.customValidityMessage || (missing ? this.msg.validity('valueMissing') : '')
     this.internals.setValidity(flags, message, this.trigger)
   }
 

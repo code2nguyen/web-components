@@ -1604,7 +1604,7 @@ export class PageEditor extends LitElement {
       message = this.customValidityMessage
     } else if (this.required && !this.text.trim()) {
       flags.valueMissing = true
-      message = this.msg.t('valueMissing')
+      message = this.msg.validity('valueMissing')
     }
     this.internals.setValidity(flags, message, this.surface)
   }

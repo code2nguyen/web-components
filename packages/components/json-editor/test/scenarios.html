@@ -14,7 +14,10 @@
       }
     </style>
     <script type="module">
+      // Spanish with entries left untranslated, as a translation file may hold.
+      import { addTranslations } from '@c2n/core/localize.js'
       import '../src/json-editor.ts'
+      addTranslations({ es: { 'json-editor': { syntax: '', syntaxAt: '' } } })
       document.documentElement.dataset.modulesReady = 'true'
     </script>
   </head>

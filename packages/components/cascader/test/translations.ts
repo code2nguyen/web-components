@@ -11,4 +11,10 @@ addTranslations({
       valueMissing: 'Veuillez sélectionner une option.',
     },
   },
+  // An entry left untranslated, as a translation file may hold.
+  es: {
+    cascader: {
+      valueMissing: '',
+    },
+  },
 })

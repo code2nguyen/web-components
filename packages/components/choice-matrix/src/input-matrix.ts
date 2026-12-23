@@ -244,15 +244,15 @@ export class InputMatrix extends MatrixBase<InputMatrixValue> {
 
   /** The first problem with a cell, as validity flags and a message; undefined when it is fine. */
   #problem(row: ChoiceMatrixRow, column: InputMatrixColumn): { flags: ValidityStateFlags; message: string } | undefined {
-    if (this.#bad.has(this.#key(row, column))) return { flags: { badInput: true }, message: this.msg.t('badInput', row.label, column.label) }
+    if (this.#bad.has(this.#key(row, column))) return { flags: { badInput: true }, message: this.msg.validity('badInput', row.label, column.label) }
     const value = this.#stored(row, column)
     if (this.#typeOf(column) !== 'number' || typeof value !== 'number') return undefined
     const format = (limit: number) => new Intl.NumberFormat(this.msg.locale).format(limit)
     if (typeof column.min === 'number' && value < column.min) {
-      return { flags: { rangeUnderflow: true }, message: this.msg.t('rangeUnderflow', row.label, column.label, format(column.min)) }
+      return { flags: { rangeUnderflow: true }, message: this.msg.validity('rangeUnderflow', row.label, column.label, format(column.min)) }
     }
     if (typeof column.max === 'number' && value > column.max) {
-      return { flags: { rangeOverflow: true }, message: this.msg.t('rangeOverflow', row.label, column.label, format(column.max)) }
+      return { flags: { rangeOverflow: true }, message: this.msg.validity('rangeOverflow', row.label, column.label, format(column.max)) }
     }
     return undefined
   }
@@ -287,7 +287,7 @@ export class InputMatrix extends MatrixBase<InputMatrixValue> {
       }
       if (!message && this.required && !rows.some((row) => columns.some((column) => this.#stored(row, column) !== undefined))) {
         flags = { valueMissing: true }
-        message = this.msg.t('inputMissing')
+        message = this.msg.validity('inputMissing')
       }
     }
     anchor ??= this.renderRoot?.querySelector<HTMLElement>('.input:not(:disabled)') ?? undefined

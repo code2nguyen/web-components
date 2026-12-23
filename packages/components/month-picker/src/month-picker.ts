@@ -376,7 +376,7 @@ export class MonthPicker extends LitElement {
     this.internals.setFormValue(this.effectiveDisabled || !this.name || !this.value ? null : this.value, this.value)
     const missing = this.required && !this.value
     const flags = this.customValidityMessage ? { customError: true } : missing ? { valueMissing: true } : {}
-    const message = this.customValidityMessage || (missing ? this.msg.t(MISSING[this.unit]) : '')
+    const message = this.customValidityMessage || (missing ? this.msg.validity(MISSING[this.unit]) : '')
     const anchor = this.renderRoot?.querySelector<HTMLElement>('.cell[tabindex="0"]') ?? undefined
     this.internals.setValidity(flags, message, anchor)
   }

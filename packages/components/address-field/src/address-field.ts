@@ -310,9 +310,9 @@ export class AddressField extends LitElement {
     for (const part of format.rows.flat()) {
       if (!all && !this.showAll && !this.touched.has(part)) continue
       const text = address[part].trim()
-      if (!text && enforce && format.required.includes(part)) errors.push({ part, message: this.msg.t('required', this.labelOf(part)), missing: true })
+      if (!text && enforce && format.required.includes(part)) errors.push({ part, message: this.msg.validity('required', this.labelOf(part)), missing: true })
       else if (text && part === 'postalCode' && format.postal && !format.postal.pattern.test(text)) {
-        errors.push({ part, message: this.msg.t('postalInvalid', this.labelOf(part), format.postal.example), missing: false })
+        errors.push({ part, message: this.msg.validity('postalInvalid', this.labelOf(part), format.postal.example), missing: false })
       }
     }
     return errors

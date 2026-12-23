@@ -235,7 +235,7 @@ export class DateFields extends LitElement {
   private validationText() {
     const [key, , bound] = this.problem ?? []
     if (this.customValidityMessage || !key) return this.customValidityMessage
-    return this.msg.t(key, ...((bound ? [this.format({ dateStyle: 'long', timeZone: 'UTC' }).format(new Date(bound))] : []) as [string]))
+    return this.msg.validity(key, ...((bound ? [this.format({ dateStyle: 'long', timeZone: 'UTC' }).format(new Date(bound))] : []) as [string]))
   }
 
   private handleInput(event: InputEvent) {

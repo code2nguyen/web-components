@@ -231,14 +231,14 @@ export class TierEditor extends KeyValueEditor {
       if (!this.isFilled(entry)) return
       const text = String(entry.key ?? '').trim()
       if (text === '') {
-        if (index !== lastFilled) errors.set(index, this.tierMsg.t('openNotLast'))
+        if (index !== lastFilled) errors.set(index, this.tierMsg.validity('openNotLast'))
         return
       }
       const bound = this.parse(text)
-      if (bound === null) errors.set(index, this.tierMsg.t('notNumber'))
+      if (bound === null) errors.set(index, this.tierMsg.validity('notNumber'))
       // With a step, a tier must reach at least its own first value; on a continuous scale, rise above the bound before.
-      else if (this.gap > 0 && bound < from[index]) errors.set(index, this.tierMsg.t('notBelow', this.format(from[index])))
-      else if (this.gap === 0 && !(bound > lower)) errors.set(index, this.tierMsg.t('notAbove', this.format(lower)))
+      else if (this.gap > 0 && bound < from[index]) errors.set(index, this.tierMsg.validity('notBelow', this.format(from[index])))
+      else if (this.gap === 0 && !(bound > lower)) errors.set(index, this.tierMsg.validity('notAbove', this.format(lower)))
       else lower = bound
     })
     return { from, errors }
@@ -272,7 +272,7 @@ export class TierEditor extends KeyValueEditor {
   }
 
   protected override valueMissingMessage(): string {
-    return this.tierMsg.t('valueMissing')
+    return this.tierMsg.validity('valueMissing')
   }
 
   protected override addButtonLabel(): string {

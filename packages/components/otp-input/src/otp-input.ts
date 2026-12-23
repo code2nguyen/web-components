@@ -265,8 +265,8 @@ export class OtpInput extends LitElement {
     this.internals.setFormValue(this.value, this.value)
     const anchor = this.input
     if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage, anchor)
-    else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, this.msg.t('valueMissing'), anchor)
-    else if (this.value && !this.complete) this.internals.setValidity({ tooShort: true }, this.msg.t('tooShort', this.cellCount), anchor)
+    else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, this.msg.validity('valueMissing'), anchor)
+    else if (this.value && !this.complete) this.internals.setValidity({ tooShort: true }, this.msg.validity('tooShort', this.cellCount), anchor)
     else this.internals.setValidity({})
   }
 

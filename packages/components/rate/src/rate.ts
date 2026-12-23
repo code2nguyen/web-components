@@ -226,9 +226,20 @@ export class Rate extends LitElement {
     this.internals.setFormValue(this.effectiveDisabled ? null : serialized, serialized)
     const missing = this.required && this.value === 0
     const flags = this.customValidityMessage ? { customError: true } : missing ? { valueMissing: true } : {}
-    // An empty translation falls back to English: `setValidity` throws on a flag without a message.
-    const message = this.customValidityMessage || (missing ? this.msg.t('valueMissing') || rateMessages.en.valueMissing : '')
+    const message = this.customValidityMessage || (missing ? this.msg.validity('valueMissing') : '')
     this.internals.setValidity(flags, message, this.renderRoot.querySelector('.rate') as HTMLElement | undefined)
+  }
+
+  /** The value a screen reader says, its numbers written in the language: `2,5 sur 5`. */
+  private get valueText(): string {
+    let format: Intl.NumberFormat
+    try {
+      format = new Intl.NumberFormat(this.msg.locale)
+    } catch {
+      // A `lang` that is no language tag (`fr_FR`) must not stop the render.
+      format = new Intl.NumberFormat('en')
+    }
+    return this.msg.t('valueText', format.format(this.value), format.format(this.max))
   }
 
   private fillFor(index: number): number {
@@ -255,7 +266,7 @@ export class Rate extends LitElement {
         aria-valuemin="0"
         aria-valuemax=${this.max}
         aria-valuenow=${this.value}
-        aria-valuetext=${`${this.value} out of ${this.max}`}
+        aria-valuetext=${this.valueText}
         aria-disabled=${this.effectiveDisabled ? 'true' : 'false'}
         aria-readonly=${this.readOnly ? 'true' : 'false'}
         @keydown=${this.handleKeydown}

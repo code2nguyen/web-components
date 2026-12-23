@@ -449,7 +449,7 @@ export class DateSelector extends LitElement {
   }
 
   private missingMessage() {
-    return this.selectionClosed() ? this.msg.t('closedSelection') : this.msg.t(missingMessages[this.isRange ? 'range' : this.mode])
+    return this.selectionClosed() ? this.msg.validity('closedSelection') : this.msg.validity(missingMessages[this.isRange ? 'range' : this.mode])
   }
 
   private syncFormState() {

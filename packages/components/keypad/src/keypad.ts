@@ -326,9 +326,9 @@ export class Keypad extends LitElement {
     }
     const anchor = this.renderRoot?.querySelector<HTMLElement>('.key') ?? undefined
     if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage, anchor)
-    else if (this.required && !value) this.internals.setValidity({ valueMissing: true }, this.msg.t('required'), anchor)
+    else if (this.required && !value) this.internals.setValidity({ valueMissing: true }, this.msg.validity('required'), anchor)
     else if (this.isPin && value && value.length < this.pinLength)
-      this.internals.setValidity({ tooShort: true }, this.msg.t('incomplete', this.pinLength), anchor)
+      this.internals.setValidity({ tooShort: true }, this.msg.validity('incomplete', this.pinLength), anchor)
     else this.internals.setValidity({})
   }
 

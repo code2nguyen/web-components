@@ -367,7 +367,7 @@ export class KeyValueEditor extends LitElement {
 
   /** The message under a row whose key is refused, and the form's validation message while it is. */
   protected keyErrorMessage(error: string): string {
-    return error === 'duplicate' ? this.duplicateMessage || this.msg.t('duplicate') : this.patternMessage || this.msg.t('pattern')
+    return error === 'duplicate' ? this.duplicateMessage || this.msg.validity('duplicate') : this.patternMessage || this.msg.validity('pattern')
   }
 
   /** Whether a row counts as filled in: for the `empty` state, `required` and view mode. Here, whether it has a key. */
@@ -382,7 +382,7 @@ export class KeyValueEditor extends LitElement {
 
   /** The form's validation message while `required` and no row is filled in. */
   protected valueMissingMessage(): string {
-    return this.msg.t('valueMissing')
+    return this.msg.validity('valueMissing')
   }
 
   /** Text of the add button. */

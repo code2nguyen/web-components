@@ -245,7 +245,7 @@ export class RadioGroup extends LitElement {
     this.internals.setFormValue(this.value || null, this.value)
     const missing = this.required && !this.value
     const flags = this.customValidityMessage ? { customError: true } : missing ? { valueMissing: true } : {}
-    const message = this.customValidityMessage || (missing ? this.msg.t('valueMissing') : '')
+    const message = this.customValidityMessage || (missing ? this.msg.validity('valueMissing') : '')
     // Anchor the validation bubble on the first enabled option's own input, when it has rendered one.
     const anchor = this.radios.find((radio) => !radio.disabled)?.shadowRoot?.querySelector('input') ?? undefined
     this.internals.setValidity(flags, message, anchor)

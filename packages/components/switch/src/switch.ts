@@ -241,7 +241,7 @@ export class Switch extends LitElement {
   private syncValidity() {
     const missing = this.required && !this.checked
     const flags = this.customValidityMessage ? { customError: true } : missing ? { valueMissing: true } : {}
-    const message = this.customValidityMessage || (missing ? this.msg.t('valueMissing') : '')
+    const message = this.customValidityMessage || (missing ? this.msg.validity('valueMissing') : '')
     this.internals.setValidity(flags, message, this.formElement ?? undefined)
   }
 

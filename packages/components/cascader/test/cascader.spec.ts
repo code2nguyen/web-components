@@ -109,6 +109,14 @@ test('the required message follows the nearest lang', async ({ page, scenario })
   await expect(cascader).toHaveJSProperty('validationMessage', 'Not available')
 })
 
+test('an empty translation of the required message shows the English one', async ({ page, scenario }) => {
+  await scenario('lang')
+  const cascader = page.locator('c2-cascader')
+  await page.locator('div[lang]').evaluate((element) => element.setAttribute('lang', 'es'))
+  await cascader.evaluate((element: Cascader) => (element.required = true))
+  await expect(cascader).toHaveJSProperty('validationMessage', 'Please select an option.')
+})
+
 test('an empty placeholder shows none', async ({ page, scenario }) => {
   await scenario()
   await page.locator('c2-cascader').evaluate((element) => ((element as HTMLElement & { placeholder: string }).placeholder = ''))
