@@ -94,10 +94,13 @@ function withoutFinalZeros(text: string): string {
 /**
  * A number, unless reading it as one would lose something: a leading zero or plus (a postal code, a phone number),
  * more digits than a number holds exactly (an account number). `lenient` is for a column declared a number.
+ * Spaces between thousands (`1 234,50`) are dropped, but `552 100 554` may be a code: it needs a fraction or `lenient`.
  */
 function readNumber(text: string, decimal: '.' | ',', lenient = false): number | undefined {
-  const point = decimal === ',' ? text.replace(',', '.') : text
   if (decimal === ',' && text.includes('.')) return undefined
+  const grouped = /^[+-]?\d{1,3}(?:([ \u00a0\u202f])\d{3})(?:\1\d{3})*(?:[.,]\d+)?$/.test(text)
+  if (grouped && (lenient || text.includes(decimal))) text = text.replace(/[ \u00a0\u202f]/g, '')
+  const point = decimal === ',' ? text.replace(',', '.') : text
   // `1E5` can be a code. With a point or a negative exponent, it is how programs write a number.
   const pattern = lenient ? /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i : /^-?(?:0|[1-9]\d*)(?:\.\d+(?:e[+-]?\d+)?|e-\d+)?$/i
   if (!pattern.test(point)) return undefined

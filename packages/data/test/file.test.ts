@@ -636,3 +636,15 @@ test('an aborted read rejects with the reason of the signal', async () => {
   controller.abort(reason)
   await assert.rejects(read, reason)
 })
+
+test('spaces between thousands make a number when it has a fraction, or when the column is declared one', async () => {
+  const text = 'a;b;c;d\n1 234,50;-12\u202f345\u202f678,9;552 100 554;1 23,5\n7;1\u00a0000,00;732 829 320;2'
+  const { rows } = await csv(text, { decimal: ',' })
+  assert.deepEqual(rows[0], { a: 1234.5, b: -12345678.9, c: '552 100 554', d: '1 23,5' })
+  assert.deepEqual(rows[1], { a: 7, b: 1000, c: '732 829 320', d: '2' })
+  const declared = await csv(text, { decimal: ',', types: { c: 'number', d: 'number' } })
+  assert.deepEqual([declared.rows[0].c, declared.rows[0].d], [552100554, null])
+  assert.deepEqual((await csv('p,q\n1 234.50,x')).rows, [{ p: 1234.5, q: 'x' }])
+  // Without the decimal comma, nothing is guessed.
+  assert.equal((await csv('p;q\n1 234,50;x')).rows[0].p, '1 234,50')
+})
