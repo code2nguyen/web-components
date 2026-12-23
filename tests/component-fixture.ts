@@ -3,13 +3,25 @@ import { expect as baseExpect, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { test as base } from './fixture'
 
-export const test = base.extend<{ renderScenario: (html: string) => Promise<void>; browserErrors: void }>({
+export const test = base.extend<{ renderScenario: (html: string) => Promise<void>; browserErrors: void; expectedErrors: string[] }>({
+  /**
+   * The messages of errors a test causes on purpose: `expectedErrors.push('…')`. Any other error still fails the test.
+   * Cancelling `unhandledrejection` in the page is not enough: Firefox reports some rejections without that event.
+   */
+  // oxlint-disable-next-line no-empty-pattern -- Playwright requires an object pattern
+  expectedErrors: async ({}, use) => {
+    await use([])
+  },
   browserErrors: [
-    async ({ page }, use) => {
+    async ({ page, expectedErrors }, use) => {
       const errors: string[] = []
       page.on('pageerror', (error) => errors.push(error.message))
       await use()
-      expect(errors, 'Uncaught errors in the component scenario').toEqual([])
+      expect(
+        // WebKit puts the name of the error before its message.
+        errors.filter((message) => !expectedErrors.some((expected) => message === expected || message === `Error: ${expected}`)),
+        'Uncaught errors in the component scenario',
+      ).toEqual([])
     },
     { auto: true },
   ],
