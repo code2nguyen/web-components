@@ -1,3 +1,4 @@
+import './translations'
 import '../src/tag-input'
 
 const EMAIL = '[^\\s@]+@[^\\s@]+\\.[^\\s@]+'

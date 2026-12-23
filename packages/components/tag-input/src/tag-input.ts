@@ -385,16 +385,18 @@ export class TagInput extends LitElement {
   }
 
   private validate(tag: string): true | string {
+    let matches = true
     if (this.pattern) {
       try {
-        if (!new RegExp(`^(?:${this.pattern})$`, 'u').test(tag)) return `"${tag}" is not valid.`
+        matches = new RegExp(`^(?:${this.pattern})$`, 'u').test(tag)
       } catch {
         // An invalid pattern is ignored, as the native attribute does.
       }
     }
+    if (!matches) return this.msg.validity('invalid', tag)
     const result = this.validator?.(tag) ?? true
     if (result === true) return true
-    return typeof result === 'string' && result ? result : `"${tag}" is not valid.`
+    return typeof result === 'string' && result ? result : this.msg.validity('invalid', tag)
   }
 
   private get isFull() {
