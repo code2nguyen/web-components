@@ -105,6 +105,7 @@ const registry: Registry = {
     dashboard: '',
     forms: '',
     'data-tables': '',
+    'connect-data': '',
     'admin-panel': '',
   },
 }

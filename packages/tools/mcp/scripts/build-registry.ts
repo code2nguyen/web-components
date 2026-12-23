@@ -68,6 +68,7 @@ const GUIDES: GuideTopic[] = [
   'dashboard',
   'forms',
   'data-tables',
+  'connect-data',
   'admin-panel',
 ]
 

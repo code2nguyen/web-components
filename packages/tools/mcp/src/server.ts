@@ -36,8 +36,11 @@ const GUIDE_TOPICS = [
   'dashboard',
   'forms',
   'data-tables',
+  'connect-data',
   'admin-panel',
 ] as const
+/** A need that `@c2n/data` answers, next to a component. */
+const DATA_QUERY = /\b(?:csv|tsv|excel|xlsx|spreadsheet file|import(?:ing)?|api|rest|endpoint|backend|server|data ?source)\b/i
 const readOnly = { readOnlyHint: true, openWorldHint: false } as const
 
 function text(value: string, max?: number) {
@@ -95,6 +98,12 @@ export function jsonList<T>(key: string, items: T[], rest: Record<string, unknow
 }
 
 function notFound(registry: Registry, tag: string) {
+  if (tag === '@c2n/data' || tag.startsWith('@c2n/data/')) {
+    return {
+      ...text('`@c2n/data` is a package of functions, not a component. Its reference is `get_workflow_guide` with the topic `connect-data`.'),
+      isError: true,
+    }
+  }
   const candidates = [...Object.keys(registry.tagIndex), ...Object.keys(registry.components)]
   const hints = suggest(candidates, tag)
   return {
@@ -128,7 +137,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
         'When a look repeats, call generate_variant (css | html | lit) instead of repeating inline styles.',
         'Before finishing, call validate_markup on the markup and CSS you wrote and fix what it reports.',
         'When you notice c2n itself could be better (a component bug, a missing feature or component, a workaround or hack you had to write, docs or an answer of this server that is wrong), mark any workaround with a `c2n-workaround: <reason>` comment (for a component bug, or documented behaviour that does not work, only after running the documented markup against the real element, in a test or the page, and seeing it fail: reading the built code is not a reproduction; a missing feature needs no run) and ask the developer whether to report it: once per problem, at the end of the task unless it blocks you. If they agree, draft it with report_issue; they review and submit it, you never do.',
-        'get_workflow_guide explains the application workflow, theming, variant components, framework notes, how to confirm and report what c2n could improve, and recipes for dashboards, forms, data tables and admin panels.',
+        'get_workflow_guide explains the application workflow, theming, variant components, framework notes, how to confirm and report what c2n could improve, and recipes for dashboards, forms, data tables, connecting an API or a file, and admin panels.',
       ].join(' '),
     },
   )
@@ -267,9 +276,11 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
     },
     ({ query, limit }) => {
       const hits = searchComponents(live(), query, limit)
-      if (hits.length === 0) return text(`No component matches "${query}". Try \`list_components\`.`)
+      const recipe = DATA_QUERY.test(query) ? 'To connect an API or read a CSV or Excel file, see `get_workflow_guide` with the topic `connect-data`.\n\n' : ''
+      if (hits.length === 0) return text(`${recipe}No component matches "${query}". Try \`list_components\`.`)
       return text(
         `${hits.length} result(s) for "${query}"\n\n` +
+          recipe +
           hits
             .map(({ component, intent, matches }, index) => {
               const tags = component.tagPattern ? `\`${component.tagPattern}\`` : component.elements.map((e) => `\`${e.tag}\``).join(', ')
@@ -754,7 +765,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
     {
       title: 'Get workflow guide',
       description:
-        'The c2n application workflow guides: `workflow` (theme once, use tags, name what repeats), `theming`, `design` (defaults for structure, emphasis, space, text, colour and states on a screen), `variant-components`, `frameworks` (plain HTML, Lit, Astro, React, Vue, SvelteKit, SSR), `reporting` (confirming and reporting what c2n could improve), and recipes for common screens: `dashboard`, `forms`, `data-tables`, `admin-panel`.',
+        'The c2n application workflow guides: `workflow` (theme once, use tags, name what repeats), `theming`, `design` (defaults for structure, emphasis, space, text, colour and states on a screen), `variant-components`, `frameworks` (plain HTML, Lit, Astro, React, Vue, SvelteKit, SSR), `reporting` (confirming and reporting what c2n could improve), and recipes for common screens: `dashboard`, `forms`, `data-tables`, `connect-data` (rows from an HTTP API, CSV and Excel files, imports, with `@c2n/data`), `admin-panel`.',
       inputSchema: { topic: z.enum(GUIDE_TOPICS).default('workflow') },
       annotations: readOnly,
     },
