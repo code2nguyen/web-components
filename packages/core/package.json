@@ -85,6 +85,10 @@
       "types": "./dist/sync-status.d.ts",
       "default": "./dist/sync-status.js"
     },
+    "./track-components.js": {
+      "types": "./dist/track-components.d.ts",
+      "default": "./dist/track-components.js"
+    },
     "./contexts/field.js": {
       "types": "./dist/contexts/field.d.ts",
       "default": "./dist/contexts/field.js"
