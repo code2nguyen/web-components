@@ -1,6 +1,6 @@
 # Application integration: data, auth and usage events
 
-Plan agreed on 2026-12-22. Status: phase 1 (the file connector) is built, in `packages/data`. The other phases are not started.
+Plan agreed on 2026-12-22. Status: phases 1 and 2 (the file and REST connectors) are built in `packages/data`, and phase 3 (the reference app) in `apps/reference/admin-nextjs`. The other phases are not started.
 
 c2n has the interface of a business application but nothing that connects it to one. The components accept remote data
 (`dataSource`), server errors (`c2-form`) and session state (`SessionTimeout`), and no example app calls a real API.
@@ -37,10 +37,10 @@ The file connector comes first because it needs no server, so it can be shown li
 A public, framework-independent package of plain functions, with subpath exports only, like `@c2n/core`. An app that
 reads CSV never downloads the Excel parser.
 
-| Export              | Purpose                                          |
-| ------------------- | ------------------------------------------------ |
-| `@c2n/data/file.js` | `readDataFile()`: CSV, TSV and Excel. Built      |
-| `@c2n/data/rest.js` | `restTableSource()`, `restListSource()`. Phase 2 |
+| Export              | Purpose                                        |
+| ------------------- | ---------------------------------------------- |
+| `@c2n/data/file.js` | `readDataFile()`: CSV, TSV and Excel. Built    |
+| `@c2n/data/rest.js` | `restTableSource()`, `restListSource()`. Built |
 
 The component packages are private, so `@c2n/data` cannot depend on `@c2n/table` for its types. It declares the request
 and result shapes structurally, using `@c2n/core/filter-model.js`, and a type test asserts that they stay assignable to
@@ -131,11 +131,14 @@ replace either half for an API with its own shape.
 - **Fields, not column ids.** Table filters, `searchColumns` and advanced rules use column ids, while the server knows
   fields. The connector translates them with `columns`, and adds the type a condition omits.
 - **Errors.** `c2-table` shows the message of whatever `getRows` throws. The connector throws a `DataSourceError` with
-  a generic message plus `status` and `body`, so a server's stack trace never reaches the user. For forms,
+  no message by default, so the table shows its own translated one, plus `status` and `body`: a server's stack trace
+  never reaches the user. For forms,
   `toFormErrors(error)` maps a validation response to what `c2-form`'s `waitUntil` accepts.
 - **Requests.** The abort signal goes to `fetch`. No automatic retry and no cache: both belong to the app's `fetch`.
-- **Optional parts.** `getFilterValues`, `exportRows` and `getGroups` exist only when their URL is given, because the
-  table changes behaviour when they are present.
+- **One condition tree.** Column filters and the advanced filter are sent as one tree, so a server handles one format.
+- **Optional parts.** `getFilterValues` and `exportRows` exist only when their URL is given, because the table changes
+  behaviour when they are present. Exports are always sent by `POST`. `getGroups` is left out: servers have no common
+  format for groups, and an app adds its own by spreading the source.
 
 The server must treat the query as untrusted: allow-list fields and operators, cap `count`, use bound parameters and
 apply the user's permissions. The reference app includes that code as an example, not as a published package. Supabase
