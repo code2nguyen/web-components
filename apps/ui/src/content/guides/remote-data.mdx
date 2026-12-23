@@ -17,7 +17,8 @@ import { restTableSource } from '@c2n/data/rest.js'
 
 const columns = [
   { field: 'number', header: 'Order' },
-  { field: 'placedOn', header: 'Placed on', format: 'date' as const },
+  // The server sends days (2026-04-03), which are midnight UTC: without the time zone, America sees the day before.
+  { field: 'placedOn', header: 'Placed on', format: 'date' as const, formatOptions: { timeZone: 'UTC' } },
 ]
 table.columns = columns
 table.dataSource = restTableSource({ url: '/api/orders', columns })
@@ -77,7 +78,7 @@ restTableSource({
 
 A request that fails rejects with a `DataSourceError`, which has the `status` and the `body`. The table shows its own translated message, never the server's text. `errorMessage` changes it.
 
-For a form, `toFormErrors` reads the messages of a validation answer, such as `{ "errors": { "email": "Already used" } }`:
+For a form, `toFormErrors` reads the messages of a validation answer, such as `{ "errors": { "email": "Already used" } }`. The form shows each message in the `c2-form-field` whose control has that name, and nothing for another message or failure: tell the user yourself that the save failed.
 
 ```typescript tag=CodeBlock
 import { toFormErrors } from '@c2n/data/rest.js'
