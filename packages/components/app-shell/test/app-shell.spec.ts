@@ -212,6 +212,20 @@ test('sticky offset: the header height with the page scrolling, 0 when main scro
   await expect.poll(offset).toBe('0px')
 })
 
+test('the navigation and the aside start right under the header and stay in view while the page scrolls', async ({ page, renderScenario }) => {
+  await renderScenario(shell('aside-opened', '', '<div style="height: 3000px"></div>'))
+  await page.evaluate(() => document.body.append(document.querySelector('.frame')!))
+  const tops = () =>
+    page.locator('c2-app-shell').evaluate((host) => {
+      const top = (selector: string) => Math.round(host.shadowRoot!.querySelector(selector)!.getBoundingClientRect().top)
+      return { navigation: top('.navigation-inner') - top('.navigation'), aside: top('.aside-inner') - top('.aside'), inView: top('.navigation-inner') }
+    })
+  await expect.poll(tops).toMatchObject({ navigation: 0, aside: 0 })
+  await page.evaluate(() => window.scrollTo(0, 1500))
+  const header = await page.locator('c2-header').evaluate((element) => Math.round(element.getBoundingClientRect().bottom))
+  await expect.poll(async () => (await tops()).inView).toBe(header)
+})
+
 test('storage-key keeps the side choice across reloads', async ({ page, renderScenario }) => {
   await renderScenario(shell('storage-key="shell-test"'))
   await page.getByRole('button', { name: 'Close navigation' }).click()

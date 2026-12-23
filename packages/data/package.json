@@ -1,12 +1,13 @@
 {
   "name": "@c2n/data",
   "version": "1.0.44",
-  "description": "Data connectors for the c2n web components: read CSV, TSV and Excel files into table rows and columns.",
+  "description": "Data connectors for the c2n web components: read table rows from a REST API, and CSV, TSV and Excel files into rows and columns.",
   "keywords": [
     "csv",
     "tsv",
     "excel",
     "xlsx",
+    "rest",
     "data",
     "table",
     "web components"
@@ -22,6 +23,10 @@
     "./file.js": {
       "types": "./dist/file.d.ts",
       "default": "./dist/file.js"
+    },
+    "./rest.js": {
+      "types": "./dist/rest.d.ts",
+      "default": "./dist/rest.js"
     }
   },
   "files": [

@@ -651,6 +651,8 @@ Read `dataState` after the first update and listen for `data-state-change` on th
 
 Use `retry()` after a failed request: it asks for the missing rows and keeps the loaded ones, though a grouped or tree table, or an `error` you set yourself, reloads from the start. `refresh()` drops everything and reloads. Use `cancelLoad()` to stop pending row and group requests. Forward the request’s `signal` to `fetch`. `goToPage(2)` starts at offset `pageSize`.
 
+For a REST API, `restTableSource` from `@c2n/data` is a ready-made `dataSource`: see [Data from an API](/web-components/guides/remote-data/).
+
 Set `dataSource` instead of `rows` and the table asks for one block at a time as rows scroll into view, using the total to size the scrollbar. Sorting is delegated to the source: it arrives as `request.sort`, and the cache is dropped whenever the sort changes.
 
 ```typescript tag=CodeBlock

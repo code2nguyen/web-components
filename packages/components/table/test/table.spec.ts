@@ -1054,6 +1054,109 @@ test('row-activate fires for a click and for Enter on a focused cell, not for co
   expect((await events()).map((event) => event.key)).toEqual(['2', '3'])
 })
 
+test('a click on a DOM node that renderCell made fires row-activate', async ({ page, renderScenario }) => {
+  await renderScenario(table('selection="none"'))
+  const host = page.locator('c2-table')
+  await watch(host, 'row-activate')
+  await host.evaluate((element) => {
+    const column = element.querySelector('c2-table-column[field="name"]') as HTMLElement & { renderCell?: unknown }
+    column.renderCell = ({ value }: { value: unknown }) => {
+      const name = document.createElement('strong')
+      name.textContent = String(value)
+      return name
+    }
+  })
+  const opened = async () => JSON.parse((await host.getAttribute('data-events')) ?? '[]').length
+  // Pressing the node focuses its cell: the node must still be there when the button is released.
+  await page.locator('strong', { hasText: 'Grace Hopper' }).click()
+  await expect.poll(opened).toBe(1)
+  await page.locator('strong', { hasText: 'Ada Lovelace' }).click()
+  await expect.poll(opened).toBe(2)
+  // A redraw the application asks for still calls the renderer, also in the same update as a focus that moved.
+  await host.evaluate(async (element: HTMLElement & { rows: { name: string }[]; requestUpdate(): void }) => {
+    const cells = [...element.shadowRoot!.querySelectorAll<HTMLElement>('[role="gridcell"][aria-colindex="1"]')]
+    cells[2].focus()
+    element.rows[0].name = 'Changed in place'
+    element.requestUpdate()
+  })
+  await expect(page.locator('strong', { hasText: 'Changed in place' })).toBeVisible()
+})
+
+test('a click on a DOM node that renderHeader made sorts the column', async ({ page, renderScenario }) => {
+  await renderScenario(table('selection="none"'))
+  const host = page.locator('c2-table')
+  await host.evaluate((element) => {
+    const column = element.querySelector('c2-table-column[field="name"]') as HTMLElement & { renderHeader?: unknown; sortable: boolean }
+    column.sortable = true
+    column.renderHeader = () => {
+      const title = document.createElement('em')
+      title.textContent = 'Full name'
+      return title
+    }
+  })
+  // Another cell first, so that the press on the header moves the focus.
+  await page.getByRole('gridcell', { name: 'Grace Hopper' }).click()
+  await page.locator('em', { hasText: 'Full name' }).click()
+  await expect(page.getByRole('columnheader', { name: 'Full name' })).toHaveAttribute('aria-sort', 'ascending')
+})
+
+test('moving the focus leaves what renderCell drew: a list read once, and two columns of one field', async ({ page, renderScenario }) => {
+  await renderScenario(table('selection="none"'))
+  await page.locator('c2-table').evaluate((element: HTMLElement & { columns?: unknown }) => {
+    // What Lit's `map()` returns can be read once only.
+    function* letters(value: unknown) {
+      yield* String(value).split(' ')
+    }
+    const node = (text: string) => Object.assign(document.createElement('b'), { textContent: text })
+    element.replaceChildren()
+    element.columns = [
+      { field: 'name', renderCell: ({ value }: { value: unknown }) => letters(value) },
+      { field: 'team', renderCell: ({ value }: { value: unknown }) => node(`first ${value}`) },
+      { field: 'team', renderCell: ({ value }: { value: unknown }) => node(`second ${value}`) },
+    ]
+  })
+  const row = page.getByRole('row').filter({ hasText: 'second Compilers' })
+  await expect(row.getByRole('gridcell')).toHaveText(['GraceHopper', 'first Compilers', 'second Compilers'])
+  await page.getByText('first Research').click()
+  await expect(page.getByRole('gridcell', { name: 'first Research' })).toHaveAttribute('tabindex', '0')
+  await expect(row.getByRole('gridcell')).toHaveText(['GraceHopper', 'first Compilers', 'second Compilers'])
+})
+
+test('a renderCell that throws on one set of rows leaves the table able to show the next', async ({ page, renderScenario }) => {
+  await renderScenario(table('selection="none"'))
+  const host = page.locator('c2-table')
+  const show = (rows: unknown[]) =>
+    host.evaluate(async (element: HTMLElement & { rows: unknown[]; updateComplete: Promise<unknown> }, next) => {
+      element.rows = next
+      await element.updateComplete.catch(() => undefined)
+    }, rows)
+  await host.evaluate((element) => {
+    const column = element.querySelector('c2-table-column[field="name"]') as HTMLElement & { renderCell?: unknown }
+    column.renderCell = ({ row }: { row: { owner?: { name: string } | null } }) => {
+      if (row.owner === null) throw new Error('no owner')
+      return row.owner?.name
+    }
+    // The error is the point of this test: every other one still fails it.
+    addEventListener('unhandledrejection', (event) => {
+      if (event.reason?.message === 'no owner') event.preventDefault()
+    })
+  })
+  await show([{ id: 1, owner: { name: 'One' } }])
+  await expect(page.getByRole('gridcell', { name: 'One' })).toBeVisible()
+  await show([
+    { id: 2, owner: { name: 'Two' } },
+    { id: 3, owner: null },
+  ])
+  // The old rows are still there, and pressing one is an update that only moves the focus.
+  const kept = page.getByRole('gridcell', { name: 'One' })
+  await kept.click()
+  await host.evaluate((element: HTMLElement & { updateComplete: Promise<unknown> }) => element.updateComplete.catch(() => undefined))
+  await expect(kept).toBeVisible()
+  await show([{ id: 4, owner: { name: 'Four' } }])
+  await expect(page.getByRole('gridcell', { name: 'Four' })).toBeVisible()
+  await expect(page.getByRole('row')).toHaveCount(2)
+})
+
 test('in a selectable table, a click and Enter still fire row-activate as well as selecting', async ({ page, renderScenario }) => {
   await renderScenario(table('selection="single"'))
   const host = page.locator('c2-table')

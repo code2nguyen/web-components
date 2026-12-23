@@ -1,0 +1,762 @@
+@import '@c2n/components/theme.css';
+
+/* The brand: a cobalt accent on a cool grey page, under a navy sidebar. */
+:root {
+  --c2-theme--color-primary: #2f55d4;
+  --c2-theme--color-primary-hover: #2645b3;
+  --c2-theme--color-primary-active: #1e3891;
+  --c2-theme--color-primary-container: #eaeffd;
+  --c2-theme--radius-md: 8px;
+  --c2-theme--radius-lg: 12px;
+  --c2-theme--chart-series-1: #2f55d4;
+  --app-font: 'Inter Variable', system-ui, sans-serif;
+  --app-canvas: #f6f7f9;
+  --app-sidebar: #0f172a;
+  --app-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --c2-theme--color-primary: #8ea6ff;
+  --c2-theme--color-primary-hover: #a9bbff;
+  --c2-theme--color-primary-active: #c3d0ff;
+  --c2-theme--color-on-primary: #0f1b47;
+  --c2-theme--color-primary-container: #1e2a52;
+  --c2-theme--color-surface: #151a24;
+  --c2-theme--color-surface-container-low: #1a202c;
+  --c2-theme--color-surface-container: #222a38;
+  --c2-theme--color-outline: #364053;
+  --c2-theme--color-outline-variant: #262e3d;
+  --app-canvas: #0e121a;
+  --app-shadow: none;
+  --c2-theme--chart-series-1: #8ea6ff;
+  /* c2n-workaround: these two tones of the badge have no dark values. */
+  --c2-badge__success--background: #12372a;
+  --c2-badge__success--color: #6ee7a8;
+  --c2-badge__warning--background: #3d2f10;
+  --c2-badge__warning--color: #fcd26a;
+  color-scheme: dark;
+}
+
+/* What sits on the navy of the sidebar and of the sign-in panel is light in both themes. */
+.navy {
+  --c2-theme--color-on-surface: #f4f6fb;
+  --c2-theme--color-on-surface-variant: #a3aec3;
+  /* c2n-workaround: a component variable does not follow a token changed below the root, .c2-dark included. */
+  --c2-theme-select__trigger--color: #b6bfd0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--app-canvas);
+  color: var(--c2-theme--color-on-surface);
+  font-family: var(--app-font);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  font-feature-settings: 'cv11', 'ss03';
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Until an element is registered it is an unknown tag: keep its text from flashing unstyled. Next.js never registers the
+   one that tells screen readers about a new page. */
+:not(:defined, next-route-announcer) {
+  visibility: hidden;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+a:not([class]),
+.person a {
+  color: var(--c2-theme--color-primary);
+}
+
+.muted {
+  color: var(--c2-theme--color-on-surface-variant);
+}
+
+.small {
+  font-size: 0.75rem;
+}
+
+/* The mark and the name of the organization */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--c2-theme--color-on-surface);
+}
+
+.brand__mark {
+  display: grid;
+  place-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.625rem;
+  background: linear-gradient(145deg, #5b7dff, #2f4fd0);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.brand__text {
+  display: grid;
+  line-height: 1.3;
+}
+
+.brand__text strong {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.brand small,
+.user-button small {
+  color: var(--c2-theme--color-on-surface-variant);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+/* The frame */
+
+.shell {
+  --c2-app-shell__navigation--width: 256px;
+  --c2-app-shell__navigation--background-color: var(--app-sidebar);
+  --c2-app-shell__navigation--padding: 0.75rem;
+  --c2-app-shell__divider--width: 0px;
+}
+
+.shell__brand {
+  display: block;
+  padding: 0.25rem 0.5rem 0;
+  text-decoration: none;
+}
+
+.shell__navigation {
+  --c2-list--background: transparent;
+  --c2-list--padding-left: 0px;
+  --c2-list--padding-right: 0px;
+  --c2-list--gap: 2px;
+  --c2-list-item--color: #b6bfd0;
+  --c2-list-item--font-weight: 500;
+  --c2-list-item--gap: 0.75rem;
+  --c2-list-item__icon--size: 18px;
+  --c2-list-item__hover--background: rgba(255, 255, 255, 0.06);
+  --c2-list-item__current--background: rgba(255, 255, 255, 0.1);
+  --c2-list-item__current--color: #ffffff;
+  --c2-list-item__current__hover--background: rgba(255, 255, 255, 0.14);
+  --c2-list__heading--color: #8b96ab;
+  --c2-list__heading--padding-top: 16px;
+  --c2-list--padding-top: 0px;
+}
+
+.shell__user {
+  --c2-theme-select__trigger__hover--background: rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.shell__user > c2-menu {
+  flex: 1;
+  min-width: 0;
+}
+
+.user-button {
+  --c2-button__container--width: 100%;
+  --c2-button__container--height: 48px;
+  --c2-button__container--padding-left: 0.5rem;
+  --c2-button__container--padding-right: 0.5rem;
+  --c2-button__container--gap: 0.625rem;
+  --c2-button__icon--size: 32px;
+  --c2-button__container--background-color: transparent;
+  --c2-button__container--color: var(--c2-theme--color-on-surface);
+  --c2-button__container__hover--background-color: rgba(255, 255, 255, 0.08);
+  --c2-button__container__active--background-color: rgba(255, 255, 255, 0.12);
+  --c2-button__label--flex-grow: 1;
+  --c2-button__label--justify-content: flex-start;
+}
+
+.user-button > [slot='suffix-icon'] {
+  width: 18px;
+  height: 18px;
+}
+
+.user-button__text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.35;
+  text-align: start;
+}
+
+.user-button__text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell__organization {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.shell__header {
+  --c2-header--min-height: 56px;
+  --c2-header--padding: 4px 12px;
+}
+
+/* On a wide screen the sidebar is always there: nothing is left for the bar to do. */
+@media (width >= 1024px) {
+  .shell__header {
+    display: none;
+  }
+}
+
+/* The pages */
+
+/* The page has the padding. */
+.page {
+  --c2-page-header--padding-top: 0px;
+  --c2-page-header--padding-right: 0px;
+  --c2-page-header--padding-bottom: 0px;
+  --c2-page-header--padding-left: 0px;
+  --c2-page-header--background-color: transparent;
+  --c2-page-header--border-bottom: none;
+  --c2-page-header__title--font-weight: 650;
+  --c2-page-header__description--color: var(--c2-theme--color-on-surface-variant);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1.25rem;
+  max-width: 88rem;
+  margin: 0 auto;
+  padding: 1.75rem 2rem;
+}
+
+.page--medium {
+  max-width: 68rem;
+}
+
+.page--narrow {
+  max-width: 52rem;
+}
+
+.stack {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.stack--tight {
+  gap: 0.625rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.row--end {
+  justify-content: flex-end;
+}
+
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 1.25rem;
+}
+
+.fields--three {
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.stack c2-textarea {
+  display: flex;
+}
+
+/* A box of content, and the cards, which look the same */
+.panel,
+.figure {
+  border: 1px solid var(--c2-theme--color-outline-variant);
+  border-radius: var(--c2-theme--radius-lg);
+  background: var(--c2-theme--color-surface);
+  box-shadow: var(--app-shadow);
+}
+
+c2-card {
+  --c2-card--border: 1px solid var(--c2-theme--color-outline-variant);
+  --c2-card--box-shadow: var(--app-shadow);
+  --c2-card--padding-top: 1rem;
+  --c2-card--padding-right: 1.25rem;
+  --c2-card--padding-bottom: 1.25rem;
+  --c2-card--padding-left: 1.25rem;
+  --c2-card__header--padding-top: 1.125rem;
+}
+
+c2-card h2,
+.panel__title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.panel__title {
+  padding: 1rem 1.25rem 0;
+}
+
+.panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem 0;
+}
+
+.panel__head > div {
+  flex: 1 1 18rem;
+}
+
+.panel__head .panel__title {
+  padding: 0;
+}
+
+.panel__empty {
+  padding: 1rem 1.25rem;
+}
+
+.entries {
+  margin: 0;
+  padding: 0.25rem 1.25rem;
+  list-style: none;
+}
+
+.entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.875rem;
+  min-height: 4rem;
+  padding: 0.75rem 0;
+}
+
+.entry + .entry {
+  border-top: 1px solid var(--c2-theme--color-outline-variant);
+}
+
+.entry__text {
+  display: grid;
+  flex: 1 1 10rem;
+  overflow-wrap: anywhere;
+}
+
+.entry__text strong {
+  font-weight: 600;
+}
+
+.entry__icon {
+  display: grid;
+  place-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--c2-theme--radius-md);
+  background: var(--c2-theme--color-surface-container);
+  color: var(--c2-theme--color-on-surface-variant-strong);
+}
+
+.entry__icon > * {
+  width: 18px;
+  height: 18px;
+}
+
+.entry__menu {
+  width: 2.25rem;
+}
+
+/* The key figures */
+.figures {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 1rem;
+}
+
+.figures c2-stat {
+  --c2-stat--border: none;
+  --c2-stat--background: transparent;
+  --c2-stat--padding: 1rem 1.25rem;
+  --c2-stat__label--font-size: 0.8125rem;
+  --c2-stat__label--color: var(--c2-theme--color-on-surface-variant);
+}
+
+.figure--wide {
+  display: flex;
+  align-items: end;
+}
+
+.figure--wide c2-stat {
+  flex: none;
+  align-self: start;
+}
+
+.figure--wide c2-sparkline {
+  flex: 1;
+  min-width: 0;
+  height: 3.5rem;
+  margin: 0 1.25rem 1rem 0;
+}
+
+@media (width < 1200px) {
+  .figures {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .figure--wide {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The orders */
+.orders-table {
+  --c2-table--box-shadow: var(--app-shadow);
+  --c2-table--border-top-left-radius: 12px;
+  --c2-table--border-top-right-radius: 12px;
+  --c2-table--border-bottom-left-radius: 12px;
+  --c2-table--border-bottom-right-radius: 12px;
+  --c2-table__row--height: 60px;
+  --c2-table__row__hover--background: var(--c2-theme--color-surface-container-low);
+  --c2-table__header--height: 40px;
+  --c2-table__header-cell--padding: 0 16px;
+  --c2-table__cell--padding: 0 16px;
+  --c2-table__toolbar--padding: 12px 16px;
+  --c2-table__footer--padding: 10px 16px;
+  height: max(26rem, calc(100dvh - 17.5rem));
+}
+
+.orders-table::part(customer) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.orders-table::part(customer-text) {
+  display: grid;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.orders-table::part(strong) {
+  font-weight: 550;
+}
+
+.orders-table::part(number) {
+  font-variant-numeric: tabular-nums;
+}
+
+.orders-table::part(muted) {
+  color: var(--c2-theme--color-on-surface-variant);
+  font-size: 0.75rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.toolbar c2-button-group {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.toolbar__search {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.toolbar__actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.count {
+  margin-inline-start: 0.25rem;
+  color: var(--c2-theme--color-on-surface-variant);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One order: what is typed on the left, where it stands on the right */
+.record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  align-items: start;
+  gap: 1.25rem;
+}
+
+@media (width < 900px) {
+  .record {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.total {
+  display: grid;
+  padding-bottom: 1rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--c2-theme--color-outline-variant);
+}
+
+.total strong {
+  font-size: 1.75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.progress c2-step {
+  --c2-step__label--font-family: var(--app-font);
+  --c2-step__row--border-bottom: none;
+  --c2-step__row--padding-inline: 0px;
+  --c2-step__rail--width: 2px;
+}
+
+.progress c2-step {
+  --c2-step__marker--size: 20px;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* The import */
+.import-upload {
+  width: 100%;
+  --c2-upload--width: 100%;
+}
+
+.import-steps c2-step {
+  --c2-step__label--font-family: var(--app-font);
+  --c2-step__row--padding-inline: 0px;
+  --c2-step__marker--size: 24px;
+  --c2-step__marker--font-size: 12px;
+}
+
+.columns {
+  margin: 0.5rem 0 0;
+  padding: 0 1.25rem;
+  list-style: none;
+}
+
+.columns li {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--c2-theme--color-outline-variant);
+}
+
+.rejected {
+  margin: 0;
+  padding: 1rem 1.25rem 1rem 2.25rem;
+}
+
+/* Before signing in */
+.auth-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+  background: var(--c2-theme--color-surface);
+}
+
+.auth-panel {
+  display: none;
+}
+
+.auth {
+  display: grid;
+  align-content: center;
+  justify-content: center;
+  grid-template-columns: min(23rem, 100%);
+  gap: 1.5rem;
+  min-height: 100dvh;
+  padding: 1.5rem;
+}
+
+.auth__heading {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.auth__heading .brand {
+  margin-bottom: 1.5rem;
+}
+
+.auth h1 {
+  font-size: 1.75rem;
+}
+
+.auth__password {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+}
+
+.auth__password > c2-link-button {
+  --c2-link-button__container--padding-left: 0px;
+  --c2-link-button__container--color: var(--c2-theme--color-primary);
+  justify-self: end;
+}
+
+.auth__password > c2-form-field {
+  width: 100%;
+}
+
+.auth__back {
+  justify-self: start;
+}
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--c2-theme--color-on-surface-variant);
+  font-size: 0.75rem;
+}
+
+.or::before,
+.or::after {
+  flex: 1;
+  height: 1px;
+  background: var(--c2-theme--color-outline-variant);
+  content: '';
+}
+
+@media (width >= 960px) {
+  .auth-split {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+
+  .auth-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 2.5rem;
+    background: radial-gradient(60rem 40rem at 0% 100%, rgba(75, 110, 255, 0.35), transparent 65%), var(--app-sidebar);
+    color: #ffffff;
+  }
+
+  .auth__heading .brand {
+    display: none;
+  }
+}
+
+.auth-panel__pitch {
+  display: grid;
+  gap: 2rem;
+  max-width: 30rem;
+}
+
+.auth-panel__title {
+  font-size: clamp(1.75rem, 2.6vw, 2.5rem);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.auth-panel ul {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  color: #cdd5e4;
+  font-size: 0.9375rem;
+  list-style: none;
+}
+
+.auth-panel li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.auth-panel li > :first-child {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: #9fb2ff;
+}
+
+.auth-panel__foot {
+  color: #9aa6bd;
+  font-size: 0.8125rem;
+}
+
+.mail {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.button-wide {
+  --c2-button__container--width: 100%;
+  --c2-button__container--height: 40px;
+}
+
+.button-outline {
+  --c2-button__container--background-color: var(--c2-theme--color-surface);
+  --c2-button__container--color: var(--c2-theme--color-on-surface);
+  --c2-button__container--border: 1px solid var(--c2-theme--color-outline);
+  --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container);
+  --c2-button__container__active--background-color: var(--c2-theme--color-surface-container);
+}
+
+.icon-button {
+  --c2-icon-button__state-layer--size: 36px;
+  --c2-icon-button__icon--width: 18px;
+  --c2-icon-button__icon--height: 18px;
+}
+
+@media (width < 600px) {
+  .page {
+    padding: 1.25rem 1rem;
+  }
+
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .figures > :nth-child(2) {
+    grid-column: 1 / -1;
+  }
+
+  .orders-table {
+    height: 75dvh;
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "name": "@c2n/reference-admin-nextjs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start:local": "node scripts/local.mjs",
+    "dev": "next dev --hostname localhost",
+    "build": "next build",
+    "start": "next start",
+    "type-check": "tsc --noEmit",
+    "db:generate": "pnpm --package=drizzle-kit@0.31.11 --package=drizzle-orm@0.45.4 dlx drizzle-kit generate",
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.ts",
+    "db:seed": "node --env-file-if-exists=.env scripts/seed.ts",
+    "test:integration": "node --test --test-concurrency=1 'test/integration/*.test.ts'",
+    "test:browser": "playwright test"
+  },
+  "dependencies": {
+    "@better-auth/passkey": "1.7.31",
+    "@c2n/components": "workspace:*",
+    "@c2n/core": "workspace:*",
+    "@c2n/data": "workspace:*",
+    "@c2n/feather-icons": "workspace:*",
+    "@fontsource-variable/inter": "5.3.2",
+    "better-auth": "1.7.31",
+    "drizzle-orm": "0.45.4",
+    "lit": "3.3.3",
+    "next": "16.3.3",
+    "pg": "8.23.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@c2n/config": "workspace:*",
+    "@playwright/test": "catalog:",
+    "@types/node": "catalog:",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "typescript": "catalog:"
+  }
+}

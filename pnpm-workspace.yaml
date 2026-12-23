@@ -8,6 +8,7 @@ packages:
   - packages/tools/*
   - apps/ui
   - apps/examples/*
+  - apps/reference/*
   - scripts/generator
   - lab/apps
   - benchmarks

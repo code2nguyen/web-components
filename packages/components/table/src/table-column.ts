@@ -119,7 +119,10 @@ export class TableColumn extends LitElement implements TableColumnConfig {
    */
   @property({ type: Boolean, attribute: 'cell-slot' }) cellSlot = false
 
-  /** Renders the cell body. Property only. */
+  /**
+   * Renders the cell body. Property only. It is not called again when only the focus moves: after changing a row in
+   * place, call the table's `requestUpdate()`.
+   */
   @property({ attribute: false }) renderCell?: TableCellRenderer
 
   /** Computes the raw, read-only value of this column from a row. Property only. */

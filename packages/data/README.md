@@ -1,6 +1,6 @@
 # @c2n/data
 
-Data connectors for the [c2n web components](https://code2nguyen.github.io/web-components). `readDataFile` reads a CSV, TSV or Excel (`.xlsx`) file into columns and rows that `c2-table` takes as they are. It runs in the browser, where nothing is uploaded, and on a server.
+Data connectors for the [c2n web components](https://code2nguyen.github.io/web-components). `readDataFile` reads a CSV, TSV or Excel (`.xlsx`) file into columns and rows that `c2-table` takes as they are. It runs in the browser, where nothing is uploaded, and on a server. `restTableSource` and `restListSource` connect a `c2-table` or a `c2-virtual-list` to an HTTP API.
 
 ```bash
 npm install @c2n/data
@@ -15,6 +15,17 @@ table.rows = rows
 ```
 
 The Excel parser ([`read-excel-file`](https://www.npmjs.com/package/read-excel-file)) is a separate chunk, loaded for an `.xlsx` only. Files over 256 KB are parsed in a worker.
+
+## Data from an API
+
+```ts
+import { restTableSource } from '@c2n/data/rest.js'
+
+// The table's own columns, hidden ones included.
+table.dataSource = restTableSource({ url: '/api/orders', columns })
+```
+
+The table then pages, sorts, filters and searches on the server. The [guide](https://code2nguyen.github.io/web-components/guides/remote-data/) lists what the server receives and must check, and how to plug in tokens, exports and another format. The rest of this page is about files.
 
 ## What a value becomes
 

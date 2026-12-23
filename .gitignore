@@ -9,9 +9,11 @@
 **/types
 !apps/examples/observability-nextjs/types/
 !apps/examples/log-lens-nextjs/types/
+!apps/reference/admin-nextjs/types/
 **/.DS_Store
 *.log
 .env*
+!.env.example
 *.tmp
 *.swp
 .vscode/
