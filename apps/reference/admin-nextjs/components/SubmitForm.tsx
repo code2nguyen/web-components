@@ -6,7 +6,7 @@ import { useCustomEvent } from './c2n/useCustomEvent'
 
 /**
  * A `c2-form` whose valid submits go to `onSubmit`, with the fields as text. The form stays busy until it resolves; if
- * it throws `{ field: message }`, the messages show on their fields.
+ * it throws `{ field: message }`, the messages show on their fields, or above the form when no field has the name.
  */
 export function SubmitForm({ onSubmit, children }: Readonly<{ onSubmit: (values: Record<string, string>) => Promise<unknown>; children: ReactNode }>) {
   const ref = useRef<HTMLElementTagNameMap['c2-form']>(null)
