@@ -168,7 +168,7 @@ export function parseDay(text: string): string | undefined {
 
 ## A form saved to an API
 
-`c2-form` puts a server's messages on its fields when the promise given to `waitUntil` rejects with them. `toFormErrors` reads them from the parsed body, or from a `DataSourceError`: `{ "errors": { "email": "Taken" } }`, a list per field, or `{ "errors": [{ "field": "email", "message": "Taken" }] }`. It returns `undefined` when there are none. `c2-form` shows a message in the `c2-form-field` whose control has that `name`, and nothing for any other message or failure. So the app always says that the save failed, and still rejects, or the form counts as saved.
+`c2-form` puts a server's messages on its fields when the promise given to `waitUntil` rejects with them. `toFormErrors` reads them from the parsed body, or from a `DataSourceError`: `{ "errors": { "email": "Taken" } }`, a list per field, or `{ "errors": [{ "field": "email", "message": "Taken" }] }`. It returns `undefined` when there are none. `c2-form` shows a message in the `c2-form-field` whose control has that `name`, or in its error summary when there is none (not with `error-summary="none"`). It shows nothing for any other failure: the app says that the save failed, and still rejects, or the form counts as saved.
 
 ```ts
 form.addEventListener('valid-submit', ({ detail }) => {
@@ -178,7 +178,7 @@ form.addEventListener('valid-submit', ({ detail }) => {
       if (response.ok) return
       throw toFormErrors(await response.json().catch(() => undefined)) ?? new Error(`HTTP ${response.status}`)
     })().catch((reason) => {
-      toasts.show({ variant: 'error', message: 'The member could not be saved.' }) // a c2-toast-region
+      if (reason instanceof Error) toasts.show({ variant: 'error', message: 'The member could not be saved.' }) // a c2-toast-region
       throw reason
     }),
   )

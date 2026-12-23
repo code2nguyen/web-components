@@ -78,7 +78,7 @@ restTableSource({
 
 A request that fails rejects with a `DataSourceError`, which has the `status` and the `body`. The table shows its own translated message, never the server's text. `errorMessage` changes it.
 
-For a form, `toFormErrors` reads the messages of a validation answer, such as `{ "errors": { "email": "Already used" } }`. The form shows each message in the `c2-form-field` whose control has that name, and nothing for another message or failure: tell the user yourself that the save failed.
+For a form, `toFormErrors` reads the messages of a validation answer, such as `{ "errors": { "email": "Already used" } }`. The form shows each message in the `c2-form-field` whose control has that name, or in its error summary when there is none (not with `error-summary="none"`). It shows nothing for another failure: tell the user yourself that the save failed, and still reject, or the form counts as saved.
 
 ```typescript tag=CodeBlock
 import { toFormErrors } from '@c2n/data/rest.js'
