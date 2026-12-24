@@ -87,6 +87,11 @@
   :host([tone='#{$tone}']) .c2-badge {
     background: css.cssVar(background, #{$tone}--background);
     color: css.cssVar(color, #{$tone}--color);
+
+    // A dot has no text to tint a background for: it is drawn in the text colour, or it would hardly show.
+    &.is-dot {
+      background: var(--c2-badge--background, currentColor);
+    }
   }
 }
 

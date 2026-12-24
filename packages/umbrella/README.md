@@ -40,6 +40,7 @@ console.log(Object.keys(peers.required)) // ['shiki']
 | `@c2n/components/vue`          | Volar template types for every `c2-*` tag                                   |
 | `@c2n/components/svelte`       | Svelte 5 template types for every `c2-*` tag                                |
 | `@c2n/components/theme.css`    | The base theme (`base.css` and `tokens.css` separately, as in `@c2n/theme`) |
+| `@c2n/components/subtree.css`  | Optional: a dark or light theme on one part of a page                       |
 | `@c2n/components/tailwind.css` | Tailwind v4 utilities for the theme tokens, optional                        |
 
 ```ts

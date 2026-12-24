@@ -281,3 +281,72 @@ for (const [name, tag, highlighted] of [
     await expect.poll(hovered).toBe(true)
   })
 }
+
+test('a theme set on a part of the page redraws the chart in it, another class there does not', async ({ page, scenario }) => {
+  await scenario('default')
+  const chart = page.locator('c2-line-chart')
+  await expect(chart).toHaveState('ready')
+  await page.addStyleTag({ content: '[data-theme="dark"], .c2-dark { --c2-chart__series-1--color: #ff0000 }' })
+  await page.evaluate(settle)
+  const rebuilds = () => page.evaluate(() => window.chartScenario.counts().setOptions)
+  const before = await rebuilds()
+  const part = chart.locator('..')
+  await part.evaluate((element) => element.classList.add('is-hovered'))
+  await page.evaluate(settle)
+  expect(await rebuilds()).toBe(before)
+  await part.evaluate((element) => element.setAttribute('data-theme', 'dark'))
+  await expect.poll(rebuilds).toBe(before + 1)
+  await part.evaluate((element) => element.removeAttribute('data-theme'))
+  await expect.poll(rebuilds).toBe(before + 2)
+  await part.evaluate((element) => element.classList.add('c2-dark'))
+  await expect.poll(rebuilds).toBe(before + 3)
+})
+
+for (const late of [false, true])
+  test(`a chart slotted into a wrapper follows the theme set in its shadow root, wrapper registered ${late ? 'after' : 'before'} it`, async ({
+    page,
+    scenario,
+  }) => {
+    await scenario('default')
+    const chart = page.locator('c2-line-chart')
+    await expect(chart).toHaveState('ready')
+    await page.evaluate(settle)
+    const rebuilds = () => page.evaluate(() => window.chartScenario.counts().setOptions)
+    // Stands in for a Lit wrapper: it renders its slot in a microtask, after the chart in it has connected.
+    const define = () =>
+      page.evaluate(() => {
+        customElements.define(
+          'preview-canvas',
+          class extends HTMLElement {
+            async connectedCallback() {
+              await null
+              if (this.shadowRoot) return
+              this.attachShadow({ mode: 'open' }).innerHTML =
+                '<style>[data-theme="dark"] { --c2-chart__series-1--color: #ff0000 }</style><div data-theme="dark"><slot></slot></div>'
+            }
+          },
+        )
+      })
+    const wrap = () =>
+      chart.evaluate((element) => {
+        const wrapper = document.createElement('preview-canvas')
+        element.replaceWith(wrapper)
+        wrapper.append(element)
+      })
+    const color = () => chart.evaluate((element) => (element as HTMLElement & { getLegendItems(): { color: string }[] }).getLegendItems()[0].color)
+    if (late) {
+      await wrap()
+      await page.evaluate(settle)
+      await define()
+    } else {
+      await define()
+      await wrap()
+    }
+    // The theme the wrapper starts with, then a switch.
+    await expect.poll(color).toBe('rgb(255, 0, 0)')
+    await page.evaluate(settle)
+    const before = await rebuilds()
+    await page.locator('preview-canvas [data-theme]').evaluate((element) => element.setAttribute('data-theme', 'light'))
+    await expect.poll(rebuilds).toBe(before + 1)
+    expect(await color()).not.toBe('rgb(255, 0, 0)')
+  })

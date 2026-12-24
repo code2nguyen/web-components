@@ -27,7 +27,7 @@ const EXCLUDED = new Set(['@c2n/feather-icons', '@c2n/phosphor-icons', '@c2n/sym
 
 /** The theme is part of "everything", but it ships stylesheets rather than elements, so discovery never sees it. */
 const THEME = '@c2n/theme'
-const THEME_STYLESHEETS = ['theme.css', 'base.css', 'tokens.css', 'tailwind.css']
+const THEME_STYLESHEETS = ['theme.css', 'base.css', 'tokens.css', 'subtree.css', 'tailwind.css']
 
 /** Keys of the umbrella's `package.json` that the generator owns; everything else is hand-written. */
 const GENERATED_KEYS = ['exports', 'files', 'customElements', 'dependencies', 'peerDependencies', 'peerDependenciesMeta', 'devDependencies']

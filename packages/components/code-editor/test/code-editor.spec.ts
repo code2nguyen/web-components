@@ -161,9 +161,10 @@ test('falls back to a textarea when CodeMirror is not installed', async ({ page,
   await page.keyboard.press('End')
   await page.keyboard.type('!')
   await expect.poll(() => page.locator('c2-code-editor').evaluate((element) => (element as HTMLElement & { value: string }).value)).toContain('!')
-  await expect(page.getByRole('status', { name: 'Events' })).toHaveText(/^[1-9]\d* 0$/)
+  // One key, one `input`: the textarea's native event stays inside.
+  await expect(page.getByRole('status', { name: 'Events' })).toHaveText('1 0')
   await page.getByRole('button', { name: 'After', exact: true }).click()
-  await expect(page.getByRole('status', { name: 'Events' })).toHaveText(/^[1-9]\d* 1$/)
+  await expect(page.getByRole('status', { name: 'Events' })).toHaveText('1 1')
 })
 
 test('the editor takes its whole look from the component variables', async ({ page, scenario }) => {

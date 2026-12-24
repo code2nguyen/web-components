@@ -30,6 +30,8 @@ The layout follows the shell's **own width**, not the window's, so each frame be
 
 `layout="navigation-first"` runs the navigation the full height with the header beside it, the arrangement of Linear or Stripe. Hide item labels in a collapsed rail with `c2-app-shell:state(rail):not(:state(navigation-opened)) .label { display: none }`. When the page scrolls (default) the header sticks; `scrolling="main"` gives the shell `--c2-app-shell--height` and scrolls only main. Either way `--c2-app-shell--sticky-offset` tells sticky content such as a `c2-page-header` where the header ends.
 
+When the shell is the whole page and the page scrolls, set `--c2-app-shell--min-height: 100dvh` on it (`calc(100dvh - 56px)` under a 56px site bar): a page shorter than the window then fills it, the navigation reaches the bottom and `navigation-footer` stays there on a long page too. Without it the shell is as tall as its content, which is what a shell embedded in a page needs.
+
 ## Import
 
 ```typescript tag=CodeBlock

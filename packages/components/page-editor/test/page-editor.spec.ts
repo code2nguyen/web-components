@@ -1185,3 +1185,18 @@ test('a large pasted table keeps every row', async ({ page, renderScenario }) =>
   expect(rows.large).toBe(12_000)
   expect(rows.crafted).toBeLessThan(200)
 })
+
+test('typing a link address is not an input of the editor; saving the link is', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-page-editor label="Notes" value="See the plan"></c2-page-editor>`)
+  await page$(page).click()
+  await page.keyboard.press('End')
+  await selectBack(page, 'plan')
+  await toolbar(page).getByRole('button', { name: 'Link' }).click()
+  await watch(host(page), 'input')
+  const address = toolbar(page).getByRole('textbox', { name: 'Link address' })
+  await address.fill('example.com/plan')
+  await expect(host(page)).toHaveAttribute('data-events', '[]')
+  await address.press('Enter')
+  await expect(host(page)).toHaveJSProperty('value', 'See the [plan](https://example.com/plan)')
+  await expect(host(page)).toHaveAttribute('data-events', '[null]')
+})

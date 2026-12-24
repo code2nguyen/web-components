@@ -351,8 +351,6 @@ for (const id of [
           if (file.filename === 'Login.tsx') source = source.replace("form.addEventListener('valid-submit', login)", '')
           if (file.filename === 'AgentWorkspace.tsx') source = source.replace("input.addEventListener('submit-message', listener)", '')
           if (file.filename === 'CodeWalkthrough.tsx') source = source.replace("element.addEventListener('active-change', listener)", '')
-          // The code viewer has no method to scroll to a line, so one marked workaround reads its lines.
-          if (id === 'code-walkthrough') source = source.replace(/\/\/ c2n-workaround: c2-code-viewer[\s\S]*?End of the workaround\./, '')
           // The shared signup model listens once for the form to finish its invalid-submit focus handling.
           if (id === 'validated-signup')
             source = source.replace("form.addEventListener('invalid-submit', () => form.setErrors(errors), { once: true, signal: request.signal })", '')

@@ -8,6 +8,13 @@
       "settledWhen": "c2-accordion c2-details:first-of-type .c2-details"
     },
     {
+      "id": "app-shell-page",
+      "tag": "c2-app-shell",
+      "fixture": "<c2-app-shell><span slot=\"navigation\">Payouts</span>Main</c2-app-shell>",
+      "settledWhen": "c2-app-shell .c2-app-shell.measured",
+      "modules": ["/packages/components/app-shell/src/app-shell.ts"]
+    },
+    {
       "id": "attachment-group-grid",
       "tag": "c2-attachment-group",
       "fixture": "<c2-attachment-group layout=\"grid\"><c2-attachment name=\"report.pdf\"></c2-attachment><c2-attachment name=\"notes.txt\"></c2-attachment></c2-attachment-group>",
@@ -822,6 +829,13 @@
       "fixture": "<c2-flow nodes='[{\"id\":\"a\",\"label\":\"A\"},{\"id\":\"b\",\"label\":\"B\"}]' edges='[{\"source\":\"a\",\"target\":\"b\",\"rate\":1}]'></c2-flow>",
       "settledWhen": "c2-flow .traffic--head",
       "modules": ["/packages/components/flow/src/flow.ts"]
+    },
+    {
+      "id": "notification-center-action",
+      "tag": "c2-notification-center",
+      "fixture": "<c2-notification-center group-by=\"none\" notifications='[{\"id\":\"1\",\"title\":\"Export failed\",\"time\":\"2026-10-27T09:40:00Z\",\"actionLabel\":\"Retry\"}]'></c2-notification-center>",
+      "settledWhen": "c2-notification-center .action",
+      "modules": ["/packages/components/notification-center/src/notification-center.ts"]
     }
   ],
   "cases": [
@@ -9746,6 +9760,73 @@
       "declaration": "stroke-width",
       "browsers": ["chromium"],
       "reset": "remove-property"
+    },
+    {
+      "id": "notification-center-action-color",
+      "tag": "c2-notification-center",
+      "name": "--c2-notification-center__action--color",
+      "context": "notification-center-action",
+      "state": "base",
+      "value": "rgb(231, 17, 73)",
+      "target": "c2-notification-center .action",
+      "assertion": "computed-style",
+      "declaration": "color",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "notification-center-action-font-size",
+      "tag": "c2-notification-center",
+      "name": "--c2-notification-center__action--font-size",
+      "context": "notification-center-action",
+      "state": "base",
+      "value": "19px",
+      "target": "c2-notification-center .action",
+      "assertion": "computed-style",
+      "declaration": "font-size",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "notification-center-action-font-weight",
+      "tag": "c2-notification-center",
+      "name": "--c2-notification-center__action--font-weight",
+      "context": "notification-center-action",
+      "state": "base",
+      "value": "800",
+      "controlValue": "300",
+      "target": "c2-notification-center .action",
+      "assertion": "computed-style",
+      "declaration": "font-weight",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "notification-center-action-text-decoration",
+      "tag": "c2-notification-center",
+      "name": "--c2-notification-center__action--text-decoration",
+      "context": "notification-center-action",
+      "state": "base",
+      "value": "line-through",
+      "target": "c2-notification-center .action",
+      "assertion": "computed-style",
+      "declaration": "text-decoration",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "app-shell-min-height",
+      "tag": "c2-app-shell",
+      "name": "--c2-app-shell--min-height",
+      "context": "app-shell-page",
+      "state": "base",
+      "value": "731px",
+      "target": "c2-app-shell .c2-app-shell",
+      "assertion": "computed-style",
+      "declaration": "min-height",
+      "browsers": ["chromium"],
+      "reset": "remove-property",
+      "syntaxRationale": "A length: the least height of the shell."
     }
   ]
 }

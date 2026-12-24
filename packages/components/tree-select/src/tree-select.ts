@@ -632,6 +632,8 @@ export class TreeSelect extends LitElement {
   // Search
 
   private handleSearchInput(event: InputEvent) {
+    // Typing a search changes no value: the field's own `input` must not leave the shadow root as the select's.
+    event.stopPropagation()
     this.searchQuery = (event.target as HTMLInputElement).value
     this.applyFilter()
   }

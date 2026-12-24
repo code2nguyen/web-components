@@ -110,6 +110,8 @@ The examples use icons from the separate `@c2n/feather-icons` package: `npm inst
 </div>
 ```
 
+A `dot` is drawn in the text colour of its tone. If your tones are solid, with white text, or the dot sits on a dark bar in a light theme, set `--c2-badge--background` on the dots with a tone; the dot of a `c2-bottom-nav-item` takes it from the item.
+
 A badge is static text: it has no focus or click behaviour. When it conveys something not visible elsewhere, give the host an `aria-label` (a `dot` badge in particular carries no text). A `count` of `0` renders nothing unless `show-zero` is set, so a notification badge can stay in the markup and simply disappear.
 
 The anchored badge is positioned relative to the `c2-badge` host, which wraps the anchor as an inline-flex box. By default it sits on the corner of the anchor's bounding box, which suits buttons and cards; for a round anchor such as an avatar or icon button add `overlap="circular"` so the badge lands on the edge of the circle. `--c2-badge__anchor--border` draws the ring in your page background colour; set it to `none` on dark surfaces or when the badge sits on a card. The `__anchor--offset-*` variables fine-tune the position in either mode.

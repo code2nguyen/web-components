@@ -49,7 +49,18 @@ import '@c2n/components/notification-center'
 
 ### Notifications
 
-`notifications` is an array of `{ id, title, body, time, read, href, avatar, group }`, as a property or as JSON in the attribute. `time` is a `Date`, a timestamp or an ISO string, shown as a `c2-relative-time` ("2 min ago"). `avatar` (`{ name, src }`) draws a `c2-avatar`. An item with an `href` is a link (only http(s) and relative addresses are followed); one without is a button.
+`notifications` is an array of `{ id, title, body, time, read, href, avatar, group, actionLabel }`, as a property or as JSON in the attribute. `time` is a `Date`, a timestamp or an ISO string, shown as a `c2-relative-time` ("2 min ago"). `avatar` (`{ name, src }`) draws a `c2-avatar`. An item with an `href` is a link (only http(s) and relative addresses are followed); one without is a button.
+
+### An action on an item
+
+Set `actionLabel` on an item for one thing to do about it, such as "Retry" or "Review". It is a button beside the item, with a tab stop of its own: it fires `notification-action` with the `notification`, and neither opens the item nor marks it read. Replace `notifications` when the action is done, without the `actionLabel` when there is nothing left to do.
+
+```typescript tag=CodeBlock
+center.addEventListener('notification-action', async ({ detail }) => {
+  await api.retry(detail.notification.id)
+  center.notifications = center.notifications.map((item) => (item.id === detail.notification.id ? { ...item, read: true, actionLabel: undefined } : item))
+})
+```
 
 ### Grouping and filtering
 

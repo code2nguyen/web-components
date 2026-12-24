@@ -104,6 +104,9 @@
   flex-direction: column;
   gap: css.cssVar(gap);
   min-width: min(100%, #{css.cssVar(body--min-width)});
+  // A stacked field is a wrapping column, which sizes its items from their content: without a limit a control that can
+  // shrink (the cells of a code input) keeps its full width and sticks out of a narrow column.
+  max-width: 100%;
 }
 
 .supporting-text {

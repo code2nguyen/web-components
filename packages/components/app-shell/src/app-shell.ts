@@ -84,6 +84,8 @@ function isNavigation(path: EventTarget[]): boolean {
  * shell takes `--c2-app-shell--height` and only main scrolls. A `c2-bottom-nav` in the `footer` slot stays at the bottom
  * of the viewport while the page scrolls, as the header stays at the top; any other footer scrolls with the page. Either way the shell sets
  * `--c2-app-shell--sticky-offset` to the height that sticky content in main must clear, which `c2-page-header` reads.
+ * With the page scrolling the shell is as tall as its content: set `--c2-app-shell--min-height` to `100dvh` when the shell
+ * is the whole page, so that a short page fills the window and the navigation reaches its bottom.
  *
  * @tag c2-app-shell
  * @reads app-shell-toggle on descendant
@@ -112,6 +114,7 @@ function isNavigation(path: EventTarget[]): boolean {
  * @event {CustomEvent<ModeChangeEventDetail>} mode-change - The shell's width crossed 600px or 960px, or a mode attribute changed the presentation in effect. Does not bubble.
  *
  * @cssproperty {pixel} [--c2-app-shell--height=100dvh] - Height of the shell with `scrolling="main"`.
+ * @cssproperty {pixel} --c2-app-shell--min-height - Least height of the shell with `scrolling="page"`, such as `100dvh`, or `calc(100dvh - 56px)` under a site bar. The navigation then fills its region, with `navigation-footer` at the bottom. Unset by default: the shell is as tall as its content.
  * @cssproperty {time} [--c2-app-shell--transition-duration=250ms]
  * @cssproperty {pixel} --c2-app-shell--sticky-offset - Output, not an input: the height sticky content in main must clear (the header's height with `scrolling="page"`, `0px` with `scrolling="main"`).
  * @cssproperty {pixel} [--c2-app-shell__header--z-index=10]
@@ -181,6 +184,8 @@ export class AppShell extends LitElement {
 
   @state() private measuredBreakpoint: AppShellBreakpoint | undefined = undefined
   @state() private headerHeight = 0
+  @state() private bannerHeight = 0
+  @state() private footerHeight = 0
   @state() private ready = false
   @state() private emptySlots = new Set<string>(['navigation-header', 'navigation-footer'])
   /** The footer holds a `c2-bottom-nav`, which sticks to the bottom of the viewport while the page scrolls. */
@@ -190,6 +195,8 @@ export class AppShell extends LitElement {
   @query('.aside') private asideElement!: HTMLElement
   @query('.main') private mainElement!: HTMLElement
   @query('.header') private headerElement!: HTMLElement
+  @query('.banner') private bannerElement!: HTMLElement
+  @query('.footer') private footerElement!: HTMLElement
 
   @provide({ context: appShellContext })
   protected shellContext: AppShellContext = this.createContext()
@@ -206,7 +213,8 @@ export class AppShell extends LitElement {
   private restored = new Set<'side' | 'rail'>()
   private lastMode: AppShellMode | undefined
   private sizeObserver?: ResizeObserver
-  private headerObserver?: ResizeObserver
+  /** Watches the strips above and below the panels: the banner, the header and the footer. */
+  private stripObserver?: ResizeObserver
   /** Watches inside the wrappers assigned to the footer slot for a `c2-bottom-nav` rendered into them later. */
   private footerObserver?: MutationObserver
   private offsetSheet?: CSSStyleSheet
@@ -226,8 +234,11 @@ export class AppShell extends LitElement {
   constructor() {
     super()
     this.addEventListener('click', this.handleClick)
-    // A server-rendered shell's footer slot fired its `slotchange` before the upgrade: read it once it has hydrated.
-    new SlotReplayController(this, () => this.handleFooterChange())
+    // The slots of a server-rendered shell fired their `slotchange` before the upgrade: read them once it has hydrated.
+    new SlotReplayController(this, () => {
+      for (const slot of this.renderRoot.querySelectorAll<HTMLSlotElement>('.navigation-header > slot, .navigation-footer > slot')) this.readEmpty(slot)
+      this.handleFooterChange()
+    })
   }
 
   /** The shell's width class: `phone` below 600px, `tablet` to 959px, `desktop` from 960px. */
@@ -269,7 +280,7 @@ export class AppShell extends LitElement {
     this.sizeObserver.observe(this)
     // Reattached after a move: the header and footer observers were disconnected with the shell.
     if (this.hasUpdated) {
-      this.observeHeader()
+      this.observeStrips()
       this.handleFooterChange()
     }
   }
@@ -277,7 +288,7 @@ export class AppShell extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback()
     this.sizeObserver?.disconnect()
-    this.headerObserver?.disconnect()
+    this.stripObserver?.disconnect()
     this.footerObserver?.disconnect()
   }
 
@@ -286,13 +297,19 @@ export class AppShell extends LitElement {
     this.offsetSheet = new CSSStyleSheet()
     const root = this.renderRoot as ShadowRoot
     root.adoptedStyleSheets = [...root.adoptedStyleSheets, this.offsetSheet]
-    this.observeHeader()
+    this.observeStrips()
   }
 
-  private observeHeader() {
+  private observeStrips() {
     // Read in the next frame: changing the offset re-renders the shell, which would resize the header in the same loop.
-    this.headerObserver ??= new ResizeObserver(() => requestAnimationFrame(() => (this.headerHeight = this.headerElement.getBoundingClientRect().height)))
-    this.headerObserver.observe(this.headerElement)
+    this.stripObserver ??= new ResizeObserver(() =>
+      requestAnimationFrame(() => {
+        this.headerHeight = this.headerElement.getBoundingClientRect().height
+        this.bannerHeight = this.bannerElement.getBoundingClientRect().height
+        this.footerHeight = this.footerElement.getBoundingClientRect().height
+      }),
+    )
+    for (const strip of [this.headerElement, this.bannerElement, this.footerElement]) this.stripObserver.observe(strip)
   }
 
   private createContext(): AppShellContext {
@@ -423,7 +440,11 @@ export class AppShell extends LitElement {
   }
 
   private handleSlotChange(event: Event) {
-    const slot = event.target as HTMLSlotElement
+    this.readEmpty(event.target as HTMLSlotElement)
+  }
+
+  /** Records whether a slot of the navigation has content: an empty one takes no room. */
+  private readEmpty(slot: HTMLSlotElement) {
     const empty = slot.assignedNodes({ flatten: true }).length === 0
     if (empty === this.emptySlots.has(slot.name)) return
     const next = new Set(this.emptySlots)
@@ -502,7 +523,7 @@ export class AppShell extends LitElement {
     if (!drawerOpen) this.navigationDrawer.sync(false)
     if (!asideSheetOpen) this.asideDrawer.sync(false)
     this.syncStates(mode)
-    if (changed.has('headerHeight') || changed.has('scrolling')) this.syncOffset()
+    if (['headerHeight', 'bannerHeight', 'footerHeight', 'scrolling'].some((name) => changed.has(name))) this.syncOffset()
   }
 
   private syncStates(mode: AppShellMode) {
@@ -526,7 +547,9 @@ export class AppShell extends LitElement {
 
   private syncOffset() {
     const offset = this.scrolling === 'main' ? 0 : Math.round(this.headerHeight)
-    this.offsetSheet?.replaceSync(`:host { --c2-app-shell--sticky-offset: ${offset}px; --_header-height: ${Math.round(this.headerHeight)}px; }`)
+    const heights = { header: this.headerHeight, banner: this.bannerHeight, footer: this.footerHeight }
+    const strips = Object.entries(heights).map(([name, height]) => `--_${name}-height: ${Math.round(height)}px;`)
+    this.offsetSheet?.replaceSync(`:host { --c2-app-shell--sticky-offset: ${offset}px; ${strips.join(' ')} }`)
   }
 
   override render() {

@@ -23,7 +23,7 @@ import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, input,
             <form method="post" [attr.aria-label]="text().title">
               @if (view === 'verify') {
                 <c2-form-field label="6-digit code">
-                  <c2-otp-input name="code" length="6" required [readOnly]="busy()" (keydown)="submitOnEnter($event)"></c2-otp-input>
+                  <c2-otp-input name="code" length="6" required [readOnly]="busy()"></c2-otp-input>
                   <span slot="error">Enter the 6 digits from your email.</span>
                 </c2-form-field>
               } @else if (view === 'new-password') {
@@ -72,7 +72,6 @@ export class LoginComponent {
   readonly onRequestReset = input<LoginOptions['onRequestReset']>()
   readonly onResetPassword = input<LoginOptions['onResetPassword']>()
   readonly doneTitles = doneTitles
-  readonly submitOnEnter = submitOnEnter
   readonly state = signal(startLogin({}))
   readonly text = computed(() => views[this.state().view])
   readonly busy = computed(() => this.state().pending === 'submit')

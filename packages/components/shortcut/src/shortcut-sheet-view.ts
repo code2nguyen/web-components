@@ -155,8 +155,17 @@ export function renderSheet(sheet: ShortcutSheet, { msg, query, setQuery }: Shor
     class="modal"
     ?open=${sheet.open}
     @toggle=${(event: ToggleEvent) => redispatchEvent(sheet, event)}
-    @open=${focusSearch}
-    @close=${(event: Event) => event.target === event.currentTarget && sheet.close()}
+    @open=${(event: Event) => {
+      if (event.target !== event.currentTarget) return
+      focusSearch(event)
+      redispatchEvent(sheet, event)
+    }}
+    @close=${(event: Event) => {
+      // Not the close of an overlay inside the sheet, which goes on as it is.
+      if (event.target !== event.currentTarget) return
+      sheet.close()
+      redispatchEvent(sheet, event)
+    }}
   >
     <span slot="title" part="title"><slot name="title">${msg.t('title')}</slot></span>
     <div class="panel" part="panel">${content}</div>

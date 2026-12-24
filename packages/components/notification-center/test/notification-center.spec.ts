@@ -1,7 +1,10 @@
 import { test, expect, accessible, watch } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
 // A local shape: importing the component's types would declare c2-relative-time a second time next to its own suite.
-type NotificationCenter = HTMLElement & { notifications: { id: string | number; read?: boolean }[] }
+type NotificationCenter = HTMLElement & {
+  notifications: { id: string | number; title?: string; time?: string; read?: boolean; group?: string; actionLabel?: string }[]
+  groupBy: string
+}
 
 const center = (page: Page) => page.locator('c2-notification-center')
 const readState = (page: Page) =>
@@ -102,4 +105,135 @@ test('a long body ends in an ellipsis on one line, and the line-clamp variable s
   expect(await height()).toBeLessThan(lineHeight * 1.5)
   await center(page).evaluate((element: HTMLElement) => element.style.setProperty('--c2-notification-center__body--line-clamp', 'none'))
   await expect.poll(height).toBeGreaterThan(lineHeight * 1.5)
+})
+
+const ACTIONS = `group-by="none" notifications='[
+  {"id":"n1","title":"“Groceries” deleted","body":"From Personal","time":"2026-10-14T09:59:00","actionLabel":"Undo"},
+  {"id":"n2","title":"Export failed","time":"2026-10-14T09:58:00","read":true,"href":"#export","actionLabel":"Retry"},
+  {"id":"n3","title":"Ana commented","time":"2026-10-14T09:57:00","read":true}
+]'`
+
+test('an item’s action is a button after its title that fires notification-action only', async ({ page, renderScenario, tab }) => {
+  await renderScenario(`<c2-notification-center ${ACTIONS}></c2-notification-center>`)
+  const undo = page.getByRole('button', { name: 'Undo: “Groceries” deleted' })
+  await expect(undo).toHaveText('Undo')
+  await expect(center(page).locator('[part="action"]')).toHaveText(['Undo', 'Retry'])
+  await center(page).evaluate((element) => {
+    const log: string[] = []
+    Object.assign(window, { log })
+    for (const type of ['notification-action', 'notification-click', 'read-change'])
+      element.addEventListener(type, (event) => log.push(`${type} ${(event as CustomEvent).detail.notification?.id ?? ''}`))
+  })
+  await page.getByRole('button', { name: 'Unread: “Groceries” deleted' }).focus()
+  await tab()
+  await expect(undo).toBeFocused()
+  await page.keyboard.press('Enter')
+  // The action of a link item does not follow the link.
+  await page.getByRole('button', { name: 'Retry: Export failed' }).click()
+  expect(page.url()).not.toContain('#export')
+  expect(await page.evaluate(() => (window as unknown as { log: string[] }).log)).toEqual(['notification-action n1', 'notification-action n2'])
+  expect(await readState(page)).toEqual({ n1: false, n2: true, n3: true })
+  await accessible(page)
+})
+
+test('an action the app removes once it is done hands focus to its item', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-notification-center ${ACTIONS}></c2-notification-center>`)
+  await center(page).evaluate((element: NotificationCenter) =>
+    element.addEventListener('notification-action', async (event) => {
+      const { id } = (event as CustomEvent<{ notification: { id: string } }>).detail.notification
+      await new Promise(requestAnimationFrame)
+      element.notifications = element.notifications.map((item) => (item.id === id ? { ...item, title: '“Groceries” is back', actionLabel: undefined } : item))
+    }),
+  )
+  await page.getByRole('button', { name: 'Undo: “Groceries” deleted' }).press('Enter')
+  await expect(page.getByRole('button', { name: 'Unread: “Groceries” is back' })).toBeFocused()
+  await expect(center(page).locator('[part="action"]')).toHaveText(['Retry'])
+})
+
+test('focus stays with its notification when the list changes, and never lands on another one’s action', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-notification-center ${ACTIONS}></c2-notification-center>`)
+  const undo = page.getByRole('button', { name: 'Undo: “Groceries” deleted' })
+  await undo.focus()
+  // A newer one arrives above it, with an action of its own, and the time of the focused one moves it to the end.
+  await center(page).evaluate((element: NotificationCenter) => {
+    element.notifications = [{ id: 'n0', title: 'Build failed', time: '2026-10-14T10:30:00', actionLabel: 'Run again' }, ...element.notifications]
+  })
+  await expect(page.getByRole('button', { name: 'Run again: Build failed' })).toBeVisible()
+  await expect(undo).toBeFocused()
+  await center(page).evaluate((element: NotificationCenter) => {
+    element.notifications = element.notifications.map((item) => (item.id === 'n1' ? { ...item, time: '2026-10-14T08:00:00' } : item))
+  })
+  await expect(center(page).locator('[part="item-title"]').last()).toHaveText('“Groceries” deleted')
+  await expect(undo).toBeFocused()
+  // Another group: it is drawn again there, and keeps the focus.
+  await center(page).evaluate((element: NotificationCenter) => {
+    element.groupBy = 'field'
+    element.notifications = element.notifications.map((item) => ({ ...item, group: item.id === 'n1' ? 'Failed' : 'New' }))
+  })
+  await undo.focus()
+  await center(page).evaluate((element: NotificationCenter) => {
+    element.notifications = element.notifications.map((item) => (item.id === 'n1' ? { ...item, group: 'Done' } : item))
+  })
+  await expect(center(page).locator('[part="group-title"]').last()).toHaveText('Done')
+  await expect(undo).toBeFocused()
+  await center(page).evaluate((element: NotificationCenter) => (element.groupBy = 'none'))
+  await expect(center(page).locator('[part="group-title"]')).toHaveCount(0)
+  await undo.focus()
+  // It goes away: the last one left takes the focus, on the notification itself.
+  await center(page).evaluate((element: NotificationCenter) => {
+    element.notifications = element.notifications.filter((item) => item.id === 'n0' || item.id === 'n2')
+  })
+  await expect(page.getByRole('link', { name: 'Export failed' })).toBeFocused()
+})
+
+test('marking read under the Unread filter keeps focus on the toggle of the next one, and an id used twice shows both', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-notification-center filter="unread" group-by="none" notifications='[
+    {"id":"a","title":"First","time":"2026-10-14T09:59:00"},{"id":"b","title":"Second","time":"2026-10-14T09:58:00"},
+    {"id":"c","title":"Third","time":"2026-10-14T09:57:00"},{"id":"c","title":"Third again","time":"2026-10-14T09:56:00"}
+  ]'></c2-notification-center>`)
+  const titles = center(page).locator('[part="item-title"]')
+  await expect(titles).toHaveText(['First', 'Second', 'Third', 'Third again'])
+  await center(page).locator('[part="toggle"]').first().press('Enter')
+  await expect(titles).toHaveText(['Second', 'Third', 'Third again'])
+  await expect(center(page).locator('[part="toggle"]').first()).toBeFocused()
+})
+
+test('a long action and title stay inside a narrow panel, and the name follows the page language', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<div lang="fr"><c2-notification-center style="width: 260px" group-by="none" notifications='[{"id":1,"title":"Le document « Budget prévisionnel 2027 » a été supprimé","time":"2026-10-14T09:00:00","avatar":{"name":"Ana Lima"},"actionLabel":"Annuler la suppression"}]'></c2-notification-center></div>`,
+  )
+  const action = page.getByRole('button', { name: /^Annuler la suppression : Le document/ })
+  const panel = (await center(page).boundingBox())!
+  const box = (await action.boundingBox())!
+  expect(box.x + box.width).toBeLessThanOrEqual(panel.x + panel.width)
+  const title = (await center(page).locator('[part="item-title"]').boundingBox())!
+  expect(title.width).toBeGreaterThan(100)
+})
+
+test('an update that moves the focus to another item does not scroll the page back', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-notification-center ${ITEMS}></c2-notification-center><div style="height: 4000px; padding-top: 2000px"><p id="reading">Read here</p></div>`,
+  )
+  await center(page).locator('.toggle').first().focus()
+  const reading = page.locator('#reading')
+  await reading.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+  await expect(reading).toBeInViewport()
+  await center(page).evaluate(async (element: NotificationCenter & { updateComplete: Promise<boolean> }) => {
+    element.notifications = element.notifications.slice(1)
+    await element.updateComplete
+  })
+  await expect(center(page).locator('.toggle').first()).toBeFocused()
+  await expect(reading).toBeInViewport()
+})
+
+test('focus goes to the pressed filter when the last item goes away', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-notification-center ${ACTIONS}></c2-notification-center>`)
+  await center(page).evaluate((element: NotificationCenter) => {
+    element.notifications = element.notifications.slice(0, 1)
+    element.addEventListener('notification-action', () => (element.notifications = []))
+  })
+  await center(page).locator('.action').focus()
+  await page.keyboard.press('Enter')
+  await expect(center(page).locator('[part="empty"]')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'All', exact: true })).toBeFocused()
 })

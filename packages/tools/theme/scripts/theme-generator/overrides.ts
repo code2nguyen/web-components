@@ -13,6 +13,31 @@ function notePaper(light: string, dark: string, amount = 23): Override {
   return { token: 'color-surface', value: `light-dark(color-mix(in srgb, ${light} ${amount}%, ${surface}), color-mix(in srgb, ${dark} 12%, ${surface}))` }
 }
 
+/**
+ * A status tint and the text or icon on it. In a light theme they keep the component's own pair; in a dark one, where a
+ * fixed pastel would glare, they are the status colour mixed into the surface and lifted towards the ink. On a dark part
+ * of a light page `light-dark()` takes the dark half while the tokens, resolved on the root, are still the light ones:
+ * the pair stays pale there, and has to stay readable.
+ */
+const STATUS = {
+  success: { token: 'color-success', colour: 'var(--c2-theme--color-success, #4ade80)' },
+  warning: { token: 'color-warning', colour: 'var(--c2-theme--color-warning, #facc15)' },
+  error: { token: 'color-error', colour: 'var(--c2-theme--color-error, #f87171)' },
+}
+function statusTint(status: keyof typeof STATUS): Override {
+  const { token, colour } = STATUS[status]
+  return { token, value: `light-dark({orig}, color-mix(in srgb, ${colour} 14%, var(--c2-theme--color-surface, #18181b)))` }
+}
+function statusInk(status: keyof typeof STATUS): Override {
+  const { token, colour } = STATUS[status]
+  return { token, value: `light-dark({orig}, color-mix(in srgb, ${colour} 75%, var(--c2-theme--color-on-surface, #f4f4f5)))` }
+}
+// No token holds an information hue, so its dark pair is fixed too: a light blue mixed into the default dark surface.
+// Mixed into the tokens it would be unreadable in a dark part of a light page without `subtree.css`, where the tokens keep
+// the light values of the root. `token` only says which role the colour plays: the value does not read it.
+const infoTint: Override = { token: 'color-surface', value: 'light-dark({orig}, #10222c)' }
+const infoInk: Override = { token: 'color-on-surface', value: 'light-dark({orig}, #67cbf7)' }
+
 const onPrimary = { token: 'color-on-primary' }
 
 export const overrides: Record<string, Override> = {
@@ -225,12 +250,12 @@ export const overrides: Record<string, Override> = {
   '--c2-status-panel__illustration--size': { exclude: 'status illustration geometry' },
   // The done mark is a semantic success green; #16a34a keeps 3:1 against both the light and the dark surface.
   '--c2-working-indicator__done--color': { exclude: 'semantic success colour' },
-  '--c2-status-panel__media__success--background-color': { exclude: 'semantic success colour' },
-  '--c2-status-panel__media__success--color': { exclude: 'semantic success colour' },
-  '--c2-status-panel__media__warning--background-color': { exclude: 'semantic warning colour' },
-  '--c2-status-panel__media__warning--color': { exclude: 'semantic warning colour' },
-  '--c2-status-panel__media__error--background-color': { exclude: 'semantic error colour' },
-  '--c2-status-panel__media__error--color': { exclude: 'semantic error colour' },
+  '--c2-status-panel__media__success--background-color': statusTint('success'),
+  '--c2-status-panel__media__success--color': statusInk('success'),
+  '--c2-status-panel__media__warning--background-color': statusTint('warning'),
+  '--c2-status-panel__media__warning--color': statusInk('warning'),
+  '--c2-status-panel__media__error--background-color': statusTint('error'),
+  '--c2-status-panel__media__error--color': statusInk('error'),
   '--c2-status-panel__header--gap': { exclude: 'status copy rhythm' },
   '--c2-status-panel__title--font-size': { exclude: 'status heading scale' },
   '--c2-status-panel__title--line-height': { exclude: 'status heading line height' },
@@ -722,18 +747,19 @@ export const overrides: Record<string, Override> = {
     value: 'color-mix(in srgb, var(--c2-theme--color-surface-container, #f4f4f5), var(--c2-theme--color-on-surface, #18181b) 8%)',
   },
   '--c2-copy-button__container__copied--color': { exclude: 'status colour' },
-  // Badge status tones are semantic colours with no theme token; the neutral/primary/danger pairs map on their own.
+  // Badge status tones keep their own colours in a light theme and follow the theme in a dark one (`statusTint`); the
+  // neutral/primary/danger pairs map in both.
   // The primary text sits on the primary container, where the bare accent falls short of 4.5:1; pulling it a quarter
   // towards the ink deepens it in a light theme and lifts it in a dark one.
   '--c2-badge__primary--color': {
     token: 'color-primary',
     value: 'color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 75%, var(--c2-theme--color-on-surface, #18181b))',
   },
-  '--c2-badge__success--background': { exclude: 'status colour' },
-  '--c2-badge__success--color': { exclude: 'status colour' },
-  '--c2-badge__warning--background': { exclude: 'status colour' },
-  '--c2-badge__warning--color': { exclude: 'status colour' },
-  '--c2-badge__info--background': { exclude: 'status colour' },
+  '--c2-badge__success--background': statusTint('success'),
+  '--c2-badge__success--color': statusInk('success'),
+  '--c2-badge__warning--background': statusTint('warning'),
+  '--c2-badge__warning--color': statusInk('warning'),
+  '--c2-badge__info--background': infoTint,
   // The danger pair is themed together: a fixed pink under an error text that lightens in a dark theme read 2.3:1.
   '--c2-badge__danger--background': {
     token: 'color-error',
@@ -743,7 +769,7 @@ export const overrides: Record<string, Override> = {
     token: 'color-error',
     value: 'color-mix(in srgb, var(--c2-theme--color-error, #dc2626) 75%, var(--c2-theme--color-on-surface, #18181b))',
   },
-  '--c2-badge__info--color': { exclude: 'status colour' },
+  '--c2-badge__info--color': infoInk,
   // Indicator tones are solid fills chosen against their text, readable on a light and a dark page alike. Only the
   // primary pair follows the theme (accent + on-primary flip together); the error token lightens in a dark theme,
   // where white text on it falls below 3:1, and the warning text must stay dark on amber. The saturated status fills
@@ -1018,8 +1044,8 @@ export const overrides: Record<string, Override> = {
     token: 'color-primary',
     value: 'color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 16%, transparent)',
   },
-  // Steps: success and warning are outcomes, and stay stable across brand themes the way status-panel's do — the
-  // ramp has no token for either. `error`, `running` and `current` do map, to color-error and color-primary.
+  // Steps: success and warning are outcomes, and stay stable across brand themes: they are marks on the page, with no
+  // tint behind them that a dark theme would have to change. `error`, `running` and `current` do map, to color-error and color-primary.
   '--c2-step__success--color': { exclude: 'semantic success colour' },
   '--c2-step__warning--color': { exclude: 'semantic warning colour' },
   // The secondary runs are deliberately the normal weight, which the scale has no token for.
@@ -1032,7 +1058,7 @@ export const overrides: Record<string, Override> = {
   '--c2-dash-card__handle__hover--background': { token: 'color-primary-glow' },
   // Symbols are drawn with colour roles, not parts: each role follows the surface or accent token it stands in for,
   // so a brand theme and dark mode recolour every illustration. The outline is the stronger border grey (the text
-  // rule would read #a1a1aa as secondary text); the golden highlight, success and warning stay stable, as status-panel's and steps' do.
+  // rule would read #a1a1aa as secondary text); the golden highlight, success and warning stay stable, as steps' do.
   '--c2-symbol__backdrop--color': { token: 'color-surface-container' },
   '--c2-symbol__surface--color': { token: 'color-surface' },
   '--c2-symbol__line--color': { token: 'color-outline-strong' },

@@ -26,8 +26,7 @@ Curated looks for `c2-code-viewer`. Open any card in the studio to start from it
     width: 240px;
   }
 </style>
-<c2-code-viewer class="paired-viewer" language="ts" theme="github-light" dark-theme="github-dark-default" code="const hello = (name) =>
-  \n  `Hi, ${name}!`">
+<c2-code-viewer class="paired-viewer" language="ts" theme="github-light" dark-theme="github-dark-default" code="const hello = (name) =>\n  `Hi, ${name}!`">
   <span slot="title">color-scheme="auto"</span>
 </c2-code-viewer>
 ```
@@ -177,6 +176,19 @@ Curated looks for `c2-code-viewer`. Open any card in the studio to start from it
 <c2-code-viewer style="width: 240px" class="scrolling" language="ts" theme="github-light" line-numbers code="const one = 1\nconst two = 2\nconst three = 3\nconst four = 4\nconst five = 5\nconst six = 6\nconst seven = 7">
   <span slot="title">long.ts</span>
 </c2-code-viewer>
+```
+
+```html tag=MdxCodeBlock,label=Raw code
+<style>
+  .raw-viewer {
+    width: 240px;
+    --c2-code-viewer--border-top-left-radius: 8px;
+    --c2-code-viewer--border-top-right-radius: 8px;
+    --c2-code-viewer--border-bottom-left-radius: 8px;
+    --c2-code-viewer--border-bottom-right-radius: 8px;
+  }
+</style>
+<c2-code-viewer class="raw-viewer" raw language="ts" theme="github-light" line-numbers code="text.split('\n')"></c2-code-viewer>
 ```
 
 </GalleryGrid>

@@ -11,7 +11,7 @@ import '@c2n/date-strip'
 import type { DateStripDisabledDate } from '@c2n/date-strip'
 import { timeSlotPickerMessages } from './messages'
 import styles from './time-slot-picker.scss?inline'
-import { disabledByAncestor } from '@c2n/core/dom-helper.js'
+import { disabledByAncestor, redispatchEvent } from '@c2n/core/dom-helper.js'
 
 export { timeSlotPickerMessages } from './messages'
 
@@ -453,6 +453,11 @@ export class TimeSlotPicker extends LitElement {
     if (event.type === 'change') this.showDay((event.target as HTMLElement & { value: string }).value)
   }
 
+  /** The days shown are part of this picker's API: the strip's event leaves as the picker's own. */
+  private handleRangeChange(event: Event): void {
+    redispatchEvent(this, event)
+  }
+
   private handleKeydown(event: KeyboardEvent): void {
     const current = (event.target as Element).closest<HTMLElement>('.slot')
     if (!current) return
@@ -594,6 +599,7 @@ export class TimeSlotPicker extends LitElement {
             .max=${this.max}
             .label=${this.msg.t('day')}
             ?disabled=${this.effectiveDisabled}
+            @range-change=${this.handleRangeChange}
           ></c2-date-strip>
         </div>
         <div class="zone" part="zone">${this.msg.t('timesIn', zoneName)}</div>

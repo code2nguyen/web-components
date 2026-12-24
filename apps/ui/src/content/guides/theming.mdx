@@ -70,7 +70,7 @@ Composite tokens such as `--c2-theme--border` and `--c2-theme--focus-ring` wrap 
 
 ## Dark mode
 
-`tokens.css` defines light values on `:root` and dark values under `[data-theme='dark']` and the `.c2-dark` class, with the OS preference as fallback when no `data-theme` attribute is present. `data-theme="light"` / `.c2-light` opts a subtree out.
+`tokens.css` defines light values on `:root` and dark values under `[data-theme='dark']` and the `.c2-dark` class, with the OS preference as fallback when no `data-theme` attribute is present. `data-theme` and the classes go on `<html>`; for one part of a page, see [Part of a page](#part-of-a-page).
 
 A token you override on `:root` holds in both modes, the OS fallback included. When your brand needs a different dark value, set the token again under your dark selector:
 
@@ -92,6 +92,15 @@ If your app puts its own CSS in cascade layers (Tailwind v4 does), the layer dec
 
 See [Tailwind CSS](#tailwind-css) to use the tokens as utilities.
 
+### Part of a page
+
+A preview canvas, a chat panel or a sidebar can have a theme of its own. Import `subtree.css` after the theme, then put `data-theme` or one of the classes on an element around that part, not on a component itself:
+
+```css tag=CodeBlock
+@import '@c2n/components/theme.css';
+@import '@c2n/components/subtree.css';
+```
+
 ```html tag=CodeBlock
 <html data-theme="dark">
   …
@@ -99,7 +108,21 @@ See [Tailwind CSS](#tailwind-css) to use the tokens as utilities.
 </html>
 ```
 
-Because the selectors are not tied to the root element, any subtree can be inverted: a preview canvas, a chat panel, a sidebar.
+The extra file is needed because `base.css` sets the component variables on `:root`, where they take the root's colours: without it, only your own markup that reads the tokens changes inside the section, not the components. It repeats the variables that change between light and dark (about 22 kB more, gzipped), which is why the theme does not include it. You also need it when `data-theme` is on `<body>` rather than on `<html>`.
+
+The theme sets its tokens and the component variables again on such a part, so what you set on `:root` does not reach inside it: your brand colour goes back to the default blue there. Set your values on the part too:
+
+```css tag=CodeBlock
+:root,
+[data-theme='light'],
+.c2-light {
+  --c2-theme--color-primary: #7c3aed;
+}
+[data-theme='dark'],
+.c2-dark {
+  --c2-theme--color-primary: #a78bfa;
+}
+```
 
 ## Tailwind CSS
 

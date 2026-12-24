@@ -36,6 +36,18 @@ Looks for `c2-notification-center`. The unread background and dot carry the acce
 <c2-notification-center class="inbox-quiet" group-by="none" notifications='[{"id":"1","title":"Ticket #4821 assigned to you","time":"2026-10-27T09:40:00Z"},{"id":"2","title":"SLA met for October","time":"2026-10-25T10:00:00Z","read":true}]'></c2-notification-center>
 ```
 
+```html tag=MdxCodeBlock,label=Action on an item
+<style>
+  .inbox-actions {
+    --c2-notification-center__action--color: light-dark(#b42318, #fda29b);
+    --c2-notification-center__action--font-size: 13px;
+    --c2-notification-center__action--font-weight: 600;
+    --c2-notification-center__action--text-decoration: none;
+  }
+</style>
+<c2-notification-center class="inbox-actions" group-by="none" notifications='[{"id":"1","title":"Export of orders.csv failed","body":"The connection to the warehouse timed out","time":"2026-10-27T09:40:00Z","actionLabel":"Retry"},{"id":"2","title":"Your card expires this month","time":"2026-10-26T12:00:00Z","read":true,"actionLabel":"Update card"},{"id":"3","title":"Build passed","time":"2026-10-25T08:00:00Z","read":true}]'></c2-notification-center>
+```
+
 </GalleryGrid>
 
 ## Slots

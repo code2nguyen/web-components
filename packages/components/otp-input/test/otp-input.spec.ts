@@ -128,3 +128,84 @@ test('in a column narrower than its cells, the cells shrink instead of overflowi
   await renderScenario('<div style="width: 400px"><c2-otp-input aria-label="Code"></c2-otp-input></div>')
   expect((await page.locator('c2-otp-input .cell').first().boundingBox())!.width).toBeCloseTo(40, 0)
 })
+
+test('Enter submits the form by the native rules for implicit submission', async ({ page, renderScenario }) => {
+  await renderScenario(`
+    <form id="with-button"><c2-otp-input name="code" aria-label="With button" value="123456"></c2-otp-input><button>Verify</button></form>
+    <form id="single"><c2-otp-input name="code" aria-label="Single" value="123456"></c2-otp-input></form>
+    <form id="two"><c2-otp-input name="code" aria-label="One of two" value="123456"></c2-otp-input><input name="e" aria-label="Native" /></form>
+    <form id="incomplete"><c2-otp-input name="code" aria-label="Incomplete" value="12"></c2-otp-input><button>Verify</button></form>
+    <form id="cancelled"><c2-otp-input name="code" aria-label="Cancelled" value="123456"></c2-otp-input></form>`)
+  await page.evaluate(() => {
+    const log: string[] = []
+    Object.assign(window, { submits: log })
+    for (const form of document.querySelectorAll('form'))
+      form.addEventListener('submit', (event) => {
+        event.preventDefault()
+        log.push(`${form.id}:${(event as SubmitEvent).submitter?.textContent ?? ''}`)
+      })
+    document.querySelector('#cancelled')!.addEventListener('keydown', (event) => event.preventDefault())
+  })
+  const submits = () => page.evaluate(() => (window as unknown as { submits: string[] }).submits)
+  for (const name of ['One of two', 'Incomplete', 'Cancelled', 'With button']) await page.getByRole('textbox', { name }).press('Enter')
+  await expect.poll(submits).toEqual(['with-button:Verify'])
+  await page.getByRole('textbox', { name: 'Single' }).press('Enter')
+  await expect.poll(submits).toEqual(['with-button:Verify', 'single:'])
+})
+
+test('an application that submits on Enter itself is not submitted a second time', async ({ page, renderScenario }) => {
+  await renderScenario('<form><c2-otp-input name="code" aria-label="Code" value="123456"></c2-otp-input><button>Verify</button></form>')
+  await page.evaluate(() => {
+    const form = document.querySelector('form')!
+    Object.assign(window, { submits: 0 })
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      ;(window as unknown as { submits: number }).submits++
+    })
+    document.querySelector('c2-otp-input')!.addEventListener('keydown', (event) => {
+      if ((event as KeyboardEvent).key === 'Enter') form.requestSubmit()
+    })
+  })
+  const code = page.getByRole('textbox', { name: 'Code' })
+  const submits = () => page.evaluate(() => (window as unknown as { submits: number }).submits)
+  await code.press('Enter')
+  // The field's own submit would come in a task of its own, after the keydown.
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  expect(await submits()).toBe(1)
+  await code.press('Enter')
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  expect(await submits()).toBe(2)
+
+  // An invalid form fires no `submit`: its own attempt is not repeated either.
+  await page.evaluate(() => {
+    Object.assign(window, { submits: 0 })
+    document.querySelector('form')!.addEventListener('invalid', () => (window as unknown as { submits: number }).submits++, true)
+  })
+  await code.press('Backspace')
+  await code.press('Enter')
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  expect(await submits()).toBe(1)
+})
+
+test('a silent validity check during Enter does not keep the form from submitting, and a held Enter does not submit', async ({ page, renderScenario }) => {
+  await renderScenario('<form><c2-otp-input name="code" aria-label="Code" required></c2-otp-input><button>Verify</button></form>')
+  await page.evaluate(() => {
+    const form = document.querySelector('form')!
+    form.addEventListener('keydown', () => form.checkValidity())
+    document
+      .querySelector('button')!
+      .addEventListener('click', () => document.body.append(Object.assign(document.createElement('i'), { textContent: 'clicked' })))
+  })
+  const code = page.getByRole('textbox', { name: 'Code' })
+  const clicks = page.getByText('clicked')
+  await code.press('Enter')
+  await expect(clicks).toHaveCount(1)
+  // A second `down` without an `up` is a repeat: the key pressed on the step before, still held when the code field took the focus.
+  await code.focus()
+  await page.keyboard.down('Enter')
+  await expect(clicks).toHaveCount(2)
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  await expect(clicks).toHaveCount(2)
+})

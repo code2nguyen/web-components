@@ -578,3 +578,17 @@ for (const width of [1280, 375]) {
     expect(audit.violations.flatMap((v) => v.nodes.map((n) => n.target))).toEqual([])
   })
 }
+
+test('typing a link address is not an input of the editor; saving the link is', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-rich-text-editor label="Comment" value="See the plan"></c2-rich-text-editor>')
+  await text$(page).click()
+  await selectBack(page, 'plan')
+  await tool(page, 'Link').click()
+  await watch(host(page), 'input')
+  const address = page.getByRole('textbox', { name: 'Link address' })
+  await address.fill('example.com/plan')
+  expect(await events(page)).toEqual([])
+  await address.press('Enter')
+  await expect(host(page)).toHaveJSProperty('value', 'See the [plan](https://example.com/plan)')
+  expect(await events(page)).toHaveLength(1)
+})

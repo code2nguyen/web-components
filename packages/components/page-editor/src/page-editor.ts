@@ -1656,6 +1656,7 @@ export class PageEditor extends LitElement {
           placeholder=${this.msg.t('linkPlaceholder')}
           aria-label=${this.msg.t('linkAddress')}
           autocomplete="off"
+          @input=${this.stopNativeEditing}
         />
         <button type="submit" class="tool" aria-label=${this.msg.t('applyLink')} title=${this.msg.t('applyLink')}>${ICONS.check}</button>
         ${

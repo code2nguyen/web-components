@@ -205,13 +205,6 @@ export function submitLogin(event: Event, state: LoginState, options: LoginOptio
   return request
 }
 
-// c2n-workaround: c2-otp-input does not submit its form on Enter, as the other fields do.
-export function submitOnEnter(event: { key: string; repeat: boolean; currentTarget: EventTarget | null }) {
-  if (event.key !== 'Enter' || event.repeat) return
-  const form = (event.currentTarget as HTMLElement).closest('form')!
-  form.getElementsByTagName('c2-button')[0].click()
-}
-
 // Open another view, ask for a passkey or send a new code. Call it from the click of the button.
 export function chooseAction(event: Event, does: Action, state: LoginState, options: LoginOptions, update: (state: LoginState) => void) {
   const button = event.currentTarget as HTMLElement

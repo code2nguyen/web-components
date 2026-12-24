@@ -37,6 +37,7 @@ onMounted(() => {
             class="walkthrough-excerpt"
             :language="guide.files[step.file].language"
             dark-theme="github-dark-default"
+            raw
             :code.prop="excerpt(guide, step)"
             :startLine.prop="step.lines[0]"
             :lineNumbers.prop="view.lineNumbers"
@@ -62,6 +63,7 @@ onMounted(() => {
             ref="viewer"
             :language="guide.files[active.file].language"
             dark-theme="github-dark-default"
+            raw
             :code.prop="fileCode(guide, active)"
             :highlightLines.prop="active.lines.join('-')"
             :lineNumbers.prop="view.lineNumbers"

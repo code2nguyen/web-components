@@ -59,7 +59,7 @@ export type BadgeOverlap = 'rectangular' | 'circular'
  * @cssproperty {background} [--c2-badge__info--background=#e0f2fe]
  * @cssproperty {color} [--c2-badge__info--color=#075985]
  *
- * @cssproperty {pixel} [--c2-badge__dot--size=8px] - Diameter of the `dot` badge; its colour is the tone text colour.
+ * @cssproperty {pixel} [--c2-badge__dot--size=8px] - Diameter of the `dot` badge; its colour is the tone text colour. On a dot with a tone, `--c2-badge--background` wins.
  * @cssproperty {time} [--c2-badge__pulse--animation-duration=1.5s] - Length of one `pulse` cycle; respects reduced motion.
  *
  * @cssproperty {border} [--c2-badge__anchor--border=2px solid #ffffff] - Ring around an anchored badge, in the page background colour. Drawn outside a `dot`.

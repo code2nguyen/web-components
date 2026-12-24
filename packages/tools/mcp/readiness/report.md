@@ -29,7 +29,7 @@ Library points lost per check (averaged over components). Fix the top rows first
 
 | Dimension | Check | Components | Points lost |
 | --- | --- | ---: | ---: |
-| Usage examples | Attributes demonstrated in examples | 76 | 0.34 |
+| Usage examples | Attributes demonstrated in examples | 75 | 0.34 |
 | API documentation | get_component answers in full in one response | 48 | 0.2 |
 | API documentation | Attribute defaults stated | 49 | 0.03 |
 | API documentation | Slots described | 8 | 0.03 |
@@ -224,7 +224,6 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | streaming-text | 99.6 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | time-range-picker | 99.6 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | citation | 99.7 A | 100 | 100 | 98 | 100 | 100 | 100 |
-| form | 99.7 A | 100 | 100 | 98 | 100 | 100 | 100 |
 | pan-zoom | 99.7 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | radio | 99.7 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | record-merge | 99.7 A | 100 | 100 | 99 | 100 | 100 | 100 |
@@ -285,6 +284,7 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | file-preview | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | filter-builder | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | float-button | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| form | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | form-field | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | format-date | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | format-number | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |

@@ -34,6 +34,7 @@
             class="walkthrough-excerpt"
             language={initial.files[step.file].language}
             dark-theme="github-dark-default"
+            raw
             code={excerpt(initial, step)}
             start-line={step.lines[0]}
             line-numbers={display.lineNumbers || undefined}
@@ -60,6 +61,7 @@
             bind:this={viewer}
             language={initial.files[active.file].language}
             dark-theme="github-dark-default"
+            raw
             code={fileCode(initial, active)}
             highlight-lines={active.lines.join('-')}
             line-numbers={display.lineNumbers || undefined}

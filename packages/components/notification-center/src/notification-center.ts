@@ -1,5 +1,6 @@
 import { LitElement, html, nothing, unsafeCSS } from 'lit'
 import { state } from 'lit/decorators.js'
+import { repeat } from 'lit/directives/repeat.js'
 import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
@@ -30,11 +31,14 @@ export interface NotificationItem {
   avatar?: { name?: string; src?: string }
   /** The group it is listed under with `group-by="field"`. */
   group?: string
+  /** Adds a button with this text after the item, such as Undo or Retry. Pressing it fires `notification-action`. */
+  actionLabel?: string
 }
 
 /** Events fired by {@link NotificationCenter}, keyed for `addEventListener`. */
 export interface NotificationCenterEventMap {
   'notification-click': CustomEvent<{ notification: NotificationItem }>
+  'notification-action': CustomEvent<{ notification: NotificationItem }>
   'read-change': CustomEvent<{ ids: (string | number)[]; read: boolean }>
   'filter-change': CustomEvent<{ filter: 'all' | 'unread' }>
   'load-more': Event
@@ -80,6 +84,9 @@ interface Group {
  * read. A toggle beside it marks it read or unread. Every change of read state fires a cancelable `read-change` with
  * the ids, then updates `notifications`; cancel it to keep the panel controlled, for example to wait for a server.
  *
+ * An item with an `actionLabel` has a button for what can still be done about it (Undo, Retry), which fires
+ * `notification-action` and nothing else: the app does it, then updates `notifications`.
+ *
  * `has-more` adds a Load more button that fires `load-more`, with `loading` while the next page arrives. The `empty`
  * slot replaces the message shown when there is nothing to list.
  *
@@ -92,6 +99,7 @@ interface Group {
  * @slot header-actions - More controls at the end of the header, such as a settings button.
  *
  * @event {CustomEvent<{ notification: NotificationItem }>} notification-click - An item was activated. Cancelable: cancelling it keeps the item unread and stops a link from being followed.
+ * @event {CustomEvent<{ notification: NotificationItem }>} notification-action - An item's action button was pressed. The item is neither activated nor marked read.
  * @event {CustomEvent<{ ids: (string | number)[]; read: boolean }>} read-change - The user marked items read or unread. Cancelable: cancel it to leave `notifications` unchanged.
  * @event {Event} load-more - The Load more button was pressed.
  * @event {CustomEvent<{ filter: 'all' | 'unread' }>} filter-change - The user switched between All and Unread; `filter` is already updated.
@@ -106,6 +114,7 @@ interface Group {
  * @csspart item-title - An item's title.
  * @csspart body - An item's second line.
  * @csspart time - An item's time.
+ * @csspart action - An item's action button, shown when it has an `actionLabel`.
  * @csspart toggle - An item's read / unread toggle.
  * @csspart empty - The message shown when there is nothing to list.
  * @csspart load-more - The Load more button.
@@ -134,6 +143,10 @@ interface Group {
  * @cssproperty {number} [--c2-notification-center__body--line-clamp=1] - Lines of an item's body shown before it ends in an ellipsis; `none` shows the whole body.
  * @cssproperty {color} [--c2-notification-center__time--color=#52525b]
  * @cssproperty {font-size} [--c2-notification-center__time--font-size=12px]
+ * @cssproperty {color} [--c2-notification-center__action--color=rgb(2, 101, 220)] - An item's action button.
+ * @cssproperty {font-size} [--c2-notification-center__action--font-size=12px]
+ * @cssproperty {font-weight} [--c2-notification-center__action--font-weight=500]
+ * @cssproperty {text-decoration} [--c2-notification-center__action--text-decoration=underline]
  * @cssproperty {border} [--c2-notification-center__divider--border=1px solid #e4e4e7] - Between the header and the list, and between the groups.
  * @cssproperty {color} [--c2-notification-center__filter__selected--background-color=#f4f4f5]
  * @cssproperty {color} [--c2-notification-center__link--color=rgb(2, 101, 220)] - The Mark all as read and Load more buttons.
@@ -143,7 +156,7 @@ interface Group {
 export class NotificationCenter extends LitElement {
   static override styles = unsafeCSS(styles)
 
-  /** The notifications. As an attribute, a JSON array of `{ id, title, body, time, read, href, avatar, group }`. */
+  /** The notifications. As an attribute, a JSON array of `{ id, title, body, time, read, href, avatar, group, actionLabel }`. */
   @property({ converter: jsonPropertyConverter }) notifications: NotificationItem[] = []
 
   /** Which notifications are listed. The All / Unread buttons set it. */
@@ -173,8 +186,40 @@ export class NotificationCenter extends LitElement {
     this.internals.role = 'region'
   }
 
+  /** The control of an item that has focus as an update starts, and where its item is in the list. */
+  private focused?: { control: 'main' | 'action' | 'toggle'; id: string; at: number }
+
+  private get rows(): HTMLElement[] {
+    return [...this.renderRoot.querySelectorAll<HTMLElement>('.item')]
+  }
+
+  protected override willUpdate(): void {
+    const active = this.hasUpdated ? this.shadowRoot?.activeElement : null
+    const row = active?.closest<HTMLElement>('.item')
+    const control = (['main', 'action', 'toggle'] as const).find((name) => active?.classList.contains(name))
+    this.focused = row && control ? { control, id: row.dataset.id!, at: this.rows.indexOf(row) } : undefined
+  }
+
   protected override updated(): void {
     this.internals.ariaLabel = this.label || this.msg.t('title')
+    this.keepFocus()
+  }
+
+  /**
+   * Keeps a keyboard user in the list when the control they are on goes away: an action that is done leaves its item,
+   * and an item can leave the list or move in it. An empty list leaves the pressed filter. Never lands on the action of another item, which Enter would run.
+   */
+  private keepFocus(): void {
+    if (!this.focused || this.shadowRoot?.activeElement) return
+    const { control, id, at } = this.focused
+    const rows = this.rows
+    // By id: an item that moves to another group is drawn again.
+    const own = rows.find((row) => row.dataset.id === id)
+    const next = own ?? rows[Math.min(at, rows.length - 1)]
+    const same = own || control !== 'action' ? next?.querySelector<HTMLElement>(`.${control}`) : null
+    // The user may be reading elsewhere: an update in the background does not scroll the page back here.
+    const fallback = next ? next.querySelector<HTMLElement>('.main') : this.renderRoot.querySelector<HTMLElement>('.filter[aria-pressed="true"]')
+    ;(same ?? fallback)?.focus({ preventScroll: true })
   }
 
   /** The items that can be shown: an id (string or number) and a title. Others stay in `notifications` untouched. */
@@ -291,7 +336,11 @@ export class NotificationCenter extends LitElement {
       <div class="scroller">
         ${
           shown.length
-            ? groups.map((group, at) => this.renderGroup(group, at))
+            ? repeat(
+                groups,
+                (group) => group.key,
+                (group, at) => this.renderGroup(group, at),
+              )
             : html`<div class="empty" part="empty">
                 <slot name="empty">${this.msg.t(this.filter === 'unread' ? 'emptyUnread' : 'empty')}</slot>
               </div>`
@@ -315,12 +364,27 @@ export class NotificationCenter extends LitElement {
     </div>`
   }
 
+  /** Items by a key of their own, so a control and its focus stay with their item. An id used twice still gets two keys. */
+  private keyed(items: NotificationItem[]): [string, NotificationItem][] {
+    const seen = new Map<string, number>()
+    return items.map((item) => {
+      const id = String(item.id)
+      const count = seen.get(id) ?? 0
+      seen.set(id, count + 1)
+      return [`${count}:${id}`, item]
+    })
+  }
+
   private renderGroup(group: Group, at: number) {
     const titleId = `group-${at}`
     return html`<section class="group">
       ${group.title ? html`<div class="group-title" part="group-title" id=${titleId}>${group.title}</div>` : nothing}
       <ul class="items" aria-labelledby=${group.title ? titleId : nothing}>
-        ${group.items.map((item) => this.renderItem(item))}
+        ${repeat(
+          this.keyed(group.items),
+          ([key]) => key,
+          ([, item]) => this.renderItem(item),
+        )}
       </ul>
     </section>`
   }
@@ -330,7 +394,7 @@ export class NotificationCenter extends LitElement {
     const name = item.read ? item.title : this.msg.t('unreadItem', item.title)
     const date = toDate(item.time)
     const content = html`<span class="item-title" part="item-title">${item.title}</span>`
-    return html`<li class="item ${item.read ? '' : 'item--unread'}" part="item">
+    return html`<li class="item ${item.read ? '' : 'item--unread'}" part="item" data-id=${item.id}>
       <span class="dot" part="dot" aria-hidden="true"></span>
       ${
         item.avatar
@@ -345,6 +409,19 @@ export class NotificationCenter extends LitElement {
         }
         ${item.body ? html`<span class="body" part="body">${item.body}</span>` : nothing}
         ${date ? html`<c2-relative-time class="time" part="time" .date=${date} format="short"></c2-relative-time>` : nothing}
+        ${
+          item.actionLabel
+            ? html`<button
+                class="action"
+                part="action"
+                type="button"
+                aria-label=${this.msg.t('actionName', item.actionLabel, item.title)}
+                @click=${() => this.dispatchEvent(new CustomEvent('notification-action', { detail: { notification: item } }))}
+              >
+                ${item.actionLabel}
+              </button>`
+            : nothing
+        }
       </div>
       <button
         class="toggle"

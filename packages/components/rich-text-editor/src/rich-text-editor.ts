@@ -1626,6 +1626,7 @@ export class RichTextEditor extends LitElement {
           autocomplete="off"
           placeholder="https://"
           aria-label=${this.msg.t('linkAddress')}
+          @input=${this.stopNativeEditing}
         />
         <button type="submit" class="link-save" part="link-save-button">${this.msg.t('linkSave')}</button>
         ${

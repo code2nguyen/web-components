@@ -438,3 +438,16 @@ test('multiple: a click takes out the only selected row', async ({ page, renderS
   await row(page, 'eng').click()
   await expect(host(page)).toHaveJSProperty('value', [])
 })
+
+test('typing in the search field is not an input of the select', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-tree-select aria-label="Team" searchable ${items}></c2-tree-select>`)
+  await watch(host(page), 'input')
+  await trigger(page).click()
+  const search = page.getByRole('textbox', { name: 'Search' })
+  await search.fill('plat')
+  await expect(page.locator('c2-tree-select .status')).toHaveText('3 matches')
+  await expect(host(page)).toHaveAttribute('data-events', '[]')
+  // Picking a row is one.
+  await search.press('Enter')
+  await expect(host(page)).toHaveAttribute('data-events', '[null]')
+})

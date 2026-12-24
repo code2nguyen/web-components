@@ -16,6 +16,8 @@ const en = {
   allMarked: 'All notifications marked as read',
   /** An unread item's main control, as a screen reader hears it. */
   unreadItem: (title: string) => `Unread: ${title}`,
+  /** The accessible name of an item's action button, from its `actionLabel` and the item's title. It must contain the label as shown. */
+  actionName: (action: string, title: string) => `${action}: ${title}`,
   /** Group titles when grouped by day; older days show their date. */
   today: 'Today',
   yesterday: 'Yesterday',

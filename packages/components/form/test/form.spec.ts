@@ -1024,3 +1024,15 @@ test('a submit being validated goes on when the form is moved', async ({ page, r
   })
   expect(submits).toBe(1)
 })
+
+for (const [name, field] of [
+  ['a text field', '<c2-text-field name="code" required></c2-text-field>'],
+  ['a one-time code field', '<c2-otp-input name="code" required></c2-otp-input>'],
+])
+  test(`Enter in ${name} of a form without a submit button shows the form's own errors`, async ({ page, renderScenario }) => {
+    await renderScenario(`<c2-form><form><c2-form-field label="Code">${field}</c2-form-field></form></c2-form>`)
+    await record(page, 'invalid-submit')
+    await page.getByRole('textbox', { name: 'Code' }).press('Enter')
+    await expect(host(page)).toHaveAttribute('data-events', /"name":"code"/)
+    await expect(page.locator('c2-form-field').getByText('Fill in this field.', { exact: true })).toBeVisible()
+  })

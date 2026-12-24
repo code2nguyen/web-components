@@ -48,10 +48,10 @@ Give a `data-track` to what you want to tell apart:
 ```
 
 - **`click`** is reported for `c2-button`, `c2-icon-button`, `c2-link-button`, `c2-copy-button` and `c2-float-button`, unless they are disabled or running. A `c2-split-button` has its own event, `action`, and so has a float button with actions, `action-select`.
-- **The parts of a component are left out.** The checkboxes inside a table fire events too, and you get only the table's own. Two components pass on an event of a part without firing it themselves, so it is not reported: `range-change` of `c2-time-slot-picker`, and `open` and `close` of `c2-shortcut-sheet`.
+- **The parts of a component are left out.** The checkboxes inside a table fire events too, and you get only the table's own.
 - **Your own tags count.** A tag that extends a component is reported under its own name, such as `app-orders-table`.
 - **In a table cell,** give a component that `renderCell` returns, or your own element around it, a `data-track` of its own. Without one it counts as a part of the table. Events that are not composed, such as `change`, stay inside the table: add its `shadowRoot` to `roots` to hear those.
-- **Folded actions of a `c2-page-header`:** on a narrow screen a link or a submit button in its “More actions” menu works without a click of its own, so it is not reported. Track the page view or `valid-submit` instead.
+- **Folded actions of a `c2-page-header`:** on a narrow screen, choosing one in the “More actions” menu clicks the action itself, so it is reported as on a wide screen. A link opened in a new tab with a modifier key is not.
 - **A stopped event is not reported.** If one of your handlers calls `stopPropagation()`, `track` does not hear a bubbling event. An event cancelled with `preventDefault()` is reported.
 
 ## Keep content out

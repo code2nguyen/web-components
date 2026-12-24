@@ -1293,6 +1293,7 @@
     "./theme.css": "./theme.css",
     "./base.css": "./base.css",
     "./tokens.css": "./tokens.css",
+    "./subtree.css": "./subtree.css",
     "./tailwind.css": "./tailwind.css",
     "./custom-elements.json": "./custom-elements.json",
     "./package.json": "./package.json"
@@ -1303,6 +1304,7 @@
     "theme.css",
     "base.css",
     "tokens.css",
+    "subtree.css",
     "tailwind.css"
   ],
   "customElements": "custom-elements.json",

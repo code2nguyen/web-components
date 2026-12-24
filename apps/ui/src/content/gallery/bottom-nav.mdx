@@ -134,6 +134,10 @@ Every look is a set of CSS variables on the bar. The item variables (`--c2-botto
     --c2-bottom-nav-item__indicator__active--background: #1d4ed8;
     --c2-bottom-nav-item__badge--box-shadow: 0 0 0 2px #1e3a8a;
   }
+  /* A dot takes the dark text colour of its tone, which hardly shows on the navy bar. */
+  .brand c2-bottom-nav-item[dot] {
+    --c2-badge--background: #fca5a5;
+  }
 </style>
 <c2-bottom-nav class="brand" value="home">
   <c2-bottom-nav-item value="home"><c2-phosphor-house slot="icon"></c2-phosphor-house><c2-phosphor-house slot="current-icon" weight="fill"></c2-phosphor-house>Home</c2-bottom-nav-item>

@@ -558,7 +558,7 @@ const theme: ThemeEntry = {
   tokens: themeData.tokens.map((t) => ({ ...t, usedBy: usedBy.get(t.name) ?? 0 })),
   mapping: themeData.mapping,
   darkMode:
-    "Dark values apply under [data-theme='dark'] or .c2-dark, and under prefers-color-scheme: dark when no data-theme is set; data-theme='light' / .c2-light opts a subtree out.",
+    "Dark values apply under [data-theme='dark'] or .c2-dark, and under prefers-color-scheme: dark when no data-theme is set. Set it on <html>. For a dark or light part of a page, also import '@c2n/components/subtree.css' after the theme: without it the components in that part keep the root's colours. Tokens the app sets on :root do not reach inside that part: set them there too.",
 }
 
 // A protocol the core defines has a module whose doc comment says what the contract is for.
