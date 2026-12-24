@@ -176,7 +176,5 @@
 @container login (width < 330px) {
   .login-card c2-form {
     --c2-otp-input--gap: 5px;
-    /* c2n-workaround: a stacked c2-form-field grows to the width of its content, so the cells cannot shrink by themselves. */
-    --c2-otp-input__cell--width: min(40px, (100cqi - 25px) / 6);
   }
 }

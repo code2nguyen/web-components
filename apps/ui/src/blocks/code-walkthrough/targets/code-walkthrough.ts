@@ -83,6 +83,7 @@ class CodeWalkthroughElement extends LitElement {
                   class="walkthrough-excerpt"
                   .language=${files[step.file].language}
                   dark-theme="github-dark-default"
+                  raw
                   .code=${excerpt(this.initial, step)}
                   .startLine=${step.lines[0]}
                   ?line-numbers=${this.display.lineNumbers}
@@ -109,6 +110,7 @@ class CodeWalkthroughElement extends LitElement {
                     ${ref(this.viewer)}
                     .language=${files[active.file].language}
                     dark-theme="github-dark-default"
+                    raw
                     .code=${fileCode(this.initial, active)}
                     .highlightLines=${active.lines.join('-')}
                     ?line-numbers=${this.display.lineNumbers}

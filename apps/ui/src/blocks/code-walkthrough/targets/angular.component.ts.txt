@@ -22,6 +22,7 @@ let instances = 0
                 class="walkthrough-excerpt"
                 [language]="initial().files[step.file].language"
                 dark-theme="github-dark-default"
+                raw
                 [code]="excerpt(initial(), step)"
                 [startLine]="step.lines[0]"
                 [lineNumbers]="display().lineNumbers"
@@ -40,6 +41,7 @@ let instances = 0
                 #viewer
                 [language]="initial().files[step.file].language"
                 dark-theme="github-dark-default"
+                raw
                 [code]="fileCode(initial(), step)"
                 [highlightLines]="step.lines.join('-')"
                 [lineNumbers]="display().lineNumbers"
