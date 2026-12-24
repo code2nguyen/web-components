@@ -718,15 +718,17 @@ export class Flow extends LitElement {
   @state() private editingId: string | null = null
   /** Key of the edge whose label is being edited. */
   @state() private editingEdge: string | null = null
-  /** What the open editor started with. A label saved or changed meanwhile must not rewrite what the user is typing. */
+  /** The text of the open editor: the label it started with, then what the user types, whatever the application saves or changes. */
   private editingText = ''
   /** Counts the editors opened, so that one never takes over the field, or the typed text, of another. */
   private editSession = 0
+  /** Whether the user has typed in the open editor since it opened, or since its last save. */
+  private editTyped = false
   /**
    * The label the open editor last saved and the application's label then; `null` until it saves with `keepOpen`.
-   * `answered` once the application's label has changed since, `typed` once the user has typed since.
+   * `answered` once the application's label has changed since.
    */
-  private savedEdit: { label: string; before: string; answered: boolean; typed: boolean } | null = null
+  private savedEdit: { label: string; before: string; answered: boolean } | null = null
   @state() private selectedEdge: string | null = null
   @state() private connection: Connection | null = null
   @state() private announcement = ''
@@ -1143,10 +1145,9 @@ export class Flow extends LitElement {
     this.cancelConnection()
     this.focusId = id
     this.editingEdge = null
-    // From `nodes`: `byId` is only read again at the next update, and the application may just have renamed the node.
-    const nodes = Array.isArray(this.nodes) ? this.nodes : []
-    this.editingText = (nodes.find((node) => node.id === id) ?? this.byId.get(id)!).label
+    this.editingText = this.currentLabel(id)
     this.savedEdit = null
+    this.editTyped = false
     this.editSession++
     this.editingId = id
     await this.updateComplete
@@ -1187,6 +1188,7 @@ export class Flow extends LitElement {
     this.editingId = null
     this.editingText = edge.label ?? ''
     this.savedEdit = null
+    this.editTyped = false
     this.editSession++
     this.editingEdge = key
     await this.updateComplete
@@ -2198,6 +2200,12 @@ export class Flow extends LitElement {
     this.dispatchEvent(new CustomEvent<FlowEdgeEventDetail>('edge-delete', { detail: { source: edge.source, target: edge.target, ...portsOf(edge) } }))
   }
 
+  /** The application's label of node `id`, from `nodes`: `byId` is only read again at the next update. */
+  private currentLabel(id: string): string {
+    const nodes = Array.isArray(this.nodes) ? this.nodes : []
+    return (nodes.find((node) => node.id === id) ?? this.byId.get(id))?.label ?? ''
+  }
+
   /** The field of the open editor; null while it is not drawn yet, even if the field of the previous one still is. */
   private get editorInput(): HTMLInputElement | null {
     return this.renderRoot.querySelector<HTMLInputElement>(`.label-editor[data-session="${this.editSession}"]`)
@@ -2206,17 +2214,16 @@ export class Flow extends LitElement {
   /**
    * Whether the label in the open editor is an edit to report, given the application's label now; it is then
    * remembered as saved. An untouched field is not an edit, whatever the application did to the label meanwhile, except
-   * to `retry` (Enter, `commitEdit()`) a save the application has not answered. After a save, any other label typed is
-   * an edit, even the application's own: that one may only be the late answer to an earlier save.
+   * to `retry` a save the application has not answered, as Enter closes the field; a save that keeps it open, such as an
+   * autosave, does not repeat itself. After a save, any other label typed is an edit, even the application's own: that
+   * one may only be the late answer to an earlier save.
    */
   private isNewLabel(label: string, current: string, retry: boolean): boolean {
     const saved = this.savedEdit
     const differs = label !== current.trim()
-    let isNew: boolean
-    if (!saved) isNew = differs && label !== this.editingText.trim()
-    else if (saved.typed) isNew = differs || label !== saved.label
-    else isNew = differs && retry && !saved.answered
-    if (isNew) this.savedEdit = { label, before: current, answered: false, typed: false }
+    const isNew = this.editTyped ? differs || (saved !== null && label !== saved.label) : differs && retry && saved !== null && !saved.answered
+    this.editTyped = false
+    if (isNew) this.savedEdit = { label, before: current, answered: false }
     return isNew
   }
 
@@ -2229,7 +2236,7 @@ export class Flow extends LitElement {
     const label = input.value.trim()
     if (!keepOpen) this.editingEdge = null
     const edge = this.edgeByKey(key)
-    if (edge && this.isNewLabel(label, edge.label ?? '', refocus)) {
+    if (edge && this.isNewLabel(label, edge.label ?? '', refocus && !keepOpen)) {
       this.dispatchEvent(new CustomEvent<FlowEdgeEditDetail>('edge-edit', { detail: { source: edge.source, target: edge.target, ...portsOf(edge), label } }))
     }
     if (refocus && !keepOpen) this.refocusAfterEdgeEdit()
@@ -2250,7 +2257,7 @@ export class Flow extends LitElement {
     const label = input.value.trim()
     if (!keepOpen) this.editingId = null
     const node = this.byId.get(id)
-    if (node && label && this.isNewLabel(label, node.label, refocus)) {
+    if (node && label && this.isNewLabel(label, this.currentLabel(id), refocus && !keepOpen)) {
       this.dispatchEvent(new CustomEvent<FlowNodeEditDetail>('node-edit', { detail: { id, label } }))
     }
     if (refocus && !keepOpen) void this.focusNode(id)
@@ -2275,8 +2282,10 @@ export class Flow extends LitElement {
     }
   }
 
-  private handleEditorInput = () => {
-    if (this.savedEdit) this.savedEdit.typed = true
+  private handleEditorInput = (event: Event) => {
+    this.editTyped = true
+    // A node the application starts or stops drawing itself gets another field: it goes on with the same text.
+    this.editingText = (event.target as HTMLInputElement).value
   }
 
   /** A field replaced by the one of another editor loses focus as it goes: the text it held is not that editor's. */
@@ -3090,12 +3099,13 @@ export class Flow extends LitElement {
     )
   }
 
-  private defaultNode(node: FlowNode) {
+  /** `editing` draws the field over the label; a custom node has its own (`labelEditor()` as an overlay). */
+  private defaultNode(node: FlowNode, editing: boolean) {
     const status = this.statusFor(node)
     return html`<div class="body">
         ${this.icon(status)} ${node.icon ? html`<span class="node-icon" aria-hidden="true">${node.icon}</span>` : nothing}
         <span class="text">
-          ${node.id === this.editingId ? this.labelEditor(node, false) : html`<span class="label">${node.label}</span>`}
+          ${editing ? this.labelEditor(node, false) : html`<span class="label">${node.label}</span>`}
           ${node.description ? html`<span class="description">${node.description}</span>` : nothing}
         </span>
         ${node.meta ? html`<span class="meta">${node.meta}</span>` : nothing}
@@ -3614,9 +3624,10 @@ export class Flow extends LitElement {
       .filter(Boolean)
       .join(' ')
     const context = this.context(node)
-    const body = this.renderNode ? this.renderNode(context) : this.defaultNode(node)
-    const connection = this.connection
     const editing = node.id === this.editingId
+    const custom = !!this.renderNode || (!isServer && !!this.querySelector(`:scope > [slot="node:${CSS.escape(node.id)}"]`))
+    const body = this.renderNode ? this.renderNode(context) : this.defaultNode(node, editing && !custom)
+    const connection = this.connection
     const shape = node.shape && node.shape !== 'rect' && SHAPES.has(node.shape) ? node.shape : null
     const classes = [
       'node',
@@ -3676,7 +3687,6 @@ export class Flow extends LitElement {
               ></span>`,
           )
     // A node drawn by the application has no label of ours to swap: the editor covers its whole body instead.
-    const custom = !!this.renderNode || (!isServer && !!this.querySelector(`:scope > [slot="node:${CSS.escape(node.id)}"]`))
     return html`<div
       class=${classes.filter(Boolean).join(' ')}
       data-node-id=${node.id}
