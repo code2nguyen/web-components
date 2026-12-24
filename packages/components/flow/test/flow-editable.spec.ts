@@ -596,6 +596,262 @@ test.describe('editable', () => {
     expect((await recorded(page, 'edge-delete')).map((r) => r.detail)).toEqual([{ source: 'review', target: 'publish' }])
   })
 
+  test('commitEdit saves the label being typed; with keepOpen the user goes on in the same field', async ({ page, renderScenario }) => {
+    await renderScenario(flow())
+    await wire(page)
+    await page.evaluate(() =>
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 's' || !event.ctrlKey) return
+        event.preventDefault()
+        document.querySelector('c2-flow')!.commitEdit({ keepOpen: true })
+      }),
+    )
+    // The edge edited from its menu is not the selected one: the application need not know which it is.
+    const first = await between(page, 'idea', 'draft')
+    await page.mouse.click(first.x, first.y)
+    const second = await between(page, 'draft', 'review')
+    await page.mouse.click(second.x, second.y, { button: 'right' })
+    await item(page, 'flow:edit-label').click()
+    await expect(edgeEditor(page)).toBeFocused()
+    await page.keyboard.type('when ')
+    await page.keyboard.press('Control+s')
+    expect((await recorded(page, 'edge-edit')).map((r) => r.detail)).toEqual([{ source: 'draft', target: 'review', label: 'when' }])
+    // The saved label comes back trimmed and must not rewrite what is in the field.
+    await host(page).evaluate((element: Flow) => element.updateComplete)
+    await expect(edgeEditor(page)).toBeFocused()
+    await expect(edgeEditor(page)).toHaveValue('when ')
+    await page.keyboard.type('ready')
+    await page.keyboard.press('Enter')
+    expect((await recorded(page, 'edge-edit')).map((r) => r.detail.label)).toEqual(['when', 'when ready'])
+    await expect(edgeEditor(page)).toHaveCount(0)
+
+    // A node, saved twice: the second save has nothing new to say, and Escape goes back to the saved label.
+    await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+    await page.keyboard.type('Plan')
+    await page.keyboard.press('Control+s')
+    await page.keyboard.press('Control+s')
+    await page.keyboard.type(' B')
+    await page.keyboard.press('Escape')
+    await expect(editor(page)).toHaveCount(0)
+    expect((await recorded(page, 'node-edit')).map((r) => r.detail)).toEqual([{ id: 'idea', label: 'Plan' }])
+
+    // Without keepOpen it closes the field, and with none open it does nothing.
+    await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+    await page.keyboard.type('Brief')
+    await host(page).evaluate((element: Flow) => {
+      element.commitEdit()
+      element.commitEdit()
+    })
+    await expect(editor(page)).toHaveCount(0)
+    expect((await recorded(page, 'node-edit')).map((r) => r.detail.label)).toEqual(['Plan', 'Brief'])
+  })
+
+  test('commitEdit before the editor is drawn changes nothing', async ({ page, renderScenario }) => {
+    await renderScenario(flow({ edges: EDGES.map((edge) => (edge.target === 'draft' ? { ...edge, label: 'yes' } : edge)) }))
+    await wire(page)
+    await host(page).evaluate((element: Flow) => {
+      void element.editEdgeLabel('idea', 'draft')
+      element.commitEdit({ keepOpen: true })
+      element.commitEdit()
+    })
+    await expect(edgeEditor(page)).toBeFocused()
+    await expect(edgeEditor(page)).toHaveValue('yes')
+    await page.keyboard.press('Escape')
+    await host(page).evaluate((element: Flow) => {
+      void element.editLabel('idea')
+      element.commitEdit()
+    })
+    await expect(editor(page)).toBeFocused()
+    expect([...(await recorded(page, 'edge-edit')), ...(await recorded(page, 'node-edit'))]).toEqual([])
+  })
+
+  test('a label changed by the application while its editor is open is not put back by leaving the field', async ({ page, renderScenario }) => {
+    await renderScenario(flow())
+    await wire(page)
+    const rename = (id: string, label: string) =>
+      host(page).evaluate(
+        async (element: Flow, [id, label]) => {
+          element.nodes = element.nodes.map((node) => (node.id === id ? { ...node, label } : node))
+          await element.updateComplete
+        },
+        [id, label],
+      )
+    // Untouched: a collaborator's name stays.
+    await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+    await expect(editor(page)).toBeFocused()
+    await rename('idea', 'Final')
+    await editor(page).blur()
+    await expect(editor(page)).toHaveCount(0)
+    expect(await recorded(page, 'node-edit')).toEqual([])
+    // Saved, then normalised by the application: leaving the field has nothing new to say.
+    await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+    await expect(editor(page)).toBeFocused()
+    await page.keyboard.type('Plan')
+    await host(page).evaluate((element: Flow) => element.commitEdit({ keepOpen: true }))
+    await rename('idea', 'PLAN')
+    await editor(page).blur()
+    await expect(editor(page)).toHaveCount(0)
+    expect((await recorded(page, 'node-edit')).map((r) => r.detail)).toEqual([{ id: 'idea', label: 'Plan' }])
+
+    // Not applied yet: the same label is saved again, and so is the first one typed back.
+    await host(page).evaluate((element: Flow) => {
+      const labels: string[] = []
+      Object.assign(window, { labels })
+      const refuse = (event: Event) => {
+        event.stopImmediatePropagation()
+        labels.push((event as CustomEvent<{ label: string }>).detail.label)
+      }
+      element.addEventListener('node-edit', refuse, { capture: true })
+    })
+    await host(page).evaluate((element: Flow) => element.editLabel('draft'))
+    await expect(editor(page)).toBeFocused()
+    const first = await editor(page).inputValue()
+    await page.keyboard.type('B')
+    for (let time = 0; time < 2; time++) await host(page).evaluate((element: Flow) => element.commitEdit({ keepOpen: true }))
+    await editor(page).fill(first)
+    await page.keyboard.press('Enter')
+    expect(await page.evaluate(() => (window as unknown as { labels: string[] }).labels)).toEqual(['B', 'B', first])
+
+    // The same for the label of an edge.
+    await host(page).evaluate((element: Flow) => element.editEdgeLabel('idea', 'draft'))
+    await expect(edgeEditor(page)).toBeFocused()
+    await host(page).evaluate(async (element: Flow) => {
+      element.edges = element.edges.map((edge) => (edge.target === 'draft' ? { ...edge, label: 'agreed' } : edge))
+      await element.updateComplete
+    })
+    await edgeEditor(page).blur()
+    await expect(edgeEditor(page)).toHaveCount(0)
+    expect(await recorded(page, 'edge-edit')).toEqual([])
+  })
+
+  test('opening another editor right after a save starts from its own label', async ({ page, renderScenario }) => {
+    await renderScenario(flow())
+    await wire(page)
+    await host(page).evaluate((element: Flow) => element.editEdgeLabel('idea', 'draft'))
+    await expect(edgeEditor(page)).toBeFocused()
+    await page.keyboard.type('when')
+    // The second commit comes before the second field is drawn: it has nothing to save.
+    await host(page).evaluate(async (element: Flow) => {
+      element.commitEdit({ keepOpen: true })
+      const opened = element.editEdgeLabel('draft', 'review')
+      element.commitEdit({ keepOpen: true })
+      await opened
+    })
+    await expect(edgeEditor(page)).toBeFocused()
+    await expect(edgeEditor(page)).toHaveValue('')
+    await edgeEditor(page).blur()
+    await expect(edgeEditor(page)).toHaveCount(0)
+    expect((await recorded(page, 'edge-edit')).map((r) => r.detail)).toEqual([{ source: 'idea', target: 'draft', label: 'when' }])
+  })
+
+  test('opening an editor again keeps the typed text, and opening another one saves it', async ({ page, renderScenario }) => {
+    await renderScenario(flow())
+    await wire(page)
+    const edits = async () => (await recorded(page)).filter((r) => r.type.endsWith('-edit')).map((r) => r.detail)
+    await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+    await expect(editor(page)).toBeFocused()
+    await page.keyboard.type('Plan')
+    await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+    await expect(editor(page)).toHaveValue('Plan')
+    await expect(editor(page)).toBeFocused()
+    expect(await edits()).toEqual([])
+    await host(page).evaluate((element: Flow) => element.editLabel('draft'))
+    await expect(editor(page)).toHaveCount(1)
+    await expect(editor(page)).toHaveValue('Draft')
+    await expect(editor(page)).toBeFocused()
+    expect(await edits()).toEqual([{ id: 'idea', label: 'Plan' }])
+
+    await host(page).evaluate((element: Flow) => element.editEdgeLabel('idea', 'draft'))
+    await expect(edgeEditor(page)).toBeFocused()
+    await page.keyboard.type('when')
+    await host(page).evaluate((element: Flow) => element.editEdgeLabel('idea', 'draft'))
+    await expect(edgeEditor(page)).toHaveValue('when')
+    await host(page).evaluate((element: Flow) => element.editEdgeLabel('draft', 'review'))
+    await expect(edgeEditor(page)).toHaveValue('')
+    await expect(edgeEditor(page)).toBeFocused()
+    expect(await edits()).toEqual([
+      { id: 'idea', label: 'Plan' },
+      { source: 'idea', target: 'draft', label: 'when' },
+    ])
+  })
+
+  test('an editor opened in the same task as a rename starts from the new label', async ({ page, renderScenario }) => {
+    await renderScenario(flow())
+    await host(page).evaluate((element: Flow) => {
+      element.nodes = element.nodes.map((node) => (node.id === 'idea' ? { ...node, label: 'Plan' } : node))
+      return element.editLabel('idea')
+    })
+    await expect(editor(page)).toBeFocused()
+    await expect(editor(page)).toHaveValue('Plan')
+  })
+
+  test('a saved label the application takes back is not saved again by leaving the field', async ({ page, renderScenario }) => {
+    await renderScenario(flow())
+    await wire(page)
+    const labels = async () => (await recorded(page, 'node-edit')).map((r) => r.detail.label)
+    const undo = () =>
+      host(page).evaluate(async (element: Flow) => {
+        await element.updateComplete
+        element.nodes = element.nodes.map((node) => (node.id === 'idea' ? { ...node, label: 'Old' } : node))
+        await element.updateComplete
+      })
+    await undo()
+    for (const [round, leave] of [() => editor(page).blur(), () => page.keyboard.press('Enter')].entries()) {
+      await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+      await expect(editor(page)).toBeFocused()
+      await page.keyboard.type('Plan')
+      await host(page).evaluate((element: Flow) => element.commitEdit({ keepOpen: true }))
+      await undo()
+      await leave()
+      await expect(editor(page)).toHaveCount(0)
+      expect(await labels()).toEqual(Array(round + 1).fill('Plan'))
+      expect(await host(page).evaluate((element: Flow) => element.nodes.find((node) => node.id === 'idea')!.label)).toBe('Old')
+    }
+
+    // Typed again after that, it is an edit.
+    await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+    await expect(editor(page)).toBeFocused()
+    await page.keyboard.type('Plan')
+    await host(page).evaluate((element: Flow) => element.commitEdit({ keepOpen: true }))
+    await undo()
+    await editor(page).fill('')
+    await page.keyboard.type('Plan')
+    await page.keyboard.press('Enter')
+    expect(await labels()).toEqual(['Plan', 'Plan', 'Plan', 'Plan'])
+  })
+
+  test('a label typed while earlier saves are being answered is saved', async ({ page, renderScenario }) => {
+    await renderScenario(flow())
+    await wire(page, false)
+    const save = () => host(page).evaluate((element: Flow) => element.commitEdit({ keepOpen: true }))
+    await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+    await expect(editor(page)).toBeFocused()
+    await page.keyboard.type('X')
+    await save()
+    await page.keyboard.type('Y')
+    await save()
+    // The answer to the first save arrives after the second one was sent.
+    await host(page).evaluate(async (element: Flow) => {
+      element.nodes = element.nodes.map((node) => (node.id === 'idea' ? { ...node, label: 'X' } : node))
+      await element.updateComplete
+    })
+    await page.keyboard.press('Backspace')
+    await page.keyboard.press('Enter')
+    expect((await recorded(page, 'node-edit')).map((r) => r.detail.label)).toEqual(['X', 'XY', 'X'])
+  })
+
+  test('leaving a field whose save is still pending does not save it twice', async ({ page, renderScenario }) => {
+    await renderScenario(flow())
+    await wire(page, false)
+    await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+    await expect(editor(page)).toBeFocused()
+    await page.keyboard.type('Plan')
+    await host(page).evaluate((element: Flow) => element.commitEdit({ keepOpen: true }))
+    await editor(page).blur()
+    await expect(editor(page)).toHaveCount(0)
+    expect((await recorded(page, 'node-edit')).map((r) => r.detail)).toEqual([{ id: 'idea', label: 'Plan' }])
+  })
+
   test('the selected edge, its arrowhead and its label take the selection colour; the live edge has an arrowhead too', async ({ page, renderScenario }) => {
     const edges = EDGES.map((edge) => (edge.target === 'review' ? { ...edge, label: 'ok' } : edge))
     await renderScenario(flow({ edges }))

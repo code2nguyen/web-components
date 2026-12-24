@@ -155,6 +155,8 @@ An editable node shows a handle in the middle of each of its four sides while it
 
 An edge's label is edited in the same inline field, opened halfway along the edge. `edge-edit` carries the trimmed new label, and an empty `label` when the user cleared it: remove the edge's `label` then. `editEdgeLabel(source, target)` opens the field from script, for example on a branch you have just added.
 
+`commitEdit()` saves the label being typed, a node's or an edge's, and closes the field, as Enter does. Call `commitEdit({ keepOpen: true })` from a save shortcut or an autosave: the same event fires and the user goes on typing.
+
 The inline editor replaces the label of a node drawn by the flow. A node drawn by `renderNode` or a `node:<id>` slot gets the editor over its whole body and the same `node-edit` event, but must render `node.label` itself for the new name to show.
 
 ```ts tag=CodeBlock
