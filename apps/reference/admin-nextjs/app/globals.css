@@ -37,7 +37,7 @@
 .navy {
   --c2-theme--color-on-surface: #f4f6fb;
   --c2-theme--color-on-surface-variant: #a3aec3;
-  /* c2n-workaround: a component variable does not follow a token changed below the root, .c2-dark included. */
+  /* c2n-workaround: a component variable does not follow a token changed below the root, outside .c2-dark with subtree.css. */
   --c2-theme-select__trigger--color: #b6bfd0;
 }
 

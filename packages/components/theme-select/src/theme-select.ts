@@ -219,7 +219,7 @@ export class ThemeSelect extends LitElement {
   /** Do not touch the document or storage; the host applies the theme itself from `theme-change`. */
   @property({ type: Boolean, reflect: true }) manual = false
 
-  /** Element the scheme is written to, or the id of one. Defaults to `<html>`. */
+  /** Element the scheme is written to, or the id of one. Defaults to `<html>`. Another element needs `subtree.css` of the theme, or the components inside keep the page's colours. */
   @property({ attribute: 'target' }) target: string | HTMLElement | undefined = undefined
 
   /** Attribute written on the target, `data-theme` by default. */

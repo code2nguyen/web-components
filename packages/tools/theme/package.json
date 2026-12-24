@@ -19,6 +19,7 @@
     "./theme.css": "./dist/theme.css",
     "./tokens.css": "./dist/tokens.css",
     "./base.css": "./dist/base.css",
+    "./subtree.css": "./dist/subtree.css",
     "./tailwind.css": "./dist/tailwind.css",
     "./components/*.css": "./dist/components/*.css",
     "./tokens.json": "./dist/tokens.json",

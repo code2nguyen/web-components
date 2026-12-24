@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { THEME_LAYER, renderBaseCss, renderComponentBaseCss, renderTailwindCss, renderTokensCss } from './emit.ts'
+import { THEME_LAYER, renderBaseCss, renderComponentBaseCss, renderSubtreeCss, renderTailwindCss, renderTokensCss } from './emit.ts'
 import { tokens as themeTokens, type TokenDef } from '../../src/tokens.ts'
 
 const tokens = [{ name: '--c2-theme--color-primary', light: '#2563eb', dark: '#60a5fa' }] as TokenDef[]
@@ -100,4 +100,29 @@ test('tailwind.css adds a utility per colour token and prefixes every name', () 
   for (const [, name] of css.matchAll(/^ {2}--(?:color|text|radius|shadow|font)-([\w-]+):/gm)) assert.match(name, /^c2-/)
   // A token with no default has no value to resolve to.
   assert.doesNotMatch(css, /var\(--c2-theme--(?:font-family|border)\)/)
+})
+
+test('subtree.css repeats, below the root, the mappings that change with the theme and only those', () => {
+  const mapped = (name: string, value: string) => ({
+    cssVar: { pkg: '@c2n/button', name },
+    result: { kind: 'mapped', token: '', value, rule: 'R2' },
+  })
+  const classified = [
+    mapped('--c2-button--color', 'var(--c2-theme--color-primary, #2563eb)'),
+    mapped('--c2-button--border-radius', 'var(--c2-theme--radius-md, 6px)'),
+    mapped('--c2-button--border', 'var(--c2-theme--border, var(--c2-theme--border-width, 1px) solid var(--c2-theme--color-outline, #ccc))'),
+    mapped('--c2-button__icon--color', 'var( --c2-button--color, red)'),
+    mapped('--c2-button--border-top', 'var(--c2-theme--color-primary, #2563eb)'),
+    mapped('--c2-button__info--color', 'light-dark(#075985, #67cbf7)'),
+    { cssVar: { pkg: '@c2n/button', name: '--c2-button--width' }, result: { kind: 'unmapped', rule: 'R9', reason: '' } },
+  ] as unknown as Parameters<typeof renderSubtreeCss>[1]
+  const { inside, outside } = splitLayer(renderSubtreeCss(themeTokens, classified, new Map([['--c2-button--border-top', '--c2-button--border']])))
+  assert.equal(outside.trim(), '')
+  assert.match(inside, /:is\(\[data-theme='dark'\], \[data-theme='light'\], \.c2-dark, \.c2-light\):not\(:root\) \{/)
+  assert.deepEqual([...inside.matchAll(/^ *(--c2-button[\w-]*):/gm)].map(([, name]) => name).sort(), [
+    '--c2-button--border',
+    '--c2-button--color',
+    '--c2-button__icon--color',
+    '--c2-button__info--color',
+  ])
 })
