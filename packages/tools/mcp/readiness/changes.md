@@ -1,4 +1,4 @@
-# AI readiness — changes since bf5f117
+# AI readiness — changes since 8c30ff8
 
 Full run: every component scored; the 0 whose result moved are listed. Full report: [report.md](report.md).
 
