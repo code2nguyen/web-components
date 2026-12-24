@@ -380,7 +380,8 @@ export class Form extends LitElement {
   /** A click on a submit button is a submit attempt: remember it, and which button it was. */
   private handleClick = (event: Event) => {
     const submitter = event.composedPath().find((node): node is HTMLElement => node instanceof HTMLElement && node.matches(SUBMITTERS))
-    if (!submitter || (submitter as Submittable).disabled) return
+    // A running `c2-button` keeps the focus and still hears clicks, but submits nothing.
+    if (!submitter || (submitter as Submittable).disabled || (submitter as Submittable).running) return
     this.lastSubmitter = submitter
     this.markIntent()
   }

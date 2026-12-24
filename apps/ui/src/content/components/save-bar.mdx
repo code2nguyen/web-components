@@ -21,7 +21,7 @@ import { Button } from '@c2n/components/button'
 and Save. Place it after the form, in the same scroll container: it sticks to the bottom of that container and floats
 over the content, taking no room in the layout. The app owns the changes. Set `open` while there are some, and save or
 restore them on the `save` and `discard` events. Set `saving` while the save runs, and `invalid` while the changes
-cannot be saved. The message is a live region, so the bar is announced as it shows.
+cannot be saved. The message is a live region, so the bar is announced as it shows, and a slotted `message` each time its text changes.
 
 ## Import
 

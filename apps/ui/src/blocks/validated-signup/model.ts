@@ -23,7 +23,7 @@ export function submitSignup(event: Event, onSignup: SignupOptions['onSignup'], 
   const company = String(formData.get('company')).trim()
   const email = String(formData.get('email')).trim()
   const request = new AbortController()
-  // The running button can lose focus when it becomes disabled.
+  // The button that ran can lose focus while the request is pending.
   const startedHere = form.matches(':focus-within')
   const lostFocus = () => startedHere && form.ownerDocument.activeElement === form.ownerDocument.body
   function restoreFocus(target: Element | null) {

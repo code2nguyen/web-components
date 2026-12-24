@@ -123,7 +123,7 @@ export function runAction(event: Event, action: Action, options: AccountOptions,
     return [(account) => ({ ...account, devices: account.devices.filter(({ id }) => id !== action.id) }), `Logged out ${action.name}.`]
   }
 
-  // A button that ran or went away has lost the focus, and the confirmation holds it while it closes. Try on each frame
+  // A button that ran or went away may have lost the focus, and the confirmation holds it while it closes. Try on each frame
   // until the target has it, and stop when the visitor moved on.
   function moveFocus(target: HTMLElement, frames = 90) {
     requestAnimationFrame(() => {
