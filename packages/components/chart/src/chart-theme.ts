@@ -196,16 +196,24 @@ function fontLoaded(family: string): boolean {
   }
 }
 
+/** The classes `@c2n/theme` reads, on `<html>` or on a part of the page. */
+const THEME_CLASSES = ['c2-dark', 'c2-light']
+
+const hasClass = (value: string | null, name: string) => (value ?? '').split(/\s+/).includes(name)
+
+/** The element a node inherits its variables from: the slot it is shown in, its parent, or the host of its shadow root. */
+const parentOf = (node: Element): Element | null => node.assignedSlot ?? node.parentElement ?? ((node.parentNode as ShadowRoot | null)?.host || null)
+
 /**
  * Resolves and caches the host's chart theme, and invalidates it whenever the page's colour scheme moves.
  *
  * Three independent triggers, because an app may use any of them: the `data-theme` / `class` attribute on
- * `<html>` (what a site toggle sets), the OS preference, and the `c2n-theme-change` event the docs site
+ * `<html>` (what a site toggle sets) or on the part of the page the chart is in, the OS preference, and the `c2n-theme-change` event the docs site
  * happens to fire. None of them is required for the component to work.
  *
  * Pages also put classes on `<html>` that have nothing to do with colour (a scroll lock, an open dialog), and a
  * rebuild is the most expensive thing a chart does, so a `class` change rebuilds only when it moved something the
- * chart reads.
+ * chart reads. On the other ancestors only `data-theme` and the theme's own classes count.
  */
 export class ChartThemeController implements ReactiveController {
   #host: ThemeHost
@@ -265,8 +273,10 @@ export class ChartThemeController implements ReactiveController {
     if (isServer) return
     window.addEventListener('c2n-theme-change', this.#handle)
     if (typeof MutationObserver !== 'undefined') {
-      if (!this.#observer) this.#observer = new MutationObserver(this.#handleRootChange)
-      this.#observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'], attributeOldValue: true })
+      if (!this.#observer) this.#observer = new MutationObserver(this.#handleThemeChange)
+      // The part of the page the chart is in may have a theme of its own. An ancestor that moves reconnects the chart.
+      for (let node: Element | null = this.#host; node; node = parentOf(node))
+        this.#observer.observe(node, { attributes: true, attributeFilter: ['data-theme', 'class'], attributeOldValue: true })
     }
     if (typeof matchMedia !== 'undefined') {
       if (!this.#media) this.#media = matchMedia('(prefers-color-scheme: dark)')
@@ -297,9 +307,15 @@ export class ChartThemeController implements ReactiveController {
 
   #handle = () => this.invalidate()
 
-  #handleRootChange = (records: MutationRecord[]) => {
+  #handleThemeChange = (records: MutationRecord[]) => {
     const root = document.documentElement
-    const themed = records.some((record) => record.attributeName === 'data-theme' && record.oldValue !== root.getAttribute('data-theme'))
+    const themed = records.some(({ target, attributeName, oldValue }) => {
+      const value = (target as Element).getAttribute(attributeName!)
+      if (attributeName === 'data-theme') return oldValue !== value
+      return target !== root && THEME_CLASSES.some((name) => hasClass(oldValue, name) !== hasClass(value, name))
+    })
+    // Any other class matters on `<html>` only: elements in the page change theirs all the time.
+    if (!themed && !records.some(({ target }) => target === root)) return
     if (themed || !this.#theme || this.#signature === '' || this.#colorsMoved() || this.#readSignature() !== this.#signature) this.invalidate()
   }
 

@@ -281,3 +281,23 @@ for (const [name, tag, highlighted] of [
     await expect.poll(hovered).toBe(true)
   })
 }
+
+test('a theme set on a part of the page redraws the chart in it, another class there does not', async ({ page, scenario }) => {
+  await scenario('default')
+  const chart = page.locator('c2-line-chart')
+  await expect(chart).toHaveState('ready')
+  await page.addStyleTag({ content: '[data-theme="dark"], .c2-dark { --c2-chart__series-1--color: #ff0000 }' })
+  await page.evaluate(settle)
+  const rebuilds = () => page.evaluate(() => window.chartScenario.counts().setOptions)
+  const before = await rebuilds()
+  const part = chart.locator('..')
+  await part.evaluate((element) => element.classList.add('is-hovered'))
+  await page.evaluate(settle)
+  expect(await rebuilds()).toBe(before)
+  await part.evaluate((element) => element.setAttribute('data-theme', 'dark'))
+  await expect.poll(rebuilds).toBe(before + 1)
+  await part.evaluate((element) => element.removeAttribute('data-theme'))
+  await expect.poll(rebuilds).toBe(before + 2)
+  await part.evaluate((element) => element.classList.add('c2-dark'))
+  await expect.poll(rebuilds).toBe(before + 3)
+})
