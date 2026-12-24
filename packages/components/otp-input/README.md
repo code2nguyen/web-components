@@ -12,4 +12,4 @@ npm install @c2n/components
 
 A single native input sits over the cells, so paste, undo and SMS autofill (`autocomplete="one-time-code"`) work as they do in a
 plain text field. Listen for `complete` to submit as soon as every cell is filled.
-Enter submits the form too, so ignore a second submit while the code is being checked.
+Enter submits the form too, so ignore a second submit while the code is being checked. In a form with another text field, Enter needs a submit button.
