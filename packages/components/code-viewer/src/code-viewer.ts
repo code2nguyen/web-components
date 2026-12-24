@@ -187,8 +187,11 @@ export interface CodeViewer {
 export class CodeViewer extends LitElement {
   static override styles = unsafeCSS(styles)
 
-  /** Source code. When unset, the default slot's text is used. A literal `\n` counts as a newline when the text has none. */
+  /** Source code. When unset, the default slot's text is used. A literal `\n` counts as a newline when the text has none, unless `raw` is set. */
   @property() code: string | undefined = undefined
+
+  /** Show `code` exactly as given: a typed `\n`, as in `text.split('\n')`, stays two characters instead of breaking one-line code. */
+  @property({ type: Boolean, reflect: true }) raw = false
 
   /**
    * Language id or alias (`ts`, `html`, `bash`, `diff`, …). Unknown values render as plain text. (Not `lang`: that is the
@@ -264,7 +267,7 @@ export class CodeViewer extends LitElement {
   get source(): string {
     if (this.code === undefined) return this.slotCode
     // Attributes (and framework props) cannot carry newlines comfortably: accept `\n` escapes when there are no real ones.
-    return this.code.includes('\n') ? this.code : this.code.replace(/\\n/g, '\n')
+    return this.raw || this.code.includes('\n') ? this.code : this.code.replace(/\\n/g, '\n')
   }
 
   private get highlightedLines(): Set<number> {
@@ -282,7 +285,8 @@ export class CodeViewer extends LitElement {
   }
 
   protected highlightTask = new Task(this, {
-    args: () => [this.source, this.language, this.theme, this.darkTheme, this.inline, this.lineNumbers, this.startLine, this.highlightLines] as const,
+    // `raw` too: `willUpdate()` drops the colours when it changes, even when the source it gives is the same.
+    args: () => [this.source, this.language, this.theme, this.darkTheme, this.inline, this.lineNumbers, this.startLine, this.highlightLines, this.raw] as const,
     task: async ([code, lang, theme, darkTheme, inline, lineNumbers, startLine]) => {
       if (!code) return { html: '', style: '' }
       const safeTheme = isKnownTheme(theme) ? theme : 'github-light'
@@ -297,7 +301,7 @@ export class CodeViewer extends LitElement {
   override willUpdate(changed: PropertyValues) {
     if (!isServer && changed.has('darkTheme') && this.isConnected) scheduleSchemeCheck()
     // New text or language: show the plain version until the new highlight lands, rather than stale colours over new code.
-    if (changed.has('code') || changed.has('slotCode') || changed.has('language') || changed.has('inline')) this.highlighted = undefined
+    if (changed.has('code') || changed.has('raw') || changed.has('slotCode') || changed.has('language') || changed.has('inline')) this.highlighted = undefined
   }
 
   private handleSlotChange(event: Event) {
@@ -325,6 +329,24 @@ export class CodeViewer extends LitElement {
     clearTimeout(this.copiedTimer)
     this.copiedTimer = setTimeout(() => (this.copied = false), 2000)
     this.dispatchEvent(new CustomEvent('code-copy', { detail: { code }, bubbles: true, composed: true }))
+  }
+
+  /**
+   * Scrolls the code, not the page, until `line` is in the middle of a viewer capped by `--c2-code-viewer--max-height`,
+   * or the lines from `line` to `lastLine`; when they are taller than the viewer, the first is at the top. Lines are
+   * counted as in `highlight-lines`: from 1, whatever `start-line` says. Resolves once new code or an attribute set
+   * just before is drawn and the scroll has started; it is smooth when `scroll-behavior` on `::part(body)` is.
+   */
+  async scrollToLine(line: number, lastLine: number = line): Promise<void> {
+    await this.updateComplete
+    const body = this.renderRoot.querySelector<HTMLElement>('.c2-code-viewer-body')
+    const lines = body?.querySelectorAll('.line')
+    if (!body || !lines?.length) return
+    const at = (number: number) => lines[Math.min(Math.max(Math.trunc(number) || 1, 1), lines.length) - 1].getBoundingClientRect()
+    const first = at(line)
+    const last = at(Math.max(line, lastLine))
+    const space = Math.max(0, body.clientHeight - (last.bottom - first.top)) / 2
+    body.scrollTo({ top: body.scrollTop + first.top - body.getBoundingClientRect().top - space, left: 0 })
   }
 
   private renderCopyButton() {
