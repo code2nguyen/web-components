@@ -180,7 +180,7 @@ export function submitLogin(event: Event, state: LoginState, options: LoginOptio
       const code = view === 'verify' && texts.length ? (fields(section)[0] as HTMLInputElement) : undefined
       if (code) code.value = ''
       if (errors.length) form.setErrors(Object.fromEntries(errors))
-      // The running button loses focus while it is disabled.
+      // The focus is still on the button that ran, or was lost with it.
       const field = () => fields(section).find((item) => errors.some(([name]) => name === item.getAttribute('name')))
       focusWhenDrawn(section, () => code ?? field() ?? held, signal, held)
       return

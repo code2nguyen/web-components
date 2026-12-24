@@ -215,6 +215,21 @@ test('inside a c2-form-field its label names the trigger; disabled turns the tri
   await accessible(page)
 })
 
+test('a running c2-button trigger opens the menu with no arrow key', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-quick-time-menu now="${NOW}" time-zone="${ZONE}"><c2-button slot="trigger" running>Remind me</c2-button></c2-quick-time-menu>`)
+  const button = page.getByRole('button', { name: 'Remind me' })
+  await button.focus()
+  await expect(button).toBeFocused()
+  for (const key of ['ArrowDown', 'ArrowUp', 'Enter']) {
+    await page.keyboard.press(key)
+    await expect(menu(page)).toHaveJSProperty('expanded', false)
+  }
+  await page.locator('c2-button').evaluate((element) => element.removeAttribute('running'))
+  await expect(button).toBeEnabled()
+  await page.keyboard.press('ArrowDown')
+  await expect(rows(page).first()).toBeFocused()
+})
+
 test('a slotted trigger opens the menu; the component writes nothing on it and reports the open state instead', async ({ page, renderScenario }) => {
   await renderScenario(
     `<c2-quick-time-menu now="${NOW}" time-zone="${ZONE}"><button slot="trigger" id="own" aria-haspopup="menu" aria-expanded="false">Remind me</button></c2-quick-time-menu>`,

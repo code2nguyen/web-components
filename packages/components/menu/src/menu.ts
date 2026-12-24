@@ -3,7 +3,7 @@ import { query, state } from 'lit/decorators.js'
 import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
-import { redispatchEvent } from '@c2n/core/dom-helper.js'
+import { fromRunningTrigger, redispatchEvent } from '@c2n/core/dom-helper.js'
 import type { Overlay, Placement } from '@c2n/overlay'
 import styles from './menu.scss?inline'
 import { MenuItem } from './menu-item'
@@ -462,11 +462,15 @@ export class Menu extends LitElement {
   }
 
   private handleTriggerKeydown = (event: KeyboardEvent) => {
-    if (this.disabled) return
+    if (this.disabled || fromRunningTrigger(event)) return
     switch (event.key) {
-      case 'ArrowDown':
       case 'Enter':
       case ' ':
+        event.preventDefault()
+        // Held since it picked a row, the key repeats on the trigger, where the focus is back: it opens nothing.
+        if (!event.repeat) this.show('first')
+        return
+      case 'ArrowDown':
         event.preventDefault()
         this.show('first')
         return

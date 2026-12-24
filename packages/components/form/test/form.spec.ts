@@ -961,6 +961,47 @@ test('a submit ignored during validation does not lend its button to a later one
   expect(submitter).toBeNull()
 })
 
+test('a press on a running submit button does not lend it to a later submit', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-form><form><input name="user" value="ada" aria-label="User" /><c2-button type="submit" running>Publish</c2-button></form></c2-form>`,
+  )
+  await page.getByRole('button', { name: 'Publish' }).click({ force: true })
+  const submitter = await page.evaluate(async () => {
+    const element = document.querySelector('c2-form')!
+    document.querySelector('c2-button')!.running = false
+    const sent = new Promise((resolve) => element.addEventListener('valid-submit', (event) => resolve((event as CustomEvent).detail.submitter), { once: true }))
+    document.querySelector('form')!.requestSubmit()
+    return sent
+  })
+  expect(submitter).toBeNull()
+})
+
+test('Enter held after the submit ended submits once and does not lend its button to a later submit', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-form><form><input name="user" value="ada" aria-label="User" /><c2-button id="publish" type="submit">Publish</c2-button></form></c2-form>`,
+  )
+  await page.evaluate(() => {
+    const sent: (string | undefined)[] = []
+    Object.assign(window, { sent })
+    document.querySelector('c2-form')!.addEventListener('valid-submit', (event) => {
+      const { submitter, waitUntil } = (event as CustomEvent<{ submitter: HTMLElement | null; waitUntil: (work: Promise<unknown>) => void }>).detail
+      sent.push(submitter?.id)
+      waitUntil(new Promise((resolve) => setTimeout(resolve, 20)))
+    })
+  })
+  const button = page.getByRole('button', { name: 'Publish' })
+  const sent = () => page.evaluate(() => (window as unknown as { sent: (string | undefined)[] }).sent)
+  await button.focus()
+  await page.keyboard.down('Enter')
+  await expect.poll(sent).toEqual(['publish'])
+  await expect(button).toBeEnabled()
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  expect(await sent()).toEqual(['publish'])
+  await page.evaluate(() => document.querySelector('form')!.requestSubmit())
+  await expect.poll(sent).toEqual(['publish', undefined])
+})
+
 test('a reset allows an immediate repeat submit even if the first validator never answers', async ({ page, renderScenario }) => {
   await renderScenario('<c2-form><form><button>Save</button></form></c2-form>')
   const attempts = await page.evaluate(() => {

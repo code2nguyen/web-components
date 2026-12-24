@@ -57,6 +57,19 @@ test('a built-in command opens a popover, and the target may be added after the 
   await expect(page.locator('#tip')).toBeHidden()
 })
 
+test('a running button sends no command and toggles no popover', async ({ page, scenario }) => {
+  await scenario()
+  await render(page, '<c2-button running commandfor="panel" command="show-popover">Refresh</c2-button><div id="panel" popover>Panel</div>')
+  await page.getByRole('button', { name: 'Refresh' }).focus()
+  await page.keyboard.press('Enter')
+  await page.locator('c2-button').evaluate((element) => (element as HTMLElement).click())
+  expect(await commandLog(page)).toEqual([])
+  await expect(page.locator('#panel')).toBeHidden()
+  await page.locator('c2-button').evaluate((element) => element.removeAttribute('running'))
+  await page.getByRole('button', { name: 'Refresh' }).click()
+  await expect(page.locator('#panel')).toBeVisible()
+})
+
 test('a disabled button or a submit button of a form sends no command', async ({ page, scenario }) => {
   await scenario()
   await render(

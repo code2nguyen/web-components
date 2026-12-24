@@ -136,6 +136,63 @@ test('ArrowUp opens the menu on the last row', async ({ page, renderScenario }) 
   await expect(row(page, 'delete')).toBeFocused()
 })
 
+test('a running c2-button trigger keeps the focus and opens the menu with no key', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-menu><c2-button slot="trigger">Export</c2-button><c2-menu-item value="csv">CSV</c2-menu-item></c2-menu>')
+  const button = page.getByRole('button', { name: 'Export' })
+  await button.focus()
+  const running = (on: boolean) => page.locator('c2-button').evaluate((element, value) => ((element as HTMLElement & { running: boolean }).running = value), on)
+  await running(true)
+  await expect(button).toHaveAttribute('aria-disabled', 'true')
+  for (const key of ['Enter', 'Space', 'ArrowDown', 'ArrowUp']) {
+    await page.keyboard.press(key)
+    await expect(page.locator('c2-menu')).toHaveJSProperty('open', false)
+  }
+  await expect(button).toBeFocused()
+  await running(false)
+  await expect(button).toBeEnabled()
+  await page.keyboard.press('ArrowDown')
+  await expect(row(page, 'csv')).toBeFocused()
+})
+
+test('Enter held on a row runs its action once, and does not open the menu again', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-menu><c2-button slot="trigger">Export</c2-button><c2-menu-item value="csv">CSV</c2-menu-item></c2-menu>')
+  const host = page.locator('c2-menu')
+  await watch(host, 'menu-select')
+  const button = page.getByRole('button', { name: 'Export' })
+  await button.press('Enter')
+  await expect(row(page, 'csv')).toBeFocused()
+  // A second `down` without an `up` is the key's auto-repeat.
+  await page.keyboard.down('Enter')
+  await expect(button).toBeFocused()
+  for (let repeat = 0; repeat < 3; repeat++) {
+    await page.keyboard.down('Enter')
+    await expect(host).toHaveJSProperty('open', false)
+  }
+  await page.keyboard.up('Enter')
+  await expect(host).toHaveAttribute('data-events', '[{"value":"csv","checked":false}]')
+  await button.press('Enter')
+  await expect(host).toHaveJSProperty('open', true)
+})
+
+test('a trigger of the app that is `running` but not disabled still opens the menu from the keyboard', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-menu><div id="job" slot="trigger" role="button" tabindex="0">Job</div><c2-menu-item value="pause">Pause</c2-menu-item></c2-menu>')
+  await page.locator('#job').evaluate((element) => Object.assign(element, { running: true }))
+  await page.locator('#job').press('Enter')
+  await expect(row(page, 'pause')).toBeFocused()
+})
+
+test('a running c2-button inside a trigger’s own shadow root opens the menu with no key', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-menu><div id="wrapper" slot="trigger"></div><c2-menu-item value="csv">CSV</c2-menu-item></c2-menu>')
+  await page.locator('#wrapper').evaluate((element) => (element.attachShadow({ mode: 'open' }).innerHTML = '<c2-button running>Export</c2-button>'))
+  await page.getByRole('button', { name: 'Export' }).focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('ArrowDown')
+  await expect(page.locator('c2-menu')).toHaveJSProperty('open', false)
+  await page.locator('c2-button').evaluate((element) => element.removeAttribute('running'))
+  await page.keyboard.press('ArrowDown')
+  await expect(row(page, 'csv')).toBeFocused()
+})
+
 test('Escape closes the menu and returns focus to the trigger', async ({ page, renderScenario }) => {
   await renderScenario(commands)
   await page.getByRole('button', { name: 'Actions' }).press('Enter')

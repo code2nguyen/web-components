@@ -15,7 +15,7 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { Button } from '@c2n/components/button'
 
-`c2-button` is a filled button whose label, prefix icon, suffix icon and running indicator are all slots. Set `running` while an action is in flight: clicks are ignored and the `running-icon` slot (a spinner by default) takes the place of the prefix icon.
+`c2-button` is a filled button whose label, prefix icon, suffix icon and running indicator are all slots. Set `running` while an action is in flight: clicks are ignored and the `running-icon` slot (a spinner by default) takes the place of the prefix icon. The button keeps the keyboard focus meanwhile, so whoever pressed it is still on it when the action ends.
 
 ## Import
 
@@ -25,7 +25,7 @@ import '@c2n/components/button'
 
 ## Usage
 
-Drop text into the default slot; use `prefix-icon`, `suffix-icon` and `running-icon` for icons. `running` disables the button and swaps the prefix icon for a spinner.
+Drop text into the default slot; use `prefix-icon`, `suffix-icon` and `running-icon` for icons. `running` ignores clicks and swaps the prefix icon for a spinner.
 
 ```html tag=UsageBlock,package=@c2n/button
 <style>
