@@ -8,6 +8,13 @@
       "settledWhen": "c2-accordion c2-details:first-of-type .c2-details"
     },
     {
+      "id": "app-shell-page",
+      "tag": "c2-app-shell",
+      "fixture": "<c2-app-shell><span slot=\"navigation\">Payouts</span>Main</c2-app-shell>",
+      "settledWhen": "c2-app-shell .c2-app-shell.measured",
+      "modules": ["/packages/components/app-shell/src/app-shell.ts"]
+    },
+    {
       "id": "attachment-group-grid",
       "tag": "c2-attachment-group",
       "fixture": "<c2-attachment-group layout=\"grid\"><c2-attachment name=\"report.pdf\"></c2-attachment><c2-attachment name=\"notes.txt\"></c2-attachment></c2-attachment-group>",
@@ -9806,6 +9813,20 @@
       "declaration": "text-decoration",
       "browsers": ["chromium"],
       "reset": "remove-property"
+    },
+    {
+      "id": "app-shell-min-height",
+      "tag": "c2-app-shell",
+      "name": "--c2-app-shell--min-height",
+      "context": "app-shell-page",
+      "state": "base",
+      "value": "731px",
+      "target": "c2-app-shell .c2-app-shell",
+      "assertion": "computed-style",
+      "declaration": "min-height",
+      "browsers": ["chromium"],
+      "reset": "remove-property",
+      "syntaxRationale": "A length: the least height of the shell."
     }
   ]
 }
