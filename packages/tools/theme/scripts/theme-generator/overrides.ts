@@ -32,6 +32,12 @@ function statusInk(status: keyof typeof STATUS): Override {
   const { token, colour } = STATUS[status]
   return { token, value: `light-dark({orig}, color-mix(in srgb, ${colour} 75%, var(--c2-theme--color-on-surface, #f4f4f5)))` }
 }
+// No token holds an information hue, so its dark pair is fixed too: a light blue mixed into the default dark surface.
+// Mixed into the tokens it would be unreadable in a dark part of a light page without `subtree.css`, where the tokens keep
+// the light values of the root. `token` only says which role the colour plays: the value does not read it.
+const infoTint: Override = { token: 'color-surface', value: 'light-dark({orig}, #10222c)' }
+const infoInk: Override = { token: 'color-on-surface', value: 'light-dark({orig}, #67cbf7)' }
+
 const onPrimary = { token: 'color-on-primary' }
 
 export const overrides: Record<string, Override> = {
@@ -741,18 +747,19 @@ export const overrides: Record<string, Override> = {
     value: 'color-mix(in srgb, var(--c2-theme--color-surface-container, #f4f4f5), var(--c2-theme--color-on-surface, #18181b) 8%)',
   },
   '--c2-copy-button__container__copied--color': { exclude: 'status colour' },
-  // Badge status tones are semantic colours with no theme token; the neutral/primary/danger pairs map on their own.
+  // Badge status tones keep their own colours in a light theme and follow the theme in a dark one (`statusTint`); the
+  // neutral/primary/danger pairs map in both.
   // The primary text sits on the primary container, where the bare accent falls short of 4.5:1; pulling it a quarter
   // towards the ink deepens it in a light theme and lifts it in a dark one.
   '--c2-badge__primary--color': {
     token: 'color-primary',
     value: 'color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 75%, var(--c2-theme--color-on-surface, #18181b))',
   },
-  '--c2-badge__success--background': { exclude: 'status colour' },
-  '--c2-badge__success--color': { exclude: 'status colour' },
-  '--c2-badge__warning--background': { exclude: 'status colour' },
-  '--c2-badge__warning--color': { exclude: 'status colour' },
-  '--c2-badge__info--background': { exclude: 'status colour' },
+  '--c2-badge__success--background': statusTint('success'),
+  '--c2-badge__success--color': statusInk('success'),
+  '--c2-badge__warning--background': statusTint('warning'),
+  '--c2-badge__warning--color': statusInk('warning'),
+  '--c2-badge__info--background': infoTint,
   // The danger pair is themed together: a fixed pink under an error text that lightens in a dark theme read 2.3:1.
   '--c2-badge__danger--background': {
     token: 'color-error',
@@ -762,7 +769,7 @@ export const overrides: Record<string, Override> = {
     token: 'color-error',
     value: 'color-mix(in srgb, var(--c2-theme--color-error, #dc2626) 75%, var(--c2-theme--color-on-surface, #18181b))',
   },
-  '--c2-badge__info--color': { exclude: 'status colour' },
+  '--c2-badge__info--color': infoInk,
   // Indicator tones are solid fills chosen against their text, readable on a light and a dark page alike. Only the
   // primary pair follows the theme (accent + on-primary flip together); the error token lightens in a dark theme,
   // where white text on it falls below 3:1, and the warning text must stay dark on amber. The saturated status fills

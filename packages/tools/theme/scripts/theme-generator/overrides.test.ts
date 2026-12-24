@@ -22,17 +22,18 @@ const luminance = (rgb: number[]) =>
     .reduce((sum, value, at) => sum + value * [0.2126, 0.7152, 0.0722][at], 0)
 const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
 
-test('status-panel media keeps its light colours, and follows the theme in the dark', () => {
-  const pairs = ['success', 'warning', 'error'].map((status) => [
-    `--c2-status-panel__media__${status}--background-color`,
-    `--c2-status-panel__media__${status}--color`,
-  ])
+test('status badges and status-panel media keep their light colours, and follow the theme in the dark', () => {
+  const pairs = [
+    ...['success', 'warning', 'info'].map((tone) => [`--c2-badge__${tone}--background`, `--c2-badge__${tone}--color`]),
+    ...['success', 'warning', 'error'].map((status) => [`--c2-status-panel__media__${status}--background-color`, `--c2-status-panel__media__${status}--color`]),
+  ]
   /** The dark half of a mapping, with the tokens of one theme. */
   const darkHalf = (name: string, theme: 'light' | 'dark') => {
     const override = overrides[name]
     assert.ok('value' in override && override.value, `${name} is not mapped`)
     const half = /^light-dark\(\{orig\}, (.+)\)$/.exec(override.value)?.[1]
     assert.ok(half, `${name} changes the light theme`)
+    if (half.startsWith('#')) return luminance(channels(half))
     const [, hue, share, base] = /^color-mix\(in srgb, var\(--c2-theme--([\w-]+), #\w+\) (\d+)%, var\(--c2-theme--([\w-]+), #\w+\)\)$/.exec(half)!
     const value = (token: string) => tokens.find(({ name }) => name === `--c2-theme--${token}`)![theme]!
     return luminance(mix(value(hue), Number(share) / 100, value(base)))

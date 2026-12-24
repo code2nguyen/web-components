@@ -30,11 +30,6 @@
   --app-canvas: #0e121a;
   --app-shadow: none;
   --c2-theme--chart-series-1: #8ea6ff;
-  /* c2n-workaround: these two tones of the badge have no dark values. */
-  --c2-badge__success--background: #12372a;
-  --c2-badge__success--color: #6ee7a8;
-  --c2-badge__warning--background: #3d2f10;
-  --c2-badge__warning--color: #fcd26a;
   color-scheme: dark;
 }
 

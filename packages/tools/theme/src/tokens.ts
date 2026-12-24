@@ -58,7 +58,7 @@ export const tokens: TokenDef[] = [
   token('color-outline-variant', 'color', '#e4e4e7', 'Hairline dividers and light borders.', '#27272a'),
   token('color-outline-strong', 'color', '#a1a1aa', 'Border colour on hover.', '#52525b'),
   token('color-error', 'color', '#dc2626', 'Error borders, error text, required indicators.', '#f87171'),
-  // Status text and marks an app draws itself (a confirmation line, a "paid" state). The status colours of
+  // Status text and marks an app draws itself (a confirmation line, a "paid" state). The status tones of badge and
   // status-panel use the dark values only (`statusTint` in overrides.ts), so light component defaults are unchanged, and
   // `themeExampleCss` keeps gallery literals of these values as the card's accents (they are often fills, which the
   // light dark values would wash out). Light values match components.
