@@ -391,7 +391,9 @@ export class Form extends LitElement {
     const target = event.composedPath()[0]
     if (target instanceof HTMLInputElement) {
       this.lastSubmitter = null
-      this.markIntent()
+      this.submitIntent = true
+      // A c2 text field submits in a task it queues during this keydown (`submitImplicitly()`): the intent outlives it.
+      setTimeout(() => setTimeout(() => (this.submitIntent = false)))
     }
   }
 
