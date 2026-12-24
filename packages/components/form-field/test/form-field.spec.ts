@@ -774,3 +774,10 @@ test('the required asterisk and the status icon are hidden through their parts a
   await expect.poll(async () => (await message.boundingBox())!.x).toBeCloseTo(iconStart, 1)
   expect((await label.boundingBox())!.width).toBeLessThan(labelWidth - markerWidth)
 })
+
+test('a control wider than a narrow stacked field shrinks with it instead of sticking out', async ({ page, renderScenario }) => {
+  await renderScenario(`<div class="column" style="width: 200px"><c2-form-field label="Code"><c2-otp-input length="6"></c2-otp-input></c2-form-field></div>`)
+  const column = (await page.locator('.column').boundingBox())!
+  const last = (await page.locator('c2-otp-input .cell').last().boundingBox())!
+  expect(last.x + last.width).toBeLessThanOrEqual(column.x + column.width + 0.5)
+})
