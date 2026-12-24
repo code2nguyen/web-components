@@ -196,3 +196,7 @@
     translate: -50% 0;
   }
 }
+
+slot[hidden] {
+  display: none;
+}

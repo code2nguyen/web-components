@@ -1,7 +1,7 @@
 import { LitElement, nothing, html, unsafeCSS, type PropertyValues } from 'lit'
 import { query, state } from 'lit/decorators.js'
 import { customElement } from '@c2n/core/element-helper.js'
-import { property } from '@c2n/core/lit-helper.js'
+import { property, SlotReplayController } from '@c2n/core/lit-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { matchesStroke, parseShortcut } from '@c2n/core/shortcut-helper.js'
@@ -45,7 +45,7 @@ export interface SaveBar {
  * @tag c2-save-bar
  *
  * @slot default - Further actions, shown before Discard: `c2-button`s, a `c2-link-button`.
- * @slot message - Replaces the "Unsaved changes" text, for example to say what changed or what to fix; it is announced when slotted. "Saving…" still shows while `saving`.
+ * @slot message - Replaces the "Unsaved changes" text, for example to say what changed or what to fix; it is announced when slotted and each time its text changes. "Saving…" still shows while `saving`.
  *
  * @event {Event} save - The Save button was activated, or Ctrl+S / ⌘S was pressed with `shortcut`. Save the changes, then clear `open`. Does not bubble.
  * @event {Event} discard - The Discard button was activated. Restore the saved values, then clear `open`. Does not bubble.
@@ -120,8 +120,20 @@ export class SaveBar extends LitElement {
   /** The text of the slotted `message`, announced in place of the built-in "Unsaved changes". */
   @state() private slottedMessage = ''
 
+  /** The nodes in the `message` slot. */
+  private messageNodes: Node[] = []
+
+  /** Follows the text of the slotted `message`: a framework that updates it in place fires no `slotchange`. */
+  private messageObserver?: MutationObserver
+
   /** Whether the `beforeunload` listener is attached: only while it can warn, so other pages keep the back/forward cache. */
   private guarding = false
+
+  constructor() {
+    super()
+    // A server-rendered bar hears no `slotchange` for the message it was sent with.
+    new SlotReplayController(this, () => this.readMessage())
+  }
 
   /** Fires `save`, as the Save button does, unless the bar is closed, saving or invalid. */
   save(): void {
@@ -139,9 +151,12 @@ export class SaveBar extends LitElement {
     super.connectedCallback()
     document.addEventListener('keydown', this.handleKeydown)
     this.guard()
+    // A bar put back in the page: its message may have changed while it was out.
+    if (this.hasUpdated) this.followMessage()
   }
 
   override disconnectedCallback() {
+    this.messageObserver?.disconnect()
     document.removeEventListener('keydown', this.handleKeydown)
     this.guarding = false
     window.removeEventListener('beforeunload', this.handleBeforeUnload)
@@ -202,9 +217,24 @@ export class SaveBar extends LitElement {
     bar.animate({ translate: open ? [down, rest] : [rest, down] }, { duration, easing: 'ease' })
   }
 
-  private readMessage = (event: Event): void => {
-    const nodes = (event.target as HTMLSlotElement).assignedNodes({ flatten: true })
-    this.slottedMessage = nodes
+  /** Reads which nodes are in the `message` slot. */
+  private readMessage = (): void => {
+    const slot = this.renderRoot.querySelector<HTMLSlotElement>('slot[name=message]')!
+    // Without a slotted message, `flatten` would return the built-in text.
+    this.messageNodes = slot.assignedNodes().length ? slot.assignedNodes({ flatten: true }) : []
+    if (this.isConnected) this.followMessage()
+  }
+
+  /** Announces the text of the slotted message, now and each time it changes. */
+  private followMessage(): void {
+    this.messageObserver ??= new MutationObserver(this.announceMessage)
+    this.messageObserver.disconnect()
+    for (const node of this.messageNodes) this.messageObserver.observe(node, { characterData: true, childList: true, subtree: true })
+    this.announceMessage()
+  }
+
+  private announceMessage = (): void => {
+    this.slottedMessage = this.messageNodes
       .map((node) => node.textContent ?? '')
       .join('')
       .trim()
@@ -217,12 +247,17 @@ export class SaveBar extends LitElement {
     // accessibility tree together with its first text is often not announced. It says nothing while closed, the slotted
     // message when there is one (so a change to it, such as a field to fix, is announced), and "Saving…" while saving.
     const announcement = !this.open ? '' : this.saving ? saving : this.slottedMessage || unsaved
-    // While saving, "Saving…" shows in place of the slotted message too.
+    // While saving, "Saving…" shows in place of the slotted message too. The slot is hidden, not removed: one that comes
+    // back empty fires no `slotchange`, so a message taken away meanwhile would still be announced.
     return html`<span class="announcer" role="status">${announcement || nothing}</span>
       <div class="bar">
         <span class="status">
           <span class="indicator" aria-hidden="true"></span>
-          <span class="message">${this.saving ? saving : html`<slot name="message" @slotchange=${this.readMessage}>${unsaved}</slot>`}</span>
+          <span class="message"
+            >${this.saving ? saving : nothing}<slot name="message" ?hidden=${this.saving} @slotchange=${this.readMessage}
+              >${this.saving ? nothing : unsaved}</slot
+            ></span
+          >
         </span>
         <div class="actions">
           <slot></slot>
