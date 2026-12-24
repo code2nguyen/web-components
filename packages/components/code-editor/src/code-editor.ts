@@ -423,8 +423,12 @@ export class CodeEditor extends LitElement {
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }))
   }
 
-  /** The fallback textarea fires native `input` / `change`; only the value has to be mirrored. */
+  /**
+   * Mirrors the fallback textarea's value and fires the editor's own events. The native `input` is composed, so it stays
+   * inside: a listener would hear each key twice. The native `change` never leaves the shadow root.
+   */
   private handleFallbackInput(event: Event) {
+    event.stopPropagation()
     this.value = (event.target as HTMLTextAreaElement).value
     this.dispatchEvent(new Event('input', { bubbles: true, composed: true }))
   }
