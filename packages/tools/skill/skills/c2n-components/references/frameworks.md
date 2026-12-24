@@ -6,7 +6,7 @@ Use `get_api_contract` with `framework` (`html`, `react`, `vue`, `angular`, `sve
 
 ## Slots and bare text
 
-Style elements assigned to slots with consumer-owned classes and style component-owned placement or fallback regions through documented CSS parts or custom properties. Bare text nodes cannot receive a class or be targeted directly: use inherited host styling or a documented host property, or wrap the text in an element you own. A parent part never reaches inside an assigned custom element's shadow root.
+Style the elements you slot with your own classes, and the component's own regions through documented CSS parts or custom properties. Bare text cannot receive a class: style it through the host, or wrap it in an element you own. A parent part never reaches inside an assigned custom element's shadow root.
 
 ## Events (every framework)
 
@@ -156,13 +156,13 @@ binding on a tag that has not upgraded yet silently falls back to an attribute.
   makes `value={draft} oninput={(event) => (draft = event.currentTarget.value)}` enough.
 - **Types**: `import '@c2n/components/svelte'` once (in `src/app.d.ts` or beside the registrations). `svelte-check`
   then rejects a misspelt property, an invalid value, or a JSON string on a property that does not parse one, and types `event.detail` and `event.currentTarget` in inline
-  handlers. Without it Svelte accepts anything on a `c2-*` tag.
+  handlers. Without it Svelte accepts anything on a `c2-*` tag. Up to 1.0.44
+  the entry does not exist and the import breaks the build: leave it out.
 
 ### Button activation in Svelte
 
 Svelte cannot see the native button inside `c2-button`. If `onclick` triggers accessibility warnings, put this
-action in `activate.ts`. It listens once for pointer and keyboard clicks. Keep compiler warnings enabled and
-avoid a second role, tab stop or key handler. For submission, use `type="submit"` and handle the form's
+action in `activate.ts`: it hears pointer and keyboard clicks. Avoid a second role, tab stop or key handler. For submission, use `type="submit"` and handle the form's
 `onsubmit` once.
 
 ```ts

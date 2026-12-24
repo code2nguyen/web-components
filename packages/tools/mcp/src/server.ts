@@ -487,7 +487,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
             ? `Installed @c2n/components ${installed.version} differs from block version ${source.version}. Check each tag with get_component and flag missing APIs before integrating.`
             : undefined,
         instructions:
-          'Fetch url as JSON. Verify id, framework, version, exact filenames and SHA-256 of each UTF-8 source against these revisions. If different, report the mismatch and request the pinned files. Follow setup and usage, including styles. See get_workflow_guide topic workflow.',
+          'Fetch url as JSON. Verify id, framework, version, exact filenames and SHA-256 of each UTF-8 source against these revisions. If different, report the mismatch and request the pinned files, except when updating a block the project already has and the record is newer: each source must then match the revision in its own record, and the user approves the diff before you write. Follow setup and usage, including styles. See get_workflow_guide topic workflow.',
       })
     },
   )
