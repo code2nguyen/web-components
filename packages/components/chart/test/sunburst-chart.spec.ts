@@ -711,7 +711,15 @@ test('a real click on a segment zooms through the animated morph without errors'
   await expect(chart).toHaveState('ready')
   const box = await chart.locator('.plot').boundingBox()
   if (!box) throw new Error('no plot')
-  // Engineering's first-ring segment sits right of the hole.
+  // Engineering's first-ring segment sits right of the hole. The rings sweep open first: wait until it is drawn there.
+  const drawn = () =>
+    chart.locator('.plot canvas').evaluate((element) => {
+      const canvas = element as HTMLCanvasElement
+      const scale = canvas.width / canvas.clientWidth
+      const at = [canvas.clientWidth / 2 + 90, canvas.clientHeight / 2 + 10].map((value) => Math.round(value * scale))
+      return canvas.getContext('2d')!.getImageData(at[0], at[1], 1, 1).data[3]
+    })
+  await expect.poll(drawn).toBe(255)
   await page.mouse.click(box.x + box.width / 2 + 90, box.y + box.height / 2 + 10)
   await expect(chart.locator('.sunburst-breadcrumb li')).toHaveText(['All', 'Engineering'])
   await page.waitForTimeout(500)
