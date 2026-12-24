@@ -234,8 +234,11 @@ export class AppShell extends LitElement {
   constructor() {
     super()
     this.addEventListener('click', this.handleClick)
-    // A server-rendered shell's footer slot fired its `slotchange` before the upgrade: read it once it has hydrated.
-    new SlotReplayController(this, () => this.handleFooterChange())
+    // The slots of a server-rendered shell fired their `slotchange` before the upgrade: read them once it has hydrated.
+    new SlotReplayController(this, () => {
+      for (const slot of this.renderRoot.querySelectorAll<HTMLSlotElement>('.navigation-header > slot, .navigation-footer > slot')) this.readEmpty(slot)
+      this.handleFooterChange()
+    })
   }
 
   /** The shell's width class: `phone` below 600px, `tablet` to 959px, `desktop` from 960px. */
@@ -437,7 +440,11 @@ export class AppShell extends LitElement {
   }
 
   private handleSlotChange(event: Event) {
-    const slot = event.target as HTMLSlotElement
+    this.readEmpty(event.target as HTMLSlotElement)
+  }
+
+  /** Records whether a slot of the navigation has content: an empty one takes no room. */
+  private readEmpty(slot: HTMLSlotElement) {
     const empty = slot.assignedNodes({ flatten: true }).length === 0
     if (empty === this.emptySlots.has(slot.name)) return
     const next = new Set(this.emptySlots)
