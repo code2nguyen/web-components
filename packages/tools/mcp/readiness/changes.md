@@ -1,4 +1,4 @@
-# AI readiness — changes since a38e3f5
+# AI readiness — changes since 7659bc7
 
 Scored 1 new or modified component; the other 269 keep their last score. Full report: [report.md](report.md).
 
@@ -6,11 +6,7 @@ Scored 1 new or modified component; the other 269 keep their last score. Full re
 
 | Component | Score | Change | Got better | Got worse |
 | --- | ---: | ---: | --- | --- |
-| form | 99.7 A | 0 | — | — |
+| form | 100 A | +0.3 | examples/attributes-shown | — |
 
 ## What is still missing
-
-### form — 99.7 (A)
-
-- **Usage examples · Attributes demonstrated in examples** (93%): 56% shown; not: validate-on, error-summary, errors, warn-unsaved
 

@@ -1,5 +1,5 @@
 {
-  "commit": "a38e3f527a23102549db3ed7a9a79548d49edc63",
+  "commit": "7659bc74c734e7e1f0ad659f5980e1421f00ad3e",
   "c2nVersion": "1.0.44",
   "overall": 98.6,
   "score": 99.3,
@@ -133,7 +133,7 @@
     "flow": {"score":98.9,"grade":"A","dimensions":{"identity":100,"api":95.5,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":50}},
     "flow-player": {"score":97.2,"grade":"A","dimensions":{"identity":100,"api":100,"examples":85.9,"composition":100,"framework":100,"validation":100},"checks":{"examples/usage":60}},
     "flowsheet": {"score":96,"grade":"A","dimensions":{"identity":100,"api":95.5,"examples":85.8,"composition":100,"framework":100,"validation":100},"checks":{"api/fits":50,"examples/attributes-shown":39.6}},
-    "form": {"score":99.7,"grade":"A","dimensions":{"identity":100,"api":100,"examples":98.3,"composition":100,"framework":100,"validation":100},"checks":{"examples/attributes-shown":92.6}},
+    "form": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "form-field": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "format-date": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
     "format-number": {"score":100,"grade":"A","dimensions":{"identity":100,"api":100,"examples":100,"composition":100,"framework":100,"validation":100},"checks":{}},
