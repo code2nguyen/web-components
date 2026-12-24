@@ -208,8 +208,8 @@ const parentOf = (node: Element): Element | null => node.assignedSlot ?? node.pa
  * Resolves and caches the host's chart theme, and invalidates it whenever the page's colour scheme moves.
  *
  * Three independent triggers, because an app may use any of them: the `data-theme` / `class` attribute on
- * `<html>` (what a site toggle sets) or on the part of the page the chart is in, the OS preference, and the `c2n-theme-change` event the docs site
- * happens to fire. None of them is required for the component to work.
+ * `<html>` (what a site toggle sets) or on the part of the page the chart is in, the OS preference, and the
+ * `c2n-theme-change` event the docs site happens to fire. None of them is required for the component to work.
  *
  * Pages also put classes on `<html>` that have nothing to do with colour (a scroll lock, an open dialog), and a
  * rebuild is the most expensive thing a chart does, so a `class` change rebuilds only when it moved something the
@@ -224,6 +224,9 @@ export class ChartThemeController implements ReactiveController {
   #signature = ''
   #resolvedFromFallback = false
   #observer?: MutationObserver
+  /** The elements around the chart whose theme is observed. */
+  #watched = new Set<Element>()
+  #watchFrame = 0
   #media?: MediaQueryList
 
   constructor(host: ThemeHost, onChange: () => void) {
@@ -274,9 +277,11 @@ export class ChartThemeController implements ReactiveController {
     window.addEventListener('c2n-theme-change', this.#handle)
     if (typeof MutationObserver !== 'undefined') {
       if (!this.#observer) this.#observer = new MutationObserver(this.#handleThemeChange)
-      // The part of the page the chart is in may have a theme of its own. An ancestor that moves reconnects the chart.
-      for (let node: Element | null = this.#host; node; node = parentOf(node))
-        this.#observer.observe(node, { attributes: true, attributeFilter: ['data-theme', 'class'], attributeOldValue: true })
+      this.#watchAncestors()
+      // A wrapper renders the slot the chart goes in after the chart has connected, or once its own module has loaded.
+      this.#watchNextFrame()
+      for (const node of this.#watched)
+        if (node.matches(':not(:defined)')) customElements.whenDefined(node.localName).then(() => this.#watched.has(node) && this.#watchNextFrame())
     }
     if (typeof matchMedia !== 'undefined') {
       if (!this.#media) this.#media = matchMedia('(prefers-color-scheme: dark)')
@@ -288,6 +293,9 @@ export class ChartThemeController implements ReactiveController {
     if (isServer) return
     window.removeEventListener('c2n-theme-change', this.#handle)
     this.#observer?.disconnect()
+    this.#watched.clear()
+    cancelAnimationFrame(this.#watchFrame)
+    this.#watchFrame = 0
     this.#media?.removeEventListener('change', this.#handle)
     // The cached theme is dropped too: the element may reconnect under a different theme.
     this.#theme = undefined
@@ -306,6 +314,28 @@ export class ChartThemeController implements ReactiveController {
   }
 
   #handle = () => this.invalidate()
+
+  /** Observes the elements around the chart, which may have a theme of their own. An ancestor that moves reconnects the chart. */
+  #watchAncestors(): Element[] {
+    const added: Element[] = []
+    for (let node: Element | null = this.#host; node; node = parentOf(node)) {
+      if (this.#watched.has(node)) continue
+      this.#watched.add(node)
+      added.push(node)
+      this.#observer?.observe(node, { attributes: true, attributeFilter: ['data-theme', 'class'], attributeOldValue: true })
+    }
+    return added
+  }
+
+  #watchNextFrame(): void {
+    if (this.#watchFrame) return
+    this.#watchFrame = requestAnimationFrame(() => {
+      this.#watchFrame = 0
+      const themed = this.#watchAncestors().some((node) => node.matches('[data-theme], .c2-dark, .c2-light'))
+      // The theme was read before the chart was in this part of the page.
+      if (themed && this.#theme && this.#readSignature() !== this.#signature) this.invalidate()
+    })
+  }
 
   #handleThemeChange = (records: MutationRecord[]) => {
     const root = document.documentElement
