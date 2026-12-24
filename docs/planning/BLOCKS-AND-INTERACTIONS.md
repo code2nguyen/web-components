@@ -131,7 +131,7 @@ P1 covers launch dependencies and one independent slider experiment. P2 expands 
 - **06** — the three launch blocks are built and tested. The usability test has not been run.
 - **07a** — no recorded integration into a project with local edits, or without MCP.
 - **07b** — navigation, sidebar, search index, component links and the docs map list the blocks. Discovery through the skill has no recorded check.
-- **08** — neither the consumer tests (`test:blocks`) nor the page tests run in CI.
+- **08** — the consumer tests (`test:blocks`) and the page tests run on every pull request since 2026-12-24 (`blocks-tests.yml`). Still open: comparing site and skill files, the package contents and the accessibility matrix.
 
 Step 02 follows both pilot changes. After 02, work on export, pages and MCP can proceed independently. Keep schema changes in 02 or coordinate them before changing readers. While 04 is underway, prepare the launch fixtures. The [slider experiment](#component-work) can start after 01b without delaying release.
 

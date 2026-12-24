@@ -1136,26 +1136,37 @@ async function check(browser, root, target, block) {
   }
 }
 
+const blocks = [
+  'table-integration',
+  'code-walkthrough',
+  'chart-from-table',
+  'agent-workspace',
+  'validated-signup',
+  'login',
+  'account-security',
+  'broker-chatroom',
+  'chat',
+  'notification-settings',
+]
+// By the id in each record: an earlier address of a block (`shared-data-chat`) serves the record of the block itself.
+const records = readdirSync(join(ui, 'dist/blocks'))
+  .map((name) => join(ui, 'dist/blocks', name, 'react.json'))
+  .filter(existsSync)
+const published = new Set(records.map((file) => JSON.parse(readFileSync(file, 'utf8')).id))
+const untested = [...published].filter((id) => !blocks.includes(id))
+if (untested.length) throw new Error('Add the fixture of these blocks to test-blocks.mjs: ' + untested.join(', '))
+let checked = 0
+
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
 try {
-  for (const block of [
-    'table-integration',
-    'code-walkthrough',
-    'chart-from-table',
-    'agent-workspace',
-    'validated-signup',
-    'login',
-    'account-security',
-    'broker-chatroom',
-    'chat',
-    'notification-settings',
-  ]) {
+  for (const block of blocks) {
     if (process.env.BLOCK && process.env.BLOCK !== block) continue
     for (const target of Object.keys(fixtures)) {
       if (block === 'table-integration' && !['react', 'vue', 'angular', 'svelte'].includes(target)) continue
       if (process.argv.length > 2 && !process.argv.slice(2).includes(target)) continue
       const dir = mkdtempSync(join(realpathSync(tmpdir()), 'c2n-block-'))
       console.log('Checking ' + block + ' ' + target)
+      checked++
       try {
         const out = await build(target, dir, block)
         await check(browser, join(dir, out), target, block)
@@ -1171,3 +1182,4 @@ try {
 } finally {
   await browser.close()
 }
+if (!checked) throw new Error('No block and target match: BLOCK=' + (process.env.BLOCK ?? '') + ' ' + process.argv.slice(2).join(' '))
