@@ -40,8 +40,7 @@
         <form method="post" aria-label={text.title}>
           {#if login.view === 'verify'}
             <c2-form-field label="6-digit code">
-              <!-- svelte-ignore a11y_no_static_element_interactions (c2-otp-input has a native text box inside its shadow root.) -->
-              <c2-otp-input name="code" length={6} required readOnly={busy} onkeydown={submitOnEnter}></c2-otp-input>
+              <c2-otp-input name="code" length={6} required readOnly={busy}></c2-otp-input>
               <span slot="error">Enter the 6 digits from your email.</span>
             </c2-form-field>
           {:else if login.view === 'new-password'}

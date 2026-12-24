@@ -16,7 +16,6 @@ import {
   otherActions,
   startLogin,
   submitLogin,
-  submitOnEnter,
   views,
   type Action,
   type LoginOptions,
@@ -104,16 +103,13 @@ export function mountLogin(root: HTMLElement, options: LoginOptions = {}) {
   }
   const onAgain = (event: Event) => choose(event, firstView(options))
   const onForgot = (event: Event) => choose(event, 'reset')
-  const code = root.querySelector('c2-otp-input')!
   wrapper.addEventListener('valid-submit', onSubmit)
-  code.addEventListener('keydown', submitOnEnter)
   again.addEventListener('click', onAgain)
   forgot.addEventListener('click', onForgot)
   draw(state)
   return () => {
     pending?.abort()
     wrapper.removeEventListener('valid-submit', onSubmit)
-    code.removeEventListener('keydown', submitOnEnter)
     again.removeEventListener('click', onAgain)
     forgot.removeEventListener('click', onForgot)
     actions.replaceChildren()

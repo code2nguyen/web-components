@@ -19,7 +19,6 @@ import {
   otherActions,
   startLogin,
   submitLogin,
-  submitOnEnter,
   views,
   type Action,
   type LoginOptions,
@@ -119,7 +118,7 @@ class LoginElement extends LitElement {
     if (view === 'verify') {
       return html`
         <c2-form-field label="6-digit code">
-          <c2-otp-input name="code" length="6" required ?readonly=${busy} @keydown=${submitOnEnter}></c2-otp-input>
+          <c2-otp-input name="code" length="6" required ?readonly=${busy}></c2-otp-input>
           <span slot="error">Enter the 6 digits from your email.</span>
         </c2-form-field>
       `

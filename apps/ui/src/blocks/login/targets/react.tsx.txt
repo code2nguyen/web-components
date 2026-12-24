@@ -50,7 +50,7 @@ export default function Login(options: LoginOptions) {
             <form method="post" aria-label={title}>
               {view === 'verify' ? (
                 <c2-form-field label="6-digit code">
-                  <c2-otp-input name="code" length={6} required readOnly={busy} onKeyDown={submitOnEnter}></c2-otp-input>
+                  <c2-otp-input name="code" length={6} required readOnly={busy}></c2-otp-input>
                   <span slot="error">Enter the 6 digits from your email.</span>
                 </c2-form-field>
               ) : view === 'new-password' ? (

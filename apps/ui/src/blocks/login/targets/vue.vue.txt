@@ -36,7 +36,7 @@ function choose(event: Event, does: Action) {
       <c2-form v-if="hasForm(state, props)" :key="state.view" necessity="none" error-summary="none" @valid-submit="submit">
         <form method="post" :aria-label="text.title">
           <c2-form-field v-if="state.view === 'verify'" label="6-digit code">
-            <c2-otp-input name="code" length="6" required :readOnly.prop="busy" @keydown="submitOnEnter"></c2-otp-input>
+            <c2-otp-input name="code" length="6" required :readOnly.prop="busy"></c2-otp-input>
             <span slot="error">Enter the 6 digits from your email.</span>
           </c2-form-field>
           <c2-form-field v-else-if="state.view === 'new-password'" label="New password">
