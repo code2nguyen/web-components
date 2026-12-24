@@ -19,6 +19,7 @@ const fr: typeof notificationCenterMessages.en = {
   empty: 'Aucune notification',
   emptyUnread: 'Vous êtes à jour',
   loadMore: 'Charger plus',
+  actionName: (action, title) => `${action} : ${title}`,
 }
 
 addTranslations({ fr: { 'notification-center': fr } })

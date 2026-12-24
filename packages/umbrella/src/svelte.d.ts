@@ -1896,7 +1896,11 @@ declare module 'svelte/elements' {
     >
     'c2-notification-center': C2Props<
       NotificationCenter,
-      { attributes: 'group-by' | 'has-more'; strings: 'notifications'; events: 'read-change' | 'notification-click' | 'filter-change' | 'load-more' }
+      {
+        attributes: 'group-by' | 'has-more'
+        strings: 'notifications'
+        events: 'read-change' | 'notification-click' | 'filter-change' | 'load-more' | 'notification-action'
+      }
     >
     'c2-number-input': C2Props<
       NumberInput,
