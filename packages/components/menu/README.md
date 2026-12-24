@@ -19,7 +19,7 @@ browser's top layer.
   a group.
 - `menu-select` bubbles from the activated row with `detail.value`, `detail.checked` and `detail.data`; the menu then
   closes unless it (or that row) is marked `keep-open`.
-- `open`, `placement`, `fit-anchor`, `disabled`, plus `show()`, `hide()` and `toggle()`.
+- `open`, `placement`, `fit-anchor`, `disabled`, plus `show()`, `close()` and `toggle()`.
 - Width: as wide as the rows, with `--c2-menu--min-width` (128px) as a floor, and never narrower than a slotted
   trigger. `fit-anchor` pins it to exactly the trigger's width.
 - Keyboard: Enter / Space / ArrowDown opens on the first row (ArrowUp on the last); arrows, Home / End and typeahead

@@ -1,3 +1,4 @@
+import { redispatchEvent } from '@c2n/core/dom-helper.js'
 import { LitElement, html, unsafeCSS, isServer, type PropertyValues } from 'lit'
 import { query } from 'lit/decorators.js'
 import { property } from '@c2n/core/lit-helper.js'
@@ -10,6 +11,7 @@ export type { Placement }
 
 /** Events fired by {@link HoverCard}, keyed for `addEventListener`. */
 export interface HoverCardEventMap {
+  toggle: ToggleEvent
   show: Event
   hide: Event
 }
@@ -37,6 +39,7 @@ export interface HoverCard {
  * @slot trigger - The element that opens the card, typically a link or a mention.
  * @slot - Card content.
  *
+ * @event {ToggleEvent} toggle - Fired after opening or closing. `newState` is `open` or `closed`.
  * @event {Event} show - Fired when the card opens.
  * @event {Event} hide - Fired when the card closes.
  *
@@ -87,6 +90,27 @@ export class HoverCard extends LitElement {
   private offsetValue = ''
   private returningFocus = false
 
+  /** Opens immediately. */
+  show(): void {
+    this.clearTimers()
+    if (!this.disabled) this.open = true
+  }
+
+  /** Closes without waiting for a dismissal gesture. */
+  close(): void {
+    this.clearTimers()
+    if (!this.open) return
+    this.open = false
+    if (this.panel?.matches(':focus-within')) this.focusTrigger()
+  }
+
+  /** Toggles visibility, or forces the requested open state. */
+  toggle(force?: boolean): void {
+    if (force === this.open) return
+    if (this.open) this.close()
+    else this.show()
+  }
+
   override connectedCallback() {
     super.connectedCallback()
     if (isServer) return
@@ -96,7 +120,7 @@ export class HoverCard extends LitElement {
     this.addEventListener('focusin', this.handleFocusIn)
     this.addEventListener('focusout', this.handleFocusOut)
     this.addEventListener('keydown', this.handleKeydown)
-    if (this.open && this.hasUpdated) this.show()
+    if (this.open && this.hasUpdated) this.showPanel()
   }
 
   override disconnectedCallback() {
@@ -217,11 +241,15 @@ export class HoverCard extends LitElement {
     panel.dataset.placement = placement
   }
 
-  private show() {
+  private showPanel() {
     const panel = this.panel
     if (!panel || panel.matches(':popover-open')) return
     try {
       panel.showPopover()
+      if (!panel.matches(':popover-open')) {
+        this.open = false
+        return
+      }
     } catch {
       return /* not connected yet */
     }
@@ -229,7 +257,7 @@ export class HoverCard extends LitElement {
     this.dispatchEvent(new Event('show'))
   }
 
-  private hide() {
+  private hidePanel() {
     const panel = this.panel
     this.stopPositioning()
     if (!panel?.matches(':popover-open')) return
@@ -244,8 +272,8 @@ export class HoverCard extends LitElement {
   override updated(changed: PropertyValues<this>) {
     if (isServer) return
     if (changed.has('open')) {
-      if (this.open) this.show()
-      else this.hide()
+      if (this.open) this.showPanel()
+      else this.hidePanel()
     }
     if (changed.has('placement') && this.open && this.panel) void this.updatePosition(this.panel)
     if (changed.has('disabled') && this.disabled) {
@@ -257,7 +285,7 @@ export class HoverCard extends LitElement {
   override render() {
     return html`
       <slot name="trigger"></slot>
-      <div class="c2-hover-card" popover="manual">
+      <div class="c2-hover-card" popover="manual" @toggle=${(event: ToggleEvent) => redispatchEvent(this, event)}>
         <slot></slot>
       </div>
     `

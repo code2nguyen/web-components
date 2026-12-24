@@ -1,6 +1,8 @@
 import { defineMessages } from '@c2n/core/localize.js'
 
 const en = {
+  /** Default message for a failed request. */
+  loadFailed: 'Could not load items',
   /** Shown when the list has no items and `empty-message` is not set. */
   empty: 'No items',
   /** Shown when a search matches nothing and `no-results-message` is not set. */

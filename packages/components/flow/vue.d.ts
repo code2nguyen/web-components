@@ -30,6 +30,8 @@ declare module 'vue' {
         'no-context-menu'?: unknown
         'open-delay'?: unknown
         'close-delay'?: unknown
+        'playback-rate'?: unknown
+        onPlaybackChange?: (event: EventOf<Flow, 'playback-change'>) => void
         onLayoutChange?: (event: EventOf<Flow, 'layout-change'>) => void
         onSelectionChange?: (event: EventOf<Flow, 'selection-change'>) => void
         onNodeClick?: (event: EventOf<Flow, 'node-click'>) => void
@@ -42,6 +44,8 @@ declare module 'vue' {
         onEdgeEdit?: (event: EventOf<Flow, 'edge-edit'>) => void
         onNodeEdit?: (event: EventOf<Flow, 'node-edit'>) => void
         onFlowMenuSelect?: (event: EventOf<Flow, 'flow-menu-select'>) => void
+        onMessageArrive?: (event: EventOf<Flow, 'message-arrive'>) => void
+        onMessageClick?: (event: EventOf<Flow, 'message-click'>) => void
       }
     >
   }

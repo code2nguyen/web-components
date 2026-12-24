@@ -1,3 +1,4 @@
+import { checkDataRequests } from '../../../../tests/data-requests'
 import { test, expect, accessible, watch, props } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
 
@@ -284,7 +285,7 @@ test('a dataSource loads the first rows, then each page, showing the loading sta
       columns: ['ID', 'Amount'],
       dataSource: {
         getRows(request: { start: number; count: number }) {
-          window.requests.push(request)
+          window.requests.push({ start: request.start, count: request.count })
           const rows = Array.from({ length: request.count }, (_, i) => [String(request.start + i + 1), i === 2 ? 'n/a' : `${(request.start + i) * 10}`])
           return new Promise((resolve) => pending.push(() => resolve({ rows, total: 12 })))
         },
@@ -292,6 +293,8 @@ test('a dataSource loads the first rows, then each page, showing the loading sta
     })
     await (element as Mapper).updateComplete
   })
+  await expect(mapper(page)).toHaveJSProperty('dataState', 'loading')
+  await expect(mapper(page).locator('slot[name="loading"]')).toHaveCount(1)
   await expect(mapper(page).locator('[part="column"]').first()).toContainText('Loading rows…')
   await page.evaluate(() => window.release())
   await expect(mapper(page).locator('[part="column"]').nth(1).locator('.sample')).toHaveText(['0', '10', 'n/a'])
@@ -308,7 +311,7 @@ test('a dataSource loads the first rows, then each page, showing the loading sta
   // Back to a cached page while a newer request is in flight: the cached rows show at once.
   await mapper(page).locator('[part="pager"]').getByRole('button', { name: 'Next rows' }).click()
   await expect(mapper(page).locator('[part="state"]')).toHaveText('Loading rows…')
-  await props(mapper(page), { page: 0 })
+  await props(mapper(page), { page: 1 })
   await expect(table.locator('tbody th')).toHaveText(['1', '2', '3', '4', '5'])
   await page.evaluate(() => window.release())
   await expect(table.locator('tbody th')).toHaveText(['1', '2', '3', '4', '5'])
@@ -327,6 +330,7 @@ test('a failing dataSource shows the error slot', async ({ page, renderScenario 
   })
   await expect(mapper(page).locator('[part="state"]')).toBeVisible()
   await expect(page.getByText('Could not read the file')).toBeVisible()
+  await expect(mapper(page)).toHaveJSProperty('dataState', 'error')
 })
 
 test('the preview gives no verdict before the first rows arrive', async ({ page, renderScenario }) => {
@@ -463,4 +467,54 @@ test('the pager buttons are hidden through ::part(page-button) and reserve no sp
   await expect(buttons.last()).toBeHidden()
   // The range runs to the end of the pager.
   await expect.poll(() => end(range.boundingBox())).toBeCloseTo(await end(pager.boundingBox()), 1)
+})
+
+test('data request controls abort, refresh, retry and ignore stale replies', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-import-mapper columns='["name"]'></c2-import-mapper>`)
+  await checkDataRequests(page.locator('c2-import-mapper'))
+})
+
+test('preview pagination uses one-based pages and aborts the previous zero-based slice', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-import-mapper view="preview" page-size="2"></c2-import-mapper>')
+  const host = mapper(page)
+  await host.evaluate((node) => {
+    node.addEventListener('page-change', (event) => node.setAttribute('data-event', JSON.stringify((event as CustomEvent).detail)))
+    Object.assign(node, {
+      columns: ['id'],
+      fields: [{ key: 'id', label: 'ID' }],
+      dataSource: {
+        async getRows({ start, count, signal }: { start: number; count: number; signal: AbortSignal }) {
+          if (start === 2) {
+            await new Promise<void>((resolve) =>
+              signal.addEventListener('abort', () => {
+                node.setAttribute('data-aborted', 'true')
+                resolve()
+              }),
+            )
+          }
+          return { total: 5, rows: Array.from({ length: Math.min(count, 5 - start) }, (_, i) => [String(start + i)]) }
+        },
+      },
+    })
+  })
+  await expect(host).toHaveJSProperty('page', 1)
+  await expect(host).toHaveJSProperty('pageCount', 3)
+  const go = (page: number) => host.evaluate((node, page) => (node as HTMLElement & { goToPage(page: number): void }).goToPage(page), page)
+  await go(2)
+  await expect(host).toHaveJSProperty('dataState', 'loading')
+  await go(99)
+  await expect(host).toHaveAttribute('data-aborted', 'true')
+  await expect(host).toHaveJSProperty('page', 3)
+  expect(JSON.parse((await host.getAttribute('data-event'))!)).toEqual({
+    page: 3,
+    previousPage: 2,
+    pageSize: 2,
+    pageCount: 3,
+    start: 4,
+    count: 2,
+    totalRows: 5,
+  })
+  await host.evaluate((node) => (node as HTMLElement & { setPageSize(size: number): void }).setPageSize(3))
+  await expect(host).toHaveJSProperty('page', 2)
+  await expect(host).toHaveJSProperty('pageCount', 2)
 })

@@ -44,3 +44,21 @@ test('anchor offsets move an anchored badge, and a circular anchor keeps its ins
   await host.evaluate((element) => element.style.setProperty('--c2-badge__anchor--offset-x', '2px'))
   await expect.poll(centre).toEqual({ x: 2, y: 12 })
 })
+
+test('a dot has the text colour of its tone, and --c2-badge--background recolours one with a tone', async ({ page, renderScenario }) => {
+  const tones = ['neutral', 'primary', 'success', 'warning', 'danger', 'info']
+  await renderScenario(tones.map((tone) => `<c2-badge tone="${tone}">Text</c2-badge><c2-badge dot tone="${tone}"></c2-badge>`).join(''))
+  for (const tone of tones) {
+    const [label, dot] = [0, 1].map((at) => page.locator(`c2-badge[tone="${tone}"]`).nth(at).locator('[part="badge"]'))
+    const colour = await label.evaluate((element) => getComputedStyle(element).color)
+    await expect(dot).toHaveCSS('background-color', colour)
+  }
+  const success = page.locator('c2-badge[dot][tone="success"]')
+  await success.evaluate((element: HTMLElement) => element.style.setProperty('--c2-badge--background', 'rgb(1, 2, 3)'))
+  await expect(success.locator('[part="badge"]')).toHaveCSS('background-color', 'rgb(1, 2, 3)')
+  // A neutral dot has always kept its text colour, so an outlined look (`--c2-badge--background: transparent`) does not empty it.
+  const neutral = page.locator('c2-badge[dot][tone="neutral"]')
+  const before = await neutral.locator('[part="badge"]').evaluate((element) => getComputedStyle(element).backgroundColor)
+  await neutral.evaluate((element: HTMLElement) => element.style.setProperty('--c2-badge--background', 'transparent'))
+  await expect(neutral.locator('[part="badge"]')).toHaveCSS('background-color', before)
+})

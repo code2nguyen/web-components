@@ -198,7 +198,7 @@ amountColumn.renderInlineFilter = ({ apply }) => html`
 
 Enable `reorderable` to move columns by dragging their headers or using Alt+Left/Right when a header has focus. Moves stay within the same pinned region. Double-click a resizer to fit the header and currently rendered cell contents, or call `autoSizeColumn(id)`, `autoSizeColumns()` or `autoSizeColumns('viewport')`. Column `min-width` and `max-width` bound resizing and fitting.
 
-`columnState` is an ordered, serializable array of overrides keyed by each column's ID. Use `getColumnState()` to read the current layout, `setColumnState()` to restore it and `resetColumns()` to restore the declared configuration. `moveColumn(id, index)`, `setColumnVisibility(id, visible)` and `pinColumn(id, 'start' | 'end' | null)` let application-owned menus control the same state. `column-state-change` reports these operations.
+`columnState` is an ordered, serializable array of overrides keyed by each column's ID. Use `getColumnState()` to read the current layout, `setColumnState()` to restore it and `resetColumns()` to restore the declared configuration. `moveColumn(id, index)`, `setColumnVisibility(id, visible)` and `pinColumn(id, 'start' | 'end' | null)` let application-owned menus control the same state. `column-state-change` reports these operations. Sizing, hiding or pinning a column keeps the order you declare. After a move or `setState()`, a column added later goes next to the one it is declared after. In a `columnState` you assign yourself, the columns it lists come first.
 
 ```html tag=CodeBlock
 <c2-table reorderable header-groups='[{"id":"sales","label":"Sales","collapsible":true}]' rows="...">
@@ -288,6 +288,8 @@ The default header cycle is `asc;desc;none`. Use `sort-cycle="desc;asc"` to star
 The header checkbox selects the rows on show: every row, or the page while the table is paginated. `bulk-select` adds a
 caret beside it with a menu of the three choices a long list needs: this page, all N rows, or none. `selectPage()`,
 `selectAll()` and `clearSelection()` do the same from script.
+
+Use `isSelected(key)` to check a string key or `isSelected(row)` to check the row’s eligibility as well. With remote bulk selection, check `detail.scope` for selections that extend beyond the loaded rows. Assigning `value` directly leaves `selection-change` silent.
 
 ```html tag=CodeBlock
 <c2-table selection="multiple" checkbox-selection bulk-select page-size="25" row-key="id" rows="..."></c2-table>
@@ -645,14 +647,21 @@ c2-table::part(row-failed) {
 
 ### Loading rows lazily
 
+Read `dataState` after the first update and listen for `data-state-change` on the component. `detail.state` is `loading`, `empty`, `error` or `ready`. With a `dataSource` and paging, the state is `loading` until the rows of the page arrive. The table can keep rows visible while `loading` is set.
+
+Use `retry()` after a failed request: it asks for the missing rows and keeps the loaded ones, though a grouped or tree table, or an `error` you set yourself, reloads from the start. `refresh()` drops everything and reloads. Use `cancelLoad()` to stop pending row and group requests. Forward the request’s `signal` to `fetch`. `goToPage(2)` starts at offset `pageSize`.
+
+For a REST API, `restTableSource` from `@c2n/data` is a ready-made `dataSource`: see [Data from an API](/web-components/guides/remote-data/).
+
 Set `dataSource` instead of `rows` and the table asks for one block at a time as rows scroll into view, using the total to size the scrollbar. Sorting is delegated to the source: it arrives as `request.sort`, and the cache is dropped whenever the sort changes.
 
 ```typescript tag=CodeBlock
 table.dataSource = {
-  async getRows({ start, count, sort }) {
+  async getRows({ start, count, sort, signal }) {
     const params = new URLSearchParams({ offset: String(start), limit: String(count) })
     if (sort[0]) params.set('sort', `${sort[0].field}:${sort[0].direction}`)
-    const response = await fetch(`/api/people?${params}`)
+    const response = await fetch(`/api/people?${params}`, { signal })
+    if (!response.ok) throw new Error('Could not load people')
     const { items, total } = await response.json()
     return { rows: items, total }
   },
@@ -683,10 +692,11 @@ const table = document.querySelector('c2-table')
 table.pageSize = 25
 
 table.dataSource = {
-  async getRows({ start, count, sort }) {
+  async getRows({ start, count, sort, signal }) {
     const params = new URLSearchParams({ offset: String(start), limit: String(count) })
     if (sort[0]) params.set('sort', `${sort[0].field}:${sort[0].direction}`)
-    const response = await fetch(`/api/people?${params}`)
+    const response = await fetch(`/api/people?${params}`, { signal })
+    if (!response.ok) throw new Error('Could not load people')
     const { items, total } = await response.json()
     return { rows: items, total }
   },

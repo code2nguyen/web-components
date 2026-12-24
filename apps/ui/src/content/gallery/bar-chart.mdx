@@ -35,6 +35,24 @@ Figures are USD billions from Apple's fiscal 2021–2025 statements in the publi
 </c2-bar-chart>
 ```
 
+```html tag=MdxCodeBlock,label=Select an area
+<style>
+  .area-bar { display: grid; width: 100%; gap: 8px; }
+  .area-bar c2-bar-chart {
+    --c2-chart__selection--border-color: light-dark(#0f766e, #5eead4);
+    --c2-chart__selection__outside--opacity: 0.8;
+  }
+  .area-bar p { margin: 0; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+</style>
+<div class="area-bar">
+  <c2-bar-chart area-select label-field="month" data='[{"month":"Jan","desktop":186,"mobile":80},{"month":"Feb","desktop":305,"mobile":200},{"month":"Mar","desktop":237,"mobile":120},{"month":"Apr","desktop":73,"mobile":190},{"month":"May","desktop":209,"mobile":130},{"month":"Jun","desktop":214,"mobile":140}]'>
+    <c2-chart-series field="desktop" label="Desktop"></c2-chart-series>
+    <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
+  </c2-bar-chart>
+  <p>Drag a rectangle: every bar it touches is selected. Click to clear.</p>
+</div>
+```
+
 ```html tag=MdxCodeBlock,label=Percent share
 <c2-bar-chart label-field="month" stack="percent" data='[{"month":"Jan","desktop":186,"mobile":80},{"month":"Feb","desktop":305,"mobile":200},{"month":"Mar","desktop":237,"mobile":120},{"month":"Apr","desktop":73,"mobile":190},{"month":"May","desktop":209,"mobile":130},{"month":"Jun","desktop":214,"mobile":140}]'>
   <c2-chart-series field="desktop" label="Desktop"></c2-chart-series>

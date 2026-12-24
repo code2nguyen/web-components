@@ -25,6 +25,7 @@ declare module 'react' {
     interface IntrinsicElements {
       'c2-rate': C2Props<Rate> & {
         'allow-half'?: Attribute
+        readonly?: Attribute
         'aria-label'?: Attribute
       }
     }

@@ -302,7 +302,17 @@ test('offer a retry for unavailable source and a manual copy on clipboard denial
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 })
 
-for (const id of ['notification-settings', 'validated-signup', 'chat', 'broker-chatroom', 'agent-workspace', 'chart-from-table'])
+for (const id of [
+  'notification-settings',
+  'validated-signup',
+  'login',
+  'account-security',
+  'chat',
+  'broker-chatroom',
+  'agent-workspace',
+  'chart-from-table',
+  'code-walkthrough',
+])
   test(id + ' has complete, checksummed files in every framework', async ({ request, page }) => {
     const index = await request.get('./blocks/index.json')
     const { blocks } = await index.json()
@@ -314,7 +324,10 @@ for (const id of ['notification-settings', 'validated-signup', 'chat', 'broker-c
       expect(blockSource.framework).toBe(framework)
       expect(blockSource.id).toBe(block.id)
       const { files } = blockSource
-      const artwork = id === 'validated-signup' ? ['logo.svg', 'route.svg', 'ready.svg'] : []
+      const artwork =
+        { 'validated-signup': ['logo.svg', 'route.svg', 'ready.svg'], login: ['logo.svg'], 'account-security': ['passkey.svg', 'computer.svg', 'phone.svg'] }[
+          id
+        ] ?? []
       const styleIndex = framework === 'astro' || framework === 'html' ? 2 : 1
       expect(files.slice(styleIndex).map((file) => file.filename)).toEqual([id + '.css', ...artwork])
       if (framework === 'astro')
@@ -335,7 +348,9 @@ for (const id of ['notification-settings', 'validated-signup', 'chat', 'broker-c
           // Next.js needs a React ref for this non-bubbling event during hydration.
           let source = file.source
           if (file.filename === 'ValidatedSignup.tsx') source = source.replace("form.addEventListener('valid-submit', signup)", '')
+          if (file.filename === 'Login.tsx') source = source.replace("form.addEventListener('valid-submit', login)", '')
           if (file.filename === 'AgentWorkspace.tsx') source = source.replace("input.addEventListener('submit-message', listener)", '')
+          if (file.filename === 'CodeWalkthrough.tsx') source = source.replace("element.addEventListener('active-change', listener)", '')
           // The shared signup model listens once for the form to finish its invalid-submit focus handling.
           if (id === 'validated-signup')
             source = source.replace("form.addEventListener('invalid-submit', () => form.setErrors(errors), { once: true, signal: request.signal })", '')
@@ -517,6 +532,80 @@ test('Broker Chatroom sends immediately, settles out of order and retries in pla
   await expect(field).toHaveValue('Keep this draft')
 })
 
+test('Broker Chatroom completes partial JSON in Form without sending incomplete messages', async ({ page }) => {
+  await page.goto(brokerPath)
+  const panel = page.locator('.broker-chatroom')
+  const editor = panel.locator('c2-json-editor')
+  const form = editor.getByRole('button', { name: 'Form', exact: true })
+  const send = panel.locator('.json-actions').getByRole('button', { name: 'Send message' })
+  const rows = panel.locator('c2-chat-message')
+  await panel.getByRole('radio', { name: 'JSON' }).click()
+  const common = { title: 'EUR', time: '14:54', status: 'Pending', level: '3%', size: '25m' }
+  const cases = [
+    { draft: { type: 'trade', ...common, desk: 'Rates' }, label: 'Reference', key: 'reference', value: 'A-31' },
+    { draft: { type: 'LF', ...common, side: 'Treasury buys', size: '' }, label: 'Size', key: 'size', value: '35m' },
+    { draft: { type: 'table', columns: ['Qty'], value: [[5]] }, label: 'Title', key: 'title', value: 'Orders' },
+    { draft: { type: 'chart', columns: ['Mon'], series: ['Placed'], value: [[4]] }, label: 'Title', key: 'title', value: 'Daily' },
+  ]
+  for (const [index, { draft, label, key, value }] of cases.entries()) {
+    await writeJson(page, JSON.stringify(draft))
+    await form.click()
+    await send.click()
+    await expect(panel.locator('footer > [role=status]')).toContainText(key)
+    await expect(rows).toHaveCount(11 + index)
+    await editor.getByRole('textbox', { name: label }).fill(value)
+    await send.click()
+    await expect(rows).toHaveCount(12 + index)
+    await expect(rows.last().locator('c2-copy-button')).toHaveJSProperty('value', JSON.stringify({ ...draft, [key]: value }, null, 2))
+  }
+  await writeJson(page, '{"type":"chart","columns":["Mon"],"value":[[]]}')
+  await expect(form).toHaveCount(0)
+})
+
+test('Broker Chatroom sends form edits for tickets and matrices and preserves annotated history cells', async ({ page }) => {
+  await page.goto(brokerPath)
+  const panel = page.locator('.broker-chatroom')
+  const rows = panel.locator('c2-chat-message')
+  const editor = panel.locator('c2-json-editor')
+  const send = panel.locator('.json-actions').getByRole('button', { name: 'Send message' })
+  await panel.getByRole('radio', { name: 'JSON' }).click()
+  for (const type of ['Trade', 'LF', 'Table', 'Chart']) {
+    await panel.getByRole('button', { name: type + ' example' }).click()
+    const ticket = type === 'Trade' || type === 'LF'
+    const field = ticket ? editor.getByRole('textbox', { name: 'Size' }) : editor.getByRole('spinbutton').first()
+    await field.fill(ticket ? '31m' : '42')
+    await editor.getByRole('button', { name: 'Code', exact: true }).click()
+    const source = await editor.evaluate((n) => (n as HTMLElement & { text: string }).text)
+    const data = JSON.parse(source)
+    if (ticket) expect(data.size).toBe('31m')
+    else expect(data.value[0][type === 'Table' ? 1 : 0]).toBe(42)
+    await editor.getByRole('button', { name: 'Form', exact: true }).click()
+    await send.click()
+    await expect(rows.last().locator('c2-copy-button')).toHaveJSProperty('value', source)
+  }
+  await writeJson(page, JSON.stringify({ type: 'table', title: 'Draft', columns: ['Qty'], value: [[5]] }))
+  await editor.getByRole('button', { name: 'Form', exact: true }).click()
+  for (const [index, path] of [
+    [2, '4/3'],
+    [4, '0/4'],
+  ] as const) {
+    const row = rows.nth(index)
+    const copy = row.locator('c2-copy-button')
+    const data = await copy.evaluate((n) => JSON.parse((n as HTMLElement & { value: string }).value))
+    await row.locator('.report').hover()
+    await row.getByRole('button', { name: 'Edit message' }).click()
+    await editor
+      .locator('[data-json-path="/value/' + path + '/value"]')
+      .getByRole('spinbutton')
+      .fill('-3.5')
+    await panel.locator('.json-actions').getByRole('button', { name: 'Save' }).click()
+    const [r, c] = path.split('/').map(Number)
+    data.value[r][c].value = -3.5
+    await expect(copy).toHaveJSProperty('value', JSON.stringify(data, null, 2))
+    await expect(editor.getByRole('spinbutton')).toHaveValue('5')
+  }
+})
+
 test('Broker Chatroom edits JSON under the original message and restores both drafts', async ({ page }) => {
   await page.goto(brokerPath)
   const panel = page.locator('.broker-chatroom')
@@ -531,13 +620,14 @@ test('Broker Chatroom edits JSON under the original message and restores both dr
   const edit = async () => {
     await trade.locator('.report').hover()
     await trade.getByRole('button', { name: 'Edit message' }).click()
+    await panel.locator('c2-json-editor').getByRole('button', { name: 'Code', exact: true }).click()
     await expect(panel.locator('.cm-content')).toContainText('A-20481')
   }
   await edit()
   await writeJson(page, '{bad')
   const save = panel.locator('.json-actions').getByRole('button', { name: 'Save' })
   await save.click()
-  await expect(panel.locator('footer [role=status]')).toContainText('Invalid JSON')
+  await expect(panel.locator('footer > [role=status]')).toContainText('Invalid JSON')
   await panel.getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(field).toHaveValue('Next question')
   await edit()
@@ -564,6 +654,7 @@ test('tables grow to eight rows and scroll longer payloads inside the message', 
   await table.hover()
   await panel.locator('c2-chat-message:has(c2-table)').getByRole('button', { name: 'Edit message' }).click()
   const value = Array.from({ length: 16 }, (_, i) => ['Order ' + (i + 1), i + 1])
+  await panel.locator('c2-json-editor').getByRole('button', { name: 'Code', exact: true }).click()
   await writeJson(page, JSON.stringify({ type: 'table', title: 'Desk orders', columns: ['Order', 'Quantity'], value }))
   await panel.locator('.json-actions').getByRole('button', { name: 'Save' }).click()
   await expect(table.getByRole('grid', { name: 'Desk orders' })).toBeVisible()
@@ -602,6 +693,7 @@ test('compact charts plot and copy all series after editing on a narrow phone', 
       [2, 4, 3],
     ],
   }
+  await panel.locator('c2-json-editor').getByRole('button', { name: 'Code', exact: true }).click()
   await writeJson(page, JSON.stringify(data))
   await panel.locator('.json-actions').getByRole('button', { name: 'Save' }).click()
   await expect(legend).toHaveText(data.series)
@@ -737,6 +829,8 @@ test('the format switch stays below both inputs with examples only above an empt
   await panel.getByRole('button', { name: 'Table example' }).click()
   await expect(examples).toBeHidden()
   await expect(send).toBeEnabled()
+  await expect(panel.locator('c2-json-form c2-table')).toBeVisible()
+  await panel.locator('c2-json-editor').getByRole('button', { name: 'Code', exact: true }).click()
   await editor.getByRole('textbox', { name: 'JSON message' }).focus()
   await expect(editor.locator('.cm-lineNumbers')).toHaveCount(0)
   const surface = editor.locator('[part=editor]')
@@ -857,6 +951,7 @@ test('JSON validation keeps drafts separate and retry sends the original data un
   await json.click()
   await expect(editor).toHaveJSProperty('value', '')
   await panel.getByRole('button', { name: 'Chart example' }).click()
+  await panel.locator('c2-json-editor').getByRole('button', { name: 'Code', exact: true }).click()
   await expect(editor).toHaveJSProperty('engine', 'codemirror')
   await expect(editor.locator('.cm-line span').first()).toBeVisible()
   const example = await editor.evaluate((n) => (n as HTMLElement & { value: string }).value)
@@ -882,7 +977,7 @@ test('JSON validation keeps drafts separate and retry sends the original data un
   ]) {
     await writeJson(page, input)
     await send.click()
-    await expect(panel.locator('footer [role=status]')).toContainText(error)
+    await expect(panel.locator('footer > [role=status]')).toContainText(error)
     await expect(editor).toHaveJSProperty('value', input)
     await expect(rows).toHaveCount(11)
   }
@@ -1341,12 +1436,13 @@ test('signup links to the local login demo without passing credentials', async (
   await expect(email).toHaveValue('')
   await expect(password).toHaveValue('')
   await page.getByRole('button', { name: 'Log in' }).click()
-  await expect(email).toHaveAccessibleDescription(/email you used to sign up/)
+  await expect(email).toHaveAccessibleDescription(/email you signed up with/)
   await email.fill('test@example.com')
   await password.fill('demo password only')
   await password.press('Enter')
-  await expect(page.locator('[data-login-status]')).toHaveText('Demo complete. No login details were sent.')
-  await expect(password).toHaveValue('')
+  await expect(page.getByText('Demo complete. Nobody was logged in.')).toBeVisible()
+  await expect(password).toHaveCount(0)
+  await page.reload()
   await page.getByRole('link', { name: 'Create an account' }).click()
   await expect(page).toHaveURL(/\/blocks\/validated-signup\/$/)
 })
@@ -1398,4 +1494,499 @@ test('chart-from-table follows selected and filtered rows in a narrow preview', 
     parent.insertBefore(host, next)
   })
   await expect(block.locator('[data-chart-status]')).toHaveText('1 record')
+})
+
+test('code-walkthrough keeps its place while settings and views change', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-write', 'clipboard-read'])
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await page.goto('./blocks/code-walkthrough/?framework=react')
+  const block = page.locator('.code-walkthrough')
+  const viewer = block.locator('.walkthrough-panel c2-code-viewer')
+  const title = viewer.locator('[slot="title"]')
+  await expect(title).toHaveText('orders.ts')
+  await block.getByRole('link', { name: 'Show the count' }).press('Enter')
+  const heading = block.getByRole('heading', { name: 'Show the count' })
+  await expect(heading).toBeFocused()
+  await expect(title).toHaveText('search.ts')
+  await expect(viewer).toHaveJSProperty('highlightLines', '6-7')
+  // The heading and the code both clear the sticky site header.
+  const header = (await page.locator('.site-header').boundingBox())!
+  for (const part of [heading, block.locator('c2-table-of-contents')]) expect((await part.boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height)
+  await expect(viewer).toBeInViewport({ ratio: 1 })
+  await expect(page).toHaveURL(/code-walkthrough\/\?framework=react$/)
+
+  await page.getByRole('button', { name: 'Customize' }).click()
+  await page.getByRole('switch', { name: 'Show line numbers' }).press('Space')
+  await expect(viewer).toHaveJSProperty('lineNumbers', false)
+  await page.getByRole('radio', { name: 'Source' }).click()
+  const source = page.locator('[data-source]:visible')
+  await source.getByRole('button', { name: 'Copy code' }).click()
+  await expect(source.getByRole('button', { name: 'Copied' })).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('{ lineNumbers: false, wrap: true }')
+  await page.getByRole('button', { name: 'AI Prompt' }).click()
+  await expect(page.locator('[data-feedback]')).toContainText('Prompt copied')
+  const prompt = await page.evaluate(() => navigator.clipboard.readText())
+  expect(prompt).toContain('/blocks/code-walkthrough/react.json')
+  expect(prompt).toContain('line numbers be shown (currently off)')
+  expect(prompt).not.toMatch(/<c2-|import |```|searchOrders/)
+  await page.getByRole('radio', { name: 'Preview' }).click()
+  await expect(viewer).toHaveJSProperty('lineNumbers', false)
+  await page.getByRole('button', { name: 'Reset defaults' }).click()
+  await expect(viewer).toHaveJSProperty('lineNumbers', true)
+})
+
+test('code-walkthrough puts each excerpt after its explanation on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('./blocks/code-walkthrough/')
+  const block = page.locator('.code-walkthrough')
+  await expect(block.locator('.walkthrough-panel')).toBeHidden()
+  await expect(block.locator('.walkthrough-excerpt:visible')).toHaveCount(3)
+  const second = block.locator('.walkthrough-step').nth(1)
+  await expect(second.locator('c2-code-viewer')).toHaveJSProperty('startLine', 7)
+  await expect(second.locator('c2-code-viewer')).toContainText('orders.ts')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+})
+
+test('code-walkthrough fits long guides and short windows', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 520 })
+  await page.goto('./blocks/code-walkthrough/')
+  const host = page.locator('app-code-walkthrough')
+  const viewer = host.locator('.walkthrough-panel c2-code-viewer')
+  await expect(viewer.locator('.highlighted')).toHaveCount(2)
+  await host.evaluate((element: HTMLElement & { initial: unknown }) => {
+    const code = Array.from({ length: 40 }, (_, i) => `const value${i} = ${i}`).join('\n')
+    element.initial = {
+      title: 'Long guide',
+      intro: 'Eight steps',
+      files: { 'long.ts': { language: 'typescript', code }, 'one.ts': { language: 'typescript', code: "text.split('\\n')" } },
+      steps: Array.from({ length: 8 }, (_, i) => {
+        const line = i === 7 ? 1 : i * 5 + 1
+        return { id: `s${i}`, title: `Step ${i}`, body: 'Text', file: i === 7 ? 'one.ts' : 'long.ts', lines: [line, line] }
+      }),
+    }
+  })
+  await host.getByRole('link', { name: 'Step 3' }).press('Enter')
+  await expect(viewer).toHaveJSProperty('highlightLines', '16-16')
+  // The panel scrolls the file to line 16.
+  await expect(viewer.locator('.highlighted')).toHaveText('const value15 = 15')
+  await expect(viewer.locator('.highlighted')).toBeInViewport({ ratio: 1 })
+  await expect(host.getByRole('heading', { name: 'Step 3' })).toBeFocused()
+  await expect(viewer).toBeInViewport({ ratio: 1 })
+  const heights = await host.locator('.walkthrough-columns').evaluate((columns) => {
+    const height = (selector: string) => columns.querySelector(selector)!.getBoundingClientRect().height
+    const panel = columns.querySelector('.walkthrough-panel')!.getBoundingClientRect()
+    const code = columns.querySelector('.walkthrough-panel c2-code-viewer')!.getBoundingClientRect()
+    return { step: height('.walkthrough-step:last-child'), pinned: code.bottom - panel.top }
+  })
+  expect(heights.pinned).toBeLessThanOrEqual(heights.step)
+  await host.getByRole('link', { name: 'Step 7' }).press('Enter')
+  await expect(viewer.locator('[slot="title"]')).toHaveText('one.ts')
+  await expect(viewer.locator('.line').first()).toHaveText("text.split('\\n')")
+})
+
+test('code-walkthrough stops at every step in a tall window with nothing after it', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1100 })
+  await page.goto('./blocks/code-walkthrough/')
+  const host = page.locator('app-code-walkthrough')
+  await expect(host.locator('.walkthrough-panel .highlighted')).toHaveCount(2)
+  await page.locator('.instructions').evaluate((element) => element.remove())
+  const seen = await host.evaluate(async (element) => {
+    const toc = element.shadowRoot!.querySelector('c2-table-of-contents')!
+    const ids: (string | null)[] = []
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    for (let top = 0; top <= document.documentElement.scrollHeight; top += 40) {
+      scrollTo({ top, behavior: 'instant' })
+      await frame()
+      await frame()
+      if (ids.at(-1) !== toc.activeId) ids.push(toc.activeId)
+    }
+    return ids
+  })
+  expect(seen).toEqual(['step-read', 'step-filter', 'step-count'])
+})
+
+test('code-walkthrough pins the code within a scrolling container', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('./blocks/code-walkthrough/')
+  const host = page.locator('app-code-walkthrough')
+  const viewer = host.locator('.walkthrough-panel c2-code-viewer')
+  await expect(viewer.locator('.highlighted')).toHaveCount(2)
+  await host.evaluate((element: HTMLElement & { offset: number }) => {
+    element.offset = 16
+    const before = document.createElement('div')
+    before.style.height = '700px'
+    element.closest('#block-preview')!.prepend(before)
+    element.closest<HTMLElement>('#block-preview')!.style.cssText = 'height: 400px; overflow-y: auto; --walkthrough-height: 400px'
+  })
+  // Content before the walkthrough stays in view: only the reader scrolls the container.
+  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  expect(await page.locator('#block-preview').evaluate((element) => element.scrollTop)).toBe(0)
+  await host.getByRole('link', { name: 'Filter the orders' }).press('Enter')
+  await expect(viewer).toHaveJSProperty('highlightLines', '7-9')
+  await expect
+    .poll(() =>
+      host.evaluate((element) => {
+        const code = element.shadowRoot!.querySelector('.walkthrough-panel c2-code-viewer')!
+        const pane = element.closest('#block-preview')!.getBoundingClientRect()
+        const box = code.getBoundingClientRect()
+        return box.top >= pane.top && box.bottom <= pane.bottom
+      }),
+    )
+    .toBe(true)
+})
+
+test('code-walkthrough keeps the other setting when one changes before the preview loads', async ({ page }) => {
+  await page.goto('./blocks/code-walkthrough/?framework=react')
+  await expect(page.locator('[data-filename]').first()).toHaveText('CodeWalkthrough.tsx')
+  // Until its island loads, the preview element has no settings of its own.
+  await expect(page.locator('app-code-walkthrough .highlighted').first()).toBeAttached()
+  await page.locator('app-code-walkthrough').evaluate((element) => Object.defineProperty(element, 'display', { value: undefined, writable: true }))
+  await page.getByRole('button', { name: 'Customize' }).click()
+  await page.getByRole('switch', { name: 'Show line numbers' }).press('Space')
+  await expect(page.getByRole('switch', { name: 'Wrap long lines' })).toBeChecked()
+  const code = await page
+    .locator('[data-source]')
+    .first()
+    .evaluate((element: HTMLElementTagNameMap['c2-code-viewer']) => element.code)
+  expect(code).toContain('{ lineNumbers: false, wrap: true }')
+})
+
+test('code-walkthrough scrolls the pinned code to the lines of each step', async ({ page }) => {
+  // A phone in landscape: the panel has room for about four lines.
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.goto('./blocks/code-walkthrough/')
+  const host = page.locator('app-code-walkthrough')
+  const viewer = host.locator('.walkthrough-panel c2-code-viewer')
+  await expect(viewer.locator('.highlighted')).toHaveCount(2)
+  const shown = () =>
+    viewer.evaluate((element) => {
+      const body = element.shadowRoot!.querySelector('[part="body"]')!.getBoundingClientRect()
+      const lines = [...element.shadowRoot!.querySelectorAll('.highlighted')].map((line) => line.getBoundingClientRect())
+      const middle = (lines[0].top + lines.at(-1)!.bottom) / 2
+      return lines.length > 0 && middle > body.top && middle < body.bottom
+    })
+  await host.getByRole('link', { name: 'Filter the orders' }).press('Enter')
+  await expect(viewer.locator('.highlighted')).toHaveCount(3)
+  await expect.poll(shown).toBe(true)
+  // A window that only changes height, as when a browser toolbar collapses, leaves the reader's own scrolling alone.
+  const position = () =>
+    viewer.evaluate((element) => {
+      const { scrollTop, scrollLeft } = element.shadowRoot!.querySelector('[part="body"]')!
+      return { scrollTop, scrollLeft }
+    })
+  await viewer.evaluate((element) => element.shadowRoot!.querySelector('[part="body"]')!.scrollTo(0, 5))
+  await page.setViewportSize({ width: 844, height: 300 })
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  expect((await position()).scrollTop).toBe(5)
+  // Even under a sticky header, a few lines fit.
+  expect((await viewer.boundingBox())!.height).toBeGreaterThan(96)
+  await expect(viewer).toBeInViewport({ ratio: 0.9 })
+  // A parent that passes a new callback and equal settings does not move the code either.
+  await host.evaluate(async (element: HTMLElement & { onStepChange: unknown; display: object; updateComplete: Promise<unknown> }) => {
+    element.onStepChange = () => {}
+    element.display = { ...element.display }
+    await element.updateComplete
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  })
+  expect((await position()).scrollTop).toBe(5)
+  // Without wrapping, the next step starts at the beginning of its lines.
+  await host.evaluate((element: HTMLElement & { display: unknown }) => (element.display = { lineNumbers: true, wrap: false }))
+  await expect(viewer).toHaveJSProperty('wrap', false)
+  await expect.poll(shown).toBe(true)
+  await viewer.evaluate((element) => element.shadowRoot!.querySelector('[part="body"]')!.scrollTo(40, 0))
+  expect((await position()).scrollLeft).toBeGreaterThan(0)
+  // The reader's own scrolling in one step does not hide the lines of the next.
+  await viewer.evaluate((element) => element.shadowRoot!.querySelector('[part="body"]')!.scrollBy(0, 9999))
+  await host.getByRole('link', { name: 'Read the query' }).press('Enter')
+  await expect(viewer.locator('.highlighted')).toHaveCount(2)
+  await expect.poll(shown).toBe(true)
+  expect((await position()).scrollLeft).toBe(0)
+  // The list holds a link's step until its scroll ends: wait until the page has been still for a while.
+  await page.evaluate(async () => {
+    let [top, since] = [scrollY, performance.now()]
+    while (performance.now() - since < 400) {
+      await new Promise(requestAnimationFrame)
+      if (scrollY !== top) [top, since] = [scrollY, performance.now()]
+    }
+  })
+  // Turning the phone keeps the step, and shows its lines in the panel that appears.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(viewer).toBeHidden()
+  await host.getByRole('heading', { name: 'Filter the orders' }).evaluate((element) => element.scrollIntoView({ behavior: 'instant' }))
+  await expect(viewer).toHaveJSProperty('highlightLines', '7-9')
+  await page.setViewportSize({ width: 844, height: 390 })
+  await expect(viewer).toBeVisible()
+  await expect(viewer).toHaveJSProperty('highlightLines', '7-9')
+  await expect.poll(shown).toBe(true)
+})
+
+test('code-walkthrough keeps its list and code together after being hidden, and reports only steps the reader reached', async ({ page }) => {
+  await page.goto('./blocks/code-walkthrough/')
+  const host = page.locator('app-code-walkthrough')
+  const viewer = host.locator('.walkthrough-panel c2-code-viewer')
+  await expect(viewer.locator('.highlighted')).toHaveCount(2)
+  await host.evaluate((element: HTMLElement & { onStepChange: unknown }) => {
+    const read: string[] = []
+    Object.assign(window, { read })
+    element.onStepChange = (step: { id: string }) => read.push(step.id)
+  })
+  // Scrolled there, not followed a link: the list holds a link's step until its scroll ends.
+  await host
+    .getByRole('heading', { name: 'Show the count' })
+    .evaluate((element) => scrollBy({ top: element.getBoundingClientRect().top - 88, behavior: 'instant' }))
+  await expect(viewer).toHaveJSProperty('highlightLines', '6-7')
+  await host.evaluate((element) => (element.style.display = 'none'))
+  await expect.poll(() => host.locator('c2-table-of-contents').evaluate((element) => element.activeId)).toBe('step-read')
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+  expect(await page.evaluate(() => (window as unknown as { read: string[] }).read)).toEqual(['count'])
+  await host.evaluate((element) => (element.style.display = ''))
+  await expect(host.getByRole('link', { name: 'Read the query' })).toHaveAttribute('aria-current', 'true')
+  await expect(viewer).toHaveJSProperty('highlightLines', '4-5')
+  // The first step is reported once the reader is back at it, not while the block was hidden.
+  const read = () => page.evaluate(() => (window as unknown as { read: string[] }).read)
+  await expect.poll(read).toEqual(['count', 'read'])
+  // Removed just after it is shown again, it reports nothing more.
+  await host
+    .getByRole('heading', { name: 'Show the count' })
+    .evaluate((element) => scrollBy({ top: element.getBoundingClientRect().top - 88, behavior: 'instant' }))
+  await expect.poll(read).toEqual(['count', 'read', 'count'])
+  await host.evaluate((element) => (element.style.display = 'none'))
+  await expect.poll(() => host.locator('c2-table-of-contents').evaluate((element) => element.activeId)).toBe('step-read')
+  await host.evaluate(async (element) => {
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    element.style.display = ''
+    await frame()
+    element.remove()
+    for (let i = 0; i < 4; i++) await frame()
+  })
+  expect(await read()).toEqual(['count', 'read', 'count'])
+})
+
+test('login recovers from refusals, switches ways and exports the chosen ones', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-write', 'clipboard-read'])
+  await page.setViewportSize({ width: 360, height: 900 })
+  await page.goto('./blocks/login/?framework=react')
+  const preview = page.locator('[data-login-preview]')
+  const login = preview.locator('.login-card')
+  const email = login.getByRole('textbox', { name: 'Work email' })
+  const password = login.locator('c2-password-field input')
+  const status = login.locator('[data-login-status]')
+  const button = (name: string) => login.getByRole('button', { name, exact: true })
+  await expect(preview.locator('astro-island[ssr]')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+
+  await email.fill('sam@example.com')
+  await password.fill('wrong')
+  await button('Log in').press('Enter')
+  await expect(status).toHaveText('Logging you in…')
+  await expect(status).toHaveText(/don’t match/)
+  await expect(button('Log in')).toBeFocused()
+  await expect(password).toHaveValue('wrong')
+
+  await preview.getByRole('switch', { name: /Fail/ }).press('Space')
+  await button('Use a passkey').click()
+  await expect(status).toHaveText('Waiting for your passkey…')
+  await expect(status).toHaveText(/couldn’t reach the service/)
+
+  // Leaving a view cancels its request: the late answer changes nothing.
+  await password.fill('right password')
+  await button('Log in').click()
+  await button('Email me a code').click()
+  await expect(login.getByRole('heading', { name: 'Log in with a code' })).toBeVisible()
+  await page.waitForTimeout(1000)
+  await expect(login.getByRole('heading', { name: 'Log in with a code' })).toBeVisible()
+
+  await button('Email me a code').click()
+  await expect(login.getByRole('heading', { name: 'Enter your code' })).toBeVisible()
+  await expect(login.locator('c2-otp-input input').first()).toBeFocused()
+  const [form, code] = await Promise.all(['form', 'c2-otp-input'].map((selector) => login.locator(selector).boundingBox()))
+  expect(code!.x + code!.width).toBeLessThanOrEqual(form!.x + form!.width)
+  await page.keyboard.type('000000')
+  await button('Log in').click()
+  await expect(login.getByText('That code is wrong or has expired. Check it, or send a new one.', { exact: true })).toBeVisible()
+  // The refused code left the field, so the next one can be typed at once.
+  await expect(login.locator('c2-otp-input input').first()).toBeFocused()
+  await page.keyboard.type('123')
+  await expect(login.locator('c2-otp-input')).toHaveJSProperty('value', '123')
+  await preview.getByRole('button', { name: 'Reset' }).click()
+  await expect(login.getByRole('heading', { name: 'Log in to Wayline' })).toBeVisible()
+  await email.fill('sam@example.com')
+  await password.fill('half typed')
+  await preview.getByRole('button', { name: 'Reset' }).click()
+  await expect(password).toHaveValue('')
+  await expect(email).toHaveValue('')
+
+  await page.getByRole('button', { name: 'Customize' }).click()
+  await page.getByRole('switch', { name: 'Passkey' }).press('Space')
+  await expect(button('Use a passkey')).toHaveCount(0)
+  await expect
+    .poll(() => page.locator('[data-source]').evaluateAll((viewers) => viewers.map((viewer) => (viewer as HTMLElement & { code: string }).code).join()))
+    .toContain('{ code: true, passkey: false }')
+  await page.getByRole('button', { name: 'AI Prompt' }).click()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('Start with a password and a 6-digit code sent by email.')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).not.toContain('sam@example.com')
+})
+
+for (const colorScheme of ['light', 'dark'] as const)
+  test('account security keeps a row until its change succeeds, ' + colorScheme, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await page.setViewportSize({ width: 360, height: 900 })
+    await page.goto('./blocks/account-security/')
+    const preview = page.locator('[data-account-preview]')
+    const status = preview.locator('[data-account-status]')
+    const button = (name: string) => preview.getByRole('button', { name, exact: true })
+    await expect(preview.locator('astro-island[ssr]')).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+    await preview.getByRole('switch', { name: /Fail/ }).press('Space')
+    await button('Log out Safari on iPhone').press('Enter')
+    await expect(button('Log out Firefox on Windows')).toBeDisabled()
+    await expect(status).toHaveText(/That didn’t work/)
+    await expect(button('Log out Safari on iPhone')).toBeFocused()
+    await button('Log out Safari on iPhone').press('Enter')
+    await expect(status).toHaveText('Logged out Safari on iPhone.')
+    await expect(preview.getByRole('heading', { name: 'Where you’re logged in' })).toBeFocused()
+    await button('Log out other devices').click()
+    await expect(button('Log out other devices')).toHaveCount(0)
+    await button('Delete MacBook Pro').click()
+    await page.getByRole('button', { name: 'Delete', exact: true }).last().click()
+    await expect(preview.getByText('No passkeys yet.')).toBeVisible()
+    await preview.getByRole('button', { name: 'Reset' }).click()
+    await expect(preview.locator('li')).toHaveCount(4)
+    // The question leaves with the block.
+    await button('Delete MacBook Pro').click()
+    await expect(page.getByRole('alertdialog')).toBeVisible()
+    await page.locator('app-account-security').evaluate((app) => app.remove())
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  })
+
+test('login and account security offer only what the host connects', async ({ page }) => {
+  await page.goto('./blocks/login/')
+  await expect(page.locator('[data-login-preview] astro-island[ssr]')).toHaveCount(0)
+  await page.evaluate(() => {
+    const add = (id: string, functions: object) => document.body.append(Object.assign(document.createElement('app-login'), { id }, functions))
+    add('code', { onSendCode: async () => {}, onVerifyCode: async () => {} })
+    add('passkey', { onPasskey: async () => {} })
+    add('password', {
+      onLogin: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 400))
+        throw { code: 'INVALID_LOGIN', message: 'Developer text', status: 401 }
+      },
+    })
+    const slow = async () => new Promise((_, reject) => setTimeout(() => reject({ code: 'Wait a minute before asking again.' }), 600))
+    let sent = false
+    add('resend', { onVerifyCode: async () => {}, onSendCode: async () => (sent ? slow() : void (sent = true)) })
+  })
+  await expect(page.locator('#code').getByRole('heading')).toHaveText('Log in with a code')
+  await expect(page.locator('#code').getByRole('button')).toHaveCount(1)
+  await expect(page.locator('#code').getByRole('button', { name: 'Email me a code' })).toBeVisible()
+  await expect(page.locator('#passkey').getByRole('heading')).toHaveText('Log in to Wayline')
+  await expect(page.locator('#passkey').getByRole('textbox')).toHaveCount(0)
+  await expect(page.locator('#passkey').getByRole('button')).toHaveCount(1)
+  await expect(page.locator('#passkey').getByRole('button', { name: 'Use a passkey' })).toBeVisible()
+  await expect(page.locator('#password').getByRole('button', { name: 'Log in', exact: true })).toBeVisible()
+  await expect(page.locator('#password .login-actions')).toBeHidden()
+
+  // The error object of a client is no text to show, and Enter keeps the focus in its field.
+  const refused = page.locator('#password')
+  const secret = refused.locator('c2-password-field input')
+  await refused.getByRole('textbox', { name: 'Work email' }).fill('sam@example.com')
+  await secret.fill('demo password')
+  await secret.press('Enter')
+  await expect(refused.locator('[data-login-status]')).toHaveText(/^We couldn’t reach the service/)
+  await expect(secret).toBeFocused()
+
+  // A refused resend says why, and leaves the focus with someone who is typing the code.
+  const resend = page.locator('#resend')
+  await resend.getByRole('textbox', { name: 'Work email' }).fill('sam@example.com')
+  await resend.getByRole('button', { name: 'Email me a code' }).click()
+  await expect(resend.getByRole('heading')).toHaveText('Enter your code')
+  await resend.getByRole('button', { name: 'Send a new code' }).click()
+  await resend.locator('c2-otp-input input').first().focus()
+  await page.keyboard.type('12')
+  await expect(resend.locator('[data-login-status]')).toHaveText('Wait a minute before asking again.')
+  await page.keyboard.type('3')
+  await expect(resend.locator('c2-otp-input')).toHaveJSProperty('value', '123')
+  // The code in the inbox is still good after a look at the other view.
+  await resend.getByRole('button', { name: 'Use another email' }).click()
+  await resend.getByRole('button', { name: 'I have a code' }).click()
+  await expect(resend.getByRole('heading')).toHaveText('Enter your code')
+
+  await page.goto('./blocks/account-security/')
+  await expect(page.locator('[data-account-preview] astro-island[ssr]')).toHaveCount(0)
+  await page.evaluate(() => {
+    document.body.append(
+      Object.assign(document.createElement('app-account-security'), {
+        id: 'partial',
+        // A cancelled request is a failure here: only a passkey prompt may be closed without a word.
+        onLogOutOthers: async () => {
+          throw new DOMException('Timed out', 'AbortError')
+        },
+      }),
+    )
+  })
+  await page.evaluate(() => {
+    const initial = { passkeys: [], devices: [{ id: 'd', name: 'Safari', detail: 'Paris', kind: 'phone' }] }
+    document.body.append(Object.assign(document.createElement('app-account-security'), { id: 'lists', initial }))
+  })
+  // Nothing is said or offered before the lists have loaded.
+  await page.evaluate(() => {
+    const options = { id: 'loading', initial: null, onAddPasskey: async () => {}, onLogOut: async () => {} }
+    document.body.append(Object.assign(document.createElement('app-account-security'), options))
+  })
+  const loading = page.locator('#loading')
+  await expect(loading).toHaveText('Loading your passkeys and devices…')
+  await expect(loading.getByRole('button')).toHaveCount(0)
+  await loading.evaluate((app) => Object.assign(app, { initial: { passkeys: [], devices: [{ id: 'd', name: 'Safari', detail: 'Paris', kind: 'phone' }] } }))
+  await expect(loading.getByRole('button')).toHaveCount(2)
+  await expect(loading.locator('[data-account-status]')).toHaveText('')
+  // The lists of this one load while an action runs.
+  await page.evaluate(() => {
+    const app = Object.assign(document.createElement('app-account-security'), { id: 'late' })
+    document.body.append(
+      Object.assign(app, {
+        onAddPasskey: async () => {
+          Object.assign(app, { initial: { passkeys: [{ id: 'k', name: 'Old key', detail: '' }], devices: [] } })
+          await new Promise((resolve) => setTimeout(resolve, 200))
+          return { id: 'n', name: 'New key', detail: '' }
+        },
+      }),
+    )
+  })
+  await page.locator('#late').getByRole('button', { name: 'Add a passkey' }).click()
+  await expect(page.locator('#late strong')).toHaveText(['Old key', 'New key'])
+  // Real lists without functions are read only: nothing pretends to log a device out.
+  await expect(page.locator('#lists').getByRole('listitem')).toHaveCount(1)
+  await expect(page.locator('#lists').getByRole('button')).toHaveCount(0)
+  await expect(page.locator('#partial').getByRole('heading')).toHaveText(['Where you’re logged in'])
+  await expect(page.locator('#partial').getByRole('listitem')).toHaveCount(0)
+  await expect(page.locator('#partial').getByRole('button')).toHaveCount(1)
+  await expect(page.locator('#partial').getByRole('button', { name: 'Log out other devices' })).toBeVisible()
+  await page.locator('#partial').getByRole('button').click()
+  await expect(page.locator('#partial [data-account-status]')).toContainText('That didn’t work.')
+})
+
+test('login switches work before the preview has loaded', async ({ page }) => {
+  let load = () => {}
+  const ready = new Promise<void>((resolve) => (load = resolve))
+  await page.goto('blocks/login/')
+  const url = await page
+    .locator('astro-island:has(app-login)')
+    .first()
+    .evaluate((island) => new URL(island.getAttribute('component-url')!, document.baseURI).href)
+  await page.route(url, async (route) => {
+    await ready
+    await route.continue()
+  })
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.reload({ waitUntil: 'commit' })
+  await page.getByRole('button', { name: 'Customize' }).click()
+  await page.getByRole('switch', { name: 'Emailed code' }).press('Space')
+  await expect(page.locator('app-login')).toHaveJSProperty('reset', undefined)
+  load()
+  await expect(page.locator('app-login').getByRole('button', { name: 'Use a passkey' })).toBeVisible()
+  await expect(page.locator('app-login').getByRole('button', { name: 'Email me a code' })).toHaveCount(0)
+  expect(errors).toEqual([])
 })

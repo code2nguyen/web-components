@@ -38,6 +38,17 @@ announce('Upload failed', { politeness: 'assertive' })
 
 `new LiveAnnouncer({ root })` puts a region of its own inside another root, such as an open `<dialog>`.
 
+**Usage events.** Reports which components people use to your own analytics, with none of their content. See the [Usage events guide](https://code2nguyen.github.io/web-components/guides/usage-events).
+
+```ts
+import { trackComponents } from '@c2n/core/track-components.js'
+
+const stop = trackComponents({
+  events: ['valid-submit', 'sort-change', 'click'],
+  track: ({ event, component, name }) => analytics.track(event, { component, name }),
+})
+```
+
 **Typed events.** `EventMapOf<T>` from `@c2n/core/event-helper.js` gives the event map of a component class, for a handler typed outside the element: `EventMapOf<Table>['selection-change']`.
 
 | Module                               | What it is for                                                                                     |
@@ -46,6 +57,8 @@ announce('Upload failed', { politeness: 'assertive' })
 | `live-region.js`                     | `announce`, `clearAnnouncements`, `LiveAnnouncer`                                                  |
 | `session-timeout.js`                 | `SessionTimeout`: an idle-session model shared by an app's tabs, for a timeout warning             |
 | `controllers/session-timeout.js`     | The same model as a Lit reactive controller                                                        |
+| `track-components.js`                | `trackComponents`: reports component events to your own analytics, without their content           |
+| `csv.js`                             | `parseCsv`, `readCsv`, `detectDelimiter`, `detectHeaderDelimiter`: delimited text as rows of cells |
 | `event-helper.js`                    | `EventMapOf`, `TypedAddEventListener`, `TypedRemoveEventListener`                                  |
 | `dom-helper.js`                      | `redispatchEvent` and DOM utilities, for components built on top of the c2 ones                    |
 | `element-helper.js`, `lit-helper.js` | The `customElement` and `property` decorators the components use, and Lit utilities                |

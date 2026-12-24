@@ -134,6 +134,7 @@ export class KeyValueEditor extends LitElement {
   static override styles: CSSResultGroup = unsafeCSS(styles)
 
   private readonly internals = this.attachInternals()
+  private customValidityMessage = ''
   /** Label and description handed down by an enclosing `c2-form-field`, which then draws the hint line. */
   protected readonly formField = new FieldContextConsumer(this, { kind: 'text' })
   private readonly msg = new LocalizeController(this, keyValueEditorMessages)
@@ -249,11 +250,17 @@ export class KeyValueEditor extends LitElement {
     return this.internals.willValidate
   }
 
-  checkValidity() {
+  /** Blocks form submission until cleared with `setCustomValidity('')`. */
+  setCustomValidity(message: string): void {
+    this.customValidityMessage = message
+    this.syncValidity()
+  }
+
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
@@ -360,7 +367,7 @@ export class KeyValueEditor extends LitElement {
 
   /** The message under a row whose key is refused, and the form's validation message while it is. */
   protected keyErrorMessage(error: string): string {
-    return error === 'duplicate' ? this.duplicateMessage || this.msg.t('duplicate') : this.patternMessage || this.msg.t('pattern')
+    return error === 'duplicate' ? this.duplicateMessage || this.msg.validity('duplicate') : this.patternMessage || this.msg.validity('pattern')
   }
 
   /** Whether a row counts as filled in: for the `empty` state, `required` and view mode. Here, whether it has a key. */
@@ -375,7 +382,7 @@ export class KeyValueEditor extends LitElement {
 
   /** The form's validation message while `required` and no row is filled in. */
   protected valueMissingMessage(): string {
-    return this.msg.t('valueMissing')
+    return this.msg.validity('valueMissing')
   }
 
   /** Text of the add button. */
@@ -539,6 +546,25 @@ export class KeyValueEditor extends LitElement {
     }
   }
 
+  private syncValidity(rows = this.realRows, keyed = rows.some((entry) => this.isFilled(entry)), errors = this.keyErrors(rows)): void {
+    const firstError = errors.entries().next().value
+    if (this.isDisabled || this.viewing) {
+      // Nothing on screen can fix a refused key in view mode, so the form is not held up by one.
+      this.internals.setValidity({})
+    } else if (this.customValidityMessage) {
+      this.internals.setValidity({ customError: true }, this.customValidityMessage)
+    } else if (firstError) {
+      const [index, error] = firstError
+      const anchor = this.renderRoot?.querySelectorAll('.row')[index]?.querySelector<HTMLInputElement>('input') ?? undefined
+      this.internals.setValidity({ customError: true }, this.keyErrorMessage(error), anchor)
+    } else if (this.required && !keyed) {
+      const anchor = this.renderRoot?.querySelector<HTMLElement>('input, .add') ?? undefined
+      this.internals.setValidity({ valueMissing: true }, this.valueMissingMessage(), anchor)
+    } else {
+      this.internals.setValidity({})
+    }
+  }
+
   protected override updated(changed: PropertyValues): void {
     super.updated(changed)
     const rows = this.realRows
@@ -546,20 +572,7 @@ export class KeyValueEditor extends LitElement {
     const errors = this.keyErrors(rows)
     this.internals.setFormValue(this.isDisabled ? null : this.formValue(rows))
 
-    const firstError = errors.entries().next().value
-    if (this.isDisabled || this.viewing) {
-      // Nothing on screen can fix a refused key in view mode, so the form is not held up by one.
-      this.internals.setValidity({})
-    } else if (firstError) {
-      const [index, error] = firstError
-      const anchor = this.renderRoot.querySelectorAll('.row')[index]?.querySelector<HTMLInputElement>('input') ?? undefined
-      this.internals.setValidity({ customError: true }, this.keyErrorMessage(error), anchor)
-    } else if (this.required && !keyed) {
-      const anchor = this.renderRoot.querySelector<HTMLElement>('input, .add') ?? undefined
-      this.internals.setValidity({ valueMissing: true }, this.valueMissingMessage(), anchor)
-    } else {
-      this.internals.setValidity({})
-    }
+    this.syncValidity(rows, keyed, errors)
 
     const states: Record<string, boolean> = {
       empty: !keyed,

@@ -1,3 +1,4 @@
+import { checkOverlayControls } from '../../../../tests/overlay-controls'
 import type { Page } from '@playwright/test'
 import { test, expect, watch, accessible } from '../../../../tests/component-fixture'
 
@@ -285,14 +286,14 @@ test('"false" attributes and a selected without toggle draw no state', async ({ 
   await expect(page.locator('#plain').locator('.main')).not.toHaveAttribute('aria-pressed')
 })
 
-test('show(), hide() and the open property drive the menu', async ({ page, renderScenario }) => {
+test('show(), close() and the open property drive the menu', async ({ page, renderScenario }) => {
   await renderScenario(send)
   const host = page.locator('c2-split-button')
   await watch(host, 'toggle')
   await host.evaluate((element) => (element as HTMLElement & { show(): void }).show())
   await expect(row(page, 'schedule')).toBeFocused()
   expect(await host.evaluate((element) => (element as HTMLElement & { open: boolean }).open)).toBe(true)
-  await host.evaluate((element) => (element as HTMLElement & { hide(): void }).hide())
+  await host.evaluate((element) => (element as HTMLElement & { close(): void }).close())
   await expect(row(page, 'schedule')).toBeHidden()
   await expect.poll(async () => (await events(page)).length).toBe(2)
 })
@@ -332,4 +333,9 @@ test('the spinner and the chevron hide through their parts, leaving no room behi
   // The main half loses the 18px spinner and its 8px gap; the caret keeps its minimum width.
   await expect.poll(async () => (await main.boundingBox())!.width).toBeCloseTo(width - 18 - 8, 1)
   expect((await host.locator('[part="caret"]').boundingBox())!.width).toBeCloseTo(36, 1)
+})
+
+test('overlay controls emit one toggle per transition', async ({ page, renderScenario }) => {
+  await renderScenario(merge)
+  await checkOverlayControls(page.locator('c2-split-button'))
 })

@@ -49,7 +49,7 @@ case "$rel" in
 esac
 
 case "$rel" in
-  apps/examples/* | lab/apps/* | apps/ui/src/*)
+  apps/examples/* | apps/reference/* | lab/apps/* | apps/ui/src/*)
     if [ -f packages/tools/mcp/data/registry.json ]; then
       # The project root is lab/apps, the workspace package that declares @c2n/components: the repo root does not.
       printf '%s' "$payload" | C2N_PROJECT_ROOT=lab/apps node packages/tools/mcp/src/cli.ts validate --hook --errors-only

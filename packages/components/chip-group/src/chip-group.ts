@@ -48,7 +48,7 @@ const HIDDEN_SLOT = 'c2-chip-group-hidden'
  *
  * @slot - The items: `c2-chip`, `c2-badge`, or any element using `GroupItemSizeController` from `@c2n/core`. Other elements are measured by the group itself.
  *
- * @event overflow-change - The number of collapsed items changed. `detail` has `visibleCount` and `hiddenCount`.
+ * @event {CustomEvent<ChipGroupOverflowDetail>} overflow-change - The number of collapsed items changed. `detail` has `visibleCount` and `hiddenCount`.
  * @event expanded-change - The user expanded or collapsed an `expandable` group. Read `expanded` on the target.
  *
  * @csspart row - The flex row holding the visible items and the indicator.

@@ -550,7 +550,7 @@ export class TableView implements NodeView, Localizable {
 
   refresh() {
     const editable = this.view.editable
-    this.sheet.readonly = !editable
+    this.sheet.readOnly = !editable
     this.sheet.renameColumns = editable
     this.menu.disabled = !editable
     this.tools.hidden = !editable

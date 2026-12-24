@@ -1,0 +1,90 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import '@c2n/components/react'
+import './login.css'
+/* model */
+
+export default function Login(options: LoginOptions) {
+  const [state, setState] = useState(() => startLogin(options))
+  const pending = useRef<AbortController | null>(null)
+  // React can also keep the state and show the block again later, so nothing may stay pending.
+  useEffect(() => () => {
+    pending.current?.abort()
+    setState(state => state.pending ? { ...state, pending: '', message: '' } : state)
+  }, [])
+  const { view, email, error, message, done } = state
+  const { title, intro, submit } = views[view]
+  const busy = state.pending === 'submit'
+
+  function choose(event: { currentTarget: EventTarget | null }, does: Action) {
+    pending.current?.abort()
+    pending.current = chooseAction(event as Event, does, state, options, setState)
+  }
+
+  // Bind the non-bubbling custom event on both fresh mounts and Next.js hydration.
+  function bindForm(form: HTMLElementTagNameMap['c2-form'] | null) {
+    if (!form) return
+    const login = (event: Event) => {
+      pending.current?.abort()
+      pending.current = submitLogin(event, state, options, setState)
+    }
+    form.addEventListener('valid-submit', login)
+    return () => form.removeEventListener('valid-submit', login)
+  }
+
+  return (
+    <section className="login-card" data-view={view}>
+      <div className="login-wordmark">Wayline</div>
+      {done ? (
+        <c2-status-panel status="success" description={message}>
+          <span slot="title" tabIndex={-1}>{doneTitles[done]}</span>
+          {done === 'password' && offered(options).login && <c2-button slot="actions" onClick={event => choose(event, firstView(options))}>Log in</c2-button>}
+        </c2-status-panel>
+      ) : (
+        <>
+          <h2>{title}</h2>
+          <p className="login-intro">{intro}</p>
+          <p data-login-status="" role="status" className={error ? 'error' : ''}>{message}</p>
+          {hasForm(state, options) && <c2-form key={view} necessity="none" error-summary="none" ref={bindForm}>
+            <form method="post" aria-label={title}>
+              {view === 'verify' ? (
+                <c2-form-field label="6-digit code">
+                  <c2-otp-input name="code" length={6} required readOnly={busy}></c2-otp-input>
+                  <span slot="error">Enter the 6 digits from your email.</span>
+                </c2-form-field>
+              ) : view === 'new-password' ? (
+                <c2-form-field label="New password">
+                  <c2-password-field name="password" autocomplete="new-password" required minlength={12} requirements="length"
+                    requirements-message="Make your password at least 12 characters long." inert={busy}></c2-password-field>
+                  <span slot="error" data-match="valueMissing">Choose a new password.</span>
+                  <span slot="error">Make your password at least 12 characters long.</span>
+                </c2-form-field>
+              ) : (
+                <c2-form-field label="Work email">
+                  <c2-text-field name="email" type="email" autocomplete="username" required placeholder="alex@northwind.com" value={email} readOnly={busy}></c2-text-field>
+                  <span slot="error" data-match="valueMissing">Enter the email you signed up with.</span>
+                  <span slot="error">Use a complete email address, like alex@northwind.com.</span>
+                </c2-form-field>
+              )}
+              {view === 'password' && (
+                <c2-form-field label="Password">
+                  {offered(options).reset && <c2-link-button slot="label-action" onClick={event => choose(event, 'reset')}>Forgot your password?</c2-link-button>}
+                  <c2-password-field name="password" autocomplete="current-password" required inert={busy}></c2-password-field>
+                  <span slot="error">Enter your password.</span>
+                </c2-form-field>
+              )}
+              <c2-button type="submit">{submit}</c2-button>
+            </form>
+          </c2-form>}
+          <div className="login-actions">
+            {otherActions(state, options).map(({ does, label, running, disabled }) => (
+              <c2-button key={label} running={running} disabled={disabled} onClick={event => choose(event, does)}>{label}</c2-button>
+            ))}
+          </div>
+          <p className="login-signup">New to Wayline? <c2-link-button href={options.signupUrl ?? defaultSignupUrl}>Create an account</c2-link-button></p>
+        </>
+      )}
+    </section>
+  )
+}

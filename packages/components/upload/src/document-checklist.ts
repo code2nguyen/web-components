@@ -160,24 +160,24 @@ export class DocumentChecklist extends Upload {
   @property() today = ''
 
   /** Show evidence at full contrast without file picking, drops or built-in file actions. App actions remain available. Like a native read-only field, `required` is not checked: the value is still submitted. */
-  @property({ type: Boolean, reflect: true }) readonly = false
+  @property({ type: Boolean, reflect: true }) readOnly = false
 
   /** Draws a row's own actions beside its upload button. */
   @property({ attribute: false }) renderActions: DocumentChecklistActionsRenderer | undefined
 
   protected override get canAddMore(): boolean {
-    return !this.readonly
+    return !this.readOnly
   }
 
   protected override get valueMissing(): boolean {
     // Like a native read-only control, a read-only checklist is barred from constraint validation: nobody can fix it.
     return (
-      !this.readonly && this.required && this.requirementList.some((requirement) => !requirement.optional && !PROVIDED.includes(this.statusOf(requirement.id)))
+      !this.readOnly && this.required && this.requirementList.some((requirement) => !requirement.optional && !PROVIDED.includes(this.statusOf(requirement.id)))
     )
   }
 
   protected override get valueMissingText(): string {
-    return this.strings.t('valueMissing')
+    return this.strings.validity('valueMissing')
   }
 
   private get requirementList(): DocumentRequirement[] {
@@ -384,7 +384,7 @@ export class DocumentChecklist extends Upload {
           <span part="status" class="status">${this.strings.t(status)}</span>
           ${actions ?? nothing}
           ${
-            this.readonly || LOCKED.includes(status)
+            this.readOnly || LOCKED.includes(status)
               ? nothing
               : html`<c2-button
                   class="row-button"
@@ -408,11 +408,11 @@ export class DocumentChecklist extends Upload {
                       .size=${this.formatBytes(item.file.size)}
                       .status=${item.status}
                       .progress=${item.progress}
-                      ?removable=${!this.readonly}
+                      ?removable=${!this.readOnly}
                       ?disabled=${this.effectiveDisabled}
                       @attachment-remove=${() => this.removeFile(item.id)}
                       @attachment-retry=${() => void this.retry(item.id)}
-                      >${this.readonly ? html`<span slot="actions" hidden></span>` : nothing}</c2-attachment
+                      >${this.readOnly ? html`<span slot="actions" hidden></span>` : nothing}</c2-attachment
                     >
                   `,
                 )}

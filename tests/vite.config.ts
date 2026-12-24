@@ -41,7 +41,12 @@ export default defineConfig({
     dedupe: ['lit', 'lit-html', 'lit-element'],
   },
   optimizeDeps: {
-    entries: ['packages/components/*/test/*.html', 'packages/icons/*/test/*.html', 'tests/style-contracts/*.html'],
+    // `@c2n/data` has no test page: its sources are listed, or the first test that reads an .xlsx file makes Vite find
+    // `read-excel-file` and reload every open page, which fails whatever test is running.
+    entries: ['packages/components/*/test/*.html', 'packages/icons/*/test/*.html', 'tests/style-contracts/*.html', 'packages/data/src/*.ts'],
+    // Same reason: the built umbrella, which `packages/umbrella/test` loads, imports it and no component source does. Its page
+    // cannot be an entry, because the whole scan fails when the umbrella is not built.
+    include: ['lit/html.js'],
   },
   server: { host: '127.0.0.1', port: 4175, strictPort: true },
 })

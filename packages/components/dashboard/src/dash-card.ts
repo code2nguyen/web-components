@@ -277,7 +277,7 @@ export class DashCard extends LitElement {
   }
 
   /** Called by the grid when its shape or its layout record changed. */
-  hostChanged() {
+  hostChanged(): void {
     this.requestUpdate()
   }
 

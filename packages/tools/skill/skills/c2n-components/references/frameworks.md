@@ -2,6 +2,8 @@
 
 All components are standard custom elements (Lit 3). Register with a side-effect import; then they are plain HTML.
 
+Use `get_api_contract` with `framework` (`html`, `react`, `vue`, `angular`, `svelte`, `lit` or `astro`). Use React for Next.js and Svelte for SvelteKit. Follow `integration.setup` and `integration.registration`. Put `binding.code` in its indicated context, replace placeholders and run any `binding.cleanup` on detach. Ask for `kind: "property"` for objects and functions.
+
 ## Slots and bare text
 
 Style elements assigned to slots with consumer-owned classes and style component-owned placement or fallback regions through documented CSS parts or custom properties. Bare text nodes cannot receive a class or be targeted directly: use inherited host styling or a documented host property, or wrap the text in an element you own. A parent part never reaches inside an assigned custom element's shadow root.
@@ -143,17 +145,18 @@ binding on a tag that has not upgraded yet silently falls back to an attribute.
 - **SvelteKit**: register the elements from `init` in `src/hooks.client.ts` (awaited before hydration, never run
   on the server) rather than from a layout script. Set function properties (`renderItem`, `rowPart`,
   `renderCell`) from an attachment (`{@attach (el) => (el.renderItem = render)}`): the server would stringify
-  them into attributes. For an array property whose converter does not parse a string property, pass
-  `browser ? value : JSON.stringify(value)`. See the `close-workbench-sveltekit` example app.
-- **camelCase properties**: spell the attribute the component declares (`row-key`, not `rowKey`).
-- **Numbers**: write them in braces. For an attribute that is also a property (`precision`, `position`, `min`),
-  Svelte assigns the property, so `precision="0"` hands a `Number` property the string `"0"`; `precision={0}` is right.
+  them into attributes. Exceptions: `c2-dashboard` `columns`/`rows` (write
+  `320px 1fr`), `c2-highlight`/`c2-text-annotator` `query` (set an array from an attachment) and `c2-json-editor` `value`
+  (`browser ? value : JSON.stringify(value)`). See the `close-workbench-sveltekit` example app.
+- **camelCase properties**: spell the attribute the component declares (`row-key`, not `rowKey`). Except
+  `readOnly={locked}`: `readonly="false"` keeps the read-only look.
+- **Numbers**: `precision="0"` and `precision={0}` both store `0`.
 - **Two-way binding**: `bind:value` applies to form elements and Svelte components, not to a custom element, so
   bind by hand. Every c2n form control re-emits the inner control's native `input` and `change`, which is what
   makes `value={draft} oninput={(event) => (draft = event.currentTarget.value)}` enough.
-- **Types**: there is no JSX-style declaration file to maintain. Svelte accepts unknown elements; point the
-  editor at `@c2n/framework-types`' `dist/html-custom-data.json` for attribute completion, and take event detail
-  types from each package's event map.
+- **Types**: `import '@c2n/components/svelte'` once (in `src/app.d.ts` or beside the registrations). `svelte-check`
+  then rejects a misspelt property, an invalid value, or a JSON string on a property that does not parse one, and types `event.detail` and `event.currentTarget` in inline
+  handlers. Without it Svelte accepts anything on a `c2-*` tag.
 
 ### Button activation in Svelte
 

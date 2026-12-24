@@ -60,6 +60,25 @@
     edge__failed--color: #dc2626,
     edge__highlighted--width: 2.5px,
     edge--animation-duration: 600ms,
+    traffic--color: rgb(2, 101, 220),
+    traffic--width: 2.5px,
+    traffic--length: 28px,
+    traffic--animation-duration: 1.5s,
+    beam--width: 2.5px,
+    beam--length: 45,
+    beam-glow--opacity: 0.25,
+    beam--animation-timing-function: ease-in-out,
+    message__event--color: rgb(2, 101, 220),
+    message__request--color: #7c3aed,
+    message__response--color: #16a34a,
+    message__error--color: #dc2626,
+    message-label--background-color: #ffffff,
+    message-label--color: #18181b,
+    message-label--font-size: 12px,
+    message-label--font-weight: 500,
+    message-label--padding: 1px 8px,
+    message-label--border-width: 1px,
+    message-label--border-radius: 999px,
     arrow--size: 8px,
     arrow--display: block,
     edge-marker--size: 12px,
@@ -131,6 +150,18 @@
     shape__diamond--min-height: 88px,
     shape__circle--size: 128px,
     shape__note--fold-size: 14px,
+    shape--cap-size: 16px,
+    shape__cloud--min-height: 84px,
+    group--background-color: rgba(24, 24, 27, 0.03),
+    group--border-color: #d4d4d8,
+    group--border-style: dashed,
+    group--border-width: 1px,
+    group--border-radius: 12px,
+    group--padding: 16px,
+    group-label--height: 36px,
+    group-label--color: #71717a,
+    group-label--font-size: 12px,
+    group-label--font-weight: 600,
     shape__focus--color: rgba(2, 101, 220, 0.6),
     shape__focus--width: 2px,
   )
@@ -239,6 +270,47 @@
   pointer-events: none;
 }
 
+// The frames of the groups. A press goes through to the canvas.
+.groups {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.group {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  border: css.cssVar(group--border-width) css.cssVar(group--border-style) var(--_group-color, #{css.cssVar(group--border-color)});
+  border-radius: css.cssVar(group--border-radius);
+  background-color: var(--_group-background, #{css.cssVar(group--background-color)});
+
+  &.is-coloured {
+    background-color: var(--_group-background, color-mix(in srgb, var(--_group-color) 8%, transparent));
+  }
+}
+
+.group-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: css.cssVar(group-label--height);
+  padding: 0 css.cssVar(group--padding);
+  color: var(--_group-color, #{css.cssVar(group-label--color)});
+  font-size: css.cssVar(group-label--font-size);
+  font-weight: css.cssVar(group-label--font-weight);
+  line-height: 1.35;
+}
+
+.group-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .edge {
   fill: none;
   stroke: css.cssVar(edge--color);
@@ -277,6 +349,173 @@
 
 .edge.edge--back:not(.edge--active) {
   stroke-dasharray: 5 4;
+}
+
+// The line an edge asks for wins over the one of its state, but for the moving dashes of a running one.
+.edge.line--solid:not(.edge--active) {
+  stroke-dasharray: none;
+}
+
+.edge.line--dashed:not(.edge--active) {
+  stroke-dasharray: 6 5;
+}
+
+.edge.line--dotted:not(.edge--active) {
+  stroke-dasharray: 2 4;
+}
+
+// The stream of an edge with a `rate`: dashes `--_gap` pixels apart. Two layers share their leading end, so a long faint
+// one reads as the tail of the short bright one.
+.traffic {
+  // Never as long as the gap, which would join the beams into one still line.
+  --_length: min(#{css.cssVar(traffic--length)}, var(--_gap) * 0.8px);
+  fill: none;
+  stroke: css.cssVar(traffic--color);
+  stroke-width: css.cssVar(traffic--width);
+  stroke-dasharray: var(--_length) calc(var(--_gap) * 1px - var(--_length));
+  // At rest (reduced motion, a duration of 0) the first beam lies at the start of the edge: moving, it starts a gap away,
+  // beyond the end of a short one.
+  stroke-dashoffset: 0;
+  animation: c2-flow-traffic calc(#{css.cssVar(traffic--animation-duration)} * var(--_gap) / 100) linear infinite;
+  transition: opacity 200ms;
+}
+.traffic--tail {
+  opacity: 0.35;
+}
+.traffic--head {
+  --_length: calc(min(#{css.cssVar(traffic--length)}, var(--_gap) * 0.8px) / 2.5);
+  stroke-dashoffset: calc(var(--_length) * -1.5);
+}
+
+@keyframes c2-flow-traffic {
+  from {
+    stroke-dashoffset: var(--_length);
+  }
+  to {
+    stroke-dashoffset: calc(var(--_length) - var(--_gap) * 1px);
+  }
+}
+
+.stage.is-out-of-view :is(.edge--active, .traffic) {
+  animation-play-state: paused;
+}
+
+.edges.has-highlight .traffic:not(.is-highlighted) {
+  opacity: 0.35;
+}
+
+.message--event {
+  --_message-color: #{css.cssVar(message__event--color)};
+}
+.message--request {
+  --_message-color: #{css.cssVar(message__request--color)};
+}
+.message--response {
+  --_message-color: #{css.cssVar(message__response--color)};
+}
+.message--error {
+  --_message-color: #{css.cssVar(message__error--color)};
+}
+
+// The light of a message, in the manner of `c2-beam`: dashes on the path of the edge, which is 100 units long
+// (`pathLength`). The layers share their leading end and differ in length, so the light fades towards its tail.
+// The colour goes through `color`: unlike `stroke`, it takes nothing but a colour, and a message's own may come from data.
+.beam {
+  color: var(--_message-color);
+}
+.beam path {
+  --_length: calc(#{css.cssVar(beam--length)} * 1px);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: css.cssVar(beam--width);
+  stroke-dasharray: var(--_length) 300px;
+  stroke-dashoffset: 300px;
+  animation: c2-flow-beam var(--_duration) css.cssVar(beam--animation-timing-function) both;
+}
+.beam .beam-glow {
+  stroke-width: calc(#{css.cssVar(beam--width)} * 3.5);
+  opacity: css.cssVar(beam-glow--opacity);
+}
+.beam .beam-tail {
+  opacity: 0.4;
+}
+.beam .beam-head {
+  --_length: calc(#{css.cssVar(beam--length)} * 0.45px);
+}
+.beam.is-back path {
+  animation-name: c2-flow-beam-back;
+}
+
+.beam .beam-hit {
+  stroke: transparent;
+  stroke-width: css.cssVar(edge-hit--width);
+  stroke-dasharray: none;
+  animation: none;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+// From its head at the start of the edge until its tail has left the end.
+@keyframes c2-flow-beam {
+  from {
+    stroke-dashoffset: var(--_length);
+  }
+  to {
+    stroke-dashoffset: calc(var(--_length) - 100px - #{css.cssVar(beam--length)} * 1px);
+  }
+}
+
+@keyframes c2-flow-beam-back {
+  from {
+    stroke-dashoffset: -100px;
+  }
+  to {
+    stroke-dashoffset: calc(#{css.cssVar(beam--length)} * 1px);
+  }
+}
+
+.messages {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+
+.message-label,
+.message-custom {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  width: max-content;
+  pointer-events: none;
+}
+
+// As high as the band `renderMessages()` keeps clear of the nodes, however tall the message is drawn.
+.message-press {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  height: min(100%, 24px);
+  transform: translateX(-50%);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.message-label {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: css.cssVar(message-label--padding);
+  background-color: css.cssVar(message-label--background-color);
+  color: css.cssVar(message-label--color);
+  border: css.cssVar(message-label--border-width) solid var(--_message-color);
+  border-radius: css.cssVar(message-label--border-radius);
+  font-size: css.cssVar(message-label--font-size);
+  font-weight: css.cssVar(message-label--font-weight);
+  line-height: 1.35;
 }
 
 .edge.is-highlighted {
@@ -452,7 +691,7 @@
   border-color: css.cssVar(node__selected--border-color);
 }
 
-// ---- shapes: a pill and a note are the node's own border; a diamond, a circle and a slanted box an SVG behind it ----
+// ---- shapes: a pill, a note, a database and a queue are the node's own border; the others an SVG behind it ----
 
 .node.shape--pill {
   border-radius: 999px;
@@ -483,6 +722,36 @@
     css.cssVar(background-color) calc(50% + 0.5px)
   );
   pointer-events: none;
+}
+
+// A cylinder: the box's own corners are its two rims, and an ellipse of the same border at one end closes it.
+.node:is(.shape--database, .shape--queue)::after {
+  content: '';
+  position: absolute;
+  box-sizing: border-box;
+  border: inherit;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.node.shape--database {
+  border-radius: 50% / calc(#{css.cssVar(shape--cap-size)} / 2);
+  padding-top: calc(#{css.cssVar(node--padding-top)} + #{css.cssVar(shape--cap-size)});
+
+  &::after {
+    inset: -1px -1px auto;
+    height: css.cssVar(shape--cap-size);
+  }
+}
+
+.node.shape--queue {
+  border-radius: calc(#{css.cssVar(shape--cap-size)} / 2) / 50%;
+  padding-right: calc(#{css.cssVar(node--padding-right)} + #{css.cssVar(shape--cap-size)});
+
+  &::after {
+    inset: -1px -1px -1px auto;
+    width: css.cssVar(shape--cap-size);
+  }
 }
 
 .node.is-drawn,
@@ -575,9 +844,16 @@
   padding: 18px;
 }
 
-// A diamond and a circle centre their text and let it wrap: their middle is where the room is. Three lines fit a
-// circle; a diamond takes two (below).
-.node:is(.shape--diamond, .shape--circle) {
+.node.shape--cloud {
+  display: flex;
+  align-items: center;
+  min-height: css.cssVar(shape__cloud--min-height);
+  padding: 18px 14% 10px;
+}
+
+// These centre their text and let it wrap: their middle is where the room is. Three lines fit a circle; a diamond and
+// a cloud take two (below).
+.node:is(.shape--diamond, .shape--circle, .shape--cloud) {
   .body {
     flex: 1;
     align-items: center;
@@ -599,7 +875,7 @@
   }
 }
 
-.node.shape--diamond .label {
+.node:is(.shape--diamond, .shape--cloud) .label {
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
@@ -713,6 +989,11 @@
   border-top: css.cssVar(rows--border-top);
   border-radius: 0 0 calc(#{css.cssVar(node--border-radius)} - 1px) calc(#{css.cssVar(node--border-radius)} - 1px);
   overflow: hidden;
+}
+
+// The last row follows the round bottom of a database.
+.node.shape--database .rows {
+  border-radius: 0 0 50% 50% / 0 0 calc(#{css.cssVar(shape--cap-size)} / 2) calc(#{css.cssVar(shape--cap-size)} / 2);
 }
 
 .row {
@@ -1150,8 +1431,14 @@
 
 @media (prefers-reduced-motion: reduce) {
   .spin,
+  .traffic,
   .edge.edge--active {
     animation: none;
+  }
+  // The whole edge is lit, for as long as the message would have travelled.
+  .beam path {
+    animation: none;
+    stroke-dasharray: none;
   }
   .card {
     transition: none;

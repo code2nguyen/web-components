@@ -14,9 +14,11 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { CodeViewer } from '@c2n/components/code-viewer'
 
-`c2-code-viewer` renders source code highlighted by [shiki](https://shiki.style/). Put the code in the default slot, as text inside a `<pre>` or markup inside a `<template>` (indentation is stripped), or set the `code` property; a literal `\n` in the attribute stands for a newline. `language` accepts any shiki language id or alias, `theme` any built-in theme or `css-variables`. Grammars and themes are loaded on demand into one shared highlighter with shiki's JavaScript engine, and the plain code renders immediately, server-side too, then upgrades in place. Add `dark-theme` for a light and dark pair switched by `color-scheme`: `auto` follows the page's own `color-scheme` (a theme switch, `@c2n/theme`'s dark mode), and the OS preference where nothing on the page sets one, `line-numbers`, `highlight-lines="2-4,7"`, `copyable` (fires `code-copy`), `wrap`, `inline`, and a `title` slot for a file name header. `variant="terminal"` adds window controls, a language label and an always-visible copy action.
+`c2-code-viewer` renders source code highlighted by [shiki](https://shiki.style/). Put the code in the default slot, as text inside a `<pre>` or markup inside a `<template>` (indentation is stripped), or set the `code` property; a literal `\n` in the attribute stands for a newline, unless `raw` is set. `language` accepts any shiki language id or alias, `theme` any built-in theme or `css-variables`. Grammars and themes are loaded on demand into one shared highlighter with shiki's JavaScript engine, and the plain code renders immediately, server-side too, then upgrades in place. Add `dark-theme` for a light and dark pair switched by `color-scheme`: `auto` follows the page's own `color-scheme` (a theme switch, `@c2n/theme`'s dark mode), and the OS preference where nothing on the page sets one, `line-numbers`, `highlight-lines="2-4,7"`, `copyable` (fires `code-copy`), `wrap`, `inline`, and a `title` slot for a file name header. `variant="terminal"` adds window controls, a language label and an always-visible copy action.
 
 ## Import
+
+Install Shiki alongside the component with `npm install @c2n/components shiki`. The viewer imports Shiki at registration and loads grammars and themes on demand.
 
 ```typescript tag=CodeBlock
 import '@c2n/components/code-viewer'
@@ -75,4 +77,18 @@ import '@c2n/components/code-viewer'
 <div data-label="Inline">
   <p class="prose">Call <c2-code-viewer inline language="ts" code="tabs.select('tab2')"></c2-code-viewer> to switch tabs programmatically, or set the <c2-code-viewer inline language="html" code='selected-tab="tab2"'></c2-code-viewer> attribute.</p>
 </div>
+```
+
+### Code from your application
+
+A typed `\n` in one-line `code` is read as a line break, which suits an attribute written by hand. Set `raw` when the code comes from a file or a user: `text.split('\n')` then stays on one line.
+
+### Scroll to a line
+
+When `--c2-code-viewer--max-height` caps the viewer, `scrollToLine(line)` scrolls its code, and never the page, until that line is in the middle. Pass the last line too to show a range. Lines are counted as in `highlight-lines`.
+
+```typescript tag=CodeBlock
+viewer.code = file.source
+viewer.highlightLines = '40-46'
+await viewer.scrollToLine(40, 46)
 ```

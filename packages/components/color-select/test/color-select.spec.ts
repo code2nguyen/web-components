@@ -18,3 +18,18 @@ test('invalid color edits preserve the last valid color', async ({ page, renderS
   await page.locator('c2-text-field.text-input input').press('Tab')
   await expect(page.locator('c2-color-select')).toHaveJSProperty('color', '#ff0000')
 })
+
+test('an adjustment only publishes the combined color, without leaking slider events', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-color-select color="#ff0000"></c2-color-select>')
+  const host = page.locator('c2-color-select')
+  await host.evaluate((node) => {
+    const field = node as HTMLElement
+    for (const name of ['input', 'change'])
+      field.addEventListener(name, (event) => {
+        field.dataset.seen = (field.dataset.seen ?? '') + name + JSON.stringify((event as CustomEvent).detail)
+      })
+  })
+  await page.locator('button.presentation').click()
+  await page.locator('c2-color-slider input').first().press('ArrowRight')
+  await expect(host).toHaveAttribute('data-seen', 'change{"h":1,"s":1,"v":1,"a":1}')
+})

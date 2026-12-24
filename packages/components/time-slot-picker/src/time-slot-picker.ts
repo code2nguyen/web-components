@@ -11,7 +11,7 @@ import '@c2n/date-strip'
 import type { DateStripDisabledDate } from '@c2n/date-strip'
 import { timeSlotPickerMessages } from './messages'
 import styles from './time-slot-picker.scss?inline'
-import { disabledByAncestor } from '@c2n/core/dom-helper.js'
+import { disabledByAncestor, redispatchEvent } from '@c2n/core/dom-helper.js'
 
 export { timeSlotPickerMessages } from './messages'
 
@@ -243,11 +243,11 @@ export class TimeSlotPicker extends LitElement {
     return this.internals.willValidate
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     this.showReported()
     return this.internals.reportValidity()
   }
@@ -259,7 +259,7 @@ export class TimeSlotPicker extends LitElement {
     if (this.isConnected) this.performUpdate()
   }
 
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
     // The error look reads the message too.
@@ -409,7 +409,7 @@ export class TimeSlotPicker extends LitElement {
     this.internals.setFormValue(this.effectiveDisabled || !this.name || !this.value || closed ? null : this.value, this.value)
     const missing = this.required && (!this.value || closed)
     const flags = this.customValidityMessage ? { customError: true } : missing ? { valueMissing: true } : {}
-    const message = this.customValidityMessage || (missing ? this.msg.t(closed ? 'closedValue' : 'valueMissing') : '')
+    const message = this.customValidityMessage || (missing ? this.msg.validity(closed ? 'closedValue' : 'valueMissing') : '')
     const anchor = this.renderRoot?.querySelector<HTMLElement>('.slot[tabindex="0"]') ?? undefined
     this.internals.setValidity(flags, message, anchor)
     // Stated explicitly: with a role on the host, Chrome otherwise reads `invalid` from the validity, so a required or
@@ -451,6 +451,11 @@ export class TimeSlotPicker extends LitElement {
   private handleStripChange(event: Event): void {
     event.stopPropagation()
     if (event.type === 'change') this.showDay((event.target as HTMLElement & { value: string }).value)
+  }
+
+  /** The days shown are part of this picker's API: the strip's event leaves as the picker's own. */
+  private handleRangeChange(event: Event): void {
+    redispatchEvent(this, event)
   }
 
   private handleKeydown(event: KeyboardEvent): void {
@@ -594,6 +599,7 @@ export class TimeSlotPicker extends LitElement {
             .max=${this.max}
             .label=${this.msg.t('day')}
             ?disabled=${this.effectiveDisabled}
+            @range-change=${this.handleRangeChange}
           ></c2-date-strip>
         </div>
         <div class="zone" part="zone">${this.msg.t('timesIn', zoneName)}</div>

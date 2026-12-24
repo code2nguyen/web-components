@@ -1,0 +1,39 @@
+---
+import BlockPage from '../../../components/BlockPage.astro'
+import AccountSecurityPreview from '../../../components/AccountSecurityPreview.astro'
+import { accountSecurity as block } from '../../../blocks/catalog'
+const base = import.meta.env.BASE_URL
+---
+
+<BlockPage {block} hint="ask which auth service you use and what each device should show">
+  <AccountSecurityPreview interactive />
+  <Fragment slot="connect">
+    <h3>3. Load the lists</h3>
+    <p>
+      Read the passkeys and sessions from your auth service, then mount the block with them as <code>initial</code>. Or pass <code>null</code> while they load, which shows a loading line, and the lists after that. In plain JavaScript, call the function that
+      <code>mountAccountSecurity</code> returned and mount again. Each entry has an <code>id</code>, a{' '}
+      <code>name</code> and a <code>detail</code> line that you write. A device also has a <code>kind</code>, <code>computer</code> or <code>phone</code>, and{' '}
+      <code>current</code> on the one in use. Without <code>initial</code>, the lists are empty, or sample data in the demo.
+    </p>
+    <h3>4. Connect the actions</h3>
+    <p>
+      Pass <code>onAddPasskey(signal)</code>, which resolves with the new entry, <code>onDeletePasskey(id, signal)</code>, <code>onLogOut(id, signal)</code> and <code
+        >onLogOutOthers(signal)</code
+      >. A list changes only after your function resolves. Reject with <code>{"{ form: 'Add a password before deleting your last passkey.' }"}</code> to explain a refusal,
+      or throw an Error for a failure worth another try. Once one function is connected, the block shows only the buttons that have theirs. With neither lists nor functions, it is a demo.
+    </p>
+    <p>
+      Check on the server that the passkey or session belongs to the person asking. Give sessions an <code>id</code> that is not their token. The <a
+        href={base + '/guides/authentication/'}>authentication guide</a
+      > has the code for Better Auth.
+    </p>
+    <p>
+      Pair it with <a href={base + '/blocks/login/'}>Log in</a>. Built with <a href={base + '/components/button/'}>Button</a>, <a href={base + '/components/badge/'}
+        >Badge</a
+      > and <a href={base + '/components/confirm-dialog/'}>Confirm dialog</a>.
+    </p>
+  </Fragment>
+</BlockPage>
+<script>
+  import '../../../blocks/account-security/page'
+</script>

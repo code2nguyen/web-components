@@ -4,7 +4,7 @@ import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import styles from './virtual-list.scss?inline'
 import { property, arrayPropertyConverter, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
-import { defaultCompare, getFieldValue, sortEntryConverter, type SortEntry } from '@c2n/core/data-helper.js'
+import { observeDataState, type DataStateChangeDetail, defaultCompare, getFieldValue, sortEntryConverter, type SortEntry } from '@c2n/core/data-helper.js'
 import { VirtualScrollController } from '@c2n/core/controllers/virtual-scroll.js'
 import { SlotPresenceController, deepActiveElement } from '@c2n/core/dom-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
@@ -39,6 +39,7 @@ function escapeRegExp(value: string): string {
 
 /** Events fired by {@link VirtualList}, keyed for `addEventListener`. */
 export interface VirtualListEventMap {
+  'data-state-change': CustomEvent<DataStateChangeDetail>
   'selection-change': CustomEvent<VirtualListSelectionChangeEventDetail>
   'item-click': CustomEvent<VirtualListItemEventDetail>
   'search-change': CustomEvent<VirtualListSearchChangeEventDetail>
@@ -120,7 +121,8 @@ export interface VirtualList {
  * @internalcomponent c2-text-field
  * @internalcomponent c2-spinner
  *
- * @event {CustomEvent<VirtualListSelectionChangeEventDetail>} selection-change - Fired after the user changes the selection. `detail.value` is the array of selected keys, `detail.items` the matching items. Does not bubble: several components fire `selection-change`, so a listener belongs on the element itself rather than on an ancestor.
+ * @event {CustomEvent<DataStateChangeDetail>} data-state-change - After a transition, read `detail.previous` and `detail.state`. Does not bubble or fire on first render.
+ * @event {CustomEvent<VirtualListSelectionChangeEventDetail>} selection-change - Fired when the user changes the item selection or a selection method updates it. `detail.value` is the array of selected keys, `detail.items` the matching items. Does not bubble: several components fire `selection-change`, so a listener belongs on the element itself rather than on an ancestor.
  * @event {CustomEvent<VirtualListItemEventDetail>} item-click - Fired when a row is clicked, before the selection is applied.
  * @event {CustomEvent<VirtualListSearchChangeEventDetail>} search-change - Fired after the query settles, with the number of items that match.
  * @event {CustomEvent<VirtualListLoadMoreEventDetail>} load-more - Fired while `has-more` when the end of the list comes within `load-more-distance` of the view, with the number of items loaded so far (and `retry` after the Retry button). Append the next page to `items`; until `items`, `has-more` or `load-more-error` changes, it is not fired again. Does not bubble.
@@ -182,6 +184,18 @@ export interface VirtualList {
  */
 @customElement('c2-virtual-list')
 export class VirtualList extends LitElement {
+  constructor() {
+    super()
+    observeDataState(this)
+  }
+
+  /** Primary data status. Read after updateComplete. Errors take precedence over loading and empty results. */
+  get dataState(): 'loading' | 'empty' | 'error' | 'ready' {
+    if (this.error) return 'error'
+    if (this.loading || this.#isBootstrapping || this.#recovering) return 'loading'
+    return this.itemCount ? 'ready' : 'empty'
+  }
+
   static override styles = unsafeCSS(styles)
 
   @query('.viewport') private viewport!: HTMLElement | null
@@ -239,7 +253,7 @@ export class VirtualList extends LitElement {
   /** Wraps the matched part of a row's text in `<mark part="highlight">`. */
   @property({ type: Boolean }) highlight = false
 
-  /** The sort: `SortEntry` in the property, `field:asc` in the `sort` attribute. */
+  /** The sort: `SortEntry` in the property, `field:asc` or its JSON in the `sort` attribute. */
   @property({ converter: sortEntryConverter, attribute: 'sort', reflect: true }) sort?: SortEntry
 
   /** `single` selects one row at a time, `multiple` supports ⌘/ctrl-click and shift-click ranges. */
@@ -319,12 +333,24 @@ export class VirtualList extends LitElement {
   #visibleItems: unknown[] = []
   #blocks = new Map<number, unknown[]>()
   #pendingBlocks = new Set<number>()
+  /** A retry is waiting for the blocks that failed: the state is `loading` until they are in. */
+  #recovering = false
+  /** The `error` a failed request set, told apart from one the application set. */
+  #requestError = ''
   #measuredItemHeight = 0
   /** `value` as a set, rebuilt only when the array identity changes, so a big selection costs one lookup per row. */
   #selectedKeysOf: string[] | undefined
   #selectedKeysSet = new Set<string>()
   #selectionAnchor = -1
-  #requestToken = 0
+  #requests?: AbortController
+  #paused = false
+
+  #abortRequests() {
+    this.#requests?.abort()
+    this.#requests = undefined
+    this.#pendingBlocks.clear()
+    this.#recovering = false
+  }
   #pendingFocus = false
   #pendingScrollTop = false
   #searchTimer?: ReturnType<typeof setTimeout>
@@ -369,7 +395,7 @@ export class VirtualList extends LitElement {
   }
 
   get #isBootstrapping(): boolean {
-    return Boolean(this.dataSource) && this.remoteTotal < 0 && !this.error
+    return Boolean(this.dataSource) && !this.#paused && this.remoteTotal < 0 && !this.error
   }
 
   /** The items currently selected. Only the loaded ones when a `dataSource` is used. */
@@ -383,30 +409,56 @@ export class VirtualList extends LitElement {
     return selected
   }
 
-  /** Selects every loaded item. Only meaningful with `selection="multiple"`. */
-  selectAll() {
+  /** Whether the given key is in the current selection. */
+  isSelected(value: string): boolean {
+    return this.#selectedKeys.has(value)
+  }
+
+  /** Selects every enabled loaded item. Only meaningful with `selection="multiple"`. */
+  selectAll(): void {
     if (this.selection !== 'multiple') return
     const keys: string[] = []
     for (let index = 0; index < this.itemCount; index++) {
       const item = this.#itemAt(index)
-      if (item !== undefined) keys.push(this.#keyAt(index, item))
+      if (item !== undefined && !this.#isDisabled(item)) keys.push(this.#keyAt(index, item))
     }
     this.#commitSelection(keys)
   }
 
   /** Deselects every selected item. */
-  clearSelection() {
+  clearSelection(): void {
     this.#commitSelection([])
   }
 
   /** Scrolls the item at `index` into view, aligning it to the closest edge. */
-  scrollToIndex(index: number) {
+  scrollToIndex(index: number): void {
     this.#virtualizer.scrollToIndex(index)
   }
 
   /** Moves the roving focus to `index`, scrolling it into view first. */
-  focusItem(index: number) {
+  focusItem(index: number): void {
     this.#moveFocus(index)
+  }
+
+  /** Asks again for what failed to load, keeping the loaded rows and the position. An `error` the application set itself reloads from the start. Does nothing while healthy or loading. */
+  retry(): void {
+    if (!this.dataSource || !this.error) return
+    // An error that no request raised (the application's own) is about rows that count as loaded: ask for them again.
+    if (!this.#blocks.size || this.error !== this.#requestError) return this.refresh()
+    // A request left from the outage could bring the error back.
+    this.#abortRequests()
+    this.error = ''
+    this.#paused = false
+    this.#ensureBlocks()
+    this.#recovering = this.#pendingBlocks.size > 0
+  }
+
+  /** Aborts outstanding requests and pauses automatic fetching until refresh or a new query. */
+  cancelLoad(): void {
+    if (!this.dataSource || !this.#pendingBlocks.size) return
+    this.#paused = true
+    this.#abortRequests()
+    this.requestUpdate()
   }
 
   /**
@@ -414,9 +466,11 @@ export class VirtualList extends LitElement {
    * otherwise it re-runs the search and the sort — which is what an `items` array mutated in place needs, since
    * Lit only sees a new array.
    */
-  refresh() {
+  refresh(): void {
     if (this.dataSource) {
+      this.error = ''
       this.#resetRemote()
+      this.requestUpdate()
       return
     }
     this.#rebuildVisibleItems()
@@ -428,7 +482,7 @@ export class VirtualList extends LitElement {
    * Retry button calls it; a `more-error` slot calls it from its own. A control in that slot goes with the error:
    * when it still has the focus once the page is asked for, the focus moves to the last item.
    */
-  async retryLoadMore() {
+  async retryLoadMore(): Promise<void> {
     const asked = this.querySelector(':scope > [slot="more-error"]:focus-within') ? deepActiveElement() : null
     this.#retrying = true
     this.loadMoreError = ''
@@ -448,6 +502,7 @@ export class VirtualList extends LitElement {
 
   override disconnectedCallback() {
     super.disconnectedCallback()
+    this.#abortRequests()
     this.#moreObserver?.disconnect()
     this.#moreObserver = undefined
     this.#observedMore = undefined
@@ -470,10 +525,13 @@ export class VirtualList extends LitElement {
     const queryChanged = changed.has('search') || changed.has('minSearchLength')
     const sortChanged = changed.has('sort') || changed.has('comparator')
 
+    if (changed.has('dataSource') && !this.dataSource) this.#resetRemote()
+    if (this.hasUpdated && !changed.has('error') && (changed.has('dataSource') || (this.dataSource && (queryChanged || sortChanged)))) this.error = ''
     if (this.dataSource) {
       // The server owns filtering and ordering, so a new query or sort makes every cached block wrong.
       if (queryChanged || sortChanged || changed.has('dataSource')) this.#resetRemote()
     } else if (
+      changed.has('dataSource') ||
       queryChanged ||
       sortChanged ||
       changed.has('items') ||
@@ -498,6 +556,7 @@ export class VirtualList extends LitElement {
   }
 
   protected override updated(changed: PropertyValues) {
+    if (!this.error) this.#requestError = ''
     super.updated(changed)
     if (this.#pendingScrollTop) {
       this.#pendingScrollTop = false
@@ -610,7 +669,7 @@ export class VirtualList extends LitElement {
           part="items"
           role="listbox"
           aria-multiselectable=${this.selection === 'multiple' ? 'true' : nothing}
-          aria-busy=${this.loading || this.#isBootstrapping ? 'true' : 'false'}
+          aria-busy=${this.dataState === 'loading' ? 'true' : 'false'}
           aria-label=${this.ariaLabel || this.msg.t('label')}
           @click=${this.#handleClick}
           @keydown=${this.#handleKeyDown}
@@ -650,7 +709,7 @@ export class VirtualList extends LitElement {
     if (count > 0) return nothing
     // An empty list with more to come is waiting for its first page: the row under it says so.
     if (this.hasMore && !this.dataSource && !this.searching) return nothing
-    if (this.loading || this.#isBootstrapping) {
+    if (this.dataState === 'loading') {
       return html`<div class="state" part="state">
         <slot name="loading"><c2-spinner></c2-spinner></slot>
       </div>`
@@ -801,8 +860,8 @@ export class VirtualList extends LitElement {
 
   #resetRemote() {
     this.#blocks.clear()
-    this.#pendingBlocks.clear()
-    this.#requestToken++
+    this.#abortRequests()
+    this.#paused = false
     this.remoteTotal = -1
     this.#pendingScrollTop = true
   }
@@ -810,7 +869,7 @@ export class VirtualList extends LitElement {
   /** Asks the source for whatever block the visible window needs and has not got. */
   #ensureBlocks() {
     const source = this.dataSource
-    if (!source || this.error) return
+    if (!this.isConnected || this.#paused || !source || this.error) return
     const range = this.#virtualizer.range
     const first = this.remoteTotal < 0 ? 0 : Math.floor(range.start / this.blockSize)
     const last = this.remoteTotal < 0 ? 0 : Math.floor(Math.max(range.start, range.end - 1) / this.blockSize)
@@ -818,23 +877,43 @@ export class VirtualList extends LitElement {
     for (let block = first; block <= last; block++) {
       if (this.#blocks.has(block) || this.#pendingBlocks.has(block)) continue
       this.#pendingBlocks.add(block)
-      const token = this.#requestToken
-      void source
-        .getItems({ start: block * this.blockSize, count: this.blockSize, search: this.searching ? this.search.trim() : '', sort: this.sort })
+      const { signal } = (this.#requests ??= new AbortController())
+      void Promise.resolve()
+        .then(() =>
+          signal.aborted
+            ? undefined
+            : source.getItems({
+                signal,
+                start: block * this.blockSize,
+                count: this.blockSize,
+                search: this.searching ? this.search.trim() : '',
+                sort: this.sort,
+              }),
+        )
         .then((result) => {
           // A query or sort changed while this was in flight: its rows belong to a list that no longer exists.
-          if (token !== this.#requestToken) return
+          if (signal.aborted || source !== this.dataSource) return
+          if (!result) {
+            // The source may have said what went wrong itself.
+            if (this.error) return
+            throw new Error(this.msg.t('loadFailed'))
+          }
           this.#blocks.set(block, result.items ?? [])
           if (result.total !== undefined) this.remoteTotal = result.total
           else if (this.remoteTotal < 0) this.remoteTotal = (result.items ?? []).length
           this.requestUpdate()
         })
         .catch((reason: unknown) => {
-          if (token !== this.#requestToken) return
-          this.error = reason instanceof Error ? reason.message : String(reason)
+          if (signal.aborted || source !== this.dataSource) return
+          this.error = this.#requestError = (reason instanceof Error ? reason.message : String(reason ?? '')) || this.msg.t('loadFailed')
         })
         .finally(() => {
+          if (signal.aborted) return
           this.#pendingBlocks.delete(block)
+          if (this.#recovering && !this.#pendingBlocks.size) {
+            this.#recovering = false
+            this.requestUpdate()
+          }
         })
     }
   }

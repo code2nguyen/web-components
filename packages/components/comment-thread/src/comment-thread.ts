@@ -168,7 +168,7 @@ export class CommentThread extends LitElement {
   @property({ type: Number, attribute: 'collapse-after' }) collapseAfter = 4
 
   /** No reply box, edit, delete or resolve. */
-  @property({ type: Boolean, reflect: true }) readonly = false
+  @property({ type: Boolean, reflect: true }) readOnly = false
 
   /** No Resolve button, for a page that resolves the thread through controls of its own. `resolved` still folds it. */
   @property({ type: Boolean, attribute: 'no-resolve' }) noResolve = false
@@ -209,7 +209,7 @@ export class CommentThread extends LitElement {
   }
 
   private get canWrite(): boolean {
-    return !this.readonly && !!this.currentUser?.name
+    return !this.readOnly && !!this.currentUser?.name
   }
 
   private isOwn(comment: ThreadComment): boolean {
@@ -383,7 +383,7 @@ export class CommentThread extends LitElement {
           <span class="actions">
             ${this.reactions && !reacted && this.canWrite ? this.renderReactions(comment, true) : nothing}
             ${
-              root && !this.readonly && !this.noResolve && this.currentUser?.name
+              root && !this.readOnly && !this.noResolve && this.currentUser?.name
                 ? html`<button class="action resolve" part="action resolve-action" type="button" @click=${() => this.toggleResolved()}>
                     <svg part="resolve-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.2 3L13 4.5" /></svg
                     >${this.msg.t(this.resolved ? 'reopen' : 'resolve')}

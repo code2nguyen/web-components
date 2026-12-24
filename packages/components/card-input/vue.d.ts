@@ -20,6 +20,7 @@ declare module 'vue' {
   interface GlobalComponents {
     'c2-card-input': DefineComponent<
       C2Props<CardInput> & {
+        readonly?: unknown
         onCardChange?: (event: EventOf<CardInput, 'card-change'>) => void
         onInput?: (event: EventOf<CardInput, 'input'>) => void
         onChange?: (event: EventOf<CardInput, 'change'>) => void

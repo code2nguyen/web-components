@@ -8,6 +8,13 @@
       "settledWhen": "c2-accordion c2-details:first-of-type .c2-details"
     },
     {
+      "id": "app-shell-page",
+      "tag": "c2-app-shell",
+      "fixture": "<c2-app-shell><span slot=\"navigation\">Payouts</span>Main</c2-app-shell>",
+      "settledWhen": "c2-app-shell .c2-app-shell.measured",
+      "modules": ["/packages/components/app-shell/src/app-shell.ts"]
+    },
+    {
       "id": "attachment-group-grid",
       "tag": "c2-attachment-group",
       "fixture": "<c2-attachment-group layout=\"grid\"><c2-attachment name=\"report.pdf\"></c2-attachment><c2-attachment name=\"notes.txt\"></c2-attachment></c2-attachment-group>",
@@ -277,7 +284,7 @@
       "id": "checkbox-unchecked-hover",
       "tag": "c2-checkbox",
       "fixture": "<c2-checkbox aria-label=\"Accept\"></c2-checkbox>",
-      "settledWhen": "c2-checkbox .c2-checkbox-state-layer",
+      "settledWhen": "c2-checkbox .c2-checkbox-input",
       "modules": ["/packages/components/checkbox/src/checkbox.ts"],
       "hoverTarget": "c2-checkbox .c2-checkbox-input"
     },
@@ -285,7 +292,7 @@
       "id": "checkbox-checked-hover",
       "tag": "c2-checkbox",
       "fixture": "<c2-checkbox aria-label=\"Accept\" checked></c2-checkbox>",
-      "settledWhen": "c2-checkbox .c2-checkbox-state-layer",
+      "settledWhen": "c2-checkbox .c2-checkbox-input",
       "modules": ["/packages/components/checkbox/src/checkbox.ts"],
       "hoverTarget": "c2-checkbox .c2-checkbox-input"
     },
@@ -761,6 +768,20 @@
       "modules": ["/packages/components/notepad/src/notepad.ts"]
     },
     {
+      "id": "notepad-nested-list",
+      "tag": "c2-notepad",
+      "fixture": "<c2-notepad label=\"Notes\" value=\"- one&#10;  - two\"></c2-notepad>",
+      "settledWhen": "c2-notepad [data-indent]",
+      "modules": ["/packages/components/notepad/src/notepad.ts"]
+    },
+    {
+      "id": "notepad-code-block",
+      "tag": "c2-notepad",
+      "fixture": "<c2-notepad label=\"Notes\" value=\"```&#10;code&#10;```\"></c2-notepad>",
+      "settledWhen": "c2-notepad pre",
+      "modules": ["/packages/components/notepad/src/notepad.ts"]
+    },
+    {
       "id": "notepad-paper-orange",
       "tag": "c2-notepad",
       "fixture": "<c2-notepad label=\"Orange\" paper-color=\"orange\" value=\"Ink\"></c2-notepad>",
@@ -801,6 +822,20 @@
       "fixture": "<c2-notepad label=\"Lavender\" paper-color=\"lavender\" value=\"Ink\"></c2-notepad>",
       "settledWhen": "c2-notepad .writing",
       "modules": ["/packages/components/notepad/src/notepad.ts"]
+    },
+    {
+      "id": "flow-traffic",
+      "tag": "c2-flow",
+      "fixture": "<c2-flow nodes='[{\"id\":\"a\",\"label\":\"A\"},{\"id\":\"b\",\"label\":\"B\"}]' edges='[{\"source\":\"a\",\"target\":\"b\",\"rate\":1}]'></c2-flow>",
+      "settledWhen": "c2-flow .traffic--head",
+      "modules": ["/packages/components/flow/src/flow.ts"]
+    },
+    {
+      "id": "notification-center-action",
+      "tag": "c2-notification-center",
+      "fixture": "<c2-notification-center group-by=\"none\" notifications='[{\"id\":\"1\",\"title\":\"Export failed\",\"time\":\"2026-10-27T09:40:00Z\",\"actionLabel\":\"Retry\"}]'></c2-notification-center>",
+      "settledWhen": "c2-notification-center .action",
+      "modules": ["/packages/components/notification-center/src/notification-center.ts"]
     }
   ],
   "cases": [
@@ -4300,8 +4335,9 @@
       "context": "checkbox-unchecked-hover",
       "state": "base",
       "value": "3px",
-      "target": "c2-checkbox .c2-checkbox-state-layer",
-      "assertion": "computed-style",
+      "target": "c2-checkbox .c2-checkbox",
+      "assertion": "pseudo-style",
+      "pseudo": "::before",
       "declaration": "border-top-left-radius",
       "browsers": ["chromium"],
       "reset": "remove-property"
@@ -4326,8 +4362,9 @@
       "context": "checkbox-unchecked-hover",
       "state": "base",
       "value": "3px",
-      "target": "c2-checkbox .c2-checkbox-state-layer",
-      "assertion": "computed-style",
+      "target": "c2-checkbox .c2-checkbox",
+      "assertion": "pseudo-style",
+      "pseudo": "::before",
       "declaration": "border-top-right-radius",
       "browsers": ["chromium"],
       "reset": "remove-property"
@@ -4352,8 +4389,9 @@
       "context": "checkbox-unchecked-hover",
       "state": "base",
       "value": "3px",
-      "target": "c2-checkbox .c2-checkbox-state-layer",
-      "assertion": "computed-style",
+      "target": "c2-checkbox .c2-checkbox",
+      "assertion": "pseudo-style",
+      "pseudo": "::before",
       "declaration": "border-bottom-left-radius",
       "browsers": ["chromium"],
       "reset": "remove-property"
@@ -4378,8 +4416,9 @@
       "context": "checkbox-unchecked-hover",
       "state": "base",
       "value": "3px",
-      "target": "c2-checkbox .c2-checkbox-state-layer",
-      "assertion": "computed-style",
+      "target": "c2-checkbox .c2-checkbox",
+      "assertion": "pseudo-style",
+      "pseudo": "::before",
       "declaration": "border-bottom-right-radius",
       "browsers": ["chromium"],
       "reset": "remove-property"
@@ -4670,8 +4709,9 @@
       "context": "checkbox-unchecked-hover",
       "state": "base",
       "value": "rgb(231, 17, 73)",
-      "target": "c2-checkbox .c2-checkbox-state-layer",
-      "assertion": "computed-style",
+      "target": "c2-checkbox .c2-checkbox",
+      "assertion": "pseudo-style",
+      "pseudo": "::before",
       "declaration": "background-color",
       "browsers": ["chromium"],
       "reset": "remove-property"
@@ -4683,8 +4723,9 @@
       "context": "checkbox-checked-hover",
       "state": "base",
       "value": "rgb(231, 17, 73)",
-      "target": "c2-checkbox .c2-checkbox-state-layer",
-      "assertion": "computed-style",
+      "target": "c2-checkbox .c2-checkbox",
+      "assertion": "pseudo-style",
+      "pseudo": "::before",
       "declaration": "background-color",
       "browsers": ["chromium"],
       "reset": "remove-property"
@@ -9418,6 +9459,73 @@
       "reset": "remove-property"
     },
     {
+      "id": "notepad-code-block-background",
+      "tag": "c2-notepad",
+      "name": "--c2-notepad__code-block--background",
+      "context": "notepad-code-block",
+      "state": "base",
+      "value": "rgb(231, 17, 73)",
+      "target": "c2-notepad pre",
+      "assertion": "computed-style",
+      "declaration": "background-color",
+      "valueSyntax": "color",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "notepad-code-block-border-radius",
+      "tag": "c2-notepad",
+      "name": "--c2-notepad__code-block--border-radius",
+      "context": "notepad-code-block",
+      "state": "base",
+      "value": "13px",
+      "target": "c2-notepad pre",
+      "assertion": "computed-style",
+      "declaration": "border-radius",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "notepad-code-block-font-family",
+      "tag": "c2-notepad",
+      "name": "--c2-notepad__code-block--font-family",
+      "context": "notepad-code-block",
+      "state": "base",
+      "value": "serif",
+      "target": "c2-notepad pre",
+      "assertion": "computed-style",
+      "declaration": "font-family",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "notepad-code-block-font-size",
+      "tag": "c2-notepad",
+      "name": "--c2-notepad__code-block--font-size",
+      "context": "notepad-code-block",
+      "state": "base",
+      "value": "17px",
+      "target": "c2-notepad pre",
+      "assertion": "computed-style",
+      "declaration": "font-size",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "notepad-item-indent",
+      "tag": "c2-notepad",
+      "name": "--c2-notepad__item--indent",
+      "context": "notepad-nested-list",
+      "state": "base",
+      "value": "37px",
+      "target": "c2-notepad [data-indent]",
+      "assertion": "computed-style",
+      "declaration": "margin-left",
+      "valueSyntax": "width",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
       "id": "notepad-memo-color",
       "tag": "c2-notepad",
       "name": "--c2-notepad__memo--color",
@@ -9626,6 +9734,99 @@
       "valueSyntax": "color",
       "browsers": ["chromium"],
       "reset": "remove-property"
+    },
+    {
+      "id": "flow-traffic-color-base",
+      "tag": "c2-flow",
+      "name": "--c2-flow__traffic--color",
+      "context": "flow-traffic",
+      "state": "base",
+      "value": "rgb(231, 17, 73)",
+      "target": "c2-flow .traffic--head",
+      "assertion": "computed-style",
+      "declaration": "stroke",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "flow-traffic-width-base",
+      "tag": "c2-flow",
+      "name": "--c2-flow__traffic--width",
+      "context": "flow-traffic",
+      "state": "base",
+      "value": "9px",
+      "target": "c2-flow .traffic--head",
+      "assertion": "computed-style",
+      "declaration": "stroke-width",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "notification-center-action-color",
+      "tag": "c2-notification-center",
+      "name": "--c2-notification-center__action--color",
+      "context": "notification-center-action",
+      "state": "base",
+      "value": "rgb(231, 17, 73)",
+      "target": "c2-notification-center .action",
+      "assertion": "computed-style",
+      "declaration": "color",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "notification-center-action-font-size",
+      "tag": "c2-notification-center",
+      "name": "--c2-notification-center__action--font-size",
+      "context": "notification-center-action",
+      "state": "base",
+      "value": "19px",
+      "target": "c2-notification-center .action",
+      "assertion": "computed-style",
+      "declaration": "font-size",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "notification-center-action-font-weight",
+      "tag": "c2-notification-center",
+      "name": "--c2-notification-center__action--font-weight",
+      "context": "notification-center-action",
+      "state": "base",
+      "value": "800",
+      "controlValue": "300",
+      "target": "c2-notification-center .action",
+      "assertion": "computed-style",
+      "declaration": "font-weight",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "notification-center-action-text-decoration",
+      "tag": "c2-notification-center",
+      "name": "--c2-notification-center__action--text-decoration",
+      "context": "notification-center-action",
+      "state": "base",
+      "value": "line-through",
+      "target": "c2-notification-center .action",
+      "assertion": "computed-style",
+      "declaration": "text-decoration",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "app-shell-min-height",
+      "tag": "c2-app-shell",
+      "name": "--c2-app-shell--min-height",
+      "context": "app-shell-page",
+      "state": "base",
+      "value": "731px",
+      "target": "c2-app-shell .c2-app-shell",
+      "assertion": "computed-style",
+      "declaration": "min-height",
+      "browsers": ["chromium"],
+      "reset": "remove-property",
+      "syntaxRationale": "A length: the least height of the shell."
     }
   ]
 }

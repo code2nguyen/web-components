@@ -6,7 +6,7 @@
 
   let { initial, currentUser, leftOnly = defaults.leftOnly, showTimes = defaults.timestamps, subscribe, onSend, onEdit, onEditData }: ChatOptions = $props()
   let chat = $state.raw(untrack(() => startChat(initial)))
-  let editor = $state<HTMLElementTagNameMap['c2-code-editor']>()
+  let editor = $state<HTMLElementTagNameMap['c2-json-editor']>()
   let input = $state<HTMLElementTagNameMap['c2-chat-input']>()
   const sender = createSender(change => chat = change(chat))
   $effect(() => {
@@ -139,8 +139,12 @@
           </div>
         {/if}
         {#if chat.jsonOpened}
-          <c2-code-editor bind:this={editor} aria-label="JSON message" language="json" wrap placeholder="Paste or write JSON…"
-            value={chat.drafts.json} error={!!chat.error} oninput={() => sender.input('json',editor!.value)}></c2-code-editor>
+          <c2-json-editor bind:this={editor} label="JSON message" hide-line-numbers placeholder="Paste or write JSON…"
+            text={chat.drafts.json}
+            schema={chat.composer.schema}
+            uiSchema={chat.composer.uiSchema}
+            mode={chat.composer.mode}
+            onmode-change={sender.mode} oninput={() => sender.input('json',editor!.text)}></c2-json-editor>
         {/if}
       </div>
     </div>
@@ -151,7 +155,6 @@
         <c2-button value="json">JSON</c2-button>
       </c2-button-group>
       <div class="json-actions" inert={chat.format !== 'json'}>
-        <c2-link-button disabled={!chat.drafts.json.trim()} {@attach activate(() => sender.formatJson())}>Format</c2-link-button>
         <c2-button aria-label={chat.editing ? 'Save' : 'Send message'} disabled={!chat.drafts.json.trim()} {@attach activate(() => send())}>{#if chat.editing}Save{:else}<svg viewBox="1 -2 25 25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4ZM22 2 11 13"></path></svg>{/if}</c2-button>
       </div>
     </div>

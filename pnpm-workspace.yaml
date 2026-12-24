@@ -3,10 +3,12 @@ packages:
   - packages/components/*
   - packages/icons/*
   - packages/core
+  - packages/data
   - packages/umbrella
   - packages/tools/*
   - apps/ui
   - apps/examples/*
+  - apps/reference/*
   - scripts/generator
   - lab/apps
   - benchmarks

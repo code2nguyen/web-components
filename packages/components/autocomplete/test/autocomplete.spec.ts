@@ -1,3 +1,4 @@
+import { checkDataRequests } from '../../../../tests/data-requests'
 import type { Page } from '@playwright/test'
 import { accessible, expect, slotPresenceMatrix } from '../../../../tests/component-fixture'
 import type { Autocomplete } from '../src/autocomplete'
@@ -384,4 +385,26 @@ test('selection-behavior="label" shows the label in the input and still reports 
   await host.evaluate((element: Autocomplete) => element.pick({ value: 'lyon', label: 'Lyon' }))
   await expect(input).toHaveValue('Lyon')
   await expect.poll(submitted).toBe('lyon')
+})
+
+test('data state distinguishes a rejected request from an empty result', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-autocomplete show-empty></c2-autocomplete>')
+  const host = page.locator('c2-autocomplete')
+  await host.evaluate(async (node) => {
+    const field = node as Autocomplete
+    field.dataSource = async () => Promise.reject(null)
+    await field.load('abc')
+  })
+  await expect(host).toHaveJSProperty('dataState', 'error')
+  await host.evaluate(async (node) => {
+    const field = node as Autocomplete
+    field.dataSource = async () => []
+    await field.load('abc')
+  })
+  await expect(host).toHaveJSProperty('dataState', 'empty')
+})
+
+test('data request controls abort, refresh, retry and ignore stale replies', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-autocomplete></c2-autocomplete>`)
+  await checkDataRequests(page.locator('c2-autocomplete'))
 })

@@ -415,3 +415,23 @@ test.describe('validator', () => {
     ])
   })
 })
+
+test('JSON object keys are distinct from inherited properties in validation, defaults and edits', async ({ page, renderScenario }) => {
+  const schema: JsonSchema = {
+    type: 'object',
+    required: ['constructor', '__proto__'],
+    properties: { constructor: { type: 'string' as const, format: 'toString' }, ['__proto__']: { type: 'string', default: 'initial' } },
+  }
+  expect(validateSchema(schema, {}).map((e) => e.path)).toEqual(['/constructor', '/__proto__'])
+  await renderScenario(`<c2-json-form schema='${JSON.stringify(schema)}' value='{}'></c2-json-form>`)
+  const field = (key: string) =>
+    host(page)
+      .locator('[data-json-path="/' + key + '"]')
+      .getByRole('textbox')
+  await expect(field('__proto__')).toHaveValue('initial')
+  await field('constructor').fill('London')
+  await field('__proto__').fill('Paris')
+  const saved = await host(page).evaluate((node) => JSON.stringify((node as HTMLElement & { value: unknown }).value))
+  expect(JSON.parse(saved)).toEqual({ constructor: 'London', ['__proto__']: 'Paris' })
+  await expect(host(page)).toHaveJSProperty('errors', [])
+})

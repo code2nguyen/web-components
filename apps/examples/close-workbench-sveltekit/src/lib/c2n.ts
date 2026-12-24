@@ -1,4 +1,5 @@
 // Every element the workbench renders, registered once by `hooks.client.ts`.
+import '@c2n/components/svelte' // types every c2-* tag for svelte-check
 import '@c2n/components/badge'
 import '@c2n/components/banner'
 import '@c2n/components/button'

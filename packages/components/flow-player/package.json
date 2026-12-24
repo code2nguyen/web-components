@@ -1,0 +1,61 @@
+{
+  "name": "@c2n/flow-player",
+  "version": "1.0.44",
+  "private": true,
+  "type": "module",
+  "main": "dist/flow-player.js",
+  "exports": {
+    ".": {
+      "types": "./types/src/flow-player.d.ts",
+      "default": "./dist/flow-player.js"
+    },
+    "./react": {
+      "types": "./react.d.ts",
+      "default": "./react.js"
+    },
+    "./vue": {
+      "types": "./vue.d.ts",
+      "default": "./vue.js"
+    },
+    "./custom-elements.json": "./custom-elements.json"
+  },
+  "files": [
+    "dist",
+    "types",
+    "custom-elements.json",
+    "react.d.ts",
+    "react.js",
+    "vue.d.ts",
+    "vue.js"
+  ],
+  "keywords": [
+    "flow-player",
+    "web component",
+    "lit"
+  ],
+  "license": "MIT",
+  "author": "code2nguyen@gmail.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/code2nguyen/web-components.git"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "type-check": "tsc -p tsconfig.lib.json --composite false"
+  },
+  "dependencies": {
+    "@c2n/core": "workspace:*",
+    "@c2n/flow": "workspace:*",
+    "lit": "3.3.3"
+  },
+  "devDependencies": {
+    "@c2n/config": "workspace:*",
+    "@c2n/sass": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plugin-cem": "catalog:"
+  },
+  "customElements": "custom-elements.json"
+}

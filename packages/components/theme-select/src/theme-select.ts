@@ -45,25 +45,31 @@ export interface ThemeSelect {
 
 const BUILT_IN_LABELS: Record<string, string> = { system: 'System', light: 'Light', dark: 'Dark' }
 
-/** `modes="system,light,dark"` in markup, a JSON array for richer rows, an array of objects from script. */
+/**
+ * `modes="system,light,dark"` in markup, a JSON array for richer rows, an array of objects from script. Either string
+ * may also be assigned to the property.
+ */
 const modesConverter = {
   toAttribute: () => null,
-  fromAttribute: (value: string | null): Array<string | ThemeSelectMode> => {
-    const source = value?.trim()
-    if (!source) return []
-    if (source.startsWith('[')) {
-      try {
-        const parsed: unknown = JSON.parse(source)
-        return Array.isArray(parsed) ? (parsed as Array<string | ThemeSelectMode>) : []
-      } catch {
-        return []
-      }
+  fromAttribute: (value: string | null) => parseModes(value),
+  fromProperty: (value: unknown) => (typeof value === 'string' ? parseModes(value) : value),
+}
+
+function parseModes(value: string | null): Array<string | ThemeSelectMode> {
+  const source = value?.trim()
+  if (!source) return []
+  if (source.startsWith('[')) {
+    try {
+      const parsed: unknown = JSON.parse(source)
+      return Array.isArray(parsed) ? (parsed as Array<string | ThemeSelectMode>) : []
+    } catch {
+      return []
     }
-    return source
-      .split(/[,;]/)
-      .map((entry) => entry.trim())
-      .filter(Boolean)
-  },
+  }
+  return source
+    .split(/[,;]/)
+    .map((entry) => entry.trim())
+    .filter(Boolean)
 }
 
 const SUN_ICON = html`<svg
@@ -213,7 +219,7 @@ export class ThemeSelect extends LitElement {
   /** Do not touch the document or storage; the host applies the theme itself from `theme-change`. */
   @property({ type: Boolean, reflect: true }) manual = false
 
-  /** Element the scheme is written to, or the id of one. Defaults to `<html>`. */
+  /** Element the scheme is written to, or the id of one. Defaults to `<html>`. Another element needs `subtree.css` of the theme, or the components inside keep the page's colours. */
   @property({ attribute: 'target' }) target: string | HTMLElement | undefined = undefined
 
   /** Attribute written on the target, `data-theme` by default. */
@@ -331,7 +337,7 @@ export class ThemeSelect extends LitElement {
   }
 
   /** Selects a mode by value and fires `theme-change`. Unknown values are ignored. */
-  select(value: string) {
+  select(value: string): void {
     if (this.disabled) return
     const mode = this.resolvedModes.find((entry) => entry.value === value)
     if (!mode || mode.value === this.value) return
@@ -344,21 +350,21 @@ export class ThemeSelect extends LitElement {
   }
 
   /** Advances to the next mode, wrapping around — what a click on the trigger does. */
-  next() {
+  next(): void {
     const modes = this.resolvedModes
     const index = modes.findIndex((mode) => mode.value === this.value)
     this.select(modes[(index + 1) % modes.length].value)
   }
 
   /** Opens the dropdown, when there is one. */
-  showMenu() {
+  showMenu(): void {
     this.clearTimers()
     if (!this.hasMenu || this.disabled) return
     this.open = true
   }
 
   /** Closes the dropdown. */
-  hideMenu() {
+  hideMenu(): void {
     this.clearTimers()
     this.open = false
   }

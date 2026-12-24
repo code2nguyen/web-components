@@ -12,11 +12,16 @@ interface Props {
 }
 
 const { code: rawCode, lang, uid, bare } = Astro.props
-// Code arrives JSON-encoded from the remark plugin when used through MDX.
-let code = rawCode.replace(/\\n/g, '\n')
-code = code.replace(/\\"/g, '"')
-code = code.replace(/^"|"$/g, '')
-code = code.trim()
+// Code arrives JSON-encoded from the remark plugin when used through MDX, and as written from other components.
+function decode(value: string): string {
+  if (!/^".*"$/s.test(value)) return value
+  try {
+    return String(JSON.parse(value))
+  } catch {
+    return value
+  }
+}
+const code = decode(rawCode).trim()
 ---
 
 <div class:list={['code-block', { 'code-block--bare': bare }]} data-uid={uid} data-lang={lang}>

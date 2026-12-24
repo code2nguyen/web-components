@@ -1,0 +1,116 @@
+name: Block tests
+
+# The blocks readers copy (apps/ui/src/blocks): their pages in the built docs site, and the exported files built and used
+# in a project of each framework. Every pull request runs them: a block breaks when a component it uses changes, with
+# no change of its own.
+on:
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blocks-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Builds the docs site once: the pages are tested as built, and the exported files are read from it.
+  build:
+    name: build (blocks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # pnpm itself, at the version of the root `packageManager` field; setup-node then caches its store.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      # Turborepo caches the component and example builds, through the GitHub Actions cache.
+      - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run ui:build
+      # The exported files import the built packages; the page tests need the site only.
+      - name: Pack the site, and the exported files with the packages they use
+        run: |
+          tar -czf site.tgz apps/ui/dist
+          find packages -name node_modules -prune -o -type d \( -name dist -o -name types \) -print -prune > files.txt
+          echo apps/ui/dist/blocks >> files.txt
+          tar -czf files.tgz -T files.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blocks-site
+          path: site.tgz
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blocks-files
+          path: files.tgz
+          retention-days: 1
+
+  pages:
+    name: block pages (Chromium)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: blocks-site
+      - run: tar -xzf site.tgz && rm site.tgz
+      - run: pnpm exec playwright install --with-deps chromium
+      # A failure is retried once with a trace, and reported as flaky when the retry passes.
+      - name: Test the block pages
+        env:
+          C2N_UI_BUILT: '1'
+        run: pnpm exec playwright test --config apps/ui/playwright.config.ts blocks.spec.ts agent-workspace.spec.ts --forbid-only --retries=1 --trace=on-first-retry
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() }}
+        with:
+          name: playwright-block-pages
+          path: apps/ui/test-results/
+          retention-days: 7
+
+  files:
+    name: block files (${{ matrix.targets }})
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Two groups that take about as long: SvelteKit and Next.js build the slowest.
+        targets: [html react vue angular lit astro, svelte next]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      # The projects reuse the locked dependencies of the example apps.
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: blocks-files
+      - run: tar -xzf files.tgz && rm files.tgz
+      - run: pnpm exec playwright install --with-deps chromium
+      # The targets are word-split on purpose: one argument per framework.
+      - name: Build and use the files of every block
+        env:
+          TARGETS: ${{ matrix.targets }}
+        run: pnpm --dir apps/ui run test:blocks $TARGETS
+      - name: Connect the agent workspace to a service of the application
+        if: ${{ !cancelled() }}
+        env:
+          TARGETS: ${{ matrix.targets }}
+          BLOCK: agent-workspace
+          BLOCK_AGENT_CONTROLLED: '1'
+        run: pnpm --dir apps/ui run test:blocks $TARGETS

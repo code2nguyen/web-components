@@ -27,6 +27,8 @@ declare module 'react' {
       'c2-json-field': C2Props<JsonField>
       'c2-json-form': C2Props<JsonForm> & {
         'ui-schema'?: Attribute
+        readonly?: Attribute
+        'no-defaults'?: Attribute
       }
     }
   }

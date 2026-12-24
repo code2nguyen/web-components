@@ -3,8 +3,9 @@ import { query, state } from 'lit/decorators.js'
 import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
-import { disabledByAncestor, redispatchEvent, SlotPresenceController } from '@c2n/core/dom-helper.js'
+import { disabledByAncestor, isComposingKey, redispatchEvent, SlotPresenceController } from '@c2n/core/dom-helper.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
+import { blocksImplicitSubmission, observeSubmitAttempts, onReportedInvalid, submitImplicitly } from '@c2n/core/submit-attempt.js'
 import { classMap } from 'lit/directives/class-map.js'
 import { ifDefined } from 'lit/directives/if-defined.js'
 import { live } from 'lit/directives/live.js'
@@ -41,7 +42,7 @@ const FILTERS: Record<OtpInputMode, RegExp> = {
  * A form-associated one-time-code field that renders one cell per character. A single native input sits over the
  * cells, so typing, deleting, pasting, undo and SMS/password-manager autofill (`autocomplete="one-time-code"`) behave
  * natively, and assistive technology announces one text box rather than a row of fragments. Characters outside `mode`
- * are dropped, and `complete` fires once every cell is filled.
+ * are dropped, and `complete` fires once every cell is filled. Enter submits the form, as in a native text field.
  *
  * @tag c2-otp-input
  *
@@ -152,6 +153,8 @@ export class OtpInput extends LitElement {
 
   override connectedCallback() {
     super.connectedCallback()
+    blocksImplicitSubmission(this)
+    observeSubmitAttempts(this)
     if (!this.defaultCaptured) {
       this.defaultValue = this.getAttribute('value') ?? ''
       this.defaultCaptured = true
@@ -162,17 +165,17 @@ export class OtpInput extends LitElement {
     this.input?.focus(options)
   }
   /** Clears the code and focuses the first cell. */
-  clear() {
+  clear(): void {
     this.value = ''
     this.input?.focus()
   }
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }
@@ -213,6 +216,25 @@ export class OtpInput extends LitElement {
     }
     redispatchEvent(this, event)
     if (this.complete) this.dispatchEvent(new CustomEvent<OtpInputCompleteDetail>('complete', { detail: { value: next }, bubbles: true, composed: true }))
+  }
+  /** Enter submits the owning form by the native rules (implicit submission), as in a native `<input>`. */
+  private handleKeydown(event: KeyboardEvent) {
+    const form = this.internals.form
+    // A held Enter may come from the step before, which gave the focus to this field: a code is sent once per press.
+    if (event.repeat) return
+    if (event.key === 'Enter' && !isComposingKey(event) && form) {
+      // This field did not always submit: an application that does it from its own `keydown` listener is not submitted
+      // again, nor validated again when the form is invalid (`invalid`, and no `submit`). Cancelling the key is what stops
+      // `submitImplicitly()`, which waits until those listeners have run.
+      const listening = new AbortController()
+      const attempted = () => event.preventDefault()
+      const options = { capture: true, signal: listening.signal }
+      form.addEventListener('submit', attempted, options)
+      // Not on a silent `form.checkValidity()`, which fires `invalid` too.
+      form.addEventListener('invalid', (invalid) => onReportedInvalid(invalid, attempted), options)
+      setTimeout(() => listening.abort())
+    }
+    submitImplicitly(this, form, event)
   }
   private handleChange(event: Event) {
     redispatchEvent(this, event)
@@ -265,8 +287,8 @@ export class OtpInput extends LitElement {
     this.internals.setFormValue(this.value, this.value)
     const anchor = this.input
     if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage, anchor)
-    else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, this.msg.t('valueMissing'), anchor)
-    else if (this.value && !this.complete) this.internals.setValidity({ tooShort: true }, this.msg.t('tooShort', this.cellCount), anchor)
+    else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, this.msg.validity('valueMissing'), anchor)
+    else if (this.value && !this.complete) this.internals.setValidity({ tooShort: true }, this.msg.validity('tooShort', this.cellCount), anchor)
     else this.internals.setValidity({})
   }
 
@@ -313,6 +335,7 @@ export class OtpInput extends LitElement {
           .value=${live(this.value)}
           @input=${this.handleInput}
           @change=${this.handleChange}
+          @keydown=${this.handleKeydown}
           @focusin=${this.handleFocusIn}
           @focusout=${this.handleFocusOut}
           @select=${this.handleSelect}

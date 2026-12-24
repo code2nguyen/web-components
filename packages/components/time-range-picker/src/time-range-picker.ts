@@ -259,23 +259,23 @@ export class TimeRangePicker extends LitElement {
   }
 
   /** The instants the range covers at `now` (default: the current time), or `null` when it cannot be read or is empty. */
-  resolve(now = Date.now()): { from: Date; to: Date } | null {
+  resolve(now: number = Date.now()): { from: Date; to: Date } | null {
     const range = resolveRange({ from: this.from, to: this.to }, this.options(now))
     return range ? { from: new Date(range.from), to: new Date(range.to) } : null
   }
 
   /** Opens the popup. */
-  showPicker() {
+  showPicker(): void {
     if (!this.disabled) this.picker?.showPopover()
   }
 
   /** Closes the popup. */
-  hidePicker() {
+  hidePicker(): void {
     if (this.picker?.matches(':popover-open')) this.picker.hidePopover()
   }
 
   /** Fires `refresh` with the range as it stands now, as the refresh button does. */
-  refresh() {
+  refresh(): void {
     const range = this.resolve()
     if (range) this.dispatchEvent(new CustomEvent<TimeRangeRefreshDetail>('refresh', { detail: range }))
   }

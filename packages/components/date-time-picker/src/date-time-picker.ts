@@ -272,23 +272,23 @@ export class DateTimePicker extends LitElement {
   }
 
   /** Opens the popup. Does nothing while disabled or read-only. */
-  showPicker() {
+  showPicker(): void {
     if (this.effectiveDisabled || this.readOnly) return
     this.picker?.showPopover()
   }
 
   /** Closes the popup. */
-  hidePicker() {
+  hidePicker(): void {
     if (this.picker?.matches(':popover-open')) this.picker.hidePopover()
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.input?.setCustomValidity(message)
     this.syncFormState()
@@ -652,6 +652,11 @@ export class DateTimePicker extends LitElement {
       data.append(this.timeZoneName, this.resolvedTimeZone)
       this.internals.setFormValue(data, state)
     } else this.internals.setFormValue(this.value, state)
+    // A read-only input may have a custom error but no validation message until it becomes editable.
+    if (!this.input.willValidate) {
+      this.internals.setValidity({})
+      return
+    }
     this.input.setCustomValidity(this.customValidityMessage)
     this.internals.setValidity(this.input.validity, this.input.validationMessage, this.input)
   }

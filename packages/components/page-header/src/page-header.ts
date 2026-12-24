@@ -54,6 +54,24 @@ function isDisabled(action: Action): boolean {
   return action.disabled === true || action.hasAttribute('disabled') || action.getAttribute('aria-disabled') === 'true'
 }
 
+/** The value of a row of More actions that is drawn as a link. */
+const LINK_ROW = 'link'
+
+/** Where a link action goes; `undefined` for an action that is not a link. */
+function linkHref(action: Action): string | undefined {
+  if (action.localName !== 'a' && action.localName !== 'c2-link-button') return undefined
+  return action.href || action.getAttribute('href') || undefined
+}
+
+/**
+ * Activates a folded action as a click on it would: the native control inside a component (so a `c2-link-button`
+ * navigates and a `c2-button` submits with its name and value), otherwise the element itself.
+ */
+function activate(action: Action): void {
+  const inner = action.shadowRoot?.querySelector<HTMLElement>('button, a[href]')
+  ;(inner ?? action).click()
+}
+
 /** The text a folded action is known by in "More actions". */
 function actionLabel(action: Action): string {
   return (
@@ -511,19 +529,23 @@ export class PageHeader extends LitElement {
   private handleMenuSelect(event: CustomEvent<MenuSelectEventDetail>) {
     // The menu is an implementation detail: its event must not reach the page as if it came from the header.
     event.stopPropagation()
+    // A row drawn as a link has no index: `handleLinkRowClick` follows the folded link in its place. The row decides, not
+    // the action, whose `href` may have changed since.
+    if (event.detail.value === LINK_ROW) return
     const action = this.folded[Number(event.detail.value)]
-    if (!action || isDisabled(action)) return
-    // A link row navigates by itself.
-    if (action.localName === 'a' || action.localName === 'c2-link-button') return
-    const type = (action.type ?? action.getAttribute('type') ?? '').toLowerCase()
-    const form = action.form ?? action.closest('form')
-    if ((type === 'submit' || type === 'reset') && form && action.localName !== 'a') {
-      if (type === 'reset') form.reset()
-      else if (action instanceof HTMLButtonElement) form.requestSubmit(action)
-      else form.requestSubmit()
-      return
-    }
-    action.click()
+    if (action && !isDisabled(action)) activate(action)
+  }
+
+  /**
+   * A plain click (or Enter) on a link row clicks the folded link itself, so its listeners, a client-side router and its
+   * `target` or `download` work as when it is in the row. A click with a modifier key keeps the row's own link, which
+   * the browser opens in a new tab or window.
+   */
+  private handleLinkRowClick(event: MouseEvent, action: Action) {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (!isDisabled(action)) activate(action)
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -661,16 +683,17 @@ export class PageHeader extends LitElement {
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${MORE}</svg>
       </button>
-      ${folded.map(
-        (action, index) =>
-          html`<c2-menu-item
-            value=${String(index)}
-            ?disabled=${isDisabled(action)}
-            href=${action.localName === 'a' || action.localName === 'c2-link-button' ? (action.href ?? action.getAttribute('href') ?? nothing) : nothing}
-            target=${action.target || nothing}
-            >${actionLabel(action)}</c2-menu-item
-          >`,
-      )}
+      ${folded.map((action, index) => {
+        const href = linkHref(action)
+        return html`<c2-menu-item
+          value=${href === undefined ? String(index) : LINK_ROW}
+          ?disabled=${isDisabled(action)}
+          href=${href ?? nothing}
+          target=${action.target || nothing}
+          @click=${href === undefined ? nothing : (event: MouseEvent) => this.handleLinkRowClick(event, action)}
+          >${actionLabel(action)}</c2-menu-item
+        >`
+      })}
     </c2-menu>`
   }
 

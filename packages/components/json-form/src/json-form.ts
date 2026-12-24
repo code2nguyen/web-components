@@ -5,7 +5,7 @@ import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { observeSubmitAttempts, onReportedInvalid } from '@c2n/core/submit-attempt.js'
-import { createState, renderUiElement, type CategoryStep, type EngineHost } from './engine'
+import { createState, renderUiElement, type CategoryStep, type EngineHost, isHidden } from './engine'
 import { jsonFormMessages } from './messages'
 import type { JsonFormRenderer } from './registry'
 import { applyDefaults, generateLayout, isUnder, placedPaths, schemaAt, scopeToPath, setAt, toPointer, type DataPath } from './schema'
@@ -47,6 +47,11 @@ export interface JsonForm {
  * - **Markup**: put `c2-json-field` elements (with any HTML around them) inside the form and they replace the
  *   generated layout, each rendering the field its `scope` names.
  *
+ * A responsive grid accepts `options.columns: { small: 1, medium: 2, large: 4 }`. Each grid measures its own width.
+ * The thresholds default to 400 and 640 pixels. Override them with `options.breakpoints` and set `options.minColumnWidth`
+ * to limit how many columns fit. Children accept the same size keys in `options.span`. Missing tiers inherit from
+ * the narrower tier. Add the CSS class `c2-json-form-compact` for tighter field spacing, labels and controls.
+ *
  * A new kind of control or layout is a renderer: `registerRenderer({ name, tester, render })` for every form, or the
  * form's `renderers` property for one. The highest tester rank wins.
  *
@@ -68,7 +73,7 @@ export interface JsonForm {
  * @cssproperty {pixel} [--c2-json-form__horizontal__item--min-width=200px] - A horizontal layout wraps a child narrower than this onto the next row.
  * @cssproperty {pixel} [--c2-json-form__grid--column-gap=16px]
  * @cssproperty {pixel} [--c2-json-form__grid--row-gap=16px]
- * @cssproperty {pixel} [--c2-json-form__grid--preferred-width=480px] - The width a grid asks for when the form is sized to its content; narrower than 480px, it stacks into one column.
+ * @cssproperty {pixel} [--c2-json-form__grid--preferred-width=480px] - The width a grid asks for when the form is sized to its content; fixed grids stack below 480px.
  * @cssproperty {color} [--c2-json-form__label--color=#71717a] - Text of a `Label` element.
  * @cssproperty {font-size} [--c2-json-form__label--font-size=14px]
  * @cssproperty {color} [--c2-json-form__group-label--color=#18181b]
@@ -104,6 +109,7 @@ export class JsonForm extends LitElement {
   static override shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true }
 
   private readonly internals = this.attachInternals()
+  @state() private customValidityMessage = ''
   private readonly msg = new LocalizeController(this, jsonFormMessages)
 
   /** The JSON Schema of the value. A JSON string is parsed. */
@@ -119,7 +125,10 @@ export class JsonForm extends LitElement {
   @property({ type: Boolean, reflect: true }) disabled = false
 
   /** Every control is read-only. */
-  @property({ type: Boolean }) readonly = false
+  @property({ type: Boolean }) readOnly = false
+
+  /** Keep missing properties absent when loading an existing document. New array rows still use their defaults. */
+  @property({ type: Boolean, attribute: 'no-defaults' }) noDefaults = false
 
   /** Replaces the built-in validator, e.g. Ajv through `fromAjvErrors`. */
   @property({ attribute: false }) validator: JsonFormValidator | undefined = undefined
@@ -133,6 +142,8 @@ export class JsonForm extends LitElement {
   private allErrors: JsonFormError[] = []
   private readonly touched = new Set<string>()
   private readonly hiddenPaths = new Set<string>()
+  /** Fields a control was rendered for: they count even if a rule hid another control of the same field. */
+  private readonly shownPaths = new Set<string>()
   private readonly categoryOf = new Map<string, readonly CategoryStep[]>()
   private readonly categorySelection = new Map<string, number>()
   private readonly fields = new Set<JsonFieldLike>()
@@ -158,7 +169,7 @@ export class JsonForm extends LitElement {
 
   /** Every current validation error, except those of fields a rule hides. */
   get errors(): JsonFormError[] {
-    return this.allErrors.filter((error) => ![...this.hiddenPaths].some((hidden) => isUnder(error.path, hidden)))
+    return this.allErrors.filter((error) => !isHidden(error.path, this.hiddenPaths, this.shownPaths))
   }
 
   get form(): HTMLFormElement | null {
@@ -177,23 +188,29 @@ export class JsonForm extends LitElement {
     return this.internals.willValidate
   }
 
+  /** Blocks form submission until cleared with `setCustomValidity('')`. */
+  setCustomValidity(message: string): void {
+    this.customValidityMessage = message
+    this.syncValidity()
+  }
+
   /** True when the value is valid. Shows nothing. */
   checkValidity(): boolean {
     this.computeErrors()
-    return this.errors.length === 0
+    this.syncValidity()
+    return !this.willValidate || this.validity.valid
   }
 
   /** Shows every field's error, focuses the first invalid field and returns true when the value is valid. */
   reportValidity(): boolean {
-    this.computeErrors()
+    const valid = this.checkValidity()
     this.submitted = true
-    const valid = this.errors.length === 0
     if (!valid) void this.focusFirstError()
     return valid
   }
 
   /** Puts back the last value the application set and hides every error. */
-  reset() {
+  reset(): void {
     this.touched.clear()
     this.submitted = false
     this.value = this.appValue === undefined ? undefined : structuredClone(this.appValue)
@@ -263,6 +280,7 @@ export class JsonForm extends LitElement {
 
   /** @internal */
   recordCategory(pointer: string, steps: readonly CategoryStep[]) {
+    this.shownPaths.add(pointer)
     if (steps.length) this.categoryOf.set(pointer, steps)
   }
 
@@ -320,8 +338,8 @@ export class JsonForm extends LitElement {
   // Lifecycle -------------------------------------------------------------------------------------------------------
 
   protected override willUpdate(changed: PropertyValues<this>) {
-    if (changed.has('schema') || this.defaultsPending) {
-      this._data = applyDefaults(this.schema ?? {}, this._data)
+    if (changed.has('schema') || changed.has('noDefaults') || this.defaultsPending) {
+      if (!this.noDefaults) this._data = applyDefaults(this.schema ?? {}, this._data)
       this.defaultsPending = false
     }
     this.computeErrors()
@@ -329,6 +347,7 @@ export class JsonForm extends LitElement {
 
   protected override render() {
     this.hiddenPaths.clear()
+    this.shownPaths.clear()
     this.categoryOf.clear()
     const schema = this.schema ?? {}
     const layout = this.uiSchema ?? generateLayout(schema, schema)
@@ -337,7 +356,8 @@ export class JsonForm extends LitElement {
     const generated = !this.templated || (this.serverRendered && !this.hasUpdated)
     return html`${generated ? renderUiElement(this.engine, layout, createState('jf', placedPaths(layout))) : nothing}<slot
         @slotchange=${this.handleSlotChange}
-      ></slot>`
+      ></slot
+      >${this.submitted && this.customValidityMessage ? html`<div role="alert">${this.customValidityMessage}</div>` : nothing}`
   }
 
   protected override firstUpdated() {
@@ -347,8 +367,14 @@ export class JsonForm extends LitElement {
   protected override updated() {
     for (const field of this.fields) field.requestUpdate()
     this.internals.setFormValue(this._data === undefined ? null : JSON.stringify(this._data))
+    this.syncValidity()
+  }
+
+  private syncValidity(): void {
     const first = this.errors[0]
-    if (first && !(this.disabled || this.parentDisabled)) {
+    if (this.customValidityMessage && !this.disabled && !this.parentDisabled) {
+      this.internals.setValidity({ customError: true }, this.customValidityMessage)
+    } else if (first && !(this.disabled || this.parentDisabled)) {
       const anchor = this.controlFor(first.path) ?? undefined
       this.internals.setValidity({ customError: true }, this.messageFor(first), anchor)
     } else {
@@ -360,7 +386,7 @@ export class JsonForm extends LitElement {
 
   private computeErrors() {
     if (this.defaultsPending) {
-      this._data = applyDefaults(this.schema ?? {}, this._data)
+      if (!this.noDefaults) this._data = applyDefaults(this.schema ?? {}, this._data)
       this.defaultsPending = false
     }
     const validator = this.validator ?? ((schema: JsonSchema, value: unknown) => validateSchema(schema, value))
@@ -384,21 +410,23 @@ export class JsonForm extends LitElement {
     const limit = Number(error.params?.limit)
     switch (error.keyword) {
       case 'required':
-        return schema?.enum || schema?.oneOf || schema?.type === 'boolean' || schema?.type === 'array' ? this.msg.t('requiredChoice') : this.msg.t('required')
+        return schema?.enum || schema?.oneOf || schema?.type === 'boolean' || schema?.type === 'array'
+          ? this.msg.validity('requiredChoice')
+          : this.msg.validity('required')
       case 'format': {
         const format = String(error.params?.format ?? schema?.format ?? '')
-        if (format === 'email') return this.msg.t('formatEmail')
-        if (format === 'uri' || format === 'url') return this.msg.t('formatUri')
-        if (format === 'date' || format === 'date-time') return this.msg.t('formatDate')
-        if (format === 'time') return this.msg.t('formatTime')
-        return this.msg.t('invalid')
+        if (format === 'email') return this.msg.validity('formatEmail')
+        if (format === 'uri' || format === 'url') return this.msg.validity('formatUri')
+        if (format === 'date' || format === 'date-time') return this.msg.validity('formatDate')
+        if (format === 'time') return this.msg.validity('formatTime')
+        return this.msg.validity('invalid')
       }
       case 'pattern':
-        return this.msg.t('pattern')
+        return this.msg.validity('pattern')
       case 'enum':
-        return this.msg.t('enum')
+        return this.msg.validity('enum')
       case 'uniqueItems':
-        return this.msg.t('uniqueItems')
+        return this.msg.validity('uniqueItems')
       case 'minLength':
       case 'maxLength':
       case 'minimum':
@@ -408,9 +436,9 @@ export class JsonForm extends LitElement {
       case 'multipleOf':
       case 'minItems':
       case 'maxItems':
-        return Number.isFinite(limit) ? this.msg.t(error.keyword, limit) : this.msg.t('invalid')
+        return Number.isFinite(limit) ? this.msg.validity(error.keyword, limit) : this.msg.validity('invalid')
       default:
-        return this.msg.t('invalid')
+        return this.msg.validity('invalid')
     }
   }
 
@@ -477,7 +505,7 @@ function createEngine(form: JsonForm): EngineHost {
       return internal.disabled || internal.parentDisabled
     },
     get formReadOnly() {
-      return form.readonly
+      return form.readOnly
     },
     t: (key, ...args) => internal.msg.t(key, ...args),
     setValueAt: (path, value, commit) => form.setValueAt(path, value, commit),

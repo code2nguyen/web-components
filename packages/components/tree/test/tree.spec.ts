@@ -1,3 +1,4 @@
+import { checkSelectionControls } from '../../../../tests/selection-controls'
 import { test, expect, props, watch, accessible, pointerClick } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
 
@@ -696,4 +697,30 @@ test('the toggle and the drag handle hide through their parts, in markup and in 
   // The other exported parts reach the generated rows too.
   await page.addStyleTag({ content: '#data::part(item-label) { color: rgb(1, 2, 3) }' })
   await expect(page.locator('#data c2-tree-item[value="readme"] [part="label"]')).toHaveCSS('color', 'rgb(1, 2, 3)')
+})
+
+test('shared selection controls commit once and value assignments stay silent', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-tree selection="multiple"><c2-tree-item value="a">A</c2-tree-item><c2-tree-item disabled value="b">B</c2-tree-item><c2-tree-item value="c">C</c2-tree-item></c2-tree>`,
+  )
+  await checkSelectionControls(page.locator('c2-tree'))
+})
+
+test('a click on the only selected row is reported, selection methods that change nothing are not', async ({ page, renderScenario }) => {
+  await renderScenario(tree('selection="multiple"'))
+  const host = page.locator('c2-tree')
+  await watch(host, 'selection-change')
+  const count = async () => (JSON.parse((await host.getAttribute('data-events'))!) as unknown[]).length
+  await host.evaluate((node) => (node as HTMLElement & { clearSelection(): void }).clearSelection())
+  expect(await count()).toBe(0)
+  await host.evaluate((node) => (node as HTMLElement & { selectAll(): void }).selectAll())
+  await host.evaluate((node) => (node as HTMLElement & { selectAll(): void }).selectAll())
+  expect(await count()).toBe(1)
+  const row = page.locator('c2-tree-item').first().locator('.row').first()
+  await row.click()
+  await row.click()
+  expect(await count()).toBe(3)
+  // A range that adds nothing is not a change either.
+  await row.click({ modifiers: ['Shift'] })
+  expect(await count()).toBe(3)
 })

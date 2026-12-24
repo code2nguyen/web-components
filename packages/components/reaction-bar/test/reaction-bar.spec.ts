@@ -91,3 +91,15 @@ test('read-only reactions are not buttons and say whether you reacted, in the pa
   await expect(bar(page)).toHaveHostAria('aria-label', 'Réactions')
   await accessible(page)
 })
+
+test('quick reads a JSON array or emoji separated by spaces, as an attribute or assigned to the property', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-reaction-bar quick='["🔥","👀"]'></c2-reaction-bar>`)
+  await page.getByRole('button', { name: 'Add reaction' }).click()
+  const quick = page.getByRole('dialog', { name: 'Add reaction' }).getByRole('button')
+  await expect(quick).toHaveText(['🔥', '👀'])
+  const assign = (value: string) => bar(page).evaluate((element, text) => Object.assign(element, { quick: text }), value)
+  await assign('["🎉", "🙏"]')
+  await expect(quick).toHaveText(['🎉', '🙏'])
+  await assign('👍 🔥 👀')
+  await expect(quick).toHaveText(['👍', '🔥', '👀'])
+})

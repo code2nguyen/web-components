@@ -1,5 +1,5 @@
 import { html } from 'lit'
-import type { Flow, FlowEdge, FlowNode } from '@c2n/components/flow'
+import type { Flow, FlowEdge, FlowMessage, FlowNode, FlowStatus } from '@c2n/components/flow'
 import '@c2n/feather-icons/icons/key.js'
 import '@c2n/feather-icons/icons/link.js'
 
@@ -8,13 +8,28 @@ import '@c2n/feather-icons/icons/link.js'
  * to it; `[data-flow-demo="custom"]` draws its nodes with `renderNode` (a kind, the step's metric and a progress bar);
  * `[data-flow-demo="editable"]` plays the application of an editable flow, applying every edit to `nodes` and `edges`;
  * `[data-flow-demo="schema"]` is a database schema: key and link icons on the columns, and the edits of an editable
- * flow applied to tables and foreign keys.
+ * flow applied to tables and foreign keys; `[data-flow-demo="messages"]` walks a message through a data pipeline or a
+ * request and its replies through an architecture, from the buttons in `actions`; `[data-flow-demo="parcel"]` draws the
+ * message with `renderMessage` and reports a press on it.
  */
 
 interface TrainingStep {
   kind: string
   progress: number
   metric: string
+}
+
+interface Parcel {
+  id: string
+  weight: string
+}
+
+function renderParcel({ message }: { message: FlowMessage }) {
+  const { id, weight } = message.data as Parcel
+  return html`<span
+    style="display:flex;gap:6px;padding:3px 10px;border-radius:6px;font-size:12px;background:var(--c2-theme--color-inverse-surface, #18181b);color:var(--c2-theme--color-on-inverse-surface, #ffffff)"
+    ><strong>${id}</strong><span>${weight}</span></span
+  >`
 }
 
 const seeded = new WeakSet<Element>()
@@ -152,11 +167,62 @@ function wireSchema(flow: Flow, say: (text: string) => void) {
   })
 }
 
+/** The journeys of the messages cards, by the `data-flow-run` of the button that starts each. */
+const JOURNEYS: Record<string, FlowMessage[]> = {
+  valid: [
+    { source: 'raw', target: 'validate', label: 'order.created' },
+    { source: 'validate', target: 'enrich', label: 'order.valid' },
+    { source: 'enrich', target: 'warehouse', label: 'order.enriched' },
+  ],
+  invalid: [
+    { source: 'raw', target: 'validate', label: 'order.created' },
+    { source: 'validate', target: 'rejected', label: 'order.invalid', kind: 'error' },
+  ],
+  parcel: [
+    { source: 'shop', target: 'hub', duration: 3000, data: { id: 'A-204', weight: '1.2 kg' } },
+    { source: 'hub', target: 'door', duration: 3000, data: { id: 'A-204', weight: '1.2 kg' } },
+  ],
+  checkout: [
+    { source: 'web', target: 'gateway', label: 'POST /orders', kind: 'request' },
+    { source: 'gateway', target: 'orders', label: 'create', kind: 'request' },
+    { source: 'orders', target: 'db', label: 'INSERT', kind: 'request' },
+    { source: 'db', target: 'orders', label: '1 row', kind: 'response' },
+    { source: 'orders', target: 'mail', label: 'order.paid' },
+    { source: 'orders', target: 'gateway', label: '201', kind: 'response' },
+    { source: 'gateway', target: 'web', label: '201', kind: 'response' },
+  ],
+}
+
+/** Walks one message at a time through the flow: a step runs while it holds the message and is done once it passes it on. */
+function wireMessages(flow: Flow) {
+  let run = 0
+  const mark = (id: string, status: FlowStatus) => {
+    flow.nodes = flow.nodes.map((node) => (node.id === id ? { ...node, status } : node))
+  }
+  const play = async (name: string) => {
+    const current = ++run
+    flow.nodes = flow.nodes.map((node) => ({ ...node, status: 'pending' as const }))
+    for (const message of JOURNEYS[name] ?? []) {
+      mark(message.source, 'success')
+      const arrived = await flow.send(message)
+      if (!arrived || current !== run) return
+      mark(message.target, message.kind === 'error' ? 'warning' : 'running')
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      if (current !== run) return
+      if (message.kind !== 'error') mark(message.target, 'success')
+    }
+  }
+  flow.addEventListener('click', (event) => {
+    const name = (event.target as Element).closest<HTMLElement>('[data-flow-run]')?.dataset.flowRun
+    if (name) void play(name)
+  })
+}
+
 function seedExamples(): void {
   document.querySelectorAll<Flow>('c2-flow[data-flow-demo]').forEach((flow) => {
     if (seeded.has(flow)) return
     seeded.add(flow)
-    const output = flow.parentElement?.querySelector('output')
+    const output = (flow.closest('astro-island') ?? flow).parentElement?.querySelector('output')
     const say = (text: string) => {
       if (output) output.textContent = text
     }
@@ -170,6 +236,19 @@ function seedExamples(): void {
     }
     if (flow.dataset.flowDemo === 'schema') {
       wireSchema(flow, say)
+      return
+    }
+    if (flow.dataset.flowDemo === 'parcel') {
+      flow.renderMessage = renderParcel
+      flow.addEventListener('message-click', ({ detail }) => {
+        const { id, weight } = detail.message.data as Parcel
+        say(`message-click: parcel ${id}, ${weight}`)
+      })
+      wireMessages(flow)
+      return
+    }
+    if (flow.dataset.flowDemo === 'messages') {
+      wireMessages(flow)
       return
     }
     flow.addEventListener('node-click', ({ detail }) => say(`node-click: ${detail.node.label}`))

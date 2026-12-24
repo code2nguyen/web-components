@@ -588,7 +588,7 @@ test('context-menu opens a menu of its own that inserts rows and styles the sele
   await expect(host(page)).toHaveAttribute('data-events', '[null,null]')
 
   // Read-only: no menu.
-  await host(page).evaluate((element: Spreadsheet) => (element.readonly = true))
+  await host(page).evaluate((element: Spreadsheet) => (element.readOnly = true))
   await cell(page, 'A2').click({ button: 'right' })
   await expect(item('bold')).toHaveCount(0)
 })

@@ -142,6 +142,7 @@ export class AddressField extends LitElement {
   @state() private announcement = ''
 
   private readonly internals = this.attachInternals()
+  private customValidityMessage = ''
   private readonly msg = new LocalizeController(this, addressFieldMessages)
   /** In a `c2-form-field`, its label names the group and its hint and error describe it. */
   private readonly field = new FieldContextConsumer(this, { kind: 'text' })
@@ -180,8 +181,18 @@ export class AddressField extends LitElement {
     return this.internals.validity
   }
 
+  get willValidate(): boolean {
+    return this.internals.willValidate
+  }
+
   get validationMessage(): string {
     return this.internals.validationMessage
+  }
+
+  /** Blocks form submission until cleared with `setCustomValidity('')`. */
+  setCustomValidity(message: string): void {
+    this.customValidityMessage = message
+    this.syncForm()
   }
 
   checkValidity(): boolean {
@@ -281,43 +292,52 @@ export class AddressField extends LitElement {
   // ----------------------------------------------------------------------------------------------------- validity
 
   private labelOf(part: AddressPart): string {
-    const key = addressFormat(this.value.country).labels[part] ?? 'address'
+    const key = addressFormat(this.address.country).labels[part] ?? 'address'
     return this.msg.t(key)
   }
 
   private filled(): boolean {
-    return PARTS.some((part) => this.value[part].trim())
+    const address = this.address
+    return PARTS.some((part) => address[part].trim())
   }
 
   /** The parts that are wrong, in the order shown. `all` checks every required part, touched or not. */
   private errors(all = false): { part: AddressPart; message: string; missing: boolean }[] {
-    const format = addressFormat(this.value.country)
+    const address = this.address
+    const format = addressFormat(address.country)
     const enforce = this.required || this.filled()
     const errors: { part: AddressPart; message: string; missing: boolean }[] = []
     for (const part of format.rows.flat()) {
       if (!all && !this.showAll && !this.touched.has(part)) continue
-      const text = this.value[part].trim()
-      if (!text && enforce && format.required.includes(part)) errors.push({ part, message: this.msg.t('required', this.labelOf(part)), missing: true })
+      const text = address[part].trim()
+      if (!text && enforce && format.required.includes(part)) errors.push({ part, message: this.msg.validity('required', this.labelOf(part)), missing: true })
       else if (text && part === 'postalCode' && format.postal && !format.postal.pattern.test(text)) {
-        errors.push({ part, message: this.msg.t('postalInvalid', this.labelOf(part), format.postal.example), missing: false })
+        errors.push({ part, message: this.msg.validity('postalInvalid', this.labelOf(part), format.postal.example), missing: false })
       }
     }
     return errors
   }
 
   private syncForm(): void {
-    const format = addressFormat(this.value.country)
+    // Not `value`, which can still be a partial address when this runs before an update.
+    const address = this.address
+    const format = addressFormat(address.country)
     if (!this.name || this.disabled || this.formDisabled || !this.filled()) this.internals.setFormValue(null)
     else {
       const data = new FormData()
-      for (const part of format.rows.flat()) data.append(`${this.name}[${part}]`, this.value[part])
-      data.append(`${this.name}[country]`, this.value.country)
-      this.internals.setFormValue(data, JSON.stringify(this.value))
+      for (const part of format.rows.flat()) data.append(`${this.name}[${part}]`, address[part])
+      data.append(`${this.name}[country]`, address.country)
+      this.internals.setFormValue(data, JSON.stringify(address))
     }
+    if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage)
+    else this.syncAddressValidity()
+  }
+
+  private syncAddressValidity(): void {
     const [error] = this.errors(true)
     // The validation anchor is a plain element of ours, never a part's host: WebKit's own validation bubble (Linux) is
     // built in a shadow root it adds to the anchor, which on a component with a shadow root of its own blanks it.
-    const anchor = error ? (this.renderRoot.querySelector<HTMLElement>(`[data-anchor="${error.part}"]`) ?? undefined) : undefined
+    const anchor = error ? (this.renderRoot?.querySelector<HTMLElement>(`[data-anchor="${error.part}"]`) ?? undefined) : undefined
     if (!error) this.internals.setValidity({})
     else this.internals.setValidity(error.missing ? { valueMissing: true } : { patternMismatch: true }, error.message, anchor)
   }

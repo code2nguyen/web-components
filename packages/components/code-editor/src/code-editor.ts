@@ -279,16 +279,17 @@ export class CodeEditor extends LitElement {
     if (typeof state === 'string') this.value = state
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
+    this.syncValidity()
     this.requestUpdate()
   }
 
@@ -387,10 +388,14 @@ export class CodeEditor extends LitElement {
       }
     }
     this.internals.setFormValue(this.value, this.value)
+    this.syncValidity()
+  }
+
+  private syncValidity() {
     const missing = this.required && !this.value
     const flags = this.customValidityMessage ? { customError: true } : missing ? { valueMissing: true } : {}
-    const message = this.customValidityMessage || (missing ? this.msg.t('valueMissing') : '')
-    this.internals.setValidity(flags, message, this.surface)
+    const message = this.customValidityMessage || (missing ? this.msg.validity('valueMissing') : '')
+    this.internals.setValidity(flags, message, this.surface ?? undefined)
   }
 
   /**
@@ -418,8 +423,12 @@ export class CodeEditor extends LitElement {
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }))
   }
 
-  /** The fallback textarea fires native `input` / `change`; only the value has to be mirrored. */
+  /**
+   * Mirrors the fallback textarea's value and fires the editor's own events. The native `input` is composed, so it stays
+   * inside: a listener would hear each key twice. The native `change` never leaves the shadow root.
+   */
   private handleFallbackInput(event: Event) {
+    event.stopPropagation()
     this.value = (event.target as HTMLTextAreaElement).value
     this.dispatchEvent(new Event('input', { bubbles: true, composed: true }))
   }

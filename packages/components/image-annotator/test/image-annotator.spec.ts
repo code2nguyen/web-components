@@ -15,6 +15,15 @@ async function open(page: Page, renderScenario: (html: string) => Promise<void>,
   await expect(overlay(annotator(page))).toBeVisible()
 }
 
+test('crossorigin initializes crossOrigin and property changes reach the image', async ({ page, renderScenario }) => {
+  await open(page, renderScenario, 'crossorigin="anonymous"')
+  const host = annotator(page)
+  await expect(host).toHaveJSProperty('crossOrigin', 'anonymous')
+  await expect(host.locator('img')).toHaveAttribute('crossorigin', 'anonymous')
+  await props(host, { crossOrigin: 'use-credentials' })
+  await expect(host.locator('img')).toHaveAttribute('crossorigin', 'use-credentials')
+})
+
 /** Drags across the stage between two points given in displayed pixels from its top left. */
 async function drag(page: Page, from: [number, number], to: [number, number], shift = false) {
   const box = (await overlay(annotator(page)).boundingBox())!
@@ -152,7 +161,7 @@ test('readonly shows the shapes with no toolbar or editing; its text follows the
   await renderScenario(`<div lang="fr"><c2-image-annotator></c2-image-annotator></div>`)
   await expect(annotator(page).locator('[role="toolbar"]')).toHaveAttribute('aria-label', "Outils d'annotation")
   await expect(tool(annotator(page), 'redact')).toHaveAttribute('aria-label', 'Masquer')
-  await props(annotator(page), { readonly: true })
+  await props(annotator(page), { readOnly: true })
   await expect(annotator(page)).toHaveHostAria('aria-label', 'Image annotée')
 })
 

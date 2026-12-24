@@ -48,6 +48,8 @@ const chordEn = {
 export const chordMessages = defineMessages('chord-chart', chordEn)
 
 const chartEn = {
+  /** Default message for a failed request. */
+  loadFailed: 'Could not load chart',
   /** Shown when the chart has no data and `empty-message` is not set. */
   noData: 'No data',
   /** Shown while `loading` is set, as the `loading` slot's default content. */

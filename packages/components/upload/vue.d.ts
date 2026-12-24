@@ -22,6 +22,7 @@ declare module 'vue' {
   interface GlobalComponents {
     'c2-document-checklist': DefineComponent<
       C2Props<DocumentChecklist> & {
+        readonly?: unknown
         'max-files'?: unknown
         'max-size'?: unknown
         'auto-upload'?: unknown

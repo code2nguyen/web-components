@@ -1,3 +1,4 @@
+import { checkOverlayControls } from '../../../../tests/overlay-controls'
 import { test, expect, props, watch, accessible, slotPresenceMatrix } from '../../../../tests/component-fixture'
 
 test('footer presence follows assignment, insertion, removal and reassignment', async ({ page, renderScenario }) => {
@@ -109,4 +110,9 @@ test('the close button is named in the nearest lang, follows a lang change and t
     addMessages('modal', 'de', { close: 'Schließen' })
   })
   await expect(page.getByRole('button', { name: 'Schließen', exact: true })).toBeVisible()
+})
+
+test('overlay controls emit one toggle per transition', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-modal></c2-modal>')
+  await checkOverlayControls(page.locator('c2-modal'))
 })

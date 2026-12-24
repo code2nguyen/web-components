@@ -130,7 +130,7 @@ export class ConfirmDialogFields {
     const { msg, setBusy } = this.dialog
     let message: string | null | undefined = ''
     if (control.checkValidity && !control.checkValidity()) {
-      message = control.validity?.valueMissing ? msg.t('valueMissing') : control.validationMessage || msg.t('invalid')
+      message = control.validity?.valueMissing ? msg.validity('valueMissing') : control.validationMessage || msg.validity('invalid')
     }
     const validate = this.dialog.prompting()?.validate as PromptValidator<unknown> | undefined
     if (!message && validate && !live) {

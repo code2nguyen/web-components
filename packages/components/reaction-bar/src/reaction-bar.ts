@@ -1,5 +1,5 @@
 import { LitElement, html, nothing, unsafeCSS } from 'lit'
-import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
+import { property, jsonPropertyConverter, wordListPropertyConverter } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
@@ -38,12 +38,6 @@ export interface ReactionBarEventMap {
 export interface ReactionBar {
   addEventListener: TypedAddEventListener<ReactionBar, ReactionBarEventMap>
   removeEventListener: TypedRemoveEventListener<ReactionBar, ReactionBarEventMap>
-}
-
-/** Reads `quick` from an attribute as emoji separated by spaces. */
-const emojiListConverter = {
-  fromAttribute: (value: string | null) => (value ?? '').split(/\s+/).filter(Boolean),
-  toAttribute: (value: string[]) => (Array.isArray(value) ? value.join(' ') : ''),
 }
 
 const DEFAULT_QUICK = ['👍', '❤️', '😂', '🎉', '😮', '😢']
@@ -109,11 +103,11 @@ export class ReactionBar extends LitElement {
   /** The reactions, in the order they are shown. As an attribute, a JSON array of `{ emoji, count, reacted }`. */
   @property({ converter: jsonPropertyConverter }) reactions: Reaction[] = []
 
-  /** The reactions offered first in the popup. As an attribute, emoji separated by spaces. */
-  @property({ converter: emojiListConverter }) quick: string[] = DEFAULT_QUICK
+  /** The reactions offered first in the popup. As an attribute, emoji separated by spaces or a JSON array. */
+  @property({ converter: wordListPropertyConverter }) quick: string[] = DEFAULT_QUICK
 
   /** Shows the reactions without the add button, and pressing them does nothing. */
-  @property({ type: Boolean, reflect: true }) readonly = false
+  @property({ type: Boolean, reflect: true }) readOnly = false
 
   /** The accessible name of the bar. Defaults to "Reactions" in the page's language. */
   @property() label = ''
@@ -147,14 +141,14 @@ export class ReactionBar extends LitElement {
 
   override render() {
     const list = this.list
-    return html`${list.map((reaction) => this.renderReaction(reaction))}${this.readonly ? nothing : this.renderAdd()}`
+    return html`${list.map((reaction) => this.renderReaction(reaction))}${this.readOnly ? nothing : this.renderAdd()}`
   }
 
   private renderReaction(reaction: Reaction) {
     const count = this.formatCount(reaction.count)
     const content = html`<span class="emoji" part="emoji" aria-hidden="true">${reaction.emoji}</span
       ><span class="count" part="count" aria-hidden="true">${count}</span>`
-    if (this.readonly) {
+    if (this.readOnly) {
       return html`<span
         class="reaction ${reaction.reacted ? 'reaction--reacted' : ''}"
         part="reaction"
@@ -232,7 +226,7 @@ export class ReactionBar extends LitElement {
 
   /** Adds the current user's reaction with `emoji`, or removes it when they already reacted with it. */
   private toggle(emoji: string): void {
-    if (this.readonly) return
+    if (this.readOnly) return
     const list = this.list
     const existing = list.find((reaction) => reaction.emoji === emoji)
     const reacted = !existing?.reacted

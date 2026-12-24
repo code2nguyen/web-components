@@ -8,6 +8,13 @@ addTranslations({
       panel: 'Options',
       level: 'Niveau {0}',
       empty: 'Aucune option disponible.',
+      valueMissing: 'Veuillez sélectionner une option.',
+    },
+  },
+  // An entry left untranslated, as a translation file may hold.
+  es: {
+    cascader: {
+      valueMissing: '',
     },
   },
 })

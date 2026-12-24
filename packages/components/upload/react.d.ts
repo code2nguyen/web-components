@@ -26,6 +26,7 @@ declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
       'c2-document-checklist': Omit<C2Props<DocumentChecklist>, 'requirements'> & {
+        readonly?: Attribute
         'max-files'?: Attribute
         'max-size'?: Attribute
         'auto-upload'?: Attribute

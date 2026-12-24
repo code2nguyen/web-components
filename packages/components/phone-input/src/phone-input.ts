@@ -148,6 +148,7 @@ export class PhoneInput extends LitElement {
   static override styles = unsafeCSS(styles)
 
   private readonly internals = this.attachInternals()
+  private customValidityMessage = ''
   /** Label and description handed down by an enclosing `c2-form-field`. */
   private readonly fieldContext = new FieldContextConsumer(this, { kind: 'text' })
   private readonly msg = new LocalizeController(this, phoneInputMessages, () => this.locale)
@@ -212,7 +213,7 @@ export class PhoneInput extends LitElement {
   @property({ type: Boolean, reflect: true }) disabled = false
 
   /** The number can be selected and submitted but not edited; the country picker is disabled. */
-  @property({ type: Boolean, reflect: true }) readonly = false
+  @property({ type: Boolean, reflect: true }) readOnly = false
 
   /** The national number's digits as typed, trunk prefix included. */
   @state() private digits = ''
@@ -271,11 +272,17 @@ export class PhoneInput extends LitElement {
     return !this.significant || isPossibleNumber(this.currentCountry, this.significant)
   }
 
-  checkValidity() {
+  /** Blocks form submission until cleared with `setCustomValidity('')`. */
+  setCustomValidity(message: string): void {
+    this.customValidityMessage = message
+    this.syncValidity()
+  }
+
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
@@ -288,7 +295,7 @@ export class PhoneInput extends LitElement {
   }
 
   /** Selects the whole number. */
-  select() {
+  select(): void {
     this.input?.select()
   }
 
@@ -535,7 +542,7 @@ export class PhoneInput extends LitElement {
   // Country picker.
 
   private openPicker() {
-    if (this.effectiveDisabled || this.readonly || this.open || this.allowedCountries.length === 1) return
+    if (this.effectiveDisabled || this.readOnly || this.open || this.allowedCountries.length === 1) return
     this.search = ''
     const index = this.options.findIndex(({ country }) => country === this.currentCountry)
     this.activeIndex = Math.max(0, index)
@@ -658,6 +665,18 @@ export class PhoneInput extends LitElement {
     this.flushValue()
   }
 
+  private syncValidity(value = this.value, invalid = !!this.significant && !this.valid): void {
+    const anchor = this.input ?? undefined
+    if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage, anchor)
+    else if (this.required && !value) {
+      this.internals.setValidity({ valueMissing: true }, this.msg.validity('valueMissing'), anchor)
+    } else if (invalid || (this.pendingText !== undefined && digitsOf(this.pendingText))) {
+      this.internals.setValidity({ patternMismatch: true }, this.msg.validity('patternMismatch', this.countryName(this.currentCountry)), anchor)
+    } else {
+      this.internals.setValidity({})
+    }
+  }
+
   protected override updated() {
     const invalid = !!this.significant && !this.valid
     const states: Record<string, boolean> = {
@@ -674,14 +693,7 @@ export class PhoneInput extends LitElement {
 
     const value = this.value
     this.internals.setFormValue(this.effectiveDisabled || !value ? null : value, value)
-    const anchor = this.input ?? undefined
-    if (this.required && !value) {
-      this.internals.setValidity({ valueMissing: true }, this.msg.t('valueMissing'), anchor)
-    } else if (invalid || (this.pendingText !== undefined && digitsOf(this.pendingText))) {
-      this.internals.setValidity({ patternMismatch: true }, this.msg.t('patternMismatch', this.countryName(this.currentCountry)), anchor)
-    } else {
-      this.internals.setValidity({})
-    }
+    this.syncValidity(value, invalid)
 
     if (this.pendingCaret !== undefined && this.input) {
       const caret = Math.min(this.pendingCaret, this.input.value.length)
@@ -776,7 +788,7 @@ export class PhoneInput extends LitElement {
                 aria-haspopup="listbox"
                 aria-expanded=${this.open ? 'true' : 'false'}
                 aria-label=${this.msg.t('country', countryName, country.dialCode)}
-                ?disabled=${disabled || this.readonly}
+                ?disabled=${disabled || this.readOnly}
                 @click=${this.handleCountryClick}
                 @keydown=${this.handleCountryKeydown}
               >
@@ -802,7 +814,7 @@ export class PhoneInput extends LitElement {
           placeholder=${this.placeholder || this.exampleNumber || nothing}
           .value=${live(this.formatted)}
           ?disabled=${disabled}
-          ?readonly=${this.readonly}
+          ?readonly=${this.readOnly}
           ?required=${this.required}
           @beforeinput=${this.handleBeforeInput}
           @input=${this.handleInput}

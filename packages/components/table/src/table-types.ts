@@ -355,9 +355,9 @@ export interface TableGroupBy {
 
 /**
  * `group-display`: `row` puts each group on a row of the grid, with the column aggregates of its rows under their own
- * columns; `band` draws one full-width band per group, holding its label and row count.
+ * columns; `band` draws one full-width band per group, holding its label and row count. `report` adds a subtotal after each group.
  */
-export type TableGroupDisplay = 'row' | 'band'
+export type TableGroupDisplay = 'row' | 'band' | 'report'
 
 /** A serializable group level. A custom value getter/comparator is implemented by the source. */
 export interface TableRemoteGroupField {
@@ -392,7 +392,7 @@ export interface TableRemoteGroupsResult {
   summary?: Record<string, unknown>
 }
 
-export interface TableRemoteGroupsRequest extends Omit<TableRowsRequest, 'start' | 'count'> {
+export interface TableRemoteGroupsRequest extends Omit<TableRowsRequest, 'start' | 'count' | 'signal'> {
   groupBy: TableRemoteGroupField[]
   aggregates: TableRemoteAggregate[]
   signal: AbortSignal
@@ -472,6 +472,8 @@ export interface TableChildrenErrorEventDetail {
 }
 
 export interface TableRowsRequest {
+  /** Aborted when the request is cancelled or superseded. Pass it to fetch. */
+  signal: AbortSignal
   /** Index of the first row requested. */
   start: number
   /** Number of rows requested. */
@@ -642,7 +644,7 @@ export interface TableExportData {
 }
 
 /** Query for a full remote export. A selected export can resolve explicit keys, including unloaded rows. */
-export interface TableExportRequest extends Omit<TableRowsRequest, 'start' | 'count'> {
+export interface TableExportRequest extends Omit<TableRowsRequest, 'start' | 'count' | 'signal'> {
   scope: TableExportScope
   columns: TableExportColumn[]
   selectedKeys: string[]
@@ -748,7 +750,7 @@ export const groupByConverter = {
   fromProperty: (value: unknown) => (typeof value === 'string' ? parseGroupBy(value) : value),
 }
 
-/** `name:asc;age:desc` ⇄ `SortModel[]`, so the sort can be set from markup. */
+/** `name:asc;age:desc` or a JSON array ⇄ `SortModel[]`; a string assigned to the property is parsed the same way. */
 export const sortModelConverter = {
   toAttribute: (value: SortModel[]) => {
     if (!Array.isArray(value) || !value.length) return null
@@ -756,32 +758,35 @@ export const sortModelConverter = {
       ? JSON.stringify(value)
       : value.map((item) => `${item.field}:${item.direction}`).join(';')
   },
-  fromAttribute: (value: string | null): SortModel[] => {
-    if (!value) return []
-    if (value.trimStart().startsWith('[') && value.trimEnd().endsWith(']')) {
-      try {
-        const entries: unknown = JSON.parse(value)
-        return Array.isArray(entries)
-          ? entries.filter((entry): entry is SortModel =>
-              Boolean(
-                entry &&
-                typeof entry.field === 'string' &&
-                (entry.columnId === undefined || typeof entry.columnId === 'string') &&
-                (entry.direction === 'asc' || entry.direction === 'desc'),
-              ),
-            )
-          : []
-      } catch {
-        return []
-      }
+  fromAttribute: (value: string | null) => parseSortModel(value),
+  fromProperty: (value: unknown) => (typeof value === 'string' ? parseSortModel(value) : value),
+}
+
+function parseSortModel(value: string | null): SortModel[] {
+  if (!value) return []
+  if (value.trimStart().startsWith('[') && value.trimEnd().endsWith(']')) {
+    try {
+      const entries: unknown = JSON.parse(value)
+      return Array.isArray(entries)
+        ? entries.filter((entry): entry is SortModel =>
+            Boolean(
+              entry &&
+              typeof entry.field === 'string' &&
+              (entry.columnId === undefined || typeof entry.columnId === 'string') &&
+              (entry.direction === 'asc' || entry.direction === 'desc'),
+            ),
+          )
+        : []
+    } catch {
+      return []
     }
-    return value
-      .split(';')
-      .map((entry) => entry.trim())
-      .filter(Boolean)
-      .map((entry) => {
-        const [field, direction] = entry.split(':')
-        return { field: field.trim(), direction: direction?.trim() === 'desc' ? ('desc' as const) : ('asc' as const) }
-      })
-  },
+  }
+  return value
+    .split(';')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry) => {
+      const [field, direction] = entry.split(':')
+      return { field: field.trim(), direction: direction?.trim() === 'desc' ? ('desc' as const) : ('asc' as const) }
+    })
 }

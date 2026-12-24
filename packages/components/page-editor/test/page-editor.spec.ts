@@ -1,3 +1,4 @@
+import { CLIPBOARDS } from '../../../../tests/clipboard-samples'
 import { test, expect, watch, accessible, selectBack, props } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
 
@@ -978,4 +979,224 @@ test('the icons of a table menu are a part and leave no space when hidden', asyn
   for (const icon of await icons.all()) await expect(icon).toBeHidden()
   await expect(item).toBeVisible()
   await expect.poll(labelStart).toBeLessThanOrEqual(before - 16)
+})
+
+/** Selects the whole page and copies it; returns what the clipboard gets. */
+async function copyAll(page: Page) {
+  await page$(page).press('ControlOrMeta+a')
+  return page$(page).evaluate((element) => {
+    const transfer = new DataTransfer()
+    const event = new ClipboardEvent('copy', { bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'clipboardData', { value: transfer })
+    element.dispatchEvent(event)
+    return { html: transfer.getData('text/html'), text: transfer.getData('text/plain') }
+  })
+}
+
+for (const [name, data, value] of [
+  [
+    'HTML source as what it describes',
+    { 'text/plain': '<h2>Title</h2>\n<ol><li>a</li><li>b <b>c</b></li></ol>\n<script>x()</script><p><a href="javascript:x()">no</a></p>' },
+    '## Title\n\n1. a\n2. b **c**\n\nno',
+  ],
+  ['CSV as a table', { 'text/plain': 'Item,Qty\n"Pens, blue",4\n"say ""hi""",5' }, '| Item | Qty |\n| --- | --- |\n| Pens, blue | 4 |\n| say "hi" | 5 |'],
+  [
+    'Markdown a code editor coloured as Markdown',
+    {
+      'text/plain': '## Steps\n\n- **one**',
+      'text/html':
+        '<meta charset="utf-8"><div style="font-family: monospace; white-space: pre"><div><span style="color: blue">## Steps</span></div><br><div>- <span>**one**</span></div></div>',
+    },
+    '## Steps\n\n- **one**',
+  ],
+  ['text/markdown before the HTML beside it', { 'text/plain': 'x', 'text/markdown': '- **one**', 'text/html': '<p>one</p>' }, '- **one**'],
+  [
+    'code from VS Code as it is',
+    { 'text/plain': '## note\nx = 1', 'text/html': '<div><div><span>## note</span></div><div>x = 1</div></div>', 'vscode-editor-data': '{"mode":"python"}' },
+    '\\## note\n\nx = 1',
+  ],
+  [
+    'a Google Docs list as a list',
+    {
+      'text/plain': 'a\nb\nc',
+      'text/html': '<b style="font-weight:normal"><ul><li><p><span>a</span></p></li><li><p>b</p><ul><li><p>c</p></li></ul></li></ul></b>',
+    },
+    '- a\n- b\n  - c',
+  ],
+  [
+    'merged cells and line breaks in a table',
+    { 'text/plain': 'Item\tQty\n\t4', 'text/html': '<table><tr><td rowspan="2">Item</td><td>Qty<br>each</td></tr><tr><td>4</td></tr></table>' },
+    '| Item | Qty<br>each |\n| --- | --- |\n|  | 4 |',
+  ],
+  ['prose with commas as prose', { 'text/plain': 'Hello, world\nGoodbye, moon' }, 'Hello, world\n\nGoodbye, moon'],
+] as const)
+  test(`pastes ${name}`, async ({ page, renderScenario }) => {
+    await renderScenario('<c2-page-editor label="Notes"></c2-page-editor>')
+    await page$(page).click()
+    await paste(page, data)
+    await expect(page.locator('c2-page-editor')).toHaveJSProperty('value', value)
+  })
+
+test('pasting without formatting (Shift) keeps the text as it is written', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-page-editor label="Notes"></c2-page-editor>')
+  await page$(page).click()
+  await page.keyboard.press('Shift+V')
+  await page.keyboard.press('Backspace')
+  await page.keyboard.down('Shift')
+  await paste(page, { 'text/plain': '## <b>x</b>\n\ny', 'text/html': '<h2>x</h2>' })
+  await page.keyboard.up('Shift')
+  await expect(page$(page).locator('p')).toHaveText(['## <b>x</b>', '', 'y'])
+})
+
+test('copied lists are real lists for other applications, and paste back as they were', async ({ page, renderScenario }) => {
+  const value = '# Title\n\n- a\n  - b\n- [x] done\n\n| A | B |\n| --- | --- |\n| **x** | y |\n\nend'
+  await renderScenario('<c2-page-editor label="Notes"></c2-page-editor>')
+  const host = page.locator('c2-page-editor')
+  await host.evaluate((element, text) => ((element as HTMLElement & { value: string }).value = text), value)
+  await page$(page).locator('h1').click()
+  const copied = await copyAll(page)
+  expect(copied.text).toBe(value)
+  const shape = await page.evaluate((html) => {
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+    return { bullets: doc.querySelectorAll('ul > li > ul > li').length, boxes: doc.querySelectorAll('li > input[type=checkbox][checked]').length }
+  }, copied.html)
+  expect(shape).toEqual({ bullets: 1, boxes: 1 })
+  await page.keyboard.press('Backspace')
+  await expect(page$(page).locator('h1')).toHaveCount(0)
+  await paste(page, { 'text/html': copied.html, 'text/plain': copied.text })
+  await expect(host).toHaveJSProperty('value', value)
+})
+
+const PASTED: Record<keyof typeof CLIPBOARDS, string> = {
+  word: '# Plan\n\nIntro **bold** text.\n\n<br>\n\n- First\n  - Nested\n1. One\n2. Two\n\nEnd',
+  wordListOnly: '- First\n- Second',
+  wordOnline: '- First\n  - Nested',
+  excel: '| Item | Price |\n| --- | --- |\n| Pens, blue | $1,200.50 |\n|  | 3 |',
+  excelOneCell: '42',
+  linkedin: 'Big news!\n\nWe shipped it.\n\n- fast\n- small\n\n[#launch](https://www.linkedin.com/feed/hashtag/launch)',
+  web: '## Title\n\nSome [link](https://x.com/a) and `code`.\n\n> Quote\n\n- one\n- two\n  1. deep\n\n```js\na\n  b\n```\n\nTerm\n\nDef',
+  aiChatHtml: '## Plan\n\nDo **this**:\n\n1. First\n   - sub\n2. Second\n\n```ts\nconst a = 1\nlet b\n```\n\n| A | B |\n| --- | --- |\n| x | y |',
+  aiChatCopyButton: '## Plan\n\nDo **this**:\n\n1. First\n   - sub\n2. Second\n\n```ts\nconst a = 1\n```\n\n| A | B |\n| --- | --- |\n| x | y |',
+  slack: 'hi **bold**\n\n- one\n  - two',
+  outlookGmail: 'Hi,\n\nSee below.\n\nLayout **one**\n\ntwo\n\nBye',
+  notion: '- [ ] a\n- [x] b',
+  bulletText: 'Notes\n\n- one\n- two',
+}
+
+for (const [source, value] of Object.entries(PASTED) as [keyof typeof CLIPBOARDS, string][])
+  test(`pastes what another application copies: ${source}`, async ({ page, renderScenario }) => {
+    await renderScenario('<c2-page-editor label="Notes"></c2-page-editor>')
+    await page$(page).click()
+    await paste(page, CLIPBOARDS[source])
+    await expect(page.locator('c2-page-editor')).toHaveJSProperty('value', value)
+  })
+
+test('pastes loose text beside blocks, and leaves many leading comments alone at once', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-page-editor label="Notes"></c2-page-editor>')
+  const editor = host(page)
+  await page$(page).click()
+  await paste(page, { 'text/html': 'Hi<br>there<ul><li>one</li></ul>', 'text/plain': 'x' })
+  await expect(editor).toHaveJSProperty('value', 'Hi\n\nthere\n\n- one')
+  await editor.evaluate((element) => ((element as HTMLElement & { value: string }).value = ''))
+  await page$(page).click()
+  // A pattern that backtracks over these would hang the page.
+  await paste(page, { 'text/plain': `${'<!--a-->'.repeat(60)}text` })
+  await expect(page$(page)).toContainText('text')
+})
+
+for (const [name, data, text] of [
+  ['code whose lines are elements', { 'text/html': '<pre><code><div>a</div><div>b</div></code></pre>', 'text/plain': 'x' }, 'a\nb'],
+  ['the questions of a FAQ', { 'text/html': '<h3><button aria-expanded="true">Why?</button></h3><p>Because.</p>', 'text/plain': 'x' }, 'Why?'],
+] as const)
+  test(`pastes ${name}`, async ({ page, renderScenario }) => {
+    await renderScenario('<c2-page-editor label="Notes"></c2-page-editor>')
+    await page$(page).click()
+    await paste(page, data)
+    await expect.poll(() => host(page).evaluate((element) => (element as HTMLElement & { value: string }).value)).toContain(text)
+  })
+
+test('reads Markdown inside an HTML element as Markdown', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-page-editor label="Notes"></c2-page-editor>')
+  await page$(page).click()
+  await paste(page, { 'text/plain': '<div align="center">\n\n# Title\n\n**bold**\n\n</div>' })
+  await expect(page$(page).locator('h1')).toHaveText('Title')
+  await expect(page$(page).locator('strong')).toHaveText('bold')
+})
+
+test('a crafted clipboard cannot make a heading any other element', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-page-editor label="Notes"></c2-page-editor>')
+  await page$(page).click()
+  // ProseMirror makes nodes from the attributes in `data-pm-slice`, which any page can put on the clipboard.
+  const context = JSON.stringify(['heading', { level: 'ttp://www.w3.org/1999/xhtml script' }])
+  await paste(page, { 'text/html': `<span data-pm-slice='0 0 ${context}'>window.pasted = true</span>`, 'text/plain': 'x' })
+  expect(await page.evaluate(() => 'pasted' in window)).toBe(false)
+  await expect(page$(page)).toHaveText('window.pasted = true')
+  await expect(page$(page).locator('script')).toHaveCount(0)
+})
+
+test('pastes template code as it is written', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-page-editor label="Notes"></c2-page-editor>')
+  await page$(page).click()
+  await paste(page, { 'text/plain': '<div className="a" onClick={() => go()}>\n  {items.map((i) => <Item key={i} />)}\n</div>' })
+  await expect(page$(page)).toContainText('<div className="a" onClick={() => go()}>')
+  await expect(page$(page)).toContainText('{items.map((i) => <Item key={i} />)}')
+})
+
+test('pastes a list with a broken indent', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-page-editor label="Notes"></c2-page-editor>')
+  await page$(page).click()
+  await paste(page, { 'text/html': '<ul><li data-indent="1.5">one</li><li>two</li></ul>', 'text/plain': 'x' })
+  await expect(page$(page)).toContainText('one')
+  await expect(page$(page)).toContainText('two')
+})
+
+test('a table pasted where tables are left out keeps each row on one line', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-page-editor label="Notes" blocks="paragraph bullet"></c2-page-editor>`)
+  await paste(page, { 'text/html': '<table><tr><td>Qty<br># each</td><td>4</td></tr></table>', 'text/plain': 'x' })
+  await expect(page.locator('c2-page-editor')).toHaveJSProperty('value', 'Qty # each | 4')
+})
+
+test('preformatted text in a pasted cell keeps its lines', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-page-editor label="Notes"></c2-page-editor>`)
+  await paste(page, { 'text/html': '<table><tr><td>Cmd</td><td><pre>cd app\npnpm i</pre></td></tr></table>', 'text/plain': 'x' })
+  await expect
+    .poll(() => page.locator('c2-page-editor').evaluate((element) => (element as HTMLElement & { value: string }).value))
+    .toContain('cd app<br>pnpm i')
+})
+
+test('the source of an image the page does not take is pasted as it is', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-page-editor label="Notes"></c2-page-editor>`)
+  const content = page.locator('c2-page-editor').locator('.ProseMirror')
+  await content.click()
+  const source = '<p><img src="https://example.com/x.svg" height="20"></p>'
+  await paste(page, { 'text/plain': source })
+  await expect(content).toContainText(source)
+})
+
+test('a large pasted table keeps every row', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-page-editor label="Notes"></c2-page-editor>`)
+  const rows = await page.evaluate(async () => {
+    const { tableCells } = await import(/* @vite-ignore */ '/packages/core/src/paste-helper.ts' as string)
+    const read = (html: string) => tableCells(new DOMParser().parseFromString(`<table>${html}</table>`, 'text/html').querySelector('table')) as unknown[][]
+    const large = read(`<tr>${'<td>1</td>'.repeat(10)}</tr>`.repeat(12_000)).length
+    const crafted = read('<tr><td colspan="1000">x</td></tr>' + '<tr><td>1</td></tr>'.repeat(5000)).length
+    return { large, crafted }
+  })
+  expect(rows.large).toBe(12_000)
+  expect(rows.crafted).toBeLessThan(200)
+})
+
+test('typing a link address is not an input of the editor; saving the link is', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-page-editor label="Notes" value="See the plan"></c2-page-editor>`)
+  await page$(page).click()
+  await page.keyboard.press('End')
+  await selectBack(page, 'plan')
+  await toolbar(page).getByRole('button', { name: 'Link' }).click()
+  await watch(host(page), 'input')
+  const address = toolbar(page).getByRole('textbox', { name: 'Link address' })
+  await address.fill('example.com/plan')
+  await expect(host(page)).toHaveAttribute('data-events', '[]')
+  await address.press('Enter')
+  await expect(host(page)).toHaveJSProperty('value', 'See the [plan](https://example.com/plan)')
+  await expect(host(page)).toHaveAttribute('data-events', '[null]')
 })

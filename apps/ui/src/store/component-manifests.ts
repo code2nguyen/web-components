@@ -68,6 +68,7 @@ import fileBrowser from '@c2n/file-browser/custom-elements.json'
 import filterBuilder from '@c2n/filter-builder/custom-elements.json'
 import floatButton from '@c2n/float-button/custom-elements.json'
 import floatingPanel from '@c2n/floating-panel/custom-elements.json'
+import flowPlayer from '@c2n/flow-player/custom-elements.json'
 import flow from '@c2n/flow/custom-elements.json'
 import formField from '@c2n/form-field/custom-elements.json'
 import form from '@c2n/form/custom-elements.json'
@@ -88,6 +89,7 @@ import importMapper from '@c2n/import-mapper/custom-elements.json'
 import inView from '@c2n/in-view/custom-elements.json'
 import indicator from '@c2n/indicator/custom-elements.json'
 import inlineEdit from '@c2n/inline-edit/custom-elements.json'
+import jsonEditor from '@c2n/json-editor/custom-elements.json'
 import jsonForm from '@c2n/json-form/custom-elements.json'
 import jsonViewer from '@c2n/json-viewer/custom-elements.json'
 import kanban from '@c2n/kanban/custom-elements.json'
@@ -291,6 +293,7 @@ export const componentManifests = (function () {
     floatButton,
     floatingPanel,
     flow,
+    flowPlayer,
     form,
     formField,
     formatDate,
@@ -310,6 +313,7 @@ export const componentManifests = (function () {
     inView,
     indicator,
     inlineEdit,
+    jsonEditor,
     jsonForm,
     jsonViewer,
     kanban,

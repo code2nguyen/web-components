@@ -196,6 +196,18 @@ test('formats limits the toolbar, the shortcuts, typed Markdown and paste', asyn
   await expect(host(page)).toHaveJSProperty('value', 'Title\n\nunder **bold** red\n\none')
 })
 
+test('a pasted table keeps each row on one line, and a crafted paste context makes no node', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-rich-text-editor label="Comment"></c2-rich-text-editor>`)
+  await text$(page).click()
+  await paste(page, { 'text/html': '<table><tr><td>Qty<br># each</td><td>4</td></tr></table>', 'text/plain': 'x' })
+  await expect(host(page)).toHaveJSProperty('value', 'Qty # each | 4')
+
+  await props(host(page), { value: '' })
+  await text$(page).click()
+  await paste(page, { 'text/html': `<p data-pm-slice='1 1 ["item",{"kind":"bullet","indent":-5}]'>x</p>`, 'text/plain': 'x' })
+  await expect(host(page)).toHaveJSProperty('value', 'x')
+})
+
 test('pasted styles from Google Docs become formats', async ({ page, renderScenario }) => {
   await renderScenario(`<c2-rich-text-editor label="Comment"></c2-rich-text-editor>`)
   await text$(page).click()
@@ -566,3 +578,17 @@ for (const width of [1280, 375]) {
     expect(audit.violations.flatMap((v) => v.nodes.map((n) => n.target))).toEqual([])
   })
 }
+
+test('typing a link address is not an input of the editor; saving the link is', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-rich-text-editor label="Comment" value="See the plan"></c2-rich-text-editor>')
+  await text$(page).click()
+  await selectBack(page, 'plan')
+  await tool(page, 'Link').click()
+  await watch(host(page), 'input')
+  const address = page.getByRole('textbox', { name: 'Link address' })
+  await address.fill('example.com/plan')
+  expect(await events(page)).toEqual([])
+  await address.press('Enter')
+  await expect(host(page)).toHaveJSProperty('value', 'See the [plan](https://example.com/plan)')
+  expect(await events(page)).toHaveLength(1)
+})

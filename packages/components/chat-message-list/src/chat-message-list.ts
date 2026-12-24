@@ -1,3 +1,4 @@
+import { observeDataState, type DataStateChangeDetail } from '@c2n/core/data-helper.js'
 import { LitElement, html, nothing, unsafeCSS, type PropertyValues } from 'lit'
 import { guard } from 'lit/directives/guard.js'
 import { repeat } from 'lit/directives/repeat.js'
@@ -35,6 +36,7 @@ const TOP_THRESHOLD = 64
 
 /** Events fired by {@link ChatMessageList}, keyed for `addEventListener`. */
 export interface ChatMessageListEventMap {
+  'data-state-change': CustomEvent<DataStateChangeDetail>
   'range-change': CustomEvent<{ start: number; end: number; mounted: number }>
   'load-older': CustomEvent<void>
   'at-bottom-change': CustomEvent<boolean>
@@ -62,6 +64,7 @@ export interface ChatMessageList {
  * @slot empty - Content shown while the list has no messages.
  * @slot jump-icon - Icon inside the jump-to-latest button.
  *
+ * @event {CustomEvent<DataStateChangeDetail>} data-state-change - After a transition, read `detail.previous` and `detail.state`. Does not bubble or fire on first render.
  * @event {CustomEvent<{start: number, end: number, mounted: number}>} range-change - Virtual window or mounted row count changed. Zero-based start inclusive, end exclusive, including the buffer. Does not bubble.
  * @event {CustomEvent<void>} load-older - Fired once when the reader scrolls near the top while `has-more` is set and `loading` is not. Does not bubble.
  * @event {CustomEvent<boolean>} at-bottom-change - Fired when the list starts or stops following the latest message; `detail` is `true` at the bottom. Does not bubble.
@@ -109,6 +112,26 @@ export interface ChatMessageList {
  */
 @customElement('c2-chat-message-list')
 export class ChatMessageList extends LitElement {
+  constructor() {
+    super()
+    observeDataState(this)
+  }
+
+  /** Primary data status. Read after updateComplete. Errors take precedence over loading and empty results. */
+  get dataState(): 'loading' | 'empty' | 'error' | 'ready' {
+    const model = this.window
+    let pending = this.loading
+    if (this.dataSource && model.count) {
+      const last = model.indexAt(model.top + model.viewport)
+      for (let index = model.indexAt(model.top); index <= last; index++) {
+        if (this.pages.hasError(index)) return 'error'
+        if (!this.paused && !this.pages.get(index)) pending = true
+      }
+    }
+    if (pending) return 'loading'
+    return this.empty || (this.paused && this.dataSource && this.pages.loadedPages().next().done) ? 'empty' : 'ready'
+  }
+
   static override styles = unsafeCSS(styles)
 
   /** Accessible name of the conversation log. Empty, it is the `label` message ("Conversation"). */
@@ -185,7 +208,7 @@ export class ChatMessageList extends LitElement {
   }
 
   /** Scrolls to the latest message and follows new ones again. Virtual histories jump directly to avoid loading intermediate pages. */
-  scrollToBottom(behavior: ScrollBehavior = 'auto') {
+  scrollToBottom(behavior: ScrollBehavior = 'auto'): void {
     const scroller = this.scroller
     if (!scroller) return
     this.setFollowing(true)
@@ -199,7 +222,7 @@ export class ChatMessageList extends LitElement {
   }
 
   /** Scrolls to a zero-based virtual message index, clamped to the available history. The last rows align to the bottom. */
-  scrollToIndex(index: number) {
+  scrollToIndex(index: number): void {
     if (!this.virtual || !Number.isFinite(index)) return
     if (this.isUpdatePending) {
       void this.updateComplete.then(() => this.scrollToIndex(index))
@@ -214,8 +237,25 @@ export class ChatMessageList extends LitElement {
     this.requestUpdate()
   }
 
+  private paused = false
+
+  /** Drops cached history and fetches the current window again. */
+  refresh(): void {
+    this.paused = false
+    this.pages.clear()
+    this.requestUpdate()
+  }
+
+  /** Stops pending history requests until refresh or a new source. */
+  cancelLoad(): void {
+    if (!this.pages.loading) return
+    this.paused = true
+    this.pages.cancel()
+    this.requestUpdate()
+  }
+
   /** Requests any failed pages in the current virtual window again. */
-  retry() {
+  retry(): void {
     this.pages.retry()
   }
 
@@ -242,7 +282,10 @@ export class ChatMessageList extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>) {
-    if (changed.has('dataSource')) this.pages.clear()
+    if (changed.has('dataSource')) {
+      this.paused = false
+      this.pages.clear()
+    }
     if (this.virtual) {
       if (changed.has('dataSource') || (!this.dataSource && changed.has('items')) || !this.hasUpdated) this.updateHistory(changed)
       else if (changed.has('estimateItemHeight')) this.reestimate()
@@ -296,7 +339,7 @@ export class ChatMessageList extends LitElement {
     const anchor = model.indexAt(model.top + model.gap)
     const before = model.offset(anchor)
     model.setEstimates(this.dataSource ? undefined : this.items, this.estimateItemHeight)
-    model.reset(0)
+    model.remap((index) => index)
     if (this.dataSource && this.estimateItemHeight) {
       for (const [start, items] of this.pages.loadedPages()) model.estimatePage(start, items, this.estimateItemHeight)
     }
@@ -310,7 +353,6 @@ export class ChatMessageList extends LitElement {
     const items = this.dataSource ? undefined : this.items
     const oldCount = model.count
     const anchor = model.indexAt(model.top + model.gap)
-    const inset = model.top - model.offset(anchor)
     const count = this.dataSource?.total ?? items?.length ?? 0
     model.count = Number.isSafeInteger(count) && count > 0 && count < 2 ** 31 ? count : 0
     this.restorePosition = true
@@ -320,12 +362,15 @@ export class ChatMessageList extends LitElement {
       // Match the visible message and the previous tail by id on prepend or trim.
       const last = previous[previous.length - 1].id
       const end = items[oldCount - 1]?.id === last ? oldCount - 1 : items.findIndex((item) => item.id === last)
-      const next = items[anchor]?.id === previous[anchor]?.id ? anchor : items.findIndex((item) => item.id === previous[anchor]?.id)
-      if (next >= 0) {
-        const shift = next - anchor
+      const kept = this.keptMessage(previous, items, anchor)
+      if (kept) {
+        const { row, next, find } = kept
+        const shift = next - row
+        const inset = model.top - model.offset(row)
         const rebase = model.setEstimates(items, this.estimateItemHeight, changed.has('estimateItemHeight') ? undefined : previous)
-        if (shift || model.count < oldCount || rebase) model.reset(shift)
-        model.top = model.offset(next) + inset
+        model.remap((index) => (index === row || items[index + shift]?.id === previous[index]?.id ? index + shift : find(previous[index]?.id)), rebase)
+        // The place of a deleted message can lie above the start, where the list cannot scroll.
+        model.top = Math.max(-this.windowStart(), model.offset(next) + inset)
         if (end >= 0 && end < items.length - 1) {
           if (!this.following) this.unread += items.length - 1 - end
           this.announcement = items[items.length - 1].text
@@ -338,6 +383,32 @@ export class ChatMessageList extends LitElement {
     this.following = true
     this.unread = 0
     model.top = 0
+  }
+
+  /**
+   * The message that holds the reading position when the array is replaced: the first visible one, the one that took
+   * its place under a new id (a reply that finished streaming), or the nearest one left. Undefined when most are
+   * gone and others came: that is another conversation, even if both start with the same greeting.
+   */
+  private keptMessage(previous: readonly ChatMessageListItem[], items: readonly ChatMessageListItem[], anchor: number) {
+    let indexes: Map<ChatMessageListItem['id'], number> | undefined
+    const find = (id?: ChatMessageListItem['id']) => {
+      indexes ??= new Map(items.map((item, index) => [item.id, index]))
+      return id === undefined ? -1 : (indexes.get(id) ?? -1)
+    }
+    const at = (row: number) => (items[row]?.id === previous[row]?.id ? row : find(previous[row]?.id))
+    if (at(anchor) >= 0) return { row: anchor, next: at(anchor), find }
+    const left = previous.filter((item) => find(item.id) >= 0).length
+    if (left * 2 < previous.length && left < items.length) return
+    let row = anchor + 1
+    while (row < previous.length && at(row) < 0) row++
+    if (row >= previous.length) for (row = anchor - 1; row >= 0 && at(row) < 0;) row--
+    if (row < 0) return
+    const next = anchor ? at(anchor - 1) + 1 : 0
+    // Its neighbours are still side by side around one new message; with more between them, history was inserted there.
+    const adjacent = row < anchor || at(row) === next + 1
+    const replaced = adjacent && (!anchor || next > 0) && next < items.length && !previous.some((item) => item.id === items[next].id)
+    return replaced ? { row: anchor, next, find } : { row, next: at(row), find }
   }
 
   private windowStart() {
@@ -416,7 +487,7 @@ export class ChatMessageList extends LitElement {
         })
       }
     }
-    if (this.dataSource) this.pages.load(this.dataSource, start, end)
+    if (this.isConnected && !this.paused && this.dataSource) this.pages.load(this.dataSource, start, end)
     const mounted = rows.size
     if (this.rendered?.start !== start || this.rendered.end !== end || this.rendered.mounted !== mounted) {
       this.rendered = { start, end, mounted }
@@ -532,15 +603,9 @@ export class ChatMessageList extends LitElement {
 
   override render() {
     const model = this.window
-    let pending = false
-    let failed = false
-    if (this.dataSource && model.count) {
-      const last = model.indexAt(model.top + model.viewport)
-      for (let index = model.indexAt(model.top); index <= last; index++) {
-        if (this.pages.hasError(index)) failed = true
-        else if (!this.pages.get(index)) pending = true
-      }
-    }
+    const state = this.dataState
+    const pending = state === 'loading'
+    const failed = state === 'error'
     return html`
       <div
         class="c2-chat-message-list__scroller"
@@ -549,15 +614,15 @@ export class ChatMessageList extends LitElement {
         aria-label=${this.label || this.msg.t('label')}
         aria-live=${this.virtual ? 'off' : 'polite'}
         aria-relevant="additions"
-        aria-busy=${this.loading || pending ? 'true' : 'false'}
+        aria-busy=${pending ? 'true' : 'false'}
         tabindex="0"
         @scroll=${this.handleScroll}
       >
         <div class="c2-chat-message-list__content" part="content">
           <slot name="start"></slot>
-          ${this.loading ? html`<div class="c2-chat-message-list__loading" part="loading"><slot name="loading">${this.msg.t('loading')}</slot></div>` : nothing}
+          ${pending && this.loading ? html`<div class="c2-chat-message-list__loading" part="loading"><slot name="loading">${this.msg.t('loading')}</slot></div>` : nothing}
           ${this.virtual ? (model.count ? this.renderHistory() : nothing) : html`<slot @slotchange=${this.readMessages}></slot>`}
-          <div class="c2-chat-message-list__empty" part="empty" ?hidden=${!this.empty}><slot name="empty"></slot></div>
+          <div class="c2-chat-message-list__empty" part="empty" ?hidden=${state !== 'empty'}><slot name="empty"></slot></div>
         </div>
       </div>
       ${

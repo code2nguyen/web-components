@@ -265,12 +265,12 @@ export class SearchField extends LitElement {
   }
 
   /** Selects the whole query. */
-  select() {
+  select(): void {
     this.input?.select()
   }
 
   /** Empties the field as the clear button does: fires `clear`, `input`, `change` and `search`. */
-  clear() {
+  clear(): void {
     if (!this.value) return
     this.cancelPending()
     this.valueFromField = true // `value` is not empty here (checked above)
@@ -284,7 +284,7 @@ export class SearchField extends LitElement {
   }
 
   /** Empties the recent searches (and the stored history under `history-key`), firing `recent-change`. */
-  clearRecent() {
+  clearRecent(): void {
     this.updateRecent([])
   }
 

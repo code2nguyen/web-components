@@ -1,6 +1,8 @@
 import { defineMessages } from '@c2n/core/localize.js'
 
 const en = {
+  /** Default message for a failed request. */
+  loadFailed: 'Could not load rows',
   /** Shown when the table has no rows and `empty-message` is not set. */
   empty: 'No rows',
   /** Accessible name of the chevron that opens a row's detail panel. */
@@ -13,6 +15,8 @@ const en = {
   selectGroupRows: 'Select group rows',
   /** Label of the group of rows whose value is empty, in `c2-group-table`. */
   emptyGroup: 'No value',
+  /** Report subtotal template. Keep the two placeholders in translations. */
+  subtotal: 'Subtotal {value} · {count}',
   /** The server group metadata does not partition the ordered records. */
   remoteGroupInvalidMetadata: 'Invalid remote group metadata. Refresh the table.',
   /** The server metadata and fetched records disagree. */

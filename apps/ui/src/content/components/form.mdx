@@ -23,9 +23,9 @@ import { ListItem } from '@c2n/components/list-item'
 import { Checkbox } from '@c2n/components/checkbox'
 import { Button } from '@c2n/components/button'
 
-`c2-form` wraps a native `<form>` and its [`c2-form-field`](/web-components/components/form-field)s. The native form stays in charge of its controls, so `FormData`, reset, `requestSubmit`, `<fieldset disabled>` and framework bindings work as they do without it. On a submit attempt it suppresses the browser's validation bubbles, shows every field's error, and focuses either an error summary (two or more errors, each linking to its control) or the one invalid control. When every control is valid it runs `validator` for cross-field checks, then fires `valid-submit` instead of submitting the page.
+`c2-form` wraps a native `<form>` and its [`c2-form-field`](/web-components/components/form-field)s. The native form stays in charge of its controls, so `FormData`, reset, `requestSubmit`, `<fieldset disabled>` and framework bindings work as they do without it. On a submit attempt it suppresses the browser's validation bubbles, shows every field's error, and focuses either an error summary (two or more errors, each linking to its control, or a message whose name no field has) or the one invalid control. When every control is valid it runs `validator` for cross-field checks, then fires `valid-submit` instead of submitting the page.
 
-`valid-submit` carries the `FormData`, a plain `values` object and `waitUntil(promise)`: while the promise is pending the form is in `:state(submitting)` and a `c2-button` submitter shows its `running` spinner. A promise that resolves makes the current values the new pristine state; one that rejects with `{ name: message }` shows those errors on their fields. Server errors can also come from the `errors` attribute or `setErrors()`; each clears when the user edits its control. `dirty-change` fires when the values start or stop differing from the pristine state, and `warn-unsaved` asks before the page unloads while they do.
+`valid-submit` carries the `FormData`, a plain `values` object and `waitUntil(promise)`: while the promise is pending the form is in `:state(submitting)` and a `c2-button` submitter shows its `running` spinner. A promise that resolves makes the current values the new pristine state; one that rejects with `{ name: message }` shows those errors on their fields, and in the summary a message whose name no field has, such as `{ plan: 'No seats left' }`. The same goes for `validator`. Any other rejection, such as an `Error`, shows nothing: tell the user yourself, and let the promise still reject, or the form counts as saved. Do not reject with an API's own error body (`{ code, message }`), whose texts would both show as messages: throw an `Error`, or read its field messages with `toFormErrors` from `@c2n/data/rest.js`. Server errors can also come from the `errors` attribute or `setErrors()`: each shows at once, on its field or in the summary, and clears when the user edits its control. One in the summary for no field stops no submit, and leaves with the next submit that passes the form's checks, or with a reset. A message for a field whose control is disabled does not show. With `error-summary="none"`, show those yourself. `dirty-change` fires when the values start or stop differing from the pristine state, and `warn-unsaved` asks before the page unloads while they do.
 
 When the application fills a control through its `value` property (for example, from an AI tool), wait for the control to publish its form value before notifying the form of the edit with a bubbling `input` event. This keeps previously displayed field errors, the summary and dirty tracking in sync with ordinary user edits.
 
@@ -186,7 +186,7 @@ import '@c2n/components/form-field'
 const form = document.querySelector('c2-form')!
 
 form.addEventListener('valid-submit', (event) => {
-  // Rejecting with { name: message } shows those errors on their fields.
+  // Rejecting with { name: message } shows those errors on their fields, or in the summary when no field has the name.
   event.detail.waitUntil(api.saveAccount(event.detail.values))
 })
 

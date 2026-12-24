@@ -29,6 +29,7 @@ declare module 'vue' {
     >
     'c2-select': DefineComponent<
       C2Props<Select> & {
+        readonly?: unknown
         'fit-size'?: unknown
         'search-placeholder'?: unknown
         'aria-label'?: unknown

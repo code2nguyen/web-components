@@ -31,12 +31,14 @@ export interface ResolvedElement {
 /** Accepts `c2-button`, `button`, `@c2n/button`, `c2-tab` or a concrete icon tag such as `c2-feather-arrow-right`. */
 export function resolveElement(registry: Registry, input: string): ResolvedElement | undefined {
   const query = input.trim().toLowerCase()
+  if (Object.hasOwn(Object.prototype, query)) return undefined
   const byPackage = registry.packageIndex[query]
   const byTag = registry.tagIndex[query]
-  const id = byPackage ?? byTag ?? (registry.components[query] ? query : registry.tagIndex[`c2-${query}`])
+  const shortTag = !byPackage && !byTag && !registry.components[query] ? `c2-${query}` : query
+  const id = byPackage ?? byTag ?? (registry.components[query] ? query : registry.tagIndex[shortTag])
   if (id) {
     const component = registry.components[id]
-    const element = component.elements.find((e) => e.tag === query) ?? component.elements[0]
+    const element = component.elements.find((e) => e.tag === shortTag) ?? component.elements[0]
     if (component.tagPattern && element.tag.includes('{name}')) {
       const name = component.icons?.[0] ?? 'name'
       return concreteIcon(component, element, name)

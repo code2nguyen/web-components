@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { test, expect } from './fixture'
 
 test('click advances through the modes, wrapping around', async ({ page, scenario }) => {
@@ -304,4 +306,47 @@ test('the menu offset sets the gap between the trigger and the menu', async ({ p
   await trigger.hover()
   await expect(page.getByRole('menu')).toBeVisible()
   await expect.poll(gap).toBeCloseTo(24, 0)
+})
+
+test('reads modes from a string assigned to the property, as JSON or as a list', async ({ page, scenario }) => {
+  await scenario()
+  const subject = page.locator('c2-theme-select')
+  const assign = (value: string) => subject.evaluate((element, text) => Object.assign(element, { modes: text, value: 'dark' }), value)
+  await assign('[{"value":"light","label":"Daylight"},{"value":"dark","label":"Midnight"}]')
+  await expect(page.getByRole('button', { name: 'Theme: Midnight', exact: true })).toBeVisible()
+  await assign('light,dark')
+  await expect(page.getByRole('button', { name: 'Theme: Dark', exact: true })).toBeVisible()
+})
+
+const themeCss = (name: string) => fileURLToPath(new URL(`../../../tools/theme/dist/${name}.css`, import.meta.url))
+
+test('with subtree.css, components in a part of the page follow the theme set on that part', async ({ page, scenario }) => {
+  test.skip(!existsSync(themeCss('subtree')), 'build @c2n/theme first (pnpm exec turbo run build --filter=@c2n/theme)')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await scenario('scoped')
+  await page.addStyleTag({ path: themeCss('theme') })
+  await page.evaluate(() => {
+    const nested = document.createElement('c2-theme-select')
+    nested.id = 'nested'
+    nested.manual = true
+    document.getElementById('scoped')!.append(nested)
+    document.getElementById('scoped')!.dataset.theme = 'dark'
+  })
+  const light = 'rgb(24, 24, 27)'
+  const dark = 'rgb(244, 244, 245)'
+  const outer = page.locator('#subject').getByRole('button')
+  const nested = page.locator('#nested').getByRole('button')
+  // The theme alone resolves the component variables on the root.
+  await expect(nested).toHaveCSS('color', light)
+  await page.addStyleTag({ path: themeCss('subtree') })
+  await expect(nested).toHaveCSS('color', dark)
+  await expect(outer).toHaveCSS('color', light)
+
+  // And the other way round: a light part of a dark page.
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = 'dark'
+    document.getElementById('scoped')!.dataset.theme = 'light'
+  })
+  await expect(outer).toHaveCSS('color', dark)
+  await expect(nested).toHaveCSS('color', light)
 })

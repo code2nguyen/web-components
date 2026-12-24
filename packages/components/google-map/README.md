@@ -5,6 +5,7 @@ Street View.
 
 ```bash
 npm install @c2n/components
+npm install -D @types/google.maps   # TypeScript projects
 ```
 
 ```js

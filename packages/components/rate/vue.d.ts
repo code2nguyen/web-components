@@ -21,6 +21,7 @@ declare module 'vue' {
     'c2-rate': DefineComponent<
       C2Props<Rate> & {
         'allow-half'?: unknown
+        readonly?: unknown
         'aria-label'?: unknown
         onRateChange?: (event: EventOf<Rate, 'rate-change'>) => void
         onInput?: (event: EventOf<Rate, 'input'>) => void

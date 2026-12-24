@@ -1,3 +1,4 @@
+import { checkOverlayControls } from '../../../../tests/overlay-controls'
 import AxeBuilder from '@axe-core/playwright'
 import { test, expect } from './fixture'
 import { isApple } from '../../../../tests/component-fixture'
@@ -80,7 +81,7 @@ test('a command button toggles it, and methods open and close it', async ({ page
   await sheetScenario()
   await page.getByRole('button', { name: 'Toggle shortcuts' }).click()
   await expect(dialog(page)).toBeVisible()
-  await page.locator('c2-shortcut-sheet').evaluate((sheet: HTMLElementTagNameMap['c2-shortcut-sheet']) => sheet.hide())
+  await page.locator('c2-shortcut-sheet').evaluate((sheet: HTMLElementTagNameMap['c2-shortcut-sheet']) => sheet.close())
   await expect(dialog(page)).toBeHidden()
   await page.locator('c2-shortcut-sheet').evaluate((sheet: HTMLElementTagNameMap['c2-shortcut-sheet']) => sheet.show())
   await expect(dialog(page)).toBeVisible()
@@ -171,3 +172,27 @@ for (const state of ['default', 'inline']) {
     expect(results.violations).toEqual([])
   })
 }
+
+test('overlay controls emit one toggle per transition', async ({ page, sheetScenario }) => {
+  await sheetScenario()
+  await checkOverlayControls(page.locator('c2-shortcut-sheet'))
+})
+
+test('open and close are the sheet’s own events, fired once each', async ({ page, sheetScenario }) => {
+  await sheetScenario()
+  await page.evaluate(() => {
+    const origins: string[] = []
+    Object.assign(window, { origins })
+    for (const type of ['open', 'close'])
+      document.addEventListener(type, (event) =>
+        origins.push(`${type} ${(event.composedPath()[0] as Element).localName} ${JSON.stringify((event as CustomEvent).detail ?? null)}`),
+      )
+  })
+  await page.keyboard.press('Alt+/')
+  await expect(page.getByRole('searchbox', { name: 'Search shortcuts' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeHidden()
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { origins: string[] }).origins))
+    .toEqual(['open c2-shortcut-sheet null', 'close c2-shortcut-sheet {"returnValue":""}'])
+})

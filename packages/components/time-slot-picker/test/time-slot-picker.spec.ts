@@ -259,3 +259,15 @@ test('reportValidity() right after insertion, before the first render, reports a
   })
   expect(result).toBe(false)
 })
+
+test('range-change is the picker’s own event, fired once', async ({ page, renderScenario }) => {
+  await renderScenario(`<div lang="en-GB"><c2-time-slot-picker time-zone="UTC"></c2-time-slot-picker></div>`)
+  await picker(page).evaluate((element: Picker & { slots: unknown }) => {
+    const origins: string[] = []
+    Object.assign(window, { origins })
+    document.addEventListener('range-change', (event) => origins.push((event.composedPath()[0] as Element).localName))
+    element.slots = [{ start: '2026-10-27T09:00:00Z' }]
+  })
+  await expect(page.getByRole('option', { name: /^0?9:00$/ })).toBeVisible()
+  await expect.poll(() => page.evaluate(() => (window as unknown as { origins: string[] }).origins)).toEqual(['c2-time-slot-picker'])
+})

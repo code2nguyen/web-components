@@ -11,8 +11,8 @@ test.beforeAll(async () => {
   test.setTimeout(120_000)
   const vite = await createServer({
     configFile: `${root}tests/vite.config.ts`,
-    // No HMR socket: parallel workers would each try to bind Vite's default port.
-    server: { middlewareMode: true, hmr: false, ws: false },
+    // No HMR socket (parallel workers would each try to bind Vite's default port) and no file watcher on the whole repository.
+    server: { middlewareMode: true, hmr: false, ws: false, watch: { ignored: ['**'] } },
     appType: 'custom',
     logLevel: 'error',
     // Node loads the dependencies itself: no browser pre-bundling, and a cache of its own so the test server's
@@ -43,4 +43,34 @@ test('a hydrated form intercepts submission even when its slot was assigned befo
     return { prevented, email }
   })
   expect(result).toEqual({ prevented: true, email: 'sam@example.com' })
+})
+
+test('an errors attribute shows only the message that no field can have while fields load after the form', async ({ page }) => {
+  await page.goto('/packages/components/form/test/hydration.html')
+  await page.waitForFunction(() => document.documentElement.dataset.modulesReady === 'true')
+  const errors = JSON.stringify({ email: 'Already registered.', plan: 'No seats left.' }).replaceAll('"', '&quot;')
+  await page.evaluate(
+    (html) => window.hydrate(html),
+    markup.replace('<c2-form ', `<c2-form errors="${errors}" `).replace('<c2-form>', `<c2-form errors="${errors}">`),
+  )
+  await expect(page.locator('c2-form [part="summary-link"]')).toHaveText(['No seats left.'])
+})
+
+test('an errors attribute of a page still being parsed is not taken for a message for no field', async ({ page }) => {
+  await page.goto('/packages/components/form/test/hydration.html')
+  await page.waitForFunction(() => document.documentElement.dataset.modulesReady === 'true')
+  await page.evaluate(
+    async (html) => {
+      let state: DocumentReadyState = 'loading'
+      Object.defineProperty(document, 'readyState', { configurable: true, get: () => state })
+      await window.hydrate(html)
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      document.documentElement.dataset.early = String(!!document.querySelector('c2-form')!.shadowRoot!.querySelector('.summary'))
+      state = 'interactive'
+      document.dispatchEvent(new Event('DOMContentLoaded'))
+    },
+    markup.replace(/<c2-form(?=[ >])/, `<c2-form errors="{&quot;plan&quot;:&quot;No seats left.&quot;}"`),
+  )
+  await expect(page.locator('c2-form [part="summary-link"]')).toHaveText(['No seats left.'])
+  await expect(page.locator('html')).toHaveAttribute('data-early', 'false')
 })

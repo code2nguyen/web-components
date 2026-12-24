@@ -246,6 +246,11 @@ export class ColorSelect extends LitElement {
     this.dispatchChangeEvent()
   }
 
+  // Internal fields and sliders have their own events. Only the picker publishes the combined colour.
+  private stopControlEvent(event: Event) {
+    event.stopPropagation()
+  }
+
   private handleOverlayToggle(event: Event) {
     const toggleEvent = event as ToggleEvent
     this.open = toggleEvent.newState == 'open'
@@ -281,7 +286,7 @@ export class ColorSelect extends LitElement {
         <c2-overlay id="menu-overlay" disabled-cross-axis popover @toggle=${this.handleOverlayToggle} .placement=${this.placement}>
           ${
             this.open
-              ? html` <div class="popover">
+              ? html` <div class="popover" @input=${this.stopControlEvent} @change=${this.stopControlEvent}>
                   <div class="popover-container">
                     <c2-color-area
                       class="color-area"

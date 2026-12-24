@@ -13,6 +13,7 @@ import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
 
 /** Events fired by {@link Checkbox}, keyed for `addEventListener`. */
 export interface CheckboxEventMap {
+  input: Event
   change: Event
 }
 
@@ -41,7 +42,8 @@ const MIXEDMARK = html`<svg viewBox="0 0 24 24"><path fill="currentColor" d="M19
  * @slot mixedmark - Icon shown when indeterminate. Defaults to a dash.
  * @slot uncheckmark - Icon shown when unchecked. Empty by default.
  *
- * @event {Event} change - Re-dispatched from the inner input when the checked state changes.
+ * @event {Event} input - Fires after `checked` updates, before `change`. Assigning `checked` directly fires neither event.
+ * @event {Event} change - Commits the toggle. Read `checked` on the control.
  *
  * @csspart checkmark - Wrapper containing the `checkmark` slot or fallback mark while checked.
  * @csspart mixedmark - Wrapper containing the `mixedmark` slot or fallback mark while indeterminate.
@@ -228,16 +230,17 @@ export class Checkbox extends LitElement {
     this.checked = state === 'checked'
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
+    this.syncValidity()
     this.requestUpdate()
   }
 
@@ -273,6 +276,7 @@ export class Checkbox extends LitElement {
             .value="${this.value}"
             .indeterminate="${this.indeterminate}"
             ?checked="${this.checked}"
+            @input=${this.handleInput}
             @change="${this.handleChange}"
           />
           <div class="c2-checkbox__background">
@@ -325,19 +329,27 @@ export class Checkbox extends LitElement {
     if (this.field.invalid && !this.effectiveDisabled) this.internals.states.add('error')
     else this.internals.states.delete('error')
     this.internals.setFormValue(this.checked ? this.value : null, this.checked ? 'checked' : 'unchecked')
+    this.syncValidity()
+  }
+
+  private syncValidity() {
     const missing = this.required && !this.checked
     const flags = this.customValidityMessage ? { customError: true } : missing ? { valueMissing: true } : {}
-    const message = this.customValidityMessage || (missing ? this.msg.t('valueMissing') : '')
-    this.internals.setValidity(flags, message, this.formElement)
+    const message = this.customValidityMessage || (missing ? this.msg.validity('valueMissing') : '')
+    this.internals.setValidity(flags, message, this.formElement ?? undefined)
   }
 
   private get effectiveDisabled() {
     return this.disabled || this.disabledByForm || this.groupDisabled
   }
 
-  protected handleChange(event: Event) {
+  // The composed native input reaches host listeners before change. Publish the new state first.
+  private handleInput() {
     this.checked = this.formElement.checked
     this.indeterminate = this.formElement.indeterminate
+  }
+
+  protected handleChange(event: Event) {
     redispatchEvent(this, event)
   }
 

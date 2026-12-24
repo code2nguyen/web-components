@@ -1,0 +1,88 @@
+---
+title: 'Flow Player'
+description: 'A playback bar for a recorded run in a flow diagram: play, pause, step, seek and change speed, with a sentence about each step.'
+category: 'Editors & viewers'
+keywords: ['playback controls', 'step through', 'sequence player', 'trace replay', 'walkthrough']
+intents:
+  - 'Replay how a message, an order or a request went through a system, step by step.'
+  - 'Walk an audience through an architecture diagram one call at a time.'
+  - 'Let someone scrub through a recorded trace or incident on a diagram.'
+  - 'Give an animated workflow diagram play, pause, next and speed controls.'
+---
+
+import UsageBlock from '../../components/UsageBlock.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+
+import { FlowPlayer } from '@c2n/components/flow-player'
+import { Flow } from '@c2n/components/flow'
+
+`c2-flow-player` is the control bar of a [`c2-flow`](/web-components/components/flow/) that has a `recording`: the messages of one run, each with the time it leaves. Name the flow in `for`. The nodes take their state from the run, so moving back and forth in time shows what was done and what was still waiting.
+
+## Import
+
+```typescript tag=CodeBlock
+import '@c2n/components/flow'
+import '@c2n/components/flow-player'
+```
+
+## Usage
+
+```html tag=UsageBlock,package=@c2n/flow-player
+<style>
+  .fp-usage {
+    display: grid;
+    gap: 12px;
+    width: 100%;
+  }
+  .fp-usage c2-flow {
+    --c2-flow--height: 280px;
+    --c2-flow__node--width: 130px;
+    --c2-flow__rank--gap: 96px;
+  }
+</style>
+<div data-label="A checkout" class="fp-usage">
+  <c2-flow id="fp-checkout" aria-label="Shop architecture" nodes='[{"id":"web","label":"Web app","description":"browser"},{"id":"gateway","label":"API gateway","description":"public"},{"id":"orders","label":"Orders","description":"service"},{"id":"db","label":"Orders DB","description":"relational"},{"id":"mail","label":"Email","description":"worker"}]' edges='[{"source":"web","target":"gateway"},{"source":"gateway","target":"orders"},{"source":"orders","target":"db"},{"source":"orders","target":"mail"}]' recording='[{"source":"web","target":"gateway","kind":"request","label":"POST /orders","note":"The customer pays in the browser."},{"source":"gateway","target":"orders","kind":"request","label":"create order","note":"The request reaches the service that owns orders."},{"source":"orders","target":"db","kind":"request","label":"INSERT","note":"The order is saved as pending."},{"source":"db","target":"orders","kind":"response","label":"1 row","note":"Saved."},{"source":"orders","target":"mail","label":"order.paid","note":"The email worker sends a receipt. No one waits for it."},{"source":"orders","target":"gateway","kind":"response","label":"201 Created","note":"The answer travels back along the same edges."},{"source":"gateway","target":"web","kind":"response","label":"201 Created","note":"The browser shows the confirmation."}]'></c2-flow>
+  <c2-flow-player for="fp-checkout"></c2-flow-player>
+</div>
+<div data-label="Without a flow">
+  <c2-flow-player label="No run yet"></c2-flow-player>
+</div>
+```
+
+## The recording
+
+A recording is a list of the messages `send()` takes. Each may also say when it leaves (`at`, in milliseconds from the start) and what happens (`note`).
+
+```ts tag=CodeBlock
+flow.recording = [
+  { source: 'web', target: 'gateway', kind: 'request', label: 'POST /orders', note: 'The customer pays.' },
+  { source: 'gateway', target: 'orders', kind: 'request', label: 'create order' },
+  // Two at the same moment: give them the same `at`.
+  { source: 'orders', target: 'db', at: 2600, label: 'INSERT' },
+  { source: 'orders', target: 'mail', at: 2600, label: 'order.paid' },
+]
+```
+
+Without `at`, a message leaves 400 ms after the one before it has arrived. For a trace, use the spans' own start times and durations, scaled up: a 3 ms call is too quick to see.
+
+## Driving it from the app
+
+The player keeps nothing to itself. The flow has the playback, and the player follows it.
+
+```ts tag=CodeBlock
+flow.play()
+flow.pause()
+flow.seek(2600)
+flow.playbackRate = 2
+
+// Show the payload of the current step in a panel of your own.
+flow.addEventListener('playback-change', ({ detail }) => {
+  showPayload(detail.steps[detail.step]?.message.data)
+})
+```
+
+On a canvas larger than its box, `follow` on the flow pans it so the current message stays in view.
+
+## Accessibility
+
+The seek bar is a slider that reads "Step 3 of 7". Its arrow keys go from step to step, Home and End to the start and the end, and Space plays and pauses. Going to a step reads it out: its label, the two nodes and its note. Steps that play by themselves are not read out. With reduced motion, a step lights its whole edge instead of moving along it.

@@ -310,12 +310,12 @@ function safeColor(value: string | undefined): string | null {
  *
  * @tag c2-scheduler
  *
- * @event range-select - With `editable`, a range of empty time was picked by dragging, clicking or Enter. `detail`: `{ resource, start, end }`.
- * @event event-change - With `editable`, a bar was moved or resized. `detail`: `{ event, start, end, resource }`; apply it to `events`.
- * @event event-click - A bar was clicked or activated with Enter or Space. `detail`: `{ event }`.
- * @event date-change - The header changed the range shown. `detail`: `{ date, view, start, end }`.
- * @event view-change - The view switch changed the view. `detail`: `{ date, view, start, end }`.
- * @event proposal-change - The proposal was moved or resized. `detail`: `{ start, end, busy, tentative }`, with the `id`s of the resources busy or tentative then; apply it to `proposal`.
+ * @event {CustomEvent<SchedulerRangeSelectDetail>} range-select - With `editable`, a range of empty time was picked by dragging, clicking or Enter. `detail`: `{ resource, start, end }`.
+ * @event {CustomEvent<SchedulerEventChangeDetail>} event-change - With `editable`, a bar was moved or resized. `detail`: `{ event, start, end, resource }`; apply it to `events`.
+ * @event {CustomEvent<SchedulerEventClickDetail>} event-click - A bar was clicked or activated with Enter or Space. `detail`: `{ event }`.
+ * @event {CustomEvent<SchedulerRangeChangeDetail>} date-change - The header changed the range shown. `detail`: `{ date, view, start, end }`.
+ * @event {CustomEvent<SchedulerRangeChangeDetail>} view-change - The view switch changed the view. `detail`: `{ date, view, start, end }`.
+ * @event {CustomEvent<SchedulerProposalChangeDetail>} proposal-change - The proposal was moved or resized. `detail`: `{ start, end, busy, tentative }`, with the `id`s of the resources busy or tentative then; apply it to `proposal`.
  *
  * @csspart header - The header with the range, navigation and view switch.
  * @csspart navigation - The group of the previous, today and next buttons in the header. Hide the three with `::part(navigation) { display: none }`.

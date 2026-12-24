@@ -193,6 +193,7 @@ export class DateSelector extends LitElement {
   static override styles = unsafeCSS(styles)
 
   private readonly internals = this.attachInternals()
+  private customValidityMessage = ''
   private defaultsCaptured = false
   private defaultFrom = ''
   private defaultTo = ''
@@ -296,10 +297,16 @@ export class DateSelector extends LitElement {
   get willValidate() {
     return this.internals.willValidate
   }
-  checkValidity() {
+  /** Blocks form submission until cleared with `setCustomValidity('')`. */
+  setCustomValidity(message: string): void {
+    this.customValidityMessage = message
+    this.syncFormState()
+  }
+
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
@@ -379,7 +386,7 @@ export class DateSelector extends LitElement {
       changed.has('disabledDates') ||
       changed.has('isDateDisabled') ||
       // The validation message is translated: a new language, or translations added later, write it again.
-      (!this.internals.validity.valid && this.internals.validationMessage !== this.missingMessage())
+      (this.internals.validity.valueMissing && this.internals.validationMessage !== this.missingMessage())
     )
       this.syncFormState()
   }
@@ -442,7 +449,7 @@ export class DateSelector extends LitElement {
   }
 
   private missingMessage() {
-    return this.selectionClosed() ? this.msg.t('closedSelection') : this.msg.t(missingMessages[this.isRange ? 'range' : this.mode])
+    return this.selectionClosed() ? this.msg.validity('closedSelection') : this.msg.validity(missingMessages[this.isRange ? 'range' : this.mode])
   }
 
   private syncFormState() {
@@ -457,7 +464,8 @@ export class DateSelector extends LitElement {
         for (const date of dates) data.append(this.name, date)
         this.internals.setFormValue(data, this.value)
       }
-      if (this.required && dates.length === 0) this.internals.setValidity({ valueMissing: true }, this.missingMessage())
+      if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage)
+      else if (this.required && dates.length === 0) this.internals.setValidity({ valueMissing: true }, this.missingMessage())
       else this.internals.setValidity({})
       return
     }
@@ -477,7 +485,8 @@ export class DateSelector extends LitElement {
       // A closed end keeps the whole state for a restore, but nothing is submitted.
       this.internals.setFormValue(closedEnd ? null : data, state)
     } else this.internals.setFormValue(this.from, `${this.from}/`)
-    if (this.required && (!this.from || !this.to || closedEnd)) this.internals.setValidity({ valueMissing: true }, this.missingMessage())
+    if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage)
+    else if (this.required && (!this.from || !this.to || closedEnd)) this.internals.setValidity({ valueMissing: true }, this.missingMessage())
     else this.internals.setValidity({})
   }
 

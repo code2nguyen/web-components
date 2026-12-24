@@ -549,17 +549,6 @@ function delimiterRow(line: string | undefined, count: number): TableAlign[] | n
   return align
 }
 
-/**
- * Tab-separated text, as a sheet puts it on the clipboard: every line with the same number of cells, two or more.
- * Lines that all start with a tab are indented text, not a sheet. Returns the rows, or `null`.
- */
-export function tableFromText(text: string): string[][] | null {
-  const lines = text.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n')
-  const rows = lines.map((line) => line.split('\t'))
-  if (rows[0].length < 2 || rows.some((row) => row.length !== rows[0].length) || lines.every((line) => line.startsWith('\t'))) return null
-  return rows.map((row) => row.map((cell) => cell.trim()))
-}
-
 /** Parses Markdown into a page. */
 export function fromMarkdown(markdown: string, legacySheets = true): ProseNode {
   const lines = (markdown ?? '').replace(/\r\n?/g, '\n').split('\n')

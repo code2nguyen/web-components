@@ -97,19 +97,136 @@ const FALLBACK: ChartTheme = {
 }
 
 /**
+ * The variables the scripts read by name, many of which no stylesheet mentions: with the ones the stylesheets do
+ * mention, everything a chart's look can depend on. `chart-theme.test.ts` fails when a script reads one that is missing here.
+ */
+export const SCRIPT_VARIABLES: readonly string[] = [
+  '--c2-chart--font-family',
+  '--c2-chart--height',
+  '--c2-chart--padding',
+  '--c2-chart--width',
+  '--c2-chart__annotation--color',
+  '--c2-chart__annotation-line--border-style',
+  '--c2-chart__annotation-line--border-width',
+  '--c2-chart__annotation-range--opacity',
+  '--c2-chart__arc--gap',
+  '--c2-chart__arc--width',
+  '--c2-chart__area--opacity',
+  '--c2-chart__ask--color',
+  '--c2-chart__axis-label--display',
+  '--c2-chart__axis-line--color',
+  '--c2-chart__bar--border-radius',
+  '--c2-chart__bar--thickness',
+  '--c2-chart__bid--color',
+  '--c2-chart__bin--gap',
+  '--c2-chart__cell--border-radius',
+  '--c2-chart__cell--gap',
+  '--c2-chart__cell--max-size',
+  '--c2-chart__cell-label--font-size',
+  '--c2-chart__cell__dimmed--opacity',
+  '--c2-chart__connector--color',
+  '--c2-chart__connector--width',
+  '--c2-chart__grid--width',
+  '--c2-chart__group--gap',
+  '--c2-chart__gutter--width',
+  '--c2-chart__level--align',
+  '--c2-chart__level--border-radius',
+  '--c2-chart__level--gap',
+  '--c2-chart__level--max-width',
+  '--c2-chart__level--min-width',
+  '--c2-chart__line--width',
+  '--c2-chart__link--curveness',
+  '--c2-chart__link--opacity',
+  '--c2-chart__link__hover--opacity',
+  '--c2-chart__marginal--size',
+  '--c2-chart__mid-label--background-color',
+  '--c2-chart__mid-label--color',
+  '--c2-chart__mid-line--color',
+  '--c2-chart__negative--color',
+  '--c2-chart__neutral--color',
+  '--c2-chart__node--border-radius',
+  '--c2-chart__node--gap',
+  '--c2-chart__node--width',
+  '--c2-chart__overlay--color',
+  '--c2-chart__overlay--width',
+  '--c2-chart__percentile--color',
+  '--c2-chart__percentile--width',
+  '--c2-chart__point--radius',
+  '--c2-chart__positive--color',
+  '--c2-chart__region-label--font-size',
+  '--c2-chart__region__hover--opacity',
+  '--c2-chart__region__selected--opacity',
+  '--c2-chart__ribbon--opacity',
+  '--c2-chart__ribbon__hover--opacity',
+  '--c2-chart__series__dimmed--opacity',
+  '--c2-chart__set--fill-opacity',
+  '--c2-chart__set--stroke-width',
+  '--c2-chart__set-label--font-size',
+  '--c2-chart__set-label--font-weight',
+  '--c2-chart__set-overlap__highlight--fill-opacity',
+  '--c2-chart__set__dimmed--fill-style',
+  '--c2-chart__set__dimmed--opacity',
+  '--c2-chart__set__highlight--fill-opacity',
+  '--c2-chart__slice--border',
+  '--c2-chart__tile--border-radius',
+  '--c2-chart__tile--gap',
+  '--c2-chart__tone-negative--color',
+  '--c2-chart__tone-positive--color',
+]
+
+const variableNames = new WeakMap<object, string[]>()
+
+/** Every `--c2-chart…` variable a chart class can read: those in its stylesheets and {@link SCRIPT_VARIABLES}. */
+function chartVariables(host: ThemeHost): string[] {
+  const type = host.constructor as unknown as { elementStyles?: readonly { cssText?: string }[] }
+  const cached = variableNames.get(type)
+  if (cached) return cached
+  const css = (type.elementStyles ?? []).map((style) => style.cssText ?? '').join('')
+  const names = [...new Set([...SCRIPT_VARIABLES, ...(css.match(/--c2-chart[\w-]+/g) ?? [])])]
+  variableNames.set(type, names)
+  return names
+}
+
+/** Whether every web font of a family list has loaded; a list the browser cannot read (`inherit`) has none. */
+function fontLoaded(family: string): boolean {
+  try {
+    return !family || document.fonts.check(`12px ${family}`)
+  } catch {
+    return true
+  }
+}
+
+/** The classes `@c2n/theme` reads, on `<html>` or on a part of the page. */
+const THEME_CLASSES = ['c2-dark', 'c2-light']
+
+const hasClass = (value: string | null, name: string) => (value ?? '').split(/\s+/).includes(name)
+
+/** The element a node inherits its variables from: the slot it is shown in, its parent, or the host of its shadow root. */
+const parentOf = (node: Element): Element | null => node.assignedSlot ?? node.parentElement ?? ((node.parentNode as ShadowRoot | null)?.host || null)
+
+/**
  * Resolves and caches the host's chart theme, and invalidates it whenever the page's colour scheme moves.
  *
  * Three independent triggers, because an app may use any of them: the `data-theme` / `class` attribute on
- * `<html>` (what a site toggle sets), the OS preference, and the `c2n-theme-change` event the docs site
- * happens to fire. None of them is required for the component to work.
+ * `<html>` (what a site toggle sets) or on the part of the page the chart is in, the OS preference, and the
+ * `c2n-theme-change` event the docs site happens to fire. None of them is required for the component to work.
+ *
+ * Pages also put classes on `<html>` that have nothing to do with colour (a scroll lock, an open dialog), and a
+ * rebuild is the most expensive thing a chart does, so a `class` change rebuilds only when it moved something the
+ * chart reads. On the other ancestors only `data-theme` and the theme's own classes count.
  */
 export class ChartThemeController implements ReactiveController {
   #host: ThemeHost
   #onChange: () => void
   #theme?: ChartTheme
   #colors = new Map<string, string>()
+  /** What the cached theme was resolved from, to tell a class that recolours the chart from one that does not. */
+  #signature = ''
   #resolvedFromFallback = false
   #observer?: MutationObserver
+  /** The elements around the chart whose theme is observed. */
+  #watched = new Set<Element>()
+  #watchFrame = 0
   #media?: MediaQueryList
 
   constructor(host: ThemeHost, onChange: () => void) {
@@ -120,7 +237,10 @@ export class ChartThemeController implements ReactiveController {
 
   /** The resolved theme, computed on first read after each invalidation. */
   get theme(): ChartTheme {
-    if (!this.#theme) this.#theme = this.#resolve()
+    if (!this.#theme) {
+      this.#theme = this.#resolve()
+      this.#signature = this.#resolvedFromFallback ? '' : this.#readSignature()
+    }
     return this.#theme
   }
 
@@ -156,8 +276,12 @@ export class ChartThemeController implements ReactiveController {
     if (isServer) return
     window.addEventListener('c2n-theme-change', this.#handle)
     if (typeof MutationObserver !== 'undefined') {
-      if (!this.#observer) this.#observer = new MutationObserver(this.#handle)
-      this.#observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] })
+      if (!this.#observer) this.#observer = new MutationObserver(this.#handleThemeChange)
+      this.#watchAncestors()
+      // A wrapper renders the slot the chart goes in after the chart has connected, or once its own module has loaded.
+      this.#watchNextFrame()
+      for (const node of this.#watched)
+        if (node.matches(':not(:defined)')) customElements.whenDefined(node.localName).then(() => this.#watched.has(node) && this.#watchNextFrame())
     }
     if (typeof matchMedia !== 'undefined') {
       if (!this.#media) this.#media = matchMedia('(prefers-color-scheme: dark)')
@@ -169,6 +293,9 @@ export class ChartThemeController implements ReactiveController {
     if (isServer) return
     window.removeEventListener('c2n-theme-change', this.#handle)
     this.#observer?.disconnect()
+    this.#watched.clear()
+    cancelAnimationFrame(this.#watchFrame)
+    this.#watchFrame = 0
     this.#media?.removeEventListener('change', this.#handle)
     // The cached theme is dropped too: the element may reconnect under a different theme.
     this.#theme = undefined
@@ -187,6 +314,67 @@ export class ChartThemeController implements ReactiveController {
   }
 
   #handle = () => this.invalidate()
+
+  /** Observes the elements around the chart, which may have a theme of their own. An ancestor that moves reconnects the chart. */
+  #watchAncestors(): Element[] {
+    const added: Element[] = []
+    for (let node: Element | null = this.#host; node; node = parentOf(node)) {
+      if (this.#watched.has(node)) continue
+      this.#watched.add(node)
+      added.push(node)
+      this.#observer?.observe(node, { attributes: true, attributeFilter: ['data-theme', 'class'], attributeOldValue: true })
+    }
+    return added
+  }
+
+  #watchNextFrame(): void {
+    if (this.#watchFrame) return
+    this.#watchFrame = requestAnimationFrame(() => {
+      this.#watchFrame = 0
+      const themed = this.#watchAncestors().some((node) => node.matches('[data-theme], .c2-dark, .c2-light'))
+      // The theme was read before the chart was in this part of the page.
+      if (themed && this.#theme && this.#readSignature() !== this.#signature) this.invalidate()
+    })
+  }
+
+  #handleThemeChange = (records: MutationRecord[]) => {
+    const root = document.documentElement
+    const themed = records.some(({ target, attributeName, oldValue }) => {
+      const value = (target as Element).getAttribute(attributeName!)
+      if (attributeName === 'data-theme') return oldValue !== value
+      return target !== root && THEME_CLASSES.some((name) => hasClass(oldValue, name) !== hasClass(value, name))
+    })
+    // Any other class matters on `<html>` only: elements in the page change theirs all the time.
+    if (!themed && !records.some(({ target }) => target === root)) return
+    if (themed || !this.#theme || this.#signature === '' || this.#colorsMoved() || this.#readSignature() !== this.#signature) this.invalidate()
+  }
+
+  /** The computed value of everything the chart's look can depend on, as one comparable string. */
+  #readSignature(): string {
+    const style = getComputedStyle(this.#host)
+    const values = [style.colorScheme, style.direction, style.color, style.fontFamily, style.fontSize, getComputedStyle(document.documentElement).fontSize]
+    for (const name of chartVariables(this.#host)) values.push(style.getPropertyValue(name))
+    // A font loader's class changes no value, but the canvas still shows the fallback font it was drawn with.
+    for (const family of [style.fontFamily, style.getPropertyValue('--c2-chart--font-family').trim()]) values.push(String(fontLoaded(family)))
+    return values.join('\u0000')
+  }
+
+  /** True when a colour resolved through {@link resolveColor}, which may name any variable of the page, reads differently now. */
+  #colorsMoved(): boolean {
+    if (this.#colors.size === 0) return false
+    const block = this.#host.renderRoot?.querySelector<HTMLElement>('.theme-probe')
+    if (!block) return true
+    const probes = Array.from(this.#colors, ([expression, value]) => {
+      const probe = document.createElement('i')
+      probe.style.color = expression
+      return { probe, value }
+    })
+    // Appended together and read together, so the browser resolves their styles once.
+    block.append(...probes.map(({ probe }) => probe))
+    const moved = probes.some(({ probe, value }) => engineColor(getComputedStyle(probe).color) !== value)
+    for (const { probe } of probes) probe.remove()
+    return moved
+  }
 
   #resolve(): ChartTheme {
     if (isServer || typeof getComputedStyle !== 'function') {

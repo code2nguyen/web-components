@@ -1,0 +1,93 @@
+---
+title: 'Data files'
+description: 'Read a CSV, TSV or Excel file into table rows and columns with @c2n/data, in the browser or on a server.'
+order: 25
+---
+
+import CodeBlock from '../../components/CodeBlock.astro'
+import DataFileDemo from '../../components/DataFileDemo.astro'
+
+`readDataFile` turns a file the user picks into the `columns` and `rows` of a [`c2-table`](/web-components/components/table/). The table then sorts, filters, searches and exports them as it does any other rows. It reads CSV, TSV and Excel (`.xlsx`) files.
+
+<DataFileDemo />
+
+## Read a file into a table
+
+It is a separate package, so an app that reads no file does not download it:
+
+```bash tag=CodeBlock
+npm install @c2n/data
+```
+
+```typescript tag=CodeBlock
+import { DataFileError, readDataFile } from '@c2n/data/file.js'
+
+upload.addEventListener('files-selected', async ({ detail }) => {
+  try {
+    const { columns, rows } = await readDataFile(detail.files[0])
+    table.columns = columns
+    table.rows = rows
+  } catch (error) {
+    if (error instanceof DataFileError) showProblem(error.code)
+    else throw error
+  }
+})
+```
+
+The parser for Excel files loads only when one is read. Files over 256 KB are parsed in a worker, so the page stays responsive. Give the table a height (or `--c2-table--max-height`): it then draws only the rows in view, however many the file has.
+
+When the user can open another file in the same table, set `table.filters = {}` and `table.sortModel = []` first: they name columns the new file may not have.
+
+## Import a file into your app
+
+When the rows must become records of your own, give them to [`c2-import-mapper`](/web-components/components/import-mapper/): the user matches each column to a field, sees what is invalid, and you save the result.
+
+```typescript tag=CodeBlock
+const { columns, rows } = await readDataFile(file)
+mapper.columns = columns.map((column) => column.field)
+mapper.rows = rows
+
+importButton.addEventListener('click', async () => {
+  if (mapper.validate().valid) await save(mapper.records())
+})
+```
+
+Validate the records again on the server: anyone can send it a request that no page checked.
+
+## Types
+
+Each column has a `type`: `text`, `number`, `boolean`, `date` or `datetime`. An Excel cell has its own type. In a CSV everything is text, so the type is inferred, and only when nothing would be lost: `00123` stays text, and so does `03/04/2026`, which is a day in April or in March depending on who wrote it. Version numbers are the exception: `1.10` looks like an amount and becomes `1.1`, so declare that column as text. Say what you know about the file:
+
+```typescript tag=CodeBlock
+await readDataFile(file, {
+  decimal: ',', // 1,5 and 1 234,50 are numbers
+  dateOrder: 'dmy', // 03/04/2026 is 3 April
+  types: { 'Order number': 'text' }, // by column, whatever the values look like
+})
+```
+
+A value that does not fit the type you gave becomes `null`, and `warnings` says how many did.
+
+## Sheets
+
+The first sheet that is not hidden is read. `sheets` lists them all, so you can offer a choice and read again:
+
+```typescript tag=CodeBlock
+const { sheets } = await readDataFile(file)
+const { rows } = await readDataFile(file, { sheet: 'Orders 2026' })
+```
+
+## Problems
+
+| `error.code`         | What happened                                                                   |
+| -------------------- | ------------------------------------------------------------------------------- |
+| `unsupported-format` | Not a CSV, TSV or `.xlsx` file. An older `.xls` must be saved as `.xlsx` first. |
+| `encrypted`          | The workbook has a password.                                                    |
+| `too-large`          | The file exceeds a limit, named in `error.limit`.                               |
+| `unreadable`         | The file was changed, moved or deleted since the user picked it.                 |
+| `malformed`          | The file is damaged.                                                            |
+| `sheet-not-found`    | The workbook has no such sheet.                                                 |
+
+By default a file can have 20 MB, 100,000 rows and 500 columns. Change that with `limits`, for example `{ limits: { rows: 10_000 } }`. A file over a limit is refused, never shortened, so the user is not left with half their data unaware.
+
+`warnings` lists what was worked around: a repeated header that was renamed, lines with too many cells, a cell holding `#DIV/0!`, a formula saved without its result. Show them before an import.

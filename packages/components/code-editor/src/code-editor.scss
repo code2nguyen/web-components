@@ -203,7 +203,7 @@
     padding: 0 css.cssVar(padding-inline);
   }
 
-  .cm-gutters {
+  .cm-editor .cm-gutters {
     min-width: css.cssVar(gutter--min-width);
     background: css.cssVar(gutter--background);
     color: css.cssVar(gutter--color);

@@ -207,6 +207,7 @@ export class QuickTimeMenu extends LitElement {
   @state() private slottedTrigger: HTMLElement | null = null
 
   private readonly internals = this.attachInternals()
+  private customValidityMessage = ''
   private readonly msg = new LocalizeController(this, quickTimeMenuMessages)
   private readonly field = new FieldContextConsumer(this, { kind: 'choice' })
   private defaultValue: string | null = null
@@ -234,6 +235,12 @@ export class QuickTimeMenu extends LitElement {
 
   get willValidate(): boolean {
     return this.internals.willValidate
+  }
+
+  /** Blocks form submission until cleared with `setCustomValidity('')`. */
+  setCustomValidity(message: string): void {
+    this.customValidityMessage = message
+    this.syncForm()
   }
 
   checkValidity(): boolean {
@@ -356,8 +363,9 @@ export class QuickTimeMenu extends LitElement {
 
   private syncForm(): void {
     this.internals.setFormValue(this.isDisabled || !this.value ? null : this.value)
-    const anchor = this.renderRoot.querySelector<HTMLElement>('.anchor') ?? undefined
-    if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, this.msg.t('valueMissing'), anchor)
+    const anchor = this.renderRoot?.querySelector<HTMLElement>('.anchor') ?? undefined
+    if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage, anchor)
+    else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, this.msg.validity('valueMissing'), anchor)
     else this.internals.setValidity({})
   }
 

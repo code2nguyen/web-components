@@ -1,6 +1,6 @@
 # @c2n/skill
 
-Build application UI with the `c2-*` elements from `@c2n/*`. The `c2n-components` skill teaches the agent the UI workflow; the matching MCP server supplies component APIs, examples, and theme tokens. The package supports Claude Code, Codex, Google Antigravity and GitHub Copilot (VS Code).
+Build application UI with the `c2-*` elements from `@c2n/*`. The `c2n-components` skill teaches the agent the UI workflow; the matching MCP server supplies machine-readable API contracts, framework bindings, composition rules, examples, framework-specific block links, and theme tokens. The package supports Claude Code, Codex, Google Antigravity and GitHub Copilot (VS Code).
 
 ## Install both skills with the skills CLI
 
@@ -107,7 +107,7 @@ For Claude Code the installer also adds a `PostToolUse` hook to `.claude/setting
 2. Gets facts from the MCP tools (`get_component`, `get_examples`, `get_theme`), falling back to a compact component catalog for discovery and the installed `custom-elements.json` files for exact APIs.
 3. Themes once with `@c2n/theme`, uses the tags directly, and turns every repeated pattern into a CSS-class variant, a wrapper component, a Lit subclass or a composed component.
 
-`SKILL.md` is a short index: the workflow, the rules specific to c2n and which reference to read when. `references/` holds the workflow, theming, design, variant, framework and reporting guides and recipes for dashboards, forms, data tables and admin panels, also served by the MCP tool `get_workflow_guide`. `component-catalog.md` is a generated discovery index, not an API reference; installed component manifests provide version-correct API facts when MCP is unavailable.
+`SKILL.md` is a short index: the workflow, the rules specific to c2n and which reference to read when. `references/` holds the workflow, theming, design, variant, framework and reporting guides and recipes for dashboards, forms, data tables, connecting an API or a file, and admin panels, also served by the MCP tool `get_workflow_guide`. `component-catalog.md` is a generated discovery index, not an API reference; installed component manifests provide version-correct API facts when MCP is unavailable.
 
 ## Development
 

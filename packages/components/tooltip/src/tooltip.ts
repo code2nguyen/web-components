@@ -34,6 +34,7 @@ function hoverDelayState(document: Document): HoverDelayState {
 
 /** Events fired by {@link Tooltip}, keyed for `addEventListener`. */
 export interface TooltipEventMap {
+  toggle: ToggleEvent
   show: Event
   hide: Event
 }
@@ -63,6 +64,7 @@ export interface Tooltip {
  *
  * @slot - Tooltip content. Falls back to the target's `data-tooltip`.
  *
+ * @event {ToggleEvent} toggle - Fired after opening or closing. `newState` is `open` or `closed`.
  * @event {Event} show - Fired when the tooltip becomes visible.
  * @event {Event} hide - Fired when it starts hiding.
  *
@@ -131,14 +133,6 @@ export class Tooltip extends LitElement {
 
   /** Visible state. Set it to show or hide the tooltip programmatically. */
   @property({ type: Boolean, reflect: true }) open = false
-
-  /**
-   * Whether the tooltip is shown: the same as `open`.
-   * @deprecated Use `open`.
-   */
-  get showing(): boolean {
-    return this.open
-  }
 
   @state() private targetText = ''
 
@@ -274,6 +268,25 @@ export class Tooltip extends LitElement {
     else void this.updateComplete.then(() => (this.targetText = text))
   }
 
+  /** Opens immediately. */
+  show(): void {
+    this.clearTimers()
+    this.interactionOpen = false
+    this.open = true
+  }
+
+  /** Closes without waiting for a dismissal gesture. */
+  close(): void {
+    this.hideHint(false)
+  }
+
+  /** Toggles visibility, or forces the requested open state. */
+  toggle(force?: boolean): void {
+    if (force === this.open) return
+    if (this.open) this.close()
+    else this.show()
+  }
+
   override connectedCallback() {
     super.connectedCallback()
     if (isServer) return
@@ -324,9 +337,12 @@ export class Tooltip extends LitElement {
     target.removeEventListener('pointerdown', this.handlePress)
     target.removeEventListener('keydown', this.handleKeydown)
     this.unlinkDescription()
-    this.hovered = this.focused = this.bubbleHovered = false
+    this.hovered = this.focused = this.focusSpent = this.bubbleHovered = false
     this._target = null
   }
+
+  /** A press or Escape dismissed the hint of this focus: from then on only the pointer opens and holds it. */
+  private focusSpent = false
 
   private handlePointerEnter = () => {
     this.hovered = true
@@ -345,7 +361,7 @@ export class Tooltip extends LitElement {
   }
 
   private handleBlur = () => {
-    this.focused = false
+    this.focused = this.focusSpent = false
     this.handleLeave()
   }
 
@@ -367,7 +383,7 @@ export class Tooltip extends LitElement {
   private dismiss() {
     this.dismissed = true
     if (this.hoverDelay) this.hoverDelay.warmUntil = -Infinity
-    this.close(false)
+    this.hideHint(false)
   }
 
   private handleEnter = () => {
@@ -400,7 +416,7 @@ export class Tooltip extends LitElement {
     // Close hints left behind by the pointer when the new one opens, even during their hide grace period.
     // A hint still held by focus or hover must stay visible (WCAG 1.4.13).
     for (const other of state.visible) {
-      if (other !== this && !other.hovered && !other.bubbleHovered && !other.focused) other.close(true)
+      if (other !== this && !other.hovered && !other.bubbleHovered && (!other.focused || other.focusSpent)) other.hideHint(true)
     }
     this.hoverDelay = state
     state.visible.add(this)
@@ -414,7 +430,7 @@ export class Tooltip extends LitElement {
     if (warm && this.skipDelay > 0) state.warmUntil = Math.max(state.warmUntil, Date.now() + this.skipDelay)
   }
 
-  private close(warm: boolean) {
+  private hideHint(warm: boolean) {
     this.clearTimers()
     this.releaseHoverDelay(warm)
     this.open = false
@@ -423,18 +439,20 @@ export class Tooltip extends LitElement {
   /** Hides once nothing holds the tooltip open: neither the target nor the bubble is hovered, and the target lost focus. */
   private handleLeave = () => {
     if (this.hovered || this.bubbleHovered) return
-    if (this.focused) {
+    if (this.dismissed) this.focusSpent = this.focused
+    if (this.focused && !this.focusSpent) {
       // A focused hint may persist long after the pointer has left. It must not keep hover timing warm indefinitely.
       this.releaseHoverDelay(true)
       return
     }
+    // The press or Escape dismissed this visit only: the next hover shows the hint again, though focus never left.
     this.dismissed = false
     clearTimeout(this.showTimer)
     this.showTimer = undefined
     if (!this.open) return
     clearTimeout(this.hideTimer)
-    if (this.hideDelay > 0) this.hideTimer = setTimeout(() => this.close(true), this.hideDelay)
-    else this.close(true)
+    if (this.hideDelay > 0) this.hideTimer = setTimeout(() => this.hideHint(true), this.hideDelay)
+    else this.hideHint(true)
   }
 
   /** Escape dismisses the open tooltip wherever focus is (WCAG 1.4.13): listened on the document while open. */
@@ -536,8 +554,12 @@ export class Tooltip extends LitElement {
         if (this._target?.dataset.tooltip) this.targetText = this._target.dataset.tooltip
         try {
           this.showPopover()
+          if (!this.matches(':popover-open')) {
+            this.open = false
+            return
+          }
         } catch {
-          /* not connected yet */
+          return
         }
         this.clearTimers()
         this.startPositioning()

@@ -3,15 +3,18 @@ import { query, state } from 'lit/decorators.js'
 import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
+import { LocalizeController } from '@c2n/core/localize.js'
 import { classMap } from 'lit/directives/class-map.js'
 import { ifDefined } from 'lit/directives/if-defined.js'
 import { consume } from '@lit/context'
 import { disabledByAncestor, redispatchEvent, SlotPresenceController } from '@c2n/core/dom-helper.js'
 import { radioGroupContext, type RadioGroupContext } from './radio-context'
+import { radioMessages } from './messages'
 import styles from './radio.scss?inline'
 
 /** Events fired by {@link Radio}, keyed for `addEventListener`. */
 export interface RadioEventMap {
+  input: Event
   change: Event
 }
 
@@ -36,7 +39,8 @@ export interface Radio {
  * @slot icon - Replaces the ring with your own indicator. Shown while unchecked, and while checked too unless `checked-icon` is set.
  * @slot checked-icon - Indicator shown while checked, replacing the ring and dot. Without `icon` the default ring still shows while unchecked.
  *
- * @event {Event} change - Re-dispatched from the inner input when the user checks this radio.
+ * @event {Event} input - Fires after `checked` updates, before `change`. Assigning `checked` directly fires neither event.
+ * @event {Event} change - Commits the toggle. Read `checked` on the control.
  *
  * @csspart control - The default circular radio indicator.
  * @csspart dot - Checked-mark region containing the `dot` slot or fallback inside the default control.
@@ -100,6 +104,8 @@ export class Radio extends LitElement {
   static override styles = unsafeCSS(styles)
 
   private readonly internals = this.attachInternals()
+  /** The built-in validation message in the nearest `lang` (English, or a language the app adds). */
+  private readonly msg = new LocalizeController(this, radioMessages)
   private customValidityMessage = ''
   @state() private disabledByForm = false
   private defaultChecked = false
@@ -195,16 +201,17 @@ export class Radio extends LitElement {
     this.checked = state === 'checked'
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
+    this.syncFormState()
     this.requestUpdate()
   }
 
@@ -263,8 +270,8 @@ export class Radio extends LitElement {
     }
     const missing = this.required && !this.hasCheckedStandaloneSibling()
     const flags = this.customValidityMessage ? { customError: true } : missing ? { valueMissing: true } : {}
-    const message = this.customValidityMessage || (missing ? 'Please select an option.' : '')
-    this.internals.setValidity(flags, message, this.formElement)
+    const message = this.customValidityMessage || (missing ? this.msg.validity('valueMissing') : '')
+    this.internals.setValidity(flags, message, this.formElement ?? undefined)
   }
 
   private hasCheckedStandaloneSibling() {
@@ -283,8 +290,14 @@ export class Radio extends LitElement {
     this.slotPresence.handleSlotChange(event)
   }
 
-  private handleChange(event: Event) {
+  // The composed native input reaches host listeners before change. Publish the new state first.
+  private handleInput(event: Event) {
     this.checked = this.formElement.checked
+    // Deliver to the group synchronously before Lit propagates checked as a silent property update.
+    redispatchEvent(this, event)
+  }
+
+  private handleChange(event: Event) {
     redispatchEvent(this, event)
   }
 
@@ -312,6 +325,7 @@ export class Radio extends LitElement {
             ?checked=${this.checked}
             ?disabled=${disabled}
             ?required=${this.group?.required || this.required}
+            @input=${this.handleInput}
             @change=${this.handleChange}
           />
           <span class="c2-radio__background" part="control">

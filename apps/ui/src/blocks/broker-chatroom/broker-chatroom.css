@@ -76,12 +76,12 @@
   --c2-chat-input__send-button--border-radius: 50%;
   --c2-chat-input__send-button--size: 34px;
 }
-.broker-chatroom :is(c2-chat-input, c2-code-editor) {
+.broker-chatroom :is(c2-chat-input, c2-json-editor) {
   --composer-background: color-mix(in srgb, var(--ink) 3%, transparent);
   --composer-border: 1px solid var(--line);
   --composer-radius: 16px;
 }
-.broker-chatroom :is(c2-chat-input, c2-code-editor):focus-within {
+.broker-chatroom :is(c2-chat-input, c2-json-editor):focus-within {
   --composer-background: color-mix(in srgb, var(--brand) 6%, transparent);
 }
 .broker-chatroom c2-chat-input {
@@ -151,7 +151,6 @@
     --c2-button__container--padding-left: 6px;
     --c2-button__container--padding-right: 6px;
   }
-  .broker-chatroom .json-actions c2-link-button,
   .broker-chatroom .examples c2-link-button {
     --c2-link-button__container--font-size: 12px;
     --c2-link-button__container--padding-left: 1px;
@@ -165,7 +164,7 @@
 .broker-chatroom c2-chat-input::part(textarea) {
   padding-block: 6px;
 }
-.broker-chatroom c2-code-editor {
+.broker-chatroom c2-json-editor {
   --c2-code-editor--font-size: 13px;
   --c2-code-editor--color: var(--ink);
   --c2-code-editor__cursor--color: var(--ink);
@@ -184,12 +183,23 @@
   --c2-code-editor--background: var(--composer-background);
   --c2-code-editor--padding-inline: 8px;
   --c2-code-editor__active-line--background: transparent;
-  height: 148px;
+
   --c2-code-editor--min-height: 0px;
   --c2-code-editor--max-height: none;
   min-width: 0;
 }
-.broker-chatroom c2-code-editor::part(editor) {
+.broker-chatroom footer:has(> [role='status']:not(:empty)) c2-json-editor::part(error) {
+  display: none;
+}
+.broker-chatroom c2-json-editor::part(form) {
+  max-height: min(300px, 38vh);
+  overflow: auto;
+  padding: 4px;
+}
+.broker-chatroom c2-json-editor::part(code) {
+  height: 148px;
+}
+.broker-chatroom c2-json-editor::part(source) {
   padding-inline-start: 10px;
 }
 .broker-chatroom .json-actions c2-button:has(svg) {

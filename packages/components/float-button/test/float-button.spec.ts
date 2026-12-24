@@ -1,3 +1,4 @@
+import { checkOverlayControls } from '../../../../tests/overlay-controls'
 import type { Page } from '@playwright/test'
 import { test, expect, watch, accessible } from '../../../../tests/component-fixture'
 
@@ -318,4 +319,9 @@ test('the icon hides through its part, and an extended button keeps no room for 
   // The 24px icon and its 8px gap are gone: the label sits between the two paddings.
   await expect.poll(async () => (await trigger(page).boundingBox())!.width).toBeCloseTo(width - 24 - 8, 1)
   await expect(trigger(page)).toHaveAccessibleName('Compose')
+})
+
+test('overlay controls emit one toggle per transition', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-float-button label="Add"><c2-float-button-action label="File"></c2-float-button-action></c2-float-button>')
+  await checkOverlayControls(page.locator('c2-float-button'))
 })

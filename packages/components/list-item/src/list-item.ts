@@ -286,7 +286,7 @@ export class ListItem extends LitElement {
   }
 
   /** Behaves like a click: dispatches `click` on the row and, for a standalone row, toggles `selected`. */
-  activate() {
+  activate(): void {
     if (this.disabled) return
     const control = this.controlElement
     if (control) return withControlModule((module) => module.activateControl(control))

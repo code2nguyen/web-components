@@ -18,7 +18,7 @@ import { ImportMapper } from '@c2n/components/import-mapper'
 
 Set `view="preview"` to show the rows as they will be imported: one column per mapped field, each invalid cell tinted with its message under the value (`required`, `type` such as `email`, `number` or `date`, `options`, `pattern`, and a `validate` function for your own rules), and a pager. `errors-only` keeps only the rows to fix.
 
-Give it the file as `csv` text (it detects the delimiter and reads quoted cells), as `columns` and `rows` from a spreadsheet library, or as `columns` and a `dataSource` for a file too large to hold in memory. The element never reads the file itself and has no buttons of its own: put Preview, Back and Import in the `toolbar` or `footer` slot, switch `view`, and read `mapping`, `missing`, `validate()` and `records()`.
+Give it the file as `csv` text (it detects the delimiter and reads quoted cells), as `columns` and `rows` (`columns` are names: for an Excel file, take the `field` of each column that `readDataFile` from `@c2n/data` returns, see [Data files](/web-components/guides/data-files)), or as `columns` and a `dataSource` for a file too large to hold in memory. The element never reads the file itself and has no buttons of its own: put Preview, Back and Import in the `toolbar` or `footer` slot, switch `view`, and read `mapping`, `missing`, `validate()` and `records()`.
 
 ## Import
 
@@ -27,6 +27,10 @@ import '@c2n/components/import-mapper'
 ```
 
 ## Usage
+
+Read `dataState` after the first update and listen for `data-state-change` on the component. `detail.state` is `loading`, `empty`, `error` or `ready`. The state describes the source rows. A file with invalid cells can still be ready. Call `validate()` to check the mapped cells and `retry()` to retry a failed request.
+
+Use `cancelLoad()` to stop a pending request and `refresh()` to clear the row cache and reload. Preview pages start at 1. Use `goToPage(page)`, `pageCount` and `setPageSize(size)`. Listen for `page-change` on the mapper. The request to `getRows` includes a zero-based `start`, a `count` and an abort `signal`.
 
 ```html tag=UsageBlock,package=@c2n/import-mapper
 <style>
@@ -84,7 +88,7 @@ mapper.fields = [
 ]
 
 upload.addEventListener('files-selected', async ({ detail }) => {
-  mapper.csv = await detail.files[0].text() // for .xlsx, set `columns` and `rows` from your spreadsheet library
+  mapper.csv = await detail.files[0].text()
 })
 mapper.addEventListener('mapping-change', ({ detail }) => {
   previewButton.disabled = detail.missing.length > 0

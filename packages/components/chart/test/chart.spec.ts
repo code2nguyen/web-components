@@ -1,3 +1,4 @@
+import { checkDataRequests } from '../../../../tests/data-requests'
 import { test, expect } from './fixture'
 import { niceScale } from '../src/chart-scale'
 import { layoutPyramid, pyramidShapes, readableTextOn, roundedPolygonPath, spreadLabels } from '../src/pyramid-layout'
@@ -1310,4 +1311,282 @@ test('the no-data and loading texts follow the page language', async ({ page, sc
   const state = (id: string) => page.locator(`#${id}`).evaluate((element) => element.shadowRoot?.querySelector('.state')?.textContent?.trim())
   await expect.poll(() => state('chart')).toBe('Aucune donnée')
   await expect.poll(() => state('loading-chart')).toBe('Chargement…')
+})
+
+test('data state ignores superseded windows and recovers from a rejected chart source', async ({ page, scenario }) => {
+  await scenario('default')
+  const chart = page.locator('c2-line-chart')
+  await expect(chart).toHaveJSProperty('dataState', 'ready')
+  await chart.evaluate((node) => {
+    const target = node as HTMLElement & { dataSource: unknown }
+    target.dataSource = {
+      getWindow: () =>
+        new Promise((resolve) => {
+          node.addEventListener('finish-old', () => resolve({ data: [] }), { once: true })
+        }),
+    }
+  })
+  await expect(chart).toHaveJSProperty('dataState', 'loading')
+  await expect(chart.locator('slot[name="loading"]')).toHaveCount(1)
+  await chart.evaluate((node) => {
+    Object.assign(node, { dataSource: { getWindow: () => Promise.reject(new Error('offline')) } })
+  })
+  await expect(chart).toHaveJSProperty('dataState', 'error')
+  await expect(chart.locator('slot[name="error"]')).toHaveCount(1)
+  await chart.evaluate((node) => {
+    Object.assign(node, {
+      dataSource: {
+        getWindow: async () => ({
+          data: [
+            [1, 2],
+            [4, 5],
+          ],
+        }),
+      },
+    })
+  })
+  await expect(chart).toHaveJSProperty('dataState', 'ready')
+  await chart.evaluate(async (node) => {
+    node.dispatchEvent(new Event('finish-old'))
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+  })
+  await expect(chart).toHaveJSProperty('dataState', 'ready')
+  await chart.evaluate((node) => {
+    Object.assign(node, { dataSource: undefined, data: [] })
+  })
+  await expect(chart).toHaveJSProperty('dataState', 'empty')
+  await expect(chart.locator('slot[name="empty"]')).toHaveCount(1)
+})
+
+test('data request controls abort, refresh, retry and ignore stale replies', async ({ page, scenario }) => {
+  await scenario(`default`)
+  await checkDataRequests(page.locator('c2-line-chart'))
+})
+
+test('refresh replaces a live subscription and cancelLoad stops it once', async ({ page, scenario }) => {
+  await scenario('default')
+  const result = await page.locator('c2-line-chart').evaluate(async (node) => {
+    const chart = node as HTMLElement & { refresh(): void; cancelLoad(): void; updateComplete: Promise<boolean> }
+    const events: string[] = []
+    Object.assign(chart, {
+      dataSource: {
+        getWindow: () => new Promise(() => {}),
+        subscribe: () => {
+          events.push('start')
+          return () => events.push('stop')
+        },
+      },
+    })
+    chart.refresh()
+    await chart.updateComplete
+    chart.refresh()
+    chart.cancelLoad()
+    chart.cancelLoad()
+    await chart.updateComplete
+    return events
+  })
+  expect(result).toEqual(['start', 'stop', 'start', 'stop'])
+})
+
+test('data the application sets replaces a load error, and retry still asks for the window', async ({ page, scenario }) => {
+  await scenario('<c2-line-chart style="height:200px;width:400px" data="[[1,2],[3,4]]"></c2-line-chart>')
+  const chart = page.locator('c2-line-chart')
+  for (const recover of ['data', 'updateData', 'revision']) {
+    const states = await chart.evaluate(async (node, recover) => {
+      const element = node as HTMLElement & {
+        data: unknown
+        dataSource: unknown
+        dataState: string
+        revision: number
+        updateData(data: unknown): void
+        retry(): void
+        updateComplete: Promise<unknown>
+      }
+      const rows = [
+        [1, 2, 3],
+        [4, 5, 6],
+      ]
+      let asked = 0
+      const failed = new Promise((resolve) => element.addEventListener('chart-error', resolve, { once: true }))
+      element.dataSource = {
+        getWindow: async () => {
+          if (++asked === 1) throw new Error('offline')
+          return { data: rows }
+        },
+      }
+      await failed
+      await element.updateComplete
+      element.data = []
+      await element.updateComplete
+      const before = element.dataState
+      if (recover === 'data') element.data = rows
+      else if (recover === 'updateData') element.updateData(rows)
+      else {
+        ;(element.data as unknown[]).push(...rows)
+        element.revision++
+      }
+      await element.updateComplete
+      const after = element.dataState
+      element.retry()
+      await new Promise((resolve) => setTimeout(resolve))
+      element.retry()
+      return [before, after, asked]
+    }, recover)
+    expect(states, recover).toEqual(['error', 'ready', 2])
+  }
+})
+
+for (const name of ['sankey', 'treemap', 'waterfall', 'heatmap', 'map', 'bar', 'pie', 'boxplot']) {
+  test(`c2-${name}-chart shows the data set after a window failed to load`, async ({ page, scenario }) => {
+    await scenario('default')
+    const states = await page.evaluate(async (name) => {
+      const module = `/packages/components/chart/src/${name}-chart.ts`
+      await import(/* @vite-ignore */ module)
+      const element = document.createElement(`c2-${name}-chart`) as HTMLElement & {
+        data: unknown
+        dataSource: unknown
+        dataState: string
+        updateComplete: Promise<unknown>
+      }
+      for (const [field, value] of Object.entries({ x: 'label', y: 'group', value: 'value' })) element.setAttribute(`${field}-field`, value)
+      element.style.cssText = 'height:200px;width:400px'
+      const failed = new Promise((resolve) => element.addEventListener('chart-error', resolve, { once: true }))
+      element.dataSource = { getWindow: async () => Promise.reject(new Error('offline')) }
+      document.body.append(element)
+      await failed
+      await element.updateComplete
+      const before = element.dataState
+      element.data = [
+        { label: 'A', name: 'A', group: 'G', source: 'A', target: 'B', value: 3 },
+        { label: 'B', name: 'B', group: 'G', source: 'B', target: 'C', value: 5 },
+      ]
+      await element.updateComplete
+      return [before, element.dataState]
+    }, name)
+    expect(states).toEqual(['error', 'ready'])
+  })
+}
+
+for (const reason of ['the engine throws', 'a row cannot be read']) {
+  test(`a window that loads but cannot be drawn keeps its error through later updates: ${reason}`, async ({ page, scenario }) => {
+    await scenario('default')
+    const chart = page.locator('c2-line-chart').first()
+    await expect(chart).toHaveState('ready')
+    const states = await chart.evaluate(async (node, reason) => {
+      const element = node as HTMLElement & {
+        adapter: { setData: (...input: unknown[]) => void }
+        data: unknown
+        dataSource: unknown
+        dataState: string
+        updateComplete: Promise<unknown>
+      }
+      const rows = [
+        [1, 2, 3],
+        [4, 5, 6],
+      ]
+      const unreadable = new Proxy(
+        {},
+        {
+          get() {
+            throw new Error('unreadable row')
+          },
+        },
+      )
+      const setData = element.adapter.setData
+      if (reason === 'the engine throws') {
+        element.adapter.setData = () => {
+          throw new Error('cannot draw')
+        }
+      }
+      const failed = new Promise((resolve) => element.addEventListener('chart-error', resolve, { once: true }))
+      element.dataSource = { getWindow: async () => ({ data: reason === 'the engine throws' ? rows : [unreadable, unreadable] }) }
+      await failed
+      element.adapter.setData = setData
+      await element.updateComplete.catch(() => {})
+      ;(element as unknown as { requestUpdate(): void }).requestUpdate()
+      await element.updateComplete
+      const states = [element.dataState, String(Boolean(element.shadowRoot!.querySelector('slot[name="error"]')))]
+      element.data = [...rows]
+      await element.updateComplete
+      return [...states, element.dataState]
+    }, reason)
+    expect(states).toEqual(['error', 'true', 'ready'])
+  })
+}
+
+test('fallback data stays on show when a retry fails, and a live point alone does not replace the error', async ({ page, scenario }) => {
+  await scenario('default')
+  const chart = page.locator('c2-line-chart').first()
+  await expect(chart).toHaveState('ready')
+  const states = await chart.evaluate(async (node) => {
+    const element = node as HTMLElement & {
+      data: unknown
+      dataSource: unknown
+      dataState: string
+      appendPoint(x: number, values: number[]): void
+      retry(): void
+      updateComplete: Promise<unknown>
+    }
+    const states: string[] = []
+    const failure = async (act: () => void) => {
+      const failed = new Promise((resolve) => element.addEventListener('chart-error', resolve, { once: true }))
+      act()
+      await failed
+      await element.updateComplete
+      states.push(element.dataState)
+    }
+    const offline = () => ({ getWindow: async () => Promise.reject(new Error('offline')) })
+    await failure(() => (element.dataSource = offline()))
+    element.appendPoint(9, [9, 9])
+    await element.updateComplete
+    states.push(element.dataState)
+    element.data = [
+      [1, 2, 3],
+      [4, 5, 6],
+    ]
+    await element.updateComplete
+    states.push(element.dataState)
+    element.data = [
+      [1, 2, 3],
+      [4, 5, 6],
+      [7, 8, 9],
+    ]
+    await element.updateComplete
+    await failure(() => element.retry())
+    // Another source: its failure is news.
+    await failure(() => (element.dataSource = offline()))
+    return states
+  })
+  expect(states).toEqual(['error', 'error', 'ready', 'ready', 'error'])
+})
+
+test('a series labelled with a number leaves an ECharts chart when it is hidden', async ({ page, scenario }) => {
+  await scenario('default')
+  const shown = await page.evaluate(async () => {
+    const chart = document.createElement('c2-scatter-chart')
+    const series = [
+      { field: 'y2024', label: 2024 },
+      { field: 'y2025', label: 2025 },
+    ]
+    Object.assign(chart, { data: [{ x: 1, y2024: 10, y2025: 50 }], xField: 'x', series, animation: 'none' })
+    chart.style.cssText = 'display:flex;width:600px;height:360px'
+    const ready = new Promise((resolve) => chart.addEventListener('chart-ready', resolve, { once: true }))
+    document.querySelector('main')?.replaceChildren(chart)
+    await ready
+    const painted = async () => {
+      for (let frame = 0; frame < 4; frame += 1) await new Promise(requestAnimationFrame)
+      const canvas = chart.shadowRoot?.querySelector('.plot canvas') as HTMLCanvasElement
+      const { data } = (canvas.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, canvas.width, canvas.height)
+      let coloured = 0
+      // The axes and the grid are grey.
+      for (let at = 0; at < data.length; at += 4)
+        if (data[at + 3] && Math.max(data[at], data[at + 1], data[at + 2]) - Math.min(data[at], data[at + 1], data[at + 2]) > 60) coloured += 1
+      return coloured
+    }
+    const before = await painted()
+    chart.setSeriesVisible(0, false)
+    chart.setSeriesVisible(1, false)
+    return [before > 0, await painted()]
+  })
+  expect(shown).toEqual([true, 0])
 })

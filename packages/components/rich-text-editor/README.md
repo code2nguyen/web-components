@@ -5,7 +5,7 @@ A compact formatted-text field for comments, replies, email bodies and short des
 `c2-rich-text-editor` ships in the single `@c2n/components` package.
 
 ```bash
-npm install @c2n/components
+npm install @c2n/components prosemirror-commands prosemirror-history prosemirror-inputrules prosemirror-keymap prosemirror-model prosemirror-state prosemirror-view
 ```
 
 ```js

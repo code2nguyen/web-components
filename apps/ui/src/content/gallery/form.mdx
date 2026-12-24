@@ -256,7 +256,9 @@ addTranslations({
 
 ## Slots
 
-`error-summary-heading` replaces the heading of the error summary ("There are 2 problems with this form"). The summary appears above the form after a submit attempt that finds two or more errors (one with `error-summary="always"`): press Create account to see it.
+`error-summary-heading` replaces the heading of the error summary ("There are 2 problems with this form"). The summary appears above the form after a submit attempt that finds two or more errors, or a message whose name no field has (any single error with `error-summary="always"`): press Create account to see it.
+
+A message in `errors` or `setErrors()` whose name no field has shows without a submit, as "No seats left" does in the second card; one that names a field shows on it.
 
 <GalleryGrid columns="2">
 
@@ -274,6 +276,23 @@ addTranslations({
     <c2-form-field label="Email"><c2-text-field name="email" type="email" required></c2-text-field></c2-form-field>
     <div class="actions">
       <c2-button type="submit">Create account</c2-button>
+    </div>
+  </form>
+</c2-form>
+```
+
+```html tag=MdxCodeBlock,label=Server errors
+<style>
+  .invite .actions {
+    display: flex;
+    justify-content: flex-end;
+  }
+</style>
+<c2-form class="invite" errors='{"email":"Already a member.","plan":"No seats left on this plan."}'>
+  <form>
+    <c2-form-field label="Email"><c2-text-field name="email" type="email" value="ada@example.com"></c2-text-field></c2-form-field>
+    <div class="actions">
+      <c2-button type="submit">Invite</c2-button>
     </div>
   </form>
 </c2-form>

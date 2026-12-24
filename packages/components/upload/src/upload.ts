@@ -573,7 +573,7 @@ export class Upload extends LitElement {
 
   /** The validation message while `valueMissing`. */
   protected get valueMissingText(): string {
-    return this.msg.t('valueMissing')
+    return this.msg.validity('valueMissing')
   }
 
   protected renderIcon() {

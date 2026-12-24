@@ -26,6 +26,7 @@ declare module 'vue' {
         onNotificationClick?: (event: EventOf<NotificationCenter, 'notification-click'>) => void
         onFilterChange?: (event: EventOf<NotificationCenter, 'filter-change'>) => void
         onLoadMore?: (event: EventOf<NotificationCenter, 'load-more'>) => void
+        onNotificationAction?: (event: EventOf<NotificationCenter, 'notification-action'>) => void
       }
     >
   }

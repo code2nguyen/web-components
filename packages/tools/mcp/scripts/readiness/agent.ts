@@ -17,7 +17,7 @@
  *   --claude <path>   the Claude Code binary (default `claude`)
  */
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -37,7 +37,7 @@ function option(name: string): string | undefined {
   return i >= 0 ? process.argv[i + 1] : undefined
 }
 
-export function prompt(task: Task): string {
+export function prompt(task: Pick<Task, 'requirement'>): string {
   return [
     'You are building a web page with the c2n web components (the `c2-*` custom elements of the npm package `@c2n/components`).',
     `Requirement: ${task.requirement}`,
@@ -70,13 +70,21 @@ interface Session {
   error?: string
 }
 
-function runClaude(task: Task, claude: string, model: string | undefined): Promise<Session> {
+export function runClaude(
+  task: Pick<Task, 'id' | 'requirement'>,
+  claude: string,
+  model: string | undefined,
+  evaluation?: { entry: string; prompt: string },
+): Promise<Session> {
   const dir = mkdtempSync(join(tmpdir(), `c2n-readiness-${task.id}-`))
   const config = join(dir, '.mcp-config.json')
-  writeFileSync(config, JSON.stringify({ mcpServers: { c2n: { type: 'stdio', command: process.execPath, args: [join(packageRoot, 'src/cli.ts')] } } }))
+  writeFileSync(
+    config,
+    JSON.stringify({ mcpServers: { c2n: { type: 'stdio', command: process.execPath, args: [evaluation?.entry ?? join(packageRoot, 'src/cli.ts')] } } }),
+  )
   const args = [
     '-p',
-    prompt(task),
+    evaluation?.prompt ?? prompt(task),
     '--mcp-config',
     config,
     '--strict-mcp-config',
@@ -94,6 +102,9 @@ function runClaude(task: Task, claude: string, model: string | undefined): Promi
     let buffer = ''
     let stderr = ''
     const timer = setTimeout(() => child.kill('SIGTERM'), 6 * 60_000)
+    child.on('error', (error) => {
+      stderr = error.message
+    })
     child.stdout.on('data', (chunk: Buffer) => {
       buffer += chunk.toString()
       let newline: number
@@ -113,8 +124,8 @@ function runClaude(task: Task, claude: string, model: string | undefined): Promi
     child.on('close', (status) => {
       clearTimeout(timer)
       const written = readdirSync(dir).filter((f) => /\.(html?|tsx|jsx|vue|svelte|astro)$/.test(f))
-      const file = written.includes('index.html') ? 'index.html' : written[0]
-      const code = file ? readFileSync(join(dir, file), 'utf8') : ''
+      const file = evaluation ? (existsSync(join(dir, 'answer.txt')) ? 'answer.txt' : undefined) : written.includes('index.html') ? 'index.html' : written[0]
+      const code = file && lstatSync(join(dir, file)).isFile() ? readFileSync(join(dir, file), 'utf8') : ''
       rmSync(dir, { recursive: true, force: true })
       done({ code, file: file ?? 'index.html', tools, costUsd, error: status === 0 ? undefined : stderr.trim().split('\n').at(-1) || `exit ${status}` })
     })

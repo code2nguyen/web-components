@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { arrayPropertyConverter, jsonPropertyConverter, SlotReplayController, type SlotReplayHost } from './lit-helper.ts'
+import { arrayPropertyConverter, jsonPropertyConverter, SlotReplayController, wordListPropertyConverter, type SlotReplayHost } from './lit-helper.ts'
 
 test('a list attribute reads as a ;-separated value', () => {
   assert.deepEqual(arrayPropertyConverter.fromAttribute('EUR;USD'), ['EUR', 'USD'])
@@ -89,4 +89,18 @@ test('a slot replay with `always` runs once, after the first update or from it w
   host.update()
   await host.updateComplete
   assert.deepEqual(order, ['immediate, hasUpdated false', 'updated', 'deferred'])
+})
+
+test('wordListPropertyConverter reads words or a JSON array, from the attribute and from the property', () => {
+  for (const read of [wordListPropertyConverter.fromAttribute, wordListPropertyConverter.fromProperty] as ((value: unknown) => unknown)[]) {
+    assert.deepEqual(read(' list  board '), ['list', 'board'])
+    assert.deepEqual(read('["list","board"]'), ['list', 'board'])
+    assert.deepEqual(read('["list",1,null]'), ['list'])
+    assert.deepEqual(read('[draft] done'), ['[draft]', 'done'])
+    assert.deepEqual(read(''), [])
+  }
+  assert.deepEqual(wordListPropertyConverter.fromAttribute(null), [])
+  const list = ['list']
+  assert.equal(wordListPropertyConverter.fromProperty(list), list)
+  assert.equal(wordListPropertyConverter.toAttribute(['list', 'board']), 'list board')
 })

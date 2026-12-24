@@ -144,7 +144,7 @@ export class SideNav extends LitElement {
   }
 
   /** Opens or closes the drawer as a user action would (fires `opened-change`). */
-  toggle(opened = !this.opened) {
+  toggle(opened: boolean = !this.opened): void {
     this.setOpened(opened, true)
   }
 

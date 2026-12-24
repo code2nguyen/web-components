@@ -1,3 +1,4 @@
+import { checkSelectionControls } from '../../../../tests/selection-controls'
 import { test, expect, accessible, props, watch } from '../../../../tests/component-fixture'
 import type { Locator, Page } from '@playwright/test'
 
@@ -455,4 +456,11 @@ test('in the grid the thumbnail box and its icon hide through their parts; below
   await expect.poll(async () => (await tile.boundingBox())!.height).toBeLessThan(height - thumb - 5)
   expect((await tile.locator('.label').boundingBox())!.y).toBeCloseTo((await tile.boundingBox())!.y + 7, 0)
   expect((await tile.locator('.name').boundingBox())!.x).toBeCloseTo((await tile.boundingBox())!.x + 7, 0)
+})
+
+test('shared selection controls commit once and value assignments stay silent', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-file-browser selection="multiple" items='[{"id":"a","name":"A","kind":"file"},{"id":"c","name":"C","kind":"file"}]'></c2-file-browser>`,
+  )
+  await checkSelectionControls(page.locator('c2-file-browser'))
 })

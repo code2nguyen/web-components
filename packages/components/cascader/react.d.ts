@@ -25,6 +25,7 @@ declare module 'react' {
     interface IntrinsicElements {
       'c2-cascader': Omit<C2Props<Cascader>, 'options' | 'value'> & {
         'aria-label'?: Attribute
+        readonly?: Attribute
         'change-on-select'?: Attribute
         'expand-trigger'?: Attribute
         options?: Cascader['options'] | string

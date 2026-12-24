@@ -42,7 +42,6 @@ export interface FormFieldControl extends HTMLElement {
   checkValidity?(): boolean
   required?: boolean
   readOnly?: boolean
-  readonly?: boolean
   maxLength?: number
   minLength?: number
   min?: unknown
@@ -229,7 +228,7 @@ export class FormField extends LitElement {
   }
 
   /** Clears the shown error, the server error and the interaction state; called by `c2-form` on reset. */
-  reset() {
+  reset(): void {
     this.showErrors = false
     this.edited = false
     this.serverError = ''
@@ -240,7 +239,7 @@ export class FormField extends LitElement {
    * Shows an error from outside the control, typically a server response, and makes the control invalid until the
    * user edits it. An empty string clears it.
    */
-  setServerError(message: string) {
+  setServerError(message: string): void {
     this.serverError = message
     if (message) this.showErrors = true
     this.applyCustomError()
@@ -459,7 +458,7 @@ export class FormField extends LitElement {
   }
 
   private get readOnly(): boolean {
-    return !!(this.control?.readOnly ?? this.control?.readonly)
+    return !!this.control?.readOnly
   }
 
   private get selfLabelled(): boolean {

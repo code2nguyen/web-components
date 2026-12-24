@@ -11,7 +11,7 @@ import { FeatherUsersIcon as FeatherUsers } from '@c2n/feather-icons/icons/users
 
 ## Looks
 
-The navigation surface, the dividers and the widths do most of the work: `--c2-app-shell__navigation--background-color`, `--c2-app-shell__divider--color` and `--c2-app-shell__navigation--width`. Each card is tablet-width, so it sets `tablet-mode="side"` to show the navigation beside main.
+The navigation surface, the dividers and the widths do most of the work: `--c2-app-shell__navigation--background-color`, `--c2-app-shell__divider--color` and `--c2-app-shell__navigation--width`. `--c2-app-shell--min-height` makes the shell of a short page fill the window. Each card is tablet-width, so it sets `tablet-mode="side"` to show the navigation beside main.
 
 <GalleryGrid columns="1">
 
@@ -99,6 +99,30 @@ The navigation surface, the dividers and the widths do most of the work: `--c2-a
     <c2-list-item href="#" selected><c2-feather-layers slot="prefix-icon"></c2-feather-layers>Batches</c2-list-item>
   </c2-list>
   <div class="card">Batches</div>
+</c2-app-shell>
+```
+
+```html tag=MdxCodeBlock,label=Full-height navigation
+<style>
+  .full-shell {
+    /* In an app, 100dvh: the height of the window. */
+    --c2-app-shell--min-height: 320px;
+    --c2-app-shell__navigation--width: 200px;
+  }
+  .full-shell .page {
+    padding: 16px;
+  }
+</style>
+<c2-app-shell class="full-shell" tablet-mode="side">
+  <c2-header slot="header"><strong slot="brand">Ledgerline</strong></c2-header>
+  <c2-list slot="navigation" value="batches" aria-label="Sections">
+    <c2-list-item href="#"><c2-feather-home slot="prefix-icon"></c2-feather-home>Overview</c2-list-item>
+    <c2-list-item href="#" value="batches"><c2-feather-layers slot="prefix-icon"></c2-feather-layers>Batches</c2-list-item>
+  </c2-list>
+  <c2-list slot="navigation-footer" aria-label="Account">
+    <c2-list-item href="#"><c2-feather-users slot="prefix-icon"></c2-feather-users>Team</c2-list-item>
+  </c2-list>
+  <div class="page">A page with one line still fills the window.</div>
 </c2-app-shell>
 ```
 

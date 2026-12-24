@@ -39,9 +39,29 @@ export interface FlowSize {
 
 /**
  * Outline of a node: a rounded rectangle (`rect`, the default), a `pill`, a `diamond` (a decision), a `circle`, a
- * `note` with a folded corner, or a `slanted` parallelogram (an input or output).
+ * `note` with a folded corner, a `slanted` parallelogram (an input or output), a `database` (an upright cylinder), a
+ * `queue` (a cylinder on its side: a topic, a stream) or a `cloud` (a third party, the internet).
  */
-export type FlowNodeShape = 'rect' | 'pill' | 'diamond' | 'circle' | 'note' | 'slanted'
+export type FlowNodeShape = 'rect' | 'pill' | 'diamond' | 'circle' | 'note' | 'slanted' | 'database' | 'queue' | 'cloud'
+
+/** How the line of an edge is drawn: `solid`, `dashed` (an asynchronous call, say) or `dotted`. */
+export type FlowEdgeLine = 'solid' | 'dashed' | 'dotted'
+
+/** A frame drawn round the nodes that name it in their `group`: a network, a cluster, a team, a lane. */
+export interface FlowGroup {
+  /** Stable identity, which nodes and other groups refer to as their `group`. */
+  id: string
+  /** Name shown at the top of the frame and read out with each of its nodes. */
+  label: string
+  /** The group this one is in. */
+  group?: string
+  /** Shown before the label: a Lit template, a DOM node or a string. Decorative. */
+  icon?: unknown
+  /** Colour of the frame's line and label, and of its fill as a light wash; any CSS colour. */
+  color?: string
+  /** Fill of the frame, any CSS colour, over the wash of its `color` and `--c2-flow__group--background-color`. */
+  background?: string
+}
 
 /**
  * How an end of an edge is drawn: an `arrow` (the default at the target), `none` (the default at the source), or one
@@ -89,7 +109,12 @@ export interface FlowNode<T = unknown> {
    * `node-add` event where the user asked for it.
    */
   position?: FlowPoint
-  /** Outline of the node; `rect` when unset. The text is centred in a `diamond` and a `circle`, and may wrap there. */
+  /**
+   * The `id` of the group the node is in. The auto layout keeps the nodes of a group together. An id that is not in
+   * the flow's `groups` is ignored.
+   */
+  group?: string
+  /** Outline of the node; `rect` when unset. The text is centred in a `diamond`, a `circle` and a `cloud`, and may wrap there. */
   shape?: FlowNodeShape
   /** Fill of this node, any CSS colour, over `--c2-flow__node--background-color`. */
   background?: string
@@ -119,7 +144,7 @@ export interface FlowEdge {
   source: string
   target: string
   /**
-   * Short text drawn halfway along the edge, such as the "yes" and "no" of a decision's branches. It is read out with
+   * Short text drawn halfway along the edge, or beside the nodes the edge goes round, such as the "yes" and "no" of a decision's branches. It is read out with
    * the relations of both nodes. In an `editable` flow the user edits it in place (`edge-edit`).
    */
   label?: string
@@ -130,8 +155,8 @@ export interface FlowEdge {
   sourceSide?: FlowSide
   /**
    * The side of the target node the edge arrives by. Unset, it is the incoming side of the `direction` (`left` in
-   * `LR`, `top` in `TB`). An edge with neither side set is routed exactly as before, back edges looping round the
-   * outside of the nodes; one with a side set runs from the middle of one side to the middle of the other.
+   * `LR`, `top` in `TB`). An edge with neither side set runs along the direction, round the nodes in between where
+   * there is a way, and one that closes a cycle loops round the outside of the nodes; one with a side set runs from the middle of one side to the middle of the other.
    */
   targetSide?: FlowSide
   /**
@@ -146,7 +171,114 @@ export interface FlowEdge {
   sourceMarker?: FlowEdgeMarker
   /** How the target end is drawn; `arrow` when unset. */
   targetMarker?: FlowEdgeMarker
+  /**
+   * How the line is drawn. Unset, it follows the state of the nodes: solid, or dotted beside a skipped one and dashed
+   * for an edge that closes a cycle. The edges into a running node keep their moving dashes whatever this says.
+   */
+  line?: FlowEdgeLine
+  /**
+   * How much traffic the edge carries, in any unit: a stream of light flows from source to target, denser the
+   * higher the rate is against the highest `rate` of the flow. Unset or 0 draws none. The figure itself is not shown
+   * nor read out: put it in the `label` ("1.2k/s").
+   */
+  rate?: number
 }
+
+/**
+ * What a message is, which decides its colour: an `event` (the default), a `request`, a `response` or an `error`.
+ */
+export type FlowMessageKind = 'event' | 'request' | 'response' | 'error'
+
+/** A message that travels along an edge; see `send()`. */
+export interface FlowMessage<T = unknown> {
+  /** The node it leaves. */
+  source: string
+  /**
+   * The node it goes to. When the only edge between the two runs the other way, the message travels back along it, as
+   * the response to a request does.
+   */
+  target: string
+  /** The row it leaves from, to tell apart several edges between the same two nodes. */
+  sourcePort?: string
+  /** The row it goes to; see `sourcePort`. */
+  targetPort?: string
+  /** `event` when unset. */
+  kind?: FlowMessageKind
+  /** Short text shown halfway along the edge while it passes, such as an event's name. The colour of a `kind` alone tells
+   * nothing to a reader who cannot tell the colours apart: name the message. */
+  label?: string
+  /** How long it travels, in milliseconds; 900 when unset. */
+  duration?: number
+  /** Colour of this message, any CSS colour, over the one of its `kind`. */
+  color?: string
+  /** Anything the application needs back in `message-arrive`, `message-click` and `renderMessage`: the payload. */
+  data?: T
+}
+
+/** One message of a `recording`: what `send()` takes, and when it leaves. */
+export interface FlowRecordedMessage<T = unknown> extends FlowMessage<T> {
+  /**
+   * When it leaves, in milliseconds from the start of the run. Unset, it leaves 400 ms after the message before it in
+   * the list has arrived; give two messages the same `at` to send them side by side.
+   */
+  at?: number
+  /** A sentence about this step, which `c2-flow-player` shows while it is the current one. */
+  note?: string
+}
+
+/** One message of the recording, with the times it leaves and arrives. */
+export interface FlowStep<T = unknown> {
+  /** Its place in the recording, from 0. */
+  index: number
+  message: FlowRecordedMessage<T>
+  /** When it leaves, in milliseconds from the start of the run. */
+  start: number
+  /** When it arrives. */
+  end: number
+}
+
+/** Where the playback of a `recording` stands; see the flow's `playback`. */
+export interface FlowPlaybackState {
+  /** Milliseconds from the start of the run. */
+  time: number
+  /** When the last message arrives, in milliseconds; 0 without a recording. */
+  duration: number
+  paused: boolean
+  /** The speed: 1 is the recorded one. */
+  playbackRate: number
+  /** The message that left last, as an index into `steps`; -1 when none has. */
+  step: number
+  /** The messages of the recording, with their times. */
+  steps: readonly FlowStep[]
+}
+
+/** What moved the playback: a new `recording`, `play()`, `pause()`, `seek()`, a speed, a message that left or arrived, or the end. */
+export type FlowPlaybackReason = 'load' | 'play' | 'pause' | 'seek' | 'rate' | 'step' | 'end'
+
+/** `playback-change`: the playback started, stopped, moved to another time or reached a message's start or end. */
+export interface FlowPlaybackChangeDetail extends FlowPlaybackState {
+  reason: FlowPlaybackReason
+}
+
+/** `message-arrive`: a message reached its target. */
+export interface FlowMessageEventDetail<T = unknown> {
+  message: FlowMessage<T>
+}
+
+/** `message-click`: the user pressed a travelling message. */
+export interface FlowMessageClickDetail<T = unknown> extends FlowMessageEventDetail<T> {
+  /** Every message the pressed beam carries, in the order they were sent; `message` is the first. */
+  messages: FlowMessage<T>[]
+}
+
+/** Handed to `renderMessage`. */
+export interface FlowMessageContext<T = unknown> extends FlowMessageClickDetail<T> {
+  kind: FlowMessageKind
+}
+
+/** Returns what shows halfway along the edge while a message passes: a Lit template, a DOM node or a string. `undefined` keeps its label,
+ * `null` shows nothing. Keep it to text and graphics: it is hidden from assistive technology, so a button in it would be unreachable. */
+export type FlowMessageRenderer = (context: FlowMessageContext) => unknown
 
 /** Positions keyed by node id, in canvas pixels (the top-left corner of each node). */
 export type FlowLayout = Record<string, FlowPoint>

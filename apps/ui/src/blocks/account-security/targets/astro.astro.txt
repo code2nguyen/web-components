@@ -1,0 +1,9 @@
+---
+import { AccountSecurity } from './account-security'
+
+interface Props {
+  initial?: InstanceType<typeof AccountSecurity>['initial']
+}
+---
+
+<AccountSecurity client:load {...Astro.props} />

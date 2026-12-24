@@ -25,6 +25,7 @@ declare module 'vue' {
         'hide-selection-on-blur'?: unknown
         'plain-table'?: unknown
         'formula-bar'?: unknown
+        readonly?: unknown
         onInput?: (event: EventOf<Spreadsheet, 'input'>) => void
         onChange?: (event: EventOf<Spreadsheet, 'change'>) => void
         onSelectionChange?: (event: EventOf<Spreadsheet, 'selection-change'>) => void

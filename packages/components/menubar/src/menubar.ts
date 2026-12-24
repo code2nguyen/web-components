@@ -99,7 +99,7 @@ export class Menubar extends LitElement {
 
   /** Closes whichever menu is open. */
   close(): void {
-    this.openMenu?.hide()
+    this.openMenu?.close()
   }
 
   /** Focuses the bar's Tab stop. */
@@ -175,7 +175,7 @@ export class Menubar extends LitElement {
       return
     }
     if (from.open) {
-      from.hide()
+      from.close()
       target.show(focus)
     } else {
       target.focus()

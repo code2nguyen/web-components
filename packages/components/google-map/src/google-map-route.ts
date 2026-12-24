@@ -57,6 +57,12 @@ export interface GoogleMapRoute {
   removeEventListener: TypedRemoveEventListener<GoogleMapRoute, GoogleMapRouteEventMap>
 }
 
+const waypointsConverter = {
+  fromAttribute: parseWaypoints,
+  toAttribute: (value: Location[]) => JSON.stringify(value),
+  fromProperty: (value: unknown) => (typeof value === 'string' ? parseWaypoints(value) : value),
+}
+
 /**
  * The road route from `origin` to `destination`, computed by the Google Routes API and drawn on the
  * `c2-google-map` it is placed in, with lettered markers at its ends. The map zooms to fit it. The route is
@@ -97,7 +103,7 @@ export class GoogleMapRoute extends LitElement {
   @property({ converter: locationConverter }) destination?: Location
 
   /** Stops between the ends, as a JSON array of the same forms (`'["10.78,106.70", "Tan Dinh Market"]'`). */
-  @property({ attribute: 'waypoints', converter: { fromAttribute: parseWaypoints, toAttribute: (value: Location[]) => JSON.stringify(value) } })
+  @property({ converter: waypointsConverter })
   waypoints: Location[] = []
 
   /** How the route is travelled: `driving`, `walking`, `bicycling`, `transit` or `two-wheeler`. */
@@ -253,6 +259,7 @@ function toPath(route: google.maps.routes.Route): LatLng[] {
   return (route.path ?? []).map((point) => parseLatLng(point)).filter((point): point is LatLng => point !== undefined)
 }
 
+/** Reads `waypoints` from JSON, in the attribute or in a string assigned to the property. */
 function parseWaypoints(value: string | null): Location[] {
   if (!value) return []
   try {

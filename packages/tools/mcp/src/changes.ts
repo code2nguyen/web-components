@@ -9,12 +9,13 @@ import type { ChangeItem, ChangeRelease, ChangeType, Registry } from './registry
 
 /**
  * Scopes a component filter always keeps: what every component shares (the package, core, the theme, the shared
- * styles, the dependencies) and the other published packages an app uses beside the components (the framework glue
- * and adapters, the icon sets). The agent tooling (`mcp`, `skill`) is not: an upgrade reinstalls it whatever changed.
+ * styles, the dependencies) and the other published packages an app uses beside the components (the data
+ * connectors, the framework glue and adapters, the icon sets). The agent tooling (`mcp`, `skill`) is not: an upgrade reinstalls it whatever changed.
  */
 const SHARED_SCOPES = new Set([
   'components',
   'core',
+  'data',
   'theme',
   'umbrella',
   'element-helper',
@@ -168,7 +169,7 @@ export function renderChanges(result: ChangesResult, filtered?: string[], plain 
   const lines = [`# c2n changes after ${from}, up to ${to}`]
   if (filtered)
     lines.push(
-      `Only changes to ${[...filtered, 'what every component shares (core, theme, the package, the framework glue, the icons)'].join(', ')}; and every breaking change, whatever it concerns, since a migration may touch components its scope does not name.`,
+      `Only changes to ${[...filtered, 'what every component shares (core, theme, the package, the data connectors, the framework glue, the icons)'].join(', ')}; and every breaking change, whatever it concerns, since a migration may touch components its scope does not name.`,
     )
   if (compareVersions(to, from) <= 0) return [...lines, '', `${to} is not newer than ${from}: nothing to list.`].join('\n')
   if (releases.length === 0) return [...lines, '', 'No change in these versions concerns them.'].join('\n')

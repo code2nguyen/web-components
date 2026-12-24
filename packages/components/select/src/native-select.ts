@@ -203,16 +203,16 @@ export class NativeSelect extends LitElement {
     return this.select?.selectedIndex ?? -1
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
   /** Sets or clears a custom validation error. */
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }
@@ -345,8 +345,10 @@ export class NativeSelect extends LitElement {
     const select = this.select
     // `value`: what the select shows once options exist, and the kept value while they have not arrived.
     this.internals.setFormValue(this.value)
-    if (this.effectiveDisabled) {
-      this.internals.setValidity({})
+    // Just enabled again, the native control is still disabled until the next render: a custom error counts already.
+    if (this.effectiveDisabled || (select && !select.willValidate)) {
+      const pending = !this.effectiveDisabled && select?.disabled ? this.customValidityMessage : ''
+      this.internals.setValidity(pending ? { customError: true } : {}, pending)
       return
     }
     if (!select) {
@@ -356,7 +358,7 @@ export class NativeSelect extends LitElement {
     }
     select.setCustomValidity(this.customValidityMessage)
     const { validity } = select
-    const message = validity.valueMissing && !validity.customError ? this.msg.t('valueMissing') : select.validationMessage
+    const message = validity.valueMissing && !validity.customError ? this.msg.validity('valueMissing') : select.validationMessage
     this.internals.setValidity(validity, message, select)
   }
 

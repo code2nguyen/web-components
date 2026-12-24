@@ -71,6 +71,7 @@ const STEPS = [
   // What reachability, app markup, the lab and the gap matrix read: rebuilt even with --fast, as component-tests.yml does
   // (Turborepo rebuilds a package whose inputs changed, and restores the rest from its cache).
   ['build:registry', 'pnpm run build:registry'],
+  ['mcp:eval', 'pnpm run mcp:eval'],
   ['unit tests and coverage', 'pnpm run test:unit:coverage'],
   ['check:reachability', 'pnpm run check:reachability'],
   ['check:app-markup', 'pnpm run check:app-markup'],

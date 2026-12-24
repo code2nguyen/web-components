@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test'
-import { accessible, expect, test } from '../../../../tests/component-fixture'
+import { accessible, expect, test, interceptFileChoosers } from '../../../../tests/component-fixture'
 import type { DocumentChecklist, DocumentRequirement } from '../src/document-checklist'
 
 const pdf = (name: string, contents = 'pdf') => ({ name, mimeType: 'application/pdf', buffer: Buffer.from(contents) })
@@ -37,6 +37,7 @@ test('shows each document with its status, dates and reason, and counts the requ
 })
 
 test('uploads a file to the row whose button was pressed from the keyboard', async ({ page, renderScenario, tab }) => {
+  interceptFileChoosers(page)
   await renderScenario(`<button>Before</button>${markup()}`)
   const checklist = page.locator('c2-document-checklist')
   await checklist.evaluate((element: DocumentChecklist) => {
@@ -209,7 +210,7 @@ test('read-only evidence keeps statuses legible without file controls', async ({
 
   await checklist.evaluate((el: DocumentChecklist) => {
     el.addFiles([new File(['x'], 'statement.pdf', { type: 'application/pdf' })], 'statements')
-    el.readonly = true
+    el.readOnly = true
   })
   await expect(checklist.getByText('statement.pdf')).toBeVisible()
   await expect(checklist.getByRole('button')).toHaveCount(0)

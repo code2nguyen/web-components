@@ -347,7 +347,8 @@ test('large-title: a bar too narrow to centre the title still shows it beside th
 test('large-title: a header holding only its title condenses on the page scroller too', async ({ page, renderScenario }) => {
   await renderScenario(`<div class="frame narrow"><c2-page-header sticky large-title><h1>Inbox</h1></c2-page-header><div class="tall"></div></div>`)
   const host = page.locator('c2-page-header')
-  await page.mouse.wheel(0, 300)
+  // Not one turn of the wheel, which a busy page can miss.
+  await page.evaluate(() => window.scrollTo(0, 300))
   await expect(host).toHaveState('condensed')
   await expect(host.locator('[part="condensed"]')).toBeInViewport()
   await expect(host.locator('[part="condensed"]')).toContainText('Inbox')
@@ -441,4 +442,93 @@ test('hides the back chevrons through their parts and leaves no space', async ({
   await expect(back).toBeHidden()
   // The title takes the place of the 32px link and of the 8px gap after it.
   expect((await title.boundingBox())!.x).toBeCloseTo(titleLeft - 40, 0)
+})
+
+test('a folded link or submit button is clicked itself, once, so its listeners run and it is the submitter', async ({ page, renderScenario }) => {
+  const actions = `
+    <c2-link-button slot="actions" href="#export" class="link">Export</c2-link-button>
+    <a slot="actions" href="#history" class="anchor">History</a>
+    <c2-button slot="actions" type="submit" name="intent" value="draft" class="save">Save draft</c2-button>
+    <button slot="actions" type="reset" class="reset">Reset</button>
+    <c2-button slot="actions" primary>Publish</c2-button>`
+  await renderScenario(`<form>${header('', 'narrow', actions)}</form>`)
+  await page.locator('form').evaluate((form: HTMLFormElement) => {
+    const log: string[] = []
+    Object.assign(window, { log })
+    for (const type of ['submit', 'reset'])
+      form.addEventListener(type, (event) => {
+        event.preventDefault()
+        log.push(type === 'submit' ? `submit ${new FormData(form, null).get('intent') ?? ''}` : 'reset')
+      })
+    for (const action of form.querySelectorAll('.link, .anchor, .save, .reset')) action.addEventListener('click', () => log.push(action.className))
+    // What a router or usage tracking on the page sees of a link: one click, on the link.
+    document.addEventListener('click', (event) => {
+      if (event.composedPath().some((target) => target instanceof HTMLAnchorElement))
+        log.push(`link ${event.composedPath().includes(form.querySelector('.link')!) || event.composedPath().includes(form.querySelector('.anchor')!)}`)
+    })
+  })
+  const log = () => page.evaluate(() => (window as unknown as { log: string[] }).log.splice(0))
+  await page.locator('c2-page-header').evaluate((element) => ((element as HTMLElement).style.width = '200px'))
+  const choose = async (name: string) => {
+    await page.getByRole('button', { name: 'More actions' }).click()
+    await row(page, name).click()
+  }
+  await choose('Export')
+  await expect(page).toHaveURL(/#export$/)
+  expect(await log()).toEqual(['link', 'link true'])
+  await choose('History')
+  await expect(page).toHaveURL(/#history$/)
+  expect(await log()).toEqual(['anchor', 'link true'])
+  await choose('Save draft')
+  // A c2-button submits before its click reaches the host, folded or not.
+  expect(await log()).toEqual(['submit draft', 'save'])
+  await choose('Reset')
+  expect(await log()).toEqual(['reset', 'reset'])
+
+  // A listener that cancels the click keeps the link from being followed.
+  await page.locator('.link').evaluate((link) => link.addEventListener('click', (event) => event.preventDefault()))
+  await choose('Export')
+  expect(await log()).toEqual(['link', 'link true'])
+  await expect(page).toHaveURL(/#history$/)
+})
+
+test('a folded action whose href comes or goes later is still clicked once', async ({ page, renderScenario }) => {
+  const actions = `
+    <c2-link-button slot="actions" href="#export" id="export">Export</c2-link-button>
+    <c2-link-button slot="actions" id="print">Print</c2-link-button>
+    <c2-button slot="actions" primary>Publish</c2-button>`
+  await renderScenario(header('', 'narrow', actions))
+  await page.locator('c2-page-header').evaluate((element) => ((element as HTMLElement).style.width = '200px'))
+  const more = page.getByRole('button', { name: 'More actions' })
+  await more.click()
+  await expect(row(page, 'Export')).toBeVisible()
+  await expect(row(page, 'Print')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => {
+    const clicks: string[] = []
+    Object.assign(window, { clicks })
+    for (const id of ['export', 'print'])
+      document.getElementById(id)!.addEventListener('click', (event) => {
+        event.preventDefault()
+        clicks.push(id)
+      })
+    document.getElementById('export')!.removeAttribute('href')
+    document.getElementById('print')!.setAttribute('href', '#print')
+  })
+  for (const name of ['Export', 'Print']) {
+    await more.click()
+    await row(page, name).click()
+  }
+  expect(await page.evaluate(() => (window as unknown as { clicks: string[] }).clicks)).toEqual(['export', 'print'])
+})
+
+test('a folded link still opens in a new tab with a modified click on its row', async ({ page, renderScenario, context }) => {
+  const actions = `<c2-link-button slot="actions" href="#export">Export</c2-link-button><c2-button slot="actions" primary>Publish</c2-button>`
+  await renderScenario(header('', 'narrow', actions))
+  await page.locator('c2-page-header').evaluate((element) => ((element as HTMLElement).style.width = '160px'))
+  await page.getByRole('button', { name: 'More actions' }).click()
+  const opened = context.waitForEvent('page')
+  await row(page, 'Export').click({ modifiers: ['ControlOrMeta'] })
+  await expect(await opened).toHaveURL(/#export$/)
+  await expect(page).not.toHaveURL(/#export$/)
 })

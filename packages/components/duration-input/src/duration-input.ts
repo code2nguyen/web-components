@@ -226,24 +226,24 @@ export class DurationInput extends LitElement {
     this.input?.focus(options)
   }
   /** Selects the text. */
-  select() {
+  select(): void {
     this.input?.select()
   }
   /** Adds `step` (one `unit` without a step) a given number of times. */
-  stepUp(amount = 1) {
+  stepUp(amount: number = 1): void {
     this.stepBy(Math.max(1, Math.trunc(amount)))
   }
   /** Removes `step` (one `unit` without a step) a given number of times, down to zero. */
-  stepDown(amount = 1) {
+  stepDown(amount: number = 1): void {
     this.stepBy(-Math.max(1, Math.trunc(amount)))
   }
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }
@@ -396,12 +396,12 @@ export class DurationInput extends LitElement {
   /** The message for the field's current problem, `''` when it is valid. */
   private problem(): { flags: ValidityStateFlags; message: string } | null {
     if (this.customValidityMessage) return { flags: { customError: true }, message: this.customValidityMessage }
-    if (this.badInput) return { flags: { badInput: true }, message: this.msg.t('badInput') }
-    if (this.value === null) return this.required ? { flags: { valueMissing: true }, message: this.msg.t('valueMissing') } : null
+    if (this.badInput) return { flags: { badInput: true }, message: this.msg.validity('badInput') }
+    if (this.value === null) return this.required ? { flags: { valueMissing: true }, message: this.msg.validity('valueMissing') } : null
     if (this.min !== undefined && this.value < this.min)
-      return { flags: { rangeUnderflow: true }, message: this.msg.t('rangeUnderflow', this.write(this.min, 'short')) }
+      return { flags: { rangeUnderflow: true }, message: this.msg.validity('rangeUnderflow', this.write(this.min, 'short')) }
     if (this.max !== undefined && this.value > this.max)
-      return { flags: { rangeOverflow: true }, message: this.msg.t('rangeOverflow', this.write(this.max, 'short')) }
+      return { flags: { rangeOverflow: true }, message: this.msg.validity('rangeOverflow', this.write(this.max, 'short')) }
     return null
   }
 

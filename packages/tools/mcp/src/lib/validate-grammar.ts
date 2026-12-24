@@ -80,19 +80,15 @@ function boundAttribute(tag: ScannedTag, name: string): boolean {
 /** A lowercase tag with no hyphen is a native element; with one, and not `c2-`, it is somebody's component. */
 const isNative = (name: string) => !name.includes('-') && !name.includes(':') && !HOLES.has(name)
 
-export function checkGrammar(registry: Registry, nodes: GrammarNode[], source: string, wholeDocument: boolean, emit: Report) {
-  const report = (index: number, rule: GrammarRule, message: string, severity = SEVERITY[rule]) => emit(index, rule, message, severity)
-  const elementOf = (name: string): ElementEntry | undefined => {
-    const component = registry.components[registry.tagIndex[name] ?? '']
-    return component?.elements.find((element) => element.tag === name)
-  }
+/** Use the same slot and reference matching in composition guidance and diagnostics. */
+export function grammarMatcher(registry: Registry) {
   const componentOf = (name: string): ComponentEntry | undefined => registry.components[registry.tagIndex[name] ?? '']
   const categoryOf = (name: string) =>
     componentOf(name)
       ?.category.toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
 
-  const matches = (name: string, match: GrammarMatch[]): boolean =>
+  return (name: string, match: GrammarMatch[]): boolean =>
     match.some((alternative) => {
       if ('any' in alternative) return true
       if ('tag' in alternative) return alternative.tag === name
@@ -100,6 +96,15 @@ export function checkGrammar(registry: Registry, nodes: GrammarNode[], source: s
       if ('category' in alternative) return categoryOf(name) === alternative.category
       return !!registry.protocols?.[alternative.protocol]?.consumers.includes(name)
     })
+}
+
+export function checkGrammar(registry: Registry, nodes: GrammarNode[], source: string, wholeDocument: boolean, emit: Report) {
+  const report = (index: number, rule: GrammarRule, message: string, severity = SEVERITY[rule]) => emit(index, rule, message, severity)
+  const elementOf = (name: string): ElementEntry | undefined => {
+    const component = registry.components[registry.tagIndex[name] ?? '']
+    return component?.elements.find((element) => element.tag === name)
+  }
+  const matches = grammarMatcher(registry)
   const words = (match: GrammarMatch[]): string =>
     anyOf(
       match.map((alternative) => {

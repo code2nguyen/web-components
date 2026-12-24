@@ -3,11 +3,13 @@ import { state } from 'lit/decorators.js'
 import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
+import { LocalizeController } from '@c2n/core/localize.js'
 import { disabledByAncestor, SlotPresenceController } from '@c2n/core/dom-helper.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
 import { ifDefined } from 'lit/directives/if-defined.js'
 import { provide } from '@lit/context'
 import { radioGroupContext, type RadioGroupContext } from './radio-context'
+import { radioMessages } from './messages'
 // Registers `c2-radio` so consumers of the group alone get the option element too (same pattern as tabs → tab).
 import { Radio } from './radio'
 import styles from './radio-group.scss?inline'
@@ -62,6 +64,8 @@ export class RadioGroup extends LitElement {
   static override styles = unsafeCSS(styles)
 
   private readonly internals = this.attachInternals()
+  /** The built-in validation message in the nearest `lang` (English, or a language the app adds). */
+  private readonly msg = new LocalizeController(this, radioMessages)
   private customValidityMessage = ''
   @state() private disabledByForm = false
   private defaultValue: string | undefined
@@ -143,15 +147,15 @@ export class RadioGroup extends LitElement {
     if (typeof state === 'string') this.value = state
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }
@@ -241,7 +245,7 @@ export class RadioGroup extends LitElement {
     this.internals.setFormValue(this.value || null, this.value)
     const missing = this.required && !this.value
     const flags = this.customValidityMessage ? { customError: true } : missing ? { valueMissing: true } : {}
-    const message = this.customValidityMessage || (missing ? 'Please select an option.' : '')
+    const message = this.customValidityMessage || (missing ? this.msg.validity('valueMissing') : '')
     // Anchor the validation bubble on the first enabled option's own input, when it has rendered one.
     const anchor = this.radios.find((radio) => !radio.disabled)?.shadowRoot?.querySelector('input') ?? undefined
     this.internals.setValidity(flags, message, anchor)
@@ -264,6 +268,7 @@ export class RadioGroup extends LitElement {
     const radio = event.target
     if (radio === this || !(radio instanceof Radio) || radio.closest('c2-radio-group') !== this) return
     event.stopImmediatePropagation()
+    this.select(radio)
   }
 
   private handleKeydown = (event: KeyboardEvent) => {

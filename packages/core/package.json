@@ -9,6 +9,10 @@
   "license": "MIT",
   "type": "module",
   "exports": {
+    "./csv.js": {
+      "types": "./dist/csv.d.ts",
+      "default": "./dist/csv.js"
+    },
     "./css-helper.js": {
       "types": "./dist/css-helper.d.ts",
       "default": "./dist/css-helper.js"
@@ -57,6 +61,10 @@
       "types": "./dist/live-region.d.ts",
       "default": "./dist/live-region.js"
     },
+    "./paste-helper.js": {
+      "types": "./dist/paste-helper.d.ts",
+      "default": "./dist/paste-helper.js"
+    },
     "./pan-zoom.js": {
       "types": "./dist/pan-zoom.d.ts",
       "default": "./dist/pan-zoom.js"
@@ -76,6 +84,10 @@
     "./sync-status.js": {
       "types": "./dist/sync-status.d.ts",
       "default": "./dist/sync-status.js"
+    },
+    "./track-components.js": {
+      "types": "./dist/track-components.d.ts",
+      "default": "./dist/track-components.js"
     },
     "./contexts/field.js": {
       "types": "./dist/contexts/field.d.ts",

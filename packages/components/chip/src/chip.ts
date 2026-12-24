@@ -72,7 +72,7 @@ function labelText(parent: Node): string {
  * @slot remove-icon - Icon of the remove button. Defaults to a cross.
  *
  * @event {Event} change - A selectable chip was toggled by the user. Read `selected` on the target.
- * @event remove - The remove button, Backspace or Delete was used. `detail.value` is the chip's `value` (or its text). Remove the chip in the handler.
+ * @event {CustomEvent<ChipRemoveDetail>} remove - The remove button, Backspace or Delete was used. `detail.value` is the chip's `value` (or its text). Remove the chip in the handler.
  *
  * @csspart chip - The visible pill around the label and the remove button.
  * @csspart action - The toggle `<button>` of a selectable chip, or the label wrapper of a plain one. It contains the default slot (the label) along with the prefix and the selected mark.

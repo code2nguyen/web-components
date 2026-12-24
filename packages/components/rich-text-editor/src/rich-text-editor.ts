@@ -5,6 +5,7 @@ import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { disabledByAncestor, SlotPresenceController } from '@c2n/core/dom-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
+import { withoutPasteContext } from '@c2n/core/paste-helper.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
 import { Fragment, Slice, type Mark, type Node as ProseNode } from 'prosemirror-model'
 import { EditorState, NodeSelection, Plugin, PluginKey, TextSelection, type Command, type Transaction } from 'prosemirror-state'
@@ -612,11 +613,11 @@ export class RichTextEditor extends LitElement {
     this.surface?.blur()
   }
   /** Whether the writer has edited the text since the last reset. */
-  isDirty() {
+  isDirty(): boolean {
     return this.dirty
   }
   /** Restores the `value` attribute. */
-  reset() {
+  reset(): void {
     this.dirty = false
     this.value = this.getAttribute('value') ?? ''
   }
@@ -629,14 +630,14 @@ export class RichTextEditor extends LitElement {
   formStateRestoreCallback(restored: string | File | FormData | null) {
     if (typeof restored === 'string') this.value = restored
   }
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
   /** Sets or clears a custom validation message. */
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }
@@ -781,8 +782,9 @@ export class RichTextEditor extends LitElement {
           },
         },
         transformPastedHTML: (html) => {
-          this.pastingOwnHtml = html.includes('data-pm-slice')
-          return html
+          const own = withoutPasteContext(html)
+          this.pastingOwnHtml = own.includes('data-pm-slice')
+          return own
         },
         transformPasted: (slice, view, plain) => {
           const own = this.pastingOwnHtml || plain || Boolean(view.dragging)
@@ -919,7 +921,8 @@ export class RichTextEditor extends LitElement {
         else nodes.push(paragraph(node.content))
       } else if (type === schema.nodes.quote) nodes.push(allowed.has('quote') ? schema.nodes.quote.create(null, inline(node.content)) : paragraph(node.content))
       else if (type === schema.nodes.code_block) nodes.push(...(allowed.has('code-block') ? [node] : lines(node.textContent)))
-      else if (type === schema.nodes.table) for (const row of node.attrs.rows as string[][]) nodes.push(...lines(row.filter(Boolean).join(' | ')))
+      else if (type === schema.nodes.table)
+        for (const row of node.attrs.rows as string[][]) nodes.push(...lines(row.filter(Boolean).join(' | ').replace(/\n/g, ' ')))
     })
     return Fragment.fromArray(nodes)
   }
@@ -1486,10 +1489,10 @@ export class RichTextEditor extends LitElement {
       message = this.customValidityMessage
     } else if (this.required && !(this.view ? this.view.state.doc.textContent : this.text).trim()) {
       flags.valueMissing = true
-      message = this.msg.t('valueMissing')
+      message = this.msg.validity('valueMissing')
     } else if (this.overLimit) {
       flags.tooLong = true
-      message = this.msg.t('tooLong', this.maxLength)
+      message = this.msg.validity('tooLong', this.maxLength)
     }
     this.internals.setValidity(flags, message, this.surface ?? undefined)
   }
@@ -1623,6 +1626,7 @@ export class RichTextEditor extends LitElement {
           autocomplete="off"
           placeholder="https://"
           aria-label=${this.msg.t('linkAddress')}
+          @input=${this.stopNativeEditing}
         />
         <button type="submit" class="link-save" part="link-save-button">${this.msg.t('linkSave')}</button>
         ${

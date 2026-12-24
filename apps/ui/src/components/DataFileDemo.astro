@@ -1,0 +1,112 @@
+---
+/**
+ * The live example of the Data files guide: reads the visitor's own CSV or Excel file with `@c2n/data` and shows it in
+ * a `c2-table`. The file stays in the page.
+ */
+import { rawElement } from '../utils/raw-element'
+
+const attributes = { accept: '.csv,.tsv,.xlsx,.xls', 'aria-label': 'Open a CSV or Excel file' }
+const text = `<span slot="prompt">Drop a CSV or Excel file or <strong>choose one</strong></span><span slot="hint">Read in this page, never uploaded</span>`
+---
+
+<div class="data-file-demo not-prose" data-file-demo>
+  <Fragment set:html={rawElement('c2-upload', attributes, text)} />
+  <Fragment set:html={rawElement('c2-button', { 'data-file-demo-sample': true }, 'Use a sample file')} />
+  <p role="status" data-file-demo-status></p>
+  <Fragment set:html={rawElement('c2-table', { 'aria-label': 'Content of the file', hidden: true })} />
+</div>
+
+<style>
+  .data-file-demo {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    margin-block: 24px;
+  }
+
+  .data-file-demo :global(c2-upload),
+  .data-file-demo :global(c2-table) {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .data-file-demo :global(c2-table) {
+    --c2-table--max-height: 320px;
+  }
+
+  .data-file-demo p {
+    margin: 0;
+  }
+
+  .data-file-demo p:empty {
+    display: none;
+  }
+</style>
+
+<script>
+  import '@c2n/components/button'
+  import '@c2n/components/table'
+  import '@c2n/components/upload'
+  import type { Table } from '@c2n/components/table'
+  import type { Upload } from '@c2n/components/upload'
+  import { DataFileError, readDataFile, type DataFileErrorCode } from '@c2n/data/file.js'
+
+  const problems: Record<DataFileErrorCode, string> = {
+    'unsupported-format': 'This is not a CSV or .xlsx file. Save an older .xls workbook as .xlsx first.',
+    encrypted: 'This workbook has a password. Remove it, then try again.',
+    'too-large': 'This file is too large for the demo.',
+    unreadable: 'This file has changed since you chose it. Choose it again.',
+    malformed: 'This file is damaged and cannot be read.',
+    'sheet-not-found': 'This workbook has no sheet with cells.',
+  }
+
+  const sample = `Order,Customer,Placed,Amount,Paid
+00041,Ada Lovelace,2026-03-02,129.5,true
+00042,"Hopper, Grace",2026-03-05,84,false
+00043,Alan Turing,2026-03-09,1040.25,true
+00044,Katherine Johnson,2026-03-15,310,true
+`
+
+  function setup(demo: HTMLElement) {
+    if (demo.dataset.ready !== undefined) return
+    demo.dataset.ready = ''
+    const table = demo.querySelector<Table>('c2-table')!
+    const status = demo.querySelector<HTMLElement>('[data-file-demo-status]')!
+    let reading: AbortController | undefined
+
+    async function show(file: File) {
+      reading?.abort()
+      const { signal } = (reading = new AbortController())
+      status.textContent = 'Reading…'
+      try {
+        const { columns, rows, sheet, warnings } = await readDataFile(file, { signal })
+        // The filters and the sort belong to the columns of the file before.
+        table.filters = {}
+        table.sortModel = []
+        table.columns = columns.map((column) => ({ ...column, sortable: true, filterable: true, width: 'minmax(140px, 1fr)' }))
+        table.rows = rows
+        table.hidden = false
+        const notes = warnings.length
+          ? ` ${warnings.length} ${warnings.length === 1 ? 'thing' : 'things'} to check: ${warnings.map(({ code }) => code).join(', ')}.`
+          : ''
+        status.textContent = `${file.name}${sheet ? `, sheet “${sheet}”` : ''}: ${rows.length} ${rows.length === 1 ? 'row' : 'rows'}, ${columns.length} ${columns.length === 1 ? 'column' : 'columns'}.${notes}`
+      } catch (error) {
+        if (signal.aborted) return
+        table.hidden = true
+        status.textContent = error instanceof DataFileError ? problems[error.code] : 'This file cannot be read.'
+      }
+    }
+
+    const upload = demo.querySelector<Upload>('c2-upload')!
+    upload.addEventListener('files-selected', ({ detail }) => {
+      void show(detail.files[0])
+      // A single upload keeps its file and takes no other: empty it, ready for the next one.
+      upload.clear()
+    })
+    demo.querySelector('[data-file-demo-sample]')!.addEventListener('click', () => void show(new File([sample], 'orders.csv')))
+  }
+
+  const setupAll = () => document.querySelectorAll<HTMLElement>('[data-file-demo]').forEach(setup)
+  setupAll()
+  document.addEventListener('astro:page-load', setupAll)
+</script>

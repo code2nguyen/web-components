@@ -36,8 +36,8 @@ import {
 } from './commands'
 import { highlightPlugin } from './highlight'
 import { composedSelection, place } from './dom'
-import { pageToHTML, splitPastedLines } from './html'
-import { fromMarkdown, tableFromText, toMarkdown } from './markdown'
+import { blocksFromHTML, clipboardParser, clipboardSerializer, pageToHTML, splitPastedLines } from './html'
+import { fromMarkdown, toMarkdown } from './markdown'
 import {
   BLOCK_NAMES,
   COLORS,
@@ -56,6 +56,7 @@ import {
 } from './schema'
 import { CodeBlockView, ItemView, TableView, tableViewOf, type Localizable, type TableExit, type ViewText } from './views'
 import { imageFiles, readPastedHtml, type ImageResolver, type ImageUploader } from '@c2n/core/image-helper.js'
+import { htmlFromSource, normalizeBullets, readDelimited, showsNothing, textToPrefer, withoutPasteContext } from '@c2n/core/paste-helper.js'
 import { adoptPastedImages, copySelectedImage, ImageView, insertImages, resizeSelectedImage, savedImages, type ImageHost } from './images'
 import { pageEditorMessages } from './messages'
 import styles from './page-editor.scss?inline'
@@ -161,8 +162,11 @@ const glyph = (text: string) => html`<span class="glyph" aria-hidden="true">${te
  *
  * A table has named columns and literal text cells; a sheet also has coordinates, formulas, a formula bar and
  * selection totals. Both use the same editable grid and right-click row and column actions, and are saved as
- * Markdown pipe tables. Plain Markdown and pasted cells make a table; `/sheet` inserts a sheet. ArrowDown on the
+ * Markdown pipe tables. Markdown, CSV and pasted cells make a table; `/sheet` inserts a sheet. ArrowDown on the
  * line above enters the grid, ArrowUp on its first row leaves it, and Escape selects the whole block.
+ *
+ * Pasted text is read as the format it is written in: HTML source, CSV, tab-separated cells or Markdown. Pasted without
+ * formatting (Ctrl/⌘+Shift+V) it stays as written. Copied blocks are Markdown, and HTML with real lists and tables.
  *
  * An image pasted (a screenshot, a copied image) or dropped (a file) becomes an image block, written `![alt](src)`,
  * or `![alt|320](src)` once resized. `imageUpload` saves the file and gives the `src` to store, so an application can
@@ -349,6 +353,8 @@ export class PageEditor extends LitElement {
   private customValidityMessage = ''
   private formatKey = ''
   private dismissedSelection: { from: number; to: number } | null = null
+  /** The text of the paste under way to read in place of its HTML (see `textToPrefer`). */
+  private pastedText: string | null = null
   /** The HTML being pasted was copied from a page editor, whose line breaks are meant (see splitPastedLines). */
   private pastingOwnHtml = false
   private pendingSlash = -1
@@ -440,11 +446,11 @@ export class PageEditor extends LitElement {
     this.surface?.blur()
   }
   /** Whether the writer has edited the page since the last reset. */
-  isDirty() {
+  isDirty(): boolean {
     return this.dirty
   }
   /** Restores the `value` attribute. */
-  reset() {
+  reset(): void {
     this.dirty = false
     this.value = this.getAttribute('value') ?? ''
   }
@@ -457,14 +463,14 @@ export class PageEditor extends LitElement {
   formStateRestoreCallback(restored: string | File | FormData | null) {
     if (typeof restored === 'string') this.value = restored
   }
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
   /** Sets or clears a custom validation message. */
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }
@@ -579,8 +585,13 @@ export class PageEditor extends LitElement {
             if (!event.isComposing) this.syncSelectionFromDom(view)
             return false
           },
-          paste: (view) => {
+          paste: (view, event) => {
             this.syncSelectionFromDom(view)
+            this.pastedText = textToPrefer(event.clipboardData)
+            return false
+          },
+          drop: (_view, event) => {
+            this.pastedText = textToPrefer(event.dataTransfer)
             return false
           },
           focus: (view) => {
@@ -611,12 +622,16 @@ export class PageEditor extends LitElement {
           },
         },
         transformPastedHTML: (html) => {
-          this.pastingOwnHtml = html.includes('data-pm-slice')
-          return html
+          const own = withoutPasteContext(html)
+          this.pastingOwnHtml = own.includes('data-pm-slice')
+          return own
         },
         transformPasted: (slice, view, plain) => {
-          const own = this.pastingOwnHtml || plain || Boolean(view.dragging)
+          const text = plain || view.dragging ? null : this.pastedText
+          this.pastedText = null
+          const own = this.pastingOwnHtml || plain || Boolean(view.dragging) || text !== null
           this.pastingOwnHtml = false
+          if (text !== null) slice = this.parsePastedText(text)
           const filtered = this.filterSlice(own ? slice : splitPastedLines(slice))
           if (view.dragging) return filtered
           const nodes: ProseNode[] = []
@@ -631,7 +646,9 @@ export class PageEditor extends LitElement {
           event.preventDefault()
           return insertImages(view, this.imageHost, files, view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos)
         },
-        clipboardTextParser: (text) => this.parsePastedText(text),
+        clipboardParser,
+        clipboardSerializer,
+        clipboardTextParser: (text, _context, plain) => (plain ? this.literalText(text) : this.parsePastedText(text)),
         clipboardTextSerializer: (slice) => {
           try {
             return toMarkdown(schema.nodes.doc.create(null, slice.content))
@@ -961,12 +978,23 @@ export class PageEditor extends LitElement {
     return format in marks ? this.msg.t(marks[format]) : this.blockLabel(format as PageEditorBlock)
   }
 
-  /** Pasted plain text is read as Markdown; its first and last lines join the line being written when they are text. */
+  /** Text pasted "without formatting" (Ctrl/⌘+Shift+V) is written as it is, a line per paragraph. */
+  private literalText(text: string): Slice {
+    const lines = text.split(/\r\n?|\n/)
+    return new Slice(Fragment.fromArray(lines.map((line) => schema.nodes.paragraph.create(null, line ? schema.text(line) : null))), 1, 1)
+  }
+
+  /**
+   * Pasted text is read as the format it is written in: HTML source, cells separated by tabs, commas or semicolons, else
+   * Markdown. Its first and last lines join the line being written when they are text.
+   */
   private parsePastedText(text: string): Slice {
-    // Cells copied from a sheet arrive as tab-separated text when the clipboard has no HTML.
-    const rows = this.allowedBlocks.has('table') ? tableFromText(text) : null
+    const body = htmlFromSource(text)
+    const rows = !body && this.allowedBlocks.has('table') ? readDelimited(text) : null
     if (rows) return new Slice(Fragment.from(schema.nodes.table.create({ rows })), 0, 0)
-    const content = fromMarkdown(text, false).content
+    const content = body ? blocksFromHTML(body) : fromMarkdown(normalizeBullets(text), false).content
+    // An icon, or an image the page does not take, leaves its source.
+    if (body && showsNothing(this.filterSlice(new Slice(content, 0, 0)).content)) return this.literalText(text)
     const open = (node: ProseNode | null) => (node && node.type === schema.nodes.paragraph ? 1 : 0)
     return new Slice(content, open(content.firstChild), open(content.lastChild))
   }
@@ -1007,7 +1035,7 @@ export class PageEditor extends LitElement {
       if (node.isInline || allowed.has(blockOf(node))) nodes.push(node)
       else if (node.type === schema.nodes.table)
         for (const row of (node.attrs as TableAttrs).rows)
-          nodes.push(schema.nodes.paragraph.create(null, row.some(Boolean) ? schema.text(row.join(' | ')) : null))
+          nodes.push(schema.nodes.paragraph.create(null, row.some(Boolean) ? schema.text(row.join(' | ').replace(/\n/g, ' ')) : null))
       else if (node.type === schema.nodes.code_block)
         for (const line of node.textContent.split('\n')) nodes.push(schema.nodes.paragraph.create(null, line ? schema.text(line) : null))
       else if (node.isTextblock) nodes.push(schema.nodes.paragraph.create(null, node.content, node.marks))
@@ -1604,7 +1632,7 @@ export class PageEditor extends LitElement {
       message = this.customValidityMessage
     } else if (this.required && !this.text.trim()) {
       flags.valueMissing = true
-      message = this.msg.t('valueMissing')
+      message = this.msg.validity('valueMissing')
     }
     this.internals.setValidity(flags, message, this.surface)
   }
@@ -1628,6 +1656,7 @@ export class PageEditor extends LitElement {
           placeholder=${this.msg.t('linkPlaceholder')}
           aria-label=${this.msg.t('linkAddress')}
           autocomplete="off"
+          @input=${this.stopNativeEditing}
         />
         <button type="submit" class="tool" aria-label=${this.msg.t('applyLink')} title=${this.msg.t('applyLink')}>${ICONS.check}</button>
         ${

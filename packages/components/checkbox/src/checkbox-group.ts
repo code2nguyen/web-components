@@ -167,15 +167,15 @@ export class CheckboxGroup extends LitElement {
     }
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }
@@ -245,9 +245,9 @@ export class CheckboxGroup extends LitElement {
   private get validityState(): [ValidityStateFlags, string] {
     const count = this.value.length
     if (this.customValidityMessage) return [{ customError: true }, this.customValidityMessage]
-    if (this.required && count === 0) return [{ valueMissing: true }, this.msg.t('groupValueMissing')]
-    if (count < this.minCount) return [{ rangeUnderflow: true }, this.msg.t('groupRangeUnderflow', this.minCount)]
-    if (this.maxCount > 0 && count > this.maxCount) return [{ rangeOverflow: true }, this.msg.t('groupRangeOverflow', this.maxCount)]
+    if (this.required && count === 0) return [{ valueMissing: true }, this.msg.validity('groupValueMissing')]
+    if (count < this.minCount) return [{ rangeUnderflow: true }, this.msg.validity('groupRangeUnderflow', this.minCount)]
+    if (this.maxCount > 0 && count > this.maxCount) return [{ rangeOverflow: true }, this.msg.validity('groupRangeOverflow', this.maxCount)]
     return [{}, '']
   }
 

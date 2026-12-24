@@ -25,6 +25,7 @@
   "scripts": {
     "build": "node scripts/bundle.ts",
     "type-check": "node scripts/type-check.ts",
+    "test:install": "node scripts/test-install.mjs",
     "prepack": "node scripts/bundle.ts",
     "size": "node scripts/check-size.ts",
     "size:update": "pnpm --dir ../.. exec turbo run build --filter=@c2n/components && node scripts/check-size.ts --update",
@@ -507,6 +508,10 @@
       "types": "./dist/flow.d.ts",
       "default": "./dist/flow.js"
     },
+    "./flow-player": {
+      "types": "./dist/flow-player.d.ts",
+      "default": "./dist/flow-player.js"
+    },
     "./form": {
       "types": "./dist/form.d.ts",
       "default": "./dist/form.js"
@@ -614,6 +619,10 @@
     "./inline-edit": {
       "types": "./dist/inline-edit.d.ts",
       "default": "./dist/inline-edit.js"
+    },
+    "./json-editor": {
+      "types": "./dist/json-editor.d.ts",
+      "default": "./dist/json-editor.js"
     },
     "./json-form": {
       "types": "./dist/json-form.d.ts",
@@ -1263,6 +1272,12 @@
       "types": "./dist/working-indicator.d.ts",
       "default": "./dist/working-indicator.js"
     },
+    "./react/*": {
+      "types": "./dist/types/*/react.d.ts"
+    },
+    "./vue/*": {
+      "types": "./dist/types/*/vue.d.ts"
+    },
     "./react": {
       "types": "./dist/react.d.ts",
       "default": "./dist/react.js"
@@ -1271,9 +1286,15 @@
       "types": "./dist/vue.d.ts",
       "default": "./dist/vue.js"
     },
+    "./svelte": {
+      "types": "./dist/svelte.d.ts",
+      "default": "./dist/svelte.js"
+    },
     "./theme.css": "./theme.css",
     "./base.css": "./base.css",
     "./tokens.css": "./tokens.css",
+    "./subtree.css": "./subtree.css",
+    "./tailwind.css": "./tailwind.css",
     "./custom-elements.json": "./custom-elements.json",
     "./package.json": "./package.json"
   },
@@ -1282,7 +1303,9 @@
     "custom-elements.json",
     "theme.css",
     "base.css",
-    "tokens.css"
+    "tokens.css",
+    "subtree.css",
+    "tailwind.css"
   ],
   "customElements": "custom-elements.json",
   "dependencies": {
@@ -1295,24 +1318,7 @@
     "@lit-labs/motion": "1.1.0",
     "@lit/context": "1.1.6",
     "@lit/task": "1.0.3",
-    "@types/geojson": "7946.0.16",
-    "@types/google.maps": "^3.66.4",
-    "@types/topojson-specification": "1.0.5",
-    "@upsetjs/venn.js": "2.0.0",
-    "d3-geo": "3.1.1",
     "lit": "3.3.3",
-    "marked": "18.1.0",
-    "prosemirror-commands": "^1.7.2",
-    "prosemirror-history": "^1.5.1",
-    "prosemirror-inputrules": "^1.5.1",
-    "prosemirror-keymap": "^1.2.3",
-    "prosemirror-model": "^1.25.12",
-    "prosemirror-state": "^1.4.4",
-    "prosemirror-transform": "^1.12.2",
-    "prosemirror-view": "^1.42.6",
-    "shiki": "4.4.3",
-    "temml": "0.14.0",
-    "topojson-client": "3.1.0",
     "uqr": "^0.1.3"
   },
   "peerDependencies": {
@@ -1327,10 +1333,27 @@
     "@codemirror/state": "^6.0.0",
     "@codemirror/view": "^6.0.0",
     "@lezer/highlight": "^1.0.0",
+    "@types/geojson": "^7946.0.16",
+    "@types/google.maps": "^3.66.4",
+    "@types/topojson-specification": "^1.0.5",
+    "@upsetjs/venn.js": "^2.0.0",
     "@zxing/library": "^0.23.0",
+    "d3-geo": "^3.1.1",
     "echarts": "^5.5.0 || ^6.0.0",
+    "marked": "^18.1.0",
     "mermaid": "^12.1.0",
+    "prosemirror-commands": "^1.7.2",
+    "prosemirror-history": "^1.5.1",
+    "prosemirror-inputrules": "^1.5.1",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-model": "^1.25.12",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "^1.42.6",
     "react": ">=18.0.0",
+    "shiki": "^4.4.3",
+    "svelte": ">=3",
+    "temml": "^0.14.0",
+    "topojson-client": "^3.1.0",
     "uplot": "^1.6.31",
     "vue": "^3.3.0"
   },
@@ -1368,16 +1391,67 @@
     "@lezer/highlight": {
       "optional": true
     },
+    "@types/geojson": {
+      "optional": true
+    },
+    "@types/google.maps": {
+      "optional": true
+    },
+    "@types/topojson-specification": {
+      "optional": true
+    },
+    "@upsetjs/venn.js": {
+      "optional": true
+    },
     "@zxing/library": {
+      "optional": true
+    },
+    "d3-geo": {
       "optional": true
     },
     "echarts": {
       "optional": true
     },
+    "marked": {
+      "optional": true
+    },
     "mermaid": {
       "optional": true
     },
+    "prosemirror-commands": {
+      "optional": true
+    },
+    "prosemirror-history": {
+      "optional": true
+    },
+    "prosemirror-inputrules": {
+      "optional": true
+    },
+    "prosemirror-keymap": {
+      "optional": true
+    },
+    "prosemirror-model": {
+      "optional": true
+    },
+    "prosemirror-state": {
+      "optional": true
+    },
+    "prosemirror-view": {
+      "optional": true
+    },
     "react": {
+      "optional": true
+    },
+    "shiki": {
+      "optional": true
+    },
+    "svelte": {
+      "optional": true
+    },
+    "temml": {
+      "optional": true
+    },
+    "topojson-client": {
       "optional": true
     },
     "uplot": {
@@ -1458,6 +1532,7 @@
     "@c2n/float-button": "workspace:*",
     "@c2n/floating-panel": "workspace:*",
     "@c2n/flow": "workspace:*",
+    "@c2n/flow-player": "workspace:*",
     "@c2n/form": "workspace:*",
     "@c2n/form-field": "workspace:*",
     "@c2n/format-date": "workspace:*",
@@ -1477,6 +1552,7 @@
     "@c2n/in-view": "workspace:*",
     "@c2n/indicator": "workspace:*",
     "@c2n/inline-edit": "workspace:*",
+    "@c2n/json-editor": "workspace:*",
     "@c2n/json-form": "workspace:*",
     "@c2n/json-viewer": "workspace:*",
     "@c2n/kanban": "workspace:*",
@@ -1601,9 +1677,42 @@
     "@c2n/week-planner": "workspace:*",
     "@c2n/wheel-picker": "workspace:*",
     "@c2n/working-indicator": "workspace:*",
+    "@codemirror/autocomplete": "^6.0.0",
+    "@codemirror/commands": "^6.0.0",
+    "@codemirror/lang-css": "^6.0.0",
+    "@codemirror/lang-html": "^6.0.0",
+    "@codemirror/lang-javascript": "^6.0.0",
+    "@codemirror/lang-json": "^6.0.0",
+    "@codemirror/language": "^6.0.0",
+    "@codemirror/search": "^6.0.0",
+    "@codemirror/state": "^6.0.0",
+    "@codemirror/view": "^6.0.0",
+    "@lezer/highlight": "^1.0.0",
+    "@types/geojson": "7946.0.16",
+    "@types/google.maps": "^3.66.4",
     "@types/react": "19.3.0",
+    "@types/topojson-specification": "1.0.5",
+    "@upsetjs/venn.js": "2.0.0",
     "@vue/runtime-dom": "3.5.42",
+    "@zxing/library": "^0.23.0",
+    "d3-geo": "3.1.1",
+    "echarts": "^6.1.0",
+    "marked": "18.1.0",
+    "mermaid": "12.1.0",
+    "prosemirror-commands": "^1.7.2",
+    "prosemirror-history": "^1.5.1",
+    "prosemirror-inputrules": "^1.5.1",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-model": "^1.25.12",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "^1.42.6",
+    "react": "19.3.0",
+    "shiki": "4.4.3",
+    "svelte": "5.57.2",
+    "temml": "0.14.0",
+    "topojson-client": "3.1.0",
     "typescript": "6.0.3",
+    "uplot": "^1.6.32",
     "vite": "^8.2.2",
     "vue": "3.5.42"
   }

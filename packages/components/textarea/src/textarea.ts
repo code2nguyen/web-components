@@ -138,19 +138,19 @@ export class Textarea extends LitElement {
     this.input?.blur()
   }
   /** Selects all text. */
-  select() {
+  select(): void {
     this.input?.select()
   }
   /** Selects a range of text using native UTF-16 character offsets. */
-  setSelectionRange(start: number, end: number, direction?: 'forward' | 'backward' | 'none') {
+  setSelectionRange(start: number, end: number, direction?: 'forward' | 'backward' | 'none'): void {
     this.input?.setSelectionRange(start, end, direction)
   }
   /** Whether the user has edited the value since the last reset. */
-  isDirty() {
+  isDirty(): boolean {
     return this.dirty
   }
   /** Restores the value attribute and clears the error state. */
-  reset() {
+  reset(): void {
     this.dirty = false
     this.value = this.getAttribute('value') ?? ''
     this.error = false
@@ -165,15 +165,15 @@ export class Textarea extends LitElement {
     if (typeof state === 'string') this.value = state
   }
   /** Checks the native textarea constraints. Await updateComplete after changing properties. */
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
   /** Shows the browser's validation feedback. */
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
   /** Sets or clears the native validation message. */
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.input?.setCustomValidity(message)
     this.syncFormState()
@@ -188,7 +188,8 @@ export class Textarea extends LitElement {
 
   private syncFormState() {
     this.internals.setFormValue(this.value, this.value)
-    if (!this.input || this.effectiveDisabled) {
+    // A read-only input may have a custom error but no validation message until it becomes editable.
+    if (!this.input?.willValidate || this.effectiveDisabled) {
       this.internals.setValidity({})
       return
     }

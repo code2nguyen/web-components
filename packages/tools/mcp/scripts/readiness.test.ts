@@ -59,6 +59,7 @@ function registry(...components: ComponentEntry[]): Registry {
       dashboard: '',
       forms: '',
       'data-tables': '',
+      'connect-data': '',
       'admin-panel': '',
     },
   }
@@ -124,7 +125,7 @@ test('an example that fails validation costs validation points', () => {
   assert.match(valid.detail ?? '', /Unknown element/)
 })
 
-test('script-only API keeps renderers and methods, not attributes, private, static, lifecycle or form-associated members', () => {
+test('script-only API includes validation methods and excludes platform fields and lifecycle hooks', () => {
   const api = scriptApi(
     [
       { kind: 'field', name: 'rows', attribute: 'rows' },
@@ -135,7 +136,7 @@ test('script-only API keeps renderers and methods, not attributes, private, stat
       { kind: 'field', name: 'styles', static: true },
       { kind: 'field', name: 'validity' },
       { kind: 'method', name: 'render' },
-      { kind: 'method', name: 'checkValidity' },
+      { kind: 'method', name: 'checkValidity', return: { type: { text: 'boolean' } } },
       {
         kind: 'method',
         name: 'selectRows',
@@ -150,6 +151,7 @@ test('script-only API keeps renderers and methods, not attributes, private, stat
   )
   assert.deepEqual(api, [
     { kind: 'property', name: 'renderCell', type: 'Renderer', description: 'Renders a cell.', readonly: undefined },
+    { kind: 'method', name: 'checkValidity', type: '() => boolean', description: 'Returns whether the control passes validation without showing errors.' },
     { kind: 'method', name: 'selectRows', type: '(rows: Row[], options: { add?: boolean }) => void', description: undefined },
   ])
 })

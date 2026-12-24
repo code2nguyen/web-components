@@ -261,10 +261,10 @@ export class PanZoom extends LitElement {
   @property({ attribute: 'min-zoom', converter: minZoomConverter }) minZoom: number | 'fit' = DEFAULT_MIN_ZOOM
 
   /** Greatest zoom (1 = 100%). */
-  @property({ type: Number, attribute: 'max-zoom' }) maxZoom = DEFAULT_MAX_ZOOM
+  @property({ type: Number, attribute: 'max-zoom' }) maxZoom: number = DEFAULT_MAX_ZOOM
 
   /** The factor of one button press or key press. */
-  @property({ type: Number, attribute: 'zoom-step' }) zoomStep = DEFAULT_ZOOM_STEP
+  @property({ type: Number, attribute: 'zoom-step' }) zoomStep: number = DEFAULT_ZOOM_STEP
 
   /**
    * The first view, and the view `reset()` and the `0` key go back to: `contain` shows the whole content, `cover` fills

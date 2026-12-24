@@ -19,10 +19,10 @@ const point = (p: FlowPoint) => `${round(p.x)},${round(p.y)}`
 const flip = (rect: Rect): Rect => ({ x: rect.y, y: rect.x, width: rect.height, height: rect.width })
 
 /**
- * Where an edge's route runs: its SVG path, the point halfway along it (where its label goes), its end point and the
+ * Where an edge's route runs: its SVG path, where its label goes (halfway along it, or beside the nodes it goes round), its end point and the
  * angle (degrees, clockwise from pointing right) it arrives at the target with, which is where its arrowhead points.
  * `start` and `startAngle` are the same for the source end: the angle points into the source, as a marker drawn there
- * does. A route between chosen sides also carries its bounding box, which can reach past the two nodes.
+ * does. A route between chosen sides, or round other nodes, also carries its bounding box, which can reach past the two nodes.
  */
 export interface EdgeRoute {
   d: string
@@ -32,6 +32,8 @@ export interface EdgeRoute {
   end: FlowPoint
   angle: number
   bounds?: Rect
+  /** For an edge led round other nodes: the ends of its part beside them, along which its label can sit. */
+  beside?: [FlowPoint, FlowPoint]
 }
 
 /**
@@ -43,6 +45,10 @@ export interface EdgeAnchors {
   end?: FlowPoint
   /** Other nodes the route should not run behind, when it has a way round them. */
   obstacles?: Rect[]
+  /** Every node, for an edge between the default sides to go round those of the ranks it skips. */
+  nodes?: ReadonlyMap<string, Rect>
+  /** Space the middle of the route needs on either side, for its label. */
+  room?: number
 }
 
 /** The point halfway along a polyline, measured by length. */
@@ -320,11 +326,131 @@ export function sideEdgeRoute(source: Rect, sa: FlowSide, target: Rect, sb: Flow
   }
 }
 
+const along = ([a, b]: [FlowPoint, FlowPoint], t: number): FlowPoint => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
+
+/**
+ * `route` with its label moved along the part beside other nodes, when it would cover a label at one of `labels`; clear
+ * of every edge's label spot, `spots`, where it can be, since a passing message is named there.
+ */
+export function spreadLabel(route: EdgeRoute, spots: readonly FlowPoint[], labels: readonly FlowPoint[]): EdgeRoute {
+  const { beside } = route
+  if (!beside) return route
+  const clearOf = (taken: readonly FlowPoint[]) => (p: FlowPoint) => taken.every((other) => Math.abs(other.x - p.x) >= 60 || Math.abs(other.y - p.y) >= 24)
+  const places = [0.5, 0.25, 0.75, 0, 1].map((t) => along(beside, t))
+  const mid = places.find(clearOf(spots)) ?? places.find(clearOf(labels))
+  return mid ? { ...route, mid } : route
+}
+
+/** Space a detour leaves to a node beside it, and between the detours of a short and of a longer edge. */
+const DETOUR_CLEARANCE = 28
+const DETOUR_STEP = 14
+/** A gap between two nodes narrower than this takes no edge. */
+const DETOUR_MIN_GAP = 12
+
+/**
+ * The points of an edge that skips a rank, round the nodes the plain route (see {@link edgeRoute}) would run behind:
+ * across in the gap before them, along through the nearest free channel, and back across after them. Null when nothing
+ * is in the way, or there is no way round. `room` is how far the middle of the route stays from a node, for its label.
+ */
+function detour(
+  source: Rect,
+  target: Rect,
+  direction: FlowDirection,
+  type: FlowEdgeType,
+  nodes: ReadonlyMap<string, Rect>,
+  room: number,
+): { points: FlowPoint[]; beside: [FlowPoint, FlowPoint] } | null {
+  const horizontal = direction === 'LR'
+  const turned = (rect: Rect) => (horizontal ? rect : flip(rect))
+  const [a, b] = [turned(source), turned(target)]
+  const start = { x: a.x + a.width, y: a.y + a.height / 2 }
+  const end = { x: b.x, y: b.y + b.height / 2 }
+  if (end.x <= start.x) return null
+  // Only a node that reaches in between the two ends counts: for an edge to the next rank, that is none.
+  const between: Rect[] = []
+  for (const rect of nodes.values()) {
+    const from = horizontal ? rect.x : rect.y
+    const to = from + (horizontal ? rect.width : rect.height)
+    if (from < end.x && to > start.x && rect !== source && rect !== target) between.push(turned(rect))
+  }
+  if (!between.length) return null
+  const half = (end.x - start.x) / 2
+  const c1 = { x: start.x + half, y: start.y }
+  const c2 = { x: end.x - half, y: end.y }
+  const plain = type === 'step' ? [start, c1, c2, end] : null
+  const blocks = (points: FlowPoint[], rect: Rect) => points.some((p, i) => i > 0 && crosses(points[i - 1], p, rect))
+  const [low, high] = [Math.min(start.y, end.y), Math.max(start.y, end.y)]
+  const reached = between.filter((rect) => rect.y < high + 1 && rect.y + rect.height > low - 1)
+  if (!reached.length) return null
+  const curve = plain ? [] : sampleCubic(start, c1, c2, end)
+  const hit = reached.filter((rect) => (plain ? blocks(plain, rect) : curve.some((p) => inside(p, rect))))
+  if (!hit.length) return null
+
+  // First round the ranks of those nodes alone, then round every rank in between.
+  const whole = between.filter((rect) => rect.x >= start.x && rect.x + rect.width <= end.x)
+  for (const first of [hit, whole]) {
+    if (!first.length) continue
+    let x0 = Math.min(...first.map((rect) => rect.x))
+    let x1 = Math.max(...first.map((rect) => rect.x + rect.width))
+    // The nodes of a rank are not equally deep.
+    const beside = whole.filter((rect) => rect.x < x1 && rect.x + rect.width > x0)
+    for (const rect of beside) {
+      x0 = Math.min(x0, rect.x)
+      x1 = Math.max(x1, rect.x + rect.width)
+    }
+    // One reaches as far as an end: a line past it would run into that end.
+    if (x0 <= start.x || x1 >= end.x) continue
+    const before = x0 - Math.min(STUB, (x0 - start.x) / 2)
+    const after = x1 + Math.min(STUB, (end.x - x1) / 2)
+    // The channels: outside the outermost nodes, and the gaps between two of them.
+    const across = between.filter((rect) => rect.x < after && rect.x + rect.width > before).sort((p, q) => p.y - q.y)
+    if (!across.length) continue
+    const clearance = Math.max(DETOUR_CLEARANCE, room) + DETOUR_STEP * Math.min(4, first.length - 1)
+    const ideal = (start.y + end.y) / 2
+    // Level with an end when that is close by, rather than a small kink away from it.
+    const level = (y: number) => (room > DETOUR_STEP ? y : ([end.y, start.y].find((v) => Math.abs(v - y) <= DETOUR_STEP) ?? y))
+    // How far along each channel is, and how much of the label it would leave over the nodes beside it.
+    const cost = (y: number, inset: number) => Math.abs(y - start.y) + Math.abs(y - end.y) + 4 * Math.max(0, room - inset)
+    const channels: { y: number; cost: number }[] = []
+    const add = (y: number, inset: number) => channels.push({ y, cost: cost(y, inset) })
+    add(level(across[0].y - clearance), clearance)
+    let bottom = across[0].y + across[0].height
+    for (const rect of across.slice(1)) {
+      const gap = rect.y - bottom
+      if (gap >= DETOUR_MIN_GAP) {
+        const inset = Math.min(clearance, gap / 2)
+        add(Math.min(Math.max(ideal, bottom + inset), rect.y - inset), inset)
+      }
+      bottom = Math.max(bottom, rect.y + rect.height)
+    }
+    add(level(bottom + clearance), clearance)
+    channels.sort((p, q) => p.cost - q.cost)
+    for (const { y } of channels.slice(0, 4)) {
+      const points = straighten(dedupe([start, { x: before, y: start.y }, { x: before, y }, { x: after, y }, { x: after, y: end.y }, end]))
+      if (between.some((rect) => blocks(points, rect))) continue
+      const mapped = horizontal ? points : points.map((p) => ({ x: p.y, y: p.x }))
+      return {
+        points: mapped,
+        beside: horizontal
+          ? [
+              { x: before, y },
+              { x: after, y },
+            ]
+          : [
+              { x: y, y: before },
+              { x: y, y: after },
+            ],
+      }
+    }
+  }
+  return null
+}
+
 /**
  * The route of an edge leaving `source` by `sourceSide` and arriving at `target` by `targetSide`. A side left out is
  * the default for the direction (the outgoing side of the source, the incoming side of the target); when both sides
- * are the defaults and no end is anchored to a row, the edge takes the {@link edgeRoute} it always had, back-edge loop
- * included.
+ * are the defaults and no end is anchored to a row, the edge takes the plain {@link edgeRoute}, back-edge loop
+ * included, unless that runs behind one of `anchors.nodes` and there is a way round ({@link detour}).
  */
 export function routeBetween(
   source: Rect,
@@ -339,7 +465,20 @@ export function routeBetween(
   const defaults = defaultSides(direction)
   const sa = sourceSide ?? defaults.source
   const sb = targetSide ?? defaults.target
-  if (sa === defaults.source && sb === defaults.target && !anchors.start && !anchors.end) return edgeRoute(source, target, direction, type, back)
+  if (sa === defaults.source && sb === defaults.target && !anchors.start && !anchors.end) {
+    const plain = edgeRoute(source, target, direction, type, back)
+    const room = anchors.room ?? 0
+    const round = back || !anchors.nodes ? null : detour(source, target, direction, type, anchors.nodes, room)
+    if (!round) return plain
+    const { points, beside } = round
+    // Beside the nodes gone round, not halfway along: two edges out of one node share their first part.
+    const mid = along(beside, 0.5)
+    const label = [
+      { x: mid.x - room, y: mid.y },
+      { x: mid.x + room, y: mid.y },
+    ]
+    return { ...plain, d: roundedPolyline(points, type === 'step' ? 8 : 16), mid, beside, bounds: boundsOf([...points, ...label]) }
+  }
   return sideEdgeRoute(source, sa, target, sb, type, anchors)
 }
 

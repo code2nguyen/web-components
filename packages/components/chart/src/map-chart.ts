@@ -421,6 +421,7 @@ export class MapChart extends EchartsChartBase {
       this.#geometryReady = this.#loadGeometry()
     }
     super.willUpdate(changed)
+    this.#hoverRender = this.isHoverRender(changed)
     // A map draws its outlines with or without rows, so it always has a frame to project.
     if (!this.frame) this.frame = { x: new Float64Array(0), columns: [], length: 0, capacity: 0, revision: 0 }
   }
@@ -1328,6 +1329,15 @@ export class MapChart extends EchartsChartBase {
 
   /** The joined rows as a table, for a screen reader: the canvas itself says nothing. */
   #renderDataTable(): TemplateResult | typeof nothing {
+    // A hover redraws the tooltip, not the regions: the last table's template is unchanged, so Lit has nothing to compare.
+    if (!this.#hoverRender || !this.#table) this.#table = this.#dataTable()
+    return this.#table
+  }
+
+  #table?: TemplateResult | typeof nothing
+  #hoverRender = false
+
+  #dataTable(): TemplateResult | typeof nothing {
     const prepared = this.prepared
     const series = this.resolvedSeries[0]
     if (!prepared || !series) return nothing

@@ -22,7 +22,8 @@ menu is open.
 By default the element owns the page theme: it writes the resolved scheme to `data-theme` on `<html>`, saves the
 chosen mode in `localStorage` under `storage-key` (`c2n-theme`), restores it on the next load, follows the OS
 preference live while `system` is selected, and stays in sync with other tabs. Point `target` at another element to
-scope the theming to it, or set `manual` to apply nothing and drive the page yourself from `theme-change`.
+scope the theming to it (import `@c2n/components/subtree.css` too, or the components inside keep the page's colours; see
+[Part of a page](/web-components/guides/theming/#part-of-a-page)), or set `manual` to apply nothing and drive the page yourself from `theme-change`.
 
 Modes are `modes="system,light,dark"` in markup. From script they can be objects — `{ value, label, scheme }` —
 which is how a mode gets its own name or a fourth scheme that still resolves to `light` or `dark`. Each mode's icon

@@ -3,11 +3,13 @@
   "extends": ["//"],
   "tasks": {
     "build": {
-      "dependsOn": ["^build", "@c2n/framework-types#build", "@c2n/theme#build"],
+      "dependsOn": ["^build", "@c2n/components#build", "@c2n/framework-types#build", "@c2n/theme#build"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/packages/components/*/package.json",
         "$TURBO_ROOT$/packages/icons/*/custom-elements.json",
+        "$TURBO_ROOT$/apps/ui/src/blocks/**",
+        "$TURBO_ROOT$/apps/ui/src/data/package-release.ts",
         "$TURBO_ROOT$/apps/ui/src/content/**/*.mdx",
         "$TURBO_ROOT$/apps/ui/src/data/component-presets.ts",
         "$TURBO_ROOT$/apps/ui/src/data/component-previews.ts",
@@ -21,11 +23,13 @@
       "outputs": ["data/registry.json", "data/component-markdown.json", "dist/**"]
     },
     "build:registry": {
-      "dependsOn": ["^build", "@c2n/framework-types#build", "@c2n/theme#build"],
+      "dependsOn": ["^build", "@c2n/components#build", "@c2n/framework-types#build", "@c2n/theme#build"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/packages/components/*/package.json",
         "$TURBO_ROOT$/packages/icons/*/custom-elements.json",
+        "$TURBO_ROOT$/apps/ui/src/blocks/**",
+        "$TURBO_ROOT$/apps/ui/src/data/package-release.ts",
         "$TURBO_ROOT$/apps/ui/src/content/**/*.mdx",
         "$TURBO_ROOT$/apps/ui/src/data/component-presets.ts",
         "$TURBO_ROOT$/apps/ui/src/data/component-previews.ts",

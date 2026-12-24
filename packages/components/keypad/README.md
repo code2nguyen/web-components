@@ -16,7 +16,7 @@ import '@c2n/components/keypad'
 <c2-keypad label="Amount to send" currency="USD"></c2-keypad> <c2-keypad display="pin" length="6"></c2-keypad>
 ```
 
-- Attributes: `display` (`amount` | `pin` | `none`), `value`, `length`, `decimals`, `max-length`, `currency`, `for`, `name`, `required`, `disabled`, `label`. Method: `clear()`.
+- Attributes: `display` (`amount` | `pin` | `none`), `value`, `length`, `decimals`, `maxlength`, `currency`, `for`, `name`, `required`, `disabled`, `label`. Method: `clear()`.
 - Events: `input` and `change` per key that changes the value; `complete` (`detail.value`) when a PIN is full.
 - Slot: `start`, the bottom left key when there is no decimal key.
 - Styling: `--c2-keypad--width` and the key, display and dot variables listed on the API tab.

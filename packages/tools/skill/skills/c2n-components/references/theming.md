@@ -42,9 +42,11 @@ Dark mode then follows the app's own switch because the bridged values flip.
 
 ## Dark mode with the shipped tokens
 
-`tokens.css` sets light values on `:root` and dark values under `[data-theme='dark']` and `.c2-dark`, with `prefers-color-scheme: dark` as the fallback when no `data-theme` attribute is present. `data-theme="light"` / `.c2-light` opts a subtree out. Selectors are not tied to the root element, so any subtree can be inverted.
+`tokens.css` sets light values on `:root` and dark values under `[data-theme='dark']` and `.c2-dark`, with `prefers-color-scheme: dark` as the fallback when no `data-theme` attribute is present. Set `data-theme` or the class on `<html>`; `light` keeps the page light whatever the OS prefers. For a dark or light part of a page (or `data-theme` on `<body>`), also import `@c2n/components/subtree.css` after the theme, and set `data-theme` or the class on a wrapper, not on a component: `base.css` sets the component variables on `:root`, so without it the components in that part keep the root's colours. Tokens and component variables the app sets on `:root` do not reach inside such a part (a brand colour goes back to the default blue): set them there too (`:root, [data-theme='light'], .c2-light { --c2-theme--color-primary: … }`).
 
 Both `tokens.css` and `base.css` sit in the `c2n-theme` cascade layer, so an unlayered override always wins: set a token once on `:root` and it holds in light mode, under `[data-theme='dark']` and under the OS dark fallback; to give it a different dark value, set it again under your dark selector. Do not raise specificity to beat the theme. An app that layers its own CSS declares `c2n-theme` first, in a `@layer` statement before any import (`@layer c2n-theme, base, components;`); otherwise a layered framework imported before the theme leaves `c2n-theme` on top.
+
+**Tailwind v4**: import `@c2n/components/tailwind.css` after `tailwindcss` and the theme, with `@layer c2n-theme, theme, base, components, utilities;` first. The app's own markup then uses the tokens as utilities, all with a `c2-` prefix: `bg-c2-primary`, `text-c2-on-surface-variant`, `border-c2-outline`, `rounded-c2-lg`, `shadow-c2-md`, `text-c2-sm`. They follow dark mode without `dark:`. A utility class never reaches inside a component: set its `--c2-*` variables or use `::part()`.
 
 ## Token groups
 

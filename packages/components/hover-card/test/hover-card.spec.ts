@@ -1,3 +1,4 @@
+import { checkOverlayControls } from '../../../../tests/overlay-controls'
 import { test, expect, accessible, watch } from '../../../../tests/component-fixture'
 
 const card = (attributes = 'open-delay="0" close-delay="0"') => `
@@ -138,4 +139,18 @@ test('an offset set on the open card moves it without a resize or scroll', async
   await host.evaluate((element) => element.style.setProperty('--c2-hover-card--offset', '40px'))
   await expect.poll(gap).toBeCloseTo(40, 0)
   await expect(panel(page)).toBeVisible()
+})
+
+test('overlay controls emit one toggle per transition', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-hover-card><button slot="trigger">More</button><a href="#">Link</a></c2-hover-card>')
+  await checkOverlayControls(page.locator('c2-hover-card'))
+})
+
+test('programmatic close returns focus from slotted content without reopening', async ({ page, renderScenario }) => {
+  await renderScenario(card())
+  await page.getByRole('link', { name: '@ada' }).focus()
+  await page.getByRole('link', { name: 'Follow' }).focus()
+  await page.locator('c2-hover-card').evaluate((node) => (node as HTMLElementTagNameMap['c2-hover-card']).close())
+  await expect(page.getByRole('link', { name: '@ada' })).toBeFocused()
+  await expect(panel(page)).toBeHidden()
 })

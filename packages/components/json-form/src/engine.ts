@@ -1,5 +1,6 @@
 import { nothing } from 'lit'
-import { generateLayout, getAt, humanize, isRequired, isUnder, placedPaths, schemaAt, scopeToPath, toPointer, type DataPath } from './schema'
+import { fixedLength, generateLayout, getAt, humanize, isRequired, isUnder, placedPaths, schemaAt, scopeToPath, toPointer, type DataPath } from './schema'
+import { validateSchema } from './validate'
 import { pickRenderer, type JsonFormRenderContext, type JsonFormRenderer } from './registry'
 import type { JsonSchema, UiCondition, UiElement } from './types'
 
@@ -28,6 +29,7 @@ export interface EngineHost {
 
 export interface RenderState {
   base: DataPath
+  readOnly?: boolean
   disabled: boolean
   categories: readonly CategoryStep[]
   /** Paths placed elsewhere, which a `*` control skips. */
@@ -47,16 +49,70 @@ function conditionHolds(engine: EngineHost, condition: UiCondition, base: DataPa
   return engine.matches(condition.schema, getAt(engine.data, scopeToPath(condition.scope, base)))
 }
 
+/**
+ * Whether nobody can fix an error at `pointer`: a rule hid its field, and no other control shows that field, or a part
+ * of it that the error is in.
+ */
+export function isHidden(pointer: string, hidden: ReadonlySet<string>, shown: ReadonlySet<string>): boolean {
+  for (let path = pointer; ; path = path.slice(0, path.lastIndexOf('/'))) {
+    if (shown.has(path)) return false
+    if (hidden.has(path)) return true
+    if (!path) return false
+  }
+}
+
+/**
+ * Tells which JSON pointers the rules of `uiSchema` hide for `data`, without rendering: what a host that validates the
+ * same document outside `c2-json-form` leaves out, as the form does.
+ */
+export function hiddenByRules(uiSchema: UiElement | undefined, schema: JsonSchema, data: unknown): (pointer: string) => boolean {
+  const hidden = new Set<string>()
+  /** Fields another control shows: two controls with opposite rules can place the same one. */
+  const shown = new Set<string>()
+  /** Controls without a layout of their own: the form generates one, which shows every field under them. */
+  const whole = new Set<string>()
+  const holds = (condition: UiCondition, base: DataPath): boolean => {
+    if (!('conditions' in condition)) return validateSchema(condition.schema, getAt(data, scopeToPath(condition.scope, base)), schema).length === 0
+    const test = (inner: UiCondition) => holds(inner, base)
+    return condition.type === 'AND' ? condition.conditions.every(test) : condition.conditions.some(test)
+  }
+  const visit = (element: UiElement, base: DataPath, placed: readonly DataPath[]) => {
+    if (element.type === 'Control' && element.scope === '*') {
+      for (const child of restElements(schema, element, { base, placed })) visit(child, base, placed)
+      return
+    }
+    const effect = element.rule?.effect
+    if (element.rule && (effect === 'HIDE' || effect === 'SHOW') && holds(element.rule.condition, base) === (effect === 'HIDE')) {
+      for (const path of placedPaths(element, base)) hidden.add(toPointer(path))
+      return
+    }
+    const path = element.type === 'Control' && typeof element.scope === 'string' ? scopeToPath(element.scope, base) : base
+    if (element.type === 'Control') shown.add(toPointer(path))
+    if (Array.isArray(element.elements)) for (const child of element.elements as UiElement[]) visit(child, path, placed)
+    const detail = element.options?.detail as UiElement | undefined
+    if (!detail || typeof detail !== 'object') {
+      if (element.type === 'Control') whole.add(toPointer(path))
+      return
+    }
+    const value = getAt(data, path)
+    // A fixed tuple is laid out once, at its own path.
+    const targets = Array.isArray(value) && !fixedLength(schemaAt(schema, path)) ? value.map((_, index) => [...path, index]) : [path]
+    for (const target of targets) visit(detail, target, placedPaths(detail, target))
+  }
+  if (uiSchema) visit(uiSchema, [], placedPaths(uiSchema))
+  return (pointer) => ![...whole].some((path) => isUnder(pointer, path)) && isHidden(pointer, hidden, shown)
+}
+
 const warned = new Set<string>()
 
 /** The controls `*` stands for: every property of the base object that no other control places. */
-function restElements(engine: EngineHost, element: UiElement, state: RenderState): UiElement[] {
-  const schema = schemaAt(engine.rootSchema, state.base)
+function restElements(rootSchema: JsonSchema, element: UiElement, { base, placed }: Pick<RenderState, 'base' | 'placed'>): UiElement[] {
+  const schema = schemaAt(rootSchema, base)
   return Object.keys(schema?.properties ?? {})
     .filter((key) => {
-      const pointer = toPointer([...state.base, key])
-      return !state.placed.some((placed) => {
-        const other = toPointer(placed)
+      const pointer = toPointer([...base, key])
+      return !placed.some((path) => {
+        const other = toPointer(path)
         return isUnder(other, pointer) || isUnder(pointer, other)
       })
     })
@@ -65,7 +121,7 @@ function restElements(engine: EngineHost, element: UiElement, state: RenderState
 
 export function renderUiElement(engine: EngineHost, element: UiElement, state: RenderState): unknown {
   if (element.type === 'Control' && element.scope === '*') {
-    return restElements(engine, element, state).map((child) => renderUiElement(engine, child, state))
+    return restElements(engine.rootSchema, element, state).map((child) => renderUiElement(engine, child, state))
   }
 
   let disabled = state.disabled
@@ -100,7 +156,8 @@ export function renderUiElement(engine: EngineHost, element: UiElement, state: R
   const key = path[path.length - 1]
   const elementLabel = element.label
   const label = elementLabel === false ? '' : (elementLabel ?? (isControl ? (schema?.title ?? (typeof key === 'string' ? humanize(key) : '')) : ''))
-  const childState: RenderState = { ...state, base: path, disabled }
+  const readOnly = engine.formReadOnly || !!state.readOnly || !!schema?.readOnly || options.readonly === true
+  const childState: RenderState = { ...state, base: path, disabled, readOnly }
 
   const context: JsonFormRenderContext = {
     host: engine.host,
@@ -114,7 +171,7 @@ export function renderUiElement(engine: EngineHost, element: UiElement, state: R
     hint: isControl ? (schema?.description ?? '') : '',
     required: isControl && isRequired(engine.rootSchema, path),
     disabled: disabled || engine.formDisabled,
-    readOnly: engine.formReadOnly || !!schema?.readOnly || options.readonly === true,
+    readOnly,
     error: isControl ? engine.errorFor(path, false) : '',
     options,
     id,

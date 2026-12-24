@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test'
-import { accessible, expect, test } from '../../../../tests/component-fixture'
+import { accessible, expect, test, interceptFileChoosers } from '../../../../tests/component-fixture'
 import type { ImageUploader } from '../src/image-uploader'
 
 // A 1×1 PNG, so the thumbnails decode.
@@ -105,6 +105,7 @@ test('is not reorderable without the attribute', async ({ page, renderScenario }
 })
 
 test('holds one image without multiple, and a new file replaces it', async ({ page, renderScenario }) => {
+  interceptFileChoosers(page)
   await renderScenario('<c2-image-uploader auto-upload="false" capture="environment" aria-label="Profile photo"></c2-image-uploader>')
   const uploader = page.locator('c2-image-uploader')
   const input = uploader.locator('input[type="file"]')
@@ -128,6 +129,7 @@ test('holds one image without multiple, and a new file replaces it', async ({ pa
 })
 
 test('replacing one image of a grid keeps its place, and keeps the image when nothing is chosen', async ({ page, renderScenario }) => {
+  interceptFileChoosers(page)
   await renderScenario('<c2-image-uploader multiple max-files="2" auto-upload="false" aria-label="Photos"></c2-image-uploader>')
   const uploader = page.locator('c2-image-uploader')
   await uploader.locator('input[type="file"]').setInputFiles([image('a.png'), image('b.png')])

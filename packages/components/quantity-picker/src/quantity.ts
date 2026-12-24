@@ -57,7 +57,7 @@ export class Quantity extends LitElement {
   @property({ type: Number }) min = 0
 
   /** The most this counter allows; the picker's `max-total` may stop it sooner. */
-  @property({ type: Number }) max = Number.POSITIVE_INFINITY
+  @property({ type: Number }) max: number = Number.POSITIVE_INFINITY
 
   /** How much each press or arrow key adds or takes away. */
   @property({ type: Number }) step = 1
@@ -75,7 +75,7 @@ export class Quantity extends LitElement {
   @property({ type: Boolean, reflect: true }) disabled = false
 
   /** How much the picker's total limit still allows this counter to grow; set by the picker. */
-  @property({ attribute: false }) room = Number.POSITIVE_INFINITY
+  @property({ attribute: false }) room: number = Number.POSITIVE_INFINITY
 
   /** Set by a disabled picker: the counter is off without an attribute written on it. */
   @property({ attribute: false }) locked = false

@@ -81,7 +81,7 @@ interface Entry {
  *
  * @slot - The rows, as `c2-tree-item` elements, when the tree is authored in markup instead of through `items`.
  *
- * @event {CustomEvent<TreeSelectSelectionChangeEventDetail>} selection-change - Fired after the user changes the selection. `detail.value` is the new `value`, `detail.nodes` the nodes it names. Does not bubble: several components fire `selection-change`, so a listener belongs on the element itself.
+ * @event {CustomEvent<TreeSelectSelectionChangeEventDetail>} selection-change - Fired when the user changes the node selection or a selection method updates it. `detail.value` is the new `value`, `detail.nodes` the nodes it names. Does not bubble: several components fire `selection-change`, so a listener belongs on the element itself.
  * @event {Event} input - Fired with `selection-change`, after `value` is updated, so `v-model`, `ngModel` and other form bindings work.
  * @event {Event} change - Fired with `input`: the select commits on every pick.
  *
@@ -239,7 +239,7 @@ export class TreeSelect extends LitElement {
   @property({ type: String, attribute: 'search-placeholder' }) searchPlaceholder = ''
 
   /** Shows the current value but never opens the dropdown. */
-  @property({ type: Boolean, reflect: true }) readonly = false
+  @property({ type: Boolean, reflect: true }) readOnly = false
 
   /** Dims the trigger and ignores interaction. */
   @property({ type: Boolean, reflect: true }) disabled = false
@@ -356,15 +356,15 @@ export class TreeSelect extends LitElement {
     if (typeof state === 'string') this.value = arrayPropertyConverter.fromAttribute(state)
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }
@@ -373,7 +373,7 @@ export class TreeSelect extends LitElement {
   toggle(force?: boolean): void {
     if (!this.menu) return
     const isOpen = this.menu.matches(':popover-open')
-    if (this.readonly || this.effectiveDisabled) {
+    if (this.readOnly || this.effectiveDisabled) {
       if (isOpen) this.menu.hidePopover()
       // `open` set on a select that cannot open must not keep reporting an open dropdown.
       if (this.open) this.open = false
@@ -384,9 +384,22 @@ export class TreeSelect extends LitElement {
     else if (!next && isOpen) this.menu.hidePopover()
   }
 
+  /** Whether the given key is in the current selection. */
+  isSelected(value: string): boolean {
+    return this.value.includes(value)
+  }
+
+  /** Selects all enabled loaded rows in multiple mode, respecting leaf-only and value-display. */
+  selectAll(): void {
+    if (this.effectiveDisabled || this.readOnly || !this.isMultiple) return
+    const index = this.#index()
+    const ticked = [...index.values()].filter((row) => !row.disabled && (!this.leafOnly || !row.branch)).map((row) => row.value)
+    this.commit(this.#valueOf(ticked, index))
+  }
+
   /** Clears the selection, as the clear button does. */
-  clear(): void {
-    this.commit([])
+  clearSelection(): void {
+    if (!this.effectiveDisabled && !this.readOnly) this.commit([])
   }
 
   private get effectiveDisabled() {
@@ -619,6 +632,8 @@ export class TreeSelect extends LitElement {
   // Search
 
   private handleSearchInput(event: InputEvent) {
+    // Typing a search changes no value: the field's own `input` must not leave the shadow root as the select's.
+    event.stopPropagation()
     this.searchQuery = (event.target as HTMLInputElement).value
     this.applyFilter()
   }
@@ -735,7 +750,7 @@ export class TreeSelect extends LitElement {
   private handleFieldClick(event: MouseEvent) {
     const target = event.composedPath()[0]
     if (target instanceof Element && target.closest('button')) return
-    if (this.effectiveDisabled || this.readonly) return
+    if (this.effectiveDisabled || this.readOnly) return
     this.button.focus()
     if (!this.openAtPointerDown) this.toggle(true)
   }
@@ -751,7 +766,7 @@ export class TreeSelect extends LitElement {
       this.toggle(true)
       return
     }
-    if (event.key === 'Backspace' && !this.readonly && this.value.length > 0 && (this.isMultiple || this.clearable)) {
+    if (event.key === 'Backspace' && !this.readOnly && this.value.length > 0 && (this.isMultiple || this.clearable)) {
       event.preventDefault()
       this.removeValue(this.value[this.value.length - 1]!)
     }
@@ -860,7 +875,7 @@ export class TreeSelect extends LitElement {
     if (this.field.invalid && !this.effectiveDisabled) this.internals.states.add('error')
     else this.internals.states.delete('error')
     if (changed.has('ariaLabelledByAttr')) this.syncLabelText()
-    if (changed.has('open') || changed.has('readonly') || changed.has('disabled') || (changed as Map<PropertyKey, unknown>).has('disabledByForm'))
+    if (changed.has('open') || changed.has('readOnly') || changed.has('disabled') || (changed as Map<PropertyKey, unknown>).has('disabledByForm'))
       this.toggle(this.open)
     if (changed.has('items')) void this.tree?.updateComplete.then(() => this.syncRows())
     this.syncFormState()
@@ -876,7 +891,7 @@ export class TreeSelect extends LitElement {
     }
     const missing = this.required && this.value.length === 0
     const flags = this.customValidityMessage ? { customError: true } : missing ? { valueMissing: true } : {}
-    const message = this.customValidityMessage || (missing ? this.msg.t('valueMissing') : '')
+    const message = this.customValidityMessage || (missing ? this.msg.validity('valueMissing') : '')
     this.internals.setValidity(flags, message, this.button ?? undefined)
   }
 
@@ -917,7 +932,7 @@ export class TreeSelect extends LitElement {
     if (!this.isMultiple || this.maxChips === 0 || labels.length === 0) return nothing
     const shown = this.maxChips > 0 ? this.value.slice(0, this.maxChips) : this.value
     const more = this.value.length - shown.length
-    const removable = !this.readonly && !this.effectiveDisabled
+    const removable = !this.readOnly && !this.effectiveDisabled
     return html`<span class="chips">
       ${shown.map(
         (value, at) =>
@@ -1019,7 +1034,7 @@ export class TreeSelect extends LitElement {
     return html`<div class="footer">
       <span class="count">${this.msg.t('selected', this.value.length)}</span>
       <span class="actions">
-        <button type="button" class="footer-clear" ?disabled=${this.value.length === 0} @click=${this.clear}>${this.msg.t('clear')}</button>
+        <button type="button" class="footer-clear" ?disabled=${this.value.length === 0} @click=${this.clearSelection}>${this.msg.t('clear')}</button>
         <button type="button" class="footer-done" @click=${() => this.toggle(false)}>${this.msg.t('done')}</button>
       </span>
     </div>`
@@ -1030,7 +1045,7 @@ export class TreeSelect extends LitElement {
     void this.rowsVersion
     const index = this.#index()
     const labels = this.value.map((value) => index.get(value)?.label ?? value)
-    const interactive = !this.readonly && !this.effectiveDisabled
+    const interactive = !this.readOnly && !this.effectiveDisabled
     const showClear = this.clearable && interactive && this.value.length > 0
     return html`<div class="c2-tree-select">
       <div
@@ -1057,7 +1072,7 @@ export class TreeSelect extends LitElement {
         >
           ${this.renderTriggerText(index, labels)}
         </button>
-        ${showClear ? html`<button type="button" class="clear" part="clear-button" tabindex="-1" aria-label=${this.msg.t('clearSelection')} @click=${this.clear}>${closeIcon()}</button>` : nothing}
+        ${showClear ? html`<button type="button" class="clear" part="clear-button" tabindex="-1" aria-label=${this.msg.t('clearSelection')} @click=${this.clearSelection}>${closeIcon()}</button>` : nothing}
         ${svg`<svg class="chevron" part="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>`}
       </div>
       <c2-overlay

@@ -304,17 +304,17 @@ export class TagInput extends LitElement {
   }
 
   /** Checks all current constraints and fires `invalid` on this element when they fail. */
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
   /** Checks all current constraints and asks the browser to show validation feedback. */
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
   /** Sets or clears a custom validation error. */
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }
@@ -354,7 +354,7 @@ export class TagInput extends LitElement {
   }
 
   /** Commits the pending text in the input. */
-  commit() {
+  commit(): void {
     this.commitText(this.text, true)
   }
 
@@ -385,16 +385,18 @@ export class TagInput extends LitElement {
   }
 
   private validate(tag: string): true | string {
+    let matches = true
     if (this.pattern) {
       try {
-        if (!new RegExp(`^(?:${this.pattern})$`, 'u').test(tag)) return `"${tag}" is not valid.`
+        matches = new RegExp(`^(?:${this.pattern})$`, 'u').test(tag)
       } catch {
         // An invalid pattern is ignored, as the native attribute does.
       }
     }
+    if (!matches) return this.msg.validity('invalid', tag)
     const result = this.validator?.(tag) ?? true
     if (result === true) return true
-    return typeof result === 'string' && result ? result : `"${tag}" is not valid.`
+    return typeof result === 'string' && result ? result : this.msg.validity('invalid', tag)
   }
 
   private get isFull() {
@@ -608,7 +610,8 @@ export class TagInput extends LitElement {
     const invalid = this.value.map((tag) => this.validate(tag)).find((result) => result !== true)
     if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage, this.input ?? undefined)
     else if (invalid) this.internals.setValidity({ typeMismatch: true }, invalid, this.input ?? undefined)
-    else if (this.required && this.value.length === 0) this.internals.setValidity({ valueMissing: true }, this.msg.t('valueMissing'), this.input ?? undefined)
+    else if (this.required && this.value.length === 0)
+      this.internals.setValidity({ valueMissing: true }, this.msg.validity('valueMissing'), this.input ?? undefined)
     else this.internals.setValidity({})
   }
 

@@ -17,6 +17,8 @@ See [AI-native applications](./runtime-agents) for component compositions and an
 
 ## Integrate a block
 
+An agent can find a block directly with `search_examples({ collection: "blocks", query: "undo unsaved preferences" })`. Calling `get_pattern({ id: "notification-settings", framework: "react" })` gives it the source URL and file checksums for React.
+
 Open [Notification settings](/web-components/blocks/notification-settings/), choose your framework and set the starting preferences.
 Select **AI Prompt** to copy a prompt with a link to the selected framework’s source. Paste it into your coding agent. The prompt asks the agent to clarify your panel title, settings, defaults and save behavior before writing code. You can choose a switch, a single choice or multiple choices for each setting. If the agent cannot reach the link, provide the files from **Source**.
 It uses the app's existing theme and preferences service when available. Without a service, the example keeps changes in memory.
@@ -209,6 +211,12 @@ Use c2n to add an attachment picker to this application. Preserve its existing t
 check the installed c2n versions, and verify the attachment API and examples through MCP first.
 ```
 
+For a precise binding, an agent can call `get_api_contract({ tag: "c2-table", kind: "attribute", name: "row-key" })`. The structured result links the HTML attribute to the JavaScript property `rowKey`. It reports whether the API came from the installed manifest or bundled registry. If the installed manifest lacks that element, the response flags it as missing. For a full inventory, follow `nextOffset` until it is null.
+
+Add `framework` to request registration and binding examples. For instance, `get_api_contract({ tag: "c2-table", framework: "vue", kind: "event", name: "page-change" })` returns `@page-change="handleEvent"`. For React, the same event lookup shows how to attach and remove the listener through a ref.
+
+When combining components, ask the agent to call `get_composition({ tags: ["c2-table", "c2-table-column", "c2-pagination"] })`. It can see which children go where, who supplies paging state and a working example. The table accepts columns in the default slot and one optional pager in `slot="footer"`.
+
 The recommended sequence is `search_components` → `get_component` → `get_examples` → optionally `get_presets` → `get_theme` → `generate_variant`. Gallery examples provide complete usage and composition context; presets provide structured attributes and CSS values that are easier to turn directly into an application variant.
 
 ### Inspiration from the gallery
@@ -295,7 +303,7 @@ Google Antigravity project `.agents/mcp_config.json` uses the same `mcpServers.c
 Agents that can fetch a URL but have neither the MCP server nor the skill installed can read the site itself:
 
 - [`/llms.txt`](/web-components/llms.txt) is the documentation map: every component with its tag, package, docs, complete Markdown, API and gallery link, plus the guides, icon sets and example apps.
-- [`/llms-full.txt`](/web-components/llms-full.txt) is the full text of the `c2n-components` skill in one document: workflow, theming, design defaults, variants, framework notes, reporting to c2n, recipes for dashboards, forms, data tables and admin panels, and the compact component catalog.
+- [`/llms-full.txt`](/web-components/llms-full.txt) is the full text of the `c2n-components` skill in one document: workflow, theming, design defaults, variants, framework notes, reporting to c2n, recipes for dashboards, forms, data tables, connecting an API or a file, and admin panels, and the compact component catalog.
 
 The documentation map links to a Markdown reference for each component and icon page. For example, [button Markdown](/web-components/components/button/llms.txt) contains the authored guide, import and usage code, the complete manifest API and a gallery starting point. The full document is also available as the bundled MCP resource `c2n://component-markdown/button`. The reference identifies its c2n version; consult the installed manifest when an application uses a different version.
 

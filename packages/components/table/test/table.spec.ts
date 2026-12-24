@@ -1,3 +1,6 @@
+import { checkDataRequests } from '../../../../tests/data-requests'
+import { checkDataState } from '../../../../tests/data-state'
+import { checkSelectionControls } from '../../../../tests/selection-controls'
 import type { Page } from '@playwright/test'
 import { test, expect, props, watch, accessible, slotPresenceMatrix } from '../../../../tests/component-fixture'
 
@@ -1051,6 +1054,106 @@ test('row-activate fires for a click and for Enter on a focused cell, not for co
   expect((await events()).map((event) => event.key)).toEqual(['2', '3'])
 })
 
+test('a click on a DOM node that renderCell made fires row-activate', async ({ page, renderScenario }) => {
+  await renderScenario(table('selection="none"'))
+  const host = page.locator('c2-table')
+  await watch(host, 'row-activate')
+  await host.evaluate((element) => {
+    const column = element.querySelector('c2-table-column[field="name"]') as HTMLElement & { renderCell?: unknown }
+    column.renderCell = ({ value }: { value: unknown }) => {
+      const name = document.createElement('strong')
+      name.textContent = String(value)
+      return name
+    }
+  })
+  const opened = async () => JSON.parse((await host.getAttribute('data-events')) ?? '[]').length
+  // Pressing the node focuses its cell: the node must still be there when the button is released.
+  await page.locator('strong', { hasText: 'Grace Hopper' }).click()
+  await expect.poll(opened).toBe(1)
+  await page.locator('strong', { hasText: 'Ada Lovelace' }).click()
+  await expect.poll(opened).toBe(2)
+  // A redraw the application asks for still calls the renderer, also in the same update as a focus that moved.
+  await host.evaluate(async (element: HTMLElement & { rows: { name: string }[]; requestUpdate(): void }) => {
+    const cells = [...element.shadowRoot!.querySelectorAll<HTMLElement>('[role="gridcell"][aria-colindex="1"]')]
+    cells[2].focus()
+    element.rows[0].name = 'Changed in place'
+    element.requestUpdate()
+  })
+  await expect(page.locator('strong', { hasText: 'Changed in place' })).toBeVisible()
+})
+
+test('a click on a DOM node that renderHeader made sorts the column', async ({ page, renderScenario }) => {
+  await renderScenario(table('selection="none"'))
+  const host = page.locator('c2-table')
+  await host.evaluate((element) => {
+    const column = element.querySelector('c2-table-column[field="name"]') as HTMLElement & { renderHeader?: unknown; sortable: boolean }
+    column.sortable = true
+    column.renderHeader = () => {
+      const title = document.createElement('em')
+      title.textContent = 'Full name'
+      return title
+    }
+  })
+  // Another cell first, so that the press on the header moves the focus.
+  await page.getByRole('gridcell', { name: 'Grace Hopper' }).click()
+  await page.locator('em', { hasText: 'Full name' }).click()
+  await expect(page.getByRole('columnheader', { name: 'Full name' })).toHaveAttribute('aria-sort', 'ascending')
+})
+
+test('moving the focus leaves what renderCell drew: a list read once, and two columns of one field', async ({ page, renderScenario }) => {
+  await renderScenario(table('selection="none"'))
+  await page.locator('c2-table').evaluate((element: HTMLElement & { columns?: unknown }) => {
+    // What Lit's `map()` returns can be read once only.
+    function* letters(value: unknown) {
+      yield* String(value).split(' ')
+    }
+    const node = (text: string) => Object.assign(document.createElement('b'), { textContent: text })
+    element.replaceChildren()
+    element.columns = [
+      { field: 'name', renderCell: ({ value }: { value: unknown }) => letters(value) },
+      { field: 'team', renderCell: ({ value }: { value: unknown }) => node(`first ${value}`) },
+      { field: 'team', renderCell: ({ value }: { value: unknown }) => node(`second ${value}`) },
+    ]
+  })
+  const row = page.getByRole('row').filter({ hasText: 'second Compilers' })
+  await expect(row.getByRole('gridcell')).toHaveText(['GraceHopper', 'first Compilers', 'second Compilers'])
+  await page.getByText('first Research').click()
+  await expect(page.getByRole('gridcell', { name: 'first Research' })).toHaveAttribute('tabindex', '0')
+  await expect(row.getByRole('gridcell')).toHaveText(['GraceHopper', 'first Compilers', 'second Compilers'])
+})
+
+test('a renderCell that throws on one set of rows leaves the table able to show the next', async ({ page, renderScenario, expectedErrors }) => {
+  expectedErrors.push('no owner')
+  await renderScenario(table('selection="none"'))
+  const host = page.locator('c2-table')
+  const show = (rows: unknown[]) =>
+    host.evaluate(async (element: HTMLElement & { rows: unknown[]; updateComplete: Promise<unknown> }, next) => {
+      element.rows = next
+      await element.updateComplete.catch(() => undefined)
+    }, rows)
+  await host.evaluate((element) => {
+    const column = element.querySelector('c2-table-column[field="name"]') as HTMLElement & { renderCell?: unknown }
+    column.renderCell = ({ row }: { row: { owner?: { name: string } | null } }) => {
+      if (row.owner === null) throw new Error('no owner')
+      return row.owner?.name
+    }
+  })
+  await show([{ id: 1, owner: { name: 'One' } }])
+  await expect(page.getByRole('gridcell', { name: 'One' })).toBeVisible()
+  await show([
+    { id: 2, owner: { name: 'Two' } },
+    { id: 3, owner: null },
+  ])
+  // The old rows are still there, and pressing one is an update that only moves the focus.
+  const kept = page.getByRole('gridcell', { name: 'One' })
+  await kept.click()
+  await host.evaluate((element: HTMLElement & { updateComplete: Promise<unknown> }) => element.updateComplete.catch(() => undefined))
+  await expect(kept).toBeVisible()
+  await show([{ id: 4, owner: { name: 'Four' } }])
+  await expect(page.getByRole('gridcell', { name: 'Four' })).toBeVisible()
+  await expect(page.getByRole('row')).toHaveCount(2)
+})
+
 test('in a selectable table, a click and Enter still fire row-activate as well as selecting', async ({ page, renderScenario }) => {
   await renderScenario(table('selection="single"'))
   const host = page.locator('c2-table')
@@ -1180,4 +1283,254 @@ test('direct focus in a virtual checkbox grid activates the focused row on Enter
   await page.keyboard.press('Enter')
   await expect(host).toHaveJSProperty('value', ['2'])
   expect(JSON.parse((await host.getAttribute('data-events')) ?? '[]')).toMatchObject([{ key: '2' }])
+})
+
+test('shared selection controls commit once and value assignments stay silent', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-table row-key="id" selection="multiple" rows='[{"id":"a"},{"id":"c"}]'><c2-table-column field="id"></c2-table-column></c2-table>`)
+  await checkSelectionControls(page.locator('c2-table'))
+})
+
+test('data state reports committed changes and retries a failed first request', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-table style="height:240px"></c2-table>')
+  const host = page.locator('c2-table')
+  await checkDataState(host)
+  await host.evaluate((node) => {
+    let calls = 0
+    Object.assign(node, {
+      dataSource: {
+        getRows() {
+          if (++calls === 1) throw new Error('')
+          return Promise.resolve({ rows: [{ id: 'one' }], total: 1 })
+        },
+      },
+    })
+  })
+  await expect(host).toHaveJSProperty('dataState', 'error')
+  await host.evaluate((node) => (node as HTMLElement & { refresh(): void }).refresh())
+  await expect(host).toHaveJSProperty('dataState', 'ready')
+})
+
+test('data request controls abort, refresh, retry and ignore stale replies', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-table><c2-table-column field="name"></c2-table-column></c2-table>`)
+  await checkDataRequests(page.locator('c2-table'))
+})
+
+test('moving pages aborts pending requests and preserves cached rows', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-table page-size="2" row-key="id"><c2-table-column field="name"></c2-table-column></c2-table>')
+  const host = page.locator('c2-table')
+  await host.evaluate((node) => {
+    let calls = 0
+    Object.assign(node, {
+      dataSource: {
+        async getRows({ start, signal }: { start: number; signal: AbortSignal }) {
+          node.setAttribute('data-calls', String(++calls))
+          if (start === 2)
+            await new Promise<void>((resolve) =>
+              signal.addEventListener('abort', () => {
+                node.setAttribute('data-aborted', 'yes')
+                resolve()
+              }),
+            )
+          return {
+            total: 4,
+            rows: [
+              { id: start, name: 'Row ' + start },
+              { id: start + 1, name: 'Row ' + (start + 1) },
+            ],
+          }
+        },
+      },
+    })
+  })
+  await expect(host).toContainText('Row 0')
+  await props(host, { page: 2 })
+  await expect(host).toHaveAttribute('data-calls', '2')
+  await props(host, { page: 1 })
+  await expect(host).toHaveAttribute('data-aborted', 'yes')
+  await expect(host).toContainText('Row 0')
+  await expect(host).toHaveAttribute('data-calls', '2')
+})
+
+test('a remote page is loading until its rows arrive, and retry keeps the pages already loaded', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-table page-size="5" aria-label="Orders"><c2-table-column field="id"></c2-table-column></c2-table>')
+  const table = page.locator('c2-table')
+  await table.evaluate((node) => {
+    let failed = false
+    const getRows = async ({ start }: { start: number }) => {
+      node.dataset.asked = `${node.dataset.asked ?? ''} ${start}`
+      if (start === 15 && !failed) {
+        await new Promise((resolve) => node.addEventListener('fail', resolve, { once: true }))
+        failed = true
+        throw new Error('offline')
+      }
+      return { rows: Array.from({ length: 5 }, (_, index) => ({ id: start + index })), total: 100 }
+    }
+    Object.assign(node, { dataSource: { getRows } })
+  })
+  await expect(table).toHaveJSProperty('dataState', 'ready')
+  await table.evaluate((node) => (node as HTMLElement & { goToPage(page: number): void }).goToPage(4))
+  await expect(table).toHaveAttribute('data-asked', ' 0 15')
+  await expect(table).toHaveJSProperty('dataState', 'loading')
+  await table.evaluate((node) => node.dispatchEvent(new Event('fail')))
+  await expect(table).toHaveJSProperty('dataState', 'error')
+  await table.evaluate((node) => (node as HTMLElement & { retry(): void }).retry())
+  await expect(table).toHaveJSProperty('dataState', 'ready')
+  await table.evaluate((node) => (node as HTMLElement & { goToPage(page: number): void }).goToPage(1))
+  await expect(table).toHaveJSProperty('dataState', 'ready')
+  await expect(table).toHaveAttribute('data-asked', ' 0 15 15')
+})
+
+test('the pager keeps the focus and stays usable while a remote page loads', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-table page-size="5" aria-label="Orders"><c2-table-column field="id"></c2-table-column></c2-table>')
+  const table = page.locator('c2-table')
+  await table.evaluate((node) => {
+    const getRows = ({ start }: { start: number }) =>
+      start ? new Promise(() => {}) : Promise.resolve({ rows: Array.from({ length: 5 }, (_, index) => ({ id: index })), total: 100 })
+    Object.assign(node, { dataSource: { getRows } })
+  })
+  await expect(table).toHaveJSProperty('dataState', 'ready')
+  const busy = await table.evaluate(async (node) => {
+    const element = node as HTMLElement & { goToPage(page: number): void; updateComplete: Promise<unknown>; pager: { busy: boolean; page: number } }
+    element.goToPage(2)
+    await element.updateComplete
+    return [element.pager.page, element.pager.busy]
+  })
+  expect(busy).toEqual([2, false])
+  await expect(table).toHaveJSProperty('dataState', 'loading')
+  // An error leaves the way to another page open, even when the application still has `loading` set.
+  const failed = await table.evaluate(async (node) => {
+    const element = node as HTMLElement & { updateComplete: Promise<unknown>; pager: { busy: boolean } }
+    Object.assign(element, { loading: true, error: 'Offline' })
+    await element.updateComplete
+    return element.pager.busy
+  })
+  expect(failed).toBe(false)
+})
+
+test('retry in a scrolled remote table loads the failed rows in place', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-table style="height:300px" virtual="true" aria-label="Orders"><c2-table-column field="id"></c2-table-column></c2-table>')
+  const table = page.locator('c2-table')
+  await table.evaluate((node) => {
+    const states: string[] = []
+    let failures = 0
+    node.addEventListener('data-state-change', (event) => {
+      states.push((event as CustomEvent<{ state: string }>).detail.state)
+      node.dataset.states = states.join(' ')
+    })
+    const getRows = async ({ start, count }: { start: number; count: number }) => {
+      node.dataset.asked = `${node.dataset.asked ?? ''} ${start}`
+      if (start && !failures++) throw new Error('offline')
+      return { rows: Array.from({ length: count }, (_, index) => ({ id: start + index })), total: 5000 }
+    }
+    Object.assign(node, { dataSource: { getRows } })
+  })
+  await expect(table).toHaveJSProperty('dataState', 'ready')
+  const viewport = table.locator('.viewport')
+  await viewport.evaluate((node) => (node.scrollTop = 60_000))
+  await expect(table).toHaveJSProperty('dataState', 'error')
+  await table.evaluate((node) => (node as HTMLElement & { retry(): void }).retry())
+  await expect(table).toHaveJSProperty('dataState', 'ready')
+  await expect(viewport).toHaveJSProperty('scrollTop', 60_000)
+  await expect(table).toHaveAttribute('data-states', /ready error loading ready$/)
+  expect((await table.getAttribute('data-asked'))!.match(/\b0\b/g)).toHaveLength(1)
+})
+
+test('retry reloads when the source reported its own error and answered with no rows', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-table aria-label="Orders"><c2-table-column field="id"></c2-table-column></c2-table>')
+  const host = page.locator('c2-table')
+  await host.evaluate((node) => {
+    let asked = 0
+    const load = async () => {
+      if (++asked > 1) return { rows: [{ id: 1, label: 'Row' }], total: 1 }
+      Object.assign(node, { error: 'Offline' })
+      return { rows: [], total: 0 }
+    }
+    Object.assign(node, { dataSource: { getRows: load } })
+  })
+  await expect(host).toHaveJSProperty('dataState', 'error')
+  await host.evaluate((node) => (node as HTMLElement & { retry(): void }).retry())
+  await expect(host).toHaveJSProperty('dataState', 'ready')
+})
+
+test('retry keeps the loaded pages when the source throws at once again', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-table page-size="5" aria-label="Orders"><c2-table-column field="id"></c2-table-column></c2-table>')
+  const table = page.locator('c2-table')
+  await table.evaluate((node) => {
+    const getRows = ({ start }: { start: number }) => {
+      node.dataset.asked = `${node.dataset.asked ?? ''} ${start}`
+      if (start) throw new Error('offline')
+      return Promise.resolve({ rows: Array.from({ length: 5 }, (_, index) => ({ id: index })), total: 100 })
+    }
+    Object.assign(node, { dataSource: { getRows } })
+  })
+  await expect(table).toHaveJSProperty('dataState', 'ready')
+  await table.evaluate((node) => (node as HTMLElement & { goToPage(page: number): void }).goToPage(2))
+  await expect(table).toHaveJSProperty('dataState', 'error')
+  await table.evaluate((node) => (node as HTMLElement & { retry(): void }).retry())
+  await expect(table).toHaveJSProperty('dataState', 'error')
+  await expect(table).toHaveAttribute('data-asked', ' 0 5 5')
+  await expect(table).toHaveJSProperty('page', 2)
+})
+
+test('retry reloads for an error of the application with the text of an earlier request error', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-table aria-label="Orders"><c2-table-column field="id"></c2-table-column></c2-table>')
+  const host = page.locator('c2-table')
+  await host.evaluate((node) => {
+    let asked = 0
+    const load = async () => {
+      node.dataset.asked = String(++asked)
+      if (asked === 1) return { rows: Array.from({ length: 100 }, (_, id) => ({ id, label: String(id) })), total: 200 }
+      if (asked === 2) throw new Error('Failed to fetch')
+      return { rows: Array.from({ length: 100 }, (_, id) => ({ id, label: String(id) })), total: 200 }
+    }
+    Object.assign(node, { blockSize: 100, dataSource: { getRows: load } })
+  })
+  await expect(host).toHaveJSProperty('dataState', 'ready')
+  const retry = () => host.evaluate((node) => (node as HTMLElement & { retry(): void }).retry())
+  await host.evaluate((node) => (node as HTMLElement & { refresh(): void }).refresh())
+  await expect(host).toHaveJSProperty('dataState', 'error')
+  await retry()
+  await expect(host).toHaveJSProperty('dataState', 'ready')
+  const asked = Number(await host.getAttribute('data-asked'))
+  await host.evaluate((node) => Object.assign(node, { error: 'Failed to fetch' }))
+  await expect(host).toHaveJSProperty('dataState', 'error')
+  await retry()
+  await expect(host).toHaveJSProperty('dataState', 'ready')
+  expect(Number(await host.getAttribute('data-asked'))).toBeGreaterThan(asked)
+})
+
+test('retry reloads for an error of the application after paging away from a failed page', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-table page-size="5" aria-label="Orders"><c2-table-column field="id"></c2-table-column></c2-table>')
+  const table = page.locator('c2-table')
+  await table.evaluate((node) => {
+    const getRows = async ({ start }: { start: number }) => {
+      node.dataset.asked = `${node.dataset.asked ?? ''} ${start}`
+      if (start) throw new Error('offline')
+      return { rows: Array.from({ length: 5 }, (_, index) => ({ id: index })), total: 100 }
+    }
+    Object.assign(node, { dataSource: { getRows } })
+  })
+  await expect(table).toHaveJSProperty('dataState', 'ready')
+  const goTo = (target: number) => table.evaluate((node, target) => (node as HTMLElement & { goToPage(page: number): void }).goToPage(target), target)
+  await goTo(3)
+  await expect(table).toHaveJSProperty('dataState', 'error')
+  await goTo(1)
+  await expect(table).toHaveJSProperty('dataState', 'ready')
+  await table.evaluate(async (node) => {
+    const element = node as HTMLElement & { error: string; updateComplete: Promise<unknown>; retry(): void }
+    element.error = 'offline'
+    await element.updateComplete
+    element.retry()
+  })
+  await expect(table).toHaveAttribute('data-asked', ' 0 10 0')
+  await expect(table).toHaveJSProperty('dataState', 'ready')
+})
+
+test('sortModel reads a string assigned to the property, as JSON or field:direction', async ({ page, renderScenario }) => {
+  await renderScenario(table('sortable'))
+  const host = page.locator('c2-table')
+  await props(host, { sortModel: '[{"field":"score","direction":"asc"}]' })
+  await expect(page.getByRole('row').nth(1)).toContainText('Alan Turing')
+  await props(host, { sortModel: 'name:desc' })
+  await expect(page.getByRole('row').nth(1)).toContainText('Grace Hopper')
 })

@@ -23,5 +23,5 @@ touch screen, or asked for with the context-menu key or Shift+F10. Only its defa
   `@c2n/core/context-menu-helper.js`.
 - Events: `context-menu-open` (cancelable, before opening), `context-menu-select` (row `value`, `checked`, `data`, plus
   `context`), `toggle`.
-- `disabled`, `long-press-duration` (500 ms), `menu-label`, plus `show(x, y, target?)`, `hide()`, `open` and `context`.
+- `disabled`, `long-press-duration` (500 ms), `menu-label`, plus `show(x, y, target?)`, `close()`, `toggle(force?)`, `open` and `context`.
 - A nested context menu wins over the one around it. Theme the surface with `--c2-menu--*` on this element.

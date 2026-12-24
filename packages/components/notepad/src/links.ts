@@ -60,7 +60,7 @@ function* tagsInLine(text: string, links = findLinks(text)) {
 export function hashtags(doc: ProseNode): string[] {
   const tags = new Set<string>()
   doc.forEach((block) => {
-    if (block.isTextblock) for (const match of tagsInLine(block.textContent)) tags.add(match[0])
+    if (block.isTextblock && !block.type.spec.code) for (const match of tagsInLine(block.textContent)) tags.add(match[0])
   })
   return [...tags]
 }
@@ -77,7 +77,7 @@ function decorate(doc: ProseNode): LinkSets {
   const live: Decoration[] = []
   const plain: Decoration[] = []
   doc.forEach((block, offset) => {
-    if (!block.isTextblock) return
+    if (!block.isTextblock || block.type.spec.code) return
     // A line holds text only, so a position in its text is a position in the document.
     const text = block.textContent
     const addresses = findLinks(text)

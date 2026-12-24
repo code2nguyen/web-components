@@ -1,3 +1,4 @@
+import { checkSelectionControls } from '../../../../tests/selection-controls'
 import type { Page } from '@playwright/test'
 import { test, expect, watch, accessible } from '../../../../tests/component-fixture'
 
@@ -414,4 +415,39 @@ test('a closed data tree resolves its selection before creating rows on first ke
   await expect(trigger(page)).toBeFocused()
   await expect(host(page).locator('mark')).toHaveCount(0)
   await expect(otherLabel).toHaveAttribute('data-retained', '')
+})
+
+test('shared selection controls commit once and value assignments stay silent', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-tree-select checkbox-selection leaf-only items='[{"value":"root","label":"Root","children":[{"value":"a","label":"A"},{"value":"b","disabled":true,"label":"B"},{"value":"c","label":"C"}]}]'></c2-tree-select>`,
+  )
+  await checkSelectionControls(page.locator('c2-tree-select'))
+})
+
+test('bulk selection projects checked descendants onto parent keys', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-tree-select checkbox-selection ${items}></c2-tree-select>`)
+  await host(page).evaluate((node) => (node as HTMLElement & { selectAll(): void }).selectAll())
+  await expect(host(page)).toHaveJSProperty('value', ['eng', 'design', 'sales'])
+})
+
+test('multiple: a click takes out the only selected row', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-tree-select aria-label="Visible to" multiple ${items}></c2-tree-select>`)
+  await trigger(page).click()
+  await row(page, 'eng').click()
+  await expect(host(page)).toHaveJSProperty('value', ['eng'])
+  await row(page, 'eng').click()
+  await expect(host(page)).toHaveJSProperty('value', [])
+})
+
+test('typing in the search field is not an input of the select', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-tree-select aria-label="Team" searchable ${items}></c2-tree-select>`)
+  await watch(host(page), 'input')
+  await trigger(page).click()
+  const search = page.getByRole('textbox', { name: 'Search' })
+  await search.fill('plat')
+  await expect(page.locator('c2-tree-select .status')).toHaveText('3 matches')
+  await expect(host(page)).toHaveAttribute('data-events', '[]')
+  // Picking a row is one.
+  await search.press('Enter')
+  await expect(host(page)).toHaveAttribute('data-events', '[null]')
 })

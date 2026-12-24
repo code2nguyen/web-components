@@ -58,9 +58,17 @@ export class MessagePages {
     this.invalidate()
   }
 
-  clear() {
+  get loading() {
+    return this.pending.size > 0
+  }
+
+  cancel() {
     for (const controller of this.pending.values()) controller.abort()
     this.pending.clear()
+  }
+
+  clear() {
+    this.cancel()
     this.cache.clear()
     this.failed.clear()
   }

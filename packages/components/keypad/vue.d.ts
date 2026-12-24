@@ -20,7 +20,7 @@ declare module 'vue' {
   interface GlobalComponents {
     'c2-keypad': DefineComponent<
       C2Props<Keypad> & {
-        'max-length'?: unknown
+        maxlength?: unknown
         onInput?: (event: EventOf<Keypad, 'input'>) => void
         onChange?: (event: EventOf<Keypad, 'change'>) => void
         onComplete?: (event: EventOf<Keypad, 'complete'>) => void

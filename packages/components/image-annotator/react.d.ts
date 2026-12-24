@@ -24,6 +24,8 @@ declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
       'c2-image-annotator': Omit<C2Props<ImageAnnotator>, 'shapes' | 'colors'> & {
+        crossorigin?: Attribute
+        readonly?: Attribute
         'confidence-threshold'?: Attribute
         shapes?: ImageAnnotator['shapes'] | string
         colors?: ImageAnnotator['colors'] | string

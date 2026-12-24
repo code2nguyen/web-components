@@ -30,6 +30,7 @@ declare module 'react' {
         options?: NativeSelect['options'] | string
       }
       'c2-select': Omit<C2Props<Select>, 'value'> & {
+        readonly?: Attribute
         'fit-size'?: Attribute
         'search-placeholder'?: Attribute
         'aria-label'?: Attribute

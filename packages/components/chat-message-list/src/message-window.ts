@@ -75,18 +75,25 @@ export class MessageWindow {
     return true
   }
 
-  reset(shift?: number) {
+  reset() {
+    this.prefix = undefined
+    this.predicted.clear()
+    this.heights.clear()
+    this.sums.clear()
+  }
+
+  // Carry each measurement to the index its message has now; a negative one drops it. A row that
+  // only moved keeps its size, so the ResizeObserver never reports it again.
+  remap(move: (index: number) => number, force = true) {
+    if (!force && [...this.heights.keys()].every((index) => move(index) === index)) return
     const previous = this.heights
     this.heights = new Map()
     this.sums.clear()
-    if (shift === undefined) this.prefix = undefined
     for (const index of this.predicted) previous.delete(index)
     this.predicted.clear()
-    if (shift !== undefined) {
-      for (const [index, height] of previous) {
-        const next = index + shift
-        if (next >= 0 && next < this.count) this.measure(next, height)
-      }
+    for (const [index, height] of previous) {
+      const next = move(index)
+      if (next >= 0 && next < this.count) this.measure(next, height)
     }
   }
 

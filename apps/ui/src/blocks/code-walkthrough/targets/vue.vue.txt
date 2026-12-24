@@ -1,0 +1,79 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, shallowRef, useId, watch } from 'vue'
+/* model */
+const props = withDefaults(defineProps<WalkthroughOptions>(), { offset: 24 })
+const prefix = useId()
+const toc = shallowRef<HTMLElementTagNameMap['c2-table-of-contents'] | null>(null)
+const viewer = shallowRef<HTMLElementTagNameMap['c2-code-viewer'] | null>(null)
+const current = ref<string | null>(null)
+const guide = computed(() => props.initial ?? defaults)
+const view = computed(() => props.display ?? defaultDisplay)
+const active = computed(() => stepAt(guide.value.steps, prefix, current.value))
+let reported = active.value?.id
+function follow() {
+  current.value = toc.value?.activeId ?? null
+  const step = active.value
+  if (!step || step.id === reported || waitUntilShown(toc.value, follow)) return
+  reported = step.id
+  props.onStepChange?.(step)
+}
+watch([active, view], () => void reveal(viewer.value, active.value?.id), { flush: 'post' })
+onMounted(() => {
+  follow()
+  void reveal(viewer.value, active.value?.id)
+})
+</script>
+
+<template>
+  <section :id="prefix" class="code-walkthrough" :style="{ '--walkthrough-offset': offset + 'px' }">
+    <h2>{{ guide.title }}</h2>
+    <p>{{ guide.intro }}</p>
+    <div class="walkthrough-columns">
+      <div>
+        <div v-for="step in guide.steps" :key="step.id" class="walkthrough-step" :data-active="step === active ? '' : undefined">
+          <h3 :id="headingId(prefix, step)">{{ step.title }}</h3>
+          <p>{{ step.body }}</p>
+          <c2-code-viewer
+            class="walkthrough-excerpt"
+            :language="guide.files[step.file].language"
+            dark-theme="github-dark-default"
+            raw
+            :code.prop="excerpt(guide, step)"
+            :startLine.prop="step.lines[0]"
+            :lineNumbers.prop="view.lineNumbers"
+            :wrap.prop="view.wrap"
+          >
+            <span slot="title">{{ step.file }}</span>
+          </c2-code-viewer>
+        </div>
+      </div>
+      <c2-sticky class="walkthrough-panel">
+        <div>
+          <c2-table-of-contents
+            ref="toc"
+            :for="prefix"
+            label="Steps"
+            keep-url
+            :offset.prop="offset"
+            :items.prop="contents(guide.steps, prefix)"
+            @active-change="follow"
+          />
+          <c2-code-viewer
+            v-if="active"
+            ref="viewer"
+            :language="guide.files[active.file].language"
+            dark-theme="github-dark-default"
+            raw
+            :code.prop="fileCode(guide, active)"
+            :highlightLines.prop="active.lines.join('-')"
+            :lineNumbers.prop="view.lineNumbers"
+            :wrap.prop="view.wrap"
+          >
+            <span slot="title">{{ active.file }}</span>
+          </c2-code-viewer>
+        </div>
+      </c2-sticky>
+    </div>
+  </section>
+</template>
+<style src="./code-walkthrough.css"></style>

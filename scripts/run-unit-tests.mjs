@@ -11,7 +11,7 @@ const tests = globSync(
     `lab/scripts/**/*.test.${extension}`,
     `apps/ui/{src,plugin,scripts,test}/**/*.test.${extension}`,
     `apps/examples/*/test/unit/**/*.test.${extension}`,
-    `packages/{core,components/*,tools/*,icons/*,adapters/*,umbrella}/{src,scripts,test}/**/*.test.${extension}`,
+    `packages/{core,data,components/*,tools/*,icons/*,adapters/*,umbrella}/{src,scripts,test}/**/*.test.${extension}`,
     `tests/**/*.test.${extension}`,
   ],
   { cwd: root, exclude: ['**/node_modules', '**/dist', '**/build', '**/coverage', '**/test-results', '**/.turbo'] },
@@ -34,6 +34,7 @@ if (coverage) {
     '--experimental-test-coverage',
     ...(includeAll ? ['--test-coverage-include-all'] : []),
     '--test-coverage-include=packages/core/src/**/*.{ts,js,mts,mjs,cts,cjs}',
+    '--test-coverage-include=packages/data/src/**/*.{ts,js,mts,mjs,cts,cjs}',
     '--test-coverage-include=packages/components/*/src/**/*.{ts,js,mts,mjs,cts,cjs}',
     '--test-coverage-exclude=**/*.test.{ts,js,mts,mjs,cts,cjs}',
     '--test-coverage-exclude=**/*.d.{ts,mts,cts}',
@@ -54,12 +55,13 @@ process.exitCode = result.status ?? 1
 if (coverage && existsSync(lcovPath)) {
   const groups = {
     '@c2n/core': { files: 0, LF: 0, LH: 0, BRF: 0, BRH: 0, FNF: 0, FNH: 0 },
+    '@c2n/data': { files: 0, LF: 0, LH: 0, BRF: 0, BRH: 0, FNF: 0, FNH: 0 },
     'Component source': { files: 0, LF: 0, LH: 0, BRF: 0, BRH: 0, FNF: 0, FNH: 0 },
   }
   for (const record of readFileSync(lcovPath, 'utf8').split('end_of_record')) {
     const source = record.match(/^SF:(.+)$/m)?.[1]?.replaceAll('\\', '/')
     if (!source) continue
-    const group = source.includes('packages/core/src/') ? groups['@c2n/core'] : groups['Component source']
+    const group = groups[source.includes('packages/core/src/') ? '@c2n/core' : source.includes('packages/data/src/') ? '@c2n/data' : 'Component source']
     group.files++
     for (const [, metric, count] of record.matchAll(/^(LF|LH|BRF|BRH|FNF|FNH):(\d+)$/gm)) group[metric] += Number(count)
   }

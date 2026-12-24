@@ -1,3 +1,4 @@
+import { checkDataRequests } from '../../../../tests/data-requests'
 import type { Locator } from '@playwright/test'
 import { test, expect, watch, accessible } from '../../../../tests/component-fixture'
 
@@ -146,7 +147,8 @@ test('requests older messages once at the top and keeps the reading position whe
 test('shows the loading and empty slots only when they apply', async ({ page, renderScenario }) => {
   await renderScenario(`<c2-chat-message-list loading><span slot="empty">No messages yet</span></c2-chat-message-list>`)
   const list = page.locator('c2-chat-message-list')
-  await expect(page.getByText('No messages yet')).toBeVisible()
+  await expect(list).toHaveJSProperty('dataState', 'loading')
+  await expect(page.getByText('No messages yet')).toBeHidden()
   await expect(page.getByText('Loading earlier messages…')).toBeVisible()
   await expect(scroller(list)).toHaveAttribute('aria-busy', 'true')
   await accessible(page)
@@ -154,7 +156,10 @@ test('shows the loading and empty slots only when they apply', async ({ page, re
   await list.evaluate((element) => {
     ;(element as HTMLElement & { loading: boolean }).loading = false
   })
+  await expect(list).toHaveJSProperty('dataState', 'empty')
+  await expect(page.getByText('No messages yet')).toBeVisible()
   await append(list, rows(1))
+  await expect(list).toHaveJSProperty('dataState', 'ready')
   await expect(page.getByText('No messages yet')).toBeHidden()
   await expect(page.getByText('Loading earlier messages…')).toBeHidden()
   await expect(page.getByText('Message 1')).toBeVisible()
@@ -177,4 +182,9 @@ test('maintains contrast on a pale page', async ({ page, renderScenario }) => {
   await renderScenario('<c2-chat-message-list><span slot="empty">No updates yet</span></c2-chat-message-list>')
   await page.addStyleTag({ content: 'body { background: #f3f5fa }' })
   await accessible(page)
+})
+
+test('data request controls abort, refresh, retry and ignore stale replies', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-chat-message-list></c2-chat-message-list>`)
+  await checkDataRequests(page.locator('c2-chat-message-list'))
 })

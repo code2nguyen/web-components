@@ -7,6 +7,43 @@ test('its default name follows the language of the page', async ({ page, scenari
   await expect(page.locator('c2-rate [aria-label="Note"]')).toBeAttached()
 })
 
+test('the value a screen reader says follows the nearest lang', async ({ page, scenario }) => {
+  await scenario('lang')
+  const slider = page.locator('c2-rate [role="slider"]')
+  await expect(slider).toHaveAttribute('aria-valuetext', '2 sur 5')
+  await page.locator('c2-rate').evaluate((element: Rate) => Object.assign(element, { allowHalf: true, value: 2.5 }))
+  await expect(slider).toHaveAttribute('aria-valuetext', '2,5 sur 5')
+  await page.locator('div[lang]').evaluate((element) => element.setAttribute('lang', 'en'))
+  await expect(slider).toHaveAttribute('aria-valuetext', '2.5 out of 5')
+})
+
+test('still renders under a lang that is not a language tag', async ({ page, scenario }) => {
+  await scenario('lang')
+  const host = page.locator('c2-rate')
+  await page.locator('div[lang]').evaluate((element) => element.setAttribute('lang', 'fr_FR'))
+  await host.evaluate((element: Rate) => Object.assign(element, { allowHalf: true, value: 3.5 }))
+  await expect(host.locator('[role="slider"]')).toHaveAttribute('aria-valuetext', '3.5 out of 5')
+})
+
+test('the required message follows the nearest lang', async ({ page, scenario }) => {
+  await scenario('lang')
+  const host = page.locator('c2-rate')
+  await host.evaluate((element: Rate) => Object.assign(element, { required: true, value: 0 }))
+  await expect(host).toHaveJSProperty('validationMessage', 'Veuillez choisir une note.')
+  await page.locator('div[lang]').evaluate((element) => element.setAttribute('lang', 'en'))
+  await expect(host).toHaveJSProperty('validationMessage', 'Please choose a rating.')
+  await host.evaluate((element: Rate) => element.setCustomValidity('Not available'))
+  await expect(host).toHaveJSProperty('validationMessage', 'Not available')
+})
+
+test('an empty translation of the required message shows the English one', async ({ page, scenario }) => {
+  await scenario('lang')
+  const host = page.locator('c2-rate')
+  await page.locator('div[lang]').evaluate((element) => element.setAttribute('lang', 'de'))
+  await host.evaluate((element: Rate) => Object.assign(element, { required: true, value: 0 }))
+  await expect(host).toHaveJSProperty('validationMessage', 'Please choose a rating.')
+})
+
 test('selects a whole-star rating with the pointer', async ({ page, scenario }) => {
   await scenario()
   const host = page.locator('c2-rate')

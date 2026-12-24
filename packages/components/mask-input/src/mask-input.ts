@@ -241,20 +241,20 @@ export class MaskInput extends LitElement {
   }
 
   /** Selects the whole text. */
-  select() {
+  select(): void {
     this.input?.select()
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
   /** Sets a custom validation message; an empty string clears it. */
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }
@@ -421,12 +421,13 @@ export class MaskInput extends LitElement {
   private syncFormState() {
     if (isServer) return
     this.internals.setFormValue(this.effectiveDisabled ? null : this.value, this.result.formatted)
-    if (!this.input || this.effectiveDisabled) {
+    // A read-only input may have a custom error but no validation message until it becomes editable.
+    if (!this.input?.willValidate || this.effectiveDisabled) {
       this.internals.setValidity({})
       return
     }
     const incomplete = this.result.raw !== '' && !this.result.complete
-    this.input.setCustomValidity(this.customValidityMessage || (incomplete ? this.msg.t('incomplete', this.template()) : ''))
+    this.input.setCustomValidity(this.customValidityMessage || (incomplete ? this.msg.validity('incomplete', this.template()) : ''))
     this.internals.setValidity(this.input.validity, this.input.validationMessage, this.input)
   }
 

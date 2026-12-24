@@ -9,7 +9,9 @@
  *                 per-side variable that falls through to a component shorthand mapped to the same value
  *                 (`shorthands.ts`), so the shorthand stays settable
  * - `theme.css`   tokens.css + base.css
+ * - `subtree.css` the mappings that change with the theme, for a nested `data-theme` / `.c2-dark` / `.c2-light`, optional
  * - `components/<name>.css` the base-theme mappings for one component package
+ * - `tailwind.css` Tailwind v4 utilities for the tokens (`@theme inline`), optional
  * - `tokens.json` tokens + the variable → token mapping (consumed by the docs site and the MCP server)
  * - `report.json` coverage per package and the list of unmapped variables
  *
@@ -24,7 +26,17 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tokens } from '../../src/tokens.ts'
 import { classify } from './classify.ts'
-import { buildReport, buildTokensJson, formatCss, renderBaseCss, renderComponentBaseCss, renderTokensCss, type ClassifiedVar } from './emit.ts'
+import {
+  buildReport,
+  buildTokensJson,
+  formatCss,
+  renderBaseCss,
+  renderComponentBaseCss,
+  renderSubtreeCss,
+  renderTailwindCss,
+  renderTokensCss,
+  type ClassifiedVar,
+} from './emit.ts'
 import { componentDependencies, discoverPackages, readCssVars, readFallbackChains } from './manifests.ts'
 import { coveredByShorthand } from './shorthands.ts'
 
@@ -50,6 +62,8 @@ async function main(): Promise<void> {
   writeFileSync(join(distDir, 'tokens.css'), tokensCss)
   writeFileSync(join(distDir, 'base.css'), baseCss)
   writeFileSync(join(distDir, 'theme.css'), `${tokensCss}\n${baseCss}`)
+  writeFileSync(join(distDir, 'subtree.css'), await formatCss(join(distDir, 'subtree.css'), renderSubtreeCss(tokens, classified, covered)))
+  writeFileSync(join(distDir, 'tailwind.css'), await formatCss(join(distDir, 'tailwind.css'), renderTailwindCss(tokens)))
   writeFileSync(join(distDir, 'tokens.json'), JSON.stringify(buildTokensJson(tokens, classified), null, 2) + '\n')
 
   const componentDir = join(distDir, 'components')
@@ -79,7 +93,9 @@ async function main(): Promise<void> {
   )
   if (covered.size) console.log(`[theme-generator] ${covered.size} longhand variables fall through to their shorthand: ${[...covered.keys()].join(', ')}`)
   if (unparsed.length) console.warn(`[theme-generator] ${unparsed.length} variable names did not match the grammar:\n  ${unparsed.join('\n  ')}`)
-  console.log(`[theme-generator] wrote tokens.css, base.css, theme.css, ${packages.length} component CSS files, tokens.json, report.json to ${distDir}`)
+  console.log(
+    `[theme-generator] wrote tokens.css, base.css, subtree.css, theme.css, tailwind.css, ${packages.length} component CSS files, tokens.json, report.json to ${distDir}`,
+  )
 }
 
 main().catch((error) => {

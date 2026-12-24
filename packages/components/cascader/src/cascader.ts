@@ -158,7 +158,7 @@ export class Cascader extends LitElement {
   @property({ type: Boolean, reflect: true }) disabled = false
 
   /** Displays the selected path without allowing changes. */
-  @property({ type: Boolean, reflect: true }) readonly = false
+  @property({ type: Boolean, reflect: true }) readOnly = false
 
   /** Requires a committed path for native form validation. */
   @property({ type: Boolean, reflect: true }) required = false
@@ -242,7 +242,7 @@ export class Cascader extends LitElement {
 
   /** Opens, closes or toggles the floating panel. */
   toggle(force?: boolean): void {
-    if (this.readonly || this.effectiveDisabled) {
+    if (this.readOnly || this.effectiveDisabled) {
       if (this.panel?.matches(':popover-open')) this.panel.hidePopover()
       return
     }
@@ -257,8 +257,9 @@ export class Cascader extends LitElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
-    if (changed.has('open') || changed.has('disabled') || changed.has('readonly')) this.toggle(this.open)
-    if (changed.has('value') || changed.has('required') || changed.has('disabled') || changed.has('name')) this.syncFormState()
+    if (changed.has('open') || changed.has('disabled') || changed.has('readOnly')) this.toggle(this.open)
+    // On every update: the validation message follows a language change, which changes no property.
+    this.syncFormState()
   }
 
   private get effectiveDisabled(): boolean {
@@ -380,7 +381,7 @@ export class Cascader extends LitElement {
     this.internals.setFormValue(this.effectiveDisabled ? null : serialized || null, serialized)
     const missing = this.required && this.value.length === 0
     const flags = this.customValidityMessage ? { customError: true } : missing ? { valueMissing: true } : {}
-    const message = this.customValidityMessage || (missing ? 'Please select an option.' : '')
+    const message = this.customValidityMessage || (missing ? this.msg.validity('valueMissing') : '')
     this.internals.setValidity(flags, message, this.trigger)
   }
 
@@ -433,7 +434,7 @@ export class Cascader extends LitElement {
         aria-invalid=${invalid ? 'true' : nothing}
         aria-haspopup="tree"
         aria-expanded=${this.open ? 'true' : 'false'}
-        popovertarget=${this.readonly || this.effectiveDisabled ? nothing : 'panel-overlay'}
+        popovertarget=${this.readOnly || this.effectiveDisabled ? nothing : 'panel-overlay'}
         ?disabled=${this.effectiveDisabled}
         @keydown=${this.handleTriggerKeydown}
       >

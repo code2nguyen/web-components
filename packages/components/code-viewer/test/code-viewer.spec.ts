@@ -179,3 +179,73 @@ test('the terminal dots hide through ::part(terminal-dots) and the header starts
   await expect(dots).toBeHidden()
   expect(await offset()).toBeCloseTo(0, 1)
 })
+
+type ScrollableViewer = HTMLElement & { scrollToLine(line: number, last?: number): Promise<void> }
+
+test('scrollToLine brings lines into the middle of a capped viewer, without moving the page or a visible line', async ({ page, renderScenario }) => {
+  const code = Array.from({ length: 60 }, (_, index) => `line ${index + 1}`).join('\n')
+  await renderScenario(`<div style="height: 1200px"></div><c2-code-viewer style="--c2-code-viewer--max-height: 200px" code="${code}"></c2-code-viewer>`)
+  const viewer = page.locator('c2-code-viewer')
+  const scroll = (line: number, last?: number) =>
+    viewer.evaluate((element: ScrollableViewer, [from, to]) => element.scrollToLine(from!, to), [line, last] as const)
+  const offsets = (line: number, last = line) =>
+    viewer.evaluate(
+      (element, [from, to]) => {
+        const body = element.shadowRoot!.querySelector('[part="body"]')!.getBoundingClientRect()
+        const lines = element.shadowRoot!.querySelectorAll('.line')
+        return { above: lines[from! - 1].getBoundingClientRect().top - body.top, below: body.bottom - lines[to! - 1].getBoundingClientRect().bottom }
+      },
+      [line, last] as const,
+    )
+  await scroll(30, 32)
+  await expect
+    .poll(async () => {
+      const { above, below } = await offsets(30, 32)
+      return Math.abs(above - below)
+    })
+    .toBeLessThan(3)
+  // More lines than fit: the first one is at the top.
+  await scroll(10, 50)
+  await expect.poll(async () => Math.abs((await offsets(10)).above)).toBeLessThan(3)
+  // Past the end is the last line, and nothing else on the page moved.
+  await scroll(900)
+  await expect.poll(async () => (await offsets(60)).below).toBeGreaterThanOrEqual(0)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  // New code is scrolled once it is drawn.
+  await viewer.evaluate(async (element: ScrollableViewer & { code: string }) => {
+    element.code = Array.from({ length: 90 }, (_, index) => `row ${index + 1}`).join('\n')
+    await element.scrollToLine(80)
+  })
+  await expect
+    .poll(async () => {
+      const { above, below } = await offsets(80)
+      return Math.abs(above - below)
+    })
+    .toBeLessThan(3)
+})
+
+test('raw changed later keeps the colours of code it does not alter', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-code-viewer language="javascript" code="const a = 1\nconst b = 2"></c2-code-viewer>`)
+  const viewer = page.locator('c2-code-viewer')
+  await expect(viewer.locator('pre.shiki:not(.plain)')).toBeVisible()
+  await props(viewer, { code: 'const a = 1\nconst b = 3', raw: false })
+  await expect(viewer.locator('pre.shiki:not(.plain)')).toContainText('b = 3')
+  await props(viewer, { raw: true })
+  await expect(viewer.locator('pre.shiki:not(.plain)')).toBeVisible()
+  await expect(viewer.locator('.line')).toHaveCount(2)
+})
+
+test('raw shows a typed \\n as written, copies it so, and adds no line', async ({ page, renderScenario }) => {
+  const code = String.raw`text.split('\n')`
+  await renderScenario(`<c2-code-viewer copyable language="javascript" code="${code}"></c2-code-viewer>`)
+  const viewer = page.locator('c2-code-viewer')
+  await expect(viewer.locator('.line')).toHaveCount(2)
+  await props(viewer, { raw: true })
+  await expect(viewer.locator('.line')).toHaveCount(1)
+  await expect(viewer.locator('pre code')).toHaveText(code)
+  await expect(viewer.locator('pre.shiki:not(.plain)')).toBeVisible()
+  await expect(viewer.locator('.line')).toHaveCount(1)
+  await clipboard(page)
+  await page.getByRole('button', { name: 'Copy code' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-clipboard', code)
+})

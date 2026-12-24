@@ -15,11 +15,13 @@
  * remain deterministic.
  */
 import { renderComponentMarkdown, stripAstroDirectives } from '../src/component-markdown.ts'
+import { buildBlocks } from './blocks.ts'
 import { REPO_SCOPES, SITE_SCOPES } from '../../../../scripts/generate-changelog.mjs'
 import { flowList, introOf, parseFrontmatter, PLACEHOLDER_INTENT } from './frontmatter.ts'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { entryPeers, installCommand } from '../src/installation.ts'
 import { publicProperties, scriptApi, type ManifestMember } from '../src/installed.ts'
 import { parseCssVarName } from '../src/lib/css-var-name.ts'
 import { exampleSlug, summarizeExample, themeExampleCss } from './gallery.ts'
@@ -47,6 +49,9 @@ const uiRoot = join(repoRoot, 'apps/ui/src')
 const outFile = join(packageRoot, 'data/registry.json')
 /** `@c2n/components`: every component package in one install, one entry per package (`@c2n/components/table`). */
 const UMBRELLA = '@c2n/components'
+// The published entry graph captures shared chunks and lazy feature imports across package boundaries.
+const installations = JSON.parse(readFileSync(join(repoRoot, 'packages/umbrella/custom-elements.json'), 'utf8')).installations
+if (!installations) throw new Error('Build @c2n/components before generating the MCP registry')
 const umbrellaExports = new Set(
   Object.keys((JSON.parse(readFileSync(join(repoRoot, 'packages/umbrella/package.json'), 'utf8')) as { exports?: Record<string, unknown> }).exports ?? {}),
 )
@@ -63,6 +68,7 @@ const GUIDES: GuideTopic[] = [
   'dashboard',
   'forms',
   'data-tables',
+  'connect-data',
   'admin-panel',
 ]
 
@@ -77,7 +83,7 @@ interface Manifest {
       customElement?: boolean
       attributes?: { name: string; fieldName?: string; type?: { text?: string }; default?: string; description?: string }[]
       slots?: { name?: string; description?: string }[]
-      events?: { name: string; type?: { text?: string }; description?: string }[]
+      events?: { name: string; type?: { text?: string }; description?: string; behavior?: ElementEntry['events'][number]['behavior'] }[]
       cssParts?: { name: string; description?: string }[]
       cssProperties?: { name?: string; type?: { text?: string }; default?: string; description?: string }[]
       members?: ManifestMember[]
@@ -337,13 +343,17 @@ for (const dir of packageDirs.sort()) {
           description: prop.description?.trim() || undefined,
         })
       }
+      const properties = publicProperties(decl.members)
+      const modulePath = modulePathFor(pkg, mod.path, docs.length > 1)
       elements.push({
         tag: decl.tagName,
         className: decl.name,
-        modulePath: modulePathFor(pkg, mod.path, docs.length > 1),
+        modulePath,
+        ...(umbrellaPackages.has(pkg.name) && { peers: entryPeers.parse(installations[modulePath]) }),
         description: decl.description?.trim() ?? '',
         attributes: (decl.attributes ?? []).map((a) => ({
           name: a.name,
+          fieldName: a.fieldName && properties.includes(a.fieldName) ? a.fieldName : undefined,
           type: a.type?.text ?? '',
           default: a.default,
           description: a.description?.trim() || undefined,
@@ -351,10 +361,10 @@ for (const dir of packageDirs.sort()) {
         slots: (decl.slots ?? []).map((s) => ({ name: s.name ?? '', description: s.description?.trim() || undefined })),
         events: (decl.events ?? [])
           .filter((e) => typeof e.name === 'string' && e.name !== 'undefined' && /^[a-z][a-z0-9-]*$/.test(e.name))
-          .map((e) => ({ name: e.name, type: e.type?.text, description: e.description?.trim() || undefined })),
+          .map((e) => ({ name: e.name, type: e.type?.text, description: e.description?.trim() || undefined, behavior: e.behavior })),
         cssParts: (decl.cssParts ?? []).map((part) => ({ name: part.name, description: part.description?.trim() || undefined })),
         cssProperties,
-        properties: publicProperties(decl.members),
+        properties,
         scriptApi: scriptApi(decl.members, decl.attributes),
         grammar: mergeGrammar(grammarChain(decl.name)),
       })
@@ -491,7 +501,7 @@ for (const dir of packageDirs.sort()) {
         usedBy: [],
       },
       install: {
-        npm: umbrellaPackages.has(pkg.name) ? `npm install ${UMBRELLA}` : `npm install ${pkg.name} @c2n/theme`,
+        npm: docElements[0].peers ? installCommand(docElements[0].peers) : `npm install ${pkg.name} @c2n/theme`,
         // A package whose elements are documented one page at a time is also imported one element at a time.
         import: tagPattern || docs.length > 1 || umbrellaPackages.has(pkg.name) ? `import '${docElements[0].modulePath}'` : `import '${pkg.name}'`,
         importClass: `import { ${docElements[0].className} } from '${docElements[0].modulePath}'`,
@@ -548,7 +558,7 @@ const theme: ThemeEntry = {
   tokens: themeData.tokens.map((t) => ({ ...t, usedBy: usedBy.get(t.name) ?? 0 })),
   mapping: themeData.mapping,
   darkMode:
-    "Dark values apply under [data-theme='dark'] or .c2-dark, and under prefers-color-scheme: dark when no data-theme is set; data-theme='light' / .c2-light opts a subtree out.",
+    "Dark values apply under [data-theme='dark'] or .c2-dark, and under prefers-color-scheme: dark when no data-theme is set. Set it on <html>. For a dark or light part of a page, also import '@c2n/components/subtree.css' after the theme: without it the components in that part keep the root's colours. Tokens the app sets on :root do not reach inside that part: set them there too.",
 }
 
 // A protocol the core defines has a module whose doc comment says what the contract is for.
@@ -560,6 +570,7 @@ const protocols = protocolsOf(Object.values(components), (name) => {
 problems.push(...oneSidedProtocols(protocols))
 
 const registry: Registry = {
+  blocks: await buildBlocks(uiRoot, DOCS_BASE),
   schemaVersion: 1,
   c2nVersion,
   categories: CATEGORIES,

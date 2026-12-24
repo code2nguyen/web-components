@@ -143,3 +143,23 @@ test('radios created from script: the first click on another option schedules no
   await expect(page.getByRole('radio', { name: 'Cut' })).not.toBeChecked()
   expect(warnings).toEqual([])
 })
+
+test('the required message follows the nearest lang', async ({ page, renderScenario }) => {
+  await renderScenario(
+    '<div lang="fr"><c2-radio required name="solo" value="a">Alone</c2-radio><c2-radio-group required aria-label="Plan"><c2-radio value="b">Basic</c2-radio></c2-radio-group></div>',
+  )
+  const radio = page.locator('c2-radio[name="solo"]')
+  const group = page.locator('c2-radio-group')
+  for (const [lang, message] of [
+    ['fr', 'Veuillez sélectionner une option.'],
+    ['vi', 'Vui lòng chọn một mục.'],
+    ['de', 'Please select an option.'],
+    ['fr', 'Veuillez sélectionner une option.'],
+    // An empty translation shows the English message: the browser refuses an invalid state without one.
+    ['es', 'Please select an option.'],
+  ]) {
+    await page.locator('div[lang]').evaluate((el, value) => el.setAttribute('lang', value), lang)
+    await expect(radio).toHaveJSProperty('validationMessage', message)
+    await expect(group).toHaveJSProperty('validationMessage', message)
+  }
+})

@@ -355,7 +355,7 @@ export class Details extends LitElement {
   }
 
   /** Opens or closes the panel. */
-  toggle(force?: boolean) {
+  toggle(force?: boolean): void {
     if (this.disabled) return
     // `expanded` can be one Lit render ahead of the native disclosure when an app restores state. Toggle from what
     // the visitor can currently see so the first activation never only reconciles those two states.

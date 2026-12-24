@@ -23,6 +23,8 @@ declare module 'vue' {
     'c2-json-form': DefineComponent<
       C2Props<JsonForm> & {
         'ui-schema'?: unknown
+        readonly?: unknown
+        'no-defaults'?: unknown
         onInput?: (event: EventOf<JsonForm, 'input'>) => void
         onChange?: (event: EventOf<JsonForm, 'change'>) => void
       }

@@ -17,6 +17,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, wri
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
+import { entryPeers, type Chunk } from './entry-peers.ts'
 
 interface PackageJson {
   name: string
@@ -28,6 +29,7 @@ interface PackageJson {
 }
 
 interface Manifest {
+  installations?: ReturnType<typeof entryPeers>
   schemaVersion?: string
   modules?: { path?: string; declarations?: { tagName?: string; importPath?: string }[]; [key: string]: unknown }[]
 }
@@ -61,7 +63,17 @@ rmSync(distDir, { recursive: true, force: true })
 // `src/<name>.js` per package, `src/<name>/<module>.js` per module of a multi-module package.
 const sourceFiles = (readdirSync(srcDir, { recursive: true }) as string[]).map((file) => file.split(sep).join('/'))
 const entries = sourceFiles.filter((file) => file.endsWith('.js'))
+const chunks = new Map<string, Chunk>()
 await build({
+  plugins: [
+    {
+      name: 'entry-peers',
+      generateBundle(_, bundle) {
+        for (const chunk of Object.values(bundle))
+          if (chunk.type === 'chunk') chunks.set(chunk.fileName, { imports: chunk.imports, dynamicImports: chunk.dynamicImports })
+      },
+    },
+  ],
   configFile: false,
   logLevel: 'warn',
   root: packageDir,
@@ -141,7 +153,8 @@ function declarationFiles(dir: string): string[] {
  * reference on every copied file of a package that lists such a dependency, for each global it actually names.
  */
 function globalTypeReferences(name: string): { types: string; namespace: RegExp }[] {
-  return Object.keys(packageJsons.get(name)!.dependencies ?? {})
+  const pkg = packageJsons.get(name)!
+  return Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies })
     .filter((dependency) => dependency.startsWith('@types/'))
     .map((dependency) => dependency.slice('@types/'.length))
     .map((types) => ({ types, namespace: new RegExp(`\\b${types.replace(/\./g, '\\.')}\\b`) }))
@@ -167,7 +180,7 @@ for (const file of sourceFiles.filter((file) => file.endsWith('.d.ts'))) {
 
 // --- Custom elements manifest --------------------------------------------------------------------------------------
 
-const merged: Manifest = { schemaVersion: '1.0.0', modules: [] }
+const merged: Manifest = { schemaVersion: '1.0.0', installations: entryPeers(entries, chunks, umbrella.peerDependencies ?? {}, distDir), modules: [] }
 for (const [name, root] of roots) {
   const manifestFile = join(root, packageJsons.get(name)!.customElements ?? 'custom-elements.json')
   if (!existsSync(manifestFile)) continue

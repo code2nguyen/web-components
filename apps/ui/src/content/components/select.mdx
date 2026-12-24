@@ -191,6 +191,8 @@ Put one `c2-list-item` per option in the default slot and read the selection fro
 
 ## Handling selection
 
+Use `isSelected(value)` to check a key. In multiple mode, `selectAll()` includes enabled options hidden by search. `clearSelection()` respects `required`. Both methods respect disabled and read-only state. Assigning `value` directly leaves `selection-change` silent.
+
 `selection-change` fires after every pick. `detail.value` is the array of selected values; `detail.data` carries the `data` property of each selected row, handy for keeping the full record next to its id. Set `value` (an array) to change the selection from code, and `open` to show or hide the dropdown.
 
 ```ts tag=CodeBlock

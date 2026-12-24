@@ -192,6 +192,7 @@ export class RecurrenceEditor extends LitElement {
   static override styles = unsafeCSS(styles)
 
   private readonly internals = this.attachInternals()
+  private customValidityMessage = ''
   private readonly msg = new LocalizeController(this, recurrenceEditorMessages)
   private readonly field = new FieldContextConsumer(this, { kind: 'choice' })
   private readonly slots = new SlotPresenceController(this, ['footer'])
@@ -285,7 +286,7 @@ export class RecurrenceEditor extends LitElement {
   }
 
   /** The next `limit` occurrences from `start`, as local dates. */
-  nextOccurrences(limit = this.previewCount): Date[] {
+  nextOccurrences(limit: number = this.previewCount): Date[] {
     this.syncModel()
     if (!this.model) return []
     return this.upcoming(this.model, limit).map((clock) => new Date(clock.year, clock.month - 1, clock.day, clock.hour, clock.minute))
@@ -302,10 +303,16 @@ export class RecurrenceEditor extends LitElement {
     return occurrences(rule, { start: { ...anchor, hour: rule.hour ?? anchor.hour, minute: rule.minute ?? anchor.minute }, after: start, limit })
   }
 
-  checkValidity() {
+  /** Blocks form submission until cleared with `setCustomValidity('')`. */
+  setCustomValidity(message: string): void {
+    this.customValidityMessage = message
+    this.syncFormState()
+  }
+
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
@@ -413,8 +420,9 @@ export class RecurrenceEditor extends LitElement {
       return
     }
     this.internals.setFormValue(this.value, this.value)
-    if (this.required && !this.model)
-      this.internals.setValidity({ valueMissing: true }, this.msg.t('valueMissing'), this.renderRoot.querySelector('c2-select') ?? undefined)
+    if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage)
+    else if (this.required && !this.model)
+      this.internals.setValidity({ valueMissing: true }, this.msg.validity('valueMissing'), this.renderRoot?.querySelector('c2-select') ?? undefined)
     else this.internals.setValidity({})
   }
 

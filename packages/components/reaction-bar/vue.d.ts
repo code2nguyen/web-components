@@ -20,6 +20,7 @@ declare module 'vue' {
   interface GlobalComponents {
     'c2-reaction-bar': DefineComponent<
       C2Props<ReactionBar> & {
+        readonly?: unknown
         onReactionChange?: (event: EventOf<ReactionBar, 'reaction-change'>) => void
       }
     >

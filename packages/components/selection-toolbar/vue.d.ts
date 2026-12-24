@@ -20,7 +20,7 @@ declare module 'vue' {
   interface GlobalComponents {
     'c2-selection-toolbar': DefineComponent<
       C2Props<SelectionToolbar> & {
-        'min-length'?: unknown
+        minlength?: unknown
         onSelectionChange?: (event: EventOf<SelectionToolbar, 'selection-change'>) => void
         onToggle?: (event: EventOf<SelectionToolbar, 'toggle'>) => void
         onSelectionAction?: (event: EventOf<SelectionToolbar, 'selection-action'>) => void

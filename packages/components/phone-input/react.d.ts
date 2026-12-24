@@ -28,6 +28,7 @@ declare module 'react' {
         'aria-label'?: Attribute
         'search-label'?: Attribute
         'empty-label'?: Attribute
+        readonly?: Attribute
         countries?: PhoneInput['countries'] | string
         preferredCountries?: PhoneInput['preferredCountries'] | string
       }

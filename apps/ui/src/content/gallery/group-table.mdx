@@ -138,6 +138,53 @@ import { TableColumn } from '@c2n/components/table/table-column'
 
 </GalleryGrid>
 
+## Printable reports
+
+Collapse a section to keep its subtotal in view. Printing includes the details of every section.
+
+<GalleryGrid min="480">
+
+```html tag=MdxCodeBlock,label=Invoice
+<style>
+  .report {
+    height: 380px;
+    width: 100%;
+  }
+</style>
+<c2-group-table client:only="lit" aria-label="Invoice" class="report" group-display="report" group-by="category" rows='[{"category":"Services","name":"Design","amount":1200},{"category":"Services","name":"Development","amount":3200},{"category":"Expenses","name":"Hosting","amount":120}]'>
+  <c2-table-column field="name" header="Item" width="2fr" summary-label="Grand total"></c2-table-column>
+  <c2-table-column field="amount" header="Amount" width="1fr" align="end" format="currency" summary="sum"></c2-table-column>
+</c2-group-table>
+```
+
+```html tag=MdxCodeBlock,label=Profit and loss
+<style>
+  .report {
+    height: 380px;
+    width: 100%;
+  }
+</style>
+<c2-group-table client:only="lit" aria-label="Profit and loss" class="report" group-display="report" group-by="section" rows='[{"section":"Revenue","name":"Subscriptions","amount":8500},{"section":"Costs","name":"Payroll","amount":-4200},{"section":"Costs","name":"Office","amount":-500}]'>
+  <c2-table-column field="name" header="Account" width="2fr" summary-label="Net income"></c2-table-column>
+  <c2-table-column field="amount" header="Amount" width="1fr" align="end" format="currency" summary="sum"></c2-table-column>
+</c2-group-table>
+```
+
+```html tag=MdxCodeBlock,label=Sales by region
+<style>
+  .report {
+    height: 380px;
+    width: 100%;
+  }
+</style>
+<c2-group-table client:only="lit" aria-label="Sales by region" class="report" group-display="report" group-by="region" rows='[{"region":"West","name":"Acme","amount":1250},{"region":"West","name":"Birch","amount":925},{"region":"East","name":"Maple","amount":2300}]'>
+  <c2-table-column field="name" header="Customer" width="2fr" summary-label="Grand total"></c2-table-column>
+  <c2-table-column field="amount" header="Amount" width="1fr" align="end" format="currency" summary="sum"></c2-table-column>
+</c2-group-table>
+```
+
+</GalleryGrid>
+
 ## Slots
 
 <GalleryGrid min="560">

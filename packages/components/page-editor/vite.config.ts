@@ -11,7 +11,7 @@ export default defineConfig({
     },
     minify: false,
     rollupOptions: {
-      // ProseMirror and shiki are regular dependencies, shared with an app (or a c2-notepad) that ships them too.
+      // ProseMirror and Shiki are optional peers, shared with an app (or a c2-notepad) that ships them too.
       external: /^(lit|@c2n|prosemirror-|shiki)/,
     },
   },

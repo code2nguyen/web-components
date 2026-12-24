@@ -1,3 +1,4 @@
+import { checkOverlayControls } from '../../../../tests/overlay-controls'
 import type { Locator, Page } from '@playwright/test'
 import type { ContextMenu } from '../src/context-menu'
 import type { Table } from '../../table/src/table'
@@ -311,7 +312,7 @@ test('show() opens the menu from code', async ({ page, renderScenario }) => {
   const menu = page.getByRole('menu', { name: 'Canvas actions' })
   await expect(menu).toBeVisible()
   await expect.poll(async () => Math.round((await menu.boundingBox())?.x ?? 0)).toBe(120)
-  await page.locator('c2-context-menu').evaluate((element: ContextMenu) => element.hide())
+  await page.locator('c2-context-menu').evaluate((element: ContextMenu) => element.close())
   await expect(menu).toBeHidden()
 })
 
@@ -320,4 +321,20 @@ test('the open menu has no accessibility violations', async ({ page, renderScena
   await rightClick(page.locator('.area'))
   await expect(page.getByRole('menu', { name: 'Canvas actions' })).toBeVisible()
   await accessible(page)
+})
+
+test('overlay controls emit one toggle per transition', async ({ page, renderScenario }) => {
+  await renderScenario(staticMenu)
+  await checkOverlayControls(page.locator('c2-context-menu'))
+})
+
+test('forced close cancels a pending menu render', async ({ page, renderScenario }) => {
+  await renderScenario(staticMenu)
+  await page.locator('c2-context-menu').evaluate(async (node) => {
+    const menu = node as ContextMenu
+    menu.toggle(true)
+    menu.toggle(false)
+    await menu.updateComplete
+  })
+  await expect(page.locator('c2-menu[slot="menu"]')).toHaveJSProperty('open', false)
 })

@@ -152,6 +152,14 @@ test.describe('prompt', () => {
     await expect(answer(page)).toHaveAttribute('data-answer', 'null')
   })
 
+  test('a required field keeps the dialog open when its message has an empty translation', async ({ page, renderScenario }) => {
+    await renderScenario(`<div lang="es">${markup}</div>`)
+    await launch(page, { label: 'File name', required: true })
+    await page.getByRole('button', { name: 'Rename' }).click()
+    await expect(page.locator('c2-confirm-dialog [part="error"]')).toContainText('Fill in this field.')
+    await expect(page.getByRole('alertdialog')).toBeVisible()
+  })
+
   test('a required field keeps the dialog open with an error until it is filled', async ({ page, renderScenario }) => {
     await renderScenario(markup)
     await launch(page, { label: 'File name', required: true })

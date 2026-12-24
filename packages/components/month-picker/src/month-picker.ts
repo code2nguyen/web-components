@@ -243,15 +243,15 @@ export class MonthPicker extends LitElement {
     return range ? isoDay(range[1], true) : ''
   }
 
-  checkValidity() {
+  checkValidity(): boolean {
     return this.internals.checkValidity()
   }
 
-  reportValidity() {
+  reportValidity(): boolean {
     return this.internals.reportValidity()
   }
 
-  setCustomValidity(message: string) {
+  setCustomValidity(message: string): void {
     this.customValidityMessage = message
     this.syncFormState()
   }
@@ -260,13 +260,13 @@ export class MonthPicker extends LitElement {
    * Moves the value `count` whole periods later, as an input's `stepUp()` does, and fires no event. With no value it
    * counts from the current period. A period outside `min`/`max` is not taken.
    */
-  stepUp(count = 1) {
+  stepUp(count: number = 1): void {
     const next = this.stepped(count)
     if (!this.unavailable(next)) this.value = next
   }
 
   /** Moves the value `count` whole periods earlier; see `stepUp()`. */
-  stepDown(count = 1) {
+  stepDown(count: number = 1): void {
     this.stepUp(-count)
   }
 
@@ -376,7 +376,7 @@ export class MonthPicker extends LitElement {
     this.internals.setFormValue(this.effectiveDisabled || !this.name || !this.value ? null : this.value, this.value)
     const missing = this.required && !this.value
     const flags = this.customValidityMessage ? { customError: true } : missing ? { valueMissing: true } : {}
-    const message = this.customValidityMessage || (missing ? this.msg.t(MISSING[this.unit]) : '')
+    const message = this.customValidityMessage || (missing ? this.msg.validity(MISSING[this.unit]) : '')
     const anchor = this.renderRoot?.querySelector<HTMLElement>('.cell[tabindex="0"]') ?? undefined
     this.internals.setValidity(flags, message, anchor)
   }

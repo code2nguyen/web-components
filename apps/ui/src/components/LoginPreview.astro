@@ -1,0 +1,49 @@
+---
+import BlockPreview from './BlockPreview.astro'
+import { Login } from '../blocks/login/targets/login'
+const { interactive = false } = Astro.props
+---
+
+<BlockPreview {interactive} action="login">
+  {!interactive && <small>Demo only. Use a made-up password.</small>}
+  <Login client:load signupUrl={import.meta.env.BASE_URL + '/blocks/validated-signup/'} />
+  <Fragment slot="help">
+    <strong>Test a failed login</strong>
+    Turn this on to simulate a connection failure once. To see a refusal, use the password <code>wrong</code> or the code <code>000000</code>.
+  </Fragment>
+  <span slot="tools">Demo only. Any other password or code works.</span>
+</BlockPreview>
+<script>
+  import type { Login } from '../blocks/login/targets/login'
+  import type { Switch } from '@c2n/components/switch'
+
+  for (const preview of document.querySelectorAll<HTMLElement>('[data-login-preview]')) {
+    const login = preview.querySelector<InstanceType<typeof Login>>('app-login')!
+    const fail = preview.querySelector<Switch>('[data-fail]')
+    if (!fail) continue
+    const answer = async (refusal?: object | false) => {
+      const reject = fail.checked
+      fail.checked = false
+      await new Promise<void>((resolve) => setTimeout(resolve, 750))
+      if (reject) throw new Error('Simulated failure')
+      if (refusal) throw refusal
+    }
+    login.onLogin = ({ password }) => answer(password === 'wrong' && { form: 'That email and password don’t match. Try again, or log in another way.' })
+    login.onSendCode = () => answer()
+    login.onVerifyCode = ({ code }) => answer(code === '000000' && { code: 'That code is wrong or has expired. Check it, or send a new one.' })
+    login.onPasskey = () => answer()
+    login.onRequestReset = () => answer()
+    login.onResetPassword = () => answer()
+    preview.querySelector('[data-reset]')!.addEventListener('click', () => {
+      fail.checked = false
+      login.reset()
+    })
+  }
+</script>
+<style>
+  small {
+    margin-bottom: 12px;
+    text-align: center;
+    color: var(--site-color-on-surface-variant);
+  }
+</style>

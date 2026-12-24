@@ -1,0 +1,18 @@
+<h2 data-title></h2>
+<p data-intro></p>
+<div class="walkthrough-columns">
+  <div data-steps></div>
+  <c2-sticky class="walkthrough-panel">
+    <div>
+      <c2-table-of-contents label="Steps" keep-url></c2-table-of-contents>
+      <c2-code-viewer data-code dark-theme="github-dark-default" raw><span slot="title"></span></c2-code-viewer>
+    </div>
+  </c2-sticky>
+</div>
+<template data-step>
+  <div class="walkthrough-step">
+    <h3></h3>
+    <p></p>
+    <c2-code-viewer class="walkthrough-excerpt" dark-theme="github-dark-default" raw><span slot="title"></span></c2-code-viewer>
+  </div>
+</template>

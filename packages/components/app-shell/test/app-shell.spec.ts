@@ -212,6 +212,20 @@ test('sticky offset: the header height with the page scrolling, 0 when main scro
   await expect.poll(offset).toBe('0px')
 })
 
+test('the navigation and the aside start right under the header and stay in view while the page scrolls', async ({ page, renderScenario }) => {
+  await renderScenario(shell('aside-opened', '', '<div style="height: 3000px"></div>'))
+  await page.evaluate(() => document.body.append(document.querySelector('.frame')!))
+  const tops = () =>
+    page.locator('c2-app-shell').evaluate((host) => {
+      const top = (selector: string) => Math.round(host.shadowRoot!.querySelector(selector)!.getBoundingClientRect().top)
+      return { navigation: top('.navigation-inner') - top('.navigation'), aside: top('.aside-inner') - top('.aside'), inView: top('.navigation-inner') }
+    })
+  await expect.poll(tops).toMatchObject({ navigation: 0, aside: 0 })
+  await page.evaluate(() => window.scrollTo(0, 1500))
+  const header = await page.locator('c2-header').evaluate((element) => Math.round(element.getBoundingClientRect().bottom))
+  await expect.poll(async () => (await tops()).inView).toBe(header)
+})
+
 test('storage-key keeps the side choice across reloads', async ({ page, renderScenario }) => {
   await renderScenario(shell('storage-key="shell-test"'))
   await page.getByRole('button', { name: 'Close navigation' }).click()
@@ -278,4 +292,65 @@ test('a c2-bottom-nav rendered later into a footer wrapper that is already slott
   await page.mouse.wheel(0, 600)
   const bar = page.locator('c2-bottom-nav')
   await expect.poll(() => bar.evaluate((element) => Math.round(element.getBoundingClientRect().bottom))).toBe(640)
+})
+
+/** The bottom edge of an element in the viewport, in whole pixels. */
+const bottom = (locator: Locator) => locator.evaluate((element) => Math.round(element.getBoundingClientRect().bottom))
+const addTallContent = (host: Locator) => host.evaluate((element) => element.insertAdjacentHTML('beforeend', '<div style="height: 2000px"></div>'))
+
+test('--c2-app-shell--min-height lets a short page fill the window, with navigation-footer at the bottom of the navigation', async ({
+  page,
+  renderScenario,
+}) => {
+  await renderScenario(shell('style="--c2-app-shell--min-height: 100dvh"'))
+  const host = page.locator('c2-app-shell')
+  const settings = page.locator('[slot="navigation-footer"]')
+  const footer = host.locator('[part="footer"]')
+  await expect.poll(() => bottom(host)).toBe(800)
+  expect(await bottom(footer)).toBe(800)
+  const footerTop = Math.round((await footer.boundingBox())!.y)
+  await expect.poll(() => bottom(host.locator('div.navigation'))).toBe(footerTop)
+  // 8px is the padding of the navigation.
+  await expect.poll(async () => Math.abs(footerTop - 8 - (await bottom(settings)))).toBeLessThanOrEqual(1)
+
+  // On a long page it is in the window before and after the banner has scrolled away; the banner's room then stays free.
+  await addTallContent(host)
+  await expect.poll(() => bottom(settings)).toBeGreaterThan(780)
+  await expect(settings).toBeInViewport({ ratio: 1 })
+  await page.evaluate(() => window.scrollTo(0, 900))
+  await expect.poll(() => bottom(host.locator('[part="banner"]'))).toBeLessThan(0)
+  expect(await bottom(settings)).toBeGreaterThan(700)
+  await expect(settings).toBeInViewport({ ratio: 1 })
+})
+
+test('with --c2-app-shell--min-height, a sticky footer does not cover navigation-footer', async ({ page, renderScenario }) => {
+  await page.setViewportSize({ width: 1280, height: 640 })
+  const markup = (attributes: string) => `
+    <c2-app-shell style="--c2-app-shell--min-height: 100dvh" ${attributes}>
+      <p slot="banner">Test mode</p>
+      <button slot="navigation-footer">Settings</button>
+      <div style="height: 2000px">Long page</div>
+      <c2-bottom-nav slot="footer" aria-label="Sections"></c2-bottom-nav>
+    </c2-app-shell>`
+  await renderScenario(markup(''))
+  const settings = page.locator('[slot="navigation-footer"]')
+  const bar = page.locator('c2-bottom-nav')
+  const gap = async () => Math.round((await bar.boundingBox())!.y) - (await bottom(settings))
+  await expect.poll(gap).toBeGreaterThanOrEqual(0)
+  expect(await gap()).toBeLessThan(20)
+  // Beside the banner, the header and the footer, the navigation keeps the whole height of the window.
+  await renderScenario(markup('layout="navigation-first"'))
+  await expect.poll(async () => 640 - (await bottom(settings))).toBeLessThan(20)
+  await expect(settings).toBeInViewport({ ratio: 1 })
+})
+
+test('without --c2-app-shell--min-height the shell and its navigation are as tall as their content', async ({ page, renderScenario }) => {
+  await renderScenario(shell())
+  const host = page.locator('c2-app-shell')
+  const settings = page.locator('[slot="navigation-footer"]')
+  await expect(host).toHaveState('side')
+  expect((await host.boundingBox())!.height).toBeLessThan(500)
+  const before = await bottom(settings)
+  await addTallContent(host)
+  expect(await bottom(settings)).toBe(before)
 })

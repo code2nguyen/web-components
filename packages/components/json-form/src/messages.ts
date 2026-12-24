@@ -24,8 +24,14 @@ const en = {
   selectPlaceholder: 'Select…',
   /** Button under a list of repeated items. */
   addItem: 'Add',
+  addRow: 'Add row',
+  rowActions: (position: number) => `Actions for row ${position}`,
+  series: 'Series',
   /** Button on each repeated item. */
   removeItem: 'Remove',
+  duplicateItem: 'Duplicate',
+  moveUp: 'Move up',
+  moveDown: 'Move down',
   /** Heading of one repeated item, e.g. "Item 2". */
   item: (position: number) => `Item ${position}`,
   /** Stepper navigation. */

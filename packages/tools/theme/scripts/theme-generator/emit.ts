@@ -1,5 +1,5 @@
 /**
- * Renders `tokens.css`, `base.css`, `theme.css`, `tokens.json` and `report.json` from the token table and
+ * Renders `tokens.css`, `base.css`, `subtree.css`, `theme.css`, `tokens.json` and `report.json` from the token table and
  * the classified component variables.
  */
 import { formatFile } from '@c2n/config/format.js'
@@ -82,6 +82,39 @@ ${layered(values)}
 `
 }
 
+/** Tailwind theme namespace of a token category. The others (borders, focus ring, motion) have none. */
+const TAILWIND_NAMESPACES: Partial<Record<TokenDef['category'], string>> = { color: 'color', chart: 'color', radius: 'radius', shadow: 'shadow' }
+
+/**
+ * Tailwind v4 utilities for the tokens (`bg-c2-primary`, `text-c2-on-surface-variant`, `rounded-c2-lg`), for the markup an app
+ * writes around the components.
+ *
+ * It only adds names, all prefixed with `c2-`: redefining Tailwind's `text-sm`, or a `primary` colour the app already has,
+ * would restyle every element of an app that adopts the theme gradually.
+ * `inline` puts the token itself in the utility, so it resolves where it is used and follows a nested `data-theme`.
+ */
+export function renderTailwindCss(tokens: TokenDef[]): string {
+  const entries = tokens.flatMap((tk): [string, string][] => {
+    if (tk.light === null) return []
+    const name = tk.name.replace('--c2-theme--', '')
+    const value = `var(${tk.name})`
+    if (name.startsWith('font-size-')) return [[`--text-c2-${name.slice('font-size-'.length)}`, value]]
+    const namespace = TAILWIND_NAMESPACES[tk.category]
+    if (!namespace) return []
+    if (namespace === 'color') return [[`--color-c2-${name.replace(/^color-/, '')}`, value]]
+    return [[`--${namespace}-c2-${name.slice(namespace.length + 1)}`, value]]
+  })
+  return `${GENERATED}
+/*
+ * Tailwind CSS v4 utilities for the --c2-theme--* tokens. Optional: import it after 'tailwindcss' and the theme. It only
+ * adds names, all prefixed with c2-.
+ */
+@theme inline {
+${declarations(entries)}
+}
+`
+}
+
 /**
  * `covered` lists the longhand variables left out because they fall through to a shorthand variable that is mapped
  * to the same value (see `shorthands.ts`); writing them would make the shorthand unreachable.
@@ -104,6 +137,39 @@ export function renderBaseCss(classified: ClassifiedVar[], covered: ReadonlyMap<
  * variable yourself in an unlayered rule always wins.
  */
 ${layered(blocks.join('\n\n'))}
+`
+}
+
+/** Names of the custom properties a value reads. */
+function references(value: string): string[] {
+  return [...value.matchAll(/var\(\s*(--[\w-]+)/g)].map(([, name]) => name)
+}
+
+/**
+ * The mappings of base.css again, for a part of a page with a theme of its own. A custom property is computed on the element
+ * that declares it and inherited as a value, so the mappings on `:root` keep the root's colours below a nested
+ * `.c2-dark`. Only the mappings that read a token with a dark value, directly or through another mapped variable, or hold a `light-dark()` can
+ * differ there; the others are left out. Not on the root itself, where base.css applies.
+ */
+export function renderSubtreeCss(tokens: TokenDef[], classified: ClassifiedVar[], covered: ReadonlyMap<string, string> = new Map()): string {
+  const changing = new Set(tokens.filter((tk) => tk.dark !== undefined).map((tk) => tk.name))
+  const mapped = classified.flatMap(({ cssVar, result }): [string, string][] =>
+    result.kind === 'mapped' && !covered.has(cssVar.name) ? [[cssVar.name, result.value]] : [],
+  )
+  // A bundler that rewrites `light-dark()` for older browsers (Lightning CSS) resolves it where it is declared.
+  for (const [name, value] of mapped) if (value.includes('light-dark(')) changing.add(name)
+  for (let size = -1; size !== changing.size;) {
+    size = changing.size
+    for (const [name, value] of mapped) if (references(value).some((reference) => changing.has(reference))) changing.add(name)
+  }
+  const entries = mapped.filter(([name]) => changing.has(name)).sort(([a], [b]) => a.localeCompare(b))
+  return `${GENERATED}
+/*
+ * Optional: lets a part of a page have a theme of its own, with data-theme="dark" / "light" or the c2-dark / c2-light
+ * class. Import it after theme.css (or tokens.css and base.css). It sits in the same \`${THEME_LAYER}\` cascade layer. Tokens
+ * and component variables you set on :root do not reach inside such a part: set them there too.
+ */
+${layered(`:is([data-theme='dark'], [data-theme='light'], .c2-dark, .c2-light):not(:root) {\n${declarations(entries)}\n}`)}
 `
 }
 

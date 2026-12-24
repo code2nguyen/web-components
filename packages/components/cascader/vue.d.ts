@@ -21,6 +21,7 @@ declare module 'vue' {
     'c2-cascader': DefineComponent<
       C2Props<Cascader> & {
         'aria-label'?: unknown
+        readonly?: unknown
         'change-on-select'?: unknown
         'expand-trigger'?: unknown
         onOpenChange?: (event: EventOf<Cascader, 'open-change'>) => void

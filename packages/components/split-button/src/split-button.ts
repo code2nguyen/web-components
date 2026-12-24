@@ -259,14 +259,15 @@ export class SplitButton extends LitElement {
   }
 
   /** Closes the menu. */
-  hide(): void {
+  close(): void {
     this.open = false
   }
 
   /** Opens the menu when closed and closes it when open. */
   toggleMenu(force?: boolean): void {
+    if (force === this.open) return
     if (force ?? !this.open) this.show()
-    else this.hide()
+    else this.close()
   }
 
   /** Focuses the main half. */
@@ -302,7 +303,7 @@ export class SplitButton extends LitElement {
       const menu = this.menu
       if (menu && menu.open !== this.open) {
         if (this.open) menu.show(this.pendingFocus)
-        else menu.hide()
+        else menu.close()
       }
       this.pendingFocus = 'none'
     }

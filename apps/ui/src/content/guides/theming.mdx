@@ -70,7 +70,7 @@ Composite tokens such as `--c2-theme--border` and `--c2-theme--focus-ring` wrap 
 
 ## Dark mode
 
-`tokens.css` defines light values on `:root` and dark values under `[data-theme='dark']` and the `.c2-dark` class, with the OS preference as fallback when no `data-theme` attribute is present. `data-theme="light"` / `.c2-light` opts a subtree out.
+`tokens.css` defines light values on `:root` and dark values under `[data-theme='dark']` and the `.c2-dark` class, with the OS preference as fallback when no `data-theme` attribute is present. `data-theme` and the classes go on `<html>`; for one part of a page, see [Part of a page](#part-of-a-page).
 
 A token you override on `:root` holds in both modes, the OS fallback included. When your brand needs a different dark value, set the token again under your dark selector:
 
@@ -90,6 +90,17 @@ A token you override on `:root` holds in both modes, the OS fallback included. W
 
 If your app puts its own CSS in cascade layers (Tailwind v4 does), the layer declared first is the weakest, so declare `c2n-theme` before any import: `@layer c2n-theme, theme, base, components, utilities;`. Otherwise a framework imported before the theme leaves `c2n-theme` on top of its layers.
 
+See [Tailwind CSS](#tailwind-css) to use the tokens as utilities.
+
+### Part of a page
+
+A preview canvas, a chat panel or a sidebar can have a theme of its own. Import `subtree.css` after the theme, then put `data-theme` or one of the classes on an element around that part, not on a component itself:
+
+```css tag=CodeBlock
+@import '@c2n/components/theme.css';
+@import '@c2n/components/subtree.css';
+```
+
 ```html tag=CodeBlock
 <html data-theme="dark">
   …
@@ -97,7 +108,60 @@ If your app puts its own CSS in cascade layers (Tailwind v4 does), the layer dec
 </html>
 ```
 
-Because the selectors are not tied to the root element, any subtree can be inverted: a preview canvas, a chat panel, a sidebar.
+The extra file is needed because `base.css` sets the component variables on `:root`, where they take the root's colours: without it, only your own markup that reads the tokens changes inside the section, not the components. It repeats the variables that change between light and dark (about 22 kB more, gzipped), which is why the theme does not include it. You also need it when `data-theme` is on `<body>` rather than on `<html>`.
+
+The theme sets its tokens and the component variables again on such a part, so what you set on `:root` does not reach inside it: your brand colour goes back to the default blue there. Set your values on the part too:
+
+```css tag=CodeBlock
+:root,
+[data-theme='light'],
+.c2-light {
+  --c2-theme--color-primary: #7c3aed;
+}
+[data-theme='dark'],
+.c2-dark {
+  --c2-theme--color-primary: #a78bfa;
+}
+```
+
+## Tailwind CSS
+
+With Tailwind v4, import `tailwind.css` after the theme to use the tokens as utilities in your own markup and in slotted content:
+
+```css tag=CodeBlock
+@layer c2n-theme, theme, base, components, utilities;
+@import 'tailwindcss';
+@import '@c2n/components/theme.css';
+@import '@c2n/components/tailwind.css';
+```
+
+```html tag=CodeBlock
+<section class="bg-c2-surface-container text-c2-on-surface border border-c2-outline rounded-c2-lg shadow-c2-md">
+  <p class="text-c2-on-surface-variant text-c2-sm">Same colours, radius and shadow as the components beside it.</p>
+</section>
+```
+
+- **Colours**: `bg-c2-primary`, `text-c2-on-surface-variant`, `border-c2-outline`, `bg-c2-primary/50`, `fill-c2-chart-series-1`.
+- **Radii, shadows and text sizes**: `rounded-c2-lg`, `shadow-c2-md`, `text-c2-sm`.
+- **The `c2-` prefix** keeps Tailwind's own names and your app's colours as they are, so adding the file does not restyle an existing page. For a shorter name, alias it in your own theme: `@theme inline { --color-primary: var(--c2-theme--color-primary); }`.
+- **Dark mode** needs no `dark:` variant for these utilities: they follow the tokens, nested light and dark islands included. Tailwind's own `dark:` follows only the OS preference. If your page sets `data-theme` or `.c2-dark`, redefine it to match the tokens:
+
+```css tag=CodeBlock
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *, .c2-dark, .c2-dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme='light'], .c2-light), :root:not([data-theme='light'], .c2-light) *) {
+      @slot;
+    }
+  }
+}
+```
+
+A `dark:` utility still applies inside a light island on a dark page. Use the token utilities there.
+
+Utilities do not reach inside a component. Use its `--c2-*` variables there, for example `class="[--c2-card--padding-top:24px]"`, or `::part()`.
 
 ## Bring your own tokens
 

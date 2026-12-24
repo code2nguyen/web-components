@@ -1,0 +1,248 @@
+---
+title: 'Authentication'
+description: 'Connect the login and account security blocks to Better Auth, Supabase or your own API.'
+order: 27
+---
+
+import CodeBlock from '../../components/CodeBlock.astro'
+
+c2n has no authentication service and stores no session. It has two blocks that you copy into your app and connect to the service you use:
+
+- [Log in](/web-components/blocks/login/): password, emailed code, passkey and password reset.
+- [Account security](/web-components/blocks/account-security/): passkeys, and the devices where someone is logged in.
+
+For creating an account, there is [Validated signup](/web-components/blocks/validated-signup/).
+
+## How a block talks to your service
+
+You pass one function per action. The block shows the progress, then waits for the answer:
+
+| Your function | The block |
+| --- | --- |
+| resolves | goes on: it opens the next view, or updates the list |
+| rejects with `{ code: 'That code has expired.' }` | shows the text under that field and keeps what was typed |
+| rejects with `{ form: 'Too many attempts.' }` | shows the text above the form or the lists |
+| rejects with an `Error` | asks to try again, and never shows the error's own text |
+
+Many auth clients **return** an error instead of throwing it. Passed directly, a refusal would look like a success. The code below has a `check` function that turns it into a rejection.
+
+## Better Auth
+
+This uses the [email OTP](https://better-auth.com/docs/plugins/email-otp) and [passkey](https://better-auth.com/docs/plugins/passkey) plugins. Leave out the functions you do not support, and the login block hides those ways to log in.
+
+On the server, set `disableSignUp: true` in `emailOTP`. Otherwise a code sent to an unknown address creates an account.
+
+```typescript tag=CodeBlock
+import { passkeyClient } from '@better-auth/passkey/client'
+import { emailOTPClient } from 'better-auth/client/plugins'
+import { createAuthClient } from 'better-auth/client'
+
+const client = createAuthClient({ plugins: [emailOTPClient(), passkeyClient()] })
+
+const closed = ['ERROR_CEREMONY_ABORTED', 'ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY']
+const texts: Record<string, string> = {
+  AUTH_CANCELLED: 'The passkey login did not finish. Try again.',
+  SESSION_NOT_FRESH: 'For your security, log out and log in again to do this.',
+}
+
+// Better Auth returns an error instead of throwing it. `field` is where the block shows its text.
+async function check(answer: Promise<unknown>, field = 'form'): Promise<void> {
+  const { error } = (await answer) as { error: { code?: string; message?: string; status?: number } | null }
+  if (!error) return
+  // The person closed the passkey prompt.
+  if (closed.includes(error.code ?? '')) throw new DOMException('Closed', 'AbortError')
+  if (!error.message || !error.status || error.status >= 500) throw new Error(error.message)
+  throw { [field]: texts[error.code ?? ''] ?? error.message }
+}
+
+// Nothing happens when the person left the view meanwhile. `replace` keeps the login page out of the Back button.
+const enter = (signal: AbortSignal) => () => {
+  if (!signal.aborted) location.replace('/')
+}
+
+export const loginOptions = {
+  onLogin: ({ email, password }: { email: string; password: string }, signal: AbortSignal) => check(client.signIn.email({ email, password })).then(enter(signal)),
+  onSendCode: ({ email }: { email: string }) => check(client.emailOtp.sendVerificationOtp({ email, type: 'sign-in' })),
+  onVerifyCode: ({ email, code }: { email: string; code: string }, signal: AbortSignal) => check(client.signIn.emailOtp({ email, otp: code }), 'code').then(enter(signal)),
+  onPasskey: (signal: AbortSignal) => check(client.signIn.passkey()).then(enter(signal)),
+  onRequestReset: ({ email }: { email: string }) => check(client.requestPasswordReset({ email, redirectTo: '/reset-password' })),
+  onResetPassword: ({ password }: { password: string }) =>
+    check(client.resetPassword({ newPassword: password, token: new URLSearchParams(location.search).get('token') ?? '' })),
+}
+```
+
+`loginOptions` are the options of the login block: `<Login {...loginOptions} />` in React, or `mountLogin(element, loginOptions)` in plain JavaScript.
+
+The account security block also needs its lists. Load them first, then pass them as `initial`:
+
+```typescript tag=CodeBlock
+const when = (date: Date) => new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(date))
+
+export async function loadAccount() {
+  const [current, sessions, passkeys] = await Promise.all([client.getSession(), client.listSessions(), client.passkey.listUserPasskeys()])
+  if (sessions.error?.code === 'SESSION_NOT_FRESH') {
+    // Log out first: a login page often sends away people who are still logged in.
+    await check(client.signOut())
+    location.assign('/login')
+    return new Promise<never>(() => {})
+  }
+  if (current.error || sessions.error || passkeys.error) throw new Error('The account could not be loaded')
+  return {
+    passkeys: passkeys.data.map(({ id, name, createdAt }) => ({ id, name: name || 'Passkey', detail: `Added on ${when(createdAt)}` })),
+    devices: sessions.data.map(({ id, userAgent, updatedAt }) => ({
+      id,
+      name: userAgent || 'Unknown browser',
+      detail: `Last active on ${when(updatedAt)}`,
+      kind: /iPhone|Android/.test(userAgent ?? '') ? ('phone' as const) : ('computer' as const),
+      current: id === current.data?.session.id,
+    })),
+  }
+}
+
+export const accountOptions = {
+  onAddPasskey: async () => {
+    const answer = await client.passkey.addPasskey({ name: 'My passkey' })
+    await check(Promise.resolve(answer))
+    return { id: answer.data!.id, name: 'My passkey', detail: 'Added just now' }
+  },
+  onDeletePasskey: (id: string) => check(client.passkey.deletePasskey({ id })),
+  // A session is ended with its token, which the block never sees.
+  onLogOut: async (id: string) => {
+    const answer = await client.listSessions()
+    await check(Promise.resolve(answer))
+    const session = answer.data?.find((entry) => entry.id === id)
+    // A session that is gone is already logged out.
+    if (!session) return
+    const revoked = await client.revokeSession({ token: session.token })
+    await check(Promise.resolve(revoked))
+    if (!revoked.data?.status) throw new Error('The session was not ended')
+  },
+  onLogOutOthers: () => check(client.revokeOtherSessions()),
+}
+```
+
+Better Auth lists sessions and adds passkeys only for a recent login: one day by default, or `session.freshAge` on the server. After that, this code logs the person out and opens the login page.
+
+`listSessions` gives the browser the token of each session. To keep tokens out of the page, call `auth.api.listSessions` and `auth.api.revokeSession` in your own endpoints and send only the fields above.
+
+## Supabase
+
+Put `{{ .Token }}` in the project's Magic Link email template, so that the email holds a code instead of a link. Set the length of the email code to 6 digits, which is what the block asks for. Passkeys must be turned on in the project.
+
+```typescript tag=CodeBlock
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient('https://<project>.supabase.co', '<publishable key>')
+
+// Supabase changes the password of whoever is logged in, and a reset link that expired leaves an earlier login in place.
+// Only a link that worked may change a password.
+let recovering = false
+supabase.auth.onAuthStateChange((event) => {
+  if (event === 'PASSWORD_RECOVERY') recovering = true
+  if (event === 'SIGNED_OUT') recovering = false
+})
+const linkExpired = 'This link has expired. Ask for a new one.'
+
+const texts: Record<string, string> = {
+  invalid_credentials: 'That email and password don’t match.',
+  email_not_confirmed: 'Confirm your email address first. We sent you a link when you signed up.',
+  otp_expired: 'That code is wrong or has expired.',
+  same_password: 'Choose a password you have not used before.',
+  weak_password: 'Choose a stronger password: mix letters, digits and symbols.',
+  session_not_found: 'You were logged out. Log in again to do this.',
+  ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED: 'This device already has a passkey for your account.',
+  over_request_rate_limit: 'Too many attempts. Wait a few minutes, then try again.',
+}
+type Answer = Promise<{ error: (Error & { code?: string; status?: number }) | null }>
+
+// The refusals to show under a field of the block. The others go above the form.
+const fields: Record<string, string> = { otp_expired: 'code', same_password: 'password', weak_password: 'password' }
+
+// Supabase returns an error instead of throwing it. `loggedOut` is the text for a missing session.
+async function check(answer: Answer, loggedOut = texts.session_not_found): Promise<void> {
+  const { error } = await answer
+  if (!error) return
+  const code = error.code ?? ''
+  if (error.name === 'AuthSessionMissingError' || code === 'session_not_found') throw { form: loggedOut }
+  const refused = error.status && error.status >= 400 && error.status < 500
+  const text = texts[code] ?? (refused ? 'That was refused. Try again, or log in another way.' : '')
+  throw text ? { [fields[code] ?? 'form']: text } : error
+}
+
+// Supabase gives these errors for some addresses only, so showing them would tell a stranger who has an account. The wait
+// is the same for every address. Set it to the interval between emails of your project.
+const wait = 60_000
+let sentAt = -wait
+async function send(request: () => Answer): Promise<void> {
+  if (performance.now() - sentAt < wait) throw { form: 'Wait a minute before asking for another email.' }
+  const answer = request()
+  const { error } = await answer
+  if (error && error.code !== 'otp_disabled' && error.code !== 'over_email_send_rate_limit') await check(answer)
+  sentAt = performance.now()
+}
+
+// Nothing happens when the person left the view meanwhile. `replace` keeps the login page out of the Back button.
+const enter = (signal: AbortSignal) => () => {
+  if (!signal.aborted) location.replace('/')
+}
+
+export const loginOptions = {
+  onLogin: ({ email, password }: { email: string; password: string }, signal: AbortSignal) => check(supabase.auth.signInWithPassword({ email, password })).then(enter(signal)),
+  onSendCode: ({ email }: { email: string }) => send(() => supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } })),
+  onVerifyCode: ({ email, code }: { email: string; code: string }, signal: AbortSignal) =>
+    check(supabase.auth.verifyOtp({ email, token: code, type: 'email' })).then(enter(signal)),
+  onPasskey: (signal: AbortSignal) => check(supabase.auth.signInWithPasskey()).then(enter(signal)),
+  onRequestReset: ({ email }: { email: string }) => send(() => supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/reset-password` })),
+  onResetPassword: async ({ password }: { password: string }) => {
+    if (!recovering) throw { form: linkExpired }
+    await check(supabase.auth.updateUser({ password }), linkExpired)
+    recovering = false
+  },
+}
+
+const when = (date: string) => new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(date))
+
+export async function loadAccount() {
+  const { data, error } = await supabase.auth.passkey.list()
+  if (error) throw error
+  const passkeys = data.map((key) => ({ id: key.id, name: key.friendly_name || 'Passkey', detail: `Added on ${when(key.created_at)}` }))
+  return { passkeys, devices: [] }
+}
+
+export const accountOptions = {
+  onAddPasskey: async () => {
+    const answer = await supabase.auth.registerPasskey()
+    await check(Promise.resolve(answer))
+    return { id: answer.data!.id, name: answer.data!.friendly_name || 'Passkey', detail: 'Added just now' }
+  },
+  onDeletePasskey: (id: string) => check(supabase.auth.passkey.delete({ passkeyId: id })),
+  // supabase.auth.signOut() returns no error when the server refuses, which would look like a success. This is the call
+  // it makes, with the person's own token.
+  onLogOutOthers: async () => {
+    const { data, error } = await supabase.auth.getSession()
+    if (error) throw error
+    if (!data.session) throw { form: texts.session_not_found }
+    await check(supabase.auth.admin.signOut(data.session.access_token, 'others'))
+  },
+}
+```
+
+Pass the result of `loadAccount` as `initial` here too. Supabase can log out every other session, but has no call that lists them for the person who is logged in, so the block shows **Log out other devices** without a list.
+
+When a project reaches its limit of emails, Supabase refuses with the same error as for a second email too soon, and the page still says that an email is on its way. Set up your own SMTP server, raise the limit under **Rate Limits** and watch the Auth logs for `over_email_send_rate_limit`.
+
+## The reset page
+
+The link in the reset email opens a page of your app, `/reset-password` above. Show the login block there with `initial` set to `new-password` and the same `loginOptions`, so that people can log in once the password is saved. With Supabase, import this code when that page loads, because the client reports a valid link once, as it starts.
+
+## On the server
+
+The blocks run in the browser, where anyone can change them. Your server must:
+
+- check the session on every request that reads or changes data;
+- check that a passkey or session belongs to the person who deletes it;
+- end the other sessions when a password is reset (`revokeSessionsOnPasswordReset: true` in Better Auth);
+- limit how often a password, code or reset link can be tried;
+- answer the same way whether or not an address has an account.
+
+The [reference app](https://github.com/code2nguyen/web-components/tree/develop/apps/reference/admin-nextjs) does this with Better Auth and Postgres.

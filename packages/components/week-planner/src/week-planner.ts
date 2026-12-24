@@ -804,7 +804,7 @@ export class WeekPlanner extends LitElement {
    * Copies the painted ranges of one weekday onto others, replacing what they held, and fires `ranges-change` with
    * the result; `ranges` itself is left to the app. For an action of your own, e.g. a "Copy Monday to weekdays" button.
    */
-  async copyDay(source: WeekPlannerDay, targets: WeekPlannerDay[]) {
+  async copyDay(source: WeekPlannerDay, targets: WeekPlannerDay[]): Promise<void> {
     ;(await this.loadPainter())?.copyDay(source, targets)
   }
 

@@ -83,6 +83,8 @@ A double-click or Enter opens a folder (`folder-change`) or fires `item-open` fo
 
 ### Selection and actions
 
+In multiple mode, `selectAll()` picks the visible entries in this folder. Use `isSelected(id)` to check one entry and `clearSelection()` to clear the selection. Assigning `value` directly leaves `selection-change` silent.
+
 A click selects one item, Ctrl or Cmd+click toggles one, Shift+click selects a range and Ctrl or Cmd+A selects everything; in the list the check box toggles one. `value` holds the selected ids and `selection-change` reports them (it does not bubble). `selection="single"` keeps one.
 
 `actions` fills the context menu (right-click, the menu key or Shift+F10, or a row's ⋯ button) and the bar shown while items are selected. Picking one fires `item-action` with the action and the items; an action marked `multiple` is offered for several items at once. Two ids are special: `rename` edits the name in place (also F2) and fires `item-rename`, and `delete` is bound to the Delete key.

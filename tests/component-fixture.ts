@@ -3,13 +3,25 @@ import { expect as baseExpect, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { test as base } from './fixture'
 
-export const test = base.extend<{ renderScenario: (html: string) => Promise<void>; browserErrors: void }>({
+export const test = base.extend<{ renderScenario: (html: string) => Promise<void>; browserErrors: void; expectedErrors: string[] }>({
+  /**
+   * The messages of errors a test causes on purpose: `expectedErrors.push('…')`. Any other error still fails the test.
+   * Cancelling `unhandledrejection` in the page is not enough: Firefox reports some rejections without that event.
+   */
+  // oxlint-disable-next-line no-empty-pattern -- Playwright requires an object pattern
+  expectedErrors: async ({}, use) => {
+    await use([])
+  },
   browserErrors: [
-    async ({ page }, use) => {
+    async ({ page, expectedErrors }, use) => {
       const errors: string[] = []
       page.on('pageerror', (error) => errors.push(error.message))
       await use()
-      expect(errors, 'Uncaught errors in the component scenario').toEqual([])
+      expect(
+        // WebKit puts the name of the error before its message.
+        errors.filter((message) => !expectedErrors.some((expected) => message === expected || message === `Error: ${expected}`)),
+        'Uncaught errors in the component scenario',
+      ).toEqual([])
     },
     { auto: true },
   ],
@@ -36,6 +48,15 @@ export const test = base.extend<{ renderScenario: (html: string) => Promise<void
     })
   },
 })
+
+/**
+ * Has Playwright take over the page's file choosers from now on. Call it at the start of a test that waits for a
+ * `filechooser` event: `waitForEvent` alone turns this on as it is called, and a key or click sent right after can open
+ * the chooser first, whose event is then lost.
+ */
+export function interceptFileChoosers(page: Page): void {
+  page.on('filechooser', () => {})
+}
 
 /**
  * Reads an ARIA value the way the accessibility tree resolves it: a host attribute (an author override) wins, then the
@@ -142,12 +163,12 @@ export async function webAudioRuns(page: Page): Promise<boolean> {
 
 export async function accessible(page: Page) {
   // Audit the settled presentation, not an intermediate opacity transition.
-  // Infinite loading animations are deliberately left running.
+  // Infinite loading animations are deliberately left running, and a paused one would never finish.
   await page.locator('*').evaluateAll(async (elements) => {
     await Promise.all(
       elements
         .flatMap((element) => element.getAnimations())
-        .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+        .filter((animation) => animation.playState !== 'paused' && animation.effect?.getTiming().iterations !== Infinity)
         .map((animation) => animation.finished.catch(() => {})),
     )
   })

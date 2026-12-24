@@ -21,6 +21,13 @@ test('selects only directly changed component packages', () => {
   ])
 })
 
+test('selects the @c2n/data suite for that package and for a core module it loads, without the umbrella', () => {
+  const available = [...suites, 'packages/data/test', 'packages/umbrella/test']
+  const graph = { packages: [{ directory: 'packages/data', name: '@c2n/data', specifiers: ['@c2n/core/csv.js'] }], iconPackages: {}, coreImports: { csv: [] } }
+  assert.deepEqual(selectComponentTestDirectories(['packages/data/src/file.ts'], available, { graph }), ['packages/data/test'])
+  assert.ok(selectComponentTestDirectories(['packages/core/src/csv.ts'], available, { graph }).includes('packages/data/test'))
+})
+
 test('selects every changed component package once', () => {
   assert.deepEqual(
     selectComponentTestDirectories(

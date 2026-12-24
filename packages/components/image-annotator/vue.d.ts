@@ -20,6 +20,8 @@ declare module 'vue' {
   interface GlobalComponents {
     'c2-image-annotator': DefineComponent<
       C2Props<ImageAnnotator> & {
+        crossorigin?: unknown
+        readonly?: unknown
         'confidence-threshold'?: unknown
         onAnnotatorError?: (event: EventOf<ImageAnnotator, 'annotator-error'>) => void
         onShapeSelect?: (event: EventOf<ImageAnnotator, 'shape-select'>) => void

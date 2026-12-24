@@ -1,7 +1,7 @@
 import { LitElement, nothing, unsafeCSS, isServer, type PropertyValues } from 'lit'
 import { html, unsafeStatic } from 'lit/static-html.js'
 import { query, state } from 'lit/decorators.js'
-import { property, jsonPropertyConverter, SlotReplayController } from '@c2n/core/lit-helper.js'
+import { property, jsonPropertyConverter, SlotReplayController, wordListPropertyConverter } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { isComposingKey, redispatchEvent } from '@c2n/core/dom-helper.js'
@@ -138,13 +138,6 @@ const removeIcon = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColo
 </svg>`
 const addIcon = svg('<path d="M12 5v14M5 12h14"/>', 'add-sort-icon')
 
-/** `layouts="list board"` in markup, an array (or the same string) from script. */
-const layoutsConverter = {
-  fromAttribute: (value: string | null) => (value ? value.trim().split(/\s+/) : []),
-  toAttribute: (value: string[]) => (Array.isArray(value) ? value.join(' ') : null),
-  fromProperty: (value: unknown) => (typeof value === 'string' ? (value.trim() ? value.trim().split(/\s+/) : []) : value),
-}
-
 const isBuiltIn = (layout: string): layout is BuiltInLayout => (BUILT_IN_LAYOUTS as readonly string[]).includes(layout)
 
 function sameView(a: ViewOptionsValue, b: ViewOptionsValue): boolean {
@@ -271,8 +264,8 @@ export class ViewOptions extends LitElement {
   /** Switches of the Show section. JSON as an attribute. Replaces the `c2-view-toggle` children when set. */
   @property({ converter: jsonPropertyConverter }) toggles: ViewToggleConfig[] | undefined = undefined
 
-  /** Layout ids, space-separated: `list board table gallery calendar timeline` have an icon and a label; any other id is shown as written. One id (or none) hides the Layout switch. */
-  @property({ converter: layoutsConverter }) layouts: string[] = []
+  /** Layout ids, separated by spaces or a JSON array: `list board table gallery calendar timeline` have an icon and a label; any other id is shown as written. One id (or none) hides the Layout switch. */
+  @property({ converter: wordListPropertyConverter }) layouts: string[] = []
 
   /** How many ordering levels "Add sort" allows. `1` gives a single sort. */
   @property({ type: Number, attribute: 'max-sorts' }) maxSorts = 3
@@ -359,8 +352,15 @@ export class ViewOptions extends LitElement {
   }
 
   /** Closes the options panel. */
-  hide(): void {
+  close(): void {
     this.open = false
+  }
+
+  /** Toggles visibility, or forces the requested open state. */
+  toggle(force?: boolean): void {
+    if (force === this.open) return
+    if (this.open) this.close()
+    else this.show()
   }
 
   private normalizeView(input: Partial<ViewOptionsValue> | undefined): ViewOptionsValue {
