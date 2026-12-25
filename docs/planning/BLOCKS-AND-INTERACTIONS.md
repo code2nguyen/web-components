@@ -168,7 +168,7 @@ Limits: one run per block, plans only, and the agents ran inside this repository
 
 **By hand.** On the built site, all nine blocks are in the index, the sidebar, the search, `llms.txt` and the pages of their components. A new test follows the phone menu from the home page to every block.
 
-What it led to: no change to the skill. One agent found that Chat keeps a single failed message: write a second one while the first is being sent, let the first fail, then send the second, and the first is gone with its “Try again”. Open.
+What it led to: no change to the skill. One agent found that Chat keeps a single failed message: write a second one while the first is being sent, let the first fail, then send the second, and the first is gone with its “Try again”. Fixed: as in other chat apps, a message now joins the conversation at once and keeps its state under it, with Try again and Discard on one that was not sent.
 
 ### Release checks, 2026-12-25
 

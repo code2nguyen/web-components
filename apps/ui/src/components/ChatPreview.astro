@@ -8,8 +8,8 @@ const { interactive = false } = Astro.props
   <Chat client:load />
   <Fragment slot="help">
     <strong>Test a delivery error</strong>
-    Turn this on, then send a message. The first attempt will fail and the switch will turn off. Your text stays in the message box. Select Try again to resend the
-    original message.
+    Turn this on, then send a message. The first attempt will fail and the switch will turn off. The message stays in the conversation, marked Not sent. Select
+    Try again to send it once more, or Discard to remove it.
   </Fragment>
 </BlockPreview>
 
@@ -19,11 +19,12 @@ const { interactive = false } = Astro.props
   for (const preview of document.querySelectorAll<HTMLElement>('[data-chat-preview]')) {
     const chat = preview.querySelector<InstanceType<typeof Chat>>('app-chat')!
     const fail = preview.querySelector<Switch>('[data-fail]')
-    chat.onSend = async () => {
+    chat.onSend = async (_message, _signal, markRead) => {
       const reject = fail?.checked
       if (fail) fail.checked = false
       await new Promise<void>((resolve) => setTimeout(resolve, 600))
       if (reject) throw new Error('Simulated failure')
+      setTimeout(markRead, 1500)
     }
   }
 </script>

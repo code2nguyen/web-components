@@ -28,5 +28,5 @@ Offer these editable defaults: a one-to-one text chat ${options.history ? 'with 
 
 After I answer, adapt this c2n block to my project.
 ${url}
-Use my framework’s state and event bindings, separate styles and the existing theme. Preserve drafts on errors, avoid duplicate sends and test keyboard access and the build. If the reference is unavailable, ask me for the files from Source.`
+Use my framework’s state and event bindings, separate styles and the existing theme. Show each message at once with its delivery state under it, keep one that was not sent in place to try again or discard, avoid duplicate sends and test keyboard access and the build. If the reference is unavailable, ask me for the files from Source.`
 }

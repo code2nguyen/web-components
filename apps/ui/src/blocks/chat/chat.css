@@ -4,13 +4,14 @@
   --ink: var(--c2-theme--color-on-surface, #18181b);
   --brand: var(--c2-theme--color-primary, #225eda);
   --inset: clamp(12px, 4%, 22px);
+  --height: clamp(480px, 42vh + 200px, 530px);
   box-sizing: border-box;
   width: 100%;
   max-width: 580px;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-columns: minmax(0, 1fr);
-  height: clamp(480px, 42vh + 200px, 530px);
+  height: var(--height);
   margin: auto;
   background: var(--c2-theme--color-surface, white);
   color: var(--ink);
@@ -29,7 +30,7 @@
   border-bottom: 1px solid var(--line);
   --c2-avatar--background: #5146aa;
   --c2-avatar--size: 40px;
-  --c2-avatar--font-size: 15px;
+  --c2-avatar--font-size: 14px;
 }
 .chat-panel strong {
   font-size: 16px;
@@ -37,76 +38,150 @@
 }
 .chat-panel small {
   display: block;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--muted);
 }
 .chat-panel c2-chat-message-list {
-  --c2-chat-message-list__content--padding: 20px var(--inset);
-  --c2-chat-message-list__content--gap: 16px;
-  --c2-chat-message__header__title--color: var(--ink);
-  --c2-chat-message__time--color: var(--muted);
-  --c2-chat-message__message--max-width: 85%;
+  --c2-chat-message-list__content--padding: 20px var(--inset) 12px;
+  --c2-chat-message-list__content--gap: 14px;
+  --c2-chat-message__message--gap: 6px;
+  --c2-chat-message__message--max-width: 88%;
+}
+/* Messages of one person in a row belong together, up to one with a line under it. */
+.chat-panel c2-chat-message:not([align='right'], :has(.info)) + c2-chat-message:not([align='right']),
+.chat-panel [align='right']:not(:has(.info)) + [align='right'] {
+  margin-top: -10px;
+}
+.chat-panel c2-chat-message {
+  position: relative;
+}
+.chat-panel [slot='empty'] {
+  display: grid;
+  place-content: center;
+  min-height: calc(var(--height) - 170px);
+}
+/* Before the page is hydrated, the list does not know yet that it has messages. */
+.chat-panel c2-chat-message-list:has(c2-chat-message) [slot='empty'] {
+  display: none;
+}
+.chat-panel .sender {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .chat-panel .bubble {
   display: block;
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  width: fit-content;
+  padding: 9px 14px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--ink) 11%, transparent);
   color: var(--ink);
-  padding: 10px 14px;
   white-space: pre-wrap;
   text-align: start;
-  border-radius: 4px 16px 16px;
 }
 .chat-panel [align='right'] .bubble {
+  margin-inline-start: auto;
   background: var(--brand);
   color: var(--c2-theme--color-on-primary, white);
-  border-radius: 16px 4px 16px 16px;
+}
+.chat-panel .info {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  --c2-link-button__container--color: var(--brand);
+  --c2-link-button__container__hover--color: var(--brand);
+  --c2-link-button__container--font-size: 12px;
+  --c2-link-button__container--border-radius: 8px;
+  --c2-link-button__container--text-decoration-color: currentColor;
+  --c2-link-button__container--padding-top: 5px;
+  --c2-link-button__container--padding-right: 6px;
+  --c2-link-button__container--padding-bottom: 5px;
+  --c2-link-button__container--padding-left: 6px;
+  --c2-link-button__container__focus--outline-offset: -3px;
+}
+/* The line stays as tall as one with text only, so a failure does not move the message. */
+.chat-panel .info c2-link-button {
+  margin-block: -5px;
+}
+.chat-panel .info c2-link-button:last-child {
+  margin-inline-end: -6px;
+  --c2-link-button__container--color: var(--muted);
+  --c2-link-button__container__hover--color: var(--ink);
+}
+.chat-panel .failed span {
+  margin-inline-end: 6px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--c2-theme--color-error, #b91c1c);
+  font-weight: 500;
+}
+.chat-panel .failed span::before {
+  content: '!' / '';
+  flex: none;
+  width: 14px;
+  border-radius: 50%;
+  background: var(--c2-theme--color-error, #b91c1c);
+  color: var(--c2-theme--color-surface, white);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
 }
 .chat-panel footer {
   padding: 0 var(--inset) 16px;
-  --c2-chat-input__textarea--max-height: 110px;
+  --c2-chat-input__container--padding: 6px;
+  --c2-chat-input__container--border-radius: 24px;
+  --c2-chat-input__textarea--padding: 6px 8px;
+  --c2-chat-input__textarea--max-height: 122px;
   --c2-chat-input__send-button--border-radius: 50%;
   --c2-chat-input__send-button--size: 34px;
 }
-.chat-panel [role='status'] {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  justify-content: space-between;
-  color: var(--muted);
-  font-size: 13px;
-  --c2-button__container--height: 32px;
-  --c2-button__container--font-size: 13px;
+/* One line, as in other chat apps: the field grows with the text, the button stays at its end. */
+.chat-panel c2-chat-input::part(container) {
+  flex-direction: row;
+  align-items: flex-end;
 }
-.chat-panel [role='status']:not(:empty) {
-  margin-bottom: 10px;
+.chat-panel c2-chat-input::part(textarea) {
+  flex: 1;
+  width: auto;
 }
-.chat-panel [role='status'] span {
-  color: var(--c2-theme--color-error, #b91c1c);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-.chat-panel [slot='toolbar'] {
-  color: var(--muted);
-  font-size: 12px;
-}
-@media (pointer: coarse) {
-  .chat-panel [slot='toolbar'] {
-    display: none;
-  }
-}
-.chat-panel c2-button {
+.chat-panel c2-chat-input::part(actions) {
   flex: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .chat-panel c2-chat-message:last-child,
-  .chat-panel [role='status']:not(:empty) {
-    animation: chat-arrive 180ms ease-out;
+/* iOS zooms the page when a field with smaller text takes the focus. */
+@media (pointer: coarse) {
+  .chat-panel footer {
+    --c2-chat-input__textarea--font-size: 16px;
+  }
+  .chat-panel .info {
+    gap: 8px;
+    --c2-link-button__container--padding-top: 9px;
+    --c2-link-button__container--padding-bottom: 9px;
+  }
+  .chat-panel .info c2-link-button {
+    margin-block: -9px;
   }
 }
-@keyframes chat-arrive {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
+/* Only a new message moves in, not the one left at the end when another is discarded. */
+@media (prefers-reduced-motion: no-preference) {
+  .chat-panel c2-chat-message:last-child {
+    transition:
+      opacity 180ms ease-out,
+      transform 180ms ease-out;
+  }
+  @starting-style {
+    .chat-panel c2-chat-message:last-child {
+      opacity: 0;
+      transform: translateY(5px);
+    }
   }
 }

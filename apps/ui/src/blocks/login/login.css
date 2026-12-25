@@ -144,7 +144,8 @@
   color: var(--login-muted);
   font-size: 12px;
   text-align: center;
-  background: linear-gradient(var(--login-line), var(--login-line)) left / calc(50% - 20px) 1px no-repeat,
+  background:
+    linear-gradient(var(--login-line), var(--login-line)) left / calc(50% - 20px) 1px no-repeat,
     linear-gradient(var(--login-line), var(--login-line)) right / calc(50% - 20px) 1px no-repeat;
 }
 .login-card .login-signup {
