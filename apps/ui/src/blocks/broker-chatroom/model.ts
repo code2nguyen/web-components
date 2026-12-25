@@ -140,7 +140,7 @@ function parseReport(source: string, purpose: 'draft' | 'send' = 'send'): DraftR
   } catch {
     return invalidJson
   }
-  if (!data || typeof data.type !== 'string' || !Object.hasOwn(examples, data.type)) return 'Set type to "table", "chart", "value", "LF" or "trade".'
+  if (!data || typeof data.type !== 'string' || !Object.keys(examples).includes(data.type)) return 'Set type to "table", "chart", "value", "LF" or "trade".'
   if ('sender' in data || 'mine' in data) return 'Your account supplies the sender. Remove sender and mine from the JSON.'
   if ('text' in data) return 'Send text separately in Text mode.'
   if (purpose === 'send' && (typeof data.title !== 'string' || !data.title.trim())) return 'Give the data a title.'
