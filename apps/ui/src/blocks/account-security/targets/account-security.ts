@@ -94,7 +94,7 @@ class AccountSecurityElement extends LitElement {
             ? html`<section>
                 <header>
                   <div>
-                    <h3 tabindex="-1">Passkeys</h3>
+                    <h2 tabindex="-1">Passkeys</h2>
                     <p>Log in with your fingerprint, your face or your device’s PIN.</p>
                   </div>
                   ${show.add ? this.renderButton({ does: 'add' }, 'Add a passkey') : nothing}
@@ -120,7 +120,7 @@ class AccountSecurityElement extends LitElement {
             ? html`<section>
                 <header>
                   <div>
-                    <h3 tabindex="-1">Where you’re logged in</h3>
+                    <h2 tabindex="-1">Where you’re logged in</h2>
                     <p>Log out any device you don’t recognize or no longer use.</p>
                   </div>
                   ${show.others ? this.renderButton({ does: 'others' }, 'Log out other devices') : nothing}

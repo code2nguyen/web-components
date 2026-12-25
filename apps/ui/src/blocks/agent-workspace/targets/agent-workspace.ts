@@ -104,7 +104,14 @@ export class AgentWorkspace extends LitElement {
               (item) =>
                 html`<c2-details class="agent-tool" label=${item.label}
                     ><c2-badge slot="header-content" tone=${activityTone[item.status]}>${activityLabel[item.status]}</c2-badge
-                    ><c2-code-viewer language="json" .code=${item.detail ?? 'Waiting for tool input…'} wrap copyable></c2-code-viewer
+                    ><c2-code-viewer
+                      theme="github-light-high-contrast"
+                      dark-theme="github-dark-default"
+                      language="json"
+                      .code=${item.detail ?? 'Waiting for tool input…'}
+                      wrap
+                      copyable
+                    ></c2-code-viewer
                   ></c2-details>
                   ${
                     item.status === 'approval' && item.approvalId
@@ -135,7 +142,14 @@ export class AgentWorkspace extends LitElement {
                     <c2-markdown .value=${state.artifact.markdown} image-policy="click"></c2-markdown
                     ><c2-citation-list .sources=${state.artifact.sources}></c2-citation-list
                     ><c2-details label="Markdown source"
-                      ><c2-code-viewer language="markdown" .code=${state.artifact.markdown} wrap copyable></c2-code-viewer
+                      ><c2-code-viewer
+                        theme="github-light-high-contrast"
+                        dark-theme="github-dark-default"
+                        language="markdown"
+                        .code=${state.artifact.markdown}
+                        wrap
+                        copyable
+                      ></c2-code-viewer
                     ></c2-details>
                   </div>`
                 : html`<p class="agent-muted">A draft appears here when the assistant prepares one.</p>`

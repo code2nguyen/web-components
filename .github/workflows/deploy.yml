@@ -116,6 +116,9 @@ jobs:
       - name: Smoke test the MCP server
         run: pnpm run mcp:smoke
 
+      - name: The blocks are the same on the site, in the MCP registry and in the skill
+        run: pnpm run check:blocks
+
       - name: Every component is reachable through MCP and llms.txt
         run: pnpm run check:reachability
 

@@ -70,7 +70,7 @@ function submit(event: Event) {
           <div v-for="item in view.activity" :key="item.id">
             <c2-details class="agent-tool" :label="item.label"
               ><c2-badge slot="header-content" :tone="activityTone[item.status]">{{ activityLabel[item.status] }}</c2-badge
-              ><c2-code-viewer language="json" :code.prop="item.detail ?? 'Waiting for tool input…'" wrap copyable /></c2-details
+              ><c2-code-viewer theme="github-light-high-contrast" dark-theme="github-dark-default" language="json" :code.prop="item.detail ?? 'Waiting for tool input…'" wrap copyable /></c2-details
             ><c2-card v-if="item.status === 'approval' && item.approvalId" class="agent-approval"
               ><strong>Approve {{ item.label }}?</strong>
               <p>Review the draft below. This action only publishes after your approval.</p>
@@ -88,7 +88,7 @@ function submit(event: Event) {
           <div v-if="view.artifact" class="agent-artifact" :aria-label="view.artifact.title">
             <c2-markdown :value.prop="view.artifact.markdown" image-policy="click" /><c2-citation-list :sources.prop="view.artifact.sources" /><c2-details
               label="Markdown source"
-              ><c2-code-viewer language="markdown" :code.prop="view.artifact.markdown" wrap copyable
+              ><c2-code-viewer theme="github-light-high-contrast" dark-theme="github-dark-default" language="markdown" :code.prop="view.artifact.markdown" wrap copyable
             /></c2-details>
           </div>
           <p v-else class="agent-muted">A draft appears here when the assistant prepares one.</p>

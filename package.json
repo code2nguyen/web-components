@@ -61,6 +61,7 @@
     "check:pr": "node scripts/check-pr.mjs",
     "check:dogfood": "node scripts/check-dogfooding.mjs",
     "check:inert": "node scripts/check-inert-elements.mjs",
+    "check:blocks": "node scripts/check-blocks.mjs",
     "check:css-contracts": "node scripts/check-css-contracts.mjs",
     "check:style-contracts": "node scripts/check-style-contracts.mjs",
     "test:style-contracts": "playwright test tests/style-contracts",

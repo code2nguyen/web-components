@@ -32,7 +32,7 @@
 .account-security header > div {
   flex: 1 1 240px;
 }
-.account-security h3 {
+.account-security h2 {
   margin: 0;
   font:
     620 16px/1.4 system-ui,

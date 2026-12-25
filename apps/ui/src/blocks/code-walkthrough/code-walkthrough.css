@@ -75,7 +75,7 @@
 }
 .code-walkthrough c2-code-viewer {
   min-width: 0;
-  --c2-code-viewer__line__highlighted--background: color-mix(in srgb, var(--c2-theme--color-primary, rgb(2, 101, 220)) 12%, transparent);
+  --c2-code-viewer__line__highlighted--background: color-mix(in srgb, var(--c2-theme--color-primary, rgb(2, 101, 220)) 8%, transparent);
   --c2-code-viewer__line__highlighted--border-left: 3px solid var(--c2-theme--color-primary, rgb(2, 101, 220));
 }
 .code-walkthrough .walkthrough-panel c2-code-viewer {

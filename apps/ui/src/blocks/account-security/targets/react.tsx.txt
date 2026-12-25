@@ -37,7 +37,7 @@ export default function AccountSecurity(options: AccountOptions) {
       {show.passkeys && <section>
         <header>
           <div>
-            <h3 tabIndex={-1}>Passkeys</h3>
+            <h2 tabIndex={-1}>Passkeys</h2>
             <p>Log in with your fingerprint, your face or your device’s PIN.</p>
           </div>
           {show.add && button({ does: 'add' }, 'Add a passkey')}
@@ -55,7 +55,7 @@ export default function AccountSecurity(options: AccountOptions) {
       {show.devices && <section>
         <header>
           <div>
-            <h3 tabIndex={-1}>Where you’re logged in</h3>
+            <h2 tabIndex={-1}>Where you’re logged in</h2>
             <p>Log out any device you don’t recognize or no longer use.</p>
           </div>
           {show.others && button({ does: 'others' }, 'Log out other devices')}

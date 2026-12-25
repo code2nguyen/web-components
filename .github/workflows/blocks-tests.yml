@@ -32,6 +32,9 @@ jobs:
       - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
       - run: pnpm install --frozen-lockfile
       - run: pnpm run ui:build
+      - run: pnpm run build:registry
+      - name: The blocks are the same on the site, in the MCP registry and in the skill
+        run: pnpm run check:blocks
       # The exported files import the built packages; the page tests need the site only.
       - name: Pack the site, and the exported files with the packages they use
         run: |
@@ -76,6 +79,40 @@ jobs:
         if: ${{ failure() }}
         with:
           name: playwright-block-pages
+          path: apps/ui/test-results/
+          retention-days: 7
+
+  # Accessibility of every block, in both themes, at two widths, by keyboard and by touch: the one suite of the site that
+  # every supported browser runs.
+  access:
+    name: block access (${{ matrix.browser }})
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: blocks-site
+      - run: tar -xzf site.tgz && rm site.tgz
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      - name: Test the access to every block
+        env:
+          C2N_UI_BUILT: '1'
+        run: pnpm exec playwright test --config apps/ui/playwright.config.ts blocks-access.spec.ts --project=${{ matrix.browser }} --forbid-only --retries=1 --trace=on-first-retry
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() }}
+        with:
+          name: playwright-block-access-${{ matrix.browser }}
           path: apps/ui/test-results/
           retention-days: 7
 

@@ -33,6 +33,7 @@
           <c2-code-viewer
             class="walkthrough-excerpt"
             language={initial.files[step.file].language}
+            theme="github-light-high-contrast"
             dark-theme="github-dark-default"
             raw
             code={excerpt(initial, step)}
@@ -60,6 +61,7 @@
           <c2-code-viewer
             bind:this={viewer}
             language={initial.files[active.file].language}
+            theme="github-light-high-contrast"
             dark-theme="github-dark-default"
             raw
             code={fileCode(initial, active)}

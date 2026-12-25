@@ -36,6 +36,7 @@ onMounted(() => {
           <c2-code-viewer
             class="walkthrough-excerpt"
             :language="guide.files[step.file].language"
+            theme="github-light-high-contrast"
             dark-theme="github-dark-default"
             raw
             :code.prop="excerpt(guide, step)"
@@ -62,6 +63,7 @@ onMounted(() => {
             v-if="active"
             ref="viewer"
             :language="guide.files[active.file].language"
+            theme="github-light-high-contrast"
             dark-theme="github-dark-default"
             raw
             :code.prop="fileCode(guide, active)"

@@ -10,6 +10,13 @@ import type { searchIndex } from '../data/search-index'
 type Groups = Awaited<ReturnType<typeof searchIndex>>
 type Entry = Groups[number]['entries'][number]
 
+/** Every word of the query must be there, as in the default search. An entry with the words side by side comes first. */
+function scoreEntry(query: string, text: string) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.every((word) => text.includes(word))) return 0
+  return ` ${text}`.includes(` ${words.join(' ')}`) ? 2 : 1
+}
+
 export async function createSearchPalette() {
   const response = await fetch(`${import.meta.env.BASE_URL}/search-index.json`)
   if (!response.ok) throw new Error(`Could not load search index: ${response.status}`)
@@ -43,6 +50,7 @@ export async function createSearchPalette() {
   const modal = template.content.firstElementChild as Modal
   document.body.append(modal)
   const commandElement = modal.querySelector<Command>('.search-palette__command')
+  if (commandElement) commandElement.scoreItem = ({ query, item }) => scoreEntry(query, item.searchText)
   modal.addEventListener('open', () => commandElement?.focus())
   return { modal, command: commandElement }
 }
