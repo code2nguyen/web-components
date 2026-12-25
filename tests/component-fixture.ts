@@ -287,8 +287,13 @@ function caretState(): { before: string; selected: string } {
  * Selects `text`, the characters just before the caret, with real Shift+ArrowLeft presses. It first waits until the
  * editor holds that text just before the caret, because typing and End land asynchronously and, on a loaded runner,
  * presses sent straight after them start from an earlier caret. Wait for each selection change before the next press.
+ *
+ * 20ms after it gets the focus, ProseMirror writes its own selection back once, over a press whose `selectionchange` has
+ * not reached it yet: that press is lost. A timer of the same delay set later runs after ProseMirror's, so once it has
+ * fired that write is behind us, however slow the runner.
  */
 export async function selectBack(page: Page, text: string) {
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 20)))
   await expect.poll(async () => (await page.evaluate(caretState)).before.endsWith(text)).toBe(true)
   for (let length = 1; length <= text.length; length++) {
     await page.keyboard.press('Shift+ArrowLeft')
