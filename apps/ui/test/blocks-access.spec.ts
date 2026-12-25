@@ -72,7 +72,7 @@ const scenarios: Record<BlockId, Scenario> = {
       await press(block.getByRole('button', { name: 'Send message' }))
       await expect(block.getByRole('button', { name: 'Try again' })).toBeVisible()
     },
-    announced: /Couldn’t send|Not sent/,
+    announced: /Not sent/,
   },
   'agent-workspace': {
     async act(block, press) {

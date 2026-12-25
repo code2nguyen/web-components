@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, inject, input, signal, viewChild, type ElementRef } from '@angular/core'
+import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, inject, input, signal, viewChild, type ElementRef } from '@angular/core'
 /* model */
 
 @Component({
@@ -17,55 +17,37 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, inject, input, s
       </header>
       <c2-chat-message-list [attr.data-left-only]="leftOnly()" label="Conversation with Maya Chen">
         <span slot="empty">No messages yet. Say hello to Maya.</span>
-        @for (m of chat().messages; track m.id) {
+        @for (m of rows(); track m.id) {
           <c2-chat-message [attr.align]="messageSide(m, leftOnly())" [attr.data-mine]="m.mine">
-            <span slot="title">{{ m.sender }}</span>
-            @if (showTimes()) {
-              <span slot="header-time">{{ m.time }}</span>
-            }
+            <span class="sender" [attr.slot]="m.named ? 'title' : null">{{ m.sender }}</span>
             @if (m.grid) {
               <div class="report" [attr.data-type]="m.grid.type">
                 <div class="report-heading">
-                  @if (m.grid.type === 'LF') {
-                    <c2-badge tone="primary">Request</c2-badge>
-                  }
-                  @if (m.grid.type === 'trade') {
-                    <c2-badge tone="success">Trade</c2-badge>
-                  }
-                  <strong>{{ m.grid.title }}</strong>
-                  @if (m.grid.type === 'trade') {
-                    <b>{{ m.grid.terms }}</b>
-                    <small>{{ m.grid.details }}</small>
-                  }
-                  @if (m.grid.link && m.grid.type !== 'LF') {
-                    <c2-link-button [attr.href]="m.grid.link.href" target="_blank" rel="noopener noreferrer">{{ m.grid.link.label }} ↗</c2-link-button>
-                  }
-                  @if (m.grid.type === 'LF') {
-                    <c2-badge [attr.tone]="m.grid.filled ? 'success' : 'neutral'">{{ m.grid.filled ? '✓ ' : '' }}{{ m.grid.status }}</c2-badge>
-                  }
-                  @if (m.grid.type === 'trade') {
-                    <c2-badge [attr.tone]="m.grid.booked ? 'success' : 'neutral'">{{ m.grid.booked ? '✓ ' : '' }}{{ m.grid.status }}</c2-badge>
+                  <div>
+                    @if (m.grid.type === 'LF' || m.grid.type === 'trade') {
+                      <small>{{ m.grid.kind }}</small>
+                    }
+                    <strong>{{ m.grid.title }}</strong>
+                  </div>
+                  @if (m.grid.type === 'LF' || m.grid.type === 'trade') {
+                    <c2-badge [attr.tone]="m.grid.done ? 'success' : 'neutral'">{{ m.grid.status }}</c2-badge>
+                  } @else if (m.grid.link) {
+                    <c2-link-button [attr.href]="m.grid.link.href" target="_blank" rel="noopener noreferrer">{{ m.grid.link.label }}&nbsp;↗</c2-link-button>
                   }
                 </div>
-                @if (m.grid.type === 'LF') {
+                @if (m.grid.type === 'LF' || m.grid.type === 'trade') {
                   <dl>
-                    <div>
-                      <dt>Side</dt>
-                      <dd>{{ m.grid.side }}</dd>
-                    </div>
-                    <div>
-                      <dt>Size</dt>
-                      <dd>{{ m.grid.size }}</dd>
-                    </div>
-                    <div>
-                      <dt>Level</dt>
-                      <dd>{{ m.grid.level }}</dd>
-                    </div>
+                    @for (field of m.grid.fields; track field.label) {
+                      <div>
+                        <dt>{{ field.label }}</dt>
+                        <dd>{{ field.value }}</dd>
+                      </div>
+                    }
                     @if (m.grid.link) {
                       <div>
                         <dt>Based on</dt>
                         <dd>
-                          <c2-link-button [attr.href]="m.grid.link.href" target="_blank" rel="noopener noreferrer">{{ m.grid.link.label }} ↗</c2-link-button>
+                          <c2-link-button [attr.href]="m.grid.link.href" target="_blank" rel="noopener noreferrer">{{ m.grid.link.label }}&nbsp;↗</c2-link-button>
                         </dd>
                       </div>
                     }
@@ -85,7 +67,7 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, inject, input, s
                 } @else if (m.grid.type === 'table') {
                   <c2-table [attr.aria-label]="m.grid.title" [columns]="m.grid.columns" [rows]="m.grid.rows">
                     @for (cell of m.grid.cells; track cell.slot) {
-                      <span [attr.slot]="cell.slot" [attr.data-tone]="cell.tone ?? ''">
+                      <span [attr.slot]="cell.slot" [attr.data-tone]="cell.tone ?? ''" [attr.data-number]="cell.numeric ? '' : null">
                         {{ cell.marker }}{{ cell.value }}
                         <small>{{ cell.note }}</small>
                       </span>
@@ -96,46 +78,43 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, inject, input, s
             } @else {
               <c2-markdown class="bubble" image-policy="click" math="off" breaks [value]="m.text"></c2-markdown>
             }
-            <div class="message-actions" slot="emotion">
-              @if (m.edited) {
-                <small>Edited</small>
+            <div class="info" [class.failed]="m.failed" slot="emotion">
+              <span [attr.role]="m.live ? 'status' : null">{{ m.info }}</span>
+              @if (m.failed) {
+                <c2-link-button (click)="focusComposer(); send(m.id)">Try again</c2-link-button>
+                <c2-link-button (click)="focusComposer(); sender.discard(m.id)">Discard</c2-link-button>
               }
-              <c2-copy-button label="Copy message" [value]="m.grid?.json ?? m.text">
-                Copy
-                <span slot="copied-label">Copied</span>
-              </c2-copy-button>
-              @if (m.mine && !m.grid) {
-                <c2-inline-edit
-                  label="Edit message"
-                  multiline
-                  controls
-                  required
-                  blur-action="none"
-                  [value]="m.text"
-                  (edit-commit)="sender.edit(m.id, $event, onEdit())"
-                >
-                  <span slot="preview">Edit</span>
-                </c2-inline-edit>
-              }
-              @if (m.mine && m.grid && !chat().editing) {
-                <c2-link-button aria-label="Edit message" (click)="sender.editData(m.id)">Edit</c2-link-button>
+              @if (!m.delivery) {
+                <div class="message-actions">
+                  <c2-copy-button reveal="always" label="Copy message" title="Copy" [value]="m.grid?.json ?? m.text"></c2-copy-button>
+                  @if (m.mine && !m.grid) {
+                    <c2-inline-edit
+                      label="Edit message"
+                      title="Edit"
+                      multiline
+                      controls
+                      required
+                      blur-action="none"
+                      [value]="m.text"
+                      (keydown)="saveOnEnter($event)"
+                      (edit-commit)="sender.edit(m.id, $event, onEdit())"
+                    >
+                      <span slot="preview"></span>
+                    </c2-inline-edit>
+                  }
+                  @if (m.editable) {
+                    <c2-link-button aria-label="Edit message" title="Edit" (click)="sender.editData(m.id)">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                    </c2-link-button>
+                  }
+                </div>
               }
             </div>
-            @if (m.delivery) {
-              <div class="delivery" slot="emotion" role="status">
-                @if (m.delivery.failed) {
-                  <span>Not sent</span>
-                  <c2-link-button (click)="send(m.id)">Try again</c2-link-button>
-                } @else {
-                  Sending…
-                }
-              </div>
-            }
           </c2-chat-message>
         }
       </c2-chat-message-list>
       <footer>
-        <div role="status">
+        <div role="status" [attr.data-unreadable]="chat().error === invalidJson || null">
           @if (chat().error) {
             <span>{{ chat().error }}</span>
           }
@@ -146,7 +125,7 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, inject, input, s
             <c2-chat-input
               #composer
               aria-label="Message"
-              placeholder="Write a message… Markdown supported"
+              placeholder="Write a message…"
               [value]="chat().drafts.text"
               (input)="sender.input('text', composer.value)"
               (submit-message)="$event.preventDefault(); composer.focus(); send()"
@@ -210,7 +189,10 @@ export class BrokerChatroomComponent {
   readonly currentUser = input<string>()
   readonly initial = input<Message[]>()
   readonly editorRef = viewChild<ElementRef<HTMLElementTagNameMap['c2-json-editor']>>('editor')
+  readonly composerRef = viewChild<ElementRef<HTMLElementTagNameMap['c2-chat-input']>>('composer')
+  readonly invalidJson = invalidJson
   readonly messageSide = messageSide
+  readonly saveOnEnter = saveOnEnter
   readonly leftOnly = input(defaults.leftOnly)
   readonly showTimes = input(defaults.timestamps)
   readonly onEdit = input<ChatOptions['onEdit']>()
@@ -218,6 +200,7 @@ export class BrokerChatroomComponent {
   readonly onSend = input<ChatOptions['onSend']>()
   readonly subscribe = input<ChatOptions['subscribe']>()
   readonly chat = signal(startChat())
+  readonly rows = computed(() => toRows(this.chat(), this.showTimes(), this.leftOnly()))
   readonly sender = createSender((change) => this.chat.update(change))
 
   constructor() {
@@ -230,6 +213,10 @@ export class BrokerChatroomComponent {
 
   ngOnInit() {
     this.chat.set(startChat(this.initial()))
+  }
+
+  focusComposer() {
+    returnFocus((this.chat().format === 'json' ? this.editorRef() : this.composerRef())?.nativeElement)
   }
 
   send(retryId?: string) {

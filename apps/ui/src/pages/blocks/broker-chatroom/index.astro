@@ -72,7 +72,7 @@ const settings = { history: 'Sample conversation', timestamps: 'Show times', lef
     <p>
       Incoming messages appear on the left and yours on the right. Set <code>align</code> on any message to <code>left</code> or <code>right</code>, or turn on <code
         >leftOnly</code
-      > for the whole conversation. The <code>mine</code> flag controls who can edit a message. Copy below a data message copies the JSON. Edit opens that message
+      > for the whole conversation. Names appear once several people write, or when all messages are on the left. The <code>mine</code> flag controls who can edit a message. A booked trade, In OMS or Settled, cannot be edited. Copy below a data message copies the JSON. Edit opens that message
       in the JSON editor. Save or cancel to return to your draft.
     </p>
     <p>
@@ -82,7 +82,7 @@ const settings = { history: 'Sample conversation', timestamps: 'Show times', lef
     <p>
       Connect <code>onSend(message, signal)</code> for delivery, <code>onEdit(id, text)</code> for text edits, <code>onEditData(id, data)</code> for JSON edits and
       <code>subscribe(receive)</code> for incoming messages. Return an unsubscribe function from <code>subscribe</code>. Messages appear immediately with
-      “Sending…” beneath them. Resolve <code>onSend</code> to confirm delivery or reject it to show Try again. Use the message ID to avoid duplicate deliveries on
+      “Sending…” beneath them. Resolve <code>onSend</code> to confirm delivery or reject it to show Try again and Discard. Use the message ID to avoid duplicate deliveries on
       retry. In Astro, connect these inside the client island. The demo uses sample data in memory.
     </p>
     <p>

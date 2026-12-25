@@ -22,14 +22,21 @@ class BrokerHistoryMessage extends LitElement {
       .broker-chatroom {
         height: auto;
         display: block;
+        container-type: inline-size;
         border: none;
         box-shadow: none;
         background: transparent;
       }
       .broker-chatroom c2-chat-message:last-child {
-        animation: none;
+        transition: none;
         --c2-chat-message__header__title--color: var(--ink);
         --c2-chat-message__time--color: var(--muted);
+      }
+      .broker-chatroom [slot='title'] {
+        padding-inline: 14px 0;
+      }
+      .broker-chatroom [align='right'] [slot='title'] {
+        padding-inline: 0 14px;
       }
       .broker-chatroom c2-chat-message:has(.report) {
         --c2-chat-message__message--max-width: 100%;
@@ -53,7 +60,7 @@ class BrokerHistoryMessage extends LitElement {
 
 if (!customElements.get('app-broker-history-message')) customElements.define('app-broker-history-message', BrokerHistoryMessage)
 
-const estimates = { text: 88, table: 330, chart: 265, value: 100, LF: 140, trade: 112 }
+const estimates = { text: 72, table: 330, chart: 252, value: 98, LF: 183, trade: 181 }
 
 export function showBrokerHistory(list: ChatMessageList) {
   // Reuse the broker fixtures, including their parsed table cells and chart series. Only the

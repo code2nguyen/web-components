@@ -7,51 +7,37 @@
 </c2-chat-message-list>
 <template>
   <c2-chat-message>
-    <span slot="title"></span>
-    <span slot="header-time"></span>
+    <span class="sender"></span>
     <c2-markdown class="bubble" image-policy="click" math="off" breaks></c2-markdown>
-    <div slot="emotion" class="message-actions">
-      <c2-copy-button label="Copy message">Copy<span slot="copied-label">Copied</span></c2-copy-button>
-      <c2-link-button aria-label="Edit message">Edit</c2-link-button>
-      <c2-inline-edit label="Edit message" multiline controls required blur-action="none"><span slot="preview">Edit</span></c2-inline-edit>
+    <div slot="emotion" class="info">
+      <span></span>
+      <div class="message-actions">
+        <c2-copy-button reveal="always" label="Copy message" title="Copy"></c2-copy-button>
+        <c2-link-button aria-label="Edit message" title="Edit"
+          ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg
+        ></c2-link-button>
+        <c2-inline-edit label="Edit message" title="Edit" multiline controls required blur-action="none"><span slot="preview"></span></c2-inline-edit>
+      </div>
     </div>
   </c2-chat-message>
 </template>
 <template class="reportTemplate">
   <div class="report">
     <div class="report-heading">
-      <strong></strong>
+      <div><strong></strong></div>
       <c2-link-button target="_blank" rel="noopener noreferrer"></c2-link-button>
     </div>
     <c2-table></c2-table>
   </div>
-</template>
-<template class="request-details">
-  <dl>
-    <div>
-      <dt>Side</dt>
-      <dd></dd>
-    </div>
-    <div>
-      <dt>Size</dt>
-      <dd></dd>
-    </div>
-    <div>
-      <dt>Level</dt>
-      <dd></dd>
-    </div>
-    <div>
-      <dt>Based on</dt>
-      <dd></dd>
-    </div>
-  </dl>
 </template>
 <footer>
   <div role="status"></div>
 
   <div class="composer-pane text-pane">
     <div>
-      <c2-chat-input aria-label="Message" placeholder="Write a message… Markdown supported"></c2-chat-input>
+      <c2-chat-input aria-label="Message" placeholder="Write a message…"></c2-chat-input>
     </div>
   </div>
   <div class="composer-pane json-pane" inert>
