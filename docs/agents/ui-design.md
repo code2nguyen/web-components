@@ -38,9 +38,17 @@ Draw each one before writing code, and look at each one after: empty, first use,
 
 Beauty never costs access: text contrast of at least 4.5:1, a visible focus ring, targets of at least 24px, a name for every control.
 
-## 4. Look at it, then have it reviewed
+## 4. Work with the designer
 
-1. Take screenshots at twice the pixel density of each state, in light, in dark and at phone width. Show a state as a person meets it: focus rings belong in the picture of the focused state only.
-2. Look at each picture and ask: would this pass in the product of a company known for its design? What can still be removed? What looks accidental? Fix it and look again.
-3. Have the `ui-designer` subagent (`.claude/agents/ui-designer.md`; Codex: follow that file as a checklist) review the screenshots. Handle its findings as those of a code review.
-4. Show the pictures to the person who asked for the work before merging a new or changed look.
+The `ui-designer` subagent (`.claude/agents/ui-designer.md`, `.codex/agents/ui-designer.toml`) takes part in every task that changes what a person sees: a component, a block, a gallery card, an example or reference app, a lab app, a docs page, and a bug fix that moves or recolours something. It works at two moments:
+
+1. **The design, before the code.** For anything new and for any change of layout, flow or states: draw the main states as a quick mock (step 2 of the `new-component` skill has the script; for the rest a plain HTML page is enough), take screenshots, and have the designer review them with the convention you wrote down. Moving a box in a mock takes minutes; after eight framework versions and their tests it takes a day. A change of one colour, size or gap skips this.
+2. **The result, before the pull request.** Take screenshots at twice the pixel density of each state, in light, in dark and at phone width. Show a state as a person meets it: focus rings belong in the picture of the focused state only. Look at each picture yourself first: would this pass in the product of a company known for its design? What can still be removed? What looks accidental? Fix it, then have the designer review the pictures.
+
+Give the designer the task and the pictures, not your opinion of them. Fix every "must fix", take new pictures and ask again, until the verdict is **ready**. Handle the polish points as the findings of a code review: do them, or say why not, and tell the designer which ones you declined when you ask again.
+
+Write the verdict in the pull request with the commit it holds for: the head of the branch once the `fixup!` commits are squashed, since a squash gives new hashes and leaves the files as reviewed. A later change of the look, a conflict resolution included, needs a new one; after another squash or rebase, `git diff <old> <new>` shows whether the look changed.
+
+Then show the pictures to the person who asked for the work, before merging a new or changed look. The designer's verdict does not replace theirs.
+
+A change to code that a person cannot see the effect of needs no design review: say so in the pull request.

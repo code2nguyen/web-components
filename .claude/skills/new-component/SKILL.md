@@ -65,7 +65,8 @@ repo with the test Vite server, which resolves every `@c2n/*` import to source, 
 - **Name the parts as the component will** (`.header`, `.row`, `.row__selected`): those class names are the
   `--c2-<name>__<part>--<property>` variables to come.
 
-Look at every image, fix the mock until it reads well in both themes and at narrow widths, then send the
+Look at every image, fix the mock until it reads well in both themes and at narrow widths, and have the `ui-designer`
+subagent review the screenshots until it says **ready** (`docs/agents/ui-design.md`, section 4). Then send the
 screenshots to the user with the design doc (`SendUserFile` when available). Build only after that. The mock is also
 the reference for step 8: the built component's screenshots should match it, or the difference should be a
 deliberate change.
@@ -212,7 +213,8 @@ Read each screenshot, then check:
 - **Landing card:** the preview reads at that size.
 - **Against the mock** (complex components, step 2): the built look matches it, or the difference is deliberate.
 
-Fix what you find, re-run the step, and send the user the screenshots that show the component (with
+Fix what you find and re-run the step. Then have the `ui-designer` subagent review the screenshots until it says
+**ready** (`docs/agents/ui-design.md`, section 4), and send the user the screenshots that show the component (with
 `SendUserFile` when available), saying what was fixed after they were taken. The pull request description notes
 that the review was done and what it caught.
 

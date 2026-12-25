@@ -55,6 +55,9 @@ more detail, do this, in order, and stop when the session's budget is spent; wha
 3. Write `lab/targets/<id>.json` with one journey per spec task (`t1-…`), targets taken from the build's accessibility
    tree (`--aria`). A task that only applies to a phone, or only to a desktop, lists its `personas`.
 4. Run the lab (step 1 below) until every journey passes, fixing the build, not the journey, unless the journey is wrong.
+   Then have the `ui-designer` subagent review screenshots of the main screens (`docs/agents/ui-design.md`, section 4). Fix the
+   build where its layout is at fault; a finding that belongs to a component goes in the report. After such a fix, run the journeys and
+   `validate_markup` again, then ask the designer again until it says **ready**.
 5. Write `lab/reports/<id>/<direction>.md` from `lab/reports/TEMPLATE.md`: one row per requirement, the component the
    note is about listed first. Then run `node lab/scripts/gaps.mjs --check` and read the coverage section: a component
    it lists as unused may be the one you should have found (that is how `c2-chip-group` turned up).

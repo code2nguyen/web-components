@@ -71,6 +71,9 @@ the new gallery card renders, the hidden arrow leaves no gap, the planner marks 
 error (the script exits 1 on one). When no card shows the fix (a lifecycle bug, a hydration race), say so and name the
 test that covers it instead. A fix that looks wrong in the browser is not done: go back to step 3.
 
+When a fix changes what a person sees, have the `ui-designer` subagent review its screenshots until it says **ready**
+(`docs/agents/ui-design.md`, section 4).
+
 Follow the repo's browser rule: use this headless script, not interactive browser tools, unless the user asks for them.
 
 ## 5. Review until clean
