@@ -1,4 +1,4 @@
-# AI readiness — changes since dab50e7
+# AI readiness — changes since b1c07b6
 
 Scored 2 new or modified components; the other 268 keep their last score. Full report: [report.md](report.md).
 
@@ -6,12 +6,8 @@ Scored 2 new or modified components; the other 268 keep their last score. Full r
 
 | Component | Score | Change | Got better | Got worse |
 | --- | ---: | ---: | --- | --- |
-| button | 99.5 A | 0 | — | — |
+| code-viewer | 100 A | 0 | — | — |
 | save-bar | 100 A | 0 | — | — |
 
 ## What is still missing
-
-### button — 99.5 (A)
-
-- **Usage examples · Attributes demonstrated in examples** (90%): 54% shown; not: selected, toggle, type, value, name, aria-haspopup
 

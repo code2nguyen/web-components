@@ -305,6 +305,14 @@
       "focusTarget": "c2-checkbox .c2-checkbox-input"
     },
     {
+      "id": "code-viewer-focused-scroller",
+      "tag": "c2-code-viewer",
+      "fixture": "<c2-code-viewer style=\"width: 160px\" code=\"A line that is too long for this narrow viewer\"></c2-code-viewer>",
+      "settledWhen": "c2-code-viewer .c2-code-viewer-body[tabindex=\"0\"]",
+      "modules": ["/packages/components/code-viewer/src/code-viewer.ts"],
+      "focusTarget": "c2-code-viewer .c2-code-viewer-body"
+    },
+    {
       "id": "tooltip-long-open",
       "tag": "c2-tooltip",
       "fixture": "<button id=\"tooltip-long-target\" style=\"margin-top: 200px\">Help</button><c2-tooltip for=\"tooltip-long-target\">Opening balances are carried over from the previous fiscal year and reconciled every night.</c2-tooltip>",
@@ -4563,6 +4571,19 @@
       "target": "c2-checkbox .c2-checkbox__background",
       "assertion": "computed-style",
       "declaration": "background-color",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "code-viewer-body-focus-outline-base",
+      "tag": "c2-code-viewer",
+      "name": "--c2-code-viewer__body__focus--outline",
+      "context": "code-viewer-focused-scroller",
+      "state": "base",
+      "value": "3px dashed rgb(231, 17, 73)",
+      "target": "c2-code-viewer .c2-code-viewer-body:focus-visible",
+      "assertion": "computed-style",
+      "declaration": "outline",
       "browsers": ["chromium"],
       "reset": "remove-property"
     },
