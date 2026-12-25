@@ -39,15 +39,21 @@ import type { SunburstChart } from '@c2n/chart/sunburst-chart.js'
 import type { TreemapChart } from '@c2n/chart/treemap-chart.js'
 import type { WaterfallChart } from '@c2n/chart/waterfall-chart.js'
 
-/** The element's own public properties, plus every attribute Vue understands on a host element. */
-type C2Props<T> = Partial<Omit<T, keyof HTMLElement>> & HTMLAttributes
+/**
+ * The element's own public properties, plus every attribute Vue understands on a host element. Vue assigns a static
+ * attribute (`length="6"`) to the property as a string: the properties that parse one, into an array or object
+ * (`Strings`) or a number (`Numbers`), take it.
+ */
+type C2Props<T, Strings = never, Numbers = never> = {
+  [Key in Exclude<keyof T, keyof HTMLElement>]?: T[Key] | (Key extends Strings ? string : never) | (Key extends Numbers ? `${number}` : never)
+} & HTMLAttributes
 /** The event an element fires under `name`, read from the map its `addEventListener` carries (its own or inherited). */
 type EventOf<T extends EventTarget, Name extends string> = Name extends keyof EventMapOf<T> ? EventMapOf<T>[Name] : CustomEvent
 
 declare module 'vue' {
   interface GlobalComponents {
     'c2-area-chart': DefineComponent<
-      C2Props<AreaChart> & {
+      C2Props<AreaChart, 'referenceLines' | 'data' | 'series' | 'annotations', 'fillOpacity' | 'yMin' | 'yMax' | 'revision' | 'maxPoints'> & {
         'fill-opacity'?: unknown
         'reference-lines'?: unknown
         'y-min'?: unknown
@@ -75,7 +81,7 @@ declare module 'vue' {
       }
     >
     'c2-bar-chart': DefineComponent<
-      C2Props<BarChart> & {
+      C2Props<BarChart, 'data' | 'series' | 'annotations', 'barWidth' | 'barGap' | 'yMin' | 'yMax' | 'revision' | 'maxPoints'> & {
         'bar-width'?: unknown
         'bar-gap'?: unknown
         'value-labels'?: unknown
@@ -104,7 +110,7 @@ declare module 'vue' {
       }
     >
     'c2-boxplot-chart': DefineComponent<
-      C2Props<BoxplotChart> & {
+      C2Props<BoxplotChart, 'referenceLines' | 'data' | 'series' | 'annotations', 'precision' | 'revision' | 'maxPoints'> & {
         'reference-lines'?: unknown
         'value-suffix'?: unknown
         'x-field'?: unknown
@@ -130,7 +136,7 @@ declare module 'vue' {
       }
     >
     'c2-bubble-chart': DefineComponent<
-      C2Props<BubbleChart> & {
+      C2Props<BubbleChart, 'data' | 'series' | 'annotations', 'sizeMax' | 'revision' | 'maxPoints'> & {
         'y-field'?: unknown
         'size-field'?: unknown
         'series-field'?: unknown
@@ -165,7 +171,7 @@ declare module 'vue' {
       }
     >
     'c2-bullet-chart': DefineComponent<
-      C2Props<BulletChart> & {
+      C2Props<BulletChart, 'bands' | 'data' | 'series' | 'annotations', 'target' | 'min' | 'max' | 'precision' | 'revision' | 'maxPoints'> & {
         'description-field'?: unknown
         'target-field'?: unknown
         'bands-field'?: unknown
@@ -197,7 +203,7 @@ declare module 'vue' {
       }
     >
     'c2-butterfly-chart': DefineComponent<
-      C2Props<ButterflyChart> & {
+      C2Props<ButterflyChart, 'data' | 'series' | 'annotations', 'revision' | 'maxPoints'> & {
         'x-field'?: unknown
         'label-field'?: unknown
         'x-type'?: unknown
@@ -221,7 +227,7 @@ declare module 'vue' {
       }
     >
     'c2-candlestick-chart': DefineComponent<
-      C2Props<CandlestickChart> & {
+      C2Props<CandlestickChart, 'data' | 'series' | 'annotations', 'revision' | 'maxPoints'> & {
         'open-field'?: unknown
         'close-field'?: unknown
         'low-field'?: unknown
@@ -250,14 +256,14 @@ declare module 'vue' {
     >
     'c2-chart-legend': DefineComponent<C2Props<ChartLegend>>
     'c2-chart-series': DefineComponent<
-      C2Props<ChartSeries> & {
+      C2Props<ChartSeries, never, 'lineWidth'> & {
         'line-width'?: unknown
         'span-gaps'?: unknown
       }
     >
     'c2-chart-tooltip': DefineComponent<C2Props<ChartTooltip>>
     'c2-chord-chart': DefineComponent<
-      C2Props<ChordChart> & {
+      C2Props<ChordChart, 'data' | 'series' | 'annotations', 'revision' | 'maxPoints'> & {
         'source-field'?: unknown
         'target-field'?: unknown
         'value-field'?: unknown
@@ -289,7 +295,11 @@ declare module 'vue' {
       }
     >
     'c2-depth-chart': DefineComponent<
-      C2Props<DepthChart> & {
+      C2Props<
+        DepthChart,
+        'bids' | 'asks' | 'data' | 'series' | 'annotations',
+        'range' | 'mid' | 'pricePrecision' | 'sizePrecision' | 'yMin' | 'yMax' | 'revision' | 'maxPoints'
+      > & {
         'base-label'?: unknown
         'quote-label'?: unknown
         'price-precision'?: unknown
@@ -320,7 +330,11 @@ declare module 'vue' {
       }
     >
     'c2-gauge-chart': DefineComponent<
-      C2Props<GaugeChart> & {
+      C2Props<
+        GaugeChart,
+        'data' | 'series' | 'annotations',
+        'min' | 'max' | 'startAngle' | 'endAngle' | 'splitNumber' | 'precision' | 'revision' | 'maxPoints'
+      > & {
         'start-angle'?: unknown
         'end-angle'?: unknown
         'split-number'?: unknown
@@ -348,7 +362,11 @@ declare module 'vue' {
       }
     >
     'c2-heatmap-chart': DefineComponent<
-      C2Props<HeatmapChart> & {
+      C2Props<
+        HeatmapChart,
+        'xOrder' | 'yOrder' | 'groupOrder' | 'domain' | 'thresholds' | 'scaleColors' | 'scalePoles' | 'scaleFilter' | 'data' | 'series' | 'annotations',
+        'revision' | 'maxPoints'
+      > & {
         'y-field'?: unknown
         'value-field'?: unknown
         'value-label'?: unknown
@@ -393,7 +411,11 @@ declare module 'vue' {
       }
     >
     'c2-histogram-chart': DefineComponent<
-      C2Props<HistogramChart> & {
+      C2Props<
+        HistogramChart,
+        'percentiles' | 'data' | 'series' | 'annotations',
+        'binCount' | 'binWidth' | 'binStart' | 'binEnd' | 'barWidth' | 'barGap' | 'yMin' | 'yMax' | 'revision' | 'maxPoints'
+      > & {
         'bin-count'?: unknown
         'bin-width'?: unknown
         'bin-start'?: unknown
@@ -426,7 +448,7 @@ declare module 'vue' {
       }
     >
     'c2-line-chart': DefineComponent<
-      C2Props<LineChart> & {
+      C2Props<LineChart, 'referenceLines' | 'data' | 'series' | 'annotations', 'yMin' | 'yMax' | 'revision' | 'maxPoints'> & {
         'reference-lines'?: unknown
         'y-min'?: unknown
         'y-max'?: unknown
@@ -453,7 +475,7 @@ declare module 'vue' {
       }
     >
     'c2-map-chart': DefineComponent<
-      C2Props<MapChart> & {
+      C2Props<MapChart, 'domain' | 'thresholds' | 'scaleColors' | 'scaleLabels' | 'data' | 'series' | 'annotations', 'maxZoom' | 'revision' | 'maxPoints'> & {
         'region-key'?: unknown
         'region-field'?: unknown
         'value-field'?: unknown
@@ -489,7 +511,7 @@ declare module 'vue' {
       }
     >
     'c2-map-layer': DefineComponent<
-      C2Props<MapLayer> & {
+      C2Props<MapLayer, 'data'> & {
         'lon-field'?: unknown
         'lat-field'?: unknown
         'region-field'?: unknown
@@ -503,7 +525,7 @@ declare module 'vue' {
       }
     >
     'c2-overlap-chart': DefineComponent<
-      C2Props<OverlapChart> & {
+      C2Props<OverlapChart, 'selected' | 'data' | 'series' | 'annotations', 'revision' | 'maxPoints'> & {
         'sets-field'?: unknown
         'size-field'?: unknown
         'set-labels'?: unknown
@@ -536,7 +558,7 @@ declare module 'vue' {
       }
     >
     'c2-pie-chart': DefineComponent<
-      C2Props<PieChart> & {
+      C2Props<PieChart, 'data' | 'series' | 'annotations', 'innerRadius' | 'outerRadius' | 'startAngle' | 'revision' | 'maxPoints'> & {
         'inner-radius'?: unknown
         'outer-radius'?: unknown
         'start-angle'?: unknown
@@ -564,7 +586,7 @@ declare module 'vue' {
       }
     >
     'c2-pyramid-chart': DefineComponent<
-      C2Props<PyramidChart> & {
+      C2Props<PyramidChart, 'data' | 'series' | 'annotations', 'revision' | 'maxPoints'> & {
         'label-content'?: unknown
         'x-field'?: unknown
         'label-field'?: unknown
@@ -589,7 +611,7 @@ declare module 'vue' {
       }
     >
     'c2-radar-chart': DefineComponent<
-      C2Props<RadarChart> & {
+      C2Props<RadarChart, 'data' | 'series' | 'annotations', 'min' | 'max' | 'startAngle' | 'splitNumber' | 'fillOpacity' | 'revision' | 'maxPoints'> & {
         'start-angle'?: unknown
         'split-number'?: unknown
         'fill-opacity'?: unknown
@@ -616,7 +638,7 @@ declare module 'vue' {
       }
     >
     'c2-radial-bar-chart': DefineComponent<
-      C2Props<RadialBarChart> & {
+      C2Props<RadialBarChart, 'data' | 'series' | 'annotations', 'max' | 'startAngle' | 'sweep' | 'precision' | 'revision' | 'maxPoints'> & {
         'max-field'?: unknown
         'color-field'?: unknown
         'start-angle'?: unknown
@@ -644,7 +666,7 @@ declare module 'vue' {
       }
     >
     'c2-sankey-chart': DefineComponent<
-      C2Props<SankeyChart> & {
+      C2Props<SankeyChart, 'nodes' | 'data' | 'series' | 'annotations', 'revision' | 'maxPoints'> & {
         'source-field'?: unknown
         'target-field'?: unknown
         'value-field'?: unknown
@@ -677,7 +699,7 @@ declare module 'vue' {
       }
     >
     'c2-scatter-chart': DefineComponent<
-      C2Props<ScatterChart> & {
+      C2Props<ScatterChart, 'data' | 'series' | 'annotations', 'symbolSize' | 'largeThreshold' | 'revision' | 'maxPoints'> & {
         'symbol-size'?: unknown
         'large-threshold'?: unknown
         'x-field'?: unknown
@@ -703,7 +725,7 @@ declare module 'vue' {
       }
     >
     'c2-sparkline': DefineComponent<
-      C2Props<Sparkline> & {
+      C2Props<Sparkline, 'data' | 'series' | 'annotations', 'yMin' | 'yMax' | 'revision' | 'maxPoints'> & {
         'y-min'?: unknown
         'y-max'?: unknown
         'x-field'?: unknown
@@ -729,7 +751,7 @@ declare module 'vue' {
       }
     >
     'c2-sunburst-chart': DefineComponent<
-      C2Props<SunburstChart> & {
+      C2Props<SunburstChart, 'root' | 'data' | 'series' | 'annotations', 'colorMax' | 'levels' | 'revision' | 'maxPoints'> & {
         'group-field'?: unknown
         'children-field'?: unknown
         'color-field'?: unknown
@@ -762,7 +784,7 @@ declare module 'vue' {
       }
     >
     'c2-treemap-chart': DefineComponent<
-      C2Props<TreemapChart> & {
+      C2Props<TreemapChart, 'data' | 'series' | 'annotations', 'colorMax' | 'revision' | 'maxPoints'> & {
         'group-field'?: unknown
         'children-field'?: unknown
         'color-field'?: unknown
@@ -793,7 +815,7 @@ declare module 'vue' {
       }
     >
     'c2-waterfall-chart': DefineComponent<
-      C2Props<WaterfallChart> & {
+      C2Props<WaterfallChart, 'data' | 'series' | 'annotations', 'revision' | 'maxPoints'> & {
         'total-field'?: unknown
         'total-label'?: unknown
         'value-labels'?: unknown

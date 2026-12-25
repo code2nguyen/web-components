@@ -10,13 +10,19 @@
 import type { DefineComponent, HTMLAttributes } from 'vue'
 import type { Indicator } from '@c2n/indicator'
 
-/** The element's own public properties, plus every attribute Vue understands on a host element. */
-type C2Props<T> = Partial<Omit<T, keyof HTMLElement>> & HTMLAttributes
+/**
+ * The element's own public properties, plus every attribute Vue understands on a host element. Vue assigns a static
+ * attribute (`length="6"`) to the property as a string: the properties that parse one, into an array or object
+ * (`Strings`) or a number (`Numbers`), take it.
+ */
+type C2Props<T, Strings = never, Numbers = never> = {
+  [Key in Exclude<keyof T, keyof HTMLElement>]?: T[Key] | (Key extends Strings ? string : never) | (Key extends Numbers ? `${number}` : never)
+} & HTMLAttributes
 
 declare module 'vue' {
   interface GlobalComponents {
     'c2-indicator': DefineComponent<
-      C2Props<Indicator> & {
+      C2Props<Indicator, never, 'count' | 'max'> & {
         'show-zero'?: unknown
         'accessible-label'?: unknown
       }

@@ -12,15 +12,21 @@ import type { EventMapOf } from '@c2n/core/event-helper.js'
 import type { Form } from '@c2n/form'
 import type { FormList } from '@c2n/form/form-list.js'
 
-/** The element's own public properties, plus every attribute Vue understands on a host element. */
-type C2Props<T> = Partial<Omit<T, keyof HTMLElement>> & HTMLAttributes
+/**
+ * The element's own public properties, plus every attribute Vue understands on a host element. Vue assigns a static
+ * attribute (`length="6"`) to the property as a string: the properties that parse one, into an array or object
+ * (`Strings`) or a number (`Numbers`), take it.
+ */
+type C2Props<T, Strings = never, Numbers = never> = {
+  [Key in Exclude<keyof T, keyof HTMLElement>]?: T[Key] | (Key extends Strings ? string : never) | (Key extends Numbers ? `${number}` : never)
+} & HTMLAttributes
 /** The event an element fires under `name`, read from the map its `addEventListener` carries (its own or inherited). */
 type EventOf<T extends EventTarget, Name extends string> = Name extends keyof EventMapOf<T> ? EventMapOf<T>[Name] : CustomEvent
 
 declare module 'vue' {
   interface GlobalComponents {
     'c2-form': DefineComponent<
-      C2Props<Form> & {
+      C2Props<Form, 'errors'> & {
         'validate-on'?: unknown
         'error-summary'?: unknown
         'warn-unsaved'?: unknown
@@ -30,7 +36,7 @@ declare module 'vue' {
       }
     >
     'c2-form-list': DefineComponent<
-      C2Props<FormList> & {
+      C2Props<FormList, never, 'min' | 'max'> & {
         'add-label'?: unknown
         onRowsChange?: (event: EventOf<FormList, 'rows-change'>) => void
         onChange?: (event: EventOf<FormList, 'change'>) => void

@@ -16,15 +16,51 @@ import type { Table } from '@c2n/table'
 import type { TableColumn } from '@c2n/table/table-column.js'
 import type { TreeTable } from '@c2n/table/tree-table.js'
 
-/** The element's own public properties, plus every attribute Vue understands on a host element. */
-type C2Props<T> = Partial<Omit<T, keyof HTMLElement>> & HTMLAttributes
+/**
+ * The element's own public properties, plus every attribute Vue understands on a host element. Vue assigns a static
+ * attribute (`length="6"`) to the property as a string: the properties that parse one, into an array or object
+ * (`Strings`) or a number (`Numbers`), take it.
+ */
+type C2Props<T, Strings = never, Numbers = never> = {
+  [Key in Exclude<keyof T, keyof HTMLElement>]?: T[Key] | (Key extends Strings ? string : never) | (Key extends Numbers ? `${number}` : never)
+} & HTMLAttributes
 /** The event an element fires under `name`, read from the map its `addEventListener` carries (its own or inherited). */
 type EventOf<T extends EventTarget, Name extends string> = Name extends keyof EventMapOf<T> ? EventMapOf<T>[Name] : CustomEvent
 
 declare module 'vue' {
   interface GlobalComponents {
     'c2-allocation-grid': DefineComponent<
-      C2Props<AllocationGrid> & {
+      C2Props<
+        AllocationGrid,
+        | 'periods'
+        | 'groupBy'
+        | 'expandedGroups'
+        | 'rows'
+        | 'columns'
+        | 'value'
+        | 'sortModel'
+        | 'sortCycle'
+        | 'summaryValues'
+        | 'expandedDetails'
+        | 'filters'
+        | 'searchColumns'
+        | 'advancedFilter'
+        | 'columnState'
+        | 'headerGroups'
+        | 'collapsedHeaderGroups'
+        | 'baseline',
+        | 'capacity'
+        | 'tolerance'
+        | 'updateDuration'
+        | 'rowHeight'
+        | 'overscan'
+        | 'virtualThreshold'
+        | 'blockSize'
+        | 'page'
+        | 'pageSize'
+        | 'detailHeight'
+        | 'filterDebounce'
+      > & {
         'allocations-field'?: unknown
         'period-format'?: unknown
         'capacity-field'?: unknown
@@ -87,7 +123,28 @@ declare module 'vue' {
       }
     >
     'c2-flowsheet': DefineComponent<
-      C2Props<Flowsheet> & {
+      C2Props<
+        Flowsheet,
+        | 'observations'
+        | 'times'
+        | 'groupBy'
+        | 'expandedGroups'
+        | 'rows'
+        | 'columns'
+        | 'value'
+        | 'sortModel'
+        | 'sortCycle'
+        | 'summaryValues'
+        | 'expandedDetails'
+        | 'filters'
+        | 'searchColumns'
+        | 'advancedFilter'
+        | 'columnState'
+        | 'headerGroups'
+        | 'collapsedHeaderGroups'
+        | 'baseline',
+        'updateDuration' | 'rowHeight' | 'overscan' | 'virtualThreshold' | 'blockSize' | 'page' | 'pageSize' | 'detailHeight' | 'filterDebounce'
+      > & {
         'readings-field'?: unknown
         'time-order'?: unknown
         'time-format'?: unknown
@@ -149,7 +206,26 @@ declare module 'vue' {
       }
     >
     'c2-group-table': DefineComponent<
-      C2Props<GroupTable> & {
+      C2Props<
+        GroupTable,
+        | 'groupBy'
+        | 'expandedGroups'
+        | 'rows'
+        | 'columns'
+        | 'value'
+        | 'sortModel'
+        | 'sortCycle'
+        | 'summaryValues'
+        | 'expandedDetails'
+        | 'filters'
+        | 'searchColumns'
+        | 'advancedFilter'
+        | 'columnState'
+        | 'headerGroups'
+        | 'collapsedHeaderGroups'
+        | 'baseline',
+        'updateDuration' | 'rowHeight' | 'overscan' | 'virtualThreshold' | 'blockSize' | 'page' | 'pageSize' | 'detailHeight' | 'filterDebounce'
+      > & {
         'group-by'?: unknown
         'group-display'?: unknown
         'subtotal-label'?: unknown
@@ -208,7 +284,24 @@ declare module 'vue' {
       }
     >
     'c2-table': DefineComponent<
-      C2Props<Table> & {
+      C2Props<
+        Table,
+        | 'rows'
+        | 'columns'
+        | 'value'
+        | 'sortModel'
+        | 'sortCycle'
+        | 'summaryValues'
+        | 'expandedDetails'
+        | 'filters'
+        | 'searchColumns'
+        | 'advancedFilter'
+        | 'columnState'
+        | 'headerGroups'
+        | 'collapsedHeaderGroups'
+        | 'baseline',
+        'updateDuration' | 'rowHeight' | 'overscan' | 'virtualThreshold' | 'blockSize' | 'page' | 'pageSize' | 'detailHeight' | 'filterDebounce'
+      > & {
         'aria-label'?: unknown
         'aria-labelledby'?: unknown
         'row-key'?: unknown
@@ -259,7 +352,11 @@ declare module 'vue' {
       }
     >
     'c2-table-column': DefineComponent<
-      C2Props<TableColumn> & {
+      C2Props<
+        TableColumn,
+        'sortCycle' | 'formatOptions' | 'options',
+        'minWidth' | 'maxWidth' | 'summaryTarget' | 'summarySpan' | 'varianceThreshold' | 'opening'
+      > & {
         'column-id'?: unknown
         'min-width'?: unknown
         'max-width'?: unknown
@@ -283,7 +380,25 @@ declare module 'vue' {
       }
     >
     'c2-tree-table': DefineComponent<
-      C2Props<TreeTable> & {
+      C2Props<
+        TreeTable,
+        | 'expandedRows'
+        | 'rows'
+        | 'columns'
+        | 'value'
+        | 'sortModel'
+        | 'sortCycle'
+        | 'summaryValues'
+        | 'expandedDetails'
+        | 'filters'
+        | 'searchColumns'
+        | 'advancedFilter'
+        | 'columnState'
+        | 'headerGroups'
+        | 'collapsedHeaderGroups'
+        | 'baseline',
+        'updateDuration' | 'rowHeight' | 'overscan' | 'virtualThreshold' | 'blockSize' | 'page' | 'pageSize' | 'detailHeight' | 'filterDebounce'
+      > & {
         'children-field'?: unknown
         'expanded-rows'?: unknown
         'tree-expanded'?: unknown
