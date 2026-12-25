@@ -49,7 +49,7 @@ export const brokerChatroom = {
     'badge',
   ],
   keywords:
-    'chat conversation messages history messaging direct message send reply composer retry table markdown json rates chart copy edit link trade LF looking forward request',
+    'chat conversation messages history messaging direct message send reply composer retry table markdown json rates chart copy edit link trade trading trader LF looking forward request',
 }
 export const validatedSignup = {
   id: 'validated-signup' as const,
@@ -57,7 +57,7 @@ export const validatedSignup = {
   description: 'Create a work account with inline guidance for each field. Try a failed signup and retry without retyping your details.',
   category: 'Account',
   components: ['form', 'form-field', 'text-field', 'password-field', 'button', 'link-button', 'status-panel'],
-  keywords: 'sign up signup register account registration onboarding login log in company work email password validation submit server error retry',
+  keywords: 'sign up signup register account user registration onboarding login log in company work email password validation submit server error retry',
 }
 export const login = {
   id: 'login' as const,
@@ -95,7 +95,7 @@ export const agentWorkspace = {
     'code-viewer',
     'button',
   ],
-  keywords: 'ai agent assistant chat streaming tools approval human in the loop artifact progress markdown citations retry',
+  keywords: 'ai agent assistant chat streaming tools approval approve human in the loop artifact progress markdown citations retry',
 }
 export const chartFromTable = {
   id: 'chart-from-table' as const,
@@ -103,7 +103,7 @@ export const chartFromTable = {
   description: 'Filter or select table records and chart their aggregated values by category.',
   category: 'Analytics',
   components: ['table', 'bar-chart', 'select', 'button'],
-  keywords: 'table data grid chart analytics selection filters aggregation revenue bar chart records',
+  keywords: 'table data grid chart analytics selection filters aggregation revenue bar chart selected records rows',
 }
 export const codeWalkthrough = {
   id: 'code-walkthrough' as const,
@@ -111,7 +111,8 @@ export const codeWalkthrough = {
   description: 'Explain a change step by step. The code stays in view, switches files and highlights the lines each step describes.',
   category: 'Developer tools',
   components: ['table-of-contents', 'sticky', 'code-viewer'],
-  keywords: 'code walkthrough tutorial guide steps scroll scrollytelling highlight lines explain diff documentation developer docs sticky files',
+  keywords:
+    'code walkthrough tutorial guide steps step by step scroll scrollytelling highlight lines explain change diff documentation developer docs sticky files',
 }
 export const blocks = [notificationSettings, validatedSignup, login, accountSecurity, codeWalkthrough, chat, brokerChatroom, agentWorkspace, chartFromTable]
 

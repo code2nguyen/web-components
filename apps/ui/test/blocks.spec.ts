@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { expect, test } from '@playwright/test'
+import type { Command } from '@c2n/components/command'
 import type { Table } from '@c2n/components/table'
 import { targets, type BlockSource } from '../src/blocks/catalog'
 
@@ -1999,3 +2000,24 @@ test('login switches work before the preview has loaded', async ({ page }) => {
   await expect(page.locator('app-login').getByRole('button', { name: 'Email me a code' })).toHaveCount(0)
   expect(errors).toEqual([])
 })
+
+for (const [query, id] of [
+  ['unsaved changes', 'notification-settings'],
+  ['user registration', 'validated-signup'],
+  ['sign in', 'login'],
+  ['active sessions', 'account-security'],
+  ['explain a code change', 'code-walkthrough'],
+  ['direct message', 'chat'],
+  ['trading', 'broker-chatroom'],
+  ['chart-from-table', 'chart-from-table'],
+  ['approve tool', 'agent-workspace'],
+  ['selected records', 'chart-from-table'],
+])
+  test(`The site search finds ${id} for "${query}" in its first three results`, async ({ page }) => {
+    await page.goto('./')
+    await page.locator('[data-open-search]:visible').first().click()
+    const palette = page.locator('c2-command.search-palette__command')
+    await palette.getByRole('combobox').fill(query)
+    const results = () => palette.evaluate((command) => (command as Command).visibleItems.slice(0, 3).map((item) => item.value))
+    await expect.poll(results).toContain(`/web-components/blocks/${id}/`)
+  })
