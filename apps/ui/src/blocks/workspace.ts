@@ -21,9 +21,11 @@ function renderFiles(files: BlockFile[], request?: string) {
   return html`
     ${
       request
-        ? html`<c2-code-viewer data-request tabindex="0" language="plaintext" .code=${request} wrap>
-            <span slot="title">AI Prompt</span>
-          </c2-code-viewer>`
+        ? html`<div data-request tabindex="-1">
+            <c2-code-viewer theme="github-light-high-contrast" dark-theme="github-dark-default" language="plaintext" .code=${request} wrap>
+              <span slot="title">AI Prompt</span>
+            </c2-code-viewer>
+          </div>`
         : nothing
     }
     <c2-tabs aria-label="Source files" overflow="scroll">
@@ -35,10 +37,10 @@ function renderFiles(files: BlockFile[], request?: string) {
             data-source
             .language=${file.language}
             .code=${file.source}
+            theme="github-light-high-contrast"
             dark-theme="github-dark-default"
             wrap
             copyable
-            tabindex="0"
           >
             <span slot="title">${file.filename}</span>
           </c2-code-viewer>
@@ -146,6 +148,7 @@ export async function connectBlock<Settings>({ id, defaults, customize, integrat
       feedback.textContent = 'Clipboard unavailable. Select and copy the text below.'
       render(renderFiles(snapshot, text), codePanel)
       showView('source')
+      // A box around the viewer: `tabindex="-1"` on the viewer itself would keep Tab from its scrolling body.
       codePanel.querySelector<HTMLElement>('[data-request]')!.focus()
     }
   }

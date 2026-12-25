@@ -21,6 +21,7 @@ let instances = 0
               <c2-code-viewer
                 class="walkthrough-excerpt"
                 [language]="initial().files[step.file].language"
+                theme="github-light-high-contrast"
                 dark-theme="github-dark-default"
                 raw
                 [code]="excerpt(initial(), step)"
@@ -40,6 +41,7 @@ let instances = 0
               <c2-code-viewer
                 #viewer
                 [language]="initial().files[step.file].language"
+                theme="github-light-high-contrast"
                 dark-theme="github-dark-default"
                 raw
                 [code]="fileCode(initial(), step)"

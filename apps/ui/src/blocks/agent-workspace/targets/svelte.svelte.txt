@@ -89,7 +89,7 @@
           <div>
             <c2-details class="agent-tool" label={item.label}>
               <c2-badge slot="header-content" tone={activityTone[item.status]}>{activityLabel[item.status]}</c2-badge>
-              <c2-code-viewer language="json" code={item.detail ?? 'Waiting for tool input…'} wrap copyable></c2-code-viewer>
+              <c2-code-viewer theme="github-light-high-contrast" dark-theme="github-dark-default" language="json" code={item.detail ?? 'Waiting for tool input…'} wrap copyable></c2-code-viewer>
             </c2-details>
             {#if item.status === 'approval' && item.approvalId}
               <c2-card class="agent-approval">
@@ -111,7 +111,7 @@
             <c2-markdown value={view.artifact.markdown} image-policy="click"></c2-markdown>
             <c2-citation-list sources={view.artifact.sources}></c2-citation-list>
             <c2-details label="Markdown source">
-              <c2-code-viewer language="markdown" code={view.artifact.markdown} wrap copyable></c2-code-viewer>
+              <c2-code-viewer theme="github-light-high-contrast" dark-theme="github-dark-default" language="markdown" code={view.artifact.markdown} wrap copyable></c2-code-viewer>
             </c2-details>
           </div>
         {:else}

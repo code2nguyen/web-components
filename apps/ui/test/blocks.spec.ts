@@ -1359,8 +1359,17 @@ test('signup fits a narrow dark screen and supports manual prompt copy after sou
   await expect(signup.getByRole('textbox', { name: /Full name/ })).toBeFocused()
   expect(await signup.evaluate((el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth)).toBe(true)
   await page.getByRole('button', { name: 'AI Prompt' }).click()
-  await expect(page.locator('[data-request]')).toBeFocused()
-  await expect(page.locator('[data-request] pre code')).toContainText('/blocks/validated-signup/html.json')
+  const request = page.locator('[data-request]')
+  await expect(request).toBeFocused()
+  await expect(request.locator('pre code')).toContainText('/blocks/validated-signup/html.json')
+  // On a low screen the prompt scrolls, with the keyboard too.
+  await page.setViewportSize({ width: 360, height: 300 })
+  const body = page.getByRole('group', { name: 'AI Prompt' })
+  await expect(body).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(body).toBeFocused()
+  await page.keyboard.press('End')
+  await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
 })
 
 for (const rejected of [false, true]) {

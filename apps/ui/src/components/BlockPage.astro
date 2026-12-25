@@ -34,7 +34,7 @@ const { block, hint } = Astro.props
       <Fragment
         set:html={rawElement(
           'c2-code-viewer',
-          { 'data-usage': true, hidden: true, copyable: true, 'dark-theme': 'github-dark-default', wrap: true },
+          { 'data-usage': true, hidden: true, copyable: true, theme: 'github-light-high-contrast', 'dark-theme': 'github-dark-default', wrap: true },
           '<span slot="title">Usage</span>',
         )}
       />
@@ -78,6 +78,11 @@ const { block, hint } = Astro.props
     font-size: 15px;
     margin-bottom: 12px;
     max-width: 76ch;
+  }
+  /* A link within a sentence is not told from it by its colour alone. */
+  .instructions :global(p a) {
+    text-decoration: underline;
+    text-underline-offset: 0.16em;
   }
   [data-filenames] {
     display: flex;

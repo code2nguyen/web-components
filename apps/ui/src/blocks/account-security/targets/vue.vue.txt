@@ -33,7 +33,7 @@ function bind(action: Action) {
     <section v-if="show.passkeys">
       <header>
         <div>
-          <h3 tabindex="-1">Passkeys</h3>
+          <h2 tabindex="-1">Passkeys</h2>
           <p>Log in with your fingerprint, your face or your device’s PIN.</p>
         </div>
         <c2-button v-if="show.add" v-bind="bind({ does: 'add' })">Add a passkey</c2-button>
@@ -49,7 +49,7 @@ function bind(action: Action) {
     <section v-if="show.devices">
       <header>
         <div>
-          <h3 tabindex="-1">Where you’re logged in</h3>
+          <h2 tabindex="-1">Where you’re logged in</h2>
           <p>Log out any device you don’t recognize or no longer use.</p>
         </div>
         <c2-button v-if="show.others" v-bind="bind({ does: 'others' })">Log out other devices</c2-button>

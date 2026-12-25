@@ -44,6 +44,7 @@ export default function CodeWalkthrough({ initial = defaults, display = defaultD
               <c2-code-viewer
                 className="walkthrough-excerpt"
                 language={files[step.file].language}
+                theme="github-light-high-contrast"
                 dark-theme="github-dark-default"
                 raw
                 code={excerpt(initial, step)}
@@ -63,6 +64,7 @@ export default function CodeWalkthrough({ initial = defaults, display = defaultD
               <c2-code-viewer
                 ref={viewer}
                 language={files[active.file].language}
+                theme="github-light-high-contrast"
                 dark-theme="github-dark-default"
                 raw
                 code={fileCode(initial, active)}

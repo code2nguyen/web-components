@@ -143,7 +143,7 @@ export function runAction(event: Event, action: Action, options: AccountOptions,
       const [change, message] = await send()
       if (signal.aborted) return
       update(({ account }) => ({ account: change(account), pending: '', error: false, message }))
-      moveFocus(action.does === 'add' ? button : section.getElementsByTagName('h3')[0])
+      moveFocus(action.does === 'add' ? button : section.getElementsByTagName('h2')[0])
     } catch (reason) {
       if (signal.aborted) return
       // The browser reports a prompt that the visitor closed as an error. It needs no message.
