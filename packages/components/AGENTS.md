@@ -24,6 +24,8 @@ Consequences:
 
 ## Component foundation
 
+How a component looks and feels has its own criteria: read `docs/agents/ui-design.md` before designing one or changing its look.
+
 Six rules decide the shape of every component's public API. **Read `docs/agents/component-foundation.md` before designing a component or adding a feature to one**: it has each rule in full (slot and part conventions, the renderer signature, the three data forms and `dataSource`, action zones, message tokens, gallery proof), their scope, and when a variant becomes a companion element.
 
 | Concern      | Mechanism                                                                 | Not                                                    |

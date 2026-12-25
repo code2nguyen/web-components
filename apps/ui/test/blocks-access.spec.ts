@@ -63,7 +63,7 @@ const scenarios: Record<BlockId, Scenario> = {
       await block.getByRole('textbox', { name: 'Message' }).fill('See you at 3')
       await press(block.getByRole('button', { name: 'Send message' }))
     },
-    announced: /Couldn’t send/,
+    announced: /Not sent/,
   },
   'broker-chatroom': {
     async act(block, press) {

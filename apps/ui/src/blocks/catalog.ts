@@ -21,10 +21,10 @@ export const notificationSettings = {
 export const chat = {
   id: 'chat' as const,
   title: 'Chat',
-  description: 'Send a message, read the conversation and try again if delivery fails.',
+  description: 'Send a message, see when it is sent and read, and try again if delivery fails.',
   category: 'Messaging',
-  components: ['chat-message-list', 'chat-message', 'chat-input', 'avatar', 'button'],
-  keywords: 'chat conversation messages history messaging direct message send reply composer retry',
+  components: ['chat-message-list', 'chat-message', 'chat-input', 'avatar', 'link-button'],
+  keywords: 'chat conversation messages history messaging direct message send reply composer retry sent read receipt delivery status',
 }
 export const brokerChatroom = {
   id: 'broker-chatroom' as const,

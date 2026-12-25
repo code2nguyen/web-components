@@ -104,6 +104,19 @@ async function build(target, folder, block) {
 type Lists = {passkeys:[],devices:{id:string,name:string,detail:string,kind:'phone'}[]}
 function Late(){const [initial,load]=useState<Lists|null>(null);useEffect(()=>{const timer=setTimeout(()=>load(${late}),200);return()=>clearTimeout(timer)},[]);return <Block initial={initial} onLogOut={async()=>{}}/>}`
       : ''
+  // The first message fails, once the page has typed the next one. A retry must keep its ID.
+  const chatService = (typed) => `let failedId${typed ? ': string | undefined' : ''}
+async function onSend(message${typed ? ': { id: string; text: string }' : ''}) {
+  if (message.text === 'Second') return
+  if (!failedId) {
+    failedId = message.id
+    await new Promise((resolve) => addEventListener('fail-message', resolve, { once: true }))
+    throw new Error('Offline')
+  }
+  if (message.id !== failedId) throw new Error('Wrong retry')
+  return { id: 'reply', text: 'Received', mine: false, time: '10:32' }
+}
+`
   switch (target) {
     case 'html':
       write('index.html', `<meta charset="utf-8" /><script type="module">\n${theme}</script>\n${files[0].source}`)
@@ -129,6 +142,11 @@ function Late(){const [initial,load]=useState<Lists|null>(null);useEffect(()=>{c
         expect(script).toContain(mount)
         write(files[1].filename, script.replace(`root => ${mount}`, `(root, index) => mount${name}(root, index ? ${options} : {})`))
       }
+      if (block === 'chat') {
+        const script = files.find((file) => file.filename === 'chat.js').source
+        expect(script).toContain('mountChat(root)')
+        write('chat.js', chatService() + script.replace('mountChat(root)', 'mountChat(root, { onSend })'))
+      }
       if (useHost) {
         const script = files.find((file) => file.filename === 'agent-workspace.js').source
         write(
@@ -144,8 +162,8 @@ function Late(){const [initial,load]=useState<Lists|null>(null);useEffect(()=>{c
           `import { StrictMode } from 'react'
        import {createRoot} from 'react-dom/client'
        import Block from './${name}'
-       ${useHost ? reactHost : reactLate}
-       createRoot(document.querySelector('#app')!).render(<StrictMode>${useHost ? '<Controlled />' : reactLate ? '<><Block /><Late /></>' : '<Block />'}</StrictMode>)`,
+       ${useHost ? reactHost : block === 'chat' ? chatService(true) : reactLate}
+       createRoot(document.querySelector('#app')!).render(<StrictMode>${useHost ? '<Controlled />' : reactLate ? '<><Block /><Late /></>' : block === 'chat' ? '<Block onSend={onSend} />' : '<Block />'}</StrictMode>)`,
       )
       write('index.html', html.replace('main.ts', 'main.tsx'))
       run('tsc')
@@ -241,17 +259,8 @@ function Late(){const [initial,load]=useState<Lists|null>(null);useEffect(()=>{c
        }).mount('#app')`
                        : block === 'chat'
                          ? `
-       let failedId: string | undefined
-       createApp(Block, {
-         async onSend(message: {id:string}, signal: AbortSignal) {
-           if (!failedId) {
-             failedId = message.id
-             throw new Error('Offline')
-           }
-           if (message.id !== failedId || signal.aborted) throw new Error('Wrong retry')
-           return {id: 'reply', text: 'Received', mine: false, time: '10:32'}
-         }
-       }).mount('#app')`
+       ${chatService(true)}
+       createApp(Block, { onSend }).mount('#app')`
                          : `
        // Exercise the same integration an agent would make with an existing service.
        let first = true
@@ -292,12 +301,18 @@ bootstrapApplication(Host)`
 @Component({selector:'app-host',imports:[${name}Component],template:'<app-${block} /><app-${block} [initial]="lists()" [onLogOut]="logOut" />'})
 class Host { lists=signal<{passkeys:[],devices:{id:string,name:string,detail:string,kind:'phone'}[]}|null>(null); logOut=async()=>{}; constructor(){setTimeout(()=>this.lists.set(${late}),200)} }
 bootstrapApplication(Host)`
-             : `bootstrapApplication(${name}Component)`
+             : block === 'chat'
+               ? `import {Component} from '@angular/core'
+${chatService(true)}
+@Component({selector:'app-host',imports:[${name}Component],template:'<app-${block} [onSend]="onSend" />'})
+class Host { onSend=onSend }
+bootstrapApplication(Host)`
+               : `bootstrapApplication(${name}Component)`
        }`,
       )
       write(
         'src/index.html',
-        `<!doctype html><html><head></head><body>${useHost || block === 'account-security' ? '<app-host></app-host>' : `<app-${block}></app-${block}>`}</body></html>`,
+        `<!doctype html><html><head></head><body>${useHost || block === 'account-security' || block === 'chat' ? '<app-host></app-host>' : `<app-${block}></app-${block}>`}</body></html>`,
       )
       run('ng', 'build')
       return 'dist'
@@ -378,12 +393,7 @@ if(island.hasAttribute('ssr')) island.addEventListener('astro:hydrate',connect,{
         $effect(() => { const timer = setTimeout(() => initial = ${late}, 200); return () => clearTimeout(timer) })
         </script><Block /><Block {initial} onLogOut={async () => {}} />`
               : block === 'chat'
-                ? `let first = true
-          async function onSend() {
-            if (first) { first = false; throw new Error('Offline') }
-            return {id: 'reply', text: 'Received', mine: false, time: '10:32'}
-          }
-          </script><Block {onSend} />`
+                ? `${chatService(true)}</script><Block {onSend} />`
                 : block === 'code-walkthrough'
                   ? '</script><Block display={{ lineNumbers: true, wrap: false }} />'
                   : '</script><Block/>'
@@ -657,32 +667,47 @@ async function checkChat(page, target) {
   await expect(chat).toHaveCSS('max-width', '580px')
   const field = chat.getByRole('textbox', { name: 'Message' })
   const bubbles = chat.locator('.bubble')
-  await expect(bubbles).toHaveCount(3)
+  await expect(bubbles).toHaveCount(4)
   await expect(chat.getByText('No messages yet.', { exact: false })).toBeHidden()
-  await expect(chat.locator('[slot="header-time"]')).toHaveCount(3)
+  await expect(chat.locator('.info').first()).toHaveText('10:24')
+  await expect(chat.locator('c2-chat-message').nth(1)).toHaveCSS('margin-top', '-10px')
   await expect(chat.getByRole('button', { name: 'Send message' })).toBeDisabled()
   await field.fill('Hi <Maya>')
   await field.press('Shift+Enter')
   await field.pressSequentially('3 works')
   await field.press('Enter')
-  const withService = target === 'vue' || target === 'svelte'
-  if (withService) {
-    await expect(chat.getByRole('status')).toContainText('Couldn’t send')
-    await expect(field).toHaveValue('Hi <Maya>\n3 works')
-    await chat.getByRole('button', { name: 'Try again' }).press('Enter')
-    await expect(bubbles.last()).toHaveText('Received')
-  }
-  await expect(bubbles).toHaveCount(withService ? 5 : 4)
-  await expect(bubbles.nth(3)).toHaveText('Hi <Maya> 3 works')
-  await expect(chat.locator('c2-chat-message').nth(3)).toHaveAttribute('align', 'right')
+  const withService = ['html', 'react', 'vue', 'angular', 'svelte'].includes(target)
+  const rows = chat.locator('c2-chat-message')
   await expect(field).toHaveValue('')
+  await expect(rows.nth(4).locator('.bubble')).toHaveText('Hi <Maya> 3 works')
+  await expect(rows.nth(4)).toHaveAttribute('align', 'right')
+  if (withService) {
+    await expect(rows.nth(4).locator('.info')).toContainText('Sending…')
+    await field.fill('Second')
+    await field.press('Enter')
+    await expect(rows.nth(5).locator('.info')).toContainText('Sending…')
+    await page.evaluate(() => dispatchEvent(new Event('fail-message')))
+    await expect(rows.nth(4).locator('.info')).toContainText('Not sent')
+    await expect(rows.nth(5).locator('.info')).toContainText('Sent')
+    await rows.nth(4).getByRole('button', { name: 'Try again' }).press('Enter')
+    await expect(field).toBeFocused()
+    await expect(bubbles.last()).toHaveText('Received')
+    await expect(rows.nth(4).locator('.info')).toContainText('Read')
+    await field.fill('Fails')
+    await field.press('Enter')
+    await rows.nth(7).getByRole('button', { name: 'Discard' }).press('Enter')
+    await expect(bubbles.last()).toHaveText('Received')
+  } else {
+    await expect(rows.nth(4).locator('.info')).toContainText('Sent')
+  }
+  await expect(bubbles).toHaveCount(withService ? 7 : 5)
   if (target === 'astro') {
     const second = page.locator('.chat-panel').nth(1)
-    await expect(second.locator('.bubble')).toHaveCount(3)
+    await expect(second.locator('.bubble')).toHaveCount(4)
     await second.getByRole('textbox').fill('Independent')
     await second.getByRole('button', { name: 'Send message' }).click()
     await expect(second.locator('.bubble').last()).toHaveText('Independent')
-    await expect(bubbles).toHaveCount(4)
+    await expect(bubbles).toHaveCount(5)
   }
 }
 
