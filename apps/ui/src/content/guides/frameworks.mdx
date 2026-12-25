@@ -299,6 +299,8 @@ Declare no `vueCompilerOptions` of your own alongside it — a local one replace
 - `dataAttributes`, so strict templates accept `data-*` attributes, such as the `data-match` of an error in `c2-form-field`, and still check `:data-source`;
 - `experimentalModelPropName`, so `v-model` on a c2 control binds `value` (or `checked` on the toggles) instead of the `modelValue` Volar assumes for a component.
 
+A static attribute is a string, and the types take it where the element parses it: `length="6"` on `c2-otp-input`, the JSON of `columns` on `c2-table`. A string the property does not parse is an error.
+
 Vue picks between a property and an attribute with `key in el`, so registering the elements before `mount()` is what makes plain bindings land as properties. Two escape hatches, both worth knowing:
 
 - `.prop` forces a DOM property — `:value.prop="[activeId]"` for an array or object value;

@@ -14,15 +14,21 @@ import type { GoogleMapMarker } from '@c2n/google-map/google-map-marker.js'
 import type { GoogleMapRoute } from '@c2n/google-map/google-map-route.js'
 import type { GoogleStreetView } from '@c2n/google-map/google-street-view.js'
 
-/** The element's own public properties, plus every attribute Vue understands on a host element. */
-type C2Props<T> = Partial<Omit<T, keyof HTMLElement>> & HTMLAttributes
+/**
+ * The element's own public properties, plus every attribute Vue understands on a host element. Vue assigns a static
+ * attribute (`length="6"`) to the property as a string: the properties that parse one, into an array or object
+ * (`Strings`) or a number (`Numbers`), take it.
+ */
+type C2Props<T, Strings = never, Numbers = never> = {
+  [Key in Exclude<keyof T, keyof HTMLElement>]?: T[Key] | (Key extends Strings ? string : never) | (Key extends Numbers ? `${number}` : never)
+} & HTMLAttributes
 /** The event an element fires under `name`, read from the map its `addEventListener` carries (its own or inherited). */
 type EventOf<T extends EventTarget, Name extends string> = Name extends keyof EventMapOf<T> ? EventMapOf<T>[Name] : CustomEvent
 
 declare module 'vue' {
   interface GlobalComponents {
     'c2-google-map': DefineComponent<
-      C2Props<GoogleMap> & {
+      C2Props<GoogleMap, 'center', 'zoom'> & {
         'map-id'?: unknown
         'map-type'?: unknown
         'gesture-handling'?: unknown
@@ -35,14 +41,14 @@ declare module 'vue' {
       }
     >
     'c2-google-map-marker': DefineComponent<
-      C2Props<GoogleMapMarker> & {
+      C2Props<GoogleMapMarker, 'position', 'zIndex'> & {
         'z-index'?: unknown
         onMarkerClick?: (event: EventOf<GoogleMapMarker, 'marker-click'>) => void
         onMarkerDragEnd?: (event: EventOf<GoogleMapMarker, 'marker-drag-end'>) => void
       }
     >
     'c2-google-map-route': DefineComponent<
-      C2Props<GoogleMapRoute> & {
+      C2Props<GoogleMapRoute, 'origin' | 'destination' | 'waypoints'> & {
         'travel-mode'?: unknown
         'hide-markers'?: unknown
         'no-fit'?: unknown
@@ -51,7 +57,7 @@ declare module 'vue' {
       }
     >
     'c2-google-street-view': DefineComponent<
-      C2Props<GoogleStreetView> & {
+      C2Props<GoogleStreetView, 'position', 'heading' | 'pitch' | 'zoom'> & {
         'disable-default-ui'?: unknown
         'api-key'?: unknown
         onMapReady?: (event: EventOf<GoogleStreetView, 'map-ready'>) => void

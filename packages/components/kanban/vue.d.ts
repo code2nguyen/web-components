@@ -13,15 +13,21 @@ import type { Kanban } from '@c2n/kanban'
 import type { KanbanColumn } from '@c2n/kanban/kanban-column.js'
 import type { MatrixBoard } from '@c2n/kanban/matrix-board.js'
 
-/** The element's own public properties, plus every attribute Vue understands on a host element. */
-type C2Props<T> = Partial<Omit<T, keyof HTMLElement>> & HTMLAttributes
+/**
+ * The element's own public properties, plus every attribute Vue understands on a host element. Vue assigns a static
+ * attribute (`length="6"`) to the property as a string: the properties that parse one, into an array or object
+ * (`Strings`) or a number (`Numbers`), take it.
+ */
+type C2Props<T, Strings = never, Numbers = never> = {
+  [Key in Exclude<keyof T, keyof HTMLElement>]?: T[Key] | (Key extends Strings ? string : never) | (Key extends Numbers ? `${number}` : never)
+} & HTMLAttributes
 /** The event an element fires under `name`, read from the map its `addEventListener` carries (its own or inherited). */
 type EventOf<T extends EventTarget, Name extends string> = Name extends keyof EventMapOf<T> ? EventMapOf<T>[Name] : CustomEvent
 
 declare module 'vue' {
   interface GlobalComponents {
     'c2-kanban': DefineComponent<
-      C2Props<Kanban> & {
+      C2Props<Kanban, 'items'> & {
         'item-key'?: unknown
         'column-field'?: unknown
         'label-field'?: unknown
@@ -34,12 +40,12 @@ declare module 'vue' {
       }
     >
     'c2-kanban-column': DefineComponent<
-      C2Props<KanbanColumn> & {
+      C2Props<KanbanColumn, never, 'limit'> & {
         'column-id'?: unknown
       }
     >
     'c2-matrix-board': DefineComponent<
-      C2Props<MatrixBoard> & {
+      C2Props<MatrixBoard, 'rows' | 'columns' | 'cells' | 'items'> & {
         'row-field'?: unknown
         'row-title'?: unknown
         'column-title'?: unknown

@@ -14,15 +14,21 @@ import type { InputMatrix } from '@c2n/choice-matrix/input-matrix.js'
 import type { RecordMerge } from '@c2n/choice-matrix/record-merge.js'
 import type { Scorecard } from '@c2n/choice-matrix/scorecard.js'
 
-/** The element's own public properties, plus every attribute Vue understands on a host element. */
-type C2Props<T> = Partial<Omit<T, keyof HTMLElement>> & HTMLAttributes
+/**
+ * The element's own public properties, plus every attribute Vue understands on a host element. Vue assigns a static
+ * attribute (`length="6"`) to the property as a string: the properties that parse one, into an array or object
+ * (`Strings`) or a number (`Numbers`), take it.
+ */
+type C2Props<T, Strings = never, Numbers = never> = {
+  [Key in Exclude<keyof T, keyof HTMLElement>]?: T[Key] | (Key extends Strings ? string : never) | (Key extends Numbers ? `${number}` : never)
+} & HTMLAttributes
 /** The event an element fires under `name`, read from the map its `addEventListener` carries (its own or inherited). */
 type EventOf<T extends EventTarget, Name extends string> = Name extends keyof EventMapOf<T> ? EventMapOf<T>[Name] : CustomEvent
 
 declare module 'vue' {
   interface GlobalComponents {
     'c2-choice-matrix': DefineComponent<
-      C2Props<ChoiceMatrix> & {
+      C2Props<ChoiceMatrix, 'cells' | 'rows' | 'columns'> & {
         'use-all'?: unknown
         'row-header'?: unknown
         onInput?: (event: EventOf<ChoiceMatrix, 'input'>) => void
@@ -30,7 +36,7 @@ declare module 'vue' {
       }
     >
     'c2-input-matrix': DefineComponent<
-      C2Props<InputMatrix> & {
+      C2Props<InputMatrix, 'columns' | 'rows'> & {
         'cell-type'?: unknown
         'row-header'?: unknown
         onInput?: (event: EventOf<InputMatrix, 'input'>) => void
@@ -38,7 +44,7 @@ declare module 'vue' {
       }
     >
     'c2-record-merge': DefineComponent<
-      C2Props<RecordMerge> & {
+      C2Props<RecordMerge, 'records' | 'fields' | 'cells' | 'rows' | 'columns'> & {
         'use-all'?: unknown
         'row-header'?: unknown
         onInput?: (event: EventOf<RecordMerge, 'input'>) => void
@@ -46,7 +52,7 @@ declare module 'vue' {
       }
     >
     'c2-scorecard': DefineComponent<
-      C2Props<Scorecard> & {
+      C2Props<Scorecard, 'rows' | 'columns' | 'bands' | 'cells'> & {
         'use-all'?: unknown
         'row-header'?: unknown
         onScoreChange?: (event: EventOf<Scorecard, 'score-change'>) => void
