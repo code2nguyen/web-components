@@ -3,8 +3,10 @@ import { computed, onMounted, ref } from 'vue'
 import type { SelectEventMap } from '@c2n/components/select'
 import { toast } from '@c2n/components/toast'
 import ConversationList from './components/ConversationList.vue'
+import NotificationSettings from './components/NotificationSettings.vue'
 import ThreadPanel from './components/ThreadPanel.vue'
 import { CONVERSATIONS, STATUS_LABEL, matchesQuery, type Conversation, type Status } from './data/conversations'
+import { loadPreferences, savePreferences } from './data/preferences'
 
 type Filter = 'all' | Status
 
@@ -20,6 +22,8 @@ const query = ref('')
 const filter = ref<Filter>('all')
 const activeId = ref(conversations.value[0].id)
 const detailsOpen = ref(false)
+const settingsOpen = ref(false)
+const preferences = loadPreferences()
 
 const visible = computed(() => {
   const needle = query.value.trim()
@@ -116,6 +120,11 @@ onMounted(() => {
         <c2-select :value.prop="[filter]" aria-label="Filter by status" fit-size @selection-change="handleFilter">
           <c2-list-item v-for="option in FILTERS" :key="option.value" :value="option.value">{{ option.label }}</c2-list-item>
         </c2-select>
+
+        <c2-icon-button aria-label="Email notifications" @click="settingsOpen = true">
+          <c2-feather-bell />
+          <c2-tooltip>Email notifications</c2-tooltip>
+        </c2-icon-button>
       </div>
     </header>
 
@@ -139,6 +148,13 @@ onMounted(() => {
         <c2-description-item label="Messages">{{ active.messages.length }}</c2-description-item>
       </c2-description-list>
       <c2-button slot="footer" class="ghost" @click="detailsOpen = false">Close</c2-button>
+    </c2-sheet>
+
+    <!-- A c2n block, copied into this app and changed to fit it. It stays mounted while the sheet is closed, so edits
+         that were not saved are still there when the sheet opens again. -->
+    <c2-sheet :open="settingsOpen" side="right" @close="settingsOpen = false">
+      <span slot="title">Email notifications</span>
+      <NotificationSettings :initial="preferences" :on-save="savePreferences" />
     </c2-sheet>
   </div>
 </template>

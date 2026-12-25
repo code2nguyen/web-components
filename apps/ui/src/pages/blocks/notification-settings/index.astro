@@ -13,7 +13,9 @@ const settings = { mentions: 'Mentions', replies: 'Replies', digest: 'Weekly dig
     <h3>Starting preferences</h3>
     <p class="hint">These choices go into your copy and restart the preview.</p>
     <div class="choices">
-      {Object.entries(settings).map(([name, label]) => <Fragment set:html={rawElement('c2-switch', { 'data-initial': name, label })} />)}
+      {Object.entries(settings).map(([name, label]) => (
+        <Fragment set:html={rawElement('c2-switch', { 'data-initial': name, label })} />
+      ))}
       <SiteButton size="sm" hydrate="defined" variant="ghost" data-defaults>Reset defaults</SiteButton>
     </div>
   </div>
@@ -21,10 +23,16 @@ const settings = { mentions: 'Mentions', replies: 'Replies', digest: 'Weekly dig
   <Fragment slot="connect">
     <h3>3. Connect your preferences</h3>
     <p>
-      Supply <code>initial</code> when the block mounts. To keep changes after leaving the page, connect <code>onSave(values, signal)</code> to your service. Resolve
-      after saving or throw to keep the draft available for retry. Without a callback, changes stay in memory.
+      Supply <code>initial</code> when the block mounts. To keep changes after leaving the page, connect <code>onSave(values, signal)</code> to your service.
+      Resolve after saving or throw to keep the draft available for retry. Without a callback, changes stay in memory.
     </p>
-    <p>Built with <a href={base + '/components/switch/'}>Switch</a> and <a href={base + '/components/save-bar/'}>Save bar</a>.</p>
+    <p>
+      See it in use in the <a href={base + '/examples/support-inbox-vue/'}>Support Inbox example</a>, a Vue app: open the bell in its header. The copy has its
+      own settings, keeps them in the browser and fits the side sheet it opens in.
+    </p>
+    <p>
+      Built with <a href={base + '/components/switch/'}>Switch</a> and <a href={base + '/components/save-bar/'}>Save bar</a>.
+    </p>
   </Fragment>
 </BlockPage>
 <script>
