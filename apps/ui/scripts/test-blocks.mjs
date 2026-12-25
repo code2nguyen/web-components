@@ -151,6 +151,8 @@ function Late(){const [initial,load]=useState<Lists|null>(null);useEffect(()=>{c
       run('tsc')
       break
     case 'vue':
+      // Checked with the strict template settings c2n recommends to a Vue app.
+      write('tsconfig.json', JSON.stringify({ ...config, extends: '@c2n/framework-types/tsconfig.vue.json' }))
       write(
         'vite.config.ts',
         `import vue from '@vitejs/plugin-vue'
@@ -159,7 +161,8 @@ function Late(){const [initial,load]=useState<Lists|null>(null);useEffect(()=>{c
       write(
         'src/main.ts',
         theme +
-          `import {createApp} from 'vue'
+          `import '@c2n/components/vue'
+       import {createApp} from 'vue'
        import Block from './${name}.vue'
        ${
          block === 'chart-from-table' || block === 'table-integration'

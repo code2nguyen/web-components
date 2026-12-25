@@ -221,7 +221,7 @@ Notification settings is in the [Support Inbox](../../apps/examples/support-inbo
 
 The app's [tests](../../apps/examples/support-inbox-vue/test/notification-settings.spec.ts) run on every pull request: a saved choice survives a reload, a failed save keeps the edits for a retry, also when the sheet is closed and opened again, and Discard by keyboard brings the saved choice and the focus back.
 
-What it found: `@c2n/framework-types/tsconfig.vue.json`, the strict Vue settings c2n recommends, refused every `data-*` attribute, so seven of the nine blocks failed `vue-tsc` with them. Fixed. Four Vue blocks still fail there for other reasons, see [component feedback](../../COMPONENT-FEEDBACK.md).
+What it found: `@c2n/framework-types/tsconfig.vue.json`, the strict Vue settings c2n recommends, refused every `data-*` attribute, so seven of the nine blocks failed `vue-tsc` with them. Fixed. Four Vue blocks still failed there for other reasons, mostly attributes written as text (`length="6"`): the Vue types take them now, and `test:blocks` checks every Vue block with those settings.
 
 ## Launch catalog
 
