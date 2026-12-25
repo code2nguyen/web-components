@@ -2021,3 +2021,11 @@ for (const [query, id] of [
     const results = () => palette.evaluate((command) => (command as Command).visibleItems.slice(0, 3).map((item) => item.value))
     await expect.poll(results).toContain(`/web-components/blocks/${id}/`)
   })
+
+test('the page of a block leads to an app that uses it', async ({ page }) => {
+  await page.goto(path)
+  await page.getByRole('link', { name: 'Support Inbox example' }).click()
+  const app = page.frameLocator('iframe[title="Support Inbox demo"]')
+  await app.getByRole('button', { name: 'Email notifications' }).click()
+  await expect(app.getByRole('switch', { name: /Daily summary/ })).toBeVisible()
+})
