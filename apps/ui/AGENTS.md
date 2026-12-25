@@ -2,6 +2,8 @@
 
 Guidance for `apps/ui`. This file adds guidance for work in this directory; the repo-wide rules are in the root `AGENTS.md`. Paths are relative to the repository root.
 
+**The docs, gallery and blocks are the library's shop window: each example must be beautiful, modern and very clean. Read `docs/agents/ui-design.md` before adding or changing one.**
+
 ## Overview
 
 `apps/ui/` — the Astro 7 + MDX documentation site (npm package `@c2n/ui`, workspace path `apps/ui`; formerly `demo/`). It is the app shell that future features (backend, database, …) will grow into, so anything app-level belongs under `apps/`, not `packages/`.

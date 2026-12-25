@@ -20,6 +20,8 @@ From `$ARGUMENTS` and the conversation, determine:
 
 If only the name is given, pick the most fitting category yourself, and ask a single question only if the behaviour is genuinely unclear. Check the name is not already taken: `ls packages/components`.
 
+Read `docs/agents/ui-design.md` and look at how well-known products and design systems handle the same control, state by state: the design follows that convention, or the design doc says why not.
+
 Then settle the six foundation decisions (`docs/agents/component-foundation.md`) before writing code, and state them in the design doc or the first message about the component:
 
 | Decision         | Write down                                                                                                                                                                                 |

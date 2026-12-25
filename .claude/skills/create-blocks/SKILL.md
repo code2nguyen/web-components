@@ -7,7 +7,7 @@ description: Design, implement or extend a reusable block for this repository’
 
 A block is an editable section of an application built from existing c2n components. A single gallery demo, an interaction recipe and a new library component have different scopes. Use this workflow for a block, including when a user starts with the name of a component.
 
-Read the root guidance, `apps/ui/AGENTS.md` and `apps/examples/AGENTS.md`. Start from `apps/ui/src/blocks/notification-settings/` and its page under `apps/ui/src/pages/blocks/notification-settings/`. Check current source before adopting an example. The framework matrix and priorities live in `docs/planning/BLOCKS-AND-INTERACTIONS.md`.
+Read the root guidance, `docs/agents/ui-design.md` (the quality bar: familiar, beautiful, very clean), `apps/ui/AGENTS.md` and `apps/examples/AGENTS.md`. Start from `apps/ui/src/blocks/notification-settings/` and its page under `apps/ui/src/pages/blocks/notification-settings/`. Check current source before adopting an example. The framework matrix and priorities live in `docs/planning/BLOCKS-AND-INTERACTIONS.md`.
 
 ## 1. Define the job and acceptance criteria
 
@@ -15,9 +15,10 @@ For an open request, share a short working spec before building. Use existing co
 
 - Name the user, destination, job, slug, category, primary action and success condition. Describe what belongs to the host app, such as persistence, routing, authorization or streaming.
 - List the inputs, defaults, emitted values and async callbacks. Describe applicable initial, empty, editing, pending, success, failure, retry and cancellation states. Write testable outcomes including focus, keyboard use and what survives a failed action.
+- Look at how three to five well-known products do the same job and write down the convention state by state. Follow it, or say in the spec why not.
 - Separate project choices from demo controls. Identify the small set of safe defaults that **Customize** may export. Keep draft data, simulated failures, tokens and real user content out of the source and prompt.
 
-**Example request — create a chat block.** A useful first scope is one conversation with sample messages and a composer. Check the installed APIs for `c2-chat-message-list`, `c2-chat-message` and `c2-chat-input`. Decide whether sending appends a message immediately or awaits confirmation, what retry does and how to avoid duplicates. To retain the draft until delivery, cancel `submit-message` synchronously before awaiting the host callback. Clear only the submitted draft if it is still current. Specify where focus and scroll go when a reply arrives. Include a local demo callback and leave delivery to the host. A support inbox, file uploads and model streaming are independent scope decisions. Adapt these choices to the request.
+**Example request — create a chat block.** A useful first scope is one conversation with sample messages and a composer. Check the installed APIs for `c2-chat-message-list`, `c2-chat-message` and `c2-chat-input`. Do what chat apps do: a sent message joins the conversation at once, its state (Sending, Sent, Read, Not sent with Try again and Discard) sits under it, and the field is free for the next one. Say how a retry avoids duplicates, and where focus and scroll go when a message is sent and when a reply arrives. Include a local demo callback and leave delivery to the host. A support inbox, file uploads and model streaming are independent scope decisions. Adapt these choices to the request.
 
 ## 2. Design and choose an implementation
 
@@ -44,7 +45,7 @@ Choose questions by domain. For chat, ask about the destination and title, parti
 
 ## 5. Verify the actual handoff
 
-- Extend `apps/ui/test/blocks.spec.ts` or add a sibling Playwright suite. Cover the spec’s main action, recovery, keyboard focus, reduced motion, narrow and wide layouts, both themes, preview state, settings, framework switching, all file tabs and actual clipboard contents. Check the AI prompt, source URL, absence of code and private state, load retry and clipboard denial. Inspect the rendered page.
+- Extend `apps/ui/test/blocks.spec.ts` or add a sibling Playwright suite. Cover the spec’s main action, recovery, keyboard focus, reduced motion, narrow and wide layouts, both themes, preview state, settings, framework switching, all file tabs and actual clipboard contents. Check the AI prompt, source URL, absence of code and private state, load retry and clipboard denial. Look at screenshots of every state in light, dark and at phone width, then have the `ui-designer` subagent review them (`docs/agents/ui-design.md`, section 4).
 - Extend `apps/ui/scripts/test-blocks.mjs` for the new block. It started with Notification settings and its fixture entry points and actions are block-specific. Build and exercise **each new block’s own emitted files** in isolated projects. Verify type checks, CSS application, two instances where relevant, SSR and hydration, React in Next.js and Svelte in SvelteKit. A passing test for another block is insufficient.
 - Run the relevant lint and format checks, `pnpm run check:app-markup`, `pnpm run ui:build`, `pnpm run check:inert`, `pnpm --dir apps/ui run test:blocks` and the page tests with `pnpm --dir apps/ui exec playwright test` followed by the suite path. Check generated framework records and per-file hashes against both Source and the consumer fixtures.
 - Report the page link, assumptions, files and frameworks delivered, where to connect the app service, verified behavior and any unverified limitations. Keep contributor workflow changes separate from the public installation skill.
