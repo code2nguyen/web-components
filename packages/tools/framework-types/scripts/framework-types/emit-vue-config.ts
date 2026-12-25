@@ -1,5 +1,7 @@
 import { formControlModel, type DiscoveredPackage } from './manifests.ts'
 
+const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+
 /**
  * A tsconfig fragment that teaches Volar which property `v-model` writes on a c2 form control.
  *
@@ -23,6 +25,12 @@ export function emitVueTsconfig(packages: DiscoveredPackage[], version: string):
     }
   }
 
+  // Volar skips the check of every attribute these patterns match, also a bound `:data-source`: a component's own
+  // properties stay out of them, or a wrong value would pass.
+  const own = new Set(packages.flatMap((pkg) => pkg.elements.flatMap((element) => element.dataProperties)))
+  const names = [...own].map((name) => kebab(name).slice('data-'.length)).sort()
+  const dataAttributes = names.length > 0 ? `data-!(${names.join('|')})` : 'data-*'
+
   const sorted = (entries: Record<string, true>) =>
     Object.fromEntries(
       Object.keys(entries)
@@ -36,6 +44,8 @@ export function emitVueTsconfig(packages: DiscoveredPackage[], version: string):
       vueCompilerOptions: {
         // The point of the generated `vue.d.ts` files: without it Volar checks nothing in a template.
         strictTemplates: true,
+        // `data-match` on an error of `c2-form-field`, or an app's own hook: strict templates take no attribute they do not know.
+        dataAttributes: [dataAttributes],
         experimentalModelPropName: {
           // Volar's own defaults, repeated because this option is replaced rather than merged.
           '': { input: true },

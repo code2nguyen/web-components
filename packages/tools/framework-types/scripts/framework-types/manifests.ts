@@ -38,6 +38,8 @@ export interface CustomElement {
   description?: string
   attributes: ElementAttribute[]
   events: ElementEvent[]
+  /** Settable properties a template can spell like a `data-*` attribute, e.g. `dataSource`. */
+  dataProperties: string[]
 }
 
 interface ManifestDeclaration {
@@ -47,6 +49,7 @@ interface ManifestDeclaration {
   description?: string
   attributes?: { name?: string; fieldName?: string; type?: { text?: string }; description?: string; default?: string }[]
   events?: { name?: string; type?: { text?: string }; description?: string }[]
+  members?: { kind?: string; name?: string; readonly?: boolean; static?: boolean; privacy?: string }[]
 }
 
 interface Manifest {
@@ -160,6 +163,10 @@ export function readPackages(): DiscoveredPackage[] {
           events: (declaration.events ?? [])
             .filter((event) => event.name)
             .map((event) => ({ name: event.name!, type: event.type?.text ?? 'Event', description: event.description })),
+          dataProperties: (declaration.members ?? [])
+            .filter((member) => member.kind === 'field' && /^data[A-Z]/.test(member.name ?? ''))
+            .filter((member) => !member.readonly && !member.static && (member.privacy ?? 'public') === 'public')
+            .map((member) => member.name!),
         })
       }
     }
