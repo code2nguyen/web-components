@@ -76,6 +76,8 @@ const STEPS = [
   ['check:reachability', 'pnpm run check:reachability'],
   ['check:app-markup', 'pnpm run check:app-markup'],
   ['lab readiness', 'node lab/scripts/readiness.mjs --check'],
+  // Compares this run's site with the registry.
+  ['check:blocks', 'pnpm run check:blocks', { build: true, after: 'ui:build' }],
   ['check:publish-manifests', 'pnpm run check:publish-manifests'],
   ['mcp:smoke', 'pnpm run mcp:smoke'],
   ['generated files', 'node scripts/generate-slot-styling-audit.mjs && node lab/scripts/gaps.mjs > /dev/null', { generated: true }],

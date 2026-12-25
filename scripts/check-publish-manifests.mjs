@@ -5,7 +5,7 @@
  * none of its own, which the `--json` file list leaves out: the tarball is what is read), or when a shipped `package.json` still has a `workspace:`, `catalog:`, `link:`, `file:` or `portal:` range, which a
  * consumer cannot install (`@c2n/components@1.0.33` reached npm with
  * `"@c2n/core": "workspace:*"`: Lerna rewrote the ranges before `prepack`, and the umbrella's `prepack` regenerated
- * them). pnpm replaces those ranges while it packs, after the pack scripts have run, so this is what the registry gets.
+ * them). It also fails when a package carries the source of a block, which readers copy from the docs site. pnpm replaces those ranges while it packs, after the pack scripts have run, so this is what the registry gets.
  *
  * Run it after the build: `pnpm pack` runs each package's `prepack`, which uses the built `dist/`.
  */
@@ -13,6 +13,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, matchesGlob } from 'node:path'
+import { blockFiles, shippedBlockFiles } from './check-blocks.mjs'
 import { publicPackages } from './release.mjs'
 
 const FIELDS = ['dependencies', 'peerDependencies', 'optionalDependencies']
@@ -20,6 +21,7 @@ const FIELDS = ['dependencies', 'peerDependencies', 'optionalDependencies']
 const unpublishable = /^(?:workspace|catalog|link|file|portal):/
 const destination = mkdtempSync(join(tmpdir(), 'c2n-pack-'))
 const problems = []
+const blocks = blockFiles()
 
 try {
   for (const { name, path } of publicPackages()) {
@@ -40,6 +42,8 @@ try {
     if (!manifest.license) problems.push(`${name}: its package.json has no "license" field`)
     const shipped = execFileSync('tar', ['-tzf', packed.filename], { encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n')
     if (!shipped.some((path) => /^package\/licen[cs]e(?:\.\w+)?$/i.test(path))) problems.push(`${name}: it ships no LICENSE file`)
+    const contents = execFileSync('tar', ['-xzOf', packed.filename], { encoding: 'utf8', maxBuffer: 1 << 29 })
+    for (const file of shippedBlockFiles(contents, blocks)) problems.push(`${name}: it ships the source of a block, ${file}`)
     for (const field of FIELDS) {
       for (const [dependency, range] of Object.entries(manifest[field] ?? {})) {
         if (unpublishable.test(range)) problems.push(`${name}: the packed ${field}.${dependency} is "${range}"`)
@@ -54,4 +58,4 @@ if (problems.length) {
   console.error(`[publish-manifests] ${problems.length} problem(s) in what would be published:\n${problems.map((problem) => `- ${problem}`).join('\n')}`)
   process.exit(1)
 }
-console.log('[publish-manifests] every public package packs all its files entries and a licence, with installable dependency ranges.')
+console.log('[publish-manifests] every public package packs all its files entries and a licence, with installable dependency ranges and no block source.')
