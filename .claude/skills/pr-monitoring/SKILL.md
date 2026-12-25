@@ -134,7 +134,9 @@ Merge only when all of these hold, checked again on the **current** head commit 
 - every check run and commit status has completed with `success`, `neutral` or `skipped`: none failed, none pending,
   and the required ones are present (an empty list is "CI has not started", not "green");
 - no "changes requested" review, and no unresolved review thread;
-- the root `CLAUDE.md`'s "Before opening a pull request" was done (reviews answered, no `fixup!` commit left);
+- the root `CLAUDE.md`'s "Before opening a pull request" was done (reviews answered, no `fixup!` commit left), and when the pull request changes what a
+  person sees, its description has the `ui-designer`'s verdict **ready** for the last commit that changes the look. When it is
+  missing or older, a conflict or CI fix of yours included, run that review (`docs/agents/ui-design.md`, section 4) and add it;
 - nothing in the pull request is waiting on a decision from the user (a "needs sign-off" section, a breaking change
   nobody approved): if something is, ask instead of merging.
 

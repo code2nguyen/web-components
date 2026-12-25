@@ -8,6 +8,9 @@
  * code is 1 when any step failed. `--fast` skips the builds and the browser suites; the registry and the size check
  * still build, through Turborepo, whatever has no cached build for its current inputs, so it is quicker, not build-free.
  *
+ * It ends with the changed files that can change what a person sees: they call for the `ui-designer` review, which no
+ * command can run (`docs/agents/ui-design.md`, section 4).
+ *
  * "Generated files" regenerates what CI regenerates and fails when a generated path then differs from HEAD (modified
  * or new), as CI's `git diff --exit-code` would: commit what the generators wrote before pushing.
  */
@@ -15,6 +18,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { visualChanges } from './visual-changes.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '')
 const fast = process.argv.includes('--fast')
@@ -128,3 +132,13 @@ if (failed.length) {
   for (const { log } of failed) console.log(`  ${log.slice(root.length + 1)}`)
   process.exitCode = 1
 } else console.log(`\nAll ${results.filter(({ status }) => status === 'ok').length} steps passed${fast ? ' (--fast: builds and browser suites skipped)' : ''}.`)
+
+const visual = visualChanges(root)
+if (visual.error)
+  console.log(`\nDesign review: could not list the visual changes, so decide it yourself (docs/agents/ui-design.md, section 4).\n  ${visual.error}`)
+else if (visual.files.length) {
+  console.log(`\nDesign review needed: ${visual.files.length} changed file(s) can change what a person sees.`)
+  for (const file of visual.files.slice(0, 10)) console.log(`  ${file}`)
+  if (visual.files.length > 10) console.log(`  … and ${visual.files.length - 10} more`)
+  console.log('Have the ui-designer subagent review screenshots of the result until it says "ready" (docs/agents/ui-design.md, section 4).')
+}

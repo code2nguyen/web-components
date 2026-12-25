@@ -11,7 +11,8 @@ Read this before changing an existing component: one checklist per kind of chang
 5. A public change also regenerates the committed framework glue (`packages/components/<name>/react.d.ts`, `vue.d.ts`, the umbrella's `src/`, the Angular value accessors): `pnpm --dir packages/tools/framework-types run generate`, or `pnpm run build:tools` after the root build. Commit what it writes; never edit those files by hand.
 6. `node scripts/check-component-lifecycle.mjs` (`pnpm run check:lifecycle`). If the change fixes a listed violation, delete its line from `scripts/data/lifecycle-known.json`; "What to do instead of a reactive write in `firstUpdated()`" in `packages/components/CLAUDE.md` has the patterns.
 7. Docs and AI readiness: `pnpm run mcp:readiness <name>` compares the component with its last score; fix what it says is missing ("Fix" in `.claude/skills/ai-readiness/SKILL.md`) and commit `packages/tools/mcp/readiness/` with the change.
-8. Before a pull request: "Before opening a pull request" in the root `CLAUDE.md` (reviews, screenshot review, `pnpm run check:pr`).
+8. When a person can see the change, the `ui-designer` subagent reviews it: a new layout, flow or state as a mock before the code, and every visible change on screenshots of the result (`docs/agents/ui-design.md`, section 4).
+9. Before a pull request: "Before opening a pull request" in the root `CLAUDE.md` (reviews, screenshot review, `pnpm run check:pr`).
 
 ## Adding an attribute or property
 

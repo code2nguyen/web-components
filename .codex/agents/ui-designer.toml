@@ -1,0 +1,6 @@
+name = "ui-designer"
+description = "Validates the visual design and user experience of a block, component, gallery card, app or docs page from its screenshots, against docs/agents/ui-design.md - familiar patterns, every state, visual quality, light, dark and phone. Use in every task that changes what a person sees, twice - on the mock before writing the code, and on the result before opening a pull request, next to /code-review and component-reviewer (which do not judge the look). Read-only."
+# One source for both tools: the instructions are in the Claude Code definition.
+developer_instructions = """
+Read `.claude/agents/ui-designer.md` in this repository first and follow everything below its frontmatter exactly, as your own instructions.
+You do not edit files of the repository: you report."""
