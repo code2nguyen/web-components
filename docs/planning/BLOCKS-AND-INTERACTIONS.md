@@ -122,14 +122,14 @@ P1 covers launch dependencies and one independent slider experiment. P2 expands 
 | [x]    | **05 · Agent discovery**          | 02            | Add the metadata index and target lookup. Test a query, versioned source, unknown ID, unsupported target and legacy calls.                                                                                                                                                                                           |
 | [ ]    | **06 · Launch entries**           | 03a–03c       | Complete the [launch catalog](#launch-catalog) in batches. Reuse the two pilots. Run the usability test and the same behavior scenarios across all framework targets.                                                                                                                                                |
 | [x]    | **07a · Skill integration**       | 03b, 05       | Extend the existing skill with the [integration workflow](#skill-integration). Verify one project with local edits and one without MCP.                                                                                                                                                                              |
-| [ ]    | **07b · Navigation and guidance** | 06, 07a       | Link Blocks beside Components, add mobile navigation, task search, component links and both text endpoints. Confirm each block is discoverable manually and through the skill.                                                                                                                                       |
+| [x]    | **07b · Navigation and guidance** | 06, 07a       | Link Blocks beside Components, add mobile navigation, task search, component links and both text endpoints. Confirm each block is discoverable manually and through the skill.                                                                                                                                       |
 | [x]    | **08 · Release checks**           | 07b           | Add the [consumer tests](#verification) to PR checks. Compare site and skill files, check package contents, run the accessibility matrix and record the gate evidence.                                                                                                                                               |
 
 **Status, 2026-12-22.** The Interactions steps (01a, 01b, 03a) are deferred. Blocks shipped without the shared entry contract of 02: each block has a [catalog entry](../../apps/ui/src/blocks/catalog.ts), a source module and a hand-written page, which the site and MCP both read. Steps 02 and 04 were closed in favour of that catalog on 2026-12-24: the site, the search index, `llms.txt` and MCP read the same entries, and the [page tests](../../apps/ui/test/blocks.spec.ts) check every block's files. Reopen 02 if Interactions resume. The [entry contract](#entry-contract) stays as its proposal. Still open for Blocks:
 
 - **06** — the three launch blocks are built and tested. The usability test has not been run.
 - **07a** — done, see the [handoff test](#handoff-test-2026-12-24).
-- **07b** — navigation, sidebar, search index, component links and the docs map list the blocks. One request that named no block reached the right one through the skill (Validated signup). The other blocks have no recorded check.
+- **07b** — done, see the [discovery test](#discovery-test-2026-12-25).
 - **08** — done, see the [release checks](#release-checks-2026-12-25).
 
 ### Handoff test, 2026-12-24
@@ -146,6 +146,29 @@ Fresh agents on a small model got a small app each, with the skill installed fro
 | The same project, with the final text of the skill                          | “Add the block”, though it is already there                                 | Found the copy through its saved record, changed nothing, and offered the newer version as a diff.                                                                                             |
 
 What it led to: the skill now has “Update a block already in the project” and saves the original record in `.c2n/blocks/`, so that an update has its base, and its Svelte guide checks that the installed release has `@c2n/components/svelte` before importing it. Two bugs it found are in [component feedback](../../COMPONENT-FEEDBACK.md): a pressed button loses the keyboard focus while `running`, and `c2-save-bar` announces an outdated message. Not tested: an update with a pinned MCP server, a source file that fails its checksum, a project that is offline, and Angular, Lit, Astro and HTML projects.
+
+### Discovery test, 2026-12-25
+
+**Through the skill.** Eight fresh agents on a small model each got a small app with the skill of this repository, `@c2n/components` 1.0.44 from npm and the docs site served locally. The request described a need in a user's words, named no block, and asked for a plan before any code. All eight started from the right block, fetched its record for the framework of the app and checked its files. Validated signup had passed in the [handoff test](#handoff-test-2026-12-24). The calls were checked in the transcripts.
+
+| Block                 | Project         | The request, shortened                                                              | How it was found |
+| --------------------- | --------------- | ----------------------------------------------------------------------------------- | ---------------- |
+| Notification settings | Vue, no MCP     | “People complain that we send them too many emails. Let them choose.”               | Blocks index     |
+| Log in                | React, MCP      | “Customers need a way into the portal, and half of them forget the password.”       | Block search     |
+| Account security      | Angular, no MCP | “A user lost their laptop. Let people see what uses their account and cut one off.” | Blocks index     |
+| Code walkthrough      | Astro, MCP      | “My explanation on one side, the code next to it. The lines should light up.”       | Block search     |
+| Chat                  | Svelte, MCP     | “Let the customer write to our support people and read what they answered.”         | Block search     |
+| Broker Chatroom       | React, no MCP   | “One place for the desk to talk, and drop in a table of rates, a curve or a trade.” | Blocks index     |
+| Agent workspace       | Lit, no MCP     | “Put our assistant in. It must never refund before one of the staff says yes.”      | Blocks index     |
+| Chart from table      | Vue, MCP        | “When a salesperson ticks orders, show how the revenue splits over the regions.”    | Block search     |
+
+Limits: one run per block, plans only, and the agents ran inside this repository's session, whose guidance mentions that blocks exist. An app without that guidance has not been tried.
+
+**In the block search.** 26 other phrasings, such as “lost laptop log out remotely”: the right block came first 24 times and in the first three every time.
+
+**By hand.** On the built site, all nine blocks are in the index, the sidebar, the search, `llms.txt` and the pages of their components. A new test follows the phone menu from the home page to every block.
+
+What it led to: no change to the skill. One agent found that Chat keeps a single failed message: write a second one while the first is being sent, let the first fail, then send the second, and the first is gone with its “Try again”. Open.
 
 ### Release checks, 2026-12-25
 

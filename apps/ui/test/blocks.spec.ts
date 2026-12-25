@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import type { Command } from '@c2n/components/command'
 import type { Table } from '@c2n/components/table'
-import { targets, type BlockSource } from '../src/blocks/catalog'
+import { blocks, targets, type BlockSource } from '../src/blocks/catalog'
 
 const path = './blocks/notification-settings/'
 
@@ -2021,6 +2021,22 @@ for (const [query, id] of [
     const results = () => palette.evaluate((command) => (command as Command).visibleItems.slice(0, 3).map((item) => item.value))
     await expect.poll(results).toContain(`/web-components/blocks/${id}/`)
   })
+
+test('on a phone, the site menu leads to every block', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Open site menu' }).click()
+  await page.getByRole('link', { name: 'Blocks', exact: true }).click()
+  await expect(page).toHaveURL(/\/blocks\/$/)
+  // The page's script adds the click listener of this server-rendered button.
+  await page.waitForLoadState('load')
+  await page.getByRole('button', { name: 'Browse this section' }).click()
+  const menu = page.getByRole('navigation').filter({ has: page.getByRole('link', { name: 'Code walkthrough' }) })
+  for (const { title } of blocks) await expect(menu.getByRole('link', { name: title, exact: true })).toBeInViewport()
+  await menu.getByRole('link', { name: 'Code walkthrough' }).click()
+  await expect(page).toHaveURL(/\/blocks\/code-walkthrough\/$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Code walkthrough')
+})
 
 test('the page of a block leads to an app that uses it', async ({ page }) => {
   await page.goto(path)
