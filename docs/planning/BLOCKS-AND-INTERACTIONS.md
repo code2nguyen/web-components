@@ -215,6 +215,14 @@ Proposed new files live under `apps/ui/src/content/patterns/<slug>/`. Use a sing
 - For blocks, follow the [framework copy flow](#p1-block-pages). For standalone interactions, a working copy supplies a complete pasteable HTML example for a project with an ES module bundler and `@c2n/components` installed. Include public imports, theme setup, markup, styles, initialization and cleanup. Inline the pilot's sample data. If an entry needs multiple assets, offer a complete file set with relative paths before advertising a working copy. Preserve the existing short copy action.
 - **Copy for agent** on interactions and **AI Prompt** on blocks include the task, selected settings, version, accessibility expectations, expected outcomes and the matching source or revision link. Never include a developer's typed form values, clipboard history or secrets. Render source as escaped text. Run only the locally authored example module in the preview.
 
+### A block in a real app, 2026-12-25
+
+Notification settings is in the [Support Inbox](../../apps/examples/support-inbox-vue/) example, a Vue app: the bell in the header opens it in a sheet. It was integrated the way the skill says, from the published record with its checksums verified, and the original is saved in `.c2n/blocks/`. The app changed the three settings, stores them in the browser, and dropped the block's card and heading, which the sheet already has. The block's page links to it.
+
+The app's [tests](../../apps/examples/support-inbox-vue/test/notification-settings.spec.ts) run on every pull request: a saved choice survives a reload, a failed save keeps the edits for a retry, also when the sheet is closed and opened again, and Discard by keyboard brings the saved choice and the focus back.
+
+What it found: `@c2n/framework-types/tsconfig.vue.json`, the strict Vue settings c2n recommends, refused every `data-*` attribute, so seven of the nine blocks failed `vue-tsc` with them. Fixed. Four Vue blocks still fail there for other reasons, see [component feedback](../../COMPONENT-FEEDBACK.md).
+
 ## Launch catalog
 
 Each batch gets a block and a focused interaction. Share the behavior they have in common. Include one check in which the user changes their mind or the operation fails.
@@ -245,7 +253,7 @@ Interactions are deferred, so the gate covers the three launch blocks only.
 - [x] Every launch block passes the [framework matrix](#framework-matrix). Three blocks across seven source targets give 21 clean builds and behavior checks, plus Next.js. Svelte is checked in SvelteKit. All 24 passed locally in Chromium on 2026-12-22 with `test:blocks`.
 - [x] **Source** shows all files. **AI Prompt** copies only a clarification prompt with the correct target link and suggested settings. Test the skill with and without MCP, including integration into an existing project. Check the packed npm artifacts contain no block source. Verify the app builds and runs with docs access disabled after copying. See the [handoff test](#handoff-test-2026-12-24) and the [release checks](#release-checks-2026-12-25).
 - [x] A task query for each entry finds it in the first three results in both docs search and the appropriate MCP collection. Include a synonym without a component name. Every result opens the intended source. See the [release checks](#release-checks-2026-12-25).
-- [ ] The [verification matrix](#verification) passes. Show one block in a real example app or a docs workflow outside its preview. Record the PRs and consumer test results here before marking the gate complete. Still open: the usability test above, and a launch block shown outside its preview.
+- [ ] The [verification matrix](#verification) passes. Show one block in a real example app or a docs workflow outside its preview. Record the PRs and consumer test results here before marking the gate complete. Notification settings runs in the [Support Inbox](../../apps/examples/support-inbox-vue/) example, see [a block in a real app](#a-block-in-a-real-app-2026-12-25). Still open: the usability test above.
 
 ## P2 collection expansion
 
