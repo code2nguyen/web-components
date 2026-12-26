@@ -186,6 +186,23 @@ const rows = files.map((file) => rawElement('c2-tree-item', { value: file.id }, 
 </script>
 ```
 
+This holds for a single tag too. When the page also has islands (`<Tabs client:load>`), such a script can load Lit before the hydration support that only the islands wait for. On a slow connection each island then shows its content twice. Load the support first, and keep scripts that import components in `<body>`, because Astro puts this one at the end of `<head>`:
+
+```js tag=CodeBlock
+// astro.config.mjs
+import { defineConfig } from 'astro/config'
+import lit from '@astrojs/lit'
+
+const hydrationFirst = {
+  name: 'lit-hydration-first',
+  hooks: {
+    'astro:config:setup': ({ injectScript }) => injectScript('page', `import '@astrojs/lit/hydration-support.js'`),
+  },
+}
+
+export default defineConfig({ integrations: [lit(), hydrationFirst] })
+```
+
 **Next.js and React Server Components.** Build the string in the server component and inject it with `dangerouslySetInnerHTML` on a wrapper element. React does not reconcile the wrapper's children, so the elements upgrading on the client cause no hydration mismatch. Register the package in a client component:
 
 ```tsx tag=CodeBlock
