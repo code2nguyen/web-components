@@ -1,5 +1,6 @@
 import { LitElement, html, css, unsafeCSS, nothing, type PropertyValues } from 'lit'
 import { ref, createRef } from 'lit/directives/ref.js'
+import { repeat } from 'lit/directives/repeat.js'
 import '@c2n/components/avatar'
 import '@c2n/components/chat-message-list'
 import '@c2n/components/chat-message'
@@ -15,7 +16,7 @@ import '@c2n/components/chart/line-chart'
 import '@c2n/components/stat'
 import '@c2n/components/table'
 import '@c2n/components/copy-button'
-import { createSender, defaults, messageSide, startChat, type ChatOptions, type Message } from '../model'
+import { createSender, defaults, invalidJson, messageSide, returnFocus, saveOnEnter, startChat, toRows, type ChatOptions, type Message } from '../model'
 import styles from '../broker-chatroom.css?inline'
 
 /** Render the message body independently of its editing and delivery controls. */
@@ -24,56 +25,37 @@ export function renderBrokerBody(m: ReturnType<typeof startChat>['messages'][num
     ? html`
         <div class="report" data-type=${m.grid.type}>
           <div class="report-heading">
-            ${m.grid.type === 'LF' ? html` <c2-badge tone="primary">Request</c2-badge> ` : nothing}
-            ${m.grid.type === 'trade' ? html` <c2-badge tone="success">Trade</c2-badge> ` : nothing}
-            <strong>${m.grid.title}</strong>
+            <div>
+              ${'kind' in m.grid ? html`<small>${m.grid.kind}</small>` : nothing}
+              <strong>${m.grid.title}</strong>
+            </div>
             ${
-              m.grid.type === 'trade'
-                ? html`
-                    <b>${m.grid.terms}</b>
-                    <small>${m.grid.details}</small>
-                  `
-                : nothing
-            }
-            ${
-              m.grid.link && m.grid.type !== 'LF'
-                ? html` <c2-link-button href=${m.grid.link.href} target="_blank" rel="noopener noreferrer">${m.grid.link.label} ↗</c2-link-button> `
-                : nothing
-            }
-            ${
-              m.grid.type === 'LF'
-                ? html` <c2-badge tone=${m.grid.filled ? 'success' : 'neutral'}>${m.grid.filled ? '✓ ' : ''}${m.grid.status}</c2-badge> `
-                : nothing
-            }
-            ${
-              m.grid.type === 'trade'
-                ? html` <c2-badge tone=${m.grid.booked ? 'success' : 'neutral'}>${m.grid.booked ? '✓ ' : ''}${m.grid.status}</c2-badge> `
-                : nothing
+              'kind' in m.grid
+                ? html`<c2-badge tone=${m.grid.done ? 'success' : 'neutral'}>${m.grid.status}</c2-badge>`
+                : m.grid.link
+                  ? html`<c2-link-button href=${m.grid.link.href} target="_blank" rel="noopener noreferrer">${m.grid.link.label}&nbsp;↗</c2-link-button>`
+                  : nothing
             }
           </div>
           ${
-            m.grid.type === 'LF'
+            'kind' in m.grid
               ? html`
                   <dl>
-                    <div>
-                      <dt>Side</dt>
-                      <dd>${m.grid.side}</dd>
-                    </div>
-                    <div>
-                      <dt>Size</dt>
-                      <dd>${m.grid.size}</dd>
-                    </div>
-                    <div>
-                      <dt>Level</dt>
-                      <dd>${m.grid.level}</dd>
-                    </div>
+                    ${m.grid.fields.map(
+                      ({ label, value }) => html`
+                        <div>
+                          <dt>${label}</dt>
+                          <dd>${value}</dd>
+                        </div>
+                      `,
+                    )}
                     ${
                       m.grid.link
                         ? html`
                             <div>
                               <dt>Based on</dt>
                               <dd>
-                                <c2-link-button href=${m.grid.link.href} target="_blank" rel="noopener noreferrer">${m.grid.link.label} ↗</c2-link-button>
+                                <c2-link-button href=${m.grid.link.href} target="_blank" rel="noopener noreferrer">${m.grid.link.label}&nbsp;↗</c2-link-button>
                               </dd>
                             </div>
                           `
@@ -81,23 +63,21 @@ export function renderBrokerBody(m: ReturnType<typeof startChat>['messages'][num
                     }
                   </dl>
                 `
-              : m.grid.type === 'trade'
-                ? nothing
-                : m.grid.type === 'value'
-                  ? html`<c2-stat value=${m.grid.metric}></c2-stat>`
-                  : m.grid.type === 'chart'
-                    ? html`<c2-line-chart
-                        aria-label=${m.grid.title}
-                        label-field="label"
-                        x-type="category"
-                        points="always"
-                        reference-lines=${m.grid.references}
-                        .data=${m.grid.points}
-                        .series=${m.grid.series}
-                      ></c2-line-chart>`
-                    : html`<c2-table aria-label=${m.grid.title} columns=${m.grid.columns} rows=${m.grid.rows}>
-                        ${m.grid.cells.map((cell) => html`<span slot=${cell.slot} data-tone=${cell.tone ?? ''}>${cell.marker}${cell.value}<small>${cell.note}</small></span>`)}
-                      </c2-table>`
+              : m.grid.type === 'value'
+                ? html`<c2-stat value=${m.grid.metric}></c2-stat>`
+                : m.grid.type === 'chart'
+                  ? html`<c2-line-chart
+                      aria-label=${m.grid.title}
+                      label-field="label"
+                      x-type="category"
+                      points="always"
+                      reference-lines=${m.grid.references}
+                      .data=${m.grid.points}
+                      .series=${m.grid.series}
+                    ></c2-line-chart>`
+                  : html`<c2-table aria-label=${m.grid.title} columns=${m.grid.columns} rows=${m.grid.rows}>
+                      ${m.grid.cells.map((cell) => html`<span slot=${cell.slot} data-tone=${cell.tone ?? ''} ?data-number=${cell.numeric}>${cell.marker}${cell.value}<small>${cell.note}</small></span>`)}
+                    </c2-table>`
           }
         </div>
       `
@@ -187,13 +167,23 @@ class BrokerChatroomElement extends LitElement {
   }
 
   private send(retryId?: string) {
-    const field = this.chat.format === 'json' ? this.editor : this.input
-    field.value?.focus()
+    this.focusComposer(retryId)
     void this.sender.send(this.chat, this, retryId)
   }
 
+  private discard(id: string) {
+    this.focusComposer(id)
+    this.sender.discard(id)
+  }
+
+  private focusComposer(id?: string) {
+    const field = (this.chat.format === 'json' ? this.editor : this.input).value
+    if (id) returnFocus(field)
+    else field?.focus()
+  }
+
   override render() {
-    const { messages, error } = this.chat
+    const { error } = this.chat
     return html`
       <section class="broker-chatroom">
         <header>
@@ -202,54 +192,81 @@ class BrokerChatroomElement extends LitElement {
         </header>
         <c2-chat-message-list data-left-only=${this.leftOnly} label="Conversation with Maya Chen">
           <span slot="empty">No messages yet. Say hello to Maya.</span>
-          ${messages.map(
+          ${repeat(
+            toRows(this.chat, this.showTimes, this.leftOnly),
+            (m) => m.id,
             (m) => html`
               <c2-chat-message align=${messageSide(m, this.leftOnly)} data-mine=${m.mine}>
-                <span slot="title">${m.sender}</span>
-                ${this.showTimes ? html`<span slot="header-time">${m.time}</span>` : nothing} ${renderBrokerBody(m)}
-                <div class="message-actions" slot="emotion">
-                  ${m.edited ? html`<small>Edited</small>` : nothing}
-                  <c2-copy-button label="Copy message" value=${m.grid?.json ?? m.text}>Copy<span slot="copied-label">Copied</span></c2-copy-button>
+                <span class="sender" slot=${m.named ? 'title' : nothing}>${m.sender}</span>
+                ${renderBrokerBody(m)}
+                <div class="info ${m.failed ? 'failed' : ''}" slot="emotion">
+                  <span role=${m.live ? 'status' : nothing}>${m.info}</span>
                   ${
-                    m.mine && !m.grid
+                    m.failed
                       ? html`
-                          <c2-inline-edit
-                            label="Edit message"
-                            multiline
-                            controls
-                            required
-                            blur-action="none"
-                            value=${m.text}
-                            @edit-commit=${(event: Event) => this.sender.edit(m.id, event, this.onEdit)}
-                            ><span slot="preview">Edit</span></c2-inline-edit
-                          >
+                          <c2-link-button @click=${() => this.send(m.id)}>Try again</c2-link-button>
+                          <c2-link-button @click=${() => this.discard(m.id)}>Discard</c2-link-button>
                         `
                       : nothing
                   }
-                  ${m.mine && m.grid && !this.chat.editing ? html`<c2-link-button aria-label="Edit message" @click=${() => this.sender.editData(m.id)}>Edit</c2-link-button>` : nothing}
+                  ${
+                    m.delivery
+                      ? nothing
+                      : html`
+                          <div class="message-actions">
+                            <c2-copy-button reveal="always" label="Copy message" title="Copy" value=${m.grid?.json ?? m.text}></c2-copy-button>
+                            ${
+                              m.mine && !m.grid
+                                ? html`
+                                    <c2-inline-edit
+                                      label="Edit message"
+                                      title="Edit"
+                                      multiline
+                                      controls
+                                      required
+                                      blur-action="none"
+                                      value=${m.text}
+                                      @keydown=${saveOnEnter}
+                                      @edit-commit=${(event: Event) => this.sender.edit(m.id, event, this.onEdit)}
+                                      ><span slot="preview"></span
+                                    ></c2-inline-edit>
+                                  `
+                                : nothing
+                            }
+                            ${
+                              m.editable
+                                ? html`<c2-link-button aria-label="Edit message" title="Edit" @click=${() => this.sender.editData(m.id)}
+                                    ><svg
+                                      viewBox="0 0 24 24"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      stroke-width="2"
+                                      stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                      aria-hidden="true"
+                                    >
+                                      <path d="M12 20h9"></path>
+                                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg
+                                  ></c2-link-button>`
+                                : nothing
+                            }
+                          </div>
+                        `
+                  }
                 </div>
-                ${
-                  m.delivery
-                    ? html`
-                        <div class="delivery" slot="emotion" role="status">
-                          ${m.delivery.failed ? html`<span>Not sent</span><c2-link-button @click=${() => this.send(m.id)}>Try again</c2-link-button>` : 'Sending…'}
-                        </div>
-                      `
-                    : nothing
-                }
               </c2-chat-message>
             `,
           )}
         </c2-chat-message-list>
         <footer>
-          <div role="status">${error ? html`<span>${error}</span>` : nothing}</div>
+          <div role="status" ?data-unreadable=${error === invalidJson}>${error ? html`<span>${error}</span>` : nothing}</div>
 
           <div class="composer-pane text-pane" ?inert=${this.chat.format !== 'text'}>
             <div>
               <c2-chat-input
                 ${ref(this.input)}
                 aria-label="Message"
-                placeholder="Write a message… Markdown supported"
+                placeholder="Write a message…"
                 .value=${this.chat.drafts.text}
                 @input=${() => this.sender.input('text', this.input.value!.value)}
                 @submit-message=${this.submit}

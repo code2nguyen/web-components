@@ -72,7 +72,7 @@ const scenarios: Record<BlockId, Scenario> = {
       await press(block.getByRole('button', { name: 'Send message' }))
       await expect(block.getByRole('button', { name: 'Try again' })).toBeVisible()
     },
-    announced: /Couldn’t send|Not sent/,
+    announced: /Not sent/,
   },
   'agent-workspace': {
     async act(block, press) {
@@ -92,6 +92,8 @@ const scenarios: Record<BlockId, Scenario> = {
     async act(block, press) {
       await press(block.locator('c2-table .row--body[data-row-key="1"]').getByRole('checkbox'))
       await press(block.getByRole('button', { name: 'Chart records' }))
+      // The menu moves the focus to its current choice a moment after it opens. Choosing earlier than that loses the focus to it.
+      await expect(block.locator('c2-list-item[value="filtered"]')).toBeFocused()
       await press(block.locator('c2-list-item[value="selected"]'))
     },
     announced: /^1 record$/,

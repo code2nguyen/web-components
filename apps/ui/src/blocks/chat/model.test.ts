@@ -31,7 +31,7 @@ test('a message joins the conversation at once, then says sent and read', async 
   app.send('First')
   assert.deepEqual(app.shown, ['First: Sending…'])
   await settled()
-  assert.match(app.attempts[0].id, /^[0-9a-f]{32}$/)
+  assert.match(app.attempts[0].id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
   app.attempts[0].resolve()
   await settled()
   assert.deepEqual(app.shown, ['First: Sent'])

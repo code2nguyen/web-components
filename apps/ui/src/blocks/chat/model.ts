@@ -25,8 +25,8 @@ const isOpen = (message?: Message) => message?.status === 'sending' || message?.
  * failed too. Only a line whose delivery can still change is `live`, for a screen reader.
  */
 export function toRows(messages: Message[], showTimes = defaults.timestamps) {
-  const latest = messages.filter(({ status }) => status === 'sent' || status === 'read').at(-1)?.id
-  const latestRead = messages.filter(({ status }) => status === 'read').at(-1)?.id
+  const latest = messages.filter(({ status }) => status === 'sent' || status === 'read').pop()?.id
+  const latestRead = messages.filter(({ status }) => status === 'read').pop()?.id
   return messages.map((message, index) => {
     const { id, mine, status, time } = message
     const failed = status === 'failed'
@@ -43,8 +43,13 @@ export function returnFocus(field?: HTMLElement | null) {
   if (!matchMedia('(pointer: coarse)').matches) field?.focus()
 }
 
-/** Unlike `crypto.randomUUID()`, works on a page served over plain HTTP, such as one opened from a phone during development. */
-const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('')
+/** A UUID like `crypto.randomUUID()`, also on a page served over plain HTTP, such as one opened from a phone during development. */
+function newId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  return Array.from(bytes, (byte, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + byte.toString(16).padStart(2, '0')).join('')
+}
 
 const holdNextFor = 10_000
 

@@ -11,7 +11,7 @@ const { interactive = false } = Astro.props
   <Fragment slot="help">
     <strong>Test a delivery error</strong>
     Turn this on, then send a message. The first attempt will fail and the switch will turn off. The message stays in the conversation. Select Try again beneath it
-    to resend it without changing your current draft.
+    to resend it without changing your current draft, or Discard to remove it.
   </Fragment>
 </BlockPreview>
 
@@ -32,7 +32,7 @@ const { interactive = false } = Astro.props
           type: 'json',
           sender: 'Maya Chen',
           mine: false,
-          id: crypto.randomUUID(),
+          id: `curve-${Date.now()}`,
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           data: {
             type: 'chart',

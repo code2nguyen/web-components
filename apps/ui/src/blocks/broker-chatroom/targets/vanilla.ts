@@ -13,7 +13,7 @@ import '@c2n/components/chart/line-chart'
 import '@c2n/components/stat'
 import '@c2n/components/table'
 import '@c2n/components/copy-button'
-import { createSender, defaults, messageSide, startChat, type ChatOptions } from '../model'
+import { createSender, defaults, invalidJson, messageSide, returnFocus, saveOnEnter, startChat, toRows, type ChatOptions } from '../model'
 
 export function mountBrokerChatroom(root: HTMLElement, options: ChatOptions = {}) {
   const list = root.querySelector('c2-chat-message-list')!
@@ -35,8 +35,7 @@ export function mountBrokerChatroom(root: HTMLElement, options: ChatOptions = {}
   const sendJson = actions.querySelector('c2-button')!
   const plane = sendJson.querySelector('svg')!
   let chat = startChat(options.initial)
-  let rendered = 0
-  const deliveries = new Map<number, HTMLElement>()
+  const rows = new Map<string, HTMLElement>()
 
   const cancelEdit = root.querySelector<HTMLElement>('.cancel-edit')!
   function renderReport(grid: NonNullable<(typeof chat.messages)[number]['grid']>) {
@@ -49,35 +48,29 @@ export function mountBrokerChatroom(root: HTMLElement, options: ChatOptions = {}
     const link = card.querySelector('c2-link-button')!
     if (grid.link) {
       link.href = grid.link.href
-      link.textContent = grid.link.label + ' ↗'
+      link.textContent = grid.link.label + '\u00a0↗'
     } else link.remove()
-    if (grid.type === 'LF' || grid.type === 'trade') {
-      const badge = document.createElement('c2-badge')
-      badge.tone = grid.type === 'LF' ? 'primary' : 'success'
-      badge.textContent = grid.type === 'LF' ? 'Request' : 'Trade'
-      title.before(badge)
+    if ('kind' in grid) {
+      const kind = document.createElement('small')
+      kind.textContent = grid.kind
+      title.before(kind)
       const status = document.createElement('c2-badge')
-      const confirmed = grid.type === 'LF' ? grid.filled : grid.booked
-      status.tone = confirmed ? 'success' : 'neutral'
-      status.textContent = (confirmed ? '✓ ' : '') + grid.status
-      title.parentElement!.append(status)
-      if (grid.type === 'trade') {
-        const terms = document.createElement('b')
-        const details = document.createElement('small')
-        terms.textContent = grid.terms
-        details.textContent = grid.details
-        title.after(terms, details)
-        table.remove()
-      } else {
-        const fields = document.importNode(root.querySelector<HTMLTemplateElement>('.request-details')!.content, true)
-        const [side, size, level, basedOn] = fields.querySelectorAll('dd')
-        side.textContent = grid.side
-        size.textContent = grid.size
-        level.textContent = grid.level
-        if (grid.link) basedOn.append(link)
-        else basedOn.parentElement!.remove()
-        table.replaceWith(fields)
+      status.tone = grid.done ? 'success' : 'neutral'
+      status.textContent = grid.status
+      const fields = document.createElement('dl')
+      const addField = (label: string, value: string | Node) => {
+        const field = document.createElement('div')
+        const term = document.createElement('dt')
+        const details = document.createElement('dd')
+        term.textContent = label
+        details.append(value)
+        field.append(term, details)
+        fields.append(field)
       }
+      for (const { label, value } of grid.fields) addField(label, value)
+      if (grid.link) addField('Based on', link)
+      card.querySelector('.report-heading')!.append(status)
+      table.replaceWith(fields)
     } else if (grid.type === 'value') {
       const stat = document.createElement('c2-stat')
       stat.value = grid.metric
@@ -99,6 +92,7 @@ export function mountBrokerChatroom(root: HTMLElement, options: ChatOptions = {}
         const value = document.createElement('span')
         value.slot = cell.slot
         value.dataset.tone = cell.tone ?? ''
+        value.toggleAttribute('data-number', cell.numeric)
         value.textContent = cell.marker + cell.value
         const note = document.createElement('small')
         note.textContent = cell.note ?? ''
@@ -109,91 +103,76 @@ export function mountBrokerChatroom(root: HTMLElement, options: ChatOptions = {}
     return card
   }
 
+  function button(text: string, action: () => void) {
+    const element = document.createElement('c2-link-button')
+    element.textContent = text
+    element.addEventListener(
+      'click',
+      () => {
+        returnFocus(chat.format === 'json' ? editor : input)
+        action()
+      },
+      { signal },
+    )
+    return element
+  }
+
+  type Row = ReturnType<typeof toRows>[number]
+  function createRow({ id, sender: name, mine, text, grid }: Row) {
+    const row = document.importNode(template.content.firstElementChild!, true) as HTMLElement
+    row.dataset.mine = String(mine)
+    row.querySelector('.sender')!.textContent = name
+    const editData = row.querySelector('.message-actions c2-link-button')!
+    const editText = row.querySelector('c2-inline-edit')!
+    if (!mine || grid) editText.remove()
+    if (!mine || !grid) editData.remove()
+    editData.addEventListener('click', () => sender.editData(id), { signal })
+    editText.value = text ?? ''
+    editText.addEventListener('keydown', saveOnEnter, { signal })
+    editText.addEventListener('edit-commit', (event) => sender.edit(id, event, options.onEdit), { signal })
+    if (grid) row.querySelector('.bubble')!.replaceWith(renderReport(grid))
+    return row
+  }
+
   function render() {
-    for (const message of chat.messages.slice(rendered)) {
-      const row = document.importNode(template.content.firstElementChild!, true) as HTMLElement
-      row.setAttribute('align', messageSide(message, options.leftOnly))
-      row.dataset.mine = String(message.mine)
-      row.querySelector('[slot="title"]')!.textContent = message.sender
-      const time = row.querySelector('[slot="header-time"]')!
-      if (options.showTimes ?? defaults.timestamps) time.textContent = message.time
-      else time.remove()
-      const bubble = row.querySelector('c2-markdown')!
-      if (message.grid) {
-        row.querySelector('c2-inline-edit')!.remove()
-        const copy = row.querySelector('c2-copy-button')!
-        copy.value = message.grid.json
-        const edit = row.querySelector('c2-link-button')!
-        if (!message.mine) edit.remove()
-        else edit.addEventListener('click', () => sender.editData(message.id), { signal })
-        const card = renderReport(message.grid)
-        bubble.replaceWith(card)
-      } else {
-        row.querySelector('c2-link-button')!.remove()
-        bubble.value = message.text
-        const copy = row.querySelector('c2-copy-button')!
-        copy.value = message.text
-        const edit = row.querySelector('c2-inline-edit')!
-        if (!message.mine) edit.remove()
-        else {
-          edit.value = message.text
-          edit.addEventListener(
-            'edit-commit',
-            (event) => {
-              sender.edit(message.id, event, options.onEdit)
-              bubble.value = copy.value = event.detail.value
-              if (!row.querySelector('small')) {
-                const flag = document.createElement('small')
-                flag.textContent = 'Edited'
-                copy.before(flag)
-              }
-            },
-            { signal },
-          )
-        }
-      }
-      if (message.delivery) {
-        const status = document.createElement('div')
-        status.className = 'delivery'
-        status.slot = 'emotion'
-        status.role = 'status'
-        row.append(status)
-        deliveries.set(rendered, status)
-      }
-      list.append(row)
-      rendered++
+    for (const [id, row] of rows) {
+      if (chat.messages.some((message) => message.id === id)) continue
+      row.remove()
+      rows.delete(id)
     }
-    for (const [index, indicator] of deliveries) {
-      const { id, delivery } = chat.messages[index]
-      if (!delivery) {
-        indicator.remove()
-        deliveries.delete(index)
-      } else if (delivery.failed && !indicator.querySelector('c2-link-button')) {
-        const error = document.createElement('span')
-        error.textContent = 'Not sent'
-        const retry = document.createElement('c2-link-button')
-        retry.textContent = 'Try again'
-        retry.addEventListener('click', () => send(id), { signal })
-        indicator.replaceChildren(error, retry)
-      } else if (!delivery.failed && indicator.textContent !== 'Sending…') {
-        indicator.textContent = 'Sending…'
+    for (const message of toRows(chat, options.showTimes, options.leftOnly)) {
+      const { id, grid, delivery, failed, live, named, editable } = message
+      let row = rows.get(id)
+      if (!row) {
+        row = createRow(message)
+        row.setAttribute('align', messageSide(message, options.leftOnly))
+        rows.set(id, row)
+        list.append(row)
       }
-    }
-    if (chat.editing || !cancelEdit.hidden) {
-      chat.messages.forEach((message, index) => {
-        if (!message.grid || !message.mine) return
-        const row = list.querySelectorAll('c2-chat-message')[index]
-        row.querySelector<HTMLElement>('.message-actions c2-link-button')!.hidden = !!chat.editing
-        const copy = row.querySelector('c2-copy-button')!
-        if (copy.value === message.grid.json) return
-        row.querySelector('.report')!.replaceWith(renderReport(message.grid))
-        copy.value = message.grid.json
-        if (!row.querySelector('.message-actions small')) {
-          const flag = document.createElement('small')
-          flag.textContent = 'Edited'
-          copy.before(flag)
-        }
-      })
+      const copy = row.querySelector('c2-copy-button')!
+      const content = grid?.json ?? message.text ?? ''
+      if (copy.value !== content) {
+        if (!grid) row.querySelector('c2-markdown')!.value = content
+        else if (copy.value !== undefined) row.querySelector('.report')!.replaceWith(renderReport(grid))
+        copy.value = content
+      }
+      if (named) row.querySelector('.sender')!.slot = 'title'
+      else row.querySelector('.sender')!.removeAttribute('slot')
+      const info = row.querySelector('.info')!
+      const label = info.firstElementChild!
+      if (live) label.role = 'status'
+      else label.removeAttribute('role')
+      if (label.textContent !== message.info) label.textContent = message.info
+      row.querySelector<HTMLElement>('.message-actions')!.hidden = !!delivery
+      const editData = row.querySelector<HTMLElement>('.message-actions c2-link-button')
+      if (editData) editData.hidden = !editable
+      if (info.classList.toggle('failed', failed) === !!info.querySelector(':scope > c2-link-button')) continue
+      if (failed)
+        label.after(
+          button('Try again', () => send(id)),
+          button('Discard', () => sender.discard(id)),
+        )
+      else info.querySelectorAll(':scope > c2-link-button').forEach((action) => action.remove())
     }
     cancelEdit.hidden = !chat.editing
     format.hidden = !!chat.editing
@@ -216,6 +195,7 @@ export function mountBrokerChatroom(root: HTMLElement, options: ChatOptions = {}
     sendJson.disabled = !chat.drafts.json.trim()
     examples.hidden = !!chat.drafts.json
     status.textContent = chat.error
+    status.toggleAttribute('data-unreadable', chat.error === invalidJson)
   }
 
   const sender = createSender((change) => {
@@ -223,8 +203,7 @@ export function mountBrokerChatroom(root: HTMLElement, options: ChatOptions = {}
     render()
   })
   function send(retryId?: string) {
-    const field = chat.format === 'json' ? editor : input
-    field.focus()
+    if (!retryId) (chat.format === 'json' ? editor : input).focus()
     void sender.send(chat, options, retryId)
   }
   input.addEventListener('input', () => sender.input('text', input.value), { signal })

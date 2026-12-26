@@ -29,7 +29,7 @@
   border-bottom: 1px solid var(--line);
   --c2-avatar--background: #5146aa;
   --c2-avatar--size: 40px;
-  --c2-avatar--font-size: 15px;
+  --c2-avatar--font-size: 14px;
 }
 .broker-chatroom strong {
   font-size: 16px;
@@ -37,92 +37,158 @@
 }
 .broker-chatroom small {
   display: block;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--muted);
 }
 .broker-chatroom c2-chat-message-list {
-  --c2-chat-message-list__content--padding: 20px var(--inset);
-  --c2-chat-message-list__content--gap: 12px;
-  --c2-chat-message__header__title--color: var(--ink);
-  --c2-chat-message__time--color: var(--muted);
+  container-type: size;
+  --c2-chat-message-list__content--padding: 20px var(--inset) 12px;
+  --c2-chat-message-list__content--gap: 14px;
+  --c2-chat-message__message--gap: 6px;
   --c2-chat-message__message--max-width: 85%;
+  --c2-chat-message__header__title--color: var(--muted);
+  --c2-chat-message__header__title--font-size: 12px;
+  --c2-chat-message__header__title--font-weight: 500;
+  --c2-chat-message__time--color: var(--muted);
+}
+.broker-chatroom [slot='empty'] {
+  display: grid;
+  place-content: center;
+  min-height: calc(100cqh - 32px);
+}
+/* Before the page is hydrated, the list does not know yet that it has messages. */
+.broker-chatroom c2-chat-message-list:has(c2-chat-message) [slot='empty'] {
+  display: none;
+}
+.broker-chatroom .sender:not([slot]) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .broker-chatroom c2-chat-message {
-  --message-fill: color-mix(in srgb, var(--ink) 6%, var(--c2-theme--color-surface, white));
+  position: relative;
 }
-.broker-chatroom c2-chat-message[data-mine='true'] {
-  --message-fill: color-mix(in srgb, var(--brand) 13%, var(--c2-theme--color-surface, white));
-}
-.broker-chatroom :is(.bubble, .report) {
-  background: var(--message-fill);
-  color: var(--ink);
+.broker-chatroom [slot='title'] {
+  padding-inline: 14px;
 }
 .broker-chatroom .bubble {
   display: block;
-  padding: 10px 14px;
+  width: fit-content;
+  padding: 9px 14px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--ink) 11%, transparent);
+  color: var(--ink);
+  text-align: start;
   --c2-markdown--color: inherit;
   --c2-markdown__link--color: currentColor;
   --c2-markdown__link__hover--color: currentColor;
-  text-align: start;
-  border-radius: 4px 16px 16px;
 }
 .broker-chatroom [align='right'] .bubble {
-  border-radius: 16px 4px 16px 16px;
+  margin-inline-start: auto;
+}
+.broker-chatroom [data-mine='true'] .bubble {
+  --soft: color-mix(in srgb, currentColor 12%, transparent);
+  --edge: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  background: var(--brand);
+  color: var(--c2-theme--color-on-primary, white);
+  --c2-markdown__link__pending--color: currentColor;
+  --c2-markdown__link__focus--outline: 2px solid currentColor;
+  --c2-markdown__code-block--background: var(--soft);
+  --c2-markdown__code-block--border: var(--edge);
+  --c2-markdown__raw-html--background: var(--soft);
+  --c2-markdown__blockquote--color: currentColor;
+  --c2-markdown__blockquote--border-left: 3px solid color-mix(in srgb, currentColor 50%, transparent);
+  --c2-markdown__list__marker--color: currentColor;
+  --c2-markdown__table--border: var(--edge);
+  --c2-markdown__table__header--background: var(--soft);
+  --c2-markdown__hr--border-top: var(--edge);
+  --c2-markdown__task--border: var(--edge);
+  --c2-markdown__task__checked--background: var(--c2-theme--color-on-primary, white);
+  --c2-markdown__task__checked--color: var(--brand);
+}
+/* The line under a message: when it was sent, what can be done with it, and whether it left. */
+.broker-chatroom .info {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding-inline: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  --c2-link-button__container--color: var(--brand);
+  --c2-link-button__container__hover--color: var(--brand);
+  --c2-link-button__container--font-size: 12px;
+  --c2-link-button__container--border-radius: 8px;
+  --c2-link-button__container--text-decoration-color: currentColor;
+  --c2-link-button__container--padding-top: 5px;
+  --c2-link-button__container--padding-right: 6px;
+  --c2-link-button__container--padding-bottom: 5px;
+  --c2-link-button__container--padding-left: 6px;
+  --c2-link-button__container__focus--outline-offset: -3px;
+}
+.broker-chatroom .info c2-link-button {
+  margin-block: -5px;
+}
+.broker-chatroom .failed {
+  align-items: center;
+}
+.broker-chatroom .failed > c2-link-button + c2-link-button {
+  margin-inline-end: -6px;
+  --c2-link-button__container--color: var(--muted);
+  --c2-link-button__container__hover--color: var(--ink);
+}
+.broker-chatroom .failed > span {
+  margin-inline-end: 6px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--c2-theme--color-error, #b91c1c);
+  font-weight: 500;
+}
+.broker-chatroom .failed > span::before {
+  content: '!' / '';
+  flex: none;
+  width: 14px;
+  border-radius: 50%;
+  background: var(--c2-theme--color-error, #b91c1c);
+  color: var(--c2-theme--color-surface, white);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
 }
 .broker-chatroom footer {
+  position: relative;
   container-type: inline-size;
   padding: 0 var(--inset) 16px;
-  --c2-chat-input__textarea--max-height: 140px;
+  --c2-chat-input__container--padding: 6px;
+  --c2-chat-input__container--border-radius: 24px;
+  --c2-chat-input__textarea--padding: 6px 8px;
+  --c2-chat-input__textarea--max-height: 122px;
   --c2-chat-input__send-button--border-radius: 50%;
   --c2-chat-input__send-button--size: 34px;
 }
-.broker-chatroom :is(c2-chat-input, c2-json-editor) {
-  --composer-background: color-mix(in srgb, var(--ink) 3%, transparent);
-  --composer-border: 1px solid var(--line);
-  --composer-radius: 16px;
+/* Messages fade out before they reach the field. */
+.broker-chatroom footer::before {
+  content: '';
+  position: absolute;
+  inset: auto 12px 100% 0;
+  height: 14px;
+  background: linear-gradient(to top, var(--c2-theme--color-surface, white), transparent);
+  pointer-events: none;
 }
-.broker-chatroom :is(c2-chat-input, c2-json-editor):focus-within {
-  --composer-background: color-mix(in srgb, var(--brand) 6%, transparent);
-}
-.broker-chatroom c2-chat-input {
-  --c2-chat-input__container--border-radius: var(--composer-radius);
-  --c2-chat-input__container--border: var(--composer-border);
-  --c2-chat-input__container__hover--border: var(--c2-chat-input__container--border);
-  --c2-chat-input__container__focus--border: var(--c2-chat-input__container--border);
-  --c2-chat-input__container__focus--box-shadow: none;
-  --c2-chat-input__container--background: var(--composer-background);
-}
-.broker-chatroom c2-chat-message:has(.delivery) .message-actions {
-  display: none;
-}
-.broker-chatroom .delivery {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 26px;
-  color: var(--muted);
-  font-size: 12px;
-}
-.broker-chatroom .delivery c2-link-button {
-  --c2-link-button__container--color: var(--brand);
-  --c2-link-button__container--font-size: 12px;
-}
-.broker-chatroom footer [role='status'] {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  justify-content: space-between;
-  color: var(--muted);
-  font-size: 13px;
-  --c2-button__container--height: 32px;
-  --c2-button__container--font-size: 13px;
-}
-.broker-chatroom footer [role='status']:not(:empty) {
-  margin-bottom: 10px;
-}
-.broker-chatroom [role='status'] span {
+.broker-chatroom footer > [role='status'] {
   color: var(--c2-theme--color-error, #b91c1c);
+  font-size: 13px;
   overflow-wrap: anywhere;
+}
+.broker-chatroom footer > [role='status']:not(:empty) {
+  margin-bottom: 10px;
 }
 .broker-chatroom .composer-tools,
 .broker-chatroom .json-actions {
@@ -140,6 +206,7 @@
   justify-content: flex-end;
   --c2-button__container--height: 32px;
   --c2-button__container--font-size: 13px;
+  --c2-button__container--border-radius: 999px;
 }
 @container (max-width: 280px) {
   .broker-chatroom .composer-tools,
@@ -148,8 +215,8 @@
   }
   .broker-chatroom .json-actions {
     --c2-button__container--font-size: 12px;
-    --c2-button__container--padding-left: 6px;
-    --c2-button__container--padding-right: 6px;
+    --c2-button__container--padding-left: 14px;
+    --c2-button__container--padding-right: 14px;
   }
   .broker-chatroom .examples c2-link-button {
     --c2-link-button__container--font-size: 12px;
@@ -162,9 +229,20 @@
   align-items: flex-end;
 }
 .broker-chatroom c2-chat-input::part(textarea) {
-  padding-block: 6px;
+  flex: 1;
+  width: auto;
+}
+.broker-chatroom c2-chat-input::part(actions) {
+  flex: none;
 }
 .broker-chatroom c2-json-editor {
+  --c2-json-editor--gap: 6px;
+  --c2-json-editor__toolbar--gap: 6px;
+  --c2-json-editor__button--border: 1px solid transparent;
+  --c2-json-editor__button--border-radius: 999px;
+  --c2-json-editor__button--background-color: color-mix(in srgb, var(--ink) 5%, transparent);
+  --c2-json-editor__button--color: var(--ink);
+  --c2-json-editor__button__selected--background-color: color-mix(in srgb, var(--ink) 13%, transparent);
   --c2-code-editor--font-size: 13px;
   --c2-code-editor--color: var(--ink);
   --c2-code-editor__cursor--color: var(--ink);
@@ -173,14 +251,14 @@
   --c2-code-editor__theme--token-constant: light-dark(#00644d, #6ee7bd);
   --c2-code-editor__theme--token-punctuation: light-dark(#4b5563, #bdc5d1);
   --c2-code-editor__theme--token-invalid: light-dark(#b91c1c, #ff8895);
-  --c2-code-editor--border-radius: var(--composer-radius);
-  --c2-code-editor--border: var(--composer-border);
-  --c2-code-editor__focus--border: var(--composer-border);
+  --c2-code-editor--border-radius: 18px;
+  --c2-code-editor--border: var(--c2-chat-input__container--border, 1px solid var(--line));
+  --c2-code-editor__focus--border: 1px solid var(--brand);
   --c2-code-editor__focus--outline: none;
-  --c2-code-editor__error--border: var(--composer-border);
+  --c2-code-editor__error--border: var(--c2-chat-input__container--border, 1px solid var(--line));
   --c2-code-editor__gutter--min-width: 0px;
   --c2-code-editor__gutter--border-right: none;
-  --c2-code-editor--background: var(--composer-background);
+  --c2-code-editor--background: transparent;
   --c2-code-editor--padding-inline: 8px;
   --c2-code-editor__active-line--background: transparent;
 
@@ -191,8 +269,14 @@
 .broker-chatroom footer:has(> [role='status']:not(:empty)) c2-json-editor::part(error) {
   display: none;
 }
+/* Nothing to switch to or to format: the examples are the start, or the JSON cannot be read. */
+.broker-chatroom .examples:not([hidden]) ~ c2-json-editor::part(toolbar),
+.broker-chatroom [data-unreadable] ~ .json-pane c2-json-editor::part(toolbar) {
+  display: none;
+}
 .broker-chatroom c2-json-editor::part(form) {
   max-height: min(300px, 38vh);
+  margin-inline: -4px;
   overflow: auto;
   padding: 4px;
 }
@@ -216,70 +300,91 @@
 .broker-chatroom c2-button {
   flex: none;
 }
+/* Only a new message moves in, not the one left at the end when another is discarded. */
 @media (prefers-reduced-motion: no-preference) {
-  .broker-chatroom c2-chat-message:last-child,
-  .broker-chatroom footer [role='status']:not(:empty) {
-    animation: broker-message-arrive 180ms ease-out;
+  .broker-chatroom c2-chat-message:last-child {
+    transition:
+      opacity 180ms ease-out,
+      transform 180ms ease-out;
   }
-}
-@keyframes broker-message-arrive {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
+  @starting-style {
+    .broker-chatroom c2-chat-message:last-child {
+      opacity: 0;
+      transform: translateY(5px);
+    }
   }
 }
 
 .broker-chatroom c2-chat-message:has(.report) {
   --c2-chat-message__message--max-width: 92%;
 }
-.broker-chatroom c2-chat-message-list[data-left-only='true'] c2-chat-message:has(.report) {
-  --c2-chat-message__message--max-width: 100%;
+.broker-chatroom .report c2-link-button::part(link) {
+  text-align: start;
+  white-space: normal;
 }
-.broker-chatroom c2-chat-message:has(.report)::part(body) {
+/* A table and a chart take the width there is; a ticket and a figure only what they need. */
+.broker-chatroom c2-chat-message:has([data-type='table'], [data-type='chart'])::part(body) {
   flex: 1;
 }
+.broker-chatroom c2-chat-message:has([data-type='LF'], [data-type='trade'])::part(body) {
+  flex: 0 1 390px;
+}
+.broker-chatroom c2-chat-message:has(.report:not([data-type='value']))::part(content) {
+  width: 100%;
+}
 .broker-chatroom .report {
+  --card: color-mix(in srgb, var(--ink) 2%, var(--c2-theme--color-surface, white));
+  --card-line: var(--line);
   box-sizing: border-box;
   width: 100%;
   overflow-wrap: anywhere;
-  --accent: color-mix(in srgb, var(--brand) 68%, var(--ink));
-  font-size: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--card-line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
-  padding: 8px 12px 12px;
-  border-radius: 10px;
   text-align: start;
 }
-.broker-chatroom c2-chat-message[align='left'] .report {
-  border-top-left-radius: 0;
-}
-.broker-chatroom c2-chat-message[align='right'] .report {
-  border-top-right-radius: 0;
+.broker-chatroom [data-mine='true'] .report {
+  --card: color-mix(in srgb, var(--brand) 6%, var(--c2-theme--color-surface, white));
+  --card-line: color-mix(in srgb, var(--brand) 25%, var(--line));
 }
 .broker-chatroom .report-heading {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
+  gap: 4px 8px;
+  align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 .broker-chatroom .report-heading strong {
-  margin-right: auto;
-  font-size: 13px;
+  display: block;
+  font-size: 14px;
   font-weight: 600;
+  line-height: 20px;
+  letter-spacing: -0.01em;
 }
 .broker-chatroom .report-heading small {
-  font-size: 12px;
+  line-height: 16px;
 }
 .broker-chatroom .report c2-badge {
   --c2-badge--font-size: 11px;
-  --c2-badge--height: 18px;
+  --c2-badge--height: 20px;
+  --c2-badge--padding-left: 8px;
+  --c2-badge--padding-right: 8px;
+  flex: none;
 }
 .broker-chatroom .report c2-link-button {
+  max-width: 100%;
   --c2-link-button__container--font-size: 12px;
+  --c2-link-button__container--color: var(--brand);
+  --c2-link-button__container--padding-left: 0px;
+  --c2-link-button__container--padding-right: 0px;
 }
 .broker-chatroom .report[data-type='table'] {
-  padding: 8px 10px 6px;
+  padding-bottom: 6px;
 }
 .broker-chatroom c2-table {
   --rule: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
@@ -289,15 +394,15 @@
   --c2-table--border-right: none;
   --c2-table--border-bottom: none;
   --c2-table--border-left: none;
-  --c2-table__header--background: var(--message-fill);
-  --c2-table__header--height: 22px;
+  --c2-table__header--background: var(--card);
+  --c2-table__header--height: 26px;
   --c2-table__header--font-size: 11px;
   --c2-table__header--font-weight: 500;
   --c2-table__header--color: var(--muted);
   --c2-table__header--border-bottom: var(--rule);
   --c2-table__header-cell--padding: 0 6px;
   --c2-table__resizer--color: transparent;
-  --c2-table__cell--font-size: 12px;
+  --c2-table__cell--font-size: 13px;
   --c2-table__cell--padding: 0 1px;
   --c2-table__cell--border-right: none;
   --c2-table__row--border-bottom: var(--rule);
@@ -317,13 +422,17 @@
 .broker-chatroom c2-table [slot] {
   display: block;
   border-radius: 6px;
-  padding: 2px 5px;
-  font-size: 12px;
-  font-weight: 500;
+  padding: 2px 6px;
+  font-size: 13px;
+  font-weight: 400;
   line-height: 16px;
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.broker-chatroom c2-table [slot^='cell:'][data-number] {
+  margin-inline-start: auto;
+  text-align: end;
 }
 .broker-chatroom c2-table small {
   font-size: 11px;
@@ -340,11 +449,11 @@
   --tone: #f25761;
 }
 .broker-chatroom c2-table :is([data-tone='changed'], [data-tone='up'], [data-tone='down']) {
+  width: fit-content;
   background: color-mix(in srgb, var(--tone) 16%, transparent);
   font-weight: 600;
 }
 
-.broker-chatroom .message-actions,
 .broker-chatroom .examples {
   display: flex;
   gap: 6px;
@@ -352,46 +461,106 @@
   font-size: 12px;
   flex-wrap: wrap;
   color: var(--muted);
+}
+.broker-chatroom .message-actions {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  margin: -5px 2px;
   --c2-copy-button__container--height: 26px;
-  --c2-copy-button__container--font-size: 12px;
+  --c2-copy-button__container--min-width: 26px;
+  --c2-copy-button__container--padding-left: 0px;
+  --c2-copy-button__container--padding-right: 0px;
+  --c2-copy-button__container--border-radius: 8px;
+  --c2-copy-button__container--color: var(--muted);
+  --c2-copy-button__container__hover--color: var(--ink);
+  --c2-copy-button__container__hover--background-color: transparent;
+  --c2-copy-button__container__active--background-color: transparent;
+  --c2-copy-button__container__focus--outline-offset: -2px;
   --c2-copy-button__icon--size: 14px;
-  --c2-inline-edit--font-size: 12px;
 }
-
-.broker-chatroom c2-link-button {
+.broker-chatroom [align='right'] .message-actions {
+  order: -1;
+}
+.broker-chatroom .message-actions c2-link-button {
+  margin-block: 0;
+  --c2-link-button__container--color: var(--muted);
+  --c2-link-button__container__hover--color: var(--ink);
+  --c2-link-button__container--padding-top: 6px;
+  --c2-link-button__container--padding-bottom: 6px;
+  --c2-link-button__container__focus--outline-offset: -2px;
+}
+.broker-chatroom .message-actions svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+.broker-chatroom c2-inline-edit:not(:state(editing)) {
+  color: var(--muted);
+  --c2-inline-edit--min-width: 0px;
+  --c2-inline-edit--padding-block: 4px;
+  --c2-inline-edit--padding-inline: 4px;
+  --c2-inline-edit--border-radius: 8px;
+  --c2-inline-edit__hover--background: transparent;
+  --c2-inline-edit__edit-icon--gap: 0px;
+  --c2-inline-edit__edit-icon--opacity: 1;
+  --c2-inline-edit__edit-icon--color: currentColor;
+}
+.broker-chatroom c2-inline-edit:hover {
+  color: var(--ink);
+}
+/* Cancel, beside Save. */
+.broker-chatroom .composer-tools > c2-link-button {
   --c2-link-button__container--font-size: 13px;
+  --c2-link-button__container--padding-left: 0px;
 }
-.broker-chatroom c2-inline-edit:state(editing) {
-  width: min(320px, 100%);
-  --c2-inline-edit--font-size: 14px;
+/* The field takes the place of the message, and leaves the room of the line under it so nothing below moves. */
+.broker-chatroom c2-chat-message:has(:state(editing)) {
+  --c2-chat-message__message--gap: 0px;
 }
-.broker-chatroom c2-chat-message:has(c2-inline-edit:state(editing))::part(body) {
-  flex: 1;
-}
+.broker-chatroom c2-chat-message:has(:state(editing)) :is(.bubble, .info > span),
 .broker-chatroom .message-actions:has(:state(editing)) > :not(c2-inline-edit) {
   display: none;
 }
-.broker-chatroom c2-chat-message:has(.report)::part(content) {
+.broker-chatroom :is(.info, .message-actions):has(:state(editing)),
+.broker-chatroom c2-inline-edit:state(editing) {
+  flex: 1;
+}
+.broker-chatroom c2-chat-message:has(:state(editing))::part(body),
+.broker-chatroom c2-chat-message:has(:state(editing))::part(actions) {
+  flex: 1;
+}
+.broker-chatroom c2-chat-message:has(:state(editing))::part(footer) {
   width: 100%;
 }
-
+.broker-chatroom .info:has(:state(editing)) {
+  padding: 0 0 22px;
+}
+.broker-chatroom .message-actions:has(:state(editing)) {
+  margin: 0;
+}
+.broker-chatroom c2-inline-edit:state(editing) {
+  color: var(--ink);
+  --c2-inline-edit--font-size: 14px;
+  --c2-inline-edit--line-height: 1.6;
+  --c2-inline-edit--padding-block: 8px;
+  --c2-inline-edit--padding-inline: 13px;
+  --c2-inline-edit--border-radius: 18px;
+  --c2-inline-edit__control--size: 40px;
+  --c2-inline-edit__controls--gap: 0px;
+  --c2-inline-edit__control--border-radius: 50%;
+}
 .broker-chatroom c2-stat {
   --c2-stat--padding: 0;
   --c2-stat--background: transparent;
   --c2-stat--border: none;
-  --c2-stat__value--font-size: 17px;
-  --c2-stat__value--line-height: 22px;
-}
-.broker-chatroom .report[data-type='chart'] {
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-}
-.broker-chatroom .report[data-type='chart'] .report-heading {
-  margin-bottom: 2px;
+  --c2-stat__value--font-size: 24px;
+  --c2-stat__value--line-height: 30px;
 }
 .broker-chatroom c2-line-chart {
   width: 100%;
-  --c2-chart--height: 196px;
+  --c2-chart--height: 190px;
+  margin-top: -14px;
   --c2-chart--padding: 0;
   --c2-chart--background: transparent;
   --c2-chart--border-top: none;
@@ -425,8 +594,8 @@
   --c2-button-group__segmented--border: none;
   --c2-button-group__segmented--background-color: color-mix(in srgb, var(--ink) 7%, transparent);
   --c2-button-group__segmented-item--color: var(--muted);
-  --c2-button-group__segmented-item__selected--color: var(--c2-theme--color-on-primary, white);
-  --c2-button-group__indicator--background-color: var(--brand);
+  --c2-button-group__segmented-item__selected--color: var(--ink);
+  --c2-button-group__indicator--background-color: light-dark(white, color-mix(in srgb, var(--ink) 18%, transparent));
   --c2-button-group__indicator--border: none;
   --c2-button-group__indicator--border-radius: 999px;
   --c2-button-group__indicator--box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
@@ -448,7 +617,7 @@
   min-height: 0;
   min-width: 0;
   overflow: clip;
-  overflow-clip-margin: 3px;
+  overflow-clip-margin: 4px;
 }
 .broker-chatroom .composer-pane[inert] {
   grid-template-rows: 0fr;
@@ -466,15 +635,10 @@
   --c2-link-button__container--font-size: 12px;
   --c2-link-button__container--color: var(--brand);
 }
-/* Extend Copy's built-in hover area from the action row to the whole message. */
+/* The actions wait beside the time until the pointer or the focus is on the message. */
 @media (hover: hover) and (pointer: fine) {
-  .broker-chatroom c2-chat-message:hover c2-copy-button::part(button) {
-    opacity: 1;
-    pointer-events: auto;
-  }
-  .broker-chatroom c2-chat-message:not(:hover) .message-actions :is(c2-link-button, c2-inline-edit):not(:focus-within, :state(editing)) {
+  .broker-chatroom c2-chat-message:not(:hover, :focus-within) .message-actions > :not(:state(editing)) {
     opacity: 0;
-    pointer-events: none;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -495,15 +659,13 @@
       opacity 110ms ease-in,
       visibility 0s 110ms;
   }
-  .broker-chatroom c2-chat-message .message-actions :is(c2-link-button, c2-inline-edit) {
+  .broker-chatroom c2-chat-message .message-actions > * {
     transition: opacity 140ms ease;
   }
 }
 
-.broker-chatroom .message-actions c2-link-button {
-  --c2-link-button__container--font-size: 12px;
-}
 .broker-chatroom .composer-tools [hidden],
+.broker-chatroom .message-actions[hidden],
 .broker-chatroom .message-actions [hidden],
 .broker-chatroom .examples[hidden] {
   display: none;
@@ -512,41 +674,75 @@
   --c2-markdown__raw-html--color: currentColor;
 }
 
-.broker-chatroom c2-chat-message:has(.message-actions) {
-  --c2-chat-message__message--gap: 3px;
+.broker-chatroom .report[data-type='value'] {
+  width: fit-content;
 }
-
-.broker-chatroom .report:is([data-type='LF'], [data-type='trade']) {
-  border: 1px solid var(--line);
-  padding: 8px 12px;
-}
-.broker-chatroom .report:is([data-type='LF'], [data-type='trade']) .report-heading {
-  gap: 6px 12px;
+.broker-chatroom .report[data-type='value'] .report-heading {
   margin-bottom: 0;
 }
-.broker-chatroom .report[data-type='trade'] strong {
-  margin-right: 0;
-}
-.broker-chatroom .report[data-type='trade'] small {
-  margin-right: auto;
+.broker-chatroom .report[data-type='value'] strong {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
 }
 .broker-chatroom .report dl {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 20px;
-  margin: 6px 0 0;
+  gap: 8px 24px;
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--card-line);
+}
+.broker-chatroom .report dl > div {
+  min-width: 0;
 }
 .broker-chatroom .report dt {
   color: var(--muted);
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
+  font-size: 12px;
+  line-height: 16px;
 }
 .broker-chatroom .report dd {
-  margin: 2px 0 0;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  margin: 0;
+  overflow-wrap: break-word;
+  font-weight: 500;
+  line-height: 20px;
 }
 .broker-chatroom .report dd c2-link-button {
-  --c2-link-button__container--color: var(--accent);
+  display: inline-flex;
+  min-height: 21px;
+  align-items: center;
+  vertical-align: top;
+  margin-bottom: -1px;
+  --c2-link-button__container--font-size: 13px;
+}
+/* iOS zooms the page when a field with smaller text takes the focus. */
+@media (pointer: coarse) {
+  .broker-chatroom footer {
+    --c2-chat-input__textarea--font-size: 16px;
+  }
+  .broker-chatroom c2-inline-edit:state(editing) {
+    --c2-inline-edit--font-size: 16px;
+  }
+  .broker-chatroom .info {
+    gap: 8px;
+    --c2-link-button__container--padding-top: 9px;
+    --c2-link-button__container--padding-bottom: 9px;
+  }
+  .broker-chatroom .info > c2-link-button {
+    margin-block: -9px;
+  }
+}
+@container (max-width: 480px) {
+  .broker-chatroom c2-chat-message:has([data-type='table'], [data-type='chart'], :state(editing)) {
+    --c2-chat-message__message--max-width: 100%;
+  }
+  .broker-chatroom .report dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, auto));
+    justify-content: start;
+    gap: 8px 16px;
+  }
+  .broker-chatroom .report dd c2-link-button {
+    --c2-link-button__container--font-size: 12px;
+  }
 }

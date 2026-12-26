@@ -59,7 +59,7 @@ export const examples: Record<Report['type'], Report> = {
     status: 'Filled',
     time: '14:54',
     link: {
-      label: 'desk’s 5M · 14:49',
+      label: 'Desk’s 5M · 14:49',
       href: 'https://www.ecb.europa.eu/stats/financial_markets_and_interest_rates/euro_area_yield_curves/html/index.en.html',
     },
   },
@@ -126,7 +126,7 @@ const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) =
 const cellOf = (cell: Cell) => (typeof cell === 'object' ? cell : { value: cell })
 const webLink = (href: string) => /^https?:$/.test(URL.parse(href)?.protocol ?? '')
 
-const invalidJson = 'Invalid JSON. Check your quotes, commas and brackets.'
+export const invalidJson = 'Invalid JSON. Check your quotes, commas and brackets.'
 
 // Tickets have static fields. Matrices need a complete shape before we can build cell controls.
 type DraftTicket<T extends Trade | LookingForward> = Pick<T, 'type'> & Partial<T> & { link?: Report['link'] }
@@ -191,31 +191,28 @@ function forDisplay(message: Message) {
     title: data.title,
     link: data.link && webLink(data.link.href) ? data.link : undefined,
     json: JSON.stringify(data, null, 2),
+    // A trade in the order system is corrected there, not in a chat.
+    booked: data.type === 'trade' && (data.status === 'In OMS' || data.status === 'Settled'),
   }
-  if (data.type === 'LF') {
+  if (data.type === 'LF' || data.type === 'trade') {
+    const trade = data.type === 'trade'
+    const terms = [
+      { label: 'Size', value: data.size },
+      { label: 'Level', value: data.level },
+    ]
+    const done = data.status === (trade ? 'In OMS' : 'Filled')
     return {
       ...message,
       grid: {
         ...common,
         type: data.type,
-        side: data.side,
-        size: data.size,
-        level: data.level,
-        status: data.status + ' ' + data.time,
-        filled: data.status === 'Filled',
-      } as const,
-    }
-  }
-  if (data.type === 'trade') {
-    return {
-      ...message,
-      grid: {
-        ...common,
-        type: data.type,
-        terms: data.size + ' at ' + data.level,
-        details: 'For ' + data.desk + ' · ' + data.time,
-        status: data.status + ' · ' + data.reference,
-        booked: data.status === 'In OMS',
+        kind: trade ? 'Trade' : 'Request',
+        fields:
+          data.type === 'trade'
+            ? [...terms, { label: 'Desk', value: data.desk }, { label: 'Reference', value: data.reference }]
+            : [{ label: 'Side', value: data.side }, ...terms],
+        status: (done ? '✓ ' : '') + data.status + ' ' + data.time,
+        done,
       } as const,
     }
   }
@@ -244,12 +241,39 @@ function forDisplay(message: Message) {
     const lines = [...series, ...highlights.map(({ field, label, points, color }) => ({ field, label, points, color }))]
     return { ...message, grid: { ...common, type: data.type, series: lines, points, references: JSON.stringify(data.referenceLines ?? []) } as const }
   }
-  const columns = data.columns.map((header, i) => ({ field: 'c' + i, header, minWidth: 76, cellSlot: true }))
+  // Numbers line up on the right, with the same decimals all the way down their column.
+  const formats = data.columns.map((header, i) => {
+    const column = values.map((row) => row[i].value)
+    const numeric = column.every((value) => typeof value === 'number')
+    let texts = column.map(String)
+    if (numeric && !texts.some((text) => text.includes('e'))) {
+      // Drops the noise of a sum, such as 0.1 + 0.2: rounding it makes it much shorter. Any other number keeps all its digits.
+      texts = texts.map((text) => {
+        const rounded = String(Number(Number(text).toPrecision(15)))
+        return rounded.length < text.length - 3 ? rounded : text
+      })
+      const decimals = texts.map((text) => text.split('.')[1]?.length ?? 0)
+      const places = Math.max(...decimals)
+      // Not for the endless decimals of a division.
+      if (places > 0 && places <= 6) texts = texts.map((text, line) => text + (decimals[line] ? '' : '.') + '0'.repeat(places - decimals[line]))
+    }
+    // About the width of a character at each size: 11px for a header and a note, 13px and perhaps bold for a value.
+    const longest = Math.max(
+      header.length * 6.4,
+      ...values.map((row, line) => Math.max((texts[line].length + (row[i].tone ? 2 : 0)) * 7.4, (row[i].note?.length ?? 0) * 6.4)),
+    )
+    return { numeric, texts, minWidth: Math.min(Math.max(44, Math.round(longest) + 18), 160) }
+  })
+  const columns = data.columns.map((header, i) => {
+    const { numeric, minWidth } = formats[i]
+    return { field: 'c' + i, header, minWidth, align: numeric ? 'end' : 'start', cellSlot: true }
+  })
   const rows = values.map((row) => Object.fromEntries(columns.map(({ field }, i) => [field, row[i].value])))
   const cells = values.flatMap((row, line) =>
-    row.map(({ value, note, tone }, i) => ({
+    row.map(({ note, tone }, i) => ({
       slot: 'cell:' + line + ':c' + i,
-      value,
+      value: formats[i].texts[line],
+      numeric: formats[i].numeric,
       note,
       tone,
       marker: tone === 'changed' ? '◆ ' : tone === 'up' ? '↑ ' : tone === 'down' ? '↓ ' : '',
@@ -263,7 +287,7 @@ function forDisplay(message: Message) {
 
 type Format = Message['type']
 type Delivery = { message: Message; failed: boolean }
-type ChatRow = ReturnType<typeof forDisplay> & { delivery?: Delivery; edited?: boolean }
+type ChatRow = ReturnType<typeof forDisplay> & { delivery?: Delivery; sent?: boolean; edited?: boolean }
 type Editor = import('@c2n/components/json-editor').JsonEditor
 type JsonSchema = NonNullable<Editor['schema']>
 type UiElement = NonNullable<Editor['uiSchema']>
@@ -363,8 +387,58 @@ export function startChat(initial = defaults.history ? sample : []) {
 }
 
 type ChatState = ReturnType<typeof startChat>
+
+/**
+ * Adds what is around each message: the name above the first of a row, when the side does not already say who writes, and
+ * the line under it. Only a line whose delivery can still change is `live`, for a screen reader.
+ */
+export function toRows({ messages, editing }: ChatState, showTimes = defaults.timestamps, leftOnly = defaults.leftOnly) {
+  const sided = !leftOnly && messages.every((message) => message.mine === (messageSide(message, leftOnly) === 'right'))
+  const others = new Set(messages.filter(({ mine }) => !mine).map(({ sender }) => sender))
+  const latest = messages.filter(({ sent }) => sent).pop()?.id
+  return messages.map((message, index) => {
+    const { id, sender, mine, time, edited } = message
+    const failed = !!message.delivery?.failed
+    const delivery = failed ? 'Not sent' : message.delivery ? 'Sending…' : id === latest ? 'Sent' : ''
+    return {
+      ...message,
+      named: (!sided || (!mine && others.size > 1)) && messages[index - 1]?.sender !== sender,
+      failed,
+      live: !!delivery,
+      editable: mine && !!message.grid && !message.grid.booked && !editing,
+      info: [showTimes && !failed && time, ...(editing?.id === id ? ['Editing…'] : [edited && 'Edited', delivery])].filter(Boolean).join(' · '),
+    }
+  })
+}
+
+/** Enter saves an edited message, as it sends a new one. Shift+Enter and Alt+Enter add a line, as in the composer. */
+export function saveOnEnter(event: Event) {
+  const { key, shiftKey, altKey, isComposing, keyCode } = event as KeyboardEvent
+  const field = event.composedPath()[0]
+  // Safari ends a composition before the Enter that accepts it, and gives that key the code 229.
+  if (key !== 'Enter' || shiftKey || isComposing || keyCode === 229 || event.defaultPrevented || !(field instanceof HTMLTextAreaElement)) return
+  event.preventDefault()
+  if (altKey) {
+    field.setRangeText('\n', field.selectionStart, field.selectionEnd, 'end')
+    field.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, data: '\n', inputType: 'insertLineBreak' }))
+  } else (event.currentTarget as HTMLElementTagNameMap['c2-inline-edit']).commit()
+}
+
+/** Try again and Discard go away once pressed. Not on touch, where the focus would open the keyboard over the conversation. */
+export function returnFocus(field?: HTMLElement | null) {
+  if (!matchMedia('(pointer: coarse)').matches) field?.focus()
+}
+
+/** A UUID like `crypto.randomUUID()`, also on a page served over plain HTTP, such as one opened from a phone during development. */
+function newId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  return Array.from(bytes, (byte, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + byte.toString(16).padStart(2, '0')).join('')
+}
+
 function setDelivery(messages: ChatRow[], id: string, delivery?: Delivery): ChatRow[] {
-  return messages.map((row) => (row.id === id && row.delivery ? { ...row, delivery } : row))
+  return messages.map((row) => (row.id === id && row.delivery ? { ...row, delivery, sent: !delivery } : row))
 }
 
 // A subscription can echo our own message before the send promise resolves.
@@ -381,6 +455,7 @@ function restoreDraft(state: ChatState): ChatState {
 
 export function createSender(update: (change: (state: ChatState) => ChatState) => void) {
   const pending = new Map<string, AbortController>()
+  let discarded = 0
   return {
     receive(message: Message) {
       update((state) => ({ ...state, messages: mergeReceived(state.messages, message) }))
@@ -412,7 +487,7 @@ export function createSender(update: (change: (state: ChatState) => ChatState) =
     editData(id: string) {
       update((state) => {
         const row = state.messages.find((m) => m.id === id)
-        if (!row?.mine || !row.grid || row.delivery || state.editing) return state
+        if (!row?.mine || !row.grid || row.grid.booked || row.delivery || state.editing) return state
         const editing = { id, composer: state.composer, format: state.format, json: state.drafts.json, error: state.error }
         return {
           ...state,
@@ -436,6 +511,12 @@ export function createSender(update: (change: (state: ChatState) => ChatState) =
       }))
       onEdit?.(id, value)
     },
+    discard(id: string) {
+      // The second click of a double click can land on another message.
+      if (Date.now() - discarded < 500) return
+      discarded = Date.now()
+      update((state) => ({ ...state, messages: state.messages.filter((row) => row.id !== id || !row.delivery?.failed) }))
+    },
     async send(chat: ChatState, { onSend, onEditData, currentUser = demoUser }: ChatOptions, retryId?: string) {
       const format = chat.format
       let message: Message
@@ -447,10 +528,10 @@ export function createSender(update: (change: (state: ChatState) => ChatState) =
         const source = chat.drafts[format]
         if (!source.trim()) return
         const author = {
-          id: crypto.randomUUID(),
+          id: newId(),
           sender: currentUser,
           mine: true,
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
         }
         if (format === 'json') {
           const data = parseReport(source)
@@ -464,8 +545,8 @@ export function createSender(update: (change: (state: ChatState) => ChatState) =
               ...restoreDraft(state),
               messages: state.messages.map((row) => {
                 if (row.id !== id || row.type !== 'json') return row
-                const { sender, time, mine, align } = row
-                return { ...forDisplay({ id, sender, time, mine, align, type: 'json', data }), edited: true }
+                const { sender, time, mine, align, sent } = row
+                return { ...forDisplay({ id, sender, time, mine, align, type: 'json', data }), sent, edited: true }
               }),
             }))
             onEditData?.(id, structuredClone(data))
