@@ -79,13 +79,17 @@ const scenarios: Record<BlockId, Scenario> = {
       await block.getByRole('textbox', { name: 'Message to release assistant' }).fill('Fail')
       await press(block.getByRole('button', { name: 'Send' }))
     },
-    announced: /Preview response failed/,
+    announced: /could not be prepared/,
     async unfold(block) {
       await block.getByRole('textbox', { name: 'Message to release assistant' }).fill('Prepare a release brief')
       await block.getByRole('button', { name: 'Send' }).click()
-      await block.getByRole('button', { name: 'Approve', exact: true }).click()
-      await block.locator('c2-details[label="Markdown source"]').click()
-      await expect(block.locator('.agent-artifact c2-code-viewer .line span').first()).toBeVisible()
+      await block.getByRole('button', { name: 'Publish', exact: true }).click()
+      await expect(block.getByText('Published the release brief')).toBeVisible()
+      await block.locator('.agent-tool').last().click()
+      // A phone shows the brief over the conversation.
+      await block.locator('.agent-file').click()
+      await block.locator('c2-citation-list').getByText('Used 3 sources').click()
+      await expect(block.getByText('REL-21', { exact: true })).toBeVisible()
     },
   },
   'chart-from-table': {

@@ -1,101 +1,125 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core'
+import { NgTemplateOutlet } from '@angular/common'
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, ElementRef, afterNextRender, computed, inject, Injector, input, linkedSignal, signal, viewChild } from '@angular/core'
 /* model */
 @Component({
   selector: 'app-agent-workspace',
   standalone: true,
+  imports: [NgTemplateOutlet],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   styleUrl: './agent-workspace.css',
   template: `
-    <section class="agent-workspace" aria-label="Agent workspace">
-      <header class="agent-header">
-        <div>
+    <ng-template #line let-item>
+      @if (item.status === 'running') {
+        <c2-spinner aria-hidden="true" />
+      } @else {
+        <i [attr.data-status]="item.status" aria-hidden="true"></i>
+      }
+      <span
+        >{{ item.label }}<span class="agent-hidden">. {{ status(item) }}</span></span
+      >
+    </ng-template>
+    <section class="agent-workspace" aria-label="Agent workspace" [attr.data-panel]="panel()">
+      <div class="agent-chat" tabindex="-1">
+        <header>
           <h2>Release assistant</h2>
-          <p>Prepare a release brief and review the proposed publication.</p>
-        </div>
-        <div class="agent-actions">
-          <c2-badge [tone]="view().status === 'approval' ? 'warning' : 'neutral'">{{ statusLabel[view().status] }}</c2-badge
-          ><c2-button (click)="action({ type: 'reset' })">New conversation</c2-button>
-        </div>
-      </header>
-      <div class="agent-grid">
-        <section class="agent-chat" aria-label="Conversation">
-          <c2-chat-message-list label="Conversation with release assistant"
-            ><div class="agent-empty" slot="empty">
-              <strong>What should we release?</strong><span>Ask for a release brief. Review it before publishing.</span>
-            </div>
-            @for (entry of view().messages; track entry.id) {
-              <c2-chat-message [attr.align]="entry.role === 'user' ? 'right' : 'left'"
-                ><span slot="title">{{ entry.role === 'user' ? 'You' : 'Release assistant' }}</span>
-                <div class="agent-message" [class.user]="entry.role === 'user'">
-                  @if (entry.role === 'user') {
-                    {{ entry.text }}
-                  } @else {<c2-markdown [value]="entry.text" [streaming]="entry.streaming ?? false" image-policy="click" />
-                  }</div
-              ></c2-chat-message>}
-          </c2-chat-message-list>
-          <footer class="agent-composer">
-            <div class="agent-status" role="status">
-              @if (view().status === 'running') {
-                <c2-spinner label="Working" />Preparing the response… <c2-button (click)="action({ type: 'stop' })">Stop</c2-button>} @else {
-                {{
-                  view().error ??
-                  (view().status === 'approval' ? 'Review the proposed action in Activity.' : view().status === 'stopped' ? 'Response stopped.' : '')
-                }}
-                @if (view().status === 'error' || view().status === 'stopped') {
-                  <c2-button (click)="action({ type: 'retry' })">Retry</c2-button>
-                }
+          @if (view().messages.length) {
+            <c2-button class="icon" aria-label="New conversation" title="New conversation" (click)="action({ type: 'reset' })"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.compose"></path></svg></c2-button>
+          }
+        </header>
+        <c2-chat-message-list #list label="Conversation with release assistant">
+          <div slot="empty">
+            <strong>What should we release?</strong>
+            <span class="agent-suggestions">
+              @for (text of suggestions; track text) {
+                <c2-button class="quiet" (click)="action({ type: 'send', text })">{{ text }}</c2-button>
               }
-            </div>
-            <c2-chat-input #composer aria-label="Message to release assistant" placeholder="Ask for a release brief…" (submit-message)="submit($event)"
-              ><span slot="toolbar">Enter to send · Shift + Enter for a new line</span></c2-chat-input
-            >
-          </footer>
-        </section>
-        <aside class="agent-side" aria-label="Activity and artifact">
-          <section class="agent-panel">
-            <h3>Activity</h3>
-            @if (view().activity.length) {
-              <c2-steps aria-label="Tool progress">
-                @for (item of view().activity; track item.id) {<c2-step [label]="item.label" [status]="stepStatus(item)" />}
-              </c2-steps>
+            </span>
+          </div>
+          @for (row of rows(); track row.id) {
+            @if (row.kind === 'message') {
+              <c2-chat-message [attr.align]="row.entry.role === 'user' ? 'right' : 'left'">
+                <span class="agent-hidden">{{ row.entry.role === 'user' ? 'You' : 'Release assistant' }}</span>
+                @if (row.entry.role === 'user') {
+                  <span class="agent-bubble">{{ row.entry.text }}</span>
+                } @else {
+                  <c2-markdown [value]="row.entry.text" [streaming]="row.entry.streaming ?? false" image-policy="click" />
+                }
+              </c2-chat-message>
+            } @else if (row.kind === 'tool') {
+              @if (row.item.detail) {
+                <c2-details class="agent-tool">
+                  <span class="agent-line" slot="title"><ng-container *ngTemplateOutlet="line; context: { $implicit: row.item }" /></span>
+                  <div class="agent-detail">{{ row.item.detail }}</div>
+                </c2-details>
+              } @else {
+                <div class="agent-line"><ng-container *ngTemplateOutlet="line; context: { $implicit: row.item }" /></div>
+              }
+            } @else if (row.kind === 'approval') {
+              <div class="agent-approval" role="group" [attr.aria-label]="row.item.label">
+                <strong>{{ row.item.label }}?</strong>
+                @if (row.item.error) {
+                  <p class="agent-line" role="status"><i data-status="error" aria-hidden="true"></i><span>{{ row.item.error }}</span></p>
+                } @else if (row.item.summary) {
+                  <p>{{ row.item.summary }}</p>
+                }
+                @if (row.item.detail) {
+                  <c2-details class="agent-tool" label="Details"><div class="agent-detail">{{ row.item.detail }}</div></c2-details>
+                }
+                <div class="agent-actions">
+                  <c2-button [running]="row.item.status === 'approved'" [disabled]="row.busy && row.item.status !== 'approved'" (click)="answer(row.item, true)">{{ row.item.approveLabel ?? 'Approve' }}</c2-button>
+                  <c2-button class="quiet" [disabled]="row.busy" (click)="answer(row.item, false)">Decline</c2-button>
+                </div>
+              </div>
+            } @else if (row.kind === 'artifact') {
+              <c2-button #card class="agent-file" (click)="show('open')">
+                <span slot="prefix-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.document"></path></svg></span>
+                <span class="agent-title"
+                  ><span>{{ row.artifact.title }}</span
+                  ><span class="agent-open">Open</span></span
+                >
+              </c2-button>
+            } @else if (row.kind === 'working') {
+              <div class="agent-line"><c2-spinner aria-hidden="true" /><span>Working…</span></div>
             } @else {
-              <p class="agent-muted">Tool activity will appear here.</p>
-            }
-            @for (item of view().activity; track item.id) {
-              <div>
-                <c2-details class="agent-tool" [label]="item.label"
-                  ><c2-badge slot="header-content" [tone]="activityTone[item.status]">{{ activityLabel[item.status] }}</c2-badge
-                  ><c2-code-viewer theme="github-light-high-contrast" dark-theme="github-dark-default" language="json" [code]="item.detail ?? 'Waiting for tool input…'" wrap copyable
-                /></c2-details>@if (item.status === 'approval' && item.approvalId) {<c2-card class="agent-approval"
-                    ><strong>Approve {{ item.label }}?</strong>
-                    <p>Review the draft below. This action only publishes after your approval.</p>
-                    <div class="agent-actions">
-                      <c2-button [disabled]="view().status !== 'approval'" (click)="action({ type: 'approve', id: item.approvalId!, approved: true })"
-                        >Approve</c2-button
-                      ><c2-button [disabled]="view().status !== 'approval'" (click)="action({ type: 'approve', id: item.approvalId!, approved: false })"
-                        >Decline</c2-button
-                      >
-                    </div></c2-card
-                  >
+              <div class="agent-line agent-problem" role="status">
+                @if (row.alarm) {
+                  <i data-status="error" aria-hidden="true"></i>
+                }
+                <span>{{ row.text }}</span>
+                @if (row.retry) {
+                  <c2-link-button (click)="action({ type: 'retry' })">Try again</c2-link-button>
                 }
               </div>
             }
-          </section>
-          <section class="agent-panel">
-            <h3>Release brief</h3>
-            @if (view().artifact; as artifact) {
-              <div class="agent-artifact" [attr.aria-label]="artifact.title">
-                <c2-markdown [value]="artifact.markdown" image-policy="click" /><c2-citation-list [sources]="artifact.sources" /><c2-details
-                  label="Markdown source"
-                  ><c2-code-viewer theme="github-light-high-contrast" dark-theme="github-dark-default" language="markdown" [code]="artifact.markdown" wrap copyable
-                /></c2-details>
-              </div>
-            } @else {
-              <p class="agent-muted">A draft appears here when the assistant prepares one.</p>
+          }
+        </c2-chat-message-list>
+        <footer>
+          <c2-chat-input
+            #composer
+            [class.running]="view().status === 'running'"
+            aria-label="Message to release assistant"
+            [attr.placeholder]="view().artifact ? 'Ask for a change…' : 'Ask for a release brief…'"
+            (submit-message)="submit($event)"
+          >
+            @if (view().status === 'running') {
+              <c2-button class="agent-stop" slot="toolbar" aria-label="Stop" title="Stop" (click)="action({ type: 'stop' })"><i></i></c2-button>
             }
-          </section>
-        </aside>
+          </c2-chat-input>
+        </footer>
       </div>
+      @if (view().artifact; as artifact) {
+        <aside class="agent-result" [attr.aria-label]="artifact.title" (keydown.escape)="show('closed')">
+          <header>
+            <h2 #heading tabindex="-1">{{ artifact.title }}</h2>
+            <c2-copy-button reveal="always" label="Copy the brief" title="Copy" [value]="artifact.markdown" />
+            <c2-button class="icon" aria-label="Close the brief" title="Close" (click)="show('closed')"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.close"></path></svg></c2-button>
+          </header>
+          <div class="agent-document" tabindex="0" role="region" aria-label="Brief">
+            <c2-markdown [value]="artifact.markdown" image-policy="click" />
+            <c2-citation-list [sources]="artifact.sources" />
+          </div>
+        </aside>
+      }
     </section>
   `,
 })
@@ -105,26 +129,40 @@ export class AgentWorkspaceComponent {
   readonly onAction = input<WorkspaceOptions['onAction']>()
   readonly local = signal(initialState())
   readonly view = computed(() => this.state() ?? this.local())
-  readonly statusLabel = statusLabel
-  readonly activityLabel = activityLabel
-  readonly activityTone = activityTone
-  readonly stepStatus = stepStatus
+  readonly panel = linkedSignal<boolean, Panel>({ source: () => !!this.view().artifact, computation: () => 'auto' })
+  readonly rows = computed(() => toRows(this.view()))
+  readonly suggestions = suggestions
+  readonly icons = icons
+  readonly status = (item: Activity) => activityLabel[item.status]
   private demo = createPreview(
     () => this.view(),
     (next) => this.local.set(next),
   )
+  private readonly injector = inject(Injector)
+  private readonly heading = viewChild<ElementRef<HTMLElement>>('heading')
+  private readonly card = viewChild<ElementRef<HTMLElement>>('card')
+  private readonly list = viewChild<ElementRef<HTMLElementTagNameMap['c2-chat-message-list']>>('list')
+  private readonly composer = viewChild<ElementRef<HTMLElement>>('composer')
   constructor() {
     inject(DestroyRef).onDestroy(this.demo.cancel)
   }
   ngOnInit() {
     if (this.initial()) this.local.set(this.initial()!)
   }
-  private readonly composer = viewChild<ElementRef<HTMLElement>>('composer')
   action(action: WorkspaceAction) {
-    if (action.type === 'approve' || action.type === 'stop' || action.type === 'retry') this.composer()?.nativeElement.focus()
+    returnFocus(this.composer()?.nativeElement)
+    if (action.type === 'send') this.list()?.nativeElement.scrollToBottom()
     const callback = this.onAction()
     if (callback) callback(action)
     else this.demo.dispatch(action)
+  }
+  answer(item: Activity, approved: boolean) {
+    this.action({ type: 'approve', id: item.approvalId!, approved })
+  }
+  show(panel: Panel) {
+    this.panel.set(panel)
+    const target = panel === 'open' ? this.heading : this.card
+    afterNextRender(() => target()?.nativeElement.focus(), { injector: this.injector })
   }
   submit(event: Event) {
     const text = (event as CustomEvent<string>).detail.trim()

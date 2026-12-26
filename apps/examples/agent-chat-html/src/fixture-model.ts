@@ -32,15 +32,15 @@ export function createFixtureModel() {
       if (published) {
         text =
           published.output.type === 'execution-denied'
-            ? 'Publication declined. The draft stays available for review.'
+            ? 'The draft is still here if you change your mind.'
             : published.output.type === 'json'
-              ? 'The approved release brief was published to the local demonstration log.'
+              ? 'The brief is now in the local release log.'
               : 'Publication could not be completed. Review the tool result.'
       } else if (read) {
-        text = 'I reviewed the three release tickets and prepared a brief. Please review the draft and approve or decline publication.'
+        text = 'I read the three tickets in this release and wrote a brief. Take a look before it goes out.'
         call = { type: 'tool-call', toolCallId: `${id}-publish`, toolName: 'publishReleaseBrief', input: JSON.stringify({ markdown: draft }) }
       } else {
-        text = 'I’ll read the verified release tickets first.'
+        text = 'I’ll read the release tickets first.'
         call = { type: 'tool-call', toolCallId: `${id}-read`, toolName: 'readReleaseContext', input: '{}' }
       }
       const chunks: Chunk[] = [

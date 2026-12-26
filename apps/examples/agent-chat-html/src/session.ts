@@ -16,6 +16,23 @@ import { createFixtureModel } from './fixture-model.ts'
 import { createReleaseService, releaseTools, releaseSources } from './release.ts'
 import { initialState, type WorkspaceState, type Activity } from './model.ts'
 
+const unfinished = 'Stopped before it finished.'
+const unconfirmed = 'Approved, then stopped before it was confirmed. It may have been carried out.'
+const labels: Record<string, Partial<Record<Activity['status'], string>>> = {
+  readReleaseContext: {
+    running: 'Reading the release tickets',
+    done: 'Read 3 release tickets',
+    error: 'Could not read the release tickets',
+    denied: 'Did not read the tickets',
+  },
+  publishReleaseBrief: {
+    running: 'Writing the release brief',
+    done: 'Published the release brief',
+    error: 'Could not publish the release brief',
+    denied: 'Not published',
+  },
+}
+
 type Message = UIMessage<unknown, never, InferUITools<ReturnType<typeof releaseTools>>>
 
 /** The SDK owns conversation processing. This small state implementation only notifies the view when it changes. */
@@ -102,6 +119,7 @@ export function createSession(update: (state: WorkspaceState) => void) {
   }
   function view(): WorkspaceState {
     const result = initialState()
+    const question = pending()
     const running = chat.status === 'submitted' || chat.status === 'streaming' || deciding
     result.status = running
       ? 'running'
@@ -114,42 +132,67 @@ export function createSession(update: (state: WorkspaceState) => void) {
             : chat.messages.length
               ? 'complete'
               : 'ready'
-    result.error = actionError || chat.error?.message
+    // The question that waits shows its own error.
+    result.error = (question ? undefined : actionError) || chat.error?.message
     for (const message of chat.messages) {
-      const text = message.parts
-        .filter(isTextUIPart)
-        .map((part) => part.text)
-        .join('\n\n')
-      if (text && message.role !== 'system')
-        result.messages.push({ id: message.id, role: message.role, text, streaming: running && message === chat.lastMessage && message.role === 'assistant' })
-      for (const part of message.parts) {
+      if (message.role === 'system') continue
+      // What an earlier response left unfinished, because it was stopped, stays so.
+      const current = message === chat.lastMessage
+      const streaming = running && current && message.role === 'assistant'
+      // A response is a list of parts. Each text is a message of its own, and a tool follows the text that came before it.
+      for (const [index, part] of message.parts.entries()) {
+        const after = result.messages[result.messages.length - 1]?.id
+        if (isTextUIPart(part) && part.text)
+          result.messages.push({ id: `${message.id}-${index}`, role: message.role, text: part.text, streaming: streaming && part.state === 'streaming' })
         if (!isToolUIPart(part)) continue
         const name = getToolName(part)
         const status: Activity['status'] =
           part.state === 'approval-requested'
             ? 'approval'
             : part.state === 'approval-responded'
-              ? part.approval.approved
-                ? 'approved'
-                : 'denied'
+              ? !part.approval.approved
+                ? 'denied'
+                : current
+                  ? 'approved'
+                  : 'unconfirmed'
               : part.state === 'output-available'
                 ? 'done'
                 : part.state === 'output-denied'
                   ? 'denied'
                   : part.state === 'output-error'
-                    ? 'error'
-                    : stopped || result.status === 'error'
-                      ? 'error'
-                      : 'running'
+                    ? part.errorText === unconfirmed
+                      ? 'unconfirmed'
+                      : part.errorText === unfinished
+                        ? 'denied'
+                        : 'error'
+                    : !current
+                      ? 'denied'
+                      : result.status === 'error'
+                        ? 'error'
+                        : 'running'
         result.activity.push({
           id: part.toolCallId,
-          label: name === 'readReleaseContext' ? 'Read release context' : 'Publish release brief',
+          after,
           status,
-          approvalId: part.state === 'approval-requested' ? part.approval.id : undefined,
-          detail: JSON.stringify({ input: part.input, output: part.output, error: part.errorText }, null, 2),
+          label: labels[name]?.[status] ?? 'Publish the release brief',
+          ...(name === 'readReleaseContext'
+            ? { detail: part.errorText ?? (status === 'done' ? releaseSources.map(({ title }) => title).join(', ') : undefined) }
+            : {
+                approvalId: 'approval' in part ? part.approval?.id : undefined,
+                summary: 'It goes to the local release log of this demo.',
+                error: actionError,
+                approveLabel: 'Publish',
+                detail: part.errorText,
+              }),
         })
-        if (name === 'publishReleaseBrief' && part.input && typeof (part.input as { markdown?: unknown }).markdown === 'string') {
-          result.artifact = { title: 'Release brief · 1.4', markdown: (part.input as { markdown: string }).markdown, sources: releaseSources }
+        // The brief that waits for an answer is the one to show, not another one of the same response.
+        if (
+          name === 'publishReleaseBrief' &&
+          (!question || part === question) &&
+          part.input &&
+          typeof (part.input as { markdown?: unknown }).markdown === 'string'
+        ) {
+          result.artifact = { title: 'Release brief 1.4', markdown: (part.input as { markdown: string }).markdown, sources: releaseSources, after }
         }
       }
     }
@@ -166,6 +209,22 @@ export function createSession(update: (state: WorkspaceState) => void) {
     }
     notify()
   }
+  // Before a new request, which takes the place of a question that still waits: the question is answered with no, and a
+  // tool that was stopped says so. The model needs a result for each of its calls.
+  function settle() {
+    const last = chat.lastMessage
+    if (!last) return
+    const parts = last.parts.map((part) => {
+      if (!isToolUIPart(part) || part.state.startsWith('output-')) return part
+      const answered = part.state === 'approval-responded' && !part.approval.approved
+      const change =
+        part.state === 'approval-requested' || answered
+          ? { state: 'output-denied', approval: { id: part.approval.id, approved: false } }
+          : { state: 'output-error', input: part.input ?? {}, errorText: part.state === 'approval-responded' ? unconfirmed : unfinished }
+      return { ...part, ...change } as unknown as Message['parts'][number]
+    })
+    state.messages = state.messages.map((message) => (message === last ? { ...message, parts } : message))
+  }
   const busy = () => deciding || chat.status === 'submitted' || chat.status === 'streaming'
   return {
     view,
@@ -174,7 +233,8 @@ export function createSession(update: (state: WorkspaceState) => void) {
     },
     failOnce: fixture.failOnce,
     async send(text: string) {
-      if (disposed || busy() || pending() || !text.trim()) return
+      if (disposed || busy() || !text.trim()) return
+      settle()
       await attempt(() => chat.sendMessage({ text: text.trim() }))
     },
     async approve(id: string, approved: boolean) {
