@@ -533,9 +533,11 @@ for (const id of [
       expect(blockSource.id).toBe(block.id)
       const { files } = blockSource
       const artwork =
-        { 'validated-signup': ['logo.svg', 'route.svg', 'ready.svg'], login: ['logo.svg'], 'account-security': ['passkey.svg', 'computer.svg', 'phone.svg'] }[
-          id
-        ] ?? []
+        {
+          'validated-signup': ['logo.svg', 'route.svg', 'ready.svg'],
+          login: ['logo.svg', 'passkey.svg', 'mail.svg', 'password.svg'],
+          'account-security': ['passkey.svg', 'computer.svg', 'phone.svg'],
+        }[id] ?? []
       const styleIndex = framework === 'astro' || framework === 'html' ? 2 : 1
       expect(files.slice(styleIndex).map((file) => file.filename)).toEqual([id + '.css', ...artwork])
       if (framework === 'astro')
@@ -2177,8 +2179,11 @@ test('login recovers from refusals, switches ways and exports the chosen ones', 
   await email.fill('sam@example.com')
   await password.fill('wrong')
   await button('Log in').press('Enter')
+  // Said, not shown: the button that runs shows it, and nothing moves.
   await expect(status).toHaveText('Logging you in…')
+  await expect(status).toHaveCSS('width', '1px')
   await expect(status).toHaveText(/don’t match/)
+  expect((await status.boundingBox())!.width).toBeGreaterThan(200)
   await expect(button('Log in')).toBeFocused()
   await expect(password).toHaveValue('wrong')
 
@@ -2190,23 +2195,61 @@ test('login recovers from refusals, switches ways and exports the chosen ones', 
   // Leaving a view cancels its request: the late answer changes nothing.
   await password.fill('right password')
   await button('Log in').click()
+  await expect(button('Use a passkey')).toBeDisabled()
   await button('Email me a code').click()
   await expect(login.getByRole('heading', { name: 'Log in with a code' })).toBeVisible()
   await page.waitForTimeout(1000)
   await expect(login.getByRole('heading', { name: 'Log in with a code' })).toBeVisible()
 
   await button('Email me a code').click()
-  await expect(login.getByRole('heading', { name: 'Enter your code' })).toBeVisible()
+  await expect(login.getByRole('heading', { name: 'Check your email' })).toBeVisible()
   await expect(login.locator('c2-otp-input input').first()).toBeFocused()
   const [form, code] = await Promise.all(['form', 'c2-otp-input'].map((selector) => login.locator(selector).boundingBox()))
   expect(code!.x + code!.width).toBeLessThanOrEqual(form!.x + form!.width)
   await page.keyboard.type('000000')
   await button('Log in').click()
-  await expect(login.getByText('That code is wrong or has expired. Check it, or send a new one.', { exact: true })).toBeVisible()
+  await expect(login.getByText('That code is wrong or has expired. Check it, or resend it.', { exact: true })).toBeVisible()
+  await expect(login.locator('.login-intro')).toHaveText('If sam@example.com has an account, a code is on its way.')
   // The refused code left the field, so the next one can be typed at once.
   await expect(login.locator('c2-otp-input input').first()).toBeFocused()
   await page.keyboard.type('123')
   await expect(login.locator('c2-otp-input')).toHaveJSProperty('value', '123')
+  await button('Resend code').click()
+  // The button says so in its own place, and takes no further click for a while.
+  await expect(status).toHaveText('If sam@example.com has an account, a new code is on its way.')
+  await expect(login.locator('.login-label').first()).toHaveAttribute('data-sent', 'Sent again')
+  await expect(login.locator('.login-intro')).toHaveText('If sam@example.com has an account, a code is on its way.')
+  await expect(login.locator('c2-otp-input input').first()).toBeFocused()
+  await expect(login.locator('c2-otp-input')).toHaveJSProperty('value', '')
+  await login.locator('.login-actions c2-button').first().click()
+  await expect(status).toHaveText('If sam@example.com has an account, a new code is on its way.')
+  // Another address starts over.
+  await button('Use another email').click()
+  await email.fill('kim@example.com')
+  await button('Email me a code').click()
+  await expect(login.locator('.login-intro')).toHaveText('If kim@example.com has an account, a code is on its way.')
+
+  // The request for a reset link ends with the next step, not with the form.
+  await preview.getByRole('button', { name: 'Reset' }).click()
+  await button('Forgot your password?').click()
+  await email.fill('sam@example.com')
+  await button('Send the link').click()
+  await expect(login.getByRole('heading', { name: 'Check your email' })).toBeFocused()
+  await expect(login.locator('.login-intro')).toHaveText('If sam@example.com has an account, a link to choose a new password is on its way.')
+  await expect(login.getByRole('textbox')).toHaveCount(0)
+  await preview.getByRole('switch', { name: /Fail/ }).press('Space')
+  await button('Send it again').click()
+  await expect(status).toHaveText(/couldn’t send it again/)
+  await expect(button('Send it again')).toBeFocused()
+  await button('Send it again').click()
+  await expect(status).toContainText('a new link to choose a new password')
+  await expect(login.locator('[data-sent]')).toHaveCount(1)
+  await expect(login.getByRole('button', { name: /^Send it again/ })).toBeFocused()
+  // Then its label comes back.
+  await expect(login.locator('[data-sent]')).toHaveCount(0)
+  await expect(button('Send it again')).toBeFocused()
+  await button('Back to log in').click()
+  await expect(email).toHaveValue('sam@example.com')
   await preview.getByRole('button', { name: 'Reset' }).click()
   await expect(login.getByRole('heading', { name: 'Log in to Wayline' })).toBeVisible()
   await email.fill('sam@example.com')
@@ -2458,8 +2501,8 @@ test('login and account security offer only what the host connects', async ({ pa
   const resend = page.locator('#resend')
   await resend.getByRole('textbox', { name: 'Work email' }).fill('sam@example.com')
   await resend.getByRole('button', { name: 'Email me a code' }).click()
-  await expect(resend.getByRole('heading')).toHaveText('Enter your code')
-  await resend.getByRole('button', { name: 'Send a new code' }).click()
+  await expect(resend.getByRole('heading')).toHaveText('Check your email')
+  await resend.getByRole('button', { name: 'Resend code' }).click()
   await resend.locator('c2-otp-input input').first().focus()
   await page.keyboard.type('12')
   await expect(resend.locator('[data-login-status]')).toHaveText('Wait a minute before asking again.')
@@ -2468,7 +2511,7 @@ test('login and account security offer only what the host connects', async ({ pa
   // The code in the inbox is still good after a look at the other view.
   await resend.getByRole('button', { name: 'Use another email' }).click()
   await resend.getByRole('button', { name: 'I have a code' }).click()
-  await expect(resend.getByRole('heading')).toHaveText('Enter your code')
+  await expect(resend.getByRole('heading')).toHaveText('Check your email')
 
   await page.goto('./blocks/account-security/')
   await expect(page.locator('[data-account-preview] astro-island[ssr]')).toHaveCount(0)
@@ -2525,6 +2568,54 @@ test('login and account security offer only what the host connects', async ({ pa
   await expect(page.locator('#partial .account-text')).toContainText('Couldn’t log out your other devices.')
 })
 
+test('login keeps the new code that is typed while it is sent, and a wrong address can be corrected', async ({ page }) => {
+  await page.goto('./blocks/login/')
+  await expect(page.locator('[data-login-preview] astro-island[ssr]')).toHaveCount(0)
+  await page.evaluate(() => {
+    const add = (id: string, options: object) => document.body.append(Object.assign(document.createElement('app-login'), { id }, options))
+    let sent = 0
+    const onSendCode = () => (sent++ ? new Promise<void>((resolve) => Object.assign(window, { answer: resolve })) : Promise.resolve())
+    add('code', { onSendCode, onVerifyCode: async () => {} })
+    add('reset', { initial: 'reset', onRequestReset: async () => {}, onSendCode: async () => {}, onVerifyCode: async () => {} })
+  })
+  const code = page.locator('#code')
+  await code.getByRole('textbox', { name: 'Work email' }).fill('sam@example.com')
+  await code.getByRole('button', { name: 'Email me a code' }).click()
+  await expect(code.locator('c2-otp-input input').first()).toBeFocused()
+  await page.keyboard.type('999')
+  await code.getByRole('button', { name: 'Resend code' }).click()
+  await code.locator('c2-otp-input input').first().focus()
+  await page.keyboard.type('123456')
+  await page.evaluate(() => (window as Window & { answer?: () => void }).answer!())
+  await expect(code.locator('[data-sent]')).toHaveCount(1)
+  await expect(code.locator('c2-otp-input')).toHaveJSProperty('value', '123456')
+  // A code that could not be sent leaves the digits of the old one.
+  await code.getByRole('button', { name: 'Use another email' }).click()
+  await code.getByRole('button', { name: 'I have a code' }).click()
+  await expect(code.locator('c2-otp-input input').first()).toBeFocused()
+  await page.keyboard.type('4321')
+  await code.evaluate((element) => Object.assign(element, { onSendCode: async () => Promise.reject(new Error('Offline')) }) && undefined)
+  await code.getByRole('button', { name: 'Resend code' }).click()
+  await expect(code.locator('[data-login-status]')).toHaveText(/couldn’t send it again/)
+  await expect(code.locator('c2-otp-input')).toHaveJSProperty('value', '4321')
+  await code.evaluate((element) => Object.assign(element, { onSendCode: async () => {} }) && undefined)
+  await code.getByRole('button', { name: 'Resend code' }).click()
+  await expect(code.locator('[data-sent]')).toHaveCount(1)
+  await expect(code.locator('c2-otp-input')).toHaveJSProperty('value', '')
+  // Moved while it says so, the button is ready again.
+  await code.evaluate((element) => document.body.prepend(element))
+  await expect(code.locator('[data-sent]')).toHaveCount(0)
+  await expect(code.getByRole('button', { name: 'Resend code' })).toBeEnabled()
+
+  const reset = page.locator('#reset')
+  await reset.getByRole('textbox', { name: 'Work email' }).fill('sma@example.com')
+  await reset.getByRole('button', { name: 'Send the link' }).click()
+  await expect(reset.locator('.login-intro')).toContainText('sma@example.com')
+  await reset.getByRole('button', { name: 'Use another email' }).click()
+  await expect(reset.getByRole('textbox', { name: 'Work email' })).toHaveValue('sma@example.com')
+  await expect(reset.getByRole('button', { name: 'Back to log in' })).toBeVisible()
+})
+
 test('login switches work before the preview has loaded', async ({ page }) => {
   let load = () => {}
   const ready = new Promise<void>((resolve) => (load = resolve))
@@ -2540,6 +2631,8 @@ test('login switches work before the preview has loaded', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.reload({ waitUntil: 'commit' })
+  // The script of the page, which listens to these buttons, has loaded once this one is ready.
+  await expect(page.getByRole('button', { name: 'AI Prompt' })).toBeEnabled()
   await page.getByRole('button', { name: 'Customize' }).click()
   await page.getByRole('switch', { name: 'Emailed code' }).press('Space')
   await expect(page.locator('app-login')).toHaveJSProperty('reset', undefined)

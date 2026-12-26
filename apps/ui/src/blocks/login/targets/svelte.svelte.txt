@@ -6,6 +6,7 @@
   let options: LoginOptions = $props()
   let login = $state.raw(untrack(() => startLogin(options)))
   const text = $derived(views[login.view])
+  const intro = $derived(introOf(login))
   const busy = $derived(login.pending === 'submit')
   let pending: AbortController | undefined
   onDestroy(() => pending?.abort())
@@ -32,8 +33,8 @@
       {#if login.done === 'password' && offered(options).login}<c2-button slot="actions" {...press(firstView(options))}>Log in</c2-button>{/if}
     </c2-status-panel>
   {:else}
-    <h2>{text.title}</h2>
-    <p class="login-intro">{text.intro}</p>
+    <h2 tabindex="-1">{text.title}</h2>
+    <p class="login-intro">{intro.before}<strong>{intro.address}</strong>{intro.after}</p>
     <p data-login-status="" role="status" class:error={login.error}>{login.message}</p>
     {#key login.view}
       {#if hasForm(login, options)}<c2-form necessity="none" error-summary="none" onvalid-submit={submit}>
@@ -44,11 +45,10 @@
               <span slot="error">Enter the 6 digits from your email.</span>
             </c2-form-field>
           {:else if login.view === 'new-password'}
-            <c2-form-field label="New password">
-              <c2-password-field name="password" autocomplete="new-password" required minlength="12" requirements="length"
-                requirements-message="Make your password at least 12 characters long." inert={busy}></c2-password-field>
+            <c2-form-field label="New password" hint="At least 12 characters.">
+              <c2-password-field name="password" autocomplete="new-password" required minlength="12" inert={busy}></c2-password-field>
               <span slot="error" data-match="valueMissing">Choose a new password.</span>
-              <span slot="error">Make your password at least 12 characters long.</span>
+              <span slot="error">Use at least 12 characters.</span>
             </c2-form-field>
           {:else}
             <c2-form-field label="Work email">
@@ -69,8 +69,8 @@
       </c2-form>{/if}
     {/key}
     <div class="login-actions">
-      {#each otherActions(login, options) as { does, label, running, disabled } (label)}
-        <c2-button {running} {disabled} {...press(does)}>{label}</c2-button>
+      {#each otherActions(login, options) as { does, label, icon, sent, running, disabled } (label)}
+        <c2-button {running} {disabled} {...press(does)}>{#if icon}<span slot="prefix-icon" class="login-icon" data-icon={icon}></span>{/if}<span class="login-label" data-sent={sent}>{label}</span></c2-button>
       {/each}
     </div>
     <p class="login-signup">New to Wayline? <c2-link-button href={options.signupUrl ?? defaultSignupUrl}>Create an account</c2-link-button></p>

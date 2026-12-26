@@ -30,7 +30,7 @@ const { interactive = false } = Astro.props
     }
     login.onLogin = ({ password }) => answer(password === 'wrong' && { form: 'That email and password don’t match. Try again, or log in another way.' })
     login.onSendCode = () => answer()
-    login.onVerifyCode = ({ code }) => answer(code === '000000' && { code: 'That code is wrong or has expired. Check it, or send a new one.' })
+    login.onVerifyCode = ({ code }) => answer(code === '000000' && { code: 'That code is wrong or has expired. Check it, or resend it.' })
     login.onPasskey = () => answer()
     login.onRequestReset = () => answer()
     login.onResetPassword = () => answer()

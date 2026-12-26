@@ -15,6 +15,7 @@ import {
   doneTitles,
   firstView,
   hasForm,
+  introOf,
   offered,
   otherActions,
   startLogin,
@@ -91,7 +92,7 @@ class LoginElement extends LitElement {
   override disconnectedCallback() {
     super.disconnectedCallback()
     this.pending?.abort()
-    if (this.state.pending) this.state = { ...this.state, pending: '', message: '' }
+    if (this.state.pending || this.state.again) this.state = { ...this.state, pending: '', again: false, message: '' }
   }
 
   reset() {
@@ -125,18 +126,10 @@ class LoginElement extends LitElement {
     }
     if (view === 'new-password') {
       return html`
-        <c2-form-field label="New password">
-          <c2-password-field
-            name="password"
-            autocomplete="new-password"
-            required
-            minlength="12"
-            requirements="length"
-            requirements-message="Make your password at least 12 characters long."
-            ?inert=${busy}
-          ></c2-password-field>
+        <c2-form-field label="New password" hint="At least 12 characters.">
+          <c2-password-field name="password" autocomplete="new-password" required minlength="12" ?inert=${busy}></c2-password-field>
           <span slot="error" data-match="valueMissing">Choose a new password.</span>
-          <span slot="error">Make your password at least 12 characters long.</span>
+          <span slot="error">Use at least 12 characters.</span>
         </c2-form-field>
       `
     }
@@ -173,7 +166,8 @@ class LoginElement extends LitElement {
   override render() {
     if (this.hydrating) return nothing
     const { view, error, message, done } = this.state
-    const { title, intro, submit } = views[view]
+    const { title, submit } = views[view]
+    const intro = introOf(this.state)
     return html`
       <section class="login-card" data-view=${view}>
         <div class="login-wordmark">Wayline</div>
@@ -184,8 +178,8 @@ class LoginElement extends LitElement {
                 ${done === 'password' && offered(this).login ? html`<c2-button slot="actions" @click=${(event: Event) => this.choose(event, firstView(this))}>Log in</c2-button>` : nothing}
               </c2-status-panel>`
             : html`
-                <h2>${title}</h2>
-                <p class="login-intro">${intro}</p>
+                <h2 tabindex="-1">${title}</h2>
+                <p class="login-intro">${intro.before}<strong>${intro.address}</strong>${intro.after}</p>
                 <p data-login-status="" role="status" class=${error ? 'error' : ''}>${message || nothing}</p>
                 ${
                   hasForm(this.state, this)
@@ -202,8 +196,14 @@ class LoginElement extends LitElement {
                 }
                 <div class="login-actions">
                   ${otherActions(this.state, this).map(
-                    ({ does, label, running, disabled }) =>
-                      html`<c2-button ?running=${running} ?disabled=${disabled} @click=${(event: Event) => this.choose(event, does)}>${label}</c2-button>`,
+                    ({ does, label, icon, sent, running, disabled }) =>
+                      html`<c2-button ?running=${running} ?disabled=${disabled} @click=${(event: Event) => this.choose(event, does)}
+                        >${icon ? html`<span slot="prefix-icon" class="login-icon" data-icon=${icon}></span>` : nothing}<span
+                          class="login-label"
+                          data-sent=${sent ?? nothing}
+                          >${label}</span
+                        ></c2-button
+                      >`,
                   )}
                 </div>
                 <p class="login-signup">New to Wayline? <c2-link-button href=${this.signupUrl}>Create an account</c2-link-button></p>

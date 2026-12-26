@@ -1,4 +1,4 @@
-export type View = 'password' | 'code' | 'verify' | 'reset' | 'new-password'
+export type View = 'password' | 'code' | 'verify' | 'reset' | 'sent' | 'new-password'
 export type Ways = { code: boolean; passkey: boolean }
 export const defaultWays: Ways = { code: true, passkey: true }
 export const defaultSignupUrl = '/signup'
@@ -6,7 +6,7 @@ export const defaultSignupUrl = '/signup'
 // Each function resolves when the service accepted, and rejects when it did not: with { email: 'text' } for one field,
 // { form: 'text' } for the whole form, or an Error to ask for another try. The text of an Error is never shown.
 export type LoginOptions = {
-  initial?: Exclude<View, 'verify'>
+  initial?: Exclude<View, 'verify' | 'sent'>
   ways?: Ways
   signupUrl?: string
   onLogin?: (values: { email: string; password: string }, signal: AbortSignal) => Promise<void>
@@ -21,17 +21,21 @@ export type LoginState = {
   view: View
   email: string
   sentTo: string
+  /** The code or the link was just sent once more. */
+  again: boolean
   pending: '' | 'submit' | 'passkey' | 'resend'
   error: boolean
+  /** The page shows it when it is an error. The rest is for screen readers: the buttons and the intro show it. */
   message: string
   done: '' | 'login' | 'password'
 }
 
 export const views: Record<View, { title: string; intro: string; submit: string; pending: string }> = {
-  password: { title: 'Log in to Wayline', intro: 'Welcome back. Pick up where you left off.', submit: 'Log in', pending: 'Logging you in…' },
-  code: { title: 'Log in with a code', intro: 'We’ll email you 6 digits. No password needed.', submit: 'Email me a code', pending: 'Sending your code…' },
-  verify: { title: 'Enter your code', intro: 'It has 6 digits and works once.', submit: 'Log in', pending: 'Checking your code…' },
-  reset: { title: 'Reset your password', intro: 'We’ll email you a link to choose a new one.', submit: 'Send the link', pending: 'Sending the link…' },
+  password: { title: 'Log in to Wayline', intro: 'Welcome back.', submit: 'Log in', pending: 'Logging you in…' },
+  code: { title: 'Log in with a code', intro: 'We’ll email you a 6-digit code.', submit: 'Email me a code', pending: 'Sending your code…' },
+  verify: { title: 'Check your email', intro: 'code', submit: 'Log in', pending: 'Checking your code…' },
+  reset: { title: 'Reset your password', intro: 'We’ll email you a link.', submit: 'Send the link', pending: 'Sending the link…' },
+  sent: { title: 'Check your email', intro: 'link to choose a new password', submit: '', pending: 'Sending the link…' },
   'new-password': {
     title: 'Choose a new password',
     intro: 'You’ll use it the next time you log in.',
@@ -41,6 +45,14 @@ export const views: Record<View, { title: string; intro: string; submit: string;
 }
 export const doneTitles = { login: 'You’re logged in', password: 'Password changed' }
 const unreachable = 'We couldn’t reach the service. Check your connection, then try again.'
+
+// The same words whether or not the address is known, so the page never tells who has an account. The address stands out,
+// so that a wrong one is seen.
+export function introOf({ view, email }: LoginState) {
+  const { intro } = views[view]
+  if (view !== 'verify' && view !== 'sent') return { before: intro, address: '', after: '' }
+  return { before: 'If ', address: email, after: ` has an account, a ${intro} is on its way.` }
+}
 
 // Connect one function and the block offers only the ways that work. Connect none and everything is a demo.
 export function offered(options: LoginOptions) {
@@ -59,28 +71,38 @@ export function firstView(options: LoginOptions): View {
 
 // With a passkey alone there is nothing to type.
 export function hasForm({ view }: LoginState, options: LoginOptions) {
+  if (view === 'sent') return false
   return view !== 'password' || offered(options).password
 }
 
 export function startLogin(options: LoginOptions): LoginState {
-  return { view: options.initial ?? firstView(options), email: '', sentTo: '', pending: '', error: false, message: '', done: '' }
+  return { view: options.initial ?? firstView(options), email: '', sentTo: '', again: false, pending: '', error: false, message: '', done: '' }
 }
 
-// The buttons under the form. A view can always be left; one request to the service runs at a time.
-export function otherActions({ view, sentTo, pending }: LoginState, options: LoginOptions) {
+const icons: Partial<Record<Action, string>> = { passkey: 'passkey', code: 'mail', verify: 'mail', password: 'password' }
+
+// The buttons under the form. A view can always be left. While the form is sent, no other request takes its place.
+export function otherActions({ view, sentTo, pending, again }: LoginState, options: LoginOptions) {
   const can = offered(options)
   const list: { does: Action; label: string }[] = []
   if (can.passkey && (view === 'password' || view === 'code')) list.push({ does: 'passkey', label: 'Use a passkey' })
   if (can.code && view === 'password') list.push({ does: 'code', label: 'Email me a code' })
   if (view === 'code' && sentTo) list.push({ does: 'verify', label: 'I have a code' })
   if (can.password && view === 'code') list.push({ does: 'password', label: 'Use a password' })
-  if (view === 'verify') list.push({ does: 'resend', label: 'Send a new code' }, { does: 'code', label: 'Use another email' })
+  if (view === 'sent') list.push({ does: 'resend', label: 'Send it again' })
+  if (view === 'verify') list.push({ does: 'resend', label: 'Resend code' }, { does: 'code', label: 'Use another email' })
   if (can.reset && view === 'new-password') list.push({ does: 'reset', label: 'Ask for a new link' })
-  if (can.login && view === 'reset') list.push({ does: firstView(options), label: 'Back to log in' })
+  // A wrong address can be corrected: from the password, "Forgot your password?" leads back to it.
+  if (!can.password && view === 'sent') list.push({ does: 'reset', label: 'Use another email' })
+  if ((can.login && view === 'reset') || (can.password && view === 'sent')) list.push({ does: firstView(options), label: 'Back to log in' })
   return list.map((action) => ({
     ...action,
+    // The other ways to log in have one. Under the other views, the buttons are quiet text.
+    icon: view === 'password' || view === 'code' ? icons[action.does] : undefined,
+    // Stands in the place of the label for a while.
+    sent: again && action.does === 'resend' ? 'Sent again' : undefined,
     running: action.does === pending,
-    disabled: pending !== '' && action.does !== pending && (action.does === 'passkey' || action.does === 'resend'),
+    disabled: pending === 'submit' && (action.does === 'resend' || action.does === 'passkey'),
   }))
 }
 
@@ -112,8 +134,9 @@ function fields(section: HTMLElement) {
 }
 
 function focusView(section: HTMLElement, view: View, signal: AbortSignal, from?: HTMLElement) {
-  // A view without a form starts at its first button.
-  const first = () => fields(section)[0] ?? section.getElementsByClassName('login-actions')[0]?.getElementsByTagName('c2-button')[0]
+  // A view without a form starts at its title when there is something to read, or at its first button.
+  const title = () => (view === 'sent' ? section.getElementsByTagName('h2')[0] : undefined)
+  const first = () => fields(section)[0] ?? title() ?? section.getElementsByClassName('login-actions')[0]?.getElementsByTagName('c2-button')[0]
   focusWhenDrawn(section, () => (section.getAttribute('data-view') === view ? first() : null), signal, from)
 }
 
@@ -130,9 +153,11 @@ function textsOf(reason: unknown) {
   return Object.fromEntries(entries.filter(([, text]) => typeof text === 'string' && text.trim())) as Record<string, string>
 }
 
-// The same words whether or not the address is known, so the page never tells who has an account.
-const codeSent = (email: string) => `If ${email} has an account, a code is on its way.`
-const linkSent = (email: string) => `If ${email} has an account, a link to choose a new password is on its way.`
+// The intro, for a screen reader: on the page it changes without a word.
+function sent(state: LoginState): LoginState {
+  const { before, address, after } = introOf(state)
+  return { ...state, pending: '', message: before + address + (state.again ? after.replace(' a ', ' a new ') : after) }
+}
 
 function loggedIn(state: LoginState, demo: boolean): LoginState {
   return { ...state, pending: '', done: 'login', message: demo ? 'Demo complete. Nobody was logged in.' : 'Opening your workspace…' }
@@ -152,13 +177,15 @@ export function submitLogin(event: Event, state: LoginState, options: LoginOptio
   const { signal } = request
   const password = String(formData.get('password'))
   const email = formData.has('email') ? String(formData.get('email')).trim() : state.email
-  const started: LoginState = { ...state, email, pending: 'submit', error: false, message: views[view].pending }
+  const started: LoginState = { ...state, email, pending: 'submit', again: false, error: false, message: views[view].pending }
 
   function call() {
     if (view === 'password') return options.onLogin?.({ email, password }, signal)
     if (view === 'code') return options.onSendCode?.({ email }, signal)
     if (view === 'verify') return options.onVerifyCode?.({ email, code: String(formData.get('code')) }, signal)
     if (view === 'reset') return options.onRequestReset?.({ email }, signal)
+    // The field checks the length of what is typed, but not of what a script fills in.
+    if (password.length < 12) throw { password: 'Use at least 12 characters.' }
     return options.onResetPassword?.({ password }, signal)
   }
 
@@ -187,11 +214,11 @@ export function submitLogin(event: Event, state: LoginState, options: LoginOptio
     }
     if (signal.aborted) return
     if (view === 'code') {
-      update({ ...started, view: 'verify', sentTo: email, pending: '', message: codeSent(email) })
+      update(sent({ ...started, view: 'verify', sentTo: email }))
       focusView(section, 'verify', signal, held)
     } else if (view === 'reset') {
-      update({ ...started, pending: '', message: linkSent(email) })
-      focusWhenDrawn(section, () => held, signal, held)
+      update(sent({ ...started, view: 'sent' }))
+      focusView(section, 'sent', signal, held)
     } else {
       if (view === 'new-password')
         update({ ...started, pending: '', done: 'password', message: demo ? 'Demo complete. No password was changed.' : 'Use it the next time you log in.' })
@@ -214,7 +241,7 @@ export function chooseAction(event: Event, does: Action, state: LoginState, opti
   const { signal } = request
   // An address typed in one view is there in the next.
   const typed = fields(section).find((field) => field.getAttribute('name') === 'email') as HTMLInputElement | undefined
-  const idle: LoginState = { ...state, email: typed?.value ?? state.email, pending: '', error: false, message: '' }
+  const idle: LoginState = { ...state, email: typed?.value ?? state.email, pending: '', again: false, error: false, message: '' }
   if (does !== 'passkey' && does !== 'resend') {
     // A code that was sent stays good when the visitor leaves its view.
     update({ ...idle, view: does, done: '', email: does === 'verify' ? state.sentTo : idle.email })
@@ -222,26 +249,54 @@ export function chooseAction(event: Event, does: Action, state: LoginState, opti
     return request
   }
 
+  // The button says "Sent again" for a while, and does nothing then: another click would send one more.
+  function saySent(now: LoginState) {
+    setTimeout(() => {
+      if (!signal.aborted) update({ ...now, again: false })
+    }, 4000)
+    return request
+  }
+  if (does === 'resend' && state.again) return saySent(state)
+
   async function run(kind: 'passkey' | 'resend') {
+    const link = state.view === 'sent'
+    const values = { email: state.email }
+    const send = () => (link ? options.onRequestReset?.(values, signal) : options.onSendCode?.(values, signal))
     // The digits of the old code, and what was wrong with them, go away. The new code may arrive before the answer does.
-    if (kind === 'resend') section.getElementsByTagName('form')[0]?.reset()
-    update({ ...idle, pending: kind, message: kind === 'passkey' ? 'Waiting for your passkey…' : views.code.pending })
+    const field = kind === 'resend' ? (fields(section)[0] as HTMLInputElement | undefined) : undefined
+    const old = field?.value ?? ''
+    if (field) section.getElementsByTagName('form')[0].reset()
+    update({ ...idle, pending: kind, message: kind === 'passkey' ? 'Waiting for your passkey…' : views[link ? 'sent' : 'code'].pending })
     try {
-      const answer = kind === 'passkey' ? options.onPasskey?.(signal) : options.onSendCode?.({ email: state.email }, signal)
+      const answer = kind === 'passkey' ? options.onPasskey?.(signal) : send()
       if (!answer && !demo) throw new Error(`Nothing is connected to ${kind}`)
       await answer
     } catch (reason) {
       if (signal.aborted) return
+      // The old code is still the one to use.
+      if (field && !field.value) field.value = old
       // The browser reports a prompt that the visitor closed as an error. It needs no message.
       const closed = kind === 'passkey' && reason instanceof Error && (reason.name === 'NotAllowedError' || reason.name === 'AbortError')
-      update(closed ? idle : { ...idle, error: true, message: Object.values(textsOf(reason)).join(' ') || unreachable })
+      update(
+        closed
+          ? idle
+          : {
+              ...idle,
+              error: true,
+              message:
+                Object.values(textsOf(reason)).join(' ') ||
+                (kind === 'resend' ? 'We couldn’t send it again. Check your connection, then try again.' : unreachable),
+            },
+      )
       focusWhenDrawn(section, () => button, signal, button)
       return
     }
     if (signal.aborted) return
     if (kind === 'resend') {
-      update({ ...idle, message: codeSent(state.email) })
-      focusWhenDrawn(section, () => fields(section)[0], signal, button)
+      const now = sent({ ...idle, again: true })
+      update(now)
+      saySent(now)
+      focusWhenDrawn(section, () => fields(section)[0] ?? button, signal, button)
     } else {
       update(loggedIn(idle, demo))
       focusReceipt(section, signal, button)
