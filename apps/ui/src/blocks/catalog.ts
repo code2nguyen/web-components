@@ -79,22 +79,9 @@ export const accountSecurity = {
 export const agentWorkspace = {
   id: 'agent-workspace' as const,
   title: 'Agent workspace',
-  description: 'Compose a conversation, tool activity, human approval and a cited Markdown artifact in one agent-facing workspace.',
+  description: 'Ask an assistant, see what it did, read its cited result beside the chat and approve it before anything happens.',
   category: 'Messaging',
-  components: [
-    'chat-input',
-    'chat-message',
-    'chat-message-list',
-    'markdown',
-    'citation-list',
-    'details',
-    'badge',
-    'spinner',
-    'steps',
-    'card',
-    'code-viewer',
-    'button',
-  ],
+  components: ['chat-input', 'chat-message', 'chat-message-list', 'markdown', 'citation-list', 'copy-button', 'details', 'spinner', 'button', 'link-button'],
   keywords: 'ai agent assistant chat streaming tools approval approve human in the loop artifact progress markdown citations retry',
 }
 export const chartFromTable = {

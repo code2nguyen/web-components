@@ -7,7 +7,7 @@ export const releaseSources = [
   { title: 'REL-27 · Navigation', snippet: 'Command search now supports ranked fuzzy matching.' },
 ]
 export const draft =
-  '# Release brief · 1.4\n\n- Improved keyboard navigation in the country selector.\n- Coordinated tooltip delays across adjacent controls.\n- Ranked fuzzy command search.\n\nAll three changes are ready for review.'
+  'Version 1.4 makes everyday work faster from the keyboard and calmer to look at.\n\n### What’s new\n\n- Improved keyboard navigation in the country selector.\n- Coordinated tooltip delays across adjacent controls.\n- Ranked fuzzy command search.\n\n### Before you update\n\nThere is nothing to change in your app.'
 const publishInput = z.object({ markdown: z.string().min(1).max(4000) })
 
 /** A local, app-owned publishing service. No network or real publication occurs. */

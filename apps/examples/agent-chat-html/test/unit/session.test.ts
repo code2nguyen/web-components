@@ -36,9 +36,73 @@ test('SDK streams tool activity, pauses for approval and executes once after an 
     await session.approve(id, true)
     await waitFor(() => session.view().status === 'complete')
     assert.equal(session.writes, 1)
-    assert.ok(session.view().activity.some((tool) => tool.label === 'Publish release brief' && tool.status === 'done'))
+    assert.ok(session.view().activity.some((tool) => tool.label === 'Published the release brief' && tool.status === 'done'))
     await session.approve(id, true)
     assert.equal(session.writes, 1)
+  } finally {
+    await session.dispose()
+  }
+})
+
+test('a new message declines the question that waits and leads to a new one', async () => {
+  const session = createSession(() => {})
+  try {
+    await session.send('Prepare a release brief')
+    await waitFor(() => session.view().status === 'approval')
+    const first = pending(session)!
+    await session.send('Make it shorter')
+    await waitFor(() => session.view().status === 'approval')
+    assert.notEqual(pending(session), first)
+    assert.deepEqual(
+      session
+        .view()
+        .activity.filter((tool) => tool.approvalId)
+        .map((tool) => tool.status),
+      ['denied', 'approval'],
+    )
+    await session.approve(first, true)
+    assert.equal(session.writes, 0)
+    // Each text comes before what follows it, and the closing words after the answer.
+    await session.approve(pending(session)!, true)
+    await waitFor(() => session.view().status === 'complete')
+    assert.equal(session.writes, 1)
+    const { messages, activity } = session.view()
+    assert.equal(activity.at(-1)!.after, messages.at(-2)!.id)
+    assert.match(messages.at(-1)!.text, /now in the local release log/)
+  } finally {
+    await session.dispose()
+  }
+})
+
+test('what a stopped response left unfinished does not run again under the next message', async () => {
+  const session = createSession(() => {})
+  try {
+    void session.send('Prepare a release brief')
+    await waitFor(() => session.view().activity.length > 0)
+    await session.stop()
+    await session.send('Again')
+    await waitFor(() => session.view().status === 'approval')
+    assert.ok(!session.view().activity.some((tool) => tool.status === 'running'))
+    await session.approve(pending(session)!, true)
+    await waitFor(() => session.view().status === 'complete')
+    assert.equal(session.writes, 1)
+  } finally {
+    await session.dispose()
+  }
+})
+
+test('one can go on after declining and stopping before the reply starts', async () => {
+  const session = createSession(() => {})
+  try {
+    await session.send('Prepare a release brief')
+    await waitFor(() => session.view().status === 'approval')
+    const answer = session.approve(pending(session)!, false)
+    await session.stop()
+    await answer
+    await session.send('Again')
+    await waitFor(() => session.view().status === 'approval')
+    assert.equal(session.view().error, undefined)
+    assert.equal(session.writes, 0)
   } finally {
     await session.dispose()
   }

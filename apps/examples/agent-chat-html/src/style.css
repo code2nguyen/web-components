@@ -41,6 +41,18 @@ body {
   flex-wrap: wrap;
   gap: 8px;
 }
+.demo-controls c2-button {
+  --c2-button__container--height: 32px;
+  --c2-button__container--font-size: 13px;
+  --c2-button__container--font-weight: 500;
+  --c2-button__container--border-radius: 999px;
+  --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  --c2-button__container--background-color: transparent;
+  --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+  --c2-button__container__hover--background-color: color-mix(in srgb, currentColor 6%, transparent);
+  --c2-button__container__active--background-color: color-mix(in srgb, currentColor 10%, transparent);
+  --c2-button__container__hover--color: var(--c2-theme--color-on-surface, #18181b);
+}
 .demo-note {
   margin: 16px 0;
   max-width: 760px;

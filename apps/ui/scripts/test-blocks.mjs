@@ -55,22 +55,24 @@ async function build(target, folder, block) {
     })
   const framework = target === 'next' ? 'react' : target
   const path = `blocks/${block}/${framework}.json`
-  const files =
+  const { files, setup = '' } =
     block === 'table-integration'
-      ? [
-          ['model.ts', 'model.ts.txt'],
-          target === 'react'
-            ? [`${name}.tsx`, 'react.tsx.txt']
-            : target === 'vue'
-              ? [`${name}.vue`, 'vue.vue.txt']
-              : target === 'angular'
-                ? [`${block}.component.ts`, 'angular.component.ts.txt']
-                : [`${name}.svelte`, 'svelte.svelte.txt'],
-        ].map(([filename, fixture]) => {
-          const source = readFileSync(join(ui, 'scripts/fixtures/table-integration', fixture), 'utf8')
-          return { filename, source, revision: createHash('sha256').update(source).digest('hex') }
-        })
-      : JSON.parse(readFileSync(join(ui, 'dist', path), 'utf8')).files
+      ? {
+          files: [
+            ['model.ts', 'model.ts.txt'],
+            target === 'react'
+              ? [`${name}.tsx`, 'react.tsx.txt']
+              : target === 'vue'
+                ? [`${name}.vue`, 'vue.vue.txt']
+                : target === 'angular'
+                  ? [`${block}.component.ts`, 'angular.component.ts.txt']
+                  : [`${name}.svelte`, 'svelte.svelte.txt'],
+          ].map(([filename, fixture]) => {
+            const source = readFileSync(join(ui, 'scripts/fixtures/table-integration', fixture), 'utf8')
+            return { filename, source, revision: createHash('sha256').update(source).digest('hex') }
+          }),
+        }
+      : JSON.parse(readFileSync(join(ui, 'dist', path), 'utf8'))
   write('package.json', JSON.stringify({ name: 'block-test', type: 'module', private: true }))
   write('tsconfig.json', JSON.stringify(config))
   write('src/style.d.ts', "declare module '*.css'")
@@ -283,6 +285,9 @@ async function onSend(message${typed ? ': { id: string; text: string }' : ''}) {
       const options = Object.values(projectConfig.projects)[0].architect.build.options
       Object.assign(options, { baseHref: '/', tsConfig: 'tsconfig.app.json', styles: ['src/styles.css'] })
       write('src/styles.css', '@import "@c2n/components/theme.css";')
+      // The limit of a new project, raised only when the block's instructions say so.
+      const raised = setup.match(/anyComponentStyle budget to (\d+kB)/)?.[1]
+      options.budgets = [{ type: 'anyComponentStyle', maximumError: raised ?? '8kB' }]
       write('angular.json', JSON.stringify(projectConfig))
       write('tsconfig.app.json', readFileSync(join(project, 'tsconfig.app.json')))
       write(
@@ -852,10 +857,10 @@ async function checkAgentWorkspace(page, target) {
     await input.fill('Wait for reply')
     await input.press('Enter')
     await panel.getByRole('button', { name: 'Stop', exact: true }).click()
-    await expect(panel.getByText('Stopped', { exact: true })).toBeVisible()
+    await expect(panel.getByText('Stopped.', { exact: true })).toBeVisible()
     await expect(input).toBeFocused()
-    await panel.getByRole('button', { name: 'Retry' }).click()
-    await expect(panel.getByText('Host draft', { exact: true })).toBeVisible()
+    await panel.getByRole('button', { name: 'Try again' }).click()
+    await expect(panel.getByRole('heading', { name: 'Host draft' }).first()).toBeVisible()
     await panel.getByRole('button', { name: 'Decline', exact: true }).click()
     await expect(panel.getByText('Host declined.', { exact: true })).toBeVisible()
     await expect(input).toBeFocused()
@@ -868,25 +873,39 @@ async function checkAgentWorkspace(page, target) {
     if (target === 'astro') await expect(page.locator('.agent-workspace').last().locator('c2-chat-message')).toHaveCount(0)
     return
   }
-  await input.fill('Prepare a release brief')
-  await input.press('Enter')
-  await expect(panel.getByRole('button', { name: 'Approve', exact: true })).toBeEnabled()
-  await expect(panel.locator('.agent-artifact')).toBeVisible()
-  await expect(panel.getByText('Used 3 sources', { exact: true })).toBeVisible()
-  await panel.locator('c2-citation-list summary').click()
-  await expect(panel.getByText('REL-21', { exact: true })).toBeVisible()
-  await panel.locator('c2-citation-list summary').click()
+  await panel.getByRole('button', { name: 'Prepare the 1.4 release brief' }).click()
+  await expect(panel.locator('.agent-bubble')).toHaveText('Prepare the 1.4 release brief')
+  // As wide as its text, with nothing of the template around it.
+  expect(await panel.locator('.agent-bubble').evaluate((bubble) => bubble.getBoundingClientRect().height)).toBeLessThan(45)
+  const publish = panel.getByRole('button', { name: 'Publish', exact: true })
+  await expect(publish).toBeEnabled()
+  // The brief opens beside the conversation, closes, and opens again from its card.
+  const brief = panel.locator('.agent-result')
+  await expect(brief).toBeVisible()
+  await panel.getByRole('button', { name: 'Close the brief' }).click()
+  await expect(brief).toBeHidden()
+  await expect(panel.locator('.agent-file')).toBeFocused()
+  await panel.locator('.agent-file').click()
+  await expect(brief.getByRole('heading', { name: 'Release brief 1.4' })).toBeFocused()
+  await brief.locator('c2-citation-list summary').click()
+  await expect(brief.getByText('REL-21', { exact: true })).toBeVisible()
   if (target === 'astro') await expect(page.locator('.agent-workspace').last().locator('c2-chat-message')).toHaveCount(0)
-  await panel.getByRole('button', { name: 'Approve', exact: true }).click()
-  await expect(panel.getByText('The preview brief was approved.', { exact: true })).toBeVisible()
+  await publish.click()
+  await expect(panel.getByText('Published the release brief')).toBeVisible()
   await expect(input).toBeFocused()
   await panel.getByRole('button', { name: 'New conversation' }).click()
   await input.fill('fail')
   await input.press('Enter')
-  await panel.getByRole('button', { name: 'Retry' }).click()
+  await panel.getByRole('button', { name: 'Try again' }).click()
   await panel.getByRole('button', { name: 'Decline', exact: true }).click()
-  await expect(panel.getByText('Publication declined. The draft stays available.', { exact: true })).toBeVisible()
+  await expect(panel.getByText('Not published. The draft is still here.')).toBeVisible()
   await expect(panel.locator('c2-chat-message[align="right"]')).toHaveCount(1)
+  await input.fill('fail publish')
+  await input.press('Enter')
+  await publish.click()
+  await expect(panel.getByText('Not published. The draft is safe.')).toBeVisible()
+  await publish.click()
+  await expect(panel.getByText('Published the release brief')).toBeVisible()
 }
 
 async function checkChartFromTable(page, target) {

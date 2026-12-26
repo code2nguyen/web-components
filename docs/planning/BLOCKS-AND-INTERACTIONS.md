@@ -188,6 +188,19 @@ Step 02 follows both pilot changes. After 02, work on export, pages and MCP can 
 
 **Ownership and rollout.** The docs site owns the authored examples, the studio and the two routes. Put the shared build reader and export formatter under `scripts/` with tests so both the site build and the MCP builder can consume them without a runtime dependency on each other. MCP owns indexing, version checks and retrieval. Keep the pilot reachable through its current gallery URL while building the new pages. Publish navigation only for complete entries. If a target fails its consumer test, hold the new block revision and keep the last verified revision available. A new block stays in draft until every target passes.
 
+### Design review, 2026-12-26
+
+The `ui-designer` reviewed every block that had not been through it, from screenshots of each state. Chat, Broker Chatroom and Agent workspace have been redesigned since; the others wait, in this order of gain.
+
+| Block                 | Must fix                                                                                                                                                                                                                                             |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account security      | Show pending, failure and success on the row or in the section they are about, not in a bar above the page that moves it. Quiet row buttons, outlined ones for the two section actions only. Rows that do not wrap again on a phone while they work. |
+| Notification settings | A switch acts at once: save each one on change, with "Saved" or "Not saved" and Try again on its row, and no save bar. Or keep the bar, without a card in the card, and a failure that looks like one.                                               |
+| Log in                | After the reset link is sent, "Check your email" takes the place of the form. Say the code screen's one idea once, and keep the address after a wrong code. Pending belongs in the button alone, which stays solid. 16px fields on touch.            |
+| Validated signup      | Pending in the button alone, which stays solid, with the four fields in the same state. 16px fields on touch.                                                                                                                                        |
+| Code walkthrough      | A hanging indent for wrapped lines in `c2-code-viewer`, and a sample short enough not to wrap. The bar of the current step only as long as its text. The step titles once: previous and next in the code's header take the place of the list.        |
+| Chart from table      | Three columns that fit a phone, Amount included. An empty state that says to select orders. Both panels on the same lines, and money in one format.                                                                                                  |
+
 ## Entry contract
 
 Proposed new files live under `apps/ui/src/content/patterns/<slug>/`. Use a single internal collection filtered by `kind` into the two public destinations. Register `*/pattern.json` in [content.config.ts](../../apps/ui/src/content.config.ts) and its schema in [schemas/index.ts](../../apps/ui/src/schemas/index.ts). Derive the slug from the folder. The following illustrates the pilot metadata.
