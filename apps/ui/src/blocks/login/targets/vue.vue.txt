@@ -7,6 +7,7 @@ const props = defineProps<LoginOptions>()
 // Vue passes an absent object as undefined, which startLogin and offered read as the default.
 const state = shallowRef(startLogin(props))
 const text = computed(() => views[state.value.view])
+const intro = computed(() => introOf(state.value))
 const busy = computed(() => state.value.pending === 'submit')
 let pending: AbortController | undefined
 onBeforeUnmount(() => pending?.abort())
@@ -30,8 +31,8 @@ function choose(event: Event, does: Action) {
       <c2-button v-if="state.done === 'password' && offered(props).login" slot="actions" @click="choose($event, firstView(props))">Log in</c2-button>
     </c2-status-panel>
     <template v-else>
-      <h2>{{ text.title }}</h2>
-      <p class="login-intro">{{ text.intro }}</p>
+      <h2 tabindex="-1">{{ text.title }}</h2>
+      <p class="login-intro">{{ intro.before }}<strong>{{ intro.address }}</strong>{{ intro.after }}</p>
       <p data-login-status="" role="status" :class="{ error: state.error }">{{ state.message }}</p>
       <c2-form v-if="hasForm(state, props)" :key="state.view" necessity="none" error-summary="none" @valid-submit="submit">
         <form method="post" :aria-label="text.title">
@@ -39,11 +40,10 @@ function choose(event: Event, does: Action) {
             <c2-otp-input name="code" length="6" required :readOnly.prop="busy"></c2-otp-input>
             <span slot="error">Enter the 6 digits from your email.</span>
           </c2-form-field>
-          <c2-form-field v-else-if="state.view === 'new-password'" label="New password">
-            <c2-password-field name="password" autocomplete="new-password" required minlength="12" requirements="length"
-              requirements-message="Make your password at least 12 characters long." :inert.prop="busy"></c2-password-field>
+          <c2-form-field v-else-if="state.view === 'new-password'" label="New password" hint="At least 12 characters.">
+            <c2-password-field name="password" autocomplete="new-password" required minlength="12" :inert.prop="busy"></c2-password-field>
             <span slot="error" data-match="valueMissing">Choose a new password.</span>
-            <span slot="error">Make your password at least 12 characters long.</span>
+            <span slot="error">Use at least 12 characters.</span>
           </c2-form-field>
           <c2-form-field v-else label="Work email">
             <c2-text-field name="email" type="email" autocomplete="username" required placeholder="alex@northwind.com" :value.attr="state.email" :readOnly.prop="busy"></c2-text-field>
@@ -60,7 +60,7 @@ function choose(event: Event, does: Action) {
       </c2-form>
       <div class="login-actions">
         <c2-button v-for="action in otherActions(state, props)" :key="action.label" :running.prop="action.running" :disabled.prop="action.disabled"
-          @click="choose($event, action.does)">{{ action.label }}</c2-button>
+          @click="choose($event, action.does)"><span v-if="action.icon" slot="prefix-icon" class="login-icon" :data-icon="action.icon"></span><span class="login-label" :data-sent="action.sent">{{ action.label }}</span></c2-button>
       </div>
       <p class="login-signup">New to Wayline? <c2-link-button :href="props.signupUrl ?? defaultSignupUrl">Create an account</c2-link-button></p>
     </template>

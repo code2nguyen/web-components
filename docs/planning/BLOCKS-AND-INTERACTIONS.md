@@ -190,11 +190,10 @@ Step 02 follows both pilot changes. After 02, work on export, pages and MCP can 
 
 ### Design review, 2026-12-26
 
-The `ui-designer` reviewed every block that had not been through it, from screenshots of each state. Chat, Broker Chatroom, Agent workspace, Account security and Notification settings have been redesigned since; the others wait, in this order of gain.
+The `ui-designer` reviewed every block that had not been through it, from screenshots of each state. Chat, Broker Chatroom, Agent workspace, Account security, Notification settings and Log in have been redesigned since; the others wait, in this order of gain.
 
 | Block            | Must fix                                                                                                                                                                                                                                      |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Log in           | After the reset link is sent, "Check your email" takes the place of the form. Say the code screen's one idea once, and keep the address after a wrong code. Pending belongs in the button alone, which stays solid. 16px fields on touch.     |
 | Validated signup | Pending in the button alone, which stays solid, with the four fields in the same state. 16px fields on touch.                                                                                                                                 |
 | Code walkthrough | A hanging indent for wrapped lines in `c2-code-viewer`, and a sample short enough not to wrap. The bar of the current step only as long as its text. The step titles once: previous and next in the code's header take the place of the list. |
 | Chart from table | Three columns that fit a phone, Amount included. An empty state that says to select orders. Both panels on the same lines, and money in one format.                                                                                           |

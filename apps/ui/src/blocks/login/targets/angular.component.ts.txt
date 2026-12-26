@@ -15,8 +15,8 @@ import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, input,
           @if (done === 'password' && can().login) { <c2-button slot="actions" (click)="choose($event, first())">Log in</c2-button> }
         </c2-status-panel>
       } @else {
-        <h2>{{ text().title }}</h2>
-        <p class="login-intro">{{ text().intro }}</p>
+        <h2 tabindex="-1">{{ text().title }}</h2>
+        <p class="login-intro">{{ intro().before }}<strong>{{ intro().address }}</strong>{{ intro().after }}</p>
         <p data-login-status="" role="status" [class.error]="state().error">{{ state().message }}</p>
         @for (view of form(); track view) {
           <c2-form necessity="none" error-summary="none" (valid-submit)="submit($event)">
@@ -27,11 +27,10 @@ import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, input,
                   <span slot="error">Enter the 6 digits from your email.</span>
                 </c2-form-field>
               } @else if (view === 'new-password') {
-                <c2-form-field label="New password">
-                  <c2-password-field name="password" autocomplete="new-password" required minlength="12" requirements="length"
-                    requirements-message="Make your password at least 12 characters long." [inert]="busy()"></c2-password-field>
+                <c2-form-field label="New password" hint="At least 12 characters.">
+                  <c2-password-field name="password" autocomplete="new-password" required minlength="12" [inert]="busy()"></c2-password-field>
                   <span slot="error" data-match="valueMissing">Choose a new password.</span>
-                  <span slot="error">Make your password at least 12 characters long.</span>
+                  <span slot="error">Use at least 12 characters.</span>
                 </c2-form-field>
               } @else {
                 <c2-form-field label="Work email">
@@ -53,7 +52,10 @@ import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, input,
         }
         <div class="login-actions">
           @for (action of actions(); track action.label) {
-            <c2-button [running]="action.running" [disabled]="action.disabled" (click)="choose($event, action.does)">{{ action.label }}</c2-button>
+            <c2-button [running]="action.running" [disabled]="action.disabled" (click)="choose($event, action.does)">
+              @if (action.icon) { <span slot="prefix-icon" class="login-icon" [attr.data-icon]="action.icon"></span> }
+              <span class="login-label" [attr.data-sent]="action.sent">{{ action.label }}</span>
+            </c2-button>
           }
         </div>
         <p class="login-signup">New to Wayline? <c2-link-button [href]="signupUrl()">Create an account</c2-link-button></p>
@@ -74,6 +76,7 @@ export class LoginComponent {
   readonly doneTitles = doneTitles
   readonly state = signal(startLogin({}))
   readonly text = computed(() => views[this.state().view])
+  readonly intro = computed(() => introOf(this.state()))
   readonly busy = computed(() => this.state().pending === 'submit')
   private readonly options = computed<LoginOptions>(() => ({
     initial: this.initial(),

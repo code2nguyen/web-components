@@ -3,7 +3,7 @@
   <span slot="title" tabindex="-1"></span>
   <c2-button slot="actions" data-login-again>Log in</c2-button>
 </c2-status-panel>
-<h2></h2>
+<h2 tabindex="-1"></h2>
 <p class="login-intro"></p>
 <p data-login-status="" role="status"></p>
 <c2-form necessity="none" error-summary="none">
@@ -22,17 +22,10 @@
       <c2-otp-input name="code" length="6" required></c2-otp-input>
       <span slot="error">Enter the 6 digits from your email.</span>
     </c2-form-field>
-    <c2-form-field label="New password" data-views="new-password">
-      <c2-password-field
-        name="password"
-        autocomplete="new-password"
-        required
-        minlength="12"
-        requirements="length"
-        requirements-message="Make your password at least 12 characters long."
-      ></c2-password-field>
+    <c2-form-field label="New password" hint="At least 12 characters." data-views="new-password">
+      <c2-password-field name="password" autocomplete="new-password" required minlength="12"></c2-password-field>
       <span slot="error" data-match="valueMissing">Choose a new password.</span>
-      <span slot="error">Make your password at least 12 characters long.</span>
+      <span slot="error">Use at least 12 characters.</span>
     </c2-form-field>
     <c2-button type="submit">Log in</c2-button>
   </form>
