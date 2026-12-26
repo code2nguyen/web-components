@@ -100,12 +100,19 @@ async function build(target, folder, block) {
   write('index.html', html)
   // A host whose lists load after the first render.
   const late = `{passkeys:[],devices:[{id:'late',name:'Late device',detail:'Oslo',kind:'phone' as const}]}`
+  // Preferences do the same, each other than its default.
+  const preferencesType = '{mentions:boolean,replies:boolean,digest:boolean}'
+  const latePreferences = '{mentions:false,replies:false,digest:true}'
   const reactLate =
     block === 'account-security'
       ? `import {useEffect,useState} from 'react'
 type Lists = {passkeys:[],devices:{id:string,name:string,detail:string,kind:'phone'}[]}
 function Late(){const [initial,load]=useState<Lists|null>(null);useEffect(()=>{const timer=setTimeout(()=>load(${late}),200);return()=>clearTimeout(timer)},[]);return <Block initial={initial} onLogOut={async()=>{}}/>}`
-      : ''
+      : block === 'notification-settings'
+        ? `import {useEffect,useState} from 'react'
+type Preferences = ${preferencesType}
+function Late(){const [initial,load]=useState<Preferences>();useEffect(()=>{const timer=setTimeout(()=>load(${latePreferences}),200);return()=>clearTimeout(timer)},[]);return <Block {...(initial ? {initial} : {})} onSave={async()=>{}}/>}`
+        : ''
   // The first message fails, once the page has typed the next one. A retry must keep its ID.
   const chatService = (typed) => `let failedId${typed ? ': string | undefined' : ''}
 async function onSend(message${typed ? ': { id: string; text: string }' : ''}) {
@@ -266,16 +273,19 @@ async function onSend(message${typed ? ': { id: string; text: string }' : ''}) {
                          : `
        // Exercise the same integration an agent would make with an existing service.
        let first = true
-       createApp(Block, {
-         initial: { mentions: true, replies: false, digest: false },
-         async onSave(values: {digest:boolean, replies:boolean}, signal: AbortSignal) {
+       import { h, shallowRef } from 'vue'
+       const initial = shallowRef({ mentions: true, replies: true, digest: false })
+       setTimeout(() => (initial.value = { mentions: true, replies: false, digest: false }), 200)
+       const options = {
+         async onSave(changes: {digest?:boolean}, signal: AbortSignal) {
            if (first) {
              first = false
              throw new Error('Offline')
            }
-           if (!values.digest || values.replies || signal.aborted) throw new Error('Wrong draft')
+           if (JSON.stringify(changes) !== '{"digest":true}' || signal.aborted) throw new Error('Wrong changes')
          },
-       }).mount('#app')`
+       }
+       createApp({ setup: () => () => h(Block, { ...options, initial: initial.value }) }).mount('#app')`
        }`,
       )
       run('vue-tsc')
@@ -316,18 +326,23 @@ bootstrapApplication(Host)`
 @Component({selector:'app-host',imports:[${name}Component],template:'<app-${block} /><app-${block} [initial]="lists()" [onLogOut]="logOut" />'})
 class Host { lists=signal<{passkeys:[],devices:{id:string,name:string,detail:string,kind:'phone'}[]}|null>(null); logOut=async()=>{}; constructor(){setTimeout(()=>this.lists.set(${late}),200)} }
 bootstrapApplication(Host)`
-             : block === 'chat'
-               ? `import {Component} from '@angular/core'
+             : block === 'notification-settings'
+               ? `import {Component, signal} from '@angular/core'
+@Component({selector:'app-host',imports:[${name}Component],template:'<app-${block} /><app-${block} [initial]="preferences()" [onSave]="save" />'})
+class Host { preferences=signal<${preferencesType}|undefined>(undefined); save=async()=>{}; constructor(){setTimeout(()=>this.preferences.set(${latePreferences}),200)} }
+bootstrapApplication(Host)`
+               : block === 'chat'
+                 ? `import {Component} from '@angular/core'
 ${chatService(true)}
 @Component({selector:'app-host',imports:[${name}Component],template:'<app-${block} [onSend]="onSend" />'})
 class Host { onSend=onSend }
 bootstrapApplication(Host)`
-               : `bootstrapApplication(${name}Component)`
+                 : `bootstrapApplication(${name}Component)`
        }`,
       )
       write(
         'src/index.html',
-        `<!doctype html><html><head></head><body>${useHost || block === 'account-security' || block === 'chat' ? '<app-host></app-host>' : `<app-${block}></app-${block}>`}</body></html>`,
+        `<!doctype html><html><head></head><body>${useHost || block === 'account-security' || block === 'notification-settings' || block === 'chat' ? '<app-host></app-host>' : `<app-${block}></app-${block}>`}</body></html>`,
       )
       run('ng', 'build')
       return 'dist'
@@ -407,11 +422,15 @@ if(island.hasAttribute('ssr')) island.addEventListener('astro:hydrate',connect,{
               ? `let initial = $state.raw<{passkeys:[],devices:{id:string,name:string,detail:string,kind:'phone'}[]}|null>(null)
         $effect(() => { const timer = setTimeout(() => initial = ${late}, 200); return () => clearTimeout(timer) })
         </script><Block /><Block {initial} onLogOut={async () => {}} />`
-              : block === 'chat'
-                ? `${chatService(true)}</script><Block {onSend} />`
-                : block === 'code-walkthrough'
-                  ? '</script><Block display={{ lineNumbers: true, wrap: false }} />'
-                  : '</script><Block/>'
+              : block === 'notification-settings'
+                ? `let initial = $state.raw<${preferencesType}|undefined>()
+        $effect(() => { const timer = setTimeout(() => initial = ${latePreferences}, 200); return () => clearTimeout(timer) })
+        </script><Block /><Block {initial} onSave={async () => {}} />`
+                : block === 'chat'
+                  ? `${chatService(true)}</script><Block {onSend} />`
+                  : block === 'code-walkthrough'
+                    ? '</script><Block display={{ lineNumbers: true, wrap: false }} />'
+                    : '</script><Block/>'
         }`,
       )
       run('svelte-kit', 'sync')
@@ -1177,31 +1196,39 @@ async function check(browser, root, target, block) {
     await expect(form).toHaveCSS('max-width', '470px')
     const digest = form.getByRole('switch', { name: 'Weekly digest' })
     await expect(form.getByRole('switch', { name: 'Mentions' })).toBeChecked()
+    if (target === 'vue') await expect(form.getByRole('switch', { name: 'Replies' })).not.toBeChecked()
     await digest.press('Space')
-    const save = form.getByRole('button', { name: 'Save', exact: true })
-    const status = form.locator('[data-notification-message] [role="status"]')
-    await save.click()
-    if (target === 'vue') {
-      await expect(status).toContainText('Could not save')
-      await expect(digest).toBeChecked()
-      await save.click()
-      await expect(status).toContainText('Preferences saved.')
-    } else {
-      await expect(status).toContainText('Saved until you leave.')
+    const row = form.locator('.setting').last()
+    if (['react', 'next', 'angular', 'svelte'].includes(target)) {
+      const late = page.locator('.notification-settings').last()
+      await expect(late.getByRole('switch', { name: 'Mentions' })).not.toBeChecked()
+      await late.getByRole('switch', { name: 'Replies' }).press('Space')
+      await expect(late.getByRole('status')).toHaveText('Replies: saved.')
+      await expect(late.getByRole('switch', { name: 'Weekly digest' })).toBeChecked()
     }
-    await digest.press('Space')
-    await form.getByRole('button', { name: 'Discard' }).click()
+    if (target === 'vue') {
+      await expect(row.locator('.problem')).toBeVisible()
+      await expect(digest).toBeChecked()
+      await row.getByRole('button', { name: 'Try again: Weekly digest' }).press('Enter')
+      await expect(digest).toBeFocused()
+      await expect(row.locator('.problem')).toBeHidden()
+      await expect(row.locator('.note')).toHaveText('Saved')
+      await expect(row.locator('.note')).toBeHidden()
+      await expect(form.getByRole('status')).toHaveText('Weekly digest: saved.')
+    } else {
+      // Nothing is connected, so nothing is promised.
+      await expect(form.locator('.note, .problem').filter({ visible: true })).toHaveCount(0)
+      await expect(form.getByRole('status')).toBeEmpty()
+    }
     await expect(digest).toBeChecked()
-    await expect(status).toHaveText('Changes discarded.')
-    await expect(status).toBeEmpty()
     if (target === 'astro') {
       const islands = page.locator('astro-island[client="load"]')
       await expect(islands).toHaveCount(2)
       const second = islands.last().getByRole('switch', { name: 'Weekly digest' })
       await expect(second).not.toBeChecked()
       await second.press('Space')
-      await expect(islands.last().getByRole('button', { name: 'Discard' })).toBeVisible()
-      await expect(save).toBeHidden()
+      await expect(second).toBeChecked()
+      await expect(digest).toBeChecked()
     }
     expect(errors).toEqual([])
   } catch (error) {

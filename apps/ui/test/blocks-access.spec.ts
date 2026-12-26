@@ -27,9 +27,8 @@ const scenarios: Record<BlockId, Scenario> = {
     async act(block, press) {
       await failNext(block, press)
       await press(block.getByRole('switch', { name: /Weekly digest/ }))
-      await press(block.getByRole('button', { name: 'Save', exact: true }))
     },
-    announced: /Could not save\. Try again\./,
+    announced: /Weekly digest: not saved\./,
   },
   'validated-signup': {
     async act(block, press) {

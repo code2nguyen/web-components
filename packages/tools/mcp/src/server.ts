@@ -415,7 +415,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
     {
       title: 'Search gallery looks or blocks',
       description:
-        'Search every component\'s gallery for a look or a use case ("compact", "glass", "pill", "danger", "underline input", "KPI"): returns matching cards across components with their summary and screenshot. Fetch one with get_examples `label: <slug>`. Set collection to "blocks" for complete tasks like "undo unsaved preferences", then use get_pattern.',
+        'Search every component\'s gallery for a look or a use case ("compact", "glass", "pill", "danger", "underline input", "KPI"): returns matching cards across components with their summary and screenshot. Fetch one with get_examples `label: <slug>`. Set collection to "blocks" for complete tasks like "save email preferences", then use get_pattern.',
       inputSchema: {
         collection: z.enum(['gallery', 'blocks']).default('gallery'),
         query: z.string().min(2).describe('The look or situation you want'),

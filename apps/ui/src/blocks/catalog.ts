@@ -13,10 +13,10 @@ export const targets = Object.keys(frameworks) as Framework[]
 export const notificationSettings = {
   id: 'notification-settings' as const,
   title: 'Notification settings',
-  description: 'Choose email updates, save changes or discard edits, and retry a failed save.',
+  description: 'Turn email updates on or off. Each change is saved at once, and a failed save offers a retry on its row.',
   category: 'Account',
-  components: ['switch', 'save-bar'],
-  keywords: 'notifications preferences switches toggles undo unsaved changes settings save bar',
+  components: ['switch', 'link-button'],
+  keywords: 'email preferences notifications settings switches toggles autosave save automatically retry a failed save',
 }
 export const chat = {
   id: 'chat' as const,
