@@ -23,15 +23,23 @@ const settings = { mentions: 'Mentions', replies: 'Replies', digest: 'Weekly dig
   <Fragment slot="connect">
     <h3>3. Connect your preferences</h3>
     <p>
-      Supply <code>initial</code> when the block mounts. To keep changes after leaving the page, connect <code>onSave(values, signal)</code> to your service.
-      Resolve after saving or throw to keep the draft available for retry. Without a callback, changes stay in memory.
+      Supply <code>initial</code> with the stored preferences. To keep changes after leaving the page, connect <code>onSave(changes, signal)</code> to your
+      service. It gets only what the person changed, such as <code>{'{ digest: true }'}</code>: merge it into what you store. Resolve after saving, or throw to
+      show “Not saved” on the row with a way to try again. If you load the preferences again later, put what was saved into <code>initial</code> too: the same
+      content twice counts as a redraw and changes nothing. Without a callback, changes stay in memory.
+    </p>
+    <p>
+      One request runs at a time, and changes made meanwhile go together in the next one. Pass the signal on, so that a dead connection ends after 20 seconds.
+      It all goes on when your router takes the block away: tell the person from <code>onSave</code> if it fails then. When the whole page closes, only the
+      request that runs can go on, with <code>keepalive: true</code>. For another account, mount a new block, whose <code>onSave</code> names the account it
+      saves for.
     </p>
     <p>
       See it in use in the <a href={base + '/examples/support-inbox-vue/'}>Support Inbox example</a>, a Vue app: open the bell in its header. The copy has its
       own settings, keeps them in the browser and fits the side sheet it opens in.
     </p>
     <p>
-      Built with <a href={base + '/components/switch/'}>Switch</a> and <a href={base + '/components/save-bar/'}>Save bar</a>.
+      Built with <a href={base + '/components/switch/'}>Switch</a> and <a href={base + '/components/link-button/'}>Link button</a>.
     </p>
   </Fragment>
 </BlockPage>

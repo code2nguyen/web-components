@@ -16,7 +16,7 @@ export function loadPreferences(): Preferences {
   }
 }
 
-/** Rejects when the browser refuses to store it (blocked or full): the panel then keeps the edits and offers a retry. */
-export async function savePreferences(preferences: Preferences): Promise<void> {
-  localStorage.setItem(KEY, JSON.stringify(preferences))
+/** Rejects when the browser refuses to store it (blocked or full): the panel then keeps the choice and offers a retry. */
+export async function savePreferences(changes: Partial<Preferences>): Promise<void> {
+  localStorage.setItem(KEY, JSON.stringify({ ...loadPreferences(), ...changes }))
 }

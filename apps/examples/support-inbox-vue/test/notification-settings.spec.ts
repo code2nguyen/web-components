@@ -14,16 +14,15 @@ test('a saved choice survives a reload', async ({ page }) => {
   await expect(setting(page, 'Daily summary')).not.toBeChecked()
 
   await setting(page, 'Daily summary').click()
-  await sheet(page).getByRole('button', { name: 'Save' }).click()
-  await expect(sheet(page).getByRole('status').filter({ hasText: 'Preferences saved.' })).toBeVisible()
-  await expect(sheet(page).getByRole('button', { name: 'Save' })).toBeHidden()
+  await expect(sheet(page).locator('.note')).toHaveText('Saved')
+  await expect(sheet(page).getByRole('status')).toHaveText('Daily summary: saved.')
 
   await page.reload()
   await open(page)
   await expect(setting(page, 'Daily summary')).toBeChecked()
 })
 
-test('a failed save keeps the edits for a retry, and closing the sheet does too', async ({ page }) => {
+test('a failed save keeps the choice for a retry, also when the sheet is closed and opened again', async ({ page }) => {
   await page.goto('./')
   // Private windows and full disks refuse to store.
   await page.evaluate(() => {
@@ -35,8 +34,7 @@ test('a failed save keeps the edits for a retry, and closing the sheet does too'
   })
   await open(page)
   await setting(page, 'Customer replies').click()
-  await sheet(page).getByRole('button', { name: 'Save' }).click()
-  await expect(sheet(page).getByText('Could not save. Try again.')).toBeVisible()
+  await expect(sheet(page).locator('.problem')).toBeVisible()
   await expect(setting(page, 'Customer replies')).not.toBeChecked()
 
   await page.keyboard.press('Escape')
@@ -44,22 +42,21 @@ test('a failed save keeps the edits for a retry, and closing the sheet does too'
   await open(page)
   await expect(setting(page, 'Customer replies')).not.toBeChecked()
 
-  await sheet(page).getByRole('button', { name: 'Save' }).click()
-  await expect(sheet(page).getByText('Preferences saved.')).toBeVisible()
+  await sheet(page).getByRole('button', { name: 'Try again: Customer replies' }).click()
+  await expect(sheet(page).locator('.note')).toHaveText('Saved')
   await page.reload()
   await open(page)
   await expect(setting(page, 'Customer replies')).not.toBeChecked()
 })
 
-test('by keyboard, Discard brings the saved choice back and returns to the setting', async ({ page }) => {
+test('by keyboard, a change is saved and Escape goes back to the bell', async ({ page }) => {
   await page.goto('./')
   await page.getByRole('button', { name: 'Email notifications' }).press('Enter')
   await expect(dialog(page)).toBeVisible()
   await setting(page, 'New conversations').press('Space')
   await expect(setting(page, 'New conversations')).not.toBeChecked()
 
-  await sheet(page).getByRole('button', { name: 'Discard' }).press('Enter')
-  await expect(setting(page, 'New conversations')).toBeChecked()
+  await expect(sheet(page).getByRole('status')).toHaveText('New conversations: saved.')
   await expect(setting(page, 'New conversations')).toBeFocused()
 
   await page.keyboard.press('Escape')

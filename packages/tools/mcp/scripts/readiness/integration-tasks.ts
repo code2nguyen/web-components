@@ -14,7 +14,7 @@ export interface IntegrationTask {
 const exact = (expected: string) => (answer: string) => (answer.trim() === expected ? [] : [`Expected ${expected}`])
 
 const blocks: IntegrationTask[] = [
-  ['preferences', 'discard edits to email preferences', 'angular', 'notification-settings notification-settings.component.ts'],
+  ['preferences', 'save email preferences as they change', 'angular', 'notification-settings notification-settings.component.ts'],
   ['messages', 'retry a failed direct message', 'react', 'chat Chat.tsx'],
   ['trades', 'share market rates and trades as JSON', 'vue', 'broker-chatroom BrokerChatroom.vue'],
 ].map(([id, query, framework, expected]) => ({

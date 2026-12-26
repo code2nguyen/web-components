@@ -17,7 +17,7 @@ See [AI-native applications](./runtime-agents) for component compositions and an
 
 ## Integrate a block
 
-An agent can find a block directly with `search_examples({ collection: "blocks", query: "undo unsaved preferences" })`. Calling `get_pattern({ id: "notification-settings", framework: "react" })` gives it the source URL and file checksums for React.
+An agent can find a block directly with `search_examples({ collection: "blocks", query: "save email preferences" })`. Calling `get_pattern({ id: "notification-settings", framework: "react" })` gives it the source URL and file checksums for React.
 
 Open [Notification settings](/web-components/blocks/notification-settings/), choose your framework and set the starting preferences.
 Select **AI Prompt** to copy a prompt with a link to the selected framework’s source. Paste it into your coding agent. The prompt asks the agent to clarify your panel title, settings, defaults and save behavior before writing code. You can choose a switch, a single choice or multiple choices for each setting. If the agent cannot reach the link, provide the files from **Source**.

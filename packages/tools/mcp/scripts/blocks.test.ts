@@ -36,7 +36,7 @@ test('the registry pins the files served by every block endpoint', async () => {
       })
     }
   }
-  const log = callLogEntry({ blocks } as Registry, 'search_examples', { collection: 'blocks', query: 'unsaved preferences' })
+  const log = callLogEntry({ blocks } as Registry, 'search_examples', { collection: 'blocks', query: 'autosave preferences' })
   assert.equal(log.results, undefined)
   assert.deepEqual(log.blockResults, ['notification-settings'])
 })

@@ -6,7 +6,7 @@ import { blocks, targets, type BlockSource } from '../src/blocks/catalog'
 
 const path = './blocks/notification-settings/'
 
-test('Preview and Source share the available width and preserve the draft', async ({ page }) => {
+test('Preview and Source share the available width and keep a change', async ({ page }) => {
   await page.goto(path)
   const workspace = page.locator('[data-block-workspace]')
   const preview = page.locator('[data-notification-preview]')
@@ -18,7 +18,6 @@ test('Preview and Source share the available width and preserve the draft', asyn
   await expect(source).toBeHidden()
   await expect(page.locator('[data-defaults]')).toBeHidden()
   await digest.press('Space')
-  await expect(preview.getByRole('button', { name: 'Save', exact: true })).toBeVisible()
   const width = (await workspace.boundingBox())!.width
   expect((await preview.boundingBox())!.width).toBeCloseTo(width)
   await previewView.press('ArrowRight')
@@ -30,117 +29,333 @@ test('Preview and Source share the available width and preserve the draft', asyn
   await expect(source.locator('[data-source]:visible pre code')).toContainText('digest: false')
   await previewView.click()
   await expect(digest).toBeChecked()
-  await expect(preview.getByRole('button', { name: 'Save', exact: true })).toBeVisible()
 })
 
-test('save actions expand and collapse smoothly unless reduced motion is requested', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.goto(path)
-  const form = page.locator('.notification-settings')
-  await expect(form.getByRole('switch', { name: /Mentions/ })).toBeChecked()
-  const toggle = () =>
-    form.evaluate(async (root) => {
-      const actions = root.querySelector<HTMLElement>('[data-notification-actions]')!
-      const before = actions.offsetHeight
-      root.querySelector<HTMLElement>('c2-switch[name="digest"]')!.click()
-      await new Promise(requestAnimationFrame)
-      const motion = actions.getAnimations().find((animation) => animation instanceof CSSTransition && animation.transitionProperty === 'height')
-      if (!motion) return { before, after: actions.offsetHeight, midway: null }
-      // Sample the transition itself so this assertion does not depend on frame rate.
-      motion.pause()
-      motion.currentTime = Number(motion.effect!.getTiming().duration) / 2
-      const midway = actions.offsetHeight
-      motion.finish()
-      return { before, after: actions.offsetHeight, midway }
-    })
-
-  const opened = await toggle()
-  expect(opened.before).toBe(0)
-  expect(opened.midway).toBeGreaterThan(0)
-  expect(opened.midway).toBeLessThan(opened.after)
-  const closed = await toggle()
-  expect(closed.midway).toBeGreaterThan(0)
-  expect(closed.midway).toBeLessThan(closed.before)
-  expect(closed.after).toBe(0)
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  expect(await toggle()).toEqual({ before: 0, after: opened.after, midway: null })
-  await expect(form.getByRole('button', { name: 'Save', exact: true })).toBeVisible()
-})
-
-test('finishing a save leaves focus on the toolbar if the user moved there', async ({ page }) => {
+test('Notification settings: each change is saved at once, and says so beside its switch', async ({ page }) => {
   await page.goto(path)
   const settings = page.locator('app-notification-settings')
-  const action = page.getByRole('button', { name: 'AI Prompt' })
-  await expect(action).toBeEnabled()
-  await settings.evaluate((el) => {
-    Object.assign(el, { onSave: () => new Promise<void>((resolve) => el.addEventListener('finish-save', () => resolve(), { once: true })) })
+  await expect(settings.getByRole('switch', { name: /Mentions/ })).toBeChecked()
+  const digest = settings.locator('.setting').nth(2)
+  const height = (await settings.boundingBox())!.height
+  await digest.getByRole('switch').press('Space')
+  await expect(digest.locator('.note')).toHaveText('Saved')
+  await expect(settings.locator('.note')).toHaveCount(1)
+  await expect(settings.getByRole('status')).toHaveText('Weekly digest: saved.')
+  await expect(digest.getByRole('switch')).toBeFocused()
+  await expect(digest.locator('.note')).toHaveCount(0)
+  expect((await settings.boundingBox())!.height).toBe(height)
+  await expect(settings.getByRole('switch', { name: 'Weekly digest' })).toBeChecked()
+})
+
+test('Notification settings: the signal does not abort a request that ended', async ({ page }) => {
+  await page.goto(path)
+  const settings = page.locator('app-notification-settings')
+  await expect(settings.getByRole('switch', { name: /Mentions/ })).toBeChecked()
+  const aborts = await settings.evaluateHandle((element) => {
+    const aborts: string[] = []
+    const wait = window.setTimeout.bind(window)
+    Object.assign(window, { setTimeout: (run: () => void, ms: number) => wait(run, ms / 50) })
+    Object.assign(element, { onSave: async (_: object, signal: AbortSignal) => signal.addEventListener('abort', () => aborts.push('aborted')) })
+    return aborts
   })
   await settings.getByRole('switch', { name: /Weekly digest/ }).press('Space')
-  await settings.getByRole('button', { name: 'Save', exact: true }).click()
-  await action.focus()
-  await expect(action).toBeFocused()
-  await settings.dispatchEvent('finish-save')
-  await expect(settings.locator('[data-notification-message]').getByRole('status')).toHaveText('Preferences saved.')
-  await expect(action).toBeFocused()
+  await expect(settings.getByRole('status')).toHaveText('Weekly digest: saved.')
+  await page.waitForTimeout(600)
+  expect(await aborts.jsonValue()).toEqual([])
 })
 
-test('discard confirmation fades after three seconds and releases its space', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
+test('Notification settings: one request runs at a time, and the last choice goes last', async ({ page }) => {
   await page.goto(path)
-  const preview = page.locator('[data-notification-preview]')
-  const message = preview.locator('[data-notification-message]')
-  const status = message.getByRole('status')
-  await preview.getByRole('switch', { name: /Weekly digest/ }).press('Space')
-  await preview.getByRole('button', { name: 'Discard' }).click()
-  await expect(status).toHaveText('Changes discarded.')
-  expect(await status.evaluate((node) => node.getAnimations()[0].effect!.getTiming())).toMatchObject({ delay: 3000, duration: 200 })
-  await expect(status).toBeEmpty()
-  await expect(message).toHaveCSS('height', '0px')
-})
-
-test('save errors persist until resolved and the retry confirmation fades after three seconds', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.goto(path)
-  const preview = page.locator('[data-notification-preview]')
-  const status = preview.locator('[data-notification-message] [role="status"]')
-  const save = preview.getByRole('button', { name: 'Save', exact: true })
-  const digest = preview.getByRole('switch', { name: /Weekly digest/ })
-  await digest.press('Space')
-  await preview.getByRole('button', { name: 'Discard' }).click()
-  await expect(status).toHaveText('Changes discarded.')
-  await digest.press('Space')
-  await preview.getByRole('switch', { name: 'Fail next save' }).press('Space')
-  await save.click()
-  await expect(status).toHaveText('Could not save. Try again.')
-  await preview.getByRole('switch', { name: /Mentions/ }).press('Space')
-  // An unresolved error must survive edits and outlast the success message.
-  await page.waitForTimeout(3300)
-  await expect(status).toHaveText('Could not save. Try again.')
-  await expect(status).toHaveCSS('opacity', '1')
-  await save.click()
-  await expect(status).toHaveText('Could not save. Try again.')
-  await expect(status).toHaveText('Preferences saved.')
-  const opacity = await status.evaluate((node) => {
-    const [fade] = node.getAnimations()
-    fade.pause()
-    fade.currentTime = 2999
-    const before = Number(getComputedStyle(node).opacity)
-    fade.currentTime = 3000 + Number(fade.effect!.getTiming().duration) / 2
-    const during = Number(getComputedStyle(node).opacity)
-    fade.play()
-    return { before, during }
+  const settings = page.locator('app-notification-settings')
+  await expect(settings.getByRole('switch', { name: /Mentions/ })).toBeChecked()
+  const calls = await settings.evaluateHandle((element) => {
+    const calls: { values: Record<string, boolean>; finish(error?: string): void }[] = []
+    const onSave = (values: Record<string, boolean>) =>
+      new Promise<void>((resolve, reject) => calls.push({ values, finish: (error) => (error ? reject(new Error(error)) : resolve()) }))
+    Object.assign(element, { onSave })
+    return calls
   })
-  expect(opacity.before).toBe(1)
-  expect(opacity.during).toBeCloseTo(0.5)
-  await expect(status).toBeEmpty()
-  await expect(preview.locator('[data-notification-message]')).toHaveCSS('height', '0px')
-
-  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const sent = () => calls.evaluate((list) => list.map(({ values }) => values))
+  const [mentions, replies, digest] = ['Mentions', 'Replies', 'Weekly digest'].map((name) => settings.getByRole('switch', { name: new RegExp(name) }))
   await digest.press('Space')
-  await save.click()
-  await expect(status).toHaveText('Preferences saved.')
-  expect(await status.evaluate((node) => node.getAnimations()[0].effect!.getTiming())).toMatchObject({ delay: 3000, duration: 0 })
-  await expect(status).toBeEmpty()
+  await replies.press('Space')
+  await mentions.press('Space')
+  await mentions.press('Space')
+  await expect(settings.locator('.note[data-note="saving"]')).toHaveCount(3)
+  expect(await sent()).toEqual([{ digest: true }])
+  // The service may refuse one change. It does not take the ones that wait with it.
+  await calls.evaluate((list) => list[0].finish('Offline'))
+  await expect.poll(sent).toHaveLength(2)
+  expect((await sent())[1]).toEqual({ mentions: true, replies: false })
+  await calls.evaluate((list) => list[1].finish())
+  await expect(settings.getByRole('status')).toHaveText('Weekly digest: not saved. Mentions, Replies: saved.')
+  await expect(settings.locator('.note[data-note="saved"]')).toHaveCount(2)
+  await expect(settings.locator('.problem')).toHaveCount(1)
+
+  // Taking the block away does not lose the change that waits.
+  await digest.press('Space')
+  await replies.press('Space')
+  await settings.evaluate((element) => element.remove())
+  await calls.evaluate((list) => list[2].finish())
+  await expect.poll(sent).toHaveLength(4)
+  expect((await sent())[3]).toEqual({ replies: true })
+
+  // A block that comes in its place waits for all of it, so that an older choice does not arrive last.
+  await page.evaluate((calls) => {
+    const onSave = async (values: Record<string, boolean>) => void calls.push({ values, finish: () => {} })
+    document.querySelector('[data-notification-preview]')!.append(Object.assign(document.createElement('app-notification-settings'), { onSave }))
+  }, calls)
+  await mentions.press('Space')
+  await expect(settings.locator('.note[data-note="saving"]')).toHaveCount(1)
+  expect(await sent()).toHaveLength(4)
+  await calls.evaluate((list) => list[3].finish())
+  await expect(settings.getByRole('status')).toHaveText('Mentions: saved.')
+  expect(await sent()).toHaveLength(5)
+})
+
+test('Notification settings: only what is not stored says so', async ({ page }) => {
+  await page.goto(path)
+  const settings = page.locator('app-notification-settings')
+  await expect(settings.getByRole('switch', { name: /Mentions/ })).toBeChecked()
+  await settings.evaluate((element) => {
+    let calls = 0
+    const onSave = () => new Promise<void>((resolve, reject) => setTimeout(() => (calls++ ? reject(new Error('Offline')) : resolve()), 400))
+    Object.assign(element, { onSave })
+  })
+  await settings.getByRole('switch', { name: /Mentions/ }).press('Space')
+  await settings.getByRole('switch', { name: /Weekly digest/ }).press('Space')
+  await expect(settings.getByRole('status')).toHaveText('Weekly digest: not saved. Mentions: saved.')
+  await expect(settings.locator('.problem')).toHaveCount(1)
+  // Preferences that arrive now fill the rest, and leave the choice that is not saved until they hold it.
+  await settings.evaluate((element) => Object.assign(element, { initial: { mentions: false, replies: false, digest: false } }) && undefined)
+  await expect(settings.getByRole('switch', { name: /Replies/ })).not.toBeChecked()
+  await expect(settings.getByRole('switch', { name: 'Weekly digest' })).toBeChecked()
+  await expect(settings.locator('.problem')).toHaveCount(1)
+  await settings.evaluate((element) => Object.assign(element, { initial: { mentions: false, replies: false, digest: true } }) && undefined)
+  await expect(settings.locator('.problem')).toHaveCount(0)
+  await expect(settings.getByRole('switch', { name: 'Weekly digest' })).toBeChecked()
+})
+
+test('Notification settings: a failed request never counts as saved because of an older one', async ({ page }) => {
+  await page.goto(path)
+  const settings = page.locator('app-notification-settings')
+  await expect(settings.getByRole('switch', { name: /Mentions/ })).toBeChecked()
+  await settings.evaluate((element) => Object.assign(element, { initial: { mentions: true, replies: true, digest: false } }) && undefined)
+  const set = (props: Record<string, unknown>) => settings.evaluate((element, props) => Object.assign(element, props) && undefined, props)
+  const answer = (ok: boolean) =>
+    settings.evaluateHandle((element, ok) => {
+      const calls: object[] = []
+      const onSave = async (changes: object) => {
+        calls.push(changes)
+        if (!ok) throw new Error('Offline')
+      }
+      Object.assign(element, { onSave })
+      return calls
+    }, ok)
+  const digest = settings.getByRole('switch', { name: /Weekly digest/ })
+  await answer(true)
+  await digest.press('Space')
+  await expect(settings.getByRole('status')).toHaveText('Weekly digest: saved.')
+  // It was turned off elsewhere meanwhile.
+  await set({ initial: { mentions: true, replies: false, digest: false } })
+  await expect(digest).not.toBeChecked()
+  const calls = await answer(false)
+  await digest.press('Space')
+  await expect(settings.getByRole('status')).toHaveText('Weekly digest: not saved.')
+  // Back to where it was: the failed request may have arrived.
+  await digest.press('Space')
+  await expect.poll(() => calls.jsonValue()).toEqual([{ digest: true }, { digest: false }])
+  await expect(settings.getByRole('status')).toHaveText('Weekly digest: not saved.')
+})
+
+test('Notification settings: a choice made before the stored preferences arrive stays, and nothing else is sent', async ({ page }) => {
+  await page.goto(path)
+  await expect(page.locator('app-notification-settings').getByRole('switch', { name: /Mentions/ })).toBeChecked()
+  const sent = await page.evaluateHandle(() => {
+    const sent: object[] = []
+    document
+      .querySelector('app-notification-settings')!
+      .replaceWith(
+        Object.assign(document.createElement('app-notification-settings'), { initial: undefined, onSave: async (changes: object) => void sent.push(changes) }),
+      )
+    return sent
+  })
+  const settings = page.locator('app-notification-settings')
+  const load = (initial?: object) => settings.evaluate((element, initial) => Object.assign(element, { initial }) && undefined, initial)
+  await settings.getByRole('switch', { name: /Mentions/ }).press('Space')
+  await expect(settings.getByRole('status')).toHaveText('Mentions: saved.')
+  // Read before that change was stored.
+  await load({ mentions: true, replies: false, digest: true })
+  await expect(settings.getByRole('switch', { name: /Replies/ })).not.toBeChecked()
+  await expect(settings.getByRole('switch', { name: /Weekly digest/ })).toBeChecked()
+  await expect(settings.getByRole('switch', { name: /Mentions/ })).not.toBeChecked()
+  // The application forgets them for a while.
+  await load()
+  await settings.getByRole('switch', { name: /Weekly digest/ }).press('Space')
+  await expect(settings.getByRole('status')).toHaveText('Weekly digest: saved.')
+  await expect(settings.getByRole('switch', { name: /Replies/ })).not.toBeChecked()
+  expect(await sent.jsonValue()).toEqual([{ mentions: false }, { digest: false }])
+})
+
+test('Notification settings: a choice made before a service is connected does not pass for stored', async ({ page }) => {
+  await page.goto(path)
+  await expect(page.locator('app-notification-settings').getByRole('switch', { name: /Mentions/ })).toBeChecked()
+  await page.evaluate(() => document.querySelector('app-notification-settings')!.replaceWith(document.createElement('app-notification-settings')))
+  const settings = page.locator('app-notification-settings')
+  const mentions = settings.getByRole('switch', { name: /Mentions/ })
+  await mentions.press('Space')
+  await expect(mentions).not.toBeChecked()
+  await settings.evaluate((element) => {
+    Object.assign(element, { initial: { mentions: true, replies: false, digest: false }, onSave: async () => {} })
+  })
+  await expect(settings.getByRole('switch', { name: /Replies/ })).not.toBeChecked()
+  await expect(mentions).toBeChecked()
+})
+
+test('Notification settings: the same preferences given again do not undo what is saved', async ({ page }) => {
+  await page.goto(path)
+  const settings = page.locator('app-notification-settings')
+  const mentions = settings.getByRole('switch', { name: /Mentions/ })
+  await expect(mentions).toBeChecked()
+  await settings.evaluate((element) => {
+    // An application that draws itself again when a request starts, with a new object each time.
+    const draw = () => Object.assign(element, { initial: { mentions: true, replies: true, digest: false } })
+    Object.assign(element, { onSave: async () => void draw() })
+    draw()
+  })
+  await mentions.press('Space')
+  await expect(settings.getByRole('status')).toHaveText('Mentions: saved.')
+  await settings.getByRole('switch', { name: /Weekly digest/ }).press('Space')
+  await expect(settings.getByRole('status')).toHaveText(/Weekly digest: saved\./)
+  await expect(mentions).not.toBeChecked()
+})
+
+test('Notification settings: a request without an answer ends as not saved', async ({ page }) => {
+  await page.goto(path)
+  const settings = page.locator('app-notification-settings')
+  await expect(settings.getByRole('switch', { name: /Mentions/ })).toBeChecked()
+  await settings.evaluate((element) => {
+    const wait = window.setTimeout.bind(window)
+    Object.assign(window, { setTimeout: (run: () => void, ms: number) => wait(run, ms / 50) })
+    // A service that does not look at the signal.
+    Object.assign(element, { onSave: () => new Promise(() => {}) })
+  })
+  const errors: Error[] = []
+  page.on('pageerror', (error) => errors.push(error))
+  await settings.getByRole('switch', { name: /Weekly digest/ }).press('Space')
+  await expect(settings.getByRole('status')).toHaveText('Weekly digest: not saved.')
+  await expect(settings.getByRole('button', { name: 'Try again: Weekly digest' })).toBeVisible()
+  // One that fails before it starts leaves nothing behind when the time is up.
+  const calls = await settings.evaluateHandle((element) => {
+    const calls: object[] = []
+    const onSave = (changes: object) => {
+      calls.push(changes)
+      throw new Error('Offline')
+    }
+    Object.assign(element, { onSave })
+    return calls
+  })
+  await settings.getByRole('button', { name: 'Try again: Weekly digest' }).press('Enter')
+  await expect.poll(() => calls.jsonValue()).toEqual([{ digest: true }])
+  await expect(settings.getByRole('status')).toHaveText('Weekly digest: not saved.')
+  await page.waitForTimeout(600)
+  expect(errors).toEqual([])
+})
+
+test('Notification settings: the values that the application hands back do not undo a choice or hide a failure', async ({ page }) => {
+  await page.goto(path)
+  const settings = page.locator('app-notification-settings')
+  await expect(settings.getByRole('switch', { name: /Mentions/ })).toBeChecked()
+  const said = await settings.evaluateHandle((element) => {
+    const said: string[] = []
+    const status = element.shadowRoot!.querySelector('[role="status"]')!
+    new MutationObserver(() => said.push(status.textContent!)).observe(status, { childList: true, characterData: true, subtree: true })
+    const onSave = async () => {
+      Object.assign(element, { initial: { mentions: true, replies: true, digest: false } })
+      throw new Error('Offline')
+    }
+    Object.assign(element, { onSave })
+    return said
+  })
+  await settings.getByRole('switch', { name: /Weekly digest/ }).press('Space')
+  await expect(settings.locator('.problem')).toHaveCount(1)
+  await expect(settings.getByRole('switch', { name: 'Weekly digest' })).toBeChecked()
+  // The same failure again is said again, although the answer comes at once.
+  await settings.getByRole('button', { name: 'Try again: Weekly digest' }).press('Enter')
+  await expect.poll(() => said.evaluate((list) => list.filter(Boolean))).toEqual(['Weekly digest: not saved.', 'Weekly digest: not saved.'])
+})
+
+test('Notification settings: other preferences take the place of saved ones, and what is missing has its default', async ({ page }) => {
+  await page.goto(path)
+  const settings = page.locator('app-notification-settings')
+  await expect(settings.getByRole('switch', { name: /Mentions/ })).toBeChecked()
+  await settings.evaluate((element) => Object.assign(element, { initial: { mentions: true, replies: true, digest: false } }) && undefined)
+  await settings.getByRole('switch', { name: /Weekly digest/ }).press('Space')
+  await expect(settings.locator('.note')).toHaveText('Saved')
+  await settings.evaluate((element) => Object.assign(element, { initial: { replies: false } }) && undefined)
+  await expect(settings.getByRole('switch', { name: /Replies/ })).not.toBeChecked()
+  await expect(settings.getByRole('switch', { name: /Mentions/ })).toBeChecked()
+  await expect(settings.getByRole('switch', { name: /Weekly digest/ })).not.toBeChecked()
+  // The end of "Saved" does not bring the ones before back.
+  await page.waitForTimeout(2200)
+  await expect(settings.getByRole('switch', { name: /Replies/ })).not.toBeChecked()
+})
+
+test('Notification settings: a failure stays on its row until its own Try again, and a double click does not turn the switch back', async ({ page }) => {
+  await page.goto(path)
+  const settings = page.locator('app-notification-settings')
+  await expect(settings.getByRole('switch', { name: /Mentions/ })).toBeChecked()
+  const height = (await settings.boundingBox())!.height
+  const answer = (error?: string) =>
+    settings.evaluate(
+      (element, error) => Object.assign(element, { onSave: async () => void (error && (await Promise.reject(new Error(error)))) }) && undefined,
+      error,
+    )
+  await answer('Offline')
+  await settings.getByRole('switch', { name: /Mentions/ }).press('Space')
+  await expect(settings.getByRole('status')).toHaveText('Mentions: not saved.')
+  await settings.getByRole('switch', { name: /Weekly digest/ }).press('Space')
+  await expect(settings.locator('.problem')).toHaveCount(2)
+  await expect(settings.getByText('Every Monday')).toBeHidden()
+  await expect(settings.getByRole('switch', { name: 'Mentions' })).not.toBeChecked()
+  await expect(settings.getByRole('switch', { name: 'Weekly digest' })).toBeChecked()
+  expect((await settings.boundingBox())!.height).toBe(height)
+  await answer()
+  await settings.getByRole('button', { name: 'Try again: Weekly digest' }).press('Enter')
+  await expect(settings.getByRole('switch', { name: 'Weekly digest' })).toBeFocused()
+  await expect(settings.getByRole('status')).toHaveText('Weekly digest: saved.')
+  // The service may refuse one change for good. It does not take the others with it.
+  await expect(settings.locator('.problem')).toHaveCount(1)
+  const retry = (await settings.getByRole('button', { name: 'Try again: Mentions' }).boundingBox())!
+  await page.mouse.dblclick(retry.x + retry.width / 2, retry.y + retry.height / 2)
+  await expect(settings.getByRole('status')).toHaveText('Mentions: saved.')
+  await expect(settings.locator('.problem')).toHaveCount(0)
+  await expect(settings.getByRole('switch', { name: 'Mentions' })).not.toBeChecked()
+  // The row takes clicks again, also while it says "Saved".
+  await expect(settings.locator('[data-retried]')).toHaveCount(0)
+  await settings.getByText('When someone mentions you').click()
+  await expect(settings.getByRole('switch', { name: 'Mentions' })).toBeChecked()
+})
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 360, height: 800 } })
+  test.skip(({ browserName }) => browserName === 'firefox', 'Firefox has no mobile emulation')
+  test('Notification settings: Try again has room for a finger', async ({ page }) => {
+    await page.goto(path)
+    const settings = page.locator('app-notification-settings')
+    await expect(settings.getByRole('switch', { name: /Mentions/ })).toBeChecked()
+    await settings.evaluate((element) => Object.assign(element, { onSave: () => Promise.reject(new Error('Offline')) }) && undefined)
+    await settings.getByRole('switch', { name: /Weekly digest/ }).tap()
+    const retry = settings.getByRole('button', { name: 'Try again: Weekly digest' })
+    await expect(retry).toBeVisible()
+    await settings.evaluate((element) => Object.assign(element, { onSave: async () => {} }) && undefined)
+    const box = (await retry.boundingBox())!
+    // Twice at its top edge: the second tap does not turn the switch back.
+    await page.touchscreen.tap(box.x + box.width / 2, box.y - 8)
+    await page.touchscreen.tap(box.x + box.width / 2, box.y - 8)
+    await expect(settings.getByRole('status')).toHaveText('Weekly digest: saved.')
+    await expect(settings.getByRole('switch', { name: 'Weekly digest' })).toBeChecked()
+  })
 })
 
 test('toolbar buttons align at 36px in Preview and Source and navigation fits at each breakpoint', async ({ page }) => {
@@ -180,7 +395,7 @@ test('save error help opens independently of the preview switch', async ({ page 
   await expect(help).toBeHidden()
   await info.press('Enter')
   await expect(help).toBeVisible()
-  await expect(help).toContainText('Select Save again to retry.')
+  await expect(help).toContainText('Select Try again to save it.')
   await expect(info).toHaveAttribute('aria-expanded', 'true')
   await page.keyboard.press('Escape')
   await expect(help).toBeHidden()
@@ -189,7 +404,7 @@ test('save error help opens independently of the preview switch', async ({ page 
   await expect(fail).not.toBeChecked()
 })
 
-test('open a block from navigation, retry a failed save and discard to the new baseline', async ({ page }) => {
+test('open a block from navigation, retry a failed save and reset the preview', async ({ page }) => {
   await page.goto('./components/')
   await page.getByRole('link', { name: 'Blocks', exact: true }).click()
   await page
@@ -198,25 +413,17 @@ test('open a block from navigation, retry a failed save and discard to the new b
     .click()
   await expect(page.locator('[data-filename]').first()).toHaveText('notification-settings.html')
   const preview = page.locator('[data-notification-preview]')
-  const digest = preview.getByRole('switch', { name: /Weekly digest/ })
-  const save = preview.getByRole('button', { name: 'Save', exact: true })
-  await digest.press('Space')
+  const digest = preview.getByRole('switch', { name: 'Weekly digest' })
   await preview.getByRole('switch', { name: 'Fail next save' }).press('Space')
-  await save.click()
-  await expect(preview).toContainText('Could not save')
-  await expect(digest).toBeChecked()
-  await save.click()
-  await expect(preview).toContainText('Preferences saved.')
   await digest.press('Space')
-  await preview.getByRole('button', { name: 'Discard' }).click()
+  await expect(preview).toContainText('Not saved')
   await expect(digest).toBeChecked()
-  await expect(digest).toBeFocused()
-  await digest.press('Space')
-  await save.click()
+  await preview.getByRole('button', { name: 'Try again: Weekly digest' }).click()
+  await expect(preview.locator('.note')).toHaveText('Saved')
+  await expect(digest).toBeChecked()
   await preview.getByRole('button', { name: 'Reset preview' }).click()
-  await expect(digest).toBeEnabled()
   await expect(digest).not.toBeChecked()
-  await expect(save).toBeHidden()
+  await expect(preview.locator('.note')).toHaveCount(0)
 })
 
 test('the viewer header shows the filename and copies the full highlighted file without hover', async ({ page, context }) => {
@@ -2343,7 +2550,7 @@ test('login switches work before the preview has loaded', async ({ page }) => {
 })
 
 for (const [query, id] of [
-  ['unsaved changes', 'notification-settings'],
+  ['email preferences', 'notification-settings'],
   ['user registration', 'validated-signup'],
   ['sign in', 'login'],
   ['active sessions', 'account-security'],

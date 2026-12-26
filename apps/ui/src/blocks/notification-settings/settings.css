@@ -1,126 +1,144 @@
 .notification-settings {
+  --settings-muted: var(--c2-theme--color-on-surface-variant, light-dark(#52525b, #a1a1aa));
+  --settings-danger: var(--c2-theme--color-error, light-dark(#b91c1c, #fca5a5));
+  position: relative;
   box-sizing: border-box;
   width: 100%;
   max-width: 470px;
   margin: auto;
   padding: clamp(18px, 5%, 28px);
-  background: var(--c2-theme--color-surface, white);
-  color: var(--c2-theme--color-on-surface, #18181b);
-  border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  background: var(--c2-theme--color-surface, light-dark(white, #18181b));
+  color: var(--c2-theme--color-on-surface, light-dark(#18181b, #fafafa));
+  border: 1px solid var(--c2-theme--color-outline-variant, light-dark(#e4e4e7, #3f3f46));
   border-radius: 16px;
   box-shadow: 0 8px 26px rgb(0 0 0 / 6%);
   font:
-    14px/1.5 system-ui,
+    14px/20px system-ui,
     sans-serif;
   --c2-switch__container--flex-direction: row-reverse;
   --c2-switch__container--justify-content: space-between;
   --c2-switch__container--gap: 16px;
-  --c2-switch__label--font-weight: 600;
+  --c2-switch__label--font-weight: 550;
   --c2-switch__description--font-size: 13px;
-  --c2-switch__description--color: var(--c2-theme--color-on-surface-variant, #52525b);
-  --c2-save-bar--position: relative;
-  --c2-save-bar--inset-bottom: 0px;
-  --c2-save-bar__container--max-width: 100%;
-  --c2-save-bar__container--width: 100%;
-  --c2-save-bar__container--justify-content: space-between;
-  --c2-save-bar__container--transition-duration: 280ms;
-  --c2-save-bar__container--offset: 14px;
+  --c2-switch__description--color: var(--settings-muted);
 }
-
 .notification-settings h2 {
   margin: 0;
   font:
-    650 20px/1.4 system-ui,
+    620 18px/1.4 system-ui,
     sans-serif;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
 }
-
 .notification-settings p {
-  margin: 4px 0 18px;
-  color: var(--c2-theme--color-on-surface-variant, #52525b);
+  margin: 2px 0 20px;
+  color: var(--settings-muted);
 }
-
+.notification-settings .setting {
+  position: relative;
+}
+.notification-settings .setting + .setting {
+  margin-top: 18px;
+}
 .notification-settings c2-switch {
   display: flex;
 }
-
-.notification-settings c2-switch + c2-switch {
-  margin-top: 20px;
+.notification-settings [hidden] {
+  display: none;
 }
 
-.notification-settings [data-notification-message] {
-  display: grid;
-  grid-template-rows: 0fr;
+/* What happens to a change stands beside its switch, in room that is always there. */
+.notification-settings c2-switch::part(label) {
+  padding-inline-end: 56px;
+}
+.notification-settings .note {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 52px;
+  color: var(--settings-muted);
+  font-size: 12px;
+  pointer-events: none;
+}
+/* Most saves end before it is worth a word. */
+.notification-settings .note[data-note='saving'] {
+  animation: settings-appear 150ms 600ms backwards;
+}
+.notification-settings .note[data-note='saved'] {
+  animation:
+    settings-appear 150ms,
+    settings-leave 150ms 1850ms forwards;
+}
+/* A failure takes the line of the description, so nothing moves. */
+.notification-settings .setting:has(.problem:not([hidden])) [slot='description'] {
+  visibility: hidden;
+}
+.notification-settings .problem {
+  position: absolute;
+  inset-block-end: -1px;
+  inset-inline-start: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--settings-danger);
   font-size: 13px;
+  --c2-link-button__container--color: var(--c2-theme--color-primary, light-dark(#225eda, #60a5fa));
+  --c2-link-button__container__hover--color: var(--c2-theme--color-primary, light-dark(#225eda, #60a5fa));
+  --c2-link-button__container--font-size: 13px;
+  --c2-link-button__container--padding-left: 4px;
+  --c2-link-button__container--padding-right: 4px;
+  --c2-link-button__container--padding-top: 2px;
+  --c2-link-button__container--padding-bottom: 2px;
+  --c2-link-button__container__focus--outline-offset: -1px;
 }
-
-.notification-settings [data-notification-message]:has([role='status']:not(:empty)) {
-  grid-template-rows: 1fr;
+.notification-settings .problem[hidden] {
+  display: none;
 }
-
-.notification-settings [role='status'] {
-  min-height: 0;
-  overflow: clip;
+.notification-settings .problem::before {
+  content: '!' / '';
+  align-self: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--settings-danger);
+  color: var(--c2-theme--color-surface, light-dark(white, #18181b));
+  font: 700 10px/14px system-ui;
+  text-align: center;
 }
-
-.notification-settings [role='status']::before {
+.notification-settings .problem c2-link-button {
+  position: relative;
+}
+.notification-settings .setting[data-retried]::after {
   content: '';
-  display: block;
-  height: 22px;
+  position: absolute;
+  inset: 0 52px -12px 0;
 }
-
-@keyframes notification-confirmation {
+.notification-settings [role='status'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@keyframes settings-appear {
   from {
-    opacity: 1;
+    opacity: 0;
   }
+}
+@keyframes settings-leave {
   to {
     opacity: 0;
   }
 }
-
-.notification-settings .confirmation {
-  animation: notification-confirmation 200ms linear 3s forwards;
-}
-
-/* The save bar floats above a zero-height host. Reveal its space from the top
-   while keeping the buttons anchored below the switches throughout the slide. */
-.notification-settings [data-notification-actions] {
-  --action-space: 98px;
-  height: 0;
-  overflow: clip;
-  overflow-clip-margin: 16px;
-}
-
-.notification-settings [data-notification-actions]::before {
-  content: '';
-  display: block;
-  height: var(--action-space);
-}
-
-.notification-settings [data-notification-actions]:has(c2-save-bar:state(open)) {
-  height: var(--action-space);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .notification-settings [data-notification-actions] {
-    transition: height var(--c2-save-bar__container--transition-duration) ease-in;
-  }
-
-  .notification-settings [data-notification-actions]:has(c2-save-bar:state(open)) {
-    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .notification-settings [data-notification-message] {
-    transition: grid-template-rows var(--c2-save-bar__container--transition-duration) ease;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .notification-settings .confirmation {
+  .notification-settings .note[data-note] {
     animation-duration: 0s;
   }
-
-  .notification-settings {
-    --c2-save-bar__container--transition-duration: 0ms;
+}
+/* Room for a finger, without a larger focus ring. */
+@media (pointer: coarse) {
+  .notification-settings .problem c2-link-button::after {
+    content: '';
+    position: absolute;
+    inset: -10px -8px;
   }
 }
