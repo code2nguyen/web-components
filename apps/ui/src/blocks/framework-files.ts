@@ -57,6 +57,9 @@ export function frameworkFiles({
   }
 
   const styles = sourceFile(`${id}.css`, 'Styles', 'css', css)
+  // A new Angular project stops the build at a component stylesheet over 8kB.
+  const styleSize = Math.ceil(css.length / 1000)
+  const angularBudget = styleSize > 8 ? ` In angular.json, raise maximumError of the anyComponentStyle budget to ${styleSize}kB.` : ''
   const litSource = litTemplate
     .replace(modelImport, '')
     .replace(/import styles from '\.\.\/[\w-]+\.css\?inline'/, () => `import styles from './${id}.css?inline'\n\n` + definitions.trim())
@@ -119,7 +122,7 @@ import ${name} from './${name}.vue'
     angular: {
       fixture: `Angular ${angular.dependencies['@angular/core']}`,
       files: [component(`${id}.component.ts`, 'typescript', angularTemplate), styles],
-      setup: `Add ${name}Component to the parent component imports. In styles.css use @import "@c2n/components/theme.css".`,
+      setup: `Add ${name}Component to the parent component imports. In styles.css use @import "@c2n/components/theme.css".${angularBudget}`,
       usageLanguage: 'typescript',
       usage: `import { Component } from '@angular/core'
 import { ${name}Component } from './${id}.component'

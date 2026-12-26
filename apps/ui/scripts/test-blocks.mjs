@@ -55,22 +55,24 @@ async function build(target, folder, block) {
     })
   const framework = target === 'next' ? 'react' : target
   const path = `blocks/${block}/${framework}.json`
-  const files =
+  const { files, setup = '' } =
     block === 'table-integration'
-      ? [
-          ['model.ts', 'model.ts.txt'],
-          target === 'react'
-            ? [`${name}.tsx`, 'react.tsx.txt']
-            : target === 'vue'
-              ? [`${name}.vue`, 'vue.vue.txt']
-              : target === 'angular'
-                ? [`${block}.component.ts`, 'angular.component.ts.txt']
-                : [`${name}.svelte`, 'svelte.svelte.txt'],
-        ].map(([filename, fixture]) => {
-          const source = readFileSync(join(ui, 'scripts/fixtures/table-integration', fixture), 'utf8')
-          return { filename, source, revision: createHash('sha256').update(source).digest('hex') }
-        })
-      : JSON.parse(readFileSync(join(ui, 'dist', path), 'utf8')).files
+      ? {
+          files: [
+            ['model.ts', 'model.ts.txt'],
+            target === 'react'
+              ? [`${name}.tsx`, 'react.tsx.txt']
+              : target === 'vue'
+                ? [`${name}.vue`, 'vue.vue.txt']
+                : target === 'angular'
+                  ? [`${block}.component.ts`, 'angular.component.ts.txt']
+                  : [`${name}.svelte`, 'svelte.svelte.txt'],
+          ].map(([filename, fixture]) => {
+            const source = readFileSync(join(ui, 'scripts/fixtures/table-integration', fixture), 'utf8')
+            return { filename, source, revision: createHash('sha256').update(source).digest('hex') }
+          }),
+        }
+      : JSON.parse(readFileSync(join(ui, 'dist', path), 'utf8'))
   write('package.json', JSON.stringify({ name: 'block-test', type: 'module', private: true }))
   write('tsconfig.json', JSON.stringify(config))
   write('src/style.d.ts', "declare module '*.css'")
@@ -283,6 +285,9 @@ async function onSend(message${typed ? ': { id: string; text: string }' : ''}) {
       const options = Object.values(projectConfig.projects)[0].architect.build.options
       Object.assign(options, { baseHref: '/', tsConfig: 'tsconfig.app.json', styles: ['src/styles.css'] })
       write('src/styles.css', '@import "@c2n/components/theme.css";')
+      // The limit of a new project, raised only when the block's instructions say so.
+      const raised = setup.match(/anyComponentStyle budget to (\d+kB)/)?.[1]
+      options.budgets = [{ type: 'anyComponentStyle', maximumError: raised ?? '8kB' }]
       write('angular.json', JSON.stringify(projectConfig))
       write('tsconfig.app.json', readFileSync(join(project, 'tsconfig.app.json')))
       write(
