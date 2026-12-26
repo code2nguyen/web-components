@@ -2019,6 +2019,155 @@ test('login recovers from refusals, switches ways and exports the chosen ones', 
   expect(await page.evaluate(() => navigator.clipboard.readText())).not.toContain('sam@example.com')
 })
 
+test('account security runs two actions at once, and one of them failing leaves the other alone', async ({ page }) => {
+  await page.goto('./blocks/account-security/')
+  const preview = page.locator('[data-account-preview]')
+  const button = (name: string) => preview.getByRole('button', { name, exact: true })
+  await expect(preview.locator('astro-island[ssr]')).toHaveCount(0)
+  await preview.getByRole('switch', { name: /Fail/ }).press('Space')
+  await button('Log out Safari on iPhone').click()
+  await button('Log out Firefox on Windows').click()
+  await button('Add a passkey').click()
+  await expect(preview.locator('header').first()).toContainText('Waiting for your passkey…')
+  await expect(preview.locator('li strong')).toHaveText(['MacBook Pro', 'Demo passkey', 'Chrome on macOS', 'Safari on iPhone'])
+  await expect(preview.locator('li[data-kind=phone]').getByText('Couldn’t log out.')).toBeVisible()
+  await expect(preview.locator('header').first()).not.toContainText('Waiting')
+})
+
+test('account security takes no click while a row folds away under the pointer', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('./blocks/account-security/')
+  const preview = page.locator('[data-account-preview]')
+  await expect(preview.locator('astro-island[ssr]')).toHaveCount(0)
+  await preview.getByRole('button', { name: 'Log out Safari on iPhone' }).click()
+  await expect(preview.locator('ul').last()).toHaveCSS('pointer-events', 'none')
+  await expect(preview.locator('li[data-kind=phone]')).toHaveCount(0)
+  await expect(preview.locator('ul').last()).toHaveCSS('pointer-events', 'auto')
+  await expect(preview.getByRole('button', { name: 'Log out Firefox on Windows' })).toBeEnabled()
+  // The row comes back whole when the preview is reset while it folds.
+  await preview.getByRole('button', { name: 'Reset' }).click()
+  const phone = preview.locator('li[data-kind=phone]')
+  const height = (await phone.boundingBox())!.height
+  await preview.getByRole('button', { name: 'Log out Safari on iPhone' }).click()
+  await expect(phone).toHaveAttribute('data-leaving')
+  await preview.getByRole('button', { name: 'Reset' }).click()
+  await expect(phone).not.toHaveAttribute('data-leaving')
+  await expect.poll(async () => (await phone.boundingBox())?.height).toBe(height)
+})
+
+test('account security asks once for a double click, and forgets a failure that no button can try again', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('./blocks/account-security/')
+  const preview = page.locator('[data-account-preview]')
+  const button = (name: string) => preview.getByRole('button', { name, exact: true })
+  const yes = page.getByRole('button', { name: 'Log out', exact: true })
+  await expect(preview.locator('astro-island[ssr]')).toHaveCount(0)
+  await preview.getByRole('switch', { name: /Fail/ }).press('Space')
+  await button('Log out other devices').evaluate((inner) => {
+    inner.click()
+    inner.click()
+  })
+  await expect(page.getByRole('alertdialog')).toHaveCount(1)
+  await yes.click()
+  await expect(preview.getByText('Couldn’t log out your other devices.', { exact: true })).toBeVisible()
+  await button('Log out Safari on iPhone').click()
+  await button('Log out Firefox on Windows').click()
+  await expect(preview.getByText('Only this device is logged in.')).toBeVisible()
+
+  // A block that starts again takes the same action at once, whatever became of the first request.
+  await preview.getByRole('button', { name: 'Reset' }).click()
+  await button('Log out Safari on iPhone').click()
+  await preview.getByRole('button', { name: 'Reset' }).click()
+  await button('Log out Safari on iPhone').click()
+  await expect(preview.locator('li[data-kind=phone]')).toContainText('Logging out…')
+  await expect(preview.locator('li[data-kind=phone]')).toHaveCount(0)
+
+  // Everything fails or ends out of order: the rows leave first, so the late failure has nothing to say.
+  await page.evaluate(() => {
+    const devices = [
+      { id: 'a', name: 'This one', detail: '', kind: 'computer', current: true },
+      { id: 'b', name: 'Other', detail: '', kind: 'phone' },
+    ]
+    const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time))
+    const onLogOutOthers = () => wait(600).then(() => Promise.reject(new Error('Offline')))
+    document.body.append(
+      Object.assign(document.createElement('app-account-security'), {
+        id: 'late-failure',
+        initial: { passkeys: [], devices },
+        onLogOut: () => wait(400),
+        onLogOutOthers,
+      }),
+    )
+  })
+  const late = page.locator('#late-failure')
+  await late.getByRole('button', { name: 'Log out other devices' }).click()
+  await late.getByRole('button', { name: 'Log out Other', exact: true }).evaluate((inner) => inner.click())
+  await yes.last().click()
+  await expect(late.getByText('Only this device is logged in.')).toBeVisible()
+  await page.waitForTimeout(800) // past the failure
+  await expect(late.locator('.failed')).toHaveCount(0)
+
+  // What the service accepts while the block is moved in the page still leaves the list.
+  await page.evaluate(() => {
+    const devices = [
+      { id: 'a', name: 'This one', detail: '', kind: 'computer', current: true },
+      { id: 'b', name: 'Other', detail: '', kind: 'phone' },
+    ]
+    const onLogOut = (id: string, signal: AbortSignal) => {
+      signal.addEventListener('abort', () => Object.assign(window, { aborted: signal.reason.name }))
+      return new Promise((resolve) => setTimeout(resolve, 300))
+    }
+    document.body.append(
+      Object.assign(document.createElement('app-account-security'), {
+        id: 'moved',
+        initial: { passkeys: [], devices },
+        onLogOut,
+        onLogOutOthers: async () => {},
+      }),
+    )
+  })
+  const moved = page.locator('#moved')
+  await moved.getByRole('button', { name: 'Log out Other', exact: true }).click()
+  await moved.evaluate((app) => document.body.prepend(app))
+  await expect(moved.getByRole('listitem')).toHaveCount(1)
+  // The application sees an ordinary cancelled request.
+  expect(await page.evaluate(() => (window as Window & { aborted?: string }).aborted)).toBe('AbortError')
+  await moved.evaluate((app) => app.remove())
+
+  // The button that asked can go away behind its question: the focus then goes to the title.
+  await preview.getByRole('button', { name: 'Reset' }).click()
+  await button('Log out Firefox on Windows').click()
+  await expect(preview.locator('li')).toHaveCount(3)
+  await button('Log out other devices').evaluate((others) => {
+    const rows = [...(others.getRootNode() as ShadowRoot).host.closest('section')!.querySelectorAll<HTMLElement>('li c2-button')]
+    rows[0].click()
+    others.click()
+  })
+  await expect(preview.getByText('Only this device is logged in.')).toBeAttached()
+  await page.waitForTimeout(1600) // longer than the first action looks for the focus
+  await page.getByRole('button', { name: 'Cancel' }).last().click()
+  await expect(preview.getByRole('heading', { name: 'Where you’re logged in' })).toBeFocused()
+
+  // A service that cannot list the devices still says that it logged them out.
+  await page.evaluate(() =>
+    document.body.append(Object.assign(document.createElement('app-account-security'), { id: 'unlisted', onLogOutOthers: async () => {} })),
+  )
+  const unlisted = page.locator('#unlisted')
+  await unlisted.getByRole('button', { name: 'Log out other devices' }).click()
+  await yes.last().click()
+  await expect(unlisted.locator('.account-text')).toContainText('Logged out your other devices.')
+  await expect(unlisted.getByRole('button', { name: 'Log out other devices' })).toBeEnabled()
+  // So does one that does not tell which device this is.
+  await page.evaluate(() => {
+    const initial = { passkeys: [], devices: [{ id: 'd', name: 'Safari', detail: 'Paris', kind: 'phone' }] }
+    document.body.append(Object.assign(document.createElement('app-account-security'), { id: 'unmarked', initial, onLogOutOthers: async () => {} }))
+  })
+  const unmarked = page.locator('#unmarked')
+  await unmarked.getByRole('button', { name: 'Log out other devices' }).click()
+  await yes.last().click()
+  await expect(unmarked.locator('header .account-text')).toContainText('Logged out your other devices.')
+})
+
 for (const colorScheme of ['light', 'dark'] as const)
   test('account security keeps a row until its change succeeds, ' + colorScheme, async ({ page }) => {
     await page.emulateMedia({ colorScheme })
@@ -2030,15 +2179,26 @@ for (const colorScheme of ['light', 'dark'] as const)
     await expect(preview.locator('astro-island[ssr]')).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
     await preview.getByRole('switch', { name: /Fail/ }).press('Space')
+    const row = preview.locator('li[data-kind=phone]')
+    const below = await preview.locator('li').last().boundingBox()
     await button('Log out Safari on iPhone').press('Enter')
-    await expect(button('Log out Firefox on Windows')).toBeDisabled()
-    await expect(status).toHaveText(/That didn’t work/)
+    await expect(row).toContainText('Logging out…')
+    // The button works, and keeps the focus.
+    await expect(button('Log out Safari on iPhone')).toHaveAttribute('aria-busy', 'true')
     await expect(button('Log out Safari on iPhone')).toBeFocused()
+    await expect(button('Log out Firefox on Windows')).toBeEnabled()
+    await expect(row.getByText('Couldn’t log out.')).toBeVisible()
+    await expect(status).toHaveText('Couldn’t log out Safari on iPhone. Try again.')
+    await expect(button('Log out Safari on iPhone')).toBeFocused()
+    // Neither line moved what is under it.
+    expect(await preview.locator('li').last().boundingBox()).toEqual(below)
     await button('Log out Safari on iPhone').press('Enter')
     await expect(status).toHaveText('Logged out Safari on iPhone.')
     await expect(preview.getByRole('heading', { name: 'Where you’re logged in' })).toBeFocused()
     await button('Log out other devices').click()
+    await page.getByRole('button', { name: 'Log out', exact: true }).last().click()
     await expect(button('Log out other devices')).toHaveCount(0)
+    await expect(preview.getByText('Only this device is logged in.')).toBeVisible()
     await button('Delete MacBook Pro').click()
     await page.getByRole('button', { name: 'Delete', exact: true }).last().click()
     await expect(preview.getByText('No passkeys yet.')).toBeVisible()
@@ -2126,7 +2286,7 @@ test('login and account security offer only what the host connects', async ({ pa
     document.body.append(Object.assign(document.createElement('app-account-security'), options))
   })
   const loading = page.locator('#loading')
-  await expect(loading).toHaveText('Loading your passkeys and devices…')
+  await expect(loading).toHaveText('Loading…')
   await expect(loading.getByRole('button')).toHaveCount(0)
   await loading.evaluate((app) => Object.assign(app, { initial: { passkeys: [], devices: [{ id: 'd', name: 'Safari', detail: 'Paris', kind: 'phone' }] } }))
   await expect(loading.getByRole('button')).toHaveCount(2)
@@ -2154,7 +2314,8 @@ test('login and account security offer only what the host connects', async ({ pa
   await expect(page.locator('#partial').getByRole('button')).toHaveCount(1)
   await expect(page.locator('#partial').getByRole('button', { name: 'Log out other devices' })).toBeVisible()
   await page.locator('#partial').getByRole('button').click()
-  await expect(page.locator('#partial [data-account-status]')).toContainText('That didn’t work.')
+  await page.getByRole('button', { name: 'Log out', exact: true }).last().click()
+  await expect(page.locator('#partial .account-text')).toContainText('Couldn’t log out your other devices.')
 })
 
 test('login switches work before the preview has loaded', async ({ page }) => {

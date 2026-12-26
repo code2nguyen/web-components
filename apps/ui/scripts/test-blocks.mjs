@@ -550,9 +550,11 @@ async function checkAccountSecurity(page, target) {
     await button('Delete <b>Key</b>').click()
     await answer('Delete').click()
     await expect(status).toHaveText('Add a password first.')
+    await expect(root.locator('[data-kind=passkey] .failed')).toHaveText('Add a password first.')
     await expect(root.locator('[data-kind=passkey]')).toHaveCount(1)
     await button('Log out Safari').click()
-    await expect(status).toContainText('That didn’t work.')
+    await expect(status).toHaveText('Couldn’t log out Safari. Try again.')
+    await expect(root.locator('[data-kind=phone] .failed')).toHaveText('Couldn’t log out.')
     await expect(button('Log out Safari')).toBeFocused()
     await button('Log out Safari').click()
     await expect(status).toHaveText('Logged out Safari.')
@@ -576,7 +578,9 @@ async function checkAccountSecurity(page, target) {
   await button('Log out Safari on iPhone').click()
   await expect(root.locator('[data-kind=phone]')).toHaveCount(0)
   await button('Log out other devices').click()
+  await answer('Log out').last().click()
   await expect(status).toHaveText('Logged out your other devices.')
+  await expect(root.getByText('Only this device is logged in.')).toBeVisible()
   await expect(root.locator('[data-kind=computer]')).toHaveCount(1)
   if (['react', 'next', 'angular', 'svelte'].includes(target)) {
     const late = page.locator('.account-security').last()
@@ -592,6 +596,7 @@ async function checkAccountSecurity(page, target) {
     await expect(partial.getByRole('listitem')).toHaveCount(0)
     await expect(partial.getByRole('button')).toHaveCount(1)
     await partial.getByRole('button', { name: 'Log out other devices' }).click()
+    await answer('Log out').last().click()
     await expect(partial.locator('[data-account-status]')).toHaveText('Logged out your other devices.')
   }
   if (target === 'astro') {

@@ -55,7 +55,7 @@ const scenarios: Record<BlockId, Scenario> = {
       await failNext(block, press)
       await press(block.getByRole('button', { name: 'Log out Safari on iPhone' }))
     },
-    announced: /That didn’t work/,
+    announced: /Couldn’t log out Safari on iPhone/,
   },
   chat: {
     async act(block, press) {

@@ -29,7 +29,7 @@ const { interactive = false } = Astro.props
     }
     security.onAddPasskey = async () => {
       await answer()
-      return { id: crypto.randomUUID(), name: 'Demo passkey', detail: 'Added just now' }
+      return { id: `demo-${Date.now()}`, name: 'Demo passkey', detail: 'Added just now' }
     }
     security.onDeletePasskey = answer
     security.onLogOut = answer
