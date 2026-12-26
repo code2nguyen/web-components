@@ -150,8 +150,8 @@ onMounted(() => {
       <c2-button slot="footer" class="ghost" @click="detailsOpen = false">Close</c2-button>
     </c2-sheet>
 
-    <!-- A c2n block, copied into this app and changed to fit it. It stays mounted while the sheet is closed, so edits
-         that were not saved are still there when the sheet opens again. -->
+    <!-- A c2n block, copied into this app and changed to fit it. It stays mounted while the sheet is closed, so a
+         change that could not be saved is still there when the sheet opens again. -->
     <c2-sheet :open="settingsOpen" side="right" @close="settingsOpen = false">
       <span slot="title">Email notifications</span>
       <NotificationSettings :initial="preferences" :on-save="savePreferences" />
