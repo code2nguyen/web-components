@@ -289,7 +289,17 @@ async function onSend(message${typed ? ': { id: string; text: string }' : ''}) {
       const raised = setup.match(/anyComponentStyle budget to (\d+kB)/)?.[1]
       options.budgets = [{ type: 'anyComponentStyle', maximumError: raised ?? '8kB' }]
       write('angular.json', JSON.stringify(projectConfig))
-      write('tsconfig.app.json', readFileSync(join(project, 'tsconfig.app.json')))
+      // As strict as a new project.
+      const appConfig = JSON.parse(readFileSync(join(project, 'tsconfig.app.json'), 'utf8'))
+      Object.assign(appConfig.compilerOptions, {
+        noImplicitOverride: true,
+        noPropertyAccessFromIndexSignature: true,
+        noImplicitReturns: true,
+        noFallthroughCasesInSwitch: true,
+        isolatedModules: true,
+      })
+      Object.assign(appConfig.angularCompilerOptions, { strictInputAccessModifiers: true })
+      write('tsconfig.app.json', JSON.stringify(appConfig))
       write(
         'src/main.ts',
         `import {bootstrapApplication} from '@angular/platform-browser'

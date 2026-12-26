@@ -320,7 +320,7 @@ function composerFor(data: DraftReport | string, mode: Composer['mode'] = 'form'
   const schema: JsonSchema = { type: 'object', properties }
   const control = (scope: string): UiElement => ({ type: 'Control', scope })
   if (data.type === 'table' || data.type === 'chart') {
-    properties.value = matrixSchema(data)
+    Object.assign(properties, { value: matrixSchema(data) })
     schema.required = ['type', 'title', 'value']
     return {
       mode,
@@ -334,13 +334,14 @@ function composerFor(data: DraftReport | string, mode: Composer['mode'] = 'form'
   }
   const select = (scope: string): UiElement => ({ type: 'Control', scope, options: { widget: 'select' } })
   const trade = data.type === 'trade'
-  properties.size = properties.level = field
-  properties.time = !data.time || /^([01]\d|2[0-3]):[0-5]\d$/.test(data.time) ? { type: 'string', format: 'time' } : field
-  properties.status = trade ? choice(data.status, 'In OMS', 'Confirmed', 'Settled') : choice(data.status, 'Open', 'Filled', 'Expired')
-  if (trade) {
-    properties.desk = choice(data.desk, 'Treasury', 'Trading')
-    properties.reference = field
-  } else properties.side = choice(data.side, 'Treasury buys', 'Treasury sells')
+  const terms: Record<string, JsonSchema> = {
+    size: field,
+    level: field,
+    time: !data.time || /^([01]\d|2[0-3]):[0-5]\d$/.test(data.time) ? { type: 'string', format: 'time' } : field,
+    status: trade ? choice(data.status, 'In OMS', 'Confirmed', 'Settled') : choice(data.status, 'Open', 'Filled', 'Expired'),
+    ...(trade ? { desk: choice(data.desk, 'Treasury', 'Trading'), reference: field } : { side: choice(data.side, 'Treasury buys', 'Treasury sells') }),
+  }
+  Object.assign(properties, terms)
   schema.required = Object.keys(properties)
   const elements: UiElement[] = trade
     ? [
@@ -355,7 +356,8 @@ function composerFor(data: DraftReport | string, mode: Composer['mode'] = 'form'
     : [control('title'), select('side'), control('size'), control('level'), control('time'), select('status')]
   const large = trade ? 4 : 3
   if (data.link) {
-    properties.link = { type: 'object', properties: { label: field, href: field }, required: ['label', 'href'] }
+    const link: JsonSchema = { type: 'object', properties: { label: field, href: field }, required: ['label', 'href'] }
+    Object.assign(properties, { link })
     elements.push({
       type: 'Group',
       label: 'Based on',
