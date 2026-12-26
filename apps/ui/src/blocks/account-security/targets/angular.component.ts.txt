@@ -8,21 +8,21 @@ import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, input,
   styleUrl: './account-security.css',
   template: `
     <div class="account-security">
-      <p data-account-status="" role="status" [class.error]="state().error">{{ state().message }}</p>
+      <p data-account-status="" role="status" [class.loading]="state().message === loading">{{ state().message }}</p>
       @if (show().passkeys) { <section>
         <header>
           <div>
             <h2 tabindex="-1">Passkeys</h2>
-            <p>Log in with your fingerprint, your face or your device’s PIN.</p>
+            <p class="account-text"><span>Log in with your fingerprint, your face or your device’s PIN.</span>@if (note({ does: 'add' }); as note) {<span [class.failed]="note.failed">{{ note.text }}</span>}</p>
           </div>
           @if (show().add) { <c2-button [running]="is({ does: 'add' }).running" [disabled]="is({ does: 'add' }).disabled" (click)="act($event, { does: 'add' })">Add a passkey</c2-button> }
         </header>
         <ul>
           @for (item of state().account.passkeys; track item.id) {
             <li data-kind="passkey">
-              <div><strong>{{ item.name }}</strong><small>{{ item.detail }}</small></div>
-              @if (show().remove) { <c2-button [attr.aria-label]="'Delete ' + item.name" [running]="is({ does: 'delete', id: item.id, name: item.name }).running"
-                [disabled]="is({ does: 'delete', id: item.id, name: item.name }).disabled"
+              <div><strong>{{ item.name }}</strong><small class="account-text"><span>{{ item.detail }}</span>@if (note({ does: 'delete', id: item.id, name: item.name }); as note) {<span [class.failed]="note.failed">{{ note.text }}</span>}</small></div>
+              @if (show().remove) { <c2-button [attr.aria-label]="'Delete ' + item.name"
+                [running]="is({ does: 'delete', id: item.id, name: item.name }).running" [disabled]="is({ does: 'delete', id: item.id, name: item.name }).disabled"
                 (click)="act($event, { does: 'delete', id: item.id, name: item.name })">Delete</c2-button> }
             </li>
           } @empty { <li class="account-empty">No passkeys yet.</li> }
@@ -32,7 +32,7 @@ import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, input,
         <header>
           <div>
             <h2 tabindex="-1">Where you’re logged in</h2>
-            <p>Log out any device you don’t recognize or no longer use.</p>
+            <p class="account-text"><span>{{ intro() }}</span>@if (note({ does: 'others' }); as note) {<span [class.failed]="note.failed">{{ note.text }}</span>}</p>
           </div>
           @if (show().others) {
             <c2-button [running]="is({ does: 'others' }).running" [disabled]="is({ does: 'others' }).disabled" (click)="act($event, { does: 'others' })">Log out other devices</c2-button>
@@ -41,11 +41,11 @@ import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, input,
         <ul>
           @for (item of state().account.devices; track item.id) {
             <li [attr.data-kind]="item.kind">
-              <div><strong>{{ item.name }}</strong><small>{{ item.detail }}</small></div>
+              <div><strong>{{ item.name }}</strong><small class="account-text"><span>{{ item.detail }}</span>@if (note({ does: 'logout', id: item.id, name: item.name }); as note) {<span [class.failed]="note.failed">{{ note.text }}</span>}</small></div>
               @if (item.current) { <c2-badge>This device</c2-badge> }
               @else if (show().logout) {
-                <c2-button [attr.aria-label]="'Log out ' + item.name" [running]="is({ does: 'logout', id: item.id, name: item.name }).running"
-                  [disabled]="is({ does: 'logout', id: item.id, name: item.name }).disabled"
+                <c2-button [attr.aria-label]="'Log out ' + item.name"
+                  [running]="is({ does: 'logout', id: item.id, name: item.name }).running" [disabled]="is({ does: 'logout', id: item.id, name: item.name }).disabled"
                   (click)="act($event, { does: 'logout', id: item.id, name: item.name })">Log out</c2-button>
               }
             </li>
@@ -70,11 +70,14 @@ export class AccountSecurityComponent {
     onLogOutOthers: this.onLogOutOthers(),
   }))
   readonly show = computed(() => shown(this.state(), this.options()))
-  private pending?: AbortController
+  readonly intro = computed(() => devicesIntro(this.state()))
+  readonly loading = loading
+  // Ends what is at work when the block leaves the page.
+  private readonly life = new AbortController()
   private loaded = false
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.pending?.abort())
+    inject(DestroyRef).onDestroy(() => this.life.abort())
   }
 
   // The lists may load after the first render. Later changes belong to the block.
@@ -93,8 +96,11 @@ export class AccountSecurityComponent {
     return buttonState(this.state(), action)
   }
 
+  note(action: Action): Note | undefined {
+    return this.state().notes[keyOf(action)]
+  }
+
   act(event: Event, action: Action) {
-    this.pending?.abort()
-    this.pending = runAction(event, action, this.options(), change => this.state.update(change))
+    runAction(event, action, this.options(), change => this.state.update(change), this.life.signal)
   }
 }

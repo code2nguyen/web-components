@@ -1,8 +1,11 @@
 .account-security {
-  --account-ink: var(--c2-theme--color-on-surface, light-dark(#10203a, #f8fafc));
-  --account-muted: light-dark(#53627a, #bbc5d8);
-  --account-line: light-dark(#dde3ec, #333e52);
+  --account-ink: var(--c2-theme--color-on-surface, light-dark(#18181b, #fafafa));
+  --account-muted: var(--c2-theme--color-on-surface-variant, light-dark(#52525b, #a1a1aa));
+  --account-line: var(--c2-theme--color-outline-variant, light-dark(#e4e4e7, #3f3f46));
+  --account-danger: var(--c2-theme--color-error, light-dark(#b91c1c, #fca5a5));
+  --account-side: 20px;
   container: account / inline-size;
+  position: relative;
   display: grid;
   gap: 20px;
   width: 100%;
@@ -17,7 +20,7 @@
   overflow: clip;
   border: 1px solid var(--account-line);
   border-radius: 14px;
-  background: var(--c2-theme--color-surface, light-dark(#fff, #151d2b));
+  background: var(--c2-theme--color-surface, light-dark(#fff, #18181b));
 }
 .account-security [hidden] {
   display: none;
@@ -27,7 +30,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 20px;
-  padding: 18px 20px;
+  padding: 16px var(--account-side);
 }
 .account-security header > div {
   flex: 1 1 240px;
@@ -53,8 +56,8 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 40px;
-  padding: 12px 20px;
+  box-sizing: border-box;
+  padding: 12px var(--account-side);
   border-top: 1px solid var(--account-line);
 }
 .account-security li > div {
@@ -64,7 +67,7 @@
   overflow-wrap: anywhere;
 }
 .account-security strong {
-  font-weight: 570;
+  font-weight: 550;
 }
 .account-security small {
   color: var(--account-muted);
@@ -85,34 +88,113 @@
   mask-image: url(phone.svg);
 }
 .account-security .account-empty {
-  padding: 16px 20px;
+  padding: 16px var(--account-side);
   border-top: 1px solid var(--account-line);
   color: var(--account-muted);
 }
-.account-security [data-account-status]:not(:empty) {
-  padding: 11px 14px;
-  border-radius: 9px;
-  color: var(--account-ink);
-  background: light-dark(#eaf6f3, #17342f);
-  overflow-wrap: anywhere;
+/* A note takes the place of the text it covers, which keeps the room: nothing moves when it comes and goes. */
+.account-security .account-text {
+  display: grid;
 }
-.account-security [data-account-status].error {
-  color: light-dark(#a32332, #ffb1b8);
-  background: light-dark(#fff0f2, #3a1c24);
+.account-security .account-text > span {
+  grid-area: 1 / 1;
 }
-/* The empty live region takes no space. */
-.account-security [data-account-status]:empty {
+.account-security .account-text > span:not(:last-child) {
+  visibility: hidden;
+}
+.account-security .failed {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 6px;
+  color: var(--account-danger);
+}
+.account-security .failed::before {
+  content: '!' / '';
+  height: 14px;
+  margin-top: 0.2em;
+  border-radius: 50%;
+  background: var(--account-danger);
+  color: var(--c2-theme--color-surface, light-dark(#fff, #18181b));
+  font: 700 10px/14px system-ui;
+  text-align: center;
+}
+.account-security p .failed::before {
+  margin-top: 3.5px;
+}
+/* What a screen reader is told. The page shows it in the row, except that the lists load. */
+.account-security [data-account-status]:not(.loading) {
   position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.account-security .loading {
+  padding: 40px var(--account-side);
+  border: 1px solid var(--account-line);
+  border-radius: 14px;
+  background: var(--c2-theme--color-surface, light-dark(#fff, #18181b));
+  text-align: center;
 }
 .account-security c2-button {
-  --c2-button__container--height: 36px;
+  --c2-button__container--height: 32px;
+  --c2-button__container--padding-left: 12px;
+  --c2-button__container--padding-right: 12px;
   --c2-button__container--border-radius: 9px;
   --c2-button__container--font-size: 13px;
-  --c2-button__container--font-weight: 570;
+  --c2-button__container--font-weight: 500;
   --c2-button__container--color: var(--account-ink);
   --c2-button__container--background-color: transparent;
-  --c2-button__container--border: 1px solid light-dark(#cbd4e1, #48536a);
+  --c2-button__container--border: 1px solid var(--account-line);
+  --c2-button__container__hover--color: var(--account-ink);
   --c2-button__container__hover--background-color: color-mix(in srgb, var(--account-ink) 5%, transparent);
   --c2-button__container__active--background-color: color-mix(in srgb, var(--account-ink) 9%, transparent);
   flex: none;
+}
+/* The line in the row says that it works, so the button keeps its width. */
+.account-security c2-button::part(running-icon) {
+  display: none;
+}
+/* The button of a row is quiet text, on the edge of the card. */
+.account-security li c2-button {
+  --c2-button__container--color: var(--account-muted);
+  --c2-button__container--border: none;
+  --c2-button__container__focus--outline-offset: -2px;
+  margin-inline-end: -12px;
+}
+.account-security li[data-leaving] {
+  height: 0 !important;
+  padding-block: 0;
+  overflow: hidden;
+  border-color: transparent;
+  opacity: 0;
+  transition: 180ms ease-out;
+  transition-property: height, padding, border-color, opacity;
+}
+.account-security ul:has([data-leaving]) {
+  pointer-events: none;
+}
+@container account (width < 440px) {
+  .account-security > section {
+    --account-side: 16px;
+  }
+}
+@media (pointer: coarse) {
+  .account-security c2-button {
+    --c2-button__container--height: 36px;
+  }
+  .account-security li c2-button {
+    --c2-button__container--height: 40px;
+  }
+  .account-security li {
+    padding-block: 8px;
+  }
+}
+/* The icons are drawn with their background, which a contrast theme replaces. */
+@media (forced-colors: active) {
+  .account-security li[data-kind]::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }

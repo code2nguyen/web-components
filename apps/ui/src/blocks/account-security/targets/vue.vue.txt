@@ -13,35 +13,34 @@ watch(() => props.initial, account => {
   state.value = loadAccount(state.value, account)
 })
 const show = computed(() => shown(state.value, props))
-let pending: AbortController | undefined
-onBeforeUnmount(() => pending?.abort())
-
-function act(event: Event, action: Action) {
-  pending?.abort()
-  pending = runAction(event, action, props, change => state.value = change(state.value))
-}
+// Ends what is at work when the block leaves the page.
+const life = new AbortController()
+onBeforeUnmount(() => life.abort())
 
 function bind(action: Action) {
+  const act = (event: Event) => runAction(event, action, props, change => state.value = change(state.value), life.signal)
   const { running, disabled } = buttonState(state.value, action)
-  return { '.running': running, '.disabled': disabled, 'onClick': (event: Event) => act(event, action) }
+  return { '.running': running, '.disabled': disabled, 'onClick': act }
 }
+
+const note = (action: Action): Note | undefined => state.value.notes[keyOf(action)]
 </script>
 
 <template>
   <div class="account-security">
-    <p data-account-status="" role="status" :class="{ error: state.error }">{{ state.message }}</p>
+    <p data-account-status="" role="status" :class="{ loading: state.message === loading }">{{ state.message }}</p>
     <section v-if="show.passkeys">
       <header>
         <div>
           <h2 tabindex="-1">Passkeys</h2>
-          <p>Log in with your fingerprint, your face or your device’s PIN.</p>
+          <p class="account-text"><span>Log in with your fingerprint, your face or your device’s PIN.</span><span v-if="note({ does: 'add' })" :class="{ failed: note({ does: 'add' })!.failed }">{{ note({ does: 'add' })!.text }}</span></p>
         </div>
         <c2-button v-if="show.add" v-bind="bind({ does: 'add' })">Add a passkey</c2-button>
       </header>
       <p v-if="!state.account.passkeys.length" class="account-empty">No passkeys yet.</p>
       <ul>
         <li v-for="{ id, name, detail } in state.account.passkeys" :key="id" data-kind="passkey">
-          <div><strong>{{ name }}</strong><small>{{ detail }}</small></div>
+          <div><strong>{{ name }}</strong><small class="account-text"><span>{{ detail }}</span><span v-if="note({ does: 'delete', id, name })" :class="{ failed: note({ does: 'delete', id, name })!.failed }">{{ note({ does: 'delete', id, name })!.text }}</span></small></div>
           <c2-button v-if="show.remove" :aria-label="`Delete ${name}`" v-bind="bind({ does: 'delete', id, name })">Delete</c2-button>
         </li>
       </ul>
@@ -50,13 +49,13 @@ function bind(action: Action) {
       <header>
         <div>
           <h2 tabindex="-1">Where you’re logged in</h2>
-          <p>Log out any device you don’t recognize or no longer use.</p>
+          <p class="account-text"><span>{{ devicesIntro(state) }}</span><span v-if="note({ does: 'others' })" :class="{ failed: note({ does: 'others' })!.failed }">{{ note({ does: 'others' })!.text }}</span></p>
         </div>
         <c2-button v-if="show.others" v-bind="bind({ does: 'others' })">Log out other devices</c2-button>
       </header>
       <ul>
         <li v-for="{ id, name, detail, kind, current } in state.account.devices" :key="id" :data-kind="kind">
-          <div><strong>{{ name }}</strong><small>{{ detail }}</small></div>
+          <div><strong>{{ name }}</strong><small class="account-text"><span>{{ detail }}</span><span v-if="note({ does: 'logout', id, name })" :class="{ failed: note({ does: 'logout', id, name })!.failed }">{{ note({ does: 'logout', id, name })!.text }}</span></small></div>
           <c2-badge v-if="current">This device</c2-badge>
           <c2-button v-else-if="show.logout" :aria-label="`Log out ${name}`" v-bind="bind({ does: 'logout', id, name })">Log out</c2-button>
         </li>

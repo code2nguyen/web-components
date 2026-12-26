@@ -114,7 +114,7 @@ function fields(section: HTMLElement) {
 function focusView(section: HTMLElement, view: View, signal: AbortSignal, from?: HTMLElement) {
   // A view without a form starts at its first button.
   const first = () => fields(section)[0] ?? section.getElementsByClassName('login-actions')[0]?.getElementsByTagName('c2-button')[0]
-  focusWhenDrawn(section, () => (section.dataset.view === view ? first() : null), signal, from)
+  focusWhenDrawn(section, () => (section.getAttribute('data-view') === view ? first() : null), signal, from)
 }
 
 function focusReceipt(section: HTMLElement, signal: AbortSignal, from: HTMLElement) {

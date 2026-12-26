@@ -13,25 +13,29 @@
     security = loadAccount(untrack(() => security), options.initial)
   })
   const show = $derived(shown(security, options))
-  let pending: AbortController | undefined
-  onDestroy(() => pending?.abort())
+  // Ends what is at work when the block leaves the page.
+  const life = new AbortController()
+  onDestroy(() => life.abort())
 
   // The inner button of a c2-button handles Enter and Space.
   function bind(action: Action) {
-    return { ...buttonState(security, action), onclick: (event: Event) => {
-      pending?.abort()
-      pending = runAction(event, action, options, change => security = change(security))
-    } }
+    const act = (event: Event) => runAction(event, action, options, change => security = change(security), life.signal)
+    return { ...buttonState(security, action), onclick: act }
   }
 </script>
 
+{#snippet text(content: string, action: Action)}
+  {@const note = security.notes[keyOf(action)]}
+  <span>{content}</span>{#if note}<span class:failed={note.failed}>{note.text}</span>{/if}
+{/snippet}
+
 <div class="account-security">
-  <p data-account-status="" role="status" class:error={security.error}>{security.message}</p>
+  <p data-account-status="" role="status" class:loading={security.message === loading}>{security.message}</p>
   {#if show.passkeys}<section>
     <header>
       <div>
         <h2 tabindex="-1">Passkeys</h2>
-        <p>Log in with your fingerprint, your face or your device’s PIN.</p>
+        <p class="account-text">{@render text('Log in with your fingerprint, your face or your device’s PIN.', { does: 'add' })}</p>
       </div>
       {#if show.add}<c2-button {...bind({ does: 'add' })}>Add a passkey</c2-button>{/if}
     </header>
@@ -39,7 +43,7 @@
     <ul>
       {#each security.account.passkeys as { id, name, detail } (id)}
         <li data-kind="passkey">
-          <div><strong>{name}</strong><small>{detail}</small></div>
+          <div><strong>{name}</strong><small class="account-text">{@render text(detail, { does: 'delete', id, name })}</small></div>
           {#if show.remove}<c2-button aria-label={`Delete ${name}`} {...bind({ does: 'delete', id, name })}>Delete</c2-button>{/if}
         </li>
       {/each}
@@ -49,14 +53,14 @@
     <header>
       <div>
         <h2 tabindex="-1">Where you’re logged in</h2>
-        <p>Log out any device you don’t recognize or no longer use.</p>
+        <p class="account-text">{@render text(devicesIntro(security), { does: 'others' })}</p>
       </div>
       {#if show.others}<c2-button {...bind({ does: 'others' })}>Log out other devices</c2-button>{/if}
     </header>
     <ul>
       {#each security.account.devices as { id, name, detail, kind, current } (id)}
         <li data-kind={kind}>
-          <div><strong>{name}</strong><small>{detail}</small></div>
+          <div><strong>{name}</strong><small class="account-text">{@render text(detail, { does: 'logout', id, name })}</small></div>
           {#if current}<c2-badge>This device</c2-badge>
           {:else if show.logout}<c2-button aria-label={`Log out ${name}`} {...bind({ does: 'logout', id, name })}>Log out</c2-button>{/if}
         </li>
