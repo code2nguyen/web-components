@@ -29,6 +29,7 @@ import { emitAngular } from './emit-angular.ts'
 import { emitUmbrella } from './emit-umbrella.ts'
 import { emitVueTsconfig } from './emit-vue-config.ts'
 import { packageDirs, readPackages, repoRelative } from './manifests.ts'
+import { readStringForms } from './string-forms.ts'
 
 const packageDir = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const distDir = join(packageDir, 'dist')
@@ -44,10 +45,11 @@ const packages = readPackages()
 const elementCount = packages.reduce((total, pkg) => total + pkg.elements.length, 0)
 console.log(`[framework-types] ${elementCount} elements in ${packages.length} packages`)
 
+const forms = await readStringForms(packages)
 for (const pkg of packages) {
   await write(join(pkg.dir, 'react.d.ts'), emitReact(pkg))
   await write(join(pkg.dir, 'react.js'), emitRuntime(pkg, 'react'))
-  await write(join(pkg.dir, 'vue.d.ts'), emitVue(pkg))
+  await write(join(pkg.dir, 'vue.d.ts'), emitVue(pkg, forms))
   await write(join(pkg.dir, 'vue.js'), emitRuntime(pkg, 'vue'))
 }
 
@@ -60,4 +62,4 @@ await write(join(distDir, 'web-types.json'), emitWebTypes(packages, version))
 const umbrellaDir = resolve(packageDir, '../../umbrella')
 // `src/` holds nothing but generated entries: clearing it drops the entry of a package that no longer exists.
 rmSync(join(umbrellaDir, 'src'), { recursive: true, force: true })
-for (const file of await emitUmbrella(packages, umbrellaDir, packageDirs())) await write(join(umbrellaDir, file.path), file.contents)
+for (const file of await emitUmbrella(packages, umbrellaDir, packageDirs(), forms)) await write(join(umbrellaDir, file.path), file.contents)

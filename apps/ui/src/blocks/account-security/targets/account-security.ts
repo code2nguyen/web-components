@@ -2,7 +2,20 @@ import { LitElement, html, css, nothing, unsafeCSS, isServer } from 'lit'
 import { repeat } from 'lit/directives/repeat.js'
 import '@c2n/components/badge'
 import '@c2n/components/button'
-import { buttonState, loadAccount, runAction, shown, startAccount, type AccountOptions, type AccountState, type Action } from '../model'
+import {
+  devicesIntro,
+  hidden,
+  buttonState,
+  keyOf,
+  loadAccount,
+  loading,
+  runAction,
+  shown,
+  startAccount,
+  type AccountOptions,
+  type AccountState,
+  type Action,
+} from '../model'
 import styles from '../account-security.css?inline'
 
 class AccountSecurityElement extends LitElement {
@@ -29,7 +42,8 @@ class AccountSecurityElement extends LitElement {
   declare onLogOut: AccountOptions['onLogOut']
   declare onLogOutOthers: AccountOptions['onLogOutOthers']
   declare private state: AccountState
-  private pending?: AbortController
+  // Ends what is at work when the block leaves the page.
+  private life = new AbortController()
   // The state before the visitor did anything.
   private untouched?: AccountState
   private loaded = false
@@ -61,41 +75,45 @@ class AccountSecurityElement extends LitElement {
 
   override disconnectedCallback() {
     super.disconnectedCallback()
-    this.pending?.abort()
-    if (this.state.pending) this.state = { ...this.state, pending: '', message: '' }
+    this.stop(new DOMException(hidden, 'AbortError'))
+    if (this.state !== this.untouched) this.state = { ...this.state, notes: {}, message: this.state.message === loading ? loading : '' }
+  }
+
+  private stop(reason?: DOMException) {
+    this.life.abort(reason)
+    this.life = new AbortController()
   }
 
   reset() {
-    this.pending?.abort()
+    this.stop()
     this.state = this.untouched = startAccount(this)
   }
 
-  private act(event: Event, action: Action) {
-    this.pending?.abort()
-    this.pending = runAction(event, action, this, (change) => (this.state = change(this.state)))
+  private renderButton(action: Action, label: string, name?: string) {
+    const act = (event: Event) => runAction(event, action, this, (change) => (this.state = change(this.state)), this.life.signal)
+    const { running, disabled } = buttonState(this.state, action)
+    return html`<c2-button aria-label=${name ?? nothing} ?running=${running} ?disabled=${disabled} @click=${act}>${label}</c2-button>`
   }
 
-  private renderButton(action: Action, label: string, name?: string) {
-    const { running, disabled } = buttonState(this.state, action)
-    return html`<c2-button aria-label=${name ?? nothing} ?running=${running} ?disabled=${disabled} @click=${(event: Event) => this.act(event, action)}
-      >${label}</c2-button
-    >`
+  private renderText(text: string, action: Action) {
+    const note = this.state.notes[keyOf(action)]
+    return html`<span>${text}</span>${note ? html`<span class=${note.failed ? 'failed' : ''}>${note.text}</span>` : nothing}`
   }
 
   override render() {
     if (this.hydrating) return nothing
-    const { account, error, message } = this.state
+    const { account, message } = this.state
     const show = shown(this.state, this)
     return html`
       <div class="account-security">
-        <p data-account-status="" role="status" class=${error ? 'error' : ''}>${message || nothing}</p>
+        <p data-account-status="" role="status" class=${message === loading ? 'loading' : ''}>${message || nothing}</p>
         ${
           show.passkeys
             ? html`<section>
                 <header>
                   <div>
-                    <h3 tabindex="-1">Passkeys</h3>
-                    <p>Log in with your fingerprint, your face or your device’s PIN.</p>
+                    <h2 tabindex="-1">Passkeys</h2>
+                    <p class="account-text">${this.renderText('Log in with your fingerprint, your face or your device’s PIN.', { does: 'add' })}</p>
                   </div>
                   ${show.add ? this.renderButton({ does: 'add' }, 'Add a passkey') : nothing}
                 </header>
@@ -106,7 +124,7 @@ class AccountSecurityElement extends LitElement {
                     ({ id }) => id,
                     ({ id, name, detail }) => html`
                       <li data-kind="passkey">
-                        <div><strong>${name}</strong><small>${detail}</small></div>
+                        <div><strong>${name}</strong><small class="account-text">${this.renderText(detail, { does: 'delete', id, name })}</small></div>
                         ${show.remove ? this.renderButton({ does: 'delete', id, name }, 'Delete', `Delete ${name}`) : nothing}
                       </li>
                     `,
@@ -120,8 +138,8 @@ class AccountSecurityElement extends LitElement {
             ? html`<section>
                 <header>
                   <div>
-                    <h3 tabindex="-1">Where you’re logged in</h3>
-                    <p>Log out any device you don’t recognize or no longer use.</p>
+                    <h2 tabindex="-1">Where you’re logged in</h2>
+                    <p class="account-text">${this.renderText(devicesIntro(this.state), { does: 'others' })}</p>
                   </div>
                   ${show.others ? this.renderButton({ does: 'others' }, 'Log out other devices') : nothing}
                 </header>
@@ -131,7 +149,7 @@ class AccountSecurityElement extends LitElement {
                     ({ id }) => id,
                     ({ id, name, detail, kind, current }) => html`
                       <li data-kind=${kind}>
-                        <div><strong>${name}</strong><small>${detail}</small></div>
+                        <div><strong>${name}</strong><small class="account-text">${this.renderText(detail, { does: 'logout', id, name })}</small></div>
                         ${current ? html`<c2-badge>This device</c2-badge>` : show.logout ? this.renderButton({ does: 'logout', id, name }, 'Log out', `Log out ${name}`) : nothing}
                       </li>
                     `,

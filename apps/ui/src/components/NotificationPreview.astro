@@ -6,11 +6,10 @@ const { interactive = false } = Astro.props
 
 <BlockPreview {interactive} action="save">
   <NotificationSettings client:load />
-  <Fragment slot="help"
-    ><strong>Test a save error</strong>
-    Turn on this switch, change a preference, then select Save. You’ll see “Could not save. Try again.” Your edits stay in place and the switch turns off automatically.
-    Select Save again to retry.</Fragment
-  >
+  <Fragment slot="help">
+    <strong>Test a save error</strong>
+    Turn on this switch, then change a preference. Its row says “Not saved”, your choice stays in place, and this switch turns off automatically. Select Try
+    again to save it.</Fragment>
 </BlockPreview>
 <script>
   import type { Preferences } from '../blocks/notification-settings/model'
@@ -18,17 +17,21 @@ const { interactive = false } = Astro.props
   import type { Switch } from '@c2n/components/switch'
 
   for (const preview of document.querySelectorAll<HTMLElement>('[data-notification-preview]')) {
-    const settings = preview.querySelector<InstanceType<typeof NotificationSettings>>('app-notification-settings')!
+    let settings = preview.querySelector<InstanceType<typeof NotificationSettings>>('app-notification-settings')!
     const fail = preview.querySelector<Switch>('c2-switch[data-fail]')
-    settings.onSave = async () => {
+    const onSave = async () => {
       const reject = fail?.checked
       if (fail) fail.checked = false
       await new Promise<void>((resolve) => setTimeout(resolve, 550))
       if (reject) throw new Error('Simulated failure')
     }
+    settings.onSave = onSave
     preview.addEventListener('reset-preview', (event) => {
       if (fail) fail.checked = false
-      settings.initial = { ...(event as CustomEvent<Preferences>).detail }
+      const fresh = document.createElement('app-notification-settings') as typeof settings
+      Object.assign(fresh, { initial: { ...(event as CustomEvent<Preferences>).detail }, onSave })
+      settings.replaceWith(fresh)
+      settings = fresh
     })
   }
 </script>

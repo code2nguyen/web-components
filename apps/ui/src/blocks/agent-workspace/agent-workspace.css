@@ -3,210 +3,490 @@
   min-width: 0;
 }
 .agent-workspace {
-  --line: var(--c2-theme--color-outline-variant, #e1e4eb);
+  --line: var(--c2-theme--color-outline-variant, #e4e4e7);
   --surface: var(--c2-theme--color-surface, white);
-  --muted: var(--c2-theme--color-on-surface-variant, #596375);
-  --ink: var(--c2-theme--color-on-surface, #152033);
-  --panel: var(--c2-theme--color-surface-container-low, #f7f8fa);
-  --primary: var(--c2-theme--color-primary, #385cda);
+  --muted: var(--c2-theme--color-on-surface-variant, #52525b);
+  --ink: var(--c2-theme--color-on-surface, #18181b);
+  --brand: var(--c2-theme--color-primary, #225eda);
+  --danger: var(--c2-theme--color-error, #b91c1c);
+  --side: clamp(14px, 4%, 20px);
+  /* Lines of text stay short enough to read when the conversation has the whole width. */
+  --inset: max(var(--side), 50% - 320px);
+  container: agent-workspace / inline-size;
+  position: relative;
+  box-sizing: border-box;
   width: 100%;
   max-width: 1160px;
+  height: clamp(540px, 70vh, 640px);
   margin: auto;
+  overflow: hidden;
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 16px;
-  overflow: hidden;
+  border-radius: 18px;
+  box-shadow: 0 8px 26px rgb(0 0 0 / 6%);
   font:
     14px/1.5 system-ui,
     sans-serif;
-  box-sizing: border-box;
 }
 .agent-workspace *,
-.agent-workspace *::before,
-.agent-workspace *::after {
+.agent-workspace *::before {
   box-sizing: border-box;
 }
-.agent-header {
-  padding: 18px 22px;
-  border-bottom: 1px solid var(--line);
+.agent-workspace :is(h2, p) {
+  margin: 0;
+}
+.agent-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.agent-workspace svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.agent-workspace header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 4px;
+  height: 56px;
+  padding: 0 12px 0 var(--side);
+  border-bottom: 1px solid var(--line);
 }
-.agent-header h2,
-.agent-panel h3 {
-  margin: 0;
+.agent-workspace h2 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  outline: none;
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.015em;
 }
-.agent-header p,
-.agent-muted {
-  color: var(--muted);
-  margin: 3px 0 0;
-  font-size: 13px;
+.agent-workspace c2-button {
+  --c2-button__container--height: 32px;
+  --c2-button__container--font-size: 13px;
+  --c2-button__container--border-radius: 999px;
+  --c2-button__container--padding-left: 14px;
+  --c2-button__container--padding-right: 14px;
 }
-.agent-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+/* A button at work is not a disabled one. */
+/* A server can write a false property as running="false". */
+.agent-workspace c2-button[running]:not([running='false']) {
+  --c2-button__container__disabled--opacity: 1;
+  --c2-button__running-icon--color: var(--c2-theme--color-on-primary, white);
+  --c2-button__container--color: transparent;
 }
-.agent-grid {
+/* It keeps its width: the spinner takes the place of the label. */
+.agent-workspace c2-button::part(button) {
+  position: relative;
+}
+.agent-workspace c2-button::part(running-icon) {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+.agent-workspace :is(.quiet, .icon) {
+  --c2-button__container--background-color: transparent;
+  --c2-button__container--color: var(--ink);
+  --c2-button__container--border: 1px solid var(--line);
+  --c2-button__container--font-weight: 500;
+  --c2-button__container__hover--background-color: color-mix(in srgb, var(--ink) 5%, transparent);
+  --c2-button__container__hover--color: var(--ink);
+  --c2-button__container__hover--border: 1px solid var(--line);
+  --c2-button__container__active--background-color: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.agent-workspace .icon {
+  flex: none;
+  --c2-button__container--width: 32px;
+  --c2-button__container--padding-left: 0px;
+  --c2-button__container--padding-right: 0px;
+  --c2-button__container--color: var(--muted);
+  --c2-button__container--border: none;
+  --c2-button__container__hover--border: none;
+}
+.agent-workspace c2-copy-button {
+  --c2-copy-button__container--height: 32px;
+  --c2-copy-button__container--min-width: 32px;
+  --c2-copy-button__container--padding-left: 0px;
+  --c2-copy-button__container--padding-right: 0px;
+  --c2-copy-button__container--border-radius: 999px;
+  --c2-copy-button__container--color: var(--muted);
+  --c2-copy-button__container__hover--color: var(--ink);
+  --c2-copy-button__container__hover--background-color: color-mix(in srgb, var(--ink) 5%, transparent);
+  --c2-copy-button__icon--size: 17px;
+}
+
+/* The conversation, and the result beside it */
+.agent-chat,
+.agent-result {
+  position: absolute;
+  inset-block: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  height: clamp(580px, 85vh, 680px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
 }
 .agent-chat {
-  min-width: 0;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  min-height: 0;
+  inset-inline: 0;
+  outline: none;
 }
+.agent-result {
+  inset-inline-end: 0;
+  width: 46%;
+  background: var(--surface);
+  border-inline-start: 1px solid var(--line);
+}
+[data-panel='closed'] .agent-result {
+  display: none;
+}
+.agent-document {
+  overflow: auto;
+  padding: 20px var(--side);
+  outline-offset: -3px;
+  --c2-markdown__heading--margin-top: 20px;
+  --c2-markdown__h3--font-size: 14px;
+}
+.agent-document c2-citation-list::part(number) {
+  display: none;
+}
+.agent-document c2-citation-list {
+  display: block;
+  margin-top: 20px;
+  --c2-citation-list__summary--padding: 4px 12px;
+  --c2-citation-list__list--gap: 10px;
+  --c2-citation-list__source--min-width: 100%;
+  --c2-citation-list__source--padding: 0;
+  --c2-citation-list__source--border: none;
+  --c2-citation-list__source--background-color: transparent;
+}
+@container agent-workspace (width >= 720px) {
+  :not([data-panel='closed']) > .agent-chat:has(+ .agent-result) {
+    inset-inline-end: 46%;
+  }
+  :not([data-panel='closed']) > .agent-chat:has(+ .agent-result) .agent-open {
+    display: none;
+  }
+}
+/* On a phone the result opens over the conversation. */
+@container agent-workspace (width < 720px) {
+  .agent-result {
+    width: 100%;
+    border: none;
+  }
+  [data-panel='auto'] > .agent-result {
+    display: none;
+  }
+  [data-panel='open'] > .agent-chat:has(+ .agent-result) {
+    visibility: hidden;
+  }
+}
+
+/* What was said and done, in order */
 .agent-chat c2-chat-message-list {
+  container-type: size;
   min-height: 0;
-  --c2-chat-message-list__content--padding: 20px;
-  --c2-chat-message-list__content--gap: 16px;
+  --c2-chat-message-list__content--padding: 20px var(--inset) 18px;
+  --c2-chat-message-list__content--gap: 14px;
   --c2-chat-message__message--max-width: 100%;
 }
-.agent-chat c2-markdown {
-  display: block;
-  overflow-wrap: anywhere;
-}
-.agent-empty {
+.agent-chat [slot='empty'] {
   display: grid;
   place-content: center;
-  text-align: center;
-  min-height: 220px;
-  padding: 24px;
-  color: var(--muted);
-  gap: 8px;
+  justify-items: center;
+  gap: 16px;
+  min-height: calc(100cqh - 38px);
 }
-.agent-empty strong {
+/* Before the page is hydrated, the list does not know yet that it has messages. */
+.agent-chat c2-chat-message-list:has(c2-chat-message) [slot='empty'] {
+  display: none;
+}
+.agent-chat [slot='empty'] strong {
   color: var(--ink);
   font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
-.agent-message {
+.agent-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.agent-chat c2-chat-message {
+  position: relative;
+}
+.agent-chat [align='right'] {
+  --c2-chat-message__message--max-width: min(85%, 460px);
+}
+.agent-bubble {
   display: block;
-  min-width: 0;
-  background: var(--panel);
-  padding: 12px 14px;
-  border-radius: 3px 13px 13px;
-  overflow-wrap: anywhere;
-}
-.agent-message.user {
-  background: var(--primary);
+  width: fit-content;
+  margin-inline-start: auto;
+  padding: 9px 14px;
+  border-radius: 18px;
+  background: var(--brand);
   color: var(--c2-theme--color-on-primary, white);
-  border-radius: 13px 3px 13px 13px;
+  overflow-wrap: anywhere;
+  text-align: start;
   white-space: pre-wrap;
 }
-.agent-composer {
-  padding: 12px 18px 18px;
-  border-top: 1px solid var(--line);
-  min-width: 0;
-}
-.agent-composer c2-chat-input {
-  display: block;
-  margin-top: 8px;
-}
-.agent-status {
+.agent-line {
+  position: relative;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 8px;
-  min-height: 24px;
+  min-height: 20px;
   color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  --c2-spinner--size: 14px;
+  --c2-spinner--stroke-width: 2px;
 }
-.agent-side {
+.agent-line > :is(i, c2-spinner, c2-link-button) {
+  flex: none;
+}
+.agent-line > span {
   min-width: 0;
-  border-left: 1px solid var(--line);
-  padding: 18px;
-  background: var(--panel);
-  min-height: 0;
-  overflow: auto;
 }
-.agent-panel + .agent-panel {
-  margin-top: 20px;
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
+.agent-line > i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  font: 700 10px/14px system-ui;
+  text-align: center;
 }
-.agent-panel h3 {
-  margin-bottom: 10px;
+.agent-line > :is([data-status='done'], [data-status='denied'], [data-status='unconfirmed']) {
+  background: currentColor;
+  mask: var(--shape) center / contain no-repeat;
 }
-.agent-panel c2-steps {
-  display: block;
-  margin-bottom: 14px;
+.agent-line > [data-status='done'] {
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 13l5 5L20 7'/%3E%3C/svg%3E");
+  color: light-dark(#15803d, #4ade80);
+}
+.agent-line > :is([data-status='denied'], [data-status='unconfirmed']) {
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+}
+.agent-line > [data-status='error'] {
+  background: var(--danger);
+  color: var(--surface);
+}
+.agent-line > [data-status='error']::before {
+  content: '!' / '';
+}
+.agent-problem {
+  --c2-link-button__container--color: var(--brand);
+  --c2-link-button__container__hover--color: var(--brand);
+  --c2-link-button__container--font-size: 13px;
+  --c2-link-button__container--padding-left: 4px;
+  --c2-link-button__container--padding-right: 4px;
 }
 .agent-tool {
   display: block;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 5px 10px;
-  margin-top: 7px;
-  --c2-details__header--padding-top: 6px;
+  width: fit-content;
+  max-width: calc(100% + 12px);
+  margin: calc(-1 * var(--reach)) -6px;
+  color: var(--muted);
+  font-size: 12px;
+  --reach: 4px;
+  overflow-wrap: anywhere;
+  --c2-details--border: none;
+  --c2-details--background: transparent;
+  --c2-details__header--padding-top: var(--reach);
   --c2-details__header--padding-right: 6px;
-  --c2-details__header--padding-bottom: 6px;
+  --c2-details__header--padding-bottom: var(--reach);
   --c2-details__header--padding-left: 6px;
+  --c2-details__header--gap: 6px;
+  --c2-details__header--color: var(--muted);
+  --c2-details__header--font-size: 13px;
+  --c2-details__header--font-weight: 400;
+  --c2-details__header__icon--width: 14px;
+  --c2-details__header__icon--height: 14px;
+  --c2-details__content--padding-top: 0px;
+  --c2-details__content--padding-right: 0px;
+  --c2-details__content--padding-bottom: var(--reach);
+  --c2-details__content--padding-left: 28px;
+  --c2-details__header__focus--outline-offset: -2px;
+  --c2-details--border-top-left-radius: 8px;
+  --c2-details--border-top-right-radius: 8px;
+  --c2-details--border-bottom-left-radius: 8px;
+  --c2-details--border-bottom-right-radius: 8px;
+  --c2-details__content--color: var(--muted);
 }
-.agent-tool c2-code-viewer {
+/* What was sent to a tool keeps its lines. */
+.agent-detail {
+  white-space: pre-wrap;
+}
+.agent-workspace .agent-file {
   display: block;
   width: 100%;
-  min-width: 0;
-  max-height: 180px;
+  max-width: 360px;
+  --c2-button__container--height: 48px;
+  --c2-button__container--width: 100%;
+  --c2-button__container--border-radius: 14px;
+  --c2-button__container--gap: 10px;
+  --c2-button__container--justify-content: flex-start;
+  --c2-button__label--flex-grow: 1;
+  --c2-button__label--justify-content: flex-start;
+  --c2-button__container--background-color: transparent;
+  --c2-button__container--color: var(--ink);
+  --c2-button__container--border: 1px solid var(--line);
+  --c2-button__container--font-weight: 500;
+  --c2-button__container__hover--background-color: color-mix(in srgb, var(--ink) 4%, transparent);
+  --c2-button__container__active--background-color: color-mix(in srgb, var(--ink) 8%, transparent);
+  --c2-button__container__hover--color: var(--ink);
+  --c2-button__container__hover--border: 1px solid var(--line);
+  --c2-button__icon--color: var(--muted);
 }
-.agent-approval {
-  display: block;
-  margin-top: 8px;
-  --c2-card--border-top-left-radius: 8px;
-  --c2-card--border-top-right-radius: 8px;
-  --c2-card--border-bottom-left-radius: 8px;
-  --c2-card--border-bottom-right-radius: 8px;
-  background: var(--surface);
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+.agent-file::part(button) {
+  width: 100%;
 }
-.agent-approval p {
-  margin: 8px 0;
+.agent-title {
+  display: flex;
+  /* Takes the width there is, whatever the length of the title. */
+  width: 0;
+  min-width: 100%;
+  flex: 1;
+  gap: 12px;
+  justify-content: space-between;
+}
+.agent-title > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agent-open {
+  flex: none;
+  color: var(--brand);
   font-size: 13px;
 }
-.agent-approval .agent-actions {
-  margin-top: 10px;
-}
-.agent-artifact {
-  padding: 12px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  min-width: 0;
-}
-.agent-artifact c2-markdown,
-.agent-artifact c2-code-viewer {
-  display: block;
-  max-width: 100%;
+.agent-approval {
+  max-width: 360px;
   overflow-wrap: anywhere;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
 }
-.agent-artifact c2-citation-list {
+.agent-approval strong {
+  font-weight: 600;
+}
+/* The reason stands where the summary was, so nothing moves. */
+.agent-approval .agent-line {
+  align-items: flex-start;
+}
+.agent-approval .agent-line > i {
+  margin-top: 3px;
+}
+.agent-approval p {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+.agent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 12px;
 }
-@media (max-width: 720px) {
-  .agent-grid {
-    grid-template-columns: minmax(0, 1fr);
-    height: auto;
+
+/* The composer */
+.agent-chat footer {
+  position: relative;
+  padding: 0 var(--inset) 16px;
+  --c2-chat-input__container--padding: 6px;
+  --c2-chat-input__container--border-radius: 24px;
+  --c2-chat-input__textarea--padding: 6px 8px;
+  --c2-chat-input__textarea--max-height: 122px;
+  --c2-chat-input__send-button--border-radius: 50%;
+  --c2-chat-input__send-button--size: 34px;
+}
+.agent-chat footer::before {
+  content: '';
+  position: absolute;
+  inset: auto 12px 100% 0;
+  height: 14px;
+  background: linear-gradient(to top, var(--surface), transparent);
+  pointer-events: none;
+}
+.agent-chat c2-chat-input {
+  display: block;
+}
+.agent-chat c2-chat-input::part(container) {
+  flex-direction: row;
+  align-items: flex-end;
+}
+.agent-chat c2-chat-input::part(textarea) {
+  flex: 1;
+  width: auto;
+}
+.agent-chat c2-chat-input::part(actions) {
+  flex: none;
+}
+/* Stop takes the place of Send. */
+.agent-chat .running::part(send-button) {
+  display: none;
+}
+.agent-workspace .agent-stop {
+  --c2-button__container--width: 34px;
+  --c2-button__container--height: 34px;
+  --c2-button__container--padding-left: 0px;
+  --c2-button__container--padding-right: 0px;
+}
+.agent-stop i {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: currentColor;
+}
+/* These marks are drawn with their background, which a contrast theme replaces. */
+@media (forced-colors: active) {
+  .agent-line > i[data-status] {
+    forced-color-adjust: none;
+    color: CanvasText;
   }
+  .agent-line > i[data-status='error'] {
+    background: CanvasText;
+    color: Canvas;
+  }
+  .agent-stop i {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+}
+@media (pointer: coarse) {
+  /* iOS zooms the page when a field with smaller text takes the focus. */
+  .agent-chat footer {
+    --c2-chat-input__textarea--font-size: 16px;
+  }
+  .agent-actions c2-button {
+    --c2-button__container--height: 40px;
+  }
+  .agent-tool {
+    --reach: 9px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
   .agent-chat {
-    height: 480px;
+    transition: inset 200ms ease-out;
   }
-  .agent-side {
-    border-left: 0;
-    border-top: 1px solid var(--line);
-  }
-  .agent-header,
-  .agent-side {
-    padding: 14px;
+  .agent-result {
+    transition:
+      opacity 200ms ease-out,
+      translate 200ms ease-out;
+    @starting-style {
+      opacity: 0;
+      translate: 16px 0;
+    }
   }
 }

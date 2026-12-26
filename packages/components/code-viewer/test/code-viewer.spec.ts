@@ -249,3 +249,68 @@ test('raw shows a typed \\n as written, copies it so, and adds no line', async (
   await page.getByRole('button', { name: 'Copy code' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-clipboard', code)
 })
+
+test('code that scrolls takes the keyboard focus, named by its title, and code that fits does not', async ({ page, renderScenario, tab }) => {
+  const lines = (count: number) => Array.from({ length: count }, (_, index) => `line ${index + 1}`).join('\n')
+  await renderScenario(`<button>Before</button>
+    <c2-code-viewer style="--c2-code-viewer--max-height: 120px" code="${lines(2)}"><span slot="title">notes.txt</span></c2-code-viewer>`)
+  const viewer = page.locator('c2-code-viewer')
+  const body = viewer.locator('[part="body"]')
+  await expect(body).toContainText('line 2')
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await expect(body).not.toHaveAttribute('tabindex')
+
+  // The capped body keeps its size: only its content grew.
+  await viewer.evaluate((element: HTMLElement & { code: string }, code) => (element.code = code), lines(40))
+  await expect(viewer.getByRole('group', { name: 'notes.txt' })).toHaveAttribute('tabindex', '0')
+  await page.getByRole('button', { name: 'Before' }).focus()
+  await tab()
+  await expect(body).toBeFocused()
+  await expect(body).toHaveCSS('outline-style', 'solid')
+  await page.keyboard.press('End')
+  await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
+
+  // Shorter code that fits takes the stop away, but not from under a reader.
+  await viewer.evaluate((element: HTMLElement & { code: string }, code) => (element.code = code), lines(2))
+  await expect(body).not.toContainText('line 3')
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await expect(body).toBeFocused()
+  await page.getByRole('button', { name: 'Before' }).focus()
+  await expect(body).not.toHaveAttribute('tabindex')
+  // A line too long for a narrower viewer scrolls sideways, and the title is optional.
+  await viewer.evaluate((element: HTMLElement & { code: string }) => {
+    element.code = 'word '.repeat(12)
+    element.querySelector('[slot=title]')!.remove()
+  })
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await expect(body).not.toHaveAttribute('tabindex')
+  await viewer.evaluate((element) => (element.style.width = '160px'))
+  await expect(viewer.getByRole('group', { name: 'Code', exact: true })).toHaveAttribute('tabindex', '0')
+
+  // Styles alone can make the code outgrow a body that keeps its size, as a late font does.
+  await viewer.evaluate((element: HTMLElement & { code: string; language: string }) => {
+    element.language = 'ts'
+    element.code = 'const a = 1'
+  })
+  await expect(body.locator('.line span').first()).toBeVisible()
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await expect(body).not.toHaveAttribute('tabindex')
+  await viewer.evaluate((element) => element.style.setProperty('--c2-code-viewer--padding-right', '300px'))
+  await expect(body).toHaveAttribute('tabindex', '0')
+  await viewer.evaluate((element) => element.style.removeProperty('--c2-code-viewer--padding-right'))
+  await expect(body).not.toHaveAttribute('tabindex')
+
+  // The floating copy button is taller than one compact line: that is not code to scroll.
+  await viewer.evaluate((element: HTMLElement & { code: string; copyable: boolean }) => {
+    element.style.cssText = '--c2-code-viewer--padding-top: 4px; --c2-code-viewer--padding-bottom: 4px; --c2-code-viewer--font-size: 12px'
+    element.copyable = true
+    element.code = 'one line'
+  })
+  await expect(body).not.toHaveAttribute('tabindex')
+})
+
+test('the interface text follows the page language', async ({ page, renderScenario }) => {
+  await renderScenario(`<div lang="fr"><c2-code-viewer copyable style="width: 160px" code="${'word '.repeat(12)}"></c2-code-viewer></div>`)
+  await expect(page.getByRole('button', { name: 'Copier le code' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Code source' })).toBeVisible()
+})

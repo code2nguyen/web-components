@@ -188,7 +188,7 @@ const looks = textOf(await client.callTool({ name: 'search_examples', arguments:
 assert(looks.includes('Text Field'), 'search_examples should find the underline text field')
 
 for (const [query, id] of [
-  ['undo unsaved preferences', 'notification-settings'],
+  ['save email preferences', 'notification-settings'],
   ['direct message', 'chat'],
   ['trade chart', 'broker-chatroom'],
   ['user registration with password', 'validated-signup'],

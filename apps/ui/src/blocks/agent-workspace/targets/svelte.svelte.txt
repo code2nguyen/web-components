@@ -1,123 +1,156 @@
 <script lang="ts">
-  import { onDestroy, untrack } from 'svelte'
+  import { onDestroy, tick, untrack } from 'svelte'
   import { on } from 'svelte/events'
   import './agent-workspace.css'
   /* model */
   let { state: controlledState, initial, onAction }: WorkspaceOptions = $props()
   let local = $state.raw(untrack(() => initial ?? initialState()))
-  let view = $derived(controlledState ?? local)
+  let panel: Panel = $state('auto')
+  const view = $derived(controlledState ?? local)
+  const rows = $derived(toRows(view))
+  $effect(() => {
+    if (!view.artifact) panel = 'auto'
+  })
+  const running = $derived(view.status === 'running')
   const demo = createPreview(() => view, next => local = next)
   onDestroy(demo.cancel)
 
+  let heading: HTMLElement | undefined = $state()
+  let card: HTMLElement | undefined = $state()
+  let list: HTMLElementTagNameMap['c2-chat-message-list'] | undefined = $state()
   let composer: HTMLElement | undefined = $state()
   function action(action: WorkspaceAction) {
-    if (action.type === 'approve' || action.type === 'stop' || action.type === 'retry') composer?.focus()
+    returnFocus(composer)
+    if (action.type === 'send') list?.scrollToBottom()
     if (onAction) onAction(action)
     else demo.dispatch(action)
   }
 
   // c2-button provides the native keyboard activation itself.
-  function activate(request: WorkspaceAction) {
-    return (button: HTMLElement) => on(button, 'click', () => action(request))
-  }
+  const press = (run: () => void) => (button: HTMLElement) => on(button, 'click', run)
+  const activate = (request: WorkspaceAction) => press(() => action(request))
 
   function submit(event: Event) {
     const text = (event as CustomEvent<string>).detail.trim()
     if (!canSend(view) || !text) event.preventDefault()
     else action({ type: 'send', text })
   }
+
+  async function show(next: Panel) {
+    panel = next
+    await tick()
+    const target = next === 'open' ? heading : card
+    target?.focus()
+  }
 </script>
 
-<section class="agent-workspace" aria-label="Agent workspace">
-  <header class="agent-header">
-    <div><h2>Release assistant</h2><p>Prepare a release brief and review the proposed publication.</p></div>
-    <div class="agent-actions">
-      <c2-badge tone={view.status === 'approval' ? 'warning' : 'neutral'}>{statusLabel[view.status]}</c2-badge>
-      <c2-button {@attach activate({type:'reset'})}>New conversation</c2-button>
-    </div>
-  </header>
-  <div class="agent-grid">
-    <section class="agent-chat" aria-label="Conversation">
-      <c2-chat-message-list label="Conversation with release assistant">
-        <div class="agent-empty" slot="empty">
-          <strong>What should we release?</strong>
-          <span>Ask for a release brief. Review it before publishing.</span>
-        </div>
-        {#each view.messages as entry (entry.id)}
-          <c2-chat-message align={entry.role === 'user' ? 'right' : 'left'}>
-            <span slot="title">{entry.role === 'user' ? 'You' : 'Release assistant'}</span>
-            <div class={'agent-message ' + (entry.role === 'user' ? 'user' : '')}>
-              {#if entry.role === 'user'}
-                {entry.text}
-              {:else}
-                <c2-markdown value={entry.text} streaming={entry.streaming ?? false} image-policy="click"></c2-markdown>
-              {/if}
-            </div>
+{#snippet line(item: Activity)}
+  {#if item.status === 'running'}
+    <c2-spinner aria-hidden="true"></c2-spinner>
+  {:else}
+    <i data-status={item.status} aria-hidden="true"></i>
+  {/if}
+  <span>{item.label}<span class="agent-hidden">. {activityLabel[item.status]}</span></span>
+{/snippet}
+
+<section class="agent-workspace" aria-label="Agent workspace" data-panel={panel}>
+  <div class="agent-chat" tabindex="-1">
+    <header>
+      <h2>Release assistant</h2>
+      {#if view.messages.length}
+        <c2-button class="icon" aria-label="New conversation" title="New conversation" {@attach activate({ type: 'reset' })}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.compose}></path></svg>
+        </c2-button>
+      {/if}
+    </header>
+    <c2-chat-message-list bind:this={list} label="Conversation with release assistant">
+      <div slot="empty">
+        <strong>What should we release?</strong>
+        <span class="agent-suggestions">
+          {#each suggestions as text (text)}
+            <c2-button class="quiet" {@attach activate({ type: 'send', text })}>{text}</c2-button>
+          {/each}
+        </span>
+      </div>
+      {#each rows as row (row.id)}
+        {#if row.kind === 'message'}
+          <c2-chat-message align={row.entry.role === 'user' ? 'right' : 'left'}>
+            <span class="agent-hidden">{row.entry.role === 'user' ? 'You' : 'Release assistant'}</span>
+            {#if row.entry.role === 'user'}
+              <span class="agent-bubble">{row.entry.text}</span>
+            {:else}
+              <c2-markdown value={row.entry.text} streaming={row.entry.streaming ?? false} image-policy="click"></c2-markdown>
+            {/if}
           </c2-chat-message>
-        {/each}
-      </c2-chat-message-list>
-      <footer class="agent-composer">
-        <div class="agent-status" role="status">
-          {#if view.status === 'running'}
-            <c2-spinner label="Working"></c2-spinner>Preparing the response…
-            <c2-button {@attach activate({type:'stop'})}>Stop</c2-button>
+        {:else if row.kind === 'tool'}
+          {#if row.item.detail}
+            <c2-details class="agent-tool"><span class="agent-line" slot="title">{@render line(row.item)}</span><div class="agent-detail">{row.item.detail}</div></c2-details>
           {:else}
-            {view.error ?? (view.status === 'approval' ? 'Review the proposed action in Activity.' : view.status === 'stopped' ? 'Response stopped.' : '')}
-            {#if view.status === 'error' || view.status === 'stopped'}
-              <c2-button {@attach activate({type:'retry'})}>Retry</c2-button>
-            {/if}
+            <div class="agent-line">{@render line(row.item)}</div>
           {/if}
-        </div>
-        <c2-chat-input bind:this={composer} aria-label="Message to release assistant" placeholder="Ask for a release brief…" onsubmit-message={submit}>
-          <span slot="toolbar">Enter to send · Shift + Enter for a new line</span>
-        </c2-chat-input>
-      </footer>
-    </section>
-    <aside class="agent-side" aria-label="Activity and artifact">
-      <section class="agent-panel">
-        <h3>Activity</h3>
-        {#if view.activity.length}
-          <c2-steps aria-label="Tool progress">
-            {#each view.activity as item (item.id)}
-              <c2-step label={item.label} status={stepStatus(item)}></c2-step>
-            {/each}
-          </c2-steps>
-        {:else}
-          <p class="agent-muted">Tool activity will appear here.</p>
-        {/if}
-        {#each view.activity as item (item.id)}
-          <div>
-            <c2-details class="agent-tool" label={item.label}>
-              <c2-badge slot="header-content" tone={activityTone[item.status]}>{activityLabel[item.status]}</c2-badge>
-              <c2-code-viewer language="json" code={item.detail ?? 'Waiting for tool input…'} wrap copyable></c2-code-viewer>
-            </c2-details>
-            {#if item.status === 'approval' && item.approvalId}
-              <c2-card class="agent-approval">
-                <strong>Approve {item.label}?</strong>
-                <p>Review the draft below. This action only publishes after your approval.</p>
-                <div class="agent-actions">
-                  <c2-button disabled={view.status !== 'approval'} {@attach activate({type:'approve', id:item.approvalId, approved:true})}>Approve</c2-button>
-                  <c2-button disabled={view.status !== 'approval'} {@attach activate({type:'approve', id:item.approvalId, approved:false})}>Decline</c2-button>
-                </div>
-              </c2-card>
+        {:else if row.kind === 'approval'}
+          <div class="agent-approval" role="group" aria-label={row.item.label}>
+            <strong>{row.item.label}?</strong>
+            {#if row.item.error}
+              <p class="agent-line" role="status"><i data-status="error" aria-hidden="true"></i><span>{row.item.error}</span></p>
+            {:else if row.item.summary}
+              <p>{row.item.summary}</p>
             {/if}
+            {#if row.item.detail}<c2-details class="agent-tool" label="Details"><div class="agent-detail">{row.item.detail}</div></c2-details>{/if}
+            <div class="agent-actions">
+              <c2-button running={row.item.status === 'approved'} disabled={row.busy && row.item.status !== 'approved'} {@attach activate({ type: 'approve', id: row.item.approvalId!, approved: true })}>
+                {row.item.approveLabel ?? 'Approve'}
+              </c2-button>
+              <c2-button class="quiet" disabled={row.busy} {@attach activate({ type: 'approve', id: row.item.approvalId!, approved: false })}>
+                Decline
+              </c2-button>
+            </div>
           </div>
-        {/each}
-      </section>
-      <section class="agent-panel">
-        <h3>Release brief</h3>
-        {#if view.artifact}
-          <div class="agent-artifact" aria-label={view.artifact.title}>
-            <c2-markdown value={view.artifact.markdown} image-policy="click"></c2-markdown>
-            <c2-citation-list sources={view.artifact.sources}></c2-citation-list>
-            <c2-details label="Markdown source">
-              <c2-code-viewer language="markdown" code={view.artifact.markdown} wrap copyable></c2-code-viewer>
-            </c2-details>
-          </div>
+        {:else if row.kind === 'artifact'}
+          <c2-button bind:this={card} class="agent-file" {@attach press(() => show('open'))}>
+            <span slot="prefix-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.document}></path></svg></span>
+            <span class="agent-title"><span>{row.artifact.title}</span><span class="agent-open">Open</span></span>
+          </c2-button>
+        {:else if row.kind === 'working'}
+          <div class="agent-line"><c2-spinner aria-hidden="true"></c2-spinner><span>Working…</span></div>
         {:else}
-          <p class="agent-muted">A draft appears here when the assistant prepares one.</p>
+          <div class="agent-line agent-problem" role="status">
+            {#if row.alarm}<i data-status="error" aria-hidden="true"></i>{/if}
+            <span>{row.text}</span>
+            {#if row.retry}<c2-link-button {@attach activate({ type: 'retry' })}>Try again</c2-link-button>{/if}
+          </div>
         {/if}
-      </section>
-    </aside>
+      {/each}
+    </c2-chat-message-list>
+    <footer>
+      <c2-chat-input
+        bind:this={composer}
+        class={running ? 'running' : ''}
+        aria-label="Message to release assistant"
+        placeholder={view.artifact ? 'Ask for a change…' : 'Ask for a release brief…'}
+        onsubmit-message={submit}
+      >
+        {#if running}
+          <c2-button class="agent-stop" slot="toolbar" aria-label="Stop" title="Stop" {@attach activate({ type: 'stop' })}><i></i></c2-button>
+        {/if}
+      </c2-chat-input>
+    </footer>
   </div>
+  {#if view.artifact}
+    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+    <aside class="agent-result" aria-label={view.artifact.title} onkeydown={(event) => event.key === 'Escape' && show('closed')}>
+      <header>
+        <h2 bind:this={heading} tabindex="-1">{view.artifact.title}</h2>
+        <c2-copy-button reveal="always" label="Copy the brief" title="Copy" value={view.artifact.markdown}></c2-copy-button>
+        <c2-button class="icon" aria-label="Close the brief" title="Close" {@attach press(() => show('closed'))}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons.close}></path></svg>
+        </c2-button>
+      </header>
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <div class="agent-document" tabindex="0" role="region" aria-label="Brief">
+        <c2-markdown value={view.artifact.markdown} image-policy="click"></c2-markdown>
+        <c2-citation-list sources={view.artifact.sources}></c2-citation-list>
+      </div>
+    </aside>
+  {/if}
 </section>

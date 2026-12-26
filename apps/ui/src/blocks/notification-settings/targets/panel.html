@@ -1,20 +1,27 @@
 <h2>Email notifications</h2>
-<p>Choose which updates reach your inbox.</p>
-<c2-switch name="mentions">
-  Mentions
-  <span slot="description">When someone mentions you in a comment</span>
-</c2-switch>
-<c2-switch name="replies">
-  Replies
-  <span slot="description">Responses to conversations you follow</span>
-</c2-switch>
-<c2-switch name="digest">
-  Weekly digest
-  <span slot="description">A summary of activity every Monday</span>
-</c2-switch>
-<div data-notification-message="">
-  <div role="status"></div>
+<p>Choose what reaches your inbox.</p>
+<div class="setting">
+  <c2-switch name="mentions">
+    Mentions
+    <span slot="description">When someone mentions you</span>
+  </c2-switch>
+  <span class="note" hidden></span>
+  <span class="problem" hidden>Not saved<c2-link-button aria-label="Try again: Mentions">Try again</c2-link-button></span>
 </div>
-<div data-notification-actions="">
-  <c2-save-bar></c2-save-bar>
+<div class="setting">
+  <c2-switch name="replies">
+    Replies
+    <span slot="description">In conversations you follow</span>
+  </c2-switch>
+  <span class="note" hidden></span>
+  <span class="problem" hidden>Not saved<c2-link-button aria-label="Try again: Replies">Try again</c2-link-button></span>
 </div>
+<div class="setting">
+  <c2-switch name="digest">
+    Weekly digest
+    <span slot="description">Every Monday</span>
+  </c2-switch>
+  <span class="note" hidden></span>
+  <span class="problem" hidden>Not saved<c2-link-button aria-label="Try again: Weekly digest">Try again</c2-link-button></span>
+</div>
+<div role="status"></div>

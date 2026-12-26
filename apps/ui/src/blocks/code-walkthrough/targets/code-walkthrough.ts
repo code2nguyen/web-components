@@ -82,6 +82,7 @@ class CodeWalkthroughElement extends LitElement {
                 <c2-code-viewer
                   class="walkthrough-excerpt"
                   .language=${files[step.file].language}
+                  theme="github-light-high-contrast"
                   dark-theme="github-dark-default"
                   raw
                   .code=${excerpt(this.initial, step)}
@@ -109,6 +110,7 @@ class CodeWalkthroughElement extends LitElement {
                 ? html`<c2-code-viewer
                     ${ref(this.viewer)}
                     .language=${files[active.file].language}
+                    theme="github-light-high-contrast"
                     dark-theme="github-dark-default"
                     raw
                     .code=${fileCode(this.initial, active)}

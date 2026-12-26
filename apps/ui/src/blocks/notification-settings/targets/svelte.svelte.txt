@@ -1,68 +1,41 @@
-<script lang="ts">
-  import { onDestroy, tick, untrack } from 'svelte'
-  import './notification-settings.css'
+<script module lang="ts">
   /* model */
+</script>
 
-  let { initial = defaults, onSave }: SettingsOptions = $props()
-  let saved = $state.raw(untrack(() => ({ ...initial })))
-  let draft = $state.raw(untrack(() => saved))
-  let saving = $state(false)
-  let message = $state('')
-  const dirty = $derived(changed(draft, saved))
-  let lastEdited: HTMLElement | undefined
-  let pending: AbortController | undefined
-  onDestroy(() => pending?.abort())
+<script lang="ts">
+  import { untrack } from 'svelte'
+  import './notification-settings.css'
 
-  function edit(key: keyof Preferences, event: Event) {
-    const control = event.currentTarget as HTMLElementTagNameMap['c2-switch']
-    lastEdited = control
-    draft = { ...draft, [key]: control.checked }
-    if (message !== saveError || !dirty) message = ''
-  }
+  let { initial, onSave }: SettingsOptions = $props()
+  let view = $state.raw(untrack(() => startSettings(initial)))
+  const saver = untrack(() => createSaver(initial, (next) => (view = next)))
+  $effect(() => saver.load(initial))
 
-  async function discard() {
-    draft = saved
-    message = 'Changes discarded.'
-    await tick()
-    restoreSwitchFocus(lastEdited)
-  }
-
-  async function save() {
-    if (saving || !dirty) return
-    const request = new AbortController()
-    pending = request
-    saving = true
-    const persist = onSave
-    try {
-      await persist?.({ ...draft }, request.signal)
-      if (request.signal.aborted) return
-      saved = draft
-      message = persist ? 'Preferences saved.' : 'Saved until you leave.'
-    } catch {
-      if (!request.signal.aborted) message = saveError
-    } finally {
-      pending = undefined
-      saving = false
-    }
-    await tick()
-    if (!dirty && !request.signal.aborted) restoreSwitchFocus(lastEdited)
+  function change(key: keyof Preferences, event: Event) {
+    saver.change(key, (event.currentTarget as HTMLElementTagNameMap['c2-switch']).checked, onSave)
   }
 </script>
 
 <section class="notification-settings">
   <h2>Email notifications</h2>
-  <p>Choose which updates reach your inbox.</p>
+  <p>Choose what reaches your inbox.</p>
   {#each fields as { key, label, description } (key)}
-    <c2-switch name={key} checked={draft[key]} disabled={saving} onchange={(event: Event) => edit(key, event)}>
-      {label}
-      <span slot="description">{description}</span>
-    </c2-switch>
+    {@const note = view.notes[key]}
+    <div class="setting">
+      <c2-switch name={key} checked={view.values[key]} onchange={(event: Event) => change(key, event)}>
+        {label}
+        <span slot="description">{description}</span>
+      </c2-switch>
+      {#if note === 'failed'}
+        <span class="problem">
+          Not saved
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (c2-link-button supplies the native button role and keyboard activation inside its shadow root.) -->
+          <c2-link-button aria-label={`Try again: ${label}`} onclick={(event: Event) => saver.retry(key, event, onSave)}>Try again</c2-link-button>
+        </span>
+      {:else if note}
+        <span class="note" data-note={note}>{note === 'saved' ? 'Saved' : 'Saving…'}</span>
+      {/if}
+    </div>
   {/each}
-  <div data-notification-message>
-    <div role="status" class:confirmation={message && message !== saveError}
-      onanimationend={() => message = ''}>{message}</div>
-  </div>
-  <div data-notification-actions>
-    <c2-save-bar open={dirty} {saving} onsave={save} ondiscard={discard}></c2-save-bar>
-  </div>
+  <div role="status">{view.message}</div>
 </section>

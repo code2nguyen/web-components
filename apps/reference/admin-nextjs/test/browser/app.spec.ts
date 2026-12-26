@@ -39,6 +39,17 @@ const test = base.extend<{ admin: Page; member: Page }>({
 })
 
 const total = (page: Page) => page.locator('c2-table').evaluate((table: HTMLElementTagNameMap['c2-table']) => table.totalRows)
+/** The total of a narrowed search or filter. While the answer is on its way the table counts 0 rows, which is no result. */
+async function narrowedTotal(page: Page) {
+  let rows = 0
+  await expect
+    .poll(async () => {
+      rows = await total(page)
+      return rows > 0 && rows < 100
+    })
+    .toBe(true)
+  return rows
+}
 
 test('the orders are searched, sorted and exported by the server', async ({ admin: page }) => {
   await page.goto('/orders')
@@ -46,8 +57,7 @@ test('the orders are searched, sorted and exported by the server', async ({ admi
   // The import of another test may have added one.
   expect(await total(page)).toBeGreaterThanOrEqual(3000)
   await page.getByRole('searchbox', { name: 'Search the orders' }).fill('hopper paris')
-  await expect.poll(() => total(page)).toBeLessThan(100)
-  const found = await total(page)
+  const found = await narrowedTotal(page)
   const sorted = page.waitForResponse((response) => response.url().includes('sort=amount'))
   await page.getByRole('columnheader', { name: 'Total' }).getByText('Total').click()
   await sorted
@@ -61,7 +71,7 @@ test('the tabs above the table and the filter of the status column show the same
   await page.goto('/orders')
   const tab = (name: RegExp) => page.getByRole('radio', { name })
   await tab(/^To ship/).click()
-  await expect.poll(() => total(page)).toBeLessThan(100)
+  await narrowedTotal(page)
   await expect(page.locator('c2-badge', { hasText: 'Shipped' })).toHaveCount(0)
   // Two statuses at once, which no tab stands for, then none.
   const filter = (include?: string[]) =>

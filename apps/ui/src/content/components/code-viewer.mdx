@@ -92,3 +92,7 @@ viewer.code = file.source
 viewer.highlightLines = '40-46'
 await viewer.scrollToLine(40, 46)
 ```
+
+### Reading long code with the keyboard
+
+Code that scrolls, past `--c2-code-viewer--max-height` or sideways, is a Tab stop, so the arrow keys, Page Down and End move through it. The `title` slot names it for screen readers; without a title its name is “Code”. Code that fits is not a stop.

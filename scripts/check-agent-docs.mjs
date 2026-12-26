@@ -10,6 +10,7 @@
  * - a nested `AGENTS.md` without a `CLAUDE.md` import beside it, or missing from the root index;
  * - a skill present for one agent only, or present for both as two separate copies (`.claude/skills/<name>` and
  *   `.agents/skills/<name>` must resolve to the same folder);
+ * - a subagent defined for one agent only (`.claude/agents/<name>.md` and `.codex/agents/<name>.toml`);
  * - a skill whose frontmatter `name` is not its folder's name, or that has no `description` (no agent would load it);
  * - `.claude/settings.json` naming a hook file that is missing or not executable, or allowing a `pnpm run` script, a
  *   package directory or a `node` script that no longer exists.
@@ -110,6 +111,17 @@ for (const name of new Set([...claudeSkills, ...codexSkills])) {
   else if (!codexSkills.has(name)) problems.push(`.agents/skills/${name}: missing (link it to .claude/skills/${name})`)
   else if (realpathSync(join(root, '.claude/skills', name)) !== realpathSync(join(root, '.agents/skills', name)))
     problems.push(`skill ${name}: .claude/skills and .agents/skills hold two copies; keep one and symlink the other`)
+}
+
+// --- Every subagent for both agents ----------------------------------------------------------------------------------
+
+const agentNames = (dir, extension) =>
+  new Set(existsSync(join(root, dir)) ? readdirSync(join(root, dir)).flatMap((file) => (file.endsWith(extension) ? file.slice(0, -extension.length) : [])) : [])
+const claudeAgents = agentNames('.claude/agents', '.md')
+const codexAgents = agentNames('.codex/agents', '.toml')
+for (const name of new Set([...claudeAgents, ...codexAgents])) {
+  if (!claudeAgents.has(name)) problems.push(`.claude/agents/${name}.md: missing (Codex has .codex/agents/${name}.toml)`)
+  else if (!codexAgents.has(name)) problems.push(`.codex/agents/${name}.toml: missing (Claude Code has .claude/agents/${name}.md)`)
 }
 
 // --- Skill frontmatter ---------------------------------------------------------------------------------------------

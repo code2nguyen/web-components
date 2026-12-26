@@ -95,6 +95,69 @@ test('a slotted message is announced, and gives way to "Saving…" while saving'
   await expect(page.locator('[slot=message]')).toBeHidden()
 })
 
+test('announces a slotted message each time its text changes', async ({ page, renderScenario }) => {
+  await renderScenario(around('open', '<span slot="message"><b>1</b> unsaved change</span>'))
+  const status = page.getByRole('status')
+  const message = page.locator('[slot=message]')
+  await expect(status).toHaveText('1 unsaved change')
+  // As a framework does: the same text node, with other data.
+  await message.locator('b').evaluate((element) => ((element.firstChild as Text).data = '2'))
+  await expect(status).toHaveText('2 unsaved change')
+  await message.evaluate((element) => (element.textContent = '3 unsaved changes'))
+  await expect(status).toHaveText('3 unsaved changes')
+
+  // Changed while "Saving…" shows, then while the bar is out of the page.
+  await props(bar(page), { saving: true })
+  await message.evaluate((element) => (element.textContent = '1 field to fix'))
+  await expect(status).toHaveText('Saving…')
+  await props(bar(page), { saving: false })
+  await expect(status).toHaveText('1 field to fix')
+  await bar(page).evaluate((element) => {
+    const parent = element.parentElement!
+    element.remove()
+    element.querySelector('[slot=message]')!.textContent = '2 fields to fix'
+    parent.append(element)
+  })
+  await expect(status).toHaveText('2 fields to fix')
+  await message.evaluate((element) => (element.textContent = '3 fields to fix'))
+  await expect(status).toHaveText('3 fields to fix')
+
+  await message.evaluate((element) => element.remove())
+  await expect(status).toHaveText('Unsaved changes')
+})
+
+test('a message removed while saving is not announced again', async ({ page, renderScenario }) => {
+  await renderScenario(around('open', '<span slot="message">1 field to fix</span>'))
+  const status = page.getByRole('status')
+  await expect(status).toHaveText('1 field to fix')
+  // In the same task, as an app that clears its error when it saves.
+  await bar(page).evaluate((element) => {
+    ;(element as HTMLElement & { saving: boolean }).saving = true
+    element.querySelector('[slot=message]')!.remove()
+  })
+  await expect(status).toHaveText('Saving…')
+  await props(bar(page), { saving: false })
+  await expect(status).toHaveText('Unsaved changes')
+  await expect(bar(page).locator('.message')).toHaveText('Unsaved changes')
+})
+
+test('Save keeps the focus while saving and after a save that failed', async ({ page, renderScenario }) => {
+  await renderScenario(around('open'))
+  await bar(page).evaluate((element) => {
+    element.addEventListener('save', () => ((element as HTMLElement & { saving: boolean }).saving = true))
+  })
+  await watch(bar(page), 'save')
+  await saveButton(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('status')).toHaveText('Saving…')
+  await expect(saveButton(page)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await props(bar(page), { saving: false })
+  await expect(saveButton(page)).toBeEnabled()
+  await expect(saveButton(page)).toBeFocused()
+  await expect(bar(page)).toHaveAttribute('data-events', '[null]')
+})
+
 test('extra actions in the default slot come before Discard', async ({ page, renderScenario, tab }) => {
   await renderScenario(around('open', '<c2-button id="preview">Preview</c2-button>'))
   await page.locator('#before').focus()

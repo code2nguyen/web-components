@@ -1,11 +1,12 @@
 import { LitElement, html, css, unsafeCSS, nothing, type PropertyValues } from 'lit'
 import { ref, createRef } from 'lit/directives/ref.js'
+import { repeat } from 'lit/directives/repeat.js'
 import '@c2n/components/avatar'
 import '@c2n/components/chat-message-list'
 import '@c2n/components/chat-message'
 import '@c2n/components/chat-input'
-import '@c2n/components/button'
-import { createSender, defaults, startChat, type ChatOptions, type Message } from '../model'
+import '@c2n/components/link-button'
+import { createSender, defaults, returnFocus, startChat, toRows, type ChatOptions, type Message } from '../model'
 import styles from '../chat.css?inline'
 
 class ChatElement extends LitElement {
@@ -13,7 +14,7 @@ class ChatElement extends LitElement {
     initial: { attribute: false },
     showTimes: { type: Boolean, attribute: 'show-times' },
     onSend: { attribute: false },
-    chat: { state: true },
+    messages: { state: true },
   }
   static override styles = css`
     :host {
@@ -25,79 +26,83 @@ class ChatElement extends LitElement {
   declare initial?: Message[]
   declare showTimes: boolean
   declare onSend?: ChatOptions['onSend']
-  declare private chat: ReturnType<typeof startChat>
+  declare private messages: Message[]
+  private list = createRef<HTMLElementTagNameMap['c2-chat-message-list']>()
   private input = createRef<HTMLElementTagNameMap['c2-chat-input']>()
-  private sender = createSender((change) => (this.chat = change(this.chat)))
+  private sender = createSender((change) => (this.messages = change(this.messages)))
 
   constructor() {
     super()
     this.showTimes = defaults.timestamps
-    this.chat = startChat()
+    this.messages = startChat()
   }
 
   protected override willUpdate(changes: PropertyValues<this>) {
-    if (changes.has('initial')) {
-      this.sender.cancel()
-      this.chat = startChat(this.initial)
-    }
+    if (!changes.has('initial')) return
+    this.sender.cancel()
+    this.messages = startChat(this.initial)
+    if (this.input.value) this.input.value.value = ''
   }
 
   override disconnectedCallback() {
     super.disconnectedCallback()
     this.sender.cancel()
-    this.chat = { ...this.chat, sending: false }
   }
 
-  private send(event: Event) {
-    event.preventDefault()
-    const { failed, draft } = this.chat
-    this.input.value?.focus()
-    void this.sender.send(event.type === 'click' && failed ? failed.text : draft, failed, this.onSend)
+  private send(event: CustomEvent<string>) {
+    this.list.value?.scrollToBottom()
+    this.sender.send(event.detail, this.onSend)
+  }
+
+  private retry(message: Message) {
+    returnFocus(this.input.value)
+    this.sender.retry(message, this.onSend)
+  }
+
+  private discard(message: Message) {
+    returnFocus(this.input.value)
+    this.sender.discard(message)
   }
 
   override render() {
-    const { messages, draft, sending, failed } = this.chat
     return html`
       <section class="chat-panel">
         <header>
           <c2-avatar name="Maya Chen" initials="MC" aria-hidden="true"></c2-avatar>
           <div><strong>Maya Chen</strong><small>Product designer</small></div>
         </header>
-        <c2-chat-message-list label="Conversation with Maya Chen">
+        <c2-chat-message-list ${ref(this.list)} label="Conversation with Maya Chen">
           <span slot="empty">No messages yet. Say hello to Maya.</span>
-          ${messages.map(
+          ${repeat(
+            toRows(this.messages, this.showTimes),
+            (m) => m.id,
             (m) => html`
               <c2-chat-message align=${m.mine ? 'right' : 'left'}>
-                <span slot="title">${m.mine ? 'You' : 'Maya'}</span>
-                ${this.showTimes ? html`<span slot="header-time">${m.time}</span>` : nothing}
+                <span class="sender">${m.mine ? 'You' : 'Maya'}</span>
                 <span class="bubble">${m.text}</span>
+                ${
+                  m.info
+                    ? html`
+                        <div slot="emotion" role=${m.live ? 'status' : nothing} class=${m.failed ? 'info failed' : 'info'}>
+                          <span>${m.info}</span>
+                          ${
+                            m.failed
+                              ? html`
+                                  <c2-link-button @click=${() => this.retry(m)}>Try again</c2-link-button>
+                                  <c2-link-button @click=${() => this.discard(m)}>Discard</c2-link-button>
+                                `
+                              : nothing
+                          }
+                        </div>
+                      `
+                    : nothing
+                }
               </c2-chat-message>
             `,
           )}
         </c2-chat-message-list>
         <footer>
-          <div role="status">
-            ${
-              sending
-                ? 'Sending…'
-                : failed
-                  ? html`
-                      <span>Couldn’t send “${failed.text}”</span>
-                      <c2-button @click=${this.send}>Try again</c2-button>
-                    `
-                  : nothing
-            }
-          </div>
-          <c2-chat-input
-            ${ref(this.input)}
-            aria-label="Message"
-            placeholder="Write a message…"
-            .value=${draft}
-            @input=${() => (this.chat = { ...this.chat, draft: this.input.value!.value })}
-            @submit-message=${this.send}
-          >
-            <span slot="toolbar">Shift + Enter for a new line</span>
-          </c2-chat-input>
+          <c2-chat-input ${ref(this.input)} aria-label="Message" placeholder="Write a message…" @submit-message=${this.send}> </c2-chat-input>
         </footer>
       </section>
     `

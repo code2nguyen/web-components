@@ -13,32 +13,39 @@ export default function AccountSecurity(options: AccountOptions) {
     setLoaded(true)
     setState(loadAccount(state, options.initial))
   }
-  const pending = useRef<AbortController | null>(null)
-  // React can also keep the state and show the block again later, so nothing may stay pending.
-  useEffect(() => () => {
-    pending.current?.abort()
-    setState(state => state.pending ? { ...state, pending: '', message: '' } : state)
+  // Ends what is at work when the block leaves the page. React can also keep the state and show the block again later.
+  const life = useRef<AbortController | null>(null)
+  useEffect(() => {
+    const mounted = (life.current = new AbortController())
+    return () => {
+      mounted.abort(new DOMException(hidden, 'AbortError'))
+      setState(state => ({ ...state, notes: {}, message: state.message === loading ? loading : '' }))
+    }
   }, [])
-  const { account, error, message } = state
+  const { account, message } = state
   const show = shown(state, options)
 
   function button(action: Action, label: string, name?: string) {
     return (
       <c2-button aria-label={name} {...buttonState(state, action)} onClick={event => {
-        pending.current?.abort()
-        pending.current = runAction(event as unknown as Event, action, options, setState)
+        runAction(event as unknown as Event, action, options, setState, life.current!.signal)
       }}>{label}</c2-button>
     )
   }
 
+  function text(content: string, action: Action) {
+    const note = state.notes[keyOf(action)]
+    return <><span>{content}</span>{note && <span className={note.failed ? 'failed' : undefined}>{note.text}</span>}</>
+  }
+
   return (
     <div className="account-security">
-      <p data-account-status="" role="status" className={error ? 'error' : ''}>{message}</p>
+      <p data-account-status="" role="status" className={message === loading ? 'loading' : ''}>{message}</p>
       {show.passkeys && <section>
         <header>
           <div>
-            <h3 tabIndex={-1}>Passkeys</h3>
-            <p>Log in with your fingerprint, your face or your device’s PIN.</p>
+            <h2 tabIndex={-1}>Passkeys</h2>
+            <p className="account-text">{text('Log in with your fingerprint, your face or your device’s PIN.', { does: 'add' })}</p>
           </div>
           {show.add && button({ does: 'add' }, 'Add a passkey')}
         </header>
@@ -46,7 +53,7 @@ export default function AccountSecurity(options: AccountOptions) {
         <ul>
           {account.passkeys.map(({ id, name, detail }) => (
             <li key={id} data-kind="passkey">
-              <div><strong>{name}</strong><small>{detail}</small></div>
+              <div><strong>{name}</strong><small className="account-text">{text(detail, { does: 'delete', id, name })}</small></div>
               {show.remove && button({ does: 'delete', id, name }, 'Delete', `Delete ${name}`)}
             </li>
           ))}
@@ -55,15 +62,15 @@ export default function AccountSecurity(options: AccountOptions) {
       {show.devices && <section>
         <header>
           <div>
-            <h3 tabIndex={-1}>Where you’re logged in</h3>
-            <p>Log out any device you don’t recognize or no longer use.</p>
+            <h2 tabIndex={-1}>Where you’re logged in</h2>
+            <p className="account-text">{text(devicesIntro(state), { does: 'others' })}</p>
           </div>
           {show.others && button({ does: 'others' }, 'Log out other devices')}
         </header>
         <ul>
           {account.devices.map(({ id, name, detail, kind, current }) => (
             <li key={id} data-kind={kind}>
-              <div><strong>{name}</strong><small>{detail}</small></div>
+              <div><strong>{name}</strong><small className="account-text">{text(detail, { does: 'logout', id, name })}</small></div>
               {current ? <c2-badge>This device</c2-badge> : show.logout && button({ does: 'logout', id, name }, 'Log out', `Log out ${name}`)}
             </li>
           ))}

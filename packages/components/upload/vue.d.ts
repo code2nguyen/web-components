@@ -13,15 +13,21 @@ import type { DocumentChecklist } from '@c2n/upload/document-checklist.js'
 import type { ImageUploader } from '@c2n/upload/image-uploader.js'
 import type { Upload } from '@c2n/upload'
 
-/** The element's own public properties, plus every attribute Vue understands on a host element. */
-type C2Props<T> = Partial<Omit<T, keyof HTMLElement>> & HTMLAttributes
+/**
+ * The element's own public properties, plus every attribute Vue understands on a host element. Vue assigns a static
+ * attribute (`length="6"`) to the property as a string: the properties that parse one, into an array or object
+ * (`Strings`) or a number (`Numbers`), take it.
+ */
+type C2Props<T, Strings = never, Numbers = never> = {
+  [Key in Exclude<keyof T, keyof HTMLElement>]?: T[Key] | (Key extends Strings ? string : never) | (Key extends Numbers ? `${number}` : never)
+} & HTMLAttributes
 /** The event an element fires under `name`, read from the map its `addEventListener` carries (its own or inherited). */
 type EventOf<T extends EventTarget, Name extends string> = Name extends keyof EventMapOf<T> ? EventMapOf<T>[Name] : CustomEvent
 
 declare module 'vue' {
   interface GlobalComponents {
     'c2-document-checklist': DefineComponent<
-      C2Props<DocumentChecklist> & {
+      C2Props<DocumentChecklist, 'requirements', 'maxFiles' | 'maxSize'> & {
         readonly?: unknown
         'max-files'?: unknown
         'max-size'?: unknown
@@ -39,7 +45,7 @@ declare module 'vue' {
       }
     >
     'c2-image-uploader': DefineComponent<
-      C2Props<ImageUploader> & {
+      C2Props<ImageUploader, never, 'maxFiles' | 'maxSize'> & {
         'max-files'?: unknown
         'max-size'?: unknown
         'auto-upload'?: unknown
@@ -57,7 +63,7 @@ declare module 'vue' {
       }
     >
     'c2-upload': DefineComponent<
-      C2Props<Upload> & {
+      C2Props<Upload, never, 'maxFiles' | 'maxSize'> & {
         'max-files'?: unknown
         'max-size'?: unknown
         'auto-upload'?: unknown

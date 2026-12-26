@@ -2,6 +2,8 @@
 
 Guidance for `apps/ui`. This file adds guidance for work in this directory; the repo-wide rules are in the root `AGENTS.md`. Paths are relative to the repository root.
 
+**The docs, gallery and blocks are the library's shop window: each example must be beautiful, modern and very clean. Read `docs/agents/ui-design.md` before adding or changing one.**
+
 ## Overview
 
 `apps/ui/` — the Astro 7 + MDX documentation site (npm package `@c2n/ui`, workspace path `apps/ui`; formerly `demo/`). It is the app shell that future features (backend, database, …) will grow into, so anything app-level belongs under `apps/`, not `packages/`.
@@ -50,15 +52,16 @@ Every component and icon docs page also has `/llms.txt` under its page URL, gene
 
 ## Testing the blocks
 
-`blocks-tests.yml` runs on every pull request to `develop` or `main`, whatever it changes, since a block breaks when a component it uses does. **build** builds the docs site once. **block pages** runs `blocks.spec.ts` and `agent-workspace.spec.ts` against it, in Chromium. **block files** builds every block's exported files in a project of each framework and uses them (`test:blocks`), in two jobs. The same checks locally, after `pnpm run ui:build`:
+`blocks-tests.yml` runs on every pull request to `develop` or `main`, whatever it changes, since a block breaks when a component it uses does. **build** builds the docs site once. **block pages** runs `blocks.spec.ts` and `agent-workspace.spec.ts` against it, in Chromium. **block files** builds every block's exported files in a project of each framework and uses them (`test:blocks`), in two jobs. **block access** runs `blocks-access.spec.ts` in Chromium, Firefox and WebKit: axe, layout, keyboard with a visible focus, touch and announced results of every block, so a new block needs a scenario there. The build job also runs `check:blocks`, which compares the built site with the MCP registry and the skill. The same checks locally, after `pnpm run ui:build`:
 
 ```bash
-C2N_UI_BUILT=1 pnpm exec playwright test -c apps/ui/playwright.config.ts blocks.spec.ts agent-workspace.spec.ts
+C2N_UI_BUILT=1 pnpm exec playwright test -c apps/ui/playwright.config.ts blocks.spec.ts agent-workspace.spec.ts blocks-access.spec.ts --project=chromium
+pnpm run check:blocks                                   # also after pnpm run build:registry
 pnpm --dir apps/ui run test:blocks                      # every block and framework, several minutes
 BLOCK=login pnpm --dir apps/ui run test:blocks vue next # one block, two frameworks
 ```
 
-`check:pr` does not run them. `test:blocks` fails for a published block that has no fixture in `test-blocks.mjs`.
+`check:pr` runs only `check:blocks` of these. `test:blocks` fails for a published block that has no fixture in `test-blocks.mjs`.
 
 ## Playground / inspector
 

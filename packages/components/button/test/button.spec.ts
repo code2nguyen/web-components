@@ -47,6 +47,13 @@ for (const state of ['disabled', 'running']) {
     await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
     await page.getByRole('button', { name: 'Before', exact: true }).focus()
     await tab()
+    // A running button stays in the Tab order, where its focus was when it was pressed; a disabled one leaves it.
+    if (state === 'running') {
+      await expect(button).toBeFocused()
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Space')
+      await tab()
+    }
     await expect(page.getByRole('button', { name: 'After', exact: true })).toBeFocused()
     await page.keyboard.press('Enter')
     await page.keyboard.press('Space')
@@ -54,10 +61,126 @@ for (const state of ['disabled', 'running']) {
     await page.getByRole('button', { name: 'Complete operation' }).click()
     await expect(button).toBeEnabled()
     await expect(button).not.toHaveAttribute('aria-busy')
+    await expect(button).not.toHaveAttribute('aria-disabled')
     await button.click()
     await expect(page.getByRole('status')).toHaveText('1')
   })
 }
+
+test('keeps the keyboard focus while running, and is pressed again from there', async ({ page, scenario }) => {
+  await scenario('async')
+  const button = page.getByRole('button', { name: 'Save', exact: true })
+  await button.focus()
+  await page.keyboard.press('Enter')
+  await expect(button).toHaveAttribute('aria-busy', 'true')
+  await expect(button).toHaveAttribute('aria-disabled', 'true')
+  await expect(button).toBeFocused()
+  // The focus ring is not dimmed with the button.
+  await expect(button).toHaveCSS('outline-style', 'solid')
+  await expect(button).toHaveCSS('opacity', '1')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('status')).toHaveText('1')
+  await page.locator('c2-button').evaluate((element) => ((element as HTMLElement & { running: boolean }).running = false))
+  await expect(button).toBeEnabled()
+  await expect(button).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('status')).toHaveText('2')
+})
+
+for (const during of ['before the first repeat', 'between repeats']) {
+  test(`one press of Enter runs a short action once, also when it ends ${during}`, async ({ page, scenario }) => {
+    await scenario('async')
+    const button = page.getByRole('button', { name: 'Save', exact: true })
+    const count = page.getByRole('status')
+    await button.focus()
+    // A second `down` without an `up` is the key's auto-repeat.
+    await page.keyboard.down('Enter')
+    await expect(button).toHaveAttribute('aria-busy', 'true')
+    if (during === 'between repeats') await page.keyboard.down('Enter')
+    await page.locator('c2-button').evaluate((element) => ((element as HTMLElement & { running: boolean }).running = false))
+    await expect(button).toBeEnabled()
+    await page.keyboard.down('Enter')
+    await page.keyboard.down('Enter')
+    await expect(count).toHaveText('1')
+    await page.keyboard.up('Enter')
+    await page.keyboard.press('Enter')
+    await expect(count).toHaveText('2')
+  })
+}
+
+test('a key already held when the focus arrives runs a short action once', async ({ page, scenario }) => {
+  await scenario('async')
+  const button = page.getByRole('button', { name: 'Save', exact: true })
+  await page.getByRole('button', { name: 'Before', exact: true }).focus()
+  await page.keyboard.down('Enter')
+  await button.focus()
+  for (let repeat = 0; repeat < 3; repeat++) {
+    await page.keyboard.down('Enter')
+    await page.locator('c2-button').evaluate((element) => ((element as HTMLElement & { running: boolean }).running = false))
+    await expect(button).toBeEnabled()
+  }
+  await page.keyboard.up('Enter')
+  await expect(page.getByRole('status')).toHaveText('1')
+})
+
+test('a Space pressed while running and released after it does not press the button', async ({ page, scenario }) => {
+  await scenario('running')
+  const button = page.getByRole('button', { name: 'Save', exact: true })
+  await button.focus()
+  await page.keyboard.down('Space')
+  await page.locator('c2-button').evaluate((element) => ((element as HTMLElement & { running: boolean }).running = false))
+  await expect(button).toBeEnabled()
+  await page.keyboard.up('Space')
+  await expect(page.getByRole('status')).toHaveText('0')
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('status')).toHaveText('1')
+})
+
+test('a running button leaves key presses to the shortcuts of the page', async ({ page, scenario }) => {
+  await scenario('running')
+  await page.evaluate(() =>
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') document.body.dataset.shortcut = `${event.ctrlKey}:${event.defaultPrevented}`
+    }),
+  )
+  await page.getByRole('button', { name: 'Save', exact: true }).focus()
+  await page.keyboard.press('Control+Enter')
+  await expect(page.locator('body')).toHaveAttribute('data-shortcut', 'true:false')
+  await expect(page.getByRole('status')).toHaveText('0')
+})
+
+test('a held Enter still repeats a button that does not run', async ({ page, scenario }) => {
+  await scenario()
+  await page.getByRole('button', { name: 'Save', exact: true }).focus()
+  await page.keyboard.down('Enter')
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await expect(page.getByRole('status')).toHaveText('2')
+})
+
+test('disabled wins over running: the button is natively disabled', async ({ page, scenario }) => {
+  await scenario('running')
+  await page.locator('c2-button').evaluate((element) => ((element as HTMLElement & { disabled: boolean }).disabled = true))
+  const inner = page.locator('c2-button button')
+  await expect(inner).toHaveAttribute('disabled', '')
+  await expect(inner).not.toHaveAttribute('aria-disabled')
+  await expect(inner).toHaveAttribute('aria-busy', 'true')
+})
+
+test('a click on the content of a running button reaches no listener, and the hover look stays off', async ({ page, scenario }) => {
+  await scenario('themed')
+  await page.locator('c2-button').evaluate((element) => {
+    element.innerHTML = '<span id="label">Save</span>'
+    ;(element as HTMLElement & { running: boolean }).running = true
+    for (const target of [element, element.firstElementChild!]) target.addEventListener('click', () => element.setAttribute('data-clicked', ''))
+  })
+  const button = page.getByRole('button', { name: 'Save', exact: true })
+  await expect(button).toHaveAttribute('aria-disabled', 'true')
+  await page.locator('#label').click({ force: true })
+  await expect(page.locator('c2-button')).not.toHaveAttribute('data-clicked')
+  await expect(button).toHaveCSS('background-color', 'rgb(20, 30, 40)')
+  await expect(page.getByRole('status')).toHaveText('0')
+})
 
 test('prevents duplicate saves while an operation is pending', async ({ page, scenario }) => {
   await scenario('async')

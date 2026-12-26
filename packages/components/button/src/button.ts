@@ -1,6 +1,6 @@
 import { LitElement, html, isServer, nothing, unsafeCSS, type PropertyValues } from 'lit'
 import { query } from 'lit/decorators.js'
-import { property } from '@c2n/core/lit-helper.js'
+import { property, SlotReplayController } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import styles from './button.scss?inline'
 
@@ -79,6 +79,15 @@ export class Button extends LitElement {
   private readonly internals = isServer ? undefined : this.attachInternals()
   private formDisabled = false
 
+  // A server-rendered running button is natively disabled until it hydrates: nothing else stops a click before that.
+  private readonly hydration = new SlotReplayController(this, () => {
+    if (this.running) this.requestUpdate()
+  })
+
+  private get nativelyDisabled(): boolean {
+    return this.disabled || this.formDisabled || (this.running && (isServer || this.hydration.hydrating))
+  }
+
   private get unavailable(): boolean {
     return this.disabled || this.running || this.formDisabled
   }
@@ -86,7 +95,11 @@ export class Button extends LitElement {
   /** Disables the button: it no longer receives clicks and is rendered dimmed. */
   @property({ type: Boolean, reflect: true }) disabled = false
 
-  /** Marks the button as busy: clicks are ignored and the `running-icon` slot replaces the prefix icon. */
+  /**
+   * Marks the button as busy: clicks are ignored and the `running-icon` slot replaces the prefix icon. The button keeps the
+   * keyboard focus and stays in the Tab order, announced as busy and unavailable (`aria-disabled`), so a user who
+   * pressed it is still on it when the action ends.
+   */
   @property({ type: Boolean, reflect: true }) running = false
 
   /** Pressed state of a toggle button (`aria-pressed="true"`); styled with the `container__selected--*` variables. */
@@ -158,6 +171,7 @@ export class Button extends LitElement {
 
   protected override updated(changed: PropertyValues<this>) {
     if (changed.has('commandFor') || changed.has('type') || changed.has('ariaControls')) this.resolveReferences()
+    if (this.running && this.heldKey === 'down') this.heldKey = 'spent'
     if (changed.has('disabled') || changed.has('running')) {
       if (this.unavailable) this.internals?.states.add('disabled')
       else this.internals?.states.delete('disabled')
@@ -193,6 +207,48 @@ export class Button extends LitElement {
     }
   }
 
+  protected override createRenderRoot() {
+    const root = super.createRenderRoot()
+    if (!isServer) {
+      root.addEventListener('click', this.blockWhileRunning, { capture: true })
+      root.addEventListener('keydown', this.followKey as EventListener)
+      root.addEventListener('keypress', this.followKey as EventListener)
+      root.addEventListener('keyup', this.followKey as EventListener)
+    }
+    return root
+  }
+
+  /**
+   * A busy button is not natively `disabled`, which would drop its focus to the page, so its clicks are stopped here: on
+   * the way down, before the slotted content, the (bubbling) listeners on the host and around it, and the native activation
+   * (an invoker command).
+   */
+  private readonly blockWhileRunning = (event: Event) => {
+    if (!this.running) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }
+
+  /** The Enter or Space held on the button: `spent` once the button ran during the press. */
+  private heldKey: 'none' | 'down' | 'spent' = 'none'
+
+  /**
+   * One press runs the action once. The button keeps the focus while it runs, so a key still held when a short action ends
+   * would press it again, by its auto-repeat (Enter) or its release (Space). Browsers click on the `keypress` of Enter and
+   * the `keyup` of Space: those are cancelled, never the `keydown`, which may be a shortcut of the page (Ctrl+Enter).
+   */
+  private readonly followKey = (event: KeyboardEvent) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    if (event.type === 'keydown') {
+      if (this.running) this.heldKey = 'spent'
+      // A repeat with no key down here: the focus arrived during the press.
+      else if (!event.repeat || this.heldKey === 'none') this.heldKey = 'down'
+      return
+    }
+    if (this.heldKey === 'spent') event.preventDefault()
+    if (event.type === 'keyup') this.heldKey = 'none'
+  }
+
   private handleClick = () => {
     // Runs before the button's activation behaviour, which reads `commandForElement`.
     this.resolveReferences()
@@ -212,7 +268,8 @@ export class Button extends LitElement {
       <button
         class="c2-button"
         part="button"
-        ?disabled=${this.unavailable}
+        ?disabled=${this.nativelyDisabled}
+        aria-disabled=${this.running && !this.nativelyDisabled ? 'true' : nothing}
         aria-label=${this.ariaLabel || nothing}
         aria-busy=${this.running ? 'true' : nothing}
         role=${this.radio ? 'radio' : nothing}

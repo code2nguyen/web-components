@@ -55,6 +55,9 @@ Confirm a contrast or layout finding on the screenshot before changing anything 
 Read `apps/ui/dist/gallery-shots/<id>/<slug>.<theme>.png`). The report also counts text axe could not measure (over
 an image or a gradient the card paints); a sudden rise there means the check went blind, not that the cards got better.
 
+The audit measures contrast and overflow, not beauty. When a fix changes a card's look, have the `ui-designer` subagent review
+its screenshots in both themes (`docs/agents/ui-design.md`, section 4).
+
 ## The known list
 
 `apps/ui/gallery-audit.known.json` holds the findings that predate the audit (key → reason). It only shrinks:

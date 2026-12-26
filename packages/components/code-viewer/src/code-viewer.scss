@@ -34,6 +34,8 @@
     border-bottom-left-radius: 8px,
     border-bottom-right-radius: 8px,
 
+    body__focus--outline: 2px solid rgba(2, 101, 220, 0.4),
+
     header--background: rgba(127, 127, 127, 0.08),
     header--color: null,
     header--font-family: null,
@@ -160,6 +162,11 @@ $fg-dark: css.cssVar(color, --cv-fg, --shiki-dark);
   min-width: 0;
   max-height: css.cssVar(max-height);
   overflow: auto;
+
+  &:focus-visible {
+    outline: css.cssVar(body__focus--outline);
+    outline-offset: -2px;
+  }
 
   // The copy button floats over the code when there is no header.
   > .c2-code-viewer-copy {

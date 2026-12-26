@@ -13,18 +13,18 @@ export const targets = Object.keys(frameworks) as Framework[]
 export const notificationSettings = {
   id: 'notification-settings' as const,
   title: 'Notification settings',
-  description: 'Choose email updates, save changes or discard edits, and retry a failed save.',
+  description: 'Turn email updates on or off. Each change is saved at once, and a failed save offers a retry on its row.',
   category: 'Account',
-  components: ['switch', 'save-bar'],
-  keywords: 'notifications preferences switches toggles undo unsaved changes settings save bar',
+  components: ['switch', 'link-button'],
+  keywords: 'email preferences notifications settings switches toggles autosave save automatically retry a failed save',
 }
 export const chat = {
   id: 'chat' as const,
   title: 'Chat',
-  description: 'Send a message, read the conversation and try again if delivery fails.',
+  description: 'Send a message, see when it is sent and read, and try again if delivery fails.',
   category: 'Messaging',
-  components: ['chat-message-list', 'chat-message', 'chat-input', 'avatar', 'button'],
-  keywords: 'chat conversation messages history messaging direct message send reply composer retry',
+  components: ['chat-message-list', 'chat-message', 'chat-input', 'avatar', 'link-button'],
+  keywords: 'chat conversation messages history messaging direct message send reply composer retry sent read receipt delivery status',
 }
 export const brokerChatroom = {
   id: 'broker-chatroom' as const,
@@ -49,7 +49,7 @@ export const brokerChatroom = {
     'badge',
   ],
   keywords:
-    'chat conversation messages history messaging direct message send reply composer retry table markdown json rates chart copy edit link trade LF looking forward request',
+    'chat conversation messages history messaging direct message send reply composer retry table markdown json rates chart copy edit link trade trading trader LF looking forward request',
 }
 export const validatedSignup = {
   id: 'validated-signup' as const,
@@ -57,7 +57,7 @@ export const validatedSignup = {
   description: 'Create a work account with inline guidance for each field. Try a failed signup and retry without retyping your details.',
   category: 'Account',
   components: ['form', 'form-field', 'text-field', 'password-field', 'button', 'link-button', 'status-panel'],
-  keywords: 'sign up signup register account registration onboarding login log in company work email password validation submit server error retry',
+  keywords: 'sign up signup register account user registration onboarding login log in company work email password validation submit server error retry',
 }
 export const login = {
   id: 'login' as const,
@@ -79,23 +79,10 @@ export const accountSecurity = {
 export const agentWorkspace = {
   id: 'agent-workspace' as const,
   title: 'Agent workspace',
-  description: 'Compose a conversation, tool activity, human approval and a cited Markdown artifact in one agent-facing workspace.',
+  description: 'Ask an assistant, see what it did, read its cited result beside the chat and approve it before anything happens.',
   category: 'Messaging',
-  components: [
-    'chat-input',
-    'chat-message',
-    'chat-message-list',
-    'markdown',
-    'citation-list',
-    'details',
-    'badge',
-    'spinner',
-    'steps',
-    'card',
-    'code-viewer',
-    'button',
-  ],
-  keywords: 'ai agent assistant chat streaming tools approval human in the loop artifact progress markdown citations retry',
+  components: ['chat-input', 'chat-message', 'chat-message-list', 'markdown', 'citation-list', 'copy-button', 'details', 'spinner', 'button', 'link-button'],
+  keywords: 'ai agent assistant chat streaming tools approval approve human in the loop artifact progress markdown citations retry',
 }
 export const chartFromTable = {
   id: 'chart-from-table' as const,
@@ -103,7 +90,7 @@ export const chartFromTable = {
   description: 'Filter or select table records and chart their aggregated values by category.',
   category: 'Analytics',
   components: ['table', 'bar-chart', 'select', 'button'],
-  keywords: 'table data grid chart analytics selection filters aggregation revenue bar chart records',
+  keywords: 'table data grid chart analytics selection filters aggregation revenue bar chart selected records rows',
 }
 export const codeWalkthrough = {
   id: 'code-walkthrough' as const,
@@ -111,7 +98,8 @@ export const codeWalkthrough = {
   description: 'Explain a change step by step. The code stays in view, switches files and highlights the lines each step describes.',
   category: 'Developer tools',
   components: ['table-of-contents', 'sticky', 'code-viewer'],
-  keywords: 'code walkthrough tutorial guide steps scroll scrollytelling highlight lines explain diff documentation developer docs sticky files',
+  keywords:
+    'code walkthrough tutorial guide steps step by step scroll scrollytelling highlight lines explain change diff documentation developer docs sticky files',
 }
 export const blocks = [notificationSettings, validatedSignup, login, accountSecurity, codeWalkthrough, chat, brokerChatroom, agentWorkspace, chartFromTable]
 

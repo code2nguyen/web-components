@@ -34,5 +34,5 @@ Offer these starting examples for me to accept or replace. Mentions (${state(ini
 
 After I answer, use this c2n block as a starting point and adapt its controls and data types to my answers.
 ${url}
-Use the matching framework’s state and event bindings, separate styles, and my project’s theme. Preserve unsaved edits on failure, support retry and discard, and test keyboard access and the build. If the reference is unavailable, ask me for the files from Source.`
+Use the matching framework’s state and event bindings, separate styles, and my project’s theme. Save each change at once, keep the choice and offer a retry when a save fails, and test keyboard access and the build. If the reference is unavailable, ask me for the files from Source.`
 }

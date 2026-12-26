@@ -7,14 +7,10 @@
 </c2-chat-message-list>
 <template>
   <c2-chat-message>
-    <span slot="title"></span>
-    <span slot="header-time"></span>
+    <span class="sender"></span>
     <span class="bubble"></span>
   </c2-chat-message>
 </template>
 <footer>
-  <div role="status"></div>
-  <c2-chat-input aria-label="Message" placeholder="Write a message…">
-    <span slot="toolbar">Shift + Enter for a new line</span>
-  </c2-chat-input>
+  <c2-chat-input aria-label="Message" placeholder="Write a message…"> </c2-chat-input>
 </footer>

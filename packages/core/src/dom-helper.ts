@@ -392,3 +392,16 @@ export function trackRead<T extends object, K extends keyof T>(detail: T, key: K
   })
   return () => read
 }
+
+/**
+ * Whether a key pressed on a slotted trigger comes from a running `c2-button` (or an element built on it), also one inside
+ * the trigger's own shadow root. A running button keeps the focus, so its keys reach the listener on the slot although
+ * its clicks are stopped. Another element that is `running` but not `aria-disabled` still answers. Call it while the
+ * event is dispatched.
+ */
+export function fromRunningTrigger(event: Event): boolean {
+  const path = event.composedPath()
+  const pressed = path[0]
+  if (!(pressed instanceof Element) || pressed.getAttribute('aria-disabled') !== 'true') return false
+  return path.slice(0, path.indexOf(event.currentTarget!)).some((node) => (node as { running?: unknown }).running === true)
+}

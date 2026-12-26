@@ -12,6 +12,7 @@ import {
   doneTitles,
   firstView,
   hasForm,
+  introOf,
   offered,
   otherActions,
   startLogin,
@@ -53,7 +54,6 @@ export function mountLogin(root: HTMLElement, options: LoginOptions = {}) {
   function drawView({ view, email }: LoginState) {
     form.reset()
     title.textContent = views[view].title
-    intro.textContent = views[view].intro
     submit.textContent = views[view].submit
     form.setAttribute('aria-label', views[view].title)
     wrapper.hidden = !hasForm(state, options)
@@ -67,9 +67,14 @@ export function mountLogin(root: HTMLElement, options: LoginOptions = {}) {
       if (control) control.value = email
     }
     actions.replaceChildren(
-      ...otherActions(state, options).map(({ does, label }) => {
+      ...otherActions(state, options).map(({ does, label, icon }) => {
         const button = document.createElement('c2-button')
-        button.textContent = label
+        if (icon) {
+          const picture = Object.assign(document.createElement('span'), { slot: 'prefix-icon', className: 'login-icon' })
+          picture.dataset.icon = icon
+          button.append(picture)
+        }
+        button.append(Object.assign(document.createElement('span'), { className: 'login-label', textContent: label }))
         button.addEventListener('click', (event) => choose(event, does))
         return button
       }),
@@ -81,11 +86,20 @@ export function mountLogin(root: HTMLElement, options: LoginOptions = {}) {
     if (drawn !== state.view) drawView(state)
     drawn = state.view
     root.dataset.view = state.view
+    const { before, address, after } = introOf(state)
+    const strong = document.createElement('strong')
+    strong.textContent = address
+    intro.replaceChildren(before, strong, after)
     const busy = state.pending === 'submit'
     for (const field of root.querySelectorAll<HTMLElementTagNameMap['c2-text-field'] | HTMLElementTagNameMap['c2-otp-input']>('c2-text-field, c2-otp-input'))
       field.readOnly = busy
     for (const field of root.querySelectorAll('c2-password-field')) field.inert = busy
-    otherActions(state, options).forEach(({ running, disabled }, index) => Object.assign(actions.children[index], { running, disabled }))
+    otherActions(state, options).forEach(({ sent, running, disabled }, index) => {
+      const button = Object.assign(actions.children[index], { running, disabled })
+      const text = button.querySelector<HTMLElement>('.login-label')!
+      if (sent) text.dataset.sent = sent
+      else delete text.dataset.sent
+    })
     panel.hidden = !state.done
     if (state.done) {
       form.reset()

@@ -3,6 +3,7 @@ import { state } from 'lit/decorators.js'
 import { classMap } from 'lit/directives/class-map.js'
 import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
+import { fromRunningTrigger } from '@c2n/core/dom-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
 import { instantOf, parseWallClock } from '@c2n/core/zoned-time.js'
@@ -444,6 +445,7 @@ export class QuickTimeMenu extends LitElement {
 
   private handleTriggerKeyDown(event: KeyboardEvent): void {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    if (fromRunningTrigger(event)) return
     event.preventDefault()
     this.focusLast = event.key === 'ArrowUp'
     this.showMenu()

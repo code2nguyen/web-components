@@ -11,10 +11,11 @@ export default function Login(options: LoginOptions) {
   // React can also keep the state and show the block again later, so nothing may stay pending.
   useEffect(() => () => {
     pending.current?.abort()
-    setState(state => state.pending ? { ...state, pending: '', message: '' } : state)
+    setState(state => state.pending || state.again ? { ...state, pending: '', again: false, message: '' } : state)
   }, [])
   const { view, email, error, message, done } = state
-  const { title, intro, submit } = views[view]
+  const { title, submit } = views[view]
+  const intro = introOf(state)
   const busy = state.pending === 'submit'
 
   function choose(event: { currentTarget: EventTarget | null }, does: Action) {
@@ -43,8 +44,8 @@ export default function Login(options: LoginOptions) {
         </c2-status-panel>
       ) : (
         <>
-          <h2>{title}</h2>
-          <p className="login-intro">{intro}</p>
+          <h2 tabIndex={-1}>{title}</h2>
+          <p className="login-intro">{intro.before}<strong>{intro.address}</strong>{intro.after}</p>
           <p data-login-status="" role="status" className={error ? 'error' : ''}>{message}</p>
           {hasForm(state, options) && <c2-form key={view} necessity="none" error-summary="none" ref={bindForm}>
             <form method="post" aria-label={title}>
@@ -54,11 +55,10 @@ export default function Login(options: LoginOptions) {
                   <span slot="error">Enter the 6 digits from your email.</span>
                 </c2-form-field>
               ) : view === 'new-password' ? (
-                <c2-form-field label="New password">
-                  <c2-password-field name="password" autocomplete="new-password" required minlength={12} requirements="length"
-                    requirements-message="Make your password at least 12 characters long." inert={busy}></c2-password-field>
+                <c2-form-field label="New password" hint="At least 12 characters.">
+                  <c2-password-field name="password" autocomplete="new-password" required minlength={12} inert={busy}></c2-password-field>
                   <span slot="error" data-match="valueMissing">Choose a new password.</span>
-                  <span slot="error">Make your password at least 12 characters long.</span>
+                  <span slot="error">Use at least 12 characters.</span>
                 </c2-form-field>
               ) : (
                 <c2-form-field label="Work email">
@@ -78,8 +78,11 @@ export default function Login(options: LoginOptions) {
             </form>
           </c2-form>}
           <div className="login-actions">
-            {otherActions(state, options).map(({ does, label, running, disabled }) => (
-              <c2-button key={label} running={running} disabled={disabled} onClick={event => choose(event, does)}>{label}</c2-button>
+            {otherActions(state, options).map(({ does, label, icon, sent, running, disabled }) => (
+              <c2-button key={label} running={running} disabled={disabled} onClick={event => choose(event, does)}>
+                {icon && <span slot="prefix-icon" className="login-icon" data-icon={icon}></span>}
+                <span className="login-label" data-sent={sent}>{label}</span>
+              </c2-button>
             ))}
           </div>
           <p className="login-signup">New to Wayline? <c2-link-button href={options.signupUrl ?? defaultSignupUrl}>Create an account</c2-link-button></p>

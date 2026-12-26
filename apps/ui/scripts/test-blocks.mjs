@@ -55,22 +55,24 @@ async function build(target, folder, block) {
     })
   const framework = target === 'next' ? 'react' : target
   const path = `blocks/${block}/${framework}.json`
-  const files =
+  const { files, setup = '' } =
     block === 'table-integration'
-      ? [
-          ['model.ts', 'model.ts.txt'],
-          target === 'react'
-            ? [`${name}.tsx`, 'react.tsx.txt']
-            : target === 'vue'
-              ? [`${name}.vue`, 'vue.vue.txt']
-              : target === 'angular'
-                ? [`${block}.component.ts`, 'angular.component.ts.txt']
-                : [`${name}.svelte`, 'svelte.svelte.txt'],
-        ].map(([filename, fixture]) => {
-          const source = readFileSync(join(ui, 'scripts/fixtures/table-integration', fixture), 'utf8')
-          return { filename, source, revision: createHash('sha256').update(source).digest('hex') }
-        })
-      : JSON.parse(readFileSync(join(ui, 'dist', path), 'utf8')).files
+      ? {
+          files: [
+            ['model.ts', 'model.ts.txt'],
+            target === 'react'
+              ? [`${name}.tsx`, 'react.tsx.txt']
+              : target === 'vue'
+                ? [`${name}.vue`, 'vue.vue.txt']
+                : target === 'angular'
+                  ? [`${block}.component.ts`, 'angular.component.ts.txt']
+                  : [`${name}.svelte`, 'svelte.svelte.txt'],
+          ].map(([filename, fixture]) => {
+            const source = readFileSync(join(ui, 'scripts/fixtures/table-integration', fixture), 'utf8')
+            return { filename, source, revision: createHash('sha256').update(source).digest('hex') }
+          }),
+        }
+      : JSON.parse(readFileSync(join(ui, 'dist', path), 'utf8'))
   write('package.json', JSON.stringify({ name: 'block-test', type: 'module', private: true }))
   write('tsconfig.json', JSON.stringify(config))
   write('src/style.d.ts', "declare module '*.css'")
@@ -98,12 +100,32 @@ async function build(target, folder, block) {
   write('index.html', html)
   // A host whose lists load after the first render.
   const late = `{passkeys:[],devices:[{id:'late',name:'Late device',detail:'Oslo',kind:'phone' as const}]}`
+  // Preferences do the same, each other than its default.
+  const preferencesType = '{mentions:boolean,replies:boolean,digest:boolean}'
+  const latePreferences = '{mentions:false,replies:false,digest:true}'
   const reactLate =
     block === 'account-security'
       ? `import {useEffect,useState} from 'react'
 type Lists = {passkeys:[],devices:{id:string,name:string,detail:string,kind:'phone'}[]}
 function Late(){const [initial,load]=useState<Lists|null>(null);useEffect(()=>{const timer=setTimeout(()=>load(${late}),200);return()=>clearTimeout(timer)},[]);return <Block initial={initial} onLogOut={async()=>{}}/>}`
-      : ''
+      : block === 'notification-settings'
+        ? `import {useEffect,useState} from 'react'
+type Preferences = ${preferencesType}
+function Late(){const [initial,load]=useState<Preferences>();useEffect(()=>{const timer=setTimeout(()=>load(${latePreferences}),200);return()=>clearTimeout(timer)},[]);return <Block {...(initial ? {initial} : {})} onSave={async()=>{}}/>}`
+        : ''
+  // The first message fails, once the page has typed the next one. A retry must keep its ID.
+  const chatService = (typed) => `let failedId${typed ? ': string | undefined' : ''}
+async function onSend(message${typed ? ': { id: string; text: string }' : ''}) {
+  if (message.text === 'Second') return
+  if (!failedId) {
+    failedId = message.id
+    await new Promise((resolve) => addEventListener('fail-message', resolve, { once: true }))
+    throw new Error('Offline')
+  }
+  if (message.id !== failedId) throw new Error('Wrong retry')
+  return { id: 'reply', text: 'Received', mine: false, time: '10:32' }
+}
+`
   switch (target) {
     case 'html':
       write('index.html', `<meta charset="utf-8" /><script type="module">\n${theme}</script>\n${files[0].source}`)
@@ -129,6 +151,11 @@ function Late(){const [initial,load]=useState<Lists|null>(null);useEffect(()=>{c
         expect(script).toContain(mount)
         write(files[1].filename, script.replace(`root => ${mount}`, `(root, index) => mount${name}(root, index ? ${options} : {})`))
       }
+      if (block === 'chat') {
+        const script = files.find((file) => file.filename === 'chat.js').source
+        expect(script).toContain('mountChat(root)')
+        write('chat.js', chatService() + script.replace('mountChat(root)', 'mountChat(root, { onSend })'))
+      }
       if (useHost) {
         const script = files.find((file) => file.filename === 'agent-workspace.js').source
         write(
@@ -144,13 +171,15 @@ function Late(){const [initial,load]=useState<Lists|null>(null);useEffect(()=>{c
           `import { StrictMode } from 'react'
        import {createRoot} from 'react-dom/client'
        import Block from './${name}'
-       ${useHost ? reactHost : reactLate}
-       createRoot(document.querySelector('#app')!).render(<StrictMode>${useHost ? '<Controlled />' : reactLate ? '<><Block /><Late /></>' : '<Block />'}</StrictMode>)`,
+       ${useHost ? reactHost : block === 'chat' ? chatService(true) : reactLate}
+       createRoot(document.querySelector('#app')!).render(<StrictMode>${useHost ? '<Controlled />' : reactLate ? '<><Block /><Late /></>' : block === 'chat' ? '<Block onSend={onSend} />' : '<Block />'}</StrictMode>)`,
       )
       write('index.html', html.replace('main.ts', 'main.tsx'))
       run('tsc')
       break
     case 'vue':
+      // Checked with the strict template settings c2n recommends to a Vue app.
+      write('tsconfig.json', JSON.stringify({ ...config, extends: '@c2n/framework-types/tsconfig.vue.json' }))
       write(
         'vite.config.ts',
         `import vue from '@vitejs/plugin-vue'
@@ -159,7 +188,8 @@ function Late(){const [initial,load]=useState<Lists|null>(null);useEffect(()=>{c
       write(
         'src/main.ts',
         theme +
-          `import {createApp} from 'vue'
+          `import '@c2n/components/vue'
+       import {createApp} from 'vue'
        import Block from './${name}.vue'
        ${
          block === 'chart-from-table' || block === 'table-integration'
@@ -238,30 +268,24 @@ function Late(){const [initial,load]=useState<Lists|null>(null);useEffect(()=>{c
        }).mount('#app')`
                        : block === 'chat'
                          ? `
-       let failedId: string | undefined
-       createApp(Block, {
-         async onSend(message: {id:string}, signal: AbortSignal) {
-           if (!failedId) {
-             failedId = message.id
-             throw new Error('Offline')
-           }
-           if (message.id !== failedId || signal.aborted) throw new Error('Wrong retry')
-           return {id: 'reply', text: 'Received', mine: false, time: '10:32'}
-         }
-       }).mount('#app')`
+       ${chatService(true)}
+       createApp(Block, { onSend }).mount('#app')`
                          : `
        // Exercise the same integration an agent would make with an existing service.
        let first = true
-       createApp(Block, {
-         initial: { mentions: true, replies: false, digest: false },
-         async onSave(values: {digest:boolean, replies:boolean}, signal: AbortSignal) {
+       import { h, shallowRef } from 'vue'
+       const initial = shallowRef({ mentions: true, replies: true, digest: false })
+       setTimeout(() => (initial.value = { mentions: true, replies: false, digest: false }), 200)
+       const options = {
+         async onSave(changes: {digest?:boolean}, signal: AbortSignal) {
            if (first) {
              first = false
              throw new Error('Offline')
            }
-           if (!values.digest || values.replies || signal.aborted) throw new Error('Wrong draft')
+           if (JSON.stringify(changes) !== '{"digest":true}' || signal.aborted) throw new Error('Wrong changes')
          },
-       }).mount('#app')`
+       }
+       createApp({ setup: () => () => h(Block, { ...options, initial: initial.value }) }).mount('#app')`
        }`,
       )
       run('vue-tsc')
@@ -271,8 +295,21 @@ function Late(){const [initial,load]=useState<Lists|null>(null);useEffect(()=>{c
       const options = Object.values(projectConfig.projects)[0].architect.build.options
       Object.assign(options, { baseHref: '/', tsConfig: 'tsconfig.app.json', styles: ['src/styles.css'] })
       write('src/styles.css', '@import "@c2n/components/theme.css";')
+      // The limit of a new project, raised only when the block's instructions say so.
+      const raised = setup.match(/anyComponentStyle budget to (\d+kB)/)?.[1]
+      options.budgets = [{ type: 'anyComponentStyle', maximumError: raised ?? '8kB' }]
       write('angular.json', JSON.stringify(projectConfig))
-      write('tsconfig.app.json', readFileSync(join(project, 'tsconfig.app.json')))
+      // As strict as a new project.
+      const appConfig = JSON.parse(readFileSync(join(project, 'tsconfig.app.json'), 'utf8'))
+      Object.assign(appConfig.compilerOptions, {
+        noImplicitOverride: true,
+        noPropertyAccessFromIndexSignature: true,
+        noImplicitReturns: true,
+        noFallthroughCasesInSwitch: true,
+        isolatedModules: true,
+      })
+      Object.assign(appConfig.angularCompilerOptions, { strictInputAccessModifiers: true })
+      write('tsconfig.app.json', JSON.stringify(appConfig))
       write(
         'src/main.ts',
         `import {bootstrapApplication} from '@angular/platform-browser'
@@ -289,12 +326,23 @@ bootstrapApplication(Host)`
 @Component({selector:'app-host',imports:[${name}Component],template:'<app-${block} /><app-${block} [initial]="lists()" [onLogOut]="logOut" />'})
 class Host { lists=signal<{passkeys:[],devices:{id:string,name:string,detail:string,kind:'phone'}[]}|null>(null); logOut=async()=>{}; constructor(){setTimeout(()=>this.lists.set(${late}),200)} }
 bootstrapApplication(Host)`
-             : `bootstrapApplication(${name}Component)`
+             : block === 'notification-settings'
+               ? `import {Component, signal} from '@angular/core'
+@Component({selector:'app-host',imports:[${name}Component],template:'<app-${block} /><app-${block} [initial]="preferences()" [onSave]="save" />'})
+class Host { preferences=signal<${preferencesType}|undefined>(undefined); save=async()=>{}; constructor(){setTimeout(()=>this.preferences.set(${latePreferences}),200)} }
+bootstrapApplication(Host)`
+               : block === 'chat'
+                 ? `import {Component} from '@angular/core'
+${chatService(true)}
+@Component({selector:'app-host',imports:[${name}Component],template:'<app-${block} [onSend]="onSend" />'})
+class Host { onSend=onSend }
+bootstrapApplication(Host)`
+                 : `bootstrapApplication(${name}Component)`
        }`,
       )
       write(
         'src/index.html',
-        `<!doctype html><html><head></head><body>${useHost || block === 'account-security' ? '<app-host></app-host>' : `<app-${block}></app-${block}>`}</body></html>`,
+        `<!doctype html><html><head></head><body>${useHost || block === 'account-security' || block === 'notification-settings' || block === 'chat' ? '<app-host></app-host>' : `<app-${block}></app-${block}>`}</body></html>`,
       )
       run('ng', 'build')
       return 'dist'
@@ -374,16 +422,15 @@ if(island.hasAttribute('ssr')) island.addEventListener('astro:hydrate',connect,{
               ? `let initial = $state.raw<{passkeys:[],devices:{id:string,name:string,detail:string,kind:'phone'}[]}|null>(null)
         $effect(() => { const timer = setTimeout(() => initial = ${late}, 200); return () => clearTimeout(timer) })
         </script><Block /><Block {initial} onLogOut={async () => {}} />`
-              : block === 'chat'
-                ? `let first = true
-          async function onSend() {
-            if (first) { first = false; throw new Error('Offline') }
-            return {id: 'reply', text: 'Received', mine: false, time: '10:32'}
-          }
-          </script><Block {onSend} />`
-                : block === 'code-walkthrough'
-                  ? '</script><Block display={{ lineNumbers: true, wrap: false }} />'
-                  : '</script><Block/>'
+              : block === 'notification-settings'
+                ? `let initial = $state.raw<${preferencesType}|undefined>()
+        $effect(() => { const timer = setTimeout(() => initial = ${latePreferences}, 200); return () => clearTimeout(timer) })
+        </script><Block /><Block {initial} onSave={async () => {}} />`
+                : block === 'chat'
+                  ? `${chatService(true)}</script><Block {onSend} />`
+                  : block === 'code-walkthrough'
+                    ? '</script><Block display={{ lineNumbers: true, wrap: false }} />'
+                    : '</script><Block/>'
         }`,
       )
       run('svelte-kit', 'sync')
@@ -414,6 +461,7 @@ async function checkLogin(page, target) {
   const login = page.locator('.login-card').first()
   const title = login.getByRole('heading', { level: 2 })
   const status = login.locator('[data-login-status]')
+  const intro = login.locator('.login-intro')
   const email = login.getByRole('textbox', { name: 'Work email' })
   const password = login.locator('c2-password-field input').filter({ visible: true })
   const button = (name) => login.getByRole('button', { name, exact: true })
@@ -449,7 +497,13 @@ async function checkLogin(page, target) {
     await expect(email).toBeFocused()
     await expect(email).toHaveValue('sam@example.com')
     await button('Send the link').click()
-    await expect(status).toHaveText('If sam@example.com has an account, a link to choose a new password is on its way.')
+    await expect(title).toHaveText('Check your email')
+    await expect(title).toBeFocused()
+    await expect(intro).toHaveText('If sam@example.com has an account, a link to choose a new password is on its way.')
+    await expect(email).toHaveCount(0)
+    await button('Send it again').click()
+    await expect(status).toContainText('a new link')
+    await expect(login.locator('[data-sent="Sent again"]')).toHaveCount(1)
     await button('Back to log in').click()
     await expect(title).toHaveText('Log in to Wayline')
   }
@@ -457,22 +511,26 @@ async function checkLogin(page, target) {
   await expect(title).toHaveText('Log in with a code')
   await expect(email).toHaveValue('sam@example.com')
   await button('Email me a code').click()
-  await expect(title).toHaveText('Enter your code')
-  await expect(status).toHaveText('If sam@example.com has an account, a code is on its way.')
+  await expect(title).toHaveText('Check your email')
+  await expect(intro).toHaveText('If sam@example.com has an account, a code is on its way.')
   const code = login.locator('c2-otp-input input').first()
   await expect(code).toBeFocused()
   if (target === 'vue') {
     await page.keyboard.type('000000')
     await button('Log in').click()
     await expect(login.getByText('That code has expired.', { exact: true })).toBeVisible()
-    await button('Send a new code').click()
-    await expect(status).toHaveText('If sam@example.com has an account, a code is on its way.')
+    await expect(intro).toHaveText('If sam@example.com has an account, a code is on its way.')
+    await button('Resend code').click()
+    await expect(status).toHaveText('If sam@example.com has an account, a new code is on its way.')
+    await expect(login.locator('[data-sent="Sent again"]')).toHaveCount(1)
     await expect(login.getByText('That code has expired.', { exact: true })).toHaveCount(0)
     await expect(code).toBeFocused()
   }
   await page.keyboard.type('123456')
   await page.keyboard.press('Enter')
   await expect(login.getByText('You’re logged in')).toBeFocused()
+  // Nothing of the step before stays under it.
+  await expect(login.locator('.login-actions, c2-form').filter({ visible: true })).toHaveCount(0)
   if (target === 'vue')
     expect(await page.evaluate(() => window.calls)).toEqual([
       'sam@example.com  demo password ',
@@ -485,6 +543,10 @@ async function checkLogin(page, target) {
     const reset = page.locator('.login-card').last()
     const field = reset.locator('c2-password-field input')
     const save = reset.getByRole('button', { name: 'Save password' })
+    // A script can fill in what the field would not accept.
+    await reset.locator('c2-password-field').evaluate((element) => (element.value = 'short'))
+    await save.click()
+    await expect(reset.getByText('Use at least 12 characters.', { exact: true }).filter({ visible: true })).toHaveCount(1)
     await field.fill('an older password')
     await save.click()
     await expect(reset.getByText('Choose a password you have not used before.', { exact: true })).toBeVisible()
@@ -532,9 +594,11 @@ async function checkAccountSecurity(page, target) {
     await button('Delete <b>Key</b>').click()
     await answer('Delete').click()
     await expect(status).toHaveText('Add a password first.')
+    await expect(root.locator('[data-kind=passkey] .failed')).toHaveText('Add a password first.')
     await expect(root.locator('[data-kind=passkey]')).toHaveCount(1)
     await button('Log out Safari').click()
-    await expect(status).toContainText('That didn’t work.')
+    await expect(status).toHaveText('Couldn’t log out Safari. Try again.')
+    await expect(root.locator('[data-kind=phone] .failed')).toHaveText('Couldn’t log out.')
     await expect(button('Log out Safari')).toBeFocused()
     await button('Log out Safari').click()
     await expect(status).toHaveText('Logged out Safari.')
@@ -558,7 +622,9 @@ async function checkAccountSecurity(page, target) {
   await button('Log out Safari on iPhone').click()
   await expect(root.locator('[data-kind=phone]')).toHaveCount(0)
   await button('Log out other devices').click()
+  await answer('Log out').last().click()
   await expect(status).toHaveText('Logged out your other devices.')
+  await expect(root.getByText('Only this device is logged in.')).toBeVisible()
   await expect(root.locator('[data-kind=computer]')).toHaveCount(1)
   if (['react', 'next', 'angular', 'svelte'].includes(target)) {
     const late = page.locator('.account-security').last()
@@ -574,6 +640,7 @@ async function checkAccountSecurity(page, target) {
     await expect(partial.getByRole('listitem')).toHaveCount(0)
     await expect(partial.getByRole('button')).toHaveCount(1)
     await partial.getByRole('button', { name: 'Log out other devices' }).click()
+    await answer('Log out').last().click()
     await expect(partial.locator('[data-account-status]')).toHaveText('Logged out your other devices.')
   }
   if (target === 'astro') {
@@ -654,32 +721,47 @@ async function checkChat(page, target) {
   await expect(chat).toHaveCSS('max-width', '580px')
   const field = chat.getByRole('textbox', { name: 'Message' })
   const bubbles = chat.locator('.bubble')
-  await expect(bubbles).toHaveCount(3)
+  await expect(bubbles).toHaveCount(4)
   await expect(chat.getByText('No messages yet.', { exact: false })).toBeHidden()
-  await expect(chat.locator('[slot="header-time"]')).toHaveCount(3)
+  await expect(chat.locator('.info').first()).toHaveText('10:24')
+  await expect(chat.locator('c2-chat-message').nth(1)).toHaveCSS('margin-top', '-10px')
   await expect(chat.getByRole('button', { name: 'Send message' })).toBeDisabled()
   await field.fill('Hi <Maya>')
   await field.press('Shift+Enter')
   await field.pressSequentially('3 works')
   await field.press('Enter')
-  const withService = target === 'vue' || target === 'svelte'
-  if (withService) {
-    await expect(chat.getByRole('status')).toContainText('Couldn’t send')
-    await expect(field).toHaveValue('Hi <Maya>\n3 works')
-    await chat.getByRole('button', { name: 'Try again' }).press('Enter')
-    await expect(bubbles.last()).toHaveText('Received')
-  }
-  await expect(bubbles).toHaveCount(withService ? 5 : 4)
-  await expect(bubbles.nth(3)).toHaveText('Hi <Maya> 3 works')
-  await expect(chat.locator('c2-chat-message').nth(3)).toHaveAttribute('align', 'right')
+  const withService = ['html', 'react', 'vue', 'angular', 'svelte'].includes(target)
+  const rows = chat.locator('c2-chat-message')
   await expect(field).toHaveValue('')
+  await expect(rows.nth(4).locator('.bubble')).toHaveText('Hi <Maya> 3 works')
+  await expect(rows.nth(4)).toHaveAttribute('align', 'right')
+  if (withService) {
+    await expect(rows.nth(4).locator('.info')).toContainText('Sending…')
+    await field.fill('Second')
+    await field.press('Enter')
+    await expect(rows.nth(5).locator('.info')).toContainText('Sending…')
+    await page.evaluate(() => dispatchEvent(new Event('fail-message')))
+    await expect(rows.nth(4).locator('.info')).toContainText('Not sent')
+    await expect(rows.nth(5).locator('.info')).toContainText('Sent')
+    await rows.nth(4).getByRole('button', { name: 'Try again' }).press('Enter')
+    await expect(field).toBeFocused()
+    await expect(bubbles.last()).toHaveText('Received')
+    await expect(rows.nth(4).locator('.info')).toContainText('Read')
+    await field.fill('Fails')
+    await field.press('Enter')
+    await rows.nth(7).getByRole('button', { name: 'Discard' }).press('Enter')
+    await expect(bubbles.last()).toHaveText('Received')
+  } else {
+    await expect(rows.nth(4).locator('.info')).toContainText('Sent')
+  }
+  await expect(bubbles).toHaveCount(withService ? 7 : 5)
   if (target === 'astro') {
     const second = page.locator('.chat-panel').nth(1)
-    await expect(second.locator('.bubble')).toHaveCount(3)
+    await expect(second.locator('.bubble')).toHaveCount(4)
     await second.getByRole('textbox').fill('Independent')
     await second.getByRole('button', { name: 'Send message' }).click()
     await expect(second.locator('.bubble').last()).toHaveText('Independent')
-    await expect(bubbles).toHaveCount(4)
+    await expect(bubbles).toHaveCount(5)
   }
 }
 
@@ -689,16 +771,17 @@ async function checkBrokerChatroom(page, target) {
   const messages = panel.locator('c2-chat-message')
   await expect(messages).toHaveCount(11)
   await expect(panel.locator('.report')).toHaveCount(5)
+  // One's own bubbles and cards are tinted, those of the other person are neutral, each kind with a single fill.
   const fills = await messages.evaluateAll((rows) =>
-    rows.map((row) => ({
-      author: row.querySelector('[slot="title"]').textContent.trim(),
-      color: getComputedStyle(row.querySelector('.bubble, .report')).backgroundColor,
-    })),
+    rows.map((row) => {
+      const surface = row.querySelector('.bubble, .report')
+      return { kind: row.querySelector('.sender').textContent.trim() + ' ' + surface.className, color: getComputedStyle(surface).backgroundColor }
+    }),
   )
-  expect(new Set(fills.map(({ color }) => color)).size).toBe(2)
-  for (const author of new Set(fills.map((row) => row.author))) {
-    expect(new Set(fills.filter((row) => row.author === author).map((row) => row.color)).size).toBe(1)
-  }
+  const kinds = new Set(fills.map(({ kind }) => kind)).size
+  expect(kinds).toBe(4)
+  expect(new Set(fills.map(({ color }) => color)).size).toBe(kinds)
+  expect(new Set(fills.map(({ kind, color }) => kind + color)).size).toBe(kinds)
   await expect(panel.locator('.report[data-type=chart] c2-line-chart canvas').first()).toBeVisible()
   const table = panel.locator('.report[data-type=table]').first()
   const tableWidth = await table.evaluate((card) => card.getBoundingClientRect().width / card.closest('c2-chat-message').getBoundingClientRect().width)
@@ -719,6 +802,14 @@ async function checkBrokerChatroom(page, target) {
   const data = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()))
   expect(data.value).toHaveLength(8)
   expect(data.value[4]).toEqual(['5M', 3.1, 3.08, { value: -2, tone: 'changed' }])
+  // The first thing done on the page: a listener that waits for a later render, or for hydration, loses it.
+  const history = messages.nth(1)
+  await history.locator('.bubble').hover()
+  await history.getByRole('button', { name: /Edit message/ }).click()
+  await history.getByRole('textbox').fill('Updated at noon')
+  await history.getByRole('textbox').press('Enter')
+  await expect(history.locator('.info')).toContainText('Edited')
+  await expect(history.locator('c2-markdown')).toHaveJSProperty('value', 'Updated at noon')
   const field = panel.getByRole('textbox', { name: 'Message' })
   await field.fill('Check **5M**')
   await field.press('Enter')
@@ -727,16 +818,17 @@ async function checkBrokerChatroom(page, target) {
   await expect(messages).toHaveCount(12)
   const mine = messages.last()
   if (target === 'vue') {
-    await expect(mine.locator('.delivery')).toContainText('Not sent')
+    await expect(mine.locator('.info')).toContainText('Not sent')
     await mine.getByRole('button', { name: 'Try again' }).click()
     await expect(messages).toHaveCount(12)
   }
-  await expect(mine.locator('.delivery')).toHaveCount(0)
+  await expect(mine.locator('.info')).toContainText('Sent')
   await mine.locator('.bubble').hover()
   await mine.getByRole('button', { name: /Edit message/ }).click()
   await mine.getByRole('textbox').fill('Revised **5M**')
-  await mine.getByRole('button', { name: 'Save' }).click()
+  await mine.getByRole('textbox').press('Enter')
   await expect(mine.locator('c2-markdown')).toHaveJSProperty('value', 'Revised **5M**')
+  await expect(mine.locator('.info')).toContainText('Edited · Sent')
   await panel.getByRole('radio', { name: 'JSON' }).click()
   const editor = panel.locator('c2-code-editor')
   await expect(editor).toHaveJSProperty('engine', 'codemirror')
@@ -752,12 +844,12 @@ async function checkBrokerChatroom(page, target) {
   await panel.locator('c2-json-editor').getByRole('button', { name: 'Code', exact: true }).click()
   await expect(editor.locator('.cm-content')).toContainText('"type": "chart"')
   await expect(editor.locator('.cm-content')).toContainText('42')
-  await expect(mine.locator('[slot=title]')).toHaveText('Alex Morgan')
+  await expect(mine.locator('.sender')).toHaveText('Alex Morgan')
   await send.click()
   await expect(messages).toHaveCount(13)
   await expect(mine.locator('c2-line-chart canvas').first()).toBeVisible()
   await expect(mine.locator('c2-line-chart [part=legend-item]')).toHaveText(['Placed', 'Filled'])
-  await expect(mine.locator('c2-line-chart')).toHaveCSS('height', '196px')
+  await expect(mine.locator('c2-line-chart')).toHaveCSS('height', '190px')
   await expect(mine.locator('c2-line-chart')).toHaveJSProperty('points', 'always')
   await expect(mine.locator('c2-line-chart')).toHaveAttribute('reference-lines', /Target/)
   await expect(mine.locator('c2-table,c2-button-group')).toHaveCount(0)
@@ -778,22 +870,27 @@ async function checkBrokerChatroom(page, target) {
   await expect(mine.locator('c2-stat')).toHaveJSProperty('value', '12')
   await panel.getByRole('button', { name: 'LF example' }).click()
   await send.click()
-  await expect(mine.locator('dd')).toHaveText(['Treasury buys', '25m', '3.08%', 'desk’s 5M · 14:49 ↗'])
-  await expect(mine.locator('c2-badge')).toHaveText(['Request', '✓ Filled 14:54'])
+  await expect(mine.locator('dd')).toHaveText(['Treasury buys', '25m', '3.08%', 'Desk’s 5M · 14:49 ↗'])
+  await expect(mine.locator('c2-badge')).toHaveText('✓ Filled 14:54')
   await panel.getByRole('button', { name: 'Trade example' }).click()
   await send.click()
-  await expect(mine.locator('c2-badge')).toHaveText(['Trade', '✓ In OMS · A-20481'])
-  await expect(mine.locator('b')).toHaveText('25m at 3.08%')
+  await expect(mine.locator('c2-badge')).toHaveText('✓ In OMS 14:54')
+  await expect(mine.locator('dd')).toHaveText(['25m', '3.08%', 'Treasury', 'A-20481'])
+  await mine.locator('.report').hover()
+  await expect(mine.getByRole('button', { name: 'Copy message' })).toBeVisible()
+  await expect(mine.getByRole('button', { name: 'Edit message', exact: true })).toHaveCount(0)
+  await panel.getByRole('button', { name: 'LF example' }).click()
+  await send.click()
   await mine.locator('.report').hover()
   await mine.getByRole('button', { name: 'Edit message', exact: true }).click()
   await panel.locator('c2-json-editor').getByRole('button', { name: 'Code', exact: true }).click()
-  await expect(editor.locator('.cm-content')).toContainText('A-20481')
+  await expect(editor.locator('.cm-content')).toContainText('Treasury buys')
   await fieldJson.focus()
   await fieldJson.press('ControlOrMeta+a')
   await page.keyboard.insertText('{"type":"value","title":"Revised","value":42}')
   await panel.locator('.json-actions').getByRole('button', { name: 'Save' }).click()
   await expect(mine.locator('c2-stat')).toHaveJSProperty('value', '42')
-  await expect(mine.locator('.message-actions small')).toHaveText('Edited')
+  await expect(mine.locator('.info')).toContainText('Edited · Sent')
   await expect(editor).toHaveJSProperty('value', '')
   await expect(mine).toHaveAttribute('align', 'right')
   await expect(mine.locator('c2-table,c2-line-chart,dl')).toHaveCount(0)
@@ -809,10 +906,10 @@ async function checkAgentWorkspace(page, target) {
     await input.fill('Wait for reply')
     await input.press('Enter')
     await panel.getByRole('button', { name: 'Stop', exact: true }).click()
-    await expect(panel.getByText('Stopped', { exact: true })).toBeVisible()
+    await expect(panel.getByText('Stopped.', { exact: true })).toBeVisible()
     await expect(input).toBeFocused()
-    await panel.getByRole('button', { name: 'Retry' }).click()
-    await expect(panel.getByText('Host draft', { exact: true })).toBeVisible()
+    await panel.getByRole('button', { name: 'Try again' }).click()
+    await expect(panel.getByRole('heading', { name: 'Host draft' }).first()).toBeVisible()
     await panel.getByRole('button', { name: 'Decline', exact: true }).click()
     await expect(panel.getByText('Host declined.', { exact: true })).toBeVisible()
     await expect(input).toBeFocused()
@@ -825,25 +922,39 @@ async function checkAgentWorkspace(page, target) {
     if (target === 'astro') await expect(page.locator('.agent-workspace').last().locator('c2-chat-message')).toHaveCount(0)
     return
   }
-  await input.fill('Prepare a release brief')
-  await input.press('Enter')
-  await expect(panel.getByRole('button', { name: 'Approve', exact: true })).toBeEnabled()
-  await expect(panel.locator('.agent-artifact')).toBeVisible()
-  await expect(panel.getByText('Used 3 sources', { exact: true })).toBeVisible()
-  await panel.locator('c2-citation-list summary').click()
-  await expect(panel.getByText('REL-21', { exact: true })).toBeVisible()
-  await panel.locator('c2-citation-list summary').click()
+  await panel.getByRole('button', { name: 'Prepare the 1.4 release brief' }).click()
+  await expect(panel.locator('.agent-bubble')).toHaveText('Prepare the 1.4 release brief')
+  // As wide as its text, with nothing of the template around it.
+  expect(await panel.locator('.agent-bubble').evaluate((bubble) => bubble.getBoundingClientRect().height)).toBeLessThan(45)
+  const publish = panel.getByRole('button', { name: 'Publish', exact: true })
+  await expect(publish).toBeEnabled()
+  // The brief opens beside the conversation, closes, and opens again from its card.
+  const brief = panel.locator('.agent-result')
+  await expect(brief).toBeVisible()
+  await panel.getByRole('button', { name: 'Close the brief' }).click()
+  await expect(brief).toBeHidden()
+  await expect(panel.locator('.agent-file')).toBeFocused()
+  await panel.locator('.agent-file').click()
+  await expect(brief.getByRole('heading', { name: 'Release brief 1.4' })).toBeFocused()
+  await brief.locator('c2-citation-list summary').click()
+  await expect(brief.getByText('REL-21', { exact: true })).toBeVisible()
   if (target === 'astro') await expect(page.locator('.agent-workspace').last().locator('c2-chat-message')).toHaveCount(0)
-  await panel.getByRole('button', { name: 'Approve', exact: true }).click()
-  await expect(panel.getByText('The preview brief was approved.', { exact: true })).toBeVisible()
+  await publish.click()
+  await expect(panel.getByText('Published the release brief')).toBeVisible()
   await expect(input).toBeFocused()
   await panel.getByRole('button', { name: 'New conversation' }).click()
   await input.fill('fail')
   await input.press('Enter')
-  await panel.getByRole('button', { name: 'Retry' }).click()
+  await panel.getByRole('button', { name: 'Try again' }).click()
   await panel.getByRole('button', { name: 'Decline', exact: true }).click()
-  await expect(panel.getByText('Publication declined. The draft stays available.', { exact: true })).toBeVisible()
+  await expect(panel.getByText('Not published. The draft is still here.')).toBeVisible()
   await expect(panel.locator('c2-chat-message[align="right"]')).toHaveCount(1)
+  await input.fill('fail publish')
+  await input.press('Enter')
+  await publish.click()
+  await expect(panel.getByText('Not published. The draft is safe.')).toBeVisible()
+  await publish.click()
+  await expect(panel.getByText('Published the release brief')).toBeVisible()
 }
 
 async function checkChartFromTable(page, target) {
@@ -1100,31 +1211,39 @@ async function check(browser, root, target, block) {
     await expect(form).toHaveCSS('max-width', '470px')
     const digest = form.getByRole('switch', { name: 'Weekly digest' })
     await expect(form.getByRole('switch', { name: 'Mentions' })).toBeChecked()
+    if (target === 'vue') await expect(form.getByRole('switch', { name: 'Replies' })).not.toBeChecked()
     await digest.press('Space')
-    const save = form.getByRole('button', { name: 'Save', exact: true })
-    const status = form.locator('[data-notification-message] [role="status"]')
-    await save.click()
-    if (target === 'vue') {
-      await expect(status).toContainText('Could not save')
-      await expect(digest).toBeChecked()
-      await save.click()
-      await expect(status).toContainText('Preferences saved.')
-    } else {
-      await expect(status).toContainText('Saved until you leave.')
+    const row = form.locator('.setting').last()
+    if (['react', 'next', 'angular', 'svelte'].includes(target)) {
+      const late = page.locator('.notification-settings').last()
+      await expect(late.getByRole('switch', { name: 'Mentions' })).not.toBeChecked()
+      await late.getByRole('switch', { name: 'Replies' }).press('Space')
+      await expect(late.getByRole('status')).toHaveText('Replies: saved.')
+      await expect(late.getByRole('switch', { name: 'Weekly digest' })).toBeChecked()
     }
-    await digest.press('Space')
-    await form.getByRole('button', { name: 'Discard' }).click()
+    if (target === 'vue') {
+      await expect(row.locator('.problem')).toBeVisible()
+      await expect(digest).toBeChecked()
+      await row.getByRole('button', { name: 'Try again: Weekly digest' }).press('Enter')
+      await expect(digest).toBeFocused()
+      await expect(row.locator('.problem')).toBeHidden()
+      await expect(row.locator('.note')).toHaveText('Saved')
+      await expect(row.locator('.note')).toBeHidden()
+      await expect(form.getByRole('status')).toHaveText('Weekly digest: saved.')
+    } else {
+      // Nothing is connected, so nothing is promised.
+      await expect(form.locator('.note, .problem').filter({ visible: true })).toHaveCount(0)
+      await expect(form.getByRole('status')).toBeEmpty()
+    }
     await expect(digest).toBeChecked()
-    await expect(status).toHaveText('Changes discarded.')
-    await expect(status).toBeEmpty()
     if (target === 'astro') {
       const islands = page.locator('astro-island[client="load"]')
       await expect(islands).toHaveCount(2)
       const second = islands.last().getByRole('switch', { name: 'Weekly digest' })
       await expect(second).not.toBeChecked()
       await second.press('Space')
-      await expect(islands.last().getByRole('button', { name: 'Discard' })).toBeVisible()
-      await expect(save).toBeHidden()
+      await expect(second).toBeChecked()
+      await expect(digest).toBeChecked()
     }
     expect(errors).toEqual([])
   } catch (error) {

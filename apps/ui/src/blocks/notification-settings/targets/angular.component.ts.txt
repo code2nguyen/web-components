@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, computed, input, signal, inject, DestroyRef, Injector, afterNextRender } from '@angular/core'
+import { Component, CUSTOM_ELEMENTS_SCHEMA, input, signal } from '@angular/core'
 /* model */
 
 @Component({
@@ -8,82 +8,45 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, computed, input, signal, inject, Des
   template: `
     <section class="notification-settings">
       <h2>Email notifications</h2>
-      <p>Choose which updates reach your inbox.</p>
+      <p>Choose what reaches your inbox.</p>
       @for (field of fields; track field.key) {
-        <c2-switch [name]="field.key" [checked]="draft()[field.key]" [disabled]="saving()"
-          (change)="edit(field.key, $event)">
-          {{ field.label }}
-          <span slot="description">{{ field.description }}</span>
-        </c2-switch>
+        @let note = state().notes[field.key];
+        <div class="setting">
+          <c2-switch [name]="field.key" [checked]="state().values[field.key]" (change)="change(field.key, $event)">
+            {{ field.label }}
+            <span slot="description">{{ field.description }}</span>
+          </c2-switch>
+          @if (note === 'failed') {
+            <span class="problem">
+              Not saved
+              <c2-link-button [attr.aria-label]="'Try again: ' + field.label" (click)="retry(field.key, $event)">Try again</c2-link-button>
+            </span>
+          } @else if (note) {
+            <span class="note" [attr.data-note]="note">{{ note === 'saved' ? 'Saved' : 'Saving…' }}</span>
+          }
+        </div>
       }
-      <div data-notification-message>
-        <div role="status" [class.confirmation]="message() && message() !== saveError"
-          (animationend)="message.set('')">{{ message() }}</div>
-      </div>
-      <div data-notification-actions>
-        <c2-save-bar [open]="dirty()" [saving]="saving()" (save)="save()" (discard)="discard()" />
-      </div>
+      <div role="status">{{ state().message }}</div>
     </section>
   `,
   styleUrl: './notification-settings.css',
 })
 export class NotificationSettingsComponent {
-  readonly initial = input<Preferences>(defaults)
+  readonly initial = input<Preferences>()
   readonly onSave = input<SettingsOptions['onSave']>()
   readonly fields = fields
-  readonly saveError = saveError
-  private readonly saved = signal(defaults)
-  readonly draft = signal(defaults)
-  readonly dirty = computed(() => changed(this.draft(), this.saved()))
-  readonly saving = signal(false)
-  readonly message = signal('')
-  private readonly injector = inject(Injector)
-  private lastEdited?: HTMLElement
-  private pending?: AbortController
+  readonly state = signal(startSettings())
+  private readonly saver = createSaver(undefined, (state) => this.state.set(state))
 
-  constructor() {
-    inject(DestroyRef).onDestroy(() => this.pending?.abort())
+  ngOnChanges() {
+    this.saver.load(this.initial())
   }
 
-  ngOnInit() {
-    this.saved.set({ ...this.initial() })
-    this.draft.set(this.saved())
+  change(key: keyof Preferences, event: Event) {
+    this.saver.change(key, (event.currentTarget as HTMLElementTagNameMap['c2-switch']).checked, this.onSave())
   }
 
-  edit(key: keyof Preferences, event: Event) {
-    const control = event.currentTarget as HTMLElementTagNameMap['c2-switch']
-    this.lastEdited = control
-    this.draft.update(draft => ({ ...draft, [key]: control.checked }))
-    if (this.message() !== saveError || !this.dirty()) this.message.set('')
-  }
-
-  private restoreFocus() {
-    afterNextRender(() => restoreSwitchFocus(this.lastEdited), { injector: this.injector })
-  }
-
-  discard() {
-    this.draft.set(this.saved())
-    this.message.set('Changes discarded.')
-    this.restoreFocus()
-  }
-
-  async save() {
-    if (this.saving() || !this.dirty()) return
-    const request = new AbortController()
-    this.pending = request
-    this.saving.set(true)
-    const persist = this.onSave()
-    try {
-      await persist?.({ ...this.draft() }, request.signal)
-      if (request.signal.aborted) return
-      this.saved.set(this.draft())
-      this.message.set(persist ? 'Preferences saved.' : 'Saved until you leave.')
-      this.restoreFocus()
-    } catch {
-      if (!request.signal.aborted) this.message.set(saveError)
-    } finally {
-      this.pending = undefined
-      this.saving.set(false)
-    }
+  retry(key: keyof Preferences, event: Event) {
+    this.saver.retry(key, event, this.onSave())
   }
 }

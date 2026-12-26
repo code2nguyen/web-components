@@ -13,7 +13,9 @@ const settings = { history: 'Sample conversation', timestamps: 'Show times' }
     <h3>Conversation</h3>
     <p class="hint">These choices go into your copy. Changing sample history restarts the conversation.</p>
     <div class="choices">
-      {Object.entries(settings).map(([name, label]) => <Fragment set:html={rawElement('c2-switch', { 'data-initial': name, label })} />)}
+      {Object.entries(settings).map(([name, label]) => (
+        <Fragment set:html={rawElement('c2-switch', { 'data-initial': name, label })} />
+      ))}
       <SiteButton size="sm" hydrate="defined" variant="ghost" data-defaults>Reset defaults</SiteButton>
     </div>
   </div>
@@ -21,18 +23,19 @@ const settings = { history: 'Sample conversation', timestamps: 'Show times' }
   <Fragment slot="connect">
     <h3>3. Connect your chat</h3>
     <p>
-      Pass <code>initial</code> as an array of messages with a unique <code>id</code>, <code>text</code>, a <code>mine</code> flag and a display <code
-        >time</code
-      >. Replace Maya’s name and avatar with your contact. The demo keeps messages in memory until you leave.
+      Pass <code>initial</code> as an array of messages with a unique <code>id</code>, <code>text</code>, a <code>mine</code> flag and a display{' '}
+      <code>time</code>. Give your own messages a <code>status</code> (<code>sent</code> or <code>read</code>): the latest one shows it. Replace Maya’s name and
+      avatar with your contact. The demo keeps messages in memory until you leave.
     </p>
     <p>
-      Connect <code>onSend(message, signal)</code> to your service. Resolve after delivery, optionally returning a reply, or throw to allow another attempt. Use the
+      Connect <code>onSend(message, signal, markRead)</code> to your service. A message joins the conversation at once, with its state under it: Sending, then
+      Sent, or Not sent with Try again and Discard. Resolve after delivery, optionally returning a reply, or throw to allow another attempt. Messages are sent
+      one at a time, in order; after 10 seconds without an answer, the next one goes. Call <code>markRead()</code> when the other person has read it. Use the
       message ID to prevent duplicates on retry and respect the abort signal when the chat closes.
     </p>
     <p>
-      Built with <a href={base + '/components/chat-message-list/'}>Chat Message List</a>, <a href={base + '/components/chat-message/'}>Chat Message</a> and <a
-        href={base + '/components/chat-input/'}>Chat Input</a
-      >.
+      Built with <a href={base + '/components/chat-message-list/'}>Chat Message List</a>, <a href={base + '/components/chat-message/'}>Chat Message</a> and{' '}
+      <a href={base + '/components/chat-input/'}>Chat Input</a>.
     </p>
   </Fragment>
 </BlockPage>

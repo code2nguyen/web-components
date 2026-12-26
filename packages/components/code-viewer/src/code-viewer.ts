@@ -4,12 +4,15 @@ import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { SlotPresenceController } from '@c2n/core/dom-helper.js'
+import { LocalizeController } from '@c2n/core/localize.js'
 import { classMap } from 'lit/directives/class-map.js'
 import { unsafeHTML } from 'lit/directives/unsafe-html.js'
 import { Task } from '@lit/task'
 import styles from './code-viewer.scss?inline'
 import { highlight, isKnownTheme, normalizeLang, type HighlightResult, type ThemeName } from './shiki'
+import { codeViewerMessages } from './messages'
 
+export { codeViewerMessages } from './messages'
 export type { ThemeName } from './shiki'
 
 const LEGACY_LANG_ATTRIBUTE = 'langage'
@@ -105,6 +108,9 @@ export interface CodeViewer {
  * whitespace inside custom elements but leave `<pre>` alone) and markup samples in a `<template>` so the browser does
  * not parse them. Common indentation is stripped.
  *
+ * Code that scrolls, past `--c2-code-viewer--max-height` or sideways, is in the Tab order, named by the `title` slot, so
+ * the arrow keys can scroll it. Without a title its name is "Code", a message to translate.
+ *
  * @tag c2-code-viewer
  *
  * @slot - Source code, in a `<pre>` (text) or a `<template>` (markup). Ignored when the `code` property is set.
@@ -142,6 +148,8 @@ export interface CodeViewer {
  * @cssproperty {border-radius} [--c2-code-viewer--border-top-right-radius=8px]
  * @cssproperty {border-radius} [--c2-code-viewer--border-bottom-left-radius=8px]
  * @cssproperty {border-radius} [--c2-code-viewer--border-bottom-right-radius=8px]
+ *
+ * @cssproperty {outline} [--c2-code-viewer__body__focus--outline=2px solid rgba(2, 101, 220, 0.4)] - Focus ring of code that scrolls, drawn inside the frame.
  *
  * @cssproperty {background} [--c2-code-viewer__header--background=rgba(127, 127, 127, 0.08)]
  * @cssproperty {color} --c2-code-viewer__header--color
@@ -234,11 +242,16 @@ export class CodeViewer extends LitElement {
 
   @state() private slotCode = ''
   @state() private highlighted: HighlightResult | undefined = undefined
+  private readonly msg = new LocalizeController(this, codeViewerMessages)
   @state() private copied = false
+  /** The code is larger than its body, which then takes the keyboard focus: not every browser gives it to a scroller. */
+  @state() private scrollable = false
   private readonly slotPresence = new SlotPresenceController(this, ['title'])
   private readonly internals = this.attachInternals()
 
   private copiedTimer: ReturnType<typeof setTimeout> | undefined
+  private bodyObserver?: ResizeObserver
+  private measureFrame = 0
 
   constructor() {
     super()
@@ -261,6 +274,13 @@ export class CodeViewer extends LitElement {
   override connectedCallback() {
     super.connectedCallback()
     this.updateCode(this.defaultLightDomNodes())
+    if (this.hasUpdated) this.watchBody()
+  }
+
+  override disconnectedCallback() {
+    super.disconnectedCallback()
+    this.bodyObserver?.disconnect()
+    cancelAnimationFrame(this.measureFrame)
   }
 
   /** The code being displayed: `code` or the dedented slot text. */
@@ -302,6 +322,34 @@ export class CodeViewer extends LitElement {
     if (!isServer && changed.has('darkTheme') && this.isConnected) scheduleSchemeCheck()
     // New text or language: show the plain version until the new highlight lands, rather than stale colours over new code.
     if (changed.has('code') || changed.has('raw') || changed.has('slotCode') || changed.has('language') || changed.has('inline')) this.highlighted = undefined
+  }
+
+  override updated() {
+    this.watchBody()
+  }
+
+  /** Measures the code against its body now, and each time either is resized: a late font widens the code alone. */
+  private watchBody() {
+    // The highlighter can finish, and render, after the viewer was removed.
+    if (!this.isConnected) return
+    this.bodyObserver ??= new ResizeObserver(this.scheduleMeasure)
+    // Highlighting replaces the `pre`, so the last one is let go.
+    this.bodyObserver.disconnect()
+    for (const element of this.renderRoot.querySelectorAll('.c2-code-viewer-body, .c2-code-viewer-body > pre')) this.bodyObserver.observe(element)
+    this.scheduleMeasure()
+  }
+
+  private scheduleMeasure = () => {
+    cancelAnimationFrame(this.measureFrame)
+    this.measureFrame = requestAnimationFrame(() => {
+      const body = this.renderRoot.querySelector('.c2-code-viewer-body')
+      // The code, not the body's own scroll size: a copy button taller than one compact line would count too.
+      const code = body?.querySelector<HTMLElement>('pre')
+      if (!body || !code) return
+      // A reader keeps the focus when the code changes to one that fits: the stop goes once they leave it (`blur`).
+      const reading = this.scrollable && body.matches(':focus')
+      this.scrollable = reading || code.offsetHeight > body.clientHeight + 1 || code.offsetWidth > body.clientWidth + 1
+    })
   }
 
   private handleSlotChange(event: Event) {
@@ -355,7 +403,7 @@ export class CodeViewer extends LitElement {
         part="copy-button"
         class=${classMap({ 'c2-code-viewer-copy': true, 'is-copied': this.copied })}
         type="button"
-        aria-label=${this.copied ? 'Copied' : 'Copy code'}
+        aria-label=${this.msg.t(this.copied ? 'copied' : 'copy')}
         @click=${this.copy}
       >
         ${
@@ -411,11 +459,21 @@ export class CodeViewer extends LitElement {
                 ></span>`
               : nothing
           }
-          <slot part="title" name="title" @slotchange=${this.handleSlotChange}></slot>
+          <slot id="title" part="title" name="title" @slotchange=${this.handleSlotChange}></slot>
           ${terminal && !hasTitle ? html`<span class="terminal-language">${normalizeLang(this.language)}</span>` : nothing}
           ${showCopy ? this.renderCopyButton() : nothing}
         </div>
-        <div part="body" class="c2-code-viewer-body">${this.renderCode()} ${showCopy && !hasTitle && !terminal ? this.renderCopyButton() : nothing}</div>
+        <div
+          part="body"
+          class="c2-code-viewer-body"
+          tabindex=${this.scrollable ? 0 : nothing}
+          role=${this.scrollable ? 'group' : nothing}
+          aria-label=${this.scrollable && !hasTitle ? this.msg.t('code') : nothing}
+          aria-labelledby=${this.scrollable && hasTitle ? 'title' : nothing}
+          @blur=${this.scheduleMeasure}
+        >
+          ${this.renderCode()} ${showCopy && !hasTitle && !terminal ? this.renderCopyButton() : nothing}
+        </div>
       </div>
     `
   }

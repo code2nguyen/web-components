@@ -4,13 +4,24 @@ import AgentWorkspacePreview from '../../../components/AgentWorkspacePreview.ast
 import { agentWorkspace as block } from '../../../blocks/catalog'
 const base = import.meta.env.BASE_URL
 ---
+
 <BlockPage {block} hint="ask about the conversation, tools, approval and streaming">
   <AgentWorkspacePreview />
   <Fragment slot="connect">
     <h3>3. Connect the workspace</h3>
-    <p>Try a release brief in the local preview. Type <code>fail</code> to simulate a response error, then retry. Approve or decline the proposed action to finish the interaction.</p>
-    <p>Supply <code>state</code> and <code>onAction</code> from your application. Model messages, tool states, pending approvals and artifacts use ordinary data. The local preview is a scripted fixture; your application supplies transport, model calls, domain validation, authorization and persistence.</p>
-    <p>The <a href={base + '/examples/agent-chat-html/'}>Release Assistant example</a> demonstrates the same UI with the Vercel AI SDK agent loop and deterministic provider.</p>
+    <p>
+      Ask for a release brief, read it beside the conversation, then publish or decline it. Send <code>fail</code> to see a response that fails, or{' '}
+      <code>fail publish</code> to see a publication that does. Ask for a change while the question waits, and a new draft takes its place.
+    </p>
+    <p>
+      Supply <code>state</code> and <code>onAction</code> from your application. Messages, tool states, pending approvals and the result are ordinary data: an
+      activity with an <code>approvalId</code> becomes a question with its two buttons, and any other one a line that says what was done. The local preview is a
+      scripted fixture; your application supplies transport, model calls, domain validation, authorization and persistence.
+    </p>
+    <p>
+      The <a href={base + '/examples/agent-chat-html/'}>Release Assistant example</a> connects the same UI to the Vercel AI SDK agent loop and deterministic
+      provider.
+    </p>
   </Fragment>
 </BlockPage>
 <script>

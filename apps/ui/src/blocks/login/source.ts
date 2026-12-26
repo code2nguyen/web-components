@@ -10,12 +10,20 @@ import astroTemplate from './targets/astro.astro.txt?raw'
 import model from './model.ts?raw'
 import css from './login.css?raw'
 import logo from './logo.svg?raw'
+import passkey from './passkey.svg?raw'
+import mail from './mail.svg?raw'
+import password from './password.svg?raw'
 import { sourceFile } from '../source'
 import { packageVersion } from '../../data/package-release'
 import { login, type BlockSource, type Framework } from '../catalog'
 import { frameworkFiles } from '../framework-files'
 import { customize } from './export'
-const artwork = [sourceFile('logo.svg', 'Logo', 'xml', logo)]
+const artwork = [
+  sourceFile('logo.svg', 'Logo', 'xml', logo),
+  sourceFile('passkey.svg', 'Passkey', 'xml', passkey),
+  sourceFile('mail.svg', 'Mail', 'xml', mail),
+  sourceFile('password.svg', 'Password', 'xml', password),
+]
 const targets = frameworkFiles({
   id: login.id,
   rootClass: 'login-card',
