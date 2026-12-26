@@ -74,7 +74,7 @@ jobs:
       - name: Test the block pages
         env:
           C2N_UI_BUILT: '1'
-        run: pnpm exec playwright test --config apps/ui/playwright.config.ts blocks.spec.ts agent-workspace.spec.ts --forbid-only --retries=1 --trace=on-first-retry
+        run: pnpm exec playwright test --config apps/ui/playwright.config.ts blocks.spec.ts agent-workspace.spec.ts hydration-order.spec.ts --forbid-only --retries=1 --trace=on-first-retry
       - uses: actions/upload-artifact@v4
         if: ${{ failure() }}
         with:

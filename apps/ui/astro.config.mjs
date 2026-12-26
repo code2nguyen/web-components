@@ -10,14 +10,19 @@ import { HTMLElement } from '@lit-labs/ssr-dom-shim'
 
 // `@astrojs/lit` with its server renderer wrapped by plugin/lit-server.mjs, which keeps Astro's island bootstrap out of
 // named slots. Swapping the entrypoint keeps a single Lit renderer, so `client:only` still needs no hint.
+// The hydration support also goes into the script that runs before the others on every page. Lit asks for it once, when
+// LitElement loads, and here the site's own scripts load that too: only the islands wait for it (`before-hydration`). When
+// it lost that race, each server-rendered element drew itself a second time (test/hydration-order.spec.ts).
 function litIntegration() {
   const integration = lit()
   const setup = integration.hooks['astro:config:setup']
-  integration.hooks['astro:config:setup'] = (options) =>
-    setup({
+  integration.hooks['astro:config:setup'] = (options) => {
+    options.injectScript('page', `import '@astrojs/lit/hydration-support.js'`)
+    return setup({
       ...options,
       addRenderer: (renderer) => options.addRenderer({ ...renderer, serverEntrypoint: new URL('./plugin/lit-server.mjs', import.meta.url) }),
     })
+  }
   return integration
 }
 
