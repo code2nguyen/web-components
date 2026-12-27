@@ -1,0 +1,18 @@
+---
+import { getEntry, render } from 'astro:content'
+import Nothing from './Nothing.astro'
+
+/** Live cards of a component's gallery, by their labels, in the docs of the same component. */
+interface Props {
+  component: string
+  /** JSON array of labels. */
+  labels: string
+}
+const { component, labels } = Astro.props
+const only: string[] = JSON.parse(labels)
+const gallery = await getEntry('gallery', component)
+for (const label of only) if (!gallery?.body?.includes(`,label=${label}`)) throw new Error(`The gallery of ${component} has no card "${label}"`)
+const { Content } = await render(gallery!)
+---
+
+<Content only={only} components={{ h2: Nothing, h3: Nothing, p: Nothing, ul: Nothing, ol: Nothing, table: Nothing, pre: Nothing }} />

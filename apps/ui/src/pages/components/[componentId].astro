@@ -1,55 +1,39 @@
 ---
 import Main from '../../layouts/Main.astro'
 import DocComponentLayout from '../../layouts/DocComponentLayout.astro'
+import UsedInBlocks from '../../components/UsedInBlocks.astro'
 import { getCollection, getEntry, render } from 'astro:content'
 import { countGalleryExamples } from '../../utils/gallery'
 import { blocks } from '../../blocks/catalog'
+import { COMPONENT_TOPICS } from '../../data/component-topics.mjs'
 
 export async function getStaticPaths() {
   const componentEntries = await getCollection('components')
-  return componentEntries.map((entry) => ({
-    params: { componentId: entry.id },
-    props: { component: entry },
-  }))
+  // A component split into topics has a page file of its own beside this one.
+  return componentEntries
+    .filter((entry) => !COMPONENT_TOPICS[entry.id])
+    .map((entry) => ({
+      params: { componentId: entry.id },
+      props: { component: entry },
+    }))
 }
 
 const { component } = Astro.props
 const { Content: ComponentContent, headings } = await render(component)
 const gallery = await getEntry('gallery', component.id)
-const related = blocks.filter((block) => block.components.includes(component.id))
+const used = blocks.some((block) => block.components.includes(component.id))
 ---
 
 <Main title={`${component.data.title} · c2n web components`} description={component.data.description} withSidebar section="components">
   <DocComponentLayout
     componentId={component.id}
-    headings={related.length > 0 ? [...headings, { depth: 2, slug: 'used-in-blocks', text: 'Used in these blocks' }] : headings}
+    headings={used ? [...headings, { depth: 2, slug: 'used-in-blocks', text: 'Used in these blocks' }] : headings}
     title={component.data.title}
     description={component.data.description}
     view="docs"
     galleryCount={gallery ? countGalleryExamples(gallery.body) : undefined}
   >
     <ComponentContent />
-    {related.length > 0 && (
-      <>
-        <h2 id="used-in-blocks">Used in these blocks</h2>
-        <ul class="related-blocks">
-          {related.map((block) => (
-            <li>
-              <a href={`${import.meta.env.BASE_URL}/blocks/${block.id}/`}>{block.title}</a>
-            </li>
-          ))}
-        </ul>
-      </>
-    )}
+    <UsedInBlocks component={component.id} />
   </DocComponentLayout>
 </Main>
-
-<style lang="scss">
-  .related-blocks {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 20px;
-    padding: 0;
-    list-style: none;
-  }
-</style>

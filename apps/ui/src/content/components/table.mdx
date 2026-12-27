@@ -132,7 +132,7 @@ Put one `c2-table-column` per column in the default slot, and hand the table its
 </div>
 ```
 
-### Filters and baselines
+### Column filters
 
 `filterable` (on a column, or on the table for every column) adds a funnel to the header that lists the column's values
 with their counts; the code behind it loads the first time one opens. The choice is kept in `filters`, which is also a
@@ -166,14 +166,37 @@ The applied model is serializable and uses column IDs. An existing `include`/`ex
 table.setColumnFilter('amount', {
   conditions: [{ operator: 'between', type: 'number', value: [500, 3000] }],
 })
-table.setSearch('acme')
-table.setAdvancedFilter({ op: 'or', rules: [{ field: 'status', operator: 'eq', value: 'Open' }, { field: 'status', operator: 'eq', value: 'Overdue' }] })
+table.setAdvancedFilter({
+  op: 'or',
+  rules: [
+    { field: 'status', operator: 'eq', value: 'Open' },
+    { field: 'status', operator: 'eq', value: 'Overdue' },
+  ],
+})
 table.clearColumnFilter('amount')
 ```
 
-Global `search` matches each word against the raw and formatted values in the visible columns, and `search-columns` can name specific IDs. Conditions from `c2-filter-builder` can be applied directly through `setAdvancedFilter()` or the `advancedFilter` property. A remote `getRows` receives `filters`, and when active `search`, `searchColumns` and `advancedFilter`. Optionally implement `getFilterValues({ column, field, search, filters, rowSearch, searchColumns, advancedFilter, selected, signal })` for searchable distinct values and counts from the whole result set. It receives the other column filters and an abort signal for superseded queries.
+Conditions from `c2-filter-builder` can be applied directly through `setAdvancedFilter()` or the `advancedFilter` property. A remote `getRows` receives `filters`, and when active `search`, `searchColumns` and `advancedFilter`. Optionally implement `getFilterValues({ column, field, search, filters, rowSearch, searchColumns, advancedFilter, selected, signal })` for searchable distinct values and counts from the whole result set. It receives the other column filters and an abort signal for superseded queries.
 
 For calendar-day equality in an advanced filter, configure the column with `filter-type="date"` or a date format. Untyped strings retain text equality, including date-like choice IDs and full timestamps. Ordered comparisons with date-only operands infer calendar days, and numeric operands infer numeric comparisons, when the column has no type hint.
+
+### Searching the whole table
+
+Set `search` to what a person typed: the table keeps the rows that hold every word of it, in any visible column, as the value is stored or as it is shown. `search-columns` limits it to the columns you name, by their IDs.
+
+```html tag=CodeBlock
+<c2-table row-key="id" rows="...">
+  <c2-search-field slot="toolbar" placeholder="Search people"></c2-search-field>
+  <c2-table-column field="name" header="Name"></c2-table-column>
+  <c2-table-column field="team" header="Team"></c2-table-column>
+</c2-table>
+```
+
+```typescript tag=CodeBlock
+searchField.addEventListener('search', ({ detail }) => (table.search = detail.value))
+```
+
+With a `dataSource`, the request carries `search` and `searchColumns`, and the source answers with the rows that match.
 
 ### Your own filter interface
 
@@ -242,7 +265,7 @@ c2-table::part(cell-failing) {
 
 `columns` takes the same fields as `c2-table-column`, as an array. Use it when the columns are computed rather than
 authored — a user-configurable grid, a response that decides its own shape, or a framework template that already holds
-them in state. It is a JSON attribute as well as a property, so the row above has no script behind it:
+them in state. It is a JSON attribute as well as a property, so markup alone is enough:
 
 ```html tag=CodeBlock
 <c2-table sortable row-key="id" columns='[{"field":"name","header":"Name","width":"2fr","minWidth":140}]' rows="..."></c2-table>
@@ -420,7 +443,8 @@ added. `c2-table` leaves their code out, and each leaves out the other's.
 `detail-height` gives every row a chevron in the first column that opens a panel of that height under the row, the
 master/detail of a data grid: the lines of an order, a form, a chart, a child table. Fill it from markup with a child
 in the row's slot, `slot="detail:{key}"`, or from script with `renderDetail`, which gets `{ row, rowIndex, key }`,
-returns anything Lit can render and runs when the row opens (and again only when its row changes).
+returns anything Lit can render and runs when the row opens (and again only when its row changes). A row of a grouped or
+tree table has no details: it already opens.
 
 ```html tag=CodeBlock
 <c2-table row-key="id" detail-height="140" expanded-details="ORD-2" rows="...">
@@ -443,8 +467,8 @@ Keys pressed inside a panel belong to its content. A closed panel filled
 from a slot is still found by the browser's find-in-page, which opens it (where the browser supports
 `hidden="until-found"`; a windowed table only holds the rows near the viewport). Give the rows a `row-key`, since the open panels are remembered by key
 through a sort or a new page. The panel is the `detail` part and the chevron the `detail-toggle` part, named
-`Details` in the table's language (the `detailToggle` message) or by `detail-label`; `--c2-table__detail--background` and `--c2-table__detail--padding` style the panel. Row detail is
-ignored, with a console warning, while the rows are grouped or a tree: those rows already open.
+`Details` in the table's language (the `detailToggle` message) or by `detail-label`; `--c2-table__detail--background` and `--c2-table__detail--padding` style the panel. While
+the rows are grouped or a tree, `detail-height` is ignored with a console warning.
 
 ### Rendering a cell
 
@@ -647,12 +671,6 @@ c2-table::part(row-failed) {
 
 ### Loading rows lazily
 
-Read `dataState` after the first update and listen for `data-state-change` on the component. `detail.state` is `loading`, `empty`, `error` or `ready`. With a `dataSource` and paging, the state is `loading` until the rows of the page arrive. The table can keep rows visible while `loading` is set.
-
-Use `retry()` after a failed request: it asks for the missing rows and keeps the loaded ones, though a grouped or tree table, or an `error` you set yourself, reloads from the start. `refresh()` drops everything and reloads. Use `cancelLoad()` to stop pending row and group requests. Forward the request’s `signal` to `fetch`. `goToPage(2)` starts at offset `pageSize`.
-
-For a REST API, `restTableSource` from `@c2n/data` is a ready-made `dataSource`: see [Data from an API](/web-components/guides/remote-data/).
-
 Set `dataSource` instead of `rows` and the table asks for one block at a time as rows scroll into view, using the total to size the scrollbar. Sorting is delegated to the source: it arrives as `request.sort`, and the cache is dropped whenever the sort changes.
 
 ```typescript tag=CodeBlock
@@ -668,6 +686,12 @@ table.dataSource = {
 }
 ```
 
+For a REST API, `restTableSource` from `@c2n/data` is a ready-made `dataSource`: see [Data from an API](/web-components/guides/remote-data/).
+
+Read `dataState` after the first update and listen for `data-state-change` on the component. `detail.state` is `loading`, `empty`, `error` or `ready`. With a `dataSource` and paging, the state is `loading` until the rows of the page arrive. The table can keep rows visible while `loading` is set.
+
+Use `retry()` after a failed request: it asks for the missing rows and keeps the loaded ones, though a grouped or tree table, or an `error` you set yourself, reloads from the start. `refresh()` drops everything and reloads. Use `cancelLoad()` to stop pending row and group requests. Forward the request’s `signal` to `fetch`. `goToPage(2)` starts at offset `pageSize`.
+
 ### Paging with c2-pagination
 
 Slot a `c2-pagination` into the `footer` and the table pages its rows, driving the pager's `page`, `page-size` and
@@ -680,8 +704,6 @@ Slot a `c2-pagination` into the `footer` and the table pages its rows, driving t
   <c2-table-column field="score" header="Score" width="120px" align="end" format="number" sortable></c2-table-column>
 </c2-table>
 ```
-
-The **Paged rows** card above is exactly that markup, live.
 
 `page-size` is what turns paging on, and the table adopts the pager's own when it has none — which is why the markup
 above needs nothing else. With `rows` the page is sliced in place. With a `dataSource` the same markup pages
@@ -807,12 +829,119 @@ a new array, so keep the array in your state from there.
 table.addEventListener('rows-change', ({ detail }) => (state.rows = detail.rows))
 // A row rule runs after each edit: recompute what depends on the edited cell.
 table.rowRule = ({ row }) => ({ ...row, total: row.qty * row.price })
-// Lock rows, and check values beyond `required` and the editor's type.
+// Lock some rows.
 table.isCellEditable = ({ row }) => row.status !== 'received'
+```
+
+### Checking values
+
+A cell is wrong when it is empty in a `required` column, when its text is not what the column's `editor` takes (letters in
+a `number` column), or when the column's `validate` returns a message. The cell turns red and a note beside it says why.
+The value stays in the row, so check the table before you save: `validate()` marks every wrong cell and returns them.
+
+```typescript tag=CodeBlock
 priceColumn.validate = ({ value }) => (value < 0 ? 'A price cannot be negative' : undefined)
 
-await table.addRow({ id: crypto.randomUUID(), qty: 1 })
-const { added, updated, removed } = table.getChanges()
-await save(added, updated, removed)
-table.acceptChanges()
+const errors = await table.validate()
+if (!errors.length) await save()
+```
+
+The note has its own variables, such as `--c2-table__invalid-message--background` and `--c2-table__invalid-message--color`,
+and a part, `::part(invalid-message)`, for the rest.
+
+### Saving changes
+
+`getChanges()` says what was added, updated and removed since the table was given its rows, and `acceptChanges()` makes the
+current rows the new starting point once they are saved. Call `validate()` first, since a wrong value stays in its row.
+`revertChanges()` goes back to the last starting point. `addRow()`, `duplicateRow()` and `deleteRows()` are for the buttons
+of your toolbar.
+
+```typescript tag=CodeBlock
+saveButton.addEventListener('click', async () => {
+  const errors = await table.validate()
+  if (errors.length) return
+  // The element around the table and its buttons: nothing changes while the save is on its way.
+  editor.inert = true
+  try {
+    await save(table.getChanges())
+    table.acceptChanges()
+  } finally {
+    editor.inert = false
+  }
+})
+```
+
+### While rows load
+
+Set `loading` while your request is on its way; with a `dataSource` the table does it by itself for the first rows. It
+shows a spinner, or whatever you put in the `loading` slot. Shapes of the rows to come keep the page still when they arrive.
+
+```html tag=CodeBlock
+<c2-table loading aria-label="People">
+  <div slot="loading" class="rows">
+    <div class="row"><c2-skeleton></c2-skeleton><c2-skeleton></c2-skeleton></div>
+    <!-- One for each row that fits -->
+  </div>
+  <c2-table-column field="name" header="Name" width="2fr"></c2-table-column>
+  <c2-table-column field="status" header="Status" width="1fr"></c2-table-column>
+</c2-table>
+```
+
+```css tag=CodeBlock
+.rows {
+  width: 100%;
+}
+.row {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  align-items: center;
+  gap: 24px;
+  height: 40px;
+  padding-inline: 12px;
+}
+```
+
+### No rows
+
+Say why nothing shows, and give the way out: clear a search, or add the first row. `empty-message` changes the
+text. To add a button, use the `empty` slot, which takes the place of the text.
+
+```html tag=CodeBlock
+<c2-table aria-label="Invoices">
+  <div slot="empty">
+    <p>No invoices yet</p>
+    <c2-button>Create an invoice</c2-button>
+  </div>
+  <c2-table-column field="number" header="Number"></c2-table-column>
+</c2-table>
+```
+
+### A failed request
+
+Set `error` to what went wrong, in words for the person who reads it. To add a button that tries again, use the `error`
+slot: it takes the place of the text, so say what went wrong there too. A `dataSource` that fails sets the error by itself,
+and `retry()` asks it again.
+
+```html tag=CodeBlock
+<c2-table aria-label="People">
+  <div slot="error">
+    <p>The list of people could not be loaded.</p>
+    <c2-button>Try again</c2-button>
+  </div>
+  <c2-table-column field="name" header="Name"></c2-table-column>
+</c2-table>
+```
+
+```typescript tag=CodeBlock
+async function load() {
+  table.error = ''
+  table.loading = true
+  try {
+    table.rows = await fetchPeople()
+  } catch {
+    table.error = 'The list of people could not be loaded.'
+  }
+  table.loading = false
+}
+retryButton.addEventListener('click', load)
 ```

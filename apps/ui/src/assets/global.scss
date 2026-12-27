@@ -194,7 +194,7 @@ c2-side-nav:not(:defined) {
   }
 
   // For screen readers and for links to it (see plugin/docs-page-order.mjs).
-  > .visually-hidden:is(h2) {
+  h2.visually-hidden {
     position: absolute;
     width: 1px;
     height: 1px;

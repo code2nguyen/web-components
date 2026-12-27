@@ -1,0 +1,184 @@
+---
+/** The topics of the Table page, each a link with a small table that shows what it is about (`TopicCards.ts` fills them). */
+import { COMPONENT_TOPICS } from '../../data/component-topics.mjs'
+import { previews } from './previews'
+
+const topics = COMPONENT_TOPICS.table!
+for (const topic of topics) if (!previews[topic.id]) throw new Error(`TopicCards.astro: no preview for the topic "${topic.id}"`)
+---
+
+<ul class="topic-cards">
+  {topics.map((topic) => (
+    <li class="topic-card">
+      <a data-astro-prefetch href={`${import.meta.env.BASE_URL}/components/table/${topic.id}/`}>
+        {topic.title}
+      </a>
+      <p>{topic.description}</p>
+      <div class="topic-card__preview" inert aria-hidden="true" data-topic={topic.id} set:html={previews[topic.id]} />
+    </li>
+  ))}
+</ul>
+
+<style lang="scss" is:global>
+  .prose .topic-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 16px;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .prose .topic-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 264px;
+    margin: 0;
+    border: 1px solid var(--site-color-outline-variant);
+    border-radius: var(--site-radius-canvas);
+    overflow: hidden;
+    transition: border-color 150ms var(--site-ease);
+    &:hover {
+      border-color: var(--site-color-on-surface-muted);
+    }
+    // The whole card is the link, so the ring is the card's.
+    &:has(> a:focus-visible) {
+      outline: 2px solid var(--site-color-primary);
+      outline-offset: 2px;
+    }
+    > a {
+      padding: 16px 20px 0;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 22px;
+      color: var(--site-color-on-surface);
+      text-decoration: none;
+      outline: none;
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+    }
+    > p {
+      margin: 2px 20px 18px;
+      font-size: 13px;
+      line-height: 20px;
+      color: var(--site-color-on-surface-variant);
+    }
+  }
+  .topic-card__preview {
+    flex: 1;
+    min-height: 0;
+    margin-left: 20px;
+    border: solid var(--site-color-outline-variant);
+    border-width: 1px 0 0 1px;
+    border-radius: 8px 0 0;
+    overflow: hidden;
+    > * {
+      width: 100%;
+      height: 260px;
+      @each $side in top, right, bottom, left {
+        --c2-table--border-#{$side}: none;
+      }
+      --c2-table--border-top-left-radius: 7px;
+      --c2-table--border-top-right-radius: 0;
+      --c2-table--font-size: 13px;
+      --c2-table__cell--font-size: 13px;
+      --c2-table__row--height: 34px;
+      --c2-table__header--height: 32px;
+      --c2-table__header--background: var(--site-color-surface);
+      --c2-table__resizer--color: transparent;
+      --c2-table__state--padding: 0;
+      &:not(:defined) {
+        visibility: hidden;
+      }
+      &.has-filter-row::part(filter-button) {
+        display: none;
+      }
+      &::part(preview-account) {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      &::part(preview-initial) {
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--site-color-on-surface-variant);
+        background: var(--site-color-surface-container-3);
+      }
+      &::part(preview-editing) {
+        box-shadow: inset 0 0 0 2px var(--site-color-primary);
+      }
+      &.is-live::part(preview-changed) {
+        background: color-mix(in srgb, var(--c2-theme--chart-positive) 14%, var(--site-color-surface));
+      }
+    }
+  }
+  .topic-card__loading {
+    width: 100%;
+    --c2-skeleton--height: 10px;
+    --c2-skeleton--background-color: var(--site-color-surface-container-4);
+    > div {
+      display: grid;
+      grid-template-columns: 1fr 56px;
+      align-items: center;
+      column-gap: 80px;
+      height: 34px;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--site-color-outline-variant);
+    }
+  }
+  .topic-card__toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: 4px;
+    color: var(--site-color-on-surface-muted);
+    --c2-feather-icon--size: 16px;
+  }
+  // On a phone, a list.
+  @media (max-width: 699.98px) {
+    .prose .topic-cards {
+      gap: 0;
+    }
+    .prose .topic-card {
+      height: auto;
+      padding: 14px 24px 14px 0;
+      border-width: 1px 0 0;
+      border-radius: 0;
+      > a {
+        padding: 0;
+      }
+      > p {
+        margin: 0;
+      }
+      &::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        right: 4px;
+        width: 7px;
+        height: 7px;
+        margin-top: -4px;
+        border: solid var(--site-color-on-surface-muted);
+        border-width: 1.5px 1.5px 0 0;
+        rotate: 45deg;
+      }
+    }
+    .topic-card__preview {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import './TopicCards'
+</script>

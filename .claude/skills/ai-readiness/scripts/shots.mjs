@@ -16,6 +16,7 @@ import { mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { COMPONENT_TOPICS } from '../../../../apps/ui/src/data/component-topics.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
 const require = createRequire(join(root, 'package.json'))
@@ -67,7 +68,13 @@ let failed = false
 /** This run's screenshots per theme, for the contact sheets. */
 const taken = { light: [], dark: [] }
 for (const theme of ['light', 'dark']) {
-  for (const { id, label } of targets) {
+  // A component whose docs are split into topics has its examples on several pages.
+  const pages = targets.flatMap(({ id, label }) =>
+    gallery
+      ? [{ id, label, path: `/components/${id}/gallery/` }]
+      : ['', ...(COMPONENT_TOPICS[id] ?? []).map((topic) => `${topic.id}/`)].map((topic) => ({ id, label, path: `/components/${id}/${topic}` })),
+  )
+  for (const { id, label, path } of pages) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } })
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
@@ -79,7 +86,6 @@ for (const theme of ['light', 'dark']) {
         // no storage in this frame
       }
     }, theme)
-    const path = gallery ? `/components/${id}/gallery/` : `/components/${id}/`
     const response = await page.goto(`${base}${path}`, { waitUntil: 'networkidle' }).catch(() => null)
     if (!response?.ok()) {
       // An icon set is documented under /icons/.
@@ -88,9 +94,9 @@ for (const theme of ['light', 'dark']) {
     await page.waitForTimeout(1200)
     const named = label ? `[data-label=${JSON.stringify(label)}]` : '[data-label]'
     // A Docs page's usage rows, or the example frames (gallery cards, icon-page examples).
-    const items = page.locator(gallery ? `figure.example${named}` : `section.usage ${named}, figure.example${named}`)
+    const items = page.locator(gallery ? `figure.example${named}` : `section.usage ${named}, .table-example${label ? named : ''}, figure.example${named}`)
     const count = await items.count()
-    if (count === 0) console.log(`${theme} ${id}: nothing matches ${label ? `"${label}"` : 'on the page'}`)
+    if (count === 0) console.log(`${theme} ${path}: nothing matches ${label ? `"${label}"` : 'on the page'}`)
     for (let i = 0; i < count; i++) {
       const item = items.nth(i)
       const name = (await item.getAttribute('data-label')) ?? `item-${i + 1}`

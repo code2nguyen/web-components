@@ -1,5 +1,6 @@
 ---
 import type { MarkdownHeading } from 'astro'
+import { getEntry } from 'astro:content'
 import SiteSidebar from '../components/SiteSidebar.astro'
 import Toc from '../components/Toc.astro'
 import ViewTabs from '../components/ViewTabs.astro'
@@ -24,6 +25,8 @@ interface Props {
   galleryCount?: number
   /** Drops the table-of-contents column and the prose wrapper (its width cap and type), so the content spans the rest of the page: the component directory. */
   wide?: boolean
+  /** The page is a topic of the component: its header links back to the component instead of showing the Docs | Gallery | API tabs. */
+  topic?: string
 }
 const {
   componentId,
@@ -35,6 +38,7 @@ const {
   view = 'docs',
   galleryCount,
   wide = false,
+  topic,
 } = Astro.props
 
 const visible = headings.filter((heading) => heading.depth <= 3 && !HIDDEN_HEADINGS.has(heading.slug))
@@ -44,7 +48,8 @@ const sections = titles.length > 2 ? titles : visible
 // A component's pages give their width to the examples. The Docs page keeps its table of contents when it has sections to
 // jump to; the Gallery links its own above the content instead, in a line. The API page has a list with its filter.
 const component = section === 'components' && Boolean(componentId)
-const aside = !wide && (!component || (view === 'docs' && visible.length > 2))
+const aside = !wide && (!component || (view === 'docs' && visible.length > (topic ? 1 : 2)))
+const parent = topic && componentId ? await getEntry('components', componentId) : undefined
 const sectionNav = component && view === 'gallery' && sections.length > 2
 ---
 
@@ -53,15 +58,20 @@ const sectionNav = component && view === 'gallery' && sections.length > 2
 <DocsShell class="docs-shell">
   <div class:list={['docs', { 'docs--wide': !aside, 'docs--component': component }]}>
     <aside class="docs__sidebar" id="docs-sidebar">
-      <SiteSidebar section={section} currentId={currentId} />
+      <SiteSidebar section={section} currentId={currentId} currentTopic={topic} />
     </aside>
 
     {/* Above the content and the table of contents, so it is the same on the three tabs of a component. */}
     {title && (
       <header class="docs__header prose">
+        {parent && (
+          <a class="docs__parent" href={`${import.meta.env.BASE_URL}/components/${parent.id}/`}>
+            <span aria-hidden="true">‹</span> {parent.data.title}
+          </a>
+        )}
         <h1>{title}</h1>
         {description && <p class="docs__lead">{description}</p>}
-        {component && componentId && <ViewTabs componentId={componentId} view={view} galleryCount={galleryCount} />}
+        {component && componentId && !topic && <ViewTabs componentId={componentId} view={view} galleryCount={galleryCount} />}
       </header>
     )}
 
@@ -157,6 +167,17 @@ const sectionNav = component && view === 'gallery' && sections.length > 2
     }
     &__header ~ &__content {
       padding-top: 0;
+    }
+    &__parent {
+      display: inline-flex;
+      gap: 6px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      color: var(--site-color-on-surface-variant);
+      text-decoration: none;
+      &:hover {
+        color: var(--site-color-on-surface);
+      }
     }
     &__lead {
       margin: 0 0 20px;

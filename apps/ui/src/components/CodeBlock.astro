@@ -51,12 +51,17 @@ const imports = !bare && code.split('\n').every((line) => line.startsWith('impor
     }
 
     pre.astro-code {
-      margin: 0;
-      padding: 16px 52px 16px 18px;
+      // The copy button stands beside the code, never over it.
+      margin: 0 48px 0 0;
+      padding: 16px 0 16px 18px;
       font-size: 13px;
       line-height: 1.65;
       background: transparent !important;
       tab-size: 2;
+      overflow-x: auto;
+      // Shiki writes `pre-wrap` on the element. A long line scrolls: broken in the middle of a name, code is hard to read.
+      white-space: pre !important;
+      scrollbar-width: thin;
       code {
         font-family: var(--site-font-mono);
       }
@@ -64,13 +69,9 @@ const imports = !bare && code.split('\n').every((line) => line.startsWith('impor
     &--imports {
       background: transparent;
       pre.astro-code {
-        overflow-x: auto;
-        // Shiki writes `pre-wrap` on the element.
-        white-space: pre !important;
         scrollbar-width: none;
       }
       .code-block__copy {
-        opacity: 1;
         background: var(--site-color-surface);
       }
     }
@@ -81,8 +82,6 @@ const imports = !bare && code.split('\n').every((line) => line.startsWith('impor
       }
       .code-block__copy {
         top: 6px;
-        opacity: 1;
-        --c2-icon-button__icon--color: var(--site-color-on-surface-muted);
       }
     }
     .astro-code,
@@ -98,13 +97,11 @@ const imports = !bare && code.split('\n').every((line) => line.startsWith('impor
       position: absolute;
       top: 8px;
       right: 8px;
-      opacity: 0;
-      transition: opacity 150ms var(--site-ease);
+      --c2-icon-button__icon--color: var(--site-color-on-surface-muted);
       .code-block__check-icon {
         display: none;
       }
       &.copied {
-        opacity: 1;
         --c2-icon-button__icon--color: var(--site-color-primary);
         --c2-icon-button__icon__hover--color: var(--site-color-primary);
         .code-block__copy-icon {
@@ -114,15 +111,6 @@ const imports = !bare && code.split('\n').every((line) => line.startsWith('impor
           display: inline-flex;
         }
       }
-    }
-    @media (hover: none) {
-      &__copy {
-        opacity: 1;
-      }
-    }
-    &:hover &__copy,
-    &__copy:focus-visible {
-      opacity: 1;
     }
   }
 </style>

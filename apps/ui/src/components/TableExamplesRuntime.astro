@@ -122,6 +122,14 @@
     action(table, 'revert')?.addEventListener('click', () => table.revertChanges())
   }
 
+  /** The grid of checked values: a quantity of at least 1 and a price that is not negative, checked from the start. */
+  function checked(table: Table) {
+    const column = (field: string) => table.querySelector<TableColumn>(`c2-table-column[field="${field}"]`)!
+    column('qty').validate = ({ value }) => (Number(value) >= 1 ? undefined : 'Order at least 1')
+    column('price').validate = ({ value }) => (Number(value) < 0 ? 'A price cannot be negative' : undefined)
+    void table.validate()
+  }
+
   const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri']
 
   /** The timesheet: durations typed in a c2-duration-input, row totals, missing days, locked rows, overtime. */
@@ -458,8 +466,14 @@
   function customFilters(table: Table) {
     const highValue = { conditions: [{ operator: 'gte', type: 'number' as const, value: 1000 }] }
     const customer = table.querySelector<TableColumn>('c2-table-column[field="customer"]')
-    const normalize = (value: unknown) => String(value ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-    if (customer) customer.filterPredicate = ({ value, condition }) => (condition.operator === 'contains' ? normalize(value).includes(normalize(condition.value)) : undefined)
+    const normalize = (value: unknown) =>
+      String(value ?? '')
+        .normalize('NFD')
+        .replace(/\p{M}/gu, '')
+        .toLowerCase()
+    if (customer)
+      customer.filterPredicate = ({ value, condition }) =>
+        condition.operator === 'contains' ? normalize(value).includes(normalize(condition.value)) : undefined
     action(table, 'high-value')?.addEventListener('click', () => table.setColumnFilter('amount', highValue))
     action(table, 'clear-filters')?.addEventListener('click', () => table.clearFilters())
     table
@@ -744,10 +758,11 @@
       id: `T-${String(index + 1).padStart(3, '0')}`,
       description: descriptions[index % descriptions.length],
       status: ['Open', 'Review', 'Resolved'][index % 3],
-      updates: Array.from({ length: index % 4 + 1 }, (_, step) => descriptions[(index + step + 1) % descriptions.length]),
+      updates: Array.from({ length: (index % 4) + 1 }, (_, step) => descriptions[(index + step + 1) % descriptions.length]),
     }))
     table.expandedDetails = ['T-002']
-    table.renderDetail = ({ row }) => html`<div><strong>Recent updates</strong>${(row.updates as string[]).map((text) => html`<p style="margin:8px 0 0">${text}</p>`)}</div>`
+    table.renderDetail = ({ row }) =>
+      html`<div><strong>Recent updates</strong>${(row.updates as string[]).map((text) => html`<p style="margin:8px 0 0">${text}</p>`)}</div>`
     table.querySelector('[data-jump-ticket]')?.addEventListener('click', () => table.scrollToIndex(749))
   }
 
@@ -781,13 +796,24 @@
     table.headerGroups = Array.from({ length: 13 }, (_, index) => ({ id: `period${index}`, label: `Weeks ${index * 4 + 1}–${index * 4 + 4}` }))
     table.columns = [
       { field: 'product', width: '160px', pinned: 'start' },
-      ...weeks.map((field, index) => ({ field, header: `Week ${index + 1}`, headerGroup: `period${Math.floor(index / 4)}`, width: '96px', align: 'end' as const })),
+      ...weeks.map((field, index) => ({
+        field,
+        header: `Week ${index + 1}`,
+        headerGroup: `period${Math.floor(index / 4)}`,
+        width: '96px',
+        align: 'end' as const,
+      })),
       { field: 'total', header: 'Annual', width: '110px', pinned: 'end', align: 'end' },
     ]
     const products = ['Coffee', 'Tea', 'Chocolate', 'Oats', 'Rice', 'Pasta', 'Olive oil', 'Honey']
     table.rows = Array.from({ length: 1000 }, (_, index) => {
       const sales = weeks.map((_, week) => 20 + ((index * 17 + week * 31) % 400))
-      return { id: String(index), product: `${products[index % products.length]} ${Math.floor(index / products.length) + 1}`, ...Object.fromEntries(weeks.map((field, week) => [field, sales[week]])), total: sales.reduce((sum, value) => sum + value, 0) }
+      return {
+        id: String(index),
+        product: `${products[index % products.length]} ${Math.floor(index / products.length) + 1}`,
+        ...Object.fromEntries(weeks.map((field, week) => [field, sales[week]])),
+        total: sales.reduce((sum, value) => sum + value, 0),
+      }
     })
     table.querySelector('[data-feed-update]')?.addEventListener('click', () => {
       const current = table.rows[0]
@@ -808,6 +834,7 @@
           ;(table as TreeTable).loadChildren = ({ key }) => new Promise((resolve) => setTimeout(() => resolve(countries[key] ?? []), 700))
         }
         if (table.dataset.tableExample === 'editable') editableGrid(table)
+        if (table.dataset.tableExample === 'checked') checked(table)
         if (table.dataset.tableExample === 'timesheet') timesheet(table)
         if (table.dataset.tableExample === 'journal') journal(table)
         if (table.dataset.tableExample === 'line-items') lineItems(table)

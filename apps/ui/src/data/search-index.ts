@@ -1,5 +1,7 @@
 import { blocks } from '../blocks/catalog'
-import { getCollection } from 'astro:content'
+import { getCollection, getEntry, render } from 'astro:content'
+import { COMPONENT_TOPICS } from './component-topics.mjs'
+import { headingsOfTopic } from '../utils/topics'
 
 type Entry = { href: string; title: string; meta: string; description: string; keywords: string }
 
@@ -8,6 +10,22 @@ export async function searchIndex() {
   const components = (await getCollection('components')).sort((a, b) => a.data.title.localeCompare(b.data.title))
   const iconSets = (await getCollection('icons')).sort((a, b) => a.data.title.localeCompare(b.data.title))
   const guides = (await getCollection('guides')).sort((a, b) => a.data.order - b.data.order)
+  // The sections of a component split into topics, by their title: where they are is not something to guess.
+  const sections = await Promise.all(
+    Object.entries(COMPONENT_TOPICS).map(async ([id, topics]) => {
+      const component = (await getEntry('components', id))!
+      const { headings } = await render(component)
+      return topics.flatMap((topic) =>
+        headingsOfTopic(headings, topic).map((heading) => ({
+          href: `${base}/components/${id}/${topic.id}/#${heading.slug}`,
+          title: heading.text,
+          meta: component.data.title,
+          description: `${component.data.title}: ${topic.title}`,
+          keywords: `${component.data.title} ${topic.title}`,
+        })),
+      )
+    }),
+  )
   const groups: { heading: string; entries: Entry[] }[] = [
     {
       heading: 'Components',
@@ -19,6 +37,7 @@ export async function searchIndex() {
         keywords: `${c.data.description} ${c.data.category} c2-${c.id}`,
       })),
     },
+    { heading: 'Component features', entries: sections.flat() },
     {
       heading: 'Blocks',
       entries: blocks.map((b) => ({

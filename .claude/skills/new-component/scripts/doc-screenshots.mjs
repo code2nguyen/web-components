@@ -15,6 +15,7 @@ import { connect } from 'node:net'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
+import { COMPONENT_TOPICS } from '../../../../apps/ui/src/data/component-topics.mjs'
 
 const root = resolve(fileURLToPath(new URL('../../../..', import.meta.url)))
 const args = process.argv.slice(2)
@@ -101,6 +102,8 @@ async function waitForServer() {
 
 await waitForServer()
 if (!(await reachable(`${base}/components/${id}/`))) throw new Error(`no docs page at /components/${id}/`)
+/** The topic pages of a component whose docs are split. */
+const topics = (COMPONENT_TOPICS[id] ?? []).map((topic) => topic.id)
 const hasGallery = await reachable(`${base}/components/${id}/gallery/`)
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
@@ -146,13 +149,29 @@ async function shot(target, name, options = {}) {
   shots.push(name)
 }
 
+/**
+ * A full-page shot does not scroll, so a card that draws only once on screen (an IntersectionObserver, a live feed
+ * paused off-screen) would show empty below the fold. Scrolls through the page once first.
+ */
+async function scrollThrough(page) {
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 2) {
+      scrollTo(0, y)
+      await new Promise((resolve) => setTimeout(resolve, 150))
+    }
+    scrollTo(0, 0)
+  })
+  await page.waitForTimeout(400)
+}
+
 for (const theme of ['light', 'dark']) {
   const page = await open(theme, `/components/${id}/`)
-  const usage = page.locator('section.usage').first()
+  // A component split into topics opens on an example of its own (Table: `.table-example`).
+  const usage = page.locator(topics.length ? '.usage, .table-example' : 'section.usage').first()
   await usage.scrollIntoViewIfNeeded()
   await shot(usage, `docs-usage-${theme}.png`)
   if (theme === 'light') {
-    const canvas = usage.locator('.usage__canvas')
+    const canvas = topics.length ? usage : usage.locator('.usage__canvas')
     const aria = [await canvas.ariaSnapshot(), '', '# Buttons in the usage canvas (getByRole, shadow roots and top layer included)', ...(await buttons(canvas))]
     for (const [index, name] of presses.entries()) {
       const before = new Set(await buttons(page))
@@ -168,18 +187,16 @@ for (const theme of ['light', 'dark']) {
   }
   await page.close()
 
+  for (const topic of topics) {
+    const topicPage = await open(theme, `/components/${id}/${topic}/`)
+    await scrollThrough(topicPage)
+    await shot(topicPage, `topic-${topic}-${theme}.png`, { fullPage: true })
+    await topicPage.close()
+  }
+
   if (hasGallery) {
     const gallery = await open(theme, `/components/${id}/gallery/`)
-    // A full-page shot does not scroll, so a card that draws only once on screen (an IntersectionObserver, a live
-    // feed paused off-screen) would show empty below the fold. Scroll through the page once first.
-    await gallery.evaluate(async () => {
-      for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 2) {
-        scrollTo(0, y)
-        await new Promise((resolve) => setTimeout(resolve, 150))
-      }
-      scrollTo(0, 0)
-    })
-    await gallery.waitForTimeout(400)
+    await scrollThrough(gallery)
     await shot(gallery, `gallery-${theme}.png`, { fullPage: true })
     await gallery.close()
   }

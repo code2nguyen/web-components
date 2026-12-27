@@ -10,7 +10,7 @@ The designer reviews every page of the docs site (`apps/ui`), and the site gets 
 | 4. Component by component | Docs, Gallery and API of each component in light, dark and on a phone, by category                                                       | Below       |
 | 5. Other pages            | Blocks first (it still has the old dots, gradient and large title), then home, getting started, guides, examples, icons, blog, changelog | Not started |
 
-Proposed, to decide: an opening screen of their own for the few components that are products in themselves (Table first, with a large grid to play with and an overview by topic), in the same shared frame.
+A few components are products in themselves and get an opening page of their own, in the same shared frame. **Table** has one: a large grid with switches, the code that goes with them, and a page per topic. To judge next: the charts (a chooser by question), flow, scheduler, page editor.
 
 ## For the component review
 
@@ -25,6 +25,14 @@ Found while building the layout. A defect of a component is listed here for a de
 - Line chart, gauge chart and others: the title of the card and the title inside the example say the same thing.
 - Date selector and progress: their gallery pages log a hydration mismatch now and then (a page script sets a property before the component has taken over its server-rendered markup, as in `HistogramExamplesRuntime.astro`).
 - Table: weak contrast in the light theme (3.9 to 4.2:1) in Payroll review, Account statement and Timesheet grid (`gallery:audit`).
+- Table: the filter row uses the browser's own selects and date fields, and its "Min amount" hint is cut in a narrow column.
+- Table: the label of a right-aligned column does not line up with its numbers when the column can be resized.
+- Table: a selected row is a very strong blue in the dark theme.
+- Table: the tint of a live update is darker on a pinned column, where it is applied twice.
+- Table: the text of a `status` cell sits 1px below the text of the other cells.
+- Table: a checkbox cell stands about 3px too high in its row.
+- Table: a click that starts an edit also selects the row.
+- Table: the empty and error messages are centred on the whole width of the columns, so a table that scrolls sideways can cut them.
 - Names mix "Address field" and "Angle Slider".
 
 ## Components
@@ -66,7 +74,7 @@ Found while building the layout. A defect of a component is listed here for a de
 - [ ] group-table
 - [ ] pivot-table
 - [ ] spreadsheet
-- [ ] table
+- [ ] table (Docs page done)
 - [ ] tree-table
 
 ### Planning (8)
