@@ -14,11 +14,13 @@ export function mountSignup(root: HTMLElement, options: SignupOptions = {}) {
   const panel = root.querySelector('c2-status-panel')!
   for (const link of root.querySelectorAll('c2-link-button')) link.href = options.loginUrl ?? defaultLoginUrl
   form.validateOn = options.initial ?? defaultTiming
+  const instead = root.querySelector<HTMLElement>('[slot="label-action"]')!
   let pending: AbortController | undefined
   function submit(event: Event) {
     pending = submitSignup(event, options.onSignup, (phase) => {
       for (const field of root.querySelectorAll('c2-text-field')) field.readOnly = phase === 'pending'
       password.inert = phase === 'pending'
+      instead.hidden = phase !== 'taken'
       form.hidden = phase === 'complete' || phase === 'demo'
       panel.hidden = !form.hidden
       panel.description = form.hidden ? messages[phase] : ''

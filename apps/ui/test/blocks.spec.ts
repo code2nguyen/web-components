@@ -563,8 +563,11 @@ for (const id of [
           if (file.filename === 'Chat.tsx') source = source.replace("field?.addEventListener('submit-message', send)", '')
           if (file.filename === 'CodeWalkthrough.tsx') source = source.replace("element.addEventListener('active-change', listener)", '')
           // The shared signup model listens once for the form to finish its invalid-submit focus handling.
-          if (id === 'validated-signup')
+          if (id === 'validated-signup') {
             source = source.replace("form.addEventListener('invalid-submit', () => form.setErrors(errors), { once: true, signal: request.signal })", '')
+            // It also takes the offer to log in away when the email changes.
+            source = source.replace(/function forgetOnEdit\(\) \{[\s\S]*?\n {2}\}\n/, '')
+          }
           expect(source).not.toMatch(/mountSettings|mountChat|mountSignup|querySelector|addEventListener|\.textContent|\.animate\(/)
         }
         expect(file.source).not.toMatch(/<style\b[^>]*>\s*[^<\s]|\/\* (model|styles) \*\/|\?raw/)
@@ -1623,10 +1626,10 @@ test('signup focuses invalid fields, prevents duplicate submissions and retains 
   await fail.press('Space')
   await submit.click()
   await expect(name).toBeFocused()
-  await expect(name).toHaveAccessibleDescription(/name your teammates will see/)
-  await expect(company).toHaveAccessibleDescription(/company or team name/)
+  await expect(name).toHaveAccessibleDescription(/Enter your full name/)
+  await expect(company).toHaveAccessibleDescription(/Enter your company/)
   await expect(email).toHaveAccessibleDescription(/Enter your work email/)
-  await expect(password).toHaveAccessibleDescription(/Create a password/)
+  await expect(password).toHaveAccessibleDescription(/Use at least 12 characters/)
   await name.fill('   ')
   await submit.click()
   await expect(name).toBeFocused()
@@ -1644,10 +1647,23 @@ test('signup focuses invalid fields, prevents duplicate submissions and retains 
   await submit.click()
   await expect(password).toBeFocused()
   await expect(password).toHaveAccessibleDescription(/at least 12 characters/)
+  // A script can fill in what the field would not accept.
+  await signup.locator('c2-password-field').evaluate((field) => Object.assign(field, { value: 'filled in' }) && undefined)
+  await submit.click()
+  await expect(password).toHaveAccessibleDescription(/Use at least 12 characters/)
+  await expect(fail).toBeChecked()
   await password.fill('demo password only')
+  const height = (await signup.boundingBox())!.height
+  const surface = signup.locator('.c2-text-field').first()
+  const background = await surface.evaluate((node) => getComputedStyle(node).backgroundColor)
   await password.press('Enter')
+  // Said, not shown: the button that runs shows it, and nothing moves.
   await expect(status).toHaveText('Creating your account…')
+  await expect(status).toHaveCSS('width', '1px')
+  expect((await signup.boundingBox())!.height).toBe(height)
   await expect(name).not.toBeEditable()
+  await expect(surface).toHaveClass(/read-only/)
+  await expect(surface).toHaveCSS('background-color', background)
   await expect(email).not.toBeEditable()
   await expect(signup.locator('c2-password-field')).toHaveJSProperty('inert', true)
   await expect(fail).not.toBeChecked()
@@ -1660,7 +1676,7 @@ test('signup focuses invalid fields, prevents duplicate submissions and retains 
   await expect(password).toHaveValue('demo password only')
   await submit.press('Enter')
   await expect(panel).toBeVisible()
-  await expect(panel.getByText(/Your account is ready. Log in with your work email/)).toBeVisible()
+  await expect(panel.getByText(/Your account is ready. Log in to get started/)).toBeVisible()
   await expect(page).toHaveURL(/blocks\/validated-signup\/$/)
   await expect(panel.getByRole('heading', { name: 'Welcome to Wayline!' })).toBeVisible()
   await expect(panel.locator('[slot=title]')).toBeFocused()
@@ -1776,10 +1792,10 @@ for (const rejected of [false, true]) {
     const customize = page.getByRole('button', { name: 'Customize' })
     await customize.focus()
     if (rejected) {
-      await expect(email).toHaveAccessibleDescription(/already in use/)
+      await expect(email).toHaveAccessibleDescription(/already has an account/)
       await expect(signup.locator('c2-form')).toHaveJSProperty('dirty', true)
     } else {
-      await expect(signup.locator('c2-status-panel').getByText(/Your account is ready. Log in with your work email/)).toBeVisible()
+      await expect(signup.locator('c2-status-panel').getByText(/Your account is ready. Log in to get started/)).toBeVisible()
     }
     await expect(customize).toBeFocused()
   })
@@ -1797,17 +1813,58 @@ test('signup explains a rejected email and accepts a correction without clearing
   await signup.getByRole('button', { name: 'Show password' }).click()
   await expect(password).toHaveAttribute('type', 'text')
   await signup.getByRole('button', { name: 'Create account' }).click()
-  await expect(email).toHaveAccessibleDescription(/already in use. Log in or enter a different work email/)
+  await expect(email).toHaveAccessibleDescription(/already has an account/)
   await expect(email).toBeFocused()
+  const instead = signup.getByRole('link', { name: 'Log in instead' })
+  await expect(instead).toHaveAttribute('href', /\/blocks\/validated-signup\/login\/$/)
   await expect(password).toHaveValue('demo password only')
+  // The offer is about this email only: another field keeps it, another email or another reason does not.
+  await signup.getByRole('textbox', { name: 'Full name' }).fill('Sam Rivera')
+  await expect(instead).toBeVisible()
+  await email.fill('sam@gmail.com')
+  await expect(instead).toHaveCount(0)
+  await page.locator('app-validated-signup').evaluate((app) => {
+    const { onSignup } = app as unknown as { onSignup: (values: { email: string }, signal: AbortSignal) => Promise<void> }
+    const refuse = async (values: { email: string }, signal: AbortSignal) => {
+      if (values.email.endsWith('gmail.com')) throw { email: 'Use your work email.' }
+      return onSignup(values, signal)
+    }
+    Object.assign(app, { onSignup: refuse })
+  })
+  await email.press('Enter')
+  await expect(email).toHaveAccessibleDescription(/Use your work email/)
+  await expect(instead).toHaveCount(0)
   await email.fill('sam@example.com')
   await email.press('Enter')
   const panel = signup.locator('c2-status-panel')
-  await expect(panel.getByText(/Your account is ready. Log in with your work email/)).toBeVisible()
+  await expect(panel.getByText(/Your account is ready. Log in to get started/)).toBeVisible()
   await expect(panel.locator('[slot=title]')).toBeFocused()
   await expect(password).toHaveAttribute('type', 'password')
   await expect(password).toHaveValue('')
 })
+
+for (const focuses of [true, false])
+  test(`signup brings a failure into view on a phone${focuses ? '' : ' that does not focus what is tapped'}`, async ({ page }) => {
+    // Safari leaves the focus on the page when a button is tapped.
+    if (!focuses) await page.addInitScript(() => addEventListener('mousedown', (event) => event.preventDefault(), true))
+    await page.setViewportSize({ width: 360, height: 640 })
+    await page.goto(signupPath)
+    const signup = page.locator('.validated-signup')
+    await signup.getByRole('textbox', { name: 'Full name' }).fill('Sam')
+    await signup.getByRole('textbox', { name: 'Company' }).fill('Northwind')
+    await signup.getByRole('textbox', { name: 'Work email' }).fill('sam@example.com')
+    await signup.locator('c2-password-field input').fill('demo password only')
+    await page.getByRole('switch', { name: 'Fail next signup' }).press('Space')
+    const submit = signup.getByRole('button', { name: 'Create account' })
+    await submit.evaluate((button) => {
+      const host = (button.getRootNode() as ShadowRoot).host
+      host.scrollIntoView({ block: 'end' })
+    })
+    if (!focuses) await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+    await submit.click()
+    await expect(signup.locator('[data-signup-status].error')).toBeInViewport({ ratio: 1 })
+    if (focuses) await expect(submit).toBeFocused()
+  })
 
 test('signup links to the local login demo without passing credentials', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })

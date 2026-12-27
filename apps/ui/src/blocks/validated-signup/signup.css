@@ -3,6 +3,7 @@
   --signup-ink: light-dark(#10203a, #f8fafc);
   --signup-muted: light-dark(#53627a, #bbc5d8);
   container: signup / inline-size;
+  position: relative;
   width: 100%;
   max-width: 860px;
   margin: auto;
@@ -68,7 +69,7 @@
   flex: 1;
   min-height: 185px;
   margin: 12px clamp(-38px, -4cqi, -24px) -12px;
-  background: url(route.svg) center / 100% auto no-repeat;
+  background: url(route.svg) center top / 100% auto no-repeat;
   mask-image: linear-gradient(transparent, black 10%, black 90%, transparent);
 }
 .validated-signup .signup-content {
@@ -81,7 +82,7 @@
   font:
     670 clamp(25px, 3.55cqi, 31px)/1.2 system-ui,
     sans-serif;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.03em;
 }
 .validated-signup .signup-intro {
   margin: 7px 0 24px;
@@ -92,7 +93,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .validated-signup .signup-brand {
-    padding: 20px 24px;
+    padding: 20px clamp(18px, 6cqi, 36px);
   }
   .validated-signup .signup-tagline,
   .validated-signup .signup-copy {
@@ -104,6 +105,7 @@
     width: min(38%, 136px);
     min-height: 0;
     margin: 0;
+    background-position: center;
     background-size: contain;
     mask-image: none;
   }
@@ -137,12 +139,18 @@
   --c2-text-field__focus--border-left: var(--field-focus);
   --c2-text-field__focus--border-bottom: var(--field-focus);
   --c2-text-field__focus--outline: var(--field-ring);
+  /* While the form is sent, only its button changes. */
+  --c2-text-field__read-only--border-top: var(--field-edge);
+  --c2-text-field__read-only--border-right: var(--field-edge);
+  --c2-text-field__read-only--border-left: var(--field-edge);
+  --c2-text-field__read-only--border-bottom: var(--field-edge);
+  --c2-text-field__read-only--background: var(--c2-text-field--background, #fff);
   --c2-password-field--border: var(--field-edge);
   --c2-password-field--min-height: 44px;
   --c2-password-field--border-radius: 9px;
   --c2-password-field__focus--border: var(--field-focus);
   --c2-password-field__focus--outline: var(--field-ring);
-  --c2-password-field__requirement--color: var(--signup-muted);
+  --c2-form-field__hint--color: var(--signup-muted);
   --c2-button__container--background-color: var(--signup-accent);
   --c2-button__container__hover--background-color: light-dark(#056354, #a4ffea);
   --c2-button__container__active--background-color: light-dark(#064e45, #63d7bb);
@@ -151,6 +159,7 @@
   --c2-button__container--height: 46px;
   --c2-button__container--width: 100%;
   --c2-button__container--border-radius: 10px;
+  --c2-button__container__focus--outline: 2px solid var(--signup-accent);
 }
 .validated-signup .wide,
 .validated-signup c2-button {
@@ -159,32 +168,52 @@
 .validated-signup c2-button {
   margin-top: 6px;
 }
+/* The spinner says it is at work. It does not fade as well. */
+.validated-signup c2-button[running] {
+  --c2-button__container__disabled--opacity: 1;
+}
+.validated-signup c2-link-button[slot='label-action'] {
+  --c2-link-button__container--padding-top: 0px;
+  --c2-link-button__container--padding-right: 0px;
+  --c2-link-button__container--padding-bottom: 0px;
+  --c2-link-button__container--font-size: 13px;
+}
 .validated-signup c2-password-field {
   width: 100%;
   min-width: 0;
 }
+/* An error stands under the button that was pressed. The rest is for screen readers. */
 .validated-signup [data-signup-status] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   margin: 0;
-  overflow-wrap: anywhere;
-}
-.validated-signup [data-signup-status]:not(:empty) {
-  margin-top: 14px;
-  color: var(--signup-muted);
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .validated-signup [data-signup-status].error {
-  padding: 12px 14px;
+  position: static;
+  width: auto;
+  height: auto;
+  margin-top: 14px;
+  padding: 11px 14px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  clip-path: none;
   border-radius: 9px;
   color: light-dark(#a32332, #ffb1b8);
   background: light-dark(#fff0f2, #3a1c24);
+}
+.validated-signup :is(.signup-login, [slot='label-action']) {
+  --c2-link-button__container--color: var(--signup-accent);
+  --c2-link-button__container__hover--color: var(--signup-accent);
+  --c2-link-button__container--font-weight: 600;
+  --c2-link-button__container__focus--outline: 2px solid var(--signup-accent);
 }
 .validated-signup .signup-login {
   margin: 14px 0 0;
   color: var(--signup-muted);
   text-align: center;
-  --c2-link-button__container--color: var(--signup-accent);
-  --c2-link-button__container__hover--color: var(--signup-accent);
-  --c2-link-button__container--font-weight: 600;
-  --c2-link-button__container__focus--outline: 2px solid var(--signup-accent);
 }
 .validated-signup .signup-content:has(> c2-form[hidden]) > :is(h2, .signup-intro, .signup-login) {
   display: none;
@@ -220,7 +249,7 @@
   background: url(ready.svg) center / contain no-repeat;
 }
 .validated-signup c2-status-panel [slot='title'] {
-  letter-spacing: -0.05em;
+  letter-spacing: -0.03em;
   outline: none;
 }
 .validated-signup c2-status-panel::part(description) {
@@ -238,5 +267,12 @@
 @container signup (width < 440px) {
   .validated-signup c2-form {
     --c2-form--columns: minmax(0, 1fr);
+  }
+}
+/* A smaller text makes a phone zoom in on the field. */
+@media (pointer: coarse) {
+  .validated-signup {
+    --c2-text-field--font-size: 16px;
+    --c2-password-field--font-size: 16px;
   }
 }

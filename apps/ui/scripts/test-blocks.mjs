@@ -250,7 +250,7 @@ async function onSend(message${typed ? ': { id: string; text: string }' : ''}) {
          loginUrl: '/team/login',
          async onSignup(values: {fullName:string, company:string, email:string, password:string}, signal: AbortSignal) {
            if (signal.aborted || values.fullName !== 'Sam Rivera' || values.company !== 'Northwind' || values.password !== ' demo-password ') throw new Error('Invalid request')
-           if (++attempts === 1) throw {email:'Use a different email.'}
+           if (++attempts === 1) throw {email:'Use a different email.', taken: true}
            if (values.email !== 'new@example.com') throw new Error('Wrong email')
          }
        }).mount('#app')`
@@ -660,7 +660,8 @@ async function checkSignup(page, target) {
   await expect(signup.locator('.signup-wordmark')).toHaveText('Wayline')
   const panel = signup.locator('c2-status-panel[status="success"][media="illustration"]')
   await expect(panel).toBeHidden()
-  const login = signup.getByRole('link', { name: 'Log in' })
+  await expect(signup.getByRole('link', { name: 'Log in instead' })).toHaveCount(0)
+  const login = signup.getByRole('link', { name: 'Log in', exact: true })
   const href = target === 'vue' ? '/team/login' : '/login'
   await expect(login).toHaveAttribute('href', href)
   const name = signup.getByRole('textbox', { name: 'Full name' })
@@ -670,7 +671,7 @@ async function checkSignup(page, target) {
   const submit = signup.getByRole('button', { name: 'Create account' })
   await submit.click()
   await expect(name).toBeFocused()
-  await expect(name).toHaveAccessibleDescription(/name your teammates will see/)
+  await expect(name).toHaveAccessibleDescription(/Enter your full name/)
   await name.fill('  Sam Rivera  ')
   await company.fill('  Northwind  ')
   await email.fill('invalid')
@@ -685,9 +686,11 @@ async function checkSignup(page, target) {
   await password.press('Enter')
   if (target === 'vue') {
     await expect(email).toHaveAccessibleDescription(/Use a different email/)
+    await expect(signup.getByRole('link', { name: 'Log in instead' })).toHaveAttribute('href', href)
     await expect(name).toHaveValue('  Sam Rivera  ')
     await expect(password).toHaveValue(' demo-password ')
     await email.fill('new@example.com')
+    await expect(signup.getByRole('link', { name: 'Log in instead' })).toHaveCount(0)
     await submit.click()
   }
   await expect(panel.getByRole('heading', { name: 'Welcome to Wayline!' })).toBeVisible()
@@ -695,7 +698,7 @@ async function checkSignup(page, target) {
   await expect(login).toHaveAttribute('href', href)
   await expect(login).toHaveCSS('min-height', '46px')
   await expect(panel.locator('[part=description]')).toHaveText(
-    target === 'vue' ? 'Your account is ready. Log in with your work email and password to get started.' : 'Demo complete. No account was created.',
+    target === 'vue' ? 'Your account is ready. Log in to get started.' : 'Demo complete. No account was created.',
   )
   for (const [selector, pseudo] of [
     ['.signup-wordmark', '::before'],

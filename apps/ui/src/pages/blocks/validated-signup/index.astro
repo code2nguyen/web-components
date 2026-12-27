@@ -34,13 +34,16 @@ const base = import.meta.env.BASE_URL
       <code>password</code>. Forward the abort signal and resolve after registration. Without a callback, signup runs locally and creates no account.
     </p>
     <p>
-      Reject with <code>{'{ email: "This email is already in use. Log in or enter a different work email." }'}</code> to flag a field. Try <code
+      Reject with <code>{'{ email: "Use your work email." }'}</code> to flag a field. When the email has an account already, add
+      <code>taken: true</code> to show a “Log in instead” link beside it. Try <code
         >taken@example.com</code
-      > in the preview to see this error. Throw an Error for a failed request that the user can retry with the same details.
+      > in the preview to see it. Throw an Error for a failed request that the user can retry with the same details.
     </p>
     <p>
       Set <code>initial</code> to <code>submit</code>, <code>blur</code> or <code>input</code> to choose when validation starts. The host app handles account creation,
-      email verification and navigation.
+      email verification and navigation. If your service logs people in when they sign up, navigate from <code>onSignup</code>, then
+      <code>{"await new Promise((resolve) => addEventListener('pageshow', resolve))"}</code>: the button stays at work until the next page opens, and a visitor who
+      comes back sees that the account is ready.
     </p>
     <h3>5. Link to your login page</h3>
     <p>
