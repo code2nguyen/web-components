@@ -191,9 +191,6 @@ async function walk(gallery, theme) {
       if (found.overflow) report(gallery, card, theme, 'overflow', found.overflow)
     }
     if (audit) {
-      // The canvas dots are a background gradient, and axe cannot measure text over a gradient: it reports every such
-      // node as "incomplete" and passes it. Contrast is judged against the canvas colour, so the pattern goes.
-      await page.addStyleTag({ content: '.example__canvas { background-image: none !important; }' })
       await page.addScriptTag({ content: axeSource })
       const { byCard, unmeasured } = await page.evaluate(contrastByCard)
       for (const [index, count] of Object.entries(unmeasured))

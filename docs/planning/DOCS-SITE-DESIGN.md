@@ -20,6 +20,11 @@ Found while building the layout. A defect of a component is listed here for a de
 - Sankey chart: labels overlap at phone width.
 - Carousel, and a few other galleries: the example is written for a narrow card, and stays narrow in a wide one.
 - Form: a name is squeezed to "Ada Lo" in the repeated group at 360px.
+- Filter builder: the value of a chip cuts the bottom of letters such as "g".
+- Gauge chart: the needle crosses the value in the middle of the Default card.
+- Line chart, gauge chart and others: the title of the card and the title inside the example say the same thing.
+- Date selector and progress: their gallery pages log a hydration mismatch now and then (a page script sets a property before the component has taken over its server-rendered markup, as in `HistogramExamplesRuntime.astro`).
+- Table: weak contrast in the light theme (3.9 to 4.2:1) in Payroll review, Account statement and Timesheet grid (`gallery:audit`).
 - Names mix "Address field" and "Angle Slider".
 
 ## Components

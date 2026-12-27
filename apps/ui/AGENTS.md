@@ -28,7 +28,9 @@ Gallery MDX wraps ` ```html tag=MdxCodeBlock,label=<Card name> ` fences in `<Gal
 - **2 per row** (`columns="2"`): medium components, up to about 500px: a card, a list, a menu, one month, a simple chart, a small code viewer.
 - **1 per row** (`columns="1"`): what needs more, or fills its container: a table, a planner, an app shell or header, a dashboard, a carousel, a map, a Sankey, any chart with a long time axis or a rich legend.
 
-A card is too narrow when its content wraps, truncates, scrolls sideways or squeezes its controls below their natural size. Check that on the screenshot review (`doc-screenshots.mjs`), and drop to fewer cards per row when you see it. Two settings in the meta of a fence are for one card: `wide=true` gives it a row of its own (put it last in its grid), and `bare=true` drops the frame around a component that draws its own border across the whole card (a chart, a table), so there is no box in a box.
+A card is too narrow when its content wraps, truncates, scrolls sideways or squeezes its controls below their natural size. `pnpm run check:gallery-fit [component-id…]` (after `ui:build`; every pull request runs it) lays each grid out as written and with one card per row, and fails for a card that is cut, scrolls or grows only as written; the screenshot review (`doc-screenshots.mjs`) shows the rest. Drop to fewer cards per row when you see it. Two settings in the meta of a fence are for one card: `wide=true` gives it a row of its own (put it last in its grid), and `bare=true` is for a component that draws its own border (a chart, a table): it fills the card edge to edge and the card's border replaces its own, so there is no box in a box.
+
+A card is one frame: its title and its actions at the top, a line, then the example. The code opens right under the title, and takes the place of the example when cards share a row.
 
 ### One package, several pages
 
