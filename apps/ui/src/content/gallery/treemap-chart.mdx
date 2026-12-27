@@ -12,15 +12,15 @@ import { ChartLegend } from '@c2n/components/chart/chart-legend'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
 import { Button } from '@c2n/components/button'
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-treemap-chart label-field="ticker" group-field="sector" data='[{"sector":"Technology","ticker":"AAPL","cap":3400},{"sector":"Technology","ticker":"MSFT","cap":3100},{"sector":"Technology","ticker":"NVDA","cap":2900},{"sector":"Communication","ticker":"GOOGL","cap":2100},{"sector":"Communication","ticker":"META","cap":1400},{"sector":"Consumer","ticker":"AMZN","cap":1900},{"sector":"Consumer","ticker":"TSLA","cap":800},{"sector":"Health","ticker":"LLY","cap":700},{"sector":"Health","ticker":"UNH","cap":480}]'>
   <c2-chart-series field="cap" label="Market cap ($bn)"></c2-chart-series>
 </c2-treemap-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Market map
+```html tag=MdxCodeBlock,label=Market map,bare=true
 <style>
   .treemap-market { width: 100%; --c2-chart--height: 300px; --c2-chart__tile--gap: 2px; --c2-chart__tile--border-radius: 0px; --c2-chart__neutral--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 70%, var(--c2-theme--color-surface, #ffffff)); --c2-chart__positive--color: #22c55e; --c2-chart__negative--color: #ef4444; }
 </style>
@@ -29,7 +29,7 @@ import { Button } from '@c2n/components/button'
 </c2-treemap-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Budget by department
+```html tag=MdxCodeBlock,label=Budget by department,bare=true
 <style>
   .treemap-budget { width: 100%; --c2-chart--height: 300px; --c2-chart__tile--gap: 3px; --c2-chart__group--gap: 6px; --c2-chart__tile--border-radius: 6px; }
 </style>
@@ -38,7 +38,7 @@ import { Button } from '@c2n/components/button'
 </c2-treemap-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Disk usage
+```html tag=MdxCodeBlock,label=Disk usage,bare=true
 <style>
   .treemap-disk { width: 100%; --c2-chart--height: 300px; --c2-chart__series-1--color: #7c3aed; --c2-chart__series-2--color: #0891b2; --c2-chart__series-3--color: #d97706; --c2-chart__series-4--color: #64748b; }
 </style>
@@ -47,7 +47,7 @@ import { Button } from '@c2n/components/button'
 </c2-treemap-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Flat product mix
+```html tag=MdxCodeBlock,label=Flat product mix,bare=true
 <style>
   .treemap-mix { width: 100%; --c2-chart--height: 260px; --c2-chart__group--gap: 2px; --c2-chart__tile--border-radius: 4px; }
 </style>
@@ -79,9 +79,9 @@ import { Button } from '@c2n/components/button'
 
 The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions
+```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
 <style>
   .treemap-slots { width: 100%; }
   .treemap-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }

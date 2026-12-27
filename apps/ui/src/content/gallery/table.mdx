@@ -26,9 +26,9 @@ import { Button } from '@c2n/components/button'
 
 Every card is a `rows` array plus a set of `c2-table-column` children: `width` takes any grid track, `align` moves the text, `format` runs the value through `Intl` (`number`, `currency`, `percent`, `date`, `datetime`, `time`), and `pinned` sticks a column to either edge while the rest scrolls. A cell value is text, so a column is dressed up from CSS: `::part(cell-content-status)` is the text of the status column and takes a pill as well as any badge would. Put a component in a cell with a `renderCell` function from script.
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <style>
   .plain {
     height: 296px;
@@ -45,7 +45,7 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Formats
+```html tag=MdxCodeBlock,label=Formats,bare=true
 <style>
   .formats {
     height: 296px;
@@ -62,7 +62,7 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Alignment and widths
+```html tag=MdxCodeBlock,label=Alignment and widths,bare=true
 <style>
   .aligned {
     height: 296px;
@@ -80,7 +80,7 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Pinned columns
+```html tag=MdxCodeBlock,label=Pinned columns,bare=true
 <style>
   .pinned {
     height: 296px;
@@ -101,7 +101,7 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Resizable columns
+```html tag=MdxCodeBlock,label=Resizable columns,bare=true
 <style>
   .resizable {
     height: 296px;
@@ -120,7 +120,7 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Status pills
+```html tag=MdxCodeBlock,label=Status pills,bare=true
 <style>
   .pills {
     height: 296px;
@@ -152,7 +152,7 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Hidden column
+```html tag=MdxCodeBlock,label=Hidden column,bare=true
 <style>
   .hidden-col {
     height: 296px;
@@ -175,9 +175,9 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 
 `sortable` makes every header a sort control and `sort="field:asc"` sets the starting order; `multi-sort` lets a shift-click add a second key. Selection is `single` or `multiple`, with `checkbox-selection` for a leading checkbox column, and `value` holds the selected row keys — `;`-separated in markup.
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Sortable
+```html tag=MdxCodeBlock,label=Sortable,bare=true
 <style>
   .sortable-card {
     height: 296px;
@@ -195,7 +195,7 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Sorted on load
+```html tag=MdxCodeBlock,label=Sorted on load,bare=true
 <style>
   .sorted {
     height: 296px;
@@ -214,7 +214,7 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Multi-column sort
+```html tag=MdxCodeBlock,label=Multi-column sort,bare=true
 <style>
   .multi {
     height: 296px;
@@ -232,7 +232,7 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Sortable columns only
+```html tag=MdxCodeBlock,label=Sortable columns only,bare=true
 <style>
   .some-sortable {
     height: 296px;
@@ -249,7 +249,7 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Checkbox selection
+```html tag=MdxCodeBlock,label=Checkbox selection,bare=true
 <style>
   .checkbox-card {
     height: 296px;
@@ -269,7 +269,7 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Single selection
+```html tag=MdxCodeBlock,label=Single selection,bare=true
 <style>
   .single-card {
     height: 296px;
@@ -288,7 +288,7 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Bulk selection
+```html tag=MdxCodeBlock,label=Bulk selection,bare=true
 <style>
   .bulk-invoices {
     height: 330px;
@@ -320,7 +320,7 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Typed and inline filters
+```html tag=MdxCodeBlock,label=Typed and inline filters,bare=true
 <style>
   .typed-orders { height: 330px; width: 100%; --c2-table__filter-input--height: 34px; --c2-table__inline-filter--height: 44px; }
 </style>
@@ -334,7 +334,7 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Advanced filters and search
+```html tag=MdxCodeBlock,label=Advanced filters and search,bare=true
 <style>
   .advanced-orders { height: 340px; width: 100%; }
   .filter-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -353,7 +353,7 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Custom filter interfaces
+```html tag=MdxCodeBlock,label=Custom filter interfaces,bare=true
 <style>
   .custom-orders { height: 290px; width: 100%; }
   .filter-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -368,7 +368,7 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Server-side filters and asynchronous values
+```html tag=MdxCodeBlock,label=Server-side filters and asynchronous values,bare=true
 <style>
   .remote-orders { height: 320px; width: 100%; }
 </style>
@@ -381,7 +381,7 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Column chooser and grouped headers
+```html tag=MdxCodeBlock,label=Column chooser and grouped headers,bare=true
 <style>
   .managed-orders { height: 320px; width: 100%; --c2-table__header-group--height: 34px; }
   .column-actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -412,7 +412,7 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Sort cycles and eligible rows
+```html tag=MdxCodeBlock,label=Sort cycles and eligible rows,bare=true
 <style>
   .eligible-orders { height: 270px; width: 100%; }
 </style>
@@ -424,7 +424,7 @@ Every card is a `rows` array plus a set of `c2-table-column` children: `width` t
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Saved views and export
+```html tag=MdxCodeBlock,label=Saved views and export,bare=true
 <style>
   .saved-orders { height: 330px; width: 100%; }
   .view-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
@@ -477,9 +477,9 @@ table.pinColumn('customer', 'start')
 table.autoSizeColumns('viewport')
 ```
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Column filters
+```html tag=MdxCodeBlock,label=Column filters,bare=true
 <style>
   .order-filters {
     height: 320px;
@@ -496,7 +496,7 @@ table.autoSizeColumns('viewport')
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Payroll review
+```html tag=MdxCodeBlock,label=Payroll review,bare=true
 <style>
   .payroll-review {
     height: 320px;
@@ -537,9 +537,9 @@ table.autoSizeColumns('viewport')
 
 `reference-range="low,high"` on a column flags a value outside its row's normal range with `H` or `L`, and `critical-range` with `HH` or `LL`, as a lab report does; each limit is a number or the field of the row that holds it, and the mark's tooltip gives the range. For a measure per row and a column per reading time, use [`c2-flowsheet`](/web-components/components/flowsheet).
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Lab report
+```html tag=MdxCodeBlock,label=Lab report,bare=true
 <style>
   .lab-report {
     height: 260px;
@@ -562,9 +562,9 @@ table.autoSizeColumns('viewport')
 Scroll through 1,000 service tickets with wrapped descriptions and content-sized details. The table measures the
 visible rows and maintains the scroll position as they resize. Use the toolbar to jump directly to a distant ticket.
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Variable-height tickets
+```html tag=MdxCodeBlock,label=Variable-height tickets,bare=true
 <c2-table client:only="lit" data-table-example="variable-height" aria-label="Service tickets" row-key="id"
   virtual="variable" wrap detail-height="120" detail-auto-height style="width:100%;height:440px">
   <c2-button slot="toolbar" data-jump-ticket>Jump to ticket 750</c2-button>
@@ -581,9 +581,9 @@ visible rows and maintains the scroll position as they resize. Use the toolbar t
 Scroll across the weekly sales columns. The product and annual total remain pinned while `virtual-columns` limits
 the mounted body cells. Apply a feed update to replace one keyed product record, even after sorting the table.
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Sales feed
+```html tag=MdxCodeBlock,label=Sales feed,bare=true
 <c2-table client:only="lit" data-table-example="wide-transactions" aria-label="Weekly sales" row-key="id"
   virtual-columns virtual="always" sortable selection="multiple" checkbox-selection style="width:100%;height:380px">
   <c2-button slot="toolbar" data-feed-update>Apply feed update</c2-button>
@@ -606,7 +606,7 @@ row. This example uses `rowStyle` for a persistent threshold: red at or below 30
 70%, and neutral between them. Prices move by no more than about 0.08% per tick, so a row keeps its regime instead of
 flickering between colors. Every third replay tick performs an add or delete so all update paths stay visible.
 
-<GalleryGrid min="720">
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Animated market watchlist
 <style>
@@ -674,9 +674,9 @@ The `toolbar` and `footer` slots are yours, and they are the natural place for t
 
 A `c2-pagination` in the `footer` is wired up rather than decorative: the table pages its rows and drives the pager's `page`, `page-size` and `total-items`, so the card below works with nothing but the two elements. With a `dataSource` the same markup pages server-side, one request per page.
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Toolbar: title and actions
+```html tag=MdxCodeBlock,label=Toolbar: title and actions,bare=true
 <style>
   .toolbar-title {
     height: 320px;
@@ -718,7 +718,7 @@ A `c2-pagination` in the `footer` is wired up rather than decorative: the table 
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Toolbar: search
+```html tag=MdxCodeBlock,label=Toolbar: search,bare=true
 <style>
   .toolbar-search {
     height: 320px;
@@ -754,7 +754,7 @@ A `c2-pagination` in the `footer` is wired up rather than decorative: the table 
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Toolbar: filters
+```html tag=MdxCodeBlock,label=Toolbar: filters,bare=true
 <style>
   .toolbar-filters {
     height: 320px;
@@ -803,7 +803,7 @@ A `c2-pagination` in the `footer` is wired up rather than decorative: the table 
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Footer: totals
+```html tag=MdxCodeBlock,label=Footer: totals,bare=true
 <style>
   .footer-total {
     height: 330px;
@@ -843,7 +843,7 @@ A `c2-pagination` in the `footer` is wired up rather than decorative: the table 
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Footer: pager
+```html tag=MdxCodeBlock,label=Footer: pager,bare=true
 <style>
   .footer-pager {
     height: 330px;
@@ -873,9 +873,9 @@ A `c2-pagination` in the `footer` is wired up rather than decorative: the table 
 
 A column with `summary="sum"` (or `avg`, `min`, `max`, `count`) adds a totals row. It is a row of the same grid, so each figure sits in its own column's track — through resizing, pinning and horizontal scroll — takes the column's `format` and alignment, and stays at the bottom of the viewport while the rows scroll under it. `summary-label` writes text into a column with no figure, and `summary-span` stretches it over the columns after it. Style it with the `--c2-table__summary--*` variables, or one column's figure with `::part(summary-content-<id>)`.
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Invoice totals
+```html tag=MdxCodeBlock,label=Invoice totals,bare=true
 <style>
   .invoice {
     height: 296px;
@@ -891,7 +891,7 @@ A column with `summary="sum"` (or `avg`, `min`, `max`, `count`) adds a totals ro
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Ledger footer
+```html tag=MdxCodeBlock,label=Ledger footer,bare=true
 <style>
   .ledger {
     height: 296px;
@@ -923,9 +923,9 @@ A column with `summary="sum"` (or `avg`, `min`, `max`, `count`) adds a totals ro
 
 `format="status"` draws each value of a column as a mark and a label from its `options`, the column's legend (`value`, `label`, `color`, `glyph`), so a grid of controls, skills or close tasks reads as a status matrix: windowed like any table, with its first column pinned. `summary="tally"` counts each status under its column, and a column with `count-value` counts the statuses of a row that hold one value. `running="credit,-debit"` makes a running total from `opening`, over the rows in their sorted order, and `summary="last"` closes it in the summary row: both are computed once when the rows change, never while scrolling.
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Status matrix
+```html tag=MdxCodeBlock,label=Status matrix,bare=true
 <style>
   .compliance {
     height: 320px;
@@ -947,7 +947,7 @@ A column with `summary="sum"` (or `avg`, `min`, `max`, `count`) adds a totals ro
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Skills matrix
+```html tag=MdxCodeBlock,label=Skills matrix,bare=true
 <style>
   .skills {
     height: 280px;
@@ -971,7 +971,7 @@ A column with `summary="sum"` (or `avg`, `min`, `max`, `count`) adds a totals ro
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Account statement
+```html tag=MdxCodeBlock,label=Account statement,bare=true
 <style>
   .statement {
     height: 320px;
@@ -1004,9 +1004,9 @@ A column with `summary="sum"` (or `avg`, `min`, `max`, `count`) adds a totals ro
 
 A gradebook is a score per student and assignment, with each column's average in the summary row and the final grade as a column of its own. A late, missing or excused mark is data beside the score, and `cellPart` turns it into a part name (`cell-late`, `cell-missing`, `cell-excused`) the card styles from its legend; a failing score gets `cell-failing` the same way.
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Gradebook
+```html tag=MdxCodeBlock,label=Gradebook,bare=true
 <style>
   .gradebook {
     height: 320px;
@@ -1054,9 +1054,9 @@ table.cellPart = ({ row, column, value }) => [row.marks?.[column.field] && `cell
 
 `detail-height` puts a chevron in the first column of every row and opens a panel of that height under it. The panel is filled from a child in the row's `detail:{key}` slot, or by `renderDetail`, and exists only while it is open. Alt+↓ and Alt+↑ open and close the focused row.
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Order lines
+```html tag=MdxCodeBlock,label=Order lines,bare=true
 <style>
   .detail-orders {
     height: 400px;
@@ -1086,7 +1086,7 @@ table.cellPart = ({ row, column, value }) => [row.marks?.[column.field] && `cell
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Detail from a renderer
+```html tag=MdxCodeBlock,label=Detail from a renderer,bare=true
 <style>
   .detail-servers {
     height: 400px;
@@ -1114,9 +1114,9 @@ table.renderDetail = ({ row }) => html`<p class="server-note">${row.note}</p>`
 
 `editable` turns the columns that have an `editor` into a grid people type into, as in a spreadsheet: Enter, F2, a double click or typing opens one editor over the cell, Enter or Tab commits it and moves on, Escape cancels, Delete clears, and a block copied from Excel or Sheets pastes from the focused cell. Changed cells get a corner mark, invalid ones (`required`, a value that is not a number or a date, a column's `validate`) a red ring. The rows are never mutated: each change fires `cell-change` and `rows-change` with a new `rows` array. The toolbar's buttons call `addRow()`, `revertChanges()` and `validate()`; the editing code loads on the first edit.
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Editable grid
+```html tag=MdxCodeBlock,label=Editable grid,bare=true
 <style>
   .edit-grid {
     height: 300px;
@@ -1161,7 +1161,7 @@ table.renderDetail = ({ row }) => html`<p class="server-note">${row.note}</p>`
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Timesheet grid
+```html tag=MdxCodeBlock,label=Timesheet grid,bare=true
 <style>
   .timesheet {
     height: 300px;
@@ -1204,7 +1204,7 @@ table.renderDetail = ({ row }) => html`<p class="server-note">${row.note}</p>`
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Journal entry
+```html tag=MdxCodeBlock,label=Journal entry,bare=true
 <style>
   .journal {
     height: 300px;
@@ -1255,7 +1255,7 @@ table.renderDetail = ({ row }) => html`<p class="server-note">${row.note}</p>`
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Line items
+```html tag=MdxCodeBlock,label=Line items,bare=true
 <style>
   .line-items {
     height: 340px;
@@ -1303,7 +1303,7 @@ table.renderDetail = ({ row }) => html`<p class="server-note">${row.note}</p>`
 </c2-group-table>
 ```
 
-```html tag=MdxCodeBlock,label=Allocation
+```html tag=MdxCodeBlock,label=Allocation,bare=true
 <style>
   .allocation {
     height: 300px;
@@ -1400,9 +1400,9 @@ allocation.rowRule = ({ row, field }) =>
 
 `loading` shows a spinner until the data lands — or whatever you slot into `loading` — `error` replaces the body with a message and a way out, and an empty `rows` array shows `empty-message` or the `empty` slot. Give the host a height and the body scrolls inside it; past `virtual-threshold` rows it virtualizes on its own.
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Loading
+```html tag=MdxCodeBlock,label=Loading,bare=true
 <style>
   .loading-card {
     height: 296px;
@@ -1421,7 +1421,7 @@ allocation.rowRule = ({ row, field }) =>
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Loading: skeleton rows
+```html tag=MdxCodeBlock,label=Loading: skeleton rows,bare=true
 <style>
   .skeleton-card {
     height: 296px;
@@ -1465,7 +1465,7 @@ allocation.rowRule = ({ row, field }) =>
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Empty
+```html tag=MdxCodeBlock,label=Empty,bare=true
 <style>
   .empty-card {
     height: 296px;
@@ -1498,7 +1498,7 @@ allocation.rowRule = ({ row, field }) =>
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Error
+```html tag=MdxCodeBlock,label=Error,bare=true
 <style>
   .error-card {
     height: 296px;
@@ -1529,7 +1529,7 @@ allocation.rowRule = ({ row, field }) =>
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Scrolling body
+```html tag=MdxCodeBlock,label=Scrolling body,bare=true
 <style>
   .scrolling {
     height: 240px;
@@ -1553,7 +1553,7 @@ allocation.rowRule = ({ row, field }) =>
 
 Same data, different surface. The table is one CSS grid, so a look is only variables: `--c2-table--*` for the frame, `--c2-table__header--*` and `--c2-table__header-cell--*` for the head, `--c2-table__row--*` with its `__odd`, `__hover` and `__selected` states, and `--c2-table__cell--*` for the body. Each cell also carries a part named after its column — `::part(cell-pct)` — so one column can be styled on its own.
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Hairline report
 <style>
@@ -1588,7 +1588,7 @@ Same data, different surface. The table is one CSS grid, so a look is only varia
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Spreadsheet
+```html tag=MdxCodeBlock,label=Spreadsheet,bare=true
 <style>
   .sheet {
     height: 296px;
@@ -1656,7 +1656,7 @@ Same data, different surface. The table is one CSS grid, so a look is only varia
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Zebra
+```html tag=MdxCodeBlock,label=Zebra,bare=true
 <style>
   .zebra {
     height: 296px;
@@ -1678,7 +1678,7 @@ Same data, different surface. The table is one CSS grid, so a look is only varia
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Compact
+```html tag=MdxCodeBlock,label=Compact,bare=true
 <style>
   .compact {
     height: 244px;
@@ -1702,7 +1702,7 @@ Same data, different surface. The table is one CSS grid, so a look is only varia
 </c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=Financial
+```html tag=MdxCodeBlock,label=Financial,bare=true
 <style>
   .financial {
     height: 296px;

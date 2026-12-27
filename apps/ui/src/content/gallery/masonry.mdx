@@ -8,7 +8,7 @@ import { Button } from '@c2n/components/button'
 
 Two dashboard-sized examples show the packing, not just isolated tiles. The first keeps the masonry elements at their defaults and styles only application-owned card content. The second themes the grid, tile surfaces, edit controls, and destination preview through public CSS variables. Narrow either example to see the same cards stack in order.
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Default
 <style>
@@ -124,7 +124,7 @@ Two dashboard-sized examples show the packing, not just isolated tiles. The firs
 
 ## Slots
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Custom icons and slotted content
 <style>

@@ -25,9 +25,9 @@ import { TableColumn } from '@c2n/components/table/table-column'
 
 `group-by` gathers the rows into collapsible groups, outermost level first: `group-by="region,status"` nests the statuses of each region. By default each group is a row of the grid — its label and row count in the first column, and under every column with a `summary` that figure for the group's rows, so subtotals line up with the totals row. `group-display="band"` draws a full-width band per group instead. The groups of the rows at the top of the view stay under the header while they scroll, a group's checkbox selects its rows, and `groups-collapsed` starts them closed. The toolbar example combines two `c2-select` controls to set `groupBy` and the amount column’s `summary` aggregate.
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <style>
   .grouped-rows {
     height: 360px;
@@ -43,7 +43,7 @@ import { TableColumn } from '@c2n/components/table/table-column'
 </c2-group-table>
 ```
 
-```html tag=MdxCodeBlock,label=Group bands
+```html tag=MdxCodeBlock,label=Group bands,bare=true
 <style>
   .grouped-bands {
     height: 360px;
@@ -61,7 +61,7 @@ import { TableColumn } from '@c2n/components/table/table-column'
 </c2-group-table>
 ```
 
-```html tag=MdxCodeBlock,label=Collapsed groups
+```html tag=MdxCodeBlock,label=Collapsed groups,bare=true
 <style>
   .grouped-collapsed {
     height: 240px;
@@ -79,7 +79,7 @@ import { TableColumn } from '@c2n/components/table/table-column'
 </c2-group-table>
 ```
 
-```html tag=MdxCodeBlock,label=Toolbar: group by
+```html tag=MdxCodeBlock,label=Toolbar: group by,bare=true
 <style>
   .grouped-toolbar {
     height: 400px;
@@ -122,7 +122,7 @@ import { TableColumn } from '@c2n/components/table/table-column'
 </c2-group-table>
 ```
 
-```html tag=MdxCodeBlock,label=Server grouped records
+```html tag=MdxCodeBlock,label=Server grouped records,bare=true
 <style>
   .remote-grouped { height: 370px; width: 100%; }
 </style>
@@ -142,9 +142,9 @@ import { TableColumn } from '@c2n/components/table/table-column'
 
 Collapse a section to keep its subtotal in view. Printing includes the details of every section.
 
-<GalleryGrid min="480">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Invoice
+```html tag=MdxCodeBlock,label=Invoice,bare=true
 <style>
   .report {
     height: 380px;
@@ -157,7 +157,7 @@ Collapse a section to keep its subtotal in view. Printing includes the details o
 </c2-group-table>
 ```
 
-```html tag=MdxCodeBlock,label=Profit and loss
+```html tag=MdxCodeBlock,label=Profit and loss,bare=true
 <style>
   .report {
     height: 380px;
@@ -170,7 +170,7 @@ Collapse a section to keep its subtotal in view. Printing includes the details o
 </c2-group-table>
 ```
 
-```html tag=MdxCodeBlock,label=Sales by region
+```html tag=MdxCodeBlock,label=Sales by region,bare=true
 <style>
   .report {
     height: 380px;
@@ -187,9 +187,9 @@ Collapse a section to keep its subtotal in view. Printing includes the details o
 
 ## Slots
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Slotted content
+```html tag=MdxCodeBlock,label=Slotted content,bare=true
 <style>
   .grouped-rows {
     height: 360px;

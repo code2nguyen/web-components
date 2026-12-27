@@ -130,7 +130,7 @@ The key and value columns share one grid with the headers, so `--c2-key-value-ed
 
 `actions` adds controls next to the add button, and the icon slots replace the plus, the cross and the two eyes. `empty` replaces the "No variables" message shown when there is no row to show, in `mode="view"` or with `lock-keys` (the edit mode without `lock-keys` shows a blank row instead).
 
-<GalleryGrid min="300">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Custom icons and slotted content
 <c2-key-value-editor label="Environment variables" entries='[{"key":"API_URL","value":"https://api.example.com"},{"key":"LOG_LEVEL","value":"info"}]'>
@@ -156,7 +156,7 @@ The key and value columns share one grid with the headers, so `--c2-key-value-ed
 
 The column headings, the placeholders, the add button, the empty state and the validation messages are message tokens: an app translates them once with `addTranslations`, and each editor speaks the language of its nearest `lang`. The `*-label`, `*-placeholder` and `*-message` attributes still override one instance.
 
-<GalleryGrid min="420">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=En français,description=The headings and placeholders and messages in the language of the page,useWhen=The application is translated
 <div lang="fr">

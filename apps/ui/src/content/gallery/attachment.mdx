@@ -62,7 +62,7 @@ Use classes for assigned thumbnail, name, metadata, and action nodes. The matchi
 
 Groups provide spacing and collection semantics without changing the attachments themselves. Use the default list for narrow surfaces and `layout="grid"` when the available width should determine the column count.
 
-<GalleryGrid columns="2">
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=List,description=Related file rows with list semantics,useWhen=Attachments should span the available width
 <style>
@@ -101,7 +101,7 @@ With `preview`, the name and the thumbnail open the file in a `c2-file-preview` 
 
 <AttachmentExamplesRuntime />
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Preview a group,description=Each file opens in the preview with previous and next across the group,useWhen=Readers check a file before downloading it
 <c2-attachment-group>
@@ -159,7 +159,7 @@ attachment.querySelector('c2-button')!.addEventListener('click', () => attachmen
 
 `name` and `metadata` replace the text built from the attributes, and `media` replaces the thumbnail or the built-in file icon: a file-type badge, a brand icon or the app's own preview image.
 
-<GalleryGrid min="300">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Slotted content
 <c2-attachment name="project-brief.pdf" type="PDF" size="2.4 MB" removable>

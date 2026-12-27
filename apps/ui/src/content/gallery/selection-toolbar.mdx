@@ -15,7 +15,7 @@ import SelectionToolbarExamplesRuntime from '../../components/SelectionToolbarEx
 
 Looks for `c2-selection-toolbar`. Select text in a card to see its toolbar. The surface and shadow set the style; the controls keep their own.
 
-<GalleryGrid min={320}>
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default
 <c2-selection-toolbar>
@@ -68,7 +68,7 @@ Looks for `c2-selection-toolbar`. Select text in a card to see its toolbar. The 
 
 A control with `data-prompt` turns the toolbar into a prompt at the same anchor: the `prompt` slot holds the field and the quick actions, the `result` slot the answer and what to do with it. The selection stays frozen while the reader types. Escape closes it.
 
-<GalleryGrid min={360}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Ask AI
 <style>
@@ -219,7 +219,7 @@ toolbar.addEventListener('toggle', ({ detail }) => {
 
 `toolbar` holds the controls and `prompt` the field shown once a `data-prompt` control is pressed. `result` sits under the prompt, for the answer and its actions; it takes no room while it is empty. An app that already has the answer writes it in the markup, as here; one that asks a model appends it when it arrives.
 
-<GalleryGrid min="360">
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Answer in the result slot
 <style>

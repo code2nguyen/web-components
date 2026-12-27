@@ -14,7 +14,7 @@ import MonthPlannerExamplesRuntime from '../../components/MonthPlannerExamplesRu
 The event bar variables carry the look: its colour, height and radius. The day height and grid line set how dense the
 month reads.
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Default
 <c2-month-planner
@@ -115,7 +115,7 @@ month reads.
 while its events scroll past (`--c2-month-planner__agenda--max-height`). The header pages between months as on the
 grid; today is marked even on a day without events.
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Agenda
 <style>
@@ -223,7 +223,7 @@ maintenance window, a public holiday. Its `color` is the shade itself, so give i
 in their own lanes over the bands. The planner does not compare them: the app flags a change that lands in a freeze,
 here with a red bar and a title that says so.
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Change calendar
 <style>
@@ -305,7 +305,7 @@ planner.renderAgendaEvent = ({ event, date, start, end, background }: MonthPlann
 
 ## Slots
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Slotted content
 <c2-month-planner

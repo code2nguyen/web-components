@@ -14,7 +14,7 @@ import { ImageUploader } from '@c2n/components/upload/image-uploader'
 Each example has a simulated upload transport and, where it shows photos, images drawn in the page. Add your own images
 to watch them upload.
 
-<GalleryGrid min="420">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default,description=An empty grid that takes up to six images,useWhen=People attach a few photos to a record
 <c2-image-uploader client:only="lit" data-upload-demo multiple max-files="6" aria-label="Photos"></c2-image-uploader>

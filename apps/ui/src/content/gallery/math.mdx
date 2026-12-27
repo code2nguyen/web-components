@@ -13,26 +13,6 @@ Looks for `c2-math`. The formula follows the text colour and scales with `--c2-m
 <c2-math value="e^{i\pi} + 1 = 0"></c2-math>
 ```
 
-```html tag=MdxCodeBlock,label=Large display
-<style>
-  .math-large {
-    --c2-math--font-size: 1.8em;
-    --c2-math__display--margin: 8px 0;
-  }
-</style>
-<c2-math class="math-large" display value="\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}"></c2-math>
-```
-
-```html tag=MdxCodeBlock,label=Left-aligned derivation
-<style>
-  .math-left {
-    --c2-math__display--text-align: left;
-    --c2-math__display--margin: 0;
-  }
-</style>
-<c2-math class="math-left" display value="\begin{aligned} f(x) &= (x+1)^2 \\ &= x^2 + 2x + 1 \end{aligned}"></c2-math>
-```
-
 ```html tag=MdxCodeBlock,label=Callout card
 <style>
   .math-card {
@@ -76,6 +56,26 @@ Looks for `c2-math`. The formula follows the text colour and scales with `--c2-m
   }
 </style>
 <c2-math class="math-error" value="\frac{a}{"></c2-math>
+```
+
+```html tag=MdxCodeBlock,label=Large display,wide=true
+<style>
+  .math-large {
+    --c2-math--font-size: 1.8em;
+    --c2-math__display--margin: 8px 0;
+  }
+</style>
+<c2-math class="math-large" display value="\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}"></c2-math>
+```
+
+```html tag=MdxCodeBlock,label=Left-aligned derivation,wide=true
+<style>
+  .math-left {
+    --c2-math__display--text-align: left;
+    --c2-math__display--margin: 0;
+  }
+</style>
+<c2-math class="math-left" display value="\begin{aligned} f(x) &= (x+1)^2 \\ &= x^2 + 2x + 1 \end{aligned}"></c2-math>
 ```
 
 </GalleryGrid>

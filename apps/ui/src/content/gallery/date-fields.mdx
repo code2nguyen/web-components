@@ -17,7 +17,7 @@ import { FormField } from '@c2n/components/form-field'
 The fields take the `--c2-date-fields__input--*` variables, their labels `--c2-date-fields__label--*`, and the year its
 own width.
 
-<GalleryGrid min="300">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default
 <c2-date-fields aria-label="Date of birth" value="1984-03-07"></c2-date-fields>
@@ -90,7 +90,7 @@ own width.
 
 ## Order and hints
 
-<GalleryGrid min="300">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Day first (en-GB)
 <c2-date-fields aria-label="Date of birth" lang="en-GB" autocomplete="bday" help="For example, 27 3 2007"></c2-date-fields>
@@ -117,7 +117,7 @@ own width.
 
 Type in a card and leave it: the message names the part that is wrong and marks that field.
 
-<GalleryGrid min="300">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Not a real date
 <c2-date-fields aria-label="Start date" lang="en-GB" value="2026-02-30" error></c2-date-fields>
@@ -149,7 +149,7 @@ Type in a card and leave it: the message names the part that is wrong and marks 
 
 ## Forms and script
 
-<GalleryGrid min="300">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=In a form field
 <c2-form-field label="Date of birth" hint="For example, 27 3 2007" validate-on="blur">
