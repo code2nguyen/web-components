@@ -27,15 +27,13 @@ const raw =
     : ''
 ---
 
-{
-  hydrate === 'island' ? (
-    <TextField client:load class={classes} {...attributes}>
-      {search && <FeatherSearchIcon slot="prefix-icon" />}
-    </TextField>
-  ) : (
-    <Fragment set:html={raw} />
-  )
-}
+{hydrate === 'island' ? (
+  <TextField client:load class={classes} {...attributes}>
+    {search && <FeatherSearchIcon slot="prefix-icon" />}
+  </TextField>
+) : (
+  <Fragment set:html={raw} />
+)}
 
 <style lang="scss" is:global>
   .site-text-field {
@@ -58,6 +56,11 @@ const raw =
       --c2-text-field--min-height: 30px;
       --c2-text-field--padding-left: 8px;
       --c2-text-field--padding-right: 8px;
+    }
+
+    // A smaller text makes a phone zoom in on the field.
+    @media (pointer: coarse) {
+      --c2-text-field--font-size: 16px;
     }
 
     &:not(:defined) {

@@ -41,6 +41,7 @@ import '@c2n/components/form-field'
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: 20px 16px;
+    align-items: start;
     width: min(720px, 100%);
   }
   .side {
@@ -85,19 +86,21 @@ import '@c2n/components/form-field'
     <c2-switch name="digest" checked>Weekly digest</c2-switch>
   </c2-form-field>
 </div>
-<div data-label="Side labels" class="side">
-  <c2-form-field label="Full name">
-    <c2-text-field name="fullName" required value="Ada Lovelace"></c2-text-field>
-  </c2-form-field>
-  <c2-form-field label="Email" hint="Used to sign in.">
-    <c2-text-field name="email" type="email" required value="ada@example.com"></c2-text-field>
-  </c2-form-field>
-  <c2-form-field label="Time zone">
-    <c2-select name="zone" value="london">
-      <c2-list-item value="london">Europe/London</c2-list-item>
-      <c2-list-item value="hanoi">Asia/Ho_Chi_Minh</c2-list-item>
-    </c2-select>
-  </c2-form-field>
+<div data-label="Side labels">
+  <div class="side">
+    <c2-form-field label="Full name">
+      <c2-text-field name="fullName" required value="Ada Lovelace"></c2-text-field>
+    </c2-form-field>
+    <c2-form-field label="Email" hint="Used to sign in.">
+      <c2-text-field name="email" type="email" required value="ada@example.com"></c2-text-field>
+    </c2-form-field>
+    <c2-form-field label="Time zone">
+      <c2-select name="zone" value="london">
+        <c2-list-item value="london">Europe/London</c2-list-item>
+        <c2-list-item value="hanoi">Asia/Ho_Chi_Minh</c2-list-item>
+      </c2-select>
+    </c2-form-field>
+  </div>
 </div>
 ```
 

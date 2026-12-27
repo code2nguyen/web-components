@@ -1,0 +1,479 @@
+---
+import SiteTextField from './ui/SiteTextField.astro'
+import SiteButton from './ui/SiteButton.astro'
+import type { ApiSection } from '../utils/api-sections'
+
+/**
+ * Finds an entry of an API page: a filter over every element of the page, stuck under the header, and the list of the
+ * sections with how many entries each has. The list is a column of its own; on a narrow window it opens from the bar.
+ */
+interface Props {
+  elements: { tag: string; idPrefix: string; sections: ApiSection[] }[]
+}
+const { elements } = Astro.props
+const total = elements.reduce((sum, element) => sum + element.sections.reduce((count, section) => count + section.count, 0), 0)
+const listed = elements.reduce((sum, element) => sum + element.sections.length, 0) > 2
+---
+
+{total >= 15 && (
+  <search class="api-filter">
+    <SiteTextField class="api-filter__field" label="Filter this API" search clearable placeholder="Filter the API…" hydrate="defined" />
+    <kbd class="api-filter__key" aria-hidden="true">
+      /
+    </kbd>
+    <span class="api-filter__count" role="status" data-total={total}></span>
+    {listed && (
+      <SiteButton hydrate="defined" size="sm" variant="ghost" class="api-filter__sections" commandfor="api-sections" command="toggle-popover">
+        Sections
+      </SiteButton>
+    )}
+  </search>
+)}
+{listed && (
+  <nav class="api-nav" id="api-sections" popover aria-label="Sections">
+    {elements.map((element) => (
+      <div class="api-nav__element">
+        {elements.length > 1 && (
+          <a class="api-nav__tag" href={`#${element.idPrefix}`} data-api-element={element.idPrefix}>
+            {element.tag}
+          </a>
+        )}
+        <ul>
+          {element.sections.map((section) => (
+            <li>
+              <a href={`#${element.idPrefix}-${section.id}`} data-api-nav={`${element.idPrefix}-${section.id}`}>
+                {section.title}
+                <span class="api-nav__count">{section.count}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </nav>
+)}
+<p class="api-filter__empty" hidden>
+  <span>
+    Nothing in this API matches “<span class="api-filter__query"></span>”.
+  </span>
+  <SiteButton hydrate="defined" size="sm" variant="ghost" class="api-filter__clear">Clear</SiteButton>
+</p>
+
+<style lang="scss">
+  .api-filter {
+    grid-column: 1;
+    position: sticky;
+    top: var(--site-header-height);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 56px;
+    margin: -10px -12px 14px;
+    padding: 0 12px;
+    background: var(--site-color-surface);
+    border-bottom: 1px solid transparent;
+    &:global(.is-stuck) {
+      border-bottom-color: var(--site-color-outline-variant);
+    }
+    :global(.api-filter__field) {
+      flex: 1;
+      min-width: 0;
+    }
+    // Over the end of the field, until there is something in it.
+    &__key {
+      flex: none;
+      width: 20px;
+      margin-inline: -44px 12px;
+      z-index: 1;
+      border: 1px solid var(--site-color-outline-variant);
+      border-radius: 4px;
+      background: var(--site-color-surface);
+      font: 12px/18px var(--site-font-mono);
+      text-align: center;
+      color: var(--site-color-on-surface-muted);
+      pointer-events: none;
+      @media (hover: none) {
+        display: none;
+      }
+    }
+    &:focus-within .api-filter__key,
+    &:global(.is-filtering) .api-filter__key {
+      display: none;
+    }
+    &__count {
+      flex: none;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      color: var(--site-color-on-surface-muted);
+      &:empty {
+        display: none;
+      }
+    }
+    :global(.api-filter__sections) {
+      flex: none;
+      --c2-button__container--height: 36px;
+    }
+    &__empty {
+      grid-column: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 24px 0;
+      font-size: 14px;
+      color: var(--site-color-on-surface-variant);
+      &[hidden] {
+        display: none;
+      }
+    }
+  }
+
+  .api-nav {
+    font-size: 13px;
+    color: var(--site-color-on-surface-variant);
+    &__element + &__element {
+      margin-top: 20px;
+    }
+    &__tag {
+      display: block;
+      padding: 4px 10px;
+      font-family: var(--site-font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--site-color-on-surface);
+      text-decoration: none;
+      &[aria-disabled] {
+        color: var(--site-color-on-surface-muted);
+        opacity: 0.6;
+      }
+    }
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li a {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 5px 10px;
+      border-radius: var(--site-radius-sm);
+      line-height: 20px;
+      color: inherit;
+      text-decoration: none;
+      &:hover {
+        background: var(--site-color-surface-container-1);
+        color: var(--site-color-on-surface);
+      }
+      &[aria-current] {
+        font-weight: 500;
+        color: var(--site-color-on-surface);
+        background: var(--site-color-surface-container-2);
+      }
+      &[aria-disabled] {
+        background: none;
+        color: var(--site-color-on-surface-muted);
+        opacity: 0.6;
+      }
+      &:focus-visible {
+        outline-offset: -2px;
+      }
+    }
+    &__count {
+      font-weight: 400;
+      font-variant-numeric: tabular-nums;
+      color: var(--site-color-on-surface-muted);
+    }
+  }
+
+  // A column of its own: the popover is only for the narrow windows.
+  @media (min-width: 1200px) {
+    .api-nav {
+      grid-column: 2;
+      grid-row: 1 / span 100;
+      display: block;
+      position: sticky;
+      inset: auto;
+      top: calc(var(--site-header-height) + 24px);
+      align-self: start;
+      width: auto;
+      max-height: calc(100vh - var(--site-header-height) - 64px);
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      overflow-y: auto;
+    }
+    .api-filter :global(.api-filter__sections) {
+      display: none;
+    }
+  }
+  @media (max-width: 1199.98px) {
+    .api-nav {
+      position: fixed;
+      inset: var(--api-nav-top) var(--site-gutter) auto auto;
+      width: 240px;
+      max-height: calc(100dvh - var(--api-nav-top) - 16px);
+      margin: 0;
+      padding: 8px;
+      border: 1px solid var(--site-color-outline-variant);
+      border-radius: var(--site-radius-lg);
+      background: var(--site-color-surface);
+      box-shadow: var(--site-elevation-2);
+      overflow-y: auto;
+    }
+  }
+
+  :global(:root:has(.api-filter)) {
+    --section-nav-height: 56px;
+    // The header lets the page shine through: over this opaque bar it would smear.
+    --site-header-blurred: var(--site-color-surface);
+  }
+  :global(:root:has(.api-filter:focus-within)) {
+    --bar-focus: calc(var(--section-nav-height) + 24px);
+  }
+  :global(::highlight(api-match)) {
+    background: light-dark(#fde68a, #854d0e);
+    color: light-dark(#18181b, #fafafa);
+  }
+</style>
+
+<script>
+  import type { Details } from '@c2n/components/details'
+  import type { TextField } from '@c2n/components/text-field'
+
+  const bar = document.querySelector<HTMLElement>('.api-filter')
+  const field = bar?.querySelector<TextField>('.api-filter__field')
+  const count = bar?.querySelector<HTMLElement>('.api-filter__count')
+  const nothing = document.querySelector<HTMLElement>('.api-filter__empty')
+  const nav = document.querySelector<HTMLElement>('.api-nav')
+  const links = [...(nav?.querySelectorAll<HTMLAnchorElement>('[data-api-nav]') ?? [])]
+  const tags = [...(nav?.querySelectorAll<HTMLAnchorElement>('[data-api-element]') ?? [])]
+
+  // --- The filter ------------------------------------------------------------------------------------------------------
+  const lists = [...document.querySelectorAll<HTMLElement>('[data-api-list]')].map((list) => ({
+    list,
+    entries: [...list.querySelectorAll<HTMLElement>(':scope > [data-api-entry]')].map((entry) => {
+      const name = entry.querySelector<HTMLElement>('[data-api-name]')
+      return { entry, name: name?.textContent?.toLowerCase() ?? '', all: entry.textContent?.toLowerCase() ?? '' }
+    }),
+  }))
+  const groups = [...document.querySelectorAll<Details>('.api__group')]
+  /** Which groups were open before the filter opened those with a match. */
+  let opened: Set<Details> | undefined
+
+  const has = (element: Element) => element.querySelector('[data-api-entry]:not([hidden])') !== null
+  const found = (element?: Element | null) => element?.querySelectorAll('[data-api-entry]:not([hidden])').length ?? 0
+
+  /** Marks the words in the entries that show, without touching the page's elements. */
+  function mark(words: string[]) {
+    if (!('highlights' in CSS)) return
+    CSS.highlights.delete('api-match')
+    if (!words.length) return
+    const ranges: Range[] = []
+    for (const part of document.querySelectorAll('[data-api-entry]:not([hidden]) :is([data-api-name], .api__type, [data-api-text])')) {
+      const texts = document.createTreeWalker(part, NodeFilter.SHOW_TEXT)
+      while (texts.nextNode()) {
+        const node = texts.currentNode as Text
+        const text = node.data.toLowerCase()
+        for (const word of words)
+          for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + word.length)) {
+            const range = new Range()
+            range.setStart(node, at)
+            range.setEnd(node, at + word.length)
+            ranges.push(range)
+          }
+      }
+    }
+    CSS.highlights.set('api-match', new Highlight(...ranges))
+  }
+
+  /** A name without a match has nothing to go to: it is a link again when the filter lets some through. */
+  function setLink(link: HTMLAnchorElement, id: string, on: boolean) {
+    if (on) {
+      link.href = `#${id}`
+      link.removeAttribute('aria-disabled')
+    } else {
+      link.removeAttribute('href')
+      link.setAttribute('aria-disabled', 'true')
+    }
+  }
+
+  function apply() {
+    const query = field?.value.trim() ?? ''
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+    const matches = (text: string) => words.every((word) => text.includes(word))
+    let shown = 0
+    for (const { list, entries } of lists) {
+      // The entries named so come before those that only speak of it.
+      const named = entries.filter(({ name }) => matches(name))
+      const order = words.length ? [...named, ...entries.filter((item) => !named.includes(item))] : entries
+      if (order.some(({ entry }, index) => list.children[index] !== entry)) list.append(...order.map(({ entry }) => entry))
+      for (const { entry, all } of entries) entry.hidden = !matches(all)
+      list.hidden = !has(list)
+      const state = list.previousElementSibling
+      if (state instanceof HTMLElement && state.matches('.api__state')) state.hidden = list.hidden
+      shown += entries.filter(({ entry }) => !entry.hidden).length
+    }
+
+    if (words.length) opened ??= new Set(groups.filter((group) => group.hasAttribute('expanded')))
+    bar?.classList.toggle('is-filtering', words.length > 0)
+    for (const button of document.querySelectorAll<HTMLElement>('.api__expand')) button.hidden = words.length > 0
+    for (const total of document.querySelectorAll<HTMLElement>('.api__count')) total.textContent = String(found(total.closest('.api__group, .api__section')))
+    for (const group of groups) {
+      group.hidden = !has(group)
+      if (words.length) group.expanded = !group.hidden
+      else if (opened) group.expanded = opened.has(group)
+    }
+    const restored = !words.length && opened !== undefined
+    if (!words.length) opened = undefined
+
+    for (const section of document.querySelectorAll<HTMLElement>('[data-api-section], .api-element')) section.hidden = !has(section)
+    for (const about of document.querySelectorAll<HTMLElement>('.api-element__about, .api-element__lead')) about.hidden = words.length > 0
+    for (const link of links) {
+      const left = found(document.getElementById(link.dataset.apiNav!)?.closest('.api__section'))
+      link.querySelector('.api-nav__count')!.textContent = String(left)
+      setLink(link, link.dataset.apiNav!, left > 0)
+    }
+    for (const tag of tags) setLink(tag, tag.dataset.apiElement!, found(document.getElementById(tag.dataset.apiElement!)?.closest('.api-element')) > 0)
+    if (count) count.textContent = words.length ? `${shown} of ${count.dataset.total}` : ''
+    if (nothing) {
+      nothing.hidden = shown > 0
+      nothing.querySelector('.api-filter__query')!.textContent = query
+    }
+    mark(words)
+
+    const url = new URL(location.href)
+    if (query) {
+      url.searchParams.set('q', query)
+      // The address is for these results, not for the entry that was linked to before.
+      url.hash = ''
+    } else url.searchParams.delete('q')
+    if (url.href !== location.href) history.replaceState(history.state, '', url)
+    // What was picked among the matches stays in view when they are no longer the only ones.
+    if (restored) void showLinked(linkedId())
+  }
+
+  const returning = ['reload', 'back_forward'].includes((performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type ?? '')
+  /** Read before the filter runs, which takes the entry out of the address. */
+  const linkedId = () => decodeURIComponent(location.hash.slice(1))
+  /**
+   * Shows the entry (or the section) of an address: one the filter took out brings everything back, and one it kept stays
+   * among its matches. Its group may have opened since the browser looked for it, and the filter took it off the address.
+   */
+  async function showLinked(id: string) {
+    const entry = id ? document.getElementById(id) : null
+    if (!entry) return
+    if (entry.closest('[hidden]')) clear()
+    const group = entry.closest<Details>('.api__group')
+    if (group) {
+      // It loads after the field: until then the group is a line, and the entry has no place.
+      await customElements.whenDefined('c2-details')
+      // What the filter set before it loaded is applied with its first render.
+      await group.updateComplete
+      group.expanded = true
+    }
+    if (linkedId() !== id) history.replaceState(history.state, '', `#${encodeURIComponent(id)}`)
+    await Promise.all(groups.map((item) => item.updateComplete))
+    entry.scrollIntoView()
+  }
+
+  function clear() {
+    if (!field) return
+    field.value = ''
+    apply()
+  }
+
+  if (field) {
+    // From the link of a colleague, or the text the browser brings back with the page.
+    void customElements.whenDefined('c2-text-field').then(() => {
+      const linked = linkedId()
+      field.value ||= new URLSearchParams(location.search).get('q') ?? ''
+      if (!field.value) return
+      apply()
+      // The filter moved the entry. A page that is loaded again goes back to where the reader was.
+      if (!returning) void showLinked(linked)
+    })
+    window.addEventListener('popstate', () => {
+      const linked = linkedId()
+      const query = new URLSearchParams(location.search).get('q') ?? ''
+      if (query !== field.value.trim()) {
+        field.value = query
+        apply()
+        void showLinked(linked)
+      }
+    })
+    let following = false
+    field.addEventListener('input', async () => {
+      // The results start at the top, under the bar; a reader who filters from the middle of the page would miss them.
+      following ||= bar!.classList.contains('is-stuck')
+      apply()
+      if (!following) return
+      // Once the groups are open: until then the page may be too short to scroll there.
+      await Promise.all(groups.map((group) => group.updateComplete))
+      if (!following) return
+      following = false
+      const top = bar!.parentElement!.getBoundingClientRect().top + window.scrollY - parseFloat(getComputedStyle(bar!).top)
+      window.scrollTo({ top: Math.max(0, top), behavior: 'instant' })
+    })
+    field.addEventListener('keydown', (event) => event.key === 'Escape' && field.value && clear())
+    document.querySelector('.api-filter__clear')?.addEventListener('click', () => {
+      clear()
+      field.focus()
+    })
+    document.addEventListener('keydown', (event) => {
+      const target = event.composedPath()[0]
+      const typing = target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea, select'))
+      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey || typing) return
+      event.preventDefault()
+      field.focus()
+    })
+  }
+
+  // --- The list of sections ----------------------------------------------------------------------------------------------
+  /** The section picked in the list, and where the page was once there. */
+  let chosen: { link: HTMLAnchorElement; at: number | null } | undefined
+  // Below its button, wherever the bar is.
+  nav?.addEventListener('beforetoggle', () => {
+    const button = bar?.querySelector('.api-filter__sections')
+    if (button) nav.style.setProperty('--api-nav-top', `${Math.round(button.getBoundingClientRect().bottom + 8)}px`)
+  })
+  nav?.addEventListener('click', (event) => {
+    const link = (event.target as Element).closest('a')
+    if (!link?.hash || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    const id = decodeURIComponent(link.hash.slice(1))
+    if (document.getElementById(id)?.closest('[hidden]')) void showLinked(id)
+    // It stays marked until the reader scrolls: at the end of the page its title may not reach the top.
+    const picked: typeof chosen = { link, at: null }
+    chosen = picked
+    setTimeout(() => (picked.at = window.scrollY), 150)
+    schedule()
+    if (nav.matches(':popover-open')) nav.hidePopover()
+  })
+
+  let frame = 0
+  const update = () => {
+    frame = 0
+    if (chosen && chosen.at !== null && Math.abs(window.scrollY - chosen.at) > 8) chosen = undefined
+    if (bar) bar.classList.toggle('is-stuck', bar.getBoundingClientRect().top <= parseFloat(getComputedStyle(bar).top) + 0.5 && window.scrollY > 0)
+    // Just under where a link brings a title.
+    const line = (bar ? parseFloat(getComputedStyle(bar).top) + bar.offsetHeight : parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)) + 32
+    const shown = links.filter((link) => !document.getElementById(link.dataset.apiNav!)?.closest('[hidden]'))
+    const ended = window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
+    const current =
+      chosen && shown.includes(chosen.link)
+        ? chosen.link
+        : ended
+          ? shown.at(-1)
+          : (shown.findLast((link) => document.getElementById(link.dataset.apiNav!)!.getBoundingClientRect().top <= line) ?? shown[0])
+    for (const link of links) {
+      if (link === current) link.setAttribute('aria-current', 'true')
+      else link.removeAttribute('aria-current')
+    }
+  }
+  const schedule = () => (frame ||= requestAnimationFrame(update))
+  update()
+  window.addEventListener('scroll', schedule, { passive: true })
+  window.addEventListener('resize', schedule, { passive: true })
+  field?.addEventListener('input', schedule)
+</script>

@@ -18,6 +18,15 @@ export interface AttributeDeclarationItem {
   data?: boolean
 }
 
+/** What only a script can use: a property without an attribute, or a method. */
+export interface ScriptDeclarationItem {
+  kind: 'property' | 'method'
+  name: string
+  type?: string
+  description?: string
+  readonly?: boolean
+}
+
 export interface EventDeclarationItem {
   name: string
   type: string
@@ -47,6 +56,8 @@ export interface ComponentManifest {
   slots: SlotDeclarationItem[]
   events: EventDeclarationItem[]
   cssParts: CSSPartDeclarationItem[]
+  /** Properties without an attribute, and methods. */
+  script: ScriptDeclarationItem[]
   description?: string
   tagName: string
   /** Other custom elements declared by the same package (e.g. `c2-tab` for `c2-tabs`), shown on the same API page. */

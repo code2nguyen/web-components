@@ -19,42 +19,38 @@ const tabs = [
 ---
 
 <nav class="view-tabs" aria-label="Page views">
-  {
-    tabs.map((tab) => (
-      <a data-astro-prefetch href={tab.href} aria-current={tab.id === view ? 'page' : undefined}>
-        {tab.label}
-        {'count' in tab && <span class="view-tabs__count">{tab.count}</span>}
-      </a>
-    ))
-  }
+  {tabs.map((tab) => (
+    <a data-astro-prefetch href={tab.href} aria-current={tab.id === view ? 'page' : undefined}>
+      {tab.label}
+      {'count' in tab && <span class="view-tabs__count">{tab.count}</span>}
+    </a>
+  ))}
 </nav>
 
 <style lang="scss">
   .view-tabs {
     display: flex;
-    gap: 4px;
+    gap: 24px;
     border-bottom: 1px solid var(--site-color-outline-variant);
 
     a {
       position: relative;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 8px 12px 10px;
-      font-size: 13.5px;
+      gap: 6px;
+      padding: 8px 0 11px;
+      font-size: 14px;
       font-weight: 500;
       color: var(--site-color-on-surface-variant);
       text-decoration: none;
       border-radius: var(--site-radius-sm) var(--site-radius-sm) 0 0;
-      transition:
-        color 150ms var(--site-ease),
-        background-color 150ms var(--site-ease);
+      transition: color 150ms var(--site-ease);
 
       &::after {
         content: '';
         position: absolute;
-        left: 8px;
-        right: 8px;
+        left: 0;
+        right: 0;
         bottom: -1px;
         height: 2px;
         border-radius: 2px;
@@ -63,26 +59,19 @@ const tabs = [
       }
       &:hover {
         color: var(--site-color-on-surface);
-        background: var(--site-color-surface-container-1);
       }
       &[aria-current='page'] {
         color: var(--site-color-on-surface);
         &::after {
-          background: var(--site-color-primary);
+          background: var(--site-color-on-surface);
         }
       }
     }
 
     &__count {
-      display: inline-flex;
-      align-items: center;
-      height: 18px;
-      padding: 0 7px;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--site-color-primary);
-      background: var(--site-color-primary-soft);
-      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--site-color-on-surface-muted);
     }
   }
 </style>

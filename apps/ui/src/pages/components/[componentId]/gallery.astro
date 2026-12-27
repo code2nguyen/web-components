@@ -17,16 +17,15 @@ const { gallery } = Astro.props
 const component = await getEntry('components', gallery.id)
 if (!component) throw new Error(`Gallery "${gallery.id}" has no matching entry in src/content/components`)
 const { Content: GalleryContent, headings } = await render(gallery)
-const title = gallery.data.title ?? component.data.title
 const description = gallery.data.description ?? component.data.description
 ---
 
-<Main title={`${title} gallery · c2n web components`} description={description} withSidebar section="components">
+<Main title={`${component.data.title} gallery · c2n web components`} description={description} withSidebar section="components">
   <DocComponentLayout
     componentId={component.id}
     headings={headings}
-    title={title}
-    description={description}
+    title={component.data.title}
+    description={component.data.description}
     view="gallery"
     galleryCount={countGalleryExamples(gallery.body)}
   >

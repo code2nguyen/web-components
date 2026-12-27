@@ -52,7 +52,10 @@ const galleries = Object.values(registry.components)
   .filter((component) => !only.size || only.has(component.id))
   .map((component) => ({ id: component.id, cards: component.examples.filter((example) => example.kind === 'gallery') }))
   .filter((gallery) => gallery.cards.length)
-const axeSource = audit ? readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8') : ''
+// axe-core comes with `@axe-core/playwright`, the dependency the repository declares.
+const axeSource = audit
+  ? readFileSync(createRequire(createRequire(import.meta.url).resolve('@axe-core/playwright')).resolve('axe-core/axe.min.js'), 'utf8')
+  : ''
 
 const types = {
   '.html': 'text/html',
@@ -162,6 +165,9 @@ async function walk(gallery, theme) {
   try {
     await page.goto(`${origin}${base}components/${gallery.id}/gallery`, { waitUntil: 'networkidle' })
     const figures = page.locator('figure.example[data-label]:not(.example--offscreen)')
+    // A `bare` card takes the border and the corners of its component, which the picture must show: a customized card
+    // gives them back (`MdxCodeBlock.astro`).
+    await figures.evaluateAll((nodes) => nodes.forEach((node) => node.classList.add('is-customized')))
     const labels = await figures.evaluateAll((nodes) => nodes.map((node) => node.dataset.label))
     // The registry reads the same MDX in the same order; a mismatch means the page and the registry disagree, and a
     // wrong picture is worse than none.

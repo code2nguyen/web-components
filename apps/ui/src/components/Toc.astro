@@ -15,7 +15,7 @@ const items = headings
 // upgrades the plain tag. The headings are known at build time, so they are handed over as `items` rather than read
 // from the page. The plain links inside are what shows before the upgrade (and without JavaScript); the element's
 // shadow root has no slot, so they disappear once it renders.
-// `offset` is --site-header-height (56px, tokens.scss) plus the headings' scroll-margin-top gap (24px, global.scss).
+// `offset` is --site-header-height (56px, tokens.scss) plus the gap of the page's scroll-padding-top (24px, global.scss).
 const fallback = `<ul class="toc__fallback">${items
   .map((item) => `<li class="toc__level-${item.level}"><a href="#${escapeHtml(item.id)}">${escapeHtml(item.label)}</a></li>`)
   .join('')}</ul>`

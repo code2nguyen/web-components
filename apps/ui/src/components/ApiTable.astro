@@ -1,10 +1,19 @@
 ---
-import { groupCssProperties, deepFlatGroupCssProperties } from '../utils/manifest-utils'
 import { renderManifestDescription } from '../utils/manifest-description'
+import { apiSections } from '../utils/api-sections'
+import { typeValues } from '../utils/type-values'
 import { componentManifests } from '../store/component-manifests'
 import { componentMessages } from '../store/component-messages'
-import SiteIconButton from './ui/SiteIconButton.astro'
+import ApiEntries, { type ApiEntry } from './ApiEntries.astro'
+import ApiGroup from './ApiGroup.astro'
+import ApiVariables from './ApiVariables.astro'
+import SiteButton from './ui/SiteButton.astro'
 
+/**
+ * The API reference of one element, from its manifest: a section for each kind of entry. CSS variables are grouped by the
+ * part they style, and closed when there are many: the filter (`ApiFilter.astro`), a link (the script below) and the
+ * browser's own search open them.
+ */
 interface Props {
   componentTag: string
   /** Prefix of the section heading ids (`<prefix>-attributes`, …); pass a distinct one when several tables share a page. */
@@ -12,355 +21,347 @@ interface Props {
 }
 
 const { componentTag, idPrefix = 'api' } = Astro.props
-const componentManifest = componentManifests[componentTag]
-const groupedCssProperties = groupCssProperties(componentManifest.cssProperties)
-const flattenGroupedCssProperties = deepFlatGroupCssProperties(groupedCssProperties)
-const hasAttributes = componentManifest.attributes && componentManifest.attributes.length > 0
-const hasSlots = componentManifest.slots.length > 0
-const hasEvents = componentManifest.events && componentManifest.events.length > 0
-const hasCssParts = componentManifest.cssParts.length > 0
-const hasCss = flattenGroupedCssProperties.length > 0
+const manifest = componentManifests[componentTag]
 // The text the component shows, which an app translates; on a page of several elements, once, under the first.
 const text = componentMessages(componentTag, idPrefix === 'api')
+const sections = apiSections(manifest, text)
+const withValues = await typeValues()
 const guideHref = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/guides/languages`
+
+const properties = manifest.script.filter((item) => item.kind === 'property')
+const methods = manifest.script.filter((item) => item.kind === 'method')
+// New objects: the manifests are shared with the other pages and the studio.
+const described = (list: (ApiEntry & { description?: string })[]): ApiEntry[] =>
+  list.map((entry) => ({ ...entry, type: withValues(entry.type), description: renderManifestDescription(entry.description) }))
+const entries: Partial<Record<(typeof sections)[number]['id'], ApiEntry[]>> = {
+  attributes: described(manifest.attributes),
+  properties: described(properties),
+  methods: described(methods.map((item) => ({ ...item, label: `${item.name}()` }))),
+  events: described(manifest.events),
+  slots: described(manifest.slots.map((item) => ({ ...item, label: item.name || '(default)' }))),
+  parts: described(manifest.cssParts),
+}
+
+// By part: the first block of a name is the component, whose variables style the element itself.
+const parts = [...new Set(manifest.cssProperties.map((variable) => variable.blocks[1] ?? ''))].map((part) => ({
+  part: part || 'host',
+  variables: manifest.cssProperties.filter((variable) => (variable.blocks[1] ?? '') === part),
+}))
+const fold = manifest.cssProperties.length > 30
 ---
 
 <div class="api">
-  {
-    hasAttributes && (
-      <section class="api__section">
-        <h3 id={`${idPrefix}-attributes`}>Attributes</h3>
-        <div class="api__table-wrapper">
-          <table class="api__table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Type</th>
-                <th>Default</th>
-                <th class="api__col-description">Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              {componentManifest.attributes.map((attr) => (
-                <tr>
-                  <td class="api__name">
-                    <span class="api__name-cell">
-                      <code>{attr.name}</code>
-                      <SiteIconButton hydrate="defined" size="xs" label="Copy" tooltip={false} class="api__copy" data-copy={attr.name}>
-                        <c2-feather-copy />
-                      </SiteIconButton>
-                    </span>
-                  </td>
-                  <td>
-                    <span class="api__type">{attr.type}</span>
-                  </td>
-                  <td>{attr.default ? <code>{attr.default}</code> : <span class="api__none">—</span>}</td>
-                  <td class="api__col-description">
-                    <Fragment set:html={renderManifestDescription(attr.description)} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    )
-  }
-  {
-    hasSlots && (
-      <section class="api__section">
-        <h3 id={`${idPrefix}-slots`}>Slots</h3>
-        <div class="api__table-wrapper">
-          <table class="api__table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th class="api__col-description">Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              {componentManifest.slots.map((slot) => (
-                <tr>
-                  <td class="api__name">
-                    <span class="api__name-cell">
-                      <code>{slot.name || '(default)'}</code>
-                      <SiteIconButton hydrate="defined" size="xs" label="Copy" tooltip={false} class="api__copy" data-copy={slot.name}>
-                        <c2-feather-copy />
-                      </SiteIconButton>
-                    </span>
-                  </td>
-                  <td class="api__col-description">
-                    <Fragment set:html={renderManifestDescription(slot.description)} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    )
-  }
-  {
-    hasEvents && (
-      <section class="api__section">
-        <h3 id={`${idPrefix}-events`}>Events</h3>
-        <div class="api__table-wrapper">
-          <table class="api__table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Type</th>
-                <th class="api__col-description">Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              {componentManifest.events.map((event) => (
-                <tr>
-                  <td class="api__name">
-                    <span class="api__name-cell">
-                      <code>{event.name}</code>
-                      <SiteIconButton hydrate="defined" size="xs" label="Copy" tooltip={false} class="api__copy" data-copy={event.name}>
-                        <c2-feather-copy />
-                      </SiteIconButton>
-                    </span>
-                  </td>
-                  <td>
-                    <span class="api__type">{event.type}</span>
-                  </td>
-                  <td class="api__col-description">
-                    <Fragment set:html={renderManifestDescription(event.description)} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    )
-  }
-  {
-    hasCssParts && (
-      <section class="api__section">
-        <h3 id={`${idPrefix}-parts`}>CSS parts</h3>
+  {sections.map(({ id, title, count }) => (
+    <section class="api__section" data-api-section={`${idPrefix}-${id}`}>
+      <div class="api__heading">
+        <h3 id={`${idPrefix}-${id}`}>{title}</h3>
+        <span class="api__count">{count}</span>
+        {id === 'css' && parts.length > 1 && (
+          <SiteButton hydrate="defined" size="sm" variant="ghost" class="api__expand">
+            {fold ? 'Expand all' : 'Collapse all'}
+          </SiteButton>
+        )}
+      </div>
+      {id === 'properties' && <p class="api__hint">Set from a script: they have no attribute.</p>}
+      {id === 'parts' && (
         <p class="api__hint">
-          Shadow DOM styling hooks used with <code>::part(name)</code>. Prefer CSS custom properties when they cover the change.
+          Styled with <code>::part(name)</code>. Prefer a CSS variable when one covers the change.
         </p>
-        <div class="api__table-wrapper">
-          <table class="api__table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th class="api__col-description">Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              {componentManifest.cssParts.map((part) => (
-                <tr>
-                  <td class="api__name">
-                    <span class="api__name-cell">
-                      <code>{part.name}</code>
-                      <SiteIconButton hydrate="defined" size="xs" label="Copy" tooltip={false} class="api__copy" data-copy={part.name}>
-                        <c2-feather-copy />
-                      </SiteIconButton>
-                    </span>
-                  </td>
-                  <td class="api__col-description">
-                    <Fragment set:html={renderManifestDescription(part.description)} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    )
-  }
-  {
-    hasCss && (
-      <section class="api__section">
-        <h3 id={`${idPrefix}-css`}>CSS custom properties</h3>
-        <p class="api__hint">
-          Grouped by semantic target and state from <code>--c2-&lt;component&gt;__&lt;target&gt;__&lt;state&gt;--&lt;property&gt;</code>. Click a group to
-          collapse it; click a name to copy it.
-        </p>
-        <div class="api__table-wrapper">
-          <table class="api__table api__table--css">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Type</th>
-                <th>Default</th>
-                <th class="api__col-description">Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              {flattenGroupedCssProperties.map((group) =>
-                group.cssProperty ? (
-                  <tr data-level={group.level + 1}>
-                    <td class="api__name">
-                      <span class="api__name-cell">
-                        <code>{group.cssProperty.cssVariable}</code>
-                        <SiteIconButton hydrate="defined" size="xs" label="Copy" tooltip={false} class="api__copy" data-copy={group.cssProperty.cssVariable}>
-                          <c2-feather-copy />
-                        </SiteIconButton>
-                      </span>
-                    </td>
-                    <td>
-                      <span class="api__type">{group.cssProperty.type}</span>
-                    </td>
-                    <td>{group.cssProperty.default ? <code>{group.cssProperty.default}</code> : <span class="api__none">—</span>}</td>
-                    <td class="api__col-description">
-                      <Fragment set:html={renderManifestDescription(group.cssProperty.description)} />
-                    </td>
-                  </tr>
-                ) : (
-                  <tr class="api__group" data-level={group.level} style={`--level:${group.level}`}>
-                    <td colspan="4">
-                      <c2-button class="api__group-toggle" aria-expanded="true">
-                        <c2-feather-chevron-down slot="prefix-icon" />
-                        <span>{group.fullGroupName}</span>
-                      </c2-button>
-                    </td>
-                  </tr>
-                ),
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    )
-  }
-  {
-    text && (
-      <section class="api__section">
-        <h3 id={`${idPrefix}-text`}>Text and languages</h3>
-        <p class="api__hint">
-          The text the component shows, in English. It shows another language when the app adds one with <code>addTranslations</code>, under{' '}
-          <code>{text.name}</code>, and the nearest <code>lang</code> asks for it; any message not translated stays in English. <code>{'{0}'}</code>,{' '}
-          <code>{'{1}'}</code>… stand for the values a message carries. <a href={guideHref}>Languages guide</a>.
-          {text.builtIn.length > 0 && (
-            <>
-              {' '}
-              Built in besides English: <code>{text.builtIn.join(', ')}</code>; an app can override them.
-            </>
-          )}
-        </p>
-        {[text, ...(text.more ?? [])].map((catalog, index) => (
-          <>
-            {index > 0 && (
-              <p class="api__hint">
-                Also translated under <code>{catalog.name}</code>:
-              </p>
-            )}
-            <div class="api__table-wrapper">
-              <table class="api__table">
-                <thead>
-                  <tr>
-                    <th>Key</th>
-                    <th class="api__col-description">English</th>
-                    <th>Values</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {catalog.messages.map((message) => (
-                    <tr>
-                      <td class="api__name">
-                        <span class="api__name-cell">
-                          <code>{message.key}</code>
-                          <SiteIconButton hydrate="defined" size="xs" label="Copy" tooltip={false} class="api__copy" data-copy={message.key}>
-                            <c2-feather-copy />
-                          </SiteIconButton>
-                        </span>
-                      </td>
-                      <td class="api__col-description">{message.text || <span class="api__none">—</span>}</td>
-                      <td>
-                        {message.args.length > 0 ? (
-                          message.args.map((name, index) => (
-                            <span class="api__type">
-                              {`{${index}}`} {name}
-                              <br />
-                            </span>
-                          ))
-                        ) : (
-                          <span class="api__none">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
+      )}
+      {entries[id] && <ApiEntries entries={entries[id]} label={`${componentTag} ${title}`} idPrefix={`${idPrefix}-${id}`} />}
+      {id === 'css' &&
+        parts.map(({ part, variables }) => (
+          <ApiGroup title={part} count={variables.length} open={!fold}>
+            <ApiVariables variables={variables} idPrefix={`${idPrefix}-css`} />
+          </ApiGroup>
         ))}
-      </section>
-    )
-  }
+      {id === 'text' && text && (
+        <>
+          <p class="api__hint">
+            The text the component shows, in English. It shows another language when the app adds one with <code>addTranslations</code>, under{' '}
+            <code>{text.name}</code>, and the nearest <code>lang</code> asks for it; any message not translated stays in English. <code>{'{0}'}</code>,{' '}
+            <code>{'{1}'}</code>… stand for the values a message carries. <a href={guideHref}>Languages guide</a>.
+            {text.builtIn.length > 0 && (
+              <>
+                {' '}
+                Built in besides English: <code>{text.builtIn.join(', ')}</code>; an app can override them.
+              </>
+            )}
+          </p>
+          {[text, ...(text.more ?? [])].map((catalog) => (
+            <ApiGroup title={catalog.name} count={catalog.messages.length} open={count <= 12}>
+              <ApiEntries
+                entries={catalog.messages.map((message) => ({
+                  name: message.key,
+                  type: message.args.map((value, index) => `{${index}} ${value}`).join(', '),
+                  text: message.text || '—',
+                }))}
+                label={`${catalog.name} messages`}
+                idPrefix={`${idPrefix}-text-${catalog.name}`}
+              />
+            </ApiGroup>
+          ))}
+        </>
+      )}
+    </section>
+  ))}
 </div>
 
 <style lang="scss" is:global>
+  // A sample in a description, of an element or of one of its entries.
+  .api-element pre {
+    margin: 12px 0;
+    padding: 12px 16px;
+    border: 1px solid var(--site-color-outline-variant);
+    border-radius: var(--site-radius-md);
+    background: var(--site-color-surface-container-1);
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--site-color-on-surface);
+    overflow-x: auto;
+    code {
+      padding: 0;
+      font-size: inherit;
+      background: none;
+    }
+  }
+
+  @mixin plain-code($size) {
+    padding: 0;
+    font-size: $size;
+    background: none;
+  }
+
   .api {
-    &__section {
-      margin-top: 24px;
+    // An entry that is linked to is tinted past its text, on both sides.
+    --api-bleed: 12px;
+
+    &__section + &__section {
+      margin-top: 56px;
     }
-    &__hint {
+    .api__heading {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 8px;
+      // Two classes and a tag: over the titles of the text (`.prose h3` in global.scss).
+      > h3 {
+        margin: 0;
+        font-size: 20px;
+        line-height: 28px;
+        letter-spacing: -0.01em;
+      }
+    }
+    &__expand {
+      align-self: center;
+      margin-inline-start: auto;
+    }
+    &__count {
       font-size: 13px;
+      font-weight: 400;
+      font-variant-numeric: tabular-nums;
       color: var(--site-color-on-surface-muted);
-      margin-top: -4px;
     }
-    &__table-wrapper {
-      overflow-x: auto;
-      border: 1px solid var(--site-color-outline-variant);
-      border-radius: var(--site-radius-md);
+    .api__hint {
+      max-width: var(--site-text-max-width);
+      margin: 0 0 12px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--site-color-on-surface-variant);
     }
+
+    // Plain rows and hairlines: a name, what it takes, what it does. Long names and types break inside their column.
     &__table {
       width: 100%;
+      table-layout: fixed;
       border-collapse: collapse;
-      font-size: 13.5px;
-
+      font-size: 14px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
       th,
       td {
-        text-align: left;
+        padding: 14px 0;
+        text-align: start;
         vertical-align: top;
-        padding: 10px 14px;
-        border-top: 1px solid var(--site-color-outline-variant);
+        font-weight: 400;
       }
-      th {
-        border-top: none;
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: 0.02em;
-        color: var(--site-color-on-surface-muted);
-        background: var(--site-color-surface-container-1);
-        white-space: nowrap;
-      }
-      td {
-        color: var(--site-color-on-surface-variant);
-        p {
-          margin: 0;
+    }
+    tr > td {
+      padding-inline-start: 24px;
+    }
+    &__name-column {
+      width: 38%;
+    }
+    &__entry {
+      border-top: 1px solid var(--site-color-outline-variant);
+      &:target > * {
+        background: var(--site-color-primary-soft);
+        box-shadow: calc(-1 * var(--api-bleed)) 0 var(--site-color-primary-soft);
+        &:last-child {
+          box-shadow: var(--api-bleed) 0 var(--site-color-primary-soft);
         }
       }
-      tbody tr:hover > td {
-        background: var(--site-color-surface-container-1);
-      }
-      code {
-        font-size: 12.5px;
-        color: var(--site-color-on-surface);
-        background: transparent;
-        padding: 0;
-      }
-      tr.hide {
-        display: none;
-      }
     }
-    &__name {
-      white-space: nowrap;
-    }
-    &__name-cell {
-      display: inline-flex;
+    .api__name {
+      display: flex;
       align-items: center;
       gap: 2px;
+      min-height: 24px;
+      min-width: 0;
+      a {
+        min-width: 0;
+        color: inherit;
+        text-decoration: none;
+        &:hover {
+          text-decoration: underline;
+          text-underline-offset: 3px;
+        }
+      }
+      code {
+        @include plain-code(13px);
+        font-weight: 600;
+        color: var(--site-color-on-surface);
+      }
     }
+    .api__prefix {
+      font-weight: 400;
+      color: var(--site-color-on-surface-muted);
+    }
+    .api__type {
+      @include plain-code(12.5px);
+      display: block;
+      line-height: 20px;
+      color: var(--site-color-primary);
+    }
+    .api__default {
+      display: block;
+      font-size: 12.5px;
+      line-height: 20px;
+      color: var(--site-color-on-surface-muted);
+      code {
+        @include plain-code(12.5px);
+        color: var(--site-color-on-surface-variant);
+      }
+    }
+    &__description {
+      color: var(--site-color-on-surface-variant);
+      p {
+        margin: 0;
+      }
+    }
+
+    // The part, and how many variables it has: a line under the ones before it, with the chevron first.
+    &__group {
+      --c2-details--border: none;
+      --c2-details--border-top: 1px solid var(--site-color-outline-variant);
+      --c2-details--border-right: none;
+      --c2-details--border-bottom: none;
+      --c2-details--border-left: none;
+      --c2-details--border-top-left-radius: 0;
+      --c2-details--border-top-right-radius: 0;
+      --c2-details--border-bottom-left-radius: 0;
+      --c2-details--border-bottom-right-radius: 0;
+      --c2-details--background: transparent;
+      // A list to look things up in: it opens at once.
+      --c2-details--transition-duration: 0ms;
+      --c2-details__header--padding-top: 10px;
+      --c2-details__header--padding-right: 0;
+      --c2-details__header--padding-bottom: 10px;
+      --c2-details__header--padding-left: 0;
+      --c2-details__header--gap: 4px;
+      --c2-details__header--flex-direction: row-reverse;
+      --c2-details__header--font-size: 14px;
+      --c2-details__header--font-weight: 600;
+      --c2-details__header--color: var(--site-color-on-surface);
+      --c2-details__header__hover--background: var(--site-color-surface-container-1);
+      --c2-details__header__icon--width: 16px;
+      --c2-details__header__icon--height: 16px;
+      --c2-details__header__icon--color: var(--site-color-on-surface-muted);
+      --c2-details__header__icon--rotate: 0deg;
+      --c2-details__header__icon--rotate-collapsed: -90deg;
+      --c2-details__header__focus--outline: 2px solid var(--site-color-primary);
+      --c2-details__header__focus--outline-offset: -2px;
+      --c2-details__content--padding-top: 0;
+      --c2-details__content--padding-right: 0;
+      --c2-details__content--padding-bottom: 12px;
+      --c2-details__content--padding-left: 0;
+      // Until the component is there, only its line shows: the closed groups would push the page down.
+      &:not(:defined) {
+        display: block;
+        height: 45px;
+        overflow: hidden;
+        padding: 10px 0 0 20px;
+        border-top: 1px solid var(--site-color-outline-variant);
+        font-size: 14px;
+        &[expanded] {
+          height: auto;
+        }
+        > [slot='title'] {
+          font-weight: 600;
+        }
+      }
+    }
+    .api__state {
+      margin: 12px 0 4px 20px;
+      font-size: 12px;
+      line-height: 20px;
+      color: var(--site-color-on-surface-muted);
+    }
+    .api__variables {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .api__variable {
+      // Linked to, with the name of its group in sight.
+      scroll-margin-top: calc(88px + var(--bar-focus, 0px));
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0 24px;
+      padding: 4px 12px 4px 20px;
+      border-top: 0;
+      font-size: 14px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+      &:hover {
+        background: var(--site-color-surface-container-1);
+      }
+      &:target {
+        background: var(--site-color-primary-soft);
+        > * {
+          background: none;
+          box-shadow: none;
+        }
+      }
+      .api__description {
+        grid-column: 1 / -1;
+        max-width: var(--site-text-max-width);
+        padding-bottom: 6px;
+        font-size: 13.5px;
+      }
+    }
+    .api__value {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 320px;
+      code {
+        @include plain-code(12.5px);
+        color: var(--site-color-on-surface-variant);
+      }
+    }
+    &__swatch {
+      flex: none;
+      width: 12px;
+      height: 12px;
+      border: 1px solid var(--site-color-outline);
+      border-radius: 3px;
+      background: var(--swatch);
+    }
+
     &__copy {
+      flex: none;
       opacity: 0;
       transition: opacity 150ms var(--site-ease);
       &.copied {
@@ -368,102 +369,88 @@ const guideHref = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/guides/languag
         --c2-icon-button__icon__hover--color: var(--site-color-primary);
       }
     }
-    tr:hover .api__copy,
-    .api__copy:focus-within,
-    .api__copy.copied {
+    &__entry:hover .api__copy,
+    &__copy:focus-within,
+    &__copy.copied {
       opacity: 1;
     }
-    &__type {
-      display: inline-block;
-      font-family: var(--site-font-mono);
-      font-size: 12px;
-      padding: 1px 7px;
-      border-radius: 5px;
-      background: var(--site-color-primary-soft);
-      color: var(--site-color-primary);
-      white-space: nowrap;
-    }
-    &__none {
-      color: var(--site-color-on-surface-muted);
-    }
-    &__group {
-      td {
-        padding: 0;
-        background: var(--site-color-surface-container-1);
+    @media (hover: none) {
+      &__copy {
+        opacity: 1;
       }
-      &:hover > td {
-        background: var(--site-color-surface-container-2);
-      }
-    }
-    // A row-shaped button: full width with the label at the left, which is what `container--width` and
-    // `container--justify-content` are for.
-    &__group-toggle {
-      display: block;
-      --c2-button__container--width: 100%;
-      --c2-button__container--justify-content: flex-start;
-      --c2-button__container--height: 38px;
-      --c2-button__container--gap: 8px;
-      --c2-button__container--border-radius: 0px;
-      --c2-button__container--border: none;
-      --c2-button__container--background-color: transparent;
-      --c2-button__container--color: var(--site-color-on-surface);
-      --c2-button__container--font-size: 13px;
-      --c2-button__container--font-weight: 600;
-      --c2-button__container__hover--background-color: var(--site-color-surface-container-2);
-      --c2-button__container--padding-left: calc(14px + var(--level, 0) * 16px);
-      --c2-button__container--padding-right: 14px;
-      --c2-button__container__focus--outline: 2px solid var(--site-color-primary);
-      --c2-button__icon--size: 14px;
-      c2-feather-chevron-down {
-        --c2-feather-icon--size: 14px;
-        --c2-feather-icon--color: var(--site-color-on-surface-muted);
-        transition: transform 200ms var(--site-ease);
-      }
-      &[aria-expanded='false'] c2-feather-chevron-down {
-        transform: rotate(-90deg);
-      }
-    }
-    &__table--css td.api__name {
-      padding-left: 30px;
     }
   }
 
-  @media (max-width: 959.98px) {
-    .api__col-description {
-      display: none;
+  // On a phone: the name, its type and default, then what it does.
+  @media (max-width: 699.98px) {
+    .api__table {
+      &,
+      tbody,
+      tr,
+      th,
+      td {
+        display: block;
+        width: auto;
+      }
+      colgroup {
+        display: none;
+      }
+      th {
+        padding-bottom: 4px;
+      }
+      tr > td {
+        padding-inline-start: 0;
+      }
+      td {
+        padding-top: 0;
+      }
     }
+    .api .api__variable {
+      grid-template-columns: minmax(0, 1fr);
+      padding-block: 6px;
+    }
+  }
+  // How the filter takes something out; the rules above give some of it a display of its own.
+  .api [hidden],
+  .api-element[hidden],
+  .api-element > [hidden] {
+    display: none !important;
   }
 </style>
 
 <script>
-  // Copy attribute / css variable names.
-  document.querySelectorAll<HTMLElement>('.api__copy').forEach((button) => {
+  import type { Details } from '@c2n/components/details'
+
+  for (const button of document.querySelectorAll<HTMLElement>('.api__copy')) {
     button.addEventListener('click', async () => {
-      const text = button.dataset.copy
-      if (!text) return
-      await navigator.clipboard.writeText(text)
+      await navigator.clipboard.writeText(button.dataset.copy ?? '')
       button.classList.add('copied')
       setTimeout(() => button.classList.remove('copied'), 1200)
     })
-  })
+  }
 
-  // Collapse / expand css variable groups. A group hides every following row until a row at the same or shallower level.
-  document.querySelectorAll<HTMLTableRowElement>('tr.api__group').forEach((groupRow) => {
-    const toggle = groupRow.querySelector<HTMLElement>('.api__group-toggle')
-    toggle?.addEventListener('click', () => {
-      const collapsed = toggle.getAttribute('aria-expanded') === 'true'
-      toggle.setAttribute('aria-expanded', String(!collapsed))
-      const level = Number(groupRow.dataset.level ?? 0)
-      let next = groupRow.nextElementSibling as HTMLTableRowElement | null
-      while (next) {
-        const nextLevel = Number(next.dataset.level ?? 0)
-        if (next.classList.contains('api__group') && nextLevel <= level) break
-        next.classList.toggle('hide', collapsed)
-        if (next.classList.contains('api__group')) {
-          next.querySelector('.api__group-toggle')?.setAttribute('aria-expanded', String(!collapsed))
-        }
-        next = next.nextElementSibling as HTMLTableRowElement | null
-      }
+  for (const button of document.querySelectorAll<HTMLElement>('.api__expand')) {
+    const groups = [...(button.closest('.api__section')?.querySelectorAll<Details>('.api__group') ?? [])]
+    const name = () => (button.textContent = groups.every((group) => group.expanded) ? 'Collapse all' : 'Expand all')
+    button.addEventListener('click', () => {
+      const expanded = !groups.every((group) => group.expanded)
+      for (const group of groups) group.expanded = expanded
     })
-  })
+    for (const group of groups) group.addEventListener('toggle', name)
+  }
+
+  // A link to an entry of a closed group.
+  const reveal = async () => {
+    const entry = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null
+    const group = entry?.closest<Details>('.api__group')
+    if (!entry || !group) return
+    await customElements.whenDefined('c2-details')
+    await group.updateComplete
+    if (group.expanded) return
+    group.expanded = true
+    await group.updateComplete
+    entry.scrollIntoView()
+  }
+  void reveal()
+  window.addEventListener('hashchange', () => void reveal())
 </script>
