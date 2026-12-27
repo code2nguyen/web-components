@@ -77,6 +77,14 @@
     cell__dirty--size: 6px,
     cell__invalid--background: rgba(220, 38, 38, 0.06),
     cell__invalid--box-shadow: inset 0 0 0 1px rgb(211, 21, 16),
+    cell__invalid__focus--outline: 2px solid rgb(211, 21, 16),
+    invalid-message--background: rgb(211, 21, 16),
+    invalid-message--color: #ffffff,
+    invalid-message--padding: 4px 8px,
+    invalid-message--border-radius: 6px,
+    invalid-message--font-size: 12px,
+    invalid-message--box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15),
+    invalid-message--max-width: 240px,
     editor--background: #ffffff,
     editor--color: #18181b,
     editor--font-size: 14px,
@@ -450,7 +458,7 @@
 }
 
 // Editing (`editable`). A changed cell carries a corner mark, an invalid one a red ring and its message for screen
-// readers; the one editor sits over the cell being edited, so the row keeps its height.
+// readers (the note beside it says it to everyone else); the one editor sits over the cell being edited, so the row keeps its height.
 .cell--dirty,
 .cell--invalid,
 .cell--editing {
@@ -470,6 +478,34 @@
 .cell--invalid {
   background: css.cssVar(cell__invalid--background);
   box-shadow: css.cssVar(cell__invalid--box-shadow);
+}
+
+.cell--invalid:focus-visible {
+  outline: css.cssVar(cell__invalid__focus--outline);
+}
+
+// Why the value is wrong, beside its cell. It stands over the next row, whose cells keep their clicks.
+.error-overlay {
+  pointer-events: none;
+}
+
+.error-note {
+  padding-block: 4px;
+}
+
+.error-message {
+  max-width: css.cssVar(invalid-message--max-width);
+  box-sizing: border-box;
+  padding: css.cssVar(invalid-message--padding);
+  // Seen where forced colours drop the background.
+  border: 1px solid transparent;
+  border-radius: css.cssVar(invalid-message--border-radius);
+  font-size: css.cssVar(invalid-message--font-size);
+  line-height: 1.4;
+  color: css.cssVar(invalid-message--color);
+  background: css.cssVar(invalid-message--background);
+  box-shadow: css.cssVar(invalid-message--box-shadow);
+  overflow-wrap: anywhere;
 }
 
 .row--summary .cell--off-target {

@@ -1,3 +1,5 @@
+import '@c2n/overlay'
+import type { Overlay } from '@c2n/overlay'
 import { html, nothing } from 'lit'
 import { getFieldValue } from '@c2n/core/data-helper.js'
 import { isComposingKey } from '@c2n/core/dom-helper.js'
@@ -138,6 +140,27 @@ export function parseClipboard(text: string): string[][] {
   return rows
 }
 
+/**
+ * The closest match of `selector` inside the shadow root `root`, from an element of the application too: the content it
+ * puts in the slot of a cell is in the page, so `closest()` alone never meets the cell.
+ */
+function closestIn(root: ShadowRoot, target: EventTarget | null | undefined, selector: string): Element | null {
+  if (!(target instanceof Element)) return null
+  for (let element: Element | null = target; element; element = element.parentElement) {
+    if (element.assignedSlot?.getRootNode() === root) return element.assignedSlot.closest(selector)
+  }
+  const found = target.closest(selector)
+  // The page around the table can use the same class names.
+  return found?.getRootNode() === root ? found : null
+}
+
+/** Whether nothing of the page, such as a header that stays on top or an open panel, covers `element` at a point. */
+function inFront(element: Element, x: number, y: number): boolean {
+  const root = element.getRootNode() as Document | ShadowRoot
+  if (!element.contains(root.elementsFromPoint(x, y)[0] ?? null)) return false
+  return !(root instanceof ShadowRoot) || inFront(root.host, x, y)
+}
+
 export class TableEditing {
   /** The row each edited row replaced, by identity of the row as it is now. */
   #original = new Map<TableRow, TableRow>()
@@ -150,9 +173,107 @@ export class TableEditing {
   #written?: TableRow[]
   #active?: ActiveCell
   #warned = false
+  #listening = false
+  /** Which moved last, the pointer or the focus: with each on a wrong cell, the note is about that one's. */
+  #pointing = false
+  #pointer = ''
+  /** The wrong cell with the pointer or the focus, watched while what is around the table scrolls it in and out of sight. */
+  #watched?: Element
+  #sight?: IntersectionObserver
 
   constructor(private readonly host: TableEditingHost) {
     this.#baseline = host.table.rows
+  }
+
+  // ---- Why a value is wrong -----------------------------------------------------------------------------------------
+
+  /** The note beside a wrong cell. The table draws it once; what it says and where is set here, as the focus and the pointer move. */
+  renderNote(): unknown {
+    this.#listen()
+    return html`<c2-overlay class="error-overlay" popover="manual" placement="bottom-end" offset="0" free-width>
+      <div class="error-note"><div class="error-message" part="invalid-message" aria-hidden="true"></div></div>
+    </c2-overlay>`
+  }
+
+  /**
+   * On the table's own shadow root, which lives and goes with it. Not in the constructor: a table that is checked before
+   * it is in the page has no shadow root yet.
+   */
+  #listen() {
+    const root = this.#table.shadowRoot
+    if (!root || this.#listening) return
+    this.#listening = true
+    for (const type of ['focusin', 'focusout', 'pointerover', 'pointerout']) root.addEventListener(type, this.explain)
+    root.addEventListener('scroll', this.explain, { capture: true, passive: true })
+  }
+
+  /** The table leaves the page, for good or for another place in it: the note closes, to be opened again there. */
+  disconnect() {
+    this.#watch(undefined)
+    const overlay = this.#table.shadowRoot?.querySelector<Overlay>('.error-overlay')
+    if (overlay) overlay.open = false
+  }
+
+  /** Shows the note beside the wrong cell that has the pointer or the focus, or hides it. */
+  explain = (event?: Event) => {
+    const root = this.#table.shadowRoot
+    const overlay = root?.querySelector<Overlay>('.error-overlay')
+    if (!root || !overlay || (!this.#errors.size && !overlay.open)) return
+    // While the pointer moves, `:hover` is still about where it was: the event says where it goes.
+    const { type, target, relatedTarget, clientX, clientY } = (event ?? {}) as Partial<PointerEvent>
+    if (type?.startsWith('focus')) this.#pointing = false
+    else if (type?.startsWith('pointer')) {
+      // Rows that scroll under a pointer at rest fire these events too.
+      const pointer = `${clientX},${clientY}`
+      if (pointer !== this.#pointer) this.#pointing = true
+      this.#pointer = pointer
+    }
+    const at = type === 'pointerover' ? target : type === 'pointerout' ? relatedTarget : undefined
+    const under = (selector: string) => (at === undefined ? root.querySelector(`${selector}:hover`) : closestIn(root, at, selector))
+    // The focus can be on a control in the cell: the table's own checkbox, or what the application put in it.
+    const focused = root.activeElement ?? (this.#table.getRootNode() as Document | ShadowRoot).activeElement
+    const [hovered, active] = [under('.cell--invalid'), closestIn(root, focused, '.cell--invalid')]
+    const wrong = (this.#pointing ? [hovered, active] : [active, hovered]).filter(
+      (element): element is HTMLElement => element instanceof HTMLElement && !element.classList.contains('cell--editing'),
+    )
+    const cell = wrong.find((element) => this.#inSight(element))
+    this.#watch(cell ?? wrong[0])
+    const message = cell?.querySelector('.cell-error')?.textContent
+    if (cell && message) {
+      overlay.querySelector('.error-message')!.textContent = message
+      overlay.anchor = cell
+    }
+    overlay.open = Boolean(cell && message)
+  }
+
+  /** The note is above everything: it goes when a dialog or the page scrolls its cell out of sight, and is back with it. */
+  #watch(cell: Element | undefined) {
+    if (cell === this.#watched) return
+    this.#sight?.disconnect()
+    this.#watched = cell
+    // The observer knows what clips the cell; under a header of the page that stays on top, only the scroll says so.
+    if (!cell) return document.removeEventListener('scroll', this.explain, { capture: true })
+    document.addEventListener('scroll', this.explain, { capture: true, passive: true })
+    this.#sight ??= new IntersectionObserver(() => this.explain(), { threshold: Array.from({ length: 21 }, (_, step) => step / 20) })
+    this.#sight.observe(cell)
+  }
+
+  /** Whether a person sees a part of the cell: not scrolled away, nor under the header, the totals, a pinned column or the page. */
+  #inSight(cell: HTMLElement): boolean {
+    const root = this.#table.shadowRoot!
+    const viewport = cell.closest('.viewport')!.getBoundingClientRect()
+    const { top, bottom, left, right } = cell.getBoundingClientRect()
+    // A few points of what the scroller and the window leave of it, a little inside.
+    const points = (start: number, end: number, steps: number[]) => (end < start ? [] : steps.map((step) => start + (end - start) * step))
+    const across = points(Math.max(left, viewport.left, 0) + 2, Math.min(right, viewport.right, innerWidth) - 2, [0.5, 0, 0.25, 0.75, 1])
+    const down = points(Math.max(top, viewport.top, 0) + 2, Math.min(bottom, viewport.bottom, innerHeight) - 2, [0.5, 0, 0.25, 0.75, 1])
+    return down.some((y) =>
+      across.some((x) => {
+        // What the application put in the cells is not in this root.
+        const front = root.elementsFromPoint(x, y).find((element) => element.getRootNode() === root)
+        return cell.contains(front ?? null) && inFront(this.#table, x, y)
+      }),
+    )
   }
 
   /** Rows the application replaced itself are a new baseline: the old tracking is about rows that are gone. */
@@ -241,7 +362,8 @@ export class TableEditing {
         setDraft: (value) => (active.draft = value),
         commit: (value) => {
           active.draft = value
-          this.#commitActive()
+          const wrong = this.#commitActive()
+          if (wrong) void this.#follow(wrong, active.line, active.columnIndex)
         },
         cancel: () => this.#close(true),
       })
@@ -288,8 +410,10 @@ export class TableEditing {
       // Characters typed before the editor had the focus belong to the edit that is opening.
       if (active.line === line && active.columnIndex === columnIndex) {
         // Enter (or F2) reaching the grid before the editor had the focus commits what was typed, as it would there.
-        if (trigger === 'edit') this.#commitActive()
-        else {
+        if (trigger === 'edit') {
+          const wrong = this.#commitActive()
+          if (wrong) void this.#follow(wrong, line, columnIndex)
+        } else {
           if (typeof trigger === 'object' && typeof active.draft === 'string') active.draft += trigger.text
           this.#table.requestUpdate()
         }
@@ -307,13 +431,15 @@ export class TableEditing {
     const value = getFieldValue(target.row, column.field)
     if (column.editor === 'checkbox' && !column.renderEditor) {
       // A checkbox has nothing to type into: every way of starting an edit toggles it, Delete clears it.
-      this.#commit(target.row, column, trigger === 'clear' ? false : !value, 'edit')
+      const wrong = this.#wrong(this.#commit(target.row, column, trigger === 'clear' ? false : !value, 'edit'), column)
+      if (wrong) void this.#follow(wrong, line, columnIndex)
       // A cancelled change leaves the row as it was: draw the checkbox again from it.
       this.#table.requestUpdate()
       return
     }
     if (trigger === 'clear') {
-      this.#commit(target.row, column, null, 'edit')
+      const wrong = this.#wrong(this.#commit(target.row, column, null, 'edit'), column)
+      if (wrong) void this.#follow(wrong, line, columnIndex)
       return
     }
     this.#active = { row: target.row, column: columnId(column), line, columnIndex, draft: typeof trigger === 'object' ? trigger.text : value }
@@ -357,10 +483,17 @@ export class TableEditing {
       event.preventDefault()
       event.stopPropagation()
       const { line, columnIndex } = active
-      this.#commitActive(false)
-      const [first, end] = this.#lines()
-      if (event.key === 'Enter') this.host.focus(Math.min(end - 1, Math.max(first, line + (event.shiftKey ? -1 : 1))), columnIndex)
-      else this.host.focus(line, this.#nextEditableColumn(line, columnIndex, event.shiftKey ? -1 : 1))
+      const { key, shiftKey } = event
+      const move = () => {
+        const [first, end] = this.#lines()
+        if (key === 'Enter') this.host.focus(Math.min(end - 1, Math.max(first, line + (shiftKey ? -1 : 1))), columnIndex)
+        else this.host.focus(line, this.#nextEditableColumn(line, columnIndex, shiftKey ? -1 : 1))
+      }
+      const wrong = this.#commitActive(false)
+      if (!wrong) return move()
+      // A wrong value keeps the focus on its cell, where the note says why; moving on would hide it.
+      this.host.focus(line, columnIndex)
+      void this.#follow(wrong, line, columnIndex).then((there) => there || move())
     }
   }
 
@@ -371,16 +504,47 @@ export class TableEditing {
     return from
   }
 
-  /** Commits the draft of the cell being edited; with `refocus`, the focus goes back to that cell. */
-  #commitActive(refocus = true) {
+  /**
+   * Keeps the focus on the cell of `row`, changed on `line`, once the table has updated: a sort can take the row to
+   * another line, or to another page. Says whether the row is still there: a filter or a closed group can hide it.
+   */
+  async #follow(row: TableRow, line: number, columnIndex: number): Promise<boolean> {
+    const table = this.#table
+    await table.updateComplete
+    if (this.host.rowAt(line)?.row === row) return true
+    // A paged table is searched whole: its lines run on from page to page, group rows included.
+    const [first, end] = table.paginated ? [0, table.pageCount * table.pageSize] : this.#lines()
+    for (let other = first; other < end; other++) {
+      if (this.host.rowAt(other)?.row !== row) continue
+      if (table.paginated) {
+        table.goToPage(Math.floor(other / table.pageSize) + 1)
+        await table.updateComplete
+      }
+      this.host.focus(other, columnIndex)
+      return true
+    }
+    return false
+  }
+
+  /** The row of a change whose new value is wrong, or nothing. */
+  #wrong(changed: TableRow | undefined, column: TableColumnConfig): TableRow | undefined {
+    return changed && this.#errors.get(changed)?.has(columnId(column)) ? changed : undefined
+  }
+
+  /**
+   * Commits the draft of the cell being edited; with `refocus`, the focus goes back to that cell. Returns the row when
+   * the new value is wrong. One that was wrong before and stays as it was is not: the way to put it right can be another cell.
+   */
+  #commitActive(refocus = true): TableRow | undefined {
     const active = this.#active
-    if (!active) return
+    if (!active) return undefined
     this.#active = undefined
     // The column as it is now: a framework may have handed the table new column objects while the editor was open.
     const column = this.host.columns().find((candidate) => columnId(candidate) === active.column)
-    if (column) this.#commit(active.row, column, this.#fromDraft(column, active.draft, getFieldValue(active.row, column.field)), 'edit')
+    const changed = column && this.#commit(active.row, column, this.#fromDraft(column, active.draft, getFieldValue(active.row, column.field)), 'edit')
     if (refocus) this.host.focus(active.line, active.columnIndex)
     this.#table.requestUpdate()
+    return column && this.#wrong(changed, column)
   }
 
   #close(refocus: boolean) {
@@ -411,10 +575,11 @@ export class TableEditing {
 
   // ---- Changing rows ------------------------------------------------------------------------------------------------
 
-  /** Changes one cell: fires the cancelable `cell-change`, applies `rowRule`, then replaces the row in `rows`. */
-  #commit(row: TableRow, column: TableColumnConfig, value: unknown, reason: TableRowsChangeReason) {
+  /** Changes one cell: fires the cancelable `cell-change`, applies `rowRule`, then replaces the row in `rows`. Returns the new row, if any. */
+  #commit(row: TableRow, column: TableColumnConfig, value: unknown, reason: TableRowsChangeReason): TableRow | undefined {
     const next = this.#change(row, column, value)
     if (next) this.#replaceRows(new Map([[row, next]]), reason)
+    return next
   }
 
   /** The row with the change applied, or nothing when the value is the same or `cell-change` was cancelled. */

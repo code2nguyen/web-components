@@ -798,7 +798,8 @@ file download. The table provides CSV, TSV and typed data for app-specific XLSX 
 `editable` lets people type into the cells of the columns that have an `editor` — `text`, `number`, `date`, `url`,
 `select` (with its `options`) or `checkbox` — the way they would in a spreadsheet: Enter, F2, a double click or typing
 opens the editor, Enter or Tab commits and moves on, Escape cancels, and a block copied from Excel or Sheets pastes from
-the focused cell. Only one editor exists at a time and its code loads on the first edit, so a read-only table pays
+the focused cell. A wrong value keeps the focus on its cell, and a note beside it says why; the note comes back whenever
+the cell has the focus or the pointer. Only one editor exists at a time and its code loads on the first edit, so a read-only table pays
 nothing for it. The table never mutates your rows: every change fires `cell-change` (cancelable) and `rows-change` with
 a new array, so keep the array in your state from there.
 
