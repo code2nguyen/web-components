@@ -106,8 +106,8 @@
   --c2-text-field__read-only--border-right: var(--field-edge);
   --c2-text-field__read-only--border-left: var(--field-edge);
   --c2-text-field__read-only--border-bottom: var(--field-edge);
-  --c2-text-field__read-only--background: transparent;
-  --c2-otp-input__cell__read-only--background: transparent;
+  --c2-text-field__read-only--background: var(--c2-text-field--background, #fff);
+  --c2-otp-input__cell__read-only--background: var(--c2-otp-input__cell--background, #fff);
   --c2-password-field--border: var(--field-edge);
   --c2-password-field--min-height: 44px;
   --c2-password-field--border-radius: 9px;
