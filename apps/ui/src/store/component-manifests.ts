@@ -220,6 +220,8 @@ import workingIndicator from '@c2n/working-indicator/custom-elements.json'
 
 import { normalizeManifest } from '../utils/manifest-utils.ts'
 import type { ComponentManifests } from './manifest-declaration-item.ts'
+// The list an agent reads through MCP is the one these pages show.
+import { scriptApi, type ManifestMember } from '../../../../packages/tools/mcp/src/installed.ts'
 
 export const componentManifests = (function () {
   const normalizedManifests: ComponentManifests = [
@@ -449,7 +451,9 @@ export const componentManifests = (function () {
         for (const declaration of module.declarations) {
           const customElementDeclaration = declaration as CustomElement
           if (customElementDeclaration.tagName) {
-            result[customElementDeclaration.tagName] = normalizeManifest(customElementDeclaration)
+            // Before `normalizeManifest` lowers the attribute names, which is how a property is matched to its attribute.
+            const script = scriptApi(customElementDeclaration.members as ManifestMember[], customElementDeclaration.attributes)
+            result[customElementDeclaration.tagName] = { ...normalizeManifest(customElementDeclaration), script }
             tags.push(customElementDeclaration.tagName)
           }
         }

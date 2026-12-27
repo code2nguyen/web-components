@@ -20,53 +20,35 @@ import { Button } from '@c2n/components/button'
 
 Figures are USD billions from Apple's fiscal 2021–2025 statements in the public [SEC company-facts dataset](https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json) and [2025 Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm).
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-bar-chart label-field="month" data='[{"month":"Jan","visitors":186},{"month":"Feb","visitors":305},{"month":"Mar","visitors":237},{"month":"Apr","visitors":73},{"month":"May","visitors":209},{"month":"Jun","visitors":214}]'>
   <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
 </c2-bar-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Stacked
+```html tag=MdxCodeBlock,label=Stacked,bare=true
 <c2-bar-chart label-field="month" stack="normal" data='[{"month":"Jan","desktop":186,"mobile":80},{"month":"Feb","desktop":305,"mobile":200},{"month":"Mar","desktop":237,"mobile":120},{"month":"Apr","desktop":73,"mobile":190},{"month":"May","desktop":209,"mobile":130},{"month":"Jun","desktop":214,"mobile":140}]'>
   <c2-chart-series field="desktop" label="Desktop"></c2-chart-series>
   <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
 </c2-bar-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Select an area
-<style>
-  .area-bar { display: grid; width: 100%; gap: 8px; }
-  .area-bar c2-bar-chart {
-    --c2-chart__selection--border-color: light-dark(#0f766e, #5eead4);
-    --c2-chart__selection__outside--opacity: 0.8;
-  }
-  .area-bar p { margin: 0; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
-</style>
-<div class="area-bar">
-  <c2-bar-chart area-select label-field="month" data='[{"month":"Jan","desktop":186,"mobile":80},{"month":"Feb","desktop":305,"mobile":200},{"month":"Mar","desktop":237,"mobile":120},{"month":"Apr","desktop":73,"mobile":190},{"month":"May","desktop":209,"mobile":130},{"month":"Jun","desktop":214,"mobile":140}]'>
-    <c2-chart-series field="desktop" label="Desktop"></c2-chart-series>
-    <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
-  </c2-bar-chart>
-  <p>Drag a rectangle: every bar it touches is selected. Click to clear.</p>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Percent share
+```html tag=MdxCodeBlock,label=Percent share,bare=true
 <c2-bar-chart label-field="month" stack="percent" data='[{"month":"Jan","desktop":186,"mobile":80},{"month":"Feb","desktop":305,"mobile":200},{"month":"Mar","desktop":237,"mobile":120},{"month":"Apr","desktop":73,"mobile":190},{"month":"May","desktop":209,"mobile":130},{"month":"Jun","desktop":214,"mobile":140}]'>
   <c2-chart-series field="desktop" label="Desktop"></c2-chart-series>
   <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
 </c2-bar-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Horizontal ranking
+```html tag=MdxCodeBlock,label=Horizontal ranking,bare=true
 <c2-bar-chart label-field="browser" orientation="horizontal" value-labels legend="none" data='[{"browser":"Chrome","visitors":275},{"browser":"Safari","visitors":200},{"browser":"Firefox","visitors":187},{"browser":"Edge","visitors":173},{"browser":"Other","visitors":90}]'>
   <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
 </c2-bar-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Labelled stack
+```html tag=MdxCodeBlock,label=Labelled stack,bare=true
 <style>
   .bar-labelled {
     --c2-chart__bar--border-radius: 0.15;
@@ -78,7 +60,7 @@ Figures are USD billions from Apple's fiscal 2021–2025 statements in the publi
 </c2-bar-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Revenue overview
+```html tag=MdxCodeBlock,label=Revenue overview,bare=true
 <style>
   .bar-story {
     width: 100%;
@@ -155,7 +137,7 @@ Figures are USD billions from Apple's fiscal 2021–2025 statements in the publi
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Product mix
+```html tag=MdxCodeBlock,label=Product mix,bare=true
 <style>
   .product-bars-card {
     width: 100%;
@@ -235,7 +217,7 @@ Figures are USD billions from Apple's fiscal 2021–2025 statements in the publi
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Investment comparison
+```html tag=MdxCodeBlock,label=Investment comparison,bare=true
 <style>
   .investment-bars-card {
     width: 100%;
@@ -315,7 +297,7 @@ Figures are USD billions from Apple's fiscal 2021–2025 statements in the publi
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Income bridge with rich legend
+```html tag=MdxCodeBlock,label=Income bridge with rich legend,bare=true
 <style>
   .income-bars-card {
     width: 100%;
@@ -405,15 +387,33 @@ Figures are USD billions from Apple's fiscal 2021–2025 statements in the publi
 </c2-card>
 ```
 
+```html tag=MdxCodeBlock,label=Select an area,wide=true
+<style>
+  .area-bar { display: grid; width: 100%; gap: 8px; }
+  .area-bar c2-bar-chart {
+    --c2-chart__selection--border-color: light-dark(#0f766e, #5eead4);
+    --c2-chart__selection__outside--opacity: 0.8;
+  }
+  .area-bar p { margin: 0; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+</style>
+<div class="area-bar">
+  <c2-bar-chart area-select label-field="month" data='[{"month":"Jan","desktop":186,"mobile":80},{"month":"Feb","desktop":305,"mobile":200},{"month":"Mar","desktop":237,"mobile":120},{"month":"Apr","desktop":73,"mobile":190},{"month":"May","desktop":209,"mobile":130},{"month":"Jun","desktop":214,"mobile":140}]'>
+    <c2-chart-series field="desktop" label="Desktop"></c2-chart-series>
+    <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
+  </c2-bar-chart>
+  <p>Drag a rectangle: every bar it touches is selected. Click to clear.</p>
+</div>
+```
+
 </GalleryGrid>
 
 ## Slots and states
 
 The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions
+```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
 <style>
   .bar-slots { width: 100%; }
   .bar-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }

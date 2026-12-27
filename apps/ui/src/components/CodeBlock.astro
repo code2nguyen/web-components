@@ -22,9 +22,13 @@ function decode(value: string): string {
   }
 }
 const code = decode(rawCode).trim()
+// One line, such as an import: a slim bar whose copy button is always there.
+const single = !bare && !code.includes('\n')
+// Import lines scroll sideways rather than break inside a module's name.
+const imports = !bare && code.split('\n').every((line) => line.startsWith('import '))
 ---
 
-<div class:list={['code-block', { 'code-block--bare': bare }]} data-uid={uid} data-lang={lang}>
+<div class:list={['code-block', { 'code-block--bare': bare, 'code-block--single': single, 'code-block--imports': imports }]} data-uid={uid} data-lang={lang}>
   <Code code={code} lang={lang ?? 'typescript'} themes={{ light: 'github-light', dark: 'github-dark-default' }} defaultColor={false} wrap />
   <SiteIconButton hydrate="defined" size="sm" label="Copy code" tooltip="Copy" class="code-block__copy">
     <c2-feather-copy class="code-block__copy-icon"></c2-feather-copy>
@@ -57,6 +61,30 @@ const code = decode(rawCode).trim()
         font-family: var(--site-font-mono);
       }
     }
+    &--imports {
+      background: transparent;
+      pre.astro-code {
+        overflow-x: auto;
+        // Shiki writes `pre-wrap` on the element.
+        white-space: pre !important;
+        scrollbar-width: none;
+      }
+      .code-block__copy {
+        opacity: 1;
+        background: var(--site-color-surface);
+      }
+    }
+    &--single {
+      background: transparent;
+      pre.astro-code {
+        padding-block: 11px;
+      }
+      .code-block__copy {
+        top: 6px;
+        opacity: 1;
+        --c2-icon-button__icon--color: var(--site-color-on-surface-muted);
+      }
+    }
     .astro-code,
     .astro-code span {
       color: var(--shiki-light);
@@ -85,6 +113,11 @@ const code = decode(rawCode).trim()
         .code-block__check-icon {
           display: inline-flex;
         }
+      }
+    }
+    @media (hover: none) {
+      &__copy {
+        opacity: 1;
       }
     }
     &:hover &__copy,

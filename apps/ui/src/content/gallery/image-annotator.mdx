@@ -13,7 +13,7 @@ import { TextField } from '@c2n/components/text-field'
 
 A bug report, a review in the brand colours, and a compact read-only view. The colours offered come from `colors`; the toolbar, stage and selection take variables.
 
-<GalleryGrid min="340">
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Default
 <c2-image-annotator src="/web-components/images/image-invoice-screen.svg"></c2-image-annotator>
@@ -85,7 +85,7 @@ A bug report, a review in the brand colours, and a compact read-only view. The c
 
 The same shapes, chosen rather than edited. `active` is the chosen shape; with `readonly selectable` a reviewer still picks shapes by click, Tab and the arrow keys, and `shape-select` reports each choice. A `label` names a shape, a `confidence` under `confidence-threshold` dashes it in the review colour, and the `detail` slot or `renderDetail` puts the app's card beside the active shape.
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Extraction review
 <style>

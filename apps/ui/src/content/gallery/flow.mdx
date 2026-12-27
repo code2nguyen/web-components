@@ -14,7 +14,7 @@ import ExampleModules from '../../components/ExampleModules.astro'
 
 Looks for `c2-flow`. The node variables (`--c2-flow__node--*`) and the edge colours do most of the work; the status colours are shared by the glyphs, the edges and the node borders.
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Default
 <style>
@@ -309,7 +309,7 @@ flow.addEventListener('message-click', ({ detail }) => openPanel(detail.message.
 
 The statuses, the menus, the keyboard announcements and the hints are message tokens: an app translates them once with `addTranslations`, and each flow speaks the language of its nearest `lang`. A message that joins a list or reads conditional parts (`after`, `before`, `rows`, `edgeSelected`) is given as a function from script.
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=En français,description=The node statuses and menus in the language of the page,useWhen=The application is translated
 <style>

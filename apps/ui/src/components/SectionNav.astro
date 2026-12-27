@@ -1,0 +1,176 @@
+---
+import type { MarkdownHeading } from 'astro'
+
+/**
+ * The sections of a gallery or an API page as one line of links that stays under the site header, so the page can give
+ * its whole width to the content. The link of the section on screen is marked while the page scrolls.
+ */
+interface Props {
+  headings: MarkdownHeading[]
+}
+const { headings } = Astro.props
+---
+
+<nav class="section-nav" aria-label="On this page">
+  <ul>
+    {headings.map((heading, index) => (
+      <li>
+        <a href={`#${heading.slug}`} aria-current={index === 0 ? 'true' : undefined}>
+          {heading.text.startsWith('c2-') ? <code>{heading.text}</code> : heading.text}
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>
+
+<style lang="scss">
+  .section-nav {
+    position: sticky;
+    top: var(--site-header-height);
+    z-index: 5;
+    // Room for the focus ring of the first link, which the scrolling line would cut.
+    margin: -20px -4px 0;
+    border-bottom: 1px solid transparent;
+    background: var(--site-color-surface);
+    transition: border-color 150ms var(--site-ease);
+    &.is-stuck {
+      border-color: var(--site-color-outline-variant);
+    }
+
+    ul {
+      display: flex;
+      gap: 20px;
+      max-width: none;
+      height: 44px;
+      margin: 0;
+      padding: 0 4px;
+      list-style: none;
+      overflow-x: auto;
+      scrollbar-width: none;
+      overscroll-behavior-x: contain;
+      // The edge that hides more links fades out. The script says which.
+      mask-image: linear-gradient(to right, transparent, black var(--fade-start, 0px), black calc(100% - var(--fade-end, 0px)), transparent);
+    }
+    li {
+      display: flex;
+      flex: none;
+      align-items: center;
+    }
+    a {
+      padding: 4px 0;
+      border-radius: 4px;
+      font-size: 13px;
+      color: var(--site-color-on-surface-variant);
+      text-decoration: none;
+      transition: color 150ms var(--site-ease);
+      &:hover {
+        color: var(--site-color-on-surface);
+      }
+      &[aria-current] {
+        font-weight: 500;
+        color: var(--site-color-on-surface);
+      }
+      code {
+        padding: 0;
+        font-size: 12px;
+        color: inherit;
+        background: none;
+      }
+      &:focus-visible {
+        outline: 2px solid var(--site-color-primary);
+        outline-offset: 2px;
+      }
+    }
+  }
+  :global(:root:has(.section-nav)) {
+    --section-nav-height: 45px;
+    // The header lets the page shine through: over this opaque line it would smear.
+    --site-header-blurred: var(--site-color-surface);
+  }
+  :global(:root:has(.section-nav:focus-within)) {
+    --bar-focus: calc(var(--section-nav-height) + 24px);
+  }
+</style>
+
+<script>
+  const nav = document.querySelector<HTMLElement>('.section-nav')
+  const list = nav?.querySelector('ul')
+
+  if (nav && list) {
+    const links = [...nav.querySelectorAll('a')]
+    const targets = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))))
+    let current = links[0]
+    let frame = 0
+    // The section a reader asked for stays marked until they scroll themselves. Examples above it can grow while the page
+    // scrolls to it, so when the page stops short of the title it goes on. Once there (`arrived`: the scroll position), or
+    // after a while, any scroll is the reader's: some, such as a screen reader's, come with no other event.
+    let chosen: HTMLElement | null = null
+    let arrived: number | null = null
+    let deadline = 0
+
+    const fade = () => {
+      list.style.setProperty('--fade-start', `${Math.min(24, list.scrollLeft)}px`)
+      list.style.setProperty('--fade-end', `${Math.min(24, list.scrollWidth - list.clientWidth - list.scrollLeft)}px`)
+    }
+    const mark = (next: HTMLAnchorElement) => {
+      if (next === current) return
+      current.removeAttribute('aria-current')
+      next.setAttribute('aria-current', 'true')
+      current = next
+      const offset = next.offsetLeft - list.offsetLeft
+      if (offset < list.scrollLeft + 24 || offset + next.offsetWidth > list.scrollLeft + list.clientWidth - 24) list.scrollTo({ left: offset - 24 })
+    }
+    /** Whether a title is where its link brings it, or as near as the end of the page lets it. */
+    const inPlace = (title: HTMLElement) =>
+      Math.abs(
+        title.getBoundingClientRect().top -
+          parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) -
+          parseFloat(getComputedStyle(title).scrollMarginTop),
+      ) < 4 ||
+      (title.getBoundingClientRect().top > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2)
+    const update = () => {
+      frame = 0
+      const { top, bottom } = nav.getBoundingClientRect()
+      nav.classList.toggle('is-stuck', top <= parseFloat(getComputedStyle(nav).top) + 0.5)
+      if (chosen && arrived === null && inPlace(chosen)) arrived = window.scrollY
+      if (chosen && (arrived === null ? performance.now() > deadline : Math.abs(window.scrollY - arrived) > 8)) chosen = null
+      if (chosen) return
+      // The last section whose title is in the top of the page or above it; at the end of the page, the last one.
+      const line = bottom + window.innerHeight / 5
+      const ended = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
+      const passed = ended && window.scrollY > 0 ? links.length - 1 : targets.findLastIndex((target) => target && target.getBoundingClientRect().top <= line)
+      mark(links[window.scrollY < 8 ? 0 : Math.max(0, passed)])
+    }
+    const schedule = () => {
+      frame ||= requestAnimationFrame(update)
+    }
+
+    links.forEach((link, index) =>
+      link.addEventListener('click', (event) => {
+        // Opened in another tab or window, or saved: this page stays where it is.
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        chosen = targets[index]
+        // A title already in its place: no scroll follows.
+        arrived = targets[index] && inPlace(targets[index]) ? window.scrollY : null
+        deadline = performance.now() + 3000
+        mark(link)
+      }),
+    )
+    // The key or the press that activates a link comes before its click, which chooses again.
+    for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const) window.addEventListener(type, () => (chosen = null), { passive: true })
+    document.addEventListener('scrollend', () => {
+      if (!chosen || arrived !== null || performance.now() > deadline) return
+      if (inPlace(chosen)) arrived = window.scrollY
+      else chosen.scrollIntoView()
+    })
+
+    update()
+    fade()
+    window.addEventListener('scroll', schedule, { passive: true })
+    list.addEventListener('scroll', fade, { passive: true })
+    new ResizeObserver(() => {
+      fade()
+      schedule()
+    }).observe(list)
+  }
+</script>

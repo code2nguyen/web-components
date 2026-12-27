@@ -36,6 +36,7 @@ pnpm run format:fix
 pnpm run fix                       # lint:fix + format:fix
 pnpm run check:docs-mdx [file…]    # docs MDX compiles, gallery Default cards are plain: seconds, no site build
 pnpm run check:inert                # after ui:build: no c2-* element in apps/ui/dist left inert behind defer-hydration
+pnpm run check:gallery-fit         # after ui:build: no gallery card is squeezed by the number of cards on its row (blocks-tests.yml runs it)
 pnpm run check:blocks              # after ui:build and build:registry: every block is the same on the site, in the MCP registry and in the skill's links
 pnpm run check:ai-docs             # the skills CLI install command in the four docs pages lists every public skill (part of check:agent-docs)
 pnpm run check:pr                  # CI's gates in one run, one summary table; component suites in Chromium only (--fast: skip builds and browser suites)

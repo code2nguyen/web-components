@@ -70,6 +70,7 @@ const STEPS = [
   ['check:dogfood', 'pnpm run check:dogfood'],
   // Reads apps/ui/dist, so it runs only after this run's ui:build (skipped with --fast, like the build).
   ['check:inert', 'pnpm run check:inert', { build: true, after: 'ui:build' }],
+  ['check:gallery-fit', 'pnpm run check:gallery-fit', { build: true, after: 'ui:build' }],
   ['check:agent-docs', 'pnpm run check:agent-docs'],
   ['check:lifecycle', 'pnpm run check:lifecycle'],
   // What reachability, app markup, the lab and the gap matrix read: rebuilt even with --fast, as component-tests.yml does

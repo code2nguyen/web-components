@@ -23,7 +23,7 @@ import { Button } from '@c2n/components/button'
 
 Figures are USD billions from Apple's fiscal 2021–2025 statements in the public [SEC company-facts dataset](https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json) and [2025 Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm).
 
-<GalleryGrid min="360">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default
 <c2-sparkline data="[365.817,394.328,383.285,391.035,416.161]"></c2-sparkline>
@@ -100,7 +100,7 @@ Figures are USD billions from Apple's fiscal 2021–2025 statements in the publi
 
 The starting watchlist is a fixed illustrative snapshot for a repeatable demo. Subsequent 1.2-second targets are deterministic local simulation—not a live trading feed. Only rendered rows are interpolated, so the feature keeps the table's virtualization model and does not walk an off-screen dataset on every animation frame. It also honors the user's reduced-motion preference.
 
-<GalleryGrid min="720">
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Live watchlist · renderCell sparklines
 <style>
@@ -172,7 +172,7 @@ table.rows = nextMarketTick(table.rows)
 
 The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Legend · tooltip · actions
 <style>

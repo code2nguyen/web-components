@@ -8,7 +8,7 @@ import GalleryGrid from '../../components/GalleryGrid.astro'
 
 import { Citation } from '@c2n/components/citation'
 
-<GalleryGrid min="320">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default
 <p>Static HTML first, then hydration<c2-citation index="1" href="https://lit.dev/docs/ssr/overview/" source-title="Server-side rendering – Lit" snippet="Lit's SSR renders components to static HTML in Node."></c2-citation>.</p>
@@ -73,7 +73,7 @@ import { Citation } from '@c2n/components/citation'
 
 ## Slots
 
-<GalleryGrid min="320">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Slotted content
 <p>Static HTML first, then hydration<c2-citation index="1" href="https://lit.dev/docs/ssr/overview/" source-title="Server-side rendering – Lit" snippet="Lit's SSR renders components to static HTML in Node.">

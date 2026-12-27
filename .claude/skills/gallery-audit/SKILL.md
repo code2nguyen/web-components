@@ -47,7 +47,7 @@ Each finding is keyed `<gallery>/<slug|*>/<theme>/<kind>`:
 | `contrast`     | a card colour that does not flip in dark mode, or a weak accent. Route neutrals through the theme (see the gallery rules in `apps/ui/CLAUDE.md`); pick a stronger hue. |
 | `unregistered` | a `c2-*` tag inside a `client:only` parent whose module does not import it. Register it from the parent's module or the page.                                          |
 | `empty`        | the card renders no visible box: a failed island, a zero height, an element waiting for data.                                                                          |
-| `overflow`     | content wider than the 274px card frame. Let it wrap or shrink, or give the card a wider layout.                                                                       |
+| `overflow`     | content wider than the card's frame. Let it wrap or shrink, or put fewer cards on the row (`columns`).                                                                 |
 | `console`      | an error or uncaught exception on the gallery page, often a hydration mismatch. Fix the component.                                                                     |
 | `mismatch`     | page cards disagree with the registry order: rebuild the registry (`pnpm run build:tools`).                                                                            |
 

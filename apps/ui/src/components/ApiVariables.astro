@@ -1,0 +1,56 @@
+---
+import SiteIconButton from './ui/SiteIconButton.astro'
+import { renderManifestDescription } from '../utils/manifest-description'
+import type { CSSDeclarationItem } from '../store/manifest-declaration-item'
+
+/** The CSS variables of one part, a line each: the name, the default, then a description when there is one. */
+interface Props {
+  variables: CSSDeclarationItem[]
+  idPrefix: string
+}
+const { variables, idPrefix } = Astro.props
+// The variables of the part itself, which have no title of their own, then those of each state (`hover`, `selected · focus`).
+const states = ['', ...new Set(variables.map((variable) => variable.blocks.slice(2).join(' · ')).filter(Boolean))].filter((state) =>
+  variables.some((variable) => variable.blocks.slice(2).join(' · ') === state),
+)
+// The shared start is muted, so the property stands out.
+const name = ({ cssVariable, property }: CSSDeclarationItem) =>
+  `<span class="api__prefix">${cssVariable.slice(0, cssVariable.length - property.length)}</span>${property}`
+---
+
+{states.map((state) => (
+  <>
+    {state && <p class="api__state">{state}</p>}
+    <ul class="api__variables" data-api-list>
+      {variables
+        .filter((variable) => variable.blocks.slice(2).join(' · ') === state)
+        .map((variable) => (
+          <li id={`${idPrefix}-${variable.cssVariable.slice(2)}`} class="api__entry api__variable" data-api-entry>
+            <span class="api__name">
+              <a href={`#${idPrefix}-${variable.cssVariable.slice(2)}`}>
+                <code data-api-name set:html={name(variable)} />
+              </a>
+              <SiteIconButton
+                hydrate="defined"
+                size="xs"
+                label={`Copy ${variable.cssVariable}`}
+                tooltip={false}
+                class="api__copy"
+                data-copy={variable.cssVariable}
+              >
+                <c2-feather-copy />
+              </SiteIconButton>
+            </span>
+            {/* The type, where no default shows what to write. */}
+            {(variable.default || variable.type) && (
+              <span class="api__value">
+                {variable.type === 'color' && variable.default && <span class="api__swatch" style={`--swatch: ${variable.default}`} />}
+                {variable.default ? <code>{variable.default}</code> : <code class="api__type">{variable.type}</code>}
+              </span>
+            )}
+            {variable.description && <div class="api__description" data-api-text set:html={renderManifestDescription(variable.description)} />}
+          </li>
+        ))}
+    </ul>
+  </>
+))}

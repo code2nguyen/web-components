@@ -20,15 +20,15 @@ import { Button } from '@c2n/components/button'
 
 Figures are USD billions from the product, service, and gross-margin tables in Apple's public [2025 SEC Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm).
 
-<GalleryGrid min="300">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-pie-chart label-field="browser" data='[{"browser":"Chrome","visitors":275},{"browser":"Safari","visitors":200},{"browser":"Firefox","visitors":187},{"browser":"Edge","visitors":173},{"browser":"Other","visitors":90}]'>
   <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
 </c2-pie-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Product revenue mix
+```html tag=MdxCodeBlock,label=Product revenue mix,bare=true
 <style>
   .pie-story { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 18px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 18px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 4px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
   .pie-story__heading, .pie-story__footer { display: grid; gap: 4px; }
@@ -58,7 +58,7 @@ Figures are USD billions from the product, service, and gross-margin tables in A
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Revenue donut
+```html tag=MdxCodeBlock,label=Revenue donut,bare=true
 <style>
   .donut-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 18px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 18px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 4px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
   .donut-card__heading, .donut-card__footer { display: grid; gap: 4px; }
@@ -88,7 +88,7 @@ Figures are USD billions from the product, service, and gross-margin tables in A
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Outside percentage labels
+```html tag=MdxCodeBlock,label=Outside percentage labels,bare=true
 <style>
   .outside-label-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 18px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 18px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 4px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
   .outside-label-card__heading, .outside-label-card__footer { display: grid; gap: 4px; }
@@ -119,7 +119,7 @@ Figures are USD billions from the product, service, and gross-margin tables in A
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Inside category labels
+```html tag=MdxCodeBlock,label=Inside category labels,bare=true
 <style>
   .inside-label-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 18px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 18px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 4px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
   .inside-label-card__heading, .inside-label-card__footer { display: grid; gap: 4px; }
@@ -150,7 +150,7 @@ Figures are USD billions from the product, service, and gross-margin tables in A
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Profit pool with legend
+```html tag=MdxCodeBlock,label=Profit pool with legend,bare=true
 <style>
   .profit-pie-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 18px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 18px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 4px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
   .profit-pie-card__heading, .profit-pie-card__footer { display: grid; gap: 4px; }
@@ -180,7 +180,7 @@ Figures are USD billions from the product, service, and gross-margin tables in A
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Revenue mix with rich legend
+```html tag=MdxCodeBlock,label=Revenue mix with rich legend,bare=true
 <style>
   .rich-pie-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 18px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 18px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 4px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
   .rich-pie-card__heading, .rich-pie-card__footer, .rich-pie-card__plot { display: grid; gap: 4px; }
@@ -222,9 +222,9 @@ Figures are USD billions from the product, service, and gross-margin tables in A
 
 The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions
+```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
 <style>
   .pie-slots { width: 100%; }
   .pie-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }

@@ -16,7 +16,7 @@ Each card is an answer with its `c2-citation` markers and a `c2-citation-list` t
 
 <CitationListExamplesRuntime />
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default
 <div>
@@ -76,27 +76,6 @@ Each card is an answer with its `c2-citation` markers and a `c2-citation-list` t
 </div>
 ```
 
-```html tag=MdxCodeBlock,label=Accent highlight
-<style>
-  .citation-list-accent c2-citation {
-    --c2-citation__marker__highlighted--background-color: #7c3aed;
-    --c2-citation__marker__highlighted--color: #ffffff;
-  }
-  .citation-list-accent c2-citation-list {
-    --c2-citation-list__summary--border: 1px solid light-dark(#ddd6fe, #3b2a63);
-    --c2-citation-list__summary--color: light-dark(#6d28d9, #b79cf2);
-    --c2-citation-list__summary__hover--background-color: light-dark(#f5f3ff, #221a3a);
-    --c2-citation-list__source__hover--background-color: light-dark(#f5f3ff, #221a3a);
-    --c2-citation-list__number--background-color: #7c3aed;
-    --c2-citation-list__number--color: #ffffff;
-  }
-</style>
-<div class="citation-list-accent">
-  <p>View transitions animate between two states of a page<c2-citation index="1" href="https://developer.chrome.com/docs/web-platform/view-transitions" source-title="View transitions" site="Chrome for Developers"></c2-citation>, across documents too<c2-citation index="2" href="https://developer.mozilla.org/docs/Web/API/View_Transition_API" source-title="View Transition API – MDN" site="MDN"></c2-citation>.</p>
-  <c2-citation-list open></c2-citation-list>
-</div>
-```
-
 ```html tag=MdxCodeBlock,label=Summary and footer
 <div class="citation-list-footer">
   <p>Popovers live in the top layer<c2-citation index="1" href="https://developer.mozilla.org/docs/Web/API/Popover_API" source-title="Popover API – MDN" site="MDN"></c2-citation> and need no z-index<c2-citation index="2" href="https://developer.chrome.com/blog/introducing-popover-api" source-title="Introducing the popover API" site="Chrome for Developers"></c2-citation>.</p>
@@ -127,7 +106,28 @@ Each card is an answer with its `c2-citation` markers and a `c2-citation-list` t
 </div>
 ```
 
-```html tag=MdxCodeBlock,label=French
+```html tag=MdxCodeBlock,label=Accent highlight,wide=true
+<style>
+  .citation-list-accent c2-citation {
+    --c2-citation__marker__highlighted--background-color: #7c3aed;
+    --c2-citation__marker__highlighted--color: #ffffff;
+  }
+  .citation-list-accent c2-citation-list {
+    --c2-citation-list__summary--border: 1px solid light-dark(#ddd6fe, #3b2a63);
+    --c2-citation-list__summary--color: light-dark(#6d28d9, #b79cf2);
+    --c2-citation-list__summary__hover--background-color: light-dark(#f5f3ff, #221a3a);
+    --c2-citation-list__source__hover--background-color: light-dark(#f5f3ff, #221a3a);
+    --c2-citation-list__number--background-color: #7c3aed;
+    --c2-citation-list__number--color: #ffffff;
+  }
+</style>
+<div class="citation-list-accent">
+  <p>View transitions animate between two states of a page<c2-citation index="1" href="https://developer.chrome.com/docs/web-platform/view-transitions" source-title="View transitions" site="Chrome for Developers"></c2-citation>, across documents too<c2-citation index="2" href="https://developer.mozilla.org/docs/Web/API/View_Transition_API" source-title="View Transition API – MDN" site="MDN"></c2-citation>.</p>
+  <c2-citation-list open></c2-citation-list>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=French,wide=true
 <div lang="fr">
   <p>Le rendu serveur produit du HTML statique<c2-citation index="1" href="https://lit.dev/docs/ssr/overview/" source-title="Rendu serveur – Lit"></c2-citation>, puis le navigateur l’hydrate<c2-citation index="2" href="https://developer.mozilla.org/fr/docs/Web/API/Web_components" source-title="Web Components – MDN" site="MDN"></c2-citation>.</p>
   <c2-citation-list></c2-citation-list>

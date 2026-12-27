@@ -43,6 +43,7 @@
         }
       },
     }
-    chart.dataSource = source
+    // Once the chart has taken over its server-rendered markup, which the source would change.
+    void chart.updateComplete.then(() => (chart.dataSource = source))
   })
 </script>

@@ -13,7 +13,7 @@ import { Autocomplete } from '@c2n/components/autocomplete'
 
 These examples exercise different capabilities instead of repeating the same dataset with another colour: custom Lit renderers, actionable header and footer slots on the teammate picker, remote loading, disabled rows, field mapping, and both selection behaviours.
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default
 <style>
@@ -112,7 +112,7 @@ These examples exercise different capabilities instead of repeating the same dat
 
 `multiple` turns the field into a lookup that keeps several records as chips, `creatable` adds a row that asks the app to create the record the query names, and `recent-items` fills the panel before anything is typed. The advanced search dialog of a full record picker is an app composition of `c2-modal` and `c2-table`, opened from the `footer` slot.
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Pick several records
 <style>
@@ -278,7 +278,7 @@ autocomplete.renderItem = ({ item }) => html`
 
 `header` and `footer` frame the suggestion list, and `prefix-icon`, `suffix-icon` and `clear-icon` dress the field. Three slots replace the message the list shows in a state: `loading` while the `dataSource` is pending, `empty` when it returns nothing (with `show-empty`) and `error` when it rejects.
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Custom icons
 <style>

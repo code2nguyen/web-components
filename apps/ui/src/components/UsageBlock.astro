@@ -2,12 +2,17 @@
 import CodeBlock from './CodeBlock.astro'
 import SiteIconButton from './ui/SiteIconButton.astro'
 import type { CodeLanguage } from 'astro'
+import { getEntry } from 'astro:content'
 import { importsFor } from '../utils/import-path'
+
+const FLUID_CATEGORIES = new Set(['Layout', 'Table', 'Editors & viewers', 'Chart', 'Planning'])
 
 /**
  * Docs usage frame produced by a ```html tag=UsageBlock,package=… fence (see plugin/mdx-codeblock-remark.mjs).
- * Same look as an example frame (dotted canvas, toolbar at the bottom, collapsible code), but the fence body groups all
- * usage examples of a component: one element per row carrying `data-label="…"`, components inside are live.
+ * Same look as a gallery card (title and code button, collapsible code, canvas), but the fence body groups all usage examples
+ * of a component: one element per example carrying `data-label="…"`, components inside are live. Two of them share
+ * a row when both fit in half of it. A component that fills the width it is given takes a row for each: the categories
+ * below, and any other with `columns=1` in the fence meta.
  * The code panel shows the import line and the full markup. There is deliberately no "customize" button here: the
  * studio lives on the Gallery tab.
  */
@@ -23,80 +28,81 @@ interface Props {
   compact?: string
   component?: string
   id?: string
+  columns?: string
 }
 
-const { code, lang, uid, style, package: pkg } = Astro.props
+const { code, lang, uid, style, package: pkg, columns } = Astro.props
+const page = Astro.params.componentId ? await getEntry('components', Astro.params.componentId) : undefined
+const rows = columns === '1' || (columns === undefined && FLUID_CATEGORIES.has(page?.data.category ?? ''))
 // Only `@c2n/components` is published: a package it bundles is imported through its entry there, a page documenting one
 // element of a multi-element package (a chart) through that element's own entry, and every other element the markup
 // uses (a chart's legend, an icon) through its own.
 const imports = pkg?.startsWith('@c2n/') ? importsFor(code, pkg, Astro.params.componentId) : pkg ? [pkg] : []
 ---
 
-<section class="usage" data-uid={uid}>
-  <div class="usage__canvas">
-    {style ? <Fragment set:html={style} /> : ''}
-    <slot />
-  </div>
+<section class:list={['usage', { 'usage--rows': rows }]} data-uid={uid}>
   <div class="usage__toolbar">
+    <span class="usage__title">Examples</span>
     <SiteIconButton hydrate="defined" size="sm" label="Show code" class="usage__code-toggle" aria-expanded="false">
       <c2-feather-code></c2-feather-code>
     </SiteIconButton>
   </div>
   <div class="usage__code" hidden>
-    {
-      pkg && (
-        <div class="usage__code-section">
-          <span class="usage__code-label">Import</span>
-          <CodeBlock code={imports.map((module) => `import '${module}'`).join('\n')} lang="typescript" bare />
-        </div>
-      )
-    }
+    {imports.length > 1 && (
+      <div class="usage__code-section">
+        <span class="usage__code-label">Import</span>
+        <CodeBlock code={imports.map((module) => `import '${module}'`).join('\n')} lang="typescript" bare />
+      </div>
+    )}
     <div class="usage__code-section">
       <span class="usage__code-label">Markup</span>
       <CodeBlock code={code} lang={lang} uid={uid} bare />
     </div>
   </div>
+  <div class="usage__canvas">
+    {style ? <Fragment set:html={style} /> : ''}
+    <slot />
+  </div>
 </section>
 
 <style lang="scss" is:global>
   .usage {
-    margin: 16px 0;
+    margin: 0 0 16px;
     border: 1px solid var(--site-color-outline-variant);
-    border-radius: var(--site-radius-md);
+    border-radius: var(--site-radius-canvas);
     background: var(--site-color-surface);
-    overflow: hidden;
 
     &__canvas {
+      // Keeps what a component hides off its edge (text for screen readers) from widening the page.
+      position: relative;
+      isolation: isolate;
       display: flex;
-      flex-direction: column;
-      gap: 4px;
-      min-height: 120px;
-      padding: 20px 24px;
-      background-color: var(--site-color-surface);
-      background-image: radial-gradient(var(--site-canvas-dot) 1px, transparent 1px);
-      background-size: 16px 16px;
+      flex-wrap: wrap;
+      gap: 28px 40px;
+      padding: 24px 32px 32px;
+      border-radius: 0 0 calc(var(--site-radius-canvas) - 1px) calc(var(--site-radius-canvas) - 1px);
       color: var(--site-color-on-surface);
-      transition: background-color 200ms var(--site-ease);
+      overflow: hidden;
 
       > astro-island {
         display: contents;
       }
-      // One row per `data-label` element: a muted label on the left, live components after it.
+      // One block per `data-label` element: a muted label, live components under it.
       > [data-label] {
-        position: relative;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
+        align-content: flex-start;
         gap: 12px;
-        min-height: 48px;
-        padding: 8px 0 8px 144px;
+        // Half of the frame, or the whole of it for content that is wider.
+        flex: 0 1 auto;
+        min-width: min(100%, max(320px, 50% - 20px));
+        max-width: 100%;
         &::before {
           content: attr(data-label);
-          position: absolute;
-          left: 0;
-          top: 50%;
-          transform: translateY(-50%);
-          width: 128px;
+          // An example may lay its components out in a grid of its own.
+          flex: 0 0 100%;
+          grid-column: 1 / -1;
           font-size: 12px;
           font-weight: 500;
           letter-spacing: 0.01em;
@@ -112,14 +118,34 @@ const imports = pkg?.startsWith('@c2n/') ? importsFor(code, pkg, Astro.params.co
       display: flex;
       justify-content: flex-end;
       align-items: center;
-      gap: 2px;
-      padding: 4px 6px;
-      border-top: 1px solid var(--site-color-outline-variant);
-      background: var(--site-color-surface-container-1);
+      height: 44px;
+      padding: 0 8px 0 16px;
+      border-bottom: 1px solid var(--site-color-outline-variant);
+      .site-icon-button {
+        --c2-icon-button__icon--color: var(--site-color-on-surface-muted);
+      }
     }
 
+    &__title {
+      margin-right: auto;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--site-color-on-surface);
+    }
+
+    &__code-toggle[aria-expanded='true'] {
+      --c2-icon-button--background-color: var(--site-color-surface-container-3);
+      --c2-icon-button__icon--color: var(--site-color-on-surface);
+    }
+
+    // Opens beside its button, however tall the examples are.
     &__code {
-      border-top: 1px solid var(--site-color-outline-variant);
+      border-bottom: 1px solid var(--site-color-outline-variant);
+      background: var(--site-color-surface-container-1);
+      overflow: hidden;
+      .code-block__copy {
+        opacity: 1;
+      }
       &[hidden] {
         display: none;
       }
@@ -142,21 +168,18 @@ const imports = pkg?.startsWith('@c2n/') ? importsFor(code, pkg, Astro.params.co
       pointer-events: none;
     }
     &__code-section pre.astro-code {
+      max-height: 420px;
+      overflow: auto;
       padding-top: 34px;
     }
   }
 
+  .usage--rows .usage__canvas > [data-label] {
+    flex: 0 0 100%;
+  }
   @media (max-width: 599.98px) {
-    // The label goes in flow above its row, so a long one wraps instead of running into the components.
-    .usage__canvas > [data-label] {
-      padding-left: 0;
-      &::before {
-        position: static;
-        flex: 0 0 100%;
-        width: auto;
-        margin-bottom: -4px;
-        transform: none;
-      }
+    .usage__canvas {
+      padding: 20px 16px 24px;
     }
   }
 </style>

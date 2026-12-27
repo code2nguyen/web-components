@@ -1,0 +1,58 @@
+---
+import SiteIconButton from './ui/SiteIconButton.astro'
+
+export interface ApiEntry {
+  /** What the copy button copies, and what shows unless there is a `label`. */
+  name: string
+  label?: string
+  type?: string
+  default?: string
+  readonly?: boolean
+  /** Rendered HTML. */
+  description?: string
+  text?: string
+}
+interface Props {
+  entries: ApiEntry[]
+  /** Accessible name of the table, such as "c2-table attributes". */
+  label: string
+  /** Prefix of the entries' ids: each has a link of its own. */
+  idPrefix: string
+}
+const { entries, label, idPrefix } = Astro.props
+const slug = (name: string) => `${idPrefix}-${name.replace(/[^\w-]+/g, '-') || 'default'}`
+---
+
+<table class="api__table" aria-label={label}>
+  <colgroup>
+    <col class="api__name-column" />
+    <col />
+  </colgroup>
+  <tbody data-api-list>
+    {entries.map((entry) => (
+      <tr id={slug(entry.name)} class="api__entry" data-api-entry>
+        <th scope="row">
+          <span class="api__name">
+            <a href={`#${slug(entry.name)}`}>
+              <code data-api-name>{entry.label ?? entry.name}</code>
+            </a>
+            {entry.name && (
+              <SiteIconButton hydrate="defined" size="xs" label={`Copy ${entry.name}`} tooltip={false} class="api__copy" data-copy={entry.name}>
+                <c2-feather-copy />
+              </SiteIconButton>
+            )}
+          </span>
+          {entry.type && <code class="api__type">{entry.type}</code>}
+          {(entry.default || entry.readonly) && (
+            <span class="api__default">
+              {entry.readonly ? 'Read only' : 'Default'} {entry.default && <code>{entry.default}</code>}
+            </span>
+          )}
+        </th>
+        <td class="api__description" data-api-text>
+          {entry.description ? <Fragment set:html={entry.description} /> : entry.text}
+        </td>
+      </tr>
+    ))}
+  </tbody>
+</table>

@@ -7,7 +7,7 @@ import { FileBrowser } from '@c2n/components/file-browser'
 
 A project drive, a media library, a single-pane picker and a branded workspace. The pane widths, row height, tile size, accent and selection colours are variables.
 
-<GalleryGrid min="520">
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Default
 <c2-file-browser folder="q4" locale="en-US" items='[{"id":"projects","name":"Projects","kind":"folder"},{"id":"photos","name":"Photos","kind":"folder"},{"id":"q4","name":"Q4 planning","parent":"projects","kind":"folder"},{"id":"assets","name":"Assets","parent":"q4","kind":"folder","modified":"2026-11-03"},{"id":"roadmap","name":"Q4 roadmap.pdf","parent":"q4","kind":"file","size":2400000,"modified":"2026-11-02"},{"id":"budget","name":"Budget 2027.xlsx","parent":"q4","kind":"file","size":318000,"modified":"2026-11-01"},{"id":"notes","name":"Kick-off notes.docx","parent":"q4","kind":"file","size":46000,"modified":"2026-10-30"},{"id":"schema","name":"schema.json","parent":"q4","kind":"file","size":12000,"modified":"2026-10-20"}]'></c2-file-browser>
@@ -69,7 +69,7 @@ A project drive, a media library, a single-pane picker and a branded workspace. 
 
 ## Slots
 
-<GalleryGrid min="520">
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Empty state
 <style>

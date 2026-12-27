@@ -22,13 +22,15 @@ import { Button } from '@c2n/components/button'
 
 Figures are USD billions from Apple's fiscal 2021–2025 statements in the public [SEC company-facts dataset](https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json) and [2025 Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm).
 
-```html tag=MdxCodeBlock,label=Default
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-line-chart label-field="month" data='[{"month":"Jan","visitors":186},{"month":"Feb","visitors":305},{"month":"Mar","visitors":237},{"month":"Apr","visitors":73},{"month":"May","visitors":209},{"month":"Jun","visitors":214}]'>
   <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
 </c2-line-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Quarterly revenue history
+```html tag=MdxCodeBlock,label=Quarterly revenue history,bare=true
 <style>
   .line-history { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 20px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 20px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 8px; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 10px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
   .line-history__heading, .line-history__footer { display: grid; gap: 4px; }
@@ -59,11 +61,13 @@ Figures are USD billions from Apple's fiscal 2021–2025 statements in the publi
 </c2-card>
 ```
 
+</GalleryGrid>
+
 <LineChartExamplesRuntime />
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Smooth revenue trend
+```html tag=MdxCodeBlock,label=Smooth revenue trend,bare=true
 <style>
   .smooth-line-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 20px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 20px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 8px; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 10px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
   .smooth-line-card__heading, .smooth-line-card__footer { display: grid; gap: 4px; }
@@ -93,7 +97,7 @@ Figures are USD billions from Apple's fiscal 2021–2025 statements in the publi
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Linear investment trend
+```html tag=MdxCodeBlock,label=Linear investment trend,bare=true
 <style>
   .linear-line-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 20px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 20px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 8px; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 10px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
   .linear-line-card__heading, .linear-line-card__footer { display: grid; gap: 4px; }
@@ -123,7 +127,7 @@ Figures are USD billions from Apple's fiscal 2021–2025 statements in the publi
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Stepped services trend
+```html tag=MdxCodeBlock,label=Stepped services trend,bare=true
 <style>
   .step-line-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 20px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 20px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 8px; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 10px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
   .step-line-card__heading, .step-line-card__footer { display: grid; gap: 4px; }
@@ -153,7 +157,7 @@ Figures are USD billions from Apple's fiscal 2021–2025 statements in the publi
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Margin comparison
+```html tag=MdxCodeBlock,label=Margin comparison,bare=true
 <style>
   .margin-line-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 20px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 20px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 8px; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 10px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
   .margin-line-card__heading, .margin-line-card__footer { display: grid; gap: 4px; }
@@ -186,7 +190,7 @@ Figures are USD billions from Apple's fiscal 2021–2025 statements in the publi
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Investor lens with rich legend
+```html tag=MdxCodeBlock,label=Investor lens with rich legend,bare=true
 <style>
   .investor-line-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 20px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 20px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 8px; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 10px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
   .investor-line-card__heading, .investor-line-card__footer, .investor-line-card__plot { display: grid; gap: 4px; }
@@ -225,7 +229,24 @@ Figures are USD billions from Apple's fiscal 2021–2025 statements in the publi
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Control chart
+```html tag=MdxCodeBlock,label=No data in French
+<style>
+  .line-fr {
+    width: 100%;
+  }
+  .line-fr c2-line-chart {
+    width: 100%;
+    --c2-chart--height: 180px;
+  }
+</style>
+<div lang="fr" class="line-fr">
+  <c2-line-chart x-field="month" data="[]" aria-label="Ventes mensuelles">
+    <c2-chart-series field="sales" label="Ventes"></c2-chart-series>
+  </c2-line-chart>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Control chart,bare=true,wide=true
 <style>
   .line-spc { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 20px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 20px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 8px; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 10px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
   .line-spc__heading, .line-spc__footer { display: grid; gap: 4px; }
@@ -256,23 +277,6 @@ Figures are USD billions from Apple's fiscal 2021–2025 statements in the publi
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=No data in French
-<style>
-  .line-fr {
-    width: 100%;
-  }
-  .line-fr c2-line-chart {
-    width: 100%;
-    --c2-chart--height: 180px;
-  }
-</style>
-<div lang="fr" class="line-fr">
-  <c2-line-chart x-field="month" data="[]" aria-label="Ventes mensuelles">
-    <c2-chart-series field="sales" label="Ventes"></c2-chart-series>
-  </c2-line-chart>
-</div>
-```
-
 </GalleryGrid>
 
 The control chart is a line chart with `reference-lines` for the limits and zones, and a second series drawn with `points="only"` for the flagged samples. The numbers come from the functions of `@c2n/components/chart/spc`, which run when the data changes, never while the chart draws:
@@ -290,9 +294,9 @@ chart.data = markViolations(rows, 'diameter', runRules(values, limits), 'flagged
 
 The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions
+```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
 <style>
   .line-slots { width: 100%; }
   .line-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }

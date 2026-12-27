@@ -3,9 +3,11 @@ import { componentMessages } from '../../../store/component-messages'
 import Main from '../../../layouts/Main.astro'
 import DocComponentLayout from '../../../layouts/DocComponentLayout.astro'
 import ApiTable from '../../../components/ApiTable.astro'
+import ApiFilter from '../../../components/ApiFilter.astro'
 import { getCollection, getEntry } from 'astro:content'
 import { componentManifests } from '../../../store/component-manifests'
 import { countGalleryExamples } from '../../../utils/gallery'
+import { apiSections } from '../../../utils/api-sections'
 import { renderManifestDescription } from '../../../utils/manifest-description'
 
 /** API reference for a component (attributes, slots, events, CSS parts and custom properties) from its custom-elements manifest. */
@@ -27,68 +29,90 @@ const gallery = await getEntry('gallery', component.id)
 // One API table per element of the package (`c2-tabs` + `c2-tab`, `c2-radio` + `c2-radio-group`); the page's own tag first.
 // A page may name the set itself — the five `@c2n/chart` pages each document one chart plus `c2-chart-series`.
 const apiTags = component.data.apiTags ?? [componentTag, ...manifest.siblingTags]
-const elements = apiTags.map((tag, index) => ({
-  tag,
-  manifest: componentManifests[tag],
-  idPrefix: index === 0 ? 'api' : `api-${tag}`,
-}))
+const elements = apiTags.map((tag, index) => {
+  const idPrefix = index === 0 ? 'api' : `api-${tag}`
+  return { tag, manifest: componentManifests[tag], idPrefix, sections: apiSections(componentManifests[tag], componentMessages(tag, index === 0)) }
+})
 const multiple = elements.length > 1
-
-// The API table renders one <h3> per non-empty section; mirror them in the TOC (nested under the element when there are several).
-type Heading = { depth: number; slug: string; text: string }
-const headings = elements.flatMap(({ tag, manifest, idPrefix }) =>
-  [
-    multiple && { depth: 2, slug: idPrefix, text: tag },
-    manifest.attributes.length > 0 && { depth: multiple ? 3 : 2, slug: `${idPrefix}-attributes`, text: 'Attributes' },
-    manifest.slots.length > 0 && { depth: multiple ? 3 : 2, slug: `${idPrefix}-slots`, text: 'Slots' },
-    manifest.events.length > 0 && { depth: multiple ? 3 : 2, slug: `${idPrefix}-events`, text: 'Events' },
-    manifest.cssParts.length > 0 && { depth: multiple ? 3 : 2, slug: `${idPrefix}-parts`, text: 'CSS parts' },
-    manifest.cssProperties.length > 0 && { depth: multiple ? 3 : 2, slug: `${idPrefix}-css`, text: 'CSS custom properties' },
-    componentMessages(tag, idPrefix === 'api') && { depth: multiple ? 3 : 2, slug: `${idPrefix}-text`, text: 'Text and languages' },
-  ].filter((heading): heading is Heading => Boolean(heading)),
-)
+const isShort = (description: string) => description.length <= 320
 ---
 
 <Main title={`${component.data.title} API · c2n web components`} description={component.data.description} withSidebar section="components">
   <DocComponentLayout
     componentId={component.id}
-    headings={headings}
     title={component.data.title}
     description={component.data.description}
     view="api"
     galleryCount={gallery ? countGalleryExamples(gallery.body) : undefined}
   >
-    {
-      elements.map(({ tag, manifest, idPrefix }) => (
+    <div class="api-page">
+      <ApiFilter elements={elements} />
+      {elements.map(({ tag, manifest, idPrefix }) => (
         <section class="api-element">
           {multiple && (
             <h2 id={idPrefix} class="api-element__title">
               <code>{tag}</code>
             </h2>
           )}
-          {multiple && <p class="api-element__lead" set:html={renderManifestDescription(manifest.description)} />}
+          {/* A sentence or two introduces the tables. A long description is for reading, after them. */}
+          {multiple && isShort(manifest.description) && <div class="api-element__lead" set:html={renderManifestDescription(manifest.description)} />}
           <ApiTable componentTag={tag} idPrefix={idPrefix} />
+          {multiple && !isShort(manifest.description) && (
+            <div class="api-element__about">
+              <h3>About {tag}</h3>
+              <div class="api-element__lead" set:html={renderManifestDescription(manifest.description)} />
+            </div>
+          )}
         </section>
-      ))
-    }
+      ))}
+    </div>
   </DocComponentLayout>
 </Main>
 
 <style lang="scss">
-  .api-element + .api-element {
-    margin-top: 48px;
-  }
-  .api-element__title {
-    font-size: 20px;
-    margin: 0 0 8px;
-    code {
-      font-size: 18px;
+  .api-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 48px;
+    @media (min-width: 1200px) {
+      grid-template-columns: minmax(0, 1fr) 200px;
+      > .api-element {
+        grid-column: 1;
+      }
     }
   }
+  .api-element + .api-element {
+    margin-top: 72px;
+  }
+  .api-element__title {
+    margin-top: 0;
+    code {
+      padding: 0;
+      font-size: 20px;
+      background: none;
+    }
+  }
+  // Under an element's name, the sections are a level below it.
+  .api-element__title ~ :global(.api .api__heading > h3),
+  .api-element__about h3 {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .api-element__title + :global(.api),
+  .api-element__lead + :global(.api) {
+    margin-top: 24px;
+  }
   .api-element__lead {
+    max-width: var(--site-text-max-width);
     margin: 0;
     color: var(--site-color-on-surface-variant);
-    font-size: 14px;
-    line-height: 1.6;
+    font-size: 15px;
+    line-height: 1.65;
+  }
+  .api-element__about {
+    margin-top: 48px;
+    h3 {
+      margin: 0 0 12px;
+    }
   }
 </style>

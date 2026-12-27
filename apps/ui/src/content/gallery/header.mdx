@@ -15,7 +15,7 @@ import { FeatherGithubIcon as FeatherGithub } from '@c2n/feather-icons/icons/git
 
 Each example gets a full gallery row so the complete brand, navigation and action composition stays readable.
 
-<GalleryGrid min={720}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Default
 <style>
@@ -116,7 +116,7 @@ Each example gets a full gallery row so the complete brand, navigation and actio
 
 ## Slots
 
-<GalleryGrid min={720}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Slotted content
 <style>
@@ -142,7 +142,7 @@ Each example gets a full gallery row so the complete brand, navigation and actio
 
 The name of the navigation landmark is a message token: an app translates it once with `addTranslations`, and each header speaks the language of its nearest `lang`. `navigation-label` still overrides one instance.
 
-<GalleryGrid min={720}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=En français,description=The navigation landmark named in the language of the page,useWhen=The application is translated
 <style>

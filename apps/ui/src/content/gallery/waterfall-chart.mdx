@@ -12,15 +12,15 @@ import { ChartLegend } from '@c2n/components/chart/chart-legend'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
 import { Button } from '@c2n/components/button'
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-waterfall-chart label-field="item" total-field="total" total-label="Net income" data='[{"item":"Revenue","amount":420,"total":true},{"item":"Cost of sales","amount":-180},{"item":"Services","amount":35},{"item":"Gross profit","total":true},{"item":"Opex","amount":-95},{"item":"Tax","amount":-40}]'>
   <c2-chart-series field="amount" label="Amount"></c2-chart-series>
 </c2-waterfall-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Value labels
+```html tag=MdxCodeBlock,label=Value labels,bare=true
 <style>
   .waterfall-labels { width: 100%; --c2-chart--height: 300px; --c2-chart__bar--border-radius: 0.12; --c2-chart__connector--width: 0; }
 </style>
@@ -29,7 +29,7 @@ import { Button } from '@c2n/components/button'
 </c2-waterfall-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Cost overrun
+```html tag=MdxCodeBlock,label=Cost overrun,bare=true
 <style>
   .waterfall-costs { width: 100%; --c2-chart--height: 300px; --c2-chart__positive--color: #dc2626; --c2-chart__negative--color: #16a34a; --c2-chart__series-1--color: #475569; }
 </style>
@@ -38,7 +38,7 @@ import { Button } from '@c2n/components/button'
 </c2-waterfall-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Headcount plan
+```html tag=MdxCodeBlock,label=Headcount plan,bare=true
 <style>
   .waterfall-people { width: 100%; --c2-chart--height: 300px; --c2-chart__positive--color: #0d9488; --c2-chart__negative--color: #e11d48; --c2-chart__series-1--color: #6366f1; --c2-chart__connector--color: #6366f1; --c2-chart__bar--border-radius: 0.5; }
 </style>
@@ -47,7 +47,7 @@ import { Button } from '@c2n/components/button'
 </c2-waterfall-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Price build-up
+```html tag=MdxCodeBlock,label=Price build-up,bare=true
 <style>
   .waterfall-price { width: 100%; --c2-chart--height: 300px; --c2-chart__positive--color: #2563eb; --c2-chart__series-1--color: light-dark(#0f172a, #cbd5e1); --c2-chart__connector--width: 0; }
 </style>
@@ -56,7 +56,7 @@ import { Button } from '@c2n/components/button'
 </c2-waterfall-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Linked legend and tooltip
+```html tag=MdxCodeBlock,label=Linked legend and tooltip,wide=true
 <style>
   .waterfall-linked { display: grid; gap: 8px; width: 100%; }
   .waterfall-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
@@ -79,9 +79,9 @@ import { Button } from '@c2n/components/button'
 
 The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions
+```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
 <style>
   .waterfall-slots { width: 100%; }
   .waterfall-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }

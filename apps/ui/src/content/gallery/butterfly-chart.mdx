@@ -12,16 +12,16 @@ import { ChartLegend } from '@c2n/components/chart/chart-legend'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
 import { Button } from '@c2n/components/button'
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-butterfly-chart label-field="age" data='[{"age":"60+","men":1960,"women":2610},{"age":"40–59","men":2480,"women":2530},{"age":"20–39","men":2950,"women":2880},{"age":"0–19","men":2410,"women":2295}]'>
   <c2-chart-series field="men" label="Men"></c2-chart-series>
   <c2-chart-series field="women" label="Women"></c2-chart-series>
 </c2-butterfly-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Population pyramid
+```html tag=MdxCodeBlock,label=Population pyramid,bare=true
 <style>
   .population-butterfly { width: 100%; --c2-chart--height: 320px; --c2-chart__bar--thickness: 0.86; --c2-chart__series-1--color: #2563eb; --c2-chart__series-2--color: #db2777; }
 </style>
@@ -31,7 +31,7 @@ import { Button } from '@c2n/components/button'
 </c2-butterfly-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Before and after
+```html tag=MdxCodeBlock,label=Before and after,bare=true
 <style>
   .redesign-butterfly { width: 100%; --c2-chart--height: 240px; --c2-chart__gutter--width: 96px; --c2-chart__bar--border-radius: 0.5; --c2-chart__bar--thickness: 0.56; --c2-chart__series-1--color: #94a3b8; --c2-chart__series-2--color: #0f766e; }
 </style>
@@ -41,7 +41,7 @@ import { Button } from '@c2n/components/button'
 </c2-butterfly-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Agree and disagree
+```html tag=MdxCodeBlock,label=Agree and disagree,bare=true
 <style>
   .survey-butterfly { width: 100%; --c2-chart--height: 260px; --c2-chart__gutter--width: 120px; --c2-chart__bar--border-radius: 0.2; --c2-chart__series-1--color: #ea580c; --c2-chart__series-2--color: #0265dc; }
 </style>
@@ -75,9 +75,9 @@ import { Button } from '@c2n/components/button'
 
 The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions
+```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
 <style>
   .butterfly-slots { width: 100%; }
   .butterfly-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }

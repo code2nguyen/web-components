@@ -6,7 +6,7 @@ import type { CodeLanguage } from 'astro'
 
 /**
  * Live example frame produced by the `tag=MdxCodeBlock` fence meta (see plugin/mdx-codeblock-remark.mjs).
- * The rendered component is slotted in; the source is shown in a collapsible code panel below.
+ * The title and the actions of the card, its source in a collapsible panel, then the rendered component (slotted in).
  */
 interface Props {
   code: string
@@ -23,14 +23,22 @@ interface Props {
   description?: string
   useWhen?: string
   accessibility?: string
+  /** For a component that draws its own border (a chart, a table): it becomes the border of the card. `true` in the fence meta. */
+  bare?: string
+  /** Gives the card a row of its own in a grid of several columns. `true` in the fence meta. */
+  wide?: string
   /** Render hidden on the page; the frame only appears when expanded into the studio (preset cards use this). */
   offscreen?: boolean
 }
 
-const { code, lang, uid, style, label, offscreen } = Astro.props
+const { code, lang, uid, style, label, bare, wide, offscreen } = Astro.props
 ---
 
-<figure class:list={['example', { 'example--offscreen': offscreen }]} data-uid={uid} data-label={label}>
+<figure
+  class:list={['example', { 'example--offscreen': offscreen, 'example--bare': bare === 'true', 'example--wide': wide === 'true' }]}
+  data-uid={uid}
+  data-label={label}
+>
   <header class="example__studio-bar" hidden>
     <SiteButton hydrate="defined" size="sm" variant="ghost" class="example__studio-exit" title="Exit (Esc)">
       <c2-feather-arrow-left slot="prefix-icon"></c2-feather-arrow-left>
@@ -50,13 +58,11 @@ const { code, lang, uid, style, label, offscreen } = Astro.props
       </SiteButton>
     </div>
   </header>
-  <div class="example__canvas">
-    {style ? <Fragment set:html={style} /> : ''}
-    <slot />
-  </div>
   <figcaption class="example__toolbar">
     {label && <span class="example__label">{label}</span>}
-    <span class="example__badge" hidden>Customized</span>
+    <span class="example__badge" hidden>
+      Customized
+    </span>
     <SiteIconButton hydrate="defined" size="sm" label="Reset to authored example" class="example__reset" hidden>
       <c2-feather-rotate-ccw></c2-feather-rotate-ccw>
     </SiteIconButton>
@@ -77,56 +83,126 @@ const { code, lang, uid, style, label, offscreen } = Astro.props
   <div class="example__code" hidden>
     <CodeBlock code={code} lang={lang} uid={uid} bare />
   </div>
+  <div class="example__canvas">
+    {style ? <Fragment set:html={style} /> : ''}
+    <slot />
+  </div>
 </figure>
 
 <style lang="scss" is:global>
+  @mixin frameless($name) {
+    @each $side in top, right, bottom, left {
+      --c2-#{$name}--border-#{$side}: none !important;
+    }
+    --c2-#{$name}--border-top-left-radius: 0 !important;
+    --c2-#{$name}--border-top-right-radius: 0 !important;
+    --c2-#{$name}--border-bottom-left-radius: var(--example-radius) !important;
+    --c2-#{$name}--border-bottom-right-radius: var(--example-radius) !important;
+  }
+
   .example {
     margin: 16px 0;
     border: 1px solid var(--site-color-outline-variant);
-    border-radius: var(--site-radius-md);
+    border-radius: var(--site-radius-canvas);
     background: var(--site-color-surface);
-    overflow: hidden;
+    // Inside the border of the card.
+    --example-radius: calc(var(--site-radius-canvas) - 1px);
+    &:not(.is-configuring, .example--offscreen) {
+      display: flex;
+      flex-direction: column;
+    }
 
     &__canvas {
+      // A component with a layer of its own (a sticky header) stays under the line of section links.
+      isolation: isolate;
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 16px;
       flex-wrap: wrap;
+      flex: 1 0 auto;
       min-height: 120px;
       padding: 32px 24px;
-      background-color: var(--site-color-surface);
-      background-image: radial-gradient(var(--site-canvas-dot) 1px, transparent 1px);
-      background-size: 16px 16px;
+      border-radius: 0 0 var(--example-radius) var(--example-radius);
       color: var(--site-color-on-surface);
-      transition: background-color 200ms var(--site-ease);
+      overflow: hidden;
       > astro-island {
         display: contents;
       }
     }
 
+    // The title of the card and its actions, over the component and tied to it by the frame.
     &__toolbar {
       display: flex;
       justify-content: flex-end;
       align-items: center;
       gap: 2px;
-      padding: 4px 6px;
-      border-top: 1px solid var(--site-color-outline-variant);
-      background: var(--site-color-surface-container-1);
+      flex: none;
+      height: 44px;
+      padding: 0 8px 0 16px;
+      border-bottom: 1px solid var(--site-color-outline-variant);
+      .site-icon-button {
+        --c2-icon-button__icon--color: var(--site-color-on-surface-muted);
+      }
     }
     &__code {
-      border-top: 1px solid var(--site-color-outline-variant);
+      // Opens beside the button that opens it, however tall the example is.
+      flex: none;
+      border-bottom: 1px solid var(--site-color-outline-variant);
+      background: var(--site-color-surface-container-1);
+      overflow: hidden;
+      .code-block__copy {
+        opacity: 1;
+      }
       &[hidden] {
         display: none;
       }
     }
 
+    // (Once a reader customizes it in the studio, it is a card like the others: the component shows its own border again.)
+    &--bare:not(.is-configuring, .is-customized) .example__canvas {
+      // The card draws the frame, not the component: its border goes and its corners follow the card's, over what the
+      // example itself sets. The rest of an example (a chart in a card) keeps its own.
+      align-items: flex-start;
+      min-height: 0;
+      // Nothing widens the page, and a focus ring around the component stays whole.
+      margin: 0 -4px;
+      padding: 0 4px;
+      border-radius: 0;
+      overflow: visible;
+      overflow-x: clip;
+      > *,
+      > astro-island > * {
+        flex: 1 1 100%;
+        max-width: none;
+        min-width: 0;
+      }
+      > c2-card,
+      > astro-island > c2-card {
+        --c2-card--border: none !important;
+        @include frameless(card);
+      }
+      > :not(c2-card, astro-island),
+      > astro-island > :not(c2-card) {
+        @include frameless(chart);
+        @include frameless(table);
+        @each $name in log-viewer, gantt, diff-viewer, scheduler, pan-zoom, master-detail {
+          --c2-#{$name}--border: none !important;
+          --c2-#{$name}--border-radius: 0 0 var(--example-radius) var(--example-radius) !important;
+        }
+      }
+    }
+
+    &.is-showing-code .example__code-toggle.example__code-toggle {
+      --c2-icon-button--background-color: var(--site-color-surface-container-3);
+      --c2-icon-button__icon--color: var(--site-color-on-surface);
+    }
+
     // Card title (gallery frames pass `label=`).
     &__label {
       margin-right: auto;
-      padding-left: 6px;
-      font-size: 12.5px;
+      font-size: 14px;
       font-weight: 600;
       color: var(--site-color-on-surface);
       white-space: nowrap;
@@ -216,8 +292,19 @@ const { code, lang, uid, style, label, offscreen } = Astro.props
         min-height: 0;
         overflow: auto;
         padding: 48px 40px;
+        border-radius: 0;
+      }
+      .example__toolbar {
+        // Under the example: the studio has a bar of its own at the top.
+        order: 1;
+        height: auto;
+        padding: 4px 6px;
+        border-bottom: 0;
+        border-top: 1px solid var(--site-color-outline-variant);
       }
       .example__code {
+        order: 2;
+        border-bottom: 0;
         max-height: 40vh;
         overflow: auto;
       }
@@ -261,6 +348,7 @@ const { code, lang, uid, style, label, offscreen } = Astro.props
       codeToggle.setAttribute('aria-expanded', String(!expanded))
       codeToggle.setAttribute('aria-label', expanded ? 'Show code' : 'Hide code')
       if (codePanel) codePanel.hidden = expanded
+      example.classList.toggle('is-showing-code', !expanded)
     })
   })
 </script>

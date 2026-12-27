@@ -13,7 +13,7 @@ Rows are tinted by `--c2-diff-viewer__line__added--background-color` and `__line
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-diff-viewer
   original="name: shop
 selectors:
@@ -29,7 +29,7 @@ selectors:
 ></c2-diff-viewer>
 ```
 
-```html tag=MdxCodeBlock,label=Review panel
+```html tag=MdxCodeBlock,label=Review panel,bare=true
 <style>
   .diff-review {
     --c2-diff-viewer--border-radius: 12px;
@@ -68,7 +68,7 @@ schedule: daily
 ></c2-diff-viewer>
 ```
 
-```html tag=MdxCodeBlock,label=No arrow or fold icon
+```html tag=MdxCodeBlock,label=No arrow or fold icon,bare=true
 <style>
   .diff-plain::part(arrow),
   .diff-plain::part(fold-icon) {
@@ -106,7 +106,7 @@ schedule: daily
 ></c2-diff-viewer>
 ```
 
-```html tag=MdxCodeBlock,label=Side by side
+```html tag=MdxCodeBlock,label=Side by side,bare=true
 <c2-diff-viewer
   mode="split"
   line-numbers
@@ -124,7 +124,7 @@ proxy: none
 ></c2-diff-viewer>
 ```
 
-```html tag=MdxCodeBlock,label=Word highlights only
+```html tag=MdxCodeBlock,label=Word highlights only,bare=true
 <style>
   .diff-words {
     --c2-diff-viewer__line__added--background-color: transparent;
@@ -145,7 +145,7 @@ It barked twice."
 ></c2-diff-viewer>
 ```
 
-```html tag=MdxCodeBlock,label=Colour-blind safe
+```html tag=MdxCodeBlock,label=Colour-blind safe,bare=true
 <style>
   .diff-safe {
     --c2-diff-viewer__line__added--background-color: rgba(2, 101, 220, 0.12);
@@ -172,7 +172,7 @@ Owner: Ana"
 ></c2-diff-viewer>
 ```
 
-```html tag=MdxCodeBlock,label=Compact
+```html tag=MdxCodeBlock,label=Compact,bare=true
 <style>
   .diff-compact {
     --c2-diff-viewer--border-radius: 6px;
@@ -203,7 +203,7 @@ f: 6
 ></c2-diff-viewer>
 ```
 
-```html tag=MdxCodeBlock,label=Terminal
+```html tag=MdxCodeBlock,label=Terminal,bare=true
 <style>
   .diff-terminal {
     --c2-diff-viewer--background-color: var(--c2-theme--color-dark-surface, #18181b);

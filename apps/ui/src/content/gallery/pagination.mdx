@@ -11,7 +11,7 @@ Curated looks for `c2-pagination`. Open any card in the studio to start from it.
 the page numbers and `--c2-pagination__item__selected--*` the current one; `--c2-pagination__nav--*` styles the
 previous/next controls on their own, and `--c2-pagination--justify-content` places the row in its container.
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Default
 <c2-pagination client:only="lit" total-pages="9" page="3"></c2-pagination>
@@ -103,7 +103,7 @@ previous/next controls on their own, and `--c2-pagination--justify-content` plac
 
 ## Slots
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Custom icons
 <c2-pagination client:only="lit" total-pages="9" page="3">
@@ -128,7 +128,7 @@ previous/next controls on their own, and `--c2-pagination--justify-content` plac
 The built-in labels and statuses are message tokens: an app translates them once with `addTranslations`, and each
 pagination speaks the language of its nearest `lang`. A `*-label` or `*-template` attribute still overrides one instance.
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=En français,description=The labels and the status in the language of the page,useWhen=The application is translated
 <div lang="fr">

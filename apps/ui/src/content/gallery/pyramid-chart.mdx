@@ -12,15 +12,15 @@ import { ChartLegend } from '@c2n/components/chart/chart-legend'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
 import { Button } from '@c2n/components/button'
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-pyramid-chart label-field="plan" data='[{"plan":"Enterprise","accounts":42},{"plan":"Business","accounts":318},{"plan":"Team","accounts":1260},{"plan":"Starter","accounts":4870}]'>
   <c2-chart-series field="accounts" label="Accounts"></c2-chart-series>
 </c2-pyramid-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Test pyramid
+```html tag=MdxCodeBlock,label=Test pyramid,bare=true
 <style>
   .test-pyramid { width: 100%; --c2-chart--height: 260px; --c2-chart__series-1--color: #0f766e; --c2-chart__series-2--color: #14b8a6; --c2-chart__series-3--color: #5eead4; }
 </style>
@@ -29,7 +29,7 @@ import { Button } from '@c2n/components/button'
 </c2-pyramid-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Headcount by level
+```html tag=MdxCodeBlock,label=Headcount by level,bare=true
 <style>
   .org-pyramid { width: 100%; --c2-chart--height: 260px; --c2-chart__level--gap: 4px; --c2-chart__level--align: start; --c2-chart__slice--border: none; }
 </style>
@@ -38,7 +38,7 @@ import { Button } from '@c2n/components/button'
 </c2-pyramid-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Hiring pipeline
+```html tag=MdxCodeBlock,label=Hiring pipeline,bare=true
 <style>
   .hiring-pyramid { width: 100%; --c2-chart--height: 280px; --c2-chart__series-1--color: #7c3aed; --c2-chart__series-2--color: #8b5cf6; --c2-chart__series-3--color: #a78bfa; --c2-chart__series-4--color: #c4b5fd; --c2-chart__series-5--color: #ddd6fe; }
 </style>
@@ -47,7 +47,7 @@ import { Button } from '@c2n/components/button'
 </c2-pyramid-chart>
 ```
 
-```html tag=MdxCodeBlock,label=On its side
+```html tag=MdxCodeBlock,label=On its side,bare=true
 <style>
   .side-pyramid { width: 100%; --c2-chart--height: 220px; --c2-chart__level--min-width: 18%; }
 </style>
@@ -56,7 +56,7 @@ import { Button } from '@c2n/components/button'
 </c2-pyramid-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Flat top
+```html tag=MdxCodeBlock,label=Flat top,bare=true
 <style>
   .flat-pyramid { width: 100%; --c2-chart--height: 260px; --c2-chart__level--min-width: 24%; --c2-chart__level--gap: 4px; --c2-chart__level--border-radius: 10px; --c2-chart__slice--border: none; }
 </style>
@@ -88,9 +88,9 @@ import { Button } from '@c2n/components/button'
 
 The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions
+```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
 <style>
   .pyramid-slots { width: 100%; }
   .pyramid-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }

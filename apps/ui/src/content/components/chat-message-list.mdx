@@ -29,7 +29,7 @@ import { Avatar } from '@c2n/components/avatar'
 
 Give the list a height (or let it fill a flex column); it scrolls its own content. The application owns the messages: append, prepend or update the children and the list reacts. Call `scrollToBottom()` after the user sends a message so their own message is always shown.
 
-For long conversations, supply `items` or a paged `dataSource` to enable virtualization. Try **#50,000** in the archive below, then scroll in either direction. The counter shows the small window of rows around the viewport. The list measures each row as it renders, so replies can wrap, stream or grow when images load.
+For long conversations, supply `items` or a paged `dataSource` to enable virtualization. Try **#50,000** in the archive of the example, then scroll in either direction. The counter shows the small window of rows around the viewport. The list measures each row as it renders, so replies can wrap, stream or grow when images load.
 
 ## Import
 
@@ -43,7 +43,7 @@ Read `dataState` after the first update and listen for `data-state-change` on th
 
 Use `cancelLoad()` to abort pending history requests. `refresh()` drops cached pages and loads the current window again.
 
-```html tag=UsageBlock,package=@c2n/chat-message-list
+```html tag=UsageBlock,package=@c2n/chat-message-list,columns=1
 <style>
   .chat-room {
     display: flex;

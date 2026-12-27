@@ -3,6 +3,7 @@ import { unified } from '@astrojs/markdown-remark'
 import mdx from '@astrojs/mdx'
 import lit from '@astrojs/lit'
 import { MDXCodeBlockRemark } from './plugin/mdx-codeblock-remark.mjs'
+import { DocsPageOrder, WholeCode } from './plugin/docs-page-order.mjs'
 import { MDXTableExtends } from './plugin/mdx-table-extends.mjs'
 import { componentLoaders } from './plugin/component-loaders.mjs'
 import { componentTheme, pageThemes } from './plugin/component-theme.mjs'
@@ -30,7 +31,7 @@ export default defineConfig({
   site: 'https://code2nguyen.github.io',
   base: '/web-components',
   markdown: {
-    processor: unified({ remarkPlugins: [MDXCodeBlockRemark, MDXTableExtends] }),
+    processor: unified({ remarkPlugins: [DocsPageOrder, WholeCode, MDXCodeBlockRemark, MDXTableExtends] }),
   },
   integrations: [
     {
