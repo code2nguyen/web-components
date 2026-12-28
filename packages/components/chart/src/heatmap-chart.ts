@@ -458,6 +458,8 @@ export class HeatmapChart extends EchartsChartBase {
   constructor() {
     super()
     this.tooltip = 'item'
+    // The key is first rendered before its colours can be read, and one rendered on the server has never seen them.
+    this.addEventListener('chart-ready', () => this.requestUpdate())
   }
 
   // ----------------------------------------------------------- public API ---
