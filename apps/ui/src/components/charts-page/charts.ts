@@ -349,7 +349,7 @@ export const groups: ChartGroup[] = [
         series: [['actual', 'Actual']],
       }),
       card('gauge-chart', 'Gauge', 'One number on a dial.', {
-        attributes: { 'label-field': 'metric', pointer: 'none', marks: 'none', 'value-suffix': '%', 'split-number': 1 },
+        attributes: { 'label-field': 'metric', marks: 'none', 'value-suffix': '%', 'split-number': 1 },
         data: [{ metric: 'Done', value: 68 }],
         series: [['value', 'Done']],
         phone: { data: [{ metric: ' ', value: 68 }] },

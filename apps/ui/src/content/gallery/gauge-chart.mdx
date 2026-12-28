@@ -18,13 +18,19 @@ import { Button } from '@c2n/components/button'
 <ExampleModules />
 <ChartFinancialGallery />
 
-Values are derived from Apple's public [2025 SEC Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm). The clean progress-ring examples use `marks="none"`, `pointer="none"` and one labelled division so only the scale endpoints remain.
+Values are derived from Apple's public [2025 SEC Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm). The clean progress-ring examples use `marks="none"` and one labelled division so only the scale endpoints remain.
 
 <GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<c2-gauge-chart data='[{"metric":"Progress","value":68}]'>
+<c2-gauge-chart label-field="metric" value-suffix="%" data='[{"metric":"Progress","value":68}]'>
   <c2-chart-series field="value" label="Progress"></c2-chart-series>
+</c2-gauge-chart>
+```
+
+```html tag=MdxCodeBlock,label=Mark on the ring,bare=true
+<c2-gauge-chart progress="none" label-field="metric" data='[{"metric":"Health score","value":72}]'>
+  <c2-chart-series field="value" label="Health score"></c2-chart-series>
 </c2-gauge-chart>
 ```
 
@@ -46,7 +52,6 @@ Values are derived from Apple's public [2025 SEC Form 10-K](https://www.sec.gov/
     max="100"
     precision="1"
     value-suffix="%"
-    pointer="none"
     marks="none"
     split-number="1"
     legend="none"
@@ -80,7 +85,6 @@ Values are derived from Apple's public [2025 SEC Form 10-K](https://www.sec.gov/
     max="100"
     precision="1"
     value-suffix="%"
-    pointer="none"
     marks="none"
     split-number="1"
     legend="none"
@@ -114,7 +118,6 @@ Values are derived from Apple's public [2025 SEC Form 10-K](https://www.sec.gov/
     max="100"
     precision="1"
     value-suffix="%"
-    pointer="none"
     marks="none"
     split-number="1"
     legend="none"
@@ -151,7 +154,6 @@ Values are derived from Apple's public [2025 SEC Form 10-K](https://www.sec.gov/
       max="100"
       precision="1"
       value-suffix="%"
-      pointer="none"
       marks="none"
       split-number="1"
       legend="none"

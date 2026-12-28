@@ -254,7 +254,7 @@ price: .price
   <c2-gantt-task task-id="b" start="2026-10-08" end="2026-10-14" progress="0.4" dependencies="a">Build</c2-gantt-task>
   <c2-gantt-task task-id="c" start="2026-10-15" milestone dependencies="b">Ship</c2-gantt-task>
 </c2-gantt>`,
-  'gauge-chart': `<c2-gauge-chart style="width:280px;height:132px;--c2-chart--padding:4px" aria-label="Services mix: 26.2%" min="0" max="40" precision="1" value-suffix="%" pointer="none" marks="none" split-number="1" legend="none" label-field="metric" data='[{"metric":"","value":26.23}]'><c2-chart-series field="value" label="Services mix"></c2-chart-series></c2-gauge-chart>`,
+  'gauge-chart': `<c2-gauge-chart style="width:280px;height:132px;--c2-chart--padding:4px" aria-label="Services mix: 26.2%" min="0" max="40" precision="1" value-suffix="%" marks="none" split-number="1" legend="none" label-field="metric" data='[{"metric":"","value":26.23}]'><c2-chart-series field="value" label="Services mix"></c2-chart-series></c2-gauge-chart>`,
   'google-map': `<c2-google-map center="10.7769,106.7009" zoom="13" disable-default-ui style="width:260px;--c2-google-map__container--height:150px"><c2-google-map-marker position="10.7769,106.7009" label="Saigon Opera House"></c2-google-map-marker></c2-google-map>`,
   'group-table': `<c2-group-table row-key="id" group-by="team" style="height:180px;width:100%" rows='[
   {"id":"1","name":"Design review","team":"Design","hours":12},
