@@ -1099,6 +1099,11 @@ test('rescales both sides of a butterfly chart when only the data changes', asyn
       await subject.updateComplete
     }, rows)
   const rebuilds = () => page.evaluate(() => window.chartScenario.counts().setOptions)
+  // The names are options too.
+  await update([
+    { age: 'young', men: 2100, women: 2700 },
+    { age: 'old', men: 1300, women: 1800 },
+  ])
   const before = await rebuilds()
   // The data path skips the option rebuild: a change within the scale must not ask for one, a change of scale must.
   await update([

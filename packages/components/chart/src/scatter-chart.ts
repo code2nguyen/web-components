@@ -5,6 +5,7 @@ import { drawsSymbol, PointCloudChartBase } from './point-cloud-chart-base.js'
 import type { ChartEventMap } from './chart-base.js'
 import type { ChartBuildContext } from './chart-adapter.js'
 import type { EchartsFeature } from './engines/echarts-loader.js'
+import type { ChartFrame } from './chart-types.js'
 import './chart-series.js'
 import type { ChartKindMessage } from './messages.js'
 
@@ -75,6 +76,19 @@ export class ScatterChart extends PointCloudChartBase {
   protected override coordinateSystem(context: ChartBuildContext): Record<string, unknown> {
     const system = super.coordinateSystem(context) as { xAxis: Record<string, unknown>; yAxis: Record<string, unknown> }
     return { ...system, xAxis: { ...system.xAxis, scale: true }, yAxis: { ...system.yAxis, scale: true } }
+  }
+
+  #names?: { frame: ChartFrame; key: string }
+
+  /**
+   * The names on a category axis, as they came with the data. A point of `appendPoint` has none, and one that `max-points`
+   * drops takes its name along: the axis stays as it is then, since every point stands at its x and not at its row.
+   */
+  protected override optionsKey(): string | undefined {
+    const { frame } = this
+    if (this.xType !== 'category' || !frame) return undefined
+    if (this.#names?.frame !== frame) this.#names = { frame, key: JSON.stringify(frame.labels) ?? '' }
+    return this.#names.key
   }
 
   protected override seriesOption(index: number, context: ChartBuildContext): Record<string, unknown> {
