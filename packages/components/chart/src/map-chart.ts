@@ -16,7 +16,7 @@ import { columnValue, type NormalizeContext } from './chart-data.js'
 import type { ChartFrame, ChartPointEventDetail, ChartRow, ChartSeriesConfig, ChartTooltipContext, ChartTooltipEntry } from './chart-types.js'
 import { MAP_LAYER_CHANGE_EVENT, MAP_LAYER_TAG, type MapLayer, type MapLayerConfig } from './map-layer.js'
 import { createMapScale, parseColor, formatColor, type MapScale } from './map-scale.js'
-import { IDENTITY_PROJECTION, planarBounds, projectFeatures, projectionFor, type PlanarProjection } from './map-projection.js'
+import { IDENTITY_PROJECTION, planarBounds, projectFeatures, projectionFor, visibleDegrees, type PlanarProjection } from './map-projection.js'
 import { topologyFeatures, type MapFeature, type MapProjection, type MapSource } from './maps/map-source.js'
 import './map-layer.js'
 
@@ -234,7 +234,7 @@ let mapCounter = 0
  * @accepts default c2-map-layer
  *
  * @event {CustomEvent<MapSelectionChangeEventDetail>} selection-change - Fired after the reader selects or deselects a region. `detail.value` holds the selected keys. Does not bubble. `input` and `change` fire alongside it.
- * @event {CustomEvent<MapViewChangeEventDetail>} view-change - Fired after the reader zooms or pans, or a zoom button is pressed. `detail.bounds` is the visible area in degrees. Does not bubble.
+ * @event {CustomEvent<MapViewChangeEventDetail>} view-change - Fired after the reader zooms or pans, or a zoom button is pressed. `detail.bounds` is the visible area in degrees, without the insets of Alaska and Hawaii on a US map. Does not bubble.
  * @event {Event} input - Fired with `selection-change` after the reader changes the selection, for two-way bindings such as `v-model`. Bubbles.
  * @event {Event} change - Fired with `selection-change` after the reader changes the selection, as a form control does. Bubbles.
  * @event {CustomEvent<MapUnmatchedRowsEventDetail>} unmatched-rows - Fired after the data or the map changes when some rows name no region of the map. `detail.keys` lists them. Does not bubble.
@@ -920,13 +920,18 @@ export class MapChart extends EchartsChartBase {
       // Already projected by d3; the identity keeps ECharts from flipping and squashing the plane as it does to degrees.
       projection: prepared.kind === 'geojson' ? IDENTITY_PROJECTION : undefined,
       roam,
+      // The bands beside the map belong to it too.
+      roamTrigger: 'global',
       scaleLimit: { min: 1, max: Math.max(1, this.maxZoom) },
       boundingCoords: this.#extentBounds(),
+      // Fits the map in the plot, which ECharts 5 cannot do: it stretches the map to it.
+      preserveAspect: 'contain',
       left: 0,
       right: 0,
       top: 0,
       bottom: 0,
-      clip: true,
+      // The edge of the canvas is the edge: ECharts would cut a zoomed map to the part of the plot it filled at first.
+      clip: false,
       selectedMode: false,
       label: { show: false },
       itemStyle: { areaColor: style.regionColor, borderColor: style.borderColor, borderWidth: style.borderWidth },
@@ -1047,8 +1052,8 @@ export class MapChart extends EchartsChartBase {
   }
 
   /**
-   * The plot's corners in degrees: the view transform (a uniform scale and a translation from the plane to the plot)
-   * is solved from two points of the plane, and the corners are inverted through d3.
+   * What the plot shows, in degrees: the view transform (a uniform scale and a translation from the plane to the plot)
+   * is solved from two points of the plane, and the plot is read back through it.
    */
   #visibleBounds(): MapViewChangeEventDetail['bounds'] {
     const plot = this.plotElement
@@ -1059,15 +1064,8 @@ export class MapChart extends EchartsChartBase {
     if (!qa || !qb) return null
     const scale = (qb[0] - qa[0]) / 100
     if (!Number.isFinite(scale) || scale === 0) return null
-    const projection = this.#projection()
-    const toDegrees = (x: number, y: number): number[] | null => {
-      const plane: [number, number] = [(x - qa[0]) / scale, (y - qa[1]) / scale]
-      return projection ? (projection.invert?.(plane) ?? null) : plane
-    }
-    const topLeft = toDegrees(0, 0)
-    const bottomRight = toDegrees(plot.clientWidth, plot.clientHeight)
-    if (!topLeft || !bottomRight || ![...topLeft, ...bottomRight].every(Number.isFinite)) return null
-    return [topLeft[0], bottomRight[1], bottomRight[0], topLeft[1]]
+    const [x0, y0, x1, y1] = [-qa[0] / scale, -qa[1] / scale, (plot.clientWidth - qa[0]) / scale, (plot.clientHeight - qa[1]) / scale]
+    return this.#projection() ? visibleDegrees(this.#projectionName(), [x0, y0, x1, y1]) : [x0, y1, x1, y0]
   }
 
   protected override tooltipContextAt(detail: { index: number; seriesIndex: number; px: number; py: number }): MapTooltipContext {
