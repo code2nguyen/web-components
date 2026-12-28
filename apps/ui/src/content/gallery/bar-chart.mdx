@@ -1,24 +1,20 @@
 ---
 title: 'Bar chart gallery'
-description: 'Editorial bar-chart cards for revenue, product mix, investment and profitability.'
+description: 'Bars side by side, stacked, horizontal and around zero, with their legend and states.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import ExampleModules from '../../components/ExampleModules.astro'
-import ChartFinancialGallery from '../../components/ChartFinancialGallery.astro'
 
 import { BarChart } from '@c2n/components/chart/bar-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
-import { ChartLegend } from '@c2n/components/chart/chart-legend'
-import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
-import { Card } from '@c2n/components/card'
+import { IconButton } from '@c2n/components/icon-button'
+import { Spinner } from '@c2n/components/spinner'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 import { Button } from '@c2n/components/button'
 
 <ExampleModules />
-<ChartFinancialGallery />
-
-Figures are USD billions from Apple's fiscal 2021–2025 statements in the public [SEC company-facts dataset](https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json) and [2025 Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm).
 
 <GalleryGrid columns="2">
 
@@ -28,426 +24,120 @@ Figures are USD billions from Apple's fiscal 2021–2025 statements in the publi
 </c2-bar-chart>
 ```
 
+```html tag=MdxCodeBlock,label=Side by side,bare=true
+<c2-bar-chart label-field="year" bar-width="0.7" data='[{"year":2021,"iphone":191.973,"services":68.425},{"year":2022,"iphone":205.489,"services":78.129},{"year":2023,"iphone":200.583,"services":85.2},{"year":2024,"iphone":201.183,"services":96.169},{"year":2025,"iphone":209.586,"services":109.158}]'>
+  <c2-chart-series field="iphone" label="iPhone, US$ bn"></c2-chart-series>
+  <c2-chart-series field="services" label="Services, US$ bn"></c2-chart-series>
+</c2-bar-chart>
+```
+
 ```html tag=MdxCodeBlock,label=Stacked,bare=true
-<c2-bar-chart label-field="month" stack="normal" data='[{"month":"Jan","desktop":186,"mobile":80},{"month":"Feb","desktop":305,"mobile":200},{"month":"Mar","desktop":237,"mobile":120},{"month":"Apr","desktop":73,"mobile":190},{"month":"May","desktop":209,"mobile":130},{"month":"Jun","desktop":214,"mobile":140}]'>
+<c2-bar-chart label-field="month" stack="normal" value-labels bar-width="0.7" data='[{"month":"Jan","desktop":186,"mobile":80},{"month":"Feb","desktop":305,"mobile":200},{"month":"Mar","desktop":237,"mobile":120},{"month":"Apr","desktop":73,"mobile":190},{"month":"May","desktop":209,"mobile":130},{"month":"Jun","desktop":214,"mobile":140}]'>
+  <c2-chart-series field="desktop" label="Desktop visitors"></c2-chart-series>
+  <c2-chart-series field="mobile" label="Mobile visitors"></c2-chart-series>
+</c2-bar-chart>
+```
+
+```html tag=MdxCodeBlock,label=Share of visitors,bare=true
+<c2-bar-chart label-field="month" stack="percent" bar-width="0.7" data='[{"month":"Jan","desktop":186,"mobile":80},{"month":"Feb","desktop":305,"mobile":200},{"month":"Mar","desktop":237,"mobile":120},{"month":"Apr","desktop":73,"mobile":190},{"month":"May","desktop":209,"mobile":130},{"month":"Jun","desktop":214,"mobile":140}]'>
   <c2-chart-series field="desktop" label="Desktop"></c2-chart-series>
   <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
 </c2-bar-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Percent share,bare=true
-<c2-bar-chart label-field="month" stack="percent" data='[{"month":"Jan","desktop":186,"mobile":80},{"month":"Feb","desktop":305,"mobile":200},{"month":"Mar","desktop":237,"mobile":120},{"month":"Apr","desktop":73,"mobile":190},{"month":"May","desktop":209,"mobile":130},{"month":"Jun","desktop":214,"mobile":140}]'>
-  <c2-chart-series field="desktop" label="Desktop"></c2-chart-series>
-  <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
-</c2-bar-chart>
-```
-
-```html tag=MdxCodeBlock,label=Horizontal ranking,bare=true
+```html tag=MdxCodeBlock,label=Visitors by browser,bare=true
 <c2-bar-chart label-field="browser" orientation="horizontal" value-labels legend="none" data='[{"browser":"Chrome","visitors":275},{"browser":"Safari","visitors":200},{"browser":"Firefox","visitors":187},{"browser":"Edge","visitors":173},{"browser":"Other","visitors":90}]'>
   <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
 </c2-bar-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Labelled stack,bare=true
-<style>
-  .bar-labelled {
-    --c2-chart__bar--border-radius: 0.15;
-  }
-</style>
-<c2-bar-chart class="bar-labelled" label-field="month" stack="normal" value-labels bar-width="0.7" data='[{"month":"Jan","desktop":186,"mobile":80},{"month":"Feb","desktop":305,"mobile":200},{"month":"Mar","desktop":237,"mobile":120},{"month":"Apr","desktop":73,"mobile":190}]'>
-  <c2-chart-series field="desktop" label="Desktop"></c2-chart-series>
-  <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
+```html tag=MdxCodeBlock,label=Above and below zero,bare=true
+<c2-bar-chart label-field="month" bar-width="0.6" data='[{"month":"Jan","net":42},{"month":"Feb","net":64},{"month":"Mar","net":-22},{"month":"Apr","net":-48},{"month":"May","net":86},{"month":"Jun","net":35}]'>
+  <c2-chart-series field="net" label="Subscribers, joined less left"></c2-chart-series>
 </c2-bar-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Revenue overview,bare=true
+```html tag=MdxCodeBlock,label=Rounded bars,bare=true
 <style>
-  .bar-story {
-    width: 100%;
-    --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-top-left-radius: 14px;
-    --c2-card--border-top-right-radius: 14px;
-    --c2-card--border-bottom-left-radius: 14px;
-    --c2-card--border-bottom-right-radius: 14px;
-    --c2-card--background: var(--c2-theme--color-surface);
-    --c2-card--padding-top: 4px;
-    --c2-card--padding-right: 20px;
-    --c2-card--padding-bottom: 4px;
-    --c2-card--padding-left: 20px;
-    --c2-card__header--padding-top: 20px;
-    --c2-card__header--padding-right: 20px;
-    --c2-card__header--padding-bottom: 8px;
-    --c2-card__header--padding-left: 20px;
-    --c2-card__footer--padding-top: 10px;
-    --c2-card__footer--padding-right: 20px;
-    --c2-card__footer--padding-bottom: 18px;
-    --c2-card__footer--padding-left: 20px;
-  }
-  .bar-story__heading,
-  .bar-story__footer {
-    display: grid;
-    gap: 4px;
-  }
-  .bar-story__heading strong {
-    font-size: 15px;
-  }
-  .bar-story__heading span,
-  .bar-story__footer span:last-child {
-    color: var(--c2-theme--color-on-surface-variant);
-    font-size: 12px;
-  }
-  .bar-story__footer {
-    font-size: 12px;
-  }
-  .bar-story c2-bar-chart {
-    width: 100%;
-    --c2-chart--height: 220px;
-    --c2-chart--padding: 4px;
-    --c2-chart--border-top: none;
-    --c2-chart--border-right: none;
-    --c2-chart--border-bottom: none;
-    --c2-chart--border-left: none;
-    --c2-chart--background: transparent;
-    --c2-chart__grid--color: var(--c2-theme--color-outline-variant);
-    --c2-chart__series-1--color: #60a5fa;
-    --c2-chart__bar--border-radius: 0.16;
-  }
+  .bar-rounded { --c2-chart__bar--border-radius: 0.16; }
 </style>
-<c2-card class="bar-story">
-  <div slot="header" class="bar-story__heading">
-    <strong>Revenue overview</strong>
-    <span>Annual net sales, FY2021–25</span>
-  </div>
-  <c2-bar-chart
-    label-field="year"
-    x-type="category"
-    legend="none"
-    bar-width="0.72"
-    data='[{"year":2021,"revenue":365.817},{"year":2022,"revenue":394.328},{"year":2023,"revenue":383.285},{"year":2024,"revenue":391.035},{"year":2025,"revenue":416.161}]'
-  >
-    <c2-chart-series field="revenue" label="Revenue"></c2-chart-series>
-  </c2-bar-chart>
-  <div slot="footer" class="bar-story__footer">
-    <strong>Revenue increased 6.4% in FY2025 ↗</strong>
-    <span>FY2021–FY2025 · USD billions</span>
-  </div>
-</c2-card>
+<c2-bar-chart class="bar-rounded" label-field="year" bar-width="0.6" data='[{"year":2021,"revenue":365.817},{"year":2022,"revenue":394.328},{"year":2023,"revenue":383.285},{"year":2024,"revenue":391.035},{"year":2025,"revenue":416.161}]'>
+  <c2-chart-series field="revenue" label="Revenue, US$ bn"></c2-chart-series>
+</c2-bar-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Product mix,bare=true
-<style>
-  .product-bars-card {
-    width: 100%;
-    --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-top-left-radius: 14px;
-    --c2-card--border-top-right-radius: 14px;
-    --c2-card--border-bottom-left-radius: 14px;
-    --c2-card--border-bottom-right-radius: 14px;
-    --c2-card--background: var(--c2-theme--color-surface);
-    --c2-card--padding-top: 4px;
-    --c2-card--padding-right: 20px;
-    --c2-card--padding-bottom: 4px;
-    --c2-card--padding-left: 20px;
-    --c2-card__header--padding-top: 20px;
-    --c2-card__header--padding-right: 20px;
-    --c2-card__header--padding-bottom: 8px;
-    --c2-card__header--padding-left: 20px;
-    --c2-card__footer--padding-top: 10px;
-    --c2-card__footer--padding-right: 20px;
-    --c2-card__footer--padding-bottom: 18px;
-    --c2-card__footer--padding-left: 20px;
-  }
-  .product-bars-card__heading,
-  .product-bars-card__footer {
-    display: grid;
-    gap: 4px;
-  }
-  .product-bars-card__heading strong {
-    font-size: 15px;
-  }
-  .product-bars-card__heading span,
-  .product-bars-card__footer span:last-child {
-    color: var(--c2-theme--color-on-surface-variant);
-    font-size: 12px;
-  }
-  .product-bars-card__footer {
-    font-size: 12px;
-  }
-  .product-bars-card c2-bar-chart {
-    width: 100%;
-    --c2-chart--height: 220px;
-    --c2-chart--padding: 4px;
-    --c2-chart--border-top: none;
-    --c2-chart--border-right: none;
-    --c2-chart--border-bottom: none;
-    --c2-chart--border-left: none;
-    --c2-chart--background: transparent;
-    --c2-chart__grid--color: var(--c2-theme--color-outline-variant);
-    --c2-chart__series-1--color: #60a5fa;
-    --c2-chart__series-2--color: #2563eb;
-    --c2-chart__bar--border-radius: 0.18;
-  }
-</style>
-<c2-card class="product-bars-card">
-  <div slot="header" class="product-bars-card__heading">
-    <strong>Product mix · Multiple</strong>
-    <span>iPhone and Services net sales</span>
-  </div>
-  <c2-bar-chart
-    label-field="year"
-    x-type="category"
-    legend="none"
-    bar-width="0.76"
-    bar-gap="0.12"
-    data='[{"year":2021,"iphone":191.973,"services":68.425},{"year":2022,"iphone":205.489,"services":78.129},{"year":2023,"iphone":200.583,"services":85.2},{"year":2024,"iphone":201.183,"services":96.169},{"year":2025,"iphone":209.586,"services":109.158}]'
-  >
-    <c2-chart-series field="iphone" label="iPhone"></c2-chart-series>
-    <c2-chart-series field="services" label="Services"></c2-chart-series>
-  </c2-bar-chart>
-  <div slot="footer" class="product-bars-card__footer">
-    <strong>Services has grown 59.5% since FY2021 ↗</strong>
-    <span>FY2021–FY2025 · USD billions</span>
-  </div>
-</c2-card>
-```
-
-```html tag=MdxCodeBlock,label=Investment comparison,bare=true
-<style>
-  .investment-bars-card {
-    width: 100%;
-    --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-top-left-radius: 14px;
-    --c2-card--border-top-right-radius: 14px;
-    --c2-card--border-bottom-left-radius: 14px;
-    --c2-card--border-bottom-right-radius: 14px;
-    --c2-card--background: var(--c2-theme--color-surface);
-    --c2-card--padding-top: 4px;
-    --c2-card--padding-right: 20px;
-    --c2-card--padding-bottom: 4px;
-    --c2-card--padding-left: 20px;
-    --c2-card__header--padding-top: 20px;
-    --c2-card__header--padding-right: 20px;
-    --c2-card__header--padding-bottom: 8px;
-    --c2-card__header--padding-left: 20px;
-    --c2-card__footer--padding-top: 10px;
-    --c2-card__footer--padding-right: 20px;
-    --c2-card__footer--padding-bottom: 18px;
-    --c2-card__footer--padding-left: 20px;
-  }
-  .investment-bars-card__heading,
-  .investment-bars-card__footer {
-    display: grid;
-    gap: 4px;
-  }
-  .investment-bars-card__heading strong {
-    font-size: 15px;
-  }
-  .investment-bars-card__heading span,
-  .investment-bars-card__footer span:last-child {
-    color: var(--c2-theme--color-on-surface-variant);
-    font-size: 12px;
-  }
-  .investment-bars-card__footer {
-    font-size: 12px;
-  }
-  .investment-bars-card c2-bar-chart {
-    width: 100%;
-    --c2-chart--height: 220px;
-    --c2-chart--padding: 4px;
-    --c2-chart--border-top: none;
-    --c2-chart--border-right: none;
-    --c2-chart--border-bottom: none;
-    --c2-chart--border-left: none;
-    --c2-chart--background: transparent;
-    --c2-chart__grid--color: var(--c2-theme--color-outline-variant);
-    --c2-chart__series-1--color: #8b5cf6;
-    --c2-chart__series-2--color: #c4b5fd;
-    --c2-chart__bar--border-radius: 0.18;
-  }
-</style>
-<c2-card class="investment-bars-card">
-  <div slot="header" class="investment-bars-card__heading">
-    <strong>Operating investment</strong>
-    <span>R&amp;D compared with SG&amp;A expense</span>
-  </div>
-  <c2-bar-chart
-    label-field="year"
-    x-type="category"
-    legend="bottom"
-    bar-width="0.78"
-    bar-gap="0.1"
-    data='[{"year":2021,"rd":21.914,"sga":21.973},{"year":2022,"rd":26.251,"sga":25.094},{"year":2023,"rd":29.915,"sga":24.932},{"year":2024,"rd":31.37,"sga":26.097},{"year":2025,"rd":34.55,"sga":27.601}]'
-  >
-    <c2-chart-series field="rd" label="R&amp;D"></c2-chart-series>
-    <c2-chart-series field="sga" label="SG&amp;A"></c2-chart-series>
-  </c2-bar-chart>
-  <div slot="footer" class="investment-bars-card__footer">
-    <strong>R&amp;D outpaced SG&amp;A by $6.9B in FY2025</strong>
-    <span>FY2021–FY2025 · USD billions</span>
-  </div>
-</c2-card>
-```
-
-```html tag=MdxCodeBlock,label=Income bridge with rich legend,bare=true
-<style>
-  .income-bars-card {
-    width: 100%;
-    --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-top-left-radius: 14px;
-    --c2-card--border-top-right-radius: 14px;
-    --c2-card--border-bottom-left-radius: 14px;
-    --c2-card--border-bottom-right-radius: 14px;
-    --c2-card--background: var(--c2-theme--color-surface);
-    --c2-card--padding-top: 4px;
-    --c2-card--padding-right: 20px;
-    --c2-card--padding-bottom: 4px;
-    --c2-card--padding-left: 20px;
-    --c2-card__header--padding-top: 20px;
-    --c2-card__header--padding-right: 20px;
-    --c2-card__header--padding-bottom: 8px;
-    --c2-card__header--padding-left: 20px;
-    --c2-card__footer--padding-top: 10px;
-    --c2-card__footer--padding-right: 20px;
-    --c2-card__footer--padding-bottom: 18px;
-    --c2-card__footer--padding-left: 20px;
-  }
-  .income-bars-card__heading,
-  .income-bars-card__footer,
-  .income-bars-card__plot {
-    display: grid;
-    gap: 4px;
-  }
-  .income-bars-card__heading strong {
-    font-size: 15px;
-  }
-  .income-bars-card__heading span,
-  .income-bars-card__footer span:last-child {
-    color: var(--c2-theme--color-on-surface-variant);
-    font-size: 12px;
-  }
-  .income-bars-card__footer {
-    font-size: 12px;
-  }
-  .income-bars-card__plot {
-    gap: 12px;
-  }
-  .income-bars-card c2-bar-chart {
-    width: 100%;
-    --c2-chart--height: 220px;
-    --c2-chart--padding: 4px;
-    --c2-chart--border-top: none;
-    --c2-chart--border-right: none;
-    --c2-chart--border-bottom: none;
-    --c2-chart--border-left: none;
-    --c2-chart--background: transparent;
-    --c2-chart__grid--color: var(--c2-theme--color-outline-variant);
-    --c2-chart__series-1--color: #60a5fa;
-    --c2-chart__series-2--color: #8b5cf6;
-    --c2-chart__series-3--color: #14b8a6;
-    --c2-chart__bar--border-radius: 0.14;
-  }
-</style>
-<c2-card class="income-bars-card" data-finance-demo>
-  <div slot="header" class="income-bars-card__heading">
-    <strong>Income bridge · Rich legend</strong>
-    <span>Profitability across the last five fiscal years</span>
-  </div>
-  <div class="income-bars-card__plot">
-    <c2-bar-chart
-      id="financial-bar-income"
-      label-field="year"
-      x-type="category"
-      legend="none"
-      bar-width="0.8"
-      data='[{"year":2021,"grossProfit":152.836,"operatingIncome":108.949,"netIncome":94.68},{"year":2022,"grossProfit":170.782,"operatingIncome":119.437,"netIncome":99.803},{"year":2023,"grossProfit":169.148,"operatingIncome":114.301,"netIncome":96.995},{"year":2024,"grossProfit":180.683,"operatingIncome":123.216,"netIncome":93.736},{"year":2025,"grossProfit":195.201,"operatingIncome":133.05,"netIncome":112.01}]'
-    >
-      <c2-chart-series field="grossProfit" label="Gross profit"></c2-chart-series>
-      <c2-chart-series field="operatingIncome" label="Operating income"></c2-chart-series>
-      <c2-chart-series field="netIncome" label="Net income"></c2-chart-series>
-    </c2-bar-chart>
-    <c2-chart-legend for="financial-bar-income"></c2-chart-legend>
-    <c2-chart-tooltip for="financial-bar-income"></c2-chart-tooltip>
-  </div>
-  <div slot="footer" class="income-bars-card__footer">
-    <strong>Net income reached $112.0B in FY2025 ↗</strong>
-    <span>Select a legend item to compare the measures</span>
-  </div>
-</c2-card>
-```
-
-```html tag=MdxCodeBlock,label=Select an area,wide=true
-<style>
-  .area-bar { display: grid; width: 100%; gap: 8px; }
-  .area-bar c2-bar-chart {
-    --c2-chart__selection--border-color: light-dark(#0f766e, #5eead4);
-    --c2-chart__selection__outside--opacity: 0.8;
-  }
-  .area-bar p { margin: 0; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
-</style>
-<div class="area-bar">
-  <c2-bar-chart area-select label-field="month" data='[{"month":"Jan","desktop":186,"mobile":80},{"month":"Feb","desktop":305,"mobile":200},{"month":"Mar","desktop":237,"mobile":120},{"month":"Apr","desktop":73,"mobile":190},{"month":"May","desktop":209,"mobile":130},{"month":"Jun","desktop":214,"mobile":140}]'>
-    <c2-chart-series field="desktop" label="Desktop"></c2-chart-series>
-    <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
-  </c2-bar-chart>
-  <p>Drag a rectangle: every bar it touches is selected. Click to clear.</p>
-</div>
+```html tag=MdxCodeBlock,label=Drag to select bars,bare=true,wide=true
+<c2-bar-chart area-select label-field="month" data='[{"month":"Jan","desktop":186,"mobile":80},{"month":"Feb","desktop":305,"mobile":200},{"month":"Mar","desktop":237,"mobile":120},{"month":"Apr","desktop":73,"mobile":190},{"month":"May","desktop":209,"mobile":130},{"month":"Jun","desktop":214,"mobile":140}]'>
+  <c2-chart-series field="desktop" label="Desktop visitors"></c2-chart-series>
+  <c2-chart-series field="mobile" label="Mobile visitors"></c2-chart-series>
+</c2-bar-chart>
 ```
 
 </GalleryGrid>
 
+"Side by side" and "Rounded bars" use Apple's annual figures, from its [2025 Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm).
+
 ## Slots and states
 
-The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
+Replace the legend and the messages with your own, in the `legend`, `loading`, `empty` and `error` slots.
 
-<GalleryGrid columns="2">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
+```html tag=MdxCodeBlock,label=Custom legend,bare=true
 <style>
-  .bar-slots { width: 100%; }
-  .bar-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .bar-slots { --c2-chart__legend--padding: 4px 0 12px; }
+  .bar-slots c2-icon-button { margin-left: auto; --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .bar-slots__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; width: 100%; font-size: 13px; }
+  .bar-slots__legend span { display: flex; align-items: center; gap: 8px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .bar-slots__legend span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .bar-slots__legend strong { font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-bar-chart class="bar-slots" label-field="month" data='[{"month":"Jan","visitors":186},{"month":"Feb","visitors":305},{"month":"Mar","visitors":237},{"month":"Apr","visitors":73},{"month":"May","visitors":209},{"month":"Jun","visitors":214}]'>
-  <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
+<c2-bar-chart class="bar-slots" legend="top" label-field="month" data='[{"month":"Jan","desktop":186,"mobile":80},{"month":"Feb","desktop":305,"mobile":200},{"month":"Mar","desktop":237,"mobile":120},{"month":"Apr","desktop":73,"mobile":190},{"month":"May","desktop":209,"mobile":130},{"month":"Jun","desktop":214,"mobile":140}]'>
+  <c2-chart-series field="desktop" label="Desktop"></c2-chart-series>
+  <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
   <div slot="legend" class="bar-slots__legend">
-    <strong>Visitors</strong>
-    <span>Updated hourly</span>
+    <span style="--dot: var(--c2-theme--chart-series-1, #0265dc)">Desktop visitors <strong>1,224</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-2, #ea580c)">Mobile visitors <strong>860</strong></span>
+    <c2-icon-button aria-label="Download the figures"><c2-feather-download></c2-feather-download></c2-icon-button>
   </div>
-  <div slot="tooltip">Exact figures are in the export</div>
-  <c2-button slot="actions">Export</c2-button>
 </c2-bar-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
 <style>
-  .bar-states { display: grid; gap: 12px; width: 100%; }
-  .bar-states c2-bar-chart { --c2-chart--height: 140px; }
+  .bar-loading { --c2-chart--height: 160px; }
+  .bar-loading span { display: grid; justify-items: center; gap: 12px; }
 </style>
-<div class="bar-states">
-  <c2-bar-chart label-field="month" loading>
-    <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
-    <span slot="loading">Fetching the latest figures…</span>
-  </c2-bar-chart>
-  <c2-bar-chart label-field="month">
-    <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
-    <span slot="empty">Nothing recorded for this period yet.</span>
-  </c2-bar-chart>
-  <c2-bar-chart label-field="month" error="Request failed">
-    <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
-    <span slot="error">The figures could not be loaded. Try again in a minute.</span>
-  </c2-bar-chart>
-</div>
+<c2-bar-chart class="bar-loading" legend="none" label-field="month" loading>
+  <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
+  <span slot="loading"><c2-spinner></c2-spinner>Loading the figures…</span>
+</c2-bar-chart>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .bar-empty { --c2-chart--height: 160px; }
+</style>
+<c2-bar-chart class="bar-empty" legend="none" label-field="month">
+  <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
+  <span slot="empty">No visitors in this period</span>
+</c2-bar-chart>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .bar-error { --c2-chart--height: 160px; }
+  .bar-error div { display: grid; justify-items: center; gap: 12px; text-align: center; }
+  .bar-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; }
+</style>
+<c2-bar-chart class="bar-error" legend="none" label-field="month" error="Request failed">
+  <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
+  <div slot="error">Could not load the figures<c2-button>Try again</c2-button></div>
+</c2-bar-chart>
 ```
 
 </GalleryGrid>

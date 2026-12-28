@@ -124,7 +124,9 @@ c2-side-nav:not(:defined) {
   max-width: var(--site-content-max-width);
   min-width: 0;
 
-  > :first-child {
+  // (The script of a page's examples comes before them.)
+  > :first-child,
+  > script:first-child + * {
     margin-top: 0;
   }
 

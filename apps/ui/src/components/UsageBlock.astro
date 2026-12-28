@@ -33,6 +33,7 @@ interface Props {
 
 const { code, lang, uid, style, package: pkg, columns } = Astro.props
 const page = Astro.params.componentId ? await getEntry('components', Astro.params.componentId) : undefined
+const charts = page?.data.category === 'Chart'
 const rows = columns === '1' || (columns === undefined && FLUID_CATEGORIES.has(page?.data.category ?? ''))
 // Only `@c2n/components` is published: a package it bundles is imported through its entry there, a page documenting one
 // element of a multi-element package (a chart) through that element's own entry, and every other element the markup
@@ -40,7 +41,7 @@ const rows = columns === '1' || (columns === undefined && FLUID_CATEGORIES.has(p
 const imports = pkg?.startsWith('@c2n/') ? importsFor(code, pkg, Astro.params.componentId) : pkg ? [pkg] : []
 ---
 
-<section class:list={['usage', { 'usage--rows': rows }]} data-uid={uid}>
+<section class:list={['usage', { 'usage--rows': rows, 'usage--charts': charts }]} data-uid={uid}>
   <div class="usage__toolbar">
     <span class="usage__title">Examples</span>
     <SiteIconButton hydrate="defined" size="sm" label="Show code" class="usage__code-toggle" aria-expanded="false">
@@ -110,6 +111,26 @@ const imports = pkg?.startsWith('@c2n/') ? importsFor(code, pkg, Astro.params.co
         }
         > astro-island {
           display: contents;
+        }
+      }
+    }
+
+    // The frame of the examples is the only border: a chart starts on the line of its name.
+    &--charts {
+      --c2-chart--border-top: none;
+      --c2-chart--border-right: none;
+      --c2-chart--border-bottom: none;
+      --c2-chart--border-left: none;
+      --c2-chart--border-top-left-radius: 0;
+      --c2-chart--border-top-right-radius: 0;
+      --c2-chart--border-bottom-left-radius: 0;
+      --c2-chart--border-bottom-right-radius: 0;
+      --c2-chart--background: transparent;
+      --c2-chart--padding: 0;
+      .usage__canvas {
+        row-gap: 32px;
+        > [data-label] {
+          row-gap: 8px;
         }
       }
     }
