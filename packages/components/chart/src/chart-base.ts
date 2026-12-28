@@ -219,7 +219,7 @@ const CANONICAL_LOCALES = new Map<string, string>()
  * @event {CustomEvent<ChartTooltipContext | null>} tooltip-change - Fired with the complete tooltip model as the pointer moves, and with `null` when it leaves. Used by `c2-chart-tooltip`.
  * @event {CustomEvent<ChartLegendChangeEventDetail>} legend-change - Fired when legend entries or visibility change. Used by `c2-chart-legend`.
  * @event {CustomEvent<ChartPointsSelectEventDetail>} points-select - Fired when the reader has drawn a rectangle over the plot of a chart with `area-select`, or cleared it by clicking the plot, and by `selectArea()`. `detail.points` holds the points inside, as `point-click` describes one, and `detail.area` the rectangle in axis values, or `null` once cleared. New rows do not fire it: the rectangle stays on its values, and `selectArea(detail.area)` reports what is inside it now. Does not bubble.
- * @event {CustomEvent<ChartRangeEventDetail>} range-change - Fired by a chart with `zoom`, once when the user zooms with a drag across the plot, and once when the zoom ends: with a double click, with new rows, or because `zoom` is turned off. `detail.min` and `detail.max` are the new x bounds. Does not bubble.
+ * @event {CustomEvent<ChartRangeEventDetail>} range-change - Fired by a chart with `zoom`, once when the user zooms with a drag across the plot, and once when the zoom ends: with a double click, with new rows, or because `zoom` is turned off. `detail.min` and `detail.max` are the new x bounds; a histogram keeps all of its bins on show and reports the range that was drawn. Does not bubble.
  * @event {CustomEvent<ChartSeriesToggleEventDetail>} series-toggle - Fired when a series is hidden or shown, from the legend with `legend-action="toggle"` or through `setSeriesVisible`. Does not bubble.
  * @event {CustomEvent<ChartAnnotationEventDetail>} annotation-click - Fired when an annotation's marker is clicked, or activated from the keyboard. `detail.annotation` is the entry and `detail.index` its position in `annotations`. Does not bubble.
  * @event {CustomEvent<ChartSeriesHighlightEventDetail>} series-highlight - Fired when the reader highlights a series, from the legend or by clicking it in the plot, or clears the highlight. `detail.key` names it, or is `null`. Does not bubble.
@@ -497,6 +497,16 @@ export abstract class ChartBase extends LitElement {
   #optionsDirty = false
   #optionsMode: 'merge' | 'replace' = 'merge'
   #dataDirty = false
+  /**
+   * The x range the reader zoomed to, as they drew it: a chart may show a little more (a bar chart adds half a band). It
+   * stays through a change of look and a move in the page. New rows end it, and so does `zoom` turned off.
+   */
+  #zoom?: ChartRangeEventDetail
+  /** The zoom ended, and `range-change` has not said so yet. */
+  #zoomEnded = false
+  #tellingZoom = false
+  /** Put back in the page: what follows the chart from elsewhere is told once it is drawn. */
+  #moved = false
   /** The engine has not seen these rows yet; `#dataDirty` alone hands it the same ones again, after a change of look. */
   #newRows = false
   /** The language the engine's options and data were last built in. */
@@ -508,6 +518,8 @@ export abstract class ChartBase extends LitElement {
   #visible = false
   #unsubscribe?: () => void
   #tooltipContext: ChartTooltipContext | null = null
+  /** A point was reported as hovered, and its end was not. With `tooltip="none"` there is no context to tell. */
+  #hovered = false
   #legendPresenters = new Set<HTMLElement>()
   #tooltipPresenters = new Set<HTMLElement>()
   #handleViewportChange = (): void => {
@@ -626,7 +638,11 @@ export abstract class ChartBase extends LitElement {
     this.addEventListener(SERIES_CHANGE_EVENT, this.#handleSeriesChange)
     if (isServer) return
 
-    if (this.hasUpdated && this.dataSource && !this.#unsubscribe) this.requestUpdate()
+    // Moved in the page: the engine is built again, the legend may have the colours of another theme, and a feed is taken up.
+    if (this.hasUpdated) {
+      this.#moved = true
+      this.requestUpdate()
+    }
     window.addEventListener('resize', this.#handleViewportChange)
     // modern-web-ignore: scroll-listener-visual keeps the floating tooltip on its hovered point; anchor positioning would be a rewrite
     window.addEventListener('scroll', this.#handleViewportChange, true)
@@ -681,6 +697,8 @@ export abstract class ChartBase extends LitElement {
     }
     this.#unsubscribe?.()
     this.#unsubscribe = undefined
+    // The pointer is not over it where it comes back, and the engine that would say so is gone.
+    if (this.#hovered) this.handleEngineHover(null)
     // uPlot registers its own listeners and ECharts leaks without `dispose`, so the instance goes too.
     this.adapter?.destroy()
     this.adapter = undefined
@@ -1086,6 +1104,17 @@ export abstract class ChartBase extends LitElement {
         },
         click: (detail) => this.handleEngineClick(detail),
         rangeChange: (detail) => this.handleEngineRangeChange(detail),
+        zoom: (asked, shown) => {
+          this.#zoom = asked
+          this.#zoomEnded = false
+          this.handleEngineRangeChange(shown)
+        },
+        zoomReset: () => {
+          if (!this.#zoom) return
+          this.#zoom = undefined
+          this.#zoomEnded = true
+          this.#flushData()
+        },
         viewChange: (detail) => this.handleEngineViewChange(detail),
         draw: () => {
           this.#placeAnnotations()
@@ -1095,6 +1124,8 @@ export abstract class ChartBase extends LitElement {
       this.adapter = adapter
       this.#optionsDirty = false
       this.#dataDirty = false
+      this.#settleZoom()
+      if (this.#zoom) adapter.setData(this.projectData(this.frame, context), this.#zoom)
       this.#newRows = false
       this.restoreVisibility(adapter)
       this.internals.states.add(`engine-${this.engineName}`)
@@ -1102,6 +1133,9 @@ export abstract class ChartBase extends LitElement {
       this.#placeAnnotations()
       this.#areaSelect.place()
       this.dispatchEvent(new CustomEvent('chart-ready', { detail: { engine: this.engineName } }))
+      this.#tellZoomEnd()
+      if (this.#moved) this.notifyLegendChange()
+      this.#moved = false
     } catch (error) {
       this.engineFailed = true
       this.dispatchEvent(new CustomEvent('chart-error', { detail: { error } }))
@@ -1110,13 +1144,43 @@ export abstract class ChartBase extends LitElement {
     }
   }
 
+  /** Ends the reader's zoom when what is about to be drawn is no longer what they zoomed. */
+  #settleZoom(): void {
+    if (!this.#zoom || (this.zooms && !this.#newRows)) return
+    this.#zoom = undefined
+    this.#zoomEnded = true
+  }
+
+  /**
+   * Fires `range-change` for a zoom that ended, with the range of all the rows: once there are some, and after the update
+   * that ended it, since a property set by a listener during an update would be lost.
+   */
+  #tellZoomEnd(): void {
+    if (!this.#zoomEnded || this.#tellingZoom) return
+    this.#tellingZoom = true
+    queueMicrotask(() => {
+      this.#tellingZoom = false
+      const range = this.#zoomEnded && this.frame?.length ? this.adapter?.xRange?.() : undefined
+      if (!range) return
+      this.#zoomEnded = false
+      this.handleEngineRangeChange(range)
+    })
+  }
+
+  /** Whether the reader can zoom the x axis. */
+  protected get zooms(): boolean {
+    return false
+  }
+
   #flushData(): void {
     if (!this.adapter || !this.frame) return
     this.#dataDirty = false
+    this.#settleZoom()
     const projected = this.projectData(this.frame, this.buildContext())
     if (this.#appended > 0 && this.adapter.appendData) this.adapter.appendData(projected, this.#appended)
-    else this.adapter.setData(projected, !this.#newRows)
+    else this.adapter.setData(projected, this.#zoom)
     this.#newRows = false
+    this.#tellZoomEnd()
     this.#appended = 0
     // The data path skips Lit's update; the hidden table follows at most once a frame, so a live feed does not rebuild it per tick.
     this.#scheduleAccessibleView()
@@ -1266,6 +1330,7 @@ export abstract class ChartBase extends LitElement {
   protected handleEngineHover(
     detail: { index: number; seriesIndex: number; px: number; py: number; name?: string; component?: string; dataType?: string } | null,
   ): void {
+    this.#hovered = Boolean(detail && this.frame)
     if (!detail || !this.frame) {
       this.#tooltipContext = null
       this.#setHover(null)

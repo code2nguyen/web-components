@@ -1,4 +1,4 @@
-# AI readiness — changes since fa9dc06
+# AI readiness — changes since 62e9194
 
 Scored 25 new or modified components; the other 245 keep their last score. Full report: [report.md](report.md).
 

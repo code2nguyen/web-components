@@ -411,8 +411,8 @@ export class DepthChart extends UplotChartBase {
   }
 
   /**
-   * The x window is the chart's own (`range` around the mid price): uPlot rescales it with every new book, which is not
-   * a zoom. `range-change` fires from {@link #zoom} instead.
+   * The x window is the chart's own (`range` around the mid price), so a drag with the inherited `zoom` is not reported.
+   * `range-change` fires from {@link #zoom} instead.
    */
   protected override handleEngineRangeChange(): void {}
 

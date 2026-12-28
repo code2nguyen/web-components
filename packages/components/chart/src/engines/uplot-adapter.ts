@@ -3,7 +3,7 @@
  *
  * One constraint shapes this whole file: **uPlot has no reconfigure API**. Scales, axes, path builders and
  * series colours are read once in the constructor, and `setSeries` only toggles visibility. So
- * `setOptions` destroys and rebuilds, restoring the current x window so a zoomed chart does not jump.
+ * `setOptions` destroys and rebuilds, and the element hands the rows back with the reader's zoom so the chart does not jump.
  * That is affordable only because presentation changes are rare — and it is exactly why data must never
  * travel through `setOptions`.
  */
@@ -41,11 +41,6 @@ export async function createUplotAdapter(hitMode: UplotHitMode = 'nearest', pick
   let container: HTMLElement | undefined
   let events: ChartAdapterEvents | undefined
   let data: AlignedData = [[]] as unknown as AlignedData
-  /**
-   * The x range the reader dragged over to zoom, as asked for: a chart's own `range` may show a little more (a bar chart
-   * adds half a band). It stays through a change of look; new rows end it.
-   */
-  let zoomed: { min: number; max: number } | undefined
   /** The datum under the cursor, as last reported to `hover`: what a click on the plot lands on. */
   let hovered: { index: number; seriesIndex: number } | null = null
   /** Where the press started, so the release of a drag-to-zoom is not also reported as a click. */
@@ -109,16 +104,13 @@ export async function createUplotAdapter(hitMode: UplotHitMode = 'nearest', pick
           const [start, size] = self.scales.x.ori === 1 ? [top, height] : [left, width]
           if (size <= 0) return
           const ends = [self.posToVal(start, 'x'), self.posToVal(start + size, 'x')]
-          zoomed = { min: Math.min(...ends), max: Math.max(...ends) }
+          const asked = { min: Math.min(...ends), max: Math.max(...ends) }
           const before = { ...self.scales.x }
           // uPlot moves the scale once this hook has returned.
           queueMicrotask(() => {
-            if (self !== instance || !zoomed) return
-            self.batch(() => undefined)
-            const { min, max } = self.scales.x
+            const shown = self === instance && xRange()
             // A histogram keeps its bins on show: what it reports is the range that was drawn over them.
-            const moved = min !== before.min || max !== before.max
-            events?.rangeChange(moved && typeof min === 'number' && typeof max === 'number' ? { min, max } : zoomed)
+            if (shown) events?.zoom(asked, shown.min === before.min && shown.max === before.max ? asked : shown)
           })
         },
       ],
@@ -139,30 +131,23 @@ export async function createUplotAdapter(hitMode: UplotHitMode = 'nearest', pick
     const start = pressedAt
     pressedAt = null
     if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > CLICK_SLIP) {
-      // The end of a drag is no click for what is around the chart either, such as a card that opens a page.
-      event.stopPropagation()
+      // The end of a drag is no click for what is around the chart either, such as a card that opens a page. Without a
+      // cursor (a sparkline) there is no drag here, and the press is not the chart's to judge.
+      if (instance?.cursor.show) event.stopPropagation()
       return
     }
     if (hovered) events?.click(hovered)
   }
 
-  /** Tells that the zoom is over, once the chart shows all of its rows. */
-  const reportWhole = () => {
+  /** The x values at both ends of the plot, once what was asked of uPlot is done. */
+  const xRange = () => {
+    // uPlot sets its scales in a microtask; ending a batch does it now.
     instance?.batch(() => undefined)
     const { min, max } = instance?.scales.x ?? {}
-    if (typeof min === 'number' && typeof max === 'number') events?.rangeChange({ min, max })
+    return typeof min === 'number' && typeof max === 'number' ? { min, max } : undefined
   }
 
-  /**
-   * Ends the zoom. A click highlights a series, which builds the chart again: the second click of a double click may have
-   * done so just before, so this acts on the chart on show and not on the one the event was sent to.
-   */
-  const handleDoubleClick = () => {
-    if (!zoomed || !instance) return
-    zoomed = undefined
-    instance.setData(data, true)
-    reportWhole()
-  }
+  const handleDoubleClick = () => events?.zoomReset()
 
   const build = (options: Options, next: AlignedData) => {
     if (!container) return
@@ -191,29 +176,22 @@ export async function createUplotAdapter(hitMode: UplotHitMode = 'nearest', pick
     },
 
     /** The hot path, and the reason uPlot is here: a redraw and nothing else. */
-    setData(next, sameRows = false) {
+    setData(next, view) {
       data = next
-      const ended = zoomed && !sameRows
-      if (ended) zoomed = undefined
-      instance?.setData(next, !zoomed)
-      if (zoomed) instance?.setScale('x', { ...zoomed })
+      instance?.setData(next, !view)
+      if (view) instance?.setScale('x', { ...view })
       // uPlot writes the axes again only when a scale has moved. Rows with names of their own keep the same positions, so
       // the names of the old rows would stay under the new ones.
       instance?.redraw(false, true)
-      if (ended) reportWhole()
     },
 
-    /** Destroy and rebuild, preserving the reader's zoom. See the file header for why there is no alternative. */
+    xRange,
+
+    /** Destroy and rebuild: see the file header for why there is no alternative. The rows, and the reader's zoom, follow with `setData`. */
     setOptions(options, _mode) {
       if (!instance || !container) return
       instance.destroy()
       build(options, data)
-      // A chart that no longer zooms shows all of its rows.
-      if (zoomed && (!instance.cursor.show || !instance.cursor.drag?.setScale)) {
-        zoomed = undefined
-        reportWhole()
-      }
-      if (zoomed) instance.setScale('x', { ...zoomed })
     },
 
     setSeriesVisibility(index, visible) {

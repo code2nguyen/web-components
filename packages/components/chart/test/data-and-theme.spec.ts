@@ -199,20 +199,28 @@ for (const [tag, attributes] of [
     )
   })
 
-test('a click whose pointer slips a little highlights a series, and is no zoom', async ({ page, scenario }) => {
-  await scenario('family')
-  const { chart, at, settle, ranges, shown } = await zoomable(page, 'c2-line-chart')
-  const whole = await shown()
-  const [x, y] = await at(0.5, 0.5)
-  await page.mouse.move(x, y)
-  await page.mouse.down()
-  await page.mouse.move(x + 2, y)
-  await page.mouse.up()
-  await settle()
-  expect(await shown()).toEqual(whole)
-  expect(await ranges()).toEqual([])
-  expect(await chart.evaluate((element) => (element as Subject).highlighted)).not.toBeNull()
-})
+for (const [tag, zoom] of [
+  ['c2-line-chart', true],
+  ['c2-line-chart', false],
+  ['c2-area-chart', true],
+  ['c2-bar-chart', true],
+] as const)
+  test(`${tag}${zoom ? ' with zoom' : ''}: a click whose pointer slips a little highlights a series, and is no zoom`, async ({ page, scenario }) => {
+    await scenario('family')
+    const { chart, at, settle, ranges, shown } = await zoomable(page, tag)
+    await chart.evaluate((element, zoom) => ((element as Subject).zoom = zoom), zoom)
+    await settle()
+    const whole = await shown()
+    const [x, y] = await at(0.5, 0.5)
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + 2, y)
+    await page.mouse.up()
+    await settle()
+    expect(await shown()).toEqual(whole)
+    expect(await ranges()).toEqual([])
+    expect(await chart.evaluate((element) => (element as Subject).highlighted)).not.toBeNull()
+  })
 
 test('the drag of a zoom is no click for what is around the chart', async ({ page, scenario }) => {
   await scenario('family')
@@ -227,6 +235,214 @@ test('the drag of a zoom is no click for what is around the chart', async ({ pag
   expect(await clicks()).toBe(0)
   await page.mouse.click(...(await at(0.5, 0.5)))
   expect(await clicks()).toBe(1)
+})
+
+for (const tag of ['c2-line-chart', 'c2-pie-chart'])
+  test(`${tag}: a chart moved in the page is drawn again`, async ({ page, scenario }) => {
+    await scenario('family')
+    await page.evaluate(async (tag) => {
+      const chart = document.createElement(tag) as Subject
+      chart.id = 'subject'
+      chart.data = [3, 5, 4]
+      const main = document.querySelector('main')!
+      main.prepend(chart)
+      await new Promise((resolve) => chart.addEventListener('chart-ready', resolve, { once: true }))
+      chart.remove()
+      await chart.updateComplete
+      main.append(chart)
+    }, tag)
+    await expect(page.locator('#subject')).toHaveState('ready')
+    await expect(page.locator('#subject canvas')).toHaveCount(1)
+  })
+
+test('a chart moved into another theme takes its colours, in the plot and in the legend', async ({ page, scenario }) => {
+  await scenario('family')
+  const colours = await page.evaluate(async () => {
+    const panel = document.createElement('div')
+    panel.style.setProperty('--c2-chart__series-1--color', 'rgb(9, 8, 7)')
+    const chart = document.createElement('c2-line-chart') as unknown as Subject
+    chart.data = [
+      { a: 3, b: 5 },
+      { a: 4, b: 2 },
+    ]
+    document.querySelector('main')!.append(chart, panel)
+    await new Promise((resolve) => chart.addEventListener('chart-ready', resolve, { once: true }))
+    const ready = new Promise((resolve) => chart.addEventListener('chart-ready', resolve, { once: true }))
+    panel.append(chart)
+    await ready
+    await chart.updateComplete
+    return [chart.buildContext().theme.palette[0], getComputedStyle(chart.shadowRoot!.querySelector('.legend-marker')!).backgroundColor]
+  })
+  expect(colours).toEqual(['rgb(9, 8, 7)', 'rgb(9, 8, 7)'])
+})
+
+test('a zoomed chart moved in the page keeps its zoom, or tells that other rows ended it', async ({ page, scenario }) => {
+  await scenario('family')
+  const { chart, settle, ranges, shown, drag } = await zoomable(page, 'c2-line-chart')
+  const whole = await shown()
+  await drag(0.25, 0.75)
+  const zoomed = await shown()
+  const move = (rows: boolean) =>
+    chart.evaluate(async (element, rows) => {
+      const chart = element as Subject
+      const parent = chart.parentElement!
+      chart.remove()
+      if (rows) chart.data = (chart.data as object[]).slice()
+      await chart.updateComplete
+      const ready = new Promise((resolve) => chart.addEventListener('chart-ready', resolve, { once: true }))
+      parent.append(chart)
+      await ready
+    }, rows)
+  await move(false)
+  await settle()
+  expect(await shown()).toEqual(zoomed)
+  expect(await ranges()).toHaveLength(1)
+  await move(true)
+  await settle()
+  expect(await shown()).toEqual(whole)
+  expect(await ranges()).toEqual([zoomed.map(Math.round), whole.map(Math.round)])
+})
+
+test('a listener told that new rows ended the zoom can change the chart', async ({ page, scenario }) => {
+  await scenario('family')
+  const { chart, settle, drag } = await zoomable(page, 'c2-line-chart')
+  await drag(0.25, 0.75)
+  await chart.evaluate((element) => {
+    const chart = element as Subject & { loading: boolean }
+    chart.addEventListener('range-change', () => (chart.loading = true), { once: true })
+    chart.data = (chart.data as object[]).slice()
+  })
+  await settle()
+  await expect(chart.locator('[part~=state]')).toBeVisible()
+})
+
+test('a zoom ended by an empty chart, or just before a move, is told with the rows that come', async ({ page, scenario }) => {
+  await scenario('family')
+  const { chart, settle, ranges, drag } = await zoomable(page, 'c2-line-chart')
+  await drag(0.25, 0.75)
+  await chart.evaluate((element) => (element as Subject).updateData([]))
+  await settle()
+  expect(await ranges()).toHaveLength(1)
+  const rows = Array.from({ length: 31 }, (_, x) => ({ x, a: x, b: 31 - x }))
+  await chart.evaluate((element, rows) => (element as Subject).updateData(rows), rows)
+  await expect.poll(async () => (await ranges()).slice(1)).toEqual([[0, 30]])
+
+  await expect(chart).toHaveState('ready')
+  await settle()
+  await drag(0.25, 0.75)
+  await chart.evaluate(
+    (element, rows) => {
+      const chart = element as Subject
+      chart.updateData(rows)
+      chart.parentElement!.append(chart)
+    },
+    rows.slice(0, 26),
+  )
+  await expect.poll(async () => (await ranges()).slice(3)).toEqual([[0, 25]])
+})
+
+test('a chart moved in the page tells that no point is hovered, without a tooltip too', async ({ page, scenario }) => {
+  await scenario('family')
+  const { chart, at } = await zoomable(page, 'c2-line-chart', { tooltip: 'none' })
+  await chart.evaluate((element) => {
+    const hovers: boolean[] = []
+    Object.assign(window, { hovers })
+    element.addEventListener('point-hover', (event) => hovers.push((event as CustomEvent).detail !== null))
+  })
+  const last = () => page.evaluate(() => (window as unknown as { hovers: boolean[] }).hovers.at(-1))
+  await page.mouse.move(...(await at(0.4, 0.5)))
+  await page.mouse.move(...(await at(0.5, 0.5)))
+  await expect.poll(last).toBe(true)
+  await chart.evaluate((element) => element.remove())
+  expect(await last()).toBe(false)
+})
+
+test('the zoom stays through a change of theme, and ends with the cursor', async ({ page, scenario }) => {
+  await scenario('family')
+  const { chart, settle, ranges, shown, drag } = await zoomable(page, 'c2-line-chart')
+  const whole = await shown()
+  await drag(0.25, 0.75)
+  const zoomed = await shown()
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty('--c2-chart__series-1--color', 'rgb(9, 8, 7)')
+    window.dispatchEvent(new CustomEvent('c2n-theme-change'))
+  })
+  await expect.poll(() => chart.evaluate((element) => (element as Subject).buildContext().theme.palette[0])).toBe('rgb(9, 8, 7)')
+  await settle()
+  expect(await shown()).toEqual(zoomed)
+  expect(await ranges()).toHaveLength(1)
+  await chart.evaluate((element) => element.setAttribute('cursor', 'none'))
+  await settle()
+  expect(await shown()).toEqual(whole)
+  expect(await ranges()).toHaveLength(2)
+})
+
+test('a chart moved in the page closes its tooltip, and its linked legend follows its colours', async ({ page, scenario }) => {
+  await scenario('family')
+  const { chart, at } = await zoomable(page, 'c2-line-chart')
+  await page.evaluate(() => {
+    const legend = document.createElement('c2-chart-legend')
+    legend.setAttribute('for', 'subject')
+    document.querySelector('main')!.append(legend)
+  })
+  const legend = page.locator('c2-chart-legend[for=subject]')
+  await expect(legend).toContainText('A')
+  await page.mouse.move(...(await at(0.5, 0.5)))
+  await expect(chart.locator('[part~=tooltip]')).toBeVisible()
+  await page.mouse.move(2, 2)
+  await page.mouse.move(...(await at(0.5, 0.5)))
+  await expect(chart.locator('[part~=tooltip]')).toBeVisible()
+  await chart.evaluate((element) => {
+    const panel = document.createElement('div')
+    panel.style.setProperty('--c2-chart__series-1--color', 'rgb(9, 8, 7)')
+    document.querySelector('main')!.append(panel)
+    panel.append(element)
+  })
+  await expect(chart).toHaveState('ready')
+  await expect(chart.locator('[part~=tooltip]')).toBeHidden()
+  const colours = () =>
+    legend.evaluate((element) => [...element.shadowRoot!.querySelectorAll<HTMLElement>('*')].map((node) => getComputedStyle(node).backgroundColor))
+  await expect.poll(colours).toContain('rgb(9, 8, 7)')
+})
+
+test('zoom turned off together with another series or other rows shows them, and tells their range', async ({ page, scenario }) => {
+  await scenario('family')
+  const { chart, settle, ranges, shown, drag } = await zoomable(page, 'c2-line-chart')
+  for (const [change, end] of [
+    ['series', 20],
+    ['rows', 40],
+  ] as const)
+    await test.step(change, async () => {
+      await chart.evaluate((element) => ((element as Subject).zoom = true))
+      await settle()
+      await drag(0.25, 0.75)
+      await chart.evaluate(async (element, change) => {
+        const chart = element as Subject
+        chart.zoom = false
+        if (change === 'series') Object.assign(chart, { series: [{ field: 'a' }, { field: 'b' }, { field: 'x' }] })
+        else chart.data = Array.from({ length: 41 }, (_, x) => ({ x, a: x, b: 41 - x }))
+        await chart.updateComplete
+      }, change)
+      await settle()
+      expect(await shown()).toEqual([0, end])
+      expect((await ranges()).at(-1)).toEqual([0, end])
+    })
+  expect(await ranges()).toHaveLength(4)
+})
+
+test('a press that slips on a sparkline is still a click for the card around it', async ({ page, scenario }) => {
+  await scenario('family')
+  await page.locator('c2-sparkline').scrollIntoViewIfNeeded()
+  const box = (await page.locator('c2-sparkline').boundingBox())!
+  await page.evaluate(() => {
+    Object.assign(window, { clicks: 0 })
+    document.querySelector('main')!.addEventListener('click', () => ((window as unknown as { clicks: number }).clicks += 1))
+  })
+  await page.mouse.move(box.x + 40, box.y + 16)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 50, box.y + 16, { steps: 3 })
+  await page.mouse.up()
+  expect(await page.evaluate(() => (window as unknown as { clicks: number }).clicks)).toBe(1)
 })
 
 test('a zoom past the rows that are left ends when a series is taken away', async ({ page, scenario }) => {

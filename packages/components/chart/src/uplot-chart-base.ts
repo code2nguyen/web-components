@@ -66,7 +66,10 @@ export abstract class UplotChartBase extends ChartBase {
   /** Upper bound of the y scale. Auto-ranged when unset. */
   @property({ type: Number, attribute: 'y-max' }) yMax?: number
 
-  /** Lets the user drag horizontally to zoom the x scale. With `area-select` a drag selects instead. */
+  /**
+   * Lets the user zoom the x scale with a drag along it. A double click shows everything again, and so do new rows. With
+   * `area-select` a drag selects instead.
+   */
   @property({ type: Boolean }) zoom = false
 
   /** The cursor crosshair. */
@@ -86,6 +89,10 @@ export abstract class UplotChartBase extends ChartBase {
 
   /** How the cursor picks a series: the nearest line, or (area charts) the fill it is inside. */
   protected readonly hitMode: UplotHitMode = 'nearest'
+
+  protected override get zooms(): boolean {
+    return this.zoom && this.cursor !== 'none'
+  }
 
   protected override createAdapter(): Promise<ChartAdapter> {
     return createUplotAdapter(this.hitMode) as unknown as Promise<ChartAdapter>
