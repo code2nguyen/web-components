@@ -73,6 +73,11 @@ export class RadarChart extends EchartsChartBase {
     this.tooltip = 'item'
   }
 
+  /** The name and the scale of each indicator. */
+  protected override optionsKey(): string {
+    return JSON.stringify(this.indicators())
+  }
+
   protected override coordinateSystem(context: ChartBuildContext): Record<string, unknown> {
     const { theme } = context
     return {

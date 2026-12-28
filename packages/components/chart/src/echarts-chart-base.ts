@@ -80,10 +80,29 @@ export abstract class EchartsChartBase extends ChartBase {
     }
   }
 
-  protected override createAdapter(): Promise<ChartAdapter> {
+  /**
+   * What the options say about the rows, for a chart that writes its own axes from them: their names, a scale. New rows go
+   * to the engine without the options; when this has changed, the options go first. `undefined` for a chart whose engine
+   * reads all of it from the data.
+   */
+  protected optionsKey(): string | undefined {
+    return undefined
+  }
+
+  /** The `optionsKey()` of the options the engine has. */
+  #sentKey?: string
+
+  protected override async createAdapter(): Promise<ChartAdapter> {
     // `legend` is always registered: hidden or not, `dispatchAction('legendUnSelect')` is the only public
     // way to toggle a series, so the component depends on the module even when it draws its own legend.
-    return createEchartsAdapter([...this.features, 'legend'], this.renderer, this.lazyEngineUpdates) as unknown as Promise<ChartAdapter>
+    const adapter = (await createEchartsAdapter([...this.features, 'legend'], this.renderer, this.lazyEngineUpdates)) as unknown as ChartAdapter
+    return {
+      ...adapter,
+      setData: (data) => {
+        if (this.optionsKey() !== this.#sentKey) (this.adapter ?? adapter).setOptions(this.buildOptions(this.buildContext()), 'merge')
+        adapter.setData(data)
+      },
+    }
   }
 
   protected override projectData(frame: ChartFrame, context: ChartBuildContext): unknown {
@@ -96,6 +115,7 @@ export abstract class EchartsChartBase extends ChartBase {
   }
 
   protected override buildOptions(context: ChartBuildContext): unknown {
+    this.#sentKey = this.optionsKey()
     const { theme, series } = context
     const animate = this.animation === 'auto' && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     const options: EchartsOptions = {

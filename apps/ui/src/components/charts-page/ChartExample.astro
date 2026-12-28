@@ -1,0 +1,103 @@
+---
+/**
+ * How to use a chart: one of three over the same rows, two switches, and the code that makes it (`code.ts`).
+ * `ChartExample.ts` runs it.
+ */
+import ExampleCode from '../ExampleCode.astro'
+import CodeBlock from '../CodeBlock.astro'
+import { colouredLines, copyButton } from '../../utils/example-code'
+import { linesHtml } from '../../utils/example-lines'
+import { rawElement } from '../../utils/raw-element'
+import { months } from './charts'
+import { codeOf, FIRST, INSTALL, TYPES, type ChartType, type Choice } from './code'
+
+const types = Object.entries(TYPES) as [ChartType, string][]
+const choices: Choice[] = types.flatMap(([type]) => [true, false].flatMap((legend) => [true, false].map((live) => ({ type, legend, live }))))
+const coloured = await colouredLines(choices.map((choice) => ({ lines: codeOf(choice), lang: 'html' })))
+
+const series = ['revenue', 'costs'].map((field) => rawElement('c2-chart-series', { field, label: field === 'revenue' ? 'Revenue' : 'Costs' })).join('')
+const tabs = rawElement(
+  'c2-tabs',
+  { class: 'example-tabs', 'aria-label': 'Chart', 'selected-tab': `chart-example-${FIRST.type}` },
+  types.map(([type, label]) => rawElement('c2-tab', { for: `chart-example-${type}` }, label)).join('') +
+    types
+      .map(([type]) => {
+        const attributes = {
+          'label-field': 'month',
+          'y-min': type === 'bar' ? undefined : 0,
+          'aria-label': 'Revenue and costs',
+          data: months,
+        }
+        return `<div id="chart-example-${type}" class="chart-example__plot">${rawElement(`c2-${type}-chart`, attributes, series)}</div>`
+      })
+      .join(''),
+)
+const switches = rawElement('c2-switch', { 'data-option': 'legend', checked: true }, 'Legend') + rawElement('c2-switch', { 'data-option': 'live' }, 'Live data')
+---
+
+<section class="chart-example" aria-label="Example">
+  <div class="chart-example__stage">
+    <Fragment set:html={tabs} />
+    <div class="chart-example__switches example-switches" role="group" aria-label="Options of the example" set:html={switches} />
+  </div>
+  <ExampleCode>
+    <CodeBlock code={INSTALL} lang="bash" bare />
+    <div
+      class="code-block code-block--bare"
+      set:html={`<pre class="astro-code" tabindex="0"><code data-code>${linesHtml(codeOf(FIRST), coloured)}</code></pre>${copyButton}`}
+    />
+  </ExampleCode>
+  <script type="application/json" class="chart-example__lines" set:html={JSON.stringify(coloured).replaceAll('<', '\\u003c')} />
+</section>
+
+<style lang="scss" is:global>
+  .chart-example {
+    &__stage {
+      position: relative;
+      border: 1px solid var(--site-color-outline-variant);
+      border-radius: var(--site-radius-canvas) var(--site-radius-canvas) 0 0;
+      // The tabs and the chart, held while their code loads.
+      min-height: 377px;
+      .example-tabs {
+        --c2-tabs--box-shadow: inset 0 -1px var(--site-color-outline-variant);
+      }
+    }
+    &__switches {
+      position: absolute;
+      top: 0;
+      right: 16px;
+      height: 44px;
+    }
+    &__plot {
+      padding: 12px 8px;
+      > * {
+        --c2-chart--height: 308px;
+        --c2-chart--background: transparent;
+        @each $side in top, right, bottom, left {
+          --c2-chart--border-#{$side}: 0 solid transparent;
+        }
+        &:not(:defined) {
+          visibility: hidden;
+        }
+      }
+    }
+    @media (max-width: 599.98px) {
+      &__stage {
+        min-height: 385px;
+      }
+      // Under the tabs, a line of its own.
+      &__switches {
+        position: static;
+        padding: 0 16px;
+        border-top: 1px solid var(--site-color-outline-variant);
+      }
+      &__plot > * {
+        --c2-chart--height: 272px;
+      }
+    }
+  }
+</style>
+
+<script>
+  import './ChartExample'
+</script>

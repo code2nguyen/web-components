@@ -57,3 +57,12 @@ test('a chart whose series are children renders its state, not a series error, o
   await expect(page.locator('#invalid').getByText('needs two series')).toBeVisible()
   expect(errors).toEqual([])
 })
+
+test('the colour key of a heatmap rendered on the server takes the colours of the page', async ({ page }) => {
+  await page.goto('/packages/components/chart/test/hydration.html')
+  await page.waitForFunction(() => document.documentElement.dataset.modulesReady === 'true')
+  await page.evaluate((html) => window.hydrate(html), markup)
+  const first = () =>
+    page.locator('#heatmap .scale-key__gradient').evaluate((element) => Number(/rgb\((\d+)/.exec(getComputedStyle(element).backgroundImage)![1]))
+  await expect.poll(first).toBeLessThan(20)
+})

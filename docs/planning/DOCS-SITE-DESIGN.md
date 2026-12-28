@@ -10,13 +10,13 @@ The designer reviews every page of the docs site (`apps/ui`), and the site gets 
 | 4. Component by component | Docs, Gallery and API of each component in light, dark and on a phone, by category                                                       | Below       |
 | 5. Other pages            | Blocks first (it still has the old dots, gradient and large title), then home, getting started, guides, examples, icons, blog, changelog | Not started |
 
-A few components are products in themselves and get an opening page of their own, in the same shared frame. **Table** has one: a large grid with switches, the code that goes with them, and a page per topic. To judge next: the charts (a chooser by question), flow, scheduler, page editor.
+A few components are products in themselves and get an opening page of their own, in the same shared frame. **Table** has one: a large grid with switches, the code that goes with them, and a page per topic. **Charts** has one: every chart by what it shows, one example to switch between three, and a page per topic. To judge next: flow, scheduler, page editor.
 
 ## For the component review
 
 Found while building the layout. A defect of a component is listed here for a decision, not changed on the way.
 
-- Line chart: date labels touch each other on a long time axis, and year axes read "2,021" and "2,021.5".
+- Line chart: date labels touch each other on a long time axis, year axes read "2,021" and "2,021.5", and a time axis of less than a minute repeats "8:22 AM".
 - Sankey chart: labels overlap at phone width.
 - Carousel, and a few other galleries: the example is written for a narrow card, and stays narrow in a wide one.
 - Form: a name is squeezed to "Ada Lo" in the repeated group at 360px.
@@ -33,6 +33,14 @@ Found while building the layout. A defect of a component is listed here for a de
 - Table: a checkbox cell stands about 3px too high in its row.
 - Table: a click that starts an edit also selects the row.
 - Table: the empty and error messages are centred on the whole width of the columns, so a table that scrolls sideways can cut them.
+- Area chart: it does not start at zero on its own, so its area says too much; the pages set `y-min="0"`.
+- Charts drawn by ECharts: axis labels, slice labels and tooltips do not use the font of the page (`--c2-chart--font-family` is `inherit`).
+- Charts drawn by ECharts: no attribute hides the axes or the grid, as `axes` and `grid` do for line, area and bar. The phone cards of the Charts page cut them off instead.
+- Gauge chart: `marks="none"` keeps the numbers of the scale, which run into the value on a small one. Without `label-field` it writes the number of the row, "0", under the value, as its own Default card shows.
+- Butterfly, bubble and state timeline: the labels of the axis touch each other when narrow. State timeline: two letters and "…" for a name that has room.
+- Radar chart: the name at the top is cut when the chart is low.
+- Line, area and bar: `color="var(--…)"` on a series draws nothing useful, although other charts take a variable.
+- Map chart: when its library cannot load it prints the browser's error, address included, where the others say "Could not load chart".
 - Names mix "Address field" and "Angle Slider".
 
 ## Components

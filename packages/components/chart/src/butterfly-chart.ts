@@ -66,16 +66,6 @@ export class ButterflyChart extends EchartsChartBase {
    */
   @state() private layoutWidth = 0
 
-  /**
-   * Bumped when new data needs a different scale. A data-only update skips the option rebuild, and the axes'
-   * maximum and step are options, so the chart asks for one.
-   */
-  // oxlint-disable-next-line no-unused-private-class-members -- Lit observes this reactive state to schedule updates.
-  @state() private scaleRevision = 0
-
-  /** The maximum the current options were built with. */
-  #builtMax = 0
-
   #resizeObserver?: ResizeObserver
   #warnedExtraSeries = false
 
@@ -109,9 +99,9 @@ export class ButterflyChart extends EchartsChartBase {
     return 'values'
   }
 
-  protected override projectData(frame: ChartFrame, context: ChartBuildContext): unknown {
-    if (niceScale(largestValue(frame)).max !== this.#builtMax) this.scaleRevision += 1
-    return super.projectData(frame, context)
+  /** The categories, and the end of the scale. */
+  protected override optionsKey(): string {
+    return JSON.stringify([this.frame ? niceScale(largestValue(this.frame)).max : 0, this.#categories()])
   }
 
   protected override buildOptions(context: ChartBuildContext): unknown {
@@ -128,9 +118,8 @@ export class ButterflyChart extends EchartsChartBase {
     const { gutter } = this.#readLayout()
     const width = context.width
     const half = Math.max(0, (width - gutter) / 2)
-    const labels = context.labels ?? []
+    const labels = this.#categories()
     const scale = niceScale(this.frame ? largestValue(this.frame) : 0)
-    this.#builtMax = scale.max
     // Which plot is on the left: the start side, which is the right in a right-to-left page.
     const startIsLeft = !this.#rtl
     const grid = (left: boolean) => ({
@@ -180,7 +169,7 @@ export class ButterflyChart extends EchartsChartBase {
     const series = context.series[index] ?? { field: '' }
     const { thickness } = this.#readLayout()
     const left = (index === 0) !== this.#rtl
-    const rows = Math.max(1, context.labels?.length ?? 1)
+    const rows = Math.max(1, this.frame?.length ?? 1)
     // The bar's value end is rounded: its far end from the gutter.
     const bar = ((context.height - INSET.top - INSET.bottom) / rows) * thickness
     const radius = Math.round(theme.barRadius * bar * 100) / 100
@@ -192,6 +181,12 @@ export class ButterflyChart extends EchartsChartBase {
       itemStyle: { color: this.colorOf(series, index, theme), borderRadius: left ? [radius, 0, 0, radius] : [0, radius, radius, 0] },
       emphasis: { focus: 'none' },
     }
+  }
+
+  /** A name for every row, empty for a point of `appendPoint`: a row past the end of the names would not be drawn. */
+  #categories(): string[] {
+    const { frame } = this
+    return frame?.labels ? Array.from({ length: frame.length }, (_, index) => frame.labels?.[index] ?? '') : []
   }
 
   #format(index: number, value: number): string {

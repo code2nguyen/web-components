@@ -5,7 +5,7 @@
  * this interface exists: a realtime tick must reach the engine through `setData` and nothing else, because
  * `setOptions` is allowed to be expensive (under uPlot it destroys and rebuilds the instance).
  */
-import type { ChartSeriesConfig } from './chart-types.js'
+import type { ChartRangeEventDetail, ChartSeriesConfig } from './chart-types.js'
 import type { ChartTheme } from './chart-theme.js'
 
 /** Everything an element hands its engine layer to build options. Presentation only — never raw data. */
@@ -32,7 +32,12 @@ export interface ChartAdapterEvents {
    */
   hover(detail: { index: number; seriesIndex: number; px: number; py: number; name?: string; component?: string; dataType?: string } | null): void
   click(detail: { index: number; seriesIndex: number; name?: string; component?: string; dataType?: string }): void
-  rangeChange(detail: { min: number; max: number }): void
+  /** The reader zoomed a chart whose engine keeps the zoom itself (ECharts). */
+  rangeChange(detail: ChartRangeEventDetail): void
+  /** The reader zoomed: the x range they drew, and the one on show since, which may be a little wider. */
+  zoom(asked: ChartRangeEventDetail, shown: ChartRangeEventDetail): void
+  /** The reader asked for the whole chart, with a double click. */
+  zoomReset(): void
   /** The reader zoomed or panned a map. `zoom` is the engine's current zoom factor, `1` at the initial fit. */
   viewChange?(detail: { zoom: number }): void
   /** The engine drew a frame: new data, a resize, a zoom. Whatever is laid over the plot follows it from here. */
@@ -67,8 +72,15 @@ export interface ChartAdapter<TOptions = unknown, TData = unknown> {
   /** Builds the instance. Options and data are applied together so nothing flashes on first paint. */
   create(container: HTMLElement, options: TOptions, data: TData, events: ChartAdapterEvents): Promise<void>
 
-  /** The hot path. Data only: must not rebuild options, re-measure, or recreate the instance. */
-  setData(data: TData): void
+  /**
+   * The hot path. Data only: must not re-measure or recreate the instance, nor rebuild options, except for a chart whose
+   * options hold names or a scale of the rows (`optionsKey()` of `EchartsChartBase`), and only when those change. `view` is the x range the
+   * reader zoomed to; without it the chart shows all of its rows. An engine without that zoom ignores it.
+   */
+  setData(data: TData, view?: ChartRangeEventDetail): void
+
+  /** The x range on show, for an engine the reader can zoom. */
+  xRange?(): ChartRangeEventDetail | undefined
 
   /**
    * Streaming append, when the engine has a cheaper path than a full `setData`. Optional: the element

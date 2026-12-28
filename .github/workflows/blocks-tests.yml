@@ -74,7 +74,7 @@ jobs:
       - name: Test the block pages
         env:
           C2N_UI_BUILT: '1'
-        run: pnpm exec playwright test --config apps/ui/playwright.config.ts blocks.spec.ts agent-workspace.spec.ts hydration-order.spec.ts docs-layout.spec.ts table-page.spec.ts --forbid-only --retries=1 --trace=on-first-retry
+        run: pnpm exec playwright test --config apps/ui/playwright.config.ts blocks.spec.ts agent-workspace.spec.ts hydration-order.spec.ts docs-layout.spec.ts table-page.spec.ts charts-page.spec.ts --forbid-only --retries=1 --trace=on-first-retry
       # Every gallery card has the room its component needs.
       - run: pnpm run check:gallery-fit
       - uses: actions/upload-artifact@v4

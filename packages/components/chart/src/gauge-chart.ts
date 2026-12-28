@@ -3,7 +3,7 @@ import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { EchartsChartBase } from './echarts-chart-base.js'
 import type { ChartEventMap } from './chart-base.js'
-import type { ChartBuildContext } from './chart-adapter.js'
+import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
 import type { EchartsFeature } from './engines/echarts-loader.js'
 import './chart-series.js'
 import type { ChartKindMessage } from './messages.js'
@@ -12,6 +12,18 @@ import { numberFormat } from './chart-format.js'
 export interface GaugeChart {
   addEventListener: TypedAddEventListener<GaugeChart, ChartEventMap>
   removeEventListener: TypedRemoveEventListener<GaugeChart, ChartEventMap>
+}
+
+/** Pixels the ring is thick, whatever the size of the gauge. */
+const RING_WIDTH = 12
+
+/** Pixels the mark on the ring is long, with its border: a little more than the ring is thick. */
+const MARK_LENGTH = 16
+
+/** Where the mark sits in a plot of this size: across the ring, in its middle. ECharts draws a gauge at 75% of the box. */
+function markOnRing(width: number, height: number): { offsetCenter: [number, number]; length: number } {
+  const radius = (Math.min(width, height) / 2) * 0.75
+  return { offsetCenter: [0, -(radius - RING_WIDTH / 2 - MARK_LENGTH / 2)], length: MARK_LENGTH }
 }
 
 /**
@@ -62,7 +74,7 @@ export class GaugeChart extends EchartsChartBase {
   /** Whether to draw the filled progress arc up to the current value. */
   @property({ type: String }) progress: 'show' | 'none' = 'show'
 
-  /** Whether to draw the radial pointer. */
+  /** Whether to mark the current value on the ring. Only drawn with `progress="none"`: otherwise the end of the arc is the mark. */
   @property({ type: String }) pointer: 'show' | 'none' = 'show'
 
   /** Whether to draw the small axis ticks and division lines around the arc. */
@@ -72,6 +84,20 @@ export class GaugeChart extends EchartsChartBase {
     super()
     this.tooltip = 'item'
     this.legend = 'none'
+  }
+
+  /** The mark is as long as the ring is thick, in pixels, and a resize does not rebuild the options: it is pushed here. */
+  protected override async createAdapter(): Promise<ChartAdapter> {
+    const adapter = await super.createAdapter()
+    return {
+      ...adapter,
+      resize: (width, height) => {
+        adapter.resize(width, height)
+        if (width === 0 || height === 0) return
+        const pointer = markOnRing(width, height)
+        adapter.setOptions({ series: this.resolvedSeries.map(() => ({ pointer })) }, 'merge')
+      },
+    }
   }
 
   protected override coordinateSystem(): Record<string, unknown> {
@@ -94,9 +120,17 @@ export class GaugeChart extends EchartsChartBase {
       startAngle: this.startAngle,
       endAngle: this.endAngle,
       splitNumber: this.splitNumber,
-      progress: { show: this.progress === 'show', width: 12, roundCap: true, itemStyle: { color } },
-      pointer: { show: this.pointer === 'show', itemStyle: { color } },
-      axisLine: { lineStyle: { width: 12, color: [[1, context.theme.gridColor]] } },
+      progress: { show: this.progress === 'show', width: RING_WIDTH, roundCap: true, itemStyle: { color } },
+      // A mark on the ring rather than a needle from the centre, which would cover the value and the labels of the scale.
+      pointer: {
+        show: this.pointer === 'show' && this.progress === 'none',
+        icon: 'roundRect',
+        keepAspect: false,
+        ...markOnRing(context.width, context.height),
+        width: 8,
+        itemStyle: { color, borderColor: context.theme.surface, borderWidth: 2 },
+      },
+      axisLine: { lineStyle: { width: RING_WIDTH, color: [[1, context.theme.gridColor]] } },
       axisTick: { show: this.marks === 'show', lineStyle: { color: context.theme.axisColor } },
       splitLine: { show: this.marks === 'show', lineStyle: { color: context.theme.axisColor } },
       axisLabel: { color: context.theme.axisColor, fontSize: context.theme.axisFontSize, formatter: formatValue },

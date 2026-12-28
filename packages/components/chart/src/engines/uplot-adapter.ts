@@ -3,7 +3,7 @@
  *
  * One constraint shapes this whole file: **uPlot has no reconfigure API**. Scales, axes, path builders and
  * series colours are read once in the constructor, and `setSeries` only toggles visibility. So
- * `setOptions` destroys and rebuilds, restoring the current x window so a zoomed chart does not jump.
+ * `setOptions` destroys and rebuilds, and the element hands the rows back with the reader's zoom so the chart does not jump.
  * That is affordable only because presentation changes are rare — and it is exactly why data must never
  * travel through `setOptions`.
  */
@@ -28,6 +28,9 @@ export type UplotPick = (self: uPlot, index: number) => number | undefined
 /** The box one datum's mark fills, in scale values, or `undefined` when it draws none. Without it a datum is a point. */
 export type UplotMark = (self: uPlot, seriesIndex: number, index: number) => { x: [number, number]; y: [number, number] } | undefined
 
+/** How far the pointer may move, in CSS pixels, between the press and the release of a click. Further is a drag, which zooms. */
+export const CLICK_SLIP = 4
+
 /** More than the hair of a pixel `ChartBase` widens a rectangle by, and less than twice it. */
 const EDGE = 0.015
 
@@ -38,16 +41,18 @@ export async function createUplotAdapter(hitMode: UplotHitMode = 'nearest', pick
   let container: HTMLElement | undefined
   let events: ChartAdapterEvents | undefined
   let data: AlignedData = [[]] as unknown as AlignedData
-  /** Set while we are rebuilding, so the scale hook does not report our own restore as a user zoom. */
-  let restoring = false
   /** The datum under the cursor, as last reported to `hover`: what a click on the plot lands on. */
   let hovered: { index: number; seriesIndex: number } | null = null
   /** Where the press started, so the release of a drag-to-zoom is not also reported as a click. */
   let pressedAt: { x: number; y: number } | null = null
+  /** The press drew a zoom. */
+  let drew = false
 
   /** Adds our hooks to whatever the element built, without the element knowing uPlot's hook shape. */
   const withHooks = (options: Options): Options => ({
     ...options,
+    // The zoom is the element's to end. uPlot would do so by itself, without a word, for a drag right after a click too.
+    cursor: { ...options.cursor, bind: { ...options.cursor?.bind, dblclick: () => null } },
     hooks: {
       ...options.hooks,
       setCursor: [
@@ -97,22 +102,26 @@ export async function createUplotAdapter(hitMode: UplotHitMode = 'nearest', pick
       ],
       setSelect: [
         (self: uPlot) => {
-          if (self.select.width <= 0) return
-          const min = self.posToVal(self.select.left, 'x')
-          const max = self.posToVal(self.select.left + self.select.width, 'x')
-          events?.rangeChange({ min, max })
+          if (self !== instance || !self.cursor.drag?.setScale) return
+          const { left, top, width, height } = self.select
+          // `ori` 1 is a horizontal bar chart, whose x scale runs down the side.
+          const [start, size] = self.scales.x.ori === 1 ? [top, height] : [left, width]
+          if (size <= 0) return
+          drew = true
+          const ends = [self.posToVal(start, 'x'), self.posToVal(start + size, 'x')]
+          const asked = { min: Math.min(...ends), max: Math.max(...ends) }
+          const before = { ...self.scales.x }
+          // uPlot moves the scale once this hook has returned.
+          queueMicrotask(() => {
+            const shown = self === instance && xRange()
+            // A histogram keeps its bins on show: what it reports is the range that was drawn over them.
+            if (shown) events?.zoom(asked, shown.min === before.min && shown.max === before.max ? asked : shown)
+          })
         },
       ],
       // Fires after every redraw: new data, a resize, a zoom, a rebuild. Annotations re-place themselves from it. Appended
       // to the chart's own draw hooks (the bar chart prints its value labels there), never in place of them.
       draw: [...(options.hooks?.draw ?? []), () => events?.draw?.()],
-      setScale: [
-        (self: uPlot, key: string) => {
-          if (restoring || key !== 'x') return
-          const { min, max } = self.scales.x
-          if (min !== undefined && max !== undefined) events?.rangeChange({ min, max })
-        },
-      ],
     },
   })
 
@@ -122,12 +131,27 @@ export async function createUplotAdapter(hitMode: UplotHitMode = 'nearest', pick
    */
   const handlePress = (event: PointerEvent) => {
     pressedAt = { x: event.clientX, y: event.clientY }
+    drew = false
   }
   const handleClick = (event: MouseEvent) => {
     const start = pressedAt
     pressedAt = null
-    if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4) return
-    if (hovered) events?.click(hovered)
+    if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > CLICK_SLIP) {
+      // The end of a drag is no click for what is around the chart either, such as a card that opens a page. Without a
+      // cursor (a sparkline) there is no drag here, and the press is not the chart's to judge.
+      if (instance?.cursor.show) event.stopPropagation()
+    } else if (hovered) events?.click(hovered)
+    // A double click, unless its second press drew a zoom. Not `dblclick`: the click just made may build the chart again,
+    // and Firefox sends none for a plot that is gone.
+    if (event.detail === 2 && !drew) events?.zoomReset()
+  }
+
+  /** The x values at both ends of the plot, once what was asked of uPlot is done. */
+  const xRange = () => {
+    // uPlot sets its scales in a microtask; ending a batch does it now.
+    instance?.batch(() => undefined)
+    const { min, max } = instance?.scales.x ?? {}
+    return typeof min === 'number' && typeof max === 'number' ? { min, max } : undefined
   }
 
   const build = (options: Options, next: AlignedData) => {
@@ -156,22 +180,22 @@ export async function createUplotAdapter(hitMode: UplotHitMode = 'nearest', pick
     },
 
     /** The hot path, and the reason uPlot is here: a redraw and nothing else. */
-    setData(next) {
+    setData(next, view) {
       data = next
-      instance?.setData(next, true)
+      instance?.setData(next, !view)
+      if (view) instance?.setScale('x', { ...view })
+      // uPlot writes the axes again only when a scale has moved. Rows with names of their own keep the same positions, so
+      // the names of the old rows would stay under the new ones.
+      instance?.redraw(false, true)
     },
 
-    /** Destroy and rebuild, preserving the x window. See the file header for why there is no alternative. */
+    xRange,
+
+    /** Destroy and rebuild: see the file header for why there is no alternative. The rows, and the reader's zoom, follow with `setData`. */
     setOptions(options, _mode) {
       if (!instance || !container) return
-      const { min, max } = instance.scales.x
       instance.destroy()
       build(options, data)
-      if (min !== undefined && max !== undefined && instance) {
-        restoring = true
-        instance.setScale('x', { min, max })
-        restoring = false
-      }
     },
 
     setSeriesVisibility(index, visible) {

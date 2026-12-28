@@ -23,6 +23,11 @@ const iconSets = (await getCollection('icons')).sort((a, b) => a.data.title.loca
 const guides = (await getCollection('guides')).sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title))
 const examples = (await getCollection('examples')).sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title))
 
+const topicTitles = (id: string) => (COMPONENT_TOPICS[id] ?? []).map((topic) => `${topic.title} ${topic.keywords ?? ''}`).join(' ')
+/** The topics of a page, listed only while it is open. */
+const topicsOf = (id: string) =>
+  id === currentId ? (COMPONENT_TOPICS[id] ?? []).map((topic) => ({ ...topic, href: `${base}/components/${id}/${topic.id}/` })) : []
+
 const groups =
   section === 'components'
     ? COMPONENT_CATEGORIES.map((category) => {
@@ -34,10 +39,11 @@ const groups =
             ...(category === 'Chart'
               ? [
                   {
-                    id: 'chart-overview',
+                    id: 'chart',
                     title: 'Overview',
                     href: `${base}/components/chart/`,
-                    search: 'chart overview architecture data engine legend tooltip realtime events states theming',
+                    search: `charts overview ${topicTitles('chart')}`,
+                    topics: topicsOf('chart'),
                   },
                 ]
               : []),
@@ -45,9 +51,8 @@ const groups =
               id: c.id,
               title: c.data.title,
               href: `${base}/components/${c.id}/`,
-              search: `${c.data.title} c2-${c.id} ${c.data.category} ${(COMPONENT_TOPICS[c.id] ?? []).map((topic) => topic.title).join(' ')}`,
-              // Its topics are listed only while the component is open.
-              topics: c.id === currentId ? (COMPONENT_TOPICS[c.id] ?? []).map((topic) => ({ ...topic, href: `${base}/components/${c.id}/${topic.id}/` })) : [],
+              search: `${c.data.title} c2-${c.id} ${c.data.category} ${topicTitles(c.id)}`,
+              topics: topicsOf(c.id),
             })),
           ],
         }

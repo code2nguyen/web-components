@@ -1,0 +1,64 @@
+---
+/** What the examples of the Charts topics do: `data-chart-demo` in `src/content/overviews/chart.mdx`. */
+---
+
+<script>
+  import { html } from 'lit'
+  import type { LineChart } from '@c2n/components/chart/line-chart'
+  import type { ChartLegend } from '@c2n/components/chart/chart-legend'
+
+  /** The chart of an example, once it is defined. */
+  async function demo(name: string, start: (root: HTMLElement, chart: LineChart) => void) {
+    const root = document.querySelector<HTMLElement>(`[data-chart-demo="${name}"]`)
+    if (!root) return
+    await customElements.whenDefined('c2-line-chart')
+    const chart = root.querySelector<LineChart>('c2-line-chart')!
+    await chart.updateComplete
+    start(root, chart)
+  }
+
+  void demo('legend', async (root, chart) => {
+    await customElements.whenDefined('c2-chart-legend')
+    const latest = (chart.data as Record<string, number>[]).at(-1)!
+    root.querySelector<ChartLegend>('c2-chart-legend')!.renderLegendItem = ({ series, label, color }) => html`
+      <span style="border-left: 3px solid ${color}; padding-left: 10px; text-align: left">
+        ${label}<br />
+        <strong style="font-size: 20px; color: var(--c2-theme--color-on-surface)">$${latest[series.field]}k</strong>
+      </span>
+    `
+  })
+
+  void demo('live', (root, chart) => {
+    const button = root.querySelector('c2-button')!
+    let level = 480
+    const next = () => (level = Math.max(120, Math.round(level + (480 - level) * 0.1 + (Math.random() - 0.5) * 120)))
+    const now = Date.now()
+    chart.updateData(Array.from({ length: 60 }, (_, index) => ({ time: now - (60 - index) * 500, requests: next() })))
+    let feed: number | undefined
+    const run = () => (feed = window.setInterval(() => document.hidden || chart.appendPoint(Date.now(), [next()]), 500))
+    button.addEventListener('click', () => {
+      if (feed) clearInterval(feed)
+      if (feed) feed = undefined
+      else run()
+      button.textContent = feed ? 'Pause' : 'Start'
+    })
+    run()
+  })
+
+  void demo('events', (root, chart) => {
+    const output = root.querySelector('output')!
+    let until = 0
+    /** An event stays for a moment: the pointer is still over the chart, and its next move would replace it. */
+    const say = (event: string, detail: string) => {
+      const hover = event === 'point-hover'
+      if (hover && performance.now() < until) return
+      until = hover ? 0 : performance.now() + 2000
+      output.textContent = `${event}  ${detail}`
+    }
+    if (chart.matches(':state(ready)')) say('chart-ready', 'uplot')
+    chart.addEventListener('chart-ready', ({ detail }) => say('chart-ready', detail.engine))
+    chart.addEventListener('point-hover', ({ detail }) => detail && say('point-hover', `${detail.label ?? detail.x}, ${detail.series.label}: ${detail.y}`))
+    chart.addEventListener('series-highlight', ({ detail }) => say('series-highlight', String(detail.key)))
+    chart.addEventListener('range-change', ({ detail }) => say('range-change', `${detail.min.toFixed(1)} to ${detail.max.toFixed(1)}`))
+  })
+</script>

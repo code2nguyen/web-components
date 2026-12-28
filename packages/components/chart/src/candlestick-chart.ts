@@ -77,12 +77,17 @@ export class CandlestickChart extends EchartsChartBase {
     return true
   }
 
+  /** The names under the candles. */
+  protected override optionsKey(): string {
+    return this.xLabels().key
+  }
+
   protected override coordinateSystem(context: ChartBuildContext): Record<string, unknown> {
     const axisLine = { lineStyle: { color: context.theme.gridColor } }
     const axisLabel = { color: context.theme.axisColor, fontSize: context.theme.axisFontSize }
     return {
       grid: { left: 48, right: 16, top: 16, bottom: 32, containLabel: false },
-      xAxis: { type: 'category', data: this.xLabels(), boundaryGap: true, axisLine, axisLabel },
+      xAxis: { type: 'category', data: this.xLabels().labels, boundaryGap: true, axisLine, axisLabel },
       yAxis: {
         type: 'value',
         scale: true,
@@ -140,10 +145,21 @@ export class CandlestickChart extends EchartsChartBase {
     ]
   }
 
-  private xLabels(): string[] {
+  #xLabels?: { frame: ChartFrame; revision: number; length: number; locale?: string; xType: string; labels: string[]; key: string }
+
+  /** The names under the candles, written again only for other rows: a live feed asks for them with every tick. */
+  private xLabels(): { labels: string[]; key: string } {
     const frame = this.frame
-    if (!frame) return []
-    return Array.from({ length: frame.length }, (_item, index) => frame.labels?.[index] ?? this.formatX(columnValue(frame.x, index) ?? index))
+    if (!frame) return { labels: [], key: '' }
+    const { length, revision } = frame
+    const { intlLocale: locale, xType } = this
+    const known = this.#xLabels
+    if (known && known.frame === frame && known.revision === revision && known.length === length && known.locale === locale && known.xType === xType)
+      return known
+    const labels = Array.from({ length }, (_item, index) => frame.labels?.[index] ?? this.formatX(columnValue(frame.x, index) ?? index))
+    const next = { frame, revision, length, locale, xType, labels, key: JSON.stringify(labels) }
+    this.#xLabels = next
+    return next
   }
 }
 

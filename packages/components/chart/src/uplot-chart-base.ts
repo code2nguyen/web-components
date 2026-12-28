@@ -3,7 +3,7 @@ import type uPlot from 'uplot'
 import type { AlignedData, Axis, Options, Series } from 'uplot'
 import { ChartBase } from './chart-base.js'
 import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
-import { createUplotAdapter, type UplotHitMode } from './engines/uplot-adapter.js'
+import { CLICK_SLIP, createUplotAdapter, type UplotHitMode } from './engines/uplot-adapter.js'
 import type { ChartFrame, ChartSeriesConfig } from './chart-types.js'
 import { dateTimeFormat } from './chart-format.js'
 
@@ -66,7 +66,10 @@ export abstract class UplotChartBase extends ChartBase {
   /** Upper bound of the y scale. Auto-ranged when unset. */
   @property({ type: Number, attribute: 'y-max' }) yMax?: number
 
-  /** Lets the user drag horizontally to zoom the x scale. With `area-select` a drag selects instead. */
+  /**
+   * Lets the user zoom the x scale with a drag along it. A double click shows everything again, and so do new rows. With
+   * `area-select` a drag selects instead.
+   */
   @property({ type: Boolean }) zoom = false
 
   /** The cursor crosshair. */
@@ -86,6 +89,10 @@ export abstract class UplotChartBase extends ChartBase {
 
   /** How the cursor picks a series: the nearest line, or (area charts) the fill it is inside. */
   protected readonly hitMode: UplotHitMode = 'nearest'
+
+  protected override get zooms(): boolean {
+    return this.zoom && this.cursor !== 'none'
+  }
 
   protected override createAdapter(): Promise<ChartAdapter> {
     return createUplotAdapter(this.hitMode) as unknown as Promise<ChartAdapter>
@@ -137,8 +144,16 @@ export abstract class UplotChartBase extends ChartBase {
       height: Math.max(1, Math.floor(height)),
       // We render our own legend in the light of the shadow DOM; uPlot's is DOM inside the plot.
       legend: { show: false },
+      // uPlot takes a click that moved by a pixel for a drag, and stops it: the adapter tells the two apart (`CLICK_SLIP`).
       cursor:
-        this.cursor === 'none' ? { show: false } : { show: true, x: true, y: false, drag: { x: this.zoom && !this.areaSelect, y: false, setScale: this.zoom } },
+        this.cursor === 'none'
+          ? { show: false }
+          : {
+              show: true,
+              x: true,
+              y: false,
+              drag: { x: this.zoom && !this.areaSelect, y: false, setScale: this.zoom, dist: CLICK_SLIP + 1, click: () => undefined },
+            },
       scales: {
         x: {
           // uPlot's own time scale works in seconds. We keep epoch milliseconds in the frame and format
@@ -178,10 +193,16 @@ export abstract class UplotChartBase extends ChartBase {
     return style.stroke ? { width: (style.width ?? context.theme.lineWidth) + 1 } : {}
   }
 
+  /** The bounds that are set. One removed from markup reads as `null`: auto, like `undefined`. */
+  protected get yBounds(): { low?: number; high?: number } {
+    return { low: this.yMin ?? undefined, high: this.yMax ?? undefined }
+  }
+
   /** A fixed y range when either bound is set, otherwise uPlot's own auto-ranging. */
   private yRange(): Options['scales'] extends undefined ? never : [number | null, number | null] | undefined {
-    if (this.yMin === undefined && this.yMax === undefined) return undefined
-    return [this.yMin ?? null, this.yMax ?? null]
+    const { low, high } = this.yBounds
+    if (low === undefined && high === undefined) return undefined
+    return [low ?? null, high ?? null]
   }
 
   /**

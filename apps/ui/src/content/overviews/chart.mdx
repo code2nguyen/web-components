@@ -1,0 +1,538 @@
+---
+title: 'Charts'
+description: 'Every chart of the library by what it shows, and how to use them: data, legend, live updates, events, colours and loading.'
+---
+
+import CodeBlock from '../../components/CodeBlock.astro'
+import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
+import TopicDemos from '../../components/charts-page/TopicDemos.astro'
+
+import { LineChart } from '@c2n/components/chart/line-chart'
+import { AreaChart } from '@c2n/components/chart/area-chart'
+import { BarChart } from '@c2n/components/chart/bar-chart'
+import { PieChart } from '@c2n/components/chart/pie-chart'
+import { ChartSeries } from '@c2n/components/chart/chart-series'
+import { ChartLegend } from '@c2n/components/chart/chart-legend'
+import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
+import { Button } from '@c2n/components/button'
+
+## Add a drawing library
+
+The charts draw with one of two libraries, and you add the one yours need. Line, area, bar, histogram, sparkline and depth draw
+with uPlot:
+
+```bash tag=CodeBlock
+npm install @c2n/components uplot
+```
+
+The others draw with Apache ECharts:
+
+```bash tag=CodeBlock
+npm install @c2n/components echarts
+```
+
+A map also needs `d3-geo` and `topojson-client`:
+
+```bash tag=CodeBlock
+npm install @c2n/components echarts d3-geo topojson-client
+```
+
+And an overlap needs `@upsetjs/venn.js`:
+
+```bash tag=CodeBlock
+npm install @c2n/components echarts @upsetjs/venn.js
+```
+
+A chart loads its drawing library the first time it draws, so a page without a chart downloads neither.
+
+## Which chart needs which
+
+| Library | Charts |
+| --- | --- |
+| [uPlot](https://github.com/leeoniya/uPlot) | [Line](/web-components/components/line-chart/), [area](/web-components/components/area-chart/), [bar](/web-components/components/bar-chart/), [histogram](/web-components/components/histogram-chart/), [sparkline](/web-components/components/sparkline/), [depth](/web-components/components/depth-chart/) |
+| [Apache ECharts](https://echarts.apache.org/) | [Pie](/web-components/components/pie-chart/), [treemap](/web-components/components/treemap-chart/), [sunburst](/web-components/components/sunburst-chart/), [pyramid](/web-components/components/pyramid-chart/), [waterfall](/web-components/components/waterfall-chart/), [scatter](/web-components/components/scatter-chart/), [bubble](/web-components/components/bubble-chart/), [candlestick](/web-components/components/candlestick-chart/), [box plot](/web-components/components/boxplot-chart/), [heatmap](/web-components/components/heatmap-chart/), [map](/web-components/components/map-chart/), [radar](/web-components/components/radar-chart/), [butterfly](/web-components/components/butterfly-chart/), [sankey](/web-components/components/sankey-chart/), [chord](/web-components/components/chord-chart/), [overlap](/web-components/components/overlap-chart/), [gauge](/web-components/components/gauge-chart/), [radial bar](/web-components/components/radial-bar-chart/), [bullet](/web-components/components/bullet-chart/) |
+| None | [State timeline](/web-components/components/state-timeline/) |
+
+Your code is the same with both. The library is only what draws: data, series, legend, tooltip, events and colours work alike.
+
+## Import a chart
+
+Import the charts you use, one line each. `c2-chart-series` comes with them.
+
+```typescript tag=CodeBlock
+import '@c2n/components/chart/line-chart'
+import '@c2n/components/chart/pie-chart'
+```
+
+## Rows
+
+Give a chart your rows as they are, an object each. `label-field` names what goes along the axis, and each
+`c2-chart-series` names a field to draw.
+
+```html tag=MdxCodeBlock,label=Rows and series,bare=true
+<c2-area-chart
+  label-field="month"
+  y-min="0"
+  data='[{"month":"Jan","revenue":82,"costs":61},{"month":"Feb","revenue":88,"costs":63},{"month":"Mar","revenue":91,"costs":66},{"month":"Apr","revenue":97,"costs":68},{"month":"May","revenue":104,"costs":70},{"month":"Jun","revenue":108,"costs":75},{"month":"Jul","revenue":117,"costs":77},{"month":"Aug","revenue":121,"costs":80},{"month":"Sep","revenue":133,"costs":84},{"month":"Oct","revenue":139,"costs":86},{"month":"Nov","revenue":148,"costs":91},{"month":"Dec","revenue":156,"costs":94}]'
+>
+  <c2-chart-series field="revenue" label="Revenue"></c2-chart-series>
+  <c2-chart-series field="costs" label="Costs"></c2-chart-series>
+</c2-area-chart>
+```
+
+From your code, set the `data` property. A new array redraws the chart.
+
+```js tag=CodeBlock
+const chart = document.querySelector('c2-area-chart')
+chart.data = await fetch('/api/revenue').then((response) => response.json())
+```
+
+After you change the array in place, add one to `chart.revision`: the chart compares arrays, not what is in them.
+
+## Columns and numbers
+
+A list of numbers is enough for one series. For a large set, columns are the fastest: the x values first, then one list for
+each series, in the order of the series.
+
+```js tag=CodeBlock
+sparkline.data = [82, 88, 91, 97, 104]
+
+chart.data = [
+  [1, 2, 3, 4], // x
+  [82, 88, 91, 97], // first series
+  [61, 63, 66, 68], // second series
+]
+```
+
+## Series
+
+A series has a label for the legend and the tooltip, and can have a colour, a line width or the axis on the right.
+`span-gaps` draws across a missing value instead of breaking the line. Without any series, the chart draws every number of the
+first row.
+
+```html tag=CodeBlock
+<c2-chart-series field="revenue" label="Revenue" line-width="3"></c2-chart-series>
+<c2-chart-series field="visits" label="Visits" axis="right" span-gaps></c2-chart-series>
+```
+
+`format` writes the values of a series. Set it from your code, and `locale` on the chart for the language of its numbers and dates.
+
+```js tag=CodeBlock
+const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+chart.querySelector('[field=revenue]').format = (value) => dollars.format(value)
+```
+
+## Dates and labels
+
+For dates, name the field with `x-field` and set `x-type="time"`: points are placed by their date, so a missing week leaves its
+space. A date is an ISO text, a `Date` or a number of milliseconds. For names, quarters or years, use `label-field`.
+
+```html tag=CodeBlock
+<c2-line-chart x-field="date" x-type="time" data='[{ "date": "2026-10-01", "visits": 412 }, …]'>
+  <c2-chart-series field="visits" label="Visits"></c2-chart-series>
+</c2-line-chart>
+```
+
+## Place them
+
+`legend` puts the legend at the `top`, `bottom`, `start` or `end`, and `none` leaves it out. `tooltip="axis"` shows every series
+at the pointer, `item` only the point under it, and `none` nothing.
+
+```html tag=MdxCodeBlock,label=Legend at the top,bare=true
+<c2-line-chart
+  legend="top"
+  label-field="month"
+  data='[{"month":"Jan","revenue":82,"costs":61},{"month":"Feb","revenue":88,"costs":63},{"month":"Mar","revenue":91,"costs":66},{"month":"Apr","revenue":97,"costs":68},{"month":"May","revenue":104,"costs":70},{"month":"Jun","revenue":108,"costs":75},{"month":"Jul","revenue":117,"costs":77},{"month":"Aug","revenue":121,"costs":80},{"month":"Sep","revenue":133,"costs":84},{"month":"Oct","revenue":139,"costs":86},{"month":"Nov","revenue":148,"costs":91},{"month":"Dec","revenue":156,"costs":94}]'
+>
+  <c2-chart-series field="revenue" label="Revenue"></c2-chart-series>
+  <c2-chart-series field="costs" label="Costs"></c2-chart-series>
+</c2-line-chart>
+```
+
+## Highlight or hide a series
+
+A click on a legend entry, or on a series in the plot, brings the series forward and fades the others. A second click brings them
+back. With `legend-action="toggle"`, a click in the legend hides or shows the series instead.
+
+```html tag=MdxCodeBlock,label=Hide a series from the legend,bare=true
+<c2-bar-chart
+  legend-action="toggle"
+  label-field="month"
+  data='[{"month":"Jan","revenue":82,"costs":61,"profit":21},{"month":"Feb","revenue":88,"costs":63,"profit":25},{"month":"Mar","revenue":91,"costs":66,"profit":25},{"month":"Apr","revenue":97,"costs":68,"profit":29},{"month":"May","revenue":104,"costs":70,"profit":34},{"month":"Jun","revenue":108,"costs":75,"profit":33}]'
+>
+  <c2-chart-series field="revenue" label="Revenue"></c2-chart-series>
+  <c2-chart-series field="costs" label="Costs"></c2-chart-series>
+  <c2-chart-series field="profit" label="Profit"></c2-chart-series>
+</c2-bar-chart>
+```
+
+`highlighted` does the same from your code, with the field of the series, the name of a slice or the key of a set.
+
+```js tag=CodeBlock
+chart.highlighted = 'revenue'
+chart.setSeriesVisible(1, false) // the second series
+```
+
+## Your own content
+
+Two functions take the place of the text the chart writes: `renderLegendItem` for each entry of the legend, `renderTooltip` for
+the content of the tooltip, which still follows the pointer.
+
+```js tag=CodeBlock
+import { html } from 'lit'
+
+chart.renderTooltip = ({ formattedX, entries }) => html`
+  <strong>${formattedX}</strong>
+  ${entries.map(({ series, formatted }) => html`<span>${series.label}: $${formatted}k</span>`)}
+`
+```
+
+For fixed content, the `legend` and `tooltip` slots take markup.
+
+```html tag=CodeBlock
+<c2-line-chart label-field="month" data="…">
+  <c2-chart-series field="revenue" label="Revenue"></c2-chart-series>
+  <p slot="legend">Revenue in thousands of dollars</p>
+</c2-line-chart>
+```
+
+## Anywhere on the page
+
+`c2-chart-legend` and `c2-chart-tooltip` stand wherever you put them, and follow the chart their `for` names. The chart then
+leaves out its own. They have an import each.
+
+```typescript tag=CodeBlock
+import '@c2n/components/chart/chart-legend'
+import '@c2n/components/chart/chart-tooltip'
+```
+
+```html tag=MdxCodeBlock,label=A legend with the latest values
+<style>
+  .linked {
+    display: grid;
+    gap: 16px;
+    width: 100%;
+  }
+  .linked c2-chart-legend {
+    --c2-chart__legend--gap: 32px;
+    --c2-chart__legend--padding: 0;
+  }
+  .linked c2-line-chart {
+    --c2-chart--border-top: none;
+    --c2-chart--border-right: none;
+    --c2-chart--border-bottom: none;
+    --c2-chart--border-left: none;
+    --c2-chart--padding: 0;
+  }
+</style>
+
+<div class="linked" data-chart-demo="legend">
+  <c2-chart-legend for="linked-chart"></c2-chart-legend>
+  <c2-line-chart
+    id="linked-chart"
+    label-field="month"
+    data='[{"month":"Jan","revenue":82,"costs":61,"profit":21},{"month":"Feb","revenue":88,"costs":63,"profit":25},{"month":"Mar","revenue":91,"costs":66,"profit":25},{"month":"Apr","revenue":97,"costs":68,"profit":29},{"month":"May","revenue":104,"costs":70,"profit":34},{"month":"Jun","revenue":108,"costs":75,"profit":33},{"month":"Jul","revenue":117,"costs":77,"profit":40},{"month":"Aug","revenue":121,"costs":80,"profit":41},{"month":"Sep","revenue":133,"costs":84,"profit":49},{"month":"Oct","revenue":139,"costs":86,"profit":53},{"month":"Nov","revenue":148,"costs":91,"profit":57},{"month":"Dec","revenue":156,"costs":94,"profit":62}]'
+  >
+    <c2-chart-series field="revenue" label="Revenue"></c2-chart-series>
+    <c2-chart-series field="costs" label="Costs"></c2-chart-series>
+    <c2-chart-series field="profit" label="Profit"></c2-chart-series>
+  </c2-line-chart>
+</div>
+```
+
+<TopicDemos />
+
+```js tag=CodeBlock
+import { html } from 'lit'
+
+const latest = chart.data.at(-1)
+legend.renderLegendItem = ({ series, label, color }) => html`
+  <span style="border-left: 3px solid ${color}; padding-left: 10px; text-align: left">
+    ${label}<br />
+    <strong style="font-size: 20px">$${latest[series.field]}k</strong>
+  </span>
+`
+```
+
+## Replace the rows
+
+`updateData(rows)` draws the new rows at once. Use it when the figures change: the month in progress, a filter, another year.
+
+```js tag=CodeBlock
+socket.onmessage = ({ data }) => chart.updateData(JSON.parse(data))
+```
+
+## Add points
+
+`appendPoint(x, values)` adds one point to every series, for data that arrives many times a second. `max-points` keeps the last
+ones and drops the oldest.
+
+```html tag=MdxCodeBlock,label=Requests per second
+<style>
+  .live {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    width: 100%;
+  }
+  .live c2-button {
+    --c2-button__container--height: 32px;
+    --c2-button__container--color: var(--c2-theme--color-on-surface);
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container);
+    --c2-button__container--font-size: 13px;
+  }
+  .live c2-line-chart {
+    --c2-chart--border-top: none;
+    --c2-chart--border-right: none;
+    --c2-chart--border-bottom: none;
+    --c2-chart--border-left: none;
+    --c2-chart--padding: 0;
+  }
+</style>
+
+<div class="live" data-chart-demo="live">
+  <c2-line-chart x-field="time" x-type="time" max-points="60" y-min="0" points="none" legend="none" axes="y" aria-label="Requests per second">
+    <c2-chart-series field="requests" label="Requests"></c2-chart-series>
+  </c2-line-chart>
+  <c2-button>Pause</c2-button>
+</div>
+```
+
+<TopicDemos />
+
+```js tag=CodeBlock
+setInterval(() => chart.appendPoint(Date.now(), [requestsPerSecond()]), 500)
+```
+
+## Connect a feed
+
+A `dataSource` gives the chart its rows and tells it about new points. The chart shows that it is loading while `getWindow` works,
+and an error if it fails; `chart.refresh()` asks again. `subscribe` returns the function that stops the feed when the chart leaves
+the page.
+
+```js tag=CodeBlock
+chart.dataSource = {
+  async getWindow({ signal }) {
+    const response = await fetch('/api/requests', { signal })
+    return { data: await response.json() }
+  },
+  subscribe(push) {
+    const feed = new EventSource('/api/requests/live')
+    feed.onmessage = ({ data }) => {
+      const { time, requests } = JSON.parse(data)
+      push(time, [requests])
+    }
+    return () => feed.close()
+  },
+}
+```
+
+## Every event
+
+Move over the chart, click a series, or drag across the plot to zoom. The line under it names the event your code receives.
+
+```html tag=MdxCodeBlock,label=The events of a chart
+<style>
+  .events {
+    display: grid;
+    gap: 12px;
+    width: 100%;
+  }
+  .events output {
+    min-height: 20px;
+    font: 13px/20px var(--site-font-mono);
+    color: var(--c2-theme--color-on-surface-variant);
+  }
+  .events c2-line-chart {
+    --c2-chart--border-top: none;
+    --c2-chart--border-right: none;
+    --c2-chart--border-bottom: none;
+    --c2-chart--border-left: none;
+    --c2-chart--padding: 0;
+  }
+</style>
+
+<div class="events" data-chart-demo="events">
+  <c2-line-chart
+    zoom
+    label-field="month"
+    data='[{"month":"Jan","revenue":82,"costs":61},{"month":"Feb","revenue":88,"costs":63},{"month":"Mar","revenue":91,"costs":66},{"month":"Apr","revenue":97,"costs":68},{"month":"May","revenue":104,"costs":70},{"month":"Jun","revenue":108,"costs":75},{"month":"Jul","revenue":117,"costs":77},{"month":"Aug","revenue":121,"costs":80},{"month":"Sep","revenue":133,"costs":84},{"month":"Oct","revenue":139,"costs":86},{"month":"Nov","revenue":148,"costs":91},{"month":"Dec","revenue":156,"costs":94}]'
+  >
+    <c2-chart-series field="revenue" label="Revenue"></c2-chart-series>
+    <c2-chart-series field="costs" label="Costs"></c2-chart-series>
+  </c2-line-chart>
+  <output>Waiting for the chart…</output>
+</div>
+```
+
+<TopicDemos />
+
+| Event | When | `event.detail` |
+| --- | --- | --- |
+| `point-hover` | The pointer moves to another point | The point: `x`, `y`, `label`, `series`, `index`; `null` once it leaves |
+| `point-click` | A point is clicked | The same point |
+| `range-change` | The person zooms, or the zoom ends: a double click, new rows, `zoom` turned off (line, area, bar, histogram) | `min` and `max` of the x axis |
+| `points-select` | An area is drawn, with `area-select` | `points` inside it, and the `area` |
+| `series-highlight` | A series comes forward | `key` of the series, or `null` |
+| `series-toggle` | A series is hidden or shown | `series` and `visible` |
+| `annotation-click` | A marker is clicked | `annotation` and `index` |
+| `chart-ready` | The chart has drawn for the first time | `engine` |
+| `chart-error` | The data or the library cannot load | `error` |
+
+Most of these do not bubble: listen on the chart itself.
+
+## Open a detail on click
+
+`point-click` comes first, before the chart highlights the series. Stop that with `preventDefault()` when a click does something else.
+
+```js tag=CodeBlock
+chart.addEventListener('point-click', (event) => {
+  event.preventDefault()
+  openMonth(event.detail.label)
+})
+```
+
+## Wait for a chart in a test
+
+A chart draws once its library is loaded. From then on it matches `:state(ready)`.
+
+```js tag=CodeBlock
+await expect(page.locator('c2-line-chart:state(ready)')).toBeVisible()
+```
+
+## Follow your theme
+
+With `@c2n/theme` on the page, every chart follows your theme, dark mode included. Set the colours of all your charts once,
+with the theme's variables: `light-dark()` gives a colour for each mode.
+
+```css tag=CodeBlock
+:root {
+  --c2-theme--chart-series-1: light-dark(#6d28d9, #a78bfa);
+  --c2-theme--chart-series-2: light-dark(#0e7490, #22d3ee);
+  --c2-theme--chart-positive: light-dark(#15803d, #4ade80);
+  --c2-theme--chart-negative: light-dark(#b91c1c, #f87171);
+}
+```
+
+## Colour one chart
+
+The `--c2-chart` variables change one chart, or every chart inside an element. Eight series have a colour of their own; after
+that they repeat.
+
+```html tag=MdxCodeBlock,label=Colours for the charts of a report
+<style>
+  .report {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+    width: 100%;
+    --c2-chart--height: 260px;
+    --c2-chart__series-1--color: light-dark(#6d28d9, #a78bfa);
+    --c2-chart__series-2--color: light-dark(#0e7490, #22d3ee);
+    --c2-chart__series-3--color: light-dark(#b45309, #fbbf24);
+    --c2-chart__series-4--color: light-dark(#be185d, #f472b6);
+    --c2-chart__line--width: 3px;
+    --c2-chart--border-top: none;
+    --c2-chart--border-right: none;
+    --c2-chart--border-bottom: none;
+    --c2-chart--border-left: none;
+  }
+</style>
+
+<div class="report">
+  <c2-area-chart
+    label-field="month"
+    y-min="0"
+    data='[{"month":"Jan","revenue":82,"costs":61},{"month":"Feb","revenue":88,"costs":63},{"month":"Mar","revenue":91,"costs":66},{"month":"Apr","revenue":97,"costs":68},{"month":"May","revenue":104,"costs":70},{"month":"Jun","revenue":108,"costs":75}]'
+  >
+    <c2-chart-series field="revenue" label="Revenue"></c2-chart-series>
+    <c2-chart-series field="costs" label="Costs"></c2-chart-series>
+  </c2-area-chart>
+  <c2-pie-chart label-field="plan" inner-radius="0.5" data='[{"plan":"Starter","revenue":42},{"plan":"Team","revenue":61},{"plan":"Business","revenue":38},{"plan":"Enterprise","revenue":15}]'>
+    <c2-chart-series field="revenue" label="Revenue"></c2-chart-series>
+  </c2-pie-chart>
+</div>
+```
+
+`--c2-chart--height`, `--c2-chart__grid--color`, `--c2-chart__axis--color` and the rest are in the **API** page of each chart.
+
+## Colour one series
+
+`color` on a series is for a colour that means something, such as last year in grey. It is one colour, the same in light and
+dark.
+
+```html tag=CodeBlock
+<c2-chart-series field="last" label="Last year" color="#8a8a94"></c2-chart-series>
+<c2-chart-series field="now" label="This year"></c2-chart-series>
+```
+
+For a colour that follows dark mode, set the variable of its place in the list instead, `--c2-chart__series-1--color` for the
+first series.
+
+## Size
+
+A chart fills the width it is given. Its height is `--c2-chart--height`, 320px unless you set it, and 32px for a sparkline. It
+draws again when its space changes.
+
+```css tag=CodeBlock
+.revenue {
+  --c2-chart--height: clamp(220px, 40vh, 420px);
+}
+```
+
+## Draw when seen
+
+On a long page, `lazy-render` waits until the chart is about to be seen before it loads its library and draws. Its space is kept, so
+nothing moves.
+
+```html tag=CodeBlock
+<c2-bar-chart lazy-render label-field="month" data="…"></c2-bar-chart>
+```
+
+## Loading, empty and error
+
+Set `loading` while your request is on its way and `error` when it fails. Without rows, the chart says there is no data. The
+slots of the same names take your own message, with a button to try again for instance.
+
+```html tag=MdxCodeBlock,label=Each state
+<style>
+  .states {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    width: 100%;
+    --c2-chart--height: 200px;
+  }
+  .states [slot] {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+  }
+  .states c2-button {
+    --c2-button__container--height: 32px;
+    --c2-button__container--color: var(--c2-theme--color-on-surface);
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container);
+    --c2-button__container--font-size: 13px;
+  }
+</style>
+
+<div class="states">
+  <c2-line-chart loading></c2-line-chart>
+  <c2-line-chart data="[]" empty-message="No sales this month"></c2-line-chart>
+  <c2-line-chart error="The figures did not load">
+    <div slot="error">
+      The figures did not load
+      <c2-button>Try again</c2-button>
+    </div>
+  </c2-line-chart>
+</div>
+```
+
+## Animation
+
+A chart moves once, when it first draws. New data shows at once, so a live chart never lags behind. `animation="none"` leaves
+the first one out too, and a person who asked their device for less motion never sees it.

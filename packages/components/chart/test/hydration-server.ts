@@ -12,6 +12,7 @@ import { html } from 'lit'
 export async function renderCharts(): Promise<string> {
   globalThis.customElements ??= customElements
   await import('../src/butterfly-chart')
+  await import('../src/heatmap-chart')
   await import('../src/chart-series')
   const series = html`<c2-chart-series field="men" label="Men"></c2-chart-series><c2-chart-series field="women" label="Women"></c2-chart-series>`
   return collectResultSync(
@@ -19,6 +20,14 @@ export async function renderCharts(): Promise<string> {
       <c2-butterfly-chart id="loading" label-field="age" loading>${series}<span slot="loading">Fetching the figures…</span></c2-butterfly-chart>
       <c2-butterfly-chart id="empty" label-field="age">${series}<span slot="empty">Nothing recorded yet.</span></c2-butterfly-chart>
       <c2-butterfly-chart id="invalid" label-field="age"><c2-chart-series field="men" label="Men"></c2-chart-series></c2-butterfly-chart>
+      <c2-heatmap-chart
+        id="heatmap"
+        style="--c2-chart__scale-start--color: rgb(1, 2, 3); --c2-chart__scale-end--color: rgb(250, 240, 230)"
+        x-field="x"
+        y-field="y"
+        value-field="v"
+        data='[{"x":"a","y":"p","v":1},{"x":"b","y":"p","v":9}]'
+      ></c2-heatmap-chart>
     `),
   )
 }

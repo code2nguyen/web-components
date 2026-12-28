@@ -1,0 +1,59 @@
+---
+/** Links with what each is for, a line each: the topics of Charts, the other tables of Table. */
+interface Props {
+  links: { href: string; title: string; text: string }[]
+}
+---
+
+<dl class="link-list">
+  {Astro.props.links.map(({ href, title, text }) => (
+    <div>
+      <dt>
+        <a data-astro-prefetch href={href}>
+          {title}
+        </a>
+      </dt>
+      <dd>{text}</dd>
+    </div>
+  ))}
+</dl>
+
+<style lang="scss">
+  .link-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 48px;
+    margin: 0;
+
+    div {
+      display: grid;
+      grid-template-columns: 136px 1fr;
+      gap: 16px;
+      padding: 13px 0;
+      border-top: 1px solid var(--site-color-outline-variant);
+      font-size: 14px;
+      line-height: 22px;
+    }
+    dt a {
+      font-weight: 500;
+      color: var(--site-color-on-surface);
+      text-decoration: none;
+      &:hover {
+        color: var(--site-color-primary);
+      }
+    }
+    dd {
+      margin: 0;
+      color: var(--site-color-on-surface-variant);
+    }
+    @media (max-width: 859.98px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    @media (max-width: 599.98px) {
+      div {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+      }
+    }
+  }
+</style>

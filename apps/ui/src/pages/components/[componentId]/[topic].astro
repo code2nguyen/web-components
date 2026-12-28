@@ -4,11 +4,11 @@ import DocComponentLayout from '../../../layouts/DocComponentLayout.astro'
 import Topic from '../../../components/Topic.astro'
 import TopicExamples from '../../../components/TopicExamples.astro'
 import ExampleModules from '../../../components/ExampleModules.astro'
-import { getEntry, render } from 'astro:content'
+import { render } from 'astro:content'
 import { COMPONENT_TOPICS } from '../../../data/component-topics.mjs'
-import { headingsOfTopic } from '../../../utils/topics'
+import { headingsOfTopic, topicsPage } from '../../../utils/topics'
 
-/** One topic of a component whose docs are split into pages (`src/data/component-topics.mjs`). */
+/** One topic of a component, or of a family of components, whose docs are split into pages (`src/data/component-topics.mjs`). */
 export function getStaticPaths() {
   return Object.entries(COMPONENT_TOPICS).flatMap(([componentId, topics]) =>
     topics.map((topic, index) => ({
@@ -19,8 +19,7 @@ export function getStaticPaths() {
 }
 
 const { componentId, topic, previous, next } = Astro.props
-const component = await getEntry('components', componentId)
-if (!component) throw new Error(`component-topics.mjs: no component "${componentId}"`)
+const component = await topicsPage(componentId)
 const { Content, headings } = await render(component)
 const base = `${import.meta.env.BASE_URL}/components/${componentId}`
 ---

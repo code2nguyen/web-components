@@ -1,11 +1,28 @@
 import { defineCollection } from 'astro:content'
 import { glob } from 'astro/loaders'
-import { blogSchema, componentSchema, exampleSchema, gallerySchema, guideSchema, iconSetSchema, labReportSchema, labRunSchema, labSpecSchema } from './schemas'
+import {
+  blogSchema,
+  componentSchema,
+  exampleSchema,
+  gallerySchema,
+  guideSchema,
+  iconSetSchema,
+  labReportSchema,
+  labRunSchema,
+  labSpecSchema,
+  overviewSchema,
+} from './schemas'
 
 // Content Layer collections. `id` is derived from the file path (e.g. checkbox.mdx -> "checkbox").
 export const componentCollection = defineCollection({
   loader: glob({ pattern: '**/*.mdx', base: './src/content/components' }),
   schema: componentSchema,
+})
+
+// A family of components with an opening page of its own (/components/<id>), written as topics: Charts.
+export const overviewCollection = defineCollection({
+  loader: glob({ pattern: '**/*.mdx', base: './src/content/overviews' }),
+  schema: overviewSchema,
 })
 
 // Icon sets get their own section of the site (/icons/<id>), separate from UI components.
@@ -69,6 +86,7 @@ export const labReportCollection = defineCollection({
 
 export const collections = {
   components: componentCollection,
+  overviews: overviewCollection,
   icons: iconCollection,
   gallery: galleryCollection,
   guides: guideCollection,

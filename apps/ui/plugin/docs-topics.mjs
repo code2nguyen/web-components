@@ -71,11 +71,14 @@ const attribute = (name, value) => ({ type: 'mdxJsxAttribute', name, value })
  * `<Topic>` each, so a page renders only the topic it passes to `<Content topic="…">`. The
  * live examples of a section go after its first paragraph. Runs after `DocsPageOrder`, which makes the sections titles
  * of depth 2; what comes before them is the topics `start` (the usage example and the import) and `about` (the text).
+ *
+ * The page of a family of components (`content/overviews/`) is all topics: nothing comes before its sections.
  */
 export const DocsTopics =
   (topicsOf = COMPONENT_TOPICS) =>
   (tree, file) => {
-    if (!/[\\/]content[\\/]components[\\/]/.test(file.path ?? '')) return
+    const [, collection] = /[\\/]content[\\/](components|overviews)[\\/]/.exec(file.path ?? '') ?? []
+    if (!collection) return
     const component = basename(file.path, '.mdx')
     const topics = topicsOf[component]
     if (!topics) return
@@ -101,8 +104,9 @@ export const DocsTopics =
     }
     const topic = (name, children) => element('Topic', [expressionAttribute('$when', topicIs(name))], children)
 
-    const start = [...take(''), ...take('Usage'), ...take('Import')]
-    const about = take('About')
+    const intro = take('')
+    const opening = collection === 'components' ? [topic('start', [...intro, ...take('Usage'), ...take('Import')]), topic('about', take('About'))] : []
+    if (!opening.length && intro.length) throw new Error(`${component}.mdx: every text of an overview is in a section`)
     const pages = topics.map(({ id, sections: listed }) =>
       topic(
         id,
@@ -119,7 +123,7 @@ export const DocsTopics =
       ),
     )
     if (sections.size) throw new Error(`component-topics.mjs: no topic of ${component} names the section "${[...sections.keys()].join('", "')}"`)
-    tree.children = [...setup, topic('start', start), topic('about', about), ...pages]
+    tree.children = [...setup, ...opening, ...pages]
   }
 
 /**
