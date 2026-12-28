@@ -60,6 +60,26 @@ for (const tag of ['c2-line-chart', 'c2-area-chart', 'c2-bar-chart'])
 
 /** A chart that zooms, with its range events noted and a way to read what it shows. */
 async function zoomable(page: Page, tag: string, attributes: Record<string, string> = {}) {
+  // uPlot takes a drag whose moves report no movement for a stray event. Playwright's mouse reports none in WebKit, where a
+  // real one does.
+  await page.evaluate(() => {
+    const mouse: string[] = []
+    Object.assign(window, { mouse })
+    let last: MouseEvent | undefined
+    const note = (event: MouseEvent) => mouse.push(`${event.type} ${event.clientX},${event.clientY} moved ${event.movementX},${event.movementY}`)
+    for (const type of ['mousedown', 'mouseup'] as const) window.addEventListener(type, note, true)
+    window.addEventListener(
+      'mousemove',
+      (event) => {
+        note(event)
+        const { clientX = event.clientX, clientY = event.clientY } = last ?? {}
+        last = event
+        if (event.movementX || event.movementY) return
+        Object.defineProperties(event, { movementX: { value: event.clientX - clientX }, movementY: { value: event.clientY - clientY } })
+      },
+      true,
+    )
+  })
   await page.evaluate(
     async ([tag, attributes]) => {
       const chart = document.createElement(tag) as Subject
@@ -91,11 +111,12 @@ async function zoomable(page: Page, tag: string, attributes: Record<string, stri
     return along === 'x' ? [x + width * share, y + height * across] : [x + width * across, y + height * share]
   }
   const settle = () => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  const ranges = () => page.evaluate(() => (window as unknown as { ranges: [number, number][] }).ranges)
   return {
     chart,
     at,
     settle,
-    ranges: () => page.evaluate(() => (window as unknown as { ranges: [number, number][] }).ranges),
+    ranges,
     /** The x values at both ends of the plot, to a tenth. */
     shown: () =>
       chart.evaluate((element) => {
@@ -105,12 +126,16 @@ async function zoomable(page: Page, tag: string, attributes: Record<string, stri
         const ends = [adapter.valueAt(left, top).x, adapter.valueAt(left + width, top + height).x]
         return ends.map((value) => Math.round(value * 10) / 10).sort((a, b) => a - b)
       }),
+    /** Zooms, and fails with what the mouse did when the chart was not zoomed. */
     drag: async (from: number, to: number) => {
+      const before = (await ranges()).length
       await page.mouse.move(...(await at(from, 0.5)))
       await page.mouse.down()
       await page.mouse.move(...(await at(to, 0.5)), { steps: 6 })
       await page.mouse.up()
       await settle()
+      const mouse = await page.evaluate(() => (window as unknown as { mouse: string[] }).mouse.slice(-9).join(' | '))
+      expect((await ranges()).length, `the drag zooms: ${mouse}`).toBe(before + 1)
     },
   }
 }
@@ -221,6 +246,41 @@ for (const [tag, zoom] of [
     expect(await ranges()).toEqual([])
     expect(await chart.evaluate((element) => (element as Subject).highlighted)).not.toBeNull()
   })
+
+test('a drag right after a click zooms, and the app is told what is on show', async ({ page, scenario }) => {
+  await scenario('family')
+  const { chart, at, settle, ranges, shown } = await zoomable(page, 'c2-line-chart')
+  await page.mouse.click(...(await at(0.25, 0.5)))
+  await settle()
+  // The browser counts this press as the second of a double click.
+  await page.mouse.move(...(await at(0.26, 0.5)))
+  await page.mouse.down({ clickCount: 2 })
+  await page.mouse.move(...(await at(0.75, 0.5)), { steps: 6 })
+  await page.mouse.up({ clickCount: 2 })
+  await settle()
+  const zoomed = await shown()
+  expect(zoomed[1]! - zoomed[0]!).toBeLessThan(14)
+  expect(await ranges()).toEqual([zoomed.map(Math.round)])
+  await chart.evaluate((element) => ((element as Subject).highlighted = 'b'))
+  await settle()
+  expect(await shown()).toEqual(zoomed)
+})
+
+test('a double click that slips across the plot still ends the zoom', async ({ page, scenario }) => {
+  await scenario('family')
+  const { at, settle, ranges, shown, drag } = await zoomable(page, 'c2-line-chart')
+  const whole = await shown()
+  await drag(0.25, 0.75)
+  const [x, y] = await at(0.5, 0.5)
+  await page.mouse.click(x, y)
+  await settle()
+  await page.mouse.down({ clickCount: 2 })
+  await page.mouse.move(x + 2, y + 7, { steps: 3 })
+  await page.mouse.up({ clickCount: 2 })
+  await settle()
+  expect(await shown()).toEqual(whole)
+  expect(await ranges()).toHaveLength(2)
+})
 
 test('the drag of a zoom is no click for what is around the chart', async ({ page, scenario }) => {
   await scenario('family')

@@ -45,10 +45,14 @@ export async function createUplotAdapter(hitMode: UplotHitMode = 'nearest', pick
   let hovered: { index: number; seriesIndex: number } | null = null
   /** Where the press started, so the release of a drag-to-zoom is not also reported as a click. */
   let pressedAt: { x: number; y: number } | null = null
+  /** The press drew a zoom. */
+  let drew = false
 
   /** Adds our hooks to whatever the element built, without the element knowing uPlot's hook shape. */
   const withHooks = (options: Options): Options => ({
     ...options,
+    // The zoom is the element's to end. uPlot would do so by itself, without a word, for a drag right after a click too.
+    cursor: { ...options.cursor, bind: { ...options.cursor?.bind, dblclick: () => null } },
     hooks: {
       ...options.hooks,
       setCursor: [
@@ -103,6 +107,7 @@ export async function createUplotAdapter(hitMode: UplotHitMode = 'nearest', pick
           // `ori` 1 is a horizontal bar chart, whose x scale runs down the side.
           const [start, size] = self.scales.x.ori === 1 ? [top, height] : [left, width]
           if (size <= 0) return
+          drew = true
           const ends = [self.posToVal(start, 'x'), self.posToVal(start + size, 'x')]
           const asked = { min: Math.min(...ends), max: Math.max(...ends) }
           const before = { ...self.scales.x }
@@ -126,6 +131,7 @@ export async function createUplotAdapter(hitMode: UplotHitMode = 'nearest', pick
    */
   const handlePress = (event: PointerEvent) => {
     pressedAt = { x: event.clientX, y: event.clientY }
+    drew = false
   }
   const handleClick = (event: MouseEvent) => {
     const start = pressedAt
@@ -134,9 +140,10 @@ export async function createUplotAdapter(hitMode: UplotHitMode = 'nearest', pick
       // The end of a drag is no click for what is around the chart either, such as a card that opens a page. Without a
       // cursor (a sparkline) there is no drag here, and the press is not the chart's to judge.
       if (instance?.cursor.show) event.stopPropagation()
-      return
-    }
-    if (hovered) events?.click(hovered)
+    } else if (hovered) events?.click(hovered)
+    // A double click, unless its second press drew a zoom. Not `dblclick`: the click just made may build the chart again,
+    // and Firefox sends none for a plot that is gone.
+    if (event.detail === 2 && !drew) events?.zoomReset()
   }
 
   /** The x values at both ends of the plot, once what was asked of uPlot is done. */
@@ -147,14 +154,11 @@ export async function createUplotAdapter(hitMode: UplotHitMode = 'nearest', pick
     return typeof min === 'number' && typeof max === 'number' ? { min, max } : undefined
   }
 
-  const handleDoubleClick = () => events?.zoomReset()
-
   const build = (options: Options, next: AlignedData) => {
     if (!container) return
     instance = new UPlot(withHooks(options), next, container)
     instance.over.addEventListener('pointerdown', handlePress)
     instance.over.addEventListener('click', handleClick)
-    instance.over.addEventListener('dblclick', handleDoubleClick)
   }
 
   /** Where uPlot put its plotting box, in our container. */
