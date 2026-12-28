@@ -51,6 +51,7 @@ const charts: Record<string, [attributes: Record<string, string>, data: (rows: R
   waterfall: [byName, named, ['first']],
   gauge: [byName, (rows) => named(rows).slice(0, 1), ['first']],
   bullet: [byName, named, ['first']],
+  treemap: [{ ...byName, 'group-field': 'group' }, grouped, ['first']],
   sunburst: [
     byName,
     (rows) => [
