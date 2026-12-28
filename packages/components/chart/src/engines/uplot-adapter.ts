@@ -159,6 +159,9 @@ export async function createUplotAdapter(hitMode: UplotHitMode = 'nearest', pick
     setData(next) {
       data = next
       instance?.setData(next, true)
+      // uPlot writes the axes again only when a scale has moved. Rows with names of their own keep the same positions, so
+      // the names of the old rows would stay under the new ones.
+      instance?.redraw(false, true)
     },
 
     /** Destroy and rebuild, preserving the x window. See the file header for why there is no alternative. */
