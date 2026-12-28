@@ -199,6 +199,36 @@ for (const [tag, attributes] of [
     )
   })
 
+test('a click whose pointer slips a little highlights a series, and is no zoom', async ({ page, scenario }) => {
+  await scenario('family')
+  const { chart, at, settle, ranges, shown } = await zoomable(page, 'c2-line-chart')
+  const whole = await shown()
+  const [x, y] = await at(0.5, 0.5)
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 2, y)
+  await page.mouse.up()
+  await settle()
+  expect(await shown()).toEqual(whole)
+  expect(await ranges()).toEqual([])
+  expect(await chart.evaluate((element) => (element as Subject).highlighted)).not.toBeNull()
+})
+
+test('the drag of a zoom is no click for what is around the chart', async ({ page, scenario }) => {
+  await scenario('family')
+  const { at, drag } = await zoomable(page, 'c2-line-chart')
+  await page.evaluate(() => {
+    const clicks: string[] = []
+    Object.assign(window, { clicks })
+    document.querySelector('main')!.addEventListener('click', () => clicks.push('click'))
+  })
+  const clicks = () => page.evaluate(() => (window as unknown as { clicks: string[] }).clicks.length)
+  await drag(0.25, 0.75)
+  expect(await clicks()).toBe(0)
+  await page.mouse.click(...(await at(0.5, 0.5)))
+  expect(await clicks()).toBe(1)
+})
+
 test('a zoom past the rows that are left ends when a series is taken away', async ({ page, scenario }) => {
   await scenario('family')
   const { chart, settle, shown, drag } = await zoomable(page, 'c2-line-chart')

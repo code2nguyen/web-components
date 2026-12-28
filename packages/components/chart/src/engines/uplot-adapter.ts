@@ -28,6 +28,9 @@ export type UplotPick = (self: uPlot, index: number) => number | undefined
 /** The box one datum's mark fills, in scale values, or `undefined` when it draws none. Without it a datum is a point. */
 export type UplotMark = (self: uPlot, seriesIndex: number, index: number) => { x: [number, number]; y: [number, number] } | undefined
 
+/** How far the pointer may move, in CSS pixels, between the press and the release of a click. Further is a drag, which zooms. */
+export const CLICK_SLIP = 4
+
 /** More than the hair of a pixel `ChartBase` widens a rectangle by, and less than twice it. */
 const EDGE = 0.015
 
@@ -135,7 +138,11 @@ export async function createUplotAdapter(hitMode: UplotHitMode = 'nearest', pick
   const handleClick = (event: MouseEvent) => {
     const start = pressedAt
     pressedAt = null
-    if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4) return
+    if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > CLICK_SLIP) {
+      // The end of a drag is no click for what is around the chart either, such as a card that opens a page.
+      event.stopPropagation()
+      return
+    }
     if (hovered) events?.click(hovered)
   }
 
