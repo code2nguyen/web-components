@@ -11,14 +11,20 @@
  */
 interface Props {
   columns?: number | string
+  /** Set on a page that borrows some of the cards: they stand on their own, without the grid. */
+  only?: string[]
 }
 
-const { columns = 3 } = Astro.props
+const { columns = 3, only } = Astro.props
 ---
 
-<div class:list={['gallery-grid', `gallery-grid--${columns}`]}>
+{only ? (
   <slot />
-</div>
+) : (
+  <div class:list={['gallery-grid', `gallery-grid--${columns}`]}>
+    <slot />
+  </div>
+)}
 
 <style lang="scss" is:global>
   // The widths are the window's: a container query would make the grid the containing block of the studio, which covers

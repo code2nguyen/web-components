@@ -1,0 +1,90 @@
+---
+import Main from '../../../layouts/Main.astro'
+import DocComponentLayout from '../../../layouts/DocComponentLayout.astro'
+import Topic from '../../../components/Topic.astro'
+import TopicExamples from '../../../components/TopicExamples.astro'
+import ExampleModules from '../../../components/ExampleModules.astro'
+import { getEntry, render } from 'astro:content'
+import { COMPONENT_TOPICS } from '../../../data/component-topics.mjs'
+import { headingsOfTopic } from '../../../utils/topics'
+
+/** One topic of a component whose docs are split into pages (`src/data/component-topics.mjs`). */
+export function getStaticPaths() {
+  return Object.entries(COMPONENT_TOPICS).flatMap(([componentId, topics]) =>
+    topics.map((topic, index) => ({
+      params: { componentId, topic: topic.id },
+      props: { componentId, topic, previous: topics[index - 1], next: topics[index + 1] },
+    })),
+  )
+}
+
+const { componentId, topic, previous, next } = Astro.props
+const component = await getEntry('components', componentId)
+if (!component) throw new Error(`component-topics.mjs: no component "${componentId}"`)
+const { Content, headings } = await render(component)
+const base = `${import.meta.env.BASE_URL}/components/${componentId}`
+---
+
+<Main
+  title={`${topic.title} · ${component.data.title} · c2n web components`}
+  description={`${component.data.title}: ${topic.description}`}
+  withSidebar
+  section="components"
+>
+  <DocComponentLayout
+    componentId={componentId}
+    topic={topic.id}
+    headings={headingsOfTopic(headings, topic)}
+    title={topic.title}
+    description={topic.description}
+    view="docs"
+  >
+    <Content topic={topic.id} components={{ Topic, TopicExamples }} />
+    <ExampleModules />
+    <nav class="topic-pager" aria-label={`Topics of ${component.data.title}`}>
+      {previous && (
+        <a data-astro-prefetch href={`${base}/${previous.id}/`} rel="prev">
+          <span>Previous</span>
+          {previous.title}
+        </a>
+      )}
+      {next && (
+        <a data-astro-prefetch href={`${base}/${next.id}/`} rel="next">
+          <span>Next</span>
+          {next.title}
+        </a>
+      )}
+    </nav>
+  </DocComponentLayout>
+</Main>
+
+<style lang="scss">
+  .topic-pager {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    margin-top: 64px;
+    padding-top: 20px;
+    border-top: 1px solid var(--site-color-outline-variant);
+
+    a {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--site-color-on-surface);
+      text-decoration: none;
+      &:hover {
+        color: var(--site-color-primary);
+      }
+      &[rel='next'] {
+        margin-left: auto;
+        text-align: right;
+      }
+    }
+    span {
+      display: block;
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--site-color-on-surface-muted);
+    }
+  }
+</style>

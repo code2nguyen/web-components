@@ -52,5 +52,7 @@ export async function createSearchPalette() {
   const commandElement = modal.querySelector<Command>('.search-palette__command')
   if (commandElement) commandElement.scoreItem = ({ query, item }) => scoreEntry(query, item.searchText)
   modal.addEventListener('open', () => commandElement?.focus())
+  // A result on this very page only changes the `#section`: nothing would take the dialog away.
+  commandElement?.addEventListener('command-select', () => modal.close())
   return { modal, command: commandElement }
 }

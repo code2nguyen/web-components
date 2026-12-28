@@ -342,7 +342,8 @@ export interface Table {
  * **Editing.** `editable` lets the user change the cells of every column with an `editor` (`text`, `number`, `date`,
  * `url`, `select` with its `options`, or `checkbox`), or a `renderEditor` of its own. Enter, F2, a double click or
  * typing opens one editor over the cell (never one input per cell, so a long table scrolls as fast as before); Enter
- * commits and moves down, Tab across, Escape cancels, Delete clears. A block copied from a spreadsheet pastes from the
+ * commits and moves down, Tab across, Escape cancels, Delete clears. A wrong value keeps the focus on its cell, and a
+ * note beside it says why; the note comes back whenever the cell has the focus or the pointer (`invalid-message`). A block copied from a spreadsheet pastes from the
  * focused cell, adding rows past the last. Each change fires the cancelable `cell-change`, goes through `rowRule`, and
  * replaces the row with a copy and `rows` with a new array (`rows-change`): the application's objects are never
  * mutated. Changed cells are marked (`cell-dirty`), invalid ones too (`required`, the editor's type, the column's
@@ -457,6 +458,7 @@ export interface Table {
  * @csspart status-label - The label of a status.
  * @csspart cell-dirty - A body cell whose value was edited since the rows were given or `acceptChanges()` ran; exposed in addition to `cell`.
  * @csspart cell-invalid - A body cell whose value failed its check (`required`, the editor's type, `validate`); exposed in addition to `cell`.
+ * @csspart invalid-message - The note beside an invalid cell that says why its value is wrong, shown while the cell has the focus or the pointer.
  * @csspart row-new - A body row added by `addRow`, `duplicateRow` or a paste, until `acceptChanges()`; exposed in addition to `row`.
  * @csspart editor - The box holding the editor of the cell being edited.
  *
@@ -529,6 +531,14 @@ export interface Table {
  * @cssproperty {pixel} [--c2-table__cell__dirty--size=6px] - Size of the corner triangle that marks an edited cell.
  * @cssproperty {color} [--c2-table__cell__invalid--background=rgba(220, 38, 38, 0.06)]
  * @cssproperty {box-shadow} [--c2-table__cell__invalid--box-shadow=inset 0 0 0 1px rgb(211, 21, 16)]
+ * @cssproperty {outline} [--c2-table__cell__invalid__focus--outline=2px solid rgb(211, 21, 16)] - The ring of an invalid cell that has the focus.
+ * @cssproperty {color} [--c2-table__invalid-message--background=rgb(211, 21, 16)] - The note beside an invalid cell that says why its value is wrong.
+ * @cssproperty {color} [--c2-table__invalid-message--color=#ffffff]
+ * @cssproperty {padding} [--c2-table__invalid-message--padding=4px 8px]
+ * @cssproperty {border-radius} [--c2-table__invalid-message--border-radius=6px]
+ * @cssproperty {font-size} [--c2-table__invalid-message--font-size=12px]
+ * @cssproperty {box-shadow} [--c2-table__invalid-message--box-shadow=0 4px 12px rgba(0, 0, 0, 0.15)]
+ * @cssproperty {pixel} [--c2-table__invalid-message--max-width=240px] - A longer message wraps.
  * @cssproperty {color} [--c2-table__editor--background=#ffffff]
  * @cssproperty {color} [--c2-table__editor--color=#18181b]
  * @cssproperty {font-size} [--c2-table__editor--font-size=14px]
@@ -1988,10 +1998,16 @@ export class Table extends LitElement {
         },
         message: (key, ...args) => (this.msg.t as (key: string, ...rest: string[]) => string).call(this.msg, key, ...args),
       })
-      this.requestUpdate()
+      if (this.hasUpdated) this.requestUpdate()
+      else void this.updateComplete.then(() => this.requestUpdate())
       return this.#editing
     })
     return this.#editingLoad
+  }
+
+  /** The note of a wrong cell. Not in the first render: with one from the server, that has to be what the server drew. */
+  #note() {
+    return (this.hasUpdated && this.#editing?.renderNote()) || nothing
   }
 
   /** Whether the cell on display line `line` can be edited: an editable column, a data row, and `isCellEditable` agrees. */
@@ -2583,6 +2599,7 @@ export class Table extends LitElement {
       if (cell && this.#variableWindow && !this.#pendingFocusOptions?.preventScroll) this.#revealFocusedColumn(cell)
       this.#pendingFocusOptions = undefined
     }
+    this.#editing?.explain()
     if (this.dataSource && this.isConnected) this.#ensureBlocks()
     this.#reportRenderedRange()
     this.#reportViewState(changed)
@@ -2689,7 +2706,7 @@ export class Table extends LitElement {
       <div class="footer" part="footer" ?hidden=${!this.slotPresence.has('footer')}>
         <slot name="footer" @slotchange=${this.slotPresence.handleSlotChange}></slot>
       </div>
-      ${this.#filter?.render() ?? nothing} ${this.#bulk?.render() ?? nothing}
+      ${this.#filter?.render() ?? nothing} ${this.#bulk?.render() ?? nothing} ${this.#note()}
       <slot class="definitions" @slotchange=${this.#handleDefinitionsChange}></slot>
       <slot name="fallback" class="definitions"></slot>
     `
@@ -3232,7 +3249,6 @@ export class Table extends LitElement {
         aria-colindex=${columnIndex + 1}
         data-column-id=${columnKey(column)}
         aria-invalid=${ifDefined(state?.error ? 'true' : undefined)}
-        title=${ifDefined(state?.error)}
         tabindex=${shared.tabindex}
         style=${shared.style}
         @click=${() => this.#handleCellClick(line, columnIndex, column, value)}
@@ -4697,6 +4713,7 @@ export class Table extends LitElement {
     this.#animation?.cancel()
     const hadDrafts = this.pendingInlineFilters.size > 0
     this.#cancelInlineFilters()
+    this.#editing?.disconnect()
     this.#filter?.disconnect()
     this.removeEventListener(COLUMN_CHANGE_EVENT, this.#handleColumnChange)
     this.removeEventListener(PAGER_CONNECT_EVENT, this.#handlePagerConnect)

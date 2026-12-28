@@ -1,0 +1,297 @@
+---
+/**
+ * The example at the top of the Table page: a grid of accounts, the switches that turn features on, and the code that
+ * makes the grid as it is (`code.ts`, which the switches change with it). `TableExample.ts` runs it.
+ */
+import { createHighlighter } from 'shiki'
+import CodeBlock from '../CodeBlock.astro'
+import { rawElement } from '../../utils/raw-element'
+import { FEATURES, htmlOf, importsOf, jsOf } from './code'
+import type { Feature, Line } from './code'
+import { grid, switches } from './markup'
+
+const features = Object.entries(FEATURES) as [Feature, string][]
+
+// Every line the switches can show, coloured now: the browser puts them together, and loads no highlighter.
+const highlighter = await createHighlighter({ themes: ['github-light', 'github-dark-default'], langs: ['html', 'typescript'] })
+const colour = (lines: Line[], lang: 'html' | 'typescript') => {
+  const html = highlighter.codeToHtml(lines.map(({ text }) => text).join('\n'), {
+    lang,
+    themes: { light: 'github-light', dark: 'github-dark-default' },
+    defaultColor: false,
+  })
+  const coloured = /<code>([\s\S]*)<\/code>/.exec(html)![1]!.split('\n')
+  return lines.map(({ text }, index) => [text, coloured[index]!.replace(/^<span class="line">([\s\S]*)<\/span>$/, '$1')] as const)
+}
+const coloured: Record<string, string> = {}
+for (let mask = 0; mask < 2 ** features.length; mask++) {
+  const on = new Set(features.filter((_, index) => mask & (1 << index)).map(([feature]) => feature))
+  for (const [text, html] of [...colour(importsOf(on), 'typescript'), ...colour(htmlOf(on), 'html'), ...colour(jsOf(on), 'typescript')]) coloured[text] ??= html
+}
+highlighter.dispose()
+
+const none = new Set<Feature>()
+const linesHtml = (lines: Line[]) => lines.map(({ text }) => `<span class="line">${coloured[text]}</span>`).join('\n')
+const copy = rawElement(
+  'c2-icon-button',
+  { class: 'site-icon-button site-icon-button--sm code-block__copy', 'aria-label': 'Copy code', tooltip: 'Copy' },
+  '<c2-feather-copy class="code-block__copy-icon"></c2-feather-copy><c2-feather-check class="code-block__check-icon"></c2-feather-check>',
+)
+const panel = (id: string, lines: Line[]) =>
+  `<div id="table-example-${id}" class="code-block code-block--bare"><pre class="astro-code" tabindex="0"><code data-code="${id}">${linesHtml(lines)}</code></pre>${copy}</div>`
+const tabs = rawElement(
+  'c2-tabs',
+  { class: 'table-example__tabs', 'aria-label': 'Code of the example', 'selected-tab': 'table-example-html' },
+  `<c2-tab for="table-example-html">HTML</c2-tab><c2-tab for="table-example-js">JavaScript</c2-tab>${panel('html', htmlOf(none))}${panel('js', jsOf(none))}`,
+)
+---
+
+<section class="table-example" aria-labelledby="usage">
+  <h2 id="usage" class="visually-hidden">
+    Example
+  </h2>
+  <div class="table-example__switches" role="group" aria-label="Features of the example">
+    <span aria-hidden="true">Turn on</span>
+    <Fragment set:html={switches} />
+  </div>
+  <div class="table-example__grid">
+    <Fragment set:html={grid} />
+  </div>
+  <div class="table-example__code">
+    <h2 id="import" class="visually-hidden">
+      Import
+    </h2>
+    <CodeBlock
+      code={importsOf(none)
+        .map(({ text }) => text)
+        .join('\n')}
+      bare
+    />
+    <Fragment set:html={tabs} />
+  </div>
+  <script type="application/json" class="table-example__lines" set:html={JSON.stringify(coloured).replaceAll('<', '\\u003c')} />
+</section>
+
+<style lang="scss" is:global>
+  // The quiet button of this page and of its cards.
+  .table-page-button {
+    --c2-button__container--height: 32px;
+    --c2-button__container--color: var(--site-color-on-surface);
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--border: 1px solid var(--site-color-outline);
+    --c2-button__container__hover--background-color: var(--site-color-surface-container-2);
+    --c2-button__container--font-size: 13px;
+  }
+
+  .table-example {
+    &__switches {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      min-height: 32px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: var(--site-color-on-surface-variant);
+      --c2-switch__track--width: 28px;
+      --c2-switch__track--height: 16px;
+      --c2-switch__thumb--color: #ffffff;
+      --c2-switch__thumb__checked--color: var(--site-color-surface);
+      --c2-switch__track--color: color-mix(in srgb, var(--site-color-on-surface) 26%, var(--site-color-surface));
+      --c2-switch__track__hover--color: color-mix(in srgb, var(--site-color-on-surface) 36%, var(--site-color-surface));
+      c2-menu {
+        display: none;
+      }
+    }
+
+    // The room of the grid, held while its code loads.
+    &__grid {
+      height: 518px;
+      border: 1px solid var(--site-color-outline-variant);
+      border-radius: var(--site-radius-canvas) var(--site-radius-canvas) 0 0;
+      overflow: hidden;
+      c2-group-table {
+        width: 100%;
+        height: 100%;
+        @each $side in top, right, bottom, left {
+          --c2-table--border-#{$side}: none;
+        }
+        --c2-table--border-top-left-radius: calc(var(--site-radius-canvas) - 1px);
+        --c2-table--border-top-right-radius: calc(var(--site-radius-canvas) - 1px);
+        --c2-table--border-bottom-left-radius: 0;
+        --c2-table--border-bottom-right-radius: 0;
+        --c2-table__toolbar--padding: 8px 8px 8px 16px;
+        --c2-table__header--background: var(--site-color-surface);
+        --c2-table__row--height: 40px;
+        --c2-table__state--padding: 0;
+        --c2-table__detail--padding: 12px 52px;
+        &:not(:defined) {
+          visibility: hidden;
+        }
+        &.has-filter-row::part(filter-button) {
+          display: none;
+        }
+      }
+    }
+    &__toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      strong {
+        flex: 1;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      c2-search-field {
+        --c2-search-field--width: 220px;
+        --c2-search-field--min-height: 32px;
+        --c2-search-field--font-size: 13px;
+        --c2-search-field--border: 1px solid var(--site-color-outline-variant);
+      }
+    }
+    &__empty {
+      display: grid;
+      justify-items: center;
+      gap: 12px;
+      padding: 120px 16px;
+      font-size: 14px;
+      color: var(--site-color-on-surface);
+    }
+    &__loading {
+      width: 100%;
+      --c2-skeleton--height: 10px;
+      --c2-skeleton--background-color: var(--site-color-surface-container-4);
+      > div {
+        display: grid;
+        grid-template-columns: 2.4fr 1fr 1fr 1.2fr 0.8fr 0.9fr 0.8fr 1fr;
+        align-items: center;
+        column-gap: 24px;
+        height: 40px;
+        padding: 0 12px;
+        border-bottom: 1px solid var(--site-color-outline-variant);
+      }
+    }
+
+    &__code {
+      border: 1px solid var(--site-color-outline-variant);
+      border-top: 0;
+      border-radius: 0 0 var(--site-radius-canvas) var(--site-radius-canvas);
+      background: var(--site-color-surface-container-1);
+      overflow: hidden;
+      .code-block {
+        margin: 0;
+      }
+      > .code-block {
+        border-bottom: 1px solid var(--site-color-outline-variant);
+      }
+      .code-block__copy {
+        opacity: 1;
+        top: 6px;
+        --c2-icon-button__icon--color: var(--site-color-on-surface-muted);
+      }
+      .code-block pre.astro-code {
+        // Code scrolls sideways: a tag broken over lines is hard to read. The copy button has a column of its own.
+        margin-right: 48px;
+        padding: 14px 0;
+        overflow-x: auto;
+        white-space: pre !important;
+        &:focus-visible {
+          outline: 2px solid var(--site-color-primary);
+          outline-offset: -2px;
+        }
+      }
+      code {
+        display: block;
+        width: max-content;
+        min-width: 100%;
+      }
+      .line {
+        display: inline-block;
+        vertical-align: top;
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 1lh;
+        padding: 0 16px;
+        border-left: 2px solid transparent;
+        &.is-marked {
+          border-left-color: var(--site-color-primary);
+          background: var(--site-color-primary-soft);
+        }
+      }
+    }
+    &__tabs {
+      display: block;
+      --c2-tabs--box-shadow: none;
+      --c2-tabs--height: 44px;
+      --c2-tabs--gap: 20px;
+      --c2-tabs--padding-left: 16px;
+      --c2-tabs__indicator--height: 0px;
+      --c2-tabs__tab--font-size: 13px;
+      --c2-tabs__tab--padding-left: 0px;
+      --c2-tabs__tab--padding-right: 0px;
+      --c2-tabs__tab--color: var(--site-color-on-surface-muted);
+      --c2-tabs__tab__hover--color: var(--site-color-on-surface);
+      --c2-tabs__tab__selected--color: var(--site-color-on-surface);
+      c2-tab:state(selected) {
+        --c2-tabs__tab--font-weight: 600;
+      }
+      .code-block {
+        overflow: visible;
+      }
+      .code-block__copy {
+        // In the line of the tabs.
+        top: -37px;
+      }
+      .code-block pre.astro-code {
+        margin-right: 0;
+        padding: 0 0 16px;
+      }
+      &:not(:defined) {
+        padding-top: 44px;
+        c2-tab,
+        #table-example-js {
+          display: none;
+        }
+      }
+    }
+
+    @media (max-width: 699.98px) {
+      &__switches {
+        > span,
+        c2-switch {
+          display: none;
+        }
+        c2-menu {
+          display: inline-block;
+        }
+      }
+      &__grid {
+        height: 480px;
+        c2-group-table {
+          --c2-table__detail--padding: 10px 16px 12px 40px;
+        }
+      }
+      &__toolbar {
+        gap: 12px;
+        strong {
+          flex: none;
+        }
+        c2-search-field {
+          --c2-search-field--width: 100%;
+          --c2-search-field--font-size: 16px;
+          flex: 1;
+          min-width: 0;
+        }
+      }
+      &__loading > div {
+        grid-template-columns: 2fr 1fr 1fr;
+        > :nth-child(n + 4) {
+          display: none;
+        }
+      }
+    }
+  }
+</style>
+
+<script>
+  import './TableExample'
+</script>

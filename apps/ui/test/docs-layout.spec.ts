@@ -3,7 +3,7 @@ import { expect } from '@playwright/test'
 import { test } from '../../../tests/fixture'
 
 test('a Docs page opens on the live example, then the import, then the description and the sections', async ({ page }) => {
-  await page.goto('./components/table/')
+  await page.goto('./components/scheduler/')
   const top = (selector: string) =>
     page
       .locator(selector)
