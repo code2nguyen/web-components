@@ -1,0 +1,302 @@
+---
+/** The charts of the library by what they show, each a link with a small live chart (`charts.ts`; `ChartCards.ts` draws them). */
+import { groups } from './charts'
+
+const base = import.meta.env.BASE_URL
+---
+
+{groups.map((group) => (
+  <section class="chart-group">
+    <h2 id={group.id}>{group.title}</h2>
+    <p>{group.description}</p>
+    <ul class:list={['chart-cards', `chart-cards--${group.cards.length}`]}>
+      {group.cards.map((card) => (
+        <li class="chart-card" data-chart={card.id}>
+          <a data-astro-prefetch href={`${base}/components/${card.id}/`}>
+            {card.title}
+          </a>
+          <p>{card.description}</p>
+          <div class="chart-card__plot" inert aria-hidden="true" set:html={card.html} />
+        </li>
+      ))}
+    </ul>
+  </section>
+))}
+
+<style lang="scss" is:global>
+  .chart-group {
+    margin-top: 56px;
+    &:first-of-type {
+      margin-top: 20px;
+    }
+    > h2 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 28px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      scroll-margin-top: calc(var(--section-nav-height) + 24px);
+    }
+    > p {
+      margin: 2px 0 16px;
+      font-size: 15px;
+      line-height: 24px;
+      color: var(--site-color-on-surface-variant);
+    }
+  }
+
+  // Four columns: the first chart of a group takes two of them, and two rows when it has four others beside it.
+  .chart-cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .chart-card {
+    --plot-height: 154px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--site-color-outline-variant);
+    border-radius: var(--site-radius-canvas);
+    background: var(--site-color-surface);
+    overflow: hidden;
+    transition: border-color 150ms var(--site-ease);
+    &:hover {
+      border-color: var(--site-color-on-surface-muted);
+    }
+    // The whole card is the link, so the ring is the card's.
+    &:has(> a:focus-visible) {
+      outline: 2px solid var(--site-color-primary);
+      outline-offset: 2px;
+    }
+    > a {
+      padding: 14px 16px 0;
+      font-size: 14px;
+      line-height: 20px;
+      font-weight: 600;
+      color: var(--site-color-on-surface);
+      text-decoration: none;
+      &:focus-visible {
+        outline: none;
+      }
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+    }
+    > p {
+      margin: 2px 16px 0;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--site-color-on-surface-variant);
+    }
+    // The room of the chart is kept while it loads; the chart draws in what is left of the card.
+    &__plot {
+      flex: 1 0 var(--plot-height);
+      position: relative;
+      margin: 8px;
+      overflow: hidden;
+      border-radius: 8px;
+      transition: background-color 200ms var(--site-ease);
+      // Something is coming, until the chart is drawn. The state timeline draws at once.
+      &:not(:has(:state(ready), c2-state-timeline:defined)) {
+        background-color: var(--site-color-surface-container-1);
+      }
+      > * {
+        position: absolute;
+        inset: var(--crop, 0);
+        --c2-chart--width: auto;
+        --c2-chart--height: auto;
+        --c2-chart--padding: 4px;
+        --c2-chart--background: transparent;
+        @each $side in top, right, bottom, left {
+          --c2-chart--border-#{$side}: 0 solid transparent;
+        }
+        --c2-chart__axis--font-size: 11px;
+        // Under the title.
+        --c2-chart__legend--padding: 8px 4px 0;
+        &:not(:defined) {
+          visibility: hidden;
+        }
+      }
+    }
+    &__number {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 8px;
+      p {
+        margin: 0;
+        font-size: 12px;
+        color: var(--site-color-on-surface-variant);
+      }
+      strong {
+        display: block;
+        font-size: 20px;
+        line-height: 28px;
+        color: var(--site-color-on-surface);
+      }
+      c2-sparkline {
+        flex: 1;
+        --c2-chart--height: 48px;
+      }
+    }
+
+    &:first-child,
+    .chart-cards--2 > & {
+      grid-column: span 2;
+      > a {
+        font-size: 16px;
+        line-height: 24px;
+      }
+      > p {
+        font-size: 14px;
+        line-height: 20px;
+      }
+    }
+    .chart-cards--5 > &:first-child {
+      --plot-height: 260px;
+      grid-row: span 2;
+    }
+    .chart-cards--3 > &,
+    .chart-cards--2 > & {
+      --plot-height: 176px;
+    }
+
+    // Last year steps back behind this year, in both themes.
+    &[data-chart='bar-chart'] {
+      --c2-chart__series-1--color: color-mix(in srgb, var(--site-color-on-surface) 34%, var(--site-color-surface));
+      --c2-chart__series-2--color: var(--c2-theme--chart-series-1);
+    }
+    // Levels of one thing: one hue.
+    &[data-chart='pyramid-chart'] {
+      @each $level, $share in (1: 100%, 2: 78%, 3: 56%, 4: 36%) {
+        --c2-chart__series-#{$level}--color: color-mix(in srgb, var(--c2-theme--chart-series-1) #{$share}, var(--site-color-surface));
+      }
+    }
+    // Its names stand around it, close to the edges.
+    &[data-chart='radar-chart'] {
+      --c2-chart__axis--font-size: 10px;
+      --crop: 0 0 -16px;
+      .chart-card__plot {
+        overflow: visible;
+      }
+      .chart-card__plot > * {
+        --c2-chart--padding: 0px;
+      }
+    }
+    // Its scale would run into the number.
+    &[data-chart='gauge-chart'] {
+      --c2-chart__axis--color: transparent;
+    }
+    &[data-chart='state-timeline'] c2-state-timeline {
+      inset: 8px 8px auto;
+      --c2-state-timeline--width: auto;
+      --c2-state-timeline--background: var(--site-color-surface);
+      --c2-state-timeline--color: var(--site-color-on-surface);
+      --c2-state-timeline__label--color: var(--site-color-on-surface);
+      --c2-state-timeline__label--width: 60px;
+      --c2-state-timeline__track--background: var(--site-color-surface-container-2);
+      --c2-state-timeline__axis--color: var(--site-color-on-surface-variant);
+      --c2-state-timeline__axis--border-top: 1px solid var(--site-color-outline-variant);
+      --c2-state-timeline__row--height: 26px;
+    }
+  }
+
+  @media (max-width: 1199.98px) {
+    .chart-cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .chart-cards--5 > .chart-card:first-child {
+      grid-row: auto;
+    }
+    .chart-cards--2 > .chart-card {
+      grid-column: auto;
+    }
+  }
+
+  // On a phone, two shapes in a row: the labels of a chart have no room there.
+  @media (max-width: 699.98px) {
+    .chart-cards {
+      gap: 12px;
+    }
+    .chart-card {
+      > a {
+        padding: 12px 12px 0;
+      }
+      > p {
+        margin-inline: 12px;
+      }
+    }
+    .chart-cards > .chart-card:not(:first-child),
+    .chart-cards--2 > .chart-card {
+      --plot-height: 88px;
+      --c2-chart__gutter--width: 4px;
+      grid-column: auto;
+      > a {
+        font-size: 14px;
+        line-height: 20px;
+      }
+      > p {
+        min-height: 32px;
+        font-size: 12px;
+        line-height: 16px;
+      }
+      .chart-card__plot > * {
+        --c2-chart--padding: 0px;
+      }
+    }
+    .chart-cards > .chart-card:first-child:not(.chart-cards--2 > *) {
+      --plot-height: 200px;
+    }
+    .chart-card__number.chart-card__number {
+      gap: 10px;
+      padding: 0 4px;
+      strong {
+        font-size: 16px;
+        line-height: 22px;
+      }
+    }
+    .chart-card[data-chart='state-timeline'] c2-state-timeline {
+      inset: 4px 4px auto;
+      --c2-state-timeline__label--width: 0px;
+      --c2-state-timeline__row--height: 22px;
+    }
+    // The scale of these is outside the frame, so the shape has the room of the card.
+    .chart-card:is([data-chart='candlestick-chart'], [data-chart='waterfall-chart'], [data-chart='scatter-chart'], [data-chart='bubble-chart']) {
+      --c2-chart__grid--color: transparent;
+      --crop: -12px -12px -30px -46px;
+    }
+    .chart-card[data-chart='waterfall-chart'] {
+      --crop: -8px -14px -30px -54px;
+    }
+    .chart-card[data-chart='butterfly-chart'] {
+      --c2-chart__grid--color: transparent;
+      --crop: -8px -18px -24px;
+    }
+    .chart-card[data-chart='heatmap-chart'] {
+      --crop: -12px 0 0 -20px;
+    }
+    // Its number has one size: the dial grows around it.
+    .chart-card[data-chart='gauge-chart'] {
+      --crop: -14px;
+    }
+    .chart-card[data-chart='bubble-chart'] {
+      --c2-chart__bubble--max-size: 26px;
+    }
+    .chart-card[data-chart='depth-chart'] {
+      --c2-chart__mid-label--background-color: transparent;
+      --c2-chart__mid-label--color: transparent;
+    }
+  }
+</style>
+
+<script>
+  import './ChartCards'
+</script>

@@ -3,6 +3,7 @@ import Main from '../../layouts/Main.astro'
 import DocComponentLayout from '../../layouts/DocComponentLayout.astro'
 import TableExample from '../../components/table-page/TableExample.astro'
 import TopicCards from '../../components/table-page/TopicCards.astro'
+import LinkList from '../../components/LinkList.astro'
 import UsedInBlocks from '../../components/UsedInBlocks.astro'
 import Topic from '../../components/Topic.astro'
 import TopicExamples from '../../components/TopicExamples.astro'
@@ -32,7 +33,7 @@ const PURPOSES: Record<string, string> = {
 }
 const order = Object.keys(PURPOSES)
 const others = (await getCollection('components', ({ id, data }) => data.category === 'Table' && id !== 'table'))
-  .map(({ id, data }) => ({ id, title: data.title, purpose: PURPOSES[id] ?? data.description }))
+  .map(({ id, data }) => ({ id, href: `${base}/components/${id}/`, title: data.title, text: PURPOSES[id] ?? data.description }))
   .sort((a, b) => (order.indexOf(a.id) + 1 || Infinity) - (order.indexOf(b.id) + 1 || Infinity))
 
 // The sections were on this page, with a link each: an old link goes on to the topic that holds its section now.
@@ -62,18 +63,7 @@ moved['filters-and-baselines'] = moved['column-filters']!
       <Content topic="about" components={{ Topic, TopicExamples }} />
     </div>
     <h2 id="other-tables">Other tables</h2>
-    <dl class="other-tables">
-      {others.map((other) => (
-        <div>
-          <dt>
-            <a data-astro-prefetch href={`${base}/components/${other.id}/`}>
-              {other.title}
-            </a>
-          </dt>
-          <dd>{other.purpose}</dd>
-        </div>
-      ))}
-    </dl>
+    <LinkList links={others} />
     <UsedInBlocks component="table" />
   </DocComponentLayout>
 </Main>
@@ -81,42 +71,5 @@ moved['filters-and-baselines'] = moved['column-filters']!
 <style lang="scss">
   .table-about :global(p) {
     max-width: var(--site-text-max-width);
-  }
-  .other-tables {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 48px;
-    margin: 0;
-
-    div {
-      display: grid;
-      grid-template-columns: 128px 1fr;
-      gap: 16px;
-      padding: 13px 0;
-      border-top: 1px solid var(--site-color-outline-variant);
-      font-size: 14px;
-      line-height: 22px;
-    }
-    dt a {
-      font-weight: 500;
-      color: var(--site-color-on-surface);
-      text-decoration: none;
-      &:hover {
-        color: var(--site-color-primary);
-      }
-    }
-    dd {
-      margin: 0;
-      color: var(--site-color-on-surface-variant);
-    }
-    @media (max-width: 859.98px) {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    @media (max-width: 599.98px) {
-      div {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 0;
-      }
-    }
   }
 </style>

@@ -61,6 +61,12 @@ export const gallerySchema = z.object({
   description: z.string().optional(),
 })
 
+/** The opening page of a family of components (`src/content/overviews/<id>.mdx`), such as Charts. */
+export const overviewSchema = z.object({
+  title: z.string(),
+  description: z.string(),
+})
+
 /** Guide pages (`src/content/guides/<id>.mdx`): long-form documentation such as theming and the application workflow. */
 export const guideSchema = z.object({
   title: z.string(),

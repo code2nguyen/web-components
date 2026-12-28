@@ -223,11 +223,48 @@ c2-side-nav:not(:defined) {
     display: inline-block;
     max-width: 100%;
   }
+  > table {
+    width: 100%;
+    margin: 16px 0 24px;
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 22px;
+    color: var(--site-color-on-surface-variant);
+    :is(th, td) {
+      padding: 10px 24px 10px 0;
+      border-bottom: 1px solid var(--site-color-outline-variant);
+      text-align: start;
+      vertical-align: top;
+      &:last-child {
+        padding-right: 0;
+      }
+    }
+    th {
+      padding-top: 0;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--site-color-on-surface-muted);
+    }
+    // What a row is about.
+    td:first-child {
+      color: var(--site-color-on-surface);
+      code {
+        white-space: nowrap;
+      }
+    }
+  }
   // On a phone, a table wider than the page scrolls by itself.
   @media (max-width: 599.98px) {
     > table {
       display: block;
       overflow-x: auto;
+      // A shade on the right edge while there is more to see: the first layer moves with the table and covers it at its end.
+      background:
+        linear-gradient(to right, transparent, var(--site-color-surface) 60%) right / 40px 100% no-repeat local,
+        linear-gradient(to right, transparent, color-mix(in srgb, var(--site-color-on-surface) 14%, transparent)) right / 14px 100% no-repeat scroll;
+      td:not(:first-child) {
+        min-width: 132px;
+      }
     }
   }
   // `anywhere` lets a table make a column of names as narrow as a letter: there, a word stays whole.

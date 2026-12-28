@@ -13,7 +13,8 @@ import type { TableColumn } from '@c2n/components/table/table-column'
 import type { SearchField } from '@c2n/components/search-field'
 import { html } from 'lit'
 import { accounts, PLANS, STATUSES } from './accounts'
-import { htmlOf, importsOf, jsOf, type Feature, type Line } from './code'
+import { linesHtml, type Line } from '../../utils/example-lines'
+import { htmlOf, importsOf, jsOf, type Feature } from './code'
 
 const root = document.querySelector<HTMLElement>('.table-example')!
 const table = root.querySelector<GroupTable>('c2-group-table')!
@@ -84,9 +85,7 @@ new ResizeObserver(([entry]) => {
 
 const coloured = JSON.parse(root.querySelector('.table-example__lines')!.textContent!) as Record<string, string>
 const code = [root.querySelector('.table-example__code > .code-block code')!, ...root.querySelectorAll('[data-code]')]
-/** The lines were escaped and coloured by the build (`TableExample.astro`): none of it comes from the page or its reader. */
-const draw = (target: Element, lines: Line[]) =>
-  (target.innerHTML = lines.map(({ text, marked }) => `<span class="line${marked ? ' is-marked' : ''}">${coloured[text]}</span>`).join('\n'))
+const draw = (target: Element, lines: Line[]) => (target.innerHTML = linesHtml(lines, coloured))
 
 // ---- The switches --------------------------------------------------------------------------------------------------
 
