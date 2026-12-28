@@ -499,7 +499,7 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
 - **API documentation · Attribute defaults stated** (98%): 1/43 missing: aria-label
-- **Usage examples · Attributes demonstrated in examples** (67%): 40% shown; not: start-angle, end-angle, progress, renderer, revision, series
+- **Usage examples · Attributes demonstrated in examples** (67%): 40% shown; not: start-angle, end-angle, pointer, renderer, revision, series
 
 ### heatmap-chart — 97.3 (A)
 
