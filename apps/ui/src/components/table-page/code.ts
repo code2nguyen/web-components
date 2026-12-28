@@ -1,3 +1,5 @@
+import { line, type Line } from '../../utils/example-lines'
+
 /**
  * The code beside the example of the Table page, for the switches that are on. It has to produce the example: the test
  * `test/table-page.spec.ts` runs what the page shows. A line a switch added or changed is marked.
@@ -10,12 +12,6 @@ export const FEATURES = {
   live: 'Live updates',
 } as const
 export type Feature = keyof typeof FEATURES
-export interface Line {
-  text: string
-  marked: boolean
-}
-
-const line = (text: string, marked = false): Line => ({ text, marked })
 
 export function importsOf(on: ReadonlySet<Feature>): Line[] {
   return [

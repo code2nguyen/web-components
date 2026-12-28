@@ -1,12 +1,14 @@
 /**
  * The components whose Docs page is split into topics, each a page of its own at `/components/<id>/<topic>/`. The text
  * stays in the component's one MDX file (which `@c2n/mcp` and `/llms.txt` read whole): a topic names the sections it
- * shows, by their title. `plugin/docs-topics.mjs` fails the build for a section no topic names, or a name that is no section.
+ * shows, by their title. The overview of a family of components (`chart`, `src/content/overviews/chart.mdx`) works the same. `plugin/docs-topics.mjs` fails the build for a section no topic names, or a name that is no section.
  *
  * `examples` are cards of the component's gallery, by their label, shown live after the first paragraph of the section.
  *
  * @typedef {{ title: string, examples?: string[] }} TopicSection
- * @typedef {{ id: string, title: string, description: string, sections: TopicSection[] }} ComponentTopic
+ * `keywords` are other words people search for.
+ *
+ * @typedef {{ id: string, title: string, description: string, keywords?: string, sections: TopicSection[] }} ComponentTopic
  * @type {Record<string, ComponentTopic[]>}
  */
 export const COMPONENT_TOPICS = {
@@ -109,6 +111,56 @@ export const COMPONENT_TOPICS = {
         { title: 'Chart from table' },
         { title: 'Pivot analysis' },
       ],
+    },
+  ],
+  chart: [
+    {
+      id: 'install',
+      title: 'Install',
+      description: 'The two drawing libraries, and which chart needs which.',
+      keywords: 'engines uplot echarts dependencies',
+      sections: [{ title: 'Add a drawing library' }, { title: 'Which chart needs which' }, { title: 'Import a chart' }],
+    },
+    {
+      id: 'data-and-series',
+      title: 'Data and series',
+      description: 'Rows, columns or numbers, and how each series looks.',
+      sections: [{ title: 'Rows' }, { title: 'Columns and numbers' }, { title: 'Series' }, { title: 'Dates and labels' }],
+    },
+    {
+      id: 'legend-and-tooltip',
+      title: 'Legend and tooltip',
+      description: 'The built-in ones, or your own markup.',
+      keywords: 'slots hover',
+      sections: [{ title: 'Place them' }, { title: 'Highlight or hide a series' }, { title: 'Your own content' }, { title: 'Anywhere on the page' }],
+    },
+    {
+      id: 'live-data',
+      title: 'Live data',
+      description: 'Add points, replace them, or connect a feed.',
+      keywords: 'realtime streaming updates websocket',
+      sections: [{ title: 'Replace the rows' }, { title: 'Add points' }, { title: 'Connect a feed' }],
+    },
+    {
+      id: 'events',
+      title: 'Events',
+      description: 'React to a click, a hover, a zoom or a selection.',
+      keywords: 'interaction',
+      sections: [{ title: 'Every event' }, { title: 'Open a detail on click' }, { title: 'Wait for a chart in a test' }],
+    },
+    {
+      id: 'colours-and-theme',
+      title: 'Colours and theme',
+      description: 'Follow your theme, or set the colours of one chart.',
+      keywords: 'theming colors palette dark mode',
+      sections: [{ title: 'Follow your theme' }, { title: 'Colour one chart' }, { title: 'Colour one series' }],
+    },
+    {
+      id: 'size-and-loading',
+      title: 'Size and loading',
+      description: 'Fill a space, draw when seen, and show each state.',
+      keywords: 'responsive lazy rendering height states',
+      sections: [{ title: 'Size' }, { title: 'Draw when seen' }, { title: 'Loading, empty and error' }, { title: 'Animation' }],
     },
   ],
 }

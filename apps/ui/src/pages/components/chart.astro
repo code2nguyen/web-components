@@ -1,26 +1,71 @@
 ---
 import Main from '../../layouts/Main.astro'
 import DocComponentLayout from '../../layouts/DocComponentLayout.astro'
-import ChartOverviewContent from '../../content/chart-overview.mdx'
+import SectionNav from '../../components/SectionNav.astro'
+import LinkList from '../../components/LinkList.astro'
+import ChartCards from '../../components/charts-page/ChartCards.astro'
+import ChartExample from '../../components/charts-page/ChartExample.astro'
+import { groups } from '../../components/charts-page/charts'
+import { render } from 'astro:content'
+import { COMPONENT_TOPICS } from '../../data/component-topics.mjs'
+import { headingsOfTopic, topicsPage } from '../../utils/topics'
 
-const title = 'Chart overview'
-const description = 'One architecture for data, series, interaction and presentation across every chart component.'
-const headings = [
-  { depth: 2, slug: 'architecture', text: 'Architecture' },
-  { depth: 2, slug: 'engines', text: 'Engines' },
-  { depth: 2, slug: 'data-and-series', text: 'Data and series' },
-  { depth: 2, slug: 'legend-and-tooltip', text: 'Legend and tooltip' },
-  { depth: 2, slug: 'realtime-updates', text: 'Realtime updates' },
-  { depth: 2, slug: 'events-and-interaction', text: 'Events and interaction' },
-  { depth: 2, slug: 'responsive-and-lazy-rendering', text: 'Responsive and lazy rendering' },
-  { depth: 2, slug: 'theming', text: 'Theming' },
-  { depth: 2, slug: 'states-and-slots', text: 'States and slots' },
-  { depth: 2, slug: 'shared-api', text: 'Shared API' },
-]
+/**
+ * The opening page of the charts, a page of its own: every chart by what it shows, then how to use one and the topics. The
+ * text of the topics is in `src/content/overviews/chart.mdx`, shown by `[componentId]/[topic].astro`.
+ */
+const base = import.meta.env.BASE_URL
+const topics = COMPONENT_TOPICS.chart!
+const overview = await topicsPage('chart')
+const { data } = overview
+const { headings } = await render(overview)
+const HOW_TO_USE = { depth: 2, slug: 'how-to-use', text: 'How to use' }
+
+// The text was on this page: an old link goes on to the topic that holds it now.
+const moved = Object.fromEntries(
+  topics.flatMap((topic) => headingsOfTopic(headings, topic).map(({ slug }) => [slug, `${base}/components/chart/${topic.id}/#${slug}`])),
+)
+const RENAMED: Record<string, string> = {
+  architecture: 'install',
+  engines: 'install',
+  'data-and-series': 'data-and-series',
+  'legend-and-tooltip': 'legend-and-tooltip',
+  slots: 'legend-and-tooltip',
+  'hide-or-highlight-from-the-legend': 'legend-and-tooltip',
+  'realtime-updates': 'live-data',
+  'events-and-interaction': 'events',
+  'responsive-and-lazy-rendering': 'size-and-loading',
+  theming: 'colours-and-theme',
+  'states-and-slots': 'size-and-loading',
+  'shared-api': 'events',
+}
+for (const [slug, topic] of Object.entries(RENAMED)) moved[slug] = `${base}/components/chart/${topic}/`
 ---
 
-<Main title={`${title} · c2n web components`} description={description} withSidebar section="components">
-  <DocComponentLayout section="components" currentId="chart-overview" headings={headings} title={title} description={description}>
-    <ChartOverviewContent />
+<Main title={`${data.title} · c2n web components`} description={data.description} withSidebar section="components">
+  <script is:inline define:vars={{ moved }}>
+    const section = location.hash.slice(1)
+    if (Object.hasOwn(moved, section)) location.replace(moved[section])
+  </script>
+  <DocComponentLayout currentId="chart" title={data.title} wide>
+    <Fragment slot="lead">
+      Start from what you want to show. The large chart is the usual choice. <a href={`#${HOW_TO_USE.slug}`}>How to use them</a>
+    </Fragment>
+    <SectionNav headings={[...groups.map(({ id, title }) => ({ depth: 2, slug: id, text: title })), HOW_TO_USE]} />
+    <ChartCards />
+    <section class="chart-group">
+      <h2 id={HOW_TO_USE.slug}>{HOW_TO_USE.text}</h2>
+      <p>Line, area and bar take the same rows. Change the tag, keep the rest.</p>
+      <ChartExample />
+    </section>
+    <div class="chart-topics">
+      <LinkList links={topics.map(({ id, title, description }) => ({ href: `${base}/components/chart/${id}/`, title, text: description }))} />
+    </div>
   </DocComponentLayout>
 </Main>
+
+<style>
+  .chart-topics {
+    margin-top: 32px;
+  }
+</style>

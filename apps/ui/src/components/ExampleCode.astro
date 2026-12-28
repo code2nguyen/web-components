@@ -1,0 +1,96 @@
+---
+/**
+ * The code under a live example that its controls change (Table, Charts): one panel with the example above it. Its lines are
+ * built and coloured by `utils/example-code.ts`; the ones a control added or changed are marked.
+ */
+interface Props {
+  class?: string
+}
+---
+
+<div class:list={['example-code', Astro.props.class]}>
+  <slot />
+</div>
+
+<style lang="scss" is:global>
+  // The tabs and the switches of an example: plain text, and small.
+  .example-tabs {
+    --c2-tabs--box-shadow: none;
+    --c2-tabs--height: 44px;
+    --c2-tabs--gap: 20px;
+    --c2-tabs--padding-left: 16px;
+    --c2-tabs__indicator--height: 0px;
+    --c2-tabs__tab--font-size: 13px;
+    // The text in the middle of the row.
+    --c2-tabs__tab--padding-bottom: 12px;
+    --c2-tabs__tab--padding-left: 0px;
+    --c2-tabs__tab--padding-right: 0px;
+    --c2-tabs__tab--color: var(--site-color-on-surface-muted);
+    --c2-tabs__tab__hover--color: var(--site-color-on-surface);
+    --c2-tabs__tab__selected--color: var(--site-color-on-surface);
+    c2-tab:state(selected) {
+      --c2-tabs__tab--font-weight: 600;
+    }
+  }
+  .example-switches {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    font-size: 13px;
+    color: var(--site-color-on-surface-variant);
+    --c2-switch__track--width: 28px;
+    --c2-switch__track--height: 16px;
+    --c2-switch__thumb--color: #ffffff;
+    --c2-switch__thumb__checked--color: var(--site-color-surface);
+    --c2-switch__track--color: color-mix(in srgb, var(--site-color-on-surface) 26%, var(--site-color-surface));
+    --c2-switch__track__hover--color: color-mix(in srgb, var(--site-color-on-surface) 36%, var(--site-color-surface));
+  }
+
+  .example-code {
+    border: 1px solid var(--site-color-outline-variant);
+    border-top: 0;
+    border-radius: 0 0 var(--site-radius-canvas) var(--site-radius-canvas);
+    background: var(--site-color-surface-container-1);
+    overflow: hidden;
+    .code-block {
+      margin: 0;
+    }
+    > .code-block {
+      border-bottom: 1px solid var(--site-color-outline-variant);
+    }
+    .code-block__copy {
+      opacity: 1;
+      top: 6px;
+      --c2-icon-button__icon--color: var(--site-color-on-surface-muted);
+    }
+    .code-block pre.astro-code {
+      // Code scrolls sideways: a tag broken over lines is hard to read. The copy button has a column of its own.
+      margin-right: 48px;
+      padding: 14px 0;
+      overflow-x: auto;
+      white-space: pre !important;
+      &:focus-visible {
+        outline: 2px solid var(--site-color-primary);
+        outline-offset: -2px;
+      }
+    }
+    code {
+      display: block;
+      width: max-content;
+      min-width: 100%;
+    }
+    .line {
+      display: inline-block;
+      vertical-align: top;
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 1lh;
+      padding: 0 16px;
+      border-left: 2px solid transparent;
+      &.is-marked {
+        border-left-color: var(--site-color-primary);
+        background: var(--site-color-primary-soft);
+      }
+    }
+  }
+</style>

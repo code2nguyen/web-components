@@ -49,6 +49,17 @@ test('a section no topic names, and a name that is no section, fail the build', 
   assert.throws(() => DocsTopics(TOPICS)(page(...sections().slice(0, 7)), DOCS), /has no section "Checking a cell’s value"/)
 })
 
+test('the overview of a family of components is all topics', () => {
+  const file = { path: '/site/src/content/overviews/grid.mdx' }
+  const tree = page(sections()[0], ...sections().slice(5))
+  DocsTopics(TOPICS)(tree, file)
+  assert.deepEqual(
+    tree.children.slice(1).map((topic) => named(topic).right.value),
+    ['edit', 'sort'],
+  )
+  assert.throws(() => DocsTopics(TOPICS)(page(paragraph('Lost.'), ...sections().slice(5)), file), /every text of an overview is in a section/)
+})
+
 test('a component without topics, and any other page, stays as it is', () => {
   for (const path of ['/site/src/content/components/button.mdx', '/site/src/content/guides/grid.mdx']) {
     const tree = page(...sections())
