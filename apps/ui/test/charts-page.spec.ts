@@ -121,6 +121,44 @@ for (const width of [1440, 900, 360])
     expect(errors).toEqual([])
   })
 
+for (const width of [360, 390, 430, 700, 1024, 1200, 1280, 1366, 1440, 1920])
+  test(`no text of a chart is cut, tilted or touches another at ${width}px`, async ({ page }) => {
+    // What the canvases write, by card. A chart that has no room for a label ends it with dots, or leaves only the dots.
+    await page.addInitScript(() => {
+      const cut = new Set<string>()
+      Object.assign(window, { cut })
+      const fillText = CanvasRenderingContext2D.prototype.fillText
+      CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+        const card = ((this.canvas.getRootNode() as ShadowRoot).host as HTMLElement | undefined)?.closest<HTMLElement>('[data-chart]')
+        if (card && /(\.\.\.|\u2026)$/.test(text)) cut.add(`${card.dataset.chart}: ${text}`)
+        if (card && Math.abs(this.getTransform().b) > 0.01) cut.add(`${card.dataset.chart}: ${text}, tilted`)
+        return fillText.call(this, text, ...rest)
+      }
+    })
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('./components/chart/')
+    // The font of the reader may be wider than the one here.
+    await page.addStyleTag({ content: '.chart-card__plot > * { --c2-chart--font-size: 13px !important; --c2-chart__axis--font-size: 12px !important }' })
+    for (const card of await page.locator('.chart-card').all()) {
+      await card.scrollIntoViewIfNeeded()
+      await expect(card.locator(':state(ready), c2-state-timeline:defined').first()).toBeAttached()
+    }
+    expect(await page.evaluate(() => [...(window as unknown as { cut: Set<string> }).cut])).toEqual([])
+
+    const pie = page.locator('[data-chart=pie-chart]')
+    for (const name of ['Plans', 'Services', 'Goods', 'Courses']) await expect(pie.locator('[part~=legend]')).toContainText(name)
+    // A number alone in the middle of a small picture says nothing.
+    await expect(page.locator('[data-chart=sunburst-chart] [part~=center]')).toHaveText('', { useInnerText: true })
+
+    // A phone has the bands without their axis.
+    if (width < 700) return
+    const times = await page
+      .locator('[data-chart=state-timeline] [part~=tick]')
+      .evaluateAll((ticks) => ticks.map((tick) => tick.getBoundingClientRect()).map(({ left, right }) => ({ left, right })))
+    expect(times.length).toBeGreaterThan(1)
+    for (const [index, { left }] of times.slice(1).entries()) expect(left - times[index]!.right).toBeGreaterThan(12)
+  })
+
 test('a chart gets its names back when the page is wide again', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('./components/chart/')
