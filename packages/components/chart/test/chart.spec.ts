@@ -450,8 +450,8 @@ test('supports disabling gauge marks from markup', async ({ page, scenario }) =>
       ): {
         axisTick: { show: boolean }
         splitLine: { show: boolean }
-        title: { offsetCenter: [number, string] }
-        detail: { offsetCenter: [number, string]; formatter: (value: number) => string }
+        title: { offsetCenter: [number, number] }
+        detail: { offsetCenter: [number, number]; formatter: (value: number) => string }
       }
     }
     const options = gauge.seriesOption(0, gauge.buildContext())
@@ -461,8 +461,7 @@ test('supports disabling gauge marks from markup', async ({ page, scenario }) =>
       marks: gauge.marks,
       axisTick: options.axisTick.show,
       splitLine: options.splitLine.show,
-      titleOffset: options.title.offsetCenter,
-      detailOffset: options.detail.offsetCenter,
+      nameUnderValue: options.title.offsetCenter[1] > options.detail.offsetCenter[1],
       formatted: options.detail.formatter(26.22975242754607),
     }
   })
@@ -472,8 +471,7 @@ test('supports disabling gauge marks from markup', async ({ page, scenario }) =>
     marks: 'none',
     axisTick: false,
     splitLine: false,
-    titleOffset: [0, '25%'],
-    detailOffset: [0, '-3%'],
+    nameUnderValue: true,
     formatted: '26.2%',
   })
 })
