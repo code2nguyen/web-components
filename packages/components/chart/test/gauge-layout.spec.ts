@@ -178,11 +178,12 @@ test('a gauge writes its whole scale when it has room, else only the two ends un
   await scenario('family')
   const [large, small, names, full, resized, smallFull, shrunk, tiny] = (
     await drawn(page, [
-      { size: [340, 320], attributes: PERCENT },
+      // Wide enough for the widest font a test machine has.
+      { size: [480, 460], attributes: PERCENT },
       { size: [200, 180], attributes: PERCENT },
       { size: [200, 180], attributes: { ...PERCENT, 'label-field': '' } },
       { size: [340, 320], attributes: { 'start-angle': '90', 'end-angle': '-270' }, value: 68 },
-      { size: [200, 180], from: [340, 320], attributes: PERCENT },
+      { size: [200, 180], from: [480, 460], attributes: PERCENT },
       { size: [200, 160], attributes: { 'start-angle': '90', 'end-angle': '-270' }, value: 68 },
       { size: [200, 170], attributes: PERCENT, name: 'Health score' },
       { size: [180, 110], attributes: { 'value-suffix': '%' }, name: 'Progress', value: 68 },
