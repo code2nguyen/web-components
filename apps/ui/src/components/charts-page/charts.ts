@@ -28,15 +28,19 @@ interface Drawing {
   phone?: Attributes
   /** Said in place of the chart's own message when it cannot load. */
   error?: string
+  /** Nothing in the middle of a ring: its number alone says nothing in a small picture. */
+  emptyCenter?: boolean
 }
-const draw = (tag: string, { attributes, data, series = [], phone, error }: Drawing) => {
+const draw = (tag: string, { attributes, data, series = [], phone, error, emptyCenter }: Drawing) => {
   const wide: Attributes = { legend: 'none', tooltip: 'none', ...attributes, data }
   // A page made wider again gets the first value back. Taking an attribute away is not the same as its default.
   for (const name of Object.keys(phone ?? {})) if (wide[name] === undefined) throw new Error(`charts.ts: give c2-${tag} its "${name}" for a wide page too`)
   return rawElement(
     `c2-${tag}`,
     { ...wide, 'data-phone': phone },
-    series.map(([field, label]) => rawElement('c2-chart-series', { field, label })).join('') + (error ? `<span slot="error">${error}</span>` : ''),
+    series.map(([field, label]) => rawElement('c2-chart-series', { field, label })).join('') +
+      (error ? `<span slot="error">${error}</span>` : '') +
+      (emptyCenter ? '<span slot="center"></span>' : ''),
   )
 }
 const card = (id: string, title: string, description: string, drawing: Drawing): ChartCard => ({ id, title, description, html: draw(id, drawing) })
@@ -169,6 +173,8 @@ export const groups: ChartGroup[] = [
           'aria-label': 'Services',
           'hide-legend': true,
           'hide-summary': true,
+          // Hours without AM and PM: two of those almost touch in a small card.
+          locale: 'en-GB',
           start: '2026-10-08T09:00:00Z',
           end: '2026-10-08T12:00:00Z',
           states: [
@@ -207,27 +213,21 @@ export const groups: ChartGroup[] = [
     description: 'What it is made of.',
     cards: [
       card('pie-chart', 'Pie', 'Up to five parts at a glance, as a pie or a donut.', {
-        attributes: { 'label-field': 'part', 'inner-radius': 0.42, 'outer-radius': 0.66, labels: 'outside', 'label-content': 'name-percent' },
+        // The names are in the legend, as those of Bar and Line, and the shares on the ring: around it, a small laptop has no room for them.
+        attributes: { 'label-field': 'part', 'inner-radius': 0.48, 'outer-radius': 0.84, labels: 'inside', 'label-content': 'percent', legend: 'top' },
         data: rows('part share', ['Plans', 52], ['Services', 24], ['Goods', 14], ['Courses', 10]),
         series: [['share', 'Share']],
-        phone: { 'inner-radius': 0.5, 'outer-radius': 0.7, 'label-content': 'percent', legend: 'bottom' },
+        // A small ring is thinner than its text, and has room around it.
+        phone: { labels: 'outside', 'outer-radius': 0.7, legend: 'bottom' },
       }),
-      card('treemap-chart', 'Treemap', 'Many parts, each area its share.', {
+      card('treemap-chart', 'Treemap', 'Parts in groups, each area its share.', {
         attributes: { 'label-field': 'name', 'group-field': 'team' },
-        data: rows(
-          'team name budget',
-          ['Product', 'Web', 34],
-          ['Product', 'Mobile', 26],
-          ['Product', 'Data', 18],
-          ['Sales', 'Field', 22],
-          ['Sales', 'Inside', 14],
-          ['Brand', 'Events', 12],
-          ['Brand', 'Search', 9],
-        ),
+        data: rows('team name budget', ['Product', 'Web', 36], ['Product', 'App', 30], ['Sales', 'EU', 24], ['Sales', 'US', 18], ['Ops', 'IT', 34]),
         series: [['budget', 'Budget']],
       }),
       card('sunburst-chart', 'Sunburst', 'Parts of parts, ring by ring.', {
         attributes: { 'label-field': 'name', labels: 'none', breadcrumb: 'none', levels: 2 },
+        emptyCenter: true,
         data: [
           { name: 'Product', children: rows('name budget', ['Web', 20], ['Mobile', 14], ['Data', 10]) },
           { name: 'Sales', children: rows('name budget', ['Field', 16], ['Inside', 9]) },
@@ -243,8 +243,8 @@ export const groups: ChartGroup[] = [
         phone: { labels: 'none' },
       }),
       card('waterfall-chart', 'Waterfall', 'The steps from one total to the next.', {
-        attributes: { 'label-field': 'step', 'total-field': 'total', 'total-label': 'End' },
-        data: [{ step: 'Start', amount: 120, total: true }, ...rows('step amount', ['New', 46], ['Lost', -27])],
+        attributes: { 'label-field': 'step', 'total-field': 'total', 'total-label': 'Q2' },
+        data: [{ step: 'Q1', amount: 120, total: true }, ...rows('step amount', ['In', 46], ['Out', -27])],
         series: [['amount', 'Amount']],
       }),
     ],
