@@ -248,7 +248,8 @@ export class TreemapChart extends EchartsChartBase {
       roam: false,
       nodeClick: false,
       breadcrumb: { show: false },
-      animationDurationUpdate: 0,
+      // ECharts moves the tiles of an update even in no time, and a drawing of its own must follow to finish that.
+      animation: false,
       // The children arrive largest first already, which is the order the data index follows.
       sort: false,
       visibleMin: 1,

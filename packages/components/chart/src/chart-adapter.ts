@@ -73,7 +73,8 @@ export interface ChartAdapter<TOptions = unknown, TData = unknown> {
   create(container: HTMLElement, options: TOptions, data: TData, events: ChartAdapterEvents): Promise<void>
 
   /**
-   * The hot path. Data only: must not rebuild options, re-measure, or recreate the instance. `view` is the x range the
+   * The hot path. Data only: must not re-measure or recreate the instance, nor rebuild options, except for a chart whose
+   * options hold names or a scale of the rows (`optionsKey()` of `EchartsChartBase`), and only when those change. `view` is the x range the
    * reader zoomed to; without it the chart shows all of its rows. An engine without that zoom ignores it.
    */
   setData(data: TData, view?: ChartRangeEventDetail): void
