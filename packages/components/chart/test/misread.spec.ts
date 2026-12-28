@@ -158,7 +158,7 @@ test('a gauge marks its value by the end of its arc, or by a mark as long as its
       chart.style.setProperty('height', `${height}px`, 'important')
       await new Promise((resolve) => setTimeout(resolve, 400))
     }
-    /** The rows of pixels with red on them, in CSS pixels: how many, and the first, from the middle of the gauge. */
+    /** The mark, in CSS pixels: how long it is and how far its middle is from the middle of the gauge. */
     const red = () => {
       const canvas = chart.shadowRoot!.querySelector('canvas')!
       const { data, width, height } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
@@ -171,6 +171,9 @@ test('a gauge marks its value by the end of its arc, or by a mark as long as its
             break
           }
         }
+      // The mark is the first run of red rows from the top. Text can have a coloured edge, which some browsers smooth it with.
+      const gap = rows.findIndex((row, index) => index > 0 && row !== rows[index - 1]! + 1)
+      if (gap > 0) rows.length = gap
       const ratio = canvas.width / canvas.clientWidth
       const box = { width: width / ratio, height: height / ratio }
       return {
