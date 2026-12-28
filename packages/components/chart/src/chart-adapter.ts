@@ -32,6 +32,7 @@ export interface ChartAdapterEvents {
    */
   hover(detail: { index: number; seriesIndex: number; px: number; py: number; name?: string; component?: string; dataType?: string } | null): void
   click(detail: { index: number; seriesIndex: number; name?: string; component?: string; dataType?: string }): void
+  /** The reader zoomed, or the zoom ended. Not fired for new rows on a chart that is not zoomed. */
   rangeChange(detail: { min: number; max: number }): void
   /** The reader zoomed or panned a map. `zoom` is the engine's current zoom factor, `1` at the initial fit. */
   viewChange?(detail: { zoom: number }): void
@@ -67,8 +68,11 @@ export interface ChartAdapter<TOptions = unknown, TData = unknown> {
   /** Builds the instance. Options and data are applied together so nothing flashes on first paint. */
   create(container: HTMLElement, options: TOptions, data: TData, events: ChartAdapterEvents): Promise<void>
 
-  /** The hot path. Data only: must not rebuild options, re-measure, or recreate the instance. */
-  setData(data: TData): void
+  /**
+   * The hot path. Data only: must not rebuild options, re-measure, or recreate the instance. `sameRows` says that the
+   * rows are those already on show, handed over again after `setOptions`: the reader's zoom stays.
+   */
+  setData(data: TData, sameRows?: boolean): void
 
   /**
    * Streaming append, when the engine has a cheaper path than a full `setData`. Optional: the element

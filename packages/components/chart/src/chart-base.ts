@@ -219,7 +219,7 @@ const CANONICAL_LOCALES = new Map<string, string>()
  * @event {CustomEvent<ChartTooltipContext | null>} tooltip-change - Fired with the complete tooltip model as the pointer moves, and with `null` when it leaves. Used by `c2-chart-tooltip`.
  * @event {CustomEvent<ChartLegendChangeEventDetail>} legend-change - Fired when legend entries or visibility change. Used by `c2-chart-legend`.
  * @event {CustomEvent<ChartPointsSelectEventDetail>} points-select - Fired when the reader has drawn a rectangle over the plot of a chart with `area-select`, or cleared it by clicking the plot, and by `selectArea()`. `detail.points` holds the points inside, as `point-click` describes one, and `detail.area` the rectangle in axis values, or `null` once cleared. New rows do not fire it: the rectangle stays on its values, and `selectArea(detail.area)` reports what is inside it now. Does not bubble.
- * @event {CustomEvent<ChartRangeEventDetail>} range-change - Fired after the user zooms or brushes. `detail.min` and `detail.max` are the new x bounds. Does not bubble.
+ * @event {CustomEvent<ChartRangeEventDetail>} range-change - Fired by a chart with `zoom`, once when the user zooms with a drag across the plot, and once when the zoom ends: with a double click, with new rows, or because `zoom` is turned off. `detail.min` and `detail.max` are the new x bounds. Does not bubble.
  * @event {CustomEvent<ChartSeriesToggleEventDetail>} series-toggle - Fired when a series is hidden or shown, from the legend with `legend-action="toggle"` or through `setSeriesVisible`. Does not bubble.
  * @event {CustomEvent<ChartAnnotationEventDetail>} annotation-click - Fired when an annotation's marker is clicked, or activated from the keyboard. `detail.annotation` is the entry and `detail.index` its position in `annotations`. Does not bubble.
  * @event {CustomEvent<ChartSeriesHighlightEventDetail>} series-highlight - Fired when the reader highlights a series, from the legend or by clicking it in the plot, or clears the highlight. `detail.key` names it, or is `null`. Does not bubble.
@@ -497,6 +497,8 @@ export abstract class ChartBase extends LitElement {
   #optionsDirty = false
   #optionsMode: 'merge' | 'replace' = 'merge'
   #dataDirty = false
+  /** The engine has not seen these rows yet; `#dataDirty` alone hands it the same ones again, after a change of look. */
+  #newRows = false
   /** The language the engine's options and data were last built in. */
   #engineLocale: string | undefined
   #appended = 0
@@ -707,6 +709,7 @@ export abstract class ChartBase extends LitElement {
     if (!this.hasUpdated || !this.adapter || changed.size === 0 || this.#engineLocale !== this.chartMsg.resolve()) return true
     for (const key of changed.keys()) if (!this.isDataKey(key as string)) return true
     this.frame = this.buildFrame()
+    this.#newRows = true
     if (this.dataState !== this.#renderedState) return true
     this.#flushData()
     return false
@@ -728,8 +731,12 @@ export abstract class ChartBase extends LitElement {
       changed.has('xType') ||
       this.reshapesFrame(changed)
     ) {
+      // A frame read again for another set of series has only the rows of `data`: those appended since are gone.
+      const positions = () => [this.frame?.length, this.frame?.x[0], this.frame?.x[this.frame.length - 1]].join()
+      const before = positions()
       this.frame = this.buildFrame()
       this.#dataDirty = true
+      if (['data', 'revision', 'xField', 'labelField', 'xType'].some((key) => changed.has(key)) || positions() !== before) this.#newRows = true
       // Again here: a chart that always renders new data skips the base `shouldUpdate`.
       this.#supersedeSourceError(changed, () => this.frame)
     }
@@ -821,6 +828,7 @@ export abstract class ChartBase extends LitElement {
   updateData(next: ChartInput): void {
     this.data = next
     this.frame = this.frameBuilder.build(next, this.normalizeContext())
+    this.#newRows = true
     this.#flushData()
   }
 
@@ -837,6 +845,7 @@ export abstract class ChartBase extends LitElement {
     this.frameBuilder.push(this.frame, x, values, this.maxPoints)
     if (wasEmpty && this.frame.length) this.requestUpdate()
     this.#appended += 1
+    this.#newRows = true
     this.#flushData()
   }
 
@@ -1086,6 +1095,7 @@ export abstract class ChartBase extends LitElement {
       this.adapter = adapter
       this.#optionsDirty = false
       this.#dataDirty = false
+      this.#newRows = false
       this.restoreVisibility(adapter)
       this.internals.states.add(`engine-${this.engineName}`)
       this.internals.states.add('ready')
@@ -1105,7 +1115,8 @@ export abstract class ChartBase extends LitElement {
     this.#dataDirty = false
     const projected = this.projectData(this.frame, this.buildContext())
     if (this.#appended > 0 && this.adapter.appendData) this.adapter.appendData(projected, this.#appended)
-    else this.adapter.setData(projected)
+    else this.adapter.setData(projected, !this.#newRows)
+    this.#newRows = false
     this.#appended = 0
     // The data path skips Lit's update; the hidden table follows at most once a frame, so a live feed does not rebuild it per tick.
     this.#scheduleAccessibleView()

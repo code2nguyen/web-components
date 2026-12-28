@@ -57,3 +57,179 @@ for (const tag of ['c2-line-chart', 'c2-area-chart', 'c2-bar-chart'])
       ['May', 'Jun', 'Jul', 'Aug'],
     ])
   })
+
+/** A chart that zooms, with its range events noted and a way to read what it shows. */
+async function zoomable(page: Page, tag: string, attributes: Record<string, string> = {}) {
+  await page.evaluate(
+    async ([tag, attributes]) => {
+      const chart = document.createElement(tag) as Subject
+      chart.id = 'subject'
+      chart.zoom = true
+      for (const [name, value] of Object.entries(attributes)) chart.setAttribute(name, value)
+      if (tag !== 'c2-histogram-chart') chart.setAttribute('x-field', 'x')
+      chart.data =
+        tag === 'c2-histogram-chart'
+          ? Array.from({ length: 200 }, (_, index) => index % 100)
+          : Array.from({ length: 21 }, (_, x) => ({ x, a: x + 1, b: 21 - x }))
+      const ranges: [number, number][] = []
+      Object.assign(window, { ranges })
+      chart.addEventListener('range-change', (event) => {
+        const { min, max } = (event as CustomEvent<{ min: number; max: number }>).detail
+        ranges.push([Math.round(min), Math.round(max)])
+      })
+      document.querySelector('main')!.prepend(chart)
+      await new Promise((resolve) => chart.addEventListener('chart-ready', resolve, { once: true }))
+    },
+    [tag, attributes] as const,
+  )
+  const chart = page.locator('#subject')
+  const over = chart.locator('.u-over')
+  const along = attributes.orientation === 'horizontal' ? 'y' : 'x'
+  /** A place on the plot, from its shares along the x scale and across it. */
+  const at = async (share: number, across: number): Promise<[number, number]> => {
+    const { x, y, width, height } = (await over.boundingBox())!
+    return along === 'x' ? [x + width * share, y + height * across] : [x + width * across, y + height * share]
+  }
+  const settle = () => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  return {
+    chart,
+    at,
+    settle,
+    ranges: () => page.evaluate(() => (window as unknown as { ranges: [number, number][] }).ranges),
+    /** The x values at both ends of the plot, to a tenth. */
+    shown: () =>
+      chart.evaluate((element) => {
+        const { adapter } = element as unknown as { adapter: { valueAt(x: number, y: number): { x: number } } }
+        const { style } = element.shadowRoot!.querySelector<HTMLElement>('.u-over')!
+        const [left, top, width, height] = [style.left, style.top, style.width, style.height].map(parseFloat)
+        const ends = [adapter.valueAt(left, top).x, adapter.valueAt(left + width, top + height).x]
+        return ends.map((value) => Math.round(value * 10) / 10).sort((a, b) => a - b)
+      }),
+    drag: async (from: number, to: number) => {
+      await page.mouse.move(...(await at(from, 0.5)))
+      await page.mouse.down()
+      await page.mouse.move(...(await at(to, 0.5)), { steps: 6 })
+      await page.mouse.up()
+      await settle()
+    },
+  }
+}
+
+for (const [tag, attributes] of [
+  ['c2-line-chart', {}],
+  ['c2-area-chart', {}],
+  ['c2-bar-chart', {}],
+  ['c2-bar-chart', { orientation: 'horizontal' }],
+] as [string, Record<string, string>][])
+  test(`${tag} ${attributes.orientation ?? ''}: range-change is fired by a zoom and by its end, once each, and the zoom stays through a change of look`, async ({
+    page,
+    scenario,
+  }) => {
+    await scenario('family')
+    const { chart, at, settle, ranges, shown, drag } = await zoomable(page, tag, attributes)
+    const whole = await shown()
+    await settle()
+    expect(await ranges(), 'the first drawing').toEqual([])
+
+    await chart.evaluate(async (element) => {
+      const chart = element as Subject
+      chart.highlighted = 'a'
+      await chart.updateComplete
+      chart.updateData((chart.data as object[]).slice())
+      chart.style.width = '600px'
+    })
+    await settle()
+    expect(await ranges(), 'a highlight, new rows and a resize').toEqual([])
+
+    await drag(0.25, 0.75)
+    const zoomed = await shown()
+    expect(zoomed[1]! - zoomed[0]!, 'the zoom').toBeLessThan((whole[1]! - whole[0]!) * 0.7)
+    expect(await ranges()).toEqual([zoomed.map(Math.round)])
+
+    // Each of these builds the chart again.
+    for (const look of ['highlight', 'colour', 'grid'])
+      await test.step(look, async () => {
+        await chart.evaluate(async (element, look) => {
+          const chart = element as Subject
+          if (look === 'highlight') chart.highlighted = 'b'
+          if (look === 'grid') chart.setAttribute('grid', 'both')
+          if (look === 'colour') Object.assign(chart, { series: [{ field: 'a', color: '#123456' }, { field: 'b' }] })
+          await chart.updateComplete
+        }, look)
+        await settle()
+        expect(await shown()).toEqual(zoomed)
+      })
+    expect(await ranges()).toHaveLength(1)
+
+    // The pointer moves between the clicks, so each of them highlights a series and builds the chart again.
+    const place = await at(0.5, 0.5)
+    await page.mouse.move(...place)
+    await page.mouse.down({ clickCount: 1 })
+    await page.mouse.up({ clickCount: 1 })
+    await page.mouse.move(place[0] + 1, place[1])
+    await page.mouse.down({ clickCount: 2 })
+    await page.mouse.up({ clickCount: 2 })
+    await settle()
+    expect(await shown(), 'the double click').toEqual(whole)
+    expect(await ranges()).toEqual([zoomed.map(Math.round), whole.map(Math.round)])
+
+    // With nothing to end, a double click is no event.
+    await page.mouse.dblclick(...place)
+    await settle()
+    expect(await ranges()).toHaveLength(2)
+
+    // New rows, and zoom turned off, show the whole chart, and say so.
+    for (const end of ['rows', 'zoom'])
+      await test.step(end, async () => {
+        await drag(0.25, 0.75)
+        expect(await shown()).not.toEqual(whole)
+        await chart.evaluate(async (element, end) => {
+          const chart = element as Subject
+          if (end === 'rows') chart.updateData((chart.data as object[]).slice())
+          else chart.zoom = false
+          await chart.updateComplete
+        }, end)
+        await settle()
+        expect(await shown()).toEqual(whole)
+      })
+    expect(await ranges()).toEqual(
+      Array(3)
+        .fill([zoomed.map(Math.round), whole.map(Math.round)])
+        .flat(),
+    )
+  })
+
+test('a zoom past the rows that are left ends when a series is taken away', async ({ page, scenario }) => {
+  await scenario('family')
+  const { chart, settle, shown, drag } = await zoomable(page, 'c2-line-chart')
+  // Points added to the chart are not in `data`, which is read again for another set of series.
+  await chart.evaluate((element) => {
+    const chart = element as Subject & { appendPoint(x: number, values: number[]): void }
+    for (let x = 21; x < 100; x++) chart.appendPoint(x, [x, 100 - x])
+  })
+  await settle()
+  await drag(0.7, 0.9)
+  expect((await shown())[0]).toBeGreaterThan(60)
+  await chart.evaluate(async (element) => {
+    Object.assign(element, { series: [{ field: 'a' }] })
+    await (element as Subject).updateComplete
+  })
+  await settle()
+  expect(await shown()).toEqual([0, 20])
+})
+
+test('a histogram reports the range drawn over its bins, which all stay on show', async ({ page, scenario }) => {
+  await scenario('family')
+  const { chart, at, settle, ranges, shown, drag } = await zoomable(page, 'c2-histogram-chart')
+  const whole = await shown()
+  await drag(0.25, 0.75)
+  const middle = whole.map((_, index) => Math.round(whole[0]! + (whole[1]! - whole[0]!) * (index ? 0.75 : 0.25)))
+  const [[min, max]] = await ranges()
+  expect(Math.abs(min - middle[0]!) + Math.abs(max - middle[1]!)).toBeLessThan(3)
+  await chart.evaluate((element) => ((element as Subject).highlighted = 'value'))
+  await settle()
+  expect(await shown()).toEqual(whole)
+  await page.mouse.dblclick(...(await at(0.5, 0.2)))
+  await settle()
+  expect(await ranges()).toEqual([[min, max], whole.map(Math.round)])
+})
