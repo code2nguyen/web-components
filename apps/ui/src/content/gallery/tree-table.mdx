@@ -19,9 +19,9 @@ import { TableColumn } from '@c2n/components/table/table-column'
 
 `children-field` reads each row's child rows from a field of its own, nested to any depth, and turns the grid into a `treegrid`: a parent is an ordinary row with a chevron, indented by level in the first column (or the one marked `group-column`). A column with `rollup` shows in a parent the aggregate of the leaves under it, so the totals of a chart of accounts or a bill of materials need no precomputing, and a sort orders each level by those figures. With `selection="multiple"` a parent selects the rows under it and follows its children.
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <style>
   .tree-accounts {
     height: 400px;
@@ -35,7 +35,7 @@ import { TableColumn } from '@c2n/components/table/table-column'
 </c2-tree-table>
 ```
 
-```html tag=MdxCodeBlock,label=Cascading selection
+```html tag=MdxCodeBlock,label=Cascading selection,bare=true
 <style>
   .tree-tasks {
     height: 400px;
@@ -49,7 +49,7 @@ import { TableColumn } from '@c2n/components/table/table-column'
 </c2-tree-table>
 ```
 
-```html tag=MdxCodeBlock,label=Children loaded on open
+```html tag=MdxCodeBlock,label=Children loaded on open,bare=true
 <style>
   .tree-lazy {
     height: 400px;
@@ -63,7 +63,7 @@ import { TableColumn } from '@c2n/components/table/table-column'
 </c2-tree-table>
 ```
 
-```html tag=MdxCodeBlock,label=File tree
+```html tag=MdxCodeBlock,label=File tree,bare=true
 <style>
   .tree-files {
     height: 400px;
@@ -98,7 +98,7 @@ With `wrap` and `virtual="variable"`, a large expanded tree measures the height 
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Variable-height project tree
+```html tag=MdxCodeBlock,label=Variable-height project tree,bare=true
 <style>
   .project-tree { height: 360px; width: 100%; }
 </style>
@@ -116,9 +116,9 @@ With `wrap` and `virtual="variable"`, a large expanded tree measures the height 
 
 A degree audit is a tree of requirements: each with a status, the credits earned against those required, and what satisfies it. `rollup="sum"` totals the credits of a group, so "Core curriculum" reads "22 of 26" from its children, and the status is the table's `format="status"`.
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Requirement tree
+```html tag=MdxCodeBlock,label=Requirement tree,bare=true
 <style>
   .requirements {
     height: 392px;
@@ -144,9 +144,9 @@ A degree audit is a tree of requirements: each with a status, the credits earned
 
 A goal tree is a tree with a progress column: `rollup="avg"` gives each objective the mean progress of its key results, and a `renderCell` draws it as a `c2-progress` bar. The status is the table's `format="status"`.
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Goal tree
+```html tag=MdxCodeBlock,label=Goal tree,bare=true
 <style>
   .goal-tree {
     height: 320px;
@@ -177,9 +177,9 @@ progressColumn.renderCell = ({ row, value }) => {
 
 ## Slots
 
-<GalleryGrid min="560">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Slotted content
+```html tag=MdxCodeBlock,label=Slotted content,bare=true
 <style>
   .tree-accounts {
     height: 400px;

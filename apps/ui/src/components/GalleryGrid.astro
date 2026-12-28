@@ -3,55 +3,144 @@
  * Grid wrapper for gallery pages. Put ```html tag=MdxCodeBlock,label=… fences inside it (blank line before and after
  * each fence: MDX requires it); the remark plugin still turns every fence into a live example frame.
  *
- * `min` is the narrowest a card may be, in pixels, and so how many fit on a row. The default suits a single control;
- * something that is a row of its own — a navigation bar, a toolbar — needs more room to be worth looking at.
+ * `columns` is how many cards share a row where the page is wide enough: 3 for a small control (the default), 2 for a
+ * medium component, 1 for one that fills its container. A narrower window puts fewer on a row.
  *
- * `columns` fixes the number of cards per row instead (one per row on a phone), for components whose cards only read
- * well at a known width.
+ * In the meta of a fence, `wide=true` gives that card a row of its own (put it last), and `bare=true` drops the frame
+ * around a component that draws its own (a chart, a table, an app shell).
  */
 interface Props {
-  min?: number | string
   columns?: number | string
+  /** Set on a page that borrows some of the cards: they stand on their own, without the grid. */
+  only?: string[]
 }
 
-const { min = 210, columns } = Astro.props
-const style = columns ? `--gallery-columns: ${columns}` : `--gallery-card-min: ${min}px`
+const { columns = 3, only } = Astro.props
 ---
 
-<div class:list={['gallery-grid', { 'has-columns': columns }]} style={style}>
+{only ? (
   <slot />
-</div>
+) : (
+  <div class:list={['gallery-grid', `gallery-grid--${columns}`]}>
+    <slot />
+  </div>
+)}
 
 <style lang="scss" is:global>
+  // The widths are the window's: a container query would make the grid the containing block of the studio, which covers
+  // the page with a fixed example.
   .gallery-grid {
+    // On a phone, and for `columns="1"` everywhere, each card has a row.
+    --columns: 1;
     display: grid;
-    // `min(100%, …)` keeps the track from forcing a horizontal scrollbar on a screen narrower than a card.
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--gallery-card-min, 210px)), 1fr));
-    gap: 16px;
-    margin: 16px 0 24px;
-    align-items: start;
-
-    &.has-columns {
-      grid-template-columns: repeat(var(--gallery-columns), minmax(0, 1fr));
-
-      @media (max-width: 640px) {
-        grid-template-columns: minmax(0, 1fr);
-      }
-    }
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: 28px 24px;
+    margin: 20px 0 24px;
 
     > .example {
       margin: 0;
+      min-width: 0;
     }
-    // Cards are narrower than a docs example: tighter canvas, code drawer scrolls instead of stretching the row.
-    > .example:not(.is-configuring) .example__canvas {
-      min-height: 140px;
-      padding: 28px 16px;
+    > .example:not(.is-configuring, .example--bare) .example__canvas {
+      min-height: 160px;
     }
     // Scroll the code itself rather than the drawer around it: the copy button is pinned to the block, so it stays
     // in reach however far down the snippet you are.
     > .example:not(.is-configuring) .example__code pre.astro-code {
-      max-height: 320px;
+      max-height: 360px;
       overflow: auto;
+    }
+    > .example--wide {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 599.98px) {
+    .gallery-grid > .example:not(.is-configuring, .example--bare) .example__canvas {
+      padding: 24px 16px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .gallery-grid--3 {
+      --columns: 2;
+    }
+  }
+  @media (min-width: 1200px) {
+    .gallery-grid--2 {
+      --columns: 2;
+    }
+    .gallery-grid--3 {
+      --columns: 3;
+      > .example:not(.is-configuring, .example--bare) .example__canvas {
+        min-height: 180px;
+      }
+      // (`wide` cards have rows of their own, so they do not count.) Four small cards read better as two rows of two than as three and one.
+      &:has(> .example:nth-child(4 of .example:not(.example--wide)):nth-last-child(1 of .example:not(.example--wide))) {
+        --columns: 2;
+      }
+    }
+    .gallery-grid--2 {
+      > .example:not(.is-configuring, .example--bare) .example__canvas {
+        min-height: 240px;
+      }
+      // With an odd number of cards, the plain one takes the first row rather than leaving a hole in the last.
+      &:has(> .example:nth-child(odd of .example:not(.example--wide)):nth-last-child(1 of .example:not(.example--wide)))
+        > .example[data-label='Default']:nth-child(1 of .example) {
+        grid-column: 1 / -1;
+        &:not(.is-configuring, .example--bare) .example__canvas {
+          min-height: 160px;
+        }
+      }
+    }
+  }
+  .gallery-grid:has(> .example:nth-child(1 of .example):nth-last-child(1 of .example)) {
+    --columns: 1;
+  }
+
+  // Side by side, the code takes the place of the example at the same height, so opening it moves nothing.
+  @mixin code-in-place {
+    > .example.is-showing-code:not(.is-configuring, .example--wide) {
+      display: grid;
+      grid-template: 'caption' auto 'stage' minmax(0, 1fr) / minmax(0, 1fr);
+
+      .example__canvas {
+        grid-area: stage;
+        visibility: hidden;
+        // A part of a component can set `visibility: visible` again (the open actions of a float button).
+        opacity: 0;
+      }
+      .example__toolbar {
+        grid-area: caption;
+      }
+      .example__code {
+        grid-area: stage;
+        border-bottom: 0;
+        border-radius: 0 0 var(--example-radius) var(--example-radius);
+        contain: size;
+      }
+      .code-block,
+      .example__code pre.astro-code {
+        height: 100%;
+        max-height: none;
+      }
+      .example__code pre.astro-code {
+        padding: 14px 44px 14px 16px;
+      }
+    }
+  }
+  @media (min-width: 640px) {
+    .gallery-grid--3 {
+      @include code-in-place;
+      // Shiki writes `pre-wrap` on the element: a tag name must not break in a narrow card.
+      > .example.is-showing-code:not(.is-configuring) .example__code pre.astro-code {
+        white-space: pre !important;
+      }
+    }
+  }
+  @media (min-width: 1200px) {
+    .gallery-grid--2 {
+      @include code-in-place;
     }
   }
 </style>

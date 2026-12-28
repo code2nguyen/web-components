@@ -19,9 +19,9 @@ import { Button } from '@c2n/components/button'
 
 The default card uses illustrative usage data (weekly active hours against 90-day retention, by plan). The other figures are USD billions from Apple's public [SEC Company Facts API](https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json).
 
-<GalleryGrid min="440">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-scatter-chart x-field="hours" data='[{"hours":2.5,"starter":33.2},{"hours":4.2,"starter":32.6},{"hours":4.9,"starter":35.9},{"hours":5.7,"starter":34.9},{"hours":7.4,"starter":42.8},{"hours":7.9,"starter":32.1},{"hours":9.1,"starter":44.6},{"hours":10.3,"growth":45.9},{"hours":11.0,"starter":28.8},{"hours":11.5,"growth":51.9},{"hours":12.5,"starter":51.1},{"hours":13.3,"starter":43.9},{"hours":13.7,"growth":62.3},{"hours":13.9,"starter":30.7},{"hours":15.3,"growth":58.7},{"hours":15.4,"starter":33.1},{"hours":16.7,"growth":60.2},{"hours":18.2,"growth":52.2},{"hours":20.5,"growth":70.6},{"hours":21.8,"growth":64.8},{"hours":22.5,"growth":54.1},{"hours":23.4,"scale":81.1},{"hours":23.5,"scale":67.5},{"hours":23.9,"growth":51.4},{"hours":26.1,"growth":60.7},{"hours":26.4,"scale":74.9},{"hours":27.8,"growth":61.5},{"hours":28.0,"scale":74.4},{"hours":28.1,"scale":79.4},{"hours":30.7,"scale":73.3},{"hours":31.1,"scale":75.0},{"hours":33.9,"scale":85.9},{"hours":34.2,"scale":75.1},{"hours":35.7,"scale":72.0},{"hours":38.2,"scale":76.2},{"hours":39.3,"scale":82.7}]'>
   <c2-chart-series field="starter" label="Starter"></c2-chart-series>
   <c2-chart-series field="growth" label="Growth"></c2-chart-series>
@@ -47,7 +47,7 @@ The default card uses illustrative usage data (weekly active hours against 90-da
 </div>
 ```
 
-```html tag=MdxCodeBlock,label=Operating leverage
+```html tag=MdxCodeBlock,label=Operating leverage,bare=true
 <c2-scatter-chart x-field="revenue" symbol-size="13" data='[{"year":2021,"revenue":365.817,"income":108.949},{"year":2022,"revenue":394.328,"income":119.437},{"year":2023,"revenue":383.285,"income":114.301},{"year":2024,"revenue":391.035,"income":123.216},{"year":2025,"revenue":416.161,"income":133.05}]'>
   <c2-chart-series field="income" label="Operating income"></c2-chart-series>
 </c2-scatter-chart>
@@ -74,9 +74,9 @@ The default card uses illustrative usage data (weekly active hours against 90-da
 
 The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions
+```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
 <style>
   .scatter-slots { width: 100%; }
   .scatter-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }

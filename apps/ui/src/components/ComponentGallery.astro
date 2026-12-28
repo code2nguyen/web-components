@@ -2,147 +2,259 @@
 import { getCollection } from 'astro:content'
 import { componentPreviews } from '../data/component-previews'
 import { COMPONENT_CATEGORIES } from '../schemas'
-import SiteCard from './ui/SiteCard.astro'
+import SiteTextField from './ui/SiteTextField.astro'
+import SiteButton from './ui/SiteButton.astro'
 import '../assets/component-previews.scss'
 
 const base = import.meta.env.BASE_URL
 const components = (await getCollection('components')).sort((a, b) => a.data.title.localeCompare(b.data.title))
+const slug = (category: string) => category.toLowerCase().replace(/\s+/g, '-')
 const groups = COMPONENT_CATEGORIES.map((category) => ({
   category,
-  items: components.filter((component) => component.data.category === category),
-})).filter((group) => group.items.length > 0)
+  cards: [
+    ...(category === 'Chart'
+      ? [{ title: 'Chart overview', href: `${base}/components/chart/`, search: 'chart overview', preview: componentPreviews['line-chart'] ?? '' }]
+      : []),
+    ...components
+      .filter((component) => component.data.category === category)
+      .map((component) => ({
+        title: component.data.title,
+        href: `${base}/components/${component.id}/`,
+        search: `${component.data.title} c2-${component.id} ${category} ${(component.data.keywords ?? []).join(' ')}`,
+        preview: componentPreviews[component.id] ?? `<c2-${component.id}></c2-${component.id}>`,
+      })),
+  ],
+})).filter((group) => group.cards.length > 0)
 ---
 
 <div class="gallery">
-  {
-    groups.map((group) => (
-      <section class="gallery__group">
-        <h2 class="gallery__group-title" id={group.category.toLowerCase().replace(/\s+/g, '-')}>
-          {group.category}
-          <span class="gallery__count">{group.items.length}</span>
-        </h2>
-        <div class="gallery__grid">
-          {group.category === 'Chart' && (
-            <SiteCard hydrate="defined" flush class="gallery__card">
-              <div slot="media" class="gallery__canvas">
+  <SiteTextField class="gallery__filter" label="Filter components" search placeholder="Filter components…" hydrate="defined" />
+  {groups.map((group) => (
+    <section class="gallery__group">
+      <h2 class="gallery__group-title" id={slug(group.category)}>
+        {group.category}
+        <span class="gallery__count">{group.cards.length}</span>
+      </h2>
+      <ul class="gallery__grid">
+        {group.cards.map((card) => (
+          <li class="gallery__card" data-search={card.search.toLowerCase()}>
+            <div class="gallery__canvas">
+              <div class="gallery__fit">
                 <template data-preview-mount data-preview-deferred>
-                  <Fragment set:html={componentPreviews['line-chart'] ?? ''} />
+                  <Fragment set:html={card.preview} />
                 </template>
               </div>
-              <a class="gallery__link" data-astro-prefetch href={`${base}/components/chart/`}>
-                <span class="gallery__title">
-                  Chart overview
-                  <c2-feather-arrow-right class="site-card__arrow" />
-                </span>
-              </a>
-            </SiteCard>
-          )}
-          {group.items.map((component) => (
-            <SiteCard hydrate="defined" flush class="gallery__card">
-              <div slot="media" class="gallery__canvas">
-                <template data-preview-mount data-preview-deferred>
-                  <Fragment set:html={componentPreviews[component.id] ?? `<c2-${component.id}></c2-${component.id}>`} />
-                </template>
-              </div>
-              <a class="gallery__link" data-astro-prefetch href={`${base}/components/${component.id}/`}>
-                <span class="gallery__title">
-                  {component.data.title}
-                  <c2-feather-arrow-right class="site-card__arrow" />
-                </span>
-              </a>
-            </SiteCard>
-          ))}
-        </div>
-      </section>
-    ))
-  }
+            </div>
+            <a class="gallery__link" data-astro-prefetch href={card.href}>
+              {card.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  <div class="gallery__empty" role="status">
+    <p hidden>
+      <span>
+        No component matches “<span class="gallery__query"></span>”.
+      </span>
+      <SiteButton hydrate="defined" size="sm" variant="ghost" class="gallery__clear">Clear</SiteButton>
+    </p>
+  </div>
 </div>
 
 <style lang="scss" is:global>
   .gallery {
     display: flex;
     flex-direction: column;
-    gap: 48px;
+    margin-top: 22px;
 
+    &__filter {
+      width: min(100%, 420px);
+    }
+    &__group {
+      margin-top: 40px;
+    }
     &__group-title {
       display: flex;
       align-items: baseline;
       gap: 10px;
       margin: 0 0 16px;
-      font-size: 1.05rem;
+      font-size: 20px;
+      line-height: 28px;
       font-weight: 600;
       letter-spacing: -0.01em;
-      scroll-margin-top: calc(var(--site-header-height) + 24px);
     }
     &__count {
-      font-size: 12px;
-      font-weight: 500;
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0;
       color: var(--site-color-on-surface-muted);
     }
     &__grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 24px 20px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
     }
     &__card {
+      min-width: 0;
       content-visibility: auto;
-      contain-intrinsic-size: auto 216px;
-      // The card frame comes from SiteCard; the media slot clips the canvas to the top radius.
-      .site-card__media {
-        border-radius: var(--site-radius-lg) var(--site-radius-lg) 0 0;
-        overflow: hidden;
-      }
+      contain-intrinsic-size: auto 198px;
     }
     &__canvas {
+      // Flex centres what is larger than the box on both sides, which a grid does not.
       display: flex;
       align-items: center;
       justify-content: center;
-      height: 160px;
-      padding: 16px;
+      height: 168px;
+      border: 1px solid var(--site-color-outline-variant);
+      border-radius: var(--site-radius-canvas);
       overflow: hidden;
-      background-color: var(--site-color-surface-container-1);
-      background-image: radial-gradient(var(--site-canvas-dot) 1px, transparent 1px);
-      background-size: 16px 16px;
+      background: var(--site-color-surface);
       color: var(--site-color-on-surface);
+      transition: border-color 150ms var(--site-ease);
+    }
+    &__card:hover &__canvas {
+      border-color: var(--site-color-outline);
+    }
+    // A preview is drawn at the width it was written for, then scaled down to fit (see the script), never cut.
+    &__fit {
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      width: 300px;
       opacity: 0;
       transition: opacity 250ms var(--site-ease);
-      &.ready {
-        opacity: 1;
-      }
       > * {
         max-width: 100%;
       }
     }
+    &__canvas.ready &__fit {
+      opacity: 1;
+    }
     &__link {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding: 14px 16px 16px;
-      border-top: 1px solid var(--site-color-outline-variant);
-      border-radius: 0 0 var(--site-radius-lg) var(--site-radius-lg);
-      color: inherit;
+      display: block;
+      padding: 8px 2px 0;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 20px;
+      color: var(--site-color-on-surface);
       &:hover {
         text-decoration: none;
-        background: var(--site-color-surface-container-1);
+        color: var(--site-color-primary);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--site-color-primary);
+        outline-offset: 2px;
+        border-radius: 4px;
       }
     }
-    &__title {
+    &__empty p {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      font-weight: 600;
-      font-size: 15px;
-      color: var(--site-color-on-surface);
+      gap: 8px;
+      margin: 40px 0 0;
+      color: var(--site-color-on-surface-variant);
+    }
+    [hidden] {
+      display: none;
+    }
+  }
+
+  @media (max-width: 599.98px) {
+    .gallery {
+      &__grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px 12px;
+      }
+      &__canvas {
+        height: 124px;
+      }
+      &__card {
+        contain-intrinsic-size: auto 152px;
+      }
     }
   }
 </style>
 
 <script>
+  import type { TextField } from '@c2n/components/text-field'
   import type { LogViewer } from '@c2n/components/log-viewer'
   import { loaders } from 'virtual:component-loaders'
   import { observePreviews } from '../utils/reveal-previews'
 
   observePreviews(document.querySelectorAll('.gallery__canvas'), loaders, '80px')
+
+  /** The box of what a preview draws, which may be wider than its frame. A component, and what clips, counts as a whole. */
+  const drawn = (node: Element, box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity }) => {
+    for (const element of node.children) {
+      const { left, top, right, bottom, width, height } = element.getBoundingClientRect()
+      if (width > 1 && height > 1) {
+        box.left = Math.min(box.left, left)
+        box.top = Math.min(box.top, top)
+        box.right = Math.max(box.right, right)
+        box.bottom = Math.max(box.bottom, bottom)
+        if (element.localName.includes('-') || getComputedStyle(element).overflow !== 'visible') continue
+      }
+      drawn(element, box)
+    }
+    return box
+  }
+  // The preview grows when its component loads, its canvas changes with the window.
+  const fitted = new ResizeObserver((entries) => {
+    const canvases = new Set(entries.map(({ target }) => target.closest<HTMLElement>('.gallery__canvas')))
+    for (const canvas of canvases) {
+      const fit = canvas?.querySelector<HTMLElement>('.gallery__fit')
+      if (!canvas || !fit?.offsetHeight) continue
+      fit.style.scale = fit.style.translate = 'none'
+      const box = drawn(fit)
+      if (box.right < box.left) continue
+      const frame = fit.getBoundingClientRect()
+      const scale = Math.min(1, (canvas.clientWidth - 24) / (box.right - box.left), (canvas.clientHeight - 32) / (box.bottom - box.top))
+      const off = (start: number, end: number, from: number, to: number) => `${((from + to - start - end) / 2) * scale}px`
+      fit.style.scale = String(scale)
+      fit.style.translate = `${off(box.left, box.right, frame.left, frame.right)} ${off(box.top, box.bottom, frame.top, frame.bottom)}`
+    }
+  })
+  for (const fit of document.querySelectorAll('.gallery__fit, .gallery__canvas')) fitted.observe(fit)
+
+  const gallery = document.querySelector<HTMLElement>('.gallery')
+  const filter = gallery?.querySelector<TextField>('.gallery__filter')
+  const nothing = gallery?.querySelector<HTMLElement>('.gallery__empty p')
+  const groups = [...(gallery?.querySelectorAll<HTMLElement>('.gallery__group') ?? [])].map((group) => ({
+    group,
+    count: group.querySelector<HTMLElement>('.gallery__count'),
+    cards: [...group.querySelectorAll<HTMLElement>('.gallery__card')],
+  }))
+  const apply = () => {
+    if (!filter) return
+    const query = filter.value.trim()
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+    let total = 0
+    for (const { group, count, cards } of groups) {
+      for (const card of cards) card.hidden = !words.every((word) => card.dataset.search?.includes(word))
+      const shown = cards.filter((card) => !card.hidden).length
+      group.hidden = shown === 0
+      if (count) count.textContent = String(shown)
+      total += shown
+    }
+    if (!nothing) return
+    nothing.hidden = total > 0
+    nothing.querySelector('.gallery__query')!.textContent = query
+  }
+  // A browser can bring the text back with the page.
+  void customElements.whenDefined('c2-text-field').then(apply)
+  filter?.addEventListener('input', apply)
+  gallery?.querySelector('.gallery__clear')?.addEventListener('click', () => {
+    if (!filter) return
+    filter.value = ''
+    apply()
+    filter.focus()
+  })
   document.addEventListener('preview-mounted', (event) => {
     const viewers = (event.target as Element).querySelectorAll<LogViewer>('c2-log-viewer[data-log-viewer-demo="preview"]')
     if (!viewers.length) return

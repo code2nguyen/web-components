@@ -83,18 +83,7 @@ Looks for `c2-image`. The box is styled through `--c2-image--width`, `--aspect-r
 
 `placeholder` replaces the shimmer while the image loads, `fallback` the broken-image icon and alternative text when it fails, and `load-label` the "Load image" text of the `loading="click"` button.
 
-<GalleryGrid min="300">
-
-```html tag=MdxCodeBlock,label=Before content
-<style>
-  .image-states { display: grid; gap: 12px; width: 100%; }
-</style>
-<div class="image-states">
-  <c2-image width="800" height="600">
-    <div slot="placeholder">Loading the photo…</div>
-  </c2-image>
-</div>
-```
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Custom fallback
 <style>
@@ -136,6 +125,17 @@ Looks for `c2-image`. The box is styled through `--c2-image--width`, `--aspect-r
   }
 </style>
 <c2-image class="image-plain-load" loading="click" src="/web-components/images/image-chart.svg" alt="Revenue by month" width="640" height="400"></c2-image>
+```
+
+```html tag=MdxCodeBlock,label=Before content,wide=true
+<style>
+  .image-states { display: grid; gap: 12px; width: 100%; }
+</style>
+<div class="image-states">
+  <c2-image width="800" height="600">
+    <div slot="placeholder">Loading the photo…</div>
+  </c2-image>
+</div>
 ```
 
 </GalleryGrid>

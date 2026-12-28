@@ -33,7 +33,7 @@ Read `dataState` after the first update and listen for `data-state-change` on th
 
 Use `cancelLoad()` to stop a pending query or debounce timer, `retry()` to repeat the failed query, and `refresh()` to look up the current input again.
 
-The examples below are real application patterns rather than visual variants. The teammate picker combines field mapping, a custom renderer, actionable header/footer slots and `selection-behavior="preserve"`. The catalog search uses an asynchronous `dataSource`, cancellable requests and custom loading/empty content, with no header or footer. When the panel cannot fit the header, the footer and `--c2-autocomplete__list--min-height` (96px, about two rows) of suggestions, such as on a phone with the keyboard open, the header and footer are hidden so the suggestions keep the space.
+The examples on this page are real application patterns rather than visual variants. The teammate picker combines field mapping, a custom renderer, actionable header/footer slots and `selection-behavior="preserve"`. The catalog search uses an asynchronous `dataSource`, cancellable requests and custom loading/empty content, with no header or footer. When the panel cannot fit the header, the footer and `--c2-autocomplete__list--min-height` (96px, about two rows) of suggestions, such as on a phone with the keyboard open, the header and footer are hidden so the suggestions keep the space.
 
 ```html tag=UsageBlock,package=@c2n/autocomplete
 <style>

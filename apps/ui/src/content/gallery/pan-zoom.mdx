@@ -8,9 +8,9 @@ import { Button } from '@c2n/components/button'
 
 Looks for `c2-pan-zoom`. `--c2-pan-zoom--height` sizes the viewport, the `__controls` and `__button` variables shape the toolbar, the `__minimap` ones the overview, and `__grid--display: block` draws a dot grid that scales with the zoom.
 
-<GalleryGrid min="360">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <style>
   .fp-room {
     fill: var(--c2-theme--color-surface, #ffffff);
@@ -105,7 +105,7 @@ Looks for `c2-pan-zoom`. `--c2-pan-zoom--height` sizes the viewport, the `__cont
 </c2-pan-zoom>
 ```
 
-```html tag=MdxCodeBlock,label=Floor plan with minimap
+```html tag=MdxCodeBlock,label=Floor plan with minimap,bare=true
 <style>
   .fp-room {
     fill: var(--c2-theme--color-surface, #ffffff);
@@ -241,7 +241,7 @@ Looks for `c2-pan-zoom`. `--c2-pan-zoom--height` sizes the viewport, the `__cont
 </figure>
 ```
 
-```html tag=MdxCodeBlock,label=Board with dot grid
+```html tag=MdxCodeBlock,label=Board with dot grid,bare=true
 <style>
   .pz-board {
     --c2-pan-zoom--height: 320px;
@@ -312,7 +312,7 @@ Looks for `c2-pan-zoom`. `--c2-pan-zoom--height` sizes the viewport, the `__cont
 </c2-pan-zoom>
 ```
 
-```html tag=MdxCodeBlock,label=Pill toolbar
+```html tag=MdxCodeBlock,label=Pill toolbar,bare=true
 <style>
   .pz-pill {
     --c2-pan-zoom--height: 300px;
@@ -381,9 +381,9 @@ Looks for `c2-pan-zoom`. `--c2-pan-zoom--height` sizes the viewport, the `__cont
 
 `controls` appends the app's buttons to the toolbar. `minimap` replaces the overview's automatic copy of the content with the app's own drawing, stretched over the content's box: here the rooms only, without furniture or labels. It needs the `minimap` attribute.
 
-<GalleryGrid min="360">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Slotted content
+```html tag=MdxCodeBlock,label=Slotted content,bare=true
 <style>
   .fp-room {
     fill: var(--c2-theme--color-surface, #ffffff);
@@ -479,7 +479,7 @@ Looks for `c2-pan-zoom`. `--c2-pan-zoom--height` sizes the viewport, the `__cont
 </c2-pan-zoom>
 ```
 
-```html tag=MdxCodeBlock,label=Custom minimap
+```html tag=MdxCodeBlock,label=Custom minimap,bare=true
 <style>
   .fp-room {
     fill: var(--c2-theme--color-surface, #ffffff);

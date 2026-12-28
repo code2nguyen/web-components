@@ -20,15 +20,15 @@ import { Button } from '@c2n/components/button'
 
 Figures are USD billions from Apple's fiscal 2021–2025 statements in the public [SEC company-facts dataset](https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json) and [2025 Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm). These examples use overlapping areas rather than stacking: `c2-area-chart` deliberately keeps every series on its own baseline.
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-area-chart label-field="month" data='[{"month":"Jan","visitors":186},{"month":"Feb","visitors":305},{"month":"Mar","visitors":237},{"month":"Apr","visitors":173},{"month":"May","visitors":209},{"month":"Jun","visitors":214}]'>
   <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
 </c2-area-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Target and range
+```html tag=MdxCodeBlock,label=Target and range,bare=true
 <c2-area-chart
   label-field="month"
   reference-lines='[{"value":200,"value2":260,"label":"Healthy range","tone":"success"},{"value":250,"label":"Target","tone":"info"}]'
@@ -38,7 +38,7 @@ Figures are USD billions from Apple's fiscal 2021–2025 statements in the publi
 </c2-area-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Smooth revenue trend
+```html tag=MdxCodeBlock,label=Smooth revenue trend,bare=true
 <style>
   .area-story {
     width: 100%;
@@ -118,7 +118,7 @@ Figures are USD billions from Apple's fiscal 2021–2025 statements in the publi
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Linear investment trend
+```html tag=MdxCodeBlock,label=Linear investment trend,bare=true
 <style>
   .linear-area-card {
     width: 100%;
@@ -197,7 +197,7 @@ Figures are USD billions from Apple's fiscal 2021–2025 statements in the publi
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Stepped services trend
+```html tag=MdxCodeBlock,label=Stepped services trend,bare=true
 <style>
   .step-area-card {
     width: 100%;
@@ -276,7 +276,7 @@ Figures are USD billions from Apple's fiscal 2021–2025 statements in the publi
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Profit structure comparison
+```html tag=MdxCodeBlock,label=Profit structure comparison,bare=true
 <style>
   .profit-area-card {
     width: 100%;
@@ -356,7 +356,7 @@ Figures are USD billions from Apple's fiscal 2021–2025 statements in the publi
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Capital allocation with rich legend
+```html tag=MdxCodeBlock,label=Capital allocation with rich legend,bare=true
 <style>
   .investment-area-card {
     width: 100%;
@@ -449,9 +449,9 @@ Figures are USD billions from Apple's fiscal 2021–2025 statements in the publi
 
 The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions
+```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
 <style>
   .area-slots { width: 100%; }
   .area-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }

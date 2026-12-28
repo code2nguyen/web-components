@@ -60,7 +60,7 @@ Looks for `c2-choice-matrix`. The row borders and the cell padding set the densi
 A cell can show what it stands for beside its control, from `cells` or from `renderCell`; the control and the content
 are one label. With `type="radio"`, `use-all` puts a "Use all" button under each column.
 
-<GalleryGrid min="460">
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Medication reconciliation
 <c2-choice-matrix type="radio" use-all label="Reconcile medications" row-header="Medication"
@@ -98,7 +98,7 @@ are one label. With `type="radio"`, `use-all` puts a "Use all" button under each
 A row's `detail-<row>` slot, or `renderRowDetail`, puts a line under it across the matrix: a comment field, a note, a
 photo. What a renderer draws sits in the shadow root, so it carries a `part` for the page to style.
 
-<GalleryGrid min="460">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Comment under a row
 <style>

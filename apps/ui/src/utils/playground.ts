@@ -33,6 +33,11 @@ function ensureConfig(uid: string): ExtraComponentConfigState | null {
   const manifest = componentManifests[element.tagName.toLowerCase()]
   if (!manifest) return null
 
+  // On the page, a `bare` card takes the border and the corners of its component: read the values the studio will show.
+  const example = element.closest('.example')
+  const configuring = example?.classList.contains('is-configuring')
+  example?.classList.add('is-configuring')
+
   saveInitialStyle(element, manifest.allCssProperties)
   if (!element.dataset.initialAttributes) {
     const initial: Record<string, string> = {}
@@ -45,8 +50,10 @@ function ensureConfig(uid: string): ExtraComponentConfigState | null {
 
   const state = $configStore.get()
   const configs = state.configs ? new Map(state.configs) : new Map<string, ExtraComponentConfigState>()
-  if (!configs.get(uid)) {
-    configs.set(uid, getComponentManifestData(element, manifest))
+  const data = configs.get(uid) ?? getComponentManifestData(element, manifest)
+  if (!configuring) example?.classList.remove('is-configuring')
+  if (!configs.has(uid)) {
+    configs.set(uid, data)
     $configStore.setKey('configs', configs)
   }
 

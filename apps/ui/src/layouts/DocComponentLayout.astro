@@ -1,9 +1,14 @@
 ---
 import type { MarkdownHeading } from 'astro'
+import { getEntry } from 'astro:content'
 import SiteSidebar from '../components/SiteSidebar.astro'
 import Toc from '../components/Toc.astro'
 import ViewTabs from '../components/ViewTabs.astro'
 import DocsShell from '../components/DocsShell.astro'
+import SectionNav from '../components/SectionNav.astro'
+
+/** Headings only a screen reader meets (see plugin/docs-page-order.mjs). */
+const HIDDEN_HEADINGS = new Set(['import', 'usage'])
 
 interface Props {
   /** Id of the open component or icon set; also enables the Docs | Gallery | API tabs. */
@@ -20,6 +25,8 @@ interface Props {
   galleryCount?: number
   /** Drops the table-of-contents column and the prose wrapper (its width cap and type), so the content spans the rest of the page: the component directory. */
   wide?: boolean
+  /** The page is a topic of the component: its header links back to the component instead of showing the Docs | Gallery | API tabs. */
+  topic?: string
 }
 const {
   componentId,
@@ -31,33 +38,51 @@ const {
   view = 'docs',
   galleryCount,
   wide = false,
+  topic,
 } = Astro.props
+
+const visible = headings.filter((heading) => heading.depth <= 3 && !HIDDEN_HEADINGS.has(heading.slug))
+const titles = visible.filter((heading) => heading.depth === 2)
+// With one or two titles, as an API page of two elements has, the sections under them are the ones to link.
+const sections = titles.length > 2 ? titles : visible
+// A component's pages give their width to the examples. The Docs page keeps its table of contents when it has sections to
+// jump to; the Gallery links its own above the content instead, in a line. The API page has a list with its filter.
+const component = section === 'components' && Boolean(componentId)
+const aside = !wide && (!component || (view === 'docs' && visible.length > (topic ? 1 : 2)))
+const parent = topic && componentId ? await getEntry('components', componentId) : undefined
+const sectionNav = component && view === 'gallery' && sections.length > 2
 ---
 
 {/* Small screens: the sidebar lives in a c2-side-nav drawer (over mode: backdrop, focus trap, Escape, scroll lock).
      Desktop keeps the grid sidebar and the drawer stays closed. The header menu button toggles it (see the script). */}
 <DocsShell class="docs-shell">
-  <div class:list={['docs', { 'docs--wide': wide }]}>
+  <div class:list={['docs', { 'docs--wide': !aside, 'docs--component': component }]}>
     <aside class="docs__sidebar" id="docs-sidebar">
-      <SiteSidebar section={section} currentId={currentId} />
+      <SiteSidebar section={section} currentId={currentId} currentTopic={topic} />
     </aside>
 
+    {/* Above the content and the table of contents, so it is the same on the three tabs of a component. */}
+    {title && (
+      <header class="docs__header prose">
+        {parent && (
+          <a class="docs__parent" href={`${import.meta.env.BASE_URL}/components/${parent.id}/`}>
+            <span aria-hidden="true">‹</span> {parent.data.title}
+          </a>
+        )}
+        <h1>{title}</h1>
+        {description && <p class="docs__lead">{description}</p>}
+        {component && componentId && !topic && <ViewTabs componentId={componentId} view={view} galleryCount={galleryCount} />}
+      </header>
+    )}
+
     <aside class="docs__aside">
-      <div class="docs__toc">
-        <Toc headings={headings} />
-      </div>
+      <div class="docs__toc">{aside && <Toc headings={component ? visible : headings} />}</div>
       <div class="docs__panel"></div>
     </aside>
 
     <article class="docs__content">
       <div class:list={[{ prose: !wide }]}>
-        {title && (
-          <header class="docs__header">
-            <h1>{title}</h1>
-            {description && <p class="docs__lead">{description}</p>}
-            {componentId && <ViewTabs componentId={componentId} view={view} galleryCount={galleryCount} />}
-          </header>
-        )}
+        {sectionNav && <SectionNav headings={sections} />}
         <slot />
       </div>
     </article>
@@ -128,36 +153,52 @@ const {
         scrollbar-color: var(--site-color-outline) transparent;
       }
     }
+    &__header {
+      grid-column: 2 / -1;
+      grid-row: 1;
+      min-width: 0;
+      padding: 36px 0 32px;
+    }
     &__content {
       grid-column: 2;
-      grid-row: 1;
-      padding: 40px 0 96px;
+      grid-row: 2;
+      padding: 36px 0 96px;
       min-width: 0;
     }
-    &__header {
-      margin-bottom: 32px;
-      h1 {
-        margin-bottom: 8px;
+    &__header ~ &__content {
+      padding-top: 0;
+    }
+    &__parent {
+      display: inline-flex;
+      gap: 6px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      color: var(--site-color-on-surface-variant);
+      text-decoration: none;
+      &:hover {
+        color: var(--site-color-on-surface);
       }
     }
     &__lead {
       margin: 0 0 20px;
-      font-size: 1.05rem;
-      line-height: 1.5;
+      max-width: var(--site-text-max-width);
+      font-size: 16px;
+      line-height: 24px;
+      text-wrap: pretty;
       color: var(--site-color-on-surface-variant);
     }
 
     &__aside {
       grid-column: 3;
-      grid-row: 1;
+      grid-row: 2;
       position: sticky;
       top: var(--site-header-height);
       height: calc(100vh - var(--site-header-height));
-      padding: 40px 0 24px;
+      padding: 0 0 24px;
     }
     &__toc {
       position: sticky;
-      top: calc(var(--site-header-height) + 40px);
+      top: calc(var(--site-header-height) + 24px);
       // A long list scrolls in its column; c2-table-of-contents keeps the current entry in view.
       max-height: calc(100vh - var(--site-header-height) - 64px);
       overflow-y: auto;
@@ -211,8 +252,12 @@ const {
     }
   }
 
-  // The component directory: no table of contents, so the content takes the aside's column too. Before the media
-  // queries, so the small-screen single column still wins.
+  .docs--component .prose {
+    max-width: none;
+  }
+
+  // No table of contents, so the content takes the aside's column too: the component directory, a gallery, an API page.
+  // Before the media queries, so the small-screen single column still wins.
   .docs--wide {
     grid-template-columns: var(--site-sidebar-width) minmax(0, 1fr);
     .docs__aside {
@@ -232,12 +277,16 @@ const {
   @media (max-width: 959.98px) {
     .docs {
       grid-template-columns: minmax(0, 1fr);
+      &__header,
       &__content {
         grid-column: 1;
       }
       // The grid sidebar gives way to the c2-side-nav drawer.
       &__sidebar {
         display: none;
+      }
+      &__header {
+        padding: 24px 0;
       }
       &__content {
         padding: 24px 0 64px;

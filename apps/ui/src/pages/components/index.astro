@@ -3,27 +3,17 @@ import { getCollection } from 'astro:content'
 import Main from '../../layouts/Main.astro'
 import DocComponentLayout from '../../layouts/DocComponentLayout.astro'
 import ComponentGallery from '../../components/ComponentGallery.astro'
-import { COMPONENT_CATEGORIES } from '../../schemas'
 
 const components = await getCollection('components')
-const groups = COMPONENT_CATEGORIES.filter((category) => components.some((component) => component.data.category === category))
-const slug = (category: string) => category.toLowerCase().replace(/\s+/g, '-')
 ---
 
 <Main title="Components · c2n web components" withSidebar section="components">
   <DocComponentLayout section="components" wide>
     <div class="component-page">
       <header class="component-page__header">
-        <p class="eyebrow">Component directory</p>
         <h1>Components</h1>
-        <p>
-          Explore {components.length} live components. Each preview is the real element; open one for its usage, gallery, API and theming controls. Install them all
-          from{' '}<code>@c2n/components</code>, then import only the entries your app uses.
-        </p>
+        <p>{components.length} live components. Open one for its examples, usage and API.</p>
       </header>
-      <nav class="component-page__categories" aria-label="Component categories">
-        {groups.map((category) => <a href={`#${slug(category)}`}>{category}</a>)}
-      </nav>
       <ComponentGallery />
     </div>
   </DocComponentLayout>
@@ -31,45 +21,18 @@ const slug = (category: string) => category.toLowerCase().replace(/\s+/g, '-')
 
 <style lang="scss">
   // Inside the docs layout, which gives the page its width, gutter and padding.
-  .component-page {
-    &__header {
-      max-width: 760px;
-      h1 {
-        margin: 8px 0 12px;
-        font-size: clamp(2.2rem, 5vw, 3.2rem);
-        line-height: 1.1;
-        letter-spacing: -0.035em;
-      }
-      p:last-child {
-        margin: 0;
-        color: var(--site-color-on-surface-variant);
-        font-size: 1.05rem;
-      }
-      code {
-        color: var(--site-color-on-surface);
-      }
+  .component-page__header {
+    h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+      line-height: 36px;
+      letter-spacing: -0.022em;
     }
-    &__categories {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 28px 0 48px;
-      a {
-        display: inline-flex;
-        align-items: center;
-        min-height: 30px;
-        padding: 4px 11px;
-        border: 1px solid var(--site-color-outline-variant);
-        border-radius: 999px;
-        color: var(--site-color-on-surface-variant);
-        background: var(--site-color-surface-container-1);
-        font-size: 12px;
-        text-decoration: none;
-        &:hover {
-          color: var(--site-color-primary);
-          border-color: var(--site-color-primary);
-        }
-      }
+    p {
+      margin: 0;
+      color: var(--site-color-on-surface-variant);
+      font-size: 16px;
+      line-height: 24px;
     }
   }
 </style>

@@ -1,0 +1,18 @@
+---
+import { escapeHtml, rawElement } from '../utils/raw-element'
+
+/** A group of API entries that opens and closes. `c2-details` keeps a native `<details>`, so the browser's own search opens it. */
+interface Props {
+  title: string
+  count: number
+  open: boolean
+}
+const { title, count, open } = Astro.props
+const html = rawElement(
+  'c2-details',
+  { class: 'api__group', expanded: open },
+  `<span slot="title">${escapeHtml(title)} <span class="api__count">${count}</span></span>${await Astro.slots.render('default')}`,
+)
+---
+
+<Fragment set:html={html} />

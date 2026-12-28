@@ -14,7 +14,7 @@ import { Button } from '@c2n/components/button'
 
 Each example gets a full row so the question, options and navigation can breathe. The flows use different data, states and themes; two also assign a custom `questionItemRender` callback.
 
-<GalleryGrid min="900">
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Default
 <c2-questionnaire
@@ -115,7 +115,7 @@ Each example gets a full row so the question, options and navigation can breathe
 
 With `inline`, the questionnaire asks a single question in place, as an agent does inside a chat thread: no progress line and no Previous, Submit (`complete-label`) or Skip completes it, and it collapses to the question and the chosen answer. Every word it shows comes from the question data and the label attributes.
 
-<GalleryGrid min="420">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Agent question
 <style>
@@ -219,7 +219,7 @@ questionnaire.questionItemRender = ({ option, selected }) => html`
 
 `header` and `footer` frame the question, and the four button slots replace Previous, Skip, Next and Submit while keeping their behaviour. `empty` replaces the "No questions" message shown while `questions` holds nothing, for instance before the survey has loaded.
 
-<GalleryGrid min="900">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Slotted content
 <c2-questionnaire

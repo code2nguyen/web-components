@@ -14,7 +14,7 @@ import WeekPlannerExamplesRuntime from '../../components/WeekPlannerExamplesRunt
 
 The hour height sets how dense the week reads; the event and today-column variables carry the accent.
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Default
 <c2-week-planner
@@ -162,7 +162,7 @@ work; a stroke that starts on a painted cell clears instead. The planner reports
 and the app assigns `detail.ranges` to `ranges`, as these cards do. From the keyboard, Tab to the cursor cell, move it
 with the arrows and press Space.
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Opening hours
 <style>
@@ -327,7 +327,7 @@ planner.renderEvent = ({ event, start, end }: WeekPlannerEventContext) =>
 
 ## Slots
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Slotted content
 <c2-week-planner

@@ -1,0 +1,122 @@
+---
+import Main from '../../layouts/Main.astro'
+import DocComponentLayout from '../../layouts/DocComponentLayout.astro'
+import TableExample from '../../components/table-page/TableExample.astro'
+import TopicCards from '../../components/table-page/TopicCards.astro'
+import UsedInBlocks from '../../components/UsedInBlocks.astro'
+import Topic from '../../components/Topic.astro'
+import TopicExamples from '../../components/TopicExamples.astro'
+import { getCollection, getEntry, render } from 'astro:content'
+import { COMPONENT_TOPICS } from '../../data/component-topics.mjs'
+import { countGalleryExamples } from '../../utils/gallery'
+import { headingsOfTopic } from '../../utils/topics'
+
+/**
+ * The Docs page of Table, a page of its own: one large example with its features to switch on, then a card per topic. The
+ * text of the topics is in `src/content/components/table.mdx`, shown by `[componentId]/[topic].astro`.
+ */
+const base = import.meta.env.BASE_URL
+const component = (await getEntry('components', 'table'))!
+const gallery = (await getEntry('gallery', 'table'))!
+const { Content, headings } = await render(component)
+
+// What the other tables are for, in a line each.
+const PURPOSES: Record<string, string> = {
+  'group-table': 'Rows gathered by a field, with totals for each group.',
+  'tree-table': 'Rows that contain other rows, such as a chart of accounts.',
+  'pivot-table': 'Numbers summed by the rows and columns people pick.',
+  spreadsheet: 'Free cells and formulas, as in Excel.',
+  'aging-table': 'What is owed, split by how late it is.',
+  'allocation-grid': 'People or budget shared out over weeks.',
+  flowsheet: 'Readings taken over time, one column per round.',
+}
+const order = Object.keys(PURPOSES)
+const others = (await getCollection('components', ({ id, data }) => data.category === 'Table' && id !== 'table'))
+  .map(({ id, data }) => ({ id, title: data.title, purpose: PURPOSES[id] ?? data.description }))
+  .sort((a, b) => (order.indexOf(a.id) + 1 || Infinity) - (order.indexOf(b.id) + 1 || Infinity))
+
+// The sections were on this page, with a link each: an old link goes on to the topic that holds its section now.
+const moved = Object.fromEntries(
+  COMPONENT_TOPICS.table!.flatMap((topic) => headingsOfTopic(headings, topic).map(({ slug }) => [slug, `${base}/components/table/${topic.id}/#${slug}`])),
+)
+// A section that has another title now.
+moved['filters-and-baselines'] = moved['column-filters']!
+---
+
+<Main title={`${component.data.title} · c2n web components`} description={component.data.description} withSidebar section="components">
+  <script is:inline define:vars={{ moved }}>
+    const section = location.hash.slice(1)
+    if (Object.hasOwn(moved, section)) location.replace(moved[section])
+  </script>
+  <DocComponentLayout
+    componentId="table"
+    title={component.data.title}
+    description={component.data.description}
+    view="docs"
+    galleryCount={countGalleryExamples(gallery.body)}
+  >
+    <TableExample />
+    <h2 id="features">Features</h2>
+    <TopicCards />
+    <div class="table-about">
+      <Content topic="about" components={{ Topic, TopicExamples }} />
+    </div>
+    <h2 id="other-tables">Other tables</h2>
+    <dl class="other-tables">
+      {others.map((other) => (
+        <div>
+          <dt>
+            <a data-astro-prefetch href={`${base}/components/${other.id}/`}>
+              {other.title}
+            </a>
+          </dt>
+          <dd>{other.purpose}</dd>
+        </div>
+      ))}
+    </dl>
+    <UsedInBlocks component="table" />
+  </DocComponentLayout>
+</Main>
+
+<style lang="scss">
+  .table-about :global(p) {
+    max-width: var(--site-text-max-width);
+  }
+  .other-tables {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 48px;
+    margin: 0;
+
+    div {
+      display: grid;
+      grid-template-columns: 128px 1fr;
+      gap: 16px;
+      padding: 13px 0;
+      border-top: 1px solid var(--site-color-outline-variant);
+      font-size: 14px;
+      line-height: 22px;
+    }
+    dt a {
+      font-weight: 500;
+      color: var(--site-color-on-surface);
+      text-decoration: none;
+      &:hover {
+        color: var(--site-color-primary);
+      }
+    }
+    dd {
+      margin: 0;
+      color: var(--site-color-on-surface-variant);
+    }
+    @media (max-width: 859.98px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    @media (max-width: 599.98px) {
+      div {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+      }
+    }
+  }
+</style>

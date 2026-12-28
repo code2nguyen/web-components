@@ -12,9 +12,9 @@ chart's background by `__bar--background-mix`, `__bar--border-mix` and `__progre
 swaps the hue. Density comes from `__row--height` and `__bar--height`, and the zoom from the three
 `__column-*--width` variables.
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-gantt aria-label="Docs relaunch" today="2026-10-01">
   <c2-gantt-task task-id="design" label="Design">
     <c2-gantt-task task-id="ia" start="2026-09-28" end="2026-10-02" progress="0.8">Information architecture</c2-gantt-task>
@@ -125,9 +125,9 @@ swaps the hue. Density comes from `__row--height` and `__bar--height`, and the z
 
 ## Slots
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Slotted content
+```html tag=MdxCodeBlock,label=Slotted content,bare=true
 <c2-gantt aria-label="Docs relaunch" today="2026-10-01">
   <c2-gantt-task task-id="design" label="Design">
     <c2-gantt-task task-id="ia" start="2026-09-28" end="2026-10-02" progress="0.8">Information architecture</c2-gantt-task>
@@ -157,7 +157,7 @@ swaps the hue. Density comes from `__row--height` and `__bar--height`, and the z
 
 The column headings, the tooltip terms, the empty state and the name each row reads are message tokens: an app translates them once with `addTranslations`, and each chart speaks the language of its nearest `lang`, which also dates the timeline.
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=En français,description=The headings and dates and tooltip in the language of the page,useWhen=The application is translated
 <div lang="fr">

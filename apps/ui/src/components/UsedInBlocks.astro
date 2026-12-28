@@ -1,0 +1,32 @@
+---
+import { blocks } from '../blocks/catalog'
+
+/** The end of a component's Docs page: the blocks that are made with it, if any. */
+interface Props {
+  component: string
+}
+const related = blocks.filter((block) => block.components.includes(Astro.props.component))
+---
+
+{related.length > 0 && (
+  <>
+    <h2 id="used-in-blocks">Used in these blocks</h2>
+    <ul class="related-blocks">
+      {related.map((block) => (
+        <li>
+          <a href={`${import.meta.env.BASE_URL}/blocks/${block.id}/`}>{block.title}</a>
+        </li>
+      ))}
+    </ul>
+  </>
+)}
+
+<style lang="scss">
+  .related-blocks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    padding: 0;
+    list-style: none;
+  }
+</style>

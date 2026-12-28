@@ -12,9 +12,9 @@ import { ChartLegend } from '@c2n/components/chart/chart-legend'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
 import { Button } from '@c2n/components/button'
 
-<GalleryGrid min="300">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-radial-bar-chart label-field="ring" max-field="goal" data='[{"ring":"Move","value":420,"goal":600},{"ring":"Exercise","value":24,"goal":30},{"ring":"Stand","value":11,"goal":12}]'>
   <c2-chart-series field="value" label="Today"></c2-chart-series>
 </c2-radial-bar-chart>
@@ -126,9 +126,9 @@ import { Button } from '@c2n/components/button'
 
 The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions
+```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
 <style>
   .radial-bar-slots { width: 100%; }
   .radial-bar-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }

@@ -13,7 +13,7 @@ fills of `__segment--height`. A short baseline height with a taller pill for the
 `__segment--gap` and `__segment--border-radius` split a band into blocks, and `__row--height` with `__label--width`
 sets the density.
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Default
 <c2-state-timeline aria-label="Service health" markers='[{"time":"2026-10-08T10:05:00Z","label":"Deploy v2.3"},{"time":"2026-10-08T10:15:00Z","label":"DB failover"},{"time":"2026-10-08T11:20:00Z","label":"Index rebuild"}]' series='[{"label":"API","segments":[{"start":"2026-10-08T09:00:00Z","state":"ok"},{"start":"2026-10-08T10:05:00Z","state":"degraded"},{"start":"2026-10-08T10:40:00Z","state":"ok"}]},{"label":"Database","segments":[{"start":"2026-10-08T09:00:00Z","state":"ok"},{"start":"2026-10-08T10:15:00Z","state":"down"},{"start":"2026-10-08T10:35:00Z","state":"degraded"},{"start":"2026-10-08T10:55:00Z","state":"ok"}]},{"label":"Search","segments":[{"start":"2026-10-08T09:00:00Z","state":"ok"},{"start":"2026-10-08T11:20:00Z","state":"maintenance"},{"start":"2026-10-08T11:45:00Z","state":"ok"}]},{"label":"Webhooks","segments":[{"start":"2026-10-08T09:00:00Z","state":"ok"},{"start":"2026-10-08T09:40:00Z","state":null},{"start":"2026-10-08T10:00:00Z","state":"ok"}]}]' states='[{"value":"ok","label":"Operational","tone":"success","baseline":true},{"value":"degraded","label":"Degraded","tone":"warning"},{"value":"down","label":"Outage","tone":"danger"},{"value":"maintenance","label":"Maintenance","tone":"primary"}]' start="2026-10-08T09:00:00Z" end="2026-10-08T12:00:00Z"></c2-state-timeline>
@@ -106,7 +106,7 @@ sets the density.
 
 ## Slots
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Empty state
 <style>
@@ -127,7 +127,7 @@ sets the density.
 
 The stretch with no data, the tooltip, the duration units and the names each band and segment read are message tokens: an app translates them once with `addTranslations`, and each timeline speaks the language of its nearest `lang`, which also formats its times.
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=En français,description=The no-data state and the axis in the language of the page,useWhen=The application is translated
 <div lang="fr">

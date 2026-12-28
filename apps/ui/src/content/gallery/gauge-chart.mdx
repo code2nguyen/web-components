@@ -20,15 +20,15 @@ import { Button } from '@c2n/components/button'
 
 Values are derived from Apple's public [2025 SEC Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm). The clean progress-ring examples use `marks="none"`, `pointer="none"` and one labelled division so only the scale endpoints remain.
 
-<GalleryGrid min="280">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-gauge-chart data='[{"metric":"Progress","value":68}]'>
   <c2-chart-series field="value" label="Progress"></c2-chart-series>
 </c2-gauge-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Compact services mix
+```html tag=MdxCodeBlock,label=Compact services mix,bare=true
 <style>
   .compact-gauge-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 2px; --c2-card--padding-right: 14px; --c2-card--padding-bottom: 8px; --c2-card--padding-left: 14px; --c2-card__header--padding-top: 16px; --c2-card__header--padding-right: 16px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 16px; --c2-card__footer--padding-top: 0; --c2-card__footer--padding-right: 16px; --c2-card__footer--padding-bottom: 16px; --c2-card__footer--padding-left: 16px; }
   .compact-gauge-card__heading, .compact-gauge-card__footer { display: grid; gap: 3px; }
@@ -62,7 +62,7 @@ Values are derived from Apple's public [2025 SEC Form 10-K](https://www.sec.gov/
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Standard gross margin
+```html tag=MdxCodeBlock,label=Standard gross margin,bare=true
 <style>
   .standard-gauge-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 2px; --c2-card--padding-right: 16px; --c2-card--padding-bottom: 8px; --c2-card--padding-left: 16px; --c2-card__header--padding-top: 18px; --c2-card__header--padding-right: 18px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 18px; --c2-card__footer--padding-top: 0; --c2-card__footer--padding-right: 18px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 18px; }
   .standard-gauge-card__heading, .standard-gauge-card__footer { display: grid; gap: 3px; }
@@ -96,7 +96,7 @@ Values are derived from Apple's public [2025 SEC Form 10-K](https://www.sec.gov/
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Large net income KPI
+```html tag=MdxCodeBlock,label=Large net income KPI,bare=true
 <style>
   .large-gauge-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 2px; --c2-card--padding-right: 18px; --c2-card--padding-bottom: 8px; --c2-card--padding-left: 18px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 0; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 20px; --c2-card__footer--padding-left: 20px; }
   .large-gauge-card__heading, .large-gauge-card__footer { display: grid; gap: 3px; }
@@ -130,7 +130,7 @@ Values are derived from Apple's public [2025 SEC Form 10-K](https://www.sec.gov/
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Decision context with rich legend
+```html tag=MdxCodeBlock,label=Decision context with rich legend,bare=true
 <style>
   .rich-gauge-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 2px; --c2-card--padding-right: 18px; --c2-card--padding-bottom: 8px; --c2-card--padding-left: 18px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 0; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 20px; --c2-card__footer--padding-left: 20px; }
   .rich-gauge-card__heading, .rich-gauge-card__footer, .rich-gauge-card__plot { display: grid; gap: 4px; }
@@ -176,9 +176,9 @@ Values are derived from Apple's public [2025 SEC Form 10-K](https://www.sec.gov/
 
 The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
 
-<GalleryGrid min="340">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions
+```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
 <style>
   .gauge-slots { width: 100%; }
   .gauge-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }

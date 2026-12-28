@@ -11,7 +11,7 @@ import SchedulerExamplesRuntime from '../../components/SchedulerExamplesRuntime.
 Row height, lane height and the column width set how dense the timeline reads; the event, today and now colours
 carry the accent.
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Default
 <c2-scheduler
@@ -101,9 +101,9 @@ People down the side and a month across: each absence is a bar coloured by its t
 `bands` shade the public holidays, and `renderSummary` draws a "who is out" row under the grid that flags the days
 below cover.
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Team absences
+```html tag=MdxCodeBlock,label=Team absences,bare=true
 <style>
   .absence-calendar {
     --c2-scheduler__month-day--width: 36px;
@@ -172,7 +172,7 @@ focus the block and use the arrow keys; `proposal-change` reports who is busy at
 the page moves the proposal there. Across time zones, per-resource `bands` shade each attendee's evening and night in the scheduler's
 own zone; they are drawn, not checked.
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Meeting finder
 <style>

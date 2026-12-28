@@ -86,7 +86,7 @@ class ValidatedSignupElement extends LitElement {
                         placeholder="Alex Morgan"
                         ?readonly=${pending}
                       ></c2-text-field>
-                      <span slot="error">Enter the name your teammates will see.</span>
+                      <span slot="error">Enter your full name.</span>
                     </c2-form-field>
                     <c2-form-field label="Company">
                       <c2-text-field
@@ -97,9 +97,10 @@ class ValidatedSignupElement extends LitElement {
                         placeholder="Northwind"
                         ?readonly=${pending}
                       ></c2-text-field>
-                      <span slot="error">Enter your company or team name.</span>
+                      <span slot="error">Enter your company.</span>
                     </c2-form-field>
                     <c2-form-field class="wide" label="Work email">
+                      ${this.phase === 'taken' ? html`<c2-link-button slot="label-action" href=${this.loginUrl}>Log in instead</c2-link-button>` : nothing}
                       <c2-text-field
                         name="email"
                         type="email"
@@ -109,24 +110,21 @@ class ValidatedSignupElement extends LitElement {
                         placeholder="alex@northwind.com"
                         ?readonly=${pending}
                       ></c2-text-field>
-                      <span slot="error" data-match="valueMissing">Enter your work email to set up your account.</span>
+                      <span slot="error" data-match="valueMissing">Enter your work email.</span>
                       <span slot="error">Use a complete email address, like alex@northwind.com.</span>
                     </c2-form-field>
-                    <c2-form-field class="wide" label="Password">
+                    <c2-form-field class="wide" label="Password" hint="At least 12 characters.">
                       <c2-password-field
                         name="password"
                         autocomplete="new-password"
                         required
                         minlength="12"
-                        requirements="length"
-                        requirements-message="Make your password at least 12 characters long."
                         placeholder="Choose a password"
                         ?inert=${pending}
                       ></c2-password-field>
-                      <span slot="error" data-match="valueMissing">Create a password for your account.</span>
-                      <span slot="error">Make your password at least 12 characters long.</span>
+                      <span slot="error">Use at least 12 characters.</span>
                     </c2-form-field>
-                    <c2-button type="submit">Create account<span slot="suffix-icon" aria-hidden="true">→</span></c2-button>
+                    <c2-button type="submit">Create account</c2-button>
                   </form>
                 </c2-form>
               `,
@@ -134,7 +132,7 @@ class ValidatedSignupElement extends LitElement {
             <c2-status-panel status="success" media="illustration" ?hidden=${!done} description=${done ? messages[this.phase] : ''}>
               <span slot="title" tabindex="-1">Welcome to Wayline!</span>
               <span slot="media" aria-hidden="true"></span>
-              <c2-link-button slot="actions" href=${this.loginUrl}>Log in<span slot="suffix-icon" aria-hidden="true">→</span></c2-link-button>
+              <c2-link-button slot="actions" href=${this.loginUrl}>Log in</c2-link-button>
             </c2-status-panel>
             <p data-signup-status="" role="status" class=${this.phase === 'error' ? 'error' : ''}>${done ? nothing : messages[this.phase] || nothing}</p>
             <p class="signup-login">Already have an account? <c2-link-button href=${this.loginUrl}>Log in</c2-link-button></p>

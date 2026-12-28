@@ -22,9 +22,13 @@ function decode(value: string): string {
   }
 }
 const code = decode(rawCode).trim()
+// One line, such as an import: a slim bar whose copy button is always there.
+const single = !bare && !code.includes('\n')
+// Import lines scroll sideways rather than break inside a module's name.
+const imports = !bare && code.split('\n').every((line) => line.startsWith('import '))
 ---
 
-<div class:list={['code-block', { 'code-block--bare': bare }]} data-uid={uid} data-lang={lang}>
+<div class:list={['code-block', { 'code-block--bare': bare, 'code-block--single': single, 'code-block--imports': imports }]} data-uid={uid} data-lang={lang}>
   <Code code={code} lang={lang ?? 'typescript'} themes={{ light: 'github-light', dark: 'github-dark-default' }} defaultColor={false} wrap />
   <SiteIconButton hydrate="defined" size="sm" label="Copy code" tooltip="Copy" class="code-block__copy">
     <c2-feather-copy class="code-block__copy-icon"></c2-feather-copy>
@@ -47,14 +51,37 @@ const code = decode(rawCode).trim()
     }
 
     pre.astro-code {
-      margin: 0;
-      padding: 16px 52px 16px 18px;
+      // The copy button stands beside the code, never over it.
+      margin: 0 48px 0 0;
+      padding: 16px 0 16px 18px;
       font-size: 13px;
       line-height: 1.65;
       background: transparent !important;
       tab-size: 2;
+      overflow-x: auto;
+      // Shiki writes `pre-wrap` on the element. A long line scrolls: broken in the middle of a name, code is hard to read.
+      white-space: pre !important;
+      scrollbar-width: thin;
       code {
         font-family: var(--site-font-mono);
+      }
+    }
+    &--imports {
+      background: transparent;
+      pre.astro-code {
+        scrollbar-width: none;
+      }
+      .code-block__copy {
+        background: var(--site-color-surface);
+      }
+    }
+    &--single {
+      background: transparent;
+      pre.astro-code {
+        padding-block: 11px;
+      }
+      .code-block__copy {
+        top: 6px;
       }
     }
     .astro-code,
@@ -70,13 +97,11 @@ const code = decode(rawCode).trim()
       position: absolute;
       top: 8px;
       right: 8px;
-      opacity: 0;
-      transition: opacity 150ms var(--site-ease);
+      --c2-icon-button__icon--color: var(--site-color-on-surface-muted);
       .code-block__check-icon {
         display: none;
       }
       &.copied {
-        opacity: 1;
         --c2-icon-button__icon--color: var(--site-color-primary);
         --c2-icon-button__icon__hover--color: var(--site-color-primary);
         .code-block__copy-icon {
@@ -86,10 +111,6 @@ const code = decode(rawCode).trim()
           display: inline-flex;
         }
       }
-    }
-    &:hover &__copy,
-    &__copy:focus-visible {
-      opacity: 1;
     }
   }
 </style>

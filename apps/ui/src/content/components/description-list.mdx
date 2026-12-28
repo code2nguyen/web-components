@@ -19,7 +19,7 @@ import { Badge } from '@c2n/components/badge'
 
 The layout is CSS only. The items flow into as many columns as fit, never more than `--c2-description-list__grid--columns` (3) and never narrower than `--c2-description-list__grid--min-column-width` (200px), so the same markup is three columns on a wide page and one on a phone without a media query. `--c2-description-item--grid-column: 1 / -1` lets an item such as an address span the row. Labels sit above their values by default; set `--c2-description-item__label--width` to a length to put them beside the value instead, and the value still drops under its label when the item gets narrower than the label plus `--c2-description-item__value--min-width`. The two settings are independent, so labels beside values work in any number of columns: two columns of side-by-side pairs is `--c2-description-list__grid--columns: 2` plus a label width. Item variables set on the list reach every item.
 
-A label can also have several values: give the item one `c2-description-value` per value, such as a feature's price in each plan or a metric this month and last. The values line up in equal columns across the items, `value-labels` on the list names the columns (separated by `;`) and `label-heading` heads the label column. The layout adapts with no breakpoint to set. When the label and the columns no longer fit side by side, the columns move under the label. When the columns themselves no longer fit, each one narrower than `--c2-description-item__value-column--min-width` (120px), every value takes a row of its own and shows its column name, and the header row hides. Narrow the window to see the rows below change.
+A label can also have several values: give the item one `c2-description-value` per value, such as a feature's price in each plan or a metric this month and last. The values line up in equal columns across the items, `value-labels` on the list names the columns (separated by `;`) and `label-heading` heads the label column. The layout adapts with no breakpoint to set. When the label and the columns no longer fit side by side, the columns move under the label. When the columns themselves no longer fit, each one narrower than `--c2-description-item__value-column--min-width` (120px), every value takes a row of its own and shows its column name, and the header row hides. Narrow the window to see the rows of the example change.
 
 The column names are yours to style: `--c2-description-list__value-header--*` sets the header row (bold 14px in the on-surface colour by default) and `--c2-description-value__caption--*` the names beside stacked values. To drop them, set `--c2-description-list__value-header--display: none` to remove the header row while stacked values keep their names, set `--c2-description-value__caption--display: none` to show stacked values without names, or leave `value-labels` out for neither.
 
@@ -35,7 +35,7 @@ import '@c2n/components/description-list'
 
 ## Usage
 
-```html tag=UsageBlock,package=@c2n/description-list
+```html tag=UsageBlock,package=@c2n/description-list,columns=1
 <style>
   .side-by-side {
     --c2-description-list__grid--columns: 1;

@@ -11,8 +11,8 @@ export const componentPreviews: Record<string, string> = {
   'action-bar': `<div style="display:flex;flex-direction:column;justify-content:flex-end;width:300px;height:72px;padding-bottom:8px;box-sizing:border-box">
   <c2-action-bar count="3" style="--c2-action-bar__container--padding:4px 4px 4px 12px;--c2-action-bar__container--gap:8px;--c2-button__container--height:28px;--c2-button__container--font-size:13px"><c2-button>Archive</c2-button><c2-button>Delete</c2-button></c2-action-bar>
 </div>`,
-  'address-field': `<c2-address-field style="width:280px;--c2-address-field--gap:6px;--c2-address-field--row-gap:6px;--c2-text-field--min-height:28px;--c2-form-field__label--font-size:11px" countries="US" value='{"country":"US","line1":"1 Ferry Building","city":"San Francisco","region":"CA","postalCode":"94111"}'></c2-address-field>`,
-  'aging-table': `<c2-aging-table style="width:280px;--c2-pivot-table--font-size:10px;--c2-pivot-table__cell--padding:3px 5px;--c2-aging-table__as-of--font-size:10px;--c2-aging-table__as-of--margin:0 0 4px" as-of="2026-11-15" buckets="30;60" field-labels='{"customer":"Customer"}' data='[{"customer":"Acme","dueDate":"2026-12-05","amount":4200},{"customer":"Acme","dueDate":"2026-10-28","amount":1850},{"customer":"Bluebird","dueDate":"2026-09-25","amount":2400},{"customer":"Bluebird","dueDate":"2026-07-10","amount":780},{"customer":"Contoso","dueDate":"2026-11-20","amount":3100},{"customer":"Contoso","dueDate":"2026-08-25","amount":1240}]'></c2-aging-table>`,
+  'address-field': `<c2-address-field style="width:232px;--c2-address-field--gap:8px;--c2-address-field--row-gap:8px;--c2-text-field--min-height:30px;--c2-form-field__label--font-size:11px" countries="SG" value='{"country":"SG","line1":"1 Raffles Place","postalCode":"048616"}'></c2-address-field>`,
+  'aging-table': `<c2-aging-table style="width:280px;--c2-pivot-table--font-size:10px;--c2-pivot-table__cell--padding:3px 5px;--c2-aging-table__as-of--font-size:10px;--c2-aging-table__as-of--margin:0 0 4px" as-of="2026-11-15" buckets="30" field-labels='{"customer":"Customer"}' data='[{"customer":"Acme","dueDate":"2026-12-05","amount":4200},{"customer":"Acme","dueDate":"2026-10-28","amount":1850},{"customer":"Bluebird","dueDate":"2026-09-25","amount":2400},{"customer":"Bluebird","dueDate":"2026-07-10","amount":780},{"customer":"Contoso","dueDate":"2026-11-20","amount":3100},{"customer":"Contoso","dueDate":"2026-08-25","amount":1240}]'></c2-aging-table>`,
   'allocation-grid': `<c2-allocation-grid row-key="id" capacity="40" style="height:180px;width:100%" rows='[
   {"id":"ada","name":"Ada","allocations":{"2026-11-09":40,"2026-11-16":44,"2026-11-23":32}},
   {"id":"alan","name":"Alan","allocations":{"2026-11-09":24,"2026-11-16":40,"2026-11-23":40}},
@@ -153,14 +153,14 @@ export const componentPreviews: Record<string, string> = {
 // editable, highlighted
 greet('world')"></c2-code-editor>`,
   'code-viewer': `<c2-code-viewer style="width:240px" language="ts" line-numbers code="const greet = (name: string) =>\n  \`Hello, \${name}!\`"></c2-code-viewer>`,
-  'color-area': `<c2-color-area hue="210" saturation="0.8" value="0.9" style="width:200px;height:100px"></c2-color-area>`,
+  'color-area': `<c2-color-area hue="210" saturation="0.8" value="0.9" style="--c2-color-area--width:200px;--c2-color-area--height:112px"></c2-color-area>`,
   'color-select': `<div class="preview-row">
   <c2-color-select color="#2563eb"></c2-color-select>
   <c2-color-select color="#ff726b"></c2-color-select>
   <c2-color-select color="#efc94c"></c2-color-select>
   <c2-color-select color="#b280c1"></c2-color-select>
 </div>`,
-  'color-slider': `<c2-color-slider value="200" style="width:220px"></c2-color-slider>`,
+  'color-slider': `<c2-color-slider value="200" style="--c2-color-slider--width:200px"></c2-color-slider>`,
   command: `<c2-command style="width:260px;--c2-command__field--min-height:40px;--c2-command__list--max-height:150px">
   <c2-command-group heading="Suggestions">
     <c2-command-item value="calendar">Calendar</c2-command-item>
@@ -197,9 +197,9 @@ greet('world')"></c2-code-editor>`,
 </c2-dashboard>`,
   'date-fields': `<c2-date-fields value="1984-03-07" aria-label="Date of birth"></c2-date-fields>`,
   'date-input': `<c2-date-input value="2026-09-15" aria-label="Due date" style="width:220px"></c2-date-input>`,
-  'date-selector': `<c2-date-selector months="1" from="2026-09-10" to="2026-09-15" locale="en-US" style="--c2-date-selector__day--size:30px;--c2-date-selector--padding:10px;--c2-date-selector--box-shadow:none"></c2-date-selector>`,
+  'date-selector': `<c2-date-selector months="1" from="2026-09-10" to="2026-09-15" locale="en-US" style="--c2-date-selector__day--size:30px;--c2-date-selector--min-width:0px;--c2-date-selector--padding:10px;--c2-date-selector--box-shadow:none"></c2-date-selector>`,
   'date-strip': `<c2-date-strip value="2026-10-14" start="2026-10-12" markers='["2026-10-13","2026-10-16"]' style="width:250px;--c2-date-strip__day--min-width:30px;--c2-date-strip__date--font-size:14px"></c2-date-strip>`,
-  'date-time-picker': `<c2-date-time-picker value="2026-10-14T09:30" time-zone="Europe/Paris" aria-label="Meeting" style="width:240px"></c2-date-time-picker>`,
+  'date-time-picker': `<c2-date-time-picker value="2026-10-14T09:30" time-zone="Europe/Paris" aria-label="Meeting" style="width:232px;--c2-date-time-picker--font-size:12px"></c2-date-time-picker>`,
   delta: `<div class="preview-row"><c2-delta type="percent" maximum-fraction-digits="1" value="0.124"><span slot="comparison">vs last month</span></c2-delta><c2-delta type="unit" unit="millisecond" better="lower" value="-42"></c2-delta></div>`,
   'depth-chart': `<c2-depth-chart style="width:280px;height:132px;--c2-chart--padding:6px" axes="x" grid="none" range="0.004" bids='[[67410.5,0.6],[67402,1.4],[67390,0.9],[67371,2.2],[67352,1.1],[67330,3.6],[67300,6.8],[67276,1.9],[67250,2.4]]' asks='[[67414.5,0.4],[67421,1.2],[67433,0.8],[67450,2.9],[67468,1.3],[67490,1.7],[67500,5.2],[67531,2.1],[67575,2.6]]'></c2-depth-chart>`,
   'description-list': `<c2-description-list aria-label="Customer" style="width:280px;--c2-description-list__grid--min-column-width:120px;--c2-description-list__grid--columns:2"><c2-description-item label="Name">Ada Lovelace</c2-description-item><c2-description-item label="Plan">Business</c2-description-item><c2-description-item label="Email">ada@example.com</c2-description-item><c2-description-item label="Phone"></c2-description-item></c2-description-list>`,
@@ -240,9 +240,9 @@ price: .price
   flow: `<c2-flow aria-label="Pipeline" style="width:320px;--c2-flow--height:150px;--c2-flow__node--width:96px;--c2-flow__rank--gap:28px" nodes='[{"id":"build","label":"Build","status":"success","meta":"2m"},{"id":"test","label":"Test","status":"running"},{"id":"deploy","label":"Deploy","status":"pending"}]' edges='[{"source":"build","target":"test"},{"source":"test","target":"deploy"}]'></c2-flow>`,
   'flow-player': `<div style="width:100%;display:grid;gap:8px"><c2-flow id="preview-flow-player" style="--c2-flow--height:120px;--c2-flow__node--width:90px" aria-label="Request" nodes='[{"id":"web","label":"Web"},{"id":"api","label":"API"}]' edges='[{"source":"web","target":"api"}]' recording='[{"source":"web","target":"api","label":"GET","at":0},{"source":"api","target":"web","kind":"response","label":"200"}]'></c2-flow><c2-flow-player for="preview-flow-player" style="--c2-flow-player__step--min-height:0"></c2-flow-player></div>`,
   flowsheet: `<c2-flowsheet row-key="id" style="height:180px;width:100%" rows='[
-  {"id":"hr","measure":"Heart rate","low":60,"high":100,"readings":{"2026-11-14T08:00":82,"2026-11-14T12:00":104,"2026-11-14T16:00":96}},
-  {"id":"k","measure":"Potassium","low":3.5,"high":5.1,"critHigh":6.2,"readings":{"2026-11-14T08:00":4.1,"2026-11-14T16:00":6.4}},
-  {"id":"spo2","measure":"SpO₂","low":94,"readings":{"2026-11-14T08:00":97,"2026-11-14T12:00":92,"2026-11-14T16:00":95}}
+  {"id":"hr","measure":"Heart rate","low":60,"high":100,"readings":{"2026-11-14T08:00":82,"2026-11-14T12:00":104}},
+  {"id":"k","measure":"Potassium","low":3.5,"high":5.1,"critHigh":6.2,"readings":{"2026-11-14T08:00":4.1,"2026-11-14T12:00":6.4}},
+  {"id":"spo2","measure":"SpO₂","low":94,"readings":{"2026-11-14T08:00":97,"2026-11-14T12:00":92}}
 ]'><c2-table-column field="measure" header="Measure" width="2fr"></c2-table-column><c2-table-column field="readings" width="88px" align="end" reference-range="low,high" critical-range=",critHigh"></c2-table-column></c2-flowsheet>`,
   form: `<c2-form style="width: 260px"><form><c2-form-field label="Email" error-text="Enter an email address, like name@example.com."><c2-text-field name="email" type="email" value="ada@"></c2-text-field></c2-form-field><div><c2-button type="submit">Save</c2-button></div></form></c2-form>`,
   'form-field': `<c2-form-field style="width: 240px" label="Display name" hint="Shown on your profile." counter><c2-text-field name="displayName" value="Ada Lovelace" maxlength="40"></c2-text-field></c2-form-field>`,
@@ -439,7 +439,7 @@ Grace Hopper,grace(at)navy"></c2-import-mapper>`,
   <c2-phosphor-arrow-right weight="bold"></c2-phosphor-arrow-right>
 </div>`,
   'pie-chart': `<c2-pie-chart style="width:280px;height:132px;--c2-chart--padding:8px" label-field="channel" inner-radius="0.58" legend="none" data='[{"channel":"Direct","revenue":4200},{"channel":"Search","revenue":3100},{"channel":"Social","revenue":1800},{"channel":"Email","revenue":900}]'><c2-chart-series field="revenue" label="Revenue"></c2-chart-series></c2-pie-chart>`,
-  'pivot-table': `<c2-pivot-table style="width:280px;--c2-pivot-table--font-size:10px;--c2-pivot-table__cell--padding:3px 6px" rows="region" columns="quarter" heatmap totals="none" values='[{"field":"revenue"}]' data='[{"region":"Europe","quarter":"Q1","revenue":412},{"region":"Europe","quarter":"Q2","revenue":438},{"region":"Europe","quarter":"Q3","revenue":502},{"region":"Americas","quarter":"Q1","revenue":980},{"region":"Americas","quarter":"Q2","revenue":1040},{"region":"Americas","quarter":"Q3","revenue":1120},{"region":"APAC","quarter":"Q1","revenue":298},{"region":"APAC","quarter":"Q2","revenue":305},{"region":"APAC","quarter":"Q3","revenue":341}]'></c2-pivot-table>`,
+  'pivot-table': `<c2-pivot-table style="width:fit-content;--c2-pivot-table--font-size:10px;--c2-pivot-table__cell--padding:3px 6px" rows="region" columns="quarter" heatmap totals="none" values='[{"field":"revenue"}]' data='[{"region":"Europe","quarter":"Q1","revenue":412},{"region":"Europe","quarter":"Q2","revenue":438},{"region":"Europe","quarter":"Q3","revenue":502},{"region":"Americas","quarter":"Q1","revenue":980},{"region":"Americas","quarter":"Q2","revenue":1040},{"region":"Americas","quarter":"Q3","revenue":1120},{"region":"APAC","quarter":"Q1","revenue":298},{"region":"APAC","quarter":"Q2","revenue":305},{"region":"APAC","quarter":"Q3","revenue":341}]'></c2-pivot-table>`,
   popconfirm: `<c2-popconfirm heading="Delete this task?" confirm-label="Delete"><c2-button slot="trigger">Delete task</c2-button>This cannot be undone.</c2-popconfirm>`,
   progress: `<div style="display:grid;grid-template-columns:1fr auto;align-items:center;gap:16px;width:240px">
   <div style="display:grid;gap:12px">

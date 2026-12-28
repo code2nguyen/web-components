@@ -5,14 +5,17 @@ import { COMPONENT_CATEGORIES, EXAMPLE_FRAMEWORKS, EXAMPLE_FRAMEWORK_LABELS } fr
 import SiteTextField from './ui/SiteTextField.astro'
 import SiteIconButton from './ui/SiteIconButton.astro'
 import { rawElement, escapeHtml } from '../utils/raw-element'
+import { COMPONENT_TOPICS } from '../data/component-topics.mjs'
 
 interface Props {
   /** Which section this sidebar navigates. */
   section?: 'components' | 'blocks' | 'icons' | 'guides' | 'examples'
   /** Currently open entry id. */
   currentId?: string
+  /** Currently open topic of a component split into topics. */
+  currentTopic?: string
 }
-const { section = 'components', currentId } = Astro.props
+const { section = 'components', currentId, currentTopic } = Astro.props
 const base = import.meta.env.BASE_URL
 
 const components = (await getCollection('components')).sort((a, b) => a.data.title.localeCompare(b.data.title))
@@ -42,7 +45,9 @@ const groups =
               id: c.id,
               title: c.data.title,
               href: `${base}/components/${c.id}/`,
-              search: `${c.data.title} c2-${c.id} ${c.data.category}`,
+              search: `${c.data.title} c2-${c.id} ${c.data.category} ${(COMPONENT_TOPICS[c.id] ?? []).map((topic) => topic.title).join(' ')}`,
+              // Its topics are listed only while the component is open.
+              topics: c.id === currentId ? (COMPONENT_TOPICS[c.id] ?? []).map((topic) => ({ ...topic, href: `${base}/components/${c.id}/${topic.id}/` })) : [],
             })),
           ],
         }
@@ -90,6 +95,9 @@ const collapsible = groups.length > 1
 // Counts help only in the component catalogue; a handful of icon sets, guides or examples is counted at a glance.
 const showCounts = section === 'components'
 
+const link = (href: string, title: string, current: boolean) =>
+  `<a slot="label" data-astro-prefetch href="${escapeHtml(href)}"${current ? ' aria-current="page"' : ''}>${escapeHtml(title)}</a>`
+
 /**
  * The nav as a `c2-tree`, emitted as a raw string.
  *
@@ -113,7 +121,7 @@ const treeHtml = collapsible
         'expand-on-click': true,
         'expanded-items': groups
           .filter((group) => group.items.some((item) => item.id === currentId))
-          .map((group) => group.title)
+          .flatMap((group) => [group.title, currentId])
           .join(';'),
       },
       groups
@@ -124,7 +132,16 @@ const treeHtml = collapsible
               rawElement(
                 'c2-tree-item',
                 { value: item.id, class: 'sidebar__item', 'data-search': item.search.toLowerCase() },
-                `<a slot="label" data-astro-prefetch href="${escapeHtml(item.href)}"${item.id === currentId ? ' aria-current="page"' : ''}>${escapeHtml(item.title)}</a>`,
+                link(item.href, item.title, item.id === currentId && !currentTopic) +
+                  ('topics' in item ? item.topics : [])
+                    .map((topic) =>
+                      rawElement(
+                        'c2-tree-item',
+                        { value: `${item.id}/${topic.id}`, class: 'sidebar__topic' },
+                        link(topic.href, topic.title, topic.id === currentTopic),
+                      ),
+                    )
+                    .join(''),
               ),
             )
             .join('')
@@ -144,33 +161,33 @@ const treeHtml = collapsible
 <nav
   class="sidebar__nav"
   data-section={section}
-  aria-label={section === 'blocks'
-    ? 'Blocks'
-    : section === 'components'
-      ? 'Components'
-      : section === 'icons'
-        ? 'Icon sets'
-        : section === 'examples'
-          ? 'Example apps'
-          : 'Guides'}
->
-  {
-    collapsible && (
-      <div class="sidebar__filter">
-        <SiteTextField
-          class="sidebar__filter-field"
-          label={`Filter ${overview.noun}`}
-          search
-          size="sm"
-          hydrate="defined"
-          placeholder={`Filter ${overview.noun}…`}
-        />
-        <SiteIconButton class="sidebar__close" label="Close navigation" tooltip={false} size="sm" hydrate="defined" side-nav-toggle>
-          <Fragment set:html={rawElement('c2-feather-x')} />
-        </SiteIconButton>
-      </div>
-    )
+  aria-label={
+    section === 'blocks'
+      ? 'Blocks'
+      : section === 'components'
+        ? 'Components'
+        : section === 'icons'
+          ? 'Icon sets'
+          : section === 'examples'
+            ? 'Example apps'
+            : 'Guides'
   }
+>
+  {collapsible && (
+    <div class="sidebar__filter">
+      <SiteTextField
+        class="sidebar__filter-field"
+        label={`Filter ${overview.noun}`}
+        search
+        size="sm"
+        hydrate="defined"
+        placeholder={`Filter ${overview.noun}…`}
+      />
+      <SiteIconButton class="sidebar__close" label="Close navigation" tooltip={false} size="sm" hydrate="defined" side-nav-toggle>
+        <Fragment set:html={rawElement('c2-feather-x')} />
+      </SiteIconButton>
+    </div>
+  )}
 
   {/* Without a filter row, the drawer's close control shares the overview link's row instead of taking one of its own. */}
   <div class="sidebar__head">
@@ -178,41 +195,35 @@ const treeHtml = collapsible
       <span>{overview.label}</span>
       {showCounts && <span class="sidebar__count">{total}</span>}
     </a>
-    {
-      !collapsible && (
-        <SiteIconButton class="sidebar__close" label="Close navigation" tooltip={false} size="sm" hydrate="defined" side-nav-toggle>
-          <Fragment set:html={rawElement('c2-feather-x')} />
-        </SiteIconButton>
-      )
-    }
+    {!collapsible && (
+      <SiteIconButton class="sidebar__close" label="Close navigation" tooltip={false} size="sm" hydrate="defined" side-nav-toggle>
+        <Fragment set:html={rawElement('c2-feather-x')} />
+      </SiteIconButton>
+    )}
   </div>
 
-  {
-    collapsible ? (
-      <Fragment set:html={treeHtml} />
-    ) : (
-      // One group carries no information the "All …" link above it does not already give, so it goes unlabelled.
-      <div class="sidebar__group">
-        <ul class="sidebar__items">
-          {groups[0].items.map((item) => (
-            <li>
-              <a data-astro-prefetch href={item.href} data-search={item.search.toLowerCase()} aria-current={currentId === item.id ? 'page' : undefined}>
-                {item.title}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    )
-  }
+  {collapsible ? (
+    <Fragment set:html={treeHtml} />
+  ) : (
+    // One group carries no information the "All …" link above it does not already give, so it goes unlabelled.
+    <div class="sidebar__group">
+      <ul class="sidebar__items">
+        {groups[0].items.map((item) => (
+          <li>
+            <a data-astro-prefetch href={item.href} data-search={item.search.toLowerCase()} aria-current={currentId === item.id ? 'page' : undefined}>
+              {item.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
 
-  {
-    collapsible && (
-      <p class="sidebar__empty" hidden>
-        Nothing matches that filter.
-      </p>
-    )
-  }
+  {collapsible && (
+    <p class="sidebar__empty" hidden>
+      Nothing matches that filter.
+    </p>
+  )}
 </nav>
 
 <style lang="scss">
@@ -328,13 +339,13 @@ const treeHtml = collapsible
 
   // A group's overrides are custom properties, so they cascade into the rows nested inside it. Put the page
   // rows back to the quieter treatment they had as list links.
-  :global(.sidebar__tree c2-tree-item.sidebar__item) {
+  :global(.sidebar__tree c2-tree-item:is(.sidebar__item, .sidebar__topic)) {
     --c2-tree-item--color: var(--site-color-on-surface-variant);
     --c2-tree-item--font-weight: 400;
   }
 
   // The slotted anchor fills the row's label cell, so the click target is the whole row bar the toggle.
-  :global(.sidebar__tree c2-tree-item.sidebar__item a) {
+  :global(.sidebar__tree c2-tree-item:is(.sidebar__item, .sidebar__topic) a) {
     display: block;
     color: inherit;
     text-decoration: none;
@@ -455,7 +466,9 @@ const treeHtml = collapsible
     if (stored !== null) {
       const open = new Set(stored.split('\n').filter(Boolean))
       if (currentGroup?.dataset.group) open.add(currentGroup.dataset.group)
-      tree.expandedItems = groups.map((group) => group.dataset.group ?? '').filter((title) => open.has(title))
+      // The topics of the open component always start listed: they are how a reader gets from one to the next.
+      const branches = [...tree.querySelectorAll<HTMLElement>('.sidebar__item:has(> .sidebar__topic)')].map((item) => item.getAttribute('value') ?? '')
+      tree.expandedItems = [...groups.map((group) => group.dataset.group ?? '').filter((title) => open.has(title)), ...branches]
       await tree.updateComplete
     }
 

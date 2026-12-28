@@ -62,6 +62,7 @@ export function normalizeManifest(value: CustomElement): ComponentManifest {
     cssProperties,
     events,
     cssParts,
+    script: [],
     description: value.description,
     allCssProperties: [...cssProperties],
     internalComponents: value.internalComponents ?? [],

@@ -12,15 +12,15 @@ import { ChartLegend } from '@c2n/components/chart/chart-legend'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
 import { Button } from '@c2n/components/button'
 
-<GalleryGrid min="340">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-boxplot-chart label-field="service" value-suffix=" ms" data='[{"service":"api","latency":[38,52,60,66,70,74,78,82,86,92,98,104,112,124,140,166,240,270]},{"service":"search","latency":[96,130,150,168,180,196,214,230,250,270,276,300,340,440,610,655]},{"service":"checkout","latency":[150,175,195,210,228,240,256,270,284,298,310,334,352,371,396,420,680,905,980]},{"service":"payments","latency":[118,150,180,190,205,218,228,240,260,282,292,330,380,446,688]}]'>
   <c2-chart-series field="latency" label="p50 latency"></c2-chart-series>
 </c2-boxplot-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Latency SLO
+```html tag=MdxCodeBlock,label=Latency SLO,bare=true
 <style>
   .boxplot-slo {
     width: 100%;
@@ -33,7 +33,7 @@ import { Button } from '@c2n/components/button'
 </c2-boxplot-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Two regions
+```html tag=MdxCodeBlock,label=Two regions,bare=true
 <style>
   .boxplot-regions {
     width: 100%;
@@ -48,7 +48,7 @@ import { Button } from '@c2n/components/button'
 </c2-boxplot-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Test scores
+```html tag=MdxCodeBlock,label=Test scores,bare=true
 <style>
   .boxplot-scores {
     width: 100%;
@@ -64,7 +64,7 @@ import { Button } from '@c2n/components/button'
 </c2-boxplot-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Precomputed percentiles
+```html tag=MdxCodeBlock,label=Precomputed percentiles,bare=true
 <style>
   .boxplot-summary {
     width: 100%;
@@ -81,7 +81,7 @@ import { Button } from '@c2n/components/button'
 </c2-boxplot-chart>
 ```
 
-```html tag=MdxCodeBlock,label=A/B test
+```html tag=MdxCodeBlock,label=A/B test,bare=true
 <style>
   .boxplot-ab {
     width: 100%;
@@ -120,9 +120,9 @@ import { Button } from '@c2n/components/button'
 
 The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
 
-<GalleryGrid min="340">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions
+```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
 <style>
   .boxplot-slots { width: 100%; }
   .boxplot-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }

@@ -336,3 +336,24 @@ test('reset restores a gallery variant’s authored CSS instead of the component
   await expect.poll(background).toBe(authored)
   await expect(button).not.toHaveCSS('--c2-button__container--background-color', '#123456')
 })
+
+test('a component that shares the border of its card shows its own in the studio, and keeps an edit of it on the page', async ({ page }) => {
+  await page.goto('./components/table/gallery/')
+  const card = page.locator('figure.example--bare[data-label="Default"]')
+  const border = () => card.locator('c2-table').evaluate((host) => getComputedStyle(host).getPropertyValue('--c2-table--border-left').trim())
+  await expect(card.locator('c2-table')).toBeVisible()
+  expect(await border()).toBe('none')
+
+  await card.getByRole('button', { name: 'Customize this example' }).click()
+  const panel = page.locator('demo-component-configuration-panel')
+  await expect(panel.locator('.inspector')).toBeVisible()
+  await filterProperty(panel, 'border-left')
+  const width = panel.locator('demo-inspector-row[data-key="--c2-table--border-left"] demo-border-config c2-text-field.width')
+  await expect(width).toHaveJSProperty('value', '1px')
+  await writeField(width, '3px')
+  await expect.poll(border).toContain('3px')
+
+  await card.getByRole('button', { name: 'Exit' }).click()
+  await expect(card.locator('.example__badge')).toBeVisible()
+  expect(await border()).toContain('3px')
+})

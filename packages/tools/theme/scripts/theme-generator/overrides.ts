@@ -531,6 +531,10 @@ export const overrides: Record<string, Override> = {
     token: 'color-on-surface',
     value: 'color-mix(in srgb, #15803d 75%, var(--c2-theme--color-on-surface, #18181b))',
   },
+  // The note beside a wrong cell is a filled error: its text is the page's own surface colour in dark, where the red is light.
+  '--c2-table__invalid-message--color': { token: 'color-on-inverse-surface' },
+  '--c2-table__invalid-message--background': { token: 'color-error' },
+  '--c2-table__cell__invalid__focus--outline': { token: 'color-error', value: '2px solid var(--c2-theme--color-error, rgb(211, 21, 16))' },
   // A change in `c2-delta`: the same success and error hues as the table's delta, readable on a dark page.
   '--c2-delta__good--color': {
     token: 'color-on-surface',

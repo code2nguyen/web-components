@@ -39,18 +39,22 @@
   }
   const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
 
+  // Each property is set once its element has taken over its server-rendered markup, which it changes.
+  const each = <T extends ChoiceMatrix | RecordMerge>(selector: string, apply: (element: T) => void) =>
+    document.querySelectorAll<T>(selector).forEach((element) => void element.updateComplete?.then(() => apply(element)))
+
   function setup() {
-    document.querySelectorAll<ChoiceMatrix>('c2-choice-matrix[data-choice-matrix-example="render-cell"]').forEach((matrix) => {
+    each<ChoiceMatrix>('c2-choice-matrix[data-choice-matrix-example="render-cell"]', (matrix) => {
       matrix.renderCell = ({ row, column, checked }) => {
         const price = PRICES[row.value]?.[column.value]
         return price === undefined ? undefined : html`<strong>${money.format(price)}</strong>${checked ? html` <span part="plan-pick">· selected</span>` : ''}`
       }
     })
-    document.querySelectorAll<ChoiceMatrix>('c2-choice-matrix[data-choice-matrix-example="row-detail"]').forEach((matrix) => {
+    each<ChoiceMatrix>('c2-choice-matrix[data-choice-matrix-example="row-detail"]', (matrix) => {
       matrix.renderRowDetail = ({ row, chosen }) =>
         chosen.includes('blocked') ? html`<span part="blocked-note">${row.label} is blocking the launch: add an owner and a date.</span>` : undefined
     })
-    document.querySelectorAll<RecordMerge>('c2-record-merge[data-record-merge-example="format"]').forEach((merge) => {
+    each<RecordMerge>('c2-record-merge[data-record-merge-example="format"]', (merge) => {
       merge.formatValue = ({ field, value }) => {
         if (value === undefined || value === null || value === '') return html`<span class="merge-none">none</span>`
         if (field.key === 'created') return new Date(String(value)).toLocaleDateString('en-US', { dateStyle: 'medium' })

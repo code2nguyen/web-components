@@ -14,7 +14,7 @@ import { Select } from '@c2n/components/select'
 Change the selection and range variables together: endpoints remain strong while the days between them read as one
 continuous interval.
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Default
 <c2-date-selector from="2026-09-10" to="2026-09-15" locale="en-US"></c2-date-selector>
@@ -62,7 +62,7 @@ continuous interval.
 `mode="single"` picks one date into `value`; `mode="multiple"` toggles any number of dates. `marked` puts a dot under
 the days that carry something, and `renderDay` draws content of your own under the number.
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Single date
 <c2-date-selector mode="single" months="1" value="2026-09-17" locale="en-US" aria-label="Choose a delivery date"></c2-date-selector>
@@ -151,7 +151,7 @@ calendar.isDateDisabled = (date) => new Date(`${date}T12:00:00`).getDay() === 0
 `compare="previous-period"` and `compare="previous-year"` derive it from the range; `editing="compare"` lets the user
 pick it on the grid. The `footer` slot holds the app's own "Compare to" control.
 
-<GalleryGrid min={9999}>
+<GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Previous period
 <c2-date-selector from="2026-09-14" to="2026-09-20" compare="previous-period" locale="en-US" aria-label="Report period"></c2-date-selector>

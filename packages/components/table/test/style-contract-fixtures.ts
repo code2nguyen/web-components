@@ -1,6 +1,6 @@
 /**
  * Table states the style-contract registry (`scripts/data/style-contract-cases.json`) cannot write as markup: a
- * pending `dataSource` block and a realtime update caught mid-animation. A context lists this module
+ * pending `dataSource` block, a realtime update caught mid-animation and a wrong cell. A context lists this module
  * in `modules` and marks its table with `data-style-fixture="<setup>"`; the setup runs when the table is inserted and
  * sets `data-style-fixture-ready` once the state is in place, which the context's `settledWhen` waits for.
  */
@@ -37,6 +37,13 @@ const setups: Record<string, (table: Table) => Promise<void>> = {
       animation.pause()
       animation.currentTime = duration * ANIMATION_PROGRESS
     }
+  },
+
+  /** The empty required cell is checked, so it is marked and its note shows once the cell has the focus. */
+  async 'wrong-cell'(table) {
+    await table.updateComplete
+    await table.validate()
+    while (!table.shadowRoot?.querySelector('.cell--invalid')) await nextFrame()
   },
 }
 
