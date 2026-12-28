@@ -43,6 +43,40 @@ Found while building the layout. A defect of a component is listed here for a de
 - Map chart: when its library cannot load it prints the browser's error, address included, where the others say "Could not load chart".
 - Names mix "Address field" and "Angle Slider".
 
+## Charts: what the review found (28 December 2026)
+
+Two designers looked at the Docs, Gallery and API pages of the 26 charts, at rest, in light, dark and at 390px. The frame and the API pages are good; the examples are not. The Bar chart gallery shows the new look of the shared cards.
+
+For every page:
+
+- One title per card: no heading or footer inside the example that says it again, no "↗" that is not a link. A card is named after what it shows ("Side by side"), not after its data.
+- No box in a box: `bare=true` on a chart, and no dashed box for a linked tooltip, but one line that says what to point at. `UsageBlock.astro` takes the border of a chart away.
+- "Custom legend and action" in place of "Legend · tooltip · actions": a real legend with values in the `legend` slot, and a small quiet icon button in the `actions` slot, at the end of its row.
+- Every card names what it counts and its unit once, in the legend ("iPhone, US$ bn"), an axis title or its own title ("Visitors by browser"). A source is one line under the cards it covers, and a page without one has no intro.
+- An interactive card says what to do: "Drag to select bars".
+- The Docs example has two or three rows, each showing what the others do not, named after what it shows. No "Custom legend", "German number format" or "Realtime replay" row, but on a chart made for live data.
+- "Loading", "Empty" and "Error" as three small cards, 160px high and without a legend, in place of three boxes in one.
+- Years through `label-field`, not "2,021". The "German number format" rows go to one place.
+- Fixed colours get a `light-dark()` pair.
+
+By chart, the worst first: candlestick writes "$254.1B" for a $254 share (`ChartFinancialGallery.astro`) and has five candles; heatmap totals percentages and has 15 cards; pie has slices nobody can name and unreadable labels inside; area starts above zero; treemap "Market map" is muddy; radar "Single profile" contradicts its caption; sparkline "Live watchlist" colours a falling share green; radial bar "Storage quota" does not add up; sankey names overlap on a phone; line "No data in French" goes.
+
+Fixed since (#732, #734, #737): buttons over the data, the gap between the x axis and the legend, the dots between bars under the pointer, the colour key of a heatmap in dark, a map stretched to its box, bars that did not start at zero, the needle and the labels of a gauge, and the flicker of a chart that is resized.
+
+Defects of the components, for a decision:
+
+- Heatmap: the end labels of its colour key stick out, and values are written in cells too small for them.
+- Map: the outline of a selected region is half covered, and low values look like no data in dark.
+- Bar: `y-max` applies to the left and the right axis.
+- Gauge: a half circle leaves the lower half of its box empty.
+- Line and area: point markers are white in dark; so is the ring of an annotation marker.
+- Pie: inside labels have one colour for every slice, and stay when they do not fit.
+- Radar and chord: names are cut when narrow.
+- Every chart: the `legend` slot is ignored while `legend` is `none`; a legend stays while loading, empty or in error.
+- Bar: the dashed line under the pointer cuts through the bars, where a light band behind the group is usual. The focus ring of a legend entry touches its text.
+- Scatter has no axis titles, which bubble has. Radial bar: a ring past 100% loses its name.
+- State timeline: "09:00 AM", and green and amber stay dark in the dark theme. Waterfall: grid lines run through the value labels. Bubble: a log axis adds an empty decade when narrow.
+
 ## Components
 
 ### Chart (26)
