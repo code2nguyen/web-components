@@ -233,3 +233,37 @@ test('a histogram reports the range drawn over its bins, which all stay on show'
   await settle()
   expect(await ranges()).toEqual([[min, max], whole.map(Math.round)])
 })
+
+for (const tag of ['c2-line-chart', 'c2-pie-chart'])
+  test(`${tag}: a chart whose wrapper shows it later takes the colours it has there`, async ({ page, scenario }) => {
+    await scenario('family')
+    const result = await page.evaluate(async (tag) => {
+      // As a tab panel before `c2-tabs` has rendered: a child of a shadow host with no slot has no computed style.
+      const wrapper = document.createElement('div')
+      wrapper.style.setProperty('--c2-chart__series-1--color', 'rgb(9, 8, 7)')
+      wrapper.style.setProperty('--c2-chart--color', 'rgb(6, 5, 4)')
+      const root = wrapper.attachShadow({ mode: 'open' })
+      const chart = document.createElement(tag) as Subject
+      chart.style.cssText = 'width: 400px; height: 240px'
+      chart.setAttribute('label-field', 'name')
+      chart.data = [
+        { name: 'One', value: 3 },
+        { name: 'Two', value: 5 },
+      ]
+      wrapper.append(chart)
+      document.querySelector('main')!.append(wrapper)
+      await chart.updateComplete
+      root.append(document.createElement('slot'))
+      const settled = () => chart.matches(':state(ready)') && chart.buildContext().theme.color === 'rgb(6, 5, 4)'
+      for (let tries = 0; tries < 60 && !settled(); tries++) await new Promise((resolve) => setTimeout(resolve, 50))
+      await chart.updateComplete
+      const marker = chart.shadowRoot!.querySelector('.legend-marker')
+      return {
+        first: chart.buildContext().theme.palette[0],
+        text: chart.buildContext().theme.color,
+        legend: chart.getLegendItems()[0]!.color,
+        marker: marker && getComputedStyle(marker).backgroundColor,
+      }
+    }, tag)
+    expect(result).toEqual({ first: 'rgb(9, 8, 7)', text: 'rgb(6, 5, 4)', legend: 'rgb(9, 8, 7)', marker: 'rgb(9, 8, 7)' })
+  })

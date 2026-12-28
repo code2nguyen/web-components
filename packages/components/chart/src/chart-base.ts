@@ -1131,6 +1131,7 @@ export abstract class ChartBase extends LitElement {
     const rect = entries[entries.length - 1]?.contentRect
     if (!rect) return
     if (rect.width === 0 || rect.height === 0) warnIfPlotCollapsed(this)
+    else this.themeController.rendered()
     if (Math.abs(rect.width - this.#measured.width) < RESIZE_EPSILON && Math.abs(rect.height - this.#measured.height) < RESIZE_EPSILON) return
     this.#measured = { width: rect.width, height: rect.height }
     // Straight to the engine, never `requestUpdate()`: that would be the observe/render/layout loop.
