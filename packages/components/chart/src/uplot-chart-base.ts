@@ -193,10 +193,16 @@ export abstract class UplotChartBase extends ChartBase {
     return style.stroke ? { width: (style.width ?? context.theme.lineWidth) + 1 } : {}
   }
 
+  /** The bounds that are set. One removed from markup reads as `null`: auto, like `undefined`. */
+  protected get yBounds(): { low?: number; high?: number } {
+    return { low: this.yMin ?? undefined, high: this.yMax ?? undefined }
+  }
+
   /** A fixed y range when either bound is set, otherwise uPlot's own auto-ranging. */
   private yRange(): Options['scales'] extends undefined ? never : [number | null, number | null] | undefined {
-    if (this.yMin === undefined && this.yMax === undefined) return undefined
-    return [this.yMin ?? null, this.yMax ?? null]
+    const { low, high } = this.yBounds
+    if (low === undefined && high === undefined) return undefined
+    return [low ?? null, high ?? null]
   }
 
   /**
