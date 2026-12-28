@@ -20,9 +20,7 @@ const choice = { ...FIRST }
 const year = JSON.parse(charts[0]!.getAttribute('data')!) as Row[]
 
 // Each chart loads when its tab is seen.
-// c2n-workaround: a chart that starts inside a c2-tabs which has not rendered yet reads the default colours, and keeps
-// them in dark mode. The tabs go first.
-void tabs.updateComplete.then(() => observePreviews(root.querySelectorAll('.chart-example__plot'), loaders))
+observePreviews(root.querySelectorAll('.chart-example__plot'), loaders)
 
 /** The year again, with what the month in progress has reached by now. */
 function latest(): Row[] {

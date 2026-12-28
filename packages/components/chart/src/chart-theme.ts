@@ -223,6 +223,8 @@ export class ChartThemeController implements ReactiveController {
   /** What the cached theme was resolved from, to tell a class that recolours the chart from one that does not. */
   #signature = ''
   #resolvedFromFallback = false
+  /** The theme was read while the chart was in no slot, where the browser gives it no computed style. */
+  #unrendered = false
   #observer?: MutationObserver
   /** The elements around the chart whose theme is observed. */
   #watched = new Set<Element>()
@@ -247,8 +249,14 @@ export class ChartThemeController implements ReactiveController {
   /** Drops the cached theme and tells the host to rebuild its engine options. */
   invalidate(): void {
     this.#theme = undefined
+    this.#unrendered = false
     this.#colors.clear()
     this.#onChange()
+  }
+
+  /** For the host once it has a box: reads the theme again if it was asked for before the chart was shown in a slot. */
+  rendered(): void {
+    if (this.#unrendered && getComputedStyle(this.#host).color) this.invalidate()
   }
 
   /**
@@ -266,8 +274,12 @@ export class ChartThemeController implements ReactiveController {
     const probe = document.createElement('i')
     probe.style.color = expression
     block.append(probe)
-    const value = engineColor(getComputedStyle(probe).color) || fallback
+    const value = engineColor(getComputedStyle(probe).color)
     probe.remove()
+    if (!value) {
+      this.#unrendered = true
+      return fallback
+    }
     this.#colors.set(expression, value)
     return value
   }
@@ -393,6 +405,7 @@ export class ChartThemeController implements ReactiveController {
     }
 
     this.#resolvedFromFallback = false
+    this.#unrendered = !style.color
 
     const at = (name: (typeof PROBE_COLORS)[number], fallback: string): string => {
       const index = PROBE_COLORS.indexOf(name)

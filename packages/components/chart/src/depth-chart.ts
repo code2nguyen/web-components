@@ -80,6 +80,7 @@ const RANGE_STEPS = [0.001, 0.0025, 0.005, 0.01, 0.02, 0.05, 0.1, 0.25]
  *
  * @tag c2-depth-chart
  *
+ * @event {CustomEvent<ChartRangeEventDetail>} range-change - Fired when the user zooms with `+` and `-`, or with the wheel and Ctrl or ⌘. `detail.min` and `detail.max` are the first and last price on show. Does not bubble.
  * @event {CustomEvent<DepthReadout>} price-select - Fired when a price is clicked, or picked with Enter: the price, its side, the cumulative size and notional to it, the average fill price and the price impact. Does not bubble.
  *
  * @csspart mirror-marker - The marker at the same distance from the mid price on the other side, while hovering.
@@ -410,8 +411,8 @@ export class DepthChart extends UplotChartBase {
   }
 
   /**
-   * The x window is the chart's own (`range` around the mid price): uPlot rescales it with every new book, which is not
-   * a zoom. `range-change` fires from {@link #zoom} instead.
+   * The x window is the chart's own (`range` around the mid price), so a drag with the inherited `zoom` is not reported.
+   * `range-change` fires from {@link #zoom} instead.
    */
   protected override handleEngineRangeChange(): void {}
 

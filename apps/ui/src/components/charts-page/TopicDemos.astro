@@ -59,12 +59,6 @@
     chart.addEventListener('chart-ready', ({ detail }) => say('chart-ready', detail.engine))
     chart.addEventListener('point-hover', ({ detail }) => detail && say('point-hover', `${detail.label ?? detail.x}, ${detail.series.label}: ${detail.y}`))
     chart.addEventListener('series-highlight', ({ detail }) => say('series-highlight', String(detail.key)))
-    // c2n-workaround: a chart also fires range-change when it draws again on the range it had. Only a zoom is one here.
-    let range = `0.0 to ${(chart.data as unknown[]).length - 1}.0`
-    chart.addEventListener('range-change', ({ detail }) => {
-      const next = `${detail.min.toFixed(1)} to ${detail.max.toFixed(1)}`
-      if (next !== range) say('range-change', next)
-      range = next
-    })
+    chart.addEventListener('range-change', ({ detail }) => say('range-change', `${detail.min.toFixed(1)} to ${detail.max.toFixed(1)}`))
   })
 </script>

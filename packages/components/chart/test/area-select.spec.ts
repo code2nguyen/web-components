@@ -266,8 +266,7 @@ for (const tag of ['c2-scatter-chart', 'c2-line-chart']) {
     await drag(page, [0.5, 15], [2.5, 25])
     expect(await selections(page)).toEqual([])
     await page.mouse.click(...(await at(page, 1, 20)))
-    // The highlight rebuilds uPlot, which reports its window again.
-    expect((await others(page)).filter((type) => type !== 'range-change')).toEqual(['point-click', 'series-highlight'])
+    expect(await others(page)).toEqual(['point-click', 'series-highlight'])
   })
 }
 

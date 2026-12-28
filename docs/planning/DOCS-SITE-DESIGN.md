@@ -40,9 +40,7 @@ Found while building the layout. A defect of a component is listed here for a de
 - Butterfly, bubble and state timeline: the labels of the axis touch each other when narrow. State timeline: two letters and "…" for a name that has room.
 - Radar chart: the name at the top is cut when the chart is low.
 - Line, area and bar: `color="var(--…)"` on a series draws nothing useful, although other charts take a variable.
-- Line, area and bar: after `updateData`, the names on the axis can be those of the old rows, so a bar stands above the wrong month (`COMPONENT-FEEDBACK.md`).
 - Map chart: when its library cannot load it prints the browser's error, address included, where the others say "Could not load chart".
-- A chart inside a `c2-tabs` that has not rendered yet keeps the light colours in dark mode (`COMPONENT-FEEDBACK.md`).
 - Names mix "Address field" and "Angle Slider".
 
 ## Components
