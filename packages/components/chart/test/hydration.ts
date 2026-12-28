@@ -13,6 +13,7 @@ window.hydrate = async (markup) => {
   document.querySelector('main')!.setHTMLUnsafe(markup)
   await import('../src/chart-series')
   await import('../src/butterfly-chart')
+  await import('../src/heatmap-chart')
   const elements = [...document.querySelectorAll('main *')].filter((element) => element.localName.startsWith('c2-'))
   await Promise.all(elements.map((element) => (element as Element & { updateComplete?: Promise<unknown> }).updateComplete))
 }

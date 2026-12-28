@@ -98,6 +98,71 @@ export function projectFeatures<T extends MapFeatureProperties>(
   return { type: 'FeatureCollection', features: projected }
 }
 
+type DegreeBox = [west: number, south: number, east: number, north: number]
+
+const WORLD: DegreeBox = [-180, -90, 180, 90]
+/** Mercator stops short of the poles, which it would draw infinitely far away. */
+const MERCATOR_WORLD: DegreeBox = [-180, -85.05, 180, 85.05]
+/** Albers USA draws Alaska and Hawaii in insets: a view is of the other states or of these two, whichever fill more of it. */
+const USA: DegreeBox[] = [
+  [-130, 24, -60, 52],
+  [-180, 18, -130, 72],
+]
+
+function visibleIn(
+  [west, south, east, north]: DegreeBox,
+  projection: PlanarProjection,
+  [x0, y0, x1, y1]: [number, number, number, number],
+): { found: DegreeBox | null; hits: number } {
+  // How much of the box the area fills: only the grid of the box counts, whose points stand for equal parts of it.
+  let hits = 0
+  const found: DegreeBox = [Infinity, Infinity, -Infinity, -Infinity]
+  const add = (longitude: number, latitude: number): boolean => {
+    if (longitude < west || longitude > east || latitude < south || latitude > north) return false
+    found[0] = Math.min(found[0], longitude)
+    found[1] = Math.min(found[1], latitude)
+    found[2] = Math.max(found[2], longitude)
+    found[3] = Math.max(found[3], latitude)
+    return true
+  }
+  const steps = 32
+  for (let column = 0; column <= steps; column += 1) {
+    for (let row = 0; row <= steps; row += 1) {
+      const x = x0 + ((x1 - x0) * column) / steps
+      const y = y0 + ((y1 - y0) * row) / steps
+      const place = projection.invert?.([x, y])
+      // Past the edge of the map d3 wraps to the other side, which does not lead back to the same point.
+      const back = place?.every(Number.isFinite) ? projection(place) : null
+      if (place && back && Math.hypot(back[0] - x, back[1] - y) < 0.01 && add(place[0], place[1])) hits += 1
+      // The grid of the globe, which has the exact edges of the map.
+      const longitude = west + ((east - west) * column) / steps
+      const latitude = south + ((north - south) * row) / steps
+      const point = projection([longitude, latitude])
+      if (!point || point[0] < x0 || point[0] > x1 || point[1] < y0 || point[1] > y1) continue
+      // An inset covers what is behind it: there, the point reads back as a place of the inset.
+      const shown = projection.invert?.(point)
+      if (shown && Math.abs(shown[1] - latitude) < 0.01) add(longitude, latitude)
+    }
+  }
+  return { found: found[0] <= found[2] ? found : null, hits }
+}
+
+/**
+ * The part of the globe drawn in a box of the plane, as `[west, south, east, north]`, or `null` when there is none. The box
+ * may be larger than the map: only what the projection draws counts. Its corners are not enough for that, so a grid of the
+ * box is read back in degrees, and a grid of the globe is looked up in the box.
+ */
+export function visibleDegrees(name: MapProjection, box: [number, number, number, number]): DegreeBox | null {
+  const projection = projectionFor(name)
+  if (!projection) return null
+  let best: ReturnType<typeof visibleIn> = { found: null, hits: 0 }
+  for (const area of name === 'albers-usa' ? USA : [name === 'mercator' ? MERCATOR_WORLD : WORLD]) {
+    const view = visibleIn(area, projection, box)
+    if (!best.found || view.hits > best.hits) best = view
+  }
+  return best.found
+}
+
 /**
  * The planar box around `features`, or around a `[west, south, east, north]` box in degrees, as ECharts'
  * `boundingCoords`: `[[x0, y0], [x1, y1]]`. A degree box follows its parallels, as a map reader expects.

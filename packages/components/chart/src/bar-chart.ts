@@ -132,19 +132,34 @@ export class BarChart extends UplotChartBase {
     }
 
     // uPlot auto-ranges a scale on the raw values, which for a stack is the height of one segment, not the bar.
-    // An explicit `y-min`/`y-max` still wins.
-    // A bar's length is its value, so the value axis always reaches zero. uPlot only does that by default for a
-    // vertical scale; a horizontal one is auto-ranged like an x axis, which would start the bars mid-way.
-    if (!scales.y?.range) {
+    // A bar's length is its value, so a value axis always reaches zero, which uPlot does only when the values come near it.
+    // An explicit `y-min` or `y-max` wins, each for its own end.
+    const bounds = this.yBounds
+    const ends = (autoLow: number, autoHigh: number): [number, number] => {
+      const low = bounds.low ?? autoLow
+      const high = bounds.high ?? autoHigh
+      if (low < high) return [low, high]
+      // Every value is past the one bound that is set: the axis keeps its direction, and the bound.
+      return bounds.low === undefined ? [high - (Math.abs(high) || 1), high] : [low, low + (Math.abs(low) || 1)]
+    }
+    const fromZero = (low: number, high: number): [number, number] => {
+      const nice = loadedUplot()?.rangeNum(low, high, 0.1, true) ?? [low, high]
+      return ends(Math.min(0, nice[0] ?? low), Math.max(0, nice[1] ?? high))
+    }
+    if (bounds.low === undefined || bounds.high === undefined) {
       scales.y = {
         ...scales.y,
         range: (self, min, max) => {
+          // With every series hidden, a bound alone does not make a scale.
+          if ((min === null || max === null) && (bounds.low !== undefined || bounds.high !== undefined)) return [null, null]
           const [low, high] = stacked ? stackRange(self, this.stack) : [Math.min(0, min ?? 0), Math.max(0, max ?? 0)]
-          if (this.stack === 'percent') return [low < 0 ? -100 : 0, high > 0 || low >= 0 ? 100 : 0]
-          const nice = loadedUplot()?.rangeNum(low, high, 0.1, true) ?? [low, high]
-          return [Math.min(0, nice[0] ?? low), Math.max(0, nice[1] ?? high)]
+          if (this.stack === 'percent') return ends(low < 0 ? -100 : 0, high > 0 || low >= 0 ? 100 : 0)
+          return fromZero(low, high)
         },
       }
+      // With none of its series shown, the right axis has no range and goes with them.
+      if (scales.y2)
+        scales.y2 = { ...scales.y2, range: (_self, min, max) => (min === null || max === null ? [null, null] : fromZero(Math.min(0, min), Math.max(0, max))) }
     }
 
     // One tick per named band. uPlot spaces ticks by pixels and would label every other band once they are narrow;

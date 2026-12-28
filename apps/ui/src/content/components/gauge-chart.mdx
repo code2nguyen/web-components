@@ -7,7 +7,7 @@ tag: 'c2-gauge-chart'
 apiTags: ['c2-gauge-chart', 'c2-chart-series', 'c2-chart-legend', 'c2-chart-tooltip']
 keywords: ['speedometer', 'dial', 'meter']
 intents:
-  - 'Show a single KPI within its range on a dial with a needle.'
+  - 'Show a single KPI within its range on a dial, like a speedometer.'
   - 'Display a score or rate within a range as a curved progress arc.'
   - 'Present one decision-grade number with meaningful lower and upper bounds.'
   - 'Show current speed, load or utilisation like a dashboard instrument.'
@@ -94,4 +94,4 @@ This chart draws with [ECharts](https://echarts.apache.org), a peer dependency i
 </div>
 ```
 
-`min` and `max` define the decision range. `precision` prevents floating-point noise and `value-suffix` gives the value and scale a visible unit. `start-angle`, `end-angle`, `split-number`, `progress="show|none"`, `pointer="show|none"` and `marks="show|none"` control the instrument without changing the shared data, presenter or realtime APIs. Use `marks="none"` with `split-number="1"` for a clean progress ring that keeps only the minimum and maximum labels. The replay interpolates observations with `requestAnimationFrame()` and `updateData()`; smoothness is a feed policy, not an engine limit.
+`min` and `max` define the decision range. `precision` prevents floating-point noise and `value-suffix` gives the value and scale a visible unit. `start-angle`, `end-angle`, `split-number`, `progress="show|none"`, `pointer="show|none"` and `marks="show|none"` control the instrument without changing the shared data, presenter or realtime APIs. The end of the progress arc marks the value; with `progress="none"`, `pointer` puts a mark on the ring. Use `marks="none"` with `split-number="1"` for a clean progress ring that keeps only the minimum and maximum labels. The replay interpolates observations with `requestAnimationFrame()` and `updateData()`; smoothness is a feed policy, not an engine limit.
