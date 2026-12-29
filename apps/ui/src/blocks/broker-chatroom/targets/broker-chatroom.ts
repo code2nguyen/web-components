@@ -161,11 +161,6 @@ class BrokerChatroomElement extends LitElement {
     }
   }
 
-  private submit(event: Event) {
-    event.preventDefault()
-    this.send()
-  }
-
   private send(retryId?: string) {
     this.focusComposer(retryId)
     void this.sender.send(this.chat, this, retryId)
@@ -269,7 +264,7 @@ class BrokerChatroomElement extends LitElement {
                 placeholder="Write a message…"
                 .value=${this.chat.drafts.text}
                 @input=${() => this.sender.input('text', this.input.value!.value)}
-                @submit-message=${this.submit}
+                @submit-message=${() => this.send()}
               ></c2-chat-input>
             </div>
           </div>
