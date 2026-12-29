@@ -61,11 +61,11 @@ For every page:
 
 Applied to the 26 charts (gallery and Docs example) on 29 December 2026.
 
-Fixed since (#732, #734, #737): buttons over the data, the gap between the x axis and the legend, the dots between bars under the pointer, the colour key of a heatmap in dark, a map stretched to its box, bars that did not start at zero, the needle and the labels of a gauge, and the flicker of a chart that is resized.
+Fixed since (#732, #734, #737 and later): the text colour of a heatmap's cells, a sparkline's `tone="auto"` that kept its first colour, buttons over the data, the gap between the x axis and the legend, the dots between bars under the pointer, the colour key of a heatmap in dark, a map stretched to its box, bars that did not start at zero, the needle and the labels of a gauge, and the flicker of a chart that is resized.
 
 Defects of the components, for a decision:
 
-- Heatmap: the text of a cell is often the weaker of the two colours (white at 2.9:1 where dark text gives 5.5:1), on the first card too. The end labels of its colour key stick out.
+- Heatmap: the end labels of its colour key stick out.
 - Map: the bundled world outlines (Natural Earth, the borders in effect on the ground) draw Crimea as Russia, the west of Western Sahara as Morocco and the Golan Heights as Israel; Taiwan, Kosovo, Palestine, Somaliland and Northern Cyprus are regions of their own. Which borders to ship is a decision; no card of the site shades these areas. The outline of a selected region is half covered, and low values look like no data in dark.
 - Bar: `y-max` applies to the left and the right axis.
 - Gauge: a half circle leaves the lower half of its box empty.
@@ -75,7 +75,6 @@ Defects of the components, for a decision:
 - Every chart: the `legend` slot is ignored while `legend` is `none`; a legend stays while loading, empty or in error.
 - Bar: the dashed line under the pointer cuts through the bars, where a light band behind the group is usual. The focus ring of a legend entry touches its text.
 - Scatter has no axis titles, which bubble has. Radial bar: a ring past 100% loses its name.
-- Sparkline: `tone="auto"` keeps its first colour when only the data changes.
 - A linked `c2-chart-tooltip` shows a name and no amount for a flow of a chord or sankey chart, and neither name nor size for a bubble. The dot of the tooltip is the first colour for every slice of a pie and every level of a pyramid.
 - `c2-chart-series color="var(…)"` colours the legend and not the canvas.
 - Bullet: the name of the first row is cut at the top, and a legend takes its room from the rows. Overlap: the glow of a highlighted circle is cut at the edge of the plot. Treemap: no `value-suffix`. Pie: no `center` slot. Candlestick: prices lose their last zero ("146.7").
