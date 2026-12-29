@@ -87,12 +87,10 @@
   box-sizing: border-box;
   width: css.cssVar(width);
   height: css.cssVar(height);
-  /*
-   * The plot is absolutely positioned, so nothing inside the host contributes intrinsic width. As a flex
-   * item — which is what every example frame in the docs site makes it — the host would otherwise shrink
-   * to its legend, and to nothing at all when there is no legend. `min-width: 0` keeps it able to shrink
-   * below its content when a layout genuinely needs that.
-   */
+  // The plot is absolutely positioned, so nothing inside the host contributes intrinsic width. As a flex
+  // item — which is what every example frame in the docs site makes it — the host would otherwise shrink
+  // to its legend, and to nothing at all when there is no legend. `min-width: 0` keeps it able to shrink
+  // below its content when a layout genuinely needs that.
   min-width: 0;
   padding: css.cssVar(padding);
   background: css.cssVar(background);
@@ -122,11 +120,9 @@
   min-height: 0;
 }
 
-/*
- * The plot area is the engine's territory. `contain: strict` plus absolute positioning means the canvas
- * the engine sizes inside it can never feed its own size back into the ResizeObserver watching this box,
- * which is what makes the resize loop structurally impossible rather than merely unlikely.
- */
+// The plot area is the engine's territory. `contain: strict` plus absolute positioning means the canvas
+// the engine sizes inside it can never feed its own size back into the ResizeObserver watching this box,
+// which is what makes the resize loop structurally impossible rather than merely unlikely.
 .plot-area {
   position: relative;
   flex: 1 1 auto;
@@ -140,21 +136,21 @@
   contain: strict;
 }
 
-/* uPlot has no entry animation. Reveal its already-rendered canvas once, when the adapter becomes ready.
-   `auto` is the default, which is not reflected onto the host, so an absent `animation` matches it too. */
+// uPlot has no entry animation. Reveal its already-rendered canvas once, when the adapter becomes ready.
+// `auto` is the default, which is not reflected onto the host, so an absent `animation` matches it too.
 :host(:state(engine-uplot)[animation='auto']) .plot .u-under,
 :host(:state(engine-uplot):not([animation])) .plot .u-under {
   animation: c2-chart-plot-reveal 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Bars enter from their baseline instead of using the line/area chart's horizontal reveal. */
+// Bars enter from their baseline instead of using the line/area chart's horizontal reveal.
 :host(c2-bar-chart:state(engine-uplot)[animation='auto']) .plot .u-under,
 :host(c2-bar-chart:state(engine-uplot):not([animation])) .plot .u-under {
   animation-name: c2-chart-bar-grow;
   animation-duration: 600ms;
 }
 
-/* Horizontal bars grow rightwards from their left baseline, which is the line chart's reveal. */
+// Horizontal bars grow rightwards from their left baseline, which is the line chart's reveal.
 :host(c2-bar-chart[orientation='horizontal']:state(engine-uplot)[animation='auto']) .plot .u-under,
 :host(c2-bar-chart[orientation='horizontal']:state(engine-uplot):not([animation])) .plot .u-under {
   animation-name: c2-chart-plot-reveal;
@@ -253,7 +249,7 @@
   font-weight: 600;
 }
 
-/* `area-select`: a drag is the rectangle's, sideways ones on touch too; a vertical swipe still scrolls the page. */
+// `area-select`: a drag is the rectangle's, sideways ones on touch too; a vertical swipe still scrolls the page.
 .plot-area--select > .plot {
   cursor: crosshair;
   touch-action: pan-y pinch-zoom;
@@ -261,7 +257,7 @@
   user-select: none;
 }
 
-/* Clips the rectangle, and the veil around it, to the plotting box inside the axes. */
+// Clips the rectangle, and the veil around it, to the plotting box inside the axes.
 .selection-layer {
   position: absolute;
   overflow: hidden;
@@ -279,8 +275,8 @@
   box-shadow: 0 0 0 100vmax color-mix(in srgb, css.cssVar(surface--color) calc(css.cssVar(selection__outside--opacity) * 100%), transparent);
 }
 
-/* Annotations: boxes positioned in CSS pixels by the element from the engine's x scale. The layer lets the pointer
-   through to the plot, so hovering and zooming work across a shaded range; only the markers take it. */
+// Annotations: boxes positioned in CSS pixels by the element from the engine's x scale. The layer lets the pointer
+// through to the plot, so hovering and zooming work across a shaded range; only the markers take it.
 .annotations {
   position: absolute;
   inset: 0;
@@ -320,7 +316,7 @@
   opacity: css.cssVar(annotation-range--opacity);
 }
 
-/* The rule and the marker sit at the annotation's own x, which `--_marker` offsets from the box's start edge. */
+// The rule and the marker sit at the annotation's own x, which `--_marker` offsets from the box's start edge.
 .annotation-line {
   position: absolute;
   top: 0;
@@ -330,7 +326,7 @@
   transform: translateX(-50%);
 }
 
-/* Just inside the plot's top edge, leaving room for the focus ring: the plot area clips whatever crosses it. */
+// Just inside the plot's top edge, leaving room for the focus ring: the plot area clips whatever crosses it.
 .annotation-marker {
   position: absolute;
   top: calc(#{css.cssVar(annotation-marker--size)} / 2 + 4px);
@@ -348,7 +344,7 @@
   pointer-events: auto;
 }
 
-/* A larger hit area than the dot itself, without changing how it looks. */
+// A larger hit area than the dot itself, without changing how it looks.
 .annotation-marker::before {
   content: '';
   position: absolute;
@@ -360,7 +356,7 @@
   outline-offset: 2px;
 }
 
-/* A horizontal bar chart runs its x axis down the side: the rule turns horizontal and the marker sits on the left. */
+// A horizontal bar chart runs its x axis down the side: the rule turns horizontal and the marker sits on the left.
 .annotation--vertical .annotation-line {
   top: var(--_marker, 0);
   right: 0;
@@ -477,7 +473,7 @@
   overflow: auto;
 }
 
-/* The legend is on an inline edge, so the frame runs as a row. */
+// The legend is on an inline edge, so the frame runs as a row.
 .frame--side {
   flex-direction: row;
   align-items: stretch;
@@ -528,11 +524,9 @@
   white-space: nowrap;
 }
 
-/*
- * Theme probes. `getComputedStyle().getPropertyValue()` hands back the author's text for a `var()` or
- * `color-mix()` chain, which no canvas engine can parse; computed element properties resolve colours and
- * relative lengths into values the engines accept. `display: none` keeps the probes free.
- */
+// Theme probes. `getComputedStyle().getPropertyValue()` hands back the author's text for a `var()` or
+// `color-mix()` chain, which no canvas engine can parse; computed element properties resolve colours and
+// relative lengths into values the engines accept. `display: none` keeps the probes free.
 .theme-probe {
   display: none;
 
@@ -596,14 +590,12 @@
   }
 }
 
-/*
- * uPlot's structural CSS, hand-ported.
- *
- * `uplot/dist/uPlot.min.css` is a global stylesheet and a shadow root cannot see it, so the rules the
- * engine's DOM depends on live here instead. Only the structural half is kept: the legend and title rules
- * are dropped because this component renders its own. Version-coupled to the `uplot` peer range — re-check
- * after an upgrade.
- */
+// uPlot's structural CSS, hand-ported.
+//
+// `uplot/dist/uPlot.min.css` is a global stylesheet and a shadow root cannot see it, so the rules the
+// engine's DOM depends on live here instead. Only the structural half is kept: the legend and title rules
+// are dropped because this component renders its own. Version-coupled to the `uplot` peer range — re-check
+// after an upgrade.
 .uplot,
 .uplot *,
 .uplot *::before,
@@ -677,7 +669,7 @@
   border: 0 solid;
   pointer-events: none;
   will-change: transform;
-  /* Must stay !important: uPlot sets the `background` shorthand inline. */
+  // Must stay !important: uPlot sets the `background` shorthand inline.
   background-clip: padding-box !important;
 }
 

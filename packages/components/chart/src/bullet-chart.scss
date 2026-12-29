@@ -13,12 +13,10 @@
   )
 );
 
-/*
- * A bullet chart sizes itself: unless `--c2-chart--height` is set, the host is as tall as its rows. The frame and an
- * invisible sizer share one grid cell, so the sizer gives the cell its height and the frame (with the engine's plot)
- * fills it; a set height wins, and the sizer is clipped to it. The actions have a row above, on top of
- * the height of the rows and within a set height.
- */
+// A bullet chart sizes itself: unless `--c2-chart--height` is set, the host is as tall as its rows. The frame and an
+// invisible sizer share one grid cell, so the sizer gives the cell its height and the frame (with the engine's plot)
+// fills it; a set height wins, and the sizer is clipped to it. The actions have a row above, on top of
+// the height of the rows and within a set height.
 :host {
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
@@ -65,10 +63,8 @@
   outline-offset: -2px;
 }
 
-/*
- * Probes the chart reads its variables through: a computed colour or width resolves `var()`, `light-dark()`,
- * `color-mix()` and any unit into what the engine can draw. An unset band colour reads as transparent.
- */
+// Probes the chart reads its variables through: a computed colour or width resolves `var()`, `light-dark()`,
+// `color-mix()` and any unit into what the engine can draw. An unset band colour reads as transparent.
 .bullet-probe {
   position: absolute;
   width: 0;
