@@ -11,6 +11,7 @@ import { LineChart } from '@c2n/components/chart/line-chart'
 import { AreaChart } from '@c2n/components/chart/area-chart'
 import { BarChart } from '@c2n/components/chart/bar-chart'
 import { PieChart } from '@c2n/components/chart/pie-chart'
+import { GaugeChart } from '@c2n/components/chart/gauge-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
 import { ChartLegend } from '@c2n/components/chart/chart-legend'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
@@ -536,3 +537,97 @@ slots of the same names take your own message, with a button to try again for in
 
 A chart moves once, when it first draws. New data shows at once, so a live chart never lags behind. `animation="none"` leaves
 the first one out too, and a person who asked their device for less motion never sees it.
+
+## Draw with the native engine
+
+`engine="native"` draws a chart with a small engine that comes with the charts, in place of uPlot or ECharts. A pie or a gauge
+then downloads 17 to 19 kB to draw, where ECharts takes about 150 kB or more. A line, area or bar chart downloads about 7 kB,
+where uPlot takes about 21 kB. Every chart can use it. The finished chart is there at once, without an animation. Hover, tooltips,
+clicks and the legend work the same.
+
+This engine is experimental. Its tests pass in Chrome, Firefox and Safari's engine, but few applications use it yet: look at your
+charts before you ship, and again when you update.
+
+```html tag=MdxCodeBlock,label=Three charts on the native engine
+<style>
+  .native {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    width: 100%;
+    --c2-chart--height: 220px;
+  }
+  .native figure {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+  }
+  .native figure:last-child {
+    grid-column: 1 / -1;
+  }
+  .native figcaption {
+    font-size: 13px;
+    font-weight: 600;
+  }
+</style>
+
+<div class="native">
+  <figure>
+    <figcaption>Customers by plan</figcaption>
+    <c2-pie-chart
+      engine="native"
+      label-field="plan"
+      inner-radius="0.6"
+      aria-label="Customers by plan"
+      data='[{"plan":"Team","customers":420},{"plan":"Business","customers":260},{"plan":"Free","customers":180}]'
+    >
+      <c2-chart-series field="customers" label="Customers"></c2-chart-series>
+    </c2-pie-chart>
+  </figure>
+  <figure>
+    <figcaption>Sign-ups by month</figcaption>
+    <c2-bar-chart
+      engine="native"
+      label-field="month"
+      y-min="0"
+      legend="none"
+      aria-label="Sign-ups by month"
+      data='[{"month":"Jan","signups":62},{"month":"Feb","signups":71},{"month":"Mar","signups":68},{"month":"Apr","signups":84},{"month":"May","signups":97}]'
+    >
+      <c2-chart-series field="signups" label="Sign-ups"></c2-chart-series>
+    </c2-bar-chart>
+  </figure>
+  <figure>
+    <figcaption>Storage used</figcaption>
+    <c2-gauge-chart engine="native" label-field="metric" value-suffix="%" aria-label="Storage used" data='[{"metric":"Storage","value":64}]'>
+      <c2-chart-series field="value" label="Storage used"></c2-chart-series>
+    </c2-gauge-chart>
+  </figure>
+</div>
+```
+
+A chart reads `engine` once, when it starts. Changing it later does nothing.
+
+## Choose it for a page
+
+Call `setChartEngine()` before the first chart starts. A chart's own `engine` wins, and `engine="default"` goes back to uPlot or
+ECharts for that one.
+
+```js tag=CodeBlock
+import { setChartEngine } from '@c2n/components/chart/chart-engine'
+
+setChartEngine('native')
+```
+
+Keep `uplot` and `echarts` installed: your build still looks for them, though the browser downloads neither.
+
+## Which engine to choose
+
+| Your chart                                                | Engine                                                                     |
+| --------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Needs no animation, on a page that must load fast         | `native`                                                                   |
+| Animates when it first draws                              | The default: `native` leaves `animation` out                               |
+| Is a line, area or bar chart with a live feed             | The default: uPlot is as fast, and more widely used                        |
+| Shares a page with charts that ECharts draws              | The default: ECharts is downloaded already                                 |
+| Is a map from an SVG with `<image>` elements or gradients | The default: `native` leaves images out and draws a gradient in one colour |

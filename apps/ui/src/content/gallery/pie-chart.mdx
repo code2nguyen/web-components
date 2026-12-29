@@ -164,3 +164,26 @@ Replace the legend and the messages with your own in the `legend`, `loading`, `e
 ```
 
 </GalleryGrid>
+
+## Native engine
+
+`engine="native"` draws a chart with the small engine that comes with the charts, in place of ECharts, and without an animation. It is experimental: the [Native engine page](/web-components/components/chart/native-engine/) says when to choose it.
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Seats by plan,bare=true
+<c2-pie-chart engine="native" label-field="plan" inner-radius="0.62" outer-radius="0.9" legend="bottom" data='[{"plan":"Team","seats":420},{"plan":"Business","seats":260},{"plan":"Enterprise","seats":190},{"plan":"Free","seats":130}]'>
+  <c2-chart-series field="seats" label="Seats"></c2-chart-series>
+</c2-pie-chart>
+```
+
+```html tag=MdxCodeBlock,label=Orders by payment,bare=true
+<style>
+  .pie-native { --c2-chart--font-size: 13px; --c2-chart__series-2--color: var(--c2-theme--chart-series-6, #7c3aed); }
+</style>
+<c2-pie-chart class="pie-native" engine="native" label-field="payment" labels="inside" label-content="name-percent" outer-radius="0.85" legend="none" data='[{"payment":"Card","orders":460},{"payment":"Bank","orders":280},{"payment":"Cash","orders":260}]'>
+  <c2-chart-series field="orders" label="Orders"></c2-chart-series>
+</c2-pie-chart>
+```
+
+</GalleryGrid>
