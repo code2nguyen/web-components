@@ -184,8 +184,9 @@ export class BarChart extends UplotChartBase {
       axes,
       // An outside label sits past the tallest bar, so the plot gives up that much room on the value end.
       ...(this.valueLabels && !stacked ? { padding: this.#labelPadding(context) } : {}),
-      // A bar chart's cursor belongs on the band, not between two points.
-      cursor: { ...options.cursor, x: true, y: false },
+      // A bar chart's cursor belongs on the band, not between two points, and uPlot's hover points stand in the middle of the
+      // band, where a group has no bar of that series.
+      cursor: { ...options.cursor, x: true, y: false, points: { show: false } },
       hooks: { ...options.hooks, draw: [...(options.hooks?.draw ?? []), (self: uPlot) => this.#drawLabels(self, context)] },
     }
   }

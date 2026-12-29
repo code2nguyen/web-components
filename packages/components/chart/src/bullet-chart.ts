@@ -436,6 +436,11 @@ export class BulletChart extends EchartsChartBase {
       <div class="bullet-a11y-root"></div>`
   }
 
+  /** The rows give the chart its height, so the actions stay out of it. */
+  protected override get actionsBesideLegend(): boolean {
+    return false
+  }
+
   /** The probes the chart reads its own variables through. */
   protected override renderOverlayExtras(): unknown {
     return html`<span class="bullet-probe" aria-hidden="true"

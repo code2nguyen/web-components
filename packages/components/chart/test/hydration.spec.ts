@@ -66,3 +66,33 @@ test('the colour key of a heatmap rendered on the server takes the colours of th
     page.locator('#heatmap .scale-key__gradient').evaluate((element) => Number(/rgb\((\d+)/.exec(getComputedStyle(element).backgroundImage)![1]))
   await expect.poll(first).toBeLessThan(20)
 })
+
+test('a chart takes the same room before and after hydration, with and without actions', async ({ page }) => {
+  await page.goto('/packages/components/chart/test/hydration.html')
+  await page.waitForFunction(() => document.documentElement.dataset.modulesReady === 'true')
+  const room = () =>
+    page.evaluate(() => {
+      const plot = (id: string) => document.querySelector(`#${id}`)!.shadowRoot!.querySelector('.plot-area')!.getBoundingClientRect()
+      const box = (id: string) => document.querySelector(`#${id}`)!.getBoundingClientRect()
+      const text = document.querySelector('#spark')!.parentElement!.getBoundingClientRect()
+      return {
+        spark: box('spark').width,
+        line: plot('spark').width,
+        baseline: box('spark').y - text.y,
+        paragraph: text.height,
+        bare: plot('bare').height,
+        filled: box('filled').height,
+        beside: plot('button').width,
+        button: document.querySelector('#button > span')!.getBoundingClientRect().y - box('button').y,
+        single: plot('single').y - box('single').y,
+        singlePlot: plot('single').height,
+        rows: plot('filled').y - box('filled').y,
+      }
+    })
+  // The server's markup alone, before any element is defined.
+  await page.evaluate((html) => document.querySelector('main')!.setHTMLUnsafe(html), markup)
+  const before = await room()
+  expect(before.spark).toBe(40)
+  await page.evaluate((html) => window.hydrate(html), markup)
+  expect(await room()).toEqual(before)
+})

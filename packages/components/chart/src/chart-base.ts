@@ -203,7 +203,7 @@ const CANONICAL_LOCALES = new Map<string, string>()
  * @slot default - The series definitions: `c2-chart-series` elements. They render nothing themselves.
  * @slot legend - Replaces the built-in legend. The built-in one is still what `legend` positions.
  * @slot tooltip - Replaces the built-in tooltip body. The hovered point is available through the `renderTooltip` property when a function is easier than markup.
- * @slot actions - Controls pinned to the top-right of the plot area, for a range picker or an export button.
+ * @slot actions - Controls beside the legend, for a range picker or an export button. Like the legend, they take their room from the height of the chart. Without a legend above or below the plot, they have a row of their own above it; on a bullet chart always, and on a sparkline they stand at the end of the line.
  * @slot empty - Replaces the built-in "no data" message.
  * @slot loading - Replaces the built-in message shown while `loading` is set.
  * @slot error - Replaces the built-in message shown when `error` is set.
@@ -227,7 +227,7 @@ const CANONICAL_LOCALES = new Map<string, string>()
  * @csspart frame - The outer flex column holding the legend and the plot area.
  * @csspart plot-area - The positioned box the engine draws into.
  * @csspart plot - The engine's container element. Carries no Lit bindings, so the canvas survives every update.
- * @csspart overlay - The non-interactive layer above the canvas that holds the tooltip and the actions.
+ * @csspart overlay - The non-interactive layer above the canvas that holds the tooltip, the marks laid over the plot and a map's zoom buttons.
  * @csspart tooltip - Component-owned bubble containing the `tooltip` slot and its generated fallback content.
  * @csspart actions - The container for the `actions` slot.
  * @csspart annotations - The layer holding the annotations, above the plot and below the tooltip.
@@ -482,6 +482,29 @@ export abstract class ChartBase extends LitElement {
   @state() private themeRevision = 0
 
   protected themeController = new ChartThemeController(this, () => this.handleThemeChange())
+
+  /** Whether the `actions` slot is filled. Unknown on the server and in the hydrating render, which must match the server's. */
+  #actions: 'unknown' | 'filled' | 'empty' = 'unknown'
+
+  /** Reads the children rather than the slot, which moves with the legend. A slot forwarded by a wrapper counts by what is in it. */
+  #readActions(): 'filled' | 'empty' {
+    const filled = [...this.children]
+      .filter((child) => child.slot === 'actions')
+      .flatMap((child) => (child.localName === 'slot' ? (child as HTMLSlotElement).assignedNodes({ flatten: true }) : [child]))
+      .some((node) => node.nodeType === Node.ELEMENT_NODE || node.textContent?.trim())
+    return filled ? 'filled' : 'empty'
+  }
+
+  /** What the last render took {@link actionsBesideLegend} to be: a `legend` slot filled later can change it. */
+  #besideLegend = true
+
+  readonly #handleLegendSlotChange = (): void => {
+    if (this.actionsBesideLegend !== this.#besideLegend) this.requestUpdate()
+  }
+
+  readonly #handleActionsChange = (): void => {
+    if (this.#readActions() !== this.#actions) this.requestUpdate()
+  }
   /** The text every chart shares: annotation names, the generated summary and data table, the map's zoom buttons. */
   protected readonly chartMsg = new LocalizeController(this, chartMessages, () => this.locale)
   /** The annotations the current template was rendered from, which `#placeAnnotations` pairs with its boxes. */
@@ -675,6 +698,7 @@ export abstract class ChartBase extends LitElement {
   protected override firstUpdated(): void {
     if (this.#hydrating) {
       this.#hydrating = false
+      queueMicrotask(this.#handleActionsChange)
       // After the hydrating render matched the server's: a chart that really is misconfigured shows its error now.
       if (this.validationError()) queueMicrotask(() => this.requestUpdate())
     }
@@ -725,6 +749,8 @@ export abstract class ChartBase extends LitElement {
     // A bare requestUpdate() (a language change, a new aria-label) changes no data: it renders.
     // A language change batched with data still renders: the engine's names follow it in `update`.
     if (!this.hasUpdated || !this.adapter || changed.size === 0 || this.#engineLocale !== this.chartMsg.resolve()) return true
+    // Asked for in the same update as new data, it still renders.
+    if (this.#fullRenderAsked) return true
     for (const key of changed.keys()) if (!this.isDataKey(key as string)) return true
     this.frame = this.buildFrame()
     this.#newRows = true
@@ -739,6 +765,7 @@ export abstract class ChartBase extends LitElement {
     this.#fullRenderAsked = false
     // Read the declared series before the first frame is built, so a hydrated chart does not start from inferred ones.
     if (!this.hasUpdated && !isServer) this.#collectSeries(true)
+    if (!isServer && !this.#hydrating) this.#actions = this.#readActions()
     // The fields that shape the frame count as data: a chart switched to another x or label field at runtime must
     // re-read its rows, which the builder's signature cache would otherwise hand back unchanged.
     if (
@@ -1520,9 +1547,21 @@ export abstract class ChartBase extends LitElement {
     // `start`/`end` are the inline edges: the legend sits beside the plot, not above or below it. Without
     // this the frame stays a column and they differ from `top`/`bottom` only in stacking their own entries.
     const side = this.legend === 'start' || this.legend === 'end'
+    // The chart's own controls stay over the plot. They keep the part they have always had, so page CSS still moves them.
+    const plotControls = this.renderActionsExtras()
+    // The actions take the end of the legend's row, clear of the data; with no such row they have their own, above the plot.
+    // A server cannot see the slot: until the client knows, the box is there but takes no room of its own.
+    const actions = html`<div class="actions ${this.#actions === 'filled' ? 'actions--filled' : ''}" part="actions" ?hidden=${this.#actions === 'empty'}>
+      <slot name="actions" @slotchange=${this.#handleActionsChange}></slot>
+    </div>`
+    this.#besideLegend = this.actionsBesideLegend
+    const hasRow = legend !== nothing && !side && this.#besideLegend
+    // Without actions the row is no box at all: the legend is laid out by the frame itself.
+    const legendRow = hasRow ? html`<div class="legend-row ${this.#actions === 'empty' ? 'legend-row--bare' : ''}">${legend}${actions}</div>` : legend
     return html`
+      ${hasRow ? nothing : actions}
       <div class="frame ${side ? 'frame--side' : ''}" part="frame" aria-busy=${this.#renderedState === 'loading' ? 'true' : 'false'}>
-        ${legendBefore ? legend : nothing}
+        ${legendBefore ? legendRow : nothing}
         <div
           class="plot-area ${this.areaSelect && this.selectsAreas ? 'plot-area--select' : ''}"
           part="plot-area"
@@ -1535,12 +1574,11 @@ export abstract class ChartBase extends LitElement {
             ${this.areaSelect && this.selectsAreas ? html`<div class="selection-layer" hidden><div class="selection" part="selection"></div></div>` : nothing}
             ${this.renderAnnotations()}
             <div class="tooltip" part="tooltip" role="tooltip" popover="manual">${this.renderTooltipBody()}</div>
-            <div class="actions" part="actions">${this.renderActionsExtras()}<slot name="actions"></slot></div>
-            ${this.renderOverlayExtras()}
+            ${plotControls === nothing ? nothing : html`<div class="plot-controls" part="actions">${plotControls}</div>`} ${this.renderOverlayExtras()}
           </div>
           ${this.renderState()}
         </div>
-        ${legendAfter ? legend : nothing}
+        ${legendAfter ? legendRow : nothing}
       </div>
       ${this.usesSharedAccessibleView ? html`<div class="a11y-root"></div>` : nothing}
       <div class="theme-probe" aria-hidden="true">${PROBE_COLORS.map(() => html`<i></i>`)}<span class="axis-font-probe"></span></div>
@@ -1730,13 +1768,25 @@ export abstract class ChartBase extends LitElement {
     // legend (the heatmap's and the map's colour key, the bubble chart's size key), so that part stays here.
     if (this.hasLinkedLegend && extras === nothing) return nothing
     return html`
-      <div class="legend legend--${this.legend}" part="legend">${this.hasLinkedLegend ? nothing : html`<slot name="legend"></slot>`} ${extras}</div>
+      <div class="legend legend--${this.legend} ${extras === nothing ? '' : 'legend--key'}" part="legend">
+        ${this.hasLinkedLegend ? nothing : html`<slot name="legend" @slotchange=${this.#handleLegendSlotChange}></slot>`} ${extras}
+      </div>
     `
   }
 
-  /** Controls drawn before the `actions` slot, such as the map chart's zoom buttons. */
+  /** Controls of the plot itself, over its top corner, such as the map chart's zoom buttons. */
   protected renderActionsExtras(): unknown {
     return nothing
+  }
+
+  /** Whether this render can count on the children. A server cannot see them, and the hydrating render must answer as it did. */
+  protected get seesChildren(): boolean {
+    return !isServer && !this.#hydrating
+  }
+
+  /** Whether the actions share the row of a legend above or below the plot. A chart too small for that keeps them apart. */
+  protected get actionsBesideLegend(): boolean {
+    return true
   }
 
   /** Marks laid over the plot below the tooltip, positioned by the chart itself, such as the depth chart's markers. */

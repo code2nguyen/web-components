@@ -16,14 +16,18 @@ const RIGHT_SCALE = 'y2'
 /** uPlot's own axis size, kept as the floor so a chart with short labels lays out as it always did. */
 const MIN_AXIS_SIZE = 50
 
+/** Line height of an axis label, as a share of its font size. uPlot draws several lines at 1.5. */
+const AXIS_LINE_HEIGHT = 1.5
+
 /**
  * The size of a value axis: wide enough for its widest tick label on a vertical axis, plus uPlot's 10px ticks,
- * 5px gap and a little room at the canvas edge. A horizontal one (a horizontal bar chart's value axis) is a
- * text height, so it keeps uPlot's default. `values` is `null` until uPlot has computed the splits once.
+ * 5px gap and a little room at the canvas edge. A horizontal one (a horizontal bar chart's value axis) is as high as
+ * its text. `values` is `null` until uPlot has computed the splits once.
  */
-function valueAxisSize(self: uPlot, values: string[] | null, axisIndex: number, font: string): number {
+function valueAxisSize(self: uPlot, values: string[] | null, axisIndex: number, font: string, fontSize: number): number {
   const side = self.axes[axisIndex]?.side
-  if (!values?.length || side === 0 || side === 2) return MIN_AXIS_SIZE
+  if (side === 0 || side === 2) return textAxisSize(values, fontSize)
+  if (!values?.length) return MIN_AXIS_SIZE
   const context = self.ctx
   context.save()
   context.font = font
@@ -31,6 +35,12 @@ function valueAxisSize(self: uPlot, values: string[] | null, axisIndex: number, 
   const widest = Math.max(0, ...values.map((value) => (value == null ? 0 : context.measureText(String(value)).width)))
   context.restore()
   return Math.max(MIN_AXIS_SIZE, Math.ceil(widest) + 18)
+}
+
+/** The size of an axis whose labels stand along it: their lines of text, plus uPlot's 10px ticks and 5px gap. Its default of 50px left a hole above the legend. */
+function textAxisSize(values: string[] | null, fontSize: number): number {
+  const lines = Math.max(1, ...(values ?? []).map((value) => (value == null ? 1 : String(value).split('\n').length)))
+  return Math.ceil(lines * fontSize * AXIS_LINE_HEIGHT) + 16
 }
 
 /** The per-series drawing options a concrete uPlot chart contributes. */
@@ -123,7 +133,8 @@ export abstract class UplotChartBase extends ChartBase {
       stroke: theme.axisColor,
       font,
       // uPlot's fixed 50px gutter cuts the leading digits off a wide value axis (`150,000` drew as `0,000`).
-      ...(isX ? {} : { size: (self: uPlot, values: string[] | null, axisIndex: number) => valueAxisSize(self, values, axisIndex, font) }),
+      size: (self: uPlot, values: string[] | null, axisIndex: number) =>
+        isX ? textAxisSize(values, theme.axisFontSize) : valueAxisSize(self, values, axisIndex, font, theme.axisFontSize),
       ticks: { show, stroke: axisLineColor, width: 1 },
       // Only the left axis contributes grid lines; a second set from the right one would not line up with it.
       grid:
