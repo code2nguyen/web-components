@@ -48,17 +48,40 @@ export class Sparkline extends UplotChartBase {
   static override styles = [
     unsafeCSS(styles),
     // A sparkline is chrome-free and inline-sized. These are `:host` rules, so an outer author rule or a
-    // `--c2-chart--*` override from the page still wins.
+    // `--c2-chart--*` override from the page still wins. The variables are redefined, not merely defaulted: the base sets
+    // them, so a fallback would never apply.
+    // The actions stand at the end of the line: a row above it would leave a line of this height no room. The host grows
+    // past its width when they would leave the line less than 64px; without actions its `min-content` is 0.
     css`
       :host {
-        /* Redefined, not merely defaulted: the base sets these variables, so a fallback would never apply.
-           An author rule on the element still wins, because it beats :host. */
         --c2-chart--width: 120px;
         --c2-chart--height: 32px;
         --c2-chart--padding: 0;
         display: inline-flex;
         border: none;
         background: none;
+        flex-direction: row-reverse;
+        align-items: center;
+        min-width: min-content;
+      }
+      .frame {
+        align-self: stretch;
+        contain: inline-size;
+      }
+      .actions--filled + .frame {
+        min-width: 64px;
+      }
+      :host > .actions {
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+      }
+      :host > .actions:not(.actions--filled) ::slotted(*) {
+        margin: 0;
+        margin-inline-start: 8px;
+      }
+      :host > .actions--filled {
+        padding: 0;
+        padding-inline-start: 8px;
       }
     `,
   ]
@@ -81,6 +104,10 @@ export class Sparkline extends UplotChartBase {
     this.cursor = 'none'
     this.legend = 'none'
     this.tooltip = 'none'
+  }
+
+  protected override get actionsBesideLegend(): boolean {
+    return false
   }
 
   protected override seriesStyle(series: ChartSeriesConfig, index: number, context: ChartBuildContext): UplotSeriesStyle {

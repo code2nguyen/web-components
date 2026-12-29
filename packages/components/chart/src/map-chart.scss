@@ -109,6 +109,8 @@
 .scale-step {
   position: relative;
   flex: 1 0 36px;
+  // Firefox leaves the basis out of the key's narrowest width, and actions beside the key would stand over its last classes.
+  min-width: 36px;
   height: 8px;
 }
 

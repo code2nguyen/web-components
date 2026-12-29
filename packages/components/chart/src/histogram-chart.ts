@@ -225,6 +225,11 @@ export class HistogramChart extends BarChart {
       .map((key) => inferred.find((item) => item.field === key) ?? { field: key, label: humanize(key) })
   }
 
+  /** With one series there is no legend to stand beside. */
+  protected override get actionsBesideLegend(): boolean {
+    return this.seesChildren && this.legendItems().length > 0
+  }
+
   /** One series needs no legend, unless a `legend` slot fills it. */
   protected override legendItems(): ChartLegendItem[] {
     return this.resolvedSeries.length < 2 && !this.querySelector(':scope > [slot="legend"]') ? [] : super.legendItems()

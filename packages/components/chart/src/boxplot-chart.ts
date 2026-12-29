@@ -240,6 +240,11 @@ export class BoxplotChart extends EchartsChartBase {
     return super.reshapesFrame(changed) || changed.has('whiskers')
   }
 
+  /** With one series there is no legend to stand beside. */
+  protected override get actionsBesideLegend(): boolean {
+    return this.seesChildren && this.legendItems().length > 0
+  }
+
   /** The legend lists the series, and is left out when there is only one (unless a `legend` slot fills it). */
   protected override legendItems(): ChartLegendItem[] {
     if (this.resolvedSeries.length < 2 && !this.querySelector(':scope > [slot="legend"]')) return []
