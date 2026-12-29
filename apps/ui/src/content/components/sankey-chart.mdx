@@ -36,44 +36,20 @@ This chart draws with [ECharts 6](https://echarts.apache.org), a peer dependency
 
 ```html tag=UsageBlock,package=@c2n/chart
 <style>
-  .sankey-plot {
-    width: 100%;
-    --c2-chart--height: 340px;
-  }
+  .plot { width: 100%; --c2-chart--height: 280px; }
+  .plot--energy { --c2-chart__node--gap: 16px; }
 </style>
 
-<div data-label="Where the revenue went">
-  <c2-sankey-chart aria-label="Where the revenue went"
-    class="sankey-plot"
-    source-field="from"
-    target-field="to"
-    value-field="amount"
-    node-align="left"
-    link-color="target"
-    nodes='[{"id":"Gross profit","color":"#0f766e"},{"id":"Operating profit","color":"#0f766e"},{"id":"Net profit","color":"#0f766e"},{"id":"Cost of revenue","color":"#dc4a26"},{"id":"Operating expenses","color":"#dc4a26"},{"id":"Hosting","color":"#dc4a26"},{"id":"Support","color":"#dc4a26"},{"id":"Tax","color":"#dc4a26"},{"id":"R&D","color":"#dc4a26"},{"id":"Sales & marketing","color":"#dc4a26"},{"id":"G&A","color":"#dc4a26"}]'
-    data='[{"from":"Subscriptions","to":"Revenue","amount":840},{"from":"Services","to":"Revenue","amount":160},{"from":"Interest","to":"Revenue","amount":20},{"from":"Revenue","to":"Gross profit","amount":690},{"from":"Revenue","to":"Cost of revenue","amount":330},{"from":"Cost of revenue","to":"Hosting","amount":210},{"from":"Cost of revenue","to":"Support","amount":120},{"from":"Gross profit","to":"Operating profit","amount":170},{"from":"Gross profit","to":"Operating expenses","amount":520},{"from":"Operating profit","to":"Net profit","amount":130},{"from":"Operating profit","to":"Tax","amount":40},{"from":"Operating expenses","to":"R&D","amount":280},{"from":"Operating expenses","to":"Sales & marketing","amount":170},{"from":"Operating expenses","to":"G&A","amount":70}]'
-  ></c2-sankey-chart>
+<div data-label="Income statement">
+  <c2-sankey-chart class="plot" aria-label="Income statement" source-field="from" target-field="to" value-field="amount" node-align="left" link-color="target" labels="inside" nodes='[{"id":"Revenue","label":"Revenue\n$1.0m"},{"id":"Gross profit","label":"Gross profit\n$690k","color":"var(--c2-theme--chart-series-3, #0f766e)"},{"id":"Profit","label":"Profit\n$170k","color":"var(--c2-theme--chart-series-3, #0f766e)"},{"id":"Cost of sales","label":"Cost of sales\n$310k","color":"var(--c2-theme--chart-series-2, #ea580c)"},{"id":"Expenses","label":"Expenses\n$520k","color":"var(--c2-theme--chart-series-2, #ea580c)"}]' data='[{"from":"Revenue","to":"Gross profit","amount":690},{"from":"Revenue","to":"Cost of sales","amount":310},{"from":"Gross profit","to":"Profit","amount":170},{"from":"Gross profit","to":"Expenses","amount":520}]'></c2-sankey-chart>
 </div>
 
-<div data-label="Signup journey">
-  <c2-sankey-chart
-    class="sankey-plot"
-    emphasis="trajectory"
-    link-color="gradient"
-    data='[{"source":"Search","target":"Landing page","value":5200},{"source":"Paid ads","target":"Landing page","value":3100},{"source":"Referral","target":"Landing page","value":1700},{"source":"Landing page","target":"Signed up","value":3400},{"source":"Landing page","target":"Left","value":6600},{"source":"Signed up","target":"Onboarded","value":2300},{"source":"Signed up","target":"Abandoned","value":1100},{"source":"Onboarded","target":"Activated","value":1500},{"source":"Onboarded","target":"Inactive","value":800}]'
-  ></c2-sankey-chart>
+<div data-label="Signup funnel, visits">
+  <c2-sankey-chart class="plot" aria-label="Signup funnel" emphasis="trajectory" link-color="gradient" node-align="left" nodes='[{"id":"Left","color":"var(--c2-theme--chart-series-8, #52525b)"},{"id":"Idle","color":"var(--c2-theme--chart-series-8, #52525b)"},{"id":"Active","color":"var(--c2-theme--chart-series-7, #0891b2)"}]' data='[{"source":"Search","target":"Visits","value":5200},{"source":"Ads","target":"Visits","value":3100},{"source":"Referral","target":"Visits","value":1700},{"source":"Visits","target":"Left","value":6600},{"source":"Visits","target":"Joined","value":3400},{"source":"Joined","target":"Idle","value":1100},{"source":"Joined","target":"Active","value":2300}]'></c2-sankey-chart>
 </div>
-<div data-label="Legend: top">
-  <c2-sankey-chart legend="top"
-    class="sankey-plot"
-    source-field="from"
-    target-field="to"
-    value-field="amount"
-    node-align="left"
-    link-color="target"
-    nodes='[{"id":"Gross profit","color":"#0f766e"},{"id":"Operating profit","color":"#0f766e"},{"id":"Net profit","color":"#0f766e"},{"id":"Cost of revenue","color":"#dc4a26"},{"id":"Operating expenses","color":"#dc4a26"},{"id":"Hosting","color":"#dc4a26"},{"id":"Support","color":"#dc4a26"},{"id":"Tax","color":"#dc4a26"},{"id":"R&D","color":"#dc4a26"},{"id":"Sales & marketing","color":"#dc4a26"},{"id":"G&A","color":"#dc4a26"}]'
-    data='[{"from":"Subscriptions","to":"Revenue","amount":840},{"from":"Services","to":"Revenue","amount":160},{"from":"Interest","to":"Revenue","amount":20},{"from":"Revenue","to":"Gross profit","amount":690},{"from":"Revenue","to":"Cost of revenue","amount":330},{"from":"Cost of revenue","to":"Hosting","amount":210},{"from":"Cost of revenue","to":"Support","amount":120},{"from":"Gross profit","to":"Operating profit","amount":170},{"from":"Gross profit","to":"Operating expenses","amount":520},{"from":"Operating profit","to":"Net profit","amount":130},{"from":"Operating profit","to":"Tax","amount":40},{"from":"Operating expenses","to":"R&D","amount":280},{"from":"Operating expenses","to":"Sales & marketing","amount":170},{"from":"Operating expenses","to":"G&A","amount":70}]'
-  ></c2-sankey-chart>
+
+<div data-label="Vertical: energy balance, TWh">
+  <c2-sankey-chart class="plot plot--energy" aria-label="Energy balance" orient="vertical" data='[{"source":"Nuclear","target":"Grid","value":146},{"source":"Wind","target":"Grid","value":118},{"source":"Gas","target":"Grid","value":74},{"source":"Solar","target":"Grid","value":62},{"source":"Grid","target":"Industry","value":204},{"source":"Grid","target":"Homes","value":168},{"source":"Grid","target":"Losses","value":28}]'></c2-sankey-chart>
 </div>
 ```
 

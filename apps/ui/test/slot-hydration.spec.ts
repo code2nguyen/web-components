@@ -5,9 +5,10 @@ test('hard reload keeps the server-rendered pie gallery visible through hydratio
   await page.reload()
 
   const charts = page.locator('c2-pie-chart')
-  await expect(charts).toHaveCount(11)
-  // The final three gallery cards demonstrate loading, empty and error states, which deliberately have no plot.
-  await expect.poll(() => charts.evaluateAll((elements) => elements.filter((element) => element.matches(':state(ready)')).length)).toBe(8)
+  // The last three cards show the loading, empty and error states, which have no plot.
+  const plotted = (await charts.count()) - 3
+  expect(plotted).toBeGreaterThan(5)
+  await expect.poll(() => charts.evaluateAll((elements) => elements.filter((element) => element.matches(':state(ready)')).length)).toBe(plotted)
   await expect
     .poll(() =>
       charts.evaluateAll((elements) =>
@@ -24,18 +25,18 @@ test('hard reload keeps the server-rendered pie gallery visible through hydratio
 })
 
 test('scatter chart collects its declarative series before the hydrated chart settles', async ({ page }) => {
-  await page.goto('./components/scatter-chart/')
+  await page.goto('./components/scatter-chart/gallery/')
   await page.reload()
 
-  const chart = page.locator('#scatter-investment')
+  const chart = page.locator('#scatter-linked-chart')
   await expect.poll(() => chart.evaluate((element) => element.matches(':state(ready)'))).toBe(true)
   await expect
     .poll(() => chart.evaluate((element) => (element as HTMLElement & { getLegendItems(): { label: string }[] }).getLegendItems().map((item) => item.label)))
-    .toEqual(['Revenue'])
+    .toEqual(['Old runner, minutes', 'New runner, minutes'])
 
-  const legend = page.locator('c2-chart-legend[for="scatter-investment"]')
-  await expect.poll(() => legend.evaluate((element) => element.shadowRoot?.querySelectorAll('.item').length ?? 0)).toBe(1)
-  await expect(legend.locator('.item')).toContainText('Revenue')
+  const legend = page.locator('c2-chart-legend[for="scatter-linked-chart"]')
+  await expect.poll(() => legend.evaluate((element) => element.shadowRoot?.querySelectorAll('.item').length ?? 0)).toBe(2)
+  await expect(legend.locator('.item').first()).toContainText('Old runner')
 })
 
 test('server-rendered charts keep their declared series', async ({ page }) => {

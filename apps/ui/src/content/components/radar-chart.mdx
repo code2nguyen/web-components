@@ -17,7 +17,6 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { RadarChart } from '@c2n/components/chart/radar-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
-import { ChartLegend } from '@c2n/components/chart/chart-legend'
 
 Radar charts compare profiles across a shared set of indicators. Each data row defines one indicator through
 `label-field`, while each `c2-chart-series` becomes a polygon drawn across those rows. Use a common `max` when
@@ -33,61 +32,23 @@ This chart draws with [ECharts 6](https://echarts.apache.org), a peer dependency
 
 ## Usage
 
-```html tag=UsageBlock,package=@c2n/chart
+```html tag=UsageBlock,package=@c2n/chart,columns=2
 <style>
-  .radar-plot {
-    width: 100%;
-    --c2-chart--height: 300px;
-  }
-  .radar-linked {
-    display: grid;
-    width: 100%;
-    gap: 10px;
-  }
+  .radar-row { width: 320px; --c2-chart--height: 300px; }
 </style>
 
-<div data-label="Current vs target">
-  <c2-radar-chart aria-label="Current vs target"
-    class="radar-plot"
-    label-field="metric"
-    max="100"
-    data='[{"metric":"Quality","current":82,"target":90},{"metric":"Speed","current":74,"target":85},{"metric":"Reliability","current":91,"target":88},{"metric":"Efficiency","current":68,"target":80},{"metric":"Coverage","current":77,"target":84}]'
-  >
+<div data-label="Two profiles, out of 100" class="radar-row">
+  <c2-radar-chart aria-label="Current and target scores" label-field="metric" max="100" data='[{"metric":"Quality","current":82,"target":90},{"metric":"Speed","current":74,"target":85},{"metric":"Uptime","current":91,"target":88},{"metric":"Cost","current":68,"target":80},{"metric":"Tests","current":77,"target":84}]'>
     <c2-chart-series field="current" label="Current"></c2-chart-series>
     <c2-chart-series field="target" label="Target"></c2-chart-series>
   </c2-radar-chart>
 </div>
 
-<div data-label="Circular grid">
-  <c2-radar-chart
-    class="radar-plot"
-    label-field="metric"
-    max="100"
-    shape="circle"
-    points="none"
-    fill-opacity="0.2"
-    data='[{"metric":"Quality","desktop":88,"mobile":76},{"metric":"Speed","desktop":79,"mobile":91},{"metric":"Reliability","desktop":93,"mobile":86},{"metric":"Efficiency","desktop":72,"mobile":84},{"metric":"Coverage","desktop":81,"mobile":78}]'
-  >
+<div data-label="Circular grid, without points" class="radar-row">
+  <c2-radar-chart aria-label="Scores on desktop and mobile" label-field="metric" max="100" shape="circle" points="none" data='[{"metric":"Search","desktop":88,"mobile":72},{"metric":"Browse","desktop":79,"mobile":91},{"metric":"Basket","desktop":93,"mobile":84},{"metric":"Payment","desktop":86,"mobile":64},{"metric":"Account","desktop":70,"mobile":82}]'>
     <c2-chart-series field="desktop" label="Desktop"></c2-chart-series>
     <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
   </c2-radar-chart>
-</div>
-
-<div data-label="Linked legend">
-  <div class="radar-linked">
-    <c2-radar-chart
-      id="radar-linked"
-      class="radar-plot"
-      label-field="metric"
-      max="100"
-      legend="none"
-      data='[{"metric":"Quality","current":82,"target":90},{"metric":"Speed","current":74,"target":85},{"metric":"Reliability","current":91,"target":88},{"metric":"Efficiency","current":68,"target":80},{"metric":"Coverage","current":77,"target":84}]'
-    >
-      <c2-chart-series field="current" label="Current"></c2-chart-series>
-      <c2-chart-series field="target" label="Target"></c2-chart-series>
-    </c2-radar-chart>
-    <c2-chart-legend for="radar-linked"></c2-chart-legend>
-  </div>
 </div>
 ```
 

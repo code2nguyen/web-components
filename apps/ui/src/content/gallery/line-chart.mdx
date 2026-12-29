@@ -1,285 +1,142 @@
 ---
 title: 'Line chart gallery'
-description: 'Editorial line-chart cards for revenue, investment, services and profitability trends.'
+description: 'Straight, smooth and stepped lines, two axes, events, zoom, live data and control limits.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import ExampleModules from '../../components/ExampleModules.astro'
-import ChartFinancialGallery from '../../components/ChartFinancialGallery.astro'
-import LineChartExamplesRuntime from '../../components/LineChartExamplesRuntime.astro'
 
 import { LineChart } from '@c2n/components/chart/line-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
 import { ChartLegend } from '@c2n/components/chart/chart-legend'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
-import { Card } from '@c2n/components/card'
+import { IconButton } from '@c2n/components/icon-button'
+import { Spinner } from '@c2n/components/spinner'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 import { Button } from '@c2n/components/button'
 
 <ExampleModules />
-<ChartFinancialGallery />
-
-Figures are USD billions from Apple's fiscal 2021–2025 statements in the public [SEC company-facts dataset](https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json) and [2025 Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm).
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Default,bare=true
-<c2-line-chart label-field="month" data='[{"month":"Jan","visitors":186},{"month":"Feb","visitors":305},{"month":"Mar","visitors":237},{"month":"Apr","visitors":73},{"month":"May","visitors":209},{"month":"Jun","visitors":214}]'>
-  <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
-</c2-line-chart>
-```
-
-```html tag=MdxCodeBlock,label=Quarterly revenue history,bare=true
-<style>
-  .line-history { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 20px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 20px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 8px; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 10px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
-  .line-history__heading, .line-history__footer { display: grid; gap: 4px; }
-  .line-history__heading strong { font-size: 15px; }
-  .line-history__heading span, .line-history__footer span:last-child { color: var(--c2-theme--color-on-surface-variant); font-size: 12px; }
-  .line-history__footer { font-size: 12px; }
-  .line-history c2-line-chart { width: 100%; --c2-chart--height: 260px; --c2-chart--padding: 4px; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; --c2-chart--background: transparent; --c2-chart__grid--color: var(--c2-theme--color-outline-variant); --c2-chart__series-1--color: #60a5fa; --c2-chart__line--width: 2px; }
-</style>
-<c2-card class="line-history">
-  <div slot="header" class="line-history__heading">
-    <strong>Quarterly revenue history</strong>
-    <span>Twelve reported quarters, FY2023–25</span>
-  </div>
-  <c2-line-chart
-    x-field="date"
-    x-type="time"
-    curve="smooth"
-    points="none"
-    legend="none"
-    data='[{"date":"2022-12-31","revenue":117.154},{"date":"2023-04-01","revenue":94.836},{"date":"2023-07-01","revenue":81.797},{"date":"2023-09-30","revenue":89.498},{"date":"2023-12-30","revenue":119.575},{"date":"2024-03-30","revenue":90.753},{"date":"2024-06-29","revenue":85.777},{"date":"2024-09-28","revenue":94.93},{"date":"2024-12-28","revenue":124.3},{"date":"2025-03-29","revenue":95.359},{"date":"2025-06-28","revenue":94.036},{"date":"2025-09-27","revenue":102.466}]'
-  >
-    <c2-chart-series field="revenue" label="Revenue"></c2-chart-series>
-  </c2-line-chart>
-  <div slot="footer" class="line-history__footer">
-    <strong>FY2025 Q4 revenue increased 8.0% year over year ↗</strong>
-    <span>Dec 2022–Sep 2025 · USD billions</span>
-  </div>
-</c2-card>
-```
-
-</GalleryGrid>
-
-<LineChartExamplesRuntime />
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Smooth revenue trend,bare=true
-<style>
-  .smooth-line-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 20px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 20px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 8px; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 10px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
-  .smooth-line-card__heading, .smooth-line-card__footer { display: grid; gap: 4px; }
-  .smooth-line-card__heading strong { font-size: 15px; }
-  .smooth-line-card__heading span, .smooth-line-card__footer span:last-child { color: var(--c2-theme--color-on-surface-variant); font-size: 12px; }
-  .smooth-line-card__footer { font-size: 12px; }
-  .smooth-line-card c2-line-chart { width: 100%; --c2-chart--height: 220px; --c2-chart--padding: 4px; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; --c2-chart--background: transparent; --c2-chart__grid--color: var(--c2-theme--color-outline-variant); --c2-chart__series-1--color: #60a5fa; --c2-chart__line--width: 2px; }
-</style>
-<c2-card class="smooth-line-card">
-  <div slot="header" class="smooth-line-card__heading">
-    <strong>Revenue momentum · Smooth</strong>
-    <span>Annual net sales, FY2021–25</span>
-  </div>
-  <c2-line-chart
-    x-field="year"
-    curve="smooth"
-    points="none"
-    legend="none"
-    data='[{"year":2021,"revenue":365.817},{"year":2022,"revenue":394.328},{"year":2023,"revenue":383.285},{"year":2024,"revenue":391.035},{"year":2025,"revenue":416.161}]'
-  >
-    <c2-chart-series field="revenue" label="Revenue"></c2-chart-series>
-  </c2-line-chart>
-  <div slot="footer" class="smooth-line-card__footer">
-    <strong>Revenue increased 6.4% in FY2025 ↗</strong>
-    <span>FY2021–FY2025 · USD billions</span>
-  </div>
-</c2-card>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-line-chart label-field="month" data='[{"month":"Jan","desktop":186,"mobile":80},{"month":"Feb","desktop":305,"mobile":200},{"month":"Mar","desktop":237,"mobile":120},{"month":"Apr","desktop":173,"mobile":190},{"month":"May","desktop":209,"mobile":130},{"month":"Jun","desktop":214,"mobile":140}]'>
+  <c2-chart-series field="desktop" label="Desktop visitors"></c2-chart-series>
+  <c2-chart-series field="mobile" label="Mobile visitors"></c2-chart-series>
+</c2-line-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Linear investment trend,bare=true
-<style>
-  .linear-line-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 20px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 20px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 8px; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 10px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
-  .linear-line-card__heading, .linear-line-card__footer { display: grid; gap: 4px; }
-  .linear-line-card__heading strong { font-size: 15px; }
-  .linear-line-card__heading span, .linear-line-card__footer span:last-child { color: var(--c2-theme--color-on-surface-variant); font-size: 12px; }
-  .linear-line-card__footer { font-size: 12px; }
-  .linear-line-card c2-line-chart { width: 100%; --c2-chart--height: 220px; --c2-chart--padding: 4px; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; --c2-chart--background: transparent; --c2-chart__grid--color: var(--c2-theme--color-outline-variant); --c2-chart__series-1--color: #16a34a; --c2-chart__line--width: 2px; }
-</style>
-<c2-card class="linear-line-card">
-  <div slot="header" class="linear-line-card__heading">
-    <strong>R&amp;D investment · Linear</strong>
-    <span>Research and development expense</span>
-  </div>
-  <c2-line-chart
-    x-field="year"
-    curve="linear"
-    points="always"
-    legend="none"
-    data='[{"year":2021,"rd":21.914},{"year":2022,"rd":26.251},{"year":2023,"rd":29.915},{"year":2024,"rd":31.37},{"year":2025,"rd":34.55}]'
-  >
-    <c2-chart-series field="rd" label="R&amp;D"></c2-chart-series>
-  </c2-line-chart>
-  <div slot="footer" class="linear-line-card__footer">
-    <strong>Investment increased 57.7% across the period ↗</strong>
-    <span>FY2021–FY2025 · USD billions</span>
-  </div>
-</c2-card>
+```html tag=MdxCodeBlock,label=Smooth curve,bare=true
+<c2-line-chart label-field="hour" curve="smooth" points="none" data='[{"hour":"00:00","temperature":17.2},{"hour":"01:00","temperature":16.8},{"hour":"02:00","temperature":16.3},{"hour":"03:00","temperature":15.9},{"hour":"04:00","temperature":15.6},{"hour":"05:00","temperature":15.8},{"hour":"06:00","temperature":16.6},{"hour":"07:00","temperature":18.1},{"hour":"08:00","temperature":19.7},{"hour":"09:00","temperature":21.2},{"hour":"10:00","temperature":22.6},{"hour":"11:00","temperature":23.8},{"hour":"12:00","temperature":24.6},{"hour":"13:00","temperature":25.1},{"hour":"14:00","temperature":25.3},{"hour":"15:00","temperature":25.0},{"hour":"16:00","temperature":24.2},{"hour":"17:00","temperature":23.1},{"hour":"18:00","temperature":21.8},{"hour":"19:00","temperature":20.6},{"hour":"20:00","temperature":19.6},{"hour":"21:00","temperature":18.8},{"hour":"22:00","temperature":18.2},{"hour":"23:00","temperature":17.7},{"hour":"24:00","temperature":17.3}]'>
+  <c2-chart-series field="temperature" label="Outdoor temperature, °C"></c2-chart-series>
+</c2-line-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Stepped services trend,bare=true
-<style>
-  .step-line-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 20px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 20px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 8px; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 10px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
-  .step-line-card__heading, .step-line-card__footer { display: grid; gap: 4px; }
-  .step-line-card__heading strong { font-size: 15px; }
-  .step-line-card__heading span, .step-line-card__footer span:last-child { color: var(--c2-theme--color-on-surface-variant); font-size: 12px; }
-  .step-line-card__footer { font-size: 12px; }
-  .step-line-card c2-line-chart { width: 100%; --c2-chart--height: 220px; --c2-chart--padding: 4px; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; --c2-chart--background: transparent; --c2-chart__grid--color: var(--c2-theme--color-outline-variant); --c2-chart__series-1--color: #f97316; --c2-chart__line--width: 2px; }
-</style>
-<c2-card class="step-line-card">
-  <div slot="header" class="step-line-card__heading">
-    <strong>Services momentum · Step</strong>
-    <span>Annual Services net sales</span>
-  </div>
-  <c2-line-chart
-    x-field="year"
-    curve="step"
-    points="none"
-    legend="none"
-    data='[{"year":2021,"services":68.425},{"year":2022,"services":78.129},{"year":2023,"services":85.2},{"year":2024,"services":96.169},{"year":2025,"services":109.158}]'
-  >
-    <c2-chart-series field="services" label="Services"></c2-chart-series>
-  </c2-line-chart>
-  <div slot="footer" class="step-line-card__footer">
-    <strong>Five consecutive years of growth ↗</strong>
-    <span>FY2021–FY2025 · USD billions</span>
-  </div>
-</c2-card>
+```html tag=MdxCodeBlock,label=Step curve,bare=true
+<c2-line-chart label-field="time" curve="step" points="none" y-min="16" y-max="22" data='[{"time":"00:00","setpoint":17},{"time":"03:00","setpoint":17},{"time":"06:00","setpoint":20},{"time":"09:00","setpoint":18},{"time":"12:00","setpoint":18},{"time":"15:00","setpoint":18},{"time":"18:00","setpoint":21},{"time":"21:00","setpoint":17},{"time":"24:00","setpoint":17}]'>
+  <c2-chart-series field="setpoint" label="Thermostat setting, °C"></c2-chart-series>
+</c2-line-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Margin comparison,bare=true
-<style>
-  .margin-line-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 20px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 20px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 8px; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 10px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
-  .margin-line-card__heading, .margin-line-card__footer { display: grid; gap: 4px; }
-  .margin-line-card__heading strong { font-size: 15px; }
-  .margin-line-card__heading span, .margin-line-card__footer span:last-child { color: var(--c2-theme--color-on-surface-variant); font-size: 12px; }
-  .margin-line-card__footer { font-size: 12px; }
-  .margin-line-card c2-line-chart { width: 100%; --c2-chart--height: 220px; --c2-chart--padding: 4px; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; --c2-chart--background: transparent; --c2-chart__grid--color: var(--c2-theme--color-outline-variant); --c2-chart__series-1--color: #3b82f6; --c2-chart__series-2--color: #8b5cf6; --c2-chart__series-3--color: #14b8a6; --c2-chart__line--width: 2px; }
-</style>
-<c2-card class="margin-line-card">
-  <div slot="header" class="margin-line-card__heading">
-    <strong>Margin comparison</strong>
-    <span>Gross, operating and net margin</span>
-  </div>
-  <c2-line-chart
-    x-field="year"
-    y-min="20"
-    curve="smooth"
-    points="always"
-    legend="bottom"
-    data='[{"year":2021,"grossMargin":41.8,"operatingMargin":29.8,"netMargin":25.9},{"year":2022,"grossMargin":43.3,"operatingMargin":30.3,"netMargin":25.3},{"year":2023,"grossMargin":44.1,"operatingMargin":29.8,"netMargin":25.3},{"year":2024,"grossMargin":46.2,"operatingMargin":31.5,"netMargin":24},{"year":2025,"grossMargin":46.9,"operatingMargin":32,"netMargin":26.9}]'
-  >
-    <c2-chart-series field="grossMargin" label="Gross margin %"></c2-chart-series>
-    <c2-chart-series field="operatingMargin" label="Operating margin %"></c2-chart-series>
-    <c2-chart-series field="netMargin" label="Net margin %"></c2-chart-series>
-  </c2-line-chart>
-  <div slot="footer" class="margin-line-card__footer">
-    <strong>Gross margin expanded to 46.9% in FY2025</strong>
-    <span>FY2021–FY2025 · percentage points</span>
-  </div>
-</c2-card>
+```html tag=MdxCodeBlock,label=Two axes,bare=true
+<c2-line-chart label-field="week" data='[{"week":"W1","visitors":4100,"rate":3.9},{"week":"W2","visitors":4680,"rate":3.8},{"week":"W3","visitors":4550,"rate":3.9},{"week":"W4","visitors":5900,"rate":3.4},{"week":"W5","visitors":7400,"rate":2.9},{"week":"W6","visitors":8200,"rate":2.6},{"week":"W7","visitors":8600,"rate":2.7},{"week":"W8","visitors":9300,"rate":2.4}]'>
+  <c2-chart-series field="visitors" label="Visitors, left"></c2-chart-series>
+  <c2-chart-series field="rate" label="Conversion in %, right" axis="right"></c2-chart-series>
+</c2-line-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Investor lens with rich legend,bare=true
-<style>
-  .investor-line-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 20px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 20px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 8px; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 10px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
-  .investor-line-card__heading, .investor-line-card__footer, .investor-line-card__plot { display: grid; gap: 4px; }
-  .investor-line-card__heading strong { font-size: 15px; }
-  .investor-line-card__heading span, .investor-line-card__footer span:last-child { color: var(--c2-theme--color-on-surface-variant); font-size: 12px; }
-  .investor-line-card__footer { font-size: 12px; }
-  .investor-line-card__plot { gap: 12px; }
-  .investor-line-card c2-line-chart { width: 100%; --c2-chart--height: 220px; --c2-chart--padding: 4px; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; --c2-chart--background: transparent; --c2-chart__grid--color: var(--c2-theme--color-outline-variant); --c2-chart__series-1--color: #3b82f6; --c2-chart__series-2--color: #8b5cf6; --c2-chart__series-3--color: #14b8a6; --c2-chart__line--width: 2.5px; }
-</style>
-<c2-card class="investor-line-card" data-finance-demo>
-  <div slot="header" class="investor-line-card__heading">
-    <strong>Investor lens · Rich legend</strong>
-    <span>Revenue and profitability measures</span>
-  </div>
-  <div class="investor-line-card__plot">
-    <c2-line-chart
-      id="financial-line-investor"
-      x-field="year"
-      label-field="year"
-      curve="smooth"
-      points="always"
-      legend="none"
-      data='[{"year":2021,"revenue":365.817,"grossProfit":152.836,"netIncome":94.68},{"year":2022,"revenue":394.328,"grossProfit":170.782,"netIncome":99.803},{"year":2023,"revenue":383.285,"grossProfit":169.148,"netIncome":96.995},{"year":2024,"revenue":391.035,"grossProfit":180.683,"netIncome":93.736},{"year":2025,"revenue":416.161,"grossProfit":195.201,"netIncome":112.01}]'
-    >
-      <c2-chart-series field="revenue" label="Revenue"></c2-chart-series>
-      <c2-chart-series field="grossProfit" label="Gross profit"></c2-chart-series>
-      <c2-chart-series field="netIncome" label="Net income"></c2-chart-series>
-    </c2-line-chart>
-    <c2-chart-legend for="financial-line-investor"></c2-chart-legend>
-    <c2-chart-tooltip for="financial-line-investor"></c2-chart-tooltip>
-  </div>
-  <div slot="footer" class="investor-line-card__footer">
-    <strong>Compare the measures by selecting the legend</strong>
-    <span>Hover the plot for year-over-year context</span>
-  </div>
-</c2-card>
+```html tag=MdxCodeBlock,label=Launch and outage,bare=true
+<c2-line-chart label-field="day" points="none" annotations='[{"x":4,"label":"Launch","tone":"info"},{"x":7,"x2":8,"label":"Outage","tone":"danger"}]' data='[{"day":"1 Sep","orders":212},{"day":"2 Sep","orders":226},{"day":"3 Sep","orders":219},{"day":"4 Sep","orders":241},{"day":"5 Sep","orders":318},{"day":"6 Sep","orders":342},{"day":"7 Sep","orders":336},{"day":"8 Sep","orders":128},{"day":"9 Sep","orders":141},{"day":"10 Sep","orders":329},{"day":"11 Sep","orders":351},{"day":"12 Sep","orders":364}]'>
+  <c2-chart-series field="orders" label="Orders per day"></c2-chart-series>
+</c2-line-chart>
 ```
 
-```html tag=MdxCodeBlock,label=No data in French
+```html tag=MdxCodeBlock,label=Linked legend and tooltip,bare=true,component=c2-line-chart
 <style>
-  .line-fr {
-    width: 100%;
-  }
-  .line-fr c2-line-chart {
-    width: 100%;
-    --c2-chart--height: 180px;
-  }
+  .line-linked { --c2-chart--height: 236px; }
+  .line-linked c2-chart-legend { --c2-chart__legend--padding: 16px 16px 0; }
+  .line-linked p { display: flex; align-items: center; min-height: 52px; margin: 0; padding: 0 16px 8px; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .line-linked p:has(c2-chart-tooltip:state(open)) span { display: none; }
+  .line-linked c2-chart-tooltip { --c2-chart__tooltip--background-color: transparent; --c2-chart__tooltip--color: var(--c2-theme--color-on-surface, #18181b); --c2-chart__tooltip--box-shadow: none; --c2-chart__tooltip--padding: 0; --c2-chart__tooltip--font-size: 13px; }
+  .line-linked c2-chart-tooltip::part(bubble) { flex-flow: row wrap; gap: 0 16px; }
 </style>
-<div lang="fr" class="line-fr">
-  <c2-line-chart x-field="month" data="[]" aria-label="Ventes mensuelles">
-    <c2-chart-series field="sales" label="Ventes"></c2-chart-series>
+<div class="line-linked">
+  <c2-chart-legend for="line-linked-chart"></c2-chart-legend>
+  <c2-line-chart id="line-linked-chart" legend="none" label-field="year" points="always" data='[{"year":2021,"gross":41.8,"operating":29.8,"net":25.9},{"year":2022,"gross":43.3,"operating":30.3,"net":25.3},{"year":2023,"gross":44.1,"operating":29.8,"net":25.3},{"year":2024,"gross":46.2,"operating":31.5,"net":24},{"year":2025,"gross":46.9,"operating":32,"net":26.9}]'>
+    <c2-chart-series field="gross" label="Gross, %"></c2-chart-series>
+    <c2-chart-series field="operating" label="Operating, %"></c2-chart-series>
+    <c2-chart-series field="net" label="Net, %"></c2-chart-series>
   </c2-line-chart>
+  <p>
+    <c2-chart-tooltip for="line-linked-chart" position="inline"></c2-chart-tooltip>
+    <span>Point at a year to see its margins</span>
+  </p>
 </div>
+```
+
+```html tag=MdxCodeBlock,label=Drag to zoom,bare=true,wide=true
+<c2-line-chart zoom x-type="time" points="none" data='[[1767225600000,1767312000000,1767398400000,1767484800000,1767571200000,1767657600000,1767744000000,1767830400000,1767916800000,1768003200000,1768089600000,1768176000000,1768262400000,1768348800000,1768435200000,1768521600000,1768608000000,1768694400000,1768780800000,1768867200000,1768953600000,1769040000000,1769126400000,1769212800000,1769299200000,1769385600000,1769472000000,1769558400000,1769644800000,1769731200000,1769817600000,1769904000000,1769990400000,1770076800000,1770163200000,1770249600000,1770336000000,1770422400000,1770508800000,1770595200000,1770681600000,1770768000000,1770854400000,1770940800000,1771027200000,1771113600000,1771200000000,1771286400000,1771372800000,1771459200000,1771545600000,1771632000000,1771718400000,1771804800000,1771891200000,1771977600000,1772064000000,1772150400000,1772236800000,1772323200000,1772409600000,1772496000000,1772582400000,1772668800000,1772755200000,1772841600000,1772928000000,1773014400000,1773100800000,1773187200000,1773273600000,1773360000000,1773446400000,1773532800000,1773619200000,1773705600000,1773792000000,1773878400000,1773964800000,1774051200000,1774137600000,1774224000000,1774310400000,1774396800000,1774483200000,1774569600000,1774656000000,1774742400000,1774828800000,1774915200000,1775001600000,1775088000000,1775174400000,1775260800000,1775347200000,1775433600000,1775520000000,1775606400000,1775692800000,1775779200000,1775865600000,1775952000000,1776038400000,1776124800000,1776211200000,1776297600000,1776384000000,1776470400000,1776556800000,1776643200000,1776729600000,1776816000000,1776902400000,1776988800000,1777075200000,1777161600000,1777248000000,1777334400000,1777420800000,1777507200000],[298,305,263,252,314,320,311,325,332,282,263,331,327,353,352,334,309,311,361,362,350,347,366,294,300,361,356,371,371,384,317,321,375,381,374,368,391,333,328,381,368,364,366,358,321,308,379,364,381,376,347,295,316,358,373,353,342,358,304,286,337,344,363,355,334,279,273,329,353,332,344,340,274,291,330,347,331,341,335,280,303,357,342,362,342,350,308,304,346,377,355,359,378,308,310,364,368,386,379,394,332,338,415,403,410,423,404,349,377,435,421,422,443,453,375,402,461,456,453,446]]'>
+  <c2-chart-series field="visitors" label="Visitors per day"></c2-chart-series>
+</c2-line-chart>
+```
+
+```html tag=MdxCodeBlock,label=Live data,bare=true,wide=true
+<style>
+  .line-live c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-line-chart class="line-live" id="line-live" x-field="time" x-type="time" y-min="0" points="none" max-points="60" locale="en-GB">
+  <c2-chart-series field="requests" label="Requests per second"></c2-chart-series>
+  <c2-button slot="actions">Start</c2-button>
+</c2-line-chart>
 ```
 
 ```html tag=MdxCodeBlock,label=Control chart,bare=true,wide=true
 <style>
-  .line-spc { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 20px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 20px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 8px; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 10px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
-  .line-spc__heading, .line-spc__footer { display: grid; gap: 4px; }
-  .line-spc__heading strong { font-size: 15px; }
-  .line-spc__heading span, .line-spc__footer span { color: var(--c2-theme--color-on-surface-variant); font-size: 12px; }
-  .line-spc__footer { font-size: 12px; }
-  .line-spc c2-line-chart { width: 100%; --c2-chart--height: 280px; --c2-chart--padding: 4px; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; --c2-chart--background: transparent; --c2-chart__grid--color: var(--c2-theme--color-outline-variant); --c2-chart__series-1--color: #2563eb; --c2-chart__annotation-range--opacity: 0.08; --c2-chart__line--width: 1.5px; }
+  .line-spc { --c2-chart__annotation-range--opacity: 0.08; --c2-chart__series-2--color: light-dark(#dc2626, #f87171); }
 </style>
-<c2-card class="line-spc">
-  <div slot="header" class="line-spc__heading">
-    <strong>Shaft diameter, individuals chart</strong>
-    <span>Limits from the first 12 samples · Nelson rules</span>
-  </div>
-  <c2-line-chart
-    x-field="sample"
-    points="always"
-    legend="bottom"
-    reference-lines='[{"value":10.099,"value2":10.147,"tone":"danger"},{"value":10.05,"value2":10.099,"tone":"warning"},{"value":9.954,"value2":10.05,"tone":"success"},{"value":9.905,"value2":9.954,"tone":"warning"},{"value":9.857,"value2":9.905,"tone":"danger"},{"value":10.147,"label":"UCL","tone":"danger"},{"value":10.002,"label":"CL","tone":"neutral"},{"value":9.857,"label":"LCL","tone":"danger"},{"value":10.2,"label":"USL","tone":"info"},{"value":9.8,"label":"LSL","tone":"info"}]'
-    data='[{"sample":1,"diameter":10.02},{"sample":2,"diameter":9.98},{"sample":3,"diameter":10.05},{"sample":4,"diameter":9.97},{"sample":5,"diameter":10.01},{"sample":6,"diameter":9.95},{"sample":7,"diameter":10.03},{"sample":8,"diameter":10},{"sample":9,"diameter":9.99},{"sample":10,"diameter":10.04},{"sample":11,"diameter":9.96},{"sample":12,"diameter":10.02},{"sample":13,"diameter":10.18,"flagged":10.18},{"sample":14,"diameter":10.01},{"sample":15,"diameter":9.98},{"sample":16,"diameter":10.03},{"sample":17,"diameter":10.04},{"sample":18,"diameter":10.05},{"sample":19,"diameter":10.03},{"sample":20,"diameter":10.06},{"sample":21,"diameter":10.04},{"sample":22,"diameter":10.05},{"sample":23,"diameter":10.07},{"sample":24,"diameter":10.03,"flagged":10.03},{"sample":25,"diameter":10.06,"flagged":10.06},{"sample":26,"diameter":9.97},{"sample":27,"diameter":10},{"sample":28,"diameter":9.98},{"sample":29,"diameter":10.02},{"sample":30,"diameter":9.99}]'
-  >
-    <c2-chart-series field="diameter" label="Diameter (mm)"></c2-chart-series>
-    <c2-chart-series field="flagged" label="Out of control" points="only" color="#dc2626"></c2-chart-series>
-  </c2-line-chart>
-  <div slot="footer" class="line-spc__footer">
-    <strong>3 points flagged</strong>
-    <span>Sample 13 above the UCL (rule 1) · samples 24–25 end a run of nine above the centre line (rule 2)</span>
-  </div>
-</c2-card>
+<c2-line-chart class="line-spc" x-field="sample" points="always" reference-lines='[{"value":10.099,"value2":10.147,"tone":"danger"},{"value":10.05,"value2":10.099,"tone":"warning"},{"value":9.954,"value2":10.05,"tone":"success"},{"value":9.905,"value2":9.954,"tone":"warning"},{"value":9.857,"value2":9.905,"tone":"danger"},{"value":10.147,"label":"UCL","tone":"danger"},{"value":10.002,"label":"CL","tone":"neutral"},{"value":9.857,"label":"LCL","tone":"danger"},{"value":10.2,"label":"USL","tone":"info"},{"value":9.8,"label":"LSL","tone":"info"}]' data='[{"sample":1,"diameter":10.02},{"sample":2,"diameter":9.98},{"sample":3,"diameter":10.05},{"sample":4,"diameter":9.97},{"sample":5,"diameter":10.01},{"sample":6,"diameter":9.95},{"sample":7,"diameter":10.03},{"sample":8,"diameter":10},{"sample":9,"diameter":9.99},{"sample":10,"diameter":10.04},{"sample":11,"diameter":9.96},{"sample":12,"diameter":10.02},{"sample":13,"diameter":10.18,"flagged":10.18},{"sample":14,"diameter":10.01},{"sample":15,"diameter":9.98},{"sample":16,"diameter":10.03},{"sample":17,"diameter":10.04},{"sample":18,"diameter":10.05},{"sample":19,"diameter":10.03},{"sample":20,"diameter":10.06},{"sample":21,"diameter":10.04},{"sample":22,"diameter":10.05},{"sample":23,"diameter":10.07},{"sample":24,"diameter":10.03,"flagged":10.03},{"sample":25,"diameter":10.06,"flagged":10.06},{"sample":26,"diameter":9.97},{"sample":27,"diameter":10},{"sample":28,"diameter":9.98},{"sample":29,"diameter":10.02},{"sample":30,"diameter":9.99}]'>
+  <c2-chart-series field="diameter" label="Shaft diameter, mm"></c2-chart-series>
+  <c2-chart-series field="flagged" label="Out of control" points="only"></c2-chart-series>
+</c2-line-chart>
 ```
 
 </GalleryGrid>
 
-The control chart is a line chart with `reference-lines` for the limits and zones, and a second series drawn with `points="only"` for the flagged samples. The numbers come from the functions of `@c2n/components/chart/spc`, which run when the data changes, never while the chart draws:
+"Linked legend and tooltip" uses Apple's annual margins, from its [2025 Form 10‑K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm) and [SEC filings](https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json).
+
+## Code for live data
+
+`appendPoint()` adds a reading and `max-points` drops the oldest one:
+
+export const liveData = `const chart = document.querySelector('#line-live')
+const button = document.querySelector('.line-live c2-button')
+const minute = 60_000
+let time = Math.floor(Date.now() / minute) * minute
+let value = 240
+const read = () => (value = Math.round(value + (240 - value) * 0.1 + (Math.random() - 0.5) * 36))
+
+let timer
+button.addEventListener('click', () => {
+  timer = timer ? clearInterval(timer) : setInterval(() => chart.appendPoint?.((time += minute), [read()]), 500)
+  button.textContent = timer ? 'Pause' : 'Start'
+})
+
+// The last hour, one reading a minute.
+const hour = Array.from({ length: 60 }, (_, i) => ({ time: time - (59 - i) * minute, requests: read() }))
+customElements
+  .whenDefined('c2-line-chart')
+  .then(() => chart.updateComplete)
+  .then(() => (chart.data = hour))`
+
+<script set:html={`{${liveData}}`} />
+
+<CodeBlock code={liveData} lang="js" />
+
+## Code for control limits
+
+The limits and zones of the control chart are `reference-lines`, and a second series with `points="only"` marks the flagged samples. The functions of `@c2n/components/chart/spc` compute both:
 
 ```ts tag=CodeBlock
 import { controlLimits, runRules, spcReferenceLines, markViolations } from '@c2n/components/chart/spc'
@@ -292,45 +149,65 @@ chart.data = markViolations(rows, 'diameter', runRules(values, limits), 'flagged
 
 ## Slots and states
 
-The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls beside the legend, or above the plot when there is none above or below it. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
+Replace the legend and the messages with your own in the `legend`, `loading`, `empty` and `error` slots, such as a `c2-spinner` while the data loads. Buttons go in the `actions` slot, at the end of the legend's row. The `tooltip` slot replaces the text of the tooltip, and `renderTooltip` does when it depends on the point.
 
-<GalleryGrid columns="2">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
+```html tag=MdxCodeBlock,label=Custom legend and action,bare=true
 <style>
-  .line-slots { width: 100%; }
-  .line-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .line-slots { --c2-chart__legend--padding: 4px 0 12px; }
+  .line-slots c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .line-slots__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; width: 100%; font-size: 13px; }
+  .line-slots__legend span { display: flex; align-items: center; gap: 8px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .line-slots__legend span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .line-slots__legend strong { font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-line-chart class="line-slots" label-field="month" data='[{"month":"Jan","visitors":186},{"month":"Feb","visitors":305},{"month":"Mar","visitors":237},{"month":"Apr","visitors":73},{"month":"May","visitors":209},{"month":"Jun","visitors":214}]'>
-  <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
+<c2-line-chart class="line-slots" legend="top" label-field="month" data='[{"month":"Jan","desktop":186,"mobile":80},{"month":"Feb","desktop":305,"mobile":200},{"month":"Mar","desktop":237,"mobile":120},{"month":"Apr","desktop":173,"mobile":190},{"month":"May","desktop":209,"mobile":130},{"month":"Jun","desktop":214,"mobile":140}]'>
+  <c2-chart-series field="desktop" label="Desktop"></c2-chart-series>
+  <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
   <div slot="legend" class="line-slots__legend">
-    <strong>Visitors</strong>
-    <span>Updated hourly</span>
+    <span style="--dot: var(--c2-theme--chart-series-1, #0265dc)">Desktop visitors <strong>1,324</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-2, #ea580c)">Mobile visitors <strong>860</strong></span>
   </div>
-  <div slot="tooltip">Exact figures are in the export</div>
-  <c2-button slot="actions">Export</c2-button>
+  <c2-icon-button slot="actions" aria-label="Download the figures"><c2-feather-download></c2-feather-download></c2-icon-button>
 </c2-line-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
 <style>
-  .line-states { display: grid; gap: 12px; width: 100%; }
-  .line-states c2-line-chart { --c2-chart--height: 140px; }
+  .line-loading { --c2-chart--height: 160px; }
+  .line-loading span { display: grid; justify-items: center; gap: 12px; }
 </style>
-<div class="line-states">
-  <c2-line-chart label-field="month" loading>
-    <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
-    <span slot="loading">Fetching the latest figures…</span>
-  </c2-line-chart>
-  <c2-line-chart label-field="month">
-    <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
-    <span slot="empty">Nothing recorded for this period yet.</span>
-  </c2-line-chart>
-  <c2-line-chart label-field="month" error="Request failed">
-    <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
-    <span slot="error">The figures could not be loaded. Try again in a minute.</span>
-  </c2-line-chart>
-</div>
+<c2-line-chart class="line-loading" legend="none" label-field="month" loading>
+  <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
+  <span slot="loading"><c2-spinner></c2-spinner>Loading the figures…</span>
+</c2-line-chart>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .line-empty { --c2-chart--height: 160px; }
+</style>
+<c2-line-chart class="line-empty" legend="none" label-field="month">
+  <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
+  <span slot="empty">No visitors in this period</span>
+</c2-line-chart>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .line-error { --c2-chart--height: 160px; }
+  .line-error div { display: grid; justify-items: center; gap: 12px; text-align: center; }
+  .line-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-line-chart class="line-error" legend="none" label-field="month" error="Request failed">
+  <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
+  <div slot="error">Could not load the figures<c2-button>Try again</c2-button></div>
+</c2-line-chart>
 ```
 
 </GalleryGrid>

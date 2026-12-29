@@ -1,115 +1,80 @@
 ---
 title: 'Box plot chart gallery'
-description: 'Service latency against an SLO, two regions side by side, test scores with the mean, precomputed percentiles and an A/B test drawn as box plots.'
+description: 'Groups side by side, a target, means, percentiles computed elsewhere and a horizontal plot, with linked figures and the states.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
 
 import { BoxplotChart } from '@c2n/components/chart/boxplot-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
 import { ChartLegend } from '@c2n/components/chart/chart-legend'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
+import { IconButton } from '@c2n/components/icon-button'
+import { Spinner } from '@c2n/components/spinner'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 import { Button } from '@c2n/components/button'
 
-<GalleryGrid columns="1">
+<ExampleModules />
+
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<c2-boxplot-chart label-field="service" value-suffix=" ms" data='[{"service":"api","latency":[38,52,60,66,70,74,78,82,86,92,98,104,112,124,140,166,240,270]},{"service":"search","latency":[96,130,150,168,180,196,214,230,250,270,276,300,340,440,610,655]},{"service":"checkout","latency":[150,175,195,210,228,240,256,270,284,298,310,334,352,371,396,420,680,905,980]},{"service":"payments","latency":[118,150,180,190,205,218,228,240,260,282,292,330,380,446,688]}]'>
-  <c2-chart-series field="latency" label="p50 latency"></c2-chart-series>
+<c2-boxplot-chart value-suffix=" ms" label-field="service" data='[{"service":"Search","east":[96,130,150,168,180,196,214,230,250,270,276,300,340,440,610],"west":[126,164,186,206,220,238,258,276,298,320,327,354,399,511,701]},{"service":"Checkout","east":[150,175,195,210,228,240,256,270,284,298,310,334,352,371,396,420,680,905],"west":[186,214,236,253,273,287,305,320,336,352,365,392,412,433,461,488,780,1031]},{"service":"Payments","east":[118,150,180,190,205,218,228,240,260,282,292,330,380,446,688],"west":[150,186,220,231,248,262,273,287,309,334,345,388,444,518,789]}]'>
+  <c2-chart-series field="east" label="Response time, US East"></c2-chart-series>
+  <c2-chart-series field="west" label="Response time, EU West"></c2-chart-series>
 </c2-boxplot-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Latency SLO,bare=true
-<style>
-  .boxplot-slo {
-    width: 100%;
-    --c2-chart--height: 300px;
-    --c2-chart__box--width: 16px;
-  }
-</style>
-<c2-boxplot-chart class="boxplot-slo" orientation="horizontal" label-field="service" value-suffix=" ms" reference-lines='[{"value":500,"label":"SLO 500 ms","tone":"danger"}]' data='[{"service":"api-gateway","latency":[38,52,60,66,70,74,78,82,86,92,98,104,112,124,140,166,240,270]},{"service":"search","latency":[96,130,150,168,180,196,214,230,250,270,276,300,340,440,610,655,700]},{"service":"checkout","latency":[150,175,195,210,228,240,256,270,284,298,310,334,352,371,396,420,680,905,980,1120,1320]},{"service":"payments","latency":[118,150,180,190,205,218,228,240,260,282,292,330,380,446,688]},{"service":"inventory","latency":[44,60,70,74,80,88,94,100,110,122,128,150,180,198]}]'>
-  <c2-chart-series field="latency" label="p50 latency"></c2-chart-series>
+```html tag=MdxCodeBlock,label=Response time target,bare=true
+<c2-boxplot-chart orientation="horizontal" value-suffix=" ms" reference-lines='[{"value":500,"label":"Target 500 ms","tone":"danger"}]' label-field="service" data='[{"service":"Gateway","latency":[38,52,60,66,70,74,78,82,86,92,98,104,112,124,140,166,240,270]},{"service":"Search","latency":[96,130,150,168,180,196,214,230,250,270,276,300,340,440,610,655,700]},{"service":"Checkout","latency":[150,175,195,210,228,240,256,270,284,298,310,334,352,371,396,420,680,905,980,1120,1320]},{"service":"Payments","latency":[118,150,180,190,205,218,228,240,260,282,292,330,380,446,688]},{"service":"Inventory","latency":[44,60,70,74,80,88,94,100,110,122,128,150,180,198]}]'>
+  <c2-chart-series field="latency" label="Response time"></c2-chart-series>
 </c2-boxplot-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Two regions,bare=true
+```html tag=MdxCodeBlock,label=Exam scores with means,bare=true
 <style>
-  .boxplot-regions {
-    width: 100%;
-    --c2-chart--height: 300px;
-    --c2-chart__series-1--color: #0891b2;
-    --c2-chart__series-2--color: #7c3aed;
-  }
+  .boxplot-scores { --c2-chart__box--width: 32%; --c2-chart__box--fill-opacity: 0.12; }
 </style>
-<c2-boxplot-chart class="boxplot-regions" label-field="service" value-suffix=" ms" data='[{"service":"search","east":[96,130,150,168,180,196,214,230,250,270,276,300,340,440,610],"west":[126,164,186,206,220,238,258,276,298,320,327,354,399,511,701]},{"service":"checkout","east":[150,175,195,210,228,240,256,270,284,298,310,334,352,371,396,420,680,905],"west":[186,214,236,253,273,287,305,320,336,352,365,392,412,433,461,488,780,1031]},{"service":"payments","east":[118,150,180,190,205,218,228,240,260,282,292,330,380,446,688],"west":[150,186,220,231,248,262,273,287,309,334,345,388,444,518,789]}]'>
-  <c2-chart-series field="east" label="us-east"></c2-chart-series>
-  <c2-chart-series field="west" label="eu-west"></c2-chart-series>
-</c2-boxplot-chart>
-```
-
-```html tag=MdxCodeBlock,label=Test scores,bare=true
-<style>
-  .boxplot-scores {
-    width: 100%;
-    --c2-chart--height: 280px;
-    --c2-chart__series-1--color: #0f766e;
-    --c2-chart__box--width: 32%;
-    --c2-chart__box--fill-opacity: 0.32;
-    --c2-chart__median--width: 3px;
-  }
-</style>
-<c2-boxplot-chart class="boxplot-scores" label-field="class" whiskers="range" mean="show" precision="1" data='[{"class":"Class A","score":[52,61,64,70,72,75,78,81,85,93]},{"class":"Class B","score":[40,55,58,66,68,70,74,79,88,99]},{"class":"Class C","score":[61,66,70,73,77,80,82,84,90,96]}]'>
+<c2-boxplot-chart class="boxplot-scores" whiskers="range" mean="show" precision="1" value-suffix=" points" label-field="class" data='[{"class":"Class A","score":[52,61,64,70,72,75,78,81,85,93]},{"class":"Class B","score":[43,55,58,66,68,70,74,79,88,97]},{"class":"Class C","score":[61,66,70,73,77,80,82,84,90,96]}]'>
   <c2-chart-series field="score" label="Score"></c2-chart-series>
 </c2-boxplot-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Precomputed percentiles,bare=true
-<style>
-  .boxplot-summary {
-    width: 100%;
-    --c2-chart--height: 280px;
-    --c2-chart__series-1--color: #db2777;
-    --c2-chart__box--width: 22px;
-    --c2-chart__box--border-width: 1px;
-    --c2-chart__median--width: 2px;
-    --c2-chart__outlier--radius: 2.5px;
-  }
-</style>
-<c2-boxplot-chart class="boxplot-summary" label-field="endpoint" value-suffix=" ms" data='[{"endpoint":"GET /orders","p":{"min":12,"q1":31,"median":44,"q3":62,"max":108,"outliers":[180,240],"count":18240}},{"endpoint":"POST /orders","p":{"min":40,"q1":88,"median":120,"q3":168,"max":286,"outliers":[410],"count":3120}},{"endpoint":"GET /items","p":{"min":8,"q1":18,"median":24,"q3":33,"max":55,"count":52880}},{"endpoint":"PUT /cart","p":{"min":22,"q1":48,"median":66,"q3":91,"max":150,"outliers":[220,265,301],"count":9610}}]'>
+```html tag=MdxCodeBlock,label=Percentiles from a server,bare=true
+<c2-boxplot-chart value-suffix=" ms" label-field="endpoint" data='[{"endpoint":"Orders","p":{"min":40,"q1":88,"median":120,"q3":168,"max":286,"outliers":[410],"count":3120}},{"endpoint":"Cart","p":{"min":22,"q1":48,"median":66,"q3":91,"max":150,"outliers":[220,265,301],"count":9610}},{"endpoint":"Items","p":{"min":12,"q1":31,"median":44,"q3":62,"max":108,"outliers":[180,240],"count":18240}},{"endpoint":"Login","p":{"min":8,"q1":18,"median":24,"q3":33,"max":55,"count":52880}}]'>
   <c2-chart-series field="p" label="Response time"></c2-chart-series>
+  <span slot="legend">Response time by endpoint</span>
 </c2-boxplot-chart>
 ```
 
-```html tag=MdxCodeBlock,label=A/B test,bare=true
-<style>
-  .boxplot-ab {
-    width: 100%;
-    --c2-chart--height: 280px;
-    --c2-chart__series-1--color: #71717a;
-    --c2-chart__series-2--color: #16a34a;
-  }
-</style>
-<c2-boxplot-chart class="boxplot-ab" orientation="horizontal" label-field="market" value-suffix=" s" precision="1" outliers="none" mean="show" data='[{"market":"US","control":[21,28,32,35,38,41,44,48,53,61,74],"variant":[26,33,38,42,45,48,52,57,63,70,85]},{"market":"EU","control":[18,24,27,31,34,36,39,43,47,55,66],"variant":[20,27,31,35,38,41,44,48,53,60,72]}]'>
-  <c2-chart-series field="control" label="Control"></c2-chart-series>
-  <c2-chart-series field="variant" label="Variant"></c2-chart-series>
+```html tag=MdxCodeBlock,label=Without outliers,bare=true
+<c2-boxplot-chart orientation="horizontal" outliers="none" value-suffix=" s" label-field="market" data='[{"market":"US","control":[26,33,38,42,45,48,52,57,63,70,85],"variant":[21,28,32,35,38,41,44,48,53,61,74]},{"market":"EU","control":[20,27,31,35,38,41,44,48,53,60,72],"variant":[18,24,27,31,34,36,39,43,47,55,66]}]'>
+  <c2-chart-series field="control" label="Old checkout time"></c2-chart-series>
+  <c2-chart-series field="variant" label="New checkout time"></c2-chart-series>
 </c2-boxplot-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Linked legend and tooltip
+```html tag=MdxCodeBlock,label=Linked legend and tooltip,bare=true,wide=true,component=c2-boxplot-chart
 <style>
-  .boxplot-linked { display: grid; gap: 8px; width: 100%; }
-  .boxplot-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 120px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .boxplot-linked { width: 100%; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; }
+  .boxplot-linked c2-chart-legend { --c2-chart__legend--padding: 16px 16px 0; }
+  .boxplot-linked__readout { display: flex; align-items: center; min-height: 48px; padding: 0 16px 8px; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .boxplot-linked c2-chart-tooltip { --c2-chart__tooltip--background-color: transparent; --c2-chart__tooltip--color: var(--c2-theme--color-on-surface, #18181b); --c2-chart__tooltip--font-size: 13px; --c2-chart__tooltip--padding: 0; --c2-chart__tooltip--box-shadow: none; }
+  .boxplot-linked c2-chart-tooltip::part(bubble) { flex-flow: row wrap; gap: 0 16px; }
+  .boxplot-linked__readout:has(c2-chart-tooltip:state(open)) > span { display: none; }
+  @media (max-width: 600px) { .boxplot-linked__readout { min-height: 72px; } }
 </style>
 <div class="boxplot-linked">
   <c2-chart-legend for="boxplot-linked-chart"></c2-chart-legend>
-  <c2-boxplot-chart id="boxplot-linked-chart" legend="none" label-field="service" value-suffix=" ms" data='[{"service":"search","east":[96,130,150,168,180,196,214,230,250,270,276,300,340,440,610],"west":[126,164,186,206,220,238,258,276,298,320,327,354,399,511,701]},{"service":"checkout","east":[150,175,195,210,228,240,256,270,284,298,310,334,352,371,396,420,680,905],"west":[186,214,236,253,273,287,305,320,336,352,365,392,412,433,461,488,780,1031]},{"service":"payments","east":[118,150,180,190,205,218,228,240,260,282,292,330,380,446,688],"west":[150,186,220,231,248,262,273,287,309,334,345,388,444,518,789]}]'>
-    <c2-chart-series field="east" label="us-east"></c2-chart-series>
-    <c2-chart-series field="west" label="eu-west"></c2-chart-series>
+  <c2-boxplot-chart id="boxplot-linked-chart" legend="none" value-suffix=" h" label-field="topic" data='[{"topic":"Billing","before":[2.8,4.8,5.5,5.6,5.6,5.8,6.3,6.5,6.6,6.8,7.3,8.1,8.8,9,9.9,10.5,10.6,11.3,11.7,14.3,14.6,16.2,16.8,18.6],"after":[2.7,2.9,3.8,3.8,4.4,4.8,5.2,5.2,5.4,6.1,6.4,7,7.1,7.3,7.9,8.1,8.4,9.1,10.4,10.5,11.1,14.7,16.1,20]},{"topic":"Sign-in","before":[2.4,3.3,3.5,4.3,4.4,4.7,4.9,5.4,5.5,5.6,5.7,5.8,6.1,6.5,6.7,7,8.3,8.4,8.7,9,9.7,11.3,15.1,16.6],"after":[2.2,2.2,2.2,2.2,2.3,2.4,2.4,2.7,2.8,2.9,3,3.1,3.8,4,4.4,4.4,4.5,5.1,5.3,5.7,6.1,6.2,6.8,8]},{"topic":"Delivery","before":[6.2,8.4,10.6,10.9,11.5,11.8,12.5,12.6,14.2,16.1,17.1,18.3,18.8,19.6,19.8,21.2,22.8,23.4,24.2,26.9,28.9,29.7,36.1,44],"after":[4.5,6.2,6.4,6.5,7.5,8.6,8.6,8.9,10.4,10.8,10.9,10.9,11.9,12.4,13.2,13.6,13.9,18,18.4,19.4,22,23.2,29.4,29.4]},{"topic":"Returns","before":[3.2,4.7,6.1,7.7,8,8.2,8.8,9.3,9.6,10.4,11.2,11.5,12.5,12.6,13.2,14.8,15.7,16.4,17.3,20.7,21.6,22.1,22.9,25],"after":[4.2,6.4,6.5,7.4,8.7,9.3,9.3,10,10.2,10.4,10.7,10.8,11.1,12.4,13.2,13.4,14.3,15.5,15.7,15.7,15.9,17.3,17.6,22.1]},{"topic":"Bugs","before":[6.8,9.1,13.7,13.8,15.8,18.2,19.4,19.4,19.4,20.9,21.5,21.6,22.6,23.2,23.4,24.6,25.9,26.1,26.3,27.3,28.6,31.5,37.4,37.5],"after":[10.5,10.7,11.1,11.3,12,12.4,12.5,13.1,13.5,13.8,14,14.1,14.2,14.7,15.1,16.1,16.7,17.5,18.5,20.3,21,22.7,22.8,27]}]'>
+    <c2-chart-series field="before" label="Ticket time last year"></c2-chart-series>
+    <c2-chart-series field="after" label="Ticket time this year"></c2-chart-series>
   </c2-boxplot-chart>
   <div class="boxplot-linked__readout">
-    <span>Hovered box</span>
     <c2-chart-tooltip for="boxplot-linked-chart" position="inline"></c2-chart-tooltip>
+    <span>Point at a box to see its median, quartiles and range</span>
   </div>
 </div>
 ```
@@ -118,45 +83,65 @@ import { Button } from '@c2n/components/button'
 
 ## Slots and states
 
-The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls beside the legend, or above the plot when there is none above or below it. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
+Replace the legend and the messages with your own in the `legend`, `loading`, `empty` and `error` slots, such as a `c2-spinner` while the data loads. Buttons go in the `actions` slot, at the end of the legend's row. The `tooltip` slot replaces the text of the tooltip, and `renderTooltip` does when it depends on the point.
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
+```html tag=MdxCodeBlock,label=Custom legend and action,bare=true
 <style>
-  .boxplot-slots { width: 100%; }
-  .boxplot-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .boxplot-slots { --c2-chart__legend--padding: 4px 0 12px; }
+  .boxplot-slots c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .boxplot-slots__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; width: 100%; font-size: 13px; }
+  .boxplot-slots__legend span { display: flex; align-items: center; gap: 8px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .boxplot-slots__legend span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .boxplot-slots__legend strong { font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-boxplot-chart class="boxplot-slots" label-field="service" value-suffix=" ms" data='[{"service":"api","latency":[38,52,60,66,70,74,78,82,86,92,98,104,112,124,140,166,240,270]},{"service":"search","latency":[96,130,150,168,180,196,214,230,250,270,276,300,340,440,610,655]},{"service":"checkout","latency":[150,175,195,210,228,240,256,270,284,298,310,334,352,371,396,420,680,905,980]},{"service":"payments","latency":[118,150,180,190,205,218,228,240,260,282,292,330,380,446,688]}]'>
-  <c2-chart-series field="latency" label="p50 latency"></c2-chart-series>
+<c2-boxplot-chart class="boxplot-slots" legend="top" value-suffix=" ms" label-field="service" data='[{"service":"Search","east":[96,130,150,168,180,196,214,230,250,270,276,300,340,440,610],"west":[126,164,186,206,220,238,258,276,298,320,327,354,399,511,701]},{"service":"Checkout","east":[150,175,195,210,228,240,256,270,284,298,310,334,352,371,396,420,680,905],"west":[186,214,236,253,273,287,305,320,336,352,365,392,412,433,461,488,780,1031]},{"service":"Payments","east":[118,150,180,190,205,218,228,240,260,282,292,330,380,446,688],"west":[150,186,220,231,248,262,273,287,309,334,345,388,444,518,789]}]'>
+  <c2-chart-series field="east" label="US East"></c2-chart-series>
+  <c2-chart-series field="west" label="EU West"></c2-chart-series>
   <div slot="legend" class="boxplot-slots__legend">
-    <strong>p50 latency</strong>
-    <span>Updated hourly</span>
+    <span style="--dot: var(--c2-theme--chart-series-1, #0265dc)">US East median <strong>258 ms</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-2, #ea580c)">EU West median <strong>307 ms</strong></span>
   </div>
-  <div slot="tooltip">Exact figures are in the export</div>
-  <c2-button slot="actions">Export</c2-button>
+  <c2-icon-button slot="actions" aria-label="Download the figures"><c2-feather-download></c2-feather-download></c2-icon-button>
 </c2-boxplot-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
 <style>
-  .boxplot-states { display: grid; gap: 12px; width: 100%; }
-  .boxplot-states c2-boxplot-chart { --c2-chart--height: 140px; }
+  .boxplot-loading { --c2-chart--height: 160px; }
+  .boxplot-loading span { display: grid; justify-items: center; gap: 12px; }
 </style>
-<div class="boxplot-states">
-  <c2-boxplot-chart label-field="service" value-suffix=" ms" loading>
-    <c2-chart-series field="latency" label="p50 latency"></c2-chart-series>
-    <span slot="loading">Fetching the latest figures…</span>
-  </c2-boxplot-chart>
-  <c2-boxplot-chart label-field="service" value-suffix=" ms">
-    <c2-chart-series field="latency" label="p50 latency"></c2-chart-series>
-    <span slot="empty">Nothing recorded for this period yet.</span>
-  </c2-boxplot-chart>
-  <c2-boxplot-chart label-field="service" value-suffix=" ms" error="Request failed">
-    <c2-chart-series field="latency" label="p50 latency"></c2-chart-series>
-    <span slot="error">The figures could not be loaded. Try again in a minute.</span>
-  </c2-boxplot-chart>
-</div>
+<c2-boxplot-chart class="boxplot-loading" legend="none" label-field="service" loading>
+  <c2-chart-series field="latency" label="Response time"></c2-chart-series>
+  <span slot="loading"><c2-spinner></c2-spinner>Loading the response times…</span>
+</c2-boxplot-chart>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .boxplot-empty { --c2-chart--height: 160px; }
+</style>
+<c2-boxplot-chart class="boxplot-empty" legend="none" label-field="service">
+  <c2-chart-series field="latency" label="Response time"></c2-chart-series>
+  <span slot="empty">No requests in this period</span>
+</c2-boxplot-chart>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .boxplot-error { --c2-chart--height: 160px; }
+  .boxplot-error div { display: grid; justify-items: center; gap: 12px; text-align: center; }
+  .boxplot-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-boxplot-chart class="boxplot-error" legend="none" label-field="service" error="Request failed">
+  <c2-chart-series field="latency" label="Response time"></c2-chart-series>
+  <div slot="error">Could not load the response times<c2-button>Try again</c2-button></div>
+</c2-boxplot-chart>
 ```
 
 </GalleryGrid>

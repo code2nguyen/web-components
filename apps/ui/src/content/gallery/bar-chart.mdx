@@ -79,7 +79,7 @@ import { Button } from '@c2n/components/button'
 
 ## Slots and states
 
-Replace the legend and the messages with your own in the `legend`, `loading`, `empty` and `error` slots. Buttons go in the `actions` slot, at the end of the legend's row.
+Replace the legend and the messages with your own in the `legend`, `loading`, `empty` and `error` slots, such as a `c2-spinner` while the data loads. Buttons go in the `actions` slot, at the end of the legend's row. The `tooltip` slot replaces the text of the tooltip, and `renderTooltip` does when it depends on the point.
 
 <GalleryGrid columns="1">
 
@@ -132,7 +132,7 @@ Replace the legend and the messages with your own in the `legend`, `loading`, `e
 <style>
   .bar-error { --c2-chart--height: 160px; }
   .bar-error div { display: grid; justify-items: center; gap: 12px; text-align: center; }
-  .bar-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; }
+  .bar-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
 </style>
 <c2-bar-chart class="bar-error" legend="none" label-field="month" error="Request failed">
   <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>

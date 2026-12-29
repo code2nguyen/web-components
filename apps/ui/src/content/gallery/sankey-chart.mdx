@@ -1,62 +1,65 @@
 ---
 title: 'Sankey chart gallery'
-description: 'An income statement, a signup funnel, an energy balance, a budget and ticket outcomes drawn as sankey diagrams.'
+description: 'Flows between stages: an income statement, a funnel, a vertical layout, two dates compared and thin nodes, with their legend and states.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
 
 import { SankeyChart } from '@c2n/components/chart/sankey-chart'
 import { ChartLegend } from '@c2n/components/chart/chart-legend'
-import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
+import { IconButton } from '@c2n/components/icon-button'
+import { Spinner } from '@c2n/components/spinner'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 import { Button } from '@c2n/components/button'
 
-<GalleryGrid columns="1">
+<ExampleModules />
+
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<c2-sankey-chart source-field="from" target-field="to" value-field="amount" data='[{"from":"Subscriptions","to":"Revenue","amount":840},{"from":"Services","to":"Revenue","amount":160},{"from":"Revenue","to":"Gross profit","amount":690},{"from":"Revenue","to":"Cost of revenue","amount":310},{"from":"Gross profit","to":"Operating expenses","amount":520},{"from":"Gross profit","to":"Net profit","amount":170}]'></c2-sankey-chart>
+<c2-sankey-chart source-field="from" target-field="to" value-field="amount" data='[{"from":"Subscriptions","to":"Revenue","amount":840},{"from":"Services","to":"Revenue","amount":160},{"from":"Revenue","to":"Costs","amount":620},{"from":"Revenue","to":"Profit","amount":380}]'></c2-sankey-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Funnel with drop-off,bare=true
-<style>
-  .sankey-funnel { width: 100%; --c2-chart--height: 300px; --c2-chart__link--opacity: 0.45; --c2-chart__series-1--color: #2563eb; --c2-chart__series-2--color: #2563eb; --c2-chart__series-3--color: #059669; --c2-chart__series-4--color: #7c3aed; --c2-chart__series-5--color: #0891b2; --c2-chart__series-6--color: #059669; --c2-chart__series-7--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 40%, var(--c2-theme--color-surface, #ffffff)); --c2-chart__series-8--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 40%, var(--c2-theme--color-surface, #ffffff)); }
-</style>
-<c2-sankey-chart class="sankey-funnel" emphasis="trajectory" link-color="gradient" node-align="left" data='[{"source":"Search","target":"Landing page","value":5200},{"source":"Landing page","target":"Signed up","value":3400},{"source":"Paid ads","target":"Landing page","value":3100},{"source":"Referral","target":"Landing page","value":1700},{"source":"Signed up","target":"Activated","value":2300},{"source":"Landing page","target":"Left","value":6600},{"source":"Signed up","target":"Abandoned","value":1100}]'></c2-sankey-chart>
+```html tag=MdxCodeBlock,label=Income statement,bare=true
+<c2-sankey-chart source-field="from" target-field="to" value-field="amount" node-align="left" link-color="target" labels="inside" nodes='[{"id":"Revenue","label":"Revenue\n$1.0m"},{"id":"Gross profit","label":"Gross profit\n$690k","color":"var(--c2-theme--chart-series-3, #0f766e)"},{"id":"Profit","label":"Profit\n$170k","color":"var(--c2-theme--chart-series-3, #0f766e)"},{"id":"Cost of sales","label":"Cost of sales\n$310k","color":"var(--c2-theme--chart-series-2, #ea580c)"},{"id":"Expenses","label":"Expenses\n$520k","color":"var(--c2-theme--chart-series-2, #ea580c)"}]' data='[{"from":"Revenue","to":"Gross profit","amount":690},{"from":"Revenue","to":"Cost of sales","amount":310},{"from":"Gross profit","to":"Profit","amount":170},{"from":"Gross profit","to":"Expenses","amount":520}]'></c2-sankey-chart>
+```
+
+```html tag=MdxCodeBlock,label=Signup funnel,bare=true
+<c2-sankey-chart emphasis="trajectory" link-color="gradient" node-align="left" nodes='[{"id":"Left","color":"var(--c2-theme--chart-series-8, #52525b)"},{"id":"Idle","color":"var(--c2-theme--chart-series-8, #52525b)"},{"id":"Active","color":"var(--c2-theme--chart-series-7, #0891b2)"}]' data='[{"source":"Search","target":"Visits","value":5200},{"source":"Ads","target":"Visits","value":3100},{"source":"Referral","target":"Visits","value":1700},{"source":"Visits","target":"Left","value":6600},{"source":"Visits","target":"Joined","value":3400},{"source":"Joined","target":"Idle","value":1100},{"source":"Joined","target":"Active","value":2300}]'></c2-sankey-chart>
 ```
 
 ```html tag=MdxCodeBlock,label=Vertical energy balance,bare=true
 <style>
-  .sankey-energy { width: 100%; --c2-chart--height: 320px; --c2-chart__node--width: 10px; --c2-chart__node--gap: 16px; --c2-chart__link--curveness: 0.6; }
+  .sankey-energy { --c2-chart__node--gap: 16px; --c2-chart__link--curveness: 0.6; }
 </style>
-<c2-sankey-chart class="sankey-energy" orient="vertical" data='[{"source":"Solar","target":"Grid","value":62},{"source":"Wind","target":"Grid","value":118},{"source":"Gas","target":"Grid","value":74},{"source":"Nuclear","target":"Grid","value":146},{"source":"Grid","target":"Homes","value":168},{"source":"Grid","target":"Industry","value":204},{"source":"Grid","target":"Losses","value":28}]'></c2-sankey-chart>
+<c2-sankey-chart class="sankey-energy" orient="vertical" data='[{"source":"Nuclear","target":"Grid","value":146},{"source":"Wind","target":"Grid","value":118},{"source":"Gas","target":"Grid","value":74},{"source":"Solar","target":"Grid","value":62},{"source":"Grid","target":"Industry","value":204},{"source":"Grid","target":"Homes","value":168},{"source":"Grid","target":"Losses","value":28}]'></c2-sankey-chart>
+```
+
+```html tag=MdxCodeBlock,label=Plan changes,bare=true
+<style>
+  .sankey-plans { --c2-chart__node--width: 16px; --c2-chart__node--gap: 16px; --c2-chart__node--border-radius: 4px; }
+</style>
+<c2-sankey-chart class="sankey-plans" labels="inside" data='[{"source":"Free, May","target":"Free, June","value":620},{"source":"Free, May","target":"Pro, June","value":180},{"source":"Pro, May","target":"Pro, June","value":410},{"source":"Pro, May","target":"Team, June","value":90},{"source":"Team, May","target":"Team, June","value":240}]'></c2-sankey-chart>
 ```
 
 ```html tag=MdxCodeBlock,label=Thin nodes,bare=true
 <style>
-  .sankey-budget { width: 100%; --c2-chart--height: 320px; --c2-chart__node--width: 4px; --c2-chart__node--gap: 10px; --c2-chart__node--border-radius: 2px; --c2-chart__link--opacity: 0.22; --c2-chart__link__hover--opacity: 0.5; }
+  .sankey-budget { --c2-chart__node--width: 4px; --c2-chart__node--gap: 12px; --c2-chart__link--opacity: 0.24; --c2-chart__link__hover--opacity: 0.5; }
 </style>
-<c2-sankey-chart class="sankey-budget" link-color="target" data='[{"source":"Salary","target":"Take-home","value":3200},{"source":"Freelance","target":"Take-home","value":600},{"source":"Take-home","target":"Needs","value":1900},{"source":"Take-home","target":"Wants","value":1100},{"source":"Take-home","target":"Savings","value":800},{"source":"Needs","target":"Rent","value":1250},{"source":"Needs","target":"Groceries","value":450},{"source":"Needs","target":"Transport","value":200},{"source":"Wants","target":"Dining out","value":600},{"source":"Wants","target":"Hobbies","value":500},{"source":"Savings","target":"ETF","value":500},{"source":"Savings","target":"Emergency fund","value":300}]'></c2-sankey-chart>
+<c2-sankey-chart class="sankey-budget" link-color="target" data='[{"source":"Income","target":"Needs","value":1900},{"source":"Income","target":"Wants","value":1100},{"source":"Income","target":"Savings","value":800},{"source":"Needs","target":"Rent","value":1300},{"source":"Needs","target":"Food","value":600},{"source":"Wants","target":"Eating out","value":600},{"source":"Wants","target":"Hobbies","value":500},{"source":"Savings","target":"Pension","value":500},{"source":"Savings","target":"Reserve","value":300}]'></c2-sankey-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Labels inside,bare=true
+```html tag=MdxCodeBlock,label=Linked legend,bare=true,wide=true,component=c2-sankey-chart
 <style>
-  .sankey-tickets { width: 100%; --c2-chart--height: 300px; --c2-chart__node--width: 20px; --c2-chart__node--gap: 12px; --c2-chart__node--border-radius: 4px; }
-</style>
-<c2-sankey-chart class="sankey-tickets" labels="inside" link-color="target" data='[{"source":"Email","target":"Tier 1","value":420},{"source":"Chat","target":"Tier 1","value":610},{"source":"Phone","target":"Tier 1","value":170},{"source":"Tier 1","target":"Solved","value":880},{"source":"Tier 1","target":"Tier 2","value":320},{"source":"Tier 2","target":"Solved","value":210},{"source":"Tier 2","target":"Refunded","value":80},{"source":"Tier 2","target":"Churned","value":30}]'></c2-sankey-chart>
-```
-
-```html tag=MdxCodeBlock,label=Linked legend and tooltip
-<style>
-  .sankey-linked { display: grid; gap: 8px; width: 100%; }
-  .sankey-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .sankey-linked c2-chart-legend { --c2-chart__legend--padding: 16px 16px 0; }
+  .sankey-linked p { margin: 0; padding: 0 16px 16px; font-size: 13px; line-height: 20px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
 </style>
 <div class="sankey-linked">
   <c2-chart-legend for="sankey-linked-chart"></c2-chart-legend>
-  <c2-sankey-chart id="sankey-linked-chart" legend="none" source-field="from" target-field="to" value-field="amount" data='[{"from":"Subscriptions","to":"Revenue","amount":840},{"from":"Services","to":"Revenue","amount":160},{"from":"Revenue","to":"Gross profit","amount":690},{"from":"Revenue","to":"Cost of revenue","amount":310},{"from":"Gross profit","to":"Operating expenses","amount":520},{"from":"Gross profit","to":"Net profit","amount":170}]'></c2-sankey-chart>
-  <div class="sankey-linked__readout">
-    <span>Hovered node or flow</span>
-    <c2-chart-tooltip for="sankey-linked-chart" position="inline"></c2-chart-tooltip>
-  </div>
+  <c2-sankey-chart id="sankey-linked-chart" legend="none" source-field="from" target-field="to" value-field="amount" node-align="left" labels="inside" data='[{"from":"Revenue","to":"Gross profit","amount":690},{"from":"Revenue","to":"Cost of sales","amount":310},{"from":"Gross profit","to":"Profit","amount":170},{"from":"Gross profit","to":"Expenses","amount":520}]'></c2-sankey-chart>
+  <p>Click a name to highlight its flows</p>
 </div>
 ```
 
@@ -64,41 +67,61 @@ import { Button } from '@c2n/components/button'
 
 ## Slots and states
 
-The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls beside the legend, or above the plot when there is none above or below it. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
+Replace the legend and the messages with your own in the `legend`, `loading`, `empty` and `error` slots, such as a `c2-spinner` while the data loads. Buttons go in the `actions` slot, at the end of the legend's row. The `tooltip` slot replaces the text of the tooltip, and `renderTooltip` does when it depends on the point.
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
+```html tag=MdxCodeBlock,label=Custom legend and action,bare=true
 <style>
-  .sankey-slots { width: 100%; }
-  .sankey-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .sankey-slots { --c2-chart__legend--padding: 4px 0 12px; }
+  .sankey-slots c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .sankey-slots__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; width: 100%; font-size: 13px; }
+  .sankey-slots__legend span { display: flex; align-items: center; gap: 8px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .sankey-slots__legend span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .sankey-slots__legend strong { font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-sankey-chart class="sankey-slots" source-field="from" target-field="to" value-field="amount" data='[{"from":"Subscriptions","to":"Revenue","amount":840},{"from":"Services","to":"Revenue","amount":160},{"from":"Revenue","to":"Gross profit","amount":690},{"from":"Revenue","to":"Cost of revenue","amount":310},{"from":"Gross profit","to":"Operating expenses","amount":520},{"from":"Gross profit","to":"Net profit","amount":170}]'>
+<c2-sankey-chart class="sankey-slots" legend="top" source-field="from" target-field="to" value-field="amount" data='[{"from":"Subscriptions","to":"Revenue","amount":840},{"from":"Services","to":"Revenue","amount":160},{"from":"Revenue","to":"Costs","amount":620},{"from":"Revenue","to":"Profit","amount":380}]'>
   <div slot="legend" class="sankey-slots__legend">
-    <strong>Sankey chart</strong>
-    <span>Updated hourly</span>
+    <span style="--dot: var(--c2-theme--chart-series-2, #ea580c)">Revenue <strong>$1.0m</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-4, #db2777)">Costs <strong>$620k</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-5, #a16207)">Profit <strong>$380k</strong></span>
   </div>
-  <div slot="tooltip">Exact figures are in the export</div>
-  <c2-button slot="actions">Export</c2-button>
+  <c2-icon-button slot="actions" aria-label="Download the figures"><c2-feather-download></c2-feather-download></c2-icon-button>
 </c2-sankey-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
 <style>
-  .sankey-states { display: grid; gap: 12px; width: 100%; }
-  .sankey-states c2-sankey-chart { --c2-chart--height: 140px; }
+  .sankey-loading { --c2-chart--height: 160px; }
+  .sankey-loading span { display: grid; justify-items: center; gap: 12px; }
 </style>
-<div class="sankey-states">
-  <c2-sankey-chart source-field="from" target-field="to" value-field="amount" loading>
-    <span slot="loading">Fetching the latest figures…</span>
-  </c2-sankey-chart>
-  <c2-sankey-chart source-field="from" target-field="to" value-field="amount">
-    <span slot="empty">Nothing recorded for this period yet.</span>
-  </c2-sankey-chart>
-  <c2-sankey-chart source-field="from" target-field="to" value-field="amount" error="Request failed">
-    <span slot="error">The figures could not be loaded. Try again in a minute.</span>
-  </c2-sankey-chart>
-</div>
+<c2-sankey-chart class="sankey-loading" legend="none" source-field="from" target-field="to" value-field="amount" loading>
+  <span slot="loading"><c2-spinner></c2-spinner>Loading the figures…</span>
+</c2-sankey-chart>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .sankey-empty { --c2-chart--height: 160px; }
+</style>
+<c2-sankey-chart class="sankey-empty" legend="none" source-field="from" target-field="to" value-field="amount">
+  <span slot="empty">No money moved in this period</span>
+</c2-sankey-chart>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .sankey-error { --c2-chart--height: 160px; }
+  .sankey-error div { display: grid; justify-items: center; gap: 12px; text-align: center; }
+  .sankey-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-sankey-chart class="sankey-error" legend="none" source-field="from" target-field="to" value-field="amount" error="Request failed">
+  <div slot="error">Could not load the figures<c2-button>Try again</c2-button></div>
+</c2-sankey-chart>
 ```
 
 </GalleryGrid>

@@ -1,491 +1,152 @@
 ---
 title: 'Area chart gallery'
-description: 'Editorial area-chart cards for revenue, investment, services and profit trends.'
+description: 'One or two filled series, straight, smooth and stepped, with a range, a selection and their states.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import ExampleModules from '../../components/ExampleModules.astro'
-import ChartFinancialGallery from '../../components/ChartFinancialGallery.astro'
 
 import { AreaChart } from '@c2n/components/chart/area-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
 import { ChartLegend } from '@c2n/components/chart/chart-legend'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
-import { Card } from '@c2n/components/card'
+import { IconButton } from '@c2n/components/icon-button'
+import { Spinner } from '@c2n/components/spinner'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 import { Button } from '@c2n/components/button'
 
 <ExampleModules />
-<ChartFinancialGallery />
-
-Figures are USD billions from Apple's fiscal 2021–2025 statements in the public [SEC company-facts dataset](https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json) and [2025 Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm). These examples use overlapping areas rather than stacking: `c2-area-chart` deliberately keeps every series on its own baseline.
 
 <GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<c2-area-chart label-field="month" data='[{"month":"Jan","visitors":186},{"month":"Feb","visitors":305},{"month":"Mar","visitors":237},{"month":"Apr","visitors":173},{"month":"May","visitors":209},{"month":"Jun","visitors":214}]'>
+<c2-area-chart label-field="month" y-min="0" data='[{"month":"Jan","visitors":186},{"month":"Feb","visitors":305},{"month":"Mar","visitors":237},{"month":"Apr","visitors":173},{"month":"May","visitors":209},{"month":"Jun","visitors":214}]'>
   <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
 </c2-area-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Target and range,bare=true
-<c2-area-chart
-  label-field="month"
-  reference-lines='[{"value":200,"value2":260,"label":"Healthy range","tone":"success"},{"value":250,"label":"Target","tone":"info"}]'
-  data='[{"month":"Jan","visitors":186},{"month":"Feb","visitors":305},{"month":"Mar","visitors":237},{"month":"Apr","visitors":173},{"month":"May","visitors":209},{"month":"Jun","visitors":214}]'
->
-  <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
+```html tag=MdxCodeBlock,label=Two series,bare=true
+<style>
+  .area-two { --c2-chart__series-2--color: var(--c2-theme--chart-series-3, #0f766e); }
+</style>
+<c2-area-chart class="area-two" label-field="year" y-min="0" data='[{"year":2021,"gross":152.836,"operating":108.949},{"year":2022,"gross":170.782,"operating":119.437},{"year":2023,"gross":169.148,"operating":114.301},{"year":2024,"gross":180.683,"operating":123.216},{"year":2025,"gross":195.201,"operating":133.05}]'>
+  <c2-chart-series field="gross" label="Gross profit, US$ bn"></c2-chart-series>
+  <c2-chart-series field="operating" label="Operating income, US$ bn"></c2-chart-series>
 </c2-area-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Smooth revenue trend,bare=true
-<style>
-  .area-story {
-    width: 100%;
-    --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-top-left-radius: 14px;
-    --c2-card--border-top-right-radius: 14px;
-    --c2-card--border-bottom-left-radius: 14px;
-    --c2-card--border-bottom-right-radius: 14px;
-    --c2-card--background: var(--c2-theme--color-surface);
-    --c2-card--padding-top: 4px;
-    --c2-card--padding-right: 20px;
-    --c2-card--padding-bottom: 4px;
-    --c2-card--padding-left: 20px;
-    --c2-card__header--padding-top: 20px;
-    --c2-card__header--padding-right: 20px;
-    --c2-card__header--padding-bottom: 8px;
-    --c2-card__header--padding-left: 20px;
-    --c2-card__footer--padding-top: 10px;
-    --c2-card__footer--padding-right: 20px;
-    --c2-card__footer--padding-bottom: 18px;
-    --c2-card__footer--padding-left: 20px;
-  }
-  .area-story__heading {
-    display: grid;
-    gap: 4px;
-  }
-  .area-story__heading strong {
-    font-size: 15px;
-  }
-  .area-story__heading span,
-  .area-story__period {
-    color: var(--c2-theme--color-on-surface-variant);
-    font-size: 12px;
-  }
-  .area-story__footer {
-    display: grid;
-    gap: 2px;
-    font-size: 12px;
-  }
-  .area-story__trend {
-    font-weight: 600;
-  }
-  .area-story c2-area-chart {
-    width: 100%;
-    --c2-chart--height: 220px;
-    --c2-chart--padding: 4px;
-    --c2-chart--border-top: none;
-    --c2-chart--border-right: none;
-    --c2-chart--border-bottom: none;
-    --c2-chart--border-left: none;
-    --c2-chart--background: transparent;
-    --c2-chart__grid--color: var(--c2-theme--color-outline-variant);
-    --c2-chart__series-1--color: #3b82f6;
-    --c2-chart__area--opacity: 0.24;
-  }
-</style>
-<c2-card class="area-story">
-  <div slot="header" class="area-story__heading">
-    <strong>Revenue momentum</strong>
-    <span>Annual net sales, FY2021–25</span>
-  </div>
-  <c2-area-chart
-    x-field="year"
-    curve="smooth"
-    legend="none"
-    data='[{"year":2021,"revenue":365.817},{"year":2022,"revenue":394.328},{"year":2023,"revenue":383.285},{"year":2024,"revenue":391.035},{"year":2025,"revenue":416.161}]'
-  >
-    <c2-chart-series field="revenue" label="Revenue"></c2-chart-series>
-  </c2-area-chart>
-  <div slot="footer" class="area-story__footer">
-    <span class="area-story__trend">Trending up 6.4% in FY2025 ↗</span>
-    <span class="area-story__period">FY2021–FY2025 · USD billions</span>
-  </div>
-</c2-card>
+```html tag=MdxCodeBlock,label=Smooth curve,bare=true
+<c2-area-chart label-field="hour" y-min="0" curve="smooth" points="none" data='[{"hour":"00:00","visitors":12},{"hour":"01:00","visitors":8},{"hour":"02:00","visitors":5},{"hour":"03:00","visitors":4},{"hour":"04:00","visitors":4},{"hour":"05:00","visitors":7},{"hour":"06:00","visitors":18},{"hour":"07:00","visitors":42},{"hour":"08:00","visitors":86},{"hour":"09:00","visitors":124},{"hour":"10:00","visitors":148},{"hour":"11:00","visitors":156},{"hour":"12:00","visitors":162},{"hour":"13:00","visitors":150},{"hour":"14:00","visitors":138},{"hour":"15:00","visitors":142},{"hour":"16:00","visitors":136},{"hour":"17:00","visitors":128},{"hour":"18:00","visitors":144},{"hour":"19:00","visitors":168},{"hour":"20:00","visitors":174},{"hour":"21:00","visitors":132},{"hour":"22:00","visitors":76},{"hour":"23:00","visitors":34},{"hour":"24:00","visitors":14}]'>
+  <c2-chart-series field="visitors" label="Visitors per hour"></c2-chart-series>
+</c2-area-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Linear investment trend,bare=true
-<style>
-  .linear-area-card {
-    width: 100%;
-    --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-top-left-radius: 14px;
-    --c2-card--border-top-right-radius: 14px;
-    --c2-card--border-bottom-left-radius: 14px;
-    --c2-card--border-bottom-right-radius: 14px;
-    --c2-card--background: var(--c2-theme--color-surface);
-    --c2-card--padding-top: 4px;
-    --c2-card--padding-right: 20px;
-    --c2-card--padding-bottom: 4px;
-    --c2-card--padding-left: 20px;
-    --c2-card__header--padding-top: 20px;
-    --c2-card__header--padding-right: 20px;
-    --c2-card__header--padding-bottom: 8px;
-    --c2-card__header--padding-left: 20px;
-    --c2-card__footer--padding-top: 10px;
-    --c2-card__footer--padding-right: 20px;
-    --c2-card__footer--padding-bottom: 18px;
-    --c2-card__footer--padding-left: 20px;
-  }
-  .linear-area-card__heading,
-  .linear-area-card__footer {
-    display: grid;
-    gap: 4px;
-  }
-  .linear-area-card__heading strong {
-    font-size: 15px;
-  }
-  .linear-area-card__heading span,
-  .linear-area-card__footer span:last-child {
-    color: var(--c2-theme--color-on-surface-variant);
-    font-size: 12px;
-  }
-  .linear-area-card__footer {
-    font-size: 12px;
-  }
-  .linear-area-card__footer strong {
-    font-weight: 600;
-  }
-  .linear-area-card c2-area-chart {
-    width: 100%;
-    --c2-chart--height: 220px;
-    --c2-chart--padding: 4px;
-    --c2-chart--border-top: none;
-    --c2-chart--border-right: none;
-    --c2-chart--border-bottom: none;
-    --c2-chart--border-left: none;
-    --c2-chart--background: transparent;
-    --c2-chart__grid--color: var(--c2-theme--color-outline-variant);
-    --c2-chart__series-1--color: #16a34a;
-    --c2-chart__area--opacity: 0.2;
-  }
-</style>
-<c2-card class="linear-area-card">
-  <div slot="header" class="linear-area-card__heading">
-    <strong>R&amp;D investment · Linear</strong>
-    <span>Research and development expense</span>
-  </div>
-  <c2-area-chart
-    x-field="year"
-    curve="linear"
-    legend="none"
-    data='[{"year":2021,"rd":21.914},{"year":2022,"rd":26.251},{"year":2023,"rd":29.915},{"year":2024,"rd":31.37},{"year":2025,"rd":34.55}]'
-  >
-    <c2-chart-series field="rd" label="R&amp;D"></c2-chart-series>
-  </c2-area-chart>
-  <div slot="footer" class="linear-area-card__footer">
-    <strong>Investment increased 57.7% across the period ↗</strong>
-    <span>FY2021–FY2025 · USD billions</span>
-  </div>
-</c2-card>
+```html tag=MdxCodeBlock,label=Step curve,bare=true
+<c2-area-chart label-field="time" y-min="0" curve="step" points="none" data='[{"time":"00:00","servers":2},{"time":"03:00","servers":2},{"time":"06:00","servers":2},{"time":"09:00","servers":4},{"time":"12:00","servers":8},{"time":"15:00","servers":8},{"time":"18:00","servers":6},{"time":"21:00","servers":4},{"time":"24:00","servers":4}]'>
+  <c2-chart-series field="servers" label="Servers running"></c2-chart-series>
+</c2-area-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Stepped services trend,bare=true
-<style>
-  .step-area-card {
-    width: 100%;
-    --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-top-left-radius: 14px;
-    --c2-card--border-top-right-radius: 14px;
-    --c2-card--border-bottom-left-radius: 14px;
-    --c2-card--border-bottom-right-radius: 14px;
-    --c2-card--background: var(--c2-theme--color-surface);
-    --c2-card--padding-top: 4px;
-    --c2-card--padding-right: 20px;
-    --c2-card--padding-bottom: 4px;
-    --c2-card--padding-left: 20px;
-    --c2-card__header--padding-top: 20px;
-    --c2-card__header--padding-right: 20px;
-    --c2-card__header--padding-bottom: 8px;
-    --c2-card__header--padding-left: 20px;
-    --c2-card__footer--padding-top: 10px;
-    --c2-card__footer--padding-right: 20px;
-    --c2-card__footer--padding-bottom: 18px;
-    --c2-card__footer--padding-left: 20px;
-  }
-  .step-area-card__heading,
-  .step-area-card__footer {
-    display: grid;
-    gap: 4px;
-  }
-  .step-area-card__heading strong {
-    font-size: 15px;
-  }
-  .step-area-card__heading span,
-  .step-area-card__footer span:last-child {
-    color: var(--c2-theme--color-on-surface-variant);
-    font-size: 12px;
-  }
-  .step-area-card__footer {
-    font-size: 12px;
-  }
-  .step-area-card__footer strong {
-    font-weight: 600;
-  }
-  .step-area-card c2-area-chart {
-    width: 100%;
-    --c2-chart--height: 220px;
-    --c2-chart--padding: 4px;
-    --c2-chart--border-top: none;
-    --c2-chart--border-right: none;
-    --c2-chart--border-bottom: none;
-    --c2-chart--border-left: none;
-    --c2-chart--background: transparent;
-    --c2-chart__grid--color: var(--c2-theme--color-outline-variant);
-    --c2-chart__series-1--color: #8b5cf6;
-    --c2-chart__area--opacity: 0.2;
-  }
-</style>
-<c2-card class="step-area-card">
-  <div slot="header" class="step-area-card__heading">
-    <strong>Services revenue · Step</strong>
-    <span>Discrete fiscal-year reporting periods</span>
-  </div>
-  <c2-area-chart
-    x-field="year"
-    curve="step"
-    legend="none"
-    data='[{"year":2021,"services":68.425},{"year":2022,"services":78.129},{"year":2023,"services":85.2},{"year":2024,"services":96.169},{"year":2025,"services":109.158}]'
-  >
-    <c2-chart-series field="services" label="Services"></c2-chart-series>
-  </c2-area-chart>
-  <div slot="footer" class="step-area-card__footer">
-    <strong>Services crossed $100B in FY2025 ↗</strong>
-    <span>FY2021–FY2025 · USD billions</span>
-  </div>
-</c2-card>
+```html tag=MdxCodeBlock,label=Normal range and limit,bare=true
+<c2-area-chart label-field="day" y-min="0" y-max="100" reference-lines='[{"value":40,"value2":80,"label":"Normal range","tone":"success"},{"value":20,"label":"Refill","tone":"danger"}]' data='[{"day":"Mon","level":72},{"day":"Tue","level":61},{"day":"Wed","level":48},{"day":"Thu","level":33},{"day":"Fri","level":78},{"day":"Sat","level":66},{"day":"Sun","level":52}]'>
+  <c2-chart-series field="level" label="Water in the tank, %"></c2-chart-series>
+</c2-area-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Profit structure comparison,bare=true
+```html tag=MdxCodeBlock,label=Linked legend and tooltip,bare=true,component=c2-area-chart
 <style>
-  .profit-area-card {
-    width: 100%;
-    --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-top-left-radius: 14px;
-    --c2-card--border-top-right-radius: 14px;
-    --c2-card--border-bottom-left-radius: 14px;
-    --c2-card--border-bottom-right-radius: 14px;
-    --c2-card--background: var(--c2-theme--color-surface);
-    --c2-card--padding-top: 4px;
-    --c2-card--padding-right: 20px;
-    --c2-card--padding-bottom: 4px;
-    --c2-card--padding-left: 20px;
-    --c2-card__header--padding-top: 20px;
-    --c2-card__header--padding-right: 20px;
-    --c2-card__header--padding-bottom: 8px;
-    --c2-card__header--padding-left: 20px;
-    --c2-card__footer--padding-top: 10px;
-    --c2-card__footer--padding-right: 20px;
-    --c2-card__footer--padding-bottom: 18px;
-    --c2-card__footer--padding-left: 20px;
-  }
-  .profit-area-card__heading,
-  .profit-area-card__footer {
-    display: grid;
-    gap: 4px;
-  }
-  .profit-area-card__heading strong {
-    font-size: 15px;
-  }
-  .profit-area-card__heading span,
-  .profit-area-card__footer span:last-child {
-    color: var(--c2-theme--color-on-surface-variant);
-    font-size: 12px;
-  }
-  .profit-area-card__footer {
-    font-size: 12px;
-  }
-  .profit-area-card__footer strong {
-    font-weight: 600;
-  }
-  .profit-area-card c2-area-chart {
-    width: 100%;
-    --c2-chart--height: 230px;
-    --c2-chart--padding: 4px;
-    --c2-chart--border-top: none;
-    --c2-chart--border-right: none;
-    --c2-chart--border-bottom: none;
-    --c2-chart--border-left: none;
-    --c2-chart--background: transparent;
-    --c2-chart__grid--color: var(--c2-theme--color-outline-variant);
-    --c2-chart__series-1--color: #60a5fa;
-    --c2-chart__series-2--color: #2563eb;
-    --c2-chart__area--opacity: 0.18;
-  }
+  .area-linked { --c2-chart--height: 236px; --c2-chart__series-2--color: var(--c2-theme--chart-series-3, #0f766e); }
+  .area-linked c2-chart-legend { --c2-chart__legend--padding: 16px 16px 0; }
+  .area-linked p { display: flex; align-items: center; min-height: 52px; margin: 0; padding: 0 16px 8px; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .area-linked p:has(c2-chart-tooltip:state(open)) span { display: none; }
+  .area-linked c2-chart-tooltip { --c2-chart__tooltip--background-color: transparent; --c2-chart__tooltip--color: var(--c2-theme--color-on-surface, #18181b); --c2-chart__tooltip--box-shadow: none; --c2-chart__tooltip--padding: 0; --c2-chart__tooltip--font-size: 13px; }
+  .area-linked c2-chart-tooltip::part(bubble) { flex-flow: row wrap; gap: 0 16px; }
 </style>
-<c2-card class="profit-area-card">
-  <div slot="header" class="profit-area-card__heading">
-    <strong>Profit structure</strong>
-    <span>Gross profit compared with operating income</span>
-  </div>
-  <c2-area-chart
-    x-field="year"
-    curve="smooth"
-    data='[{"year":2021,"grossProfit":152.836,"operatingIncome":108.949},{"year":2022,"grossProfit":170.782,"operatingIncome":119.437},{"year":2023,"grossProfit":169.148,"operatingIncome":114.301},{"year":2024,"grossProfit":180.683,"operatingIncome":123.216},{"year":2025,"grossProfit":195.201,"operatingIncome":133.05}]'
-  >
-    <c2-chart-series field="grossProfit" label="Gross profit"></c2-chart-series>
-    <c2-chart-series field="operatingIncome" label="Operating income"></c2-chart-series>
+<div class="area-linked">
+  <c2-chart-legend for="area-linked-chart"></c2-chart-legend>
+  <c2-area-chart id="area-linked-chart" legend="none" label-field="year" y-min="0" data='[{"year":2021,"rd":21.914,"sga":21.973},{"year":2022,"rd":26.251,"sga":25.094},{"year":2023,"rd":29.915,"sga":24.932},{"year":2024,"rd":31.37,"sga":26.097},{"year":2025,"rd":34.55,"sga":27.601}]'>
+    <c2-chart-series field="rd" label="R&amp;D, US$ bn"></c2-chart-series>
+    <c2-chart-series field="sga" label="Sales and admin, US$ bn"></c2-chart-series>
   </c2-area-chart>
-  <div slot="footer" class="profit-area-card__footer">
-    <strong>Both measures reached a five-year high ↗</strong>
-    <span>Areas overlap; they are not cumulatively stacked</span>
-  </div>
-</c2-card>
+  <p>
+    <c2-chart-tooltip for="area-linked-chart" position="inline"></c2-chart-tooltip>
+    <span>Point at a year to see its figures</span>
+  </p>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Capital allocation with rich legend,bare=true
-<style>
-  .investment-area-card {
-    width: 100%;
-    --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant);
-    --c2-card--border-top-left-radius: 14px;
-    --c2-card--border-top-right-radius: 14px;
-    --c2-card--border-bottom-left-radius: 14px;
-    --c2-card--border-bottom-right-radius: 14px;
-    --c2-card--background: var(--c2-theme--color-surface);
-    --c2-card--padding-top: 4px;
-    --c2-card--padding-right: 20px;
-    --c2-card--padding-bottom: 4px;
-    --c2-card--padding-left: 20px;
-    --c2-card__header--padding-top: 20px;
-    --c2-card__header--padding-right: 20px;
-    --c2-card__header--padding-bottom: 8px;
-    --c2-card__header--padding-left: 20px;
-    --c2-card__footer--padding-top: 10px;
-    --c2-card__footer--padding-right: 20px;
-    --c2-card__footer--padding-bottom: 18px;
-    --c2-card__footer--padding-left: 20px;
-  }
-  .investment-area-card__heading,
-  .investment-area-card__footer,
-  .investment-area-card__body {
-    display: grid;
-    gap: 4px;
-  }
-  .investment-area-card__heading strong {
-    font-size: 15px;
-  }
-  .investment-area-card__heading span,
-  .investment-area-card__footer span:last-child {
-    color: var(--c2-theme--color-on-surface-variant);
-    font-size: 12px;
-  }
-  .investment-area-card__footer {
-    font-size: 12px;
-  }
-  .investment-area-card__footer strong {
-    font-weight: 600;
-  }
-  .investment-area-card c2-area-chart {
-    width: 100%;
-    --c2-chart--height: 210px;
-    --c2-chart--padding: 4px;
-    --c2-chart--border-top: none;
-    --c2-chart--border-right: none;
-    --c2-chart--border-bottom: none;
-    --c2-chart--border-left: none;
-    --c2-chart--background: transparent;
-    --c2-chart__grid--color: var(--c2-theme--color-outline-variant);
-    --c2-chart__series-1--color: #7c3aed;
-    --c2-chart__series-2--color: #db2777;
-    --c2-chart__area--opacity: 0.13;
-  }
-</style>
-<c2-card class="investment-area-card" data-finance-demo>
-  <div slot="header" class="investment-area-card__heading">
-    <strong>Capital allocation</strong>
-    <span>Operating expense trends with linked presenters</span>
-  </div>
-  <div class="investment-area-card__body">
-    <c2-area-chart
-      id="financial-area-investment"
-      x-field="year"
-      curve="smooth"
-      legend="none"
-      data='[{"year":2021,"revenue":365.817,"rd":21.914,"sga":21.973},{"year":2022,"revenue":394.328,"rd":26.251,"sga":25.094},{"year":2023,"revenue":383.285,"rd":29.915,"sga":24.932},{"year":2024,"revenue":391.035,"rd":31.37,"sga":26.097},{"year":2025,"revenue":416.161,"rd":34.55,"sga":27.601}]'
-    >
-      <c2-chart-series field="rd" label="R&amp;D"></c2-chart-series>
-      <c2-chart-series field="sga" label="SG&amp;A"></c2-chart-series>
-    </c2-area-chart>
-    <c2-chart-legend for="financial-area-investment"></c2-chart-legend>
-    <c2-chart-tooltip for="financial-area-investment"></c2-chart-tooltip>
-  </div>
-  <div slot="footer" class="investment-area-card__footer">
-    <strong>R&amp;D grew faster than SG&amp;A ↗</strong>
-    <span>Hover the plot for fiscal-year detail</span>
-  </div>
-</c2-card>
+```html tag=MdxCodeBlock,label=Drag to select days,bare=true,wide=true
+<c2-area-chart area-select label-field="day" y-min="0" points="none" data='[{"day":"1 Jun","signups":44},{"day":"2 Jun","signups":43},{"day":"3 Jun","signups":49},{"day":"4 Jun","signups":47},{"day":"5 Jun","signups":47},{"day":"6 Jun","signups":37},{"day":"7 Jun","signups":46},{"day":"8 Jun","signups":61},{"day":"9 Jun","signups":62},{"day":"10 Jun","signups":56},{"day":"11 Jun","signups":62},{"day":"12 Jun","signups":60},{"day":"13 Jun","signups":44},{"day":"14 Jun","signups":44},{"day":"15 Jun","signups":63},{"day":"16 Jun","signups":74},{"day":"17 Jun","signups":74},{"day":"18 Jun","signups":75},{"day":"19 Jun","signups":77},{"day":"20 Jun","signups":54},{"day":"21 Jun","signups":57},{"day":"22 Jun","signups":79},{"day":"23 Jun","signups":81},{"day":"24 Jun","signups":85},{"day":"25 Jun","signups":86},{"day":"26 Jun","signups":77},{"day":"27 Jun","signups":69},{"day":"28 Jun","signups":72},{"day":"29 Jun","signups":87},{"day":"30 Jun","signups":83}]'>
+  <c2-chart-series field="signups" label="Sign-ups per day"></c2-chart-series>
+</c2-area-chart>
 ```
 
 </GalleryGrid>
 
+"Two series" and "Linked legend and tooltip" use Apple's annual figures, from its [2025 Form 10‑K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm) and [SEC filings](https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json).
+
 ## Slots and states
 
-The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls beside the legend, or above the plot when there is none above or below it. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
+Replace the legend and the messages with your own in the `legend`, `loading`, `empty` and `error` slots, such as a `c2-spinner` while the data loads. Buttons go in the `actions` slot, at the end of the legend's row. The `tooltip` slot replaces the text of the tooltip, and `renderTooltip` does when it depends on the point.
 
-<GalleryGrid columns="2">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
+```html tag=MdxCodeBlock,label=Custom legend and action,bare=true
 <style>
-  .area-slots { width: 100%; }
-  .area-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .area-slots { --c2-chart__legend--padding: 4px 0 12px; --c2-chart__series-2--color: var(--c2-theme--chart-series-3, #0f766e); }
+  .area-slots c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .area-slots__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; width: 100%; font-size: 13px; }
+  .area-slots__legend span { display: flex; align-items: center; gap: 8px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .area-slots__legend span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .area-slots__legend strong { font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-area-chart class="area-slots" label-field="month" data='[{"month":"Jan","visitors":186},{"month":"Feb","visitors":305},{"month":"Mar","visitors":237},{"month":"Apr","visitors":173},{"month":"May","visitors":209},{"month":"Jun","visitors":214}]'>
-  <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
+<c2-area-chart class="area-slots" legend="top" label-field="month" y-min="0" data='[{"month":"Jan","desktop":186,"mobile":80},{"month":"Feb","desktop":305,"mobile":200},{"month":"Mar","desktop":237,"mobile":120},{"month":"Apr","desktop":173,"mobile":190},{"month":"May","desktop":209,"mobile":130},{"month":"Jun","desktop":214,"mobile":140}]'>
+  <c2-chart-series field="desktop" label="Desktop"></c2-chart-series>
+  <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
   <div slot="legend" class="area-slots__legend">
-    <strong>Visitors</strong>
-    <span>Updated hourly</span>
+    <span style="--dot: var(--c2-theme--chart-series-1, #0265dc)">Desktop visitors <strong>1,324</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-3, #0f766e)">Mobile visitors <strong>860</strong></span>
   </div>
-  <div slot="tooltip">Exact figures are in the export</div>
-  <c2-button slot="actions">Export</c2-button>
+  <c2-icon-button slot="actions" aria-label="Download the figures"><c2-feather-download></c2-feather-download></c2-icon-button>
 </c2-area-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
 <style>
-  .area-states { display: grid; gap: 12px; width: 100%; }
-  .area-states c2-area-chart { --c2-chart--height: 140px; }
+  .area-loading { --c2-chart--height: 160px; }
+  .area-loading span { display: grid; justify-items: center; gap: 12px; }
 </style>
-<div class="area-states">
-  <c2-area-chart label-field="month" loading>
-    <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
-    <span slot="loading">Fetching the latest figures…</span>
-  </c2-area-chart>
-  <c2-area-chart label-field="month">
-    <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
-    <span slot="empty">Nothing recorded for this period yet.</span>
-  </c2-area-chart>
-  <c2-area-chart label-field="month" error="Request failed">
-    <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
-    <span slot="error">The figures could not be loaded. Try again in a minute.</span>
-  </c2-area-chart>
-</div>
+<c2-area-chart class="area-loading" legend="none" label-field="month" loading>
+  <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
+  <span slot="loading"><c2-spinner></c2-spinner>Loading the figures…</span>
+</c2-area-chart>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .area-empty { --c2-chart--height: 160px; }
+</style>
+<c2-area-chart class="area-empty" legend="none" label-field="month">
+  <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
+  <span slot="empty">No visitors in this period</span>
+</c2-area-chart>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .area-error { --c2-chart--height: 160px; }
+  .area-error div { display: grid; justify-items: center; gap: 12px; text-align: center; }
+  .area-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-area-chart class="area-error" legend="none" label-field="month" error="Request failed">
+  <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
+  <div slot="error">Could not load the figures<c2-button>Try again</c2-button></div>
+</c2-area-chart>
 ```
 
 </GalleryGrid>

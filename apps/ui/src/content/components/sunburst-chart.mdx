@@ -36,55 +36,23 @@ This chart draws with [ECharts 6](https://echarts.apache.org), a peer dependency
 
 ```html tag=UsageBlock,package=@c2n/chart
 <style>
-  .sunburst-plot {
-    width: 100%;
-    --c2-chart--height: 400px;
-  }
+  .plot { width: 100%; --c2-chart--height: 320px; }
 </style>
 
-<div data-label="Budget">
-  <c2-sunburst-chart aria-label="Budget"
-    class="sunburst-plot"
-    label-field="name"
-    value-prefix="$"
-    value-suffix="M"
-    data='[{"name":"Engineering","children":[{"name":"Platform","children":[{"name":"Compute","budget":1.1},{"name":"Storage","budget":0.6},{"name":"Network","budget":0.4}]},{"name":"Product","children":[{"name":"Web","budget":0.9},{"name":"Mobile","budget":0.8},{"name":"Design","budget":0.3}]},{"name":"Data","children":[{"name":"Warehouse","budget":0.6},{"name":"ML","budget":0.4}]}]},{"name":"Sales","children":[{"name":"Field","children":[{"name":"Enterprise","budget":1.0},{"name":"Mid-market","budget":0.6}]},{"name":"Inside","children":[{"name":"Renewals","budget":0.5},{"name":"New logos","budget":0.4}]}]},{"name":"Marketing","children":[{"name":"Brand","budget":0.9},{"name":"Demand","children":[{"name":"Search","budget":0.6},{"name":"Social","budget":0.4}]},{"name":"Events","budget":0.3}]},{"name":"Operations","children":[{"name":"Finance","budget":0.8},{"name":"People","budget":0.7},{"name":"Legal","budget":0.4}]}]'
-  >
+<div data-label="Budget by department and team, US$ m">
+  <c2-sunburst-chart class="plot" aria-label="Budget by department and team" label-field="name" value-prefix="$" value-suffix="m" legend="bottom" data='[{"name":"Engineering","children":[{"name":"Platform","budget":2.1},{"name":"Product","budget":2.0},{"name":"Data","budget":1.0}]},{"name":"Sales","children":[{"name":"Field","budget":1.5},{"name":"Shop","budget":1.0}]},{"name":"Marketing","children":[{"name":"Ads","budget":1.0},{"name":"Web","budget":0.9},{"name":"Fairs","budget":0.5}]},{"name":"Operations","children":[{"name":"IT","budget":1.0},{"name":"HR","budget":0.9}]}]'>
     <c2-chart-series field="budget" label="Budget"></c2-chart-series>
   </c2-sunburst-chart>
 </div>
 
-<div data-label="Zoomed in">
-  <c2-sunburst-chart
-    class="sunburst-plot"
-    label-field="name"
-    value-prefix="$"
-    value-suffix="M"
-    root='["Engineering"]'
-    data='[{"name":"Engineering","children":[{"name":"Platform","children":[{"name":"Compute","budget":1.1},{"name":"Storage","budget":0.6},{"name":"Network","budget":0.4}]},{"name":"Product","children":[{"name":"Web","budget":0.9},{"name":"Mobile","budget":0.8},{"name":"Design","budget":0.3}]},{"name":"Data","children":[{"name":"Warehouse","budget":0.6},{"name":"ML","budget":0.4}]}]},{"name":"Sales","children":[{"name":"Field","children":[{"name":"Enterprise","budget":1.0},{"name":"Mid-market","budget":0.6}]},{"name":"Inside","children":[{"name":"Renewals","budget":0.5},{"name":"New logos","budget":0.4}]}]},{"name":"Marketing","children":[{"name":"Brand","budget":0.9},{"name":"Demand","children":[{"name":"Search","budget":0.6},{"name":"Social","budget":0.4}]},{"name":"Events","budget":0.3}]},{"name":"Operations","children":[{"name":"Finance","budget":0.8},{"name":"People","budget":0.7},{"name":"Legal","budget":0.4}]}]'
-  >
-    <c2-chart-series field="budget" label="Budget"></c2-chart-series>
+<div data-label="Three rings: sales by city, US$ m">
+  <c2-sunburst-chart class="plot" aria-label="Sales by region, country and city" label-field="city" group-field="region, country" value-prefix="$" value-suffix="m" data='[{"region":"Americas","country":"United States","city":"New York","sales":4.2},{"region":"Americas","country":"United States","city":"Chicago","sales":2.4},{"region":"Americas","country":"Canada","city":"Toronto","sales":1.8},{"region":"Europe","country":"UK","city":"London","sales":2.6},{"region":"Europe","country":"France","city":"Paris","sales":2.0},{"region":"Asia","country":"Japan","city":"Tokyo","sales":2.6}]'>
+    <c2-chart-series field="sales" label="Sales"></c2-chart-series>
   </c2-sunburst-chart>
 </div>
-<div data-label="Two rings at a time">
-  <c2-sunburst-chart levels="2"
-    class="sunburst-plot"
-    label-field="name"
-    value-prefix="$"
-    value-suffix="M"
-    data='[{"name":"Engineering","children":[{"name":"Platform","children":[{"name":"Compute","budget":1.1},{"name":"Storage","budget":0.6},{"name":"Network","budget":0.4}]},{"name":"Product","children":[{"name":"Web","budget":0.9},{"name":"Mobile","budget":0.8},{"name":"Design","budget":0.3}]},{"name":"Data","children":[{"name":"Warehouse","budget":0.6},{"name":"ML","budget":0.4}]}]},{"name":"Sales","children":[{"name":"Field","children":[{"name":"Enterprise","budget":1.0},{"name":"Mid-market","budget":0.6}]},{"name":"Inside","children":[{"name":"Renewals","budget":0.5},{"name":"New logos","budget":0.4}]}]},{"name":"Marketing","children":[{"name":"Brand","budget":0.9},{"name":"Demand","children":[{"name":"Search","budget":0.6},{"name":"Social","budget":0.4}]},{"name":"Events","budget":0.3}]},{"name":"Operations","children":[{"name":"Finance","budget":0.8},{"name":"People","budget":0.7},{"name":"Legal","budget":0.4}]}]'
-  >
-    <c2-chart-series field="budget" label="Budget"></c2-chart-series>
-  </c2-sunburst-chart>
-</div>
-<div data-label="German number format">
-  <c2-sunburst-chart locale="de-DE" aria-label="Budget"
-    class="sunburst-plot"
-    label-field="name"
-    value-prefix="$"
-    value-suffix="M"
-    data='[{"name":"Engineering","children":[{"name":"Platform","children":[{"name":"Compute","budget":1.1},{"name":"Storage","budget":0.6},{"name":"Network","budget":0.4}]},{"name":"Product","children":[{"name":"Web","budget":0.9},{"name":"Mobile","budget":0.8},{"name":"Design","budget":0.3}]},{"name":"Data","children":[{"name":"Warehouse","budget":0.6},{"name":"ML","budget":0.4}]}]},{"name":"Sales","children":[{"name":"Field","children":[{"name":"Enterprise","budget":1.0},{"name":"Mid-market","budget":0.6}]},{"name":"Inside","children":[{"name":"Renewals","budget":0.5},{"name":"New logos","budget":0.4}]}]},{"name":"Marketing","children":[{"name":"Brand","budget":0.9},{"name":"Demand","children":[{"name":"Search","budget":0.6},{"name":"Social","budget":0.4}]},{"name":"Events","budget":0.3}]},{"name":"Operations","children":[{"name":"Finance","budget":0.8},{"name":"People","budget":0.7},{"name":"Legal","budget":0.4}]}]'
-  >
+
+<div data-label="Opened on one branch">
+  <c2-sunburst-chart class="plot" aria-label="Engineering budget" label-field="name" value-prefix="$" value-suffix="m" root='["Engineering"]' data='[{"name":"Engineering","children":[{"name":"Platform","children":[{"name":"Compute","budget":0.9},{"name":"Storage","budget":0.7},{"name":"Network","budget":0.6}]},{"name":"Product","children":[{"name":"Web","budget":0.8},{"name":"Mobile","budget":0.7},{"name":"Design","budget":0.6}]},{"name":"Data","children":[{"name":"Lake","budget":0.6},{"name":"ML","budget":0.5}]}]},{"name":"Sales","children":[{"name":"Field","budget":1.6},{"name":"Inside","budget":0.9}]},{"name":"Marketing","children":[{"name":"Ads","budget":1.0},{"name":"Brand","budget":0.9},{"name":"Fairs","budget":0.5}]},{"name":"Operations","children":[{"name":"IT","budget":0.8},{"name":"HR","budget":0.7},{"name":"Legal","budget":0.4}]}]'>
     <c2-chart-series field="budget" label="Budget"></c2-chart-series>
   </c2-sunburst-chart>
 </div>

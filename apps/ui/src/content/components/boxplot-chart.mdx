@@ -32,55 +32,19 @@ This chart draws with [ECharts 6](https://echarts.apache.org), a peer dependency
 
 ```html tag=UsageBlock,package=@c2n/chart
 <style>
-  .boxplot-plot {
-    width: 100%;
-    --c2-chart--height: 300px;
-  }
+  .plot { width: 100%; --c2-chart--height: 280px; }
 </style>
 
-<div data-label="Latency with an SLO">
-  <c2-boxplot-chart aria-label="Latency with an SLO"
-    class="boxplot-plot"
-    label-field="service"
-    value-suffix=" ms"
-    reference-lines='[{"value":500,"label":"SLO 500 ms","tone":"danger"}]'
-    data='[{"service":"api-gateway","latency":[38,52,60,66,70,74,78,82,86,92,98,104,112,124,140,166,240,270]},{"service":"auth","latency":[22,30,34,38,40,42,44,46,48,52,56,62,72,86,132]},{"service":"search","latency":[96,130,150,168,180,196,214,230,250,270,276,300,340,440,610,655,700]},{"service":"checkout","latency":[150,175,195,210,228,240,256,270,284,298,310,334,352,371,396,420,680,905,980,1120,1320]},{"service":"payments","latency":[118,150,180,190,205,218,228,240,260,282,292,330,380,446,688]},{"service":"inventory","latency":[44,60,70,74,80,88,94,100,110,122,128,150,180,198]}]'
-  >
-    <c2-chart-series field="latency" label="p50 latency"></c2-chart-series>
+<div data-label="Two groups: response time by region">
+  <c2-boxplot-chart class="plot" aria-label="Response time of three services in two regions" value-suffix=" ms" label-field="service" data='[{"service":"Search","east":[96,130,150,168,180,196,214,230,250,270,276,300,340,440,610],"west":[126,164,186,206,220,238,258,276,298,320,327,354,399,511,701]},{"service":"Checkout","east":[150,175,195,210,228,240,256,270,284,298,310,334,352,371,396,420,680,905],"west":[186,214,236,253,273,287,305,320,336,352,365,392,412,433,461,488,780,1031]},{"service":"Payments","east":[118,150,180,190,205,218,228,240,260,282,292,330,380,446,688],"west":[150,186,220,231,248,262,273,287,309,334,345,388,444,518,789]}]'>
+    <c2-chart-series field="east" label="US East"></c2-chart-series>
+    <c2-chart-series field="west" label="EU West"></c2-chart-series>
   </c2-boxplot-chart>
 </div>
 
-<div data-label="Two regions">
-  <c2-boxplot-chart
-    class="boxplot-plot"
-    label-field="service"
-    value-suffix=" ms"
-    data='[{"service":"search","east":[96,130,150,168,180,196,214,230,250,270,276,300,340,440,610],"west":[126,164,186,206,220,238,258,276,298,320,327,354,399,511,701]},{"service":"checkout","east":[150,175,195,210,228,240,256,270,284,298,310,334,352,371,396,420,680,905],"west":[186,214,236,253,273,287,305,320,336,352,365,392,412,433,461,488,780,1031]},{"service":"payments","east":[118,150,180,190,205,218,228,240,260,282,292,330,380,446,688],"west":[150,186,220,231,248,262,273,287,309,334,345,388,444,518,789]}]'
-  >
-    <c2-chart-series field="east" label="us-east"></c2-chart-series>
-    <c2-chart-series field="west" label="eu-west"></c2-chart-series>
-  </c2-boxplot-chart>
-</div>
-<div data-label="Horizontal, with the mean">
-  <c2-boxplot-chart orientation="horizontal" mean="show"
-    class="boxplot-plot"
-    label-field="service"
-    value-suffix=" ms"
-    reference-lines='[{"value":500,"label":"SLO 500 ms","tone":"danger"}]'
-    data='[{"service":"api-gateway","latency":[38,52,60,66,70,74,78,82,86,92,98,104,112,124,140,166,240,270]},{"service":"auth","latency":[22,30,34,38,40,42,44,46,48,52,56,62,72,86,132]},{"service":"search","latency":[96,130,150,168,180,196,214,230,250,270,276,300,340,440,610,655,700]},{"service":"checkout","latency":[150,175,195,210,228,240,256,270,284,298,310,334,352,371,396,420,680,905,980,1120,1320]},{"service":"payments","latency":[118,150,180,190,205,218,228,240,260,282,292,330,380,446,688]},{"service":"inventory","latency":[44,60,70,74,80,88,94,100,110,122,128,150,180,198]}]'
-  >
-    <c2-chart-series field="latency" label="p50 latency"></c2-chart-series>
-  </c2-boxplot-chart>
-</div>
-<div data-label="German number format">
-  <c2-boxplot-chart locale="de-DE" aria-label="Latency with an SLO"
-    class="boxplot-plot"
-    label-field="service"
-    value-suffix=" ms"
-    reference-lines='[{"value":500,"label":"SLO 500 ms","tone":"danger"}]'
-    data='[{"service":"api-gateway","latency":[38,52,60,66,70,74,78,82,86,92,98,104,112,124,140,166,240,270]},{"service":"auth","latency":[22,30,34,38,40,42,44,46,48,52,56,62,72,86,132]},{"service":"search","latency":[96,130,150,168,180,196,214,230,250,270,276,300,340,440,610,655,700]},{"service":"checkout","latency":[150,175,195,210,228,240,256,270,284,298,310,334,352,371,396,420,680,905,980,1120,1320]},{"service":"payments","latency":[118,150,180,190,205,218,228,240,260,282,292,330,380,446,688]},{"service":"inventory","latency":[44,60,70,74,80,88,94,100,110,122,128,150,180,198]}]'
-  >
-    <c2-chart-series field="latency" label="p50 latency"></c2-chart-series>
+<div data-label="Horizontal, with a target and the mean: response time">
+  <c2-boxplot-chart class="plot" aria-label="Response time of five services against a target of 500 ms" orientation="horizontal" mean="show" value-suffix=" ms" reference-lines='[{"value":500,"label":"Target 500 ms","tone":"danger"}]' label-field="service" data='[{"service":"Gateway","latency":[38,52,60,66,70,74,78,82,86,92,98,104,112,124,140,166,240,270]},{"service":"Search","latency":[96,130,150,168,180,196,214,230,250,270,276,300,340,440,610,655,700]},{"service":"Checkout","latency":[150,175,195,210,228,240,256,270,284,298,310,334,352,371,396,420,680,905,980,1120,1320]},{"service":"Payments","latency":[118,150,180,190,205,218,228,240,260,282,292,330,380,446,688]},{"service":"Inventory","latency":[44,60,70,74,80,88,94,100,110,122,128,150,180,198]}]'>
+    <c2-chart-series field="latency" label="Response time"></c2-chart-series>
   </c2-boxplot-chart>
 </div>
 ```

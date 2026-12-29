@@ -18,7 +18,7 @@ import CodeBlock from '../../components/CodeBlock.astro'
 import { MapChart } from '@c2n/components/chart/map-chart'
 import { MapLayer } from '@c2n/components/chart/map-layer'
 
-The figures in these examples are illustrative, not real company or market data. The outlines are real: Natural Earth's countries and the US Census Bureau's states.
+The first example uses figures from the [Our World in Data energy dataset](https://github.com/owid/energy-data); the orders of the second are made up. The outlines are real: Natural Earth's countries and the US Census Bureau's states.
 
 ## Import
 
@@ -34,31 +34,24 @@ This chart draws with [ECharts 6](https://echarts.apache.org), a peer dependency
 
 ```html tag=UsageBlock,package=@c2n/chart
 <style>
-  .map-usage {
-    --c2-chart--height: 380px;
-  }
+  .map-usage { --c2-chart--height: min(420px, 64vw); --c2-chart__marker--min-size: 8px; }
+  .map-usage-lines { --c2-chart__region--border-color: var(--c2-theme--color-surface-container, #f4f4f5); }
 </style>
 
-<div data-label="Choropleth">
-  <c2-map-chart aria-label="Choropleth" class="map-usage" region-field="country" value-field="revenue" value-label="Revenue ($M)" roam="zoom" data='[{"country":"USA","revenue":4820},{"country":"CAN","revenue":910},{"country":"MEX","revenue":640},{"country":"BRA","revenue":1270},{"country":"ARG","revenue":310},{"country":"CHL","revenue":220},{"country":"COL","revenue":260},{"country":"PER","revenue":140},{"country":"GBR","revenue":1730},{"country":"FRA","revenue":1390},{"country":"DEU","revenue":2210},{"country":"ESP","revenue":780},{"country":"ITA","revenue":870},{"country":"NLD","revenue":690},{"country":"SWE","revenue":420},{"country":"NOR","revenue":360},{"country":"POL","revenue":450},{"country":"IRL","revenue":380},{"country":"PRT","revenue":190},{"country":"CHE","revenue":520},{"country":"AUT","revenue":280},{"country":"BEL","revenue":330},{"country":"DNK","revenue":300},{"country":"FIN","revenue":210},{"country":"TUR","revenue":340},{"country":"ZAF","revenue":290},{"country":"NGA","revenue":120},{"country":"EGY","revenue":160},{"country":"KEN","revenue":70},{"country":"MAR","revenue":90},{"country":"SAU","revenue":610},{"country":"ARE","revenue":540},{"country":"ISR","revenue":330},{"country":"IND","revenue":1460},{"country":"CHN","revenue":2950},{"country":"JPN","revenue":1880},{"country":"KOR","revenue":960},{"country":"IDN","revenue":410},{"country":"VNM","revenue":230},{"country":"THA","revenue":270},{"country":"PHL","revenue":150},{"country":"MYS","revenue":200},{"country":"AUS","revenue":1120},{"country":"NZL","revenue":180}]'></c2-map-chart>
+<div data-label="Shaded countries: low-carbon share of electricity in 2024">
+  <c2-map-chart class="map-usage" aria-label="Low-carbon share of electricity in North America" extent="north-america" region-field="country" value-field="share" value-label="Low-carbon electricity" unit="%" data='[{"country":"USA","share":42},{"country":"CAN","share":78},{"country":"GRL","share":83},{"country":"MEX","share":25},{"country":"GTM","share":68},{"country":"BLZ","share":87},{"country":"HND","share":55},{"country":"SLV","share":91},{"country":"NIC","share":62},{"country":"CRI","share":100},{"country":"PAN","share":68},{"country":"CUB","share":4},{"country":"DOM","share":19},{"country":"HTI","share":19},{"country":"JAM","share":13},{"country":"BHS","share":1},{"country":"PRI","share":6},{"country":"TTO","share":0}]'></c2-map-chart>
 </div>
 
-<div data-label="Diverging classes">
-  <c2-map-chart class="map-usage" map="us-states" region-field="state" value-field="yoy" value-label="Sales, year over year" unit="%" scale="diverging" thresholds="[-10, -5, -2, 2, 5, 10]" data='[{"state":"AL","yoy":-2.9},{"state":"AK","yoy":-7.8},{"state":"AZ","yoy":11.3},{"state":"AR","yoy":-10.0},{"state":"CA","yoy":8.4},{"state":"CO","yoy":-1.8},{"state":"CT","yoy":-10.4},{"state":"DE","yoy":2.2},{"state":"DC","yoy":-11.0},{"state":"FL","yoy":15.2},{"state":"GA","yoy":-10.0},{"state":"HI","yoy":-9.5},{"state":"ID","yoy":-0.1},{"state":"IL","yoy":-4.8},{"state":"IN","yoy":-8.5},{"state":"IA","yoy":-5.7},{"state":"KS","yoy":5.6},{"state":"KY","yoy":14.5},{"state":"LA","yoy":4.2},{"state":"ME","yoy":-0.9},{"state":"MD","yoy":15.3},{"state":"MA","yoy":-10.7},{"state":"MI","yoy":-9.7},{"state":"MN","yoy":-3.9},{"state":"MS","yoy":-8.0},{"state":"MO","yoy":-8.7},{"state":"MT","yoy":-3.4},{"state":"NE","yoy":10.9},{"state":"NV","yoy":-6.9},{"state":"NH","yoy":4.3},{"state":"NJ","yoy":5.9},{"state":"NM","yoy":-1.6},{"state":"NY","yoy":3.1},{"state":"NC","yoy":-10.2},{"state":"ND","yoy":-10.3},{"state":"OH","yoy":-6.2},{"state":"OK","yoy":7.1},{"state":"OR","yoy":-0.0},{"state":"PA","yoy":-1.2},{"state":"RI","yoy":4.4},{"state":"SC","yoy":0.7},{"state":"SD","yoy":-3.6},{"state":"TN","yoy":10.2},{"state":"TX","yoy":12.6},{"state":"UT","yoy":-5.2},{"state":"VT","yoy":4.1},{"state":"VA","yoy":2.7},{"state":"WA","yoy":6.9},{"state":"WV","yoy":8.4},{"state":"WI","yoy":-3.9},{"state":"WY","yoy":15.4}]'></c2-map-chart>
-</div>
-
-<div data-label="Points and lines">
-  <c2-map-chart class="map-usage">
-    <c2-map-layer type="points" label="Active users (k)" size-field="users" size-label="Active users (k)" label-field="city" data='[{"city":"New York","lon":-74,"lat":40.7,"users":412},{"city":"San Francisco","lon":-122.4,"lat":37.8,"users":268},{"city":"Chicago","lon":-87.6,"lat":41.9,"users":121},{"city":"Toronto","lon":-79.4,"lat":43.7,"users":138},{"city":"Mexico City","lon":-99.1,"lat":19.4,"users":96},{"city":"São Paulo","lon":-46.6,"lat":-23.5,"users":184},{"city":"Buenos Aires","lon":-58.4,"lat":-34.6,"users":61},{"city":"Bogotá","lon":-74.1,"lat":4.7,"users":44},{"city":"London","lon":-0.1,"lat":51.5,"users":356},{"city":"Paris","lon":2.35,"lat":48.86,"users":201},{"city":"Berlin","lon":13.4,"lat":52.5,"users":176},{"city":"Madrid","lon":-3.7,"lat":40.4,"users":88},{"city":"Stockholm","lon":18.07,"lat":59.33,"users":52},{"city":"Warsaw","lon":21,"lat":52.2,"users":47},{"city":"Istanbul","lon":29,"lat":41,"users":73},{"city":"Lagos","lon":3.4,"lat":6.5,"users":39},{"city":"Nairobi","lon":36.8,"lat":-1.3,"users":28},{"city":"Cape Town","lon":18.4,"lat":-33.9,"users":31},{"city":"Dubai","lon":55.3,"lat":25.2,"users":94},{"city":"Mumbai","lon":72.9,"lat":19.1,"users":163},{"city":"Bengaluru","lon":77.6,"lat":13,"users":221},{"city":"Singapore","lon":103.8,"lat":1.35,"users":142},{"city":"Jakarta","lon":106.8,"lat":-6.2,"users":77},{"city":"Tokyo","lon":139.7,"lat":35.7,"users":298},{"city":"Seoul","lon":127,"lat":37.6,"users":131},{"city":"Sydney","lon":151.2,"lat":-33.9,"users":118}]'></c2-map-layer>
-    <c2-map-layer type="lines" label="Container routes" width-field="teu" width-label="Weekly TEU (k)" label-field="route" data='[{"route":"Rotterdam → New York","from":[4.48,51.92],"to":[-74,40.7],"teu":38},{"route":"Rotterdam → Santos","from":[4.48,51.92],"to":[-46.3,-23.96],"teu":21},{"route":"Rotterdam → Mumbai","from":[4.48,51.92],"to":[72.9,19.1],"teu":26},{"route":"Singapore → Sydney","from":[103.82,1.35],"to":[151.2,-33.9],"teu":24},{"route":"Singapore → Busan","from":[103.82,1.35],"to":[129,35.1],"teu":31},{"route":"Singapore → Jebel Ali","from":[103.82,1.35],"to":[55.1,25],"teu":29},{"route":"Los Angeles → Yokohama","from":[-118.24,33.74],"to":[139.6,35.4],"teu":27},{"route":"Los Angeles → Callao","from":[-118.24,33.74],"to":[-77.1,-12.05],"teu":10}]'></c2-map-layer>
+<div data-label="Lines and points: orders shipped from one warehouse">
+  <c2-map-chart class="map-usage map-usage-lines" aria-label="Orders shipped from Cape Town">
+    <c2-map-layer type="lines" label="Orders per week" width-field="orders" label-field="to" to-field="at" data='[{"to":"New York","from":[18.4,-33.9],"at":[-74,40.7],"orders":420},{"to":"London","from":[18.4,-33.9],"at":[-0.1,51.5],"orders":310},{"to":"Dubai","from":[18.4,-33.9],"at":[55.3,25.2],"orders":210},{"to":"Singapore","from":[18.4,-33.9],"at":[103.8,1.35],"orders":260}]'></c2-map-layer>
+    <c2-map-layer type="points" label="Cities" label-field="city" labels data='[{"city":"New York","lon":-74,"lat":40.7},{"city":"London","lon":-0.1,"lat":51.5},{"city":"Dubai","lon":55.3,"lat":25.2},{"city":"Singapore","lon":103.8,"lat":1.35}]'></c2-map-layer>
+    <c2-map-layer type="points" label="Warehouse" data='[{"lon":18.4,"lat":-33.9}]'></c2-map-layer>
   </c2-map-chart>
 </div>
 
-<div data-label="Region picker">
-  <c2-map-chart class="map-usage" extent="europe" selection="multiple" name="shipTo" value="DEU;FRA;NLD;POL" legend="none"></c2-map-chart>
-</div>
-<div data-label="German number format">
-  <c2-map-chart locale="de-DE" aria-label="Choropleth" class="map-usage" region-field="country" value-field="revenue" value-label="Revenue ($M)" roam="zoom" data='[{"country":"USA","revenue":4820},{"country":"CAN","revenue":910},{"country":"MEX","revenue":640},{"country":"BRA","revenue":1270},{"country":"ARG","revenue":310},{"country":"CHL","revenue":220},{"country":"COL","revenue":260},{"country":"PER","revenue":140},{"country":"GBR","revenue":1730},{"country":"FRA","revenue":1390},{"country":"DEU","revenue":2210},{"country":"ESP","revenue":780},{"country":"ITA","revenue":870},{"country":"NLD","revenue":690},{"country":"SWE","revenue":420},{"country":"NOR","revenue":360},{"country":"POL","revenue":450},{"country":"IRL","revenue":380},{"country":"PRT","revenue":190},{"country":"CHE","revenue":520},{"country":"AUT","revenue":280},{"country":"BEL","revenue":330},{"country":"DNK","revenue":300},{"country":"FIN","revenue":210},{"country":"TUR","revenue":340},{"country":"ZAF","revenue":290},{"country":"NGA","revenue":120},{"country":"EGY","revenue":160},{"country":"KEN","revenue":70},{"country":"MAR","revenue":90},{"country":"SAU","revenue":610},{"country":"ARE","revenue":540},{"country":"ISR","revenue":330},{"country":"IND","revenue":1460},{"country":"CHN","revenue":2950},{"country":"JPN","revenue":1880},{"country":"KOR","revenue":960},{"country":"IDN","revenue":410},{"country":"VNM","revenue":230},{"country":"THA","revenue":270},{"country":"PHL","revenue":150},{"country":"MYS","revenue":200},{"country":"AUS","revenue":1120},{"country":"NZL","revenue":180}]'></c2-map-chart>
+<div data-label="Region picker: click to select countries">
+  <c2-map-chart class="map-usage" aria-label="Countries to ship to" map="world-50m" extent="[-10, 43, 17, 57]" selection="multiple" name="shipTo" value="DEU;FRA;NLD;BEL" legend="none" roam="zoom"></c2-map-chart>
 </div>
 ```
 
@@ -76,7 +69,7 @@ Each map is a separate module that loads the first time a chart names it. A key 
 
 `scale="sequential"` (the default) shades from `--c2-chart__scale-start--color` to `--c2-chart__scale-end--color` across the data's extent; `domain="[0, 5000]"` pins the ends so several maps can be compared. `scale="diverging"` runs from `--c2-chart__scale-negative--color` through `--c2-chart__scale-mid--color` to the end colour, around a midpoint of `0` with a symmetric range, so the same distance from zero is equally strong on both sides; `domain="[min, mid, max]"` moves it.
 
-`thresholds` turns either scale into stepped classes: `[-10, -5, -2, 2, 5, 10]` makes seven, and a value equal to a break falls in the upper one. Classes are easier to read off a legend than a gradient. `scale-colors` gives one colour per class and `scale-labels` names them, as in the data hall card of the gallery. Colours are mixed in OKLab, so the middle of a ramp is not muddier than its ends.
+`thresholds` turns either scale into stepped classes: `[-10, -5, -2, 2, 5, 10]` makes seven, and a value equal to a break falls in the upper one. Classes are easier to read off a legend than a gradient. `scale-colors` gives one colour per class and `scale-labels` names them, as in the "Your own SVG" card of the gallery. Colours are mixed in OKLab, so the middle of a ramp is not muddier than its ends.
 
 `unit` is appended to every value in the tooltip and the key (`%`, ` °C`); `format` is the property for anything else.
 

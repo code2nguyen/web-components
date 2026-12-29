@@ -36,59 +36,18 @@ This chart draws with [ECharts 6](https://echarts.apache.org), a peer dependency
 
 ```html tag=UsageBlock,package=@c2n/chart
 <style>
-  .waterfall-plot {
-    width: 100%;
-    --c2-chart--height: 320px;
-  }
+  .plot { width: 100%; --c2-chart--height: 280px; }
 </style>
 
-<div data-label="Income statement">
-  <c2-waterfall-chart aria-label="Income statement"
-    class="waterfall-plot"
-    label-field="item"
-    total-field="total"
-    total-label="Net income"
-    value-labels
-    data='[{"item":"Revenue","amount":1020,"total":true},{"item":"Cost of revenue","amount":-330},{"item":"Gross profit","total":true},{"item":"R&D","amount":-280},{"item":"Sales & marketing","amount":-170},{"item":"G&A","amount":-70},{"item":"Other income","amount":20},{"item":"Tax","amount":-40}]'
-  >
-    <c2-chart-series field="amount" label="Amount ($k)"></c2-chart-series>
+<div data-label="Subtotal and closing total: income, US$ k">
+  <c2-waterfall-chart class="plot" aria-label="Income, from revenue to net" label-field="item" total-field="total" total-label="Net" value-labels data='[{"item":"Revenue","amount":1020,"total":true},{"item":"Costs","amount":-240},{"item":"Gross","total":true},{"item":"Research","amount":-180},{"item":"Sales","amount":-190},{"item":"Grants","amount":60},{"item":"Tax","amount":-80}]'>
+    <c2-chart-series field="amount" label="Amount, US$ k"></c2-chart-series>
   </c2-waterfall-chart>
 </div>
 
-<div data-label="Cash bridge">
-  <c2-waterfall-chart
-    class="waterfall-plot"
-    label-field="month"
-    total-field="opening"
-    total-label="Closing cash"
-    legend="none"
-    data='[{"month":"Opening cash","net":240,"opening":true},{"month":"Jan","net":38},{"month":"Feb","net":-22},{"month":"Mar","net":51},{"month":"Apr","net":-64},{"month":"May","net":17},{"month":"Jun","net":29}]'
-  >
-    <c2-chart-series field="net" label="Net cash flow"></c2-chart-series>
-  </c2-waterfall-chart>
-</div>
-<div data-label="Value over every bar">
-  <c2-waterfall-chart value-labels
-    class="waterfall-plot"
-    label-field="month"
-    total-field="opening"
-    total-label="Closing cash"
-    legend="none"
-    data='[{"month":"Opening cash","net":240,"opening":true},{"month":"Jan","net":38},{"month":"Feb","net":-22},{"month":"Mar","net":51},{"month":"Apr","net":-64},{"month":"May","net":17},{"month":"Jun","net":29}]'
-  >
-    <c2-chart-series field="net" label="Net cash flow"></c2-chart-series>
-  </c2-waterfall-chart>
-</div>
-<div data-label="German number format">
-  <c2-waterfall-chart locale="de-DE" aria-label="Income statement"
-    class="waterfall-plot"
-    label-field="item"
-    total-field="total"
-    total-label="Net income"
-    value-labels
-    data='[{"item":"Revenue","amount":1020,"total":true},{"item":"Cost of revenue","amount":-330},{"item":"Gross profit","total":true},{"item":"R&D","amount":-280},{"item":"Sales & marketing","amount":-170},{"item":"G&A","amount":-70},{"item":"Other income","amount":20},{"item":"Tax","amount":-40}]'
-  >
-    <c2-chart-series field="amount" label="Amount ($k)"></c2-chart-series>
+<div data-label="Opening balance and monthly changes: cash, US$ k">
+  <c2-waterfall-chart class="plot" aria-label="Cash by month, from the opening to the closing balance" label-field="month" total-field="opening" total-label="Close" data='[{"month":"Open","net":120,"opening":true},{"month":"Jan","net":64},{"month":"Feb","net":-38},{"month":"Mar","net":81},{"month":"Apr","net":-72},{"month":"May","net":47},{"month":"Jun","net":59}]'>
+    <c2-chart-series field="net" label="Net cash flow, US$ k"></c2-chart-series>
   </c2-waterfall-chart>
 </div>
 ```
@@ -100,7 +59,7 @@ negative. A row with no value (or `null`) changes nothing and draws no bar.
 
 A row whose `total-field` is `true` is a total: a bar from zero up to the running total at that point, in the series
 colour. A total row that also carries a value sets the running total to it first, which is how an opening balance
-starts the bridge (the "Revenue" and "Opening cash" rows above). `total-label` appends one closing total after the
+starts the bridge (the "Revenue" and "Open" rows above). `total-label` appends one closing total after the
 last row, so the data does not have to compute it.
 
 The `steps` getter returns every bar with its kind (`increase`, `decrease` or `total`), its change and where it starts
