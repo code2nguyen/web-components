@@ -1345,24 +1345,26 @@ export class MapChart extends EchartsChartBase {
     })
     if (rows.length === 0) return nothing
     return html`
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th scope="col">${this.chartMsg.t('mapRegion')}</th>
-            <th scope="col">${series.label}</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${rows.map(
-            ({ region, value }) => html`
-              <tr>
-                <th scope="row">${region.name}</th>
-                <td>${this.#formatValue(value)}</td>
-              </tr>
-            `,
-          )}
-        </tbody>
-      </table>
+      <div class="map-a11y-root">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">${this.chartMsg.t('mapRegion')}</th>
+              <th scope="col">${series.label}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(
+              ({ region, value }) => html`
+                <tr>
+                  <th scope="row">${region.name}</th>
+                  <td>${this.#formatValue(value)}</td>
+                </tr>
+              `,
+            )}
+          </tbody>
+        </table>
+      </div>
     `
   }
 

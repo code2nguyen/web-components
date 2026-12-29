@@ -158,16 +158,6 @@
   box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.35);
 }
 
-// Read by a screen reader only: the canvas carries no text of its own.
-.data-table {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /*
  * Theme probes, read by the map's style lookup. Computed values resolve `var()` chains and relative lengths into what
  * the engine accepts; `display: none` keeps them free. A border needs a style, or its computed width is 0.
