@@ -48,6 +48,11 @@ test('only the chord module guards for a missing name, which makes some bundlers
   assert.ok(!(await bundled('engines/echarts/sankey.ts')).some((id) => /echarts\/lib\/chart\/(treemap|pie|chord)\//.test(id)))
 })
 
+test('the label layout the sankey and chord charts hide overlapping labels with is in the core', async () => {
+  const modules = await bundled('engines/echarts/core.ts')
+  assert.ok(modules.some((id) => id.includes('/echarts/lib/label/LabelManager')))
+})
+
 test('an application without the optional echarts peer still builds', async () => {
   // What Vite puts in the place of an optional peer that is not installed: a module without the names.
   const missing: Plugin = {

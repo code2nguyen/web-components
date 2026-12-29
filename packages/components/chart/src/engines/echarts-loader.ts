@@ -92,7 +92,10 @@ const inflight = new Map<string, Promise<void>>()
  */
 export async function loadECharts(features: readonly EchartsFeature[], renderer: 'canvas' | 'svg'): Promise<EchartsCore> {
   // The pieces are asked for together with the core, not after it.
-  const loading = (corePending ??= core())
+  const loading = (corePending ??= core().then((m) => {
+    m.use(m.labelLayout)
+    return m
+  }))
   // The map brings the points drawn on it along: the other module they are in is for charts with axes.
   const wanted = features.includes('geo') ? features.filter((feature) => feature !== 'scatter') : features
   // `renderer` is an attribute anyone can type: what is not `svg` is a canvas.
