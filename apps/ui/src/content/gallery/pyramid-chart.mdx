@@ -1,84 +1,91 @@
 ---
 title: 'Pyramid chart gallery'
-description: 'Customer tiers, test suites, headcount and hiring pipelines drawn as pyramids.'
+description: 'Parts of a whole in order: equal levels, shares, a funnel, a pyramid on its side and one with a flat top, with the legend and states.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
 
 import { PyramidChart } from '@c2n/components/chart/pyramid-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
 import { ChartLegend } from '@c2n/components/chart/chart-legend'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
+import { IconButton } from '@c2n/components/icon-button'
+import { Spinner } from '@c2n/components/spinner'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 import { Button } from '@c2n/components/button'
+
+<ExampleModules />
 
 <GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<c2-pyramid-chart label-field="plan" data='[{"plan":"Enterprise","accounts":42},{"plan":"Business","accounts":318},{"plan":"Team","accounts":1260},{"plan":"Starter","accounts":4870}]'>
+<c2-pyramid-chart legend="none" label-field="plan" data='[{"plan":"Enterprise accounts","accounts":42},{"plan":"Business","accounts":318},{"plan":"Team","accounts":1260},{"plan":"Starter","accounts":4870}]'>
   <c2-chart-series field="accounts" label="Accounts"></c2-chart-series>
 </c2-pyramid-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Test pyramid,bare=true
+```html tag=MdxCodeBlock,label=Tests in equal levels,bare=true
 <style>
-  .test-pyramid { width: 100%; --c2-chart--height: 260px; --c2-chart__series-1--color: #0f766e; --c2-chart__series-2--color: #14b8a6; --c2-chart__series-3--color: #5eead4; }
+  .pyramid-tests { --c2-chart__series-1--color: light-dark(#0f766e, #2dd4bf); --c2-chart__series-2--color: light-dark(#14b8a6, #14b8a6); --c2-chart__series-3--color: light-dark(#5eead4, #0f766e); }
 </style>
-<c2-pyramid-chart class="test-pyramid" label-field="kind" sizing="equal" labels="inside" legend="none" data='[{"kind":"E2E","tests":40},{"kind":"Integration","tests":180},{"kind":"Unit","tests":1200}]'>
+<c2-pyramid-chart class="pyramid-tests" label-field="kind" sizing="equal" legend="none" data='[{"kind":"End to end","tests":40},{"kind":"Integration","tests":180},{"kind":"Unit","tests":1200}]'>
   <c2-chart-series field="tests" label="Tests"></c2-chart-series>
 </c2-pyramid-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Headcount by level,bare=true
+```html tag=MdxCodeBlock,label=Share of staff,bare=true
 <style>
-  .org-pyramid { width: 100%; --c2-chart--height: 260px; --c2-chart__level--gap: 4px; --c2-chart__level--align: start; --c2-chart__slice--border: none; }
+  .pyramid-staff { --c2-chart__level--align: start; --c2-chart__level--gap: 4px; --c2-chart__slice--border: none; --c2-chart__series-1--color: light-dark(#1e40af, #93c5fd); --c2-chart__series-2--color: light-dark(#2563eb, #60a5fa); --c2-chart__series-3--color: light-dark(#60a5fa, #3b82f6); --c2-chart__series-4--color: light-dark(#bfdbfe, #1d4ed8); }
 </style>
-<c2-pyramid-chart class="org-pyramid" label-field="level" label-content="name-percent" legend="none" data='[{"level":"Executive","people":6},{"level":"Director","people":18},{"level":"Manager","people":41},{"level":"Individual contributor","people":149}]'>
+<c2-pyramid-chart class="pyramid-staff" label-field="level" label-content="name-percent" legend="none" data='[{"level":"Directors","people":12},{"level":"Managers","people":30},{"level":"Leads","people":48},{"level":"Agents","people":110}]'>
   <c2-chart-series field="people" label="People"></c2-chart-series>
 </c2-pyramid-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Hiring pipeline,bare=true
+```html tag=MdxCodeBlock,label=Hiring funnel,bare=true
 <style>
-  .hiring-pyramid { width: 100%; --c2-chart--height: 280px; --c2-chart__series-1--color: #7c3aed; --c2-chart__series-2--color: #8b5cf6; --c2-chart__series-3--color: #a78bfa; --c2-chart__series-4--color: #c4b5fd; --c2-chart__series-5--color: #ddd6fe; }
+  .pyramid-hiring { --c2-chart__series-1--color: light-dark(#c4b5fd, #5b21b6); --c2-chart__series-2--color: light-dark(#a78bfa, #7c3aed); --c2-chart__series-3--color: light-dark(#8b5cf6, #8b5cf6); --c2-chart__series-4--color: light-dark(#6d28d9, #a78bfa); }
 </style>
-<c2-pyramid-chart class="hiring-pyramid" label-field="stage" apex="bottom" legend="none" data='[{"stage":"Applied","candidates":1840},{"stage":"Screened","candidates":612},{"stage":"Interviewed","candidates":148},{"stage":"Offer","candidates":31},{"stage":"Hired","candidates":24}]'>
-  <c2-chart-series field="candidates" label="Candidates"></c2-chart-series>
+<c2-pyramid-chart class="pyramid-hiring" label-field="stage" apex="bottom" sizing="width" legend="none" data='[{"stage":"Applied","people":480},{"stage":"Screened","people":310},{"stage":"Interviewed","people":160},{"stage":"Offered","people":70}]'>
+  <c2-chart-series field="people" label="People"></c2-chart-series>
 </c2-pyramid-chart>
 ```
 
-```html tag=MdxCodeBlock,label=On its side,bare=true
-<style>
-  .side-pyramid { width: 100%; --c2-chart--height: 220px; --c2-chart__level--min-width: 18%; }
-</style>
-<c2-pyramid-chart class="side-pyramid" label-field="tier" apex="end" label-content="name" legend="none" data='[{"tier":"Free","users":8200},{"tier":"Pro","users":2100},{"tier":"Team","users":640},{"tier":"Enterprise","users":90}]'>
+```html tag=MdxCodeBlock,label=Users by plan,bare=true
+<c2-pyramid-chart label-field="tier" apex="end" label-content="name" legend="none" data='[{"tier":"Free","users":420},{"tier":"Basic","users":260},{"tier":"Pro","users":150},{"tier":"Team","users":70}]'>
   <c2-chart-series field="users" label="Users"></c2-chart-series>
 </c2-pyramid-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Flat top,bare=true
+```html tag=MdxCodeBlock,label=Requests by support level,bare=true
 <style>
-  .flat-pyramid { width: 100%; --c2-chart--height: 260px; --c2-chart__level--min-width: 24%; --c2-chart__level--gap: 4px; --c2-chart__level--border-radius: 10px; --c2-chart__slice--border: none; }
+  .pyramid-support { --c2-chart__level--min-width: 32%; --c2-chart__level--gap: 4px; --c2-chart__slice--border: none; }
 </style>
-<c2-pyramid-chart class="flat-pyramid" label-field="need" sort="none" labels="inside" label-content="name" legend="none" data='[{"need":"Growth","score":12},{"need":"Esteem","score":18},{"need":"Belonging","score":22},{"need":"Safety","score":24},{"need":"Basics","score":24}]'>
-  <c2-chart-series field="score" label="Score"></c2-chart-series>
+<c2-pyramid-chart class="pyramid-support" label-field="level" labels="inside" legend="none" data='[{"level":"Engineers","requests":90},{"level":"Experts","requests":140},{"level":"Help desk","requests":260},{"level":"Help pages","requests":410}]'>
+  <c2-chart-series field="requests" label="Requests"></c2-chart-series>
 </c2-pyramid-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Linked legend and tooltip
+```html tag=MdxCodeBlock,label=Linked legend and tooltip,bare=true,wide=true,component=c2-pyramid-chart
 <style>
-  .pyramid-linked { display: grid; gap: 8px; width: 100%; }
-  .pyramid-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .pyramid-linked c2-chart-legend { --c2-chart__legend--padding: 16px 16px 0; }
+  .pyramid-linked c2-pyramid-chart { --c2-chart__level--max-width: 60%; }
+  .pyramid-linked p { display: flex; align-items: center; min-height: 52px; margin: 0; padding: 0 16px 8px; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .pyramid-linked c2-chart-tooltip { --c2-chart__tooltip--background-color: transparent; --c2-chart__tooltip--color: var(--c2-theme--color-on-surface, #18181b); --c2-chart__tooltip--box-shadow: none; --c2-chart__tooltip--padding: 0; --c2-chart__tooltip--font-size: 13px; }
+  .pyramid-linked c2-chart-tooltip::part(bubble) { flex-flow: row wrap; gap: 0 16px; }
+  .pyramid-linked p:has(:state(open)) span { display: none; }
 </style>
 <div class="pyramid-linked">
   <c2-chart-legend for="pyramid-linked-chart"></c2-chart-legend>
-  <c2-pyramid-chart id="pyramid-linked-chart" legend="none" label-field="plan" data='[{"plan":"Enterprise","accounts":42},{"plan":"Business","accounts":318},{"plan":"Team","accounts":1260},{"plan":"Starter","accounts":4870}]'>
-    <c2-chart-series field="accounts" label="Accounts"></c2-chart-series>
+  <c2-pyramid-chart id="pyramid-linked-chart" legend="none" labels="none" label-field="priority" data='[{"priority":"Urgent","tickets":60},{"priority":"High","tickets":180},{"priority":"Normal","tickets":410},{"priority":"Low","tickets":650}]'>
+    <c2-chart-series field="tickets" label="Tickets"></c2-chart-series>
   </c2-pyramid-chart>
-  <div class="pyramid-linked__readout">
-    <span>Hovered level</span>
+  <p>
     <c2-chart-tooltip for="pyramid-linked-chart" position="inline"></c2-chart-tooltip>
-  </div>
+    <span>Point at a priority to see its tickets</span>
+  </p>
 </div>
 ```
 
@@ -86,45 +93,66 @@ import { Button } from '@c2n/components/button'
 
 ## Slots and states
 
-The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls beside the legend, or above the plot when there is none above or below it. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
+Replace the legend and the messages with your own in the `legend`, `loading`, `empty` and `error` slots, such as a `c2-spinner` while the data loads. Buttons go in the `actions` slot, at the end of the legend's row. The `tooltip` slot replaces the text of the tooltip, and `renderTooltip` does when it depends on the point.
 
-<GalleryGrid columns="2">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
+```html tag=MdxCodeBlock,label=Custom legend and action,bare=true
 <style>
-  .pyramid-slots { width: 100%; }
-  .pyramid-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .pyramid-slots { --c2-chart__legend--padding: 4px 0 12px; --c2-chart__level--max-width: 60%; }
+  .pyramid-slots c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .pyramid-slots__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; width: 100%; font-size: 13px; }
+  .pyramid-slots__legend span { display: flex; align-items: center; gap: 8px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .pyramid-slots__legend span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .pyramid-slots__legend strong { font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-pyramid-chart class="pyramid-slots" label-field="plan" data='[{"plan":"Enterprise","accounts":42},{"plan":"Business","accounts":318},{"plan":"Team","accounts":1260},{"plan":"Starter","accounts":4870}]'>
+<c2-pyramid-chart class="pyramid-slots" legend="top" labels="none" label-field="plan" data='[{"plan":"Enterprise","accounts":42},{"plan":"Business","accounts":318},{"plan":"Team","accounts":1260},{"plan":"Starter","accounts":4870}]'>
   <c2-chart-series field="accounts" label="Accounts"></c2-chart-series>
   <div slot="legend" class="pyramid-slots__legend">
-    <strong>Accounts</strong>
-    <span>Updated hourly</span>
+    <span style="--dot: var(--c2-theme--chart-series-1, #0265dc)">Enterprise <strong>42</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-2, #ea580c)">Business <strong>318</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-3, #0f766e)">Team <strong>1,260</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-4, #db2777)">Starter <strong>4,870</strong></span>
   </div>
-  <div slot="tooltip">Exact figures are in the export</div>
-  <c2-button slot="actions">Export</c2-button>
+  <c2-icon-button slot="actions" aria-label="Download the figures"><c2-feather-download></c2-feather-download></c2-icon-button>
 </c2-pyramid-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
 <style>
-  .pyramid-states { display: grid; gap: 12px; width: 100%; }
-  .pyramid-states c2-pyramid-chart { --c2-chart--height: 140px; }
+  .pyramid-loading { --c2-chart--height: 160px; }
+  .pyramid-loading span { display: grid; justify-items: center; gap: 12px; }
 </style>
-<div class="pyramid-states">
-  <c2-pyramid-chart label-field="plan" loading>
-    <c2-chart-series field="accounts" label="Accounts"></c2-chart-series>
-    <span slot="loading">Fetching the latest figures…</span>
-  </c2-pyramid-chart>
-  <c2-pyramid-chart label-field="plan">
-    <c2-chart-series field="accounts" label="Accounts"></c2-chart-series>
-    <span slot="empty">Nothing recorded for this period yet.</span>
-  </c2-pyramid-chart>
-  <c2-pyramid-chart label-field="plan" error="Request failed">
-    <c2-chart-series field="accounts" label="Accounts"></c2-chart-series>
-    <span slot="error">The figures could not be loaded. Try again in a minute.</span>
-  </c2-pyramid-chart>
-</div>
+<c2-pyramid-chart class="pyramid-loading" legend="none" label-field="plan" loading>
+  <c2-chart-series field="accounts" label="Accounts"></c2-chart-series>
+  <span slot="loading"><c2-spinner></c2-spinner>Loading the figures…</span>
+</c2-pyramid-chart>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .pyramid-empty { --c2-chart--height: 160px; }
+</style>
+<c2-pyramid-chart class="pyramid-empty" legend="none" label-field="plan">
+  <c2-chart-series field="accounts" label="Accounts"></c2-chart-series>
+  <span slot="empty">No accounts in this period</span>
+</c2-pyramid-chart>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .pyramid-error { --c2-chart--height: 160px; }
+  .pyramid-error div { display: grid; justify-items: center; gap: 12px; text-align: center; }
+  .pyramid-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-pyramid-chart class="pyramid-error" legend="none" label-field="plan" error="Request failed">
+  <c2-chart-series field="accounts" label="Accounts"></c2-chart-series>
+  <div slot="error">Could not load the figures<c2-button>Try again</c2-button></div>
+</c2-pyramid-chart>
 ```
 
 </GalleryGrid>

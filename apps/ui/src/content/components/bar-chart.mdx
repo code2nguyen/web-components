@@ -15,15 +15,9 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
-import ChartEnergyDemo from '../../components/ChartEnergyDemo.astro'
 
 import { BarChart } from '@c2n/components/chart/bar-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
-import { ChartLegend } from '@c2n/components/chart/chart-legend'
-import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
-import { Button } from '@c2n/components/button'
-
-<ChartEnergyDemo />
 
 Bars for comparing discrete things: teams, plans, weekdays, buckets. Several series are drawn side by side
 within each band, or stacked into one bar with `stack`, and `bar-width` and `bar-gap` decide how much of the
@@ -48,87 +42,34 @@ This chart draws with [uPlot](https://github.com/leeoniya/uPlot), a peer depende
 
 ```html tag=UsageBlock,package=@c2n/chart
 <style>
-  .plot {
-    width: 100%;
-    --c2-chart--height: 240px;
-  }
-  .energy-linked,
-  .energy-live {
-    display: grid;
-    width: 100%;
-    gap: 10px;
-  }
-  .energy-live__controls {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 12px;
-    color: var(--site-color-on-surface-muted);
-  }
+  .plot { width: 100%; --c2-chart--height: 240px; }
+  .plot--ranking { max-width: 560px; }
 </style>
 
-<div data-label="Default">
-  <c2-bar-chart aria-label="Renewable generation by year"
-    class="plot"
-    label-field="year"
-    x-type="category"
-    data='[{"year":2020,"hydro":62.52,"wind":40.05,"solar":13.09},{"year":2021,"hydro":59.54,"wind":37.12,"solar":15.28},{"year":2022,"hydro":45.56,"wind":38.2,"solar":19.34},{"year":2023,"hydro":55.9,"wind":50.48,"solar":22.59},{"year":2024,"hydro":71.12,"wind":45.43,"solar":24.87}]'
-  >
+<div data-label="Side by side: generation, TWh">
+  <c2-bar-chart class="plot" aria-label="Renewable generation by year" label-field="year" data='[{"year":2020,"hydro":62.52,"wind":40.05,"solar":13.09},{"year":2021,"hydro":59.54,"wind":37.12,"solar":15.28},{"year":2022,"hydro":45.56,"wind":38.2,"solar":19.34},{"year":2023,"hydro":55.9,"wind":50.48,"solar":22.59},{"year":2024,"hydro":71.12,"wind":45.43,"solar":24.87}]'>
     <c2-chart-series field="hydro" label="Hydro"></c2-chart-series>
     <c2-chart-series field="wind" label="Wind"></c2-chart-series>
     <c2-chart-series field="solar" label="Solar"></c2-chart-series>
   </c2-bar-chart>
 </div>
 
-<div data-label="Stacked">
-  <c2-bar-chart class="plot" label-field="year" x-type="category" stack="normal" data='[{"year":2020,"hydro":62.52,"wind":40.05,"solar":13.09},{"year":2021,"hydro":59.54,"wind":37.12,"solar":15.28},{"year":2022,"hydro":45.56,"wind":38.2,"solar":19.34},{"year":2023,"hydro":55.9,"wind":50.48,"solar":22.59},{"year":2024,"hydro":71.12,"wind":45.43,"solar":24.87}]'>
+<div data-label="Stacked: generation, TWh">
+  <c2-bar-chart class="plot" aria-label="Renewable generation by year, stacked" label-field="year" stack="normal" data='[{"year":2020,"hydro":62.52,"wind":40.05,"solar":13.09},{"year":2021,"hydro":59.54,"wind":37.12,"solar":15.28},{"year":2022,"hydro":45.56,"wind":38.2,"solar":19.34},{"year":2023,"hydro":55.9,"wind":50.48,"solar":22.59},{"year":2024,"hydro":71.12,"wind":45.43,"solar":24.87}]'>
     <c2-chart-series field="hydro" label="Hydro"></c2-chart-series>
     <c2-chart-series field="wind" label="Wind"></c2-chart-series>
     <c2-chart-series field="solar" label="Solar"></c2-chart-series>
   </c2-bar-chart>
 </div>
 
-<div data-label="Horizontal, value labels">
-  <c2-bar-chart class="plot" label-field="source" x-type="category" orientation="horizontal" value-labels legend="none" data='[{"source":"Nuclear","twh":380.45},{"source":"Hydro","twh":71.12},{"source":"Wind","twh":45.43},{"source":"Solar","twh":24.87}]'>
-    <c2-chart-series field="twh" label="2024 (TWh)"></c2-chart-series>
+<div data-label="Horizontal: generation in 2024, TWh">
+  <c2-bar-chart class="plot plot--ranking" aria-label="Generation by source in 2024" label-field="source" orientation="horizontal" value-labels legend="none" data='[{"source":"Nuclear","twh":380.45},{"source":"Hydro","twh":71.12},{"source":"Wind","twh":45.43},{"source":"Solar","twh":24.87}]'>
+    <c2-chart-series field="twh" label="2024, TWh"></c2-chart-series>
   </c2-bar-chart>
-</div>
-
-<div data-label="Custom legend + tooltip" data-energy-custom>
-  <div class="energy-linked">
-    <c2-bar-chart
-      id="bar-energy-custom"
-      class="plot"
-      label-field="year"
-      x-type="category"
-      data='[{"year":2020,"nuclear":353.83,"hydro":62.52,"wind":40.05,"solar":13.09},{"year":2021,"nuclear":379.36,"hydro":59.54,"wind":37.12,"solar":15.28},{"year":2022,"nuclear":294.73,"hydro":45.56,"wind":38.2,"solar":19.34},{"year":2023,"nuclear":338.2,"hydro":55.9,"wind":50.48,"solar":22.59},{"year":2024,"nuclear":380.45,"hydro":71.12,"wind":45.43,"solar":24.87}]'
-    >
-      <c2-chart-series field="nuclear" label="Nuclear"></c2-chart-series>
-      <c2-chart-series field="hydro" label="Hydro"></c2-chart-series>
-      <c2-chart-series field="wind" label="Wind"></c2-chart-series>
-      <c2-chart-series field="solar" label="Solar"></c2-chart-series>
-    </c2-bar-chart>
-    <c2-chart-legend for="bar-energy-custom"></c2-chart-legend>
-    <c2-chart-tooltip for="bar-energy-custom"></c2-chart-tooltip>
-  </div>
-</div>
-
-<div data-label="Realtime replay" data-energy-realtime>
-  <div class="energy-live">
-    <c2-bar-chart class="plot" label-field="year" x-type="category" data-energy-fields="hydro,wind,solar">
-      <c2-chart-series field="hydro" label="Hydro"></c2-chart-series>
-      <c2-chart-series field="wind" label="Wind"></c2-chart-series>
-      <c2-chart-series field="solar" label="Solar"></c2-chart-series>
-    </c2-bar-chart>
-    <div class="energy-live__controls">
-      <c2-button>Replay</c2-button>
-      <span data-energy-status>Ready at 2018</span>
-    </div>
-  </div>
 </div>
 ```
 
-The values come from one France 2015–2024 extract of the public [Our World in Data Energy dataset](https://github.com/owid/energy-data), in terawatt-hours. Here the same yearly rows used by the other chart pages are interpreted as categorical groups.
+Figures for France, from the [Our World in Data energy dataset](https://github.com/owid/energy-data).
 
 ## Labelling the bands
 

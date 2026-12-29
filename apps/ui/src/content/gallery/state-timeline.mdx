@@ -1,3 +1,8 @@
+---
+title: 'State timeline gallery'
+description: 'Service health, sensors, uptime by day and builds as bands of states, with the empty state and another language.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
@@ -5,70 +10,76 @@ import StateTimelineExamplesRuntime from '../../components/StateTimelineExamples
 
 import { StateTimeline } from '@c2n/components/state-timeline'
 
-## Presets
-
-Looks for status pages, incident reviews and build histories. The baseline state is a wash mixed by
-`__segment__baseline--background-mix` (recoloured with `__segment__baseline--color`), and the other states are solid
-fills of `__segment--height`. A short baseline height with a taller pill for the exceptions gives the minimal strip;
-`__segment--gap` and `__segment--border-radius` split a band into blocks, and `__row--height` with `__label--width`
-sets the density.
-
 <GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Default
-<c2-state-timeline aria-label="Service health" markers='[{"time":"2026-10-08T10:05:00Z","label":"Deploy v2.3"},{"time":"2026-10-08T10:15:00Z","label":"DB failover"},{"time":"2026-10-08T11:20:00Z","label":"Index rebuild"}]' series='[{"label":"API","segments":[{"start":"2026-10-08T09:00:00Z","state":"ok"},{"start":"2026-10-08T10:05:00Z","state":"degraded"},{"start":"2026-10-08T10:40:00Z","state":"ok"}]},{"label":"Database","segments":[{"start":"2026-10-08T09:00:00Z","state":"ok"},{"start":"2026-10-08T10:15:00Z","state":"down"},{"start":"2026-10-08T10:35:00Z","state":"degraded"},{"start":"2026-10-08T10:55:00Z","state":"ok"}]},{"label":"Search","segments":[{"start":"2026-10-08T09:00:00Z","state":"ok"},{"start":"2026-10-08T11:20:00Z","state":"maintenance"},{"start":"2026-10-08T11:45:00Z","state":"ok"}]},{"label":"Webhooks","segments":[{"start":"2026-10-08T09:00:00Z","state":"ok"},{"start":"2026-10-08T09:40:00Z","state":null},{"start":"2026-10-08T10:00:00Z","state":"ok"}]}]' states='[{"value":"ok","label":"Operational","tone":"success","baseline":true},{"value":"degraded","label":"Degraded","tone":"warning"},{"value":"down","label":"Outage","tone":"danger"},{"value":"maintenance","label":"Maintenance","tone":"primary"}]' start="2026-10-08T09:00:00Z" end="2026-10-08T12:00:00Z"></c2-state-timeline>
+<c2-state-timeline aria-label="Service health, last 3 hours" hide-summary markers='[{"time":"2026-10-08T10:05:00Z","label":"Deploy"},{"time":"2026-10-08T11:20:00Z","label":"Index rebuild"}]' series='[{"label":"API","segments":[{"start":"2026-10-08T09:00:00Z","state":"ok"},{"start":"2026-10-08T10:05:00Z","state":"degraded"},{"start":"2026-10-08T10:40:00Z","state":"ok"}]},{"label":"Database","segments":[{"start":"2026-10-08T09:00:00Z","state":"ok"},{"start":"2026-10-08T10:15:00Z","state":"down"},{"start":"2026-10-08T10:35:00Z","state":"degraded"},{"start":"2026-10-08T10:55:00Z","state":"ok"}]},{"label":"Search","segments":[{"start":"2026-10-08T09:00:00Z","state":"ok"},{"start":"2026-10-08T11:20:00Z","state":"maintenance"},{"start":"2026-10-08T11:45:00Z","state":"ok"}]},{"label":"Email","segments":[{"start":"2026-10-08T09:00:00Z","state":"ok"},{"start":"2026-10-08T09:40:00Z","state":null},{"start":"2026-10-08T10:00:00Z","state":"ok"}]}]' states='[{"value":"ok","label":"Operational","tone":"success","baseline":true},{"value":"degraded","label":"Degraded","tone":"warning"},{"value":"down","label":"Outage","tone":"danger"},{"value":"maintenance","label":"Maintenance","tone":"primary"}]' start="2026-10-08T09:00:00Z" end="2026-10-08T12:00:00Z">
+  <span slot="heading">Last 3 hours</span>
+</c2-state-timeline>
 ```
 
-```html tag=MdxCodeBlock,label=Minimal strip
+```html tag=MdxCodeBlock,label=Thin lines
 <style>
-  .state-timeline-strip {
-    --c2-state-timeline--gap: 8px;
+  .state-timeline-lines {
+    --c2-state-timeline__label--width: 76px;
     --c2-state-timeline__row--height: 32px;
     --c2-state-timeline__row--gap: 0px;
     --c2-state-timeline__row--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     --c2-state-timeline__track--background: transparent;
+    --c2-state-timeline__track--border-radius: 4px;
     --c2-state-timeline__segment--height: 8px;
-    --c2-state-timeline__segment--gap: 0px;
-    --c2-state-timeline__segment--border-radius: 999px;
-    --c2-state-timeline__track--border-radius: 999px;
+    --c2-state-timeline__segment--border-radius: 4px;
     --c2-state-timeline__segment__baseline--height: 2px;
     --c2-state-timeline__segment__baseline--background-mix: 100%;
     --c2-state-timeline__segment__baseline--color: var(--c2-theme--color-outline, #d4d4d8);
-    --c2-state-timeline__label--font-weight: 400;
   }
 </style>
-<c2-state-timeline class="state-timeline-strip" aria-label="Service health" markers='[{"time":"2026-10-08T10:05:00Z","label":"Deploy v2.3"},{"time":"2026-10-08T10:15:00Z","label":"DB failover"},{"time":"2026-10-08T11:20:00Z","label":"Index rebuild"}]' series='[{"label":"API","segments":[{"start":"2026-10-08T09:00:00Z","state":"ok"},{"start":"2026-10-08T10:05:00Z","state":"degraded"},{"start":"2026-10-08T10:40:00Z","state":"ok"}]},{"label":"Database","segments":[{"start":"2026-10-08T09:00:00Z","state":"ok"},{"start":"2026-10-08T10:15:00Z","state":"down"},{"start":"2026-10-08T10:35:00Z","state":"degraded"},{"start":"2026-10-08T10:55:00Z","state":"ok"}]},{"label":"Search","segments":[{"start":"2026-10-08T09:00:00Z","state":"ok"},{"start":"2026-10-08T11:20:00Z","state":"maintenance"},{"start":"2026-10-08T11:45:00Z","state":"ok"}]},{"label":"Webhooks","segments":[{"start":"2026-10-08T09:00:00Z","state":"ok"},{"start":"2026-10-08T09:40:00Z","state":null},{"start":"2026-10-08T10:00:00Z","state":"ok"}]}]' states='[{"value":"ok","label":"Operational","tone":"success","baseline":true},{"value":"degraded","label":"Degraded","tone":"warning"},{"value":"down","label":"Outage","tone":"danger"},{"value":"maintenance","label":"Maintenance","tone":"primary"}]' start="2026-10-08T09:00:00Z" end="2026-10-08T12:00:00Z"></c2-state-timeline>
+<c2-state-timeline class="state-timeline-lines" aria-label="Sensors, last 24 hours" series='[{"label":"Door","segments":[{"start":"2026-10-08T00:00:00Z","state":"on"},{"start":"2026-10-08T03:10:00Z","state":"weak"},{"start":"2026-10-08T05:00:00Z","state":"on"},{"start":"2026-10-08T17:30:00Z","state":"weak"},{"start":"2026-10-08T18:40:00Z","state":"on"}]},{"label":"Kitchen","segments":[{"start":"2026-10-08T00:00:00Z","state":"on"}]},{"label":"Garage","segments":[{"start":"2026-10-08T00:00:00Z","state":"on"},{"start":"2026-10-08T06:20:00Z","state":"off"},{"start":"2026-10-08T09:45:00Z","state":"on"},{"start":"2026-10-08T20:00:00Z","state":"weak"},{"start":"2026-10-08T21:30:00Z","state":"on"}]},{"label":"Garden","segments":[{"start":"2026-10-08T00:00:00Z","state":"on"},{"start":"2026-10-08T01:00:00Z","state":"weak"},{"start":"2026-10-08T02:30:00Z","state":"off"},{"start":"2026-10-08T07:00:00Z","state":"on"},{"start":"2026-10-08T13:00:00Z","state":"weak"},{"start":"2026-10-08T14:20:00Z","state":"on"}]}]' states='[{"value":"on","label":"Online","tone":"success","baseline":true},{"value":"weak","label":"Weak signal","tone":"warning"},{"value":"off","label":"Offline","tone":"danger"}]' start="2026-10-08T00:00:00Z" end="2026-10-09T00:00:00Z">
+  <span slot="heading">Sensors, last 24 hours</span>
+</c2-state-timeline>
 ```
 
-```html tag=MdxCodeBlock,label=Uptime bars
+```html tag=MdxCodeBlock,label=One block a day
 <style>
-  .state-timeline-uptime {
-    --c2-state-timeline__label--width: 48px;
-    --c2-state-timeline__row--height: 36px;
+  .state-timeline-days {
+    --c2-state-timeline__label--width: 88px;
+    --c2-state-timeline__summary--width: 40px;
+    --c2-state-timeline__row--height: 32px;
     --c2-state-timeline__track--background: transparent;
+    --c2-state-timeline__track--border-radius: 4px;
     --c2-state-timeline__segment--gap: 3px;
-    --c2-state-timeline__segment--border-radius: 2px;
-    --c2-state-timeline__track--border-radius: 2px;
-    --c2-state-timeline__segment__baseline--background-mix: 100%;
+    --c2-state-timeline__segment--border-radius: 4px;
+    --c2-state-timeline__segment__baseline--background-mix: 64%;
   }
 </style>
-<c2-state-timeline class="state-timeline-uptime" aria-label="API, last 30 days" hide-axis series='[{"label":"API","segments":[{"start":"2026-09-09T00:00:00Z","end":"2026-09-10T00:00:00Z","state":"ok"},{"start":"2026-09-10T00:00:00Z","end":"2026-09-11T00:00:00Z","state":"ok"},{"start":"2026-09-11T00:00:00Z","end":"2026-09-12T00:00:00Z","state":"ok"},{"start":"2026-09-12T00:00:00Z","end":"2026-09-13T00:00:00Z","state":"ok"},{"start":"2026-09-13T00:00:00Z","end":"2026-09-14T00:00:00Z","state":"ok"},{"start":"2026-09-14T00:00:00Z","end":"2026-09-15T00:00:00Z","state":"ok"},{"start":"2026-09-15T00:00:00Z","end":"2026-09-16T00:00:00Z","state":"ok"},{"start":"2026-09-16T00:00:00Z","end":"2026-09-17T00:00:00Z","state":"ok"},{"start":"2026-09-17T00:00:00Z","end":"2026-09-18T00:00:00Z","state":"ok"},{"start":"2026-09-18T00:00:00Z","end":"2026-09-19T00:00:00Z","state":"ok"},{"start":"2026-09-19T00:00:00Z","end":"2026-09-20T00:00:00Z","state":"ok"},{"start":"2026-09-20T00:00:00Z","end":"2026-09-21T00:00:00Z","state":"ok"},{"start":"2026-09-21T00:00:00Z","end":"2026-09-22T00:00:00Z","state":"degraded"},{"start":"2026-09-22T00:00:00Z","end":"2026-09-23T00:00:00Z","state":"ok"},{"start":"2026-09-23T00:00:00Z","end":"2026-09-24T00:00:00Z","state":"ok"},{"start":"2026-09-24T00:00:00Z","end":"2026-09-25T00:00:00Z","state":"ok"},{"start":"2026-09-25T00:00:00Z","end":"2026-09-26T00:00:00Z","state":"ok"},{"start":"2026-09-26T00:00:00Z","end":"2026-09-27T00:00:00Z","state":"ok"},{"start":"2026-09-27T00:00:00Z","end":"2026-09-28T00:00:00Z","state":"ok"},{"start":"2026-09-28T00:00:00Z","end":"2026-09-29T00:00:00Z","state":"down"},{"start":"2026-09-29T00:00:00Z","end":"2026-09-30T00:00:00Z","state":"degraded"},{"start":"2026-09-30T00:00:00Z","end":"2026-10-01T00:00:00Z","state":"ok"},{"start":"2026-10-01T00:00:00Z","end":"2026-10-02T00:00:00Z","state":"ok"},{"start":"2026-10-02T00:00:00Z","end":"2026-10-03T00:00:00Z","state":"ok"},{"start":"2026-10-03T00:00:00Z","end":"2026-10-04T00:00:00Z","state":"ok"},{"start":"2026-10-04T00:00:00Z","end":"2026-10-05T00:00:00Z","state":"ok"},{"start":"2026-10-05T00:00:00Z","end":"2026-10-06T00:00:00Z","state":"ok"},{"start":"2026-10-06T00:00:00Z","end":"2026-10-07T00:00:00Z","state":"degraded"},{"start":"2026-10-07T00:00:00Z","end":"2026-10-08T00:00:00Z","state":"ok"},{"start":"2026-10-08T00:00:00Z","end":"2026-10-09T00:00:00Z","state":"ok"}]}]' states='[{"value":"ok","label":"Operational","tone":"success","baseline":true},{"value":"degraded","label":"Degraded","tone":"warning"},{"value":"down","label":"Outage","tone":"danger"},{"value":"maintenance","label":"Maintenance","tone":"primary"}]'></c2-state-timeline>
+<c2-state-timeline class="state-timeline-days" aria-label="Status by day, last 30 days" hide-axis series='[{"label":"Website","segments":[{"start":"2026-09-09T00:00:00Z","end":"2026-09-10T00:00:00Z","state":"ok"},{"start":"2026-09-10T00:00:00Z","end":"2026-09-11T00:00:00Z","state":"ok"},{"start":"2026-09-11T00:00:00Z","end":"2026-09-12T00:00:00Z","state":"ok"},{"start":"2026-09-12T00:00:00Z","end":"2026-09-13T00:00:00Z","state":"ok"},{"start":"2026-09-13T00:00:00Z","end":"2026-09-14T00:00:00Z","state":"ok"},{"start":"2026-09-14T00:00:00Z","end":"2026-09-15T00:00:00Z","state":"ok"},{"start":"2026-09-15T00:00:00Z","end":"2026-09-16T00:00:00Z","state":"ok"},{"start":"2026-09-16T00:00:00Z","end":"2026-09-17T00:00:00Z","state":"ok"},{"start":"2026-09-17T00:00:00Z","end":"2026-09-18T00:00:00Z","state":"ok"},{"start":"2026-09-18T00:00:00Z","end":"2026-09-19T00:00:00Z","state":"ok"},{"start":"2026-09-19T00:00:00Z","end":"2026-09-20T00:00:00Z","state":"ok"},{"start":"2026-09-20T00:00:00Z","end":"2026-09-21T00:00:00Z","state":"ok"},{"start":"2026-09-21T00:00:00Z","end":"2026-09-22T00:00:00Z","state":"degraded"},{"start":"2026-09-22T00:00:00Z","end":"2026-09-23T00:00:00Z","state":"ok"},{"start":"2026-09-23T00:00:00Z","end":"2026-09-24T00:00:00Z","state":"ok"},{"start":"2026-09-24T00:00:00Z","end":"2026-09-25T00:00:00Z","state":"ok"},{"start":"2026-09-25T00:00:00Z","end":"2026-09-26T00:00:00Z","state":"ok"},{"start":"2026-09-26T00:00:00Z","end":"2026-09-27T00:00:00Z","state":"ok"},{"start":"2026-09-27T00:00:00Z","end":"2026-09-28T00:00:00Z","state":"ok"},{"start":"2026-09-28T00:00:00Z","end":"2026-09-29T00:00:00Z","state":"down"},{"start":"2026-09-29T00:00:00Z","end":"2026-09-30T00:00:00Z","state":"degraded"},{"start":"2026-09-30T00:00:00Z","end":"2026-10-01T00:00:00Z","state":"ok"},{"start":"2026-10-01T00:00:00Z","end":"2026-10-02T00:00:00Z","state":"ok"},{"start":"2026-10-02T00:00:00Z","end":"2026-10-03T00:00:00Z","state":"ok"},{"start":"2026-10-03T00:00:00Z","end":"2026-10-04T00:00:00Z","state":"ok"},{"start":"2026-10-04T00:00:00Z","end":"2026-10-05T00:00:00Z","state":"ok"},{"start":"2026-10-05T00:00:00Z","end":"2026-10-06T00:00:00Z","state":"ok"},{"start":"2026-10-06T00:00:00Z","end":"2026-10-07T00:00:00Z","state":"degraded"},{"start":"2026-10-07T00:00:00Z","end":"2026-10-08T00:00:00Z","state":"ok"},{"start":"2026-10-08T00:00:00Z","end":"2026-10-09T00:00:00Z","state":"ok"}]},{"label":"API","segments":[{"start":"2026-09-09T00:00:00Z","end":"2026-09-10T00:00:00Z","state":"ok"},{"start":"2026-09-10T00:00:00Z","end":"2026-09-11T00:00:00Z","state":"ok"},{"start":"2026-09-11T00:00:00Z","end":"2026-09-12T00:00:00Z","state":"ok"},{"start":"2026-09-12T00:00:00Z","end":"2026-09-13T00:00:00Z","state":"ok"},{"start":"2026-09-13T00:00:00Z","end":"2026-09-14T00:00:00Z","state":"ok"},{"start":"2026-09-14T00:00:00Z","end":"2026-09-15T00:00:00Z","state":"ok"},{"start":"2026-09-15T00:00:00Z","end":"2026-09-16T00:00:00Z","state":"ok"},{"start":"2026-09-16T00:00:00Z","end":"2026-09-17T00:00:00Z","state":"ok"},{"start":"2026-09-17T00:00:00Z","end":"2026-09-18T00:00:00Z","state":"ok"},{"start":"2026-09-18T00:00:00Z","end":"2026-09-19T00:00:00Z","state":"ok"},{"start":"2026-09-19T00:00:00Z","end":"2026-09-20T00:00:00Z","state":"ok"},{"start":"2026-09-20T00:00:00Z","end":"2026-09-21T00:00:00Z","state":"ok"},{"start":"2026-09-21T00:00:00Z","end":"2026-09-22T00:00:00Z","state":"ok"},{"start":"2026-09-22T00:00:00Z","end":"2026-09-23T00:00:00Z","state":"ok"},{"start":"2026-09-23T00:00:00Z","end":"2026-09-24T00:00:00Z","state":"ok"},{"start":"2026-09-24T00:00:00Z","end":"2026-09-25T00:00:00Z","state":"ok"},{"start":"2026-09-25T00:00:00Z","end":"2026-09-26T00:00:00Z","state":"ok"},{"start":"2026-09-26T00:00:00Z","end":"2026-09-27T00:00:00Z","state":"ok"},{"start":"2026-09-27T00:00:00Z","end":"2026-09-28T00:00:00Z","state":"ok"},{"start":"2026-09-28T00:00:00Z","end":"2026-09-29T00:00:00Z","state":"down"},{"start":"2026-09-29T00:00:00Z","end":"2026-09-30T00:00:00Z","state":"degraded"},{"start":"2026-09-30T00:00:00Z","end":"2026-10-01T00:00:00Z","state":"ok"},{"start":"2026-10-01T00:00:00Z","end":"2026-10-02T00:00:00Z","state":"ok"},{"start":"2026-10-02T00:00:00Z","end":"2026-10-03T00:00:00Z","state":"ok"},{"start":"2026-10-03T00:00:00Z","end":"2026-10-04T00:00:00Z","state":"ok"},{"start":"2026-10-04T00:00:00Z","end":"2026-10-05T00:00:00Z","state":"ok"},{"start":"2026-10-05T00:00:00Z","end":"2026-10-06T00:00:00Z","state":"ok"},{"start":"2026-10-06T00:00:00Z","end":"2026-10-07T00:00:00Z","state":"ok"},{"start":"2026-10-07T00:00:00Z","end":"2026-10-08T00:00:00Z","state":"ok"},{"start":"2026-10-08T00:00:00Z","end":"2026-10-09T00:00:00Z","state":"ok"}]},{"label":"Payments","segments":[{"start":"2026-09-09T00:00:00Z","end":"2026-09-10T00:00:00Z","state":"ok"},{"start":"2026-09-10T00:00:00Z","end":"2026-09-11T00:00:00Z","state":"ok"},{"start":"2026-09-11T00:00:00Z","end":"2026-09-12T00:00:00Z","state":"ok"},{"start":"2026-09-12T00:00:00Z","end":"2026-09-13T00:00:00Z","state":"ok"},{"start":"2026-09-13T00:00:00Z","end":"2026-09-14T00:00:00Z","state":"ok"},{"start":"2026-09-14T00:00:00Z","end":"2026-09-15T00:00:00Z","state":"degraded"},{"start":"2026-09-15T00:00:00Z","end":"2026-09-16T00:00:00Z","state":"ok"},{"start":"2026-09-16T00:00:00Z","end":"2026-09-17T00:00:00Z","state":"ok"},{"start":"2026-09-17T00:00:00Z","end":"2026-09-18T00:00:00Z","state":"ok"},{"start":"2026-09-18T00:00:00Z","end":"2026-09-19T00:00:00Z","state":"ok"},{"start":"2026-09-19T00:00:00Z","end":"2026-09-20T00:00:00Z","state":"ok"},{"start":"2026-09-20T00:00:00Z","end":"2026-09-21T00:00:00Z","state":"ok"},{"start":"2026-09-21T00:00:00Z","end":"2026-09-22T00:00:00Z","state":"ok"},{"start":"2026-09-22T00:00:00Z","end":"2026-09-23T00:00:00Z","state":"ok"},{"start":"2026-09-23T00:00:00Z","end":"2026-09-24T00:00:00Z","state":"ok"},{"start":"2026-09-24T00:00:00Z","end":"2026-09-25T00:00:00Z","state":"ok"},{"start":"2026-09-25T00:00:00Z","end":"2026-09-26T00:00:00Z","state":"ok"},{"start":"2026-09-26T00:00:00Z","end":"2026-09-27T00:00:00Z","state":"ok"},{"start":"2026-09-27T00:00:00Z","end":"2026-09-28T00:00:00Z","state":"ok"},{"start":"2026-09-28T00:00:00Z","end":"2026-09-29T00:00:00Z","state":"ok"},{"start":"2026-09-29T00:00:00Z","end":"2026-09-30T00:00:00Z","state":"ok"},{"start":"2026-09-30T00:00:00Z","end":"2026-10-01T00:00:00Z","state":"ok"},{"start":"2026-10-01T00:00:00Z","end":"2026-10-02T00:00:00Z","state":"ok"},{"start":"2026-10-02T00:00:00Z","end":"2026-10-03T00:00:00Z","state":"ok"},{"start":"2026-10-03T00:00:00Z","end":"2026-10-04T00:00:00Z","state":"ok"},{"start":"2026-10-04T00:00:00Z","end":"2026-10-05T00:00:00Z","state":"ok"},{"start":"2026-10-05T00:00:00Z","end":"2026-10-06T00:00:00Z","state":"ok"},{"start":"2026-10-06T00:00:00Z","end":"2026-10-07T00:00:00Z","state":"ok"},{"start":"2026-10-07T00:00:00Z","end":"2026-10-08T00:00:00Z","state":"ok"},{"start":"2026-10-08T00:00:00Z","end":"2026-10-09T00:00:00Z","state":"ok"}]}]' states='[{"value":"ok","label":"Operational","tone":"success","baseline":true},{"value":"degraded","label":"Degraded","tone":"warning"},{"value":"down","label":"Outage","tone":"danger"}]'>
+  <span slot="heading">Last 30 days</span>
+</c2-state-timeline>
 ```
 
-```html tag=MdxCodeBlock,label=CI runs
+```html tag=MdxCodeBlock,label=Separate runs
 <style>
-  .state-timeline-ci {
-    --c2-state-timeline__label--width: 96px;
-    --c2-state-timeline__row--height: 20px;
+  .state-timeline-runs {
+    --c2-state-timeline__label--width: 80px;
     --c2-state-timeline__track--background: transparent;
-    --c2-state-timeline__segment--gap: 4px;
-    --c2-state-timeline__segment--border-radius: 999px;
-    --c2-state-timeline__track--border-radius: 999px;
-    --c2-state-timeline__segment__baseline--background-mix: 30%;
-    --c2-state-timeline__label--font-weight: 400;
+    --c2-state-timeline__track--border-radius: 4px;
+    --c2-state-timeline__segment--gap: 2px;
+    --c2-state-timeline__segment--border-radius: 4px;
   }
 </style>
-<c2-state-timeline class="state-timeline-ci" aria-label="CI runs by branch" series='[{"label":"main","segments":[{"start":"2026-10-08T09:00:00Z","end":"2026-10-08T09:08:00Z","state":"passed"},{"start":"2026-10-08T09:12:00Z","end":"2026-10-08T09:21:00Z","state":"passed"},{"start":"2026-10-08T09:27:00Z","end":"2026-10-08T09:34:00Z","state":"failed"},{"start":"2026-10-08T09:37:00Z","end":"2026-10-08T09:45:00Z","state":"passed"},{"start":"2026-10-08T09:50:00Z","end":"2026-10-08T09:59:00Z","state":"passed"},{"start":"2026-10-08T10:03:00Z","end":"2026-10-08T10:13:00Z","state":"running"}]},{"label":"release/1.0","segments":[{"start":"2026-10-08T09:00:00Z","end":"2026-10-08T09:12:00Z","state":"passed"},{"start":"2026-10-08T09:22:00Z","end":"2026-10-08T09:33:00Z","state":"cancelled"},{"start":"2026-10-08T09:42:00Z","end":"2026-10-08T09:54:00Z","state":"passed"}]},{"label":"feat/axis","segments":[{"start":"2026-10-08T09:00:00Z","end":"2026-10-08T09:06:00Z","state":"failed"},{"start":"2026-10-08T09:20:00Z","end":"2026-10-08T09:27:00Z","state":"failed"},{"start":"2026-10-08T09:36:00Z","end":"2026-10-08T09:44:00Z","state":"passed"}]}]' states='[{"value":"passed","label":"Passed","tone":"success","baseline":true},{"value":"failed","label":"Failed","tone":"danger"},{"value":"running","label":"Running","tone":"primary"},{"value":"cancelled","label":"Cancelled","tone":"neutral"}]' end="2026-10-08T10:15:00Z"></c2-state-timeline>
+<c2-state-timeline class="state-timeline-runs" aria-label="Builds by branch, this morning" hide-summary series='[{"label":"main","segments":[{"start":"2026-10-08T09:00:00Z","end":"2026-10-08T09:08:00Z","state":"passed"},{"start":"2026-10-08T09:12:00Z","end":"2026-10-08T09:21:00Z","state":"passed"},{"start":"2026-10-08T09:27:00Z","end":"2026-10-08T09:34:00Z","state":"failed"},{"start":"2026-10-08T09:37:00Z","end":"2026-10-08T09:45:00Z","state":"passed"},{"start":"2026-10-08T09:50:00Z","end":"2026-10-08T09:59:00Z","state":"passed"},{"start":"2026-10-08T10:03:00Z","end":"2026-10-08T10:13:00Z","state":"running"}]},{"label":"release","segments":[{"start":"2026-10-08T09:00:00Z","end":"2026-10-08T09:12:00Z","state":"passed"},{"start":"2026-10-08T09:22:00Z","end":"2026-10-08T09:33:00Z","state":"cancelled"},{"start":"2026-10-08T09:42:00Z","end":"2026-10-08T09:54:00Z","state":"passed"}]},{"label":"feature","segments":[{"start":"2026-10-08T09:00:00Z","end":"2026-10-08T09:06:00Z","state":"failed"},{"start":"2026-10-08T09:20:00Z","end":"2026-10-08T09:27:00Z","state":"failed"},{"start":"2026-10-08T09:36:00Z","end":"2026-10-08T09:44:00Z","state":"passed"}]}]' states='[{"value":"passed","label":"Passed","tone":"success","baseline":true},{"value":"failed","label":"Failed","tone":"danger"},{"value":"running","label":"Running","tone":"primary"},{"value":"cancelled","label":"Cancelled","tone":"neutral"}]' end="2026-10-08T10:15:00Z">
+  <span slot="heading">Builds this morning</span>
+</c2-state-timeline>
+```
+
+```html tag=MdxCodeBlock,label=Automatic colours
+<style>
+  /* One step deeper than the default orange, for white labels at 4.5:1. */
+  .state-timeline-colours { --c2-state-timeline__series-2--color: light-dark(#c2410c, #fb923c); }
+</style>
+<c2-state-timeline class="state-timeline-colours" aria-label="Host power, last night" series='[{"label":"web-01","segments":[{"start":"2026-10-08T00:00:00Z","state":"on"},{"start":"2026-10-08T02:30:00Z","state":"sleep"},{"start":"2026-10-08T06:00:00Z","state":"on"}]},{"label":"web-02","segments":[{"start":"2026-10-08T00:00:00Z","state":"on"},{"start":"2026-10-08T04:00:00Z","state":"off"},{"start":"2026-10-08T04:20:00Z","state":"on"}]},{"label":"batch-01","segments":[{"start":"2026-10-08T00:00:00Z","state":"sleep"},{"start":"2026-10-08T01:00:00Z","state":"on"},{"start":"2026-10-08T05:00:00Z","state":"sleep"}]}]' end="2026-10-08T08:00:00Z">
+  <span slot="heading">Host power, last night</span>
+</c2-state-timeline>
 ```
 
 ```html tag=MdxCodeBlock,label=Compact
@@ -76,47 +87,27 @@ sets the density.
   .state-timeline-compact {
     --c2-state-timeline--gap: 8px;
     --c2-state-timeline__label--width: 88px;
-    --c2-state-timeline__summary--width: 56px;
     --c2-state-timeline__row--height: 12px;
     --c2-state-timeline__row--gap: 4px;
-    --c2-state-timeline__track--border-radius: 2px;
   }
 </style>
-<c2-state-timeline class="state-timeline-compact" aria-label="Service health" hide-legend series='[{"label":"API","segments":[{"start":"2026-10-08T09:00:00Z","state":"ok"},{"start":"2026-10-08T10:05:00Z","state":"degraded"},{"start":"2026-10-08T10:40:00Z","state":"ok"}]},{"label":"Database","segments":[{"start":"2026-10-08T09:00:00Z","state":"ok"},{"start":"2026-10-08T10:15:00Z","state":"down"},{"start":"2026-10-08T10:35:00Z","state":"degraded"},{"start":"2026-10-08T10:55:00Z","state":"ok"}]},{"label":"Search","segments":[{"start":"2026-10-08T09:00:00Z","state":"ok"},{"start":"2026-10-08T11:20:00Z","state":"maintenance"},{"start":"2026-10-08T11:45:00Z","state":"ok"}]},{"label":"Webhooks","segments":[{"start":"2026-10-08T09:00:00Z","state":"ok"},{"start":"2026-10-08T09:40:00Z","state":null},{"start":"2026-10-08T10:00:00Z","state":"ok"}]}]' states='[{"value":"ok","label":"Operational","tone":"success","baseline":true},{"value":"degraded","label":"Degraded","tone":"warning"},{"value":"down","label":"Outage","tone":"danger"},{"value":"maintenance","label":"Maintenance","tone":"primary"}]' start="2026-10-08T09:00:00Z" end="2026-10-08T12:00:00Z"></c2-state-timeline>
-```
-
-```html tag=MdxCodeBlock,label=Palette
-<style>
-  .state-timeline-palette {
-    --c2-state-timeline__row--height: 32px;
-    --c2-state-timeline__row--gap: 8px;
-    --c2-state-timeline__segment--gap: 3px;
-    --c2-state-timeline__segment--border-radius: 6px;
-    --c2-state-timeline__track--border-radius: 6px;
-    --c2-state-timeline__track--background: transparent;
-    --c2-state-timeline__swatch--border-radius: 2px;
-    /* The default orange is too light for white labels; one step deeper keeps 4.5:1. */
-    --c2-state-timeline__series-2--color: light-dark(#c2410c, #fb923c);
-  }
-</style>
-<c2-state-timeline class="state-timeline-palette" aria-label="Host power" series='[{"label":"web-01","segments":[{"start":"2026-10-08T00:00:00Z","state":"on"},{"start":"2026-10-08T02:30:00Z","state":"sleep"},{"start":"2026-10-08T06:00:00Z","state":"on"}]},{"label":"web-02","segments":[{"start":"2026-10-08T00:00:00Z","state":"on"},{"start":"2026-10-08T04:00:00Z","state":"off"},{"start":"2026-10-08T04:20:00Z","state":"on"}]},{"label":"batch-01","segments":[{"start":"2026-10-08T00:00:00Z","state":"sleep"},{"start":"2026-10-08T01:00:00Z","state":"on"},{"start":"2026-10-08T05:00:00Z","state":"sleep"}]}]'></c2-state-timeline>
+<c2-state-timeline class="state-timeline-compact" aria-label="Servers, last 24 hours" hide-summary series='[{"label":"web-01","segments":[{"start":"2026-10-08T00:00:00Z","state":"on"},{"start":"2026-10-08T09:00:00Z","state":"off"},{"start":"2026-10-08T11:45:00Z","state":"on"}]},{"label":"web-02","segments":[{"start":"2026-10-08T00:00:00Z","state":"on"},{"start":"2026-10-08T07:00:00Z","state":"weak"},{"start":"2026-10-08T08:45:00Z","state":"on"},{"start":"2026-10-08T21:30:00Z","state":"weak"},{"start":"2026-10-08T22:45:00Z","state":"on"}]},{"label":"web-03","segments":[{"start":"2026-10-08T00:00:00Z","state":"on"},{"start":"2026-10-08T13:30:00Z","state":"weak"},{"start":"2026-10-08T15:45:00Z","state":"on"}]},{"label":"web-04","segments":[{"start":"2026-10-08T00:00:00Z","state":"on"},{"start":"2026-10-08T06:15:00Z","state":"weak"},{"start":"2026-10-08T07:45:00Z","state":"on"}]},{"label":"queue-01","segments":[{"start":"2026-10-08T00:00:00Z","state":"on"},{"start":"2026-10-08T09:00:00Z","state":"weak"},{"start":"2026-10-08T11:45:00Z","state":"on"}]},{"label":"queue-02","segments":[{"start":"2026-10-08T00:00:00Z","state":"on"},{"start":"2026-10-08T10:00:00Z","state":"off"},{"start":"2026-10-08T12:45:00Z","state":"on"}]},{"label":"db-01","segments":[{"start":"2026-10-08T00:00:00Z","state":"on"},{"start":"2026-10-08T13:00:00Z","state":"weak"},{"start":"2026-10-08T14:45:00Z","state":"on"},{"start":"2026-10-08T22:15:00Z","state":"weak"},{"start":"2026-10-08T24:45:00Z","state":"on"}]},{"label":"db-02","segments":[{"start":"2026-10-08T00:00:00Z","state":"on"}]}]' states='[{"value":"on","label":"Normal","tone":"success","baseline":true},{"value":"weak","label":"Busy","tone":"warning"},{"value":"off","label":"Down","tone":"danger"}]' start="2026-10-08T00:00:00Z" end="2026-10-09T00:00:00Z">
+  <span slot="heading">Servers, last 24 hours</span>
+</c2-state-timeline>
 ```
 
 </GalleryGrid>
 
-## Slots
+## Slots and states
+
+Name the subject and the period in the `heading` slot, and say what is missing in the `empty` slot.
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Empty state
-<style>
-  .state-timeline-states { display: grid; gap: 12px; width: 100%; }
-</style>
-<div class="state-timeline-states">
-  <c2-state-timeline aria-label="Service health" start="2026-10-08T09:00:00Z" end="2026-10-08T12:00:00Z">
-    <div slot="empty">No state changes in this window.</div>
-  </c2-state-timeline>
-</div>
+```html tag=MdxCodeBlock,label=Empty
+<c2-state-timeline aria-label="Service health, last 3 hours" start="2026-10-08T09:00:00Z" end="2026-10-08T12:00:00Z">
+  <span slot="empty">No state changes in this period</span>
+</c2-state-timeline>
 ```
 
 </GalleryGrid>
@@ -129,14 +120,14 @@ The stretch with no data, the tooltip, the duration units and the names each ban
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=En français,description=The no-data state and the axis in the language of the page,useWhen=The application is translated
-<div lang="fr">
-  <c2-state-timeline
-    client:only="lit"
-    aria-label="Santé des services"
-    series='[{"label":"API","segments":[{"start":"2026-10-08T09:00:00Z","state":"disponible"},{"start":"2026-10-08T10:05:00Z","state":"dégradé"},{"start":"2026-10-08T10:40:00Z","state":"disponible"}]},{"label":"Base","segments":[{"start":"2026-10-08T09:00:00Z","state":null},{"start":"2026-10-08T09:40:00Z","state":"disponible"},{"start":"2026-10-08T10:15:00Z","state":"dégradé"},{"start":"2026-10-08T10:55:00Z","state":"disponible"}]}]'
-    end="2026-10-08T12:00:00Z"
-  ></c2-state-timeline>
+```html tag=MdxCodeBlock,label=In French,description=The no-data state and the axis in the language of the page,useWhen=The application is translated
+<style>
+  .state-timeline-french { width: 100%; }
+</style>
+<div class="state-timeline-french" lang="fr">
+  <c2-state-timeline client:only="lit" aria-label="Santé des services" series='[{"label":"API","segments":[{"start":"2026-10-08T09:00:00Z","state":"ok"},{"start":"2026-10-08T10:05:00Z","state":"degraded"},{"start":"2026-10-08T10:40:00Z","state":"ok"}]},{"label":"Recherche","segments":[{"start":"2026-10-08T09:00:00Z","state":null},{"start":"2026-10-08T09:40:00Z","state":"ok"},{"start":"2026-10-08T10:15:00Z","state":"degraded"},{"start":"2026-10-08T10:55:00Z","state":"ok"}]}]' states='[{"value":"ok","label":"Disponible","tone":"success","baseline":true},{"value":"degraded","label":"Dégradé","tone":"warning"}]' end="2026-10-08T12:00:00Z">
+    <span slot="heading">3 dernières heures</span>
+  </c2-state-timeline>
 </div>
 ```
 

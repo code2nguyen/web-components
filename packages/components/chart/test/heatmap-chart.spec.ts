@@ -537,3 +537,28 @@ test('the orders read a JSON list of keys or a keyword assigned to the property'
   await chart.evaluate((element) => Object.assign(element, { xOrder: 'tenor' }))
   await expect.poll(() => keys('x')).toEqual(['ON', '1M', '1Y'])
 })
+
+test('the table for screen readers takes no room under the chart, however many cells it lists', async ({ page }) => {
+  await page.goto('/packages/components/chart/test/heatmap-scenarios.html')
+  await page.waitForFunction(() => customElements.get('c2-heatmap-chart'))
+  for (const tag of ['c2-heatmap-chart', 'c2-map-chart']) {
+    const past = await page.evaluate(async (name) => {
+      if (name === 'c2-map-chart') await import(/* @vite-ignore */ '/packages/components/chart/src/map-chart.ts' as string)
+      const chart = document.createElement(name) as HTMLElement & { data: unknown }
+      const map = name === 'c2-map-chart'
+      for (const [key, value] of Object.entries(map ? { map: 'us-states', 'region-field': 'k' } : { 'x-field': 'x', 'y-field': 'y' }))
+        chart.setAttribute(key, value)
+      chart.setAttribute('value-field', 'v')
+      const states =
+        'AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'
+      chart.data = map
+        ? states.split(' ').map((k, v) => ({ k, v }))
+        : Array.from({ length: 24 * 7 }, (_, i) => ({ x: `${i % 24}`, y: `${Math.floor(i / 24)}`, v: i }))
+      document.body.replaceChildren(chart)
+      await new Promise((resolve) => chart.addEventListener('chart-ready', resolve, { once: true }))
+      while (!chart.shadowRoot!.querySelector('table tbody tr')) await new Promise((resolve) => requestAnimationFrame(resolve))
+      return document.documentElement.scrollHeight - Math.max(innerHeight, chart.getBoundingClientRect().bottom + scrollY)
+    }, tag)
+    expect(past, tag).toBeLessThanOrEqual(24)
+  }
+})

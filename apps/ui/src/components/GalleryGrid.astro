@@ -41,6 +41,10 @@ const { columns = 3, only } = Astro.props
       margin: 0;
       min-width: 0;
     }
+    // Two grids in a row, for another number of cards, look like one.
+    + .gallery-grid {
+      margin-top: 28px;
+    }
     > .example:not(.is-configuring, .example--bare) .example__canvas {
       min-height: 160px;
     }

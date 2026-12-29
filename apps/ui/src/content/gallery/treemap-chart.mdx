@@ -1,75 +1,82 @@
 ---
 title: 'Treemap chart gallery'
-description: 'A sector map, a market map coloured by change, a budget, disk usage and a flat product mix drawn as treemaps.'
+description: 'A whole split into tiles: a budget, a market map, values on the tiles, one level and nested groups, with their legend and states.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
 
 import { TreemapChart } from '@c2n/components/chart/treemap-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
 import { ChartLegend } from '@c2n/components/chart/chart-legend'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
+import { IconButton } from '@c2n/components/icon-button'
+import { Spinner } from '@c2n/components/spinner'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 import { Button } from '@c2n/components/button'
+
+<ExampleModules />
 
 <GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<c2-treemap-chart label-field="ticker" group-field="sector" data='[{"sector":"Technology","ticker":"AAPL","cap":3400},{"sector":"Technology","ticker":"MSFT","cap":3100},{"sector":"Technology","ticker":"NVDA","cap":2900},{"sector":"Communication","ticker":"GOOGL","cap":2100},{"sector":"Communication","ticker":"META","cap":1400},{"sector":"Consumer","ticker":"AMZN","cap":1900},{"sector":"Consumer","ticker":"TSLA","cap":800},{"sector":"Health","ticker":"LLY","cap":700},{"sector":"Health","ticker":"UNH","cap":480}]'>
-  <c2-chart-series field="cap" label="Market cap ($bn)"></c2-chart-series>
+<c2-treemap-chart label-field="team" group-field="department" data='[{"department":"Engineering","team":"Product","budget":3.1},{"department":"Engineering","team":"Platform","budget":2.4},{"department":"Engineering","team":"Data","budget":1.2},{"department":"Sales","team":"Field","budget":2.8},{"department":"Sales","team":"Inside","budget":1.6},{"department":"Marketing","team":"Brand","budget":1.5},{"department":"Marketing","team":"Events","budget":0.9},{"department":"Operations","team":"IT","budget":0.9},{"department":"Operations","team":"HR","budget":0.8}]'>
+  <c2-chart-series field="budget" label="Budget, US$ m"></c2-chart-series>
 </c2-treemap-chart>
 ```
 
 ```html tag=MdxCodeBlock,label=Market map,bare=true
-<style>
-  .treemap-market { width: 100%; --c2-chart--height: 300px; --c2-chart__tile--gap: 2px; --c2-chart__tile--border-radius: 0px; --c2-chart__neutral--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 70%, var(--c2-theme--color-surface, #ffffff)); --c2-chart__positive--color: #22c55e; --c2-chart__negative--color: #ef4444; }
-</style>
-<c2-treemap-chart class="treemap-market" label-field="ticker" group-field="sector" color-field="change" color-label="Change" color-suffix="%" color-max="3" label-content="name-value" data='[{"sector":"Technology","ticker":"AAPL","cap":3400,"change":1.2},{"sector":"Technology","ticker":"MSFT","cap":3100,"change":-0.4},{"sector":"Technology","ticker":"NVDA","cap":2900,"change":3.1},{"sector":"Communication","ticker":"GOOGL","cap":2100,"change":0.8},{"sector":"Communication","ticker":"META","cap":1400,"change":-2.3},{"sector":"Consumer","ticker":"AMZN","cap":1900,"change":1.6},{"sector":"Consumer","ticker":"TSLA","cap":800,"change":-3.4},{"sector":"Health","ticker":"LLY","cap":700,"change":-1.8},{"sector":"Health","ticker":"UNH","cap":480,"change":0.9}]'>
-  <c2-chart-series field="cap" label="Market cap ($bn)"></c2-chart-series>
+<c2-treemap-chart label-field="industry" group-field="sector" color-field="change" color-label="Change" color-suffix="%" color-max="3" label-content="name-value" data='[{"sector":"Technology","industry":"Software","weight":14,"change":1.2},{"sector":"Technology","industry":"Chips","weight":11,"change":3.1},{"sector":"Technology","industry":"PCs","weight":8,"change":-0.4},{"sector":"Consumer","industry":"Retail","weight":8,"change":1.6},{"sector":"Consumer","industry":"Cars","weight":6,"change":-3.4},{"sector":"Consumer","industry":"Food","weight":6,"change":0.2},{"sector":"Finance","industry":"Banks","weight":7,"change":-0.6},{"sector":"Finance","industry":"Funds","weight":6,"change":0.5},{"sector":"Health","industry":"Pharma","weight":9,"change":-1.8},{"sector":"Health","industry":"Labs","weight":5,"change":0.9},{"sector":"Energy","industry":"Oil","weight":5,"change":-1.5},{"sector":"Energy","industry":"Power","weight":5,"change":1.9},{"sector":"Media","industry":"Film","weight":5,"change":-2.3},{"sector":"Media","industry":"News","weight":5,"change":0.1}]'>
+  <c2-chart-series field="weight" label="Weight, %"></c2-chart-series>
 </c2-treemap-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Budget by department,bare=true
-<style>
-  .treemap-budget { width: 100%; --c2-chart--height: 300px; --c2-chart__tile--gap: 3px; --c2-chart__group--gap: 6px; --c2-chart__tile--border-radius: 6px; }
-</style>
-<c2-treemap-chart class="treemap-budget" label-field="team" group-field="department" legend="bottom" data='[{"department":"Engineering","team":"Platform","budget":2.4},{"department":"Engineering","team":"Product","budget":3.1},{"department":"Engineering","team":"Data","budget":1.2},{"department":"Go to market","team":"Sales","budget":2.8},{"department":"Go to market","team":"Marketing","budget":1.6},{"department":"Operations","team":"Finance","budget":0.7},{"department":"Operations","team":"People","budget":0.6},{"department":"Operations","team":"Legal","budget":0.4}]'>
-  <c2-chart-series field="budget" label="Budget ($M)"></c2-chart-series>
+```html tag=MdxCodeBlock,label=Storage in GB,bare=true
+<c2-treemap-chart label-field="name" label-content="name-value" data='[{"name":"Media","children":[{"name":"Videos","size":90},{"name":"Photos","size":64},{"name":"Music","size":50}]},{"name":"Apps","children":[{"name":"Games","size":48},{"name":"Mail","size":26},{"name":"Code","size":22}]},{"name":"System","size":40},{"name":"Files","children":[{"name":"Work","size":28},{"name":"Docs","size":24}]}]'>
+  <c2-chart-series field="size" label="Size, GB"></c2-chart-series>
 </c2-treemap-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Disk usage,bare=true
-<style>
-  .treemap-disk { width: 100%; --c2-chart--height: 300px; --c2-chart__series-1--color: #7c3aed; --c2-chart__series-2--color: #0891b2; --c2-chart__series-3--color: #d97706; --c2-chart__series-4--color: #64748b; }
-</style>
-<c2-treemap-chart class="treemap-disk" label-field="name" label-content="name-value" data='[{"name":"node_modules","children":[{"name":"echarts","size":52},{"name":"typescript","size":23},{"name":"@astrojs","size":18},{"name":"playwright-core","size":9}]},{"name":"packages","children":[{"name":"components","size":31},{"name":"tools","size":12},{"name":"icons","size":8}]},{"name":"apps","children":[{"name":"ui","size":14},{"name":"examples","size":11}]},{"name":".git","size":38}]'>
-  <c2-chart-series field="size" label="Size (MB)"></c2-chart-series>
+```html tag=MdxCodeBlock,label=Share of sales in %,bare=true
+<c2-treemap-chart label-field="product" label-content="name-value" data='[{"product":"Shoes","share":34},{"product":"Jackets","share":22},{"product":"Shirts","share":18},{"product":"Bags","share":14},{"product":"Hats","share":12}]'>
+  <c2-chart-series field="share" label="Share of sales, %"></c2-chart-series>
 </c2-treemap-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Flat product mix,bare=true
+```html tag=MdxCodeBlock,label=Legend that hides groups,bare=true
 <style>
-  .treemap-mix { width: 100%; --c2-chart--height: 260px; --c2-chart__group--gap: 2px; --c2-chart__tile--border-radius: 4px; }
+  .treemap-rounded { --c2-chart__tile--gap: 4px; --c2-chart__group--gap: 8px; --c2-chart__tile--border-radius: 6px; }
 </style>
-<c2-treemap-chart class="treemap-mix" label-field="product" label-content="name-value" data='[{"product":"Cloud","revenue":44},{"product":"Licences","revenue":21},{"product":"Support","revenue":14},{"product":"Hardware","revenue":11},{"product":"Training","revenue":6},{"product":"Other","revenue":4}]'>
-  <c2-chart-series field="revenue" label="Revenue (%)"></c2-chart-series>
+<c2-treemap-chart class="treemap-rounded" label-field="name" legend="bottom" legend-action="toggle" data='[{"name":"Search","children":[{"name":"Organic","visits":320},{"name":"Paid","visits":180}]},{"name":"Social","children":[{"name":"Posts","visits":140},{"name":"Video","visits":110}]},{"name":"Email","children":[{"name":"Newsletter","visits":130},{"name":"Offers","visits":70}]},{"name":"Direct","visits":150}]'>
+  <c2-chart-series field="visits" label="Visits"></c2-chart-series>
 </c2-treemap-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Linked legend and tooltip
+```html tag=MdxCodeBlock,label=Groups in groups,bare=true
+<c2-treemap-chart label-field="city" group-field="region, country" data='[{"region":"Americas","country":"United States","city":"New York","sales":4.2},{"region":"Americas","country":"United States","city":"Chicago","sales":2.8},{"region":"Americas","country":"Canada","city":"Toronto","sales":2.2},{"region":"Europe","country":"UK","city":"London","sales":2.6},{"region":"Europe","country":"France","city":"Paris","sales":2.0},{"region":"Asia","country":"Japan","city":"Tokyo","sales":3.0},{"region":"Asia","country":"Japan","city":"Osaka","sales":2.2}]'>
+  <c2-chart-series field="sales" label="Sales, US$ m"></c2-chart-series>
+</c2-treemap-chart>
+```
+
+```html tag=MdxCodeBlock,label=Linked legend and tooltip,bare=true,wide=true,component=c2-treemap-chart
 <style>
-  .treemap-linked { display: grid; gap: 8px; width: 100%; }
-  .treemap-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .treemap-linked c2-chart-legend { --c2-chart__legend--padding: 16px 16px 0; }
+  .treemap-linked p { box-sizing: content-box; height: 20px; margin: 0; padding: 0 16px 16px; font-size: 13px; line-height: 20px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .treemap-linked c2-chart-tooltip { --c2-chart__tooltip--background-color: transparent; --c2-chart__tooltip--color: var(--c2-theme--color-on-surface, #18181b); --c2-chart__tooltip--box-shadow: none; --c2-chart__tooltip--padding: 0; --c2-chart__tooltip--font-size: 13px; }
+  .treemap-linked c2-chart-tooltip::part(bubble) { flex-flow: row wrap; gap: 0 16px; }
+  .treemap-linked p:has(c2-chart-tooltip:state(open)) span { display: none; }
+  @media (max-width: 640px) { .treemap-linked p { height: 60px; } }
 </style>
 <div class="treemap-linked">
   <c2-chart-legend for="treemap-linked-chart"></c2-chart-legend>
-  <c2-treemap-chart id="treemap-linked-chart" legend="none" label-field="ticker" group-field="sector" data='[{"sector":"Technology","ticker":"AAPL","cap":3400},{"sector":"Technology","ticker":"MSFT","cap":3100},{"sector":"Technology","ticker":"NVDA","cap":2900},{"sector":"Communication","ticker":"GOOGL","cap":2100},{"sector":"Communication","ticker":"META","cap":1400},{"sector":"Consumer","ticker":"AMZN","cap":1900},{"sector":"Consumer","ticker":"TSLA","cap":800},{"sector":"Health","ticker":"LLY","cap":700},{"sector":"Health","ticker":"UNH","cap":480}]'>
-    <c2-chart-series field="cap" label="Market cap ($bn)"></c2-chart-series>
+  <c2-treemap-chart id="treemap-linked-chart" legend="none" label-field="product" group-field="room" data='[{"room":"Living room","product":"Chairs","orders":420},{"room":"Living room","product":"Lamps","orders":260},{"room":"Living room","product":"Rugs","orders":180},{"room":"Garden","product":"Pots","orders":240},{"room":"Garden","product":"Tools","orders":160},{"room":"Kitchen","product":"Pans","orders":220},{"room":"Kitchen","product":"Cups","orders":170},{"room":"Bedroom","product":"Sheets","orders":190},{"room":"Bedroom","product":"Beds","orders":110}]'>
+    <c2-chart-series field="orders" label="Orders"></c2-chart-series>
   </c2-treemap-chart>
-  <div class="treemap-linked__readout">
-    <span>Hovered tile</span>
+  <p>
     <c2-chart-tooltip for="treemap-linked-chart" position="inline"></c2-chart-tooltip>
-  </div>
+    <span>Point at a tile to see its orders</span>
+  </p>
 </div>
 ```
 
@@ -77,45 +84,66 @@ import { Button } from '@c2n/components/button'
 
 ## Slots and states
 
-The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls beside the legend, or above the plot when there is none above or below it. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
+Replace the legend and the messages with your own in the `legend`, `loading`, `empty` and `error` slots, such as a `c2-spinner` while the data loads. Buttons go in the `actions` slot, at the end of the legend's row. The `tooltip` slot replaces the text of the tooltip, and `renderTooltip` does when it depends on the point.
 
-<GalleryGrid columns="2">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
+```html tag=MdxCodeBlock,label=Custom legend and action,bare=true
 <style>
-  .treemap-slots { width: 100%; }
-  .treemap-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .treemap-slots { --c2-chart__legend--padding: 4px 0 12px; }
+  .treemap-slots c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .treemap-slots__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; width: 100%; font-size: 13px; }
+  .treemap-slots__legend span { display: flex; align-items: center; gap: 8px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .treemap-slots__legend span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .treemap-slots__legend strong { font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-treemap-chart class="treemap-slots" label-field="ticker" group-field="sector" data='[{"sector":"Technology","ticker":"AAPL","cap":3400},{"sector":"Technology","ticker":"MSFT","cap":3100},{"sector":"Technology","ticker":"NVDA","cap":2900},{"sector":"Communication","ticker":"GOOGL","cap":2100},{"sector":"Communication","ticker":"META","cap":1400},{"sector":"Consumer","ticker":"AMZN","cap":1900},{"sector":"Consumer","ticker":"TSLA","cap":800},{"sector":"Health","ticker":"LLY","cap":700},{"sector":"Health","ticker":"UNH","cap":480}]'>
-  <c2-chart-series field="cap" label="Market cap ($bn)"></c2-chart-series>
+<c2-treemap-chart class="treemap-slots" legend="top" label-field="team" group-field="department" data='[{"department":"Engineering","team":"Product","budget":3.1},{"department":"Engineering","team":"Platform","budget":2.4},{"department":"Engineering","team":"Data","budget":1.2},{"department":"Sales","team":"Field","budget":2.8},{"department":"Sales","team":"Inside","budget":1.6},{"department":"Marketing","team":"Brand","budget":1.5},{"department":"Marketing","team":"Events","budget":0.9},{"department":"Operations","team":"IT","budget":0.9},{"department":"Operations","team":"HR","budget":0.8}]'>
+  <c2-chart-series field="budget" label="Budget, US$ m"></c2-chart-series>
   <div slot="legend" class="treemap-slots__legend">
-    <strong>Market cap ($bn)</strong>
-    <span>Updated hourly</span>
+    <span style="--dot: var(--c2-theme--chart-series-1, #0265dc)">Engineering <strong>$6.7m</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-2, #ea580c)">Sales <strong>$4.4m</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-3, #0f766e)">Marketing <strong>$2.4m</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-4, #db2777)">Operations <strong>$1.7m</strong></span>
   </div>
-  <div slot="tooltip">Exact figures are in the export</div>
-  <c2-button slot="actions">Export</c2-button>
+  <c2-icon-button slot="actions" aria-label="Download the figures"><c2-feather-download></c2-feather-download></c2-icon-button>
 </c2-treemap-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
 <style>
-  .treemap-states { display: grid; gap: 12px; width: 100%; }
-  .treemap-states c2-treemap-chart { --c2-chart--height: 140px; }
+  .treemap-loading { --c2-chart--height: 160px; }
+  .treemap-loading span { display: grid; justify-items: center; gap: 12px; }
 </style>
-<div class="treemap-states">
-  <c2-treemap-chart label-field="ticker" group-field="sector" loading>
-    <c2-chart-series field="cap" label="Market cap ($bn)"></c2-chart-series>
-    <span slot="loading">Fetching the latest figures…</span>
-  </c2-treemap-chart>
-  <c2-treemap-chart label-field="ticker" group-field="sector">
-    <c2-chart-series field="cap" label="Market cap ($bn)"></c2-chart-series>
-    <span slot="empty">Nothing recorded for this period yet.</span>
-  </c2-treemap-chart>
-  <c2-treemap-chart label-field="ticker" group-field="sector" error="Request failed">
-    <c2-chart-series field="cap" label="Market cap ($bn)"></c2-chart-series>
-    <span slot="error">The figures could not be loaded. Try again in a minute.</span>
-  </c2-treemap-chart>
-</div>
+<c2-treemap-chart class="treemap-loading" legend="none" label-field="team" group-field="department" loading>
+  <c2-chart-series field="budget" label="Budget, US$ m"></c2-chart-series>
+  <span slot="loading"><c2-spinner></c2-spinner>Loading the figures…</span>
+</c2-treemap-chart>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .treemap-empty { --c2-chart--height: 160px; }
+</style>
+<c2-treemap-chart class="treemap-empty" legend="none" label-field="team" group-field="department">
+  <c2-chart-series field="budget" label="Budget, US$ m"></c2-chart-series>
+  <span slot="empty">No spending in this period</span>
+</c2-treemap-chart>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .treemap-error { --c2-chart--height: 160px; }
+  .treemap-error div { display: grid; justify-items: center; gap: 12px; text-align: center; }
+  .treemap-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-treemap-chart class="treemap-error" legend="none" label-field="team" group-field="department" error="Request failed">
+  <c2-chart-series field="budget" label="Budget, US$ m"></c2-chart-series>
+  <div slot="error">Could not load the figures<c2-button>Try again</c2-button></div>
+</c2-treemap-chart>
 ```
 
 </GalleryGrid>

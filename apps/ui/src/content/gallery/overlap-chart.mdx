@@ -1,6 +1,6 @@
 ---
 title: 'Overlap chart gallery'
-description: 'Venn diagram cards for audience overlap, skills coverage, subsets and custom palettes.'
+description: 'Two and three sets as circles: names beside them, equal circles, a subset, soft colours and a selection, with their legend and states.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
@@ -9,7 +9,9 @@ import ExampleModules from '../../components/ExampleModules.astro'
 
 import { OverlapChart } from '@c2n/components/chart/overlap-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
-import { Card } from '@c2n/components/card'
+import { IconButton } from '@c2n/components/icon-button'
+import { Spinner } from '@c2n/components/spinner'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 import { Button } from '@c2n/components/button'
 
 <ExampleModules />
@@ -17,78 +19,49 @@ import { Button } from '@c2n/components/button'
 <GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<c2-overlap-chart data='[{"sets":["web"],"size":18420},{"sets":["mobile"],"size":12960},{"sets":["api"],"size":4310},{"sets":["web","mobile"],"size":6880},{"sets":["web","api"],"size":2150},{"sets":["mobile","api"],"size":1020},{"sets":["web","mobile","api"],"size":740}]'>
+<c2-overlap-chart data='[{"sets":["web"],"size":11200},{"sets":["mobile"],"size":9600},{"sets":["api"],"size":7200},{"sets":["web","mobile"],"size":4000},{"sets":["web","api"],"size":2900},{"sets":["mobile","api"],"size":2700},{"sets":["web","mobile","api"],"size":1500}]'>
   <c2-chart-series field="web" label="Web"></c2-chart-series>
   <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
   <c2-chart-series field="api" label="API"></c2-chart-series>
 </c2-overlap-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Audience overlap card,bare=true
-<style>
-  .overlap-story { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface, #ffffff); --c2-card--padding-top: 4px; --c2-card--padding-right: 18px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 18px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 4px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
-  .overlap-story__heading, .overlap-story__footer { display: grid; gap: 4px; }
-  .overlap-story__heading strong { font-size: 15px; }
-  .overlap-story__heading span, .overlap-story__footer span:last-child { color: var(--c2-theme--color-on-surface-variant, #52525b); font-size: 12px; }
-  .overlap-story__footer { font-size: 12px; }
-  .overlap-story c2-overlap-chart { width: 100%; --c2-chart--height: 260px; --c2-chart--padding: 0; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; --c2-chart--background: transparent; }
-</style>
-<c2-card class="overlap-story">
-  <div slot="header" class="overlap-story__heading">
-    <strong>Which surfaces do active users touch?</strong>
-    <span>Unique active users, last 30 days</span>
-  </div>
-  <c2-overlap-chart set-labels="around" legend="none" data='[{"sets":["web"],"size":18420},{"sets":["mobile"],"size":12960},{"sets":["api"],"size":4310},{"sets":["web","mobile"],"size":6880},{"sets":["web","api"],"size":2150},{"sets":["mobile","api"],"size":1020},{"sets":["web","mobile","api"],"size":740}]'>
-    <c2-chart-series field="web" label="Web"></c2-chart-series>
-    <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
-    <c2-chart-series field="api" label="API"></c2-chart-series>
-  </c2-overlap-chart>
-  <div slot="footer" class="overlap-story__footer">
-    <strong>740 users use all three surfaces</strong>
-    <span>26,380 unique users in total</span>
-  </div>
-</c2-card>
+```html tag=MdxCodeBlock,label=Two sets,bare=true
+<c2-overlap-chart data='[{"sets":["plan"],"size":4820},{"sets":["addon"],"size":1960},{"sets":["plan","addon"],"size":1300}]'>
+  <c2-chart-series field="plan" label="Pro plan customers"></c2-chart-series>
+  <c2-chart-series field="addon" label="Storage add-on customers"></c2-chart-series>
+</c2-overlap-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Skills coverage,bare=true
-<c2-overlap-chart layout="uniform" labels="percent" set-labels="around" legend="none" data='[{"sets":["design"],"size":42},{"sets":["frontend"],"size":58},{"sets":["backend"],"size":51},{"sets":["design","frontend"],"size":19},{"sets":["design","backend"],"size":2},{"sets":["frontend","backend"],"size":24},{"sets":["design","frontend","backend"],"size":2}]'>
+```html tag=MdxCodeBlock,label=Names beside the circles,bare=true
+<c2-overlap-chart set-labels="around" legend="none" data='[{"sets":["email"],"size":1240},{"sets":["push"],"size":980},{"sets":["sms"],"size":640},{"sets":["email","push"],"size":420},{"sets":["email","sms"],"size":260},{"sets":["push","sms"],"size":240},{"sets":["email","push","sms"],"size":130}]'>
+  <c2-chart-series field="email" label="Email"></c2-chart-series>
+  <c2-chart-series field="push" label="Push"></c2-chart-series>
+  <c2-chart-series field="sms" label="SMS"></c2-chart-series>
+</c2-overlap-chart>
+```
+
+```html tag=MdxCodeBlock,label=Equal circles in percent,bare=true
+<c2-overlap-chart layout="uniform" labels="percent" data='[{"sets":["design"],"size":42},{"sets":["frontend"],"size":58},{"sets":["backend"],"size":51},{"sets":["design","frontend"],"size":19},{"sets":["design","backend"],"size":9},{"sets":["frontend","backend"],"size":24},{"sets":["design","frontend","backend"],"size":5}]'>
   <c2-chart-series field="design" label="Design"></c2-chart-series>
   <c2-chart-series field="frontend" label="Frontend"></c2-chart-series>
   <c2-chart-series field="backend" label="Backend"></c2-chart-series>
 </c2-overlap-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Subset and disjoint set,bare=true
-<c2-overlap-chart set-labels="around" legend="none" data='[{"sets":["active"],"size":9400},{"sets":["churned"],"size":2100},{"sets":["reactivated"],"size":600},{"sets":["active","reactivated"],"size":600}]'>
-  <c2-chart-series field="active" label="Active"></c2-chart-series>
-  <c2-chart-series field="churned" label="Churned"></c2-chart-series>
-  <c2-chart-series field="reactivated" label="Reactivated"></c2-chart-series>
+```html tag=MdxCodeBlock,label=Subset and separate set,bare=true
+<c2-overlap-chart data='[{"sets":["active"],"size":9400},{"sets":["churned"],"size":2100},{"sets":["back"],"size":600},{"sets":["active","back"],"size":600}]'>
+  <c2-chart-series field="active" label="Active customers"></c2-chart-series>
+  <c2-chart-series field="churned" label="Left"></c2-chart-series>
+  <c2-chart-series field="back" label="Came back"></c2-chart-series>
 </c2-overlap-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Highlighted set,bare=true
+```html tag=MdxCodeBlock,label=Soft colours,bare=true
 <style>
-  .overlap-focus { --c2-chart__set__dimmed--color: var(--c2-theme--color-on-surface-variant, #a1a1aa); --c2-chart__set__dimmed--fill-style: hatch; }
+  .overlap-soft { --c2-chart__series-1--color: light-dark(#7c3aed, #a78bfa); --c2-chart__series-2--color: light-dark(#db2777, #f472b6); --c2-chart__series-3--color: light-dark(#0891b2, #22d3ee); --c2-chart__set--fill-opacity: 0.24; --c2-chart__set--stroke-width: 0; }
 </style>
-<c2-overlap-chart class="overlap-focus" highlighted="api" set-labels="around" legend="none" data='[{"sets":["web"],"size":18420},{"sets":["mobile"],"size":12960},{"sets":["api"],"size":4310},{"sets":["web","mobile"],"size":6880},{"sets":["web","api"],"size":2150},{"sets":["mobile","api"],"size":1020},{"sets":["web","mobile","api"],"size":740}]'>
-  <c2-chart-series field="web" label="Web"></c2-chart-series>
-  <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
-  <c2-chart-series field="api" label="API"></c2-chart-series>
-</c2-overlap-chart>
-```
-
-```html tag=MdxCodeBlock,label=Two products,bare=true
-<c2-overlap-chart data='[{"sets":["plan"],"size":4820},{"sets":["addon"],"size":1960},{"sets":["plan","addon"],"size":1540}]'>
-  <c2-chart-series field="plan" label="Pro plan"></c2-chart-series>
-  <c2-chart-series field="addon" label="Storage add-on"></c2-chart-series>
-</c2-overlap-chart>
-```
-
-```html tag=MdxCodeBlock,label=Soft palette,bare=true
-<style>
-  .overlap-soft { --c2-chart__series-1--color: #7c3aed; --c2-chart__series-2--color: #db2777; --c2-chart__series-3--color: #0891b2; --c2-chart__set--fill-opacity: 0.24; --c2-chart__set--stroke-width: 0; }
-</style>
-<c2-overlap-chart class="overlap-soft" layout="uniform" data='[{"sets":["email"],"size":1240},{"sets":["push"],"size":980},{"sets":["sms"],"size":410},{"sets":["email","push"],"size":520},{"sets":["email","sms"],"size":160},{"sets":["push","sms"],"size":130},{"sets":["email","push","sms"],"size":70}]'>
+<c2-overlap-chart class="overlap-soft" data='[{"sets":["email"],"size":1240},{"sets":["push"],"size":980},{"sets":["sms"],"size":640},{"sets":["email","push"],"size":420},{"sets":["email","sms"],"size":260},{"sets":["push","sms"],"size":240},{"sets":["email","push","sms"],"size":130}]'>
   <c2-chart-series field="email" label="Email"></c2-chart-series>
   <c2-chart-series field="push" label="Push"></c2-chart-series>
   <c2-chart-series field="sms" label="SMS"></c2-chart-series>
@@ -99,53 +72,84 @@ import { Button } from '@c2n/components/button'
 
 ## Slots and states
 
-The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls beside the legend, or above the plot when there is none above or below it. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
+Replace the legend and the messages with your own in the `legend`, `loading`, `empty` and `error` slots, such as a `c2-spinner` while the data loads. Buttons go in the `actions` slot, at the end of the legend's row. The `tooltip` slot replaces the text of the tooltip, and `renderTooltip` does when it depends on the point.
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
+```html tag=MdxCodeBlock,label=Custom legend and action,bare=true
 <style>
-  .overlap-slots { width: 100%; }
-  .overlap-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .overlap-slots { --c2-chart--height: 360px; --c2-chart__legend--padding: 4px 0 12px; }
+  .overlap-slots c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .overlap-slots__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; width: 100%; font-size: 13px; }
+  .overlap-slots__legend span { display: flex; align-items: center; gap: 8px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .overlap-slots__legend span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .overlap-slots__legend strong { font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-overlap-chart class="overlap-slots" data='[{"sets":["web"],"size":18420},{"sets":["mobile"],"size":12960},{"sets":["api"],"size":4310},{"sets":["web","mobile"],"size":6880},{"sets":["web","api"],"size":2150},{"sets":["mobile","api"],"size":1020},{"sets":["web","mobile","api"],"size":740}]'>
+<c2-overlap-chart class="overlap-slots" legend="top" data='[{"sets":["web"],"size":11200},{"sets":["mobile"],"size":9600},{"sets":["api"],"size":7200},{"sets":["web","mobile"],"size":4000},{"sets":["web","api"],"size":2900},{"sets":["mobile","api"],"size":2700},{"sets":["web","mobile","api"],"size":1500}]'>
   <c2-chart-series field="web" label="Web"></c2-chart-series>
   <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
   <c2-chart-series field="api" label="API"></c2-chart-series>
   <div slot="legend" class="overlap-slots__legend">
-    <strong>Web · Mobile · API</strong>
-    <span>Updated hourly</span>
+    <span style="--dot: var(--c2-theme--chart-series-1, #0265dc)">Web <strong>11,200</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-2, #ea580c)">Mobile <strong>9,600</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-3, #0f766e)">API <strong>7,200</strong></span>
   </div>
-  <div slot="tooltip">Exact figures are in the export</div>
-  <c2-button slot="actions">Export</c2-button>
+  <c2-icon-button slot="actions" aria-label="Download the figures"><c2-feather-download></c2-feather-download></c2-icon-button>
 </c2-overlap-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+```html tag=MdxCodeBlock,label=Click a circle,bare=true
 <style>
-  .overlap-states { display: grid; gap: 12px; width: 100%; }
-  .overlap-states c2-overlap-chart { --c2-chart--height: 140px; }
+  .overlap-select { --c2-chart--height: 360px; --c2-chart__muted--color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<div class="overlap-states">
-  <c2-overlap-chart loading>
-    <c2-chart-series field="web" label="Web"></c2-chart-series>
-    <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
-    <c2-chart-series field="api" label="API"></c2-chart-series>
-    <span slot="loading">Fetching the latest figures…</span>
-  </c2-overlap-chart>
-  <c2-overlap-chart>
-    <c2-chart-series field="web" label="Web"></c2-chart-series>
-    <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
-    <c2-chart-series field="api" label="API"></c2-chart-series>
-    <span slot="empty">Nothing recorded for this period yet.</span>
-  </c2-overlap-chart>
-  <c2-overlap-chart error="Request failed">
-    <c2-chart-series field="web" label="Web"></c2-chart-series>
-    <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
-    <c2-chart-series field="api" label="API"></c2-chart-series>
-    <span slot="error">The figures could not be loaded. Try again in a minute.</span>
-  </c2-overlap-chart>
-</div>
+<c2-overlap-chart class="overlap-select" selectable selection="set" labels="count-percent" data='[{"sets":["photo"],"size":520},{"sets":["music"],"size":480},{"sets":["video"],"size":440},{"sets":["photo","music"],"size":200},{"sets":["photo","video"],"size":180},{"sets":["music","video"],"size":170},{"sets":["photo","music","video"],"size":90}]'>
+  <c2-chart-series field="photo" label="Photo"></c2-chart-series>
+  <c2-chart-series field="music" label="Music"></c2-chart-series>
+  <c2-chart-series field="video" label="Video"></c2-chart-series>
+</c2-overlap-chart>
+```
+
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
+<style>
+  .overlap-loading { --c2-chart--height: 160px; }
+  .overlap-loading span { display: grid; justify-items: center; gap: 12px; }
+</style>
+<c2-overlap-chart class="overlap-loading" legend="none" loading>
+  <c2-chart-series field="web" label="Web"></c2-chart-series>
+  <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
+  <c2-chart-series field="api" label="API"></c2-chart-series>
+  <span slot="loading"><c2-spinner></c2-spinner>Loading the figures…</span>
+</c2-overlap-chart>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .overlap-empty { --c2-chart--height: 160px; }
+</style>
+<c2-overlap-chart class="overlap-empty" legend="none">
+  <c2-chart-series field="web" label="Web"></c2-chart-series>
+  <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
+  <c2-chart-series field="api" label="API"></c2-chart-series>
+  <span slot="empty">No users in this period</span>
+</c2-overlap-chart>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .overlap-error { --c2-chart--height: 160px; }
+  .overlap-error div { display: grid; justify-items: center; gap: 12px; text-align: center; }
+  .overlap-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-overlap-chart class="overlap-error" legend="none" error="Request failed">
+  <c2-chart-series field="web" label="Web"></c2-chart-series>
+  <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
+  <c2-chart-series field="api" label="API"></c2-chart-series>
+  <div slot="error">Could not load the figures<c2-button>Try again</c2-button></div>
+</c2-overlap-chart>
 ```
 
 </GalleryGrid>

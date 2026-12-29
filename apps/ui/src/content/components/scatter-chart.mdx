@@ -14,19 +14,11 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
-import ChartFinancialGallery from '../../components/ChartFinancialGallery.astro'
-import ChartAdvancedDemo from '../../components/ChartAdvancedDemo.astro'
 
 import { ScatterChart } from '@c2n/components/chart/scatter-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
-import { ChartLegend } from '@c2n/components/chart/chart-legend'
-import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
-import { Button } from '@c2n/components/button'
 
-<ChartFinancialGallery />
-<ChartAdvancedDemo />
-
-The default example plots illustrative product-usage data: weekly active hours against 90-day retention, one series per plan so each segment gets its own colour. The other examples pair Apple R&D expense with annual revenue from the public [SEC Company Facts data](https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json). It answers a real question a time-series chart cannot: whether larger investment years also occupy a different revenue range.
+The first example plots weekly active hours against 90-day retention, one series per plan so each group gets its own colour. The second plots the sales of shops against their visitors, and gives the two that stand apart a series, and so a name in the legend, of their own. Both use invented data.
 
 ## Import
 
@@ -40,53 +32,23 @@ This chart draws with [ECharts 6](https://echarts.apache.org), a peer dependency
 
 ```html tag=UsageBlock,package=@c2n/chart
 <style>
-  .finance-scatter,
-  .finance-scatter-live {
-    display: grid;
-    width: 100%;
-    gap: 10px;
-  }
-  .finance-scatter c2-scatter-chart,
-  .finance-scatter-live c2-scatter-chart {
-    --c2-chart--height: 300px;
-  }
-  .finance-scatter-live__controls {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: var(--site-color-on-surface-muted);
-    font-size: 12px;
-  }
+  .plot { width: 100%; --c2-chart--height: 280px; }
 </style>
 
-<div data-label="Default">
-  <c2-scatter-chart aria-label="Hours of practice against score" x-field="hours" data='[{"hours":2.5,"starter":33.2},{"hours":4.2,"starter":32.6},{"hours":4.9,"starter":35.9},{"hours":5.7,"starter":34.9},{"hours":7.4,"starter":42.8},{"hours":7.9,"starter":32.1},{"hours":9.1,"starter":44.6},{"hours":10.3,"growth":45.9},{"hours":11.0,"starter":28.8},{"hours":11.5,"growth":51.9},{"hours":12.5,"starter":51.1},{"hours":13.3,"starter":43.9},{"hours":13.7,"growth":62.3},{"hours":13.9,"starter":30.7},{"hours":15.3,"growth":58.7},{"hours":15.4,"starter":33.1},{"hours":16.7,"growth":60.2},{"hours":18.2,"growth":52.2},{"hours":20.5,"growth":70.6},{"hours":21.8,"growth":64.8},{"hours":22.5,"growth":54.1},{"hours":23.4,"scale":81.1},{"hours":23.5,"scale":67.5},{"hours":23.9,"growth":51.4},{"hours":26.1,"growth":60.7},{"hours":26.4,"scale":74.9},{"hours":27.8,"growth":61.5},{"hours":28.0,"scale":74.4},{"hours":28.1,"scale":79.4},{"hours":30.7,"scale":73.3},{"hours":31.1,"scale":75.0},{"hours":33.9,"scale":85.9},{"hours":34.2,"scale":75.1},{"hours":35.7,"scale":72.0},{"hours":38.2,"scale":76.2},{"hours":39.3,"scale":82.7}]'>
+<div data-label="Groups: retention after 90 days (%) by weekly hours">
+  <c2-scatter-chart class="plot" aria-label="Retention by weekly hours, for each plan" x-field="hours" data='[{"hours":2.5,"starter":33.2},{"hours":4.2,"starter":32.6},{"hours":4.9,"starter":35.9},{"hours":5.7,"starter":34.9},{"hours":7.4,"starter":42.8},{"hours":7.9,"starter":32.1},{"hours":9.1,"starter":44.6},{"hours":10.3,"growth":45.9},{"hours":11,"starter":28.8},{"hours":11.5,"growth":51.9},{"hours":12.5,"starter":51.1},{"hours":13.3,"starter":43.9},{"hours":13.7,"growth":62.3},{"hours":13.9,"starter":30.7},{"hours":15.3,"growth":58.7},{"hours":15.4,"starter":33.1},{"hours":16.7,"growth":60.2},{"hours":18.2,"growth":52.2},{"hours":20.5,"growth":70.6},{"hours":21.8,"growth":64.8},{"hours":22.5,"growth":54.1},{"hours":23.4,"scale":81.1},{"hours":23.5,"scale":67.5},{"hours":23.9,"growth":51.4},{"hours":26.1,"growth":60.7},{"hours":26.4,"scale":74.9},{"hours":27.8,"growth":61.5},{"hours":28,"scale":74.4},{"hours":28.1,"scale":79.4},{"hours":30.7,"scale":73.3},{"hours":31.1,"scale":75},{"hours":33.9,"scale":85.9},{"hours":34.2,"scale":75.1},{"hours":35.7,"scale":72},{"hours":38.2,"scale":76.2},{"hours":39.3,"scale":82.7}]'>
     <c2-chart-series field="starter" label="Starter"></c2-chart-series>
     <c2-chart-series field="growth" label="Growth"></c2-chart-series>
     <c2-chart-series field="scale" label="Scale"></c2-chart-series>
   </c2-scatter-chart>
 </div>
 
-<div data-label="Custom legend + tooltip" data-finance-demo>
-  <div class="finance-scatter">
-    <c2-scatter-chart id="scatter-investment" x-field="rd" symbol-size="14" data='[{"year":2021,"rd":21.914,"revenue":365.817},{"year":2022,"rd":26.251,"revenue":394.328},{"year":2023,"rd":29.915,"revenue":383.285},{"year":2024,"rd":31.37,"revenue":391.035},{"year":2025,"rd":34.55,"revenue":416.161}]'>
-      <c2-chart-series field="revenue" label="Revenue"></c2-chart-series>
-    </c2-scatter-chart>
-    <c2-chart-legend for="scatter-investment"></c2-chart-legend>
-    <c2-chart-tooltip for="scatter-investment"></c2-chart-tooltip>
-  </div>
-</div>
-
-<div data-label="Realtime replay" data-advanced-realtime>
-  <div class="finance-scatter-live">
-    <c2-scatter-chart x-field="rd" symbol-size="13" data='[{"year":2021,"rd":21.914,"revenue":365.817}]'>
-      <c2-chart-series field="revenue" label="Revenue"></c2-chart-series>
-    </c2-scatter-chart>
-    <div class="finance-scatter-live__controls">
-      <c2-button>Replay</c2-button>
-      <span data-advanced-status>FY 2021 · R&amp;D $21.9B · revenue $365.8B</span>
-    </div>
-  </div>
+<div data-label="Outliers: weekly sales ($k) by daily visitors">
+  <c2-scatter-chart class="plot" aria-label="Weekly sales of shops by daily visitors" symbol-size="8" x-field="visitors" data='[{"visitors":121,"sales":8.9},{"visitors":142,"sales":11.3},{"visitors":154,"sales":15.9},{"visitors":171,"sales":13.2},{"visitors":177,"sales":15.6},{"visitors":184,"sales":16.5},{"visitors":190,"sales":13.8},{"visitors":192,"sales":15.3},{"visitors":208,"sales":15.9},{"visitors":227,"sales":18.1},{"visitors":228,"oldTown":41.8},{"visitors":264,"sales":25.1},{"visitors":268,"sales":20.4},{"visitors":269,"sales":26.3},{"visitors":279,"sales":17.9},{"visitors":292,"sales":23.5},{"visitors":294,"sales":13.8},{"visitors":321,"sales":26.3},{"visitors":344,"sales":27.7},{"visitors":346,"sales":24.8},{"visitors":346,"sales":21.9},{"visitors":354,"sales":25.4},{"visitors":367,"sales":26.4},{"visitors":369,"sales":27.4},{"visitors":400,"sales":26.9},{"visitors":410,"sales":30.4},{"visitors":420,"sales":28.9},{"visitors":439,"sales":32},{"visitors":447,"sales":30.6},{"visitors":504,"sales":33.1},{"visitors":510,"sales":32.8},{"visitors":521,"sales":33.6},{"visitors":531,"sales":32.2},{"visitors":533,"sales":36.2},{"visitors":541,"sales":36.5},{"visitors":562,"sales":38.8},{"visitors":579,"sales":38.3},{"visitors":589,"sales":41.9},{"visitors":591,"sales":39.2},{"visitors":602,"sales":40.5},{"visitors":620,"sales":40.6},{"visitors":640,"station":13.4},{"visitors":644,"sales":43.4},{"visitors":655,"sales":47.5},{"visitors":655,"sales":46.2},{"visitors":657,"sales":45.6}]'>
+    <c2-chart-series field="sales" label="Shops"></c2-chart-series>
+    <c2-chart-series field="station" label="Station kiosk"></c2-chart-series>
+    <c2-chart-series field="oldTown" label="Old Town"></c2-chart-series>
+  </c2-scatter-chart>
 </div>
 ```
 

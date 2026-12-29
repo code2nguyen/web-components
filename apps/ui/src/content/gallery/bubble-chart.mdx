@@ -1,6 +1,6 @@
 ---
 title: 'Bubble chart gallery'
-description: 'Bubble charts with grouped rows, labels inside the bubbles and a compact card.'
+description: 'Two measures and a size, with names in the bubbles, a key to the sizes, a linked legend and the states.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
@@ -10,101 +10,129 @@ import ExampleModules from '../../components/ExampleModules.astro'
 import { BubbleChart } from '@c2n/components/chart/bubble-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
 import { ChartLegend } from '@c2n/components/chart/chart-legend'
-import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
+import { IconButton } from '@c2n/components/icon-button'
+import { Spinner } from '@c2n/components/spinner'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 import { Button } from '@c2n/components/button'
 
 <ExampleModules />
 
-The default example plots approximate, rounded 2023 figures after the World Bank's [World Development Indicators](https://databank.worldbank.org/source/world-development-indicators) (GDP per capita in current US$, life expectancy at birth, population in millions); check the source before reusing them. The asset-class example is illustrative.
-
-<GalleryGrid columns="1">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<c2-bubble-chart x-field="gdp" y-field="life" size-field="pop" size-label="Population (M)" label-field="country" series-field="region" x-scale="log" data='[{"country":"Nigeria","region":"Africa","gdp":1620,"life":53.6,"pop":224},{"country":"Ethiopia","region":"Africa","gdp":1290,"life":65.6,"pop":127},{"country":"Egypt","region":"Africa","gdp":3510,"life":70.2,"pop":113},{"country":"South Africa","region":"Africa","gdp":6020,"life":62.3,"pop":60},{"country":"Kenya","region":"Africa","gdp":1950,"life":62.7,"pop":55},{"country":"United States","region":"Americas","gdp":81700,"life":78.4,"pop":335},{"country":"Brazil","region":"Americas","gdp":10040,"life":75.8,"pop":216},{"country":"Mexico","region":"Americas","gdp":13930,"life":75.0,"pop":129},{"country":"Canada","region":"Americas","gdp":53430,"life":81.7,"pop":40},{"country":"Colombia","region":"Americas","gdp":6980,"life":77.7,"pop":52},{"country":"China","region":"Asia","gdp":12610,"life":78.6,"pop":1410},{"country":"India","region":"Asia","gdp":2480,"life":72.0,"pop":1429},{"country":"Indonesia","region":"Asia","gdp":4880,"life":71.2,"pop":278},{"country":"Japan","region":"Asia","gdp":33830,"life":84.7,"pop":124},{"country":"Pakistan","region":"Asia","gdp":1370,"life":67.6,"pop":240},{"country":"Bangladesh","region":"Asia","gdp":2530,"life":72.4,"pop":173},{"country":"Vietnam","region":"Asia","gdp":4350,"life":74.6,"pop":99},{"country":"Germany","region":"Europe","gdp":52750,"life":81.0,"pop":84},{"country":"France","region":"Europe","gdp":44460,"life":82.8,"pop":68},{"country":"United Kingdom","region":"Europe","gdp":48870,"life":81.1,"pop":68},{"country":"Italy","region":"Europe","gdp":38370,"life":83.7,"pop":59},{"country":"Poland","region":"Europe","gdp":22110,"life":78.6,"pop":37},{"country":"Russia","region":"Europe","gdp":13820,"life":73.2,"pop":144}]'></c2-bubble-chart>
+<c2-bubble-chart x-field="gdp" y-field="life" size-field="pop" size-label="Population" label-field="country" series-field="region" x-scale="log" x-label="GDP per person, US$" y-label="Life expectancy, years" size-max="3600000000" data='[{"country":"Nigeria","region":"Africa","gdp":1620,"life":53.6,"pop":224000000},{"country":"Ethiopia","region":"Africa","gdp":1290,"life":65.6,"pop":127000000},{"country":"Egypt","region":"Africa","gdp":3510,"life":70.2,"pop":113000000},{"country":"South Africa","region":"Africa","gdp":6020,"life":62.3,"pop":60000000},{"country":"Kenya","region":"Africa","gdp":1950,"life":62.7,"pop":55000000},{"country":"United States","region":"Americas","gdp":81700,"life":78.4,"pop":335000000},{"country":"Brazil","region":"Americas","gdp":10040,"life":75.8,"pop":216000000},{"country":"Canada","region":"Americas","gdp":53430,"life":81.7,"pop":40000000},{"country":"Colombia","region":"Americas","gdp":6980,"life":77.7,"pop":52000000},{"country":"China","region":"Asia","gdp":12610,"life":78.6,"pop":1410000000},{"country":"India","region":"Asia","gdp":2480,"life":72,"pop":1429000000},{"country":"Indonesia","region":"Asia","gdp":4880,"life":71.2,"pop":278000000},{"country":"Japan","region":"Asia","gdp":33830,"life":84.7,"pop":124000000},{"country":"Pakistan","region":"Asia","gdp":1370,"life":67.6,"pop":240000000},{"country":"Germany","region":"Europe","gdp":52750,"life":81,"pop":84000000},{"country":"France","region":"Europe","gdp":44460,"life":82.8,"pop":68000000},{"country":"United Kingdom","region":"Europe","gdp":48870,"life":81.1,"pop":68000000},{"country":"Italy","region":"Europe","gdp":38370,"life":83.7,"pop":59000000},{"country":"Poland","region":"Europe","gdp":22110,"life":78.6,"pop":37000000}]'></c2-bubble-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Labels inside bubbles,bare=true
+```html tag=MdxCodeBlock,label=Names that fit,bare=true
 <style>
-  .bubble-labelled {
-    --c2-chart__bubble--opacity: 0.22;
-    --c2-chart__bubble--max-size: 88px;
-    --c2-chart__bubble-label--font-size: 11px;
-  }
+  .bubble-names { --c2-chart__bubble--opacity: 0.2; --c2-chart__bubble--max-size: 64px; }
 </style>
-<c2-bubble-chart class="bubble-labelled" x-field="vol" size-field="aum" size-legend size-label="AUM ($B)" label-field="asset" x-label="Volatility (%)" y-label="Expected return (%)" data='[{"asset":"Global equity","vol":16,"equity":8.2,"aum":900},{"asset":"EM equity","vol":23,"equity":9.6,"aum":260},{"asset":"Real estate","vol":14,"alternatives":6.4,"aum":180},{"asset":"Private credit","vol":9,"alternatives":7.4,"aum":150},{"asset":"Gold","vol":15,"alternatives":4.2,"aum":60},{"asset":"Core bonds","vol":5,"bonds":3.6,"aum":640},{"asset":"Cash","vol":1,"bonds":2.4,"aum":120}]'>
+<c2-bubble-chart class="bubble-names" x-field="vol" size-field="aum" size-label="Invested, $bn" label-field="asset" x-label="Volatility, %" y-label="Expected return, %" data='[{"asset":"Stocks","vol":17,"equity":8.4,"aum":900},{"asset":"Growth","vol":23,"equity":10.2,"aum":520},{"asset":"Homes","vol":12.5,"alternatives":5,"aum":560},{"asset":"Credit","vol":9,"alternatives":8,"aum":480},{"asset":"Gold","vol":17,"alternatives":3.6,"aum":60},{"asset":"Bonds","vol":8,"bonds":2.6,"aum":640},{"asset":"Cash","vol":3,"bonds":1.6,"aum":260}]'>
   <c2-chart-series field="equity" label="Equity"></c2-chart-series>
   <c2-chart-series field="bonds" label="Bonds"></c2-chart-series>
   <c2-chart-series field="alternatives" label="Alternatives"></c2-chart-series>
 </c2-bubble-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Compact,bare=true
+```html tag=MdxCodeBlock,label=Every name shown,bare=true
 <style>
-  .bubble-compact {
-    --c2-chart--height: 260px;
-    --c2-chart__bubble--opacity: 0.7;
-    --c2-chart__bubble--border-width: 0;
-    --c2-chart__bubble--min-size: 6px;
-    --c2-chart__bubble--max-size: 40px;
-  }
+  .bubble-all { --c2-chart__bubble--opacity: 0.2; --c2-chart__bubble--min-size: 40px; }
 </style>
-<c2-bubble-chart class="bubble-compact" x-field="gdp" y-field="life" size-field="pop" label-field="country" series-field="region" x-scale="log" bubble-labels="none" legend="top" data='[{"country":"Nigeria","region":"Africa","gdp":1620,"life":53.6,"pop":224},{"country":"Ethiopia","region":"Africa","gdp":1290,"life":65.6,"pop":127},{"country":"Egypt","region":"Africa","gdp":3510,"life":70.2,"pop":113},{"country":"United States","region":"Americas","gdp":81700,"life":78.4,"pop":335},{"country":"Brazil","region":"Americas","gdp":10040,"life":75.8,"pop":216},{"country":"Mexico","region":"Americas","gdp":13930,"life":75.0,"pop":129},{"country":"Canada","region":"Americas","gdp":53430,"life":81.7,"pop":40},{"country":"China","region":"Asia","gdp":12610,"life":78.6,"pop":1410},{"country":"India","region":"Asia","gdp":2480,"life":72.0,"pop":1429},{"country":"Indonesia","region":"Asia","gdp":4880,"life":71.2,"pop":278},{"country":"Japan","region":"Asia","gdp":33830,"life":84.7,"pop":124},{"country":"Pakistan","region":"Asia","gdp":1370,"life":67.6,"pop":240}]'></c2-bubble-chart>
+<c2-bubble-chart class="bubble-all" bubble-labels="all" x-field="price" y-field="rating" size-field="reviews" size-label="Reviews" label-field="cafe" legend="none" x-label="Price of a coffee, $" y-label="Rating out of 5" data='[{"cafe":"Corner","price":2.4,"rating":3.9,"reviews":310},{"cafe":"Harbour","price":3.1,"rating":4.6,"reviews":820},{"cafe":"Mill","price":3.6,"rating":4.2,"reviews":240},{"cafe":"Station","price":4.3,"rating":3.4,"reviews":960},{"cafe":"Garden","price":4.6,"rating":4.7,"reviews":520},{"cafe":"Library","price":3.2,"rating":3.7,"reviews":130},{"cafe":"Museum","price":5.2,"rating":4,"reviews":560}]'></c2-bubble-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Linked legend and tooltip
+```html tag=MdxCodeBlock,label=Key to the sizes,bare=true
 <style>
-  .bubble-linked { display: grid; gap: 8px; width: 100%; }
-  .bubble-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 76px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .bubble-key { --c2-chart__bubble--max-size: 56px; }
+</style>
+<c2-bubble-chart class="bubble-key" size-legend bubble-labels="none" x-field="share" size-field="revenue" size-label="Revenue, $m" label-field="product" x-label="Relative market share" y-label="Market growth, %" data='[{"product":"Compute","share":1.2,"infrastructure":22,"revenue":610},{"product":"Storage","share":1.7,"infrastructure":17,"revenue":420},{"product":"CDN","share":0.4,"infrastructure":18,"revenue":90},{"product":"CRM","share":2.3,"applications":8,"revenue":780},{"product":"Email","share":1.6,"applications":6,"revenue":240},{"product":"Analytics","share":0.7,"applications":20,"revenue":160},{"product":"Consulting","share":0.5,"services":5,"revenue":130},{"product":"Security","share":0.3,"services":24,"revenue":55},{"product":"Training","share":0.9,"services":8,"revenue":70}]'>
+  <c2-chart-series field="infrastructure" label="Infrastructure"></c2-chart-series>
+  <c2-chart-series field="applications" label="Applications"></c2-chart-series>
+  <c2-chart-series field="services" label="Services"></c2-chart-series>
+</c2-bubble-chart>
+```
+
+```html tag=MdxCodeBlock,label=Linked legend,bare=true,component=c2-bubble-chart
+<style>
+  .bubble-linked { width: 100%; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; }
+  .bubble-linked c2-chart-legend { --c2-chart__legend--padding: 16px 16px 0; }
+  .bubble-linked c2-bubble-chart { --c2-chart--height: 284px; --c2-chart__bubble--opacity: 0.7; --c2-chart__bubble--border-width: 0; --c2-chart__bubble--max-size: 40px; }
 </style>
 <div class="bubble-linked">
   <c2-chart-legend for="bubble-linked-chart"></c2-chart-legend>
-  <c2-bubble-chart id="bubble-linked-chart" size-legend x-field="gdp" y-field="life" size-field="pop" size-label="Population (M)" label-field="country" series-field="region" x-scale="log" data='[{"country":"Nigeria","region":"Africa","gdp":1620,"life":53.6,"pop":224},{"country":"Ethiopia","region":"Africa","gdp":1290,"life":65.6,"pop":127},{"country":"Egypt","region":"Africa","gdp":3510,"life":70.2,"pop":113},{"country":"South Africa","region":"Africa","gdp":6020,"life":62.3,"pop":60},{"country":"Kenya","region":"Africa","gdp":1950,"life":62.7,"pop":55},{"country":"United States","region":"Americas","gdp":81700,"life":78.4,"pop":335},{"country":"Brazil","region":"Americas","gdp":10040,"life":75.8,"pop":216},{"country":"Mexico","region":"Americas","gdp":13930,"life":75.0,"pop":129},{"country":"Canada","region":"Americas","gdp":53430,"life":81.7,"pop":40},{"country":"Colombia","region":"Americas","gdp":6980,"life":77.7,"pop":52},{"country":"China","region":"Asia","gdp":12610,"life":78.6,"pop":1410},{"country":"India","region":"Asia","gdp":2480,"life":72.0,"pop":1429},{"country":"Indonesia","region":"Asia","gdp":4880,"life":71.2,"pop":278},{"country":"Japan","region":"Asia","gdp":33830,"life":84.7,"pop":124},{"country":"Pakistan","region":"Asia","gdp":1370,"life":67.6,"pop":240},{"country":"Bangladesh","region":"Asia","gdp":2530,"life":72.4,"pop":173},{"country":"Vietnam","region":"Asia","gdp":4350,"life":74.6,"pop":99},{"country":"Germany","region":"Europe","gdp":52750,"life":81.0,"pop":84},{"country":"France","region":"Europe","gdp":44460,"life":82.8,"pop":68},{"country":"United Kingdom","region":"Europe","gdp":48870,"life":81.1,"pop":68},{"country":"Italy","region":"Europe","gdp":38370,"life":83.7,"pop":59},{"country":"Poland","region":"Europe","gdp":22110,"life":78.6,"pop":37},{"country":"Russia","region":"Europe","gdp":13820,"life":73.2,"pop":144}]'></c2-bubble-chart>
-  <div class="bubble-linked__readout">
-    <span>Hovered bubble</span>
-    <c2-chart-tooltip for="bubble-linked-chart" position="inline"></c2-chart-tooltip>
-  </div>
+  <c2-bubble-chart id="bubble-linked-chart" legend="none" bubble-labels="none" x-field="effort" y-field="impact" size-field="votes" size-label="Votes" label-field="idea" series-field="team" x-label="Effort, weeks" y-label="Impact out of 10" data='[{"idea":"Dark mode","team":"Web","effort":3,"impact":4.2,"votes":120},{"idea":"Saved filters","team":"Web","effort":5,"impact":6.8,"votes":210},{"idea":"New checkout","team":"Web","effort":9,"impact":8.9,"votes":340},{"idea":"Offline mode","team":"Mobile","effort":11,"impact":6.1,"votes":180},{"idea":"Widgets","team":"Mobile","effort":4,"impact":2.9,"votes":60},{"idea":"Fast start","team":"Mobile","effort":6,"impact":8.1,"votes":260},{"idea":"Webhooks","team":"API","effort":7,"impact":5.2,"votes":90},{"idea":"Bulk import","team":"API","effort":2,"impact":6,"votes":150},{"idea":"Audit log","team":"API","effort":8,"impact":3.4,"votes":70}]'></c2-bubble-chart>
 </div>
+```
+
+```html tag=MdxCodeBlock,label=Drag to select bubbles,bare=true,wide=true
+<style>
+  .bubble-select { --c2-chart__bubble--max-size: 32px; }
+</style>
+<c2-bubble-chart class="bubble-select" area-select bubble-labels="none" x-field="visitors" y-field="sales" size-field="area" size-label="Floor area, m²" label-field="store" series-field="region" x-label="Visitors a day" y-label="Sales a week, $k" data='[{"store":"North 1","region":"North","visitors":353,"sales":22.5,"area":74},{"store":"North 2","region":"North","visitors":362,"sales":24.2,"area":348},{"store":"North 3","region":"North","visitors":585,"sales":36.1,"area":110},{"store":"North 4","region":"North","visitors":92,"sales":8.7,"area":269},{"store":"North 5","region":"North","visitors":408,"sales":22.5,"area":73},{"store":"North 6","region":"North","visitors":594,"sales":33.8,"area":364},{"store":"North 7","region":"North","visitors":524,"sales":28.5,"area":363},{"store":"North 8","region":"North","visitors":580,"sales":35.4,"area":164},{"store":"North 9","region":"North","visitors":187,"sales":14.9,"area":295},{"store":"North 10","region":"North","visitors":291,"sales":16.1,"area":327},{"store":"North 11","region":"North","visitors":377,"sales":22.5,"area":172},{"store":"North 12","region":"North","visitors":222,"sales":18.3,"area":74},{"store":"North 13","region":"North","visitors":298,"sales":18.3,"area":60},{"store":"North 14","region":"North","visitors":252,"sales":17.5,"area":91},{"store":"South 1","region":"South","visitors":217,"sales":20.9,"area":104},{"store":"South 2","region":"South","visitors":123,"sales":5.7,"area":65},{"store":"South 3","region":"South","visitors":335,"sales":29,"area":127},{"store":"South 4","region":"South","visitors":427,"sales":30.9,"area":352},{"store":"South 5","region":"South","visitors":143,"sales":12.3,"area":222},{"store":"South 6","region":"South","visitors":462,"sales":37.1,"area":179},{"store":"South 7","region":"South","visitors":299,"sales":26.4,"area":72},{"store":"South 8","region":"South","visitors":516,"sales":38,"area":173},{"store":"South 9","region":"South","visitors":236,"sales":14.8,"area":323},{"store":"South 10","region":"South","visitors":481,"sales":34.5,"area":154},{"store":"South 11","region":"South","visitors":255,"sales":22.8,"area":65},{"store":"South 12","region":"South","visitors":180,"sales":18,"area":247},{"store":"South 13","region":"South","visitors":459,"sales":33.2,"area":61},{"store":"South 14","region":"South","visitors":549,"sales":40.4,"area":295},{"store":"West 1","region":"West","visitors":566,"sales":45.9,"area":60},{"store":"West 2","region":"West","visitors":282,"sales":27.5,"area":221},{"store":"West 3","region":"West","visitors":130,"sales":17.1,"area":73},{"store":"West 4","region":"West","visitors":483,"sales":36.7,"area":86},{"store":"West 5","region":"West","visitors":580,"sales":41.2,"area":181},{"store":"West 6","region":"West","visitors":473,"sales":39.8,"area":112},{"store":"West 7","region":"West","visitors":360,"sales":34.5,"area":64},{"store":"West 8","region":"West","visitors":211,"sales":26.1,"area":65},{"store":"West 9","region":"West","visitors":450,"sales":41.8,"area":62},{"store":"West 10","region":"West","visitors":554,"sales":43.3,"area":142},{"store":"West 11","region":"West","visitors":245,"sales":21.4,"area":87},{"store":"West 12","region":"West","visitors":263,"sales":21.5,"area":353},{"store":"West 13","region":"West","visitors":327,"sales":38.1,"area":264},{"store":"West 14","region":"West","visitors":98,"sales":9.2,"area":199}]'></c2-bubble-chart>
 ```
 
 </GalleryGrid>
 
+"Default" and "Custom legend and action" plot approximate, rounded 2023 figures after the World Bank's [World Development Indicators](https://databank.worldbank.org/source/world-development-indicators); the size is the population, and the totals are those of the countries shown.
+
 ## Slots and states
 
-The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls beside the legend, or above the plot when there is none above or below it. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
+Replace the legend and the messages with your own in the `legend`, `loading`, `empty` and `error` slots, such as a `c2-spinner` while the data loads. Buttons go in the `actions` slot, at the end of the legend's row. The `tooltip` slot replaces the text of the tooltip, and `renderTooltip` does when it depends on the point.
 
-<GalleryGrid columns="2">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
+```html tag=MdxCodeBlock,label=Custom legend and action,bare=true
 <style>
-  .bubble-slots { width: 100%; }
-  .bubble-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .bubble-slots { --c2-chart__legend--padding: 4px 0 12px; --c2-chart__bubble--max-size: 40px; }
+  .bubble-slots c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .bubble-slots__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; width: 100%; font-size: 13px; }
+  .bubble-slots__legend span { display: flex; align-items: center; gap: 8px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .bubble-slots__legend span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .bubble-slots__legend strong { font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-bubble-chart class="bubble-slots" x-field="gdp" y-field="life" size-field="pop" size-label="Population (M)" label-field="country" series-field="region" x-scale="log" data='[{"country":"Nigeria","region":"Africa","gdp":1620,"life":53.6,"pop":224},{"country":"Ethiopia","region":"Africa","gdp":1290,"life":65.6,"pop":127},{"country":"Egypt","region":"Africa","gdp":3510,"life":70.2,"pop":113},{"country":"South Africa","region":"Africa","gdp":6020,"life":62.3,"pop":60},{"country":"Kenya","region":"Africa","gdp":1950,"life":62.7,"pop":55},{"country":"United States","region":"Americas","gdp":81700,"life":78.4,"pop":335},{"country":"Brazil","region":"Americas","gdp":10040,"life":75.8,"pop":216},{"country":"Mexico","region":"Americas","gdp":13930,"life":75.0,"pop":129},{"country":"Canada","region":"Americas","gdp":53430,"life":81.7,"pop":40},{"country":"Colombia","region":"Americas","gdp":6980,"life":77.7,"pop":52},{"country":"China","region":"Asia","gdp":12610,"life":78.6,"pop":1410},{"country":"India","region":"Asia","gdp":2480,"life":72.0,"pop":1429},{"country":"Indonesia","region":"Asia","gdp":4880,"life":71.2,"pop":278},{"country":"Japan","region":"Asia","gdp":33830,"life":84.7,"pop":124},{"country":"Pakistan","region":"Asia","gdp":1370,"life":67.6,"pop":240},{"country":"Bangladesh","region":"Asia","gdp":2530,"life":72.4,"pop":173},{"country":"Vietnam","region":"Asia","gdp":4350,"life":74.6,"pop":99},{"country":"Germany","region":"Europe","gdp":52750,"life":81.0,"pop":84},{"country":"France","region":"Europe","gdp":44460,"life":82.8,"pop":68},{"country":"United Kingdom","region":"Europe","gdp":48870,"life":81.1,"pop":68},{"country":"Italy","region":"Europe","gdp":38370,"life":83.7,"pop":59},{"country":"Poland","region":"Europe","gdp":22110,"life":78.6,"pop":37},{"country":"Russia","region":"Europe","gdp":13820,"life":73.2,"pop":144}]'>
+<c2-bubble-chart class="bubble-slots" legend="top" x-field="gdp" y-field="life" size-field="pop" size-label="Population" label-field="country" series-field="region" x-scale="log" x-label="GDP per person, US$" y-label="Life expectancy, years" data='[{"country":"Nigeria","region":"Africa","gdp":1620,"life":53.6,"pop":224000000},{"country":"Ethiopia","region":"Africa","gdp":1290,"life":65.6,"pop":127000000},{"country":"Egypt","region":"Africa","gdp":3510,"life":70.2,"pop":113000000},{"country":"South Africa","region":"Africa","gdp":6020,"life":62.3,"pop":60000000},{"country":"Kenya","region":"Africa","gdp":1950,"life":62.7,"pop":55000000},{"country":"United States","region":"Americas","gdp":81700,"life":78.4,"pop":335000000},{"country":"Brazil","region":"Americas","gdp":10040,"life":75.8,"pop":216000000},{"country":"Canada","region":"Americas","gdp":53430,"life":81.7,"pop":40000000},{"country":"Colombia","region":"Americas","gdp":6980,"life":77.7,"pop":52000000},{"country":"China","region":"Asia","gdp":12610,"life":78.6,"pop":1410000000},{"country":"India","region":"Asia","gdp":2480,"life":72,"pop":1429000000},{"country":"Indonesia","region":"Asia","gdp":4880,"life":71.2,"pop":278000000},{"country":"Japan","region":"Asia","gdp":33830,"life":84.7,"pop":124000000},{"country":"Pakistan","region":"Asia","gdp":1370,"life":67.6,"pop":240000000},{"country":"Germany","region":"Europe","gdp":52750,"life":81,"pop":84000000},{"country":"France","region":"Europe","gdp":44460,"life":82.8,"pop":68000000},{"country":"United Kingdom","region":"Europe","gdp":48870,"life":81.1,"pop":68000000},{"country":"Italy","region":"Europe","gdp":38370,"life":83.7,"pop":59000000},{"country":"Poland","region":"Europe","gdp":22110,"life":78.6,"pop":37000000}]'>
   <div slot="legend" class="bubble-slots__legend">
-    <strong>Bubble chart</strong>
-    <span>Updated hourly</span>
+    <span style="--dot: var(--c2-theme--chart-series-1, #0265dc)">Africa, 5 countries <strong>579m people</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-2, #ea580c)">Americas, 4 countries <strong>643m people</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-3, #0f766e)">Asia, 5 countries <strong>3.5bn people</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-4, #db2777)">Europe, 5 countries <strong>316m people</strong></span>
   </div>
-  <div slot="tooltip">Exact figures are in the export</div>
-  <c2-button slot="actions">Export</c2-button>
+  <c2-icon-button slot="actions" aria-label="Download the figures"><c2-feather-download></c2-feather-download></c2-icon-button>
 </c2-bubble-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
 <style>
-  .bubble-states { display: grid; gap: 12px; width: 100%; }
-  .bubble-states c2-bubble-chart { --c2-chart--height: 140px; }
+  .bubble-loading { --c2-chart--height: 160px; }
+  .bubble-loading span { display: grid; justify-items: center; gap: 12px; }
 </style>
-<div class="bubble-states">
-  <c2-bubble-chart x-field="gdp" y-field="life" size-field="pop" size-label="Population (M)" label-field="country" series-field="region" x-scale="log" loading>
-    <span slot="loading">Fetching the latest figures…</span>
-  </c2-bubble-chart>
-  <c2-bubble-chart x-field="gdp" y-field="life" size-field="pop" size-label="Population (M)" label-field="country" series-field="region" x-scale="log">
-    <span slot="empty">Nothing recorded for this period yet.</span>
-  </c2-bubble-chart>
-  <c2-bubble-chart x-field="gdp" y-field="life" size-field="pop" size-label="Population (M)" label-field="country" series-field="region" x-scale="log" error="Request failed">
-    <span slot="error">The figures could not be loaded. Try again in a minute.</span>
-  </c2-bubble-chart>
-</div>
+<c2-bubble-chart class="bubble-loading" legend="none" x-field="gdp" y-field="life" size-field="pop" loading>
+  <span slot="loading"><c2-spinner></c2-spinner>Loading the countries…</span>
+</c2-bubble-chart>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .bubble-empty { --c2-chart--height: 160px; }
+</style>
+<c2-bubble-chart class="bubble-empty" legend="none" x-field="gdp" y-field="life" size-field="pop">
+  <span slot="empty">No countries match your filters</span>
+</c2-bubble-chart>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .bubble-error { --c2-chart--height: 160px; }
+  .bubble-error div { display: grid; justify-items: center; gap: 12px; text-align: center; }
+  .bubble-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-bubble-chart class="bubble-error" legend="none" x-field="gdp" y-field="life" size-field="pop" error="Request failed">
+  <div slot="error">Could not load the countries<c2-button>Try again</c2-button></div>
+</c2-bubble-chart>
 ```
 
 </GalleryGrid>

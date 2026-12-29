@@ -1538,33 +1538,35 @@ export class HeatmapChart extends EchartsChartBase {
     if (cells.length === 0) return nothing
     const calendar = model.layout !== 'grid'
     return html`
-      <table class="data-table">
-        <thead>
-          <tr>
-            ${
-              calendar
-                ? html`<th scope="col">${this.msg.t('date')}</th>`
-                : html`<th scope="col">${this.msg.t('row')}</th>
-                    <th scope="col">${this.msg.t('column')}</th>`
-            }
-            <th scope="col">${this.#valueLabel()}</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${cells.map((cell) => {
-            const info = this.#detail(model, cell)
-            return html`<tr>
+      <div class="heatmap-a11y-root">
+        <table class="data-table">
+          <thead>
+            <tr>
               ${
                 calendar
-                  ? html`<th scope="row">${info.date}</th>`
-                  : html`<th scope="row">${info.yLabel}</th>
-                      <td>${info.xLabel}</td>`
+                  ? html`<th scope="col">${this.msg.t('date')}</th>`
+                  : html`<th scope="col">${this.msg.t('row')}</th>
+                      <th scope="col">${this.msg.t('column')}</th>`
               }
-              <td>${this.#formatValue(cell.value)}</td>
-            </tr>`
-          })}
-        </tbody>
-      </table>
+              <th scope="col">${this.#valueLabel()}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${cells.map((cell) => {
+              const info = this.#detail(model, cell)
+              return html`<tr>
+                ${
+                  calendar
+                    ? html`<th scope="row">${info.date}</th>`
+                    : html`<th scope="row">${info.yLabel}</th>
+                        <td>${info.xLabel}</td>`
+                }
+                <td>${this.#formatValue(cell.value)}</td>
+              </tr>`
+            })}
+          </tbody>
+        </table>
+      </div>
     `
   }
 

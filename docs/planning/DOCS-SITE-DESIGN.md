@@ -43,36 +43,75 @@ Found while building the layout. A defect of a component is listed here for a de
 - Map chart: when its library cannot load it prints the browser's error, address included, where the others say "Could not load chart".
 - Names mix "Address field" and "Angle Slider".
 
+## Charts: what the review found (28 December 2026)
+
+Two designers looked at the Docs, Gallery and API pages of the 26 charts, at rest, in light, dark and at 390px. The frame and the API pages are good; the examples are not. The Bar chart gallery shows the new look of the shared cards.
+
+For every page:
+
+- One title per card: no heading or footer inside the example that says it again, no "↗" that is not a link. A card is named after what it shows ("Side by side"), not after its data.
+- No box in a box: `bare=true` on a chart, and no dashed box for a linked tooltip, but one line that says what to point at. `UsageBlock.astro` takes the border of a chart away.
+- "Custom legend and action" in place of "Legend · tooltip · actions": a real legend with values in the `legend` slot, and a small quiet icon button in the `actions` slot, at the end of its row. It is a wide card, and half a row for a round chart, beside "Linked legend".
+- Every card names what it counts and its unit once, in the legend ("iPhone, US$ bn"), an axis title or its own title ("Visitors by browser"). A source is one line under the cards it covers, and a page without one has no intro.
+- An interactive card says what to do: "Drag to select bars".
+- The Docs example has two or three rows, each showing what the others do not, named after what it shows. No "Custom legend", "German number format" or "Realtime replay" row, but on a chart made for live data.
+- "Loading", "Empty" and "Error" as three small cards, 160px high and without a legend, in place of three boxes in one.
+- Years through `label-field`, not "2,021". The "German number format" rows go to one place.
+- Fixed colours get a `light-dark()` pair.
+
+Applied to the 26 charts (gallery and Docs example) on 29 December 2026.
+
+Fixed since (#732, #734, #737): buttons over the data, the gap between the x axis and the legend, the dots between bars under the pointer, the colour key of a heatmap in dark, a map stretched to its box, bars that did not start at zero, the needle and the labels of a gauge, and the flicker of a chart that is resized.
+
+Defects of the components, for a decision:
+
+- Heatmap: the text of a cell is often the weaker of the two colours (white at 2.9:1 where dark text gives 5.5:1), on the first card too. The end labels of its colour key stick out.
+- Map: the bundled world outlines (Natural Earth, the borders in effect on the ground) draw Crimea as Russia, the west of Western Sahara as Morocco and the Golan Heights as Israel; Taiwan, Kosovo, Palestine, Somaliland and Northern Cyprus are regions of their own. Which borders to ship is a decision; no card of the site shades these areas. The outline of a selected region is half covered, and low values look like no data in dark.
+- Bar: `y-max` applies to the left and the right axis.
+- Gauge: a half circle leaves the lower half of its box empty.
+- Line and area: point markers are white in dark; so is the ring of an annotation marker.
+- Pie: inside labels have one colour for every slice, and stay when they do not fit; `sort` seems to have no effect.
+- Radar and chord: names are cut when narrow.
+- Every chart: the `legend` slot is ignored while `legend` is `none`; a legend stays while loading, empty or in error.
+- Bar: the dashed line under the pointer cuts through the bars, where a light band behind the group is usual. The focus ring of a legend entry touches its text.
+- Scatter has no axis titles, which bubble has. Radial bar: a ring past 100% loses its name.
+- Sparkline: `tone="auto"` keeps its first colour when only the data changes.
+- A linked `c2-chart-tooltip` shows a name and no amount for a flow of a chord or sankey chart, and neither name nor size for a bubble. The dot of the tooltip is the first colour for every slice of a pie and every level of a pyramid.
+- `c2-chart-series color="var(…)"` colours the legend and not the canvas.
+- Bullet: the name of the first row is cut at the top, and a legend takes its room from the rows. Overlap: the glow of a highlighted circle is cut at the edge of the plot. Treemap: no `value-suffix`. Pie: no `center` slot. Candlestick: prices lose their last zero ("146.7").
+- Annotations and order markers show their name only under the pointer.
+- State timeline: "09:00 AM", and green and amber stay dark in the dark theme. Waterfall: grid lines run through the value labels. Bubble: a log axis adds an empty decade when narrow.
+
 ## Components
 
 ### Chart (26)
 
-- [ ] area-chart
-- [ ] bar-chart
-- [ ] boxplot-chart
-- [ ] bubble-chart
-- [ ] bullet-chart
-- [ ] butterfly-chart
-- [ ] candlestick-chart
-- [ ] chord-chart
-- [ ] depth-chart
-- [ ] gauge-chart
-- [ ] heatmap-chart
-- [ ] histogram-chart
-- [ ] line-chart
-- [ ] map-chart
-- [ ] overlap-chart
-- [ ] pie-chart
-- [ ] pyramid-chart
-- [ ] radar-chart
-- [ ] radial-bar-chart
-- [ ] sankey-chart
-- [ ] scatter-chart
-- [ ] sparkline
-- [ ] state-timeline
-- [ ] sunburst-chart
-- [ ] treemap-chart
-- [ ] waterfall-chart
+- [x] area-chart
+- [x] bar-chart
+- [x] boxplot-chart
+- [x] bubble-chart
+- [x] bullet-chart
+- [x] butterfly-chart
+- [x] candlestick-chart
+- [x] chord-chart
+- [x] depth-chart
+- [x] gauge-chart
+- [x] heatmap-chart
+- [x] histogram-chart
+- [x] line-chart
+- [x] map-chart
+- [x] overlap-chart
+- [x] pie-chart
+- [x] pyramid-chart
+- [x] radar-chart
+- [x] radial-bar-chart
+- [x] sankey-chart
+- [x] scatter-chart
+- [x] sparkline
+- [x] state-timeline
+- [x] sunburst-chart
+- [x] treemap-chart
+- [x] waterfall-chart
 
 ### Table (8)
 

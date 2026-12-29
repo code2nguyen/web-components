@@ -172,6 +172,8 @@ const { code, lang, uid, style, label, bare, wide, offscreen } = Astro.props
       border-radius: 0;
       overflow: visible;
       overflow-x: clip;
+      // A chart starts on the line of the card's title. Set here and not on the chart, so what an example says itself wins.
+      --c2-chart--padding: 12px 16px;
       > *,
       > astro-island > * {
         flex: 1 1 100%;

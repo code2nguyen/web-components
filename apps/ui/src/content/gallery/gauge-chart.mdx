@@ -1,24 +1,22 @@
 ---
 title: 'Gauge chart gallery'
-description: 'Focused KPI gauges for mix, margin, growth and target attainment.'
+description: 'One number on its scale: a filled arc, a mark, a full circle and a scale below zero, with its legend and states.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import ExampleModules from '../../components/ExampleModules.astro'
-import ChartFinancialGallery from '../../components/ChartFinancialGallery.astro'
 
 import { GaugeChart } from '@c2n/components/chart/gauge-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
 import { ChartLegend } from '@c2n/components/chart/chart-legend'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
-import { Card } from '@c2n/components/card'
+import { IconButton } from '@c2n/components/icon-button'
+import { Spinner } from '@c2n/components/spinner'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 import { Button } from '@c2n/components/button'
 
 <ExampleModules />
-<ChartFinancialGallery />
-
-Values are derived from Apple's public [2025 SEC Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm). The clean progress-ring examples use `marks="none"` and one labelled division so only the scale endpoints remain.
 
 <GalleryGrid columns="2">
 
@@ -29,192 +27,142 @@ Values are derived from Apple's public [2025 SEC Form 10-K](https://www.sec.gov/
 ```
 
 ```html tag=MdxCodeBlock,label=Mark on the ring,bare=true
-<c2-gauge-chart progress="none" label-field="metric" data='[{"metric":"Health score","value":72}]'>
-  <c2-chart-series field="value" label="Health score"></c2-chart-series>
+<c2-gauge-chart min="-100" max="100" split-number="4" progress="none" label-field="metric" data='[{"metric":"Net promoter score","value":42}]'>
+  <c2-chart-series field="value" label="Net promoter score"></c2-chart-series>
 </c2-gauge-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Compact services mix,bare=true
-<style>
-  .compact-gauge-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 2px; --c2-card--padding-right: 14px; --c2-card--padding-bottom: 8px; --c2-card--padding-left: 14px; --c2-card__header--padding-top: 16px; --c2-card__header--padding-right: 16px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 16px; --c2-card__footer--padding-top: 0; --c2-card__footer--padding-right: 16px; --c2-card__footer--padding-bottom: 16px; --c2-card__footer--padding-left: 16px; }
-  .compact-gauge-card__heading, .compact-gauge-card__footer { display: grid; gap: 3px; }
-  .compact-gauge-card__heading strong { font-size: 14px; }
-  .compact-gauge-card__heading span, .compact-gauge-card__footer span { color: var(--c2-theme--color-on-surface-variant); font-size: 12px; }
-  .compact-gauge-card c2-gauge-chart { width: 100%; --c2-chart--height: 180px; --c2-chart--padding: 0; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; --c2-chart--background: transparent; --c2-chart__series-1--color: #f59e0b; --c2-chart__grid--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, var(--c2-theme--color-surface, #ffffff)); }
-</style>
-<c2-card class="compact-gauge-card">
-  <div slot="header" class="compact-gauge-card__heading">
-    <strong>Services mix · Compact</strong>
-    <span>Share of FY2025 revenue</span>
-  </div>
-  <c2-gauge-chart
-    min="0"
-    max="100"
-    precision="1"
-    value-suffix="%"
-    marks="none"
-    split-number="1"
-    legend="none"
-    label-field="metric"
-    data='[{"metric":"Services mix","value":26.23}]'
-  >
-    <c2-chart-series field="value" label="Services mix"></c2-chart-series>
-  </c2-gauge-chart>
-  <div slot="footer" class="compact-gauge-card__footer">
-    <strong>Up from 18.7% in FY2021</strong>
-    <span>+7.5 percentage points ↗</span>
-  </div>
-</c2-card>
+```html tag=MdxCodeBlock,label=Full circle,bare=true
+<c2-gauge-chart start-angle="90" end-angle="-270" marks="none" split-number="1" value-suffix="%" label-field="metric" data='[{"metric":"Upload","value":74}]'>
+  <c2-chart-series field="value" label="Upload"></c2-chart-series>
+</c2-gauge-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Standard gross margin,bare=true
+```html tag=MdxCodeBlock,label=Warning colour,bare=true
 <style>
-  .standard-gauge-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 2px; --c2-card--padding-right: 16px; --c2-card--padding-bottom: 8px; --c2-card--padding-left: 16px; --c2-card__header--padding-top: 18px; --c2-card__header--padding-right: 18px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 18px; --c2-card__footer--padding-top: 0; --c2-card__footer--padding-right: 18px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 18px; }
-  .standard-gauge-card__heading, .standard-gauge-card__footer { display: grid; gap: 3px; }
-  .standard-gauge-card__heading strong { font-size: 15px; }
-  .standard-gauge-card__heading span, .standard-gauge-card__footer span { color: var(--c2-theme--color-on-surface-variant); font-size: 12px; }
-  .standard-gauge-card c2-gauge-chart { width: 100%; --c2-chart--height: 220px; --c2-chart--padding: 0; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; --c2-chart--background: transparent; --c2-chart__series-1--color: #8b5cf6; --c2-chart__grid--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, var(--c2-theme--color-surface, #ffffff)); }
+  .gauge-warning { --c2-chart__series-1--color: light-dark(#dc2626, #f87171); }
 </style>
-<c2-card class="standard-gauge-card">
-  <div slot="header" class="standard-gauge-card__heading">
-    <strong>Gross margin · Standard</strong>
-    <span>FY2025 profitability</span>
-  </div>
-  <c2-gauge-chart
-    min="0"
-    max="100"
-    precision="1"
-    value-suffix="%"
-    marks="none"
-    split-number="1"
-    legend="none"
-    label-field="metric"
-    data='[{"metric":"Gross margin","value":46.91}]'
-  >
+<c2-gauge-chart class="gauge-warning" marks="none" split-number="1" max="500" value-suffix=" GB" label-field="metric" data='[{"metric":"Disk used","value":462}]'>
+  <c2-chart-series field="value" label="Disk used"></c2-chart-series>
+</c2-gauge-chart>
+```
+
+```html tag=MdxCodeBlock,label=Half circle,bare=true
+<style>
+  .gauge-half { --c2-chart--padding: 48px 16px 0; }
+</style>
+<c2-gauge-chart class="gauge-half" start-angle="180" end-angle="0" marks="none" split-number="1" min="10" max="30" precision="1" value-suffix=" °C" label-field="metric" data='[{"metric":"Living room","value":21.5}]'>
+  <c2-chart-series field="value" label="Living room"></c2-chart-series>
+</c2-gauge-chart>
+```
+
+```html tag=MdxCodeBlock,label=Speedometer,bare=true
+<c2-gauge-chart max="240" split-number="6" label-field="metric" data='[{"metric":"km/h","value":132}]'>
+  <c2-chart-series field="value" label="Speed, km/h"></c2-chart-series>
+</c2-gauge-chart>
+```
+
+```html tag=MdxCodeBlock,label=Several gauges,bare=true,wide=true
+<style>
+  .gauge-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); --c2-chart--height: 220px; }
+</style>
+<div class="gauge-row">
+  <c2-gauge-chart marks="none" split-number="1" precision="1" value-suffix="%" label-field="metric" data='[{"metric":"Gross margin","value":46.91}]'>
     <c2-chart-series field="value" label="Gross margin"></c2-chart-series>
   </c2-gauge-chart>
-  <div slot="footer" class="standard-gauge-card__footer">
-    <strong>Expanded 0.7 points year over year</strong>
-    <span>Gross profit ÷ net sales</span>
-  </div>
-</c2-card>
-```
-
-```html tag=MdxCodeBlock,label=Large net income KPI,bare=true
-<style>
-  .large-gauge-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 2px; --c2-card--padding-right: 18px; --c2-card--padding-bottom: 8px; --c2-card--padding-left: 18px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 0; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 20px; --c2-card__footer--padding-left: 20px; }
-  .large-gauge-card__heading, .large-gauge-card__footer { display: grid; gap: 3px; }
-  .large-gauge-card__heading strong { font-size: 16px; }
-  .large-gauge-card__heading span, .large-gauge-card__footer span { color: var(--c2-theme--color-on-surface-variant); font-size: 12px; }
-  .large-gauge-card c2-gauge-chart { width: 100%; --c2-chart--height: 260px; --c2-chart--font-size: 14px; --c2-chart--padding: 0; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; --c2-chart--background: transparent; --c2-chart__series-1--color: #2563eb; --c2-chart__grid--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, var(--c2-theme--color-surface, #ffffff)); }
-</style>
-<c2-card class="large-gauge-card">
-  <div slot="header" class="large-gauge-card__heading">
-    <strong>Net income margin · Large</strong>
-    <span>Decision-grade profitability KPI</span>
-  </div>
-  <c2-gauge-chart
-    min="0"
-    max="100"
-    precision="1"
-    value-suffix="%"
-    marks="none"
-    split-number="1"
-    legend="none"
-    label-field="metric"
-    data='[{"metric":"Net margin","value":26.91}]'
-  >
+  <c2-gauge-chart marks="none" split-number="1" precision="1" value-suffix="%" label-field="metric" data='[{"metric":"Net margin","value":26.91}]'>
     <c2-chart-series field="value" label="Net margin"></c2-chart-series>
   </c2-gauge-chart>
-  <div slot="footer" class="large-gauge-card__footer">
-    <strong>$112.0B net income in FY2025</strong>
-    <span>Up 19.5% year over year ↗</span>
-  </div>
-</c2-card>
-```
-
-```html tag=MdxCodeBlock,label=Decision context with rich legend,bare=true
-<style>
-  .rich-gauge-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 2px; --c2-card--padding-right: 18px; --c2-card--padding-bottom: 8px; --c2-card--padding-left: 18px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 0; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 20px; --c2-card__footer--padding-left: 20px; }
-  .rich-gauge-card__heading, .rich-gauge-card__footer, .rich-gauge-card__plot { display: grid; gap: 4px; }
-  .rich-gauge-card__heading strong { font-size: 15px; }
-  .rich-gauge-card__heading span, .rich-gauge-card__footer span { color: var(--c2-theme--color-on-surface-variant); font-size: 12px; }
-  .rich-gauge-card__plot { gap: 10px; }
-  .rich-gauge-card c2-gauge-chart { width: 100%; --c2-chart--height: 230px; --c2-chart--padding: 0; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; --c2-chart--background: transparent; --c2-chart__series-1--color: #0d9488; --c2-chart__grid--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, var(--c2-theme--color-surface, #ffffff)); }
-</style>
-<c2-card class="rich-gauge-card" data-finance-demo>
-  <div slot="header" class="rich-gauge-card__heading">
-    <strong>Services mix · Decision context</strong>
-    <span>Linked presenter components</span>
-  </div>
-  <div class="rich-gauge-card__plot">
-    <c2-gauge-chart
-      id="gallery-services-gauge"
-      min="0"
-      max="100"
-      precision="1"
-      value-suffix="%"
-      marks="none"
-      split-number="1"
-      legend="none"
-      label-field="metric"
-      data='[{"metric":"Services mix","value":26.23}]'
-    >
-      <c2-chart-series field="value" label="Services"></c2-chart-series>
-    </c2-gauge-chart>
-    <c2-chart-legend for="gallery-services-gauge"></c2-chart-legend>
-    <c2-chart-tooltip for="gallery-services-gauge"></c2-chart-tooltip>
-  </div>
-  <div slot="footer" class="rich-gauge-card__footer">
-    <strong>Hover the arc for source context</strong>
-    <span>Legend and tooltip stay synchronized</span>
-  </div>
-</c2-card>
+  <c2-gauge-chart marks="none" split-number="1" precision="1" value-suffix="%" label-field="metric" data='[{"metric":"Services share","value":26.23}]'>
+    <c2-chart-series field="value" label="Services share"></c2-chart-series>
+  </c2-gauge-chart>
+</div>
 ```
 
 </GalleryGrid>
 
+"Several gauges" gives Apple's gross margin, net margin and Services share of net sales for fiscal year 2025, from its [2025 Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm).
+
 ## Slots and states
 
-The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls beside the legend, or above the plot when there is none above or below it. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
+Replace the legend and the messages with your own in the `legend`, `loading`, `empty` and `error` slots, such as a `c2-spinner` while the data loads. Buttons go in the `actions` slot, at the end of the legend's row. The `tooltip` slot replaces the text of the tooltip, and `renderTooltip` does when it depends on the point.
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
+```html tag=MdxCodeBlock,label=Custom legend and action,bare=true
 <style>
-  .gauge-slots { width: 100%; }
-  .gauge-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .gauge-slots { --c2-chart__legend--padding: 4px 0 12px; }
+  .gauge-slots c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .gauge-slots__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; width: 100%; font-size: 13px; }
+  .gauge-slots__legend span { display: flex; align-items: center; gap: 8px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .gauge-slots__legend span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .gauge-slots__legend strong { font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-gauge-chart class="gauge-slots" data='[{"metric":"Progress","value":68}]'>
+<c2-gauge-chart class="gauge-slots" legend="top" label-field="metric" value-suffix="%" data='[{"metric":"Progress","value":68}]'>
   <c2-chart-series field="value" label="Progress"></c2-chart-series>
   <div slot="legend" class="gauge-slots__legend">
-    <strong>Progress</strong>
-    <span>Updated hourly</span>
+    <span style="--dot: var(--c2-theme--chart-series-1, #0265dc)">Done <strong>17 of 25 tasks</strong></span>
   </div>
-  <div slot="tooltip">Exact figures are in the export</div>
-  <c2-button slot="actions">Export</c2-button>
+  <c2-icon-button slot="actions" aria-label="Download the figures"><c2-feather-download></c2-feather-download></c2-icon-button>
 </c2-gauge-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+```html tag=MdxCodeBlock,label=Linked legend and tooltip,bare=true,component=c2-gauge-chart
 <style>
-  .gauge-states { display: grid; gap: 12px; width: 100%; }
-  .gauge-states c2-gauge-chart { --c2-chart--height: 140px; }
+  .gauge-linked c2-chart-legend { --c2-chart__legend--padding: 16px 16px 0; }
+  .gauge-linked c2-gauge-chart { --c2-chart--height: 232px; }
+  .gauge-linked p { box-sizing: border-box; min-height: 52px; margin: 0; padding: 0 16px 12px; font-size: 13px; line-height: 20px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .gauge-linked c2-chart-tooltip { --c2-chart__tooltip--background-color: transparent; --c2-chart__tooltip--color: var(--c2-theme--color-on-surface, #18181b); --c2-chart__tooltip--box-shadow: none; --c2-chart__tooltip--padding: 0; --c2-chart__tooltip--font-size: 13px; }
+  .gauge-linked c2-chart-tooltip::part(bubble) { flex-flow: row wrap; gap: 0 16px; }
+  .gauge-linked p:has(c2-chart-tooltip:state(open)) span { display: none; }
 </style>
-<div class="gauge-states">
-  <c2-gauge-chart loading>
-    <c2-chart-series field="value" label="Progress"></c2-chart-series>
-    <span slot="loading">Fetching the latest figures…</span>
+<div class="gauge-linked">
+  <c2-chart-legend for="gauge-linked-chart"></c2-chart-legend>
+  <c2-gauge-chart id="gauge-linked-chart" legend="none" marks="none" split-number="1" max="120" label-field="metric" data='[{"metric":"Seats taken","value":84}]'>
+    <c2-chart-series field="value" label="Seats, of 120"></c2-chart-series>
   </c2-gauge-chart>
-  <c2-gauge-chart>
-    <c2-chart-series field="value" label="Progress"></c2-chart-series>
-    <span slot="empty">Nothing recorded for this period yet.</span>
-  </c2-gauge-chart>
-  <c2-gauge-chart error="Request failed">
-    <c2-chart-series field="value" label="Progress"></c2-chart-series>
-    <span slot="error">The figures could not be loaded. Try again in a minute.</span>
-  </c2-gauge-chart>
+  <p>
+    <c2-chart-tooltip for="gauge-linked-chart" position="inline"></c2-chart-tooltip>
+    <span>Point at the arc to see its value</span>
+  </p>
 </div>
+```
+
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
+<style>
+  .gauge-loading { --c2-chart--height: 160px; }
+  .gauge-loading span { display: grid; justify-items: center; gap: 12px; }
+</style>
+<c2-gauge-chart class="gauge-loading" legend="none" label-field="metric" loading>
+  <c2-chart-series field="value" label="Progress"></c2-chart-series>
+  <span slot="loading"><c2-spinner></c2-spinner>Loading the progress…</span>
+</c2-gauge-chart>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .gauge-empty { --c2-chart--height: 160px; }
+</style>
+<c2-gauge-chart class="gauge-empty" legend="none" label-field="metric">
+  <c2-chart-series field="value" label="Progress"></c2-chart-series>
+  <span slot="empty">Nothing started yet</span>
+</c2-gauge-chart>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .gauge-error { --c2-chart--height: 160px; }
+  .gauge-error div { display: grid; justify-items: center; gap: 12px; text-align: center; }
+  .gauge-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-gauge-chart class="gauge-error" legend="none" label-field="metric" error="Request failed">
+  <c2-chart-series field="value" label="Progress"></c2-chart-series>
+  <div slot="error">Could not load the progress<c2-button>Try again</c2-button></div>
+</c2-gauge-chart>
 ```
 
 </GalleryGrid>
