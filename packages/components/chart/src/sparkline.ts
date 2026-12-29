@@ -59,6 +59,30 @@ export class Sparkline extends UplotChartBase {
         display: inline-flex;
         border: none;
         background: none;
+        /* The actions stand at the end of the line: a row above it would leave a line of this height no room. */
+        flex-direction: row-reverse;
+        align-items: center;
+        /* Wider than its width when the actions would leave the line less than 64px; without actions this is 0. */
+        min-width: min-content;
+      }
+      .frame {
+        align-self: stretch;
+        contain: inline-size;
+      }
+      .actions--filled + .frame {
+        min-width: 64px;
+      }
+      :host > .actions {
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+      }
+      :host > .actions:not(.actions--filled) ::slotted(*) {
+        margin: 0;
+        margin-inline-start: 8px;
+      }
+      :host > .actions--filled {
+        padding: 0;
+        padding-inline-start: 8px;
       }
     `,
   ]
@@ -81,6 +105,10 @@ export class Sparkline extends UplotChartBase {
     this.cursor = 'none'
     this.legend = 'none'
     this.tooltip = 'none'
+  }
+
+  protected override get actionsBesideLegend(): boolean {
+    return false
   }
 
   protected override seriesStyle(series: ChartSeriesConfig, index: number, context: ChartBuildContext): UplotSeriesStyle {

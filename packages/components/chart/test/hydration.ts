@@ -14,6 +14,9 @@ window.hydrate = async (markup) => {
   await import('../src/chart-series')
   await import('../src/butterfly-chart')
   await import('../src/heatmap-chart')
+  await import('../src/sparkline')
+  await import('../src/bullet-chart')
+  await import('../src/histogram-chart')
   const elements = [...document.querySelectorAll('main *')].filter((element) => element.localName.startsWith('c2-'))
   await Promise.all(elements.map((element) => (element as Element & { updateComplete?: Promise<unknown> }).updateComplete))
 }

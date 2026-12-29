@@ -376,13 +376,68 @@
   left: calc(#{css.cssVar(annotation-marker--size)} / 2 + 4px);
 }
 
-.actions {
+.plot-controls {
   position: absolute;
   top: 0;
   right: 0;
   pointer-events: auto;
+}
+
+// At the end of the legend's row, or on a row of their own above the plot.
+.actions {
   display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 4px;
+  max-width: 100%;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+:host > .actions--filled {
+  padding-bottom: 8px;
+}
+
+// In a server's markup, where the box cannot know whether it is filled, the content brings the same room itself.
+:host > .actions:not(.actions--filled) ::slotted(*) {
+  margin-bottom: 8px;
+}
+
+.legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+
+  // Wide actions on a narrow chart go to the next line before they squeeze the entries.
+  &:not(.legend-row--bare) > .legend {
+    flex: 1 1 160px;
+    min-width: 0;
+
+    // A key that cannot shrink (`renderLegendExtras`) keeps its width.
+    &.legend--key {
+      min-width: min-content;
+    }
+  }
+  > .actions {
+    margin-inline-start: auto;
+  }
+  // As far from the plot as the entries they stand beside.
+  > .actions--filled {
+    padding: css.cssVar(legend--padding);
+    padding-inline: 12px 0;
+  }
+  > .actions:not(.actions--filled) ::slotted(*) {
+    margin: css.cssVar(legend--padding);
+    margin-inline: 0;
+  }
+}
+
+.legend-row--bare {
+  display: contents;
 }
 
 .state {
