@@ -36,16 +36,11 @@ test('a build keeps the charts a module names and drops the others', async () =>
   for (const chart of ['sankey', 'treemap', 'candlestick', 'graph', 'funnel']) assert.ok(!has(chart), `${chart} is in the bundle of a pie chart`)
 })
 
-test('only the chord module guards for a missing name, which makes some bundlers keep every chart', async () => {
-  // The peer range starts at ECharts 5.5, which has no chord chart: webpack fails on the bare read there.
-  const guarded = pieces.filter((file) =>
-    / in (charts|components|echarts|features|renderers)\b/.test(readFileSync(`${src}${file}`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')),
-  )
-  assert.deepEqual(
-    guarded.map((file) => file.replaceAll('\\', '/')),
-    ['engines/echarts/chord.ts'],
-  )
-  assert.ok(!(await bundled('engines/echarts/sankey.ts')).some((id) => /echarts\/lib\/chart\/(treemap|pie|chord)\//.test(id)))
+test('no module asks whether a name is there, which makes some bundlers keep every chart', async () => {
+  for (const file of pieces) assert.doesNotMatch(readFileSync(`${src}${file}`, 'utf8'), /['"] in (charts|components|echarts|features|renderers)\b/, file)
+  const modules = await bundled('engines/echarts/flow.ts')
+  assert.ok(modules.some((id) => id.includes('/echarts/lib/chart/chord/')))
+  assert.ok(!modules.some((id) => /echarts\/lib\/chart\/(treemap|pie|candlestick)\//.test(id)))
 })
 
 test('the label layout the sankey and chord charts hide overlapping labels with is in the core', async () => {
