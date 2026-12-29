@@ -786,7 +786,7 @@ test.describe('a picture of thousands of marks', () => {
     const square = (name: string, x: number, y: number, size: number) => ({
       type: 'Feature',
       properties: { name },
-      geometry: { type: 'Polygon', coordinates: [[[x, y], [x + size, y], [x + size, y + size], [x, y + size], [x, y]]] }, // prettier-ignore
+      geometry: { type: 'Polygon', coordinates: [[[x, y], [x, y + size], [x + size, y + size], [x + size, y], [x, y]]] }, // prettier-ignore
     })
     const small = Array.from({ length: 3100 }, (_, at) => square(`s${at}`, 11 + (at % 62) * 0.15, Math.floor(at / 62) * 0.15, 0.1))
     const geo = { type: 'FeatureCollection', features: [square('large', 0, 0, 10), ...small] }
@@ -879,6 +879,8 @@ test('the words of an SVG map are placed again when their font comes in', async 
   const chart = await add(page, 'c2-map-chart', {}, { geo })
   const start = () => chart.locator(`${PLOT} text`).evaluate((text) => Number(text.getAttribute('x')))
   const before = await start()
+  // WebKit drops the listeners of `document.fonts` with it when nothing holds on to it.
+  await page.requestGC()
   // Wider by half in every letter, as if another font had come in.
   await page.evaluate(() => {
     const measure = CanvasRenderingContext2D.prototype.measureText

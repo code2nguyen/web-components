@@ -10,7 +10,7 @@ import type { ChartAdapter, ChartAdapterEvents } from '../../chart-adapter.js'
 import type { EchartsFeature } from '../echarts-loader.js'
 import { custom } from './custom.js'
 import { buildGrids, gridOf, type Grid } from './grid.js'
-import { Scene, datumKey, forgetWidths, linePath, type Datum, type Mark } from './scene.js'
+import { Scene, datumKey, forgetWidths, linePath, pageFonts, type Datum, type Mark } from './scene.js'
 import { textMark, type TextStyle } from './text.js'
 import { amount, at, labelStyle, list, num, type Options, type SeriesInput, type SeriesLayout, type SeriesModule, type Stage, type Ground } from './stage.js'
 
@@ -445,7 +445,7 @@ export async function createGraphAdapter(
       container.append(scene.surface.element)
       listen(container)
       // A web font that arrives after the first drawing changes every width measured before it.
-      document.fonts?.addEventListener?.(
+      pageFonts()?.addEventListener?.(
         'loadingdone',
         () => {
           forgetWidths()

@@ -437,8 +437,18 @@ function hitsText(runs: readonly TextRun[], px: number, py: number): boolean {
 }
 
 const widths = new Map<string, number>()
-let listens = false
 let measuredWith = 0
+let fonts: FontFaceSet | undefined
+
+/** The fonts of the page. Kept, as WebKit forgets the listeners of `document.fonts` once nothing holds on to it. */
+export function pageFonts(): FontFaceSet | undefined {
+  if (!fonts) {
+    fonts = document.fonts
+    // For as long as the page lives: a font may come in while no chart is there to hear of it.
+    fonts?.addEventListener?.('loadingdone', forgetWidths)
+  }
+  return fonts
+}
 
 /** Changes when the fonts of the page do: what was measured before is out of date. */
 export const fontsLoaded = (): number => measuredWith
@@ -448,9 +458,7 @@ export function textWidth(text: string, font: string): number {
   const key = `${font}|${text}`
   let width = widths.get(key)
   if (width === undefined) {
-    // For as long as the page lives: a font may come in while no chart is there to hear of it.
-    if (!listens) document.fonts?.addEventListener?.('loadingdone', forgetWidths)
-    listens = true
+    pageFonts()
     const context = probeContext()
     if (!context) return text.length * 6
     context.font = font
