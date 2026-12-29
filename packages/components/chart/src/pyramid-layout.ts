@@ -116,32 +116,6 @@ export function spreadLabels(centres: readonly number[], sizes: readonly number[
   return placed
 }
 
-/** Near-black or white, whichever reads better on `background` (an `rgb(…)` or `#rrggbb` colour). */
-export function readableTextOn(background: string, dark = '#18181b', light = '#ffffff'): string {
-  const channels = parseColor(background)
-  if (!channels) return light
-  const luminance = relativeLuminance(channels)
-  const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
-  const darkLuminance = relativeLuminance(parseColor(dark) ?? [0, 0, 0])
-  return contrast(luminance, darkLuminance) >= contrast(luminance, 1) ? dark : light
-}
-
-function parseColor(value: string): [number, number, number] | undefined {
-  const rgb = /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(value)
-  if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])]
-  const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(value.trim())
-  if (hex) return [parseInt(hex[1], 16), parseInt(hex[2], 16), parseInt(hex[3], 16)]
-  return undefined
-}
-
-function relativeLuminance([r, g, b]: [number, number, number]): number {
-  const linear = (channel: number) => {
-    const c = channel / 255
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  }
-  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
-}
-
 /** The box the pyramid is drawn in, in plot pixels. */
 export interface PyramidBox {
   x: number

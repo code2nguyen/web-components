@@ -17,6 +17,8 @@ import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/
 import { LocalizeController } from '@c2n/core/localize.js'
 import styles from './chart.scss?inline'
 import { ChartFrameBuilder, columnValue, type NormalizeContext } from './chart-data.js'
+import { firstEntry, humanize, inferFields } from './chart-fields.js'
+import { isChartFrame } from './chart-types.js'
 import { ChartThemeController, PROBE_COLORS, type ChartTheme } from './chart-theme.js'
 import type { ChartAdapter, ChartBuildContext, ChartEngineName } from './chart-adapter.js'
 import { AreaSelect } from './chart-area-select.js'
@@ -104,13 +106,6 @@ export interface ChartLegendItem {
 /** Detail emitted whenever the component-owned legend model changes. */
 export interface ChartLegendChangeEventDetail {
   items: ChartLegendItem[]
-}
-
-/** `stats.cpu` -> `Cpu`, `unit_price` -> `Unit price`: a readable label for an inferred field. */
-function humanize(field: string): string {
-  const last = field.split('.').pop() ?? field
-  const spaced = last.replace(/[_-]+/g, ' ').replace(/([a-z\d])([A-Z])/g, '$1 $2')
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 }
 
 /** Where a range annotation ends, or `undefined` for a single marker: `x2` may arrive as `null` from JSON. */
@@ -668,7 +663,7 @@ export abstract class ChartBase extends LitElement {
   /**
    * Whether a change reshapes the frame, so the rows must be read again. `x-field`, `label-field` and `x-type`
    * always do, and so does the series list: definitions that arrive after `data` would otherwise leave the frame
-   * holding the columns inferred from the first row. A chart with more row fields (the bubble chart's size) adds
+   * holding the inferred columns. A chart with more row fields (the bubble chart's size) adds
    * its own. The builder's signature cache makes a change that reads the same fields free.
    */
   protected reshapesFrame(changed: PropertyValues): boolean {
@@ -775,7 +770,7 @@ export abstract class ChartBase extends LitElement {
     for (const key of changed.keys()) if (!this.isDataKey(key as string)) return true
     this.frame = this.buildFrame()
     this.#newRows = true
-    if (this.dataState !== this.#renderedState) return true
+    if (this.dataState !== this.#renderedState || this.#fieldsChanged()) return true
     this.#flushData()
     return false
   }
@@ -815,6 +810,11 @@ export abstract class ChartBase extends LitElement {
         break
       }
     }
+    if (this.#fieldsChanged() && this.adapter) {
+      this.#optionsDirty = true
+      this.#optionsMode = 'replace'
+    }
+    this.#followFields()
     // A shrinking series set cannot be merged into ECharts: the removed series would stay on screen.
     if (changed.has('series') || changed.has('seriesElements') || this.replacesOptions(changed)) this.#optionsMode = 'replace'
   }
@@ -823,6 +823,7 @@ export abstract class ChartBase extends LitElement {
     // Text handed to the engine (a series name, the overlap regions' names) follows a language change, which changes no
     // property. Here, not in `willUpdate`: the localize controller picks the new language between the two.
     if (this.hasUpdated && this.#engineLocale !== this.chartMsg.locale) {
+      this.#renamed = true
       this.#optionsDirty = true
       this.#dataDirty = true
     }
@@ -881,7 +882,8 @@ export abstract class ChartBase extends LitElement {
       }
       this.#areaSelect.place()
     }
-    if ([...changed.keys()].some((key) => key !== 'hoverContext' && key !== 'annotations')) this.notifyLegendChange()
+    // Also when no property changed: after the first appended points, or for another language.
+    if (this.#fullRender || [...changed.keys()].some((key) => key !== 'hoverContext' && key !== 'annotations')) this.notifyLegendChange()
     if (!this.isHoverRender(changed)) this.#renderAccessibleView()
   }
 
@@ -917,6 +919,9 @@ export abstract class ChartBase extends LitElement {
 
   /** Shows or hides one series, as the legend does. */
   setSeriesVisible(index: number, visible: boolean): void {
+    // New rows may be waiting for their update: `index` counts their fields.
+    this.#fieldsChanged()
+    this.#followFields()
     const next = new Set(this.hiddenSeries)
     if (visible) next.delete(index)
     else next.add(index)
@@ -1048,34 +1053,56 @@ export abstract class ChartBase extends LitElement {
       return this.seriesElements.filter((element) => !element.hidden).map((element) => element.toConfig())
     }
     if (this.series && this.series.length > 0) return this.series.filter((series) => !series.hidden)
-    return this.inferredSeries()
+    const series = this.inferredSeries()
+    this.#inferred = series.map((item) => item.field)
+    return series
   }
 
   /**
-   * The series to draw when nothing was declared: every numeric field of the first row except the ones
-   * already spoken for by `x-field` and `label-field`.
+   * The series to draw when nothing was declared: every numeric field of the first row that has one, except `x-field`
+   * and `label-field`. A chart that draws every series adds the fields empty in that row whose first value is a number.
    *
-   * This reads `data` rather than the normalised frame on purpose. Deriving it from the frame would be
-   * circular — the frame is built *from* the series list — and naming the results positionally would be
-   * worse than circular: the next normalisation would look up a field that does not exist in the rows and
-   * quietly read every value as a gap.
+   * This reads `data` rather than the normalised frame on purpose: the frame is built *from* the series list, and a
+   * series named by its position would look up a field that does not exist in the rows and read every value as a gap.
    */
   protected inferredSeries(): ChartSeriesConfig[] {
-    const rows = this.data
-    if (!Array.isArray(rows) || rows.length === 0) return []
-
-    const first: unknown = rows[0]
-    // A bare `number[]` is one series plotted against its own index.
-    if (typeof first === 'number') return [{ field: 'value', label: 'Value' }]
-    // Columnar input carries no names; the first column is x, so the rest are the series in order.
-    if (Array.isArray(first) || ArrayBuffer.isView(first)) {
-      return (rows as unknown[]).slice(1).map((_column, index) => ({ field: `${index}`, label: `Series ${index + 1}` }))
+    const rows: unknown = this.data
+    this.#placed = true
+    const named = (fields: string[]) => {
+      this.#placed = false
+      return fields.map((field) => ({ field, label: humanize(field) }))
     }
+    const columns = (count: number) => Array.from({ length: count }, (_, index) => ({ field: `${index}`, label: this.chartMsg.t('seriesNumber', index + 1) }))
+    const unnamed = (count: number) => (count === 1 ? [{ field: 'value', label: this.chartMsg.t('value') }] : columns(count))
+    // Points appended to no data go on with the names of the last rows. The columns of a frame have none.
+    if (!Array.isArray(rows) || rows.length === 0) {
+      const count = this.frame?.length ? this.frame.columns.length : 0
+      return count && !isChartFrame(rows) && this.#lendsNames && this.#known.length === count ? named(this.#known) : unnamed(count)
+    }
+    const first = firstEntry(rows)
+    // A bare `number[]` is one series plotted against its own index. So is a list of gaps, until its values arrive.
+    if (typeof first === 'number' || first === undefined) return unnamed(1)
+    // Columnar input carries no names; the first column is x, so the rest are the series in order.
+    if (Array.isArray(first) || ArrayBuffer.isView(first)) return columns(rows.length - 1)
 
-    const row = first as Record<string, unknown>
-    return Object.keys(row)
-      .filter((key) => typeof row[key] === 'number' && key !== this.xField && key !== this.labelField)
-      .map((key) => ({ field: key, label: humanize(key) }))
+    // Read for every point of a selection, and an empty field sends it down all the rows: kept until they change.
+    const key = [rows.length, this.revision, this.xField, this.labelField].join()
+    if (this.#fields?.rows !== rows || this.#fields.key !== key) {
+      this.#fields = { rows, key, fields: inferFields(rows, [this.xField, this.labelField], this.drawsEverySeries, this.isMeasure) }
+    }
+    return named(this.#fields.fields)
+  }
+
+  #fields?: { rows: unknown; key: string; fields: string[] }
+
+  /** Whether every inferred series is drawn. One that draws the first alone must not take a field that starts empty for it. */
+  protected get drawsEverySeries(): boolean {
+    return false
+  }
+
+  /** Whether a field holding this value is a series to infer. */
+  protected isMeasure(value: unknown): boolean {
+    return typeof value === 'number'
   }
 
   /** The colour a series draws with: its own `color`, else its palette slot. */
@@ -1115,24 +1142,75 @@ export abstract class ChartBase extends LitElement {
     return width > 0 && height > 0
   }
 
+  /** The language changed since the engine was last given its options. */
+  #renamed = false
+
+  /** The fields last inferred from the rows, and those the engine was last told to draw. */
+  #inferred: string[] = []
+  #drawn = this.#inferred
+
+  #engineOptions(context: ChartBuildContext): unknown {
+    this.#drawn = this.#inferred
+    return this.buildOptions(context)
+  }
+
+  /** The fields of the last rows that had some. */
+  #known: string[] = []
+
+  /** Whether the inferred series are named by their place in the data, not by a field: now, and before. */
+  #placed = false
+  #wasPlaced = true
+
+  /** Whether points appended to no data take the names of `#known`: not after another shape of data, nor from another source. */
+  #lendsNames = false
+
+  /** Fields the reader hid that the last rows did not have: hidden again when they come back. */
+  #away: string[] = []
+
+  /** What the reader hid stays on its field when the fields move, or on its place without one. */
+  #followFields(): void {
+    const [before, now] = [this.#known, this.#inferred]
+    if (!now.length) return
+    const placed = this.#placed || this.#wasPlaced
+    this.#wasPlaced = this.#placed
+    this.#lendsNames = !this.#placed
+    if (now.join() === before.join()) return
+    this.#known = now
+    if (placed || !this.drawsEverySeries) {
+      this.#away = []
+      return
+    }
+    // The engine knows them by index too, and is told the new ones after its rebuild.
+    for (const index of this.hiddenSeries) this.adapter?.setSeriesVisibility(index, true)
+    const names = [...this.#away, ...[...this.hiddenSeries].flatMap((index) => before[index] ?? [])]
+    this.#away = names.filter((name) => !now.includes(name))
+    this.hiddenSeries = new Set(names.map((name) => now.indexOf(name)).filter((index) => index >= 0))
+  }
+
+  /** Whether the rows now hold other fields than the engine draws. */
+  #fieldsChanged(): boolean {
+    return this.resolvedSeries && this.#drawn.join() !== this.#inferred.join()
+  }
+
   async #sync(): Promise<void> {
     if (!this.#canRender()) return
     if (!this.adapter) {
       await this.#createChart()
       return
     }
-    let restoreAfterData = false
+    let restore = false
     if (this.#optionsDirty) {
+      // Another language may have renamed the series, and ECharts hides them by name.
+      restore = this.#optionsMode === 'replace' || this.#renamed
+      this.#renamed = false
       this.#optionsDirty = false
-      const mode = this.#optionsMode
-      this.adapter.setOptions(this.buildOptions(this.buildContext()), mode)
+      this.adapter.setOptions(this.#engineOptions(this.buildContext()), this.#optionsMode)
       this.#optionsMode = 'merge'
-      restoreAfterData = mode === 'replace'
       // uPlot rebuilds the instance inside `setOptions`, so the data has to go back in.
       this.#dataDirty = true
     }
     if (this.#dataDirty) this.#flushData()
-    if (restoreAfterData) this.restoreVisibility(this.adapter)
+    if (restore) this.restoreVisibility(this.adapter)
   }
 
   async #createChart(): Promise<void> {
@@ -1147,7 +1225,7 @@ export abstract class ChartBase extends LitElement {
         return
       }
       const context = this.buildContext()
-      await adapter.create(this.plotElement, this.buildOptions(context), this.projectData(this.frame, context), {
+      await adapter.create(this.plotElement, this.#engineOptions(context), this.projectData(this.frame, context), {
         hover: (detail) => {
           if (!this.#areaSelect.dragging) this.handleEngineHover(detail)
         },
@@ -1248,8 +1326,9 @@ export abstract class ChartBase extends LitElement {
     if (Math.abs(rect.width - this.#measured.width) < RESIZE_EPSILON && Math.abs(rect.height - this.#measured.height) < RESIZE_EPSILON) return
     this.#measured = { width: rect.width, height: rect.height }
     // Straight to the engine, never `requestUpdate()`: that would be the observe/render/layout loop.
-    if (this.adapter) this.adapter.resize(rect.width, rect.height)
-    else void this.#sync()
+    this.adapter?.resize(rect.width, rect.height)
+    // Also what came while there was no room to draw it, as in a closed tab.
+    if (!this.adapter || this.#optionsDirty) void this.#sync()
   }
 
   private handleThemeChange(): void {
@@ -1321,12 +1400,18 @@ export abstract class ChartBase extends LitElement {
     if (this.sourceState === 'loading') this.sourceState = undefined
   }
 
+  /** The source changed, and none of its windows has loaded yet. */
+  #otherSource = false
+
   #bindDataSource(): void {
     this.#paused = false
     this.#unsubscribe?.()
     this.#unsubscribe = undefined
     const source = this.dataSource
-    if (source !== this.#boundSource) this.#fallback = false
+    if (source !== this.#boundSource) {
+      this.#fallback = false
+      this.#otherSource = true
+    }
     this.#boundSource = source
     this.sourceState = source ? 'loading' : undefined
     this.#windowFailed = false
@@ -1346,6 +1431,11 @@ export abstract class ChartBase extends LitElement {
         this.sourceState = undefined
         loaded = true
         this.#fallback = false
+        // The points of another source are not named after the rows before it.
+        if (this.#otherSource) {
+          this.#otherSource = false
+          this.#lendsNames = false
+        }
         this.updateData(data)
       } catch (error) {
         if (!current()) return
@@ -1768,11 +1858,15 @@ export abstract class ChartBase extends LitElement {
    * four-slice donut tells the reader nothing.
    */
   protected legendItems(): ChartLegendItem[] {
-    return this.resolvedSeries.map((item, index) => ({
+    const series = this.resolvedSeries
+    // A highlighted series that is not in these rows fades none of them.
+    const lost = this.legendAction === 'highlight' && !series.some((item) => item.field === this.highlighted)
+    return series.map((item, index) => ({
       label: item.label ?? item.field,
       color: this.colorOf(item, index),
       visible: !this.hiddenSeries.has(index),
       ...this.legendEntryState(item.field, !this.hiddenSeries.has(index), (visible) => this.setSeriesVisible(index, visible)),
+      ...(lost && { dimmed: false }),
       series: item,
       index,
     }))

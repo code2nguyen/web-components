@@ -11,6 +11,7 @@
  *    invalidates together without anything being rebuilt eagerly.
  */
 import { getFieldValue } from '@c2n/core/data-helper.js'
+import { firstEntry, inferFields, isGap } from './chart-fields.js'
 import { isChartFrame, type ChartColumn, type ChartFrame, type ChartInput, type ChartRow, type ChartSeriesConfig } from './chart-types.js'
 
 /** What the builder needs to read rows; all of it derived from the element's presentation properties. */
@@ -30,6 +31,8 @@ export interface NormalizeContext {
   valueField?: string
   /** Per-row measures read alongside the series into `frame.extras` (the bubble chart's size). */
   extraFields?: string[]
+  /** The rows are points in no order: one without an x is not placed between its neighbours. */
+  scattered?: boolean
   /** Changing this forces a re-read of the same input array. */
   signature: string
 }
@@ -47,6 +50,20 @@ function toNumber(value: unknown): number | null {
   if (!Number.isNaN(parsed) && typeof value === 'string' && /[-:TZ]/.test(value)) return parsed
   const coerced = Number(value)
   return Number.isFinite(coerced) ? coerced : null
+}
+
+/** Puts the rows without a position evenly between those around them, or a step further at an end: their index may be in 1970. */
+function placeGaps(values: (number | null)[], gaps: number[]): void {
+  const known = [...values.keys()].filter((index) => values[index] !== null)
+  if (known.length === 0) return
+  let after = 0
+  for (const gap of gaps) {
+    while (known[after] < gap) after += 1
+    const to = Math.min(Math.max(after, 1), known.length - 1)
+    const [from, end] = [known[Math.max(to - 1, 0)], known[to]]
+    const x = values[from] as number
+    values[gap] = x + (end > from ? ((values[end] as number) - x) / (end - from) : 1) * (gap - from)
+  }
 }
 
 /** True when every entry is a real number, which is what lets the column be a `Float64Array`. */
@@ -137,11 +154,11 @@ export class ChartFrameBuilder {
 
   #normalize(input: ChartInput, context: NormalizeContext): ChartFrame {
     const rows = input as unknown[]
-    const first = rows[0]
 
     // `number[]` — one series against its own index. The sparkline shape.
+    const first = firstEntry(rows)
     if (typeof first === 'number') {
-      const values = rows as number[]
+      const values = rows as (number | null)[]
       const capacity = capacityFor(values.length)
       const x = new Float64Array(capacity)
       for (let index = 0; index < values.length; index += 1) x[index] = index
@@ -151,7 +168,8 @@ export class ChartFrameBuilder {
     // Columnar: `[xs, ys1, ys2…]`.
     if (Array.isArray(first) || ArrayBuffer.isView(first)) {
       const columns = rows as ArrayLike<number>[]
-      const length = columns.length > 0 ? readLength(columns[0] as unknown as ChartColumn) : 0
+      // Without its x column yet, there is nothing to draw.
+      const length = columns[0] ? readLength(columns[0] as unknown as ChartColumn) : 0
       const capacity = capacityFor(length)
       const read = (source: ArrayLike<number>) => {
         const values: (number | null)[] = new Array(length)
@@ -171,10 +189,13 @@ export class ChartFrameBuilder {
     const xValues: (number | null)[] = new Array(length)
     const labels: string[] = []
     let hasLabels = false
+    const gaps: number[] = []
 
     for (let index = 0; index < length; index += 1) {
       const row = rows[index]
-      xValues[index] = context.xField ? toNumber(getFieldValue(row, context.xField)) : index
+      const x = context.xField ? getFieldValue(row, context.xField) : index
+      if (isGap(x)) gaps.push(index)
+      xValues[index] = toNumber(x)
       if (context.labelField) {
         const label = getFieldValue(row, context.labelField)
         if (label !== undefined && label !== null) {
@@ -186,13 +207,17 @@ export class ChartFrameBuilder {
 
     // A categorical x (no usable x field, or labels present) falls back to the row index so the engines
     // still get a monotonic scale; the labels carry the meaning.
+    if (!context.scattered) placeGaps(xValues, gaps)
     for (let index = 0; index < length; index += 1) if (xValues[index] === null) xValues[index] = index
 
-    const fields = context.series.length > 0 ? context.series.map((series) => series.field) : inferFields(rows, context)
     const { seriesField, valueField } = context
     // Long format: each row's group and value are the same for every series, so they are read once, not once per series.
     const groups = seriesField ? rows.map((row) => String(getFieldValue(row, seriesField))) : undefined
     const measured = groups && valueField ? rows.map((row) => toNumber(getFieldValue(row, valueField))) : undefined
+    const fields =
+      context.series.length > 0
+        ? context.series.map((series) => series.field)
+        : inferFields(rows, [context.xField, context.labelField, seriesField, valueField, ...(context.extraFields ?? [])])
     const columns = fields.map((field) => {
       const values: (number | null)[] = new Array(length)
       for (let index = 0; index < length; index += 1) {
@@ -222,7 +247,10 @@ export class ChartFrameBuilder {
    */
   push(frame: ChartFrame, x: number, values: readonly (number | null)[], maxPoints: number): void {
     if (frame.columns.length === 0 && values.length > 0) {
-      frame.columns = values.map(() => new Float64Array(frame.capacity))
+      // Points that came before the first value are gaps, not zeros.
+      frame.columns = values.map(() =>
+        frame.length > 0 ? new Array<number | null>(frame.capacity).fill(null, 0, frame.length) : new Float64Array(frame.capacity),
+      )
     }
     if (frame.length >= frame.capacity) {
       const capacity = capacityFor(frame.length + 1)
@@ -321,16 +349,4 @@ function shiftLeft(column: ChartColumn, count: number, remaining: number): void 
 function sliceColumn(column: ChartColumn, length: number): ChartColumn {
   if (column instanceof Float64Array) return column.subarray(0, length)
   return column.slice(0, length)
-}
-
-/**
- * Every numeric key of the first row except the ones already spoken for by the x and label fields.
- *
- * Only a fallback: the element normally resolves the series first and passes them in. Plotting the x field
- * as a series is the bug this guards against.
- */
-function inferFields(rows: ChartRow[], context: NormalizeContext): string[] {
-  const row = rows[0] ?? {}
-  const reserved = new Set([context.xField, context.labelField, context.seriesField, context.valueField, ...(context.extraFields ?? [])])
-  return Object.keys(row).filter((key) => typeof row[key] === 'number' && !reserved.has(key))
 }

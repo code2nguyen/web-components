@@ -3,6 +3,7 @@ import { drawsSymbol, PointCloud } from './engines/echarts-point-cloud.js'
 import { loadDrawing, loadECharts } from './engines/echarts-loader.js'
 import type { EchartsOptions } from './engines/echarts-adapter.js'
 import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
+import type { NormalizeContext } from './chart-data.js'
 import type { ChartFrame } from './chart-types.js'
 
 /**
@@ -21,6 +22,14 @@ export abstract class PointCloudChartBase extends EchartsChartBase {
   #cloud = new PointCloud(() => this.hiddenSeries)
   /** What the engine was created with: it keeps its renderer when `renderer` changes. */
   #renderer = this.renderer
+
+  protected override get drawsEverySeries(): boolean {
+    return true
+  }
+
+  protected override normalizeContext(): NormalizeContext {
+    return { ...super.normalizeContext(), scattered: true }
+  }
 
   /** How many points the frame may hold, before gaps are left out. */
   protected pointCount(frame: ChartFrame): number {

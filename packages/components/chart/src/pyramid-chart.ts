@@ -8,10 +8,10 @@ import type { ChartEventMap, ChartLegendItem } from './chart-base.js'
 import type { ChartBuildContext } from './chart-adapter.js'
 import type { EchartsFeature } from './engines/echarts-loader.js'
 import type { ChartFrame } from './chart-types.js'
+import { readableOn } from './chart-contrast.js'
 import {
   layoutPyramid,
   pyramidShapes,
-  readableTextOn,
   roundedPolygonPath,
   spreadLabels,
   type PyramidLevel,
@@ -352,7 +352,7 @@ export class PyramidChart extends EchartsChartBase {
           y: shape.centre[1],
           align: 'center',
           verticalAlign: 'middle',
-          fill: readableTextOn(datum.itemStyle.color),
+          fill: readableOn(datum.itemStyle.color),
           fontSize: theme.fontSize,
           fontFamily: theme.fontFamily === 'inherit' ? undefined : theme.fontFamily,
           opacity,

@@ -7,6 +7,7 @@ import { getFieldValue } from '@c2n/core/data-helper.js'
 import bubbleStyles from './bubble-chart.scss?inline'
 import { ChartBase, type ChartEventMap } from './chart-base.js'
 import { PointCloudChartBase } from './point-cloud-chart-base.js'
+import { humanize } from './chart-fields.js'
 import type { ChartBuildContext } from './chart-adapter.js'
 import type { EchartsFeature } from './engines/echarts-loader.js'
 import { columnValue, type NormalizeContext } from './chart-data.js'
@@ -38,13 +39,6 @@ const STYLE_FALLBACK: BubbleStyle = { opacity: 0.5, hoverOpacity: 0.85, borderWi
 
 /** Average glyph width as a share of the font size, for deciding whether a label fits inside its bubble. */
 const GLYPH_WIDTH = 0.58
-
-/** `unit_price` -> `Unit price`: a readable label for a field the author did not name. */
-function humanize(field: string): string {
-  const last = field.split('.').pop() ?? field
-  const spaced = last.replace(/[_-]+/g, ' ').replace(/([a-z\d])([A-Z])/g, '$1 $2')
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1)
-}
 
 /**
  * `color` at `alpha`, for a fill that must stay translucent while its outline stays opaque. Handles the computed

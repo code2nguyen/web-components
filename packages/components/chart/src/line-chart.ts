@@ -23,7 +23,7 @@ export interface LineChart {
  * A line chart over a time or numeric x axis, drawn on canvas by uPlot.
  *
  * Series are declared as `c2-chart-series` children — the same authoring shape as `c2-table`'s columns —
- * or through the `series` property. With neither, one line is drawn per numeric key of the first row.
+ * or through the `series` property. With neither, one line is drawn per numeric key of the first row that has one.
  *
  * ```html
  * <c2-line-chart x-type="time" x-field="t" legend="bottom" data='[{ "t": 1704067200000, "cpu": 12 }]'>
