@@ -1,161 +1,130 @@
+---
+title: 'Spreadsheet gallery'
+description: 'A quote, a travel budget with its formula bar, a compact price list, read-only scores, a right-click menu, a plain table and a sheet in your colours.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
 import SpreadsheetExamplesRuntime from '../../components/SpreadsheetExamplesRuntime.astro'
 
 import { Spreadsheet } from '@c2n/components/spreadsheet'
 
-## Presets
-
-Looks for `c2-spreadsheet`. The cell variables (`__cell--height`, `__cell--padding`, `__cell--border-color`), the
-header colours and the active-cell outline do most of the work. Open any card in the studio to start from it.
+<SpreadsheetExamplesRuntime />
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-spreadsheet
   label="Quote"
   rows="6"
-  columns='[{"label":"Item","width":180},{"label":"Hours","width":80,"format":"number"},{"label":"Rate","width":110,"format":"currency"},{"label":"Total","width":130,"format":"currency"}]'
-  data='[["Design",8,120,"=B1*C1"],["Build",24,95,"=B2*C2"],["Testing",6,80,"=B3*C3"],["Total","=SUM(B1:B3)","","=SUM(D1:D3)"]]'
+  hide-selection-on-blur
+  columns='[{"label":"Item"},{"label":"Hours","format":"number"},{"label":"Rate","format":"currency"},{"label":"Total","format":"currency"}]'
+  data='[["Design",8,120,"=B1*C1"],["Build",24,95,"=B2*C2"],["Testing",6,80,"=B3*C3"],["Training",4,90,"=B4*C4"],["Total","=SUM(B1:B4)","","=SUM(D1:D4)"]]'
+  styles='{"A5":{"bold":true},"B5":{"bold":true},"D5":{"bold":true}}'
 ></c2-spreadsheet>
 ```
 
-```html tag=MdxCodeBlock,label=Compact
+```html tag=MdxCodeBlock,label=Formula bar and totals,bare=true
+<c2-spreadsheet
+  label="Team offsite budget"
+  rows="8"
+  formula-bar
+  summary
+  hide-selection-on-blur
+  columns='[{"label":"Item"},{"label":"Category"},{"label":"Quantity","format":"number"},{"label":"Unit cost","format":"currency"},{"label":"Total","format":"currency"}]'
+  data='[["Flights","Travel",6,289,"=C1*D1"],["Hotel, 2 nights","Lodging",3,412,"=C2*D2"],["Team dinner","Food",1,640,"=C3*D3"],["Lunches","Food",12,18.5,"=C4*D4"],[],["Subtotal","","","","=SUM(E1:E4)"],["Contingency","","","10%","=E6*D7"],["Total","","","","=E6+E7"]]'
+  styles='{"A8":{"bold":true},"E8":{"bold":true}}'
+></c2-spreadsheet>
+```
+
+</GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Compact,bare=true
 <style>
-  .sheet-compact {
+  .spreadsheet-compact {
     --c2-spreadsheet--font-size: 12px;
     --c2-spreadsheet__cell--height: 24px;
-    --c2-spreadsheet__cell--padding: 0 6px;
-    --c2-spreadsheet__cell--width: 96px;
+    --c2-spreadsheet__cell--padding: 0 8px;
     --c2-spreadsheet__row-header--width: 32px;
     --c2-spreadsheet__header--font-size: 11px;
-    --c2-spreadsheet--border-radius: 4px;
   }
 </style>
 <c2-spreadsheet
-  class="sheet-compact"
-  label="Unit prices"
-  rows="6"
-  columns='[{"label":"SKU"},{"label":"Cost","format":"currency"},{"label":"Margin","format":"percent"},{"label":"Price","format":"currency"}]'
-  data='[["KB-01",42,0.35,"=ROUND(B1*(1+C1),2)"],["MS-07",11,0.5,"=ROUND(B2*(1+C2),2)"],["HD-12",64,0.3,"=ROUND(B3*(1+C3),2)"],["CB-03",4,0.6,"=ROUND(B4*(1+C4),2)"]]'
+  class="spreadsheet-compact"
+  label="Price list"
+  rows="7"
+  hide-selection-on-blur
+  columns='[{"label":"Product"},{"label":"Cost","format":"currency"},{"label":"Markup","format":"percent"},{"label":"Price","format":"currency"}]'
+  data='[["Keyboard",42,0.35,"=B1*(1+C1)"],["Mouse",11,0.5,"=B2*(1+C2)"],["Headset",64,0.3,"=B3*(1+C3)"],["Cable",4,0.6,"=B4*(1+C4)"],["Webcam",38,0.4,"=B5*(1+C5)"],["Dock",85,0.2,"=B6*(1+C6)"],["Stand",18,0.5,"=B7*(1+C7)"]]'
 ></c2-spreadsheet>
 ```
 
-```html tag=MdxCodeBlock,label=Ledger
-<style>
-  .sheet-ledger {
-    --c2-spreadsheet--border: 1px solid light-dark(#d9cfb8, #4a4232);
-    --c2-spreadsheet--border-radius: 2px;
-    --c2-spreadsheet--background-color: light-dark(#fffdf6, #1f1c15);
-    --c2-spreadsheet__cell--border-color: light-dark(#ece4d0, #3a3428);
-    --c2-spreadsheet__header--background-color: light-dark(#f6efdc, #2a251b);
-    --c2-spreadsheet__header--color: light-dark(#6f6243, #c2b08a);
-    --c2-spreadsheet__column-label--color: light-dark(#4d4127, #e8dcc0);
-    --c2-spreadsheet__header__selected--background-color: light-dark(#ece0bd, #3d3524);
-    --c2-spreadsheet__header__selected--color: light-dark(#6b5414, #e3c886);
-    --c2-spreadsheet__cell__active--outline: 2px solid #b4892a;
-    --c2-spreadsheet__cell__selected--background-color: rgba(180, 137, 42, 0.12);
-    --c2-spreadsheet__summary--background-color: light-dark(#f6efdc, #2a251b);
-    --c2-spreadsheet__summary--color: light-dark(#6f6243, #c2b08a);
-    --c2-spreadsheet__summary-value--color: light-dark(#4d4127, #e8dcc0);
-  }
-</style>
+```html tag=MdxCodeBlock,label=Read-only,bare=true
 <c2-spreadsheet
-  class="sheet-ledger"
-  label="Household ledger"
-  rows="6"
-  summary
-  columns='[{"label":"Month","width":130},{"label":"Income","width":120,"format":"currency"},{"label":"Spent","width":120,"format":"currency"},{"label":"Saved","width":120,"format":"currency"}]'
-  data='[["July",4200,3610,"=B1-C1"],["August",4200,3980,"=B2-C2"],["September",4350,3720,"=B3-C3"],["Total","=SUM(B1:B3)","=SUM(C1:C3)","=SUM(D1:D3)"]]'
-></c2-spreadsheet>
-```
-
-```html tag=MdxCodeBlock,label=Embedded
-<style>
-  .sheet-embedded {
-    --c2-spreadsheet--border: none;
-    --c2-spreadsheet--border-radius: 0px;
-    --c2-spreadsheet__header--background-color: var(--c2-theme--color-surface, #ffffff);
-    --c2-spreadsheet__header__selected--background-color: var(--c2-theme--color-surface, #ffffff);
-    --c2-spreadsheet__cell--border-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, var(--c2-theme--color-surface, #ffffff));
-    --c2-spreadsheet__formula-bar--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 3%, var(--c2-theme--color-surface, #ffffff));
-  }
-</style>
-<c2-spreadsheet
-  class="sheet-embedded"
-  label="Pay split"
+  label="Quiz scores"
   rows="5"
-  formula-bar
-  columns='[{"label":"Person","width":180},{"label":"Share","width":110,"format":"percent"},{"label":"Amount","width":140,"format":"currency"}]'
-  data='[["Ana","40%","=B1*$C$5"],["Ben","35%","=B2*$C$5"],["Chi","25%","=B3*$C$5"],[],["Pot","=SUM(B1:B3)",2400]]'
+  readonly
+  hide-selection-on-blur
+  columns='[{"label":"Student"},{"label":"Quiz 1"},{"label":"Quiz 2"},{"label":"Average"}]'
+  data='[["Linh",18,17,"=AVERAGE(B1:C1)"],["Mateo",14,19,"=AVERAGE(B2:C2)"],["Aiko",20,16,"=AVERAGE(B3:C3)"],["Noor",12,16,"=AVERAGE(B4:C4)"],["Class","=AVERAGE(B1:B4)","=AVERAGE(C1:C4)","=AVERAGE(D1:D4)"]]'
+  styles='{"A5":{"bold":true},"B5":{"bold":true},"C5":{"bold":true},"D5":{"bold":true}}'
 ></c2-spreadsheet>
 ```
 
-```html tag=MdxCodeBlock,label=No menu icons,description=The built-in right-click menu as plain text rows. Right-click a cell to open it.
-<style>
-  .sheet-plain-menu::part(menu-icon) {
-    display: none;
-  }
-</style>
+```html tag=MdxCodeBlock,label=Right-click for the menu,bare=true
 <c2-spreadsheet
-  class="sheet-plain-menu"
   label="Stock"
   rows="5"
   context-menu
-  columns='[{"label":"Product","width":180},{"label":"In stock","width":110,"format":"number"},{"label":"Ordered","width":110,"format":"number"}]'
-  data='[["Kettle",14,6],["Toaster",3,12],["Blender",9,0],["Total","=SUM(B1:B3)","=SUM(C1:C3)"]]'
+  hide-selection-on-blur
+  columns='[{"label":"Product"},{"label":"In stock","format":"number"},{"label":"Ordered","format":"number"}]'
+  data='[["Kettle",14,6],["Toaster",3,12],["Blender",9,0],["Coffee maker",5,8],["Total","=SUM(B1:B4)","=SUM(C1:C4)"]]'
+  styles='{"A5":{"bold":true},"B5":{"bold":true},"C5":{"bold":true}}'
 ></c2-spreadsheet>
 ```
 
-```html tag=MdxCodeBlock,label=Plain table
-<c2-spreadsheet plain-table rename-columns context-menu rows="2" columns='[{"label":"Item"},{"label":"Code"}]' data='[["Keyboard","001"],["Mouse","002"]]'></c2-spreadsheet>
+```html tag=MdxCodeBlock,label=Plain table,bare=true
+<c2-spreadsheet
+  label="Contacts"
+  rows="5"
+  plain-table
+  rename-columns
+  context-menu
+  hide-selection-on-blur
+  columns='[{"label":"Name"},{"label":"Team"},{"label":"Extension"}]'
+  data='[["Mira Olsen","Support","0142"],["Tomas Reyes","Sales","0118"],["Hana Sato","Design","0203"],["Peter Lindqvist","Finance","0156"],["Amara Diallo","Operations","0171"]]'
+></c2-spreadsheet>
 ```
 
 </GalleryGrid>
-
-## Language
-
-<SpreadsheetExamplesRuntime />
-
-The totals bar, the context menu, the formula help and the names of the cells are message tokens: an app translates them once with `addTranslations`, and each spreadsheet speaks the language of its nearest `lang`; `locale` and `currency` format its numbers. This card translates the totals bar and the cell names.
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=En français,description=The totals bar and the cell names in the language of the page,useWhen=The application is translated
-<div lang="fr">
-  <c2-spreadsheet
-    client:only="lit"
-    label="Devis"
-    locale="fr-FR"
-    currency="EUR"
-    rows="5"
-    summary
-    columns='[{"label":"Poste","width":180},{"label":"Heures","width":80,"format":"number"},{"label":"Taux","width":110,"format":"currency"},{"label":"Total","width":130,"format":"currency"}]'
-    data='[["Conception",8,120,"=B1*C1"],["Réalisation",24,95,"=B2*C2"],["Tests",6,80,"=B3*C3"]]'
-  ></c2-spreadsheet>
-</div>
+```html tag=MdxCodeBlock,label=Your colours,bare=true
+<style>
+  .spreadsheet-colours {
+    --c2-spreadsheet__cell--border-color: light-dark(#d1e7dd, #1f3d31);
+    --c2-spreadsheet__header--background-color: light-dark(#ecfdf5, #10261d);
+    --c2-spreadsheet__header--color: light-dark(#047857, #6ee7b7);
+    --c2-spreadsheet__column-label--color: light-dark(#064e3b, #d1fae5);
+    --c2-spreadsheet__header__selected--background-color: light-dark(#a7f3d0, #14532d);
+    --c2-spreadsheet__header__selected--color: light-dark(#064e3b, #d1fae5);
+    --c2-spreadsheet__cell__active--outline: 2px solid light-dark(#059669, #34d399);
+    --c2-spreadsheet__grid__focus--outline: 2px solid light-dark(#05966966, #34d39966);
+    --c2-spreadsheet__cell__selected--background-color: light-dark(#05966914, #34d39924);
+  }
+</style>
+<c2-spreadsheet
+  class="spreadsheet-colours"
+  label="Household budget"
+  rows="6"
+  hide-selection-on-blur
+  columns='[{"label":"Month"},{"label":"Income","format":"currency"},{"label":"Spent","format":"currency"},{"label":"Saved","format":"currency"}]'
+  data='[["July",4200,3610,"=B1-C1"],["August",4200,3980,"=B2-C2"],["September",4350,3720,"=B3-C3"],["October",4350,3895,"=B4-C4"],["November",4350,3640,"=B5-C5"],["Total","=SUM(B1:B5)","=SUM(C1:C5)","=SUM(D1:D5)"]]'
+  styles='{"A6":{"bold":true},"B6":{"bold":true},"C6":{"bold":true},"D6":{"bold":true}}'
+></c2-spreadsheet>
 ```
 
 </GalleryGrid>
-
-```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
-
-addTranslations({
-  fr: {
-    spreadsheet: {
-      selectToSum: 'Sélectionnez des cellules pour voir leur somme',
-      sum: 'Somme',
-      average: 'Moyenne',
-      count: 'Nombre',
-      minimum: 'Minimum',
-      maximum: 'Maximum',
-      insertTotal: 'Insérer {0} dans {1}',
-      editCell: 'Modifier {0}',
-      formulaBar: 'Barre de formule, {0}',
-      rowHeader: 'Ligne',
-    },
-  },
-})
-```

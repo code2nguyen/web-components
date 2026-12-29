@@ -39,41 +39,24 @@ Give `group-by` the fields to group by, outermost first. Columns are the same `c
 
 ```html tag=UsageBlock,package=@c2n/table
 <style>
-  .grid {
-    height: 208px;
-    width: 100%;
-  }
-  .compact {
-    height: 190px;
-    width: 100%;
-    --c2-table__header--background: var(--c2-theme--color-surface, #ffffff);
-    --c2-table__header--height: 32px;
-    --c2-table__row--height: 30px;
-    --c2-table__cell--font-size: 13px;
-  }
+  .grid { width: 100%; }
 </style>
-<div data-label="Grouped">
-  <c2-group-table client:only="lit" class="grid" row-key="id" group-by="team" selection="multiple" checkbox-selection rows='[{"id":"1","task":"Design review","team":"Design","hours":12,"amount":1140},{"id":"2","task":"Component audit","team":"Engineering","hours":18,"amount":1980},{"id":"3","task":"Accessibility pass","team":"Engineering","hours":9,"amount":1080},{"id":"4","task":"Copywriting","team":"Content","hours":6,"amount":480},{"id":"5","task":"Icon set","team":"Design","hours":14,"amount":1330},{"id":"6","task":"Release notes","team":"Content","hours":3,"amount":240}]'>
-    <c2-table-column field="task" header="Task" width="2fr" min-width="140"></c2-table-column>
+
+<div data-label="Grouped with subtotals">
+  <c2-group-table client:only="lit" class="grid" aria-label="Work by team, with subtotals" row-key="id" group-by="team" rows='[{"id":"1","task":"Newsletter","team":"Content","hours":3,"amount":240},{"id":"2","task":"Copywriting","team":"Content","hours":6,"amount":480},{"id":"3","task":"Wireframes","team":"Design","hours":12,"amount":1140},{"id":"4","task":"Icon set","team":"Design","hours":14,"amount":1330},{"id":"5","task":"Code audit","team":"Testing","hours":18,"amount":1980},{"id":"6","task":"Speed tests","team":"Testing","hours":9,"amount":1080}]'>
+    <c2-table-column field="task" header="Task" width="2fr" min-width="134" summary-label="Total"></c2-table-column>
     <c2-table-column field="team" header="Team" hidden></c2-table-column>
-    <c2-table-column field="hours" header="Hours" width="90px" align="end" format="number" summary="sum"></c2-table-column>
-    <c2-table-column field="amount" header="Amount" width="120px" align="end" format="currency" summary="sum"></c2-table-column>
+    <c2-table-column field="hours" header="Hours" width="66px" align="end" format="number" summary="sum"></c2-table-column>
+    <c2-table-column field="amount" header="Amount" width="92px" align="end" format="currency" format-options='{"maximumFractionDigits":0}' summary="sum"></c2-table-column>
   </c2-group-table>
 </div>
-<div data-label="Groups start closed">
-  <c2-group-table groups-collapsed client:only="lit" class="grid" row-key="id" group-by="team" selection="multiple" checkbox-selection rows='[{"id":"1","task":"Design review","team":"Design","hours":12,"amount":1140},{"id":"2","task":"Component audit","team":"Engineering","hours":18,"amount":1980},{"id":"3","task":"Accessibility pass","team":"Engineering","hours":9,"amount":1080},{"id":"4","task":"Copywriting","team":"Content","hours":6,"amount":480},{"id":"5","task":"Icon set","team":"Design","hours":14,"amount":1330},{"id":"6","task":"Release notes","team":"Content","hours":3,"amount":240}]'>
-    <c2-table-column field="task" header="Task" width="2fr" min-width="140"></c2-table-column>
-    <c2-table-column field="team" header="Team" hidden></c2-table-column>
-    <c2-table-column field="hours" header="Hours" width="90px" align="end" format="number" summary="sum"></c2-table-column>
-    <c2-table-column field="amount" header="Amount" width="120px" align="end" format="currency" summary="sum"></c2-table-column>
-  </c2-group-table>
-</div>
+
 <div data-label="Groups as bands">
-  <c2-group-table group-display="band" client:only="lit" class="grid" row-key="id" group-by="team" selection="multiple" checkbox-selection rows='[{"id":"1","task":"Design review","team":"Design","hours":12,"amount":1140},{"id":"2","task":"Component audit","team":"Engineering","hours":18,"amount":1980},{"id":"3","task":"Accessibility pass","team":"Engineering","hours":9,"amount":1080},{"id":"4","task":"Copywriting","team":"Content","hours":6,"amount":480},{"id":"5","task":"Icon set","team":"Design","hours":14,"amount":1330},{"id":"6","task":"Release notes","team":"Content","hours":3,"amount":240}]'>
-    <c2-table-column field="task" header="Task" width="2fr" min-width="140"></c2-table-column>
+  <c2-group-table client:only="lit" class="grid" aria-label="Work by team, in bands" row-key="id" group-by="team" group-display="band" rows='[{"id":"1","task":"Newsletter","team":"Content","hours":3,"amount":240},{"id":"2","task":"Copywriting","team":"Content","hours":6,"amount":480},{"id":"3","task":"Wireframes","team":"Design","hours":12,"amount":1140},{"id":"4","task":"Icon set","team":"Design","hours":14,"amount":1330},{"id":"5","task":"Code audit","team":"Testing","hours":18,"amount":1980},{"id":"6","task":"Speed tests","team":"Testing","hours":9,"amount":1080}]'>
+    <c2-table-column field="task" header="Task" width="2fr" min-width="134"></c2-table-column>
     <c2-table-column field="team" header="Team" hidden></c2-table-column>
-    <c2-table-column field="hours" header="Hours" width="90px" align="end" format="number" summary="sum"></c2-table-column>
-    <c2-table-column field="amount" header="Amount" width="120px" align="end" format="currency" summary="sum"></c2-table-column>
+    <c2-table-column field="hours" header="Hours" width="66px" align="end" format="number"></c2-table-column>
+    <c2-table-column field="amount" header="Amount" width="92px" align="end" format="currency" format-options='{"maximumFractionDigits":0}'></c2-table-column>
   </c2-group-table>
 </div>
 ```

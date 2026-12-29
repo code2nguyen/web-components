@@ -428,6 +428,19 @@ const { rows, total, totals } = await api.orders({ start, count })
 table.summaryValues = { amount: totals.amount, qty: totals.qty }
 ```
 
+Two figures are for special columns. In a `format="status"` column, `summary="tally"` counts each status, and a column of
+its own with `count-value="fail"` counts, in each row, the statuses that are `fail`. A column with
+`running="credit,-debit"` adds up as it goes down from its `opening` value, as a bank balance does, and `summary="last"`
+closes it.
+
+When a total has to reach a figure, such as shares that add up to 100, give the column that figure as its
+`summary-target`. A total that misses it is drawn in `--c2-table__summary__off-target--color`, and a screen reader
+says what it should be:
+
+```html tag=CodeBlock
+<c2-table-column field="share" header="Share" format="number" editor="number" summary="sum" summary-target="100"></c2-table-column>
+```
+
 `renderSummary` renders the cell from `{ column, rows, value }` like `renderCell` does a body cell. Style the row with
 `--c2-table__summary--{height,background,color,font-size,font-weight,box-shadow}`, and one figure with
 `::part(summary-content-<id>)`. The row is hidden while the table is empty, loading its first rows or showing an error.
@@ -831,6 +844,19 @@ table.addEventListener('rows-change', ({ detail }) => (state.rows = detail.rows)
 table.rowRule = ({ row }) => ({ ...row, total: row.qty * row.price })
 // Lock some rows.
 table.isCellEditable = ({ row }) => row.status !== 'received'
+```
+
+A column's `renderEditor` draws an editor of your own, any element, over the cell being edited. It gets the cell's value as
+`draft`, or the character typed to open it, and hands back each change with `setDraft`; Enter, Tab or leaving the cell
+commits the draft:
+
+```typescript tag=CodeBlock
+scoreColumn.renderEditor = ({ value, draft, setDraft }) => {
+  // A typed character is text: take it when it is a score, or stay on the cell's value.
+  const score = typeof draft === 'string' ? (/^[0-5]$/.test(draft) ? Number(draft) : value) : draft
+  setDraft(score)
+  return html`<c2-rate aria-label="Score" .value=${Number(score)} @rate-change=${(event) => setDraft(event.detail.value)}></c2-rate>`
+}
 ```
 
 ### Checking values

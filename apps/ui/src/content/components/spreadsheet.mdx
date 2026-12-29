@@ -11,17 +11,13 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
-import ExampleModules from '../../components/ExampleModules.astro'
 
-import { ContextMenu } from '@c2n/components/context-menu'
 import { Spreadsheet } from '@c2n/components/spreadsheet'
-
-<ExampleModules />
 
 `c2-spreadsheet` is a calculating grid for the cases where an app needs a few rows of numbers that add up: a budget,
 a quote with line items, a price list, a grade sheet. It is one sheet with about twenty functions, keyboard editing
 that works like Google Sheets and Excel, and copy and paste with both. It does not try to be a spreadsheet
-application: there is no cell styling, no second sheet and no file import.
+application: there is no second sheet and no file import.
 
 `data` holds the raw inputs row by row. A string starting with `=` is a formula, a leading `'` keeps the rest as
 text, and a number typed as `10%` or `$12` keeps that look. `columns` is either a count or one object per column with
@@ -56,6 +52,14 @@ cell. The new width is written to `columns` and reported by `column-resize`, so 
 A column stops at its `minWidth` (32px by default); `resizable: false` on a column, or `resizable="false"` on the
 sheet, turns resizing off.
 
+A column without a `width` is as wide as `--c2-spreadsheet__cell--width` (`112px`). Set it to
+`minmax(max-content, 1fr)` and these columns share the width of the sheet, which scrolls sideways once their content no
+longer fits.
+
+`locale` and `currency` format the numbers. The names of the totals, the menu and the formula help are message tokens
+that an app translates once, and each sheet speaks the language of its nearest `lang`: see
+[Languages](../../guides/languages).
+
 ## Import
 
 ```typescript tag=CodeBlock
@@ -66,45 +70,37 @@ import '@c2n/components/spreadsheet'
 
 ```html tag=UsageBlock,package=@c2n/spreadsheet
 <style>
-  .sheet-demo {
+  .sheet {
     width: 100%;
+    --c2-spreadsheet__cell--width: minmax(max-content, 1fr);
   }
 </style>
-<div data-label="Formula bar and summary">
+
+<div data-label="Formula bar and totals">
   <c2-spreadsheet
-    class="sheet-demo"
+    class="sheet"
     label="Team offsite budget"
-    rows="10"
+    rows="8"
     formula-bar
     summary
-    columns='[{"label":"Item","width":150},{"label":"Category","width":100},{"label":"Qty","width":60,"format":"number"},{"label":"Unit cost","width":100,"format":"currency"},{"label":"Total","width":110,"format":"currency"}]'
+    hide-selection-on-blur
+    columns='[{"label":"Item"},{"label":"Category"},{"label":"Quantity","format":"number"},{"label":"Unit cost","format":"currency"},{"label":"Total","format":"currency"}]'
     data='[["Flights","Travel",6,289,"=C1*D1"],["Hotel, 2 nights","Lodging",3,412,"=C2*D2"],["Team dinner","Food",1,640,"=C3*D3"],["Lunches","Food",12,18.5,"=C4*D4"],[],["Subtotal","","","","=SUM(E1:E4)"],["Contingency","","","10%","=E6*D7"],["Total","","","","=E6+E7"]]'
+    styles='{"A8":{"bold":true},"E8":{"bold":true}}'
   ></c2-spreadsheet>
 </div>
-<div data-label="Right-click menu">
-  <c2-context-menu client:only="lit" data-spreadsheet-demo="context-menu" menu-label="Sheet actions">
-    <c2-spreadsheet
-      class="sheet-demo"
-      label="Price list"
-      rows="5"
-      columns='[{"label":"Product","width":140},{"label":"Price","format":"currency"},{"label":"Qty","format":"number"},{"label":"Total","format":"currency"}]'
-      data='[["Notebook",4.5,10,"=B1*C1"],["Pen",1.2,25,"=B2*C2"],["Stapler",8.9,2,"=B3*C3"],["Total","","","=SUM(D1:D3)"]]'
-    ></c2-spreadsheet>
-  </c2-context-menu>
-</div>
+
 <div data-label="Read-only">
   <c2-spreadsheet
-    class="sheet-demo"
+    class="sheet"
     label="Quiz scores"
     rows="5"
     readonly
-    summary
-    columns='[{"label":"Student"},{"label":"Quiz 1","format":"number"},{"label":"Quiz 2","format":"number"},{"label":"Average","format":"number"}]'
-    data='[["Linh",18,17,"=AVERAGE(B1:C1)"],["Mateo",14,19,"=AVERAGE(B2:C2)"],["Aiko",20,16,"=AVERAGE(B3:C3)"],["Noor",12,15,"=AVERAGE(B4:C4)"],["Class","=AVERAGE(B1:B4)","=AVERAGE(C1:C4)","=AVERAGE(D1:D4)"]]'
+    hide-selection-on-blur
+    columns='[{"label":"Student"},{"label":"Quiz 1"},{"label":"Quiz 2"},{"label":"Average"}]'
+    data='[["Linh",18,17,"=AVERAGE(B1:C1)"],["Mateo",14,19,"=AVERAGE(B2:C2)"],["Aiko",20,16,"=AVERAGE(B3:C3)"],["Noor",12,16,"=AVERAGE(B4:C4)"],["Class","=AVERAGE(B1:B4)","=AVERAGE(C1:C4)","=AVERAGE(D1:D4)"]]'
+    styles='{"A5":{"bold":true},"B5":{"bold":true},"C5":{"bold":true},"D5":{"bold":true}}'
   ></c2-spreadsheet>
-</div>
-<div data-label="Blank sheet">
-  <c2-spreadsheet class="sheet-demo" label="Scratch sheet" rows="6" columns="6"></c2-spreadsheet>
 </div>
 ```
 

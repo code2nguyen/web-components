@@ -19,7 +19,7 @@ export const COMPONENT_TOPICS = {
       description: 'Pin, resize, reorder, hide and compute them.',
       sections: [
         { title: 'Columns as data', examples: ['Formats'] },
-        { title: 'Interactive columns and groups', examples: ['Column chooser and grouped headers', 'Pinned columns'] },
+        { title: 'Interactive columns and groups', examples: ['Column chooser and groups', 'Pinned columns'] },
         { title: 'Computed columns' },
         { title: 'Naming the table' },
       ],
@@ -29,8 +29,8 @@ export const COMPONENT_TOPICS = {
       title: 'Cells',
       description: 'Status, links, badges, or any markup you render.',
       sections: [
-        { title: 'Rendering a cell', examples: ['Status pills', 'Status matrix'] },
-        { title: 'Wrapping long text', examples: ['Variable-height tickets'] },
+        { title: 'Rendering a cell', examples: ['People with status and actions', 'Status matrix'] },
+        { title: 'Wrapping long text', examples: ['Wrapped text'] },
         { title: 'Rendering cells with a framework, while virtualizing' },
         { title: 'Parts for a cell\u2019s state', examples: ['Gradebook'] },
         { title: 'Range flags', examples: ['Lab report'] },
@@ -44,7 +44,7 @@ export const COMPONENT_TOPICS = {
         { title: 'Sort cycles', examples: ['Multi-column sort'] },
         { title: 'Selecting rows: row keys', examples: ['Checkbox selection'] },
         { title: 'Selecting a page or every row', examples: ['Bulk selection'] },
-        { title: 'Conditional row selection', examples: ['Sort cycles and eligible rows'] },
+        { title: 'Conditional row selection' },
         { title: 'Opening a row: row-activate' },
       ],
     },
@@ -54,9 +54,9 @@ export const COMPONENT_TOPICS = {
       description: 'Built-in filters by type, or an interface of your own.',
       sections: [
         { title: 'Column filters', examples: ['Column filters'] },
-        { title: 'Typed and inline filters', examples: ['Typed and inline filters', 'Advanced filters and search'] },
-        { title: 'Searching the whole table', examples: ['Toolbar: search'] },
-        { title: 'Your own filter interface', examples: ['Custom filter interfaces', 'Server-side filters and asynchronous values'] },
+        { title: 'Typed and inline filters', examples: ['Typed and inline filters'] },
+        { title: 'Searching the whole table', examples: ['Advanced filters and search'] },
+        { title: 'Your own filter interface', examples: ['Custom filter interfaces', 'Server-side filters'] },
       ],
     },
     {
@@ -85,10 +85,10 @@ export const COMPONENT_TOPICS = {
       title: 'Large and live data',
       description: 'Load on scroll, page by page, or as it changes.',
       sections: [
-        { title: 'Loading rows lazily' },
-        { title: 'Paging with c2-pagination', examples: ['Footer: pager'] },
-        { title: 'Animating realtime row updates', examples: ['Animated market watchlist'] },
-        { title: 'Applying realtime row transactions', examples: ['Sales feed'] },
+        { title: 'Loading rows lazily', examples: ['Rows loaded on scroll'] },
+        { title: 'Paging with c2-pagination', examples: ['Toolbar and pager'] },
+        { title: 'Animating realtime row updates', examples: ['Live prices'] },
+        { title: 'Applying realtime row transactions', examples: ['Wide and long table'] },
       ],
     },
     {
@@ -96,7 +96,7 @@ export const COMPONENT_TOPICS = {
       title: 'Loading, empty and error',
       description: 'What people see when there are no rows to show.',
       sections: [
-        { title: 'While rows load', examples: ['Loading: skeleton rows'] },
+        { title: 'While rows load', examples: ['Loading'] },
         { title: 'No rows', examples: ['Empty'] },
         { title: 'A failed request', examples: ['Error'] },
       ],

@@ -1,111 +1,77 @@
 ---
 title: 'Allocation grid gallery'
-description: 'Ready-made c2-allocation-grid setups: hours per week with totals, people in percent grouped by team, an editable plan, sprints against velocity, a paged source and the load in French.'
+description: 'Hours, percentages and points per period, coloured under, at or over the capacity of each row.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
 import TableExamplesRuntime from '../../components/TableExamplesRuntime.astro'
 
 import { AllocationGrid } from '@c2n/components/table/allocation-grid'
 import { TableColumn } from '@c2n/components/table/table-column'
+import { Pagination } from '@c2n/components/pagination'
+import { SearchField } from '@c2n/components/search-field'
+import { IconButton } from '@c2n/components/icon-button'
+import { Button } from '@c2n/components/button'
+import { Spinner } from '@c2n/components/spinner'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 
-<TableExamplesRuntime />
-
-`c2-allocation-grid` is a `c2-group-table` whose columns are periods and whose cells are compared with each row's capacity. Every card of the table and group table galleries works here too.
-
-## Allocations
+<ExampleModules />
 
 <GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<style>
-  .alloc-hours {
-    height: 320px;
-    width: 100%;
-  }
-</style>
-<c2-allocation-grid client:only="lit" class="alloc-hours" row-key="id" row-totals rows='[{"id":"ada","name":"Ada Lovelace","team":"Platform","capacity":40,"allocations":{"2026-11-09":40,"2026-11-16":44,"2026-11-23":36,"2026-11-30":40}},{"id":"grace","name":"Grace Hopper","team":"Platform","capacity":32,"allocations":{"2026-11-09":32,"2026-11-16":24,"2026-11-23":32,"2026-11-30":40,"2026-12-07":32}},{"id":"alan","name":"Alan Turing","team":"Data","capacity":40,"allocations":{"2026-11-09":38,"2026-11-16":40,"2026-11-23":48,"2026-11-30":20}},{"id":"radia","name":"Radia Perlman","team":"Data","capacity":24,"allocations":{"2026-11-09":24,"2026-11-16":24,"2026-11-23":16,"2026-11-30":24,"2026-12-07":24}},{"id":"barbara","name":"Barbara Liskov","team":"Design","capacity":40,"allocations":{"2026-11-09":20,"2026-11-16":40,"2026-11-23":40,"2026-11-30":46,"2026-12-07":40}}]'>
-  <c2-table-column field="name" header="Person" width="minmax(150px, 1fr)" pinned="start" summary-label="Total"></c2-table-column>
-  <c2-table-column field="allocations" width="84px" align="end" format="number" summary="sum"></c2-table-column>
+<c2-allocation-grid client:only="lit" aria-label="Hours per week" row-key="id" row-totals rows='[{"id":"mira","name":"Mira Olsen","capacity":40,"allocations":{"2026-11-09":40,"2026-11-16":44,"2026-11-23":36,"2026-11-30":40,"2026-12-07":40}},{"id":"tomas","name":"Tomas Reyes","capacity":32,"allocations":{"2026-11-09":32,"2026-11-16":24,"2026-11-23":32,"2026-11-30":40,"2026-12-07":32}},{"id":"priya","name":"Priya Nair","capacity":40,"allocations":{"2026-11-09":38,"2026-11-16":40,"2026-11-23":48,"2026-11-30":20,"2026-12-07":40}},{"id":"jonas","name":"Jonas Weber","capacity":24,"allocations":{"2026-11-09":24,"2026-11-16":24,"2026-11-23":16,"2026-11-30":24,"2026-12-07":24}},{"id":"aiko","name":"Aiko Tanaka","capacity":40,"allocations":{"2026-11-09":20,"2026-11-16":40,"2026-11-23":40,"2026-11-30":46,"2026-12-07":40}},{"id":"lena","name":"Lena Fischer","capacity":32,"allocations":{"2026-11-09":32,"2026-11-16":32,"2026-11-23":28,"2026-11-30":32,"2026-12-07":36}}]'>
+  <c2-table-column field="name" header="Person" width="minmax(150px, 2fr)" pinned="start" summary-label="Total"></c2-table-column>
+  <c2-table-column field="capacity" header="Capacity, h" width="minmax(96px, 1fr)" align="end" format="number" summary="sum"></c2-table-column>
+  <c2-table-column field="allocations" width="minmax(80px, 1fr)" align="end" format="number" summary="sum"></c2-table-column>
 </c2-allocation-grid>
 ```
 
 ```html tag=MdxCodeBlock,label=Percent by team,bare=true
-<style>
-  .alloc-percent {
-    height: 320px;
-    width: 100%;
-    --c2-allocation-grid__under--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 55%, var(--c2-theme--color-surface, #ffffff));
-  }
-</style>
-<c2-allocation-grid client:only="lit" class="alloc-percent" row-key="id" group-by="team" capacity="100" tolerance="0.1" rows='[{"id":"mia","name":"Mia Chen","team":"Product","allocations":{"2026-11-09":80,"2026-11-16":100,"2026-11-23":120,"2026-11-30":100,"2026-12-07":60}},{"id":"leo","name":"Leo Martin","team":"Product","allocations":{"2026-11-09":100,"2026-11-16":100,"2026-11-23":90,"2026-11-30":110,"2026-12-07":100}},{"id":"ana","name":"Ana Souza","team":"Operations","allocations":{"2026-11-09":50,"2026-11-16":70,"2026-11-23":100,"2026-11-30":100,"2026-12-07":40}},{"id":"sam","name":"Sam Patel","team":"Operations","allocations":{"2026-11-09":100,"2026-11-16":130,"2026-11-23":100,"2026-11-30":80}}]'>
-  <c2-table-column field="name" header="Person" width="minmax(150px, 1fr)"></c2-table-column>
+<c2-allocation-grid client:only="lit" aria-label="Share of working time per week, by team" row-key="id" group-by="team" capacity="100" tolerance="0.1" rows='[{"id":"elena","name":"Elena Rossi","team":"Product","allocations":{"2026-11-09":80,"2026-11-16":100,"2026-11-23":120,"2026-11-30":100,"2026-12-07":60}},{"id":"leo","name":"Leo Martin","team":"Product","allocations":{"2026-11-09":100,"2026-11-16":100,"2026-11-23":95,"2026-11-30":110,"2026-12-07":100}},{"id":"hana","name":"Hana Novak","team":"Product","allocations":{"2026-11-09":100,"2026-11-16":75,"2026-11-23":100,"2026-11-30":100,"2026-12-07":100}},{"id":"ana","name":"Ana Souza","team":"Operations","allocations":{"2026-11-09":50,"2026-11-16":70,"2026-11-23":100,"2026-11-30":100,"2026-12-07":40}},{"id":"sam","name":"Sam Patel","team":"Operations","allocations":{"2026-11-09":100,"2026-11-16":130,"2026-11-23":100,"2026-11-30":80,"2026-12-07":100}},{"id":"omar","name":"Omar Haddad","team":"Operations","allocations":{"2026-11-09":100,"2026-11-16":100,"2026-11-23":100,"2026-11-30":125,"2026-12-07":90}}]'>
+  <c2-table-column field="name" header="Person" width="minmax(168px, 2fr)" pinned="start"></c2-table-column>
   <c2-table-column field="team" header="Team" hidden></c2-table-column>
-  <c2-table-column field="allocations" width="84px" align="end" format="number" format-options='{"style":"unit","unit":"percent"}' summary="sum"></c2-table-column>
+  <c2-table-column field="allocations" width="minmax(80px, 1fr)" align="end" format="number" format-options='{"style":"unit","unit":"percent"}'></c2-table-column>
 </c2-allocation-grid>
 ```
 
-```html tag=MdxCodeBlock,label=Editable plan,bare=true
-<style>
-  .alloc-edit {
-    height: 280px;
-    width: 100%;
-  }
-</style>
-<c2-allocation-grid client:only="lit" class="alloc-edit" row-key="id" editable capacity="40" periods="2026-11-09;2026-11-16;2026-11-23;2026-11-30" rows='[{"id":"ada","name":"Ada Lovelace","allocations":{"2026-11-09":40,"2026-11-16":16}},{"id":"alan","name":"Alan Turing","allocations":{"2026-11-09":44}},{"id":"radia","name":"Radia Perlman","capacity":24,"allocations":{"2026-11-16":24}}]'>
-  <c2-table-column field="name" header="Person" width="minmax(150px, 1fr)"></c2-table-column>
-  <c2-table-column field="allocations" width="96px" align="end" format="number" editor="number" summary="sum"></c2-table-column>
+```html tag=MdxCodeBlock,label=Click a cell to type hours,bare=true
+<c2-allocation-grid client:only="lit" aria-label="Hours per week, editable" row-key="id" editable row-totals rows='[{"id":"nora","name":"Nora Lind","capacity":40,"allocations":{"2026-11-09":40,"2026-11-16":32,"2026-11-23":40,"2026-11-30":24,"2026-12-07":40}},{"id":"diego","name":"Diego Marin","capacity":40,"allocations":{"2026-11-09":36,"2026-11-16":44,"2026-11-23":40,"2026-11-30":40}},{"id":"yuki","name":"Yuki Mori","capacity":24,"allocations":{"2026-11-09":24,"2026-11-16":24,"2026-11-23":16,"2026-11-30":24,"2026-12-07":24}},{"id":"clara","name":"Clara Jensen","capacity":32,"allocations":{"2026-11-09":32,"2026-11-16":32,"2026-11-23":32,"2026-11-30":40,"2026-12-07":32}},{"id":"ivan","name":"Ivan Petrov","capacity":40,"allocations":{"2026-11-09":40,"2026-11-16":40,"2026-11-23":28}}]'>
+  <c2-table-column field="name" header="Person" width="minmax(150px, 2fr)" pinned="start" summary-label="Total"></c2-table-column>
+  <c2-table-column field="capacity" header="Capacity, h" width="minmax(96px, 1fr)" align="end" format="number" summary="sum"></c2-table-column>
+  <c2-table-column field="allocations" width="minmax(80px, 1fr)" align="end" format="number" editor="number" summary="sum"></c2-table-column>
 </c2-allocation-grid>
 ```
 
-```html tag=MdxCodeBlock,label=Sprints and velocity,bare=true
-<style>
-  .alloc-sprints {
-    height: 240px;
-    width: 100%;
-  }
-</style>
-<c2-allocation-grid client:only="lit" class="alloc-sprints" row-key="id" allocations-field="points" capacity-field="velocity" period-format="text" tolerance="0.1" rows='[{"id":"t1","name":"Checkout team","velocity":34,"points":{"Sprint 9":30,"Sprint 10":36,"Sprint 11":34,"Sprint 12":21}},{"id":"t2","name":"Search team","velocity":26,"points":{"Sprint 9":26,"Sprint 10":22,"Sprint 11":31,"Sprint 12":26}},{"id":"t3","name":"Mobile team","velocity":20,"points":{"Sprint 9":18,"Sprint 10":20,"Sprint 11":20,"Sprint 12":24}}]'>
-  <c2-table-column field="name" header="Team" width="minmax(150px, 1fr)"></c2-table-column>
-  <c2-table-column field="velocity" header="Velocity" width="90px" align="end"></c2-table-column>
-  <c2-table-column field="points" width="96px" align="end" format="number"></c2-table-column>
+```html tag=MdxCodeBlock,label=Points per sprint,bare=true
+<c2-allocation-grid client:only="lit" aria-label="Points per sprint against the velocity of each team" row-key="id" allocations-field="points" capacity-field="velocity" period-format="text" tolerance="0.1" rows='[{"id":"checkout","name":"Checkout team","velocity":34,"points":{"Sprint 9":30,"Sprint 10":36,"Sprint 11":34,"Sprint 12":21}},{"id":"search","name":"Search team","velocity":26,"points":{"Sprint 9":26,"Sprint 10":22,"Sprint 11":31,"Sprint 12":26}},{"id":"mobile","name":"Mobile team","velocity":20,"points":{"Sprint 9":18,"Sprint 10":20,"Sprint 11":20,"Sprint 12":24}},{"id":"billing","name":"Billing team","velocity":28,"points":{"Sprint 9":28,"Sprint 10":33,"Sprint 11":27,"Sprint 12":28}}]'>
+  <c2-table-column field="name" header="Team" width="minmax(150px, 2fr)" pinned="start"></c2-table-column>
+  <c2-table-column field="velocity" header="Velocity" width="minmax(88px, 1fr)" align="end" format="number"></c2-table-column>
+  <c2-table-column field="points" width="minmax(88px, 1fr)" align="end" format="number"></c2-table-column>
 </c2-allocation-grid>
 ```
 
 ```html tag=MdxCodeBlock,label=Loaded a page at a time,bare=true
 <style>
-  .alloc-source {
-    height: 280px;
-    width: 100%;
-  }
+  .alloc-source { height: 275px; }
+  .alloc-source c2-pagination { --c2-pagination--justify-content: flex-end; }
 </style>
-<c2-allocation-grid client:only="lit" class="alloc-source" data-table-example="allocation-source" row-key="id" capacity="40" page-size="5" periods="2026-11-09;2026-11-16;2026-11-23">
+<c2-allocation-grid client:only="lit" class="alloc-source" data-table-example="allocation-source" aria-label="Hours per week, a page at a time" row-key="id" page-size="5" periods="2026-11-09;2026-11-16;2026-11-23;2026-11-30;2026-12-07">
+  <c2-table-column field="name" header="Person" width="minmax(150px, 2fr)" pinned="start"></c2-table-column>
+  <c2-table-column field="capacity" header="Capacity, h" width="minmax(96px, 1fr)" align="end" format="number"></c2-table-column>
+  <c2-table-column field="allocations" width="minmax(80px, 1fr)" align="end" format="number"></c2-table-column>
   <c2-pagination slot="footer"></c2-pagination>
-  <c2-table-column field="name" header="Person" width="minmax(150px, 1fr)"></c2-table-column>
-  <c2-table-column field="allocations" width="96px" align="end" format="number"></c2-table-column>
 </c2-allocation-grid>
-```
-
-```html tag=MdxCodeBlock,label=Charge (French)
-<style>
-  .alloc-fr {
-    height: 220px;
-    width: 100%;
-  }
-</style>
-<div lang="fr">
-  <c2-allocation-grid client:only="lit" class="alloc-fr" row-key="id" row-totals capacity="35" rows='[{"id":"a","name":"Amélie","allocations":{"2026-11-09":35,"2026-11-16":42}},{"id":"b","name":"Bastien","allocations":{"2026-11-09":28,"2026-11-16":35}}]'>
-    <c2-table-column field="name" header="Personne" width="minmax(150px, 1fr)"></c2-table-column>
-    <c2-table-column field="allocations" width="96px" align="end" format="number" locale="fr-FR"></c2-table-column>
-  </c2-allocation-grid>
-</div>
 ```
 
 </GalleryGrid>
 
-"Loaded a page at a time" gets its people from a `dataSource` that answers after a short delay, standing in for the network. The table only holds the page it fetched, so the weeks come from `periods`.
+Up to 10% over or under still counts as full in "Percent by team" and "Points per sprint".
+
+Code for "Loaded a page at a time". The grid only holds the page it fetched, so its weeks come from `periods`.
 
 ```ts tag=CodeBlock
 grid.dataSource = {
@@ -116,45 +82,71 @@ grid.dataSource = {
 }
 ```
 
-## Slots
+## Slots and states
+
+A search field and buttons go in the `toolbar` slot, a count or a pager in `footer`. The `loading`, `empty` and `error` slots take your own messages.
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Slotted content,bare=true
+```html tag=MdxCodeBlock,label=Toolbar and footer,bare=true
 <style>
-  .alloc-hours {
-    height: 320px;
-    width: 100%;
-  }
+  .alloc-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+  .alloc-bar c2-search-field { --c2-search-field--max-width: 240px; --c2-search-field--min-height: 32px; --c2-search-field--padding: 4px 8px; }
+  .alloc-bar c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .alloc-count { font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
 </style>
-<c2-allocation-grid client:only="lit" class="alloc-hours" row-key="id" row-totals rows='[{"id":"ada","name":"Ada Lovelace","team":"Platform","capacity":40,"allocations":{"2026-11-09":40,"2026-11-16":44,"2026-11-23":36,"2026-11-30":40}},{"id":"grace","name":"Grace Hopper","team":"Platform","capacity":32,"allocations":{"2026-11-09":32,"2026-11-16":24,"2026-11-23":32,"2026-11-30":40,"2026-12-07":32}},{"id":"alan","name":"Alan Turing","team":"Data","capacity":40,"allocations":{"2026-11-09":38,"2026-11-16":40,"2026-11-23":48,"2026-11-30":20}},{"id":"radia","name":"Radia Perlman","team":"Data","capacity":24,"allocations":{"2026-11-09":24,"2026-11-16":24,"2026-11-23":16,"2026-11-30":24,"2026-12-07":24}},{"id":"barbara","name":"Barbara Liskov","team":"Design","capacity":40,"allocations":{"2026-11-09":20,"2026-11-16":40,"2026-11-23":40,"2026-11-30":46,"2026-12-07":40}}]'>
-  <c2-table-column field="name" header="Person" width="minmax(150px, 1fr)" pinned="start" summary-label="Total"></c2-table-column>
-  <c2-table-column field="allocations" width="84px" align="end" format="number" summary="sum"></c2-table-column>
-  <strong slot="toolbar">Team allocation, November</strong>
+<c2-allocation-grid client:only="lit" data-table-example="toolbar-search" aria-label="Hours per week" row-key="id" row-totals rows='[{"id":"mira","name":"Mira Olsen","capacity":40,"allocations":{"2026-11-09":40,"2026-11-16":44,"2026-11-23":36,"2026-11-30":40,"2026-12-07":40}},{"id":"tomas","name":"Tomas Reyes","capacity":32,"allocations":{"2026-11-09":32,"2026-11-16":24,"2026-11-23":32,"2026-11-30":40,"2026-12-07":32}},{"id":"priya","name":"Priya Nair","capacity":40,"allocations":{"2026-11-09":38,"2026-11-16":40,"2026-11-23":48,"2026-11-30":20,"2026-12-07":40}},{"id":"jonas","name":"Jonas Weber","capacity":24,"allocations":{"2026-11-09":24,"2026-11-16":24,"2026-11-23":16,"2026-11-30":24,"2026-12-07":24}},{"id":"aiko","name":"Aiko Tanaka","capacity":40,"allocations":{"2026-11-09":20,"2026-11-16":40,"2026-11-23":40,"2026-11-30":46,"2026-12-07":40}},{"id":"lena","name":"Lena Fischer","capacity":32,"allocations":{"2026-11-09":32,"2026-11-16":32,"2026-11-23":28,"2026-11-30":32,"2026-12-07":36}}]'>
+  <div slot="toolbar" class="alloc-bar">
+    <c2-search-field data-action="search" placeholder="Search people" aria-label="Search people"></c2-search-field>
+    <c2-icon-button aria-label="Download the table"><c2-feather-download></c2-feather-download></c2-icon-button>
+  </div>
+  <c2-table-column field="name" header="Person" width="minmax(150px, 2fr)" pinned="start" summary-label="Total"></c2-table-column>
+  <c2-table-column field="capacity" header="Capacity, h" width="minmax(96px, 1fr)" align="end" format="number" summary="sum"></c2-table-column>
+  <c2-table-column field="allocations" width="minmax(80px, 1fr)" align="end" format="number" summary="sum"></c2-table-column>
+  <span slot="footer" class="alloc-count">6 people, updated 09:41</span>
 </c2-allocation-grid>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
 <style>
-  .allocation-grid-states { display: grid; gap: 12px; width: 100%; }
+  .alloc-loading { height: 160px; }
+  .alloc-loading span { display: grid; justify-items: center; gap: 12px; }
 </style>
-<div class="allocation-grid-states">
-  <c2-allocation-grid client:only="lit" class="alloc-hours" row-key="id" row-totals>
-    <c2-table-column field="name" header="Person" width="minmax(150px, 1fr)" pinned="start" summary-label="Total"></c2-table-column>
-    <c2-table-column field="allocations" width="84px" align="end" format="number" summary="sum"></c2-table-column>
-    <div slot="empty">Nobody is staffed on this project yet.</div>
-  </c2-allocation-grid>
-  <c2-allocation-grid client:only="lit" class="alloc-hours" row-key="id" row-totals loading>
-    <c2-table-column field="name" header="Person" width="minmax(150px, 1fr)" pinned="start" summary-label="Total"></c2-table-column>
-    <c2-table-column field="allocations" width="84px" align="end" format="number" summary="sum"></c2-table-column>
-    <div slot="loading">Loading the team…</div>
-  </c2-allocation-grid>
-  <c2-allocation-grid client:only="lit" class="alloc-hours" row-key="id" row-totals error="Request failed">
-    <c2-table-column field="name" header="Person" width="minmax(150px, 1fr)" pinned="start" summary-label="Total"></c2-table-column>
-    <c2-table-column field="allocations" width="84px" align="end" format="number" summary="sum"></c2-table-column>
-    <div slot="error">The allocation could not be loaded. Try again.</div>
-  </c2-allocation-grid>
-</div>
+<c2-allocation-grid client:only="lit" class="alloc-loading" aria-label="Hours per week, loading" row-key="id" loading>
+  <c2-table-column field="name" header="Person" width="1fr"></c2-table-column>
+  <c2-table-column field="capacity" header="Capacity, h" width="96px" align="end"></c2-table-column>
+  <span slot="loading"><c2-spinner></c2-spinner>Loading the plan…</span>
+</c2-allocation-grid>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .alloc-empty { height: 160px; }
+</style>
+<c2-allocation-grid client:only="lit" class="alloc-empty" aria-label="Hours per week, empty" row-key="id">
+  <c2-table-column field="name" header="Person" width="1fr"></c2-table-column>
+  <c2-table-column field="capacity" header="Capacity, h" width="96px" align="end"></c2-table-column>
+  <span slot="empty">Nobody is planned yet</span>
+</c2-allocation-grid>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .alloc-error { height: 160px; }
+  .alloc-error div { display: grid; justify-items: center; gap: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .alloc-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-allocation-grid client:only="lit" class="alloc-error" aria-label="Hours per week, not loaded" row-key="id" error="Request failed">
+  <c2-table-column field="name" header="Person" width="1fr"></c2-table-column>
+  <c2-table-column field="capacity" header="Capacity, h" width="96px" align="end"></c2-table-column>
+  <div slot="error">Could not load the plan<c2-button>Try again</c2-button></div>
+</c2-allocation-grid>
 ```
 
 </GalleryGrid>
+
+<TableExamplesRuntime />
