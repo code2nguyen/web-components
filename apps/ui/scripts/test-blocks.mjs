@@ -814,8 +814,12 @@ async function checkBrokerChatroom(page, target) {
   await expect(history.locator('.info')).toContainText('Edited')
   await expect(history.locator('c2-markdown')).toHaveJSProperty('value', 'Updated at noon')
   const field = panel.getByRole('textbox', { name: 'Message' })
-  await field.fill('Check **5M**')
-  await field.press('Enter')
+  // Enter in the same instant as the text, before the framework renders it: the text is sent, and does not stay in the field.
+  await field.evaluate((textarea) => {
+    textarea.value = 'Check **5M**'
+    textarea.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }))
+    textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true }))
+  })
   await expect(field).toHaveValue('')
   await expect(panel.locator('c2-markdown').last().locator('strong')).toHaveText('5M')
   await expect(messages).toHaveCount(12)

@@ -128,7 +128,7 @@ import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, inject
               placeholder="Write a message…"
               [value]="chat().drafts.text"
               (input)="sender.input('text', composer.value)"
-              (submit-message)="$event.preventDefault(); composer.focus(); send()"
+              (submit-message)="composer.focus(); send()"
             ></c2-chat-input>
           </div>
         </div>

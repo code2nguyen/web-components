@@ -26,9 +26,9 @@ export default function BrokerChatroom({
   useEffect(() => setHydrated(true), [])
   const rows = toRows(chat, showTimes, leftOnly)
 
-  function send(retryId?: string) {
+  function send(retryId?: string, text = chat.drafts.text) {
     focusComposer(retryId)
-    void sender.send(chat, { currentUser, onSend, onEditData }, retryId)
+    void sender.send({ ...chat, drafts: { ...chat.drafts, text } }, { currentUser, onSend, onEditData }, retryId)
   }
 
   function discard(id: string) {
@@ -43,10 +43,8 @@ export default function BrokerChatroom({
   }
 
   const events = {
-    'onsubmit-message': (event: Event) => {
-      event.preventDefault()
-      send()
-    },
+    // The field clears itself after this event, so send its text: `chat` can be a render behind.
+    'onsubmit-message': (event: CustomEvent<string>) => send(undefined, event.detail),
   }
 
   return (
