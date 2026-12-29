@@ -292,3 +292,24 @@ test('keeps the digits that tell neighbouring ticks apart, small or close togeth
   // The tooltip's two fraction digits would write 0.001 and 0.002 as "0", and 1.085 and 1.0855 both as "1.09".
   expect(ticks).toEqual(['0', '0.001', '0.002', '0.0125', '2.5', '1.085', '1.0855', '0.3', '10,000', '0.0000001', '0.00000015', '2E-25'])
 })
+
+test('draws on a canvas when `renderer` holds neither of its values', async ({ page }) => {
+  await open(page)
+  const drawn = await page.evaluate(async () => {
+    const chart = document.createElement('c2-bubble-chart')
+    for (const [name, value] of Object.entries({ renderer: 'Canvas', 'x-field': 'x', 'y-field': 'y', 'size-field': 'size' })) chart.setAttribute(name, value)
+    Object.assign(chart, {
+      data: [
+        { x: 1, y: 2, size: 3 },
+        { x: 2, y: 4, size: 5 },
+      ],
+    })
+    const ready = new Promise<string>((resolve) => {
+      chart.addEventListener('chart-ready', () => resolve('ready'))
+      chart.addEventListener('chart-error', () => resolve('error'))
+    })
+    document.body.append(chart)
+    return { state: await ready, canvas: chart.shadowRoot?.querySelector('canvas') !== null }
+  })
+  expect(drawn).toEqual({ state: 'ready', canvas: true })
+})

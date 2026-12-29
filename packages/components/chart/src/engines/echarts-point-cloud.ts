@@ -11,6 +11,7 @@
 import type * as echarts from 'echarts/core'
 import type { ChartAdapter, ChartAdapterEvents, ChartPixelBox } from '../chart-adapter.js'
 import type { EchartsOptions } from './echarts-adapter.js'
+import type { EchartsCore } from './echarts-loader.js'
 
 /** One datum as the chart projects it: x, y, then whatever its `symbolSize` and label callbacks read. */
 type Point = readonly (number | null)[]
@@ -61,6 +62,9 @@ interface CloudElement {
   shape: CloudShape
   path?: { getContext(): CanvasRenderingContext2D | null }
 }
+
+/** What the cloud needs of ECharts: its core, and the drawing layer under it. */
+export type CloudCore = EchartsCore & Pick<typeof echarts, 'graphic' | 'helper'>
 
 /** ECharts' own defaults for a scatter series. */
 const DEFAULT_OPACITY = 0.8
@@ -358,7 +362,7 @@ export class PointCloud {
    * `adapter` with the pointer events of an active cloud answered from {@link pick}: ECharts reports a series' one
    * element, not the point in it. An inactive cloud passes everything through.
    */
-  attach(adapter: ChartAdapter, core: typeof echarts): ChartAdapter {
+  attach(adapter: ChartAdapter, core: CloudCore): ChartAdapter {
     const Shape = registerCloudShape(core)
     const listeners = new AbortController()
     let report: ChartAdapterEvents | undefined
@@ -475,7 +479,7 @@ export class PointCloud {
 }
 
 /** The datum whose ECharts element is at a pixel of the plot, or `null`. */
-function enginePointAt(core: typeof echarts, host: HTMLElement, x: number, y: number): { seriesIndex: number; index: number } | null {
+function enginePointAt(core: CloudCore, host: HTMLElement, x: number, y: number): { seriesIndex: number; index: number } | null {
   interface Drawn {
     parent?: Drawn
     __hostTarget?: Drawn
@@ -493,7 +497,7 @@ type CloudShapeClass = new (options: object) => InstanceType<typeof echarts.grap
 
 let shapeClass: CloudShapeClass | undefined
 
-function registerCloudShape(core: typeof echarts): CloudShapeClass {
+function registerCloudShape(core: CloudCore): CloudShapeClass {
   if (shapeClass) return shapeClass
   const extension = {
     shape: { version: 0 },
