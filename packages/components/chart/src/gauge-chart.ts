@@ -91,10 +91,12 @@ export class GaugeChart extends EchartsChartBase {
     return {
       ...adapter,
       resize: (width, height) => {
+        // Before the engine resizes, which draws at once: after it, the texts would be drawn once in their old places.
+        if (width > 0 && height > 0) {
+          const layout = this.#layout({ ...this.buildContext(), width, height })
+          adapter.setOptions({ series: this.resolvedSeries.map(() => layout) }, 'merge')
+        }
         adapter.resize(width, height)
-        if (width === 0 || height === 0) return
-        const layout = this.#layout({ ...this.buildContext(), width, height })
-        adapter.setOptions({ series: this.resolvedSeries.map(() => layout) }, 'merge')
       },
     }
   }

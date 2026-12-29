@@ -230,10 +230,11 @@ export class ChordChart extends EchartsChartBase {
       // `projectData` sends the nodes with their links, and a rebuild carries both: sending the nodes again would lay
       // the whole diagram out a second time.
       setData: () => undefined,
-      // The radius is in pixels so the arc keeps its documented width; a resize does not rebuild the options, so it is pushed here.
+      // The radius is in pixels so the arc keeps its documented width; a resize does not rebuild the options, so it is pushed
+      // here, before the engine resizes and draws.
       resize: (width, height) => {
-        adapter.resize(width, height)
         if (width > 0 && height > 0) adapter.setOptions({ series: [{ radius: this.#radius(width, height) }] }, 'merge')
+        adapter.resize(width, height)
       },
     }
   }

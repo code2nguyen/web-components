@@ -171,9 +171,6 @@ test('a gauge marks its value by the end of its arc, or by a mark as long as its
             break
           }
         }
-      // The mark is the first run of red rows from the top. Text can have a coloured edge, which some browsers smooth it with.
-      const gap = rows.findIndex((row, index) => index > 0 && row !== rows[index - 1]! + 1)
-      if (gap > 0) rows.length = gap
       const ratio = canvas.width / canvas.clientWidth
       const box = { width: width / ratio, height: height / ratio }
       return {
@@ -186,7 +183,13 @@ test('a gauge marks its value by the end of its arc, or by a mark as long as its
     await new Promise((resolve) => chart.addEventListener('chart-ready', resolve, { once: true }))
     const found = []
     for (const height of [180, 320, 640]) {
-      await size(height)
+      const resized = size(height)
+      // Every frame of the resize counts: the gauge is never drawn at its new size with the mark in its old place.
+      for (let frame = 0; frame < 12; frame++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve))
+        found.push(red())
+      }
+      await resized
       found.push(red())
     }
     return found
