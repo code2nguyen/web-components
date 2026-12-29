@@ -162,5 +162,12 @@ export const COMPONENT_TOPICS = {
       keywords: 'responsive lazy rendering height states',
       sections: [{ title: 'Size' }, { title: 'Draw when seen' }, { title: 'Loading, empty and error' }, { title: 'Animation' }],
     },
+    {
+      id: 'native-engine',
+      title: 'Native engine',
+      description: 'A smaller download, for charts that need no animation.',
+      keywords: 'light engine performance bundle size static experimental',
+      sections: [{ title: 'Draw with the native engine' }, { title: 'Choose it for a page' }, { title: 'Which engine to choose' }],
+    },
   ],
 }

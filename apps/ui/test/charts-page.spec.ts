@@ -278,6 +278,13 @@ test('the examples of the topics do what their text says', async ({ page }) => {
   await expect(events.locator('output')).toContainText('range-change')
 })
 
+test('the native engine draws its examples', async ({ page }) => {
+  await page.goto('./components/chart/native-engine/')
+  await page.locator('.native').scrollIntoViewIfNeeded()
+  for (const tag of ['c2-pie-chart', 'c2-bar-chart', 'c2-gauge-chart'])
+    await expect(page.locator(`.native ${tag}:state(ready):state(engine-native)`)).toBeVisible()
+})
+
 test('the colours of a report have a value for each theme', async ({ page }) => {
   const first = async (theme: string) => {
     await page.addInitScript((theme) => localStorage.setItem('c2n-theme', theme), theme)

@@ -118,6 +118,31 @@ engine. They behave like any other CSS variable — including under a dark theme
 for — but the marks cannot be reached with `::part()`. The chrome around the plot (legend, tooltip, state
 messages) is ordinary DOM and does expose parts.
 
+## Native engine (experimental)
+
+`engine="native"` draws a chart with the small engine built into this package, in place of uPlot or ECharts: about 7 kB for
+a line, area or bar chart and 15 to 19 kB for most others, where ECharts takes 150 to 205 kB. Choose it for charts that do
+not need to animate: it draws the finished chart at once and leaves `animation` out. Hover, tooltips, clicks and the legend
+work the same.
+
+```html
+<c2-pie-chart engine="native" label-field="name"></c2-pie-chart>
+```
+
+To choose it for a whole page, call this before its first chart starts. A chart's own `engine` wins, and `engine="default"`
+goes back to uPlot or ECharts.
+
+```js
+import { setChartEngine } from '@c2n/components/chart/chart-engine'
+
+setChartEngine('native')
+```
+
+An SVG map loses its `<image>` elements, and its gradients are drawn in one flat colour: such a map needs the default engine.
+
+A chart reads its engine once, when it starts. A bundler still has to resolve `uplot` and `echarts`, so keep them installed,
+though the browser downloads neither. `docs/planning/CHART-ENGINE.md` in the repository compares the engines.
+
 ## Events
 
 `chart-ready`, `chart-error`, `point-click`, `point-hover`, `range-change`, `series-toggle`, `legend-change`
@@ -125,5 +150,5 @@ and `tooltip-change`. The
 semantic ones do not bubble: several components fire similarly named events, so a listener belongs on the
 element itself. The host also matches the custom state `:state(ready)` once the first frame is drawn
 (`c2-line-chart:state(ready)`), which is the signal to wait on in a test; `:state(engine-uplot)` or
-`:state(engine-echarts)` names the engine. Earlier releases wrote `data-chart-ready` and `data-chart-engine`
+`:state(engine-echarts)` names the engine (`:state(engine-native)` for the built-in one, above). Earlier releases wrote `data-chart-ready` and `data-chart-engine`
 attributes on the host instead, which a server-rendered page never had.

@@ -1,5 +1,5 @@
 import { checkDataRequests } from '../../../../tests/data-requests'
-import { test, expect } from './fixture'
+import { engineState, test, expect } from './fixture'
 import { niceScale } from '../src/chart-scale'
 import { layoutPyramid, pyramidShapes, readableTextOn, roundedPolygonPath, spreadLabels } from '../src/pyramid-layout'
 
@@ -114,7 +114,7 @@ test('draws a line chart from series children and reports itself ready', async (
   await expect(chart).toBeVisible()
   // The engine arrives through a dynamic import, so readiness is an explicit signal rather than a paint.
   await expect(chart).toHaveState('ready')
-  await expect(chart).toHaveState('engine-uplot')
+  await expect(chart).toHaveState(engineState('uplot'))
   // A reflected default is not written onto the host (it would fail SSR hydration), so it is read as a property.
   await expect(chart).toHaveJSProperty('animation', 'auto')
   // One canvas, created by the engine inside the plot container.
@@ -129,21 +129,21 @@ test('readiness and the engine are custom states: the host gains no attribute, a
   await expect(chart).not.toHaveState('engine-echarts')
   expect(await chart.evaluate((element) => element.getAttributeNames().sort())).toEqual(authored)
   expect(authored).not.toContain('data-chart-ready')
-  // The uPlot reveal still keys off the engine state.
+  // The uPlot reveal still keys off the engine state. The built-in engine has none.
   const reveal = await chart.evaluate((element) => getComputedStyle(element.shadowRoot!.querySelector('.u-under')!).animationName)
-  expect(reveal).toBe('c2-chart-plot-reveal')
+  expect(reveal).toBe(engineState('uplot') === 'engine-native' ? 'none' : 'c2-chart-plot-reveal')
 
-  const states = await chart.evaluate((element) => {
+  const states = await chart.evaluate((element, engine) => {
     const parent = element.parentNode!
     element.remove()
-    const detached = [':state(ready)', ':state(engine-uplot)'].map((state) => element.matches(state))
+    const detached = [':state(ready)', `:state(${engine})`].map((state) => element.matches(state))
     parent.append(element)
     return detached
-  })
+  }, engineState('uplot'))
   expect(states).toEqual([false, false])
   // Reconnected, it draws again and says so the same way.
   await expect(chart).toHaveState('ready')
-  await expect(chart).toHaveState('engine-uplot')
+  await expect(chart).toHaveState(engineState('uplot'))
 })
 
 for (const tag of ['c2-line-chart', 'c2-bar-chart'])
@@ -400,7 +400,7 @@ test('builds radar indicators and one profile per declared series', async ({ pag
   await scenario('radar')
   const radar = page.locator('c2-radar-chart')
   await expect(radar).toHaveState('ready')
-  await expect(radar).toHaveState('engine-echarts')
+  await expect(radar).toHaveState(engineState('echarts'))
 
   const configuration = await radar.evaluate((element) => {
     const chart = element as unknown as {
@@ -800,7 +800,7 @@ test('draws pyramid levels as rounded paths in the layout order', async ({ page,
   await scenario('pyramid')
   const chart = page.locator('c2-pyramid-chart')
   await expect(chart).toHaveState('ready')
-  await expect(chart).toHaveState('engine-echarts')
+  await expect(chart).toHaveState(engineState('echarts'))
 
   const read = (style: string) =>
     chart.evaluate((element, nextStyle) => {
@@ -1023,7 +1023,7 @@ test('draws a butterfly chart as two mirrored plots on one scale, with the categ
   await scenario('butterfly')
   const chart = page.locator('c2-butterfly-chart')
   await expect(chart).toHaveState('ready')
-  await expect(chart).toHaveState('engine-echarts')
+  await expect(chart).toHaveState(engineState('echarts'))
 
   const read = (style: string) =>
     chart.evaluate((element, nextStyle) => {

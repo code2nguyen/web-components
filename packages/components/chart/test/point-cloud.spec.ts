@@ -179,7 +179,9 @@ const setRows = (page: Page, data: Partial<Row>[]) => page.locator('#cloud').eva
 /** Whether anything is painted on the layer the hovered point has to itself. */
 const markPainted = (page: Page) =>
   page.locator('#cloud').evaluate((element) => {
-    const layer = [...(element.shadowRoot as ShadowRoot).querySelectorAll('canvas')].find((canvas) => canvas.dataset.zrDomId?.startsWith('zr_1'))
+    const layer = [...(element.shadowRoot as ShadowRoot).querySelectorAll('canvas')].find(
+      (canvas) => canvas.dataset.zrDomId?.startsWith('zr_1') || canvas.dataset.layer === 'hover',
+    )
     if (!layer) return false
     const { data } = (layer.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, layer.width, layer.height)
     return data.some((value) => value > 0)

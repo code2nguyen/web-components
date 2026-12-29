@@ -4,6 +4,7 @@ import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
 import { createEchartsAdapter, type EchartsOptions } from './engines/echarts-adapter.js'
 import type { EchartsFeature } from './engines/echarts-loader.js'
 import type { ChartFrame } from './chart-types.js'
+import type { ChartTheme } from './chart-theme.js'
 
 /** Multiplies the opacity of every style block a series option can carry. */
 export function dimSeries(option: Record<string, unknown>, opacity: number): Record<string, unknown> {
@@ -95,7 +96,11 @@ export abstract class EchartsChartBase extends ChartBase {
   protected override async createAdapter(): Promise<ChartAdapter> {
     // `legend` is always registered: hidden or not, `dispatchAction('legendUnSelect')` is the only public
     // way to toggle a series, so the component depends on the module even when it draws its own legend.
-    const adapter = (await createEchartsAdapter([...this.features, 'legend'], this.renderer, this.lazyEngineUpdates)) as unknown as ChartAdapter
+    const adapter = (await (this.drawsWith === 'native'
+      ? import('./engines/native/graph.js').then(({ createGraphAdapter }) =>
+          createGraphAdapter(this.features, this.renderer, this.lazyEngineUpdates, () => this.intlLocale),
+        )
+      : createEchartsAdapter([...this.features, 'legend'], this.renderer, this.lazyEngineUpdates))) as unknown as ChartAdapter
     return {
       ...adapter,
       setData: (data) => {
@@ -104,6 +109,22 @@ export abstract class EchartsChartBase extends ChartBase {
       },
     }
   }
+
+  /**
+   * On the built-in engine, with the font the page gives the chart by name. It writes in that font where ECharts falls back
+   * to `sans-serif`, and a chart that fits its texts must measure them in the font they are drawn in.
+   */
+  protected override buildContext(): ChartBuildContext {
+    const context = super.buildContext()
+    const { theme } = context
+    if (theme.fontFamily !== 'inherit' || this.drawsWith !== 'native') return context
+    const fontFamily = getComputedStyle(this).fontFamily || 'sans-serif'
+    // One object for as long as nothing changes: the charts keep what they computed for a theme by the object.
+    if (this.#pageFont?.from !== theme || this.#pageFont.theme.fontFamily !== fontFamily) this.#pageFont = { from: theme, theme: { ...theme, fontFamily } }
+    return { ...context, theme: this.#pageFont.theme }
+  }
+
+  #pageFont?: { from: ChartTheme; theme: ChartTheme }
 
   protected override projectData(frame: ChartFrame, context: ChartBuildContext): unknown {
     return this.frameBuilder.echartsView(frame, this.dataShape(context))

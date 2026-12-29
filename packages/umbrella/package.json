@@ -288,6 +288,10 @@
       "types": "./dist/chart/waterfall-chart.d.ts",
       "default": "./dist/chart/waterfall-chart.js"
     },
+    "./chart/chart-engine": {
+      "types": "./dist/chart/chart-engine.d.ts",
+      "default": "./dist/chart/chart-engine.js"
+    },
     "./chart/spc": {
       "types": "./dist/chart/spc.d.ts",
       "default": "./dist/chart/spc.js"

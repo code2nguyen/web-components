@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect } from '../../../../tests/component-fixture'
 import { test } from '../../../../tests/fixture'
+import { engineState } from './fixture'
 // Pulls in the `window.bubbleScenario` declaration the scenario page installs.
 import './bubble-scenario-api'
 
@@ -26,7 +27,7 @@ interface BubbleInternals {
 test('groups one-row-per-point data by series-field, in the order the groups first appear', async ({ page }) => {
   await open(page)
   const chart = page.locator('c2-bubble-chart')
-  await expect(chart).toHaveState('engine-echarts')
+  await expect(chart).toHaveState(engineState('echarts'))
 
   const result = await chart.evaluate((element) => {
     const bubble = element as unknown as BubbleInternals
@@ -246,7 +247,7 @@ test('widens both axes to rounded ticks so no bubble spills over the plot edge',
 test('writes the value axes in the chart locale, a log axis included', async ({ page }) => {
   await open(page)
   const chart = page.locator('c2-bubble-chart')
-  await expect(chart).toHaveState('engine-echarts')
+  await expect(chart).toHaveState(engineState('echarts'))
   const ticks = await chart.evaluate(async (element) => {
     const bubble = element as unknown as BubbleInternals & { locale?: string; updateComplete: Promise<unknown> }
     bubble.locale = 'de-DE'
@@ -262,7 +263,7 @@ test('writes the value axes in the chart locale, a log axis included', async ({ 
 test('an empty or malformed locale falls back to the browser format instead of failing the draw', async ({ page }) => {
   await open(page)
   const chart = page.locator('c2-bubble-chart')
-  await expect(chart).toHaveState('engine-echarts')
+  await expect(chart).toHaveState(engineState('echarts'))
   const ticks = await chart.evaluate(async (element) => {
     const bubble = element as unknown as BubbleInternals & { locale?: string; updateComplete: Promise<unknown> }
     const results: string[] = []
@@ -280,7 +281,7 @@ test('an empty or malformed locale falls back to the browser format instead of f
 test('keeps the digits that tell neighbouring ticks apart, small or close together', async ({ page }) => {
   await open(page)
   const chart = page.locator('c2-bubble-chart')
-  await expect(chart).toHaveState('engine-echarts')
+  await expect(chart).toHaveState(engineState('echarts'))
   const ticks = await chart.evaluate(async (element) => {
     const bubble = element as unknown as BubbleInternals & { locale?: string; updateComplete: Promise<unknown> }
     bubble.locale = 'en-US'

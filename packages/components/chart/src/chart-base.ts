@@ -18,9 +18,11 @@ import { LocalizeController } from '@c2n/core/localize.js'
 import styles from './chart.scss?inline'
 import { ChartFrameBuilder, columnValue, type NormalizeContext } from './chart-data.js'
 import { ChartThemeController, PROBE_COLORS, type ChartTheme } from './chart-theme.js'
-import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
+import type { ChartAdapter, ChartBuildContext, ChartEngineName } from './chart-adapter.js'
 import { AreaSelect } from './chart-area-select.js'
 import { SERIES_CHANGE_EVENT, SERIES_TAG, type ChartSeries } from './chart-series.js'
+import type { ChartEngine } from './chart-engine.js'
+import { chartEngine } from './engines/engine-choice.js'
 import { chartMessages, type ChartKindMessage } from './messages.js'
 import type {
   ChartAnnotation,
@@ -147,7 +149,7 @@ function warnIfPlotCollapsed(host: HTMLElement): void {
 /** Events fired by every chart, keyed for `addEventListener`. */
 export interface ChartEventMap {
   'data-state-change': CustomEvent<DataStateChangeDetail>
-  'chart-ready': CustomEvent<{ engine: 'uplot' | 'echarts' }>
+  'chart-ready': CustomEvent<{ engine: ChartEngineName }>
   'chart-error': CustomEvent<{ error: unknown }>
   'point-click': CustomEvent<ChartPointEventDetail>
   'point-hover': CustomEvent<ChartPointEventDetail | null>
@@ -192,7 +194,7 @@ const CANONICAL_LOCALES = new Map<string, string>()
  * an empty box. A console warning says so once per page.
  *
  * **States.** The host never carries an attribute the author did not write. Once the engine has drawn, it matches the
- * custom states `:state(ready)` and `:state(engine-uplot)` or `:state(engine-echarts)` (`c2-line-chart:state(ready)` in
+ * custom states `:state(ready)` and `:state(engine-uplot)`, `:state(engine-echarts)` or `:state(engine-native)` (`c2-line-chart:state(ready)` in
  * page CSS or a test selector); both clear again when the chart is disconnected.
  *
  * **Mark variables.** The variables documented here apply to every chart. Those that style one kind of mark —
@@ -212,7 +214,7 @@ const CANONICAL_LOCALES = new Map<string, string>()
  * @accepts default c2-chart-series closed
  *
  * @event {CustomEvent<DataStateChangeDetail>} data-state-change - After a transition, read `detail.previous` and `detail.state`. Does not bubble or fire on first render.
- * @event {CustomEvent<{ engine: string }>} chart-ready - Fired after the engine has loaded and drawn for the first time. The host also matches `:state(ready)` from then on, which is what a test should wait on.
+ * @event {CustomEvent<{ engine: 'uplot' | 'echarts' | 'native' }>} chart-ready - Fired after the engine has loaded and drawn for the first time. `detail.engine` names it. The host also matches `:state(ready)` from then on, which is what a test should wait on.
  * @event {CustomEvent<{ error: unknown }>} chart-error - Fired when a data request fails or the engine cannot load or draw. `detail.error` is the underlying failure.
  * @event {CustomEvent<ChartPointEventDetail>} point-click - Fired when a datum is clicked; the chart then highlights the clicked series (a second click on it clears the highlight). Cancelable: `preventDefault()` keeps the highlight as it is. Does not bubble: several components fire point events, so a listener belongs on the element itself.
  * @event {CustomEvent<ChartPointEventDetail | null>} point-hover - Fired as the pointer moves between data points, and with a `null` detail when it leaves the plot. Does not bubble.
@@ -393,11 +395,18 @@ export abstract class ChartBase extends LitElement {
 
   /**
    * Whether the chart animates its initial draw. ECharts uses its native shape animation and uPlot uses a
-   * lightweight plot reveal; subsequent data updates stay immediate so a live source does not animate
-   * every tick. Named `animation` rather than `animate` because `HTMLElement.animate()` is a method every
+   * lightweight plot reveal; with `engine="native"` the chart is simply there. Subsequent data updates stay immediate so a
+   * live source does not animate every tick. Named `animation` rather than `animate` because `HTMLElement.animate()` is a method every
    * element already has, and shadowing it breaks the Web Animations API on the host.
    */
   @property({ type: String, reflect: true }) animation: 'none' | 'auto' = 'auto'
+
+  /**
+   * What draws the chart. `native` is the small engine built into this package, for a chart that need not animate: it
+   * downloads neither uPlot nor ECharts, and leaves `animation` out. `default` is those two. Unset, the choice of
+   * `setChartEngine()` for the page, which starts as `default`. Read once, when the chart starts. Experimental.
+   */
+  @property({ type: String }) engine?: ChartEngine
 
   /** BCP 47 locale for the axis and tooltip formatting. Defaults to the browser locale. */
   @property({ type: String }) locale?: string
@@ -551,7 +560,19 @@ export abstract class ChartBase extends LitElement {
 
   // ------------------------------------------------ the engine layer's job ---
 
-  /** Which engine this chart draws with. */
+  #drawsWith?: ChartEngine
+
+  /** The engine of this chart: the one asked for now, until {@link settleEngine}. */
+  protected get drawsWith(): ChartEngine {
+    return this.#drawsWith ?? (this.engine === 'native' || this.engine === 'default' ? this.engine : chartEngine())
+  }
+
+  /** Keeps the engine for as long as the chart lives. Called before the first thing that is loaded or written for it. */
+  protected settleEngine(): ChartEngine {
+    return (this.#drawsWith = this.drawsWith)
+  }
+
+  /** Which engine this chart's options are written for. {@link drawsWith} may have another one draw them. */
   protected abstract readonly engineName: 'uplot' | 'echarts'
 
   /** Loads the engine and returns a fresh adapter. */
@@ -726,7 +747,7 @@ export abstract class ChartBase extends LitElement {
     // uPlot registers its own listeners and ECharts leaks without `dispose`, so the instance goes too.
     this.adapter?.destroy()
     this.adapter = undefined
-    this.internals.states.delete(`engine-${this.engineName}`)
+    for (const engine of ['uplot', 'echarts', 'native']) this.internals.states.delete(`engine-${engine}`)
     this.internals.states.delete('ready')
   }
 
@@ -1117,6 +1138,7 @@ export abstract class ChartBase extends LitElement {
   async #createChart(): Promise<void> {
     if (this.#creating || !this.plotElement || !this.frame) return
     this.#creating = true
+    this.settleEngine()
     try {
       const adapter = await this.createAdapter()
       // The element may have been removed, or torn down, while the engine chunk was in flight.
@@ -1155,11 +1177,11 @@ export abstract class ChartBase extends LitElement {
       if (this.#zoom) adapter.setData(this.projectData(this.frame, context), this.#zoom)
       this.#newRows = false
       this.restoreVisibility(adapter)
-      this.internals.states.add(`engine-${this.engineName}`)
+      this.internals.states.add(`engine-${adapter.engine}`)
       this.internals.states.add('ready')
       this.#placeAnnotations()
       this.#areaSelect.place()
-      this.dispatchEvent(new CustomEvent('chart-ready', { detail: { engine: this.engineName } }))
+      this.dispatchEvent(new CustomEvent('chart-ready', { detail: { engine: adapter.engine } }))
       this.#tellZoomEnd()
       if (this.#moved) this.notifyLegendChange()
       this.#moved = false

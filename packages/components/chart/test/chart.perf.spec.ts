@@ -144,8 +144,12 @@ test('a font loader class redraws the chart once its font has arrived', async ({
   await page.evaluate(() => {
     const scope = window as unknown as { arrived: boolean }
     scope.arrived = false
-    const check = document.fonts.check.bind(document.fonts)
-    document.fonts.check = (font, text) => (font.includes('Chart Sans') ? scope.arrived : check(font, text))
+    // On the prototype: WebKit may drop the `document.fonts` object nothing holds, and what was written on it.
+    const fonts = Object.getPrototypeOf(document.fonts) as FontFaceSet
+    const { check } = fonts
+    fonts.check = function (font, text) {
+      return font.includes('Chart Sans') ? scope.arrived : check.call(this, font, text)
+    }
     document.documentElement.classList.add('styled')
   })
   await page.evaluate(settle)

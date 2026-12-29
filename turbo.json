@@ -99,6 +99,7 @@
         "ImageOS",
         "ImageVersion",
         "CHROMIUM_PATH",
+        "C2N_CHART_ENGINE",
         "C2N_MACOS_KNOWN_FAILURES",
         "PLAYWRIGHT_BROWSERS_PATH"
       ],
