@@ -149,6 +149,19 @@ test('a colour key that cannot shrink sends wide actions to the next line', asyn
   await expect(chart.locator('.scale-step')).toHaveCount(7)
   const [key, button] = [(await chart.locator('.scale-step').last().boundingBox())!, (await chart.locator('button').first().boundingBox())!]
   expect(key.y + key.height <= button.y || key.x + key.width <= button.x).toBe(true)
+
+  // Beside a key of several lines, a small button stays at the top of the row.
+  await chart.evaluate((element) => {
+    element.querySelector('button')!.style.width = '60px'
+    element.append(Object.assign(document.createElement('span'), { slot: 'legend', textContent: 'Orders', style: 'display: block; height: 80px' }))
+  })
+  await expect
+    .poll(async () => {
+      const row = (await chart.locator('.legend-row').boundingBox())!
+      const small = (await chart.locator('button').first().boundingBox())!
+      return row.height > 80 && small.y - row.y <= 8
+    })
+    .toBe(true)
 })
 
 test('several actions stay together, and come and go with the slot', async ({ page, scenario }) => {

@@ -421,6 +421,10 @@
   > .actions {
     margin-inline-start: auto;
   }
+  // Beside a key of several lines the middle of the row is the middle of the key, and moves with its text.
+  > .legend--key + .actions {
+    align-self: flex-start;
+  }
   // As far from the plot as the entries they stand beside.
   > .actions--filled {
     padding: css.cssVar(legend--padding);
