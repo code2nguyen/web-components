@@ -16,4 +16,7 @@ export const test = base.extend<{ scenario: (name?: string) => Promise<void> }>(
     })
   },
 })
+/** The state a chart reports its engine by: `C2N_CHART_ENGINE=native` runs the suite on the built-in one. */
+export const engineState = (engine: 'uplot' | 'echarts') => (process.env.C2N_CHART_ENGINE === 'native' ? 'engine-native' : `engine-${engine}`)
+
 export { expect } from '../../../../tests/component-fixture'

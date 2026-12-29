@@ -105,7 +105,7 @@ export abstract class UplotChartBase extends ChartBase {
   }
 
   protected override createAdapter(): Promise<ChartAdapter> {
-    return createUplotAdapter(this.hitMode) as unknown as Promise<ChartAdapter>
+    return createUplotAdapter(this.drawsWith, this.hitMode) as unknown as Promise<ChartAdapter>
   }
 
   protected override projectData(frame: ChartFrame): unknown {

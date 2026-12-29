@@ -10,6 +10,7 @@ import type { Options } from 'uplot'
 import type { ChartBuildContext } from './chart-adapter.js'
 import type { ChartReferenceLine } from './chart-types.js'
 import { referenceLineMessages } from './reference-line-messages.js'
+import type { ChartEngine } from './chart-engine.js'
 import { loadedUplot } from './engines/uplot-loader.js'
 
 const TONES = ['neutral', 'info', 'success', 'warning', 'danger'] as const
@@ -69,6 +70,7 @@ export function decorateReferenceLines(
   options: Options,
   context: ChartBuildContext,
   host: ReferenceLineHost,
+  engine: ChartEngine,
   resolveColor: (expression: string, fallback: string) => string,
 ): Options {
   const lines = resolve(host.referenceLines)
@@ -122,7 +124,7 @@ export function decorateReferenceLines(
           }
           if (!Number.isFinite(low) || !Number.isFinite(high)) return [fixedMin ?? 0, fixedMax ?? 1]
           // uPlot's own rounding, as its auto range does, with the room on top a label above the highest rule needs.
-          const [niceLow, niceHigh] = loadedUplot()?.rangeNum(low, high, {
+          const [niceLow, niceHigh] = loadedUplot(engine)?.rangeNum(low, high, {
             min: { pad: 0.1, soft: 0, mode: 3 },
             max: { pad: 0.15, soft: 0, mode: 3 },
           }) ?? [low, high]

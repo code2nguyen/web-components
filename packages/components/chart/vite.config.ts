@@ -48,6 +48,7 @@ export default defineConfig({
           'src/chart-base.ts',
           'src/uplot-chart-base.ts',
           'src/echarts-chart-base.ts',
+          'src/chart-engine.ts',
           'src/chart-types.ts',
           'src/chart-adapter.ts',
           'src/chart-theme.ts',

@@ -466,7 +466,12 @@ export class MapChart extends EchartsChartBase {
     try {
       const prepared = await this.#prepare()
       // Registration needs the engine, which the first chart on the page loads here rather than in `createAdapter`.
-      const engine = await loadECharts([...this.features, 'legend'], this.renderer)
+      const engine =
+        this.settleEngine() === 'native'
+          ? await import('./engines/native/geo.js').then(({ registerMap }) => ({
+              registerMap: (name: string, source: unknown) => registerMap(name, source, KEY_PROPERTY),
+            }))
+          : await loadECharts([...this.features, 'legend'], this.renderer)
       if (token !== this.#loadToken) return
       this.#engine = engine
       if (prepared.kind === 'svg') engine.registerMap(prepared.engineName, { svg: prepared.svg ?? '' })

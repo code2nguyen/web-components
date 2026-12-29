@@ -78,6 +78,8 @@ then reads values as `css.cssVar(container--width)`, which expands to `var(--c2-
 
 Before changing an existing one, open `docs/agents/changing-a-component.md`: one checklist per kind of change (attribute, CSS variable, slot, event, built-in text, bug fix), with what each needs beyond the source (manifest, framework glue, style-contract case, slot audit, gallery proof, readiness) and the commands that verify it.
 
+**A chart draws on two engines.** `packages/components/chart` draws with uPlot or ECharts, or with its own (`engine="native"`, `src/engines/native/`), which reads the same options; `this.drawsWith` says which one a chart started with. After a chart change, run its suite on both: `pnpm test packages/components/chart/test`, then the same with `C2N_CHART_ENGINE=native` set (`chart-engine-tests.yml` runs it in the three browsers). An option the native engine does not read yet is added there, or the feature's documentation says it needs the default engine.
+
 ## Adding a component
 
 Scaffold with `pnpm run generate` and follow the `new-component` skill; `docs/agents/adding-a-component.md` says what the generator wires, what is left to fill in, and how a new component becomes reachable through MCP and `/llms.txt`.

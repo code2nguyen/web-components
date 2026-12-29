@@ -7,45 +7,43 @@
  */
 import type uPlot from 'uplot'
 import type { Series } from 'uplot'
+import type { ChartEngine } from '../chart-engine.js'
 import { loadedUplot } from './uplot-loader.js'
 
 export type ChartCurve = 'linear' | 'smooth' | 'step'
 
-const cache = new Map<ChartCurve, Series.PathBuilder | undefined>()
+/** One set per engine: a builder of uPlot's cannot draw on the built-in plot, nor the reverse, and a page may use both. */
+const builders = new Map<string, Series.PathBuilder | undefined>()
+
+/**
+ * The builder kept under `key`, made on the first call. Read synchronously: an option object is built inside an adapter
+ * that already awaited the engine, and a builder resolved a microtask later would arrive after the engine had already read
+ * `paths`: a chart would draw its first frame as straight lines.
+ */
+function builder(engine: ChartEngine, key: string, make: (paths: typeof uPlot.paths) => Series.PathBuilder | undefined): Series.PathBuilder | undefined {
+  const paths = loadedUplot(engine)?.paths
+  if (!paths) return undefined
+  const own = `${engine}:${key}`
+  if (!builders.has(own)) builders.set(own, make(paths))
+  return builders.get(own)
+}
 
 /**
  * The path builder for a curve, or `undefined` for `linear` — uPlot's default is already a straight line,
  * and passing `undefined` keeps the fastest path.
  */
-export function linePaths(curve: ChartCurve): Series.PathBuilder | undefined {
+export function linePaths(engine: ChartEngine, curve: ChartCurve): Series.PathBuilder | undefined {
   if (curve === 'linear') return undefined
-  if (cache.has(curve)) return cache.get(curve)
-
-  // Read synchronously: an option object is built inside an adapter that already awaited the engine, and a
-  // builder resolved a microtask later would arrive after uPlot had already read `paths` — every chart
-  // would draw its first frame straight, and `curve` would only take effect on a later rebuild.
-  const paths = loadedUplot()?.paths
-  if (!paths) return undefined
-
-  const builder = curve === 'smooth' ? paths.spline?.() : paths.stepped?.({ align: 1 })
-  cache.set(curve, builder)
-  return builder
+  return builder(engine, curve, (paths) => (curve === 'smooth' ? paths.spline?.() : paths.stepped?.({ align: 1 })))
 }
-
-const steppedCache = new Map<number, Series.PathBuilder | undefined>()
 
 /**
  * A stepped path that holds each value until the next point (`align: 1`, what `curve="step"` draws) or takes each
  * point's value back to the previous one (`align: -1`). The depth chart needs both: asks accumulate left to right and
  * bids right to left. Memoised and read synchronously, as {@link linePaths} is.
  */
-export function steppedPaths(align: 1 | -1): Series.PathBuilder | undefined {
-  if (steppedCache.has(align)) return steppedCache.get(align)
-  const paths = loadedUplot()?.paths
-  if (!paths) return undefined
-  const builder = paths.stepped?.({ align })
-  steppedCache.set(align, builder)
-  return builder
+export function steppedPaths(engine: ChartEngine, align: 1 | -1): Series.PathBuilder | undefined {
+  return builder(engine, `step:${align}`, (paths) => paths.stepped?.({ align }))
 }
 
 /**
@@ -69,8 +67,6 @@ export function withAlpha(color: string, alpha: number): string {
   return color
 }
 
-const barCache = new Map<string, Series.PathBuilder | undefined>()
-
 /** uPlot's `BarsPathBuilderFacetUnit.ScaleValue`, which is a `const enum` and so cannot be imported here. */
 const SCALE_VALUE = 1 as Series.BarsPathBuilderFacet['unit']
 
@@ -83,21 +79,13 @@ const SCALE_VALUE = 1 as Series.BarsPathBuilderFacet['unit']
  * Grouping is therefore ours to do: `disp` gives uPlot an explicit left edge and width per bar — in data
  * units, which is what it reads when no `unit` is set — placing each series in its own slot of the band.
  */
-export function barPaths(width: number, gap: number, index: number, count: number, radius = 0): Series.PathBuilder | undefined {
-  const key = `${width}:${gap}:${index}:${count}:${radius}`
-  if (barCache.has(key)) return barCache.get(key)
-
-  // Synchronous for the same reason as {@link linePaths}: a bar chart whose builder arrives one microtask
-  // late draws its first frame as a line.
-  const paths = loadedUplot()?.paths
-  if (!paths) return undefined
-
+export function barPaths(engine: ChartEngine, width: number, gap: number, index: number, count: number, radius = 0): Series.PathBuilder | undefined {
   // `size[2]` is uPlot's minimum bar width in pixels, not a gap: one pixel, so a dense chart still paints.
   const size: [number, number, number] = [width, Infinity, 1]
   // uPlot expresses the corner radius as a share of the bar width. A tuple rounds only the value end,
   // keeping the baseline square so adjacent positive and negative bars still meet the axis cleanly.
   const roundedEnd: Series.BarsPathBuilderRadii = [radius, 0]
-  const builder =
+  return builder(engine, `bar:${width}:${gap}:${index}:${count}:${radius}`, (paths) =>
     count > 1
       ? paths.bars?.({
           size,
@@ -108,10 +96,8 @@ export function barPaths(width: number, gap: number, index: number, count: numbe
             size: { unit: SCALE_VALUE, values: (self) => [layout(self, width, gap, count).barWidth] },
           },
         })
-      : paths.bars?.({ size, radius: roundedEnd })
-
-  barCache.set(key, builder)
-  return builder
+      : paths.bars?.({ size, radius: roundedEnd }),
+  )
 }
 
 /** One group's geometry in data units, derived from the band width the x values themselves imply. */
@@ -228,38 +214,29 @@ export function stackRange(self: uPlot, mode: BarStack): [number, number] {
   return [low, high]
 }
 
-const stackedCache = new Map<string, Series.PathBuilder | undefined>()
-
 /**
  * The bars path builder for a stacked series: every series fills the whole group width, and `disp.y0`/`disp.y1`
  * hand uPlot each segment's two ends from {@link stackExtents}. Only the outermost shown series rounds its value
  * end; a radius on every segment would notch the stack at each seam.
  */
-export function stackedBarPaths(width: number, mode: BarStack, radius = 0): Series.PathBuilder | undefined {
-  const key = `${width}:${mode}:${radius}`
-  if (stackedCache.has(key)) return stackedCache.get(key)
-
-  const paths = loadedUplot()?.paths
-  if (!paths) return undefined
-
-  const builder = paths.bars?.({
-    size: [width, Infinity, 1],
-    radius: (self, seriesIndex) => {
-      let outermost = 0
-      for (let index = self.series.length - 1; index > 0; index -= 1) {
-        if (self.series[index]?.show !== false) {
-          outermost = index
-          break
+export function stackedBarPaths(engine: ChartEngine, width: number, mode: BarStack, radius = 0): Series.PathBuilder | undefined {
+  return builder(engine, `stacked:${width}:${mode}:${radius}`, (paths) =>
+    paths.bars?.({
+      size: [width, Infinity, 1],
+      radius: (self, seriesIndex) => {
+        let outermost = 0
+        for (let index = self.series.length - 1; index > 0; index -= 1) {
+          if (self.series[index]?.show !== false) {
+            outermost = index
+            break
+          }
         }
-      }
-      return [seriesIndex === outermost ? radius : 0, 0]
-    },
-    disp: {
-      y0: { unit: SCALE_VALUE, values: (self, seriesIndex) => stackExtents(self, mode).y0[seriesIndex] as number[] },
-      y1: { unit: SCALE_VALUE, values: (self, seriesIndex) => stackExtents(self, mode).y1[seriesIndex] as number[] },
-    },
-  })
-
-  stackedCache.set(key, builder)
-  return builder
+        return [seriesIndex === outermost ? radius : 0, 0]
+      },
+      disp: {
+        y0: { unit: SCALE_VALUE, values: (self, seriesIndex) => stackExtents(self, mode).y0[seriesIndex] as number[] },
+        y1: { unit: SCALE_VALUE, values: (self, seriesIndex) => stackExtents(self, mode).y1[seriesIndex] as number[] },
+      },
+    }),
+  )
 }

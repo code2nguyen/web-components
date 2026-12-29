@@ -118,7 +118,7 @@ export class Sparkline extends UplotChartBase {
     return {
       stroke: color,
       width: series.lineWidth ?? context.theme.lineWidth,
-      paths: linePaths('smooth'),
+      paths: linePaths(this.drawsWith, 'smooth'),
       points: { show: false },
       ...(this.type === 'area' ? { fill: () => withAlpha(color(), opacity) } : {}),
     }

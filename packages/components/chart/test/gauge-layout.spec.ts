@@ -289,6 +289,22 @@ test('a long name keeps off the ticks, and texts of two lines are placed as tall
   })
 })
 
+test('the texts of a gauge fit in the font of the page', async ({ page, scenario }) => {
+  await scenario('family')
+  // Wider than the browser's own sans-serif. ECharts does not write in it, the built-in engine does.
+  await page.addStyleTag({ content: 'main { font-family: monospace }' })
+  const cases: Case[] = [120, 160, 200, 260].flatMap((side) =>
+    ['Customer satisfaction', 'Average customer satisfaction'].map((name): Case => ({ size: [side + 60, side], attributes: PERCENT, name, value: 68 })),
+  )
+  const all = await drawn(page, cases)
+  all.forEach((texts, index) => {
+    const where = `${cases[index]!.name} at ${cases[index]!.size[1]}px`
+    expect(texts.length, where).toBeGreaterThan(0)
+    expect(collisions(texts), where).toEqual([])
+    expect(overRing(texts, cases[index]!), where).toEqual([])
+  })
+})
+
 test('a value past the end of the scale keeps clear of the ring, also when it arrives later', async ({ page, scenario }) => {
   await scenario('family')
   const cases: Case[] = [

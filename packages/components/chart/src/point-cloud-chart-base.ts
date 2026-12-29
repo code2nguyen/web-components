@@ -38,11 +38,13 @@ export abstract class PointCloudChartBase extends EchartsChartBase {
   }
 
   #wantsCloud(): boolean {
-    return this.frame !== undefined && this.cloudAllowed() && this.pointCount(this.frame) >= CLOUD_THRESHOLD
+    // The built-in engine paints any number of points itself.
+    return this.drawsWith !== 'native' && this.frame !== undefined && this.cloudAllowed() && this.pointCount(this.frame) >= CLOUD_THRESHOLD
   }
 
   protected override async createAdapter(): Promise<ChartAdapter> {
     const renderer = (this.#renderer = this.renderer)
+    if (this.drawsWith === 'native') return super.createAdapter()
     const [adapter, core, { graphic, helper }] = await Promise.all([super.createAdapter(), loadECharts([], renderer), loadDrawing()])
     return this.#cloud.attach(adapter, { ...core, graphic, helper })
   }

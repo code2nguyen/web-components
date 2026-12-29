@@ -13,6 +13,10 @@
       "types": "./types/src/line-chart.d.ts",
       "default": "./dist/line-chart.js"
     },
+    "./chart-engine.js": {
+      "types": "./types/src/chart-engine.d.ts",
+      "default": "./dist/chart-engine.js"
+    },
     "./spc.js": {
       "types": "./types/src/spc.d.ts",
       "default": "./dist/spc.js"
@@ -292,6 +296,7 @@
   },
   "c2n": {
     "separateEntries": [
+      "./chart-engine.js",
       "./spc.js"
     ]
   }
