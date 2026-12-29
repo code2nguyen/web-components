@@ -1,7 +1,8 @@
 import { checkDataRequests } from '../../../../tests/data-requests'
 import { engineState, test, expect } from './fixture'
 import { niceScale } from '../src/chart-scale'
-import { layoutPyramid, pyramidShapes, readableTextOn, roundedPolygonPath, spreadLabels } from '../src/pyramid-layout'
+import { readableOn } from '../src/chart-contrast'
+import { layoutPyramid, pyramidShapes, roundedPolygonPath, spreadLabels } from '../src/pyramid-layout'
 
 test('the chart family resolves first-paint theme probes without scheduling a second Lit update', async ({ page, scenario }) => {
   const warnings: string[] = []
@@ -732,10 +733,10 @@ test('spreads pyramid labels apart and keeps them inside the plot', () => {
 })
 
 test('picks a readable inside label colour against each level', () => {
-  expect(readableTextOn('rgb(94, 234, 212)')).toBe('#18181b')
-  expect(readableTextOn('rgb(15, 118, 110)')).toBe('#ffffff')
-  expect(readableTextOn('#0265dc')).toBe('#ffffff')
-  expect(readableTextOn('not a colour')).toBe('#ffffff')
+  expect(readableOn('rgb(94, 234, 212)')).toBe('#18181b')
+  expect(readableOn('rgb(15, 118, 110)')).toBe('#ffffff')
+  expect(readableOn('#0265dc')).toBe('#ffffff')
+  expect(readableOn('not a colour')).toBe('#ffffff')
 })
 
 test('outlines pyramid levels in pixels, for every apex, alignment and width', () => {

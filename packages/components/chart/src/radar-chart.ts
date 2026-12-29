@@ -40,6 +40,10 @@ export interface RadarChart {
  */
 @customElement('c2-radar-chart')
 export class RadarChart extends EchartsChartBase {
+  protected override get drawsEverySeries(): boolean {
+    return true
+  }
+
   protected override get chartKind(): ChartKindMessage {
     return 'radarChart'
   }

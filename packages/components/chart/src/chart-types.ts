@@ -19,12 +19,12 @@ export type ChartColumnarInput = ArrayLike<number>[]
 /**
  * Everything a chart accepts as `data`:
  *
- * - `number[]` — one series against its own index, the convenient shape for a sparkline.
+ * - `number[]` — one series against its own index, the convenient shape for a sparkline. `null` is a gap.
  * - {@link ChartRow}`[]` — row objects read through `x-field` and each series' `field`.
  * - {@link ChartColumnarInput} — already columnar.
  * - {@link ChartFrame} — already normalised, handed straight through.
  */
-export type ChartInput = number[] | ChartRow[] | ChartColumnarInput | ChartFrame
+export type ChartInput = (number | null)[] | ChartRow[] | ChartColumnarInput | ChartFrame
 
 /**
  * A column of y values. Dense numeric data is a `Float64Array` (the fast path: appending is O(1) and no

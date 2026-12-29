@@ -58,6 +58,10 @@ export type UplotSeriesStyle = Omit<Series, 'label' | 'show'>
  * @cssproperty {opacity} [--c2-chart__series__dimmed--opacity=0.25] - Opacity the other series (or slices) keep while one is highlighted.
  */
 export abstract class UplotChartBase extends ChartBase {
+  protected override get drawsEverySeries(): boolean {
+    return true
+  }
+
   protected override readonly engineName = 'uplot' as const
 
   /**

@@ -8,13 +8,14 @@ import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/
 import heatmapStyles from './heatmap-chart.scss?inline'
 import { ChartBase, type ChartEventMap, type ChartLegendItem } from './chart-base.js'
 import { EchartsChartBase } from './echarts-chart-base.js'
+import { humanize } from './chart-fields.js'
 import type { ChartBuildContext } from './chart-adapter.js'
 import type { EchartsFeature } from './engines/echarts-loader.js'
 import type { NormalizeContext } from './chart-data.js'
 import type { ChartInput, ChartPointEventDetail, ChartRow, ChartSeriesConfig, ChartTooltipContext } from './chart-types.js'
 import type { ChartTheme } from './chart-theme.js'
 import { createMapScale, parseColor, type MapScale } from './map-scale.js'
-import { heatmapMessages } from './messages.js'
+import { heatmapMessages } from './heatmap-messages.js'
 import { measureText } from './chart-measure.js'
 import {
   buildHeatmapModel,
@@ -218,13 +219,6 @@ interface ScaleKey {
   clampLow: boolean
   clampHigh: boolean
   ticks: { at: number; text: string }[]
-}
-
-/** `unit_price` -> `Unit price`. */
-function humanize(field: string): string {
-  const last = field.split('.').pop() ?? field
-  const spaced = last.replace(/[_-]+/g, ' ').replace(/([a-z\d])([A-Z])/g, '$1 $2')
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 }
 
 /** An order as a string, in the attribute or assigned to the property: a keyword, or a JSON list of keys. */

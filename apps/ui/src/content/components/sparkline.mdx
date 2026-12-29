@@ -91,7 +91,7 @@ The values are a France 2015–2024 extract from the public [Our World in Data E
 `--c2-chart__positive--color` and `--c2-chart__negative--color` when unset. `positive` and `negative` force one of them, and `neutral` (the default) keeps the series' palette colour, which is what you want when the
 sparkline sits next to other charts that share it.
 
-Gaps at the end of the data are skipped: the last value there is counts. A flat series, or one with fewer than two
+Gaps at either end (`null`) are skipped: the first and the last value there is count. A flat series, or one with fewer than two
 values, keeps the palette colour rather than guessing a direction.
 
 ## Live updates

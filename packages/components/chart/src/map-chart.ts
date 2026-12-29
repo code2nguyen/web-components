@@ -10,6 +10,7 @@ import type { Topology } from 'topojson-specification'
 import mapStyles from './map-chart.scss?inline'
 import { ChartBase, type ChartEventMap, type ChartLegendItem } from './chart-base.js'
 import { EchartsChartBase } from './echarts-chart-base.js'
+import { humanize } from './chart-fields.js'
 import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
 import { loadECharts, type EchartsFeature } from './engines/echarts-loader.js'
 import { columnValue, type NormalizeContext } from './chart-data.js'
@@ -179,13 +180,6 @@ type PointDatum = [number, number, number | null, number, number]
 interface LineDatum {
   coords: [number, number][]
   lineStyle: { width: number }
-}
-
-/** `unit_price` -> `Unit price`: a readable label for a field the author did not name. */
-function humanize(field: string): string {
-  const last = field.split('.').pop() ?? field
-  const spaced = last.replace(/[_-]+/g, ' ').replace(/([a-z\d])([A-Z])/g, '$1 $2')
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 }
 
 function toNumber(value: unknown): number | null {

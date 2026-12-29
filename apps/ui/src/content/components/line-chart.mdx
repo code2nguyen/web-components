@@ -84,7 +84,7 @@ Use `retry()` after a failed window request. Until then, `data` you set replaces
 it is omitted) and `x-type` says how to read it — `linear` by default, `time` for epoch milliseconds,
 `category` for discrete slots. Each `c2-chart-series` child names a `field` — a dotted path such as
 `stats.cpu` works — and optionally a `label`, a `color` and a `line-width`. With no children at all, one
-line is drawn per numeric key of the first row.
+line is drawn per numeric key of the first row that has one.
 
 The children are definitions, not rendered elements: they are read the way `c2-table` reads its columns, so
 adding, hiding or re-colouring one is an ordinary attribute change.
