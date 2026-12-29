@@ -49,8 +49,11 @@ const origin = `http://127.0.0.1:${server.address().port}`
 
 /** What is cut or sticks out in each card, and how tall its content is. */
 const measure = () => {
+  // A box of one clipped pixel holds text for a screen reader, such as the table behind a chart: nobody sees it stick out.
+  const unseen = (element) => element.clientWidth <= 1 && element.clientHeight <= 1 && getComputedStyle(element).overflow === 'hidden'
   const inside = function* (node) {
     for (const element of node.children) {
+      if (unseen(element)) continue
       yield element
       if (element.shadowRoot) yield* inside(element.shadowRoot)
       yield* inside(element)
