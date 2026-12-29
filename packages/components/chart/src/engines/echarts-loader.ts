@@ -46,6 +46,7 @@ const core = () => import('./echarts/core.js')
 const cartesian = () => import('./echarts/cartesian.js')
 const round = () => import('./echarts/round.js')
 const tree = () => import('./echarts/tree.js')
+const flow = () => import('./echarts/flow.js')
 const map = () => import('./echarts/map.js')
 const extra = () => import('./echarts/extra.js')
 
@@ -62,8 +63,8 @@ const LOADERS: Record<EchartsFeature | 'canvas' | 'svg', () => Promise<Piece>> =
   radar: () => round().then((m) => m.radar),
   treemap: () => tree().then((m) => m.treemap),
   sunburst: () => tree().then((m) => m.sunburst),
-  chord: () => import('./echarts/chord.js').then(({ chord }) => chord ?? Promise.reject(new Error('c2-chord-chart needs ECharts 6'))),
-  sankey: () => import('./echarts/sankey.js').then((m) => m.sankey),
+  chord: () => flow().then((m) => m.chord),
+  sankey: () => flow().then((m) => m.sankey),
   geo: () => map().then((m) => [m.geo, m.scatter]),
   lines: () => map().then((m) => m.lines),
   line: () => extra().then((m) => m.line),

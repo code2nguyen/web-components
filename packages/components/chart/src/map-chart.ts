@@ -924,7 +924,7 @@ export class MapChart extends EchartsChartBase {
       roamTrigger: 'global',
       scaleLimit: { min: 1, max: Math.max(1, this.maxZoom) },
       boundingCoords: this.#extentBounds(),
-      // Fits the map in the plot, which ECharts 5 cannot do: it stretches the map to it.
+      // Keeps the shape of the map: without it, the map is stretched to fill the plot.
       preserveAspect: 'contain',
       left: 0,
       right: 0,

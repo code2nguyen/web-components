@@ -25,7 +25,7 @@ with uPlot:
 npm install @c2n/components uplot
 ```
 
-The others draw with Apache ECharts:
+The others draw with Apache ECharts 6:
 
 ```bash tag=CodeBlock
 npm install @c2n/components echarts
@@ -47,11 +47,11 @@ A chart loads its drawing library the first time it draws, so a page without a c
 
 ## Which chart needs which
 
-| Library | Charts |
-| --- | --- |
-| [uPlot](https://github.com/leeoniya/uPlot) | [Line](/web-components/components/line-chart/), [area](/web-components/components/area-chart/), [bar](/web-components/components/bar-chart/), [histogram](/web-components/components/histogram-chart/), [sparkline](/web-components/components/sparkline/), [depth](/web-components/components/depth-chart/) |
-| [Apache ECharts](https://echarts.apache.org/) | [Pie](/web-components/components/pie-chart/), [treemap](/web-components/components/treemap-chart/), [sunburst](/web-components/components/sunburst-chart/), [pyramid](/web-components/components/pyramid-chart/), [waterfall](/web-components/components/waterfall-chart/), [scatter](/web-components/components/scatter-chart/), [bubble](/web-components/components/bubble-chart/), [candlestick](/web-components/components/candlestick-chart/), [box plot](/web-components/components/boxplot-chart/), [heatmap](/web-components/components/heatmap-chart/), [map](/web-components/components/map-chart/), [radar](/web-components/components/radar-chart/), [butterfly](/web-components/components/butterfly-chart/), [sankey](/web-components/components/sankey-chart/), [chord](/web-components/components/chord-chart/), [overlap](/web-components/components/overlap-chart/), [gauge](/web-components/components/gauge-chart/), [radial bar](/web-components/components/radial-bar-chart/), [bullet](/web-components/components/bullet-chart/) |
-| None | [State timeline](/web-components/components/state-timeline/) |
+| Library                                         | Charts                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [uPlot](https://github.com/leeoniya/uPlot)      | [Line](/web-components/components/line-chart/), [area](/web-components/components/area-chart/), [bar](/web-components/components/bar-chart/), [histogram](/web-components/components/histogram-chart/), [sparkline](/web-components/components/sparkline/), [depth](/web-components/components/depth-chart/)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| [Apache ECharts 6](https://echarts.apache.org/) | [Pie](/web-components/components/pie-chart/), [treemap](/web-components/components/treemap-chart/), [sunburst](/web-components/components/sunburst-chart/), [pyramid](/web-components/components/pyramid-chart/), [waterfall](/web-components/components/waterfall-chart/), [scatter](/web-components/components/scatter-chart/), [bubble](/web-components/components/bubble-chart/), [candlestick](/web-components/components/candlestick-chart/), [box plot](/web-components/components/boxplot-chart/), [heatmap](/web-components/components/heatmap-chart/), [map](/web-components/components/map-chart/), [radar](/web-components/components/radar-chart/), [butterfly](/web-components/components/butterfly-chart/), [sankey](/web-components/components/sankey-chart/), [chord](/web-components/components/chord-chart/), [overlap](/web-components/components/overlap-chart/), [gauge](/web-components/components/gauge-chart/), [radial bar](/web-components/components/radial-bar-chart/), [bullet](/web-components/components/bullet-chart/) |
+| None                                            | [State timeline](/web-components/components/state-timeline/)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 Your code is the same with both. The library is only what draws: data, series, legend, tooltip, events and colours work alike.
 
@@ -369,17 +369,17 @@ Move over the chart, click a series, or drag across the plot to zoom. The line u
 
 <TopicDemos />
 
-| Event | When | `event.detail` |
-| --- | --- | --- |
-| `point-hover` | The pointer moves to another point | The point: `x`, `y`, `label`, `series`, `index`; `null` once it leaves |
-| `point-click` | A point is clicked | The same point |
-| `range-change` | The person zooms, or the zoom ends: a double click, new rows, `zoom` turned off (line, area, bar, histogram) | `min` and `max` of the x axis |
-| `points-select` | An area is drawn, with `area-select` | `points` inside it, and the `area` |
-| `series-highlight` | A series comes forward | `key` of the series, or `null` |
-| `series-toggle` | A series is hidden or shown | `series` and `visible` |
-| `annotation-click` | A marker is clicked | `annotation` and `index` |
-| `chart-ready` | The chart has drawn for the first time | `engine` |
-| `chart-error` | The data or the library cannot load | `error` |
+| Event              | When                                                                                                         | `event.detail`                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `point-hover`      | The pointer moves to another point                                                                           | The point: `x`, `y`, `label`, `series`, `index`; `null` once it leaves |
+| `point-click`      | A point is clicked                                                                                           | The same point                                                         |
+| `range-change`     | The person zooms, or the zoom ends: a double click, new rows, `zoom` turned off (line, area, bar, histogram) | `min` and `max` of the x axis                                          |
+| `points-select`    | An area is drawn, with `area-select`                                                                         | `points` inside it, and the `area`                                     |
+| `series-highlight` | A series comes forward                                                                                       | `key` of the series, or `null`                                         |
+| `series-toggle`    | A series is hidden or shown                                                                                  | `series` and `visible`                                                 |
+| `annotation-click` | A marker is clicked                                                                                          | `annotation` and `index`                                               |
+| `chart-ready`      | The chart has drawn for the first time                                                                       | `engine`                                                               |
+| `chart-error`      | The data or the library cannot load                                                                          | `error`                                                                |
 
 Most of these do not bubble: listen on the chart itself.
 
