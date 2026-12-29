@@ -109,31 +109,31 @@ import { Button } from '@c2n/components/button'
   <div role="list">
     <div class="spark-watch__row" role="listitem">
       <span><b>EXMP</b><small>Example Corp</small></span>
-      <c2-sparkline aria-label="Example Corp today" tone="positive" data="[128.4,128.44,128.84,128.89,128.91,128.64,128.7,129.37,129.72,130.36,130.63,130.97,131.21,130.61,131.16,131.55,131.94,131.33,130.69,130.44,130.38,130.68,130.82,131.22]"></c2-sparkline>
+      <c2-sparkline aria-label="Example Corp today" tone="auto" data="[128.4,128.44,128.84,128.89,128.91,128.64,128.7,129.37,129.72,130.36,130.63,130.97,131.21,130.61,131.16,131.55,131.94,131.33,130.69,130.44,130.38,130.68,130.82,131.22]"></c2-sparkline>
       <strong>$131.22</strong>
       <data value="0.0220">+2.20%</data>
     </div>
     <div class="spark-watch__row" role="listitem">
       <span><b>SMPL</b><small>Sample Energy</small></span>
-      <c2-sparkline aria-label="Sample Energy today" tone="negative" data="[64.1,63.86,63.88,63.92,63.68,64.08,64.16,64.41,64.18,63.92,63.76,63.67,63.78,63.78,63.59,63.27,63.07,63.33,63.05,63.05,63.1,62.64,62.59,62.87]"></c2-sparkline>
+      <c2-sparkline aria-label="Sample Energy today" tone="auto" data="[64.1,63.86,63.88,63.92,63.68,64.08,64.16,64.41,64.18,63.92,63.76,63.67,63.78,63.78,63.59,63.27,63.07,63.33,63.05,63.05,63.1,62.64,62.59,62.87]"></c2-sparkline>
       <strong>$62.87</strong>
       <data value="-0.0192">-1.92%</data>
     </div>
     <div class="spark-watch__row" role="listitem">
       <span><b>DEMO</b><small>Demo Robotics</small></span>
-      <c2-sparkline aria-label="Demo Robotics today" tone="positive" data="[412.0,411.22,411.37,411.63,411.5,412.09,412.37,411.9,412.66,413.35,414.18,415.28,415.79,416.17,415.79,416.44,416.43,416.5,416.13,415.92,415.95,416.97,416.18,415.71]"></c2-sparkline>
+      <c2-sparkline aria-label="Demo Robotics today" tone="auto" data="[412.0,411.22,411.37,411.63,411.5,412.09,412.37,411.9,412.66,413.35,414.18,415.28,415.79,416.17,415.79,416.44,416.43,416.5,416.13,415.92,415.95,416.97,416.18,415.71]"></c2-sparkline>
       <strong>$415.71</strong>
       <data value="0.0090">+0.90%</data>
     </div>
     <div class="spark-watch__row" role="listitem">
       <span><b>DRFT</b><small>Draft Foods</small></span>
-      <c2-sparkline aria-label="Draft Foods today" tone="negative" data="[23.5,23.5,23.54,23.55,23.46,23.34,23.34,23.3,23.24,23.26,23.29,23.28,23.28,23.28,23.33,23.34,23.35,23.35,23.28,23.31,23.34,23.34,23.25,23.21]"></c2-sparkline>
+      <c2-sparkline aria-label="Draft Foods today" tone="auto" data="[23.5,23.5,23.54,23.55,23.46,23.34,23.34,23.3,23.24,23.26,23.29,23.28,23.28,23.28,23.33,23.34,23.35,23.35,23.28,23.31,23.34,23.34,23.25,23.21]"></c2-sparkline>
       <strong>$23.21</strong>
       <data value="-0.0123">-1.23%</data>
     </div>
     <div class="spark-watch__row" role="listitem">
       <span><b>MOCK</b><small>Mock Airlines</small></span>
-      <c2-sparkline aria-label="Mock Airlines today" tone="positive" data="[88.2,88.37,88.06,88.04,88.25,88.02,88.34,88.46,88.45,88.53,88.67,88.71,88.94,88.83,88.78,88.99,89.01,88.87,89.06,89.35,89.29,89.05,89.04,89.03]"></c2-sparkline>
+      <c2-sparkline aria-label="Mock Airlines today" tone="auto" data="[88.2,88.37,88.06,88.04,88.25,88.02,88.34,88.46,88.45,88.53,88.67,88.71,88.94,88.83,88.78,88.99,89.01,88.87,89.06,89.35,89.29,89.05,89.04,89.03]"></c2-sparkline>
       <strong>$89.03</strong>
       <data value="0.0094">+0.94%</data>
     </div>
@@ -159,7 +159,6 @@ export const watchlist = `{
       const last = today.at(-1) * (1 + (Math.random() - 0.5) * 0.002)
       const change = last / close - 1
       line.data = [close, ...today.slice(-23), last]
-      line.tone = change < 0 ? 'negative' : 'positive'
       row.querySelector('strong').textContent = price.format(last)
       row.querySelector('data').textContent = percent.format(change)
       row.querySelector('data').value = change

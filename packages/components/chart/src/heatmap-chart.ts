@@ -307,8 +307,8 @@ function luminance(color: string): number | undefined {
  * @cssproperty {color} [--c2-chart__cell__hover--border-color=#18181b] - Outline of the hovered cell.
  * @cssproperty {color} [--c2-chart__cell__focus--border-color=#0265dc] - Outline of the cell the keyboard focus is on.
  * @cssproperty {opacity} [--c2-chart__cell__dimmed--opacity=0.15] - Opacity of the cells outside the range previewed or kept from the colour key.
- * @cssproperty {color} [--c2-chart__cell-label--color=#18181b] - Colour of a cell's value on a light cell.
- * @cssproperty {color} [--c2-chart__cell-label__inverse--color=#ffffff] - Colour of a cell's value on a dark cell.
+ * @cssproperty {color} [--c2-chart__cell-label--color=#18181b] - Colour of a cell's value where it reads better than `--c2-chart__cell-label__inverse--color`, such as on a light cell.
+ * @cssproperty {color} [--c2-chart__cell-label__inverse--color=#ffffff] - Colour of a cell's value where it reads better than `--c2-chart__cell-label--color`, such as on a dark cell.
  * @cssproperty {font-size} [--c2-chart__cell-label--font-size=11px] - Font size of the values written in the cells and of a month grid's day numbers.
  * @cssproperty {pixel} [--c2-chart__group--gap=12px] - Space between two row groups.
  * @cssproperty {pixel} [--c2-chart__marginal--size=40px] - Depth of the band the marginal total bars are drawn in.
@@ -824,6 +824,23 @@ export class HeatmapChart extends EchartsChartBase {
     }
   }
 
+  /**
+   * The text colour that reads best on a cell. Contrast is only known between solid colours: with a see-through one, or
+   * one that cannot be read, a light cell gets the first colour and a dark one the other.
+   */
+  #inkOn(fill: string, { labelColor, labelInverseColor }: HeatmapStyle): string {
+    const cell = luminance(fill) ?? 1
+    let first = cell > 0.36
+    if ([fill, labelColor, labelInverseColor].every((color) => parseColor(color)?.[3] === 1)) {
+      const contrast = (color: string) => {
+        const text = luminance(color)!
+        return (Math.max(text, cell) + 0.05) / (Math.min(text, cell) + 0.05)
+      }
+      first = contrast(labelColor) >= contrast(labelInverseColor)
+    }
+    return first ? labelColor : labelInverseColor
+  }
+
   #renderCell(index: number, api: RenderApi): unknown {
     const draw = this.#draw
     const geometry = this.#geometryFor(api.getWidth(), api.getHeight())
@@ -846,8 +863,7 @@ export class HeatmapChart extends EchartsChartBase {
         emphasis: { style: { fill, stroke: focused ? style.focusColor : style.hoverColor, lineWidth: 2 } },
       },
     ]
-    const light = (luminance(fill) ?? 1) > 0.36
-    const ink = light ? style.labelColor : style.labelInverseColor
+    const ink = this.#inkOn(fill, style)
     const fontFamily = draw.fontFamily
     if (cell.value !== null && this.cellLabels !== 'none') {
       const text = this.#formatValue(cell.value)
@@ -886,7 +902,7 @@ export class HeatmapChart extends EchartsChartBase {
           align: 'left',
           verticalAlign: 'top',
           fill: cell.value === null ? theme.mutedColor : ink,
-          opacity: opacity * 0.85,
+          opacity,
           fontSize: Math.max(8, style.labelFontSize - 1),
           fontFamily,
         },

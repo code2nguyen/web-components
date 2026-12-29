@@ -573,3 +573,48 @@ for (const tag of ['c2-line-chart', 'c2-pie-chart'])
     }, tag)
     expect(result).toEqual({ first: 'rgb(9, 8, 7)', text: 'rgb(6, 5, 4)', legend: 'rgb(9, 8, 7)', marker: 'rgb(9, 8, 7)' })
   })
+
+test('an automatic tone follows the data of a sparkline, however it arrives', async ({ page, scenario }) => {
+  await scenario('family')
+  const colours = await page.evaluate(async () => {
+    const line = document.createElement('c2-sparkline') as HTMLElement & {
+      data: number[]
+      updateData(data: number[]): void
+      appendPoint(x: number, values: number[]): void
+    }
+    line.setAttribute('tone', 'auto')
+    line.setAttribute('type', 'area')
+    line.style.cssText =
+      '--c2-chart--width: 200px; --c2-chart--height: 60px; --c2-chart__tone-positive--color: rgb(0, 200, 0); --c2-chart__tone-negative--color: rgb(200, 0, 0)'
+    const read = async () => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const canvas = line.shadowRoot!.querySelector('canvas')!
+      const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+      let [red, green] = [0, 0]
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] <= 20) continue
+        if (data[i] > data[i + 1]) red++
+        else green++
+      }
+      return red > green * 20 ? 'red' : green > red * 20 ? 'green' : `mixed ${red}/${green}`
+    }
+    line.data = [3, 4, 5, 8]
+    document.querySelector('main')!.replaceChildren(line)
+    await new Promise((resolve) => line.addEventListener('chart-ready', resolve, { once: true }))
+    const seen = [await read()]
+    line.data = [8, 6, 5, 3]
+    seen.push(await read())
+    line.updateData([2, 3, 4])
+    seen.push(await read())
+    line.appendPoint(3, [1])
+    seen.push(await read())
+    line.updateData([3, 4, 5, 8])
+    line.appendPoint(4, [null as unknown as number])
+    seen.push(await read())
+    line.updateData([NaN, 8, 5, 4])
+    seen.push(await read())
+    return seen
+  })
+  // The last two have a gap at an end, which is no fall to zero and no rise from it.
+  expect(colours).toEqual(['green', 'red', 'green', 'red', 'green', 'red'])
+})

@@ -91,20 +91,19 @@ The values are a France 2015–2024 extract from the public [Our World in Data E
 `--c2-chart__positive--color` and `--c2-chart__negative--color` when unset. `positive` and `negative` force one of them, and `neutral` (the default) keeps the series' palette colour, which is what you want when the
 sparkline sits next to other charts that share it.
 
-A flat series, a series with fewer than two points, or a non-numeric end falls back to the palette colour
-rather than guessing a direction.
+Gaps at the end of the data are skipped: the last value there is counts. A flat series, or one with fewer than two
+values, keeps the palette colour rather than guessing a direction.
 
 ## Live updates
 
-Replace `data` when a value arrives, and set `tone` with it. `tone="auto"` picks its colour when the line is first
-drawn, and new data alone does not change it. Here the first point stays yesterday's close, so the line starts where
-the day's change does:
+Replace `data` when a value arrives. `tone="auto"` reads the direction again at every update, so a line that falls below
+its first point turns to the negative tone by itself. Here the first point stays yesterday's close, so the line starts
+where the day's change does:
 
 ```js tag=CodeBlock
 function update(line, price) {
   const [close, ...today] = line.data
   line.data = [close, ...today.slice(-23), price]
-  line.tone = price < close ? 'negative' : 'positive'
 }
 ```
 
