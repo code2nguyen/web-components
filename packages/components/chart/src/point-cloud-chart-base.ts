@@ -1,6 +1,6 @@
 import { EchartsChartBase } from './echarts-chart-base.js'
 import { drawsSymbol, PointCloud } from './engines/echarts-point-cloud.js'
-import { loadECharts } from './engines/echarts-loader.js'
+import { loadDrawing, loadECharts } from './engines/echarts-loader.js'
 import type { EchartsOptions } from './engines/echarts-adapter.js'
 import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
 import type { ChartFrame } from './chart-types.js'
@@ -43,8 +43,8 @@ export abstract class PointCloudChartBase extends EchartsChartBase {
 
   protected override async createAdapter(): Promise<ChartAdapter> {
     const renderer = (this.#renderer = this.renderer)
-    const adapter = await super.createAdapter()
-    return this.#cloud.attach(adapter, await loadECharts([], renderer))
+    const [adapter, core, { graphic, helper }] = await Promise.all([super.createAdapter(), loadECharts([], renderer), loadDrawing()])
+    return this.#cloud.attach(adapter, { ...core, graphic, helper })
   }
 
   protected override buildOptions(context: ChartBuildContext): unknown {
