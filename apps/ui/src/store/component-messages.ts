@@ -105,6 +105,7 @@ const SHARED: Record<string, readonly string[]> = {
   'google-map': ['google-street-view'],
   // The mention fields: the text of their list, and for the one-line field its clear button.
   'text-suggestions': ['mention-field', 'mention-textarea'],
+  'chat-message-list': ['chat-history'],
   'text-field': ['mention-field', 'text-field-clear'],
 }
 

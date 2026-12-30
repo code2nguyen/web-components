@@ -5,7 +5,7 @@ On 2026-12-30 every component was read against one criterion, set by the maintai
 - a feature that **can work alone** and **costs a lot of code** becomes a variant: a companion element that extends the base, with its own import;
 - a feature that is **simple**, or that **needs another feature** of the component, stays inside.
 
-The rule itself is in [`component-foundation.md`](../agents/component-foundation.md) ("Variants are companion elements"). `c2-table` was sorted the same way earlier ([`TABLE-VARIANTS.md`](TABLE-VARIANTS.md)). This file is a list of proposals: **every split below removes published attributes from the base, so each needs the maintainer's sign-off** and ships in a breaking release.
+The rule itself is in [`component-foundation.md`](../agents/component-foundation.md) ("Variants are companion elements"). `c2-table` was sorted the same way earlier ([`TABLE-VARIANTS.md`](TABLE-VARIANTS.md)). Every split removes published attributes from the base, so it ships in a breaking release. **The maintainer approved the fifteen clear cases on 2026-12-30**, breaking existing apps included; the ones under "Split later, or decide first" still need a decision.
 
 Sizes are gzipped source (TypeScript, SCSS and messages, comments left out) and the share is of the component's own source. They rank the candidates; the built size is a little over half of them. Measure the bundle again before and after a split, as rule 4 of the [action plan](COMPONENT-ACTION-PLAN.md#rules-for-every-step) asks.
 
@@ -15,6 +15,7 @@ Sizes are gzipped source (TypeScript, SCSS and messages, comments left out) and 
 | ------------------------------ | --------------------------------------------------- | -------------------------------------------------------------- |
 | `c2-button`                    | `c2-progress-button`, `c2-hold-button`              | keeps a small hook; the feature weighed more than the button   |
 | `c2-textarea`, `c2-text-field` | `c2-mention-textarea`, `c2-mention-field`           | unchanged                                                      |
+| `c2-chat-message-list`         | `c2-chat-history`                                   | 4.3 kB built instead of 9.0; the history costs 10.2            |
 | `c2-bar-chart`                 | none: lines over the bars stay (`type` of a series) | under 1 kB of 56 kB, and they need its axes, groups and stacks |
 
 ## Split: clear cases
@@ -23,7 +24,6 @@ Large, easy to name, and the base is complete without them. Most valuable first.
 
 | Step           | Base                   | Feature that leaves                                                                | Size            | Variant                     | What makes it hard                                                                     |
 | -------------- | ---------------------- | ---------------------------------------------------------------------------------- | --------------- | --------------------------- | -------------------------------------------------------------------------------------- |
-| **variant-1**  | `c2-chat-message-list` | windowed history: `items`, `dataSource`, `renderItem`, `scrollToIndex`, `retry`    | 4.9 kB, 55%     | `c2-chat-history`           | shares `following`, `unread` and the scroll anchor                                     |
 | **variant-2**  | `c2-flow`              | drawing the graph: `editable`, `addNode`, `editLabel`, add, edit and delete events | 8.4 kB, 17%     | `c2-flow-editor`            | pointer and keyboard sessions, selected edge; `c2-flow-player` stays on the base       |
 | **variant-3**  | `c2-todo-list`         | restyling by the viewer: `customizable`, `backgrounds`, `palettes`, `look`         | 7.9 kB, 29%     | `c2-custom-todo-list`       | the task icon popover shares its icon chooser                                          |
 | **variant-4**  | `c2-mind-map`          | editing: `editable`, `no-drag`, add, remove, undo, paste an outline                | 4.9 kB, 27%     | `c2-mind-map-editor`        | folding uses the same history                                                          |

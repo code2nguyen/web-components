@@ -30,7 +30,7 @@ export async function checkDataRequests(host: Locator) {
           ],
         }
       if (tag === 'c2-autocomplete') return ['Ada']
-      if (tag === 'c2-chat-message-list') return [{ id: 'a', text: 'Ada' }]
+      if (tag === 'c2-chat-history') return [{ id: 'a', text: 'Ada' }]
       if (tag === 'c2-virtual-list') return { items: ['Ada'], total: 1 }
       return { rows: [{ name: 'Ada' }], total: 1 }
     }

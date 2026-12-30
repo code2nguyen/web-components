@@ -9,6 +9,7 @@
 
 import type { DefineComponent, HTMLAttributes } from 'vue'
 import type { EventMapOf } from '@c2n/core/event-helper.js'
+import type { ChatHistory } from '@c2n/chat-message-list/chat-history.js'
 import type { ChatMessageList } from '@c2n/chat-message-list'
 
 /**
@@ -24,11 +25,20 @@ type EventOf<T extends EventTarget, Name extends string> = Name extends keyof Ev
 
 declare module 'vue' {
   interface GlobalComponents {
-    'c2-chat-message-list': DefineComponent<
-      C2Props<ChatMessageList, 'items'> & {
+    'c2-chat-history': DefineComponent<
+      C2Props<ChatHistory, 'items'> & {
         'has-more'?: unknown
         'jump-label'?: unknown
-        onRangeChange?: (event: EventOf<ChatMessageList, 'range-change'>) => void
+        onRangeChange?: (event: EventOf<ChatHistory, 'range-change'>) => void
+        onLoadOlder?: (event: EventOf<ChatHistory, 'load-older'>) => void
+        onAtBottomChange?: (event: EventOf<ChatHistory, 'at-bottom-change'>) => void
+        onDataStateChange?: (event: EventOf<ChatHistory, 'data-state-change'>) => void
+      }
+    >
+    'c2-chat-message-list': DefineComponent<
+      C2Props<ChatMessageList> & {
+        'has-more'?: unknown
+        'jump-label'?: unknown
         onLoadOlder?: (event: EventOf<ChatMessageList, 'load-older'>) => void
         onAtBottomChange?: (event: EventOf<ChatMessageList, 'at-bottom-change'>) => void
         onDataStateChange?: (event: EventOf<ChatMessageList, 'data-state-change'>) => void

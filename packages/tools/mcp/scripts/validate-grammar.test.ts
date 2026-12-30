@@ -53,6 +53,7 @@ const components = [
   component('form-field', [element('c2-form-field', { accepts: [{ slot: 'default', match: [{ protocol: 'field' }, { native: 'input' }], min: 1, max: 1 }] })]),
   component('text-field', [element('c2-text-field', { consumes: ['field'] })]),
   component('card', [element('c2-card', { avoids: [{ match: tag('c2-card'), on: 'descendant', reason: 'a card inside a card reads as nested boxes' }] })]),
+  component('chat', [element('c2-chat', { avoids: [{ match: tag('c2-button'), on: 'child', slot: 'default', reason: 'it is not shown' }] })]),
   component('page-header', [element('c2-page-header', { reads: [{ attribute: 'primary', on: 'child', slot: 'footer', max: 1 }] })]),
   component('button', [element('c2-button')]),
   component('line-chart', [element('c2-line-chart', undefined, ['legend'])], 'Chart'),
@@ -186,6 +187,11 @@ test('content a container discourages is a design warning, through wrappers', ()
   assert.deepEqual(found(nested), ['3:discouraged-content'])
   assert.equal(findings(nested)[0].message, '`<c2-card>` inside `<c2-card>`: a card inside a card reads as nested boxes.')
   assert.deepEqual(found('<c2-card>\n<!-- c2n-ignore: the inner card is a draggable widget -->\n<c2-card>Inner</c2-card>\n</c2-card>'), [])
+})
+
+test('content one slot does not show is fine in another slot', () => {
+  assert.deepEqual(found('<c2-chat><c2-button>A</c2-button></c2-chat>'), ['1:discouraged-content'])
+  assert.deepEqual(found('<c2-chat><c2-button slot="footer">A</c2-button></c2-chat>'), [])
 })
 
 test('a container further up is in sight: a c2 wrapper between the two is not a certain mistake', () => {

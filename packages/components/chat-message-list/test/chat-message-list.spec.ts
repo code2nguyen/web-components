@@ -1,4 +1,3 @@
-import { checkDataRequests } from '../../../../tests/data-requests'
 import type { Locator } from '@playwright/test'
 import { test, expect, watch, accessible } from '../../../../tests/component-fixture'
 
@@ -182,9 +181,4 @@ test('maintains contrast on a pale page', async ({ page, renderScenario }) => {
   await renderScenario('<c2-chat-message-list><span slot="empty">No updates yet</span></c2-chat-message-list>')
   await page.addStyleTag({ content: 'body { background: #f3f5fa }' })
   await accessible(page)
-})
-
-test('data request controls abort, refresh, retry and ignore stale replies', async ({ page, renderScenario }) => {
-  await renderScenario(`<c2-chat-message-list></c2-chat-message-list>`)
-  await checkDataRequests(page.locator('c2-chat-message-list'))
 })

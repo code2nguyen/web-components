@@ -9,6 +9,10 @@
       "types": "./types/src/chat-message-list.d.ts",
       "default": "./dist/chat-message-list.js"
     },
+    "./chat-history.js": {
+      "types": "./types/src/chat-history.d.ts",
+      "default": "./dist/chat-history.js"
+    },
     "./react": {
       "types": "./react.d.ts",
       "default": "./react.js"
@@ -58,5 +62,10 @@
     "vite": "catalog:",
     "vite-plugin-cem": "catalog:"
   },
-  "customElements": "custom-elements.json"
+  "customElements": "custom-elements.json",
+  "c2n": {
+    "separateEntries": [
+      "./chat-history.js"
+    ]
+  }
 }

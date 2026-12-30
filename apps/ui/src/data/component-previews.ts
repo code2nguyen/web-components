@@ -115,6 +115,7 @@ export const componentPreviews: Record<string, string> = {
   <time slot="header-time">Now</time>
   <div>I found three ways to simplify this flow.</div>
 </c2-chat-message>`,
+  'chat-history': `<c2-chat-history label="Ride notes" style="width:260px;height:170px;border:1px solid var(--c2-theme--color-outline-variant, #e4e4e7);border-radius:8px;overflow:hidden;font-size:13px;--c2-chat-message-list__content--gap:10px" items='[{"id":1,"text":"How did the field test go?"},{"id":2,"text":"Both riders found the station on their first try, even with the main entrance closed."},{"id":3,"text":"Did the offline map load?"},{"id":4,"text":"Yes. The labels stayed readable through the tunnel too."}]'></c2-chat-history>`,
   'chat-message-list': `<div style="width:260px;height:170px;border:1px solid var(--c2-theme--color-outline-variant, #e4e4e7);border-radius:8px;overflow:hidden"><c2-chat-message-list style="height:100%;--c2-chat-message-list__content--padding:10px;--c2-chat-message-list__content--gap:10px">
   <c2-chat-message style="--c2-chat-message--font-size:13px"><c2-avatar name="Nova AI" initials="AI" slot="avatar" style="--c2-avatar--size:24px"></c2-avatar><div>How can I help today?</div></c2-chat-message>
   <c2-chat-message align="right" style="--c2-chat-message--font-size:13px"><div>Summarize my inbox.</div></c2-chat-message>

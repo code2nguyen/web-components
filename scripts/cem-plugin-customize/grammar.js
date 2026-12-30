@@ -3,6 +3,7 @@
  * parsed here into the `grammar` field of its manifest declaration (docs/planning/COMPOSITION-GRAMMAR.md).
  *
  *   @accepts <slot> <match> [count] [closed] [- note]      what goes inside, per `slot="…"` value (`default` for none)
+ *                                                          (a count of 0 takes away what a superclass accepts)
  *   @parent <tag> [| <tag>…] [slot] [depth=<n>]            the container an element does nothing without
  *   @provides <protocol>   @consumes <protocol>            a runtime contract; mostly detected, see `detectProtocols`
  *   @reads <attribute> on <child | descendant> [slot] [max=<n>]   an attribute a container reads off its content,

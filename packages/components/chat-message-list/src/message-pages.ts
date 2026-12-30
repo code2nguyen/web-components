@@ -1,33 +1,33 @@
-/** Stable identity and plain text for a virtual message. Renderers can read additional application data. */
-export interface ChatMessageListItem {
+/** Stable identity and plain text for a message. Renderers can read additional application data. */
+export interface ChatHistoryItem {
   id: string | number
   text: string
   data?: unknown
 }
 
-export interface ChatMessageListItemContext {
-  item: ChatMessageListItem
+export interface ChatHistoryItemContext {
+  item: ChatHistoryItem
   /** Zero-based index in the full conversation, oldest first. */
   index: number
 }
 
 /** Return anything Lit can render, such as a string, a node or a template containing a c2-chat-message. */
-export type ChatMessageListItemRenderer = (context: ChatMessageListItemContext) => unknown
+export type ChatHistoryItemRenderer = (context: ChatHistoryItemContext) => unknown
 
 /** Estimated row height in CSS pixels, excluding the gap. A real measurement always takes priority. */
-export type ChatMessageListItemHeightEstimator = (context: ChatMessageListItemContext) => number
+export type ChatHistoryItemHeightEstimator = (context: ChatHistoryItemContext) => number
 
-export interface ChatMessageListItemsRequest {
+export interface ChatHistoryItemsRequest {
   start: number
   count: number
   signal: AbortSignal
 }
 
 /** A snapshot with a known size. Supply a new source when the conversation changes. */
-export interface ChatMessageListDataSource {
+export interface ChatHistoryDataSource {
   total: number
   /** Resolve exactly count messages in chronological order, starting at the zero-based start index. */
-  getItems(request: ChatMessageListItemsRequest): Promise<readonly ChatMessageListItem[]>
+  getItems(request: ChatHistoryItemsRequest): Promise<readonly ChatHistoryItem[]>
 }
 
 const PAGE_SIZE = 64
@@ -35,11 +35,11 @@ const pageOf = (index: number) => index - (index % PAGE_SIZE)
 
 /** Keep the current window and a few recently visited pages. Ignore even non-cooperative stale requests. */
 export class MessagePages {
-  private cache = new Map<number, readonly ChatMessageListItem[]>()
+  private cache = new Map<number, readonly ChatHistoryItem[]>()
   private pending = new Map<number, AbortController>()
   private failed = new Set<number>()
 
-  constructor(private invalidate: (start?: number, items?: readonly ChatMessageListItem[]) => void) {}
+  constructor(private invalidate: (start?: number, items?: readonly ChatHistoryItem[]) => void) {}
 
   loadedPages() {
     return this.cache.entries()
@@ -73,7 +73,7 @@ export class MessagePages {
     this.failed.clear()
   }
 
-  load(source: ChatMessageListDataSource, start: number, end: number) {
+  load(source: ChatHistoryDataSource, start: number, end: number) {
     const first = pageOf(start)
     for (const [page, controller] of this.pending) {
       if (page < first || page >= end) {
@@ -97,7 +97,7 @@ export class MessagePages {
     }
   }
 
-  private async fetchPage(source: ChatMessageListDataSource, start: number) {
+  private async fetchPage(source: ChatHistoryDataSource, start: number) {
     const controller = new AbortController()
     const { signal } = controller
     this.pending.set(start, controller)

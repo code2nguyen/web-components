@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { contractDescription, mergeGrammar, oneSidedProtocols, protocolsOf } from './grammar.ts'
+import { contractDescription, mergeGrammar, oneSidedProtocols, protocolsOf, shownChildren } from './grammar.ts'
 import type { ElementEntry, ElementGrammar } from '../src/registry-types.ts'
 
 const element = (tag: string, grammar?: ElementGrammar) => ({ tag, grammar }) as ElementEntry
@@ -59,6 +59,17 @@ test('oneSidedProtocols names a protocol with a provider and no consumer, or the
   assert.equal(problems.length, 2)
   assert.match(problems[0], /protocol 'pager' has a provider \(c2-table\) and no consumer/)
   assert.match(problems[1], /protocol 'swipe' has consumers \(c2-a, c2-b, c2-c, …\) and no provider/)
+})
+
+test('a count of 0 turns what a superclass accepts into content to avoid', () => {
+  const list = { accepts: [{ slot: 'default', match: [{ tag: 'c2-chat-message' }], min: 0, max: null }] }
+  const history = { accepts: [{ slot: 'default', match: [{ tag: 'c2-chat-message' }], min: 0, max: 0, note: 'not shown: use items' }] }
+  assert.deepEqual(mergeGrammar([history, list]), {
+    avoids: [{ match: [{ tag: 'c2-chat-message' }], on: 'child', slot: 'default', reason: 'not shown: use items' }],
+  })
+  // Nor is it listed among the children to write.
+  assert.deepEqual(shownChildren(['c2-chat-message', 'c2-button'], mergeGrammar([history, list])), ['c2-button'])
+  assert.deepEqual(shownChildren(['c2-chat-message'], mergeGrammar([list])), ['c2-chat-message'])
 })
 
 test('what a subclass says of a slot replaces what it inherits for that slot', () => {

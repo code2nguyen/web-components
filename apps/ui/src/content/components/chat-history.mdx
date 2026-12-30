@@ -1,0 +1,205 @@
+---
+title: 'Chat History'
+description: 'A conversation of any length: messages come as data or in pages from a server, and only the rows around the viewport are on the page.'
+category: 'Chat'
+package: '@c2n/chat-message-list'
+tag: 'c2-chat-history'
+apiTags: ['c2-chat-history']
+keywords: ['virtual chat', 'virtual scrolling', 'message archive', 'chat archive', 'variable height', 'infinite scroll']
+intents:
+  - 'Browse a large message history while rendering only nearby messages.'
+  - 'Load a chat archive in pages from a server as the user scrolls.'
+  - 'Jump to a message in the middle of a conversation of thousands.'
+  - 'Render chat messages from an array of data instead of markup.'
+---
+
+import ChatHistoryExamplesRuntime from '../../components/ChatHistoryExamplesRuntime.astro'
+import UsageBlock from '../../components/UsageBlock.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+
+import { ChatHistory } from '@c2n/components/chat-message-list/chat-history'
+import { ChatMessage } from '@c2n/components/chat-message'
+import { Button } from '@c2n/components/button'
+import { Avatar } from '@c2n/components/avatar'
+
+<ChatHistoryExamplesRuntime />
+
+`c2-chat-history` is a [`c2-chat-message-list`](../chat-message-list) for conversations of any length. Supply `items` or a paged `dataSource`; it mounts the rows around the viewport and measures each one as it renders, so replies can wrap, stream or grow when images load. Try **#50,000** in the archive below, then scroll in either direction: the counter shows how few rows are on the page.
+
+It follows the latest message, keeps the reader's place and counts unread messages as the message list does, and takes the same `--c2-chat-message-list__*` variables. For a chat room whose messages are elements in your page, use the message list.
+
+## Import
+
+```typescript tag=CodeBlock
+import '@c2n/components/chat-message-list/chat-history'
+```
+
+## Usage
+
+Read `dataState` after the first update and listen for `data-state-change`. `detail.state` is `loading`, `empty`, `error` or `ready`. Use `retry()` to request the failed pages in view again, `cancelLoad()` to abort pending requests, and `refresh()` to drop the cached pages and load the current window again.
+
+```html tag=UsageBlock,package=@c2n/chat-message-list,columns=1
+<style>
+  .history-demo {
+    width: min(100%, 560px);
+    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    border-radius: 14px;
+    background: var(--c2-theme--color-surface, white);
+    overflow: hidden;
+  }
+  .history-demo header, .history-demo footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--c2-theme--color-surface-container-low, #fafafa);
+  }
+  .history-demo [data-history-count] {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .history-demo c2-chat-history {
+    height: 308px;
+    --c2-avatar--size: 30px;
+    --c2-chat-message-list__content--gap: 20px;
+  }
+  .history-demo footer {
+    justify-content: center;
+    --c2-button__container--height: 32px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
+    --c2-button__container--font-size: 13px;
+  }
+  .broker-history header {
+    justify-content: flex-start;
+    gap: 12px;
+    --c2-avatar--background: #5146aa;
+    --c2-avatar--size: 36px;
+  }
+  .broker-history .history-meta {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+  }
+  .broker-history c2-chat-history {
+    height: 420px;
+    --c2-chat-message-list__content--gap: 16px;
+  }
+  .broker-history footer {
+    gap: 5px;
+    padding-inline: 8px;
+    --c2-button__container--padding-left: 9px;
+    --c2-button__container--padding-right: 9px;
+  }
+  .history-empty {
+    height: 200px;
+    width: min(100%, 560px);
+    border: 1px dashed color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 28%, var(--c2-theme--color-surface, #ffffff));
+    border-radius: 14px;
+  }
+</style>
+
+<div data-label="Paged history">
+  <section class="history-demo" data-chat-history>
+    <header>
+      <strong>100,000 messages</strong>
+      <span data-history-count></span>
+    </header>
+    <c2-chat-history label="Field test archive">
+      <span slot="loading">Loading messages…</span>
+      <c2-button slot="error" data-retry>Retry loading messages</c2-button>
+    </c2-chat-history>
+    <footer>
+      <c2-button data-jump="0">First</c2-button>
+      <c2-button data-jump="49999">#50,000</c2-button>
+      <c2-button data-jump="99999">Latest</c2-button>
+    </footer>
+  </section>
+</div>
+<div data-label="Broker chatroom">
+  <section class="history-demo broker-history" data-chat-history data-broker-history>
+    <header>
+      <c2-avatar name="Maya Chen" initials="MC" aria-hidden="true"></c2-avatar>
+      <div>
+        <strong>Maya Chen · Treasury</strong>
+        <div class="history-meta">100,000 messages · <span data-history-count></span></div>
+      </div>
+    </header>
+    <c2-chat-history label="Broker chatroom archive"></c2-chat-history>
+    <footer>
+      <c2-button data-jump="2">Table</c2-button>
+      <c2-button data-jump="49999">Chart</c2-button>
+      <c2-button data-jump="75004">Quote</c2-button>
+      <c2-button data-jump="99999">Latest</c2-button>
+    </footer>
+  </section>
+</div>
+<div data-label="Local messages">
+  <c2-chat-history
+    label="Ride notes"
+    style="height: 160px; width: min(100%, 440px)"
+    items='[{"id":1,"text":"The path along the river is open again."},{"id":2,"text":"Great! I’ll meet you at the bridge."}]'
+  ></c2-chat-history>
+</div>
+<div data-label="Empty">
+  <c2-chat-history class="history-empty" label="Archive">
+    <span slot="empty">No messages in this archive.</span>
+  </c2-chat-history>
+</div>
+```
+
+## Local and paged messages
+
+Use `items` for local messages in chronological order. Give each message a unique, stable `id`. Replace the array to append a reply, prepend older messages or update a streaming reply with the same id. The default renderer displays `text` as plain text.
+
+```ts tag=CodeBlock
+const list = document.querySelector('c2-chat-history')!
+list.items = [{ id: 1, text: 'Ready to go?' }]
+list.items = [...list.items, { id: 2, text: 'Yes!' }]
+```
+
+For a remote archive with a known total, assign a `dataSource`. The list requests pages in either direction, caches nearby results and cancels obsolete requests. Return exactly `count` messages per request. Supply a new source when switching archives. The source takes precedence over `items`.
+
+```ts tag=CodeBlock
+import { html } from 'lit'
+import '@c2n/components/chat-message-list/chat-history'
+import '@c2n/components/chat-message'
+
+const list = document.querySelector('c2-chat-history')!
+list.renderItem = ({ item, index }) => html`
+  <c2-chat-message>
+    <span slot="title">Message ${index + 1}</span>
+    ${item.text}
+  </c2-chat-message>
+`
+list.dataSource = {
+  total: 100_000,
+  async getItems({ start, count, signal }) {
+    const response = await fetch(`/messages?start=${start}&count=${count}`, { signal })
+    if (!response.ok) throw new Error('Could not load messages')
+    return response.json()
+  },
+}
+list.scrollToIndex(49_999)
+```
+
+The `range-change` event reports the buffered window’s first index (`start`), exclusive end (`end`) and actual row count (`mounted`). Use the `loading` and `error` slots for feedback and call `retry()` to repeat failed requests. Keep persistent state outside `renderItem`. Rows leave the DOM when you scroll away, so browser Find only sees mounted messages.
+
+## Estimating custom message heights
+
+In the read-only **Broker chatroom** demo, choose **Chart** to jump to message 50,000 or **Latest** to see a request and its trade confirmation. The archive repeats the broker block’s sample conversation across 100,000 entries. Only the rows around the viewport mount tables, charts and other controls.
+
+Set `estimateItemHeight` alongside `renderItem`. Both callbacks receive `{ item, index }`. Return the estimated height of the whole row in CSS pixels, including its header and excluding the gap. A measured height takes priority, even if the image or chart resizes later.
+
+```ts tag=CodeBlock
+const list = document.querySelector('c2-chat-history')!
+const heights = { text: 88, table: 330, chart: 265, value: 100, LF: 140, trade: 112 }
+list.estimateItemHeight = ({ item }) => {
+  const message = item.data as { grid?: { type: keyof typeof heights } }
+  return heights[message?.grid?.type ?? 'text']
+}
+```
+
+Local `items` can be estimated before the first scroll. For a `dataSource`, the callback runs as pages arrive. Missing pages and invalid estimates use 64px. Use a fast, pure callback and replace it when your layout changes.
