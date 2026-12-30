@@ -12,8 +12,8 @@ import type { ChartEventMap } from './chart-base.js'
 import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
 import { barBands, type BarBands } from './bar-bands.js'
 import { BarFrameBuilder } from './bar-data.js'
-import type { NormalizeContext } from './chart-data.js'
-import type { ChartFrame, ChartSeriesConfig } from './chart-types.js'
+import { columnValue, type NormalizeContext } from './chart-data.js'
+import type { ChartFrame, ChartPointEventDetail, ChartSeriesConfig, ChartTooltipContext } from './chart-types.js'
 import { readableOn } from './chart-contrast.js'
 import './chart-series.js'
 import type { ChartKindMessage } from './messages.js'
@@ -23,7 +23,10 @@ export type { BarStack } from './engines/uplot-paths.js'
 /** Which way the bars run: up from a bottom baseline, or rightwards from a left one. */
 export type BarOrientation = 'vertical' | 'horizontal'
 
-/** Formats one bar's value label. `value` is the series' own value, never the stacked total, and `index` the row that holds it. */
+/**
+ * Formats one bar's value label. `value` is the series' own value, never the stacked total, and `index` the row that holds it:
+ * for a bar of several rows, their sum and the first of them.
+ */
 export type BarLabelFormatter = (value: number, series: ChartSeriesConfig, index: number) => string
 
 /** The decimals a number has, but for float noise, or `undefined` when there are more than `most`. */
@@ -53,7 +56,7 @@ const NAME_SHARE = 0.4
  * A bar chart drawn by uPlot's bars path builder, for categorical or time-bucketed values. Several series are
  * drawn side by side within each band, or stacked into one bar with `stack`. `orientation="horizontal"` lays the
  * categories down the left edge, which suits long category names and rankings, and `value-labels` prints each
- * bar's value on the chart.
+ * bar's value on the chart. Several values of a series at one x are added up into one bar.
  *
  * ```html
  * <c2-bar-chart label-field="team" legend="bottom" data='[{ "team": "Core", "shipped": 18 }]'>
@@ -131,6 +134,55 @@ export class BarChart extends UplotChartBase {
 
   protected override rowOf(seriesIndex: number, index: number): number {
     return (this.frame && this.#bandsOf(this.frame)?.rowOf(seriesIndex, index)) ?? index
+  }
+
+  /** The value of a bar: that of its row, or the sum of several. */
+  #valueAt(seriesIndex: number, index: number): number | null {
+    const { frame } = this
+    const column = frame?.columns[seriesIndex]
+    if (!frame || !column) return null
+    const bands = this.#bandsOf(frame)
+    return bands ? (bands.view[seriesIndex + 1]?.[index] ?? null) : columnValue(column, index)
+  }
+
+  protected override tooltipContextAt(detail: { index: number; seriesIndex: number; px: number; py: number }): ChartTooltipContext {
+    const context = super.tooltipContextAt(detail)
+    for (const entry of context.entries) {
+      const value = this.#valueAt(entry.seriesIndex, detail.index)
+      if (value === null || value === entry.value) continue
+      entry.value = value
+      entry.formatted = entry.series.format?.(value) ?? this.formatValue(value)
+    }
+    return context
+  }
+
+  protected override pointAt(index: number, seriesIndex: number): ChartPointEventDetail | undefined {
+    const point = super.pointAt(index, seriesIndex)
+    return point && { ...point, y: this.#valueAt(seriesIndex, index) }
+  }
+
+  #hovered?: { detail: { index: number; seriesIndex: number; px: number; py: number }; x: number; rows: unknown[] }
+
+  protected override handleEngineHover(detail: { index: number; seriesIndex: number; px: number; py: number } | null): void {
+    const { frame } = this
+    const before = this.#hovered?.rows
+    const rows = frame && this.frameBuilder.uplotView(frame)
+    this.#hovered = detail && frame && rows ? { detail, x: Number(frame.x[this.rowOf(detail.seriesIndex, detail.index)]), rows } : undefined
+    // A point that comes may add to the bar under the pointer, whose row stays the same: the tooltip is written again.
+    if (detail && rows !== before) this.hoverContext = null
+    super.handleEngineHover(detail)
+  }
+
+  override appendPoint(x: number, values: readonly (number | null)[]): void {
+    this.frameBuilder.dated = this.xType === 'time'
+    super.appendPoint(x, values)
+    const { frame } = this
+    const hovered = this.#hovered
+    if (!frame || hovered?.x !== x) return
+    // An engine tells of the pointer again when its scales change only, and in a zoom they may not.
+    const xs = this.#bandsOf(frame)?.view[0] ?? Array.from(frame.x).slice(0, frame.length)
+    const index = xs[hovered.detail.index] === x ? hovered.detail.index : xs.indexOf(x)
+    if (index >= 0) this.handleEngineHover({ ...hovered.detail, index })
   }
 
   /** A band's name may be on any of its rows. */
@@ -214,7 +266,7 @@ export class BarChart extends UplotChartBase {
   protected override xSpan(): number {
     const placed = this.#unplacedRows
     if (placed) return placed.span
-    const xs = this.frame && (this.#bandsOf(this.frame)?.view[0] as number[] | undefined)
+    const xs = this.frame && this.#bandsOf(this.frame)?.view[0]
     return xs ? xs[xs.length - 1] - xs[0] : super.xSpan()
   }
 
@@ -669,11 +721,11 @@ export class BarChart extends UplotChartBase {
     const frame = this.frame
     let longest = 0
     if (frame) {
+      const bars = this.#bandsOf(frame)?.view[0].length ?? frame.length
       context.series.forEach((series, seriesIndex) => {
-        const column = frame.columns[seriesIndex]
-        for (let index = 0; index < frame.length; index += 1) {
-          const value = column?.[index]
-          if (typeof value === 'number' && Number.isFinite(value)) longest = Math.max(longest, this.#labelText(value, series, index).length)
+        for (let index = 0; index < bars; index += 1) {
+          const value = this.#valueAt(seriesIndex, index)
+          if (value !== null && Number.isFinite(value)) longest = Math.max(longest, this.#labelText(value, series, this.rowOf(seriesIndex, index)).length)
         }
       })
     }

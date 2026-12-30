@@ -83,11 +83,19 @@ the [histogram chart](../histogram-chart).
 
 Rows may also come one per value, each under its series' own key, in any order: `{ "at": "2026-01-05", "north": 10 }` and
 `{ "at": "2026-01-05", "south": 18 }` are drawn as one band, since they have the same number or date in `x-field`. Declare the
-series with `c2-chart-series`, as the first row names only one of them. When a series has several rows for one date, add them
-up first: otherwise no rows are joined, and the bars are drawn as thin lines. Rows that share only a name stay separate bands.
+series with `c2-chart-series`, as the first row names only one of them. Several values of a series for one date are added up
+into one bar, and the label, the tooltip and the events give their sum. That suits amounts and counts: for an average or a
+rate, give one row per date. Rows of one series with different names in `label-field` are no sum: give each of them an
+`x-field` of its own, or no rows of the chart are joined, and the bars are drawn as thin lines. When no row has a date or a
+number, rows of one name stay separate bands.
+
+The same goes for `appendPoint()`: a point for a date on show adds to its bar, so send the increase and not the new total.
+For a chart that rolls over days, give dates and not the hour alone, or an hour adds to the one of the day before.
+`max-points` counts rows and drops the oldest dates, with all of their rows. Set it higher than the rows one date can have,
+since past that its bar is the sum of its last rows only. A late point for a date that was dropped starts its bar again.
 
 A bar whose row has no `x-field` is named "No date" on a time axis and "Not set" among numbers, or by the word the row holds
-there, such as "Unrated" or "TBD". It stands past the last band, where rows of different series share the bar of their name.
+there, such as "Unrated" or "TBD". It stands past the last band, where the rows of one name share a bar and add up too.
 When the rows are in order, a word beside the lowest band and a row between two others keep their place; a crowded axis writes
 the dates or numbers first, and only the tooltip names a bar between them.
 

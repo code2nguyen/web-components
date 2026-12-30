@@ -571,11 +571,11 @@ test('a row without a date stands after the others, not on the bar of a date', a
   }
 })
 
-test('rows without a date share a band, a value of each series', async ({ page, scenario }) => {
+test('rows without a date share a band, and add up as those of a date do', async ({ page, scenario }) => {
   await scenario('labelled-bars')
   const { byDate } = layouts(THREE_DATES)
   for (const stack of ['none', 'normal']) {
-    const expected = await painted(page, [...THREE_DATES, { a: 9, c: 4 }, { a: 5 }], { stack })
+    const expected = await painted(page, [...THREE_DATES, { a: 14, c: 4 }], { stack })
     expect((await painted(page, [...byDate, { a: 9 }, { c: 4 }, { a: 5 }], { stack })) === expected, stack).toBe(true)
     // After dates that are in order, one row each.
     expect((await painted(page, [...THREE_DATES, { a: 9 }, { c: 4 }, { a: 5 }], { stack })) === expected, `${stack}, wide`).toBe(true)
@@ -827,11 +827,29 @@ test('rows without a date after the last one share a bar, whatever stands betwee
   expect(await axisOf(page, [...between, { a: 9 }, { b: 4 }], {})).toEqual(['Jan 5', 'No date', 'Jan 7', 'No date'])
 })
 
+test('neighbours of one name between two dates, or before the lowest number, share a bar', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const [first, , last] = DAYS
+  const between = (...rows: Record<string, number>[]) => painted(page, [{ at: first, a: 3 }, ...rows, { at: last, a: 5 }] as Record<string, number>[], {})
+  const expected = await between({ a: 9, b: 4 })
+  expect((await between({ a: 2 }, { b: 4 }, { a: 7 })) === expected).toBe(true)
+  const ages = [
+    { at: 'Under 18', a: 1 },
+    { at: 'Under 18', a: 2 },
+    { at: 18, a: 3 },
+    { at: 19, a: 4 },
+  ] as unknown as Record<string, number>[]
+  expect(await axisOf(page, ages, { 'x-type': 'linear' })).toEqual(['Under 18', '18', '19'])
+  // Two names are two bars.
+  const two = [{ at: 'Child', a: 1 }, { at: 'Teen', a: 2 }, ...ages.slice(2)] as Record<string, number>[]
+  expect(await axisOf(page, two, { 'x-type': 'linear' })).toEqual(['Child', 'Teen', '18', '19'])
+})
+
 test('rows without a date before the first one stand past the last', async ({ page, scenario }) => {
   await scenario('labelled-bars')
   const dates = DAYS.map((at) => ({ at, a: 1 }))
   expect(await axisOf(page, [{ a: 9 }, ...dates, { at: 'TBD', a: 4 }], {})).toEqual(['Jan 5', 'Jan 6', 'Jan 7', 'No date', 'TBD'])
-  expect(await axisOf(page, [{ a: 9 }, ...[...dates].reverse(), { a: 4 }], {})).toEqual(['Jan 5', 'Jan 6', 'Jan 7', 'No date', 'No date'])
+  expect(await axisOf(page, [{ a: 9 }, ...[...dates].reverse(), { a: 4 }], {})).toEqual(['Jan 5', 'Jan 6', 'Jan 7', 'No date'])
 })
 
 test('a word before the first number in order stays the first bar', async ({ page, scenario }) => {
@@ -1086,11 +1104,252 @@ test('a hole in a column of dates is no date in 1970', async ({ page, scenario }
   expect(at('104') - at('101')).toBeGreaterThan(200)
 })
 
-test('two values of one series on a date are both drawn', async ({ page, scenario }) => {
+for (const [name, attributes] of [
+  ['side by side', {}],
+  ['stacked', { stack: 'normal' }],
+  ['in percent', { stack: 'percent' }],
+  ['side by side, lying down', { orientation: 'horizontal' }],
+] as [string, Record<string, string>][])
+  test(`the values of a series on one date are added up: ${name}`, async ({ page, scenario }) => {
+    await scenario('labelled-bars')
+    const { byDate, bySeries } = layouts(THREE_DATES)
+    const [first, ...others] = THREE_DATES
+    const expected = await painted(page, [{ ...first, b: 1_018 }, ...others], attributes)
+    const more = { at: first.at, b: 1_000 }
+    // Whatever the order, and beside rows that hold every series.
+    for (const rows of [
+      [...byDate, more],
+      [more, ...bySeries],
+      [first, more, ...others],
+    ])
+      expect((await painted(page, rows, attributes)) === expected).toBe(true)
+  })
+
+test('the label, the tooltip and the events of a bar give the sum of its rows', async ({ page, scenario }) => {
   await scenario('labelled-bars')
-  await painted(page, [...layouts(THREE_DATES).byDate, { at: THREE_DATES[2].at, b: 7 }], {})
-  const labels = (await written(page)).map(({ text }) => text)
-  expect(labels).toEqual(expect.arrayContaining(['20', '7']))
+  const at = DAYS[0]
+  // Amounts, one refunded, with an addition that is no round number for a computer.
+  const rows = [
+    { at, b: 4 },
+    { at, a: 0.1 },
+    { at, a: 0.2 },
+    { at, a: 5 },
+    { at, a: -2 },
+    { at: DAYS[1], a: 1 },
+  ] as Record<string, number>[]
+  await painted(page, rows, { stack: 'normal' })
+  const chart = page.locator('c2-bar-chart')
+  expect((await written(page)).map(({ text }) => text)).toContain('3.3')
+  const told = chart.evaluate(
+    (element) =>
+      new Promise((resolve) => {
+        let tooltip: unknown
+        element.addEventListener('tooltip-change', (event) => {
+          const { detail } = event as CustomEvent<{ entries: { value: number }[] } | null>
+          if (detail) tooltip = detail.entries.map(({ value }) => value)
+        })
+        element.addEventListener('point-click', (event) => {
+          const { index, seriesIndex, y } = (event as CustomEvent).detail
+          resolve({ tooltip, point: { index, seriesIndex, y } })
+        })
+      }),
+  )
+  const over = (await chart.locator('.u-over').boundingBox())!
+  await page.mouse.move(over.x + over.width / 4, over.y + over.height * 0.9)
+  await page.mouse.down()
+  await page.mouse.up()
+  // The first of its rows.
+  expect(await told).toEqual({ tooltip: [3.3, 4, null], point: { index: 1, seriesIndex: 0, y: 3.3 } })
+  // The table still lists each amount.
+  await expect(chart.locator('.a11y-table tbody tr')).toHaveCount(rows.length)
+})
+
+test('a point that comes for a date on show adds to its bar', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const last = THREE_DATES[2]
+  const expected = await painted(page, [...THREE_DATES.slice(0, 2), { ...last, a: 20 }], {})
+  await painted(page, THREE_DATES, {})
+  const live = await page.locator('c2-bar-chart').evaluate(async (element, x) => {
+    ;(element as HTMLElement & { appendPoint(x: number, values: (number | null)[]): void }).appendPoint(x, [4, null, null])
+    for (let frame = 0; frame < 4; frame += 1) await new Promise(requestAnimationFrame)
+    return element.shadowRoot!.querySelector('canvas')!.toDataURL()
+  }, last.at)
+  expect(live === expected).toBe(true)
+})
+
+test('a sum keeps every digit of its values', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const [at, next] = DAYS
+  const sums = async (...values: number[]) => {
+    await painted(page, [...values.map((a) => ({ at, a })), { at: next, a: 1 }], {})
+    return page.locator('c2-bar-chart').evaluate((element) => (element as unknown as { pointAt(index: number, series: number): { y: number } }).pointAt(0, 0).y)
+  }
+  expect(await sums(1_234_567_890_123, 1)).toBe(1_234_567_890_124)
+  expect(await sums(123_456_789_012, ...new Array<number>(10).fill(0.4))).toBe(123_456_789_016)
+  expect(await sums(100_000_000_000.55, 0.01)).toBe(100_000_000_000.56)
+  expect(await sums(...new Array<number>(1_000).fill(0.1))).toBe(100)
+  expect(await sums(0.1, 0.2, -0.3)).toBe(0)
+  // Not -0, which is written with its sign.
+  expect(await sums(0.3, -0.1, -0.2)).toBe(0)
+  expect(await sums(1e-7, 2e-7)).toBe(3e-7)
+  // More rows than a function takes arguments.
+  const many = page.locator('c2-bar-chart').evaluate(async (element, at) => {
+    const chart = element as HTMLElement & { data: unknown; updateComplete: Promise<unknown>; pointAt(index: number, series: number): { y: number } }
+    chart.data = Array.from({ length: 150_000 }, () => ({ at, a: 1 }))
+    await chart.updateComplete
+    return chart.pointAt(0, 0).y
+  }, at)
+  expect(await many).toBe(150_000)
+})
+
+test('max-points drops the oldest date with all its rows, so no bar shows a part of its sum', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const live = async (rows: Record<string, number>[], x: number, attributes: Record<string, string> = {}) => {
+    await painted(page, rows, { 'max-points': '4', ...attributes })
+    return page.locator('c2-bar-chart').evaluate((element, at) => {
+      const chart = element as HTMLElement & {
+        appendPoint(x: number, values: (number | null)[]): void
+        pointAt(i: number, s: number): { x: number; y: number }
+      }
+      chart.appendPoint(at, [5, null, null])
+      const { x, y } = chart.pointAt(0, 0)
+      return [x, y]
+    }, x)
+  }
+  /** The x of each bar once these points came too. */
+  const more = (xs: number[]) =>
+    page.locator('c2-bar-chart').evaluate((element, xs) => {
+      const chart = element as HTMLElement & { frame: { x: number[]; length: number }; appendPoint(x: number, values: (number | null)[]): void }
+      for (const x of xs) chart.appendPoint(x, [5, null, null])
+      return [...new Set(Array.from(chart.frame.x).slice(0, chart.frame.length))]
+    }, xs)
+  const [first, second, third] = DAYS
+  const row = (at: number, a: number) => ({ at, a })
+  expect(await live([row(first, 10), row(first, 20), row(second, 5), row(second, 5)], second)).toEqual([second, 15])
+  // Its rows may be apart, and one may come late.
+  expect(await live([row(first, 10), row(second, 5), row(first, 20), row(second, 5)], third)).toEqual([second, 10])
+  expect(await live([row(first, 10), row(first, 20), row(second, 5), row(second, 5)], first)).toEqual([second, 10])
+  // A point of the newest date stays with it, also when that is the first row, or the others have no date.
+  expect(await live([row(third, 1), row(third, 1), row(second, 2), row(first, 3)], third)).toEqual([second, 2])
+  // The oldest of the rows that were given goes first, in whatever order they came, with one row each too.
+  await live([row(4, 1), row(3, 1), row(2, 1), row(1, 1)], 5)
+  expect(await more([6])).toEqual([4, 3, 5, 6])
+  expect(await more([7])).toEqual([4, 5, 6, 7])
+  expect(await more([8, 9])).toEqual([6, 7, 8, 9])
+  await live([row(3, 1), row(1, 1), row(2, 1), row(3, 1)], 4)
+  expect(await more([5])).toEqual([3, 4, 5])
+  expect(await live([row(first, 1), row(first, 1), row(first, 1), { a: 9 }], first)).toEqual([first, 8])
+  // A late date goes itself, and not a newer one.
+  expect(await live([row(second, 5), row(second, 5), row(second, 5), row(second, 5)], first)).toEqual([second, 20])
+  await live([row(first - 86_400_000, 1)], second)
+  expect(await more([second, first, second, third])).toEqual([second, third])
+  // One row each, as before.
+  expect(await live([row(first, 1), row(second, 2), row(third, 3), row(third, 4)], third)).toEqual([second, 2])
+  // Many more rows than that go at once.
+  const long = Array.from({ length: 20_000 }, (_, index) => row(index + 1, 1))
+  expect(await live(long, 20_001)).toEqual([19_998, 1])
+  expect(await live([...long].reverse(), 20_001)).toEqual([19_998, 1])
+  // Rows without a date go when their turn comes, and a count that starts again takes over.
+  await live([row(first, 1), { a: 9 }, { a: 9 }, { a: 9 }], second)
+  expect(await more([third])).toEqual([second, third])
+  // One date stays, by which they have their place: they are never taken for rows of the next one.
+  await live([row(first, 1), row(second, 2), { a: 9 }, { a: 9 }], first)
+  expect(await more([third])).toEqual([second, third + 86_400_000, third])
+  await live([row(first, 1), row(second, 2), { a: 9 }, { a: 9 }, { a: 9 }, { a: 9 }], first)
+  expect(await more([third])).toEqual([second, third])
+  await live([row(101, 1), row(102, 2), row(103, 3), row(103, 4)], 1, { 'x-type': 'linear' })
+  expect(await more([2, 3, 4])).toEqual([1, 2, 3, 4])
+  // Without a number it keeps them all.
+  await live([row(first, 1), row(second, 2)], third)
+  await page.locator('c2-bar-chart').evaluate((element) => Object.assign(element, { maxPoints: undefined }))
+  expect(await more([4, 5, 6])).toEqual([first, second, third, 4, 5, 6])
+  // A bar keeps its name when the row that holds it goes.
+  await painted(
+    page,
+    [
+      { ...row(first, 1), name: 'Launch' },
+      { ...row(second, 2), name: 'Sale' },
+    ] as unknown as Record<string, number>[],
+    {
+      'max-points': '3',
+      'label-field': 'name',
+    },
+  )
+  expect(await more([second, second, second, second])).toEqual([second])
+  await expect.poll(async () => (await written(page)).map(({ text }) => text)).toContain('Sale')
+  // Hours of the day come round again: each new value takes the place of the one a day before.
+  await live([row(0, 1), row(1, 2), row(2, 3), row(3, 4)], 0, { 'x-type': 'linear' })
+  for (const last of [
+    [1, 2, 3],
+    [0, 1, 2, 3],
+    [0, 1],
+  ])
+    await more(last)
+  const values = page.locator('c2-bar-chart').evaluate((element) => {
+    const { frame } = element as HTMLElement & { frame: { x: number[]; columns: number[][]; length: number } }
+    return Array.from({ length: frame.length }, (_, index) => [frame.x[index], frame.columns[0][index]])
+  })
+  expect(await values).toEqual([2, 3, 0, 1].map((hour) => [hour, 5]))
+  const hours = [0, 1, 2, 3].map((hour) => ({ ...row(hour, 1), name: `${hour}h` })) as unknown as Record<string, number>[]
+  await live(hours, 0, { 'x-type': 'linear', 'label-field': 'name' })
+  await expect.poll(async () => (await written(page)).map(({ text }) => text)).toEqual(expect.arrayContaining(['0h', '1h', '2h', '3h']))
+  // The only date keeps its last rows.
+  expect(await live([row(first, 1), row(first, 2), row(first, 3), row(first, 4)], first)).toEqual([first, 14])
+})
+
+for (const [name, attributes] of [
+  ['', {}],
+  // Where no scale changes, an engine does not tell of the pointer again.
+  [', with fixed bounds', { 'y-min': '0', 'y-max': '40' }],
+] as [string, Record<string, string>][])
+  test(`the tooltip follows a point that comes for the bar under the pointer${name}`, async ({ page, scenario }) => {
+    await scenario('labelled-bars')
+    await painted(page, THREE_DATES, attributes)
+    const chart = page.locator('c2-bar-chart')
+    const over = (await chart.locator('.u-over').boundingBox())!
+    await page.mouse.move(over.x + (over.width * 5) / 6, over.y + over.height * 0.9)
+    const tooltip = chart.locator('[part~="tooltip"]')
+    await expect(tooltip).toContainText('16')
+    const add = (x: number) =>
+      chart.evaluate((element, x) => (element as HTMLElement & { appendPoint(x: number, values: (number | null)[]): void }).appendPoint(x, [4, null, null]), x)
+    await add(THREE_DATES[2].at)
+    await expect(tooltip).toContainText('20')
+    await add(THREE_DATES[2].at)
+    await expect(tooltip).toContainText('24')
+    // Another bar's point leaves it.
+    await add(THREE_DATES[0].at)
+    await expect(tooltip).toContainText('24')
+  })
+
+test('values under two names at one x are not added up', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const teams = (...names: string[]) =>
+    names.map((team, index) => ({ at: Math.min(index + 1, 2), team, a: 10 * (index + 1) })) as unknown as Record<string, number>[]
+  const first = async (rows: Record<string, number>[]) => {
+    await painted(page, rows, { 'x-type': 'linear', 'label-field': 'team' })
+    return page.locator('c2-bar-chart').evaluate((element) => (element as unknown as { pointAt(index: number, series: number): { y: number } }).pointAt(1, 0).y)
+  }
+  expect(await first(teams('Core', 'Web', 'Web'))).toBe(50)
+  expect(await first(teams('Core', 'Web', 'Data'))).toBe(20)
+})
+
+test('the tooltip stays on its row when a point comes for one x under two names', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const rows = [
+    { at: 1, a: 10, team: 'Core' },
+    { at: 2, a: 20, team: 'Web' },
+    { at: 2, a: 30, team: 'Data' },
+  ] as unknown as Record<string, number>[]
+  await painted(page, rows, { 'x-type': 'linear', 'label-field': 'team', 'y-min': '0', 'y-max': '40' })
+  const heard = await page.locator('c2-bar-chart').evaluate((element) => {
+    const chart = element as HTMLElement & { appendPoint(x: number, values: (number | null)[]): void; handleEngineHover(detail: object): void }
+    const values: number[] = []
+    chart.addEventListener('point-hover', (event) => values.push((event as CustomEvent).detail?.y))
+    chart.handleEngineHover({ index: 2, seriesIndex: 0, px: 10, py: 10 })
+    chart.appendPoint(2, [4, null, null])
+    return values
+  })
+  expect(heard).toEqual([30, 30])
 })
 
 test('dates that rows share are named once on a labelled axis', async ({ page, scenario }) => {

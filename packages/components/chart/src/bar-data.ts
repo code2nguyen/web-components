@@ -3,15 +3,15 @@
  * other row stands on, and keeps it when points come. Apart from the reader of every chart, which would ship it with each.
  */
 import { getFieldValue } from '@c2n/core/data-helper.js'
-import { ChartFrameBuilder, columnValue, placeGaps, type ReadRows } from './chart-data.js'
-import type { ChartColumn, ChartFrame } from './chart-types.js'
+import { ChartFrameBuilder, placeGaps, type ReadRows } from './chart-data.js'
+import type { ChartFrame } from './chart-types.js'
 
 /**
- * Puts the rows without a position past the last of the others, where those of one name share a place, a value of each
- * series, as the rows of a date do. Rows in order keep the ones between two others where they are, and a word beside the
- * lowest one, such as "Under 18" before 18.
+ * Puts the rows without a position past the last of the others, where those of one name share a place, as the rows of a date
+ * do. Rows in order keep the ones between two others where they are, and a word beside the lowest one, such as "Under 18"
+ * before 18.
  */
-function placeNamed(values: (number | null)[], gaps: number[], nameOf: (row: number) => string, columns: ChartColumn[], only: number): void {
+function placeNamed(values: (number | null)[], gaps: number[], nameOf: (row: number) => string, only: number): void {
   const known = values.filter((value) => value !== null)
   const inOrder = (direction: number) => known.every((value, index) => index === 0 || (value - known[index - 1]) * direction > 0)
   if (known.length === 0) return
@@ -26,22 +26,24 @@ function placeNamed(values: (number | null)[], gaps: number[], nameOf: (row: num
   }
   known.sort((a, b) => a - b)
   const step = known.reduce((least, value, index) => (index > 0 && value > known[index - 1] ? Math.min(least, value - known[index - 1]) : least), Infinity)
-  const moved = gaps.filter((gap) => !stays(gap))
-  // First, while only the rows that hold an x have one to stand beside.
-  placeGaps(values, gaps.filter(stays), only)
-  // How many places of a name hold a value of each series, and the places by name and number.
-  const taken = new Map<string, number[]>()
+  const staying = new Set(gaps.filter(stays))
+  const moved = gaps.filter((gap) => !staying.has(gap))
+  // First, while only the rows that hold an x have one to stand beside. Neighbours of one name share a place too.
+  const repeats = (row: number) => staying.has(row) && staying.has(row - 1) && nameOf(row) === nameOf(row - 1)
+  const own = [...values.keys()].filter((row) => !repeats(row))
+  const placed = own.map((row) => values[row])
+  placeGaps(
+    placed,
+    [...own.keys()].filter((index) => staying.has(own[index])),
+    only,
+  )
+  own.forEach((row, index) => (values[row] = placed[index]))
+  for (const row of staying) if (repeats(row)) values[row] = values[row - 1]
   const places = new Map<string, number>()
   for (const gap of moved) {
     const name = nameOf(gap)
-    const counts = taken.get(name) ?? columns.map(() => 0)
-    taken.set(name, counts)
-    let nth = 0
-    const held = [...columns.keys()].filter((column) => columnValue(columns[column], gap) !== null)
-    for (const column of held) nth = Math.max(nth, counts[column])
-    for (const column of held) counts[column] = nth + 1
-    const place = places.get(`${nth} ${name}`) ?? places.size + 1
-    places.set(`${nth} ${name}`, place)
+    const place = places.get(name) ?? places.size + 1
+    places.set(name, place)
     values[gap] = known[known.length - 1] + place * (Number.isFinite(step) ? step : only)
   }
 }
@@ -90,29 +92,110 @@ function makeWay(frame: ChartFrame, x: number): void {
   unplaced.forEach((_, row) => (frame.x[row] = places.get(Number(frame.x[row])) as number))
 }
 
+/** Leaves only these rows of a frame, which are in order. */
+function keepRows(frame: ChartFrame, rows: number[]): void {
+  const { labels, unplaced } = frame
+  for (const column of [frame.x, ...frame.columns, ...Object.values(frame.extras ?? {})]) rows.forEach((row, at) => (column[at] = column[row] as number))
+  if (labels) frame.labels = rows.filter((row) => row < labels.length).map((row) => labels[row])
+  if (unplaced) {
+    delete frame.unplaced
+    // Its holes are the rows with a place of their own.
+    rows.forEach((row, at) => {
+      if (unplaced[row] !== undefined) (frame.unplaced ??= [])[at] = unplaced[row]
+    })
+  }
+  frame.length = rows.length
+}
+
+/** True when the first row is the oldest of so many that go by their x, and the only one of its date, the point that comes included. */
+function goesAlone(frame: ChartFrame, inOrder: number, x: number): boolean {
+  const first = Number(frame.x[0])
+  for (let row = 1; row < frame.length; row += 1) {
+    const at = Number(frame.x[row])
+    if (at === first || (row < inOrder && at < first)) return false
+  }
+  return x !== first && !(frame.length < inOrder && x < first)
+}
+
 export class BarFrameBuilder extends ChartFrameBuilder {
   /** Among the numbers of the bands a word has no place either, nor has an invalid `Date`. */
   protected override isMissing(_x: unknown, at: number | null): boolean {
     return at === null || Number.isNaN(at)
   }
 
-  protected override placeRows(xs: (number | null)[], gaps: number[], { rows, labels, columns, context }: ReadRows): string[] | undefined {
+  protected override placeRows(xs: (number | null)[], gaps: number[], { rows, labels, context }: ReadRows): string[] | undefined {
     const unplaced: string[] = []
     for (const gap of gaps) {
       xs[gap] = null
       const x = getFieldValue(rows[gap], context.xField)
       unplaced[gap] = typeof x === 'string' ? x.trim() : ''
     }
-    placeNamed(xs, gaps, (row) => labels[row] || unplaced[row], columns, context.bandStep ?? 1)
+    placeNamed(xs, gaps, (row) => labels[row] || unplaced[row], context.bandStep ?? 1)
     // Rows of words alone are categories, by their index.
     return gaps.length < xs.length ? unplaced : undefined
   }
 
+  /** How many rows of a frame were given, and not appended: the first ones. */
+  readonly #given = new WeakMap<ChartFrame, number>()
+
+  /** Whether x is a date. A number that is lower than the others may be a count that starts again, a date only comes late. */
+  dated = false
+
   override push(frame: ChartFrame, x: number, values: readonly (number | null)[], maxPoints: number): void {
     if (frame.unplaced) makeWay(frame, x)
-    const rows = frame.length + 1
-    super.push(frame, x, values, maxPoints)
-    // The oldest rows went. The holes of the rest are skipped.
-    if (frame.unplaced?.splice(0, rows - frame.length) && !frame.unplaced.some(() => true)) delete frame.unplaced
+    const given = this.#given.get(frame) ?? frame.length
+    this.#given.set(frame, given)
+    const full = maxPoints > 0 && frame.length >= maxPoints
+    if (!full) return super.push(frame, x, values, 0)
+    // As in most live charts, at each point.
+    if (!frame.unplaced && frame.length === maxPoints && goesAlone(frame, this.dated ? maxPoints + 1 : given, x)) {
+      this.#given.set(frame, Math.max(0, given - 1))
+      return super.push(frame, x, values, maxPoints)
+    }
+
+    super.push(frame, x, values, 0)
+    // A date goes with all its rows, wherever they are: what is left of them would be drawn as their sum.
+    const counts = new Map<number, number>()
+    const dates = new Set<number>()
+    let [newestGiven, known] = [-Infinity, 0]
+    for (let row = 0; row < frame.length; row += 1) {
+      const at = Number(frame.x[row])
+      counts.set(at, (counts.get(at) ?? 0) + 1)
+      if (row < given) known = counts.size
+      if (frame.unplaced?.[row] !== undefined) continue
+      dates.add(at)
+      if (row < given) newestGiven = Math.max(newestGiven, at)
+    }
+    // The oldest of the rows that were given, in any order, then those without a date, and then the points: as they came, for a
+    // count may start again, or by their date.
+    const order = [...counts.keys()]
+    const ageOf = (at: number) => (dates.has(at) ? at : newestGiven)
+    const byAge = order.slice(0, this.dated ? undefined : known).map((at) => ({ at, age: ageOf(at), last: dates.has(at) ? 0 : 1 }))
+    byAge.sort((a, b) => (a.age === b.age ? a.last - b.last : a.age - b.age))
+    const gone = new Set<number>()
+    let left = frame.length
+    for (const at of new Set([...byAge.map((date) => date.at), ...order])) {
+      if (left <= maxPoints) break
+      // One date always stays: the rows without a date have their place by it.
+      if (dates.size === 1 && dates.has(at)) continue
+      gone.add(at)
+      left -= counts.get(at) as number
+      // A number that comes round again, such as an hour, starts its bar again.
+      if (at === x && !this.dated) left += 1
+      else dates.delete(at)
+    }
+    const again = this.dated ? -1 : frame.length - 1
+    const rows = [...Array(frame.length).keys()].filter((row) => row === again || !gone.has(Number(frame.x[row])))
+    // A date with more rows than that keeps its last ones.
+    const kept = rows.slice(-maxPoints)
+    const { labels, x: xs } = frame
+    // A bar whose first rows went keeps its name, which was on one of them: points come without.
+    for (const heir of labels ? [kept[0], kept[kept.length - 1]] : []) {
+      const nameless = !kept.some((row) => xs[row] === xs[heir] && labels?.[row])
+      const name = nameless && labels?.find((label, row) => label && xs[row] === xs[heir])
+      if (labels && name) labels[heir] = name
+    }
+    keepRows(frame, kept)
+    this.#given.set(frame, kept.filter((row) => row < given).length)
   }
 }

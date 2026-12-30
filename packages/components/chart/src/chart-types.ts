@@ -130,7 +130,7 @@ export interface ChartDataSource {
 
 /** Identifies one datum, shared by the hover and click event details. */
 export interface ChartPointEventDetail {
-  /** Index of the point within the series: on a chart of rows, the row that holds its value. */
+  /** Index of the point within the series: on a chart of rows, the row that holds its value, the first of those a bar adds up. */
   index: number
   /** Index of the series the point belongs to. */
   seriesIndex: number
@@ -138,7 +138,7 @@ export interface ChartPointEventDetail {
   series: ChartSeriesConfig
   /** The x value; epoch milliseconds on a time chart. For a bar of a row without one, the place it stands on: `label` says so. */
   x: number
-  /** The y value, or `null` at a gap. */
+  /** The y value, or `null` at a gap. A bar of several rows has their sum. */
   y: number | null
   /** The category label, when the chart is categorical, or the name of a bar without a date or a number, such as "No date". */
   label?: string
@@ -150,6 +150,7 @@ export interface ChartPointEventDetail {
 export interface ChartTooltipEntry {
   seriesIndex: number
   series: ChartSeriesConfig
+  /** The value, or `null` at a gap. A bar of several rows has their sum. */
   value: number | null
   /** `value` run through the series' `format`, or the chart's number formatter. */
   formatted: string
@@ -158,7 +159,7 @@ export interface ChartTooltipEntry {
 
 /** What the tooltip slot and `renderTooltip` are handed. */
 export interface ChartTooltipContext {
-  /** Index of the hovered point: on a chart of rows, the row that holds its value. Another series' value may be in another row, so read it from `entries`. */
+  /** Index of the hovered point: on a chart of rows, the row that holds its value, the first of those a bar adds up. Read values from `entries`: another series' may be in another row. */
   index: number
   /** The hovered x value; epoch milliseconds on a time chart. For a bar of a row without one, the place it stands on. */
   x: number
