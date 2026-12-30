@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { clean, closestIndex, findStep, niceStep, rangeNum, ticks } from '../src/engines/native/scale.ts'
+import { closestIndex, findStep, niceStep, rangeNum } from '../src/engines/native/scale.ts'
+import { clean, ticks } from '../src/engines/native/ticks.ts'
 
 test('clean drops the noise of a multiplication and leaves the value', () => {
   assert.equal(clean(0.1 * 3), 0.3)

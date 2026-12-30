@@ -232,9 +232,14 @@ export abstract class UplotChartBase extends ChartBase {
     const labels = this.labelsByX()
     if (labels) return labels.get(value) ?? ''
     if (this.xType !== 'time') return this.formatValue(value)
+    return this.axisDates.format(new Date(value))
+  }
+
+  /** How the axis writes a date, for the span of the rows: the same object until that or the language changes. */
+  protected get axisDates(): Intl.DateTimeFormat {
     const span = this.xSpan()
     const options: Intl.DateTimeFormatOptions =
       span > 0 && span < DAY ? { hour: 'numeric', minute: '2-digit' } : span < YEAR ? { month: 'short', day: 'numeric' } : { month: 'short', year: 'numeric' }
-    return dateTimeFormat(this.intlLocale, options).format(new Date(value))
+    return dateTimeFormat(this.intlLocale, options)
   }
 }

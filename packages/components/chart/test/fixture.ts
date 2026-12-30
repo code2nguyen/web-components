@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { expect } from '../../../../tests/component-fixture'
 import { test as base } from '../../../../tests/fixture'
 
@@ -16,6 +17,32 @@ export const test = base.extend<{ scenario: (name?: string) => Promise<void> }>(
     })
   },
 })
+
+/**
+ * Gives the moves of Playwright's mouse a movement, and notes them in `window.mouse`: called before a drag. uPlot takes a
+ * drag whose moves report none for a stray event. Playwright's mouse reports none in WebKit, where a real one does.
+ */
+export async function reportMouseMoves(page: Page) {
+  await page.evaluate(() => {
+    const mouse: string[] = []
+    Object.assign(window, { mouse })
+    let last: MouseEvent | undefined
+    const note = (event: MouseEvent) => mouse.push(`${event.type} ${event.clientX},${event.clientY} moved ${event.movementX},${event.movementY}`)
+    for (const type of ['mousedown', 'mouseup'] as const) window.addEventListener(type, note, true)
+    window.addEventListener(
+      'mousemove',
+      (event) => {
+        note(event)
+        const { clientX = event.clientX, clientY = event.clientY } = last ?? {}
+        last = event
+        if (event.movementX || event.movementY) return
+        Object.defineProperties(event, { movementX: { value: event.clientX - clientX }, movementY: { value: event.clientY - clientY } })
+      },
+      true,
+    )
+  })
+}
+
 /** The state a chart reports its engine by: `C2N_CHART_ENGINE=native` runs the suite on the built-in one. */
 export const engineState = (engine: 'uplot' | 'echarts') => (process.env.C2N_CHART_ENGINE === 'native' ? 'engine-native' : `engine-${engine}`)
 

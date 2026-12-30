@@ -1,4 +1,4 @@
-import { test, expect } from './fixture'
+import { test, expect, reportMouseMoves } from './fixture'
 import type { Page } from '@playwright/test'
 
 /** What a chart built here is asked for. */
@@ -60,26 +60,7 @@ for (const tag of ['c2-line-chart', 'c2-area-chart', 'c2-bar-chart'])
 
 /** A chart that zooms, with its range events noted and a way to read what it shows. */
 async function zoomable(page: Page, tag: string, attributes: Record<string, string> = {}) {
-  // uPlot takes a drag whose moves report no movement for a stray event. Playwright's mouse reports none in WebKit, where a
-  // real one does.
-  await page.evaluate(() => {
-    const mouse: string[] = []
-    Object.assign(window, { mouse })
-    let last: MouseEvent | undefined
-    const note = (event: MouseEvent) => mouse.push(`${event.type} ${event.clientX},${event.clientY} moved ${event.movementX},${event.movementY}`)
-    for (const type of ['mousedown', 'mouseup'] as const) window.addEventListener(type, note, true)
-    window.addEventListener(
-      'mousemove',
-      (event) => {
-        note(event)
-        const { clientX = event.clientX, clientY = event.clientY } = last ?? {}
-        last = event
-        if (event.movementX || event.movementY) return
-        Object.defineProperties(event, { movementX: { value: event.clientX - clientX }, movementY: { value: event.clientY - clientY } })
-      },
-      true,
-    )
-  })
+  await reportMouseMoves(page)
   await page.evaluate(
     async ([tag, attributes]) => {
       const chart = document.createElement(tag) as Subject

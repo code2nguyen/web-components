@@ -1,8 +1,11 @@
 /**
- * Number scales: nice ranges, tick steps and tick positions.
+ * Number scales: nice ranges and tick steps. The positions of the ticks are in `ticks.ts`.
  *
  * Shared by both fronts of the engine (the cartesian plot and the scene), and pure: nothing here touches the DOM.
  */
+
+// `.ts`: the unit tests load this file in Node, which finds no `.js` beside it.
+import { clean } from './ticks.ts'
 
 /** How one end of a range is chosen. `soft` is a bound the range snaps to under `mode`; `hard` is never crossed. */
 export interface RangePart {
@@ -17,11 +20,6 @@ export interface RangePart {
 export interface RangeConfig {
   min: RangePart
   max: RangePart
-}
-
-/** Drops the float noise a multiplication leaves behind (`0.1 * 3`), without moving the value. */
-export function clean(value: number, digits = 12): number {
-  return Number.isFinite(value) && value !== 0 ? Number(value.toPrecision(digits)) : value
 }
 
 /** The multiple of `step` at or below (`Math.floor`) or above (`Math.ceil`) `value`. A power of ten under 1 divides exactly, where multiplying drifts. */
@@ -83,30 +81,6 @@ export function findStep(min: number, max: number, size: number, minSpace: numbe
     if (space >= minSpace && step > floor) return [step, space]
   }
   return [0, 0]
-}
-
-/** How many steps there are in a value, brought to a whole number by `whole` unless it is one already but for float noise. */
-export function stepsIn(value: number, step: number, whole: (steps: number) => number): number {
-  const [steps, near] = [value / step, Math.round(value / step)]
-  return Math.abs(steps - near) <= Math.max(1e-9, Math.abs(steps) * 1e-15) ? near : whole(steps)
-}
-
-/** `index * step` without the float noise: `0.3` for three times `0.1`, and every digit of a time in milliseconds. */
-export function multiple(index: number, step: number): number {
-  const value = index * step
-  if (Number.isInteger(step) && Number.isSafeInteger(value)) return value + 0
-  // As many digits as the step can change, and a few of its own.
-  const past = value ? Math.floor(Math.log10(Math.abs(value))) - Math.floor(Math.log10(step)) : 0
-  return clean(value, Math.min(15, Math.max(0, past) + 12)) + 0
-}
-
-/** The multiples of `step` inside `[min, max]`. */
-export function ticks(min: number, max: number, step: number): number[] {
-  if (!(step > 0) || !Number.isFinite(min) || !Number.isFinite(max)) return []
-  const found: number[] = []
-  const last = stepsIn(max, step, Math.floor)
-  for (let index = stepsIn(min, step, Math.ceil); index <= last && found.length < 1000; index += 1) found.push(multiple(index, step))
-  return found
 }
 
 /** A round step that cuts `span` into about `count` parts: 1, 2, 3 or 5 times a power of ten, as wall charts have it. */

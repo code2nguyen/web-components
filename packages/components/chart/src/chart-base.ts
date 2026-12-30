@@ -1232,6 +1232,7 @@ export abstract class ChartBase extends LitElement {
         click: (detail) => this.handleEngineClick(detail),
         rangeChange: (detail) => this.handleEngineRangeChange(detail),
         zoom: (asked, shown) => {
+          if (!this.zooms) return
           this.#zoom = asked
           this.#zoomEnded = false
           this.handleEngineRangeChange(shown)

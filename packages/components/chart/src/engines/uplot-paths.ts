@@ -103,7 +103,7 @@ export function barPaths(engine: ChartEngine, width: number, gap: number, index:
 /** One group's geometry in data units, derived from the band width the x values themselves imply. */
 export function layout(self: uPlot, width: number, gap: number, count: number) {
   const xs = self.data[0] as unknown as number[]
-  const band = bandStep(xs) * width
+  const band = bandStep(self) * width
   const slot = band / count
   return {
     barWidth: slot * (1 - gap),
@@ -112,8 +112,21 @@ export function layout(self: uPlot, width: number, gap: number, count: number) {
   }
 }
 
-/** Width of one band: the smallest gap between adjacent x values, which is how uPlot sizes bars itself. */
-export function bandStep(xs: readonly number[]): number {
+/** The x of a chart with a single band, whose width the rows cannot tell. */
+export function onlyX(self: uPlot): number | undefined {
+  const xs = self.data[0] as unknown as number[] | undefined
+  if (!xs?.length || xs[0] !== xs[xs.length - 1]) return undefined
+  return xs.every((x) => x === xs[0]) ? xs[0] : undefined
+}
+
+/**
+ * Width of one band: the smallest gap between adjacent x values, which is how uPlot sizes bars itself. A single row has the
+ * plot for a band, as it has there; rows that share their only x have no gap, and stay the hairlines uPlot makes of them.
+ */
+export function bandStep(self: uPlot): number {
+  const xs = self.data[0] as unknown as number[]
+  const { min, max } = self.scales.x
+  if (xs.length === 1 && min != null && max != null) return max - min
   // Every series of a group asks twice per draw. Keyed on the array and its ends: an append into spare capacity makes a
   // new view, and one that has only just changed in place differs at an end.
   const cached = bandSteps.get(xs)
