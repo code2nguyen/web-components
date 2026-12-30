@@ -229,6 +229,10 @@ price: .price
   <c2-duration-input aria-label="Time spent" format="long" value="9000" style="width:200px"></c2-duration-input>
 </div>`,
   'editable-avatar': `<div class="preview-row" style="--c2-avatar--size:64px"><c2-editable-avatar name="Elisa Jasmin" src="/web-components/chat.avif"></c2-editable-avatar><c2-editable-avatar auto-color name="Ada Lovelace" initial-count="2"></c2-editable-avatar></div>`,
+  'editable-masonry': `<c2-editable-masonry save-layout="false" style="width:260px;color:var(--c2-theme--color-on-surface, #18181b);font-size:12px;--c2-masonry-item__actions--opacity:1;--c2-masonry--gap:6px;--c2-masonry--row-height:9px;--c2-masonry--padding:6px;--c2-masonry--background:var(--c2-theme--color-surface-container, #f4f4f5);--c2-masonry--border-radius:8px;--c2-masonry-item--background:var(--c2-theme--color-surface, #ffffff);--c2-masonry-item--border:1px solid var(--c2-theme--color-outline-variant, #e4e4e7);--c2-masonry-item--border-radius:6px;--c2-masonry-item__content--padding:8px">
+  <c2-masonry-item item-id="traffic" label="Traffic" rows="5" cols="3">Traffic · 18.4k</c2-masonry-item>
+  <c2-masonry-item item-id="orders" label="Orders" rows="5" cols="2">Orders · 142</c2-masonry-item>
+</c2-editable-masonry>`,
   'emoji-picker': `<c2-emoji-picker recents="👍;🎉;🚀;❤️;😂;👀;🔥;✨" style="--c2-emoji-picker--width:252px;--c2-emoji-picker--height:168px;--c2-emoji-picker__emoji--size:28px;--c2-emoji-picker__emoji--font-size:18px;--c2-emoji-picker__category--size:26px"></c2-emoji-picker>`,
   'facet-list': `<c2-facet-list label="Status" include="error" style="width:220px" values='[{"value":"info","count":31200},{"value":"warn","count":1840},{"value":"error","count":212}]'></c2-facet-list>`,
   'feather-icons': `<div class="preview-row" style="gap:18px;--c2-feather-icon--size:26px">

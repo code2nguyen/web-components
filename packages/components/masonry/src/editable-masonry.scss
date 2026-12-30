@@ -1,0 +1,27 @@
+@use '@c2n/sass/css-variable' as css with (
+  $prefix: c2-masonry,
+  $theme: (
+    placeholder--background: rgb(37 99 235 / 8%),
+    placeholder--border: 2px dashed #2563eb,
+    placeholder--border-radius: 6px,
+  )
+);
+
+.placeholder {
+  z-index: 1;
+  min-width: 0;
+  min-height: 0;
+  pointer-events: none;
+  background: css.cssVar(placeholder--background);
+  border: css.cssVar(placeholder--border);
+  border-radius: css.cssVar(placeholder--border-radius);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

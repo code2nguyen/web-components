@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 
 /** The spans a tile is drawn with: the candidate while an edit is active, the committed layout otherwise. */
 function spans(page: Page, id: string) {
-  return page.locator('c2-masonry').evaluate((host, itemId) => {
+  return page.locator('c2-editable-masonry').evaluate((host, itemId) => {
     const tile = host.shadowRoot!.querySelector<HTMLElement>(`.tile[data-item-id="${itemId}"]`)!
     const style = getComputedStyle(tile)
     return { cols: Number(style.gridColumnEnd.replace('span ', '')), rows: Number(style.gridRowEnd.replace('span ', '')) }
@@ -24,7 +24,7 @@ async function setWidth(page: Page, width: number, columns: number): Promise<voi
   await expect
     .poll(() =>
       page
-        .locator('c2-masonry')
+        .locator('c2-editable-masonry')
         .evaluate((host) => getComputedStyle(host.shadowRoot!.querySelector<HTMLElement>('[part="grid"]')!).gridTemplateColumns.split(' ').length),
     )
     .toBe(columns)
@@ -37,7 +37,7 @@ test('keyboard ArrowUp and ArrowLeft stop at min-rows and min-cols', async ({ pa
   await press(page, 'ArrowUp', 8)
   await press(page, 'ArrowLeft', 4)
   await expect.poll(() => spans(page, 'tile-1')).toEqual({ cols: 3, rows: 6 })
-  await expect(page.locator('c2-masonry').getByRole('status')).toHaveText('Tile 1: 3 columns, 6 rows. Smallest size reached.')
+  await expect(page.locator('c2-editable-masonry').getByRole('status')).toHaveText('Tile 1: 3 columns, 6 rows. Smallest size reached.')
   await page.keyboard.press('Enter')
   await expect(page.locator('#changes')).toHaveText('1')
   const event = await page.evaluate(() => window.masonryEvents[0])
@@ -56,7 +56,7 @@ test('a keyboard resize can grow a tile again after reaching its minimum', async
   await press(page, 'ArrowUp', 6)
   await page.keyboard.press('ArrowDown')
   await expect.poll(() => spans(page, 'tile-1')).toEqual({ cols: 4, rows: 7 })
-  await expect(page.locator('c2-masonry').getByRole('status')).toHaveText('Tile 1: 4 columns, 7 rows.')
+  await expect(page.locator('c2-editable-masonry').getByRole('status')).toHaveText('Tile 1: 4 columns, 7 rows.')
 })
 
 test('a pointer resize stops shrinking at min-rows and min-cols while dragging', async ({ page, scenario }) => {
@@ -70,7 +70,7 @@ test('a pointer resize stops shrinking at min-rows and min-cols while dragging',
   await page.mouse.move(start.x - 400, start.y - 150, { steps: 8 })
   // The candidate is drawn at the floor while the pointer is still down, never below it.
   await expect.poll(() => spans(page, 'tile-1')).toEqual({ cols: 3, rows: 6 })
-  await expect(page.locator('c2-masonry').locator('[part="placeholder"]')).toBeVisible()
+  await expect(page.locator('c2-editable-masonry').locator('[part="placeholder"]')).toBeVisible()
   await page.mouse.move(start.x - 450, start.y - 170, { steps: 2 })
   await expect.poll(() => spans(page, 'tile-1')).toEqual({ cols: 3, rows: 6 })
   await page.mouse.up()
@@ -106,7 +106,7 @@ test('a tile authored below its minimums keeps its spans and cannot shrink furth
   await page.keyboard.press('ArrowUp')
   await page.keyboard.press('ArrowLeft')
   await expect.poll(() => spans(page, 'tile-2')).toEqual({ cols: 1, rows: 3 })
-  await expect(page.locator('c2-masonry').getByRole('status')).toHaveText('Tile 2: 1 columns, 3 rows. Smallest size reached.')
+  await expect(page.locator('c2-editable-masonry').getByRole('status')).toHaveText('Tile 2: 1 columns, 3 rows. Smallest size reached.')
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('ArrowRight')
   await expect.poll(() => spans(page, 'tile-2')).toEqual({ cols: 2, rows: 4 })

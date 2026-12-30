@@ -783,9 +783,9 @@
     {
       "id": "masonry-item-editable",
       "tag": "c2-masonry-item",
-      "fixture": "<c2-masonry editable style=\"width: 600px\"><c2-masonry-item item-id=\"notes\" label=\"Notes\" rows=\"4\" cols=\"2\"><div>Notes</div></c2-masonry-item></c2-masonry>",
+      "fixture": "<c2-editable-masonry style=\"width: 600px\"><c2-masonry-item item-id=\"notes\" label=\"Notes\" rows=\"4\" cols=\"2\"><div>Notes</div></c2-masonry-item></c2-editable-masonry>",
       "settledWhen": "c2-masonry-item [part=\"resize-handle\"]",
-      "modules": ["/packages/components/masonry/src/masonry.ts"]
+      "modules": ["/packages/components/masonry/src/editable-masonry.ts"]
     },
     {
       "id": "split-panel-horizontal",
