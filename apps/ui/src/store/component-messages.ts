@@ -107,6 +107,7 @@ const SHARED: Record<string, readonly string[]> = {
   'text-suggestions': ['mention-field', 'mention-textarea'],
   'chat-message-list': ['chat-history'],
   markdown: ['streaming-markdown'],
+  'mind-map': ['mind-map-editor'],
   'text-field': ['mention-field', 'text-field-clear'],
 }
 

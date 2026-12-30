@@ -1,0 +1,79 @@
+import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
+import GalleryGrid from '../../components/GalleryGrid.astro'
+import MindMapExamplesRuntime from '../../components/MindMapExamplesRuntime.astro'
+
+import { MindMapEditor } from '@c2n/components/mind-map/mind-map-editor'
+
+## Presets
+
+`c2-mind-map-editor` takes the variables of `c2-mind-map` for the topics, the branches and the spacing. It adds those of the round `+` (`__add--*`), the text field (`__editor--*`) and a drag (`__drop-target--background`, `__drop-line--color`, `__ghost--*`).
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-mind-map-editor
+  label="Q3 launch plan"
+  controls
+  data='{"id":"root","label":"Q3 launch","children":[{"id":"mkt","label":"Marketing","children":[{"id":"ads","label":"Paid ads","children":[{"id":"search","label":"Search"},{"id":"social","label":"Social"}]},{"id":"seo","label":"SEO refresh"},{"id":"event","label":"Launch event","children":[{"id":"venue","label":"Venue"},{"id":"speakers","label":"Speakers"}]}]},{"id":"eng","label":"Engineering","children":[{"id":"api","label":"Public API","children":[{"id":"rate","label":"Rate limits"},{"id":"sdks","label":"SDKs"}]},{"id":"perf","label":"Performance"},{"id":"mig","label":"Data migration"}]},{"id":"prod","label":"Product","children":[{"id":"onb","label":"Onboarding flow"},{"id":"price","label":"Pricing page"},{"id":"notes","label":"Release notes"}]},{"id":"sup","label":"Support","children":[{"id":"help","label":"Help center"},{"id":"train","label":"Agent training"}]}]}'
+></c2-mind-map-editor>
+```
+
+```html tag=MdxCodeBlock,label=Press Tab to add a topic,bare=true
+<style>
+  .mind-map-edit { --c2-mind-map--height: 360px; }
+</style>
+<c2-mind-map-editor class="mind-map-edit" label="Summer party" controls data='{"id":"11","label":"Summer party","children":[{"id":"1","label":"Food","children":[{"id":"2","label":"Barbecue"},{"id":"3","label":"Salads"},{"id":"4","label":"Birthday cake"}]},{"id":"5","label":"Music","children":[{"id":"6","label":"Playlist"},{"id":"7","label":"Speakers"}]},{"id":"8","label":"Guests","children":[{"id":"9","label":"Neighbours"},{"id":"10","label":"Team"}]}]}'></c2-mind-map-editor>
+<output aria-live="polite">Click a topic. Tab adds a branch, Enter a neighbour, drag to move.</output>
+```
+
+```html tag=MdxCodeBlock,label=One-sided brainstorm,bare=true
+<style>
+  .mm-brainstorm {
+    --c2-mind-map--height: 400px;
+    --c2-mind-map__grid--display: none;
+    --c2-mind-map__root--border-radius: 999px;
+    --c2-mind-map__root--padding: 10px 22px;
+    --c2-mind-map__topic--border-radius: 999px;
+    --c2-mind-map__topic--padding: 5px 14px;
+    --c2-mind-map__topic--tint: 22%;
+    --c2-mind-map__level--gap: 44px;
+  }
+</style>
+<c2-mind-map-editor
+  class="mm-brainstorm"
+  label="Name ideas"
+  layout="right"
+  data='{"id":"r","label":"Name the app","children":[{"id":"a","label":"Short and punchy","children":[{"id":"a1","label":"Tally"},{"id":"a2","label":"Hop"},{"id":"a3","label":"Nudge"}]},{"id":"b","label":"Descriptive","children":[{"id":"b1","label":"TaskFlow"},{"id":"b2","label":"PlanWell"}]},{"id":"c","label":"Playful","children":[{"id":"c1","label":"Doodle Do"},{"id":"c2","label":"Ticklist"}]}]}'
+></c2-mind-map-editor>
+```
+
+```html tag=MdxCodeBlock,label=Compact,bare=true
+<style>
+  .mm-compact {
+    --c2-mind-map--height: 280px;
+    --c2-mind-map__root--font-size: 14px;
+    --c2-mind-map__root--padding: 6px 12px;
+    --c2-mind-map__root--border-radius: 6px;
+    --c2-mind-map__topic--font-size: 12px;
+    --c2-mind-map__topic--line-height: 16px;
+    --c2-mind-map__topic--padding: 3px 8px;
+    --c2-mind-map__topic--border-radius: 4px;
+    --c2-mind-map__subtopic--font-size: 12px;
+    --c2-mind-map__subtopic--padding: 2px 1px;
+    --c2-mind-map__connector--width: 1.5px;
+    --c2-mind-map__connector--taper: 0.25px;
+    --c2-mind-map__level--gap: 32px;
+    --c2-mind-map__sibling--gap: 4px;
+    --c2-mind-map__grid--gap: 14px;
+  }
+</style>
+<c2-mind-map-editor
+  class="mm-compact"
+  label="Sprint 14"
+  data='{"id":"r","label":"Sprint 14","children":[{"id":"a","label":"Must","children":[{"id":"a1","label":"Login fix"},{"id":"a2","label":"Export CSV"},{"id":"a3","label":"Audit log"}]},{"id":"b","label":"Should","children":[{"id":"b1","label":"Dark mode"},{"id":"b2","label":"Shortcuts"}]},{"id":"c","label":"Could","children":[{"id":"c1","label":"Emoji picker"}]},{"id":"d","label":"Won’t","children":[{"id":"d1","label":"Plugins"}]}]}'
+></c2-mind-map-editor>
+```
+
+</GalleryGrid>
+
+<MindMapExamplesRuntime />

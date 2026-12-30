@@ -11,7 +11,7 @@
     "useDefineForClassFields": false,
     "types": ["node", "vite/client"],
     // A sibling whose own tests load its source: reached through its built declarations as well (c2-table's filter
-    // imports @c2n/facet-list, c2-autocomplete loads @c2n/chip, c2-markdown loads @c2n/math and @c2n/mermaid, c2-form-builder shows c2-json-form), its class would be declared twice and the second
+    // imports @c2n/facet-list, c2-autocomplete loads @c2n/chip, c2-markdown loads @c2n/math and @c2n/mermaid, c2-mind-map loads @c2n/pan-zoom, c2-form-builder shows c2-json-form), its class would be declared twice and the second
     // HTMLElementTagNameMap entry rejected.
     "paths": {
       "@c2n/chip": ["../packages/components/chip/src/chip.ts"],
@@ -19,6 +19,7 @@
       "@c2n/form-field": ["../packages/components/form-field/src/form-field.ts"],
       "@c2n/math": ["../packages/components/math/src/math.ts"],
       "@c2n/mermaid": ["../packages/components/mermaid/src/mermaid.ts"],
+      "@c2n/pan-zoom": ["../packages/components/pan-zoom/src/pan-zoom.ts"],
       "@c2n/select": ["../packages/components/select/src/select.ts"],
       "@c2n/steps": ["../packages/components/steps/src/steps.ts"],
       "@c2n/tag-input": ["../packages/components/tag-input/src/tag-input.ts"],

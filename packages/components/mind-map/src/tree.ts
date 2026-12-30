@@ -18,7 +18,7 @@ export function newId(): string {
 }
 
 /**
- * A copy of `data` the map can edit: every node gets a string `id` and a string `label`; unknown fields are kept. A
+ * A copy of `data` the map can change: every node gets a string `id` and a string `label`; unknown fields are kept. A
  * missing or repeated id is replaced by one made from the node's path (`topic-0-2-1`), so the server and the browser
  * give the same node the same id and hydration matches. Only topics added at run time get random ids.
  */
@@ -46,6 +46,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value)
 }
 
+/** A node's label for messages: its text on one line, else its id. */
+export function labelOf(node: MindMapNode): string {
+  return String(node.label ?? '').replace(/\s*\n\s*/g, ' ') || node.id
+}
+
 /** The nodes from the root down to the node with `id`, or `null`. */
 export function pathTo(root: MindMapNode, id: string): MindMapNode[] | null {
   if (root.id === id) return [root]
@@ -54,11 +59,6 @@ export function pathTo(root: MindMapNode, id: string): MindMapNode[] | null {
     if (path) return [root, ...path]
   }
   return null
-}
-
-/** Every node below `node`, at any depth. */
-export function countDescendants(node: MindMapNode): number {
-  return childrenOf(node).reduce((sum, child) => sum + 1 + countDescendants(child), 0)
 }
 
 /** A new root with the node `id` replaced by `update(node)`. */
@@ -72,46 +72,6 @@ export function updateNode(root: MindMapNode, id: string, update: (node: MindMap
     return updated
   })
   return changed ? { ...root, children: next } : root
-}
-
-/** A new root without the node `id` and its subtree. */
-export function removeNode(root: MindMapNode, id: string): MindMapNode {
-  const path = pathTo(root, id)
-  if (!path || path.length < 2) return root
-  const parent = path[path.length - 2]
-  return updateNode(root, parent.id, (node) => ({ ...node, children: childrenOf(node).filter((child) => child.id !== id) }))
-}
-
-/** A new root with `nodes` inserted into the children of `parentId` at `index` (clamped). */
-export function insertNodes(root: MindMapNode, parentId: string, index: number, nodes: MindMapNode[]): MindMapNode {
-  return updateNode(root, parentId, (parent) => {
-    const children = [...childrenOf(parent)]
-    const at = Math.max(0, Math.min(index, children.length))
-    children.splice(at, 0, ...nodes)
-    return { ...parent, children }
-  })
-}
-
-/**
- * A new root with the node `id` moved under `parentId` at `index`, counted in the children as they are before the
- * move. Moving a node into its own subtree returns the root unchanged.
- */
-export function moveNode(root: MindMapNode, id: string, parentId: string, index: number): MindMapNode {
-  const path = pathTo(root, id)
-  if (!path || path.length < 2) return root
-  const node = path[path.length - 1]
-  if (pathTo(node, parentId)) return root
-  const oldParent = path[path.length - 2]
-  const oldIndex = childrenOf(oldParent).indexOf(node)
-  const at = oldParent.id === parentId && oldIndex < index ? index - 1 : index
-  return insertNodes(removeNode(root, id), parentId, at, [node])
-}
-
-/** A copy of `node` and its subtree with fresh ids, for a paste. */
-export function withNewIds(node: MindMapNode): MindMapNode {
-  const copy: MindMapNode = { ...node, id: newId() }
-  if (node.children) copy.children = childrenOf(node).map(withNewIds)
-  return copy
 }
 
 // Outlines: a map as an indented Markdown list and back.

@@ -1,6 +1,6 @@
 ---
 title: 'Mind map gallery'
-description: 'Maps to read and to edit with the keyboard, on one side or both, with folded branches, a minimap, and your own colours and icons.'
+description: 'Maps to read and fold, on one side or both, with folded branches, a minimap, and your own colours and icons.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
@@ -14,14 +14,6 @@ import { MindMap } from '@c2n/components/mind-map'
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-mind-map label="Q3 launch plan" controls data='{"id":"root","label":"Q3 launch","children":[{"id":"mkt","label":"Marketing","children":[{"id":"ads","label":"Paid ads","children":[{"id":"search","label":"Search"},{"id":"social","label":"Social"}]},{"id":"seo","label":"SEO refresh"},{"id":"event","label":"Launch event","children":[{"id":"venue","label":"Venue"},{"id":"speakers","label":"Speakers"}]}]},{"id":"eng","label":"Engineering","children":[{"id":"api","label":"Public API","children":[{"id":"rate","label":"Rate limits"},{"id":"sdks","label":"SDKs"}]},{"id":"perf","label":"Performance"},{"id":"mig","label":"Data migration"}]},{"id":"prod","label":"Product","children":[{"id":"onb","label":"Onboarding flow"},{"id":"price","label":"Pricing page"},{"id":"notes","label":"Release notes"}]},{"id":"sup","label":"Support","children":[{"id":"help","label":"Help center"},{"id":"train","label":"Agent training"}]}]}'></c2-mind-map>
-```
-
-```html tag=MdxCodeBlock,label=Press Tab to add a topic,bare=true
-<style>
-  .mind-map-edit { --c2-mind-map--height: 360px; }
-</style>
-<c2-mind-map class="mind-map-edit" label="Summer party" editable controls data='{"id":"11","label":"Summer party","children":[{"id":"1","label":"Food","children":[{"id":"2","label":"Barbecue"},{"id":"3","label":"Salads"},{"id":"4","label":"Birthday cake"}]},{"id":"5","label":"Music","children":[{"id":"6","label":"Playlist"},{"id":"7","label":"Speakers"}]},{"id":"8","label":"Guests","children":[{"id":"9","label":"Neighbours"},{"id":"10","label":"Team"}]}]}'></c2-mind-map>
-<output aria-live="polite">Click a topic. Tab adds a branch, Enter a neighbour, drag to move.</output>
 ```
 
 </GalleryGrid>

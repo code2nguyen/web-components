@@ -96,10 +96,10 @@
       "overlay: the detail slides over the inert list; Escape and the backdrop close it",
       "split: shows the placeholder until a record opens beside the list"
     ],
-    "packages/components/mind-map/test/mind-map.spec.ts": [
-      "tab and focus › editable: Tab adds a subtopic, so Escape then Tab leaves; Tab from outside comes back to the selection",
-      "tab and focus › read-only: Tab leaves, and the editing keys do nothing"
+    "packages/components/mind-map/test/mind-map-editor.spec.ts": [
+      "tab and focus › Tab adds a subtopic, so Escape then Tab leaves; Tab from outside comes back to the selection"
     ],
+    "packages/components/mind-map/test/mind-map.spec.ts": ["tab and focus › Tab leaves, and the keys that edit a c2-mind-map-editor do nothing"],
     "packages/components/money-input/test/money-input.spec.ts": ["keeps the caret in place when a grouping separator appears"],
     "packages/components/month-planner/test/month-planner.spec.ts": ["first day of the week › follows the convention of ar-EG-u-nu-latn"],
     "packages/components/page-editor/test/page-editor.spec.ts": [

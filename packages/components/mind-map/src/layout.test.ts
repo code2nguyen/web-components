@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { boundsOf, layoutMindMap, resolveSides, type LayoutTopic } from './layout.ts'
-import { countDescendants, fromOutline, insertNodes, moveNode, normalize, parseOutline, pathTo, removeNode, toOutline } from './tree.ts'
+import { fromOutline, normalize, parseOutline, pathTo, toOutline } from './tree.ts'
+import { countDescendants, insertNodes, moveNode, removeNode } from './tree-edits.ts'
 import type { MindMapNode } from './mind-map-types.ts'
 
 const leaf = (id: string): LayoutTopic => ({ id, children: [] })

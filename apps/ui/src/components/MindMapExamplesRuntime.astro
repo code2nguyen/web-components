@@ -1,6 +1,6 @@
 ---
 /**
- * Plays the app for the mind map gallery: the line under the editable map says what the last edit did, and
+ * Plays the app for the galleries of the mind map and its editor: the line under a map to edit says what the last edit did, and
  * `data-mind-map-example="large"` opens at its full size, so its minimap has something to show. On a phone, where a map
  * fitted in its canvas is too small to read, every map opens on its central topic instead.
  */
@@ -59,14 +59,15 @@
   }
 
   function init() {
-    document.querySelectorAll<MindMap>(':is(.example, .usage) c2-mind-map').forEach((map) => {
+    document.querySelectorAll<MindMap>(':is(.example, .usage) :is(c2-mind-map, c2-mind-map-editor)').forEach((map) => {
       if (initialized.has(map)) return
       initialized.add(map)
       setup(map)
     })
   }
 
-  void customElements.whenDefined('c2-mind-map').then(() => {
+  // A page has the one or the other.
+  void Promise.race(['c2-mind-map', 'c2-mind-map-editor'].map((tag) => customElements.whenDefined(tag))).then(() => {
     init()
     // The studio draws a card again.
     new MutationObserver(init).observe(document.documentElement, { childList: true, subtree: true })

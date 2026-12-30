@@ -1,12 +1,14 @@
 ---
 title: 'Mind map'
-description: 'An idea tree laid out around a central topic, with keyboard editing as in XMind and Miro.'
+description: 'An idea tree laid out around a central topic, to read, fold and navigate.'
 category: 'Editors & viewers'
+apiTags: ['c2-mind-map']
+keywords: ['mind map', 'idea tree', 'logic chart', 'topic tree']
 intents:
-  - 'Brainstorm ideas branching out from a central topic.'
-  - 'Edit a tree of ideas with the keyboard like XMind.'
+  - 'Show ideas branching out from a central topic.'
   - 'Visualise how subtopics relate to a main subject.'
-  - 'Let users add, rename and collapse branches of ideas.'
+  - 'Let readers fold branches and open the details of a topic.'
+  - 'Draw a cause tree or a logic chart from JSON.'
 ---
 
 import UsageBlock from '../../components/UsageBlock.astro'
@@ -15,9 +17,11 @@ import MindMapExamplesRuntime from '../../components/MindMapExamplesRuntime.astr
 
 import { MindMap } from '@c2n/components/mind-map'
 
-`c2-mind-map` draws a tree of ideas around a central topic: the centre is a filled card, first-level topics are boxes tinted with their branch colour and deeper topics are text on a line, joined by curves that thin at each level. Hand it the map as `data`, one root node `{ id, label, children?, collapsed?, side?, color?, icon? }`; `layout="both"` balances the branches on either side of the centre, and `left` or `right` draws a one-sided logic chart. Topics are measured in the page, so long labels wrap at `--c2-mind-map__topic--max-width` and the layout follows. The canvas is a `c2-pan-zoom`: a drag on empty canvas or the wheel pans, Ctrl/⌘ + wheel zooms, and `controls` and `minimap` add the zoom toolbar and an overview.
+`c2-mind-map` draws a tree of ideas around a central topic: the centre is a filled card, first-level topics are boxes tinted with their branch colour and deeper topics are text on a line, joined by curves that thin at each level. To let the user add, edit and move topics, use [`c2-mind-map-editor`](/web-components/components/mind-map-editor).
 
-With `editable`, the keys work as in XMind: Tab or Insert adds a subtopic, Enter a sibling, F2 or typing edits the label, Delete removes the topic, Alt + the arrows move it, Space folds and Ctrl/⌘+Z undoes; a drag moves a topic onto another, and copy and paste use an indented list. Because Tab adds a subtopic, Escape moves focus to the canvas and Tab then leaves the map. The map edits its own copy: every edit fires a cancelable `before-change`, then `change` with the new `data`, which is where an app saves it. The arrows follow the drawing in read-only maps too, where a click or Enter fires `node-click` to open a topic's details.
+Hand it the map as `data`, one root node `{ id, label, children?, collapsed?, side?, color?, icon? }`; `layout="both"` balances the branches on either side of the centre, and `left` or `right` draws a one-sided logic chart. Topics are measured in the page, so long labels wrap at `--c2-mind-map__topic--max-width` and the layout follows. The canvas is a `c2-pan-zoom`: a drag or the wheel pans, Ctrl/⌘ + wheel zooms, and `controls` and `minimap` add the zoom toolbar and an overview.
+
+The arrow keys follow the drawing, Space folds a topic and Home goes to the centre. A click or Enter fires `node-click`, to open a topic's details. Folding is part of the map: it fires a cancelable `before-change`, then `change` with the new `data`. Copy puts the focused topic and its subtopics on the clipboard as an indented list.
 
 ## Import
 
@@ -31,16 +35,15 @@ import '@c2n/components/mind-map'
 <style>
   .mind-map-usage { width: 100%; --c2-mind-map--height: 360px; }
 </style>
-<div data-label="Editable, with controls">
+<div data-label="Both sides, with controls">
   <c2-mind-map
     class="mind-map-usage"
     label="Q3 launch plan"
-    editable
     controls
     data='{"id":"root","label":"Q3 launch","children":[{"id":"mkt","label":"Marketing","children":[{"id":"ads","label":"Paid ads","children":[{"id":"search","label":"Search"},{"id":"social","label":"Social"}]},{"id":"seo","label":"SEO refresh"},{"id":"event","label":"Launch event"}]},{"id":"eng","label":"Engineering","children":[{"id":"api","label":"Public API","children":[{"id":"rate","label":"Rate limits"},{"id":"sdks","label":"SDKs"}]},{"id":"perf","label":"Performance"}]},{"id":"prod","label":"Product","children":[{"id":"onb","label":"Onboarding flow"},{"id":"price","label":"Pricing page"}]},{"id":"sup","label":"Support","collapsed":true,"children":[{"id":"help","label":"Help center"},{"id":"train","label":"Agent training"}]}]}'
   ></c2-mind-map>
 </div>
-<div data-label="Read-only logic chart">
+<div data-label="Logic chart">
   <c2-mind-map
     class="mind-map-usage"
     label="Checkout outage causes"
@@ -51,27 +54,23 @@ import '@c2n/components/mind-map'
 </div>
 ```
 
-The first map is editable: select a topic and press Tab to add a subtopic, Enter for a sibling, Space to fold, or drag a topic onto another. The fold dot of a folded topic counts its hidden topics. The second map is read-only: the arrows still follow the drawing and Space folds.
+The fold dot of a folded topic counts its hidden topics.
 
 ## Colours and spacing
 
 The eight `--c2-mind-map__branch-1--color` to `__branch-8--color` variables colour the first-level branches in turn, and a node's own `color` wins over them. `--c2-mind-map__topic--tint` sets how much of that colour a first-level topic takes. The `__root`, `__topic` and `__subtopic` variables shape the three levels, `__connector--width` and `__connector--taper` the curves, `__level--gap` and `__sibling--gap` the spacing, and `__grid--display: none` hides the dots.
 
-## Saving the map
-
-```typescript tag=CodeBlock
-const map = document.querySelector('c2-mind-map')!
-
-map.addEventListener('before-change', (event) => {
-  // Keep the "Support" branch locked.
-  if (event.detail.action.node.id === 'sup' && event.detail.action.type === 'delete') event.preventDefault()
-})
-
-map.addEventListener('change', (event) => {
-  save(event.detail.data) // the whole map after the edit
-})
-```
+## Outlines
 
 `toOutline(node)` and `fromOutline(text)`, exported next to the element, turn a map into an indented Markdown list and back.
+
+```typescript tag=CodeBlock
+import { fromOutline, toOutline } from '@c2n/components/mind-map'
+
+const map = document.querySelector('c2-mind-map')!
+
+map.data = fromOutline('- Trip\n  - Flights\n  - Hotel')
+toOutline(map.data)
+```
 
 <MindMapExamplesRuntime />
