@@ -76,7 +76,7 @@ export interface JsonForm {
  * @cssproperty {pixel} [--c2-json-form__grid--preferred-width=480px] - The width a grid asks for when the form is sized to its content; fixed grids stack below 480px.
  * @cssproperty {color} [--c2-json-form__label--color=#71717a] - Text of a `Label` element.
  * @cssproperty {font-size} [--c2-json-form__label--font-size=14px]
- * @cssproperty {color} [--c2-json-form__group-label--color=#18181b]
+ * @cssproperty {color} [--c2-json-form__group-label--color=#18181b] - Heading of a group, and of a `Label` with `options.heading`.
  * @cssproperty {font-size} [--c2-json-form__group-label--font-size=14px]
  * @cssproperty {font-weight} [--c2-json-form__group-label--font-weight=600]
  * @cssproperty {color} [--c2-json-form__group-error--color=#dc2626] - An error about a whole group or list, such as `minItems`.
@@ -93,7 +93,7 @@ export interface JsonForm {
  * @csspart group-label - A group's heading.
  * @csspart group-error - An error about a whole group or list.
  * @csspart layout - A vertical, horizontal or grid layout.
- * @csspart label - A `Label` element.
+ * @csspart label - A `Label` element, whether it shows as text or as a heading (`options.heading`).
  * @csspart categorization - The tabs or the stepper of a `Categorization`.
  * @csspart stepper-actions - The Back and Next buttons of a stepper.
  * @csspart array-item - One item of a list. Every element also carries the names in its `options.part`.
@@ -421,6 +421,13 @@ export class JsonForm extends LitElement {
         if (format === 'time') return this.msg.validity('formatTime')
         return this.msg.validity('invalid')
       }
+      case 'formatMinimum':
+      case 'formatMaximum': {
+        const least = error.keyword === 'formatMinimum'
+        const text = this.formatDated(String(error.params?.limit ?? ''))
+        if (schema?.format === 'time') return this.msg.validity(least ? 'earliestTime' : 'latestTime', text)
+        return this.msg.validity(least ? 'earliestDate' : 'latestDate', text)
+      }
       case 'pattern':
         return this.msg.validity('pattern')
       case 'enum':
@@ -440,6 +447,17 @@ export class JsonForm extends LitElement {
       default:
         return this.msg.validity('invalid')
     }
+  }
+
+  /** An ISO date or time limit as the reader's language writes it. */
+  private formatDated(limit: string): string {
+    const timeOnly = /^\d{2}:/.test(limit)
+    // Without an offset, `YYYY-MM-DD` alone is read as UTC; a time makes it the reader's own day.
+    const date = new Date(timeOnly ? `2000-01-01T${limit}` : /^\d{4}-\d{2}-\d{2}$/.test(limit) ? `${limit}T00:00` : limit)
+    if (Number.isNaN(date.getTime())) return limit
+    const time: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' }
+    const day: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric' }
+    return new Intl.DateTimeFormat(this.msg.locale, timeOnly ? time : limit.length > 10 ? { ...day, ...time } : day).format(date)
   }
 
   /** The control showing `pointer`: in this form's shadow root, or in a `c2-json-field`'s. */

@@ -91,6 +91,14 @@ inherits. Open any card in the studio to start from it.
 ></c2-json-form>
 ```
 
+```html tag=MdxCodeBlock,label="Headings, date limits and a rule"
+<c2-json-form
+  schema='{"type":"object","properties":{"arrival":{"type":"string","format":"date","title":"Arrival","formatMinimum":"2027-03-01","formatMaximum":"2027-03-31","description":"March 2027 only."},"needs":{"type":"array","title":"Dietary needs","uniqueItems":true,"items":{"enum":["Vegan","Gluten free"]}},"menu":{"type":"string","title":"Which vegan menu?","enum":["Lentil curry","Mushroom risotto"]}}}'
+  ui-schema='{"type":"VerticalLayout","elements":[{"type":"Label","text":"Your visit","options":{"heading":true}},{"type":"Control","scope":"arrival"},{"type":"Label","text":"Meals","options":{"heading":true}},{"type":"Control","scope":"needs"},{"type":"Control","scope":"menu","rule":{"effect":"SHOW","condition":{"scope":"needs","schema":{"type":"array","contains":{"const":"Vegan"}}}}}]}'
+  value='{"needs":["Vegan"]}'
+></c2-json-form>
+```
+
 </GalleryGrid>
 
 ## Broker Chatroom

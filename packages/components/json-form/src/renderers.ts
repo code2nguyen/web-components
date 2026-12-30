@@ -207,6 +207,8 @@ function dateRenderer(format: 'date' | 'time' | 'date-time'): JsonFormRenderer {
         format === 'date'
           ? html`<c2-date-input
               .value=${value}
+              min=${ifDefined(ctx.schema?.formatMinimum)}
+              max=${ifDefined(ctx.schema?.formatMaximum)}
               ?required=${ctx.required}
               ?disabled=${ctx.disabled}
               ?readonly=${ctx.readOnly}
@@ -216,6 +218,8 @@ function dateRenderer(format: 'date' | 'time' | 'date-time'): JsonFormRenderer {
           : format === 'time'
             ? html`<c2-time-input
                 .value=${value}
+                min=${ifDefined(ctx.schema?.formatMinimum)}
+                max=${ifDefined(ctx.schema?.formatMaximum)}
                 ?required=${ctx.required}
                 ?disabled=${ctx.disabled}
                 ?readonly=${ctx.readOnly}
@@ -224,6 +228,8 @@ function dateRenderer(format: 'date' | 'time' | 'date-time'): JsonFormRenderer {
               ></c2-time-input>`
             : html`<c2-date-time-picker
                 .value=${value}
+                min=${ifDefined(ctx.schema?.formatMinimum)}
+                max=${ifDefined(ctx.schema?.formatMaximum)}
                 ?required=${ctx.required}
                 ?disabled=${ctx.disabled}
                 ?readonly=${ctx.readOnly}
@@ -643,7 +649,12 @@ const groupLayout: JsonFormRenderer = {
 const label: JsonFormRenderer = {
   name: 'label',
   tester: rankWith(1, uiTypeIs('Label')),
-  render: (ctx) => html`<p part=${ctx.parts('label')} class="label" style=${styleMap(spanStyle(ctx.element))}>${(ctx.element as { text?: string }).text}</p>`,
+  render: (ctx) =>
+    ctx.options.heading
+      ? html`<div part=${ctx.parts('label')} class="group-label" role="heading" aria-level="3" style=${styleMap(spanStyle(ctx.element))}>
+          ${(ctx.element as { text?: string }).text}
+        </div>`
+      : html`<p part=${ctx.parts('label')} class="label" style=${styleMap(spanStyle(ctx.element))}>${(ctx.element as { text?: string }).text}</p>`,
 }
 
 function categories(ctx: JsonFormRenderContext): UiElement[] {

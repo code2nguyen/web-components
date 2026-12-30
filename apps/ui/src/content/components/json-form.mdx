@@ -19,19 +19,21 @@ import { JsonForm, JsonField } from '@c2n/components/json-form'
 validated; the form picks a control for each property from its `type`, `format` and `enum`: a text field, a number input,
 a checkbox, a radio group (five options or fewer) or a select, a date or time input, a tag input for a list of strings, a
 checkbox group for a list of choices, a card for an object and a repeatable group for a list of objects. Labels come from
-`title`, hints from `description`, the required marker from `required`.
+`title`, hints from `description`, the required marker from `required`. `minimum` and `maximum` limit a number;
+`formatMinimum` and `formatMaximum` limit a `date`, `time` or `date-time`, in the picker and in the error message.
 
-To let users switch between these fields and the JSON source, use [JSON Editor](/web-components/components/json-editor/) with the same schema and layout.
+To let users switch between these fields and the JSON source, use [JSON Editor](/web-components/components/json-editor/) with the same schema and layout. To let them design the form itself, use [Form Builder](/web-components/components/form-builder/), which writes both.
 
 How the form is laid out is decided in three layers, each optional:
 
 - **Nothing**: one field per property, in schema order.
 - **`ui-schema`**: a layout tree in the [JSON Forms](https://jsonforms.io/docs/uischema/) shape. `VerticalLayout`,
   `HorizontalLayout`, `GridLayout` (`options.columns`, `options.span` on a child), `Group` (`options.collapsible`),
-  `Categorization` (tabs, or `options.variant: "stepper"`) and `Label` hold `Control`s, each pointing at the data with a
+  `Categorization` (tabs, or `options.variant: "stepper"`) and `Label` (muted text, or a heading with `options.heading`) hold `Control`s, each pointing at the data with a
   `scope` (`#/properties/billing/properties/zip`, or the shorthand `billing.zip`). A `rule` shows, hides, enables or
   disables any element from the data, `options.widget` picks another control (`textarea`, `slider`, `switch`, `select`,
-  `radio`…), and `{ "type": "Control", "scope": "*" }` stands for every field not placed elsewhere.
+  `radio`…), and `{ "type": "Control", "scope": "*" }` stands for every field not placed elsewhere. In a rule,
+  `{ "type": "array", "contains": { "const": "Vegan" } }` holds while a list of answers includes one of them.
 - **Your own markup**: put `c2-json-field` elements, with any HTML and CSS around them, inside the form. They replace the
   generated layout; each renders the field its `scope` names.
 
