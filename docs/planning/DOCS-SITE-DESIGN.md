@@ -129,6 +129,27 @@ What the components themselves lack, for the maintainer to decide. Fixed since: 
 - **Medium.** Week planner: with `paint`, a server-rendered page opens on a phone on the day it was built. Scheduler: "Today" does not scroll to today in the month view; no loading and no empty state; a booking dragged onto another draws two titles over each other; "09–10" stands beside "09:00–10:30". Month planner: no "+3 more" on a full day; the list opens on the first day, not on today; no loading state. The header buttons are outlined in the scheduler and plain in the planners. Gantt: the grid stops before the right edge; two date formats; links cross names. Kanban: no gap in the other board where a card will land; columns cannot share the width with `1fr`; the footer of an empty column moves up. To-do list: the pen stroke of a done task is misplaced over two lines; the keys do nothing after a click on a task. Notepad: "Grid" paper has no grid; `floating-controls` covers the tags; a slotted icon button is not made small on a server-rendered page. Chip: the bottom of a "g" is cut. Copy button: invisible at rest without `reveal="always"`.
 - **Low.** Agenda: a three-day event has no "Day 2 of 3". Week planner: the now line crosses the text of an event; two events that start together hide a title; the badge of a two-digit week number is too narrow; an empty header on a phone. Month planner: the last bar of a week touches the line below. To-do list: the dragged row loses its tick; the hint of the add field is cut at 360px; rows start 20px right of the heading. Matrix board: a "0" in each empty box; bands 3 and 4 look the same. Gantt: the loading bars run off a phone; a narrow first year is cut.
 
+## Editors and viewers: what the review found (30 December 2026)
+
+Three designers looked at the eighteen pages of the Editors & viewers family. The components are better than their pages: small boxes in large empty cards, code that lost its indentation, canvases with three nodes, terminals that answer nothing, and cards that only show a colour or hide an icon.
+
+For every page:
+
+- `bare=true`: an editor, a viewer or a canvas fills its card, whose frame is the only one (`MdxCodeBlock.astro`). A row of controls over it is an element with `role="toolbar"`, a flow player stands under its canvas, and what an example tells is an `<output>`.
+- Content a developer would keep: a real function, a real config, 8 to 14 lines, at most 60 characters a line in half a card; 6 to 12 nodes on a canvas. Correct indentation. One made-up shop, "acme", with order `A-1042` and the service `web`. No product, company or public body, no trading words.
+- Everything follows the theme. Only a terminal is dark in both.
+- One card for an application's own colours, called "Your colours". No card for hiding an icon: a sentence in the Docs, under "Hiding the small marks".
+- As tall as the content. What scrolls is 240px high in half a card and 360px in a whole one, and cuts its last line in half. A left-to-right flow is 280 to 340px high, a tall one 520px at most.
+- It works: a terminal answers, a toolbar filters, and a line says what to try and then what happened.
+- The wheel and one finger scroll the page over a canvas. `fit-min-zoom="0.8"` keeps the text of a left-to-right flow readable on a phone.
+- Phone: code scrolls sideways inside its card, prose and logs wrap, no title is cut.
+- No "Presets", "Slots" or "Look" heading and no text before the first card.
+
+Component defects found on the way, for the owner to decide (fixed with the pages: marks of the image annotator saved in another place, a crop a scrolling finger replaced, the highlight that went when "Ask AI" opened, lines a server-rendered diff lost):
+
+- High: text that starts empty is lost once a server-rendered page fills it, in every component that writes it as `${this.text}` without `|| nothing`; at least 17 announce to screen readers that way (proven for `quick-time-menu`). Pan zoom: empty minimap and hidden `controls` slot on a server-rendered page. Mind map: the wheel and a finger cannot scroll the page over it, and a wide map has text of 5px on a phone. Code editor: unreadable suggestions in dark. The theme gives the code of change review and code editor the font of the page. Log viewer: 240px minimum for a message, and words that break in the middle, on a phone. Flow: no zoom buttons.
+- Medium: code editor ignores its line height, padding and font, has an unstyled find panel, hides a slotted help text without `help` and keeps the name "Code editor" with a slotted label. Terminal: grey output below 4.5:1, no way to stop a command without a Ctrl key. Log viewer: `tabular="false"` lost in server rendering, dark in a light theme. JSON editor: errors on a new row before anyone types. Diff viewer: focus lost when a fold opens from the keyboard. Change review: prose never wraps, a white progress bar in dark, four blue buttons for three changes. Flow: a path not taken looks taken, a node stops a scrolling finger. Schema tree: lines cut on a phone, a search ignores the format. File preview: buttons over the picture on a phone, no zoom with `renderViewer`. Image annotator: pins of 10px on a phone, no zone for Copy and Save. Image cropper: no zoom, no rotation. Page editor: wide tables and long code cut on a phone without a sign.
+
 ## Components
 
 ### Chart (26)
@@ -184,24 +205,24 @@ What the components themselves lack, for the maintainer to decide. Fixed since: 
 
 ### Editors & viewers (18)
 
-- [ ] change-review
-- [ ] code-editor
-- [ ] code-viewer
-- [ ] diff-viewer
-- [ ] file-preview
-- [ ] flow-player
-- [ ] flow
-- [ ] image-annotator
-- [ ] image-cropper
-- [ ] json-editor
-- [ ] json-viewer
-- [ ] log-viewer
-- [ ] mind-map
-- [ ] page-editor
-- [ ] pan-zoom
-- [ ] schema-tree
-- [ ] selection-toolbar
-- [ ] terminal
+- [x] change-review
+- [x] code-editor
+- [x] code-viewer
+- [x] diff-viewer
+- [x] file-preview
+- [x] flow-player
+- [x] flow
+- [x] image-annotator
+- [x] image-cropper
+- [x] json-editor
+- [x] json-viewer
+- [x] log-viewer
+- [x] mind-map
+- [x] page-editor
+- [x] pan-zoom
+- [x] schema-tree
+- [x] selection-toolbar
+- [x] terminal
 
 ### Layout (27)
 

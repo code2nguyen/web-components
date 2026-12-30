@@ -1,164 +1,148 @@
 ---
-title: 'Page Editor gallery'
+title: 'Page editor gallery'
+description: 'Pages to write in: a page with to-dos and a quote, an empty wiki page, a comment box, a long read in a serif, code with syntax colours, a table and a sheet with a total.'
 ---
 
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
+import PageEditorExamplesRuntime from '../../components/PageEditorExamplesRuntime.astro'
 import { PageEditor } from '@c2n/components/page-editor'
+import { Button } from '@c2n/components/button'
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-page-editor label="Team offsite" value="# Team offsite
+
+Two days in the hills, **12 and 13 March**, to plan the spring and to <mark data-color=&quot;yellow&quot;>cook together</mark>. The train leaves at 8:10 from platform 4.
+
+## Agenda
+
+- [x] Book the house
+- [ ] Choose the two workshops
+- [ ] Ask who eats what
+
+> Bring warm shoes. The path to the house is steep, and often wet.
+
+Everything else is in the [packing list](https://example.com/packing)."></c2-page-editor>
+```
+
+</GalleryGrid>
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=New page,bare=true
 <style>
-  .doc-page { width: 420px; max-width: 100%; }
+  .page-editor-new { --c2-page-editor__content--min-height: 216px; }
+  .page-editor-new__path { padding: 16px 24px 0 48px; font-size: 13px; line-height: 20px; color: var(--c2-theme--color-on-surface-variant, #6b6b74); }
 </style>
-<c2-page-editor class="doc-page" label="Meeting notes" placeholder="Start writing…" value="## Thursday sync
-
-We agreed to ship **behind a flag** and to <mark data-color=&quot;yellow&quot;>revisit pricing</mark>.
-
-- [x] Draft the announcement
-- [ ] Book the demo room"></c2-page-editor>
+<c2-page-editor class="page-editor-new" label="Untitled page" placeholder="Write, or type / for blocks">
+  <div slot="header" class="page-editor-new__path">Team wiki / Untitled</div>
+</c2-page-editor>
 ```
 
-```html tag=MdxCodeBlock,label=Writing page
+```html tag=MdxCodeBlock,label=Comment
 <style>
-  .writing-page {
-    width: 460px;
-    max-width: 100%;
-    padding: 24px 8px;
-    border-radius: 12px;
-    background: var(--c2-theme--color-surface, #ffffff);
-    box-shadow: 0 1px 3px color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 10%, transparent);
-    --c2-page-editor__content--font-family: Georgia, 'Times New Roman', serif;
-    --c2-page-editor__content--font-size: 17px;
-    --c2-page-editor__content--line-height: 1.75;
-    --c2-page-editor__heading--font-weight: 700;
-    --c2-page-editor__heading1--font-size: 32px;
-    --c2-page-editor__block--margin-top: 10px;
+  .page-editor-comments { display: grid; gap: 12px; width: 100%; font-size: 14px; }
+  .page-editor-comments header { font-weight: 600; }
+  .page-editor-comments time { margin-inline-start: 8px; font-size: 13px; font-weight: 400; color: var(--c2-theme--color-on-surface-variant, #6b6b74); }
+  .page-editor-comments c2-page-editor {
+    --c2-page-editor__content--min-height: 0;
+    --c2-page-editor__content--padding: 0;
+    --c2-page-editor__content--font-size: 14px;
   }
-</style>
-<c2-page-editor class="writing-page" label="Essay" value="# On small tools
-
-The best editors disappear. You write, and the *structure* arrives on its own.
-
-> Make the common case fast and the rare case possible."></c2-page-editor>
-```
-
-```html tag=MdxCodeBlock,label=Comment box
-<style>
-  .comment-box {
-    width: 380px;
-    max-width: 100%;
+  .page-editor-comments .page-editor-comments__new {
     border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
     border-radius: 8px;
-    background: var(--c2-theme--color-surface, #ffffff);
-    --c2-page-editor__content--min-height: 72px;
-    --c2-page-editor__content--font-size: 14px;
-    --c2-page-editor__content--padding: 10px 12px 10px 36px;
+    --c2-page-editor__content--min-height: 80px;
+    --c2-page-editor__content--padding: 12px;
   }
+  .page-editor-comments__new:focus-within { border-color: var(--c2-theme--color-primary, #0265dc); box-shadow: 0 0 0 1px var(--c2-theme--color-primary, #0265dc); }
+  .page-editor-comments__new::part(plus-button) { display: none; }
+  .page-editor-comments c2-button { --c2-button__container--height: 32px; --c2-button__container--font-size: 13px; justify-self: end; }
 </style>
-<c2-page-editor class="comment-box" label="Comment" blocks="paragraph bullet ordered" placeholder="Leave a comment…"></c2-page-editor>
+<div class="page-editor-comments">
+  <article>
+    <header>Mira Olsen<time>2 hours ago</time></header>
+    <c2-page-editor readonly label="Comment of Mira Olsen" value="Can we keep the **second evening** free?"></c2-page-editor>
+  </article>
+  <c2-page-editor class="page-editor-comments__new" label="Your comment" blocks="paragraph bullet ordered" placeholder="Leave a comment…"></c2-page-editor>
+  <c2-button data-add-comment>Comment</c2-button>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Engineering notes
+```html tag=MdxCodeBlock,label=Long read,bare=true
 <style>
-  .eng-notes {
-    width: 440px;
-    max-width: 100%;
-    --c2-page-editor__code-block--background: #0f172a;
-    --c2-page-editor__code-block--color: #e2e8f0;
-    --c2-page-editor__code-header--color: #94a3b8;
-    --c2-page-editor__syntax-keyword--color: #c4b5fd;
-    --c2-page-editor__syntax-string--color: #86efac;
-    --c2-page-editor__syntax-function--color: #7dd3fc;
-    --c2-page-editor__syntax-constant--color: #fdba74;
-    --c2-page-editor__syntax-comment--color: #64748b;
-    --c2-page-editor__inline-code--color: #2563eb;
+  .page-editor-read {
+    --c2-page-editor__content--font-family: Georgia, 'Times New Roman', serif;
+    --c2-page-editor__content--font-size: 17px;
+    --c2-page-editor__content--line-height: 1.7;
+    --c2-page-editor__block--margin-top: 12px;
+  }
+  /* No + button, so no room for it on the left. */
+  .page-editor-read::part(plus-button) { display: none; }
+  .page-editor-read::part(content) { padding: 32px 40px; }
+</style>
+<c2-page-editor class="page-editor-read" label="On small tools" value="# On small tools
+
+My grandfather kept three knives and used one of them. The other two were *for guests*. He said a tool you have to think about is not a tool yet, it is a project.
+
+I think of him when I open an app with forty buttons. The good ones have a page and a cursor, and they wait. The rest shows up when you reach for it, and leaves when you are done.
+
+So I have one rule for software: the page comes first. If you can write your sentence before you learn anything, the rest can wait."></c2-page-editor>
+```
+
+```html tag=MdxCodeBlock,label=Code in a page,bare=true
+<style>
+  .page-editor-code {
+    --c2-page-editor__inline-code--color: light-dark(#c0262d, #ff8f8f);
+    --c2-page-editor__syntax-constant--color: light-dark(#a8480c, #ffa657);
   }
 </style>
-<c2-page-editor class="eng-notes" label="Retry helper" value="### Retry with backoff
+<c2-page-editor class="page-editor-code" label="Retry with backoff" value="### Retry with backoff
 
-Wrap a flaky call in `retry()`; it waits longer after each failure:
+Wrap a call that fails now and then in `retry()`. It waits longer after each try.
 
 &#96;&#96;&#96;ts
-import { retry } from './retry'
-
-const orders = await retry(() => fetchOrders(), 5)
-console.log(orders.length) // 42
+async function retry(call, tries = 3) {
+  for (let i = 1; ; i++) {
+    try {
+      return await call()
+    } catch (error) {
+      if (i === tries) throw error
+      await wait(2 ** i * 100)
+    }
+  }
+}
 &#96;&#96;&#96;"></c2-page-editor>
 ```
 
-```html tag=MdxCodeBlock,label=Bare page,description=No + in the gutter and no gutter. The code block keeps its language name and Copy as plain text and the table has no buttons under it and no icons in its right-click menu.
-<style>
-  .bare-page {
-    width: 440px;
-    max-width: 100%;
-    /* The gutter of the + button is the left padding. */
-    --c2-page-editor__content--padding: 8px 16px;
-    --c2-page-editor__image-handle--display: none;
-  }
-  .bare-page::part(plus-button),
-  .bare-page::part(code-language-caret),
-  .bare-page::part(code-wrap-button),
-  .bare-page::part(code-copy-icon),
-  .bare-page::part(table-tools),
-  .bare-page::part(menu-icon) {
-    display: none;
-  }
-</style>
-<c2-page-editor class="bare-page" label="Release checklist" value="### Release checklist
+</GalleryGrid>
 
-Run the build, then tag it:
+<GalleryGrid columns="1">
 
-&#96;&#96;&#96;sh
-pnpm run build
-git tag v1.4.0
-&#96;&#96;&#96;
+```html tag=MdxCodeBlock,label=Tables and sheets,bare=true
+<c2-page-editor label="Offsite plan" value="## Tasks
 
-| Step | Owner |
-| --- | --- |
-| Changelog | Ana |
-| Announcement | Ben |
-
-"></c2-page-editor>
-```
-
-```html tag=MdxCodeBlock,label=Tables and sheets
-<c2-page-editor label="Project data" value="## Tasks
-
-| Task | Owner | Status |
-| --- | --- | --- |
-| Draft | Ana | Done |
-| Review | Sam | Open |
+&lt;!-- table: widths=208,144,144,144 --&gt;
+| Task | Owner | Due | Status |
+| --- | --- | --- | --- |
+| Book the house | Mira | 2 Feb | Done |
+| Train tickets | Ben | 9 Feb | Done |
+| Workshops | Sofia | 20 Feb | Open |
+| Shopping list | Lea | 6 Mar | Open |
 
 ## Budget
 
 &lt;!-- table: sheet --&gt;
 | Item | Amount |
 | --- | ---: |
-| Materials | 40 |
-| Delivery | 12 |
-| Total | =SUM(B1:B2) |"></c2-page-editor>
+| Room | 1200 |
+| Food | 860 |
+| Travel | 540 |
+| Total | =SUM(B1:B3) |"></c2-page-editor>
 ```
 
 </GalleryGrid>
 
-## Slots
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Slotted content
-<style>
-  .doc-page { width: 420px; max-width: 100%; }
-</style>
-<c2-page-editor class="doc-page" label="Meeting notes" placeholder="Start writing…" value="## Thursday sync
-
-We agreed to ship **behind a flag** and to <mark data-color=&quot;yellow&quot;>revisit pricing</mark>.
-
-- [x] Draft the announcement
-- [ ] Book the demo room">
-  <strong slot="header">Onboarding guide</strong>
-</c2-page-editor>
-```
-
-</GalleryGrid>
+<PageEditorExamplesRuntime />

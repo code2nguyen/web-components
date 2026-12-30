@@ -11,6 +11,7 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import TerminalExamplesRuntime from '../../components/TerminalExamplesRuntime.astro'
 
 import { Terminal } from '@c2n/components/terminal'
 
@@ -24,44 +25,26 @@ import '@c2n/components/terminal'
 
 ## Usage
 
-Type `help` in the first example: the built-in lists `commands`. Every other command goes to your `handler`, which here plays a small CLI: try `deploy web`, `logs web` (Ctrl+C stops it) or `test`, and Tab to complete.
+Type `help` in the first example: the built-in lists `commands`. Every other command goes to your `handler`, which here plays a small command line: try `deploy web`, `logs web` (Ctrl+C stops it) or `test`, and Tab to complete. Put a folder or a branch before the prompt mark with the `prompt` slot.
 
 ```html tag=UsageBlock,package=@c2n/terminal
 <style>
-  .terminal-demo {
-    flex: 1 1 0;
-    min-width: 0;
-    --c2-terminal--max-height: 280px;
-  }
-  .terminal-banner b {
-    color: #fafafa;
-  }
-  .terminal-path {
-    color: #e879f9;
-  }
+  .terminal-demo { width: 100%; --c2-terminal--height: 240px; }
 </style>
 <div data-label="Commands and help">
   <c2-terminal
     class="terminal-demo"
     data-terminal-demo
-    heading="acme-cli · production"
-    commands='[{"name":"deploy","description":"Deploy, roll back or inspect a service"},{"name":"logs","description":"Stream the logs of a service (Ctrl+C to stop)"},{"name":"test","description":"Run the test suite, or only what changed"}]'
+    data-terminal-run="help"
+    heading="acme"
+    commands='[{"name":"deploy","description":"Deploy a service: web, api or billing"},{"name":"logs","description":"Follow the log of a service"},{"name":"status","description":"Show every service"},{"name":"test","description":"Run the tests"}]'
   >
-    <span slot="banner" class="terminal-banner"><b>Acme CLI 4.2.0</b>  Connected to <b>prod-eu-1</b>. Type <b>help</b> for commands.</span>
+    <span slot="banner">Acme 4.2. Press Tab to complete a command.</span>
   </c2-terminal>
 </div>
-<div data-label="Prompt slot">
-  <c2-terminal class="terminal-demo" prompt="❯">
-    <span slot="prompt"><span class="terminal-path">~/acme/web</span> (main)</span>
-  </c2-terminal>
-</div>
-<div data-label="With a heading and its own prompt">
-  <c2-terminal heading="Production shell" prompt=">"
-    class="terminal-demo"
-    data-terminal-demo
-    commands='[{"name":"deploy","description":"Deploy, roll back or inspect a service"},{"name":"logs","description":"Stream the logs of a service (Ctrl+C to stop)"},{"name":"test","description":"Run the test suite, or only what changed"}]'
-  >
-    <span slot="banner" class="terminal-banner"><b>Acme CLI 4.2.0</b>  Connected to <b>prod-eu-1</b>. Type <b>help</b> for commands.</span>
+<div data-label="Folder in the prompt">
+  <c2-terminal class="terminal-demo" data-terminal-demo data-terminal-run="git status" prompt="❯" aria-label="Shell">
+    <span slot="prompt">~/acme/web (main)</span>
   </c2-terminal>
 </div>
 ```
@@ -102,6 +85,12 @@ terminal.handler = async function* (command, { name, args, print, signal }) {
 - Up and Down walk earlier commands. Read `history` to keep a session and set it to restore one.
 - The screen keeps the last `max-lines` lines (5,000 by default).
 
+## Styling
+
+A terminal is dark in both themes. `--c2-terminal--background-color` and `--c2-terminal--color` set the screen, `--c2-terminal__prompt--color` the prompt mark and the caret, and the eight `--c2-terminal__ansi-*--color` variables the colours of the output. Without a `heading` there is no title bar, and so no window dots. `--c2-terminal--height` fixes the height; without it the terminal grows with its output up to `--c2-terminal--max-height`.
+
 ## Accessibility
 
 The terminal is a region named by `heading` (or "Terminal"), and the command line a text box named by `label` (or "Command"). The screen is a log that does not announce on its own: each command's output is read once the command ends, or only its line count when it is long, so the echoed command is never read twice. Clicking the screen focuses the command line unless text was selected, so output can be copied.
+
+<TerminalExamplesRuntime />

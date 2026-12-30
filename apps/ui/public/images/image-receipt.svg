@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 1060" width="600" height="1060">
+  <rect width="600" height="1060" fill="#fffdf8" />
+  <g fill="#292524" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="22">
+    <text x="300" y="90" text-anchor="middle" font-size="34" font-weight="700">Harbor Cafe</text>
+    <text x="300" y="130" text-anchor="middle">12 Quay Street</text>
+    <text x="70" y="206">Table 7</text><text x="530" y="206" text-anchor="end">18 Sep 2026</text>
+    <text x="70" y="240">Receipt 0418</text><text x="530" y="240" text-anchor="end">13:24</text>
+    <text x="70" y="330">2 Flat white</text><text x="530" y="330" text-anchor="end">7.60</text>
+    <text x="70" y="374">1 Pot of tea</text><text x="530" y="374" text-anchor="end">3.40</text>
+    <text x="70" y="418">1 Fish soup</text><text x="530" y="418" text-anchor="end">11.50</text>
+    <text x="70" y="462">1 Barley risotto</text><text x="530" y="462" text-anchor="end">14.00</text>
+    <text x="70" y="506">2 Lemonade</text><text x="530" y="506" text-anchor="end">6.80</text>
+    <text x="70" y="550">1 Plum cake</text><text x="530" y="550" text-anchor="end">5.20</text>
+    <text x="70" y="594">1 Almond biscuit</text><text x="530" y="594" text-anchor="end">2.10</text>
+    <text x="70" y="700">Subtotal</text><text x="530" y="700" text-anchor="end">50.60</text>
+    <text x="70" y="740">Tax included, 10%</text><text x="530" y="740" text-anchor="end">4.60</text>
+    <text x="70" y="796" font-size="28" font-weight="700">Total</text><text x="530" y="796" text-anchor="end" font-size="28" font-weight="700">50.60</text>
+    <text x="300" y="862" text-anchor="middle">Paid by card. Thank you!</text>
+    <path d="M130 900h3v70h-3zM137 900h2v70h-2zM145 900h7v70h-7zM156 900h3v70h-3zM162 900h2v70h-2zM167 900h7v70h-7zM180 900h5v70h-5zM188 900h3v70h-3zM197 900h5v70h-5zM206 900h3v70h-3zM212 900h5v70h-5zM220 900h2v70h-2zM228 900h5v70h-5zM237 900h3v70h-3zM243 900h5v70h-5zM252 900h5v70h-5zM260 900h5v70h-5zM271 900h7v70h-7zM284 900h3v70h-3zM290 900h3v70h-3zM297 900h5v70h-5zM305 900h5v70h-5zM313 900h5v70h-5zM324 900h5v70h-5zM335 900h3v70h-3zM342 900h7v70h-7zM355 900h5v70h-5zM364 900h7v70h-7zM374 900h3v70h-3zM381 900h5v70h-5zM389 900h2v70h-2zM394 900h7v70h-7zM407 900h5v70h-5zM418 900h7v70h-7zM431 900h5v70h-5zM439 900h3v70h-3zM445 900h7v70h-7zM455 900h7v70h-7z" />
+    <text x="300" y="1004" text-anchor="middle" font-size="18">0418 1809 2026</text>
+  </g>
+  <path d="M70 274H530M70 656H530M70 760H530" stroke="#a8a29e" stroke-width="2" stroke-dasharray="6 6" />
+</svg>

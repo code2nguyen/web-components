@@ -1,5 +1,5 @@
 ---
-title: 'JSON Editor'
+title: 'JSON editor'
 description: 'Edit JSON with a schema-generated form and a synchronized source code editor, with validation in both views.'
 category: 'Editors & viewers'
 keywords: ['JSON editor', 'JSON source', 'schema editor', 'JSON configuration']
@@ -11,6 +11,7 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import { Button } from '@c2n/components/button'
 import { JsonEditor } from '@c2n/components/json-editor'
 
 Supply an object schema to start in **Form**. The editor uses [JSON Form](/web-components/components/json-form/) for fields, grids and editable tables.
@@ -26,26 +27,42 @@ import '@c2n/components/json-editor'
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/json-editor
-<div data-label="Default">
-<c2-json-editor
-  schema='{"type":"object","required":["desk"],"properties":{"desk":{"type":"string"},"size":{"type":"integer","minimum":1}}}'
-  value='{"desk":"Treasury","size":25}'
-></c2-json-editor>
+<style>
+  .json-editor-demo { width: 100%; }
+  .json-editor-reset {
+    --c2-button__container--height: 32px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
+    --c2-button__container--font-size: 13px;
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+</style>
+<div data-label="Form">
+  <form class="json-editor-demo">
+    <c2-json-editor class="json-editor-demo" label="Webhook"
+      schema='{"type":"object","required":["name","url"],"properties":{"name":{"type":"string","title":"Name","minLength":1},"url":{"type":"string","title":"Address","format":"uri"},"event":{"type":"string","title":"Event","enum":["order.paid","order.shipped","order.refunded"]},"retries":{"type":"integer","title":"Retries","minimum":0,"maximum":10},"secret":{"type":"string","title":"Secret","format":"password"},"active":{"type":"boolean","title":"Active"}}}'
+      ui-schema='{"type":"GridLayout","options":{"columns":{"small":1,"medium":2}},"elements":[{"type":"Control","scope":"name"},{"type":"Control","scope":"url"},{"type":"Control","scope":"event","options":{"widget":"select"}},{"type":"Control","scope":"retries"},{"type":"Control","scope":"secret"},{"type":"Control","scope":"active"}]}'
+      value='{"name":"Send to the warehouse","url":"https://example.com/hooks/orders","event":"order.paid","retries":3,"secret":"example-secret","active":true}'
+    >
+      <c2-button slot="actions" class="json-editor-reset" type="reset">Reset</c2-button>
+    </c2-json-editor>
+  </form>
 </div>
-<div data-label="Start in Code">
-  <c2-json-editor mode="code" name="config" label="Order settings"
-    schema='{"type":"object","properties":{"limit":{"type":"integer","minimum":1}}}'
-    value='{"limit":25}'
+<div data-label="Code">
+  <c2-json-editor class="json-editor-demo" label="Webhook" mode="code"
+    schema='{"type":"object","required":["name","url"],"properties":{"name":{"type":"string","title":"Name","minLength":1},"url":{"type":"string","title":"Address","format":"uri"},"event":{"type":"string","title":"Event","enum":["order.paid","order.shipped","order.refunded"]},"retries":{"type":"integer","title":"Retries","minimum":0,"maximum":10},"secret":{"type":"string","title":"Secret","format":"password"},"active":{"type":"boolean","title":"Active"}}}'
+    value='{"name":"Send to the warehouse","url":"https://example.com/hooks/orders","event":"order.paid","retries":3,"secret":"example-secret","active":true}'
   ></c2-json-editor>
 </div>
-<div data-label="Review">
-  <c2-json-editor readonly label="Saved ticket"
-    schema='{"type":"object","properties":{"reference":{"type":"string"}}}'
-    value='{"reference":"A-20481"}'
+<div data-label="Read-only">
+  <c2-json-editor class="json-editor-demo" readonly label="Saved order"
+    schema='{"type":"object","properties":{"order":{"type":"string","title":"Order"},"customer":{"type":"string","title":"Customer"},"status":{"type":"string","title":"Status"},"total":{"type":"number","title":"Total"}}}'
+    ui-schema='{"type":"GridLayout","options":{"columns":{"small":1,"medium":2}},"elements":[{"type":"Control","scope":"order"},{"type":"Control","scope":"customer"},{"type":"Control","scope":"status"},{"type":"Control","scope":"total"}]}'
+    value='{"order":"A-1042","customer":"Mira Olsen","status":"Paid","total":129.5}'
   ></c2-json-editor>
-</div>
-<div data-label="Code only">
-<c2-json-editor value='[{"id":1,"active":true},{"id":2,"active":false}]'></c2-json-editor>
 </div>
 ```
 
@@ -89,7 +106,11 @@ Form is unavailable for such a document, and a notice says why.
 
 Use `checkValidity()` to check silently or `reportValidity()` to show field errors.
 The `errors` array includes JSON pointers and validation rules. Call `reset()` to restore the last document
-supplied by the application.
+supplied by the application. Inside a `<form>`, a reset button does the same; the `actions` slot puts it beside the views.
 
-Try the [Trade, LF, Table and Chart examples](/web-components/components/json-editor/gallery#broker-chatroom)
-or [edit a message in Broker Chatroom](/web-components/blocks/broker-chatroom/).
+## Rows of data
+
+A list of flat objects can be edited as a table. Set `options.arrayLayout` to `"table"` on its control in `ui-schema`: rows
+can then be added, reordered, duplicated and removed. [JSON Form](/web-components/components/json-form/) describes the layouts.
+
+The [Broker Chatroom](/web-components/blocks/broker-chatroom/) block uses the editor to write and change messages in a chat.

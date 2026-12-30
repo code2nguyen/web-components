@@ -6,252 +6,153 @@ import FlowPlayerExamplesRuntime from '../../components/FlowPlayerExamplesRuntim
 import { FlowPlayer } from '@c2n/components/flow-player'
 import { Flow } from '@c2n/components/flow'
 import { Button } from '@c2n/components/button'
-
-## Runs
-
-A flow with a `recording`, and the bar that plays it.
+import { ButtonGroup } from '@c2n/components/button-group'
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default,description=A checkout; press play or go step by step.
-<style>
-  .fpg-default {
-    display: grid;
-    gap: 12px;
-    width: 100%;
-  }
-</style>
-<div class="fpg-default">
-  <c2-flow id="fpg-default" aria-label="Shop architecture" nodes='[{"id":"web","label":"Web app","description":"browser"},{"id":"gateway","label":"API gateway","description":"public"},{"id":"orders","label":"Orders","description":"service"},{"id":"db","label":"Orders DB","description":"relational"},{"id":"mail","label":"Email","description":"worker"}]' edges='[{"source":"web","target":"gateway"},{"source":"gateway","target":"orders"},{"source":"orders","target":"db"},{"source":"orders","target":"mail"}]' recording='[{"source":"web","target":"gateway","kind":"request","label":"POST /orders","note":"The customer pays in the browser."},{"source":"gateway","target":"orders","kind":"request","label":"create order","note":"The request reaches the service that owns orders."},{"source":"orders","target":"db","kind":"request","label":"INSERT","note":"The order is saved as pending."},{"source":"db","target":"orders","kind":"response","label":"1 row","note":"Saved."},{"source":"orders","target":"mail","label":"order.paid","note":"The email worker sends a receipt. No one waits for it."},{"source":"orders","target":"gateway","kind":"response","label":"201 Created","note":"The answer travels back along the same edges."},{"source":"gateway","target":"web","kind":"response","label":"201 Created","note":"The browser shows the confirmation."}]'></c2-flow>
-  <c2-flow-player for="fpg-default"></c2-flow-player>
-</div>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-flow
+  id="flow-player-default"
+  aria-label="A checkout"
+  fit-min-zoom="0.8"
+  style="height: 260px"
+  nodes='[{"id":"web","label":"Web shop","description":"browser"},{"id":"gateway","label":"Gateway","description":"public"},{"id":"orders","label":"Orders","description":"service"},{"id":"db","label":"Order book","description":"database"},{"id":"mail","label":"Email","description":"worker"}]'
+  edges='[{"source":"web","target":"gateway"},{"source":"gateway","target":"orders"},{"source":"orders","target":"db"},{"source":"orders","target":"mail"}]'
+  recording='[{"source":"web","target":"gateway","label":"new order","note":"The customer pays in the browser.","kind":"request"},{"source":"gateway","target":"orders","label":"create","note":"The request reaches the service that owns the orders.","kind":"request"},{"source":"orders","target":"db","label":"save","note":"The order is saved as pending.","kind":"request"},{"source":"db","target":"orders","label":"saved","note":"It has a number now: A-1042.","kind":"response"},{"source":"orders","target":"mail","label":"receipt","note":"The email leaves on its own. No one waits for it."},{"source":"orders","target":"gateway","label":"created","note":"The answer travels back along the same lines.","kind":"response"},{"source":"gateway","target":"web","label":"created","note":"The browser shows the confirmation.","kind":"response"}]'
+></c2-flow>
+<c2-flow-player for="flow-player-default"></c2-flow-player>
 ```
 
-```html tag=MdxCodeBlock,label=Two messages at once,description=Messages with the same time travel side by side. An error marks the node it reaches.
+```html tag=MdxCodeBlock,label=Two messages at once,bare=true
 <style>
-  .fpg-parallel {
-    display: grid;
-    gap: 12px;
-    width: 100%;
+  .flow-player-two {
+    --c2-flow--height: 260px;
+    --c2-flow__node--width: 168px;
+    --c2-flow__rank--gap: 104px;
   }
-  .fpg-parallel c2-flow {
-    --c2-flow--height: 280px;
-    --c2-flow__node--width: 130px;
-    --c2-flow__rank--gap: 96px;
+  .flow-player-two-steps {
+    /* Room for two messages, so the card keeps its height. */
+    --c2-flow-player__step--min-height: 84px;
   }
 </style>
-<div class="fpg-parallel">
-  <c2-flow id="fpg-parallel" aria-label="Order pipeline" nodes='[{"id":"raw","label":"orders.raw","description":"topic"},{"id":"validate","label":"Validate","description":"schema check"},{"id":"rejected","label":"Rejected","description":"dead letters"},{"id":"warehouse","label":"Warehouse","description":"orders table"}]' edges='[{"source":"raw","target":"validate"},{"source":"validate","target":"warehouse"},{"source":"validate","target":"rejected"}]' recording='[{"source":"raw","target":"validate","at":0,"label":"order.created"},{"source":"validate","target":"warehouse","at":1300,"duration":1500,"label":"order.valid"},{"source":"validate","target":"rejected","at":1300,"duration":900,"kind":"error","label":"line.invalid"}]'></c2-flow>
-  <c2-flow-player for="fpg-parallel"></c2-flow-player>
-</div>
+<c2-flow
+  id="flow-player-two"
+  class="flow-player-two"
+  aria-label="Two orders"
+  fit-min-zoom="0.8"
+  nodes='[{"id":"queue","label":"New orders","description":"queue"},{"id":"check","label":"Check","description":"address, total"},{"id":"store","label":"Warehouse","description":"ready to pack"},{"id":"aside","label":"Set aside","description":"a person looks"}]'
+  edges='[{"source":"queue","target":"check"},{"source":"check","target":"store"},{"source":"check","target":"aside"}]'
+  recording='[{"source":"queue","target":"check","label":"two orders","note":"Two orders arrive together.","at":0},{"source":"check","target":"store","label":"A-1042","note":"A-1042 is complete and goes on.","at":1300,"duration":1500},{"source":"check","target":"aside","label":"A-1043","note":"A-1043 has no address and is set aside.","at":1300,"duration":1500,"kind":"error"}]'
+></c2-flow>
+<c2-flow-player for="flow-player-two" class="flow-player-two-steps"></c2-flow-player>
 ```
 
-```html tag=MdxCodeBlock,label=Follow the message,description=The canvas pans so the message stays in view. This one starts at half speed.
+```html tag=MdxCodeBlock,label=Follow the message,bare=true
 <style>
-  .fpg-follow {
-    display: grid;
-    gap: 12px;
-    width: 100%;
-  }
-  .fpg-follow c2-flow {
+  .flow-player-follow {
     --c2-flow--height: 180px;
     --c2-flow__rank--gap: 160px;
   }
 </style>
-<div class="fpg-follow">
-  <c2-flow id="fpg-follow" follow playback-rate="0.5" fit-min-zoom="1" aria-label="Order pipeline" nodes='[{"id":"a","label":"Checkout"},{"id":"b","label":"Orders"},{"id":"c","label":"Payments"},{"id":"d","label":"Stock"},{"id":"e","label":"Shipping"},{"id":"f","label":"Parcel"}]' edges='[{"source":"a","target":"b"},{"source":"b","target":"c"},{"source":"c","target":"d"},{"source":"d","target":"e"},{"source":"e","target":"f"}]' recording='[{"source":"a","target":"b","label":"order.created"},{"source":"b","target":"c","label":"order.priced"},{"source":"c","target":"d","label":"order.paid"},{"source":"d","target":"e","label":"stock.reserved"},{"source":"e","target":"f","label":"parcel.booked"}]'></c2-flow>
-  <c2-flow-player for="fpg-follow"></c2-flow-player>
-</div>
+<c2-flow
+  id="flow-player-follow"
+  class="flow-player-follow"
+  follow
+  fit-min-zoom="1"
+  aria-label="From the shop to the door"
+  nodes='[{"id":"shop","label":"Shop","description":"ordered"},{"id":"pay","label":"Payment","description":"card"},{"id":"pack","label":"Packing","description":"bay 4"},{"id":"hub","label":"Sorting hub","description":"platform 4"},{"id":"van","label":"Van","description":"route 12"},{"id":"door","label":"Front door","description":"by hand"}]'
+  edges='[{"source":"shop","target":"pay"},{"source":"pay","target":"pack"},{"source":"pack","target":"hub"},{"source":"hub","target":"van"},{"source":"van","target":"door"}]'
+  recording='[{"source":"shop","target":"pay","label":"ordered","note":"The order leaves the shop."},{"source":"pay","target":"pack","label":"paid","note":"The payment is in."},{"source":"pack","target":"hub","label":"packed","note":"The parcel goes to the hub."},{"source":"hub","target":"van","label":"sorted","note":"It gets a place in the van."},{"source":"van","target":"door","label":"delivered","note":"Someone opens the door."}]'
+></c2-flow>
+<c2-flow-player for="flow-player-follow"></c2-flow-player>
 ```
 
-</GalleryGrid>
-
-## Showcase
-
-Whole systems, with the messages moving through each part of them. Each card has a second run in its button.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Data pipeline,description=An order goes from the storefront to the warehouse; the button plays one that is rejected.
+```html tag=MdxCodeBlock,label=Approval workflow,bare=true
 <style>
-  .fpg-pipeline {
-    display: grid;
-    gap: 12px;
-    width: 100%;
-  }
-  .fpg-pipeline c2-flow {
-    --c2-flow--height: 720px;
-    --c2-flow__node--width: 146px;
-    --c2-flow__rank--gap: 64px;
-    --c2-flow__group--padding: 12px;
-    --c2-flow__group-label--height: 30px;
-  }
-</style>
-<div class="fpg-pipeline" data-flow-player-example="runs">
-  <c2-flow id="fpg-pipeline" direction="TB" aria-label="Order pipeline" groups='[{"id":"sources","label":"Sources"},{"id":"topics","label":"Topics","color":"light-dark(#7c3aed, #c4b5fd)"},{"id":"work","label":"Processing","color":"light-dark(#0d9488, #5eead4)"},{"id":"serving","label":"Serving"}]' nodes='[{"id":"web","label":"Storefront","description":"web app","group":"sources"},{"id":"cdc","label":"Orders DB","description":"change feed","group":"sources","shape":"database"},{"id":"raw","label":"orders.raw","description":"topic","group":"topics","shape":"queue"},{"id":"validate","label":"Validate","description":"schema check","group":"work"},{"id":"enrich","label":"Enrich","description":"adds customer","group":"work"},{"id":"crm","label":"Customer API","description":"lookup","shape":"cloud"},{"id":"rejected","label":"orders.dlq","description":"dead letters","shape":"queue"},{"id":"warehouse","label":"Warehouse","description":"orders table","group":"serving","shape":"database"},{"id":"dash","label":"Dashboard","description":"live sales","group":"serving"}]' edges='[{"source":"web","target":"raw","line":"dashed"},{"source":"cdc","target":"raw","line":"dashed"},{"source":"raw","target":"validate","line":"dashed"},{"source":"validate","target":"enrich"},{"source":"validate","target":"rejected","line":"dashed"},{"source":"enrich","target":"crm"},{"source":"enrich","target":"warehouse"},{"source":"enrich","target":"dash"}]' recording='[{"source":"web","target":"raw","label":"order.created","note":"The storefront publishes the order and moves on. It does not wait for the pipeline."},{"source":"raw","target":"validate","label":"order.created","note":"The validator reads the next message from the topic."},{"source":"validate","target":"enrich","label":"order.valid","note":"The schema matches, so the order moves on."},{"source":"enrich","target":"crm","kind":"request","label":"GET customer","note":"Enrich needs the segment of the customer."},{"source":"crm","target":"enrich","kind":"response","label":"200 OK","note":"The reply travels back along the same edge."},{"source":"enrich","target":"warehouse","label":"order.enriched","note":"The finished order is stored.","at":6500},{"source":"enrich","target":"dash","label":"order.enriched","note":"At the same time the dashboard updates.","at":6500}]'></c2-flow>
-  <c2-flow-player for="fpg-pipeline"><c2-button slot="actions" class="fpg-swap">Rejected order</c2-button></c2-flow-player>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Application architecture,description=A checkout crosses every service; the button plays a session that has expired.
-<style>
-  .fpg-architecture {
-    display: grid;
-    gap: 12px;
-    width: 100%;
-  }
-  .fpg-architecture c2-flow {
-    --c2-flow--height: 720px;
-    --c2-flow__node--width: 140px;
-    --c2-flow__rank--gap: 64px;
-    --c2-flow__group--padding: 12px;
-    --c2-flow__group-label--height: 30px;
-  }
-</style>
-<div class="fpg-architecture" data-flow-player-example="runs">
-  <c2-flow id="fpg-architecture" direction="TB" aria-label="Shop architecture" groups='[{"id":"clients","label":"Clients"},{"id":"services","label":"Services","color":"light-dark(#0d9488, #5eead4)"},{"id":"data","label":"Data","color":"light-dark(#b45309, #f5b04c)"},{"id":"workers","label":"Workers"}]' nodes='[{"id":"web","label":"Web app","description":"browser","group":"clients"},{"id":"app","label":"Mobile app","description":"iOS, Android","group":"clients"},{"id":"gateway","label":"API gateway","description":"public"},{"id":"auth","label":"Auth","description":"sessions","group":"services"},{"id":"orders","label":"Orders","description":"service","group":"services"},{"id":"payments","label":"Payments","description":"service","group":"services"},{"id":"cache","label":"Sessions","description":"cache","group":"data","shape":"database"},{"id":"db","label":"Orders DB","description":"relational","group":"data","shape":"database"},{"id":"bus","label":"Event bus","description":"topics","group":"data","shape":"queue"},{"id":"mail","label":"Email","description":"worker","group":"workers"},{"id":"ship","label":"Shipping","description":"worker","group":"workers"}]' edges='[{"source":"web","target":"gateway"},{"source":"app","target":"gateway"},{"source":"gateway","target":"auth"},{"source":"gateway","target":"orders"},{"source":"gateway","target":"payments"},{"source":"auth","target":"cache"},{"source":"orders","target":"db"},{"source":"payments","target":"bus","line":"dashed"},{"source":"bus","target":"mail","line":"dashed"},{"source":"bus","target":"ship","line":"dashed"}]' recording='[{"source":"web","target":"gateway","kind":"request","label":"POST /orders","note":"The customer pays in the browser."},{"source":"gateway","target":"auth","kind":"request","label":"verify","note":"The gateway checks the session first."},{"source":"auth","target":"gateway","kind":"response","label":"valid","note":"The session is good."},{"source":"gateway","target":"orders","kind":"request","label":"create order","note":"The request reaches the service that owns orders."},{"source":"orders","target":"db","kind":"request","label":"INSERT","note":"The order is saved as pending."},{"source":"db","target":"orders","kind":"response","label":"1 row","note":"Saved."},{"source":"orders","target":"gateway","kind":"response","label":"created","note":"The order has a number."},{"source":"gateway","target":"payments","kind":"request","label":"charge €89","note":"Payments charges the card."},{"source":"payments","target":"gateway","kind":"response","label":"captured","note":"The charge succeeds.","at":10400},{"source":"payments","target":"bus","label":"payment.captured","note":"Payments also announces it once, to anyone listening.","at":10400},{"source":"gateway","target":"web","kind":"response","label":"201 Created","note":"The customer has the answer. It does not wait for the workers.","at":11700},{"source":"bus","target":"mail","label":"payment.captured","note":"The email worker sends a receipt.","at":13000},{"source":"bus","target":"ship","label":"payment.captured","note":"The shipping worker books a parcel.","at":13000}]'></c2-flow>
-  <c2-flow-player for="fpg-architecture"><c2-button slot="actions" class="fpg-swap">Expired session</c2-button></c2-flow-player>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Approval workflow,description=A purchase is sent back once and then approved; the button plays a small one that needs no one.
-<style>
-  .fpg-approval {
-    display: grid;
-    gap: 12px;
-    width: 100%;
-  }
-  .fpg-approval c2-flow {
-    --c2-flow--height: 260px;
-    --c2-flow__node--width: 130px;
-    --c2-flow__rank--gap: 44px;
+  .flow-player-approval {
+    --c2-flow--height: 300px;
+    --c2-flow__node--width: 136px;
+    --c2-flow__rank--gap: 60px;
     --c2-flow__node--gap: 48px;
   }
 </style>
-<div class="fpg-approval" data-flow-player-example="runs">
-  <c2-flow id="fpg-approval" aria-label="Purchase approval" nodes='[{"id":"request","label":"Request","description":"employee","shape":"pill"},{"id":"check","label":"Policy","description":"automatic"},{"id":"limit","label":"Over €500?","shape":"diamond"},{"id":"manager","label":"Manager","description":"review"},{"id":"auto","label":"Automatic","description":"rule"},{"id":"pay","label":"Payment","description":"finance","shape":"pill"}]' edges='[{"source":"request","target":"check"},{"source":"check","target":"limit"},{"source":"limit","target":"manager","label":"yes"},{"source":"limit","target":"auto","label":"no"},{"source":"manager","target":"pay"},{"source":"auto","target":"pay"},{"source":"manager","target":"request","label":"changes","sourceSide":"top","targetSide":"top"}]' recording='[{"source":"request","target":"check","label":"PR-208","note":"An employee asks for a new laptop."},{"source":"check","target":"limit","label":"PR-208","note":"The supplier is on the approved list."},{"source":"limit","target":"manager","label":"PR-208","note":"Over €500, so a person decides."},{"source":"manager","target":"request","kind":"error","label":"changes needed","note":"The manager asks for a cheaper model. The loop runs back to the start."},{"source":"request","target":"check","label":"PR-208 v2","note":"The employee sends it again."},{"source":"check","target":"limit","label":"PR-208 v2","note":"The policy check passes again."},{"source":"limit","target":"manager","label":"PR-208 v2","note":"Still over €500."},{"source":"manager","target":"pay","label":"approved","note":"Approved. Finance pays the supplier."}]'></c2-flow>
-  <c2-flow-player for="fpg-approval"><c2-button slot="actions" class="fpg-swap">Small purchase</c2-button></c2-flow-player>
-</div>
+<c2-flow
+  id="fpg-approval"
+  class="flow-player-approval"
+  data-flow-player-example="runs"
+  aria-label="Approval of a purchase"
+  fit-min-zoom="0.8"
+  nodes='[{"id":"request","label":"Request","description":"employee","shape":"pill"},{"id":"check","label":"Policy","description":"automatic"},{"id":"limit","label":"Over €500?","shape":"diamond"},{"id":"manager","label":"Manager","description":"review"},{"id":"auto","label":"Automatic","description":"rule"},{"id":"pay","label":"Payment","description":"finance","shape":"pill"}]'
+  edges='[{"source":"request","target":"check"},{"source":"check","target":"limit"},{"source":"limit","target":"manager","label":"yes"},{"source":"limit","target":"auto","label":"no"},{"source":"manager","target":"pay"},{"source":"auto","target":"pay"},{"source":"manager","target":"request","label":"changes","sourceSide":"top","targetSide":"top"}]'
+  recording='[{"source":"request","target":"check","label":"PR-208","note":"An employee asks for a new laptop."},{"source":"check","target":"limit","label":"PR-208","note":"The supplier is on the approved list."},{"source":"limit","target":"manager","label":"PR-208","note":"Over €500, so a person decides."},{"source":"manager","target":"request","label":"changes needed","note":"The manager asks for a cheaper model. Back to the start.","kind":"error"},{"source":"request","target":"check","label":"PR-208 v2","note":"The employee sends it again."},{"source":"check","target":"limit","label":"PR-208 v2","note":"The policy check passes again."},{"source":"limit","target":"manager","label":"PR-208 v2","note":"Still over €500."},{"source":"manager","target":"pay","label":"approved","note":"Approved. Finance pays the supplier."}]'
+></c2-flow>
+<c2-flow-player for="fpg-approval">
+  <c2-button-group client:only="lit" slot="actions" appearance="segmented" size="s" value="large" aria-label="Run">
+    <c2-button value="large">Large purchase</c2-button>
+    <c2-button value="small">Small purchase</c2-button>
+  </c2-button-group>
+</c2-flow-player>
+```
+
+```html tag=MdxCodeBlock,label=Application architecture,bare=true
+<style>
+  .flow-player-architecture {
+    --c2-flow--height: 560px;
+    --c2-flow__node--width: 120px;
+    --c2-flow__node--gap: 12px;
+    --c2-flow__node--padding-top: 6px;
+    --c2-flow__node--padding-right: 10px;
+    --c2-flow__node--padding-bottom: 6px;
+    --c2-flow__node--padding-left: 10px;
+    --c2-flow__rank--gap: 48px;
+    --c2-flow__group--padding: 12px;
+    --c2-flow__group-label--height: 28px;
+  }
+</style>
+<c2-flow
+  id="flow-player-architecture"
+  class="flow-player-architecture"
+  direction="TB"
+  aria-label="Shop architecture"
+  fit-min-zoom="0.8"
+  groups='[{"id":"clients","label":"Clients"},{"id":"services","label":"Services","color":"light-dark(#0f766e, #5eead4)"},{"id":"data","label":"Data","color":"light-dark(#b45309, #f5b04c)"},{"id":"workers","label":"Workers"}]'
+  nodes='[{"id":"web","label":"Web shop","description":"browser","group":"clients"},{"id":"app","label":"App","description":"phone","group":"clients"},{"id":"gateway","label":"Gateway","description":"public"},{"id":"auth","label":"Sign-in","description":"service","group":"services"},{"id":"orders","label":"Orders","description":"service","group":"services"},{"id":"payments","label":"Payments","description":"service","group":"services"},{"id":"cache","label":"Sessions","description":"cache","group":"data","shape":"database"},{"id":"db","label":"Records","description":"database","group":"data","shape":"database"},{"id":"bus","label":"Events","description":"queue","group":"data","shape":"queue"},{"id":"mail","label":"Email","description":"worker","group":"workers"},{"id":"ship","label":"Shipping","description":"worker","group":"workers"}]'
+  edges='[{"source":"web","target":"gateway"},{"source":"app","target":"gateway"},{"source":"gateway","target":"auth"},{"source":"gateway","target":"orders"},{"source":"gateway","target":"payments"},{"source":"auth","target":"cache"},{"source":"orders","target":"db"},{"source":"payments","target":"bus","line":"dashed"},{"source":"bus","target":"mail","line":"dashed"},{"source":"bus","target":"ship","line":"dashed"}]'
+  recording='[{"source":"web","target":"gateway","label":"new order","note":"The customer pays in the browser.","kind":"request"},{"source":"gateway","target":"auth","label":"who is it?","note":"The gateway checks the session first.","kind":"request"},{"source":"auth","target":"cache","label":"look up","note":"Sign-in finds the session in the cache.","kind":"request"},{"source":"cache","target":"auth","label":"found","note":"It is still valid.","kind":"response"},{"source":"auth","target":"gateway","label":"Mira Olsen","note":"The session is good.","kind":"response"},{"source":"gateway","target":"orders","label":"create","note":"The request reaches the service that owns the orders.","kind":"request"},{"source":"orders","target":"db","label":"save","note":"The order is saved as pending.","kind":"request"},{"source":"db","target":"orders","label":"saved","note":"It has a number now: A-1042.","kind":"response"},{"source":"orders","target":"gateway","label":"A-1042","note":"The order exists.","kind":"response"},{"source":"gateway","target":"payments","label":"charge €89","note":"Payments charges the card.","kind":"request"},{"source":"payments","target":"gateway","label":"paid","note":"The charge succeeds.","kind":"response","at":13000},{"source":"payments","target":"bus","label":"paid","note":"Payments also says it once, to anyone who listens.","at":13000},{"source":"gateway","target":"web","label":"created","note":"The customer has the answer and does not wait for the workers.","kind":"response","at":14300},{"source":"bus","target":"mail","label":"paid","note":"The email worker sends a receipt.","at":15600},{"source":"bus","target":"ship","label":"paid","note":"The shipping worker books a parcel.","at":15600}]'
+></c2-flow>
+<c2-flow-player for="flow-player-architecture"></c2-flow-player>
+```
+
+```html tag=MdxCodeBlock,label=Show the payload,bare=true
+<style>
+  .flow-player-payload {
+    --c2-flow--height: 260px;
+    --c2-flow__node--width: 168px;
+    --c2-flow__rank--gap: 104px;
+  }
+</style>
+<c2-flow
+  id="flow-player-payload"
+  class="flow-player-payload"
+  data-flow-player-example="payload"
+  aria-label="An order with its content"
+  fit-min-zoom="0.8"
+  nodes='[{"id":"queue","label":"New orders","description":"queue"},{"id":"check","label":"Check","description":"address, total"},{"id":"store","label":"Warehouse","description":"ready to pack"},{"id":"aside","label":"Set aside","description":"a person looks"}]'
+  edges='[{"source":"queue","target":"check"},{"source":"check","target":"store"},{"source":"check","target":"aside"}]'
+  recording='[{"source":"queue","target":"check","label":"new order","data":{"Order":"A-1042","Total":"€89.00","Items":"3"}},{"source":"check","target":"store","label":"complete","data":{"Order":"A-1042","Total":"€89.00","Items":"3","Address":"12 Mill Lane","Priority":"normal"}}]'
+></c2-flow>
+<c2-flow-player for="flow-player-payload"></c2-flow-player>
 ```
 
 </GalleryGrid>
 
-## Extension
-
-The `actions` slot holds the app's own controls, and `renderStep` draws the text about a step.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Pick a run,description=A button in the actions slot loads another recording.
-<style>
-  .fpg-runs {
-    display: grid;
-    gap: 12px;
-    width: 100%;
-  }
-  .fpg-runs c2-flow {
-    --c2-flow--height: 280px;
-    --c2-flow__node--width: 130px;
-    --c2-flow__rank--gap: 96px;
-  }
-</style>
-<div class="fpg-runs" data-flow-player-example="runs">
-  <c2-flow id="fpg-runs" aria-label="Order pipeline" nodes='[{"id":"raw","label":"orders.raw","description":"topic"},{"id":"validate","label":"Validate","description":"schema check"},{"id":"rejected","label":"Rejected","description":"dead letters"},{"id":"warehouse","label":"Warehouse","description":"orders table"}]' edges='[{"source":"raw","target":"validate"},{"source":"validate","target":"warehouse"},{"source":"validate","target":"rejected"}]' recording='[{"source":"raw","target":"validate","label":"order.created","note":"The validator reads the next order."},{"source":"validate","target":"rejected","kind":"error","label":"order.invalid","note":"The total is missing. The order is set aside and the pipeline goes on."}]'></c2-flow>
-  <c2-flow-player for="fpg-runs"><c2-button slot="actions" class="fpg-swap">Valid order</c2-button></c2-flow-player>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Custom step,description=renderStep shows the payload of the message.
-<style>
-  .fpg-render {
-    display: grid;
-    gap: 12px;
-    width: 100%;
-  }
-  .fpg-render c2-flow {
-    --c2-flow--height: 280px;
-    --c2-flow__node--width: 130px;
-    --c2-flow__rank--gap: 96px;
-  }
-</style>
-<div class="fpg-render" data-flow-player-example="step">
-  <c2-flow id="fpg-render" aria-label="Order pipeline" nodes='[{"id":"raw","label":"orders.raw","description":"topic"},{"id":"validate","label":"Validate","description":"schema check"},{"id":"rejected","label":"Rejected","description":"dead letters"},{"id":"warehouse","label":"Warehouse","description":"orders table"}]' edges='[{"source":"raw","target":"validate"},{"source":"validate","target":"warehouse"},{"source":"validate","target":"rejected"}]' recording='[{"source":"raw","target":"validate","label":"order.created","note":"The validator reads the next order.","data":{"id":1043,"total":"€89.00"}},{"source":"validate","target":"warehouse","label":"order.valid","data":{"id":1043,"total":"€89.00","valid":true}}]'></c2-flow>
-  <c2-flow-player for="fpg-render"></c2-flow-player>
-</div>
-```
-
-</GalleryGrid>
-
-<FlowPlayerExamplesRuntime />
+Code for "Show the payload". `renderStep` gets the step with its message.
 
 ```ts tag=CodeBlock
-player.renderStep = ({ step }) => html`<code>${JSON.stringify(step.message.data)}</code>`
-
-otherRunButton.addEventListener('click', () => {
-  flow.recording = otherRun
-  flow.play()
-})
+player.renderStep = ({ step }) =>
+  html`<dl>
+    ${Object.entries(step.message.data).map(([name, value]) => html`<div><dt>${name}</dt><dd>${value}</dd></div>`)}
+  </dl>`
 ```
 
-## Look
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Quiet,description=No frame; a thinner bar; no speed button, and no space kept for the text.
-<style>
-  .fpg-quiet {
-    display: grid;
-    gap: 12px;
-    width: 100%;
-  }
-  .fpg-quiet c2-flow {
-    --c2-flow--height: 280px;
-    --c2-flow__node--width: 130px;
-    --c2-flow__rank--gap: 96px;
-  }
-  .fpg-quiet c2-flow-player {
-    --c2-flow-player--border: 0;
-    --c2-flow-player--background-color: transparent;
-    --c2-flow-player--padding: 0;
-    --c2-flow-player__track--height: 2px;
-    --c2-flow-player__thumb--size: 10px;
-    --c2-flow-player__step--min-height: 0;
-  }
-  .fpg-quiet c2-flow-player::part(speed) {
-    display: none;
-  }
-</style>
-<div class="fpg-quiet">
-  <c2-flow id="fpg-quiet" aria-label="Order pipeline" nodes='[{"id":"raw","label":"orders.raw","description":"topic"},{"id":"validate","label":"Validate","description":"schema check"},{"id":"rejected","label":"Rejected","description":"dead letters"},{"id":"warehouse","label":"Warehouse","description":"orders table"}]' edges='[{"source":"raw","target":"validate"},{"source":"validate","target":"warehouse"},{"source":"validate","target":"rejected"}]' recording='[{"source":"raw","target":"validate","label":"order.created"},{"source":"validate","target":"rejected","kind":"error","label":"order.invalid"}]'></c2-flow>
-  <c2-flow-player for="fpg-quiet"></c2-flow-player>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Themed
-<style>
-  .fpg-theme {
-    display: grid;
-    gap: 12px;
-    width: 100%;
-  }
-  .fpg-theme c2-flow {
-    --c2-flow--height: 280px;
-    --c2-flow__node--width: 130px;
-    --c2-flow__rank--gap: 96px;
-  }
-  .fpg-theme {
-    --c2-flow__message__event--color: light-dark(#0d9488, #5eead4);
-    --c2-flow-player__play--background-color: light-dark(#0d9488, #5eead4);
-    --c2-flow-player__play--color: light-dark(#ffffff, #042f2e);
-    --c2-flow-player__track__played--background-color: light-dark(#0d9488, #5eead4);
-    --c2-flow-player--border-radius: 999px;
-    --c2-flow-player--padding: 8px 24px;
-  }
-</style>
-<div class="fpg-theme">
-  <c2-flow id="fpg-theme" aria-label="Order pipeline" nodes='[{"id":"raw","label":"orders.raw","description":"topic"},{"id":"validate","label":"Validate","description":"schema check"},{"id":"rejected","label":"Rejected","description":"dead letters"},{"id":"warehouse","label":"Warehouse","description":"orders table"}]' edges='[{"source":"raw","target":"validate"},{"source":"validate","target":"warehouse"},{"source":"validate","target":"rejected"}]' recording='[{"source":"raw","target":"validate","label":"order.created","note":"The validator reads the next order."},{"source":"validate","target":"rejected","kind":"error","label":"order.invalid","note":"The total is missing. The order is set aside and the pipeline goes on."}]'></c2-flow>
-  <c2-flow-player for="fpg-theme"></c2-flow-player>
-</div>
-```
-
-</GalleryGrid>
+<FlowPlayerExamplesRuntime />

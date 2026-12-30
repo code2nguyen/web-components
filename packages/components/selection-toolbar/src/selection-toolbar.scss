@@ -8,6 +8,7 @@
     padding: 4px,
     gap: 2px,
     offset: 8px,
+    selection--background-color: color-mix(in srgb, #0265dc 22%, transparent),
     prompt--width: 360px,
     prompt--gap: 8px,
     result--max-height: 240px,
@@ -15,6 +16,8 @@
 );
 
 :host {
+  // Read by the page's `::highlight()` rule, which the text of the content inherits it for.
+  --_selection-toolbar-mark: #{css.cssVar(selection--background-color)};
   display: block;
 }
 

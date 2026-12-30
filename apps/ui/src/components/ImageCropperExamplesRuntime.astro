@@ -1,0 +1,100 @@
+---
+/**
+ * Plays the application's part in the image cropper gallery: the size of the crop, the round previews, the ratio a
+ * reader chooses, the photo they drop, and the buttons that save the result. Goes at the end of the page.
+ */
+---
+
+<script>
+  import '@c2n/components/image-cropper'
+  import '@c2n/components/button'
+  import '@c2n/components/button-group'
+  import '@c2n/components/upload'
+  import type { Button } from '@c2n/components/button'
+  import type { ImageCropper } from '@c2n/components/image-cropper'
+  import type { Upload } from '@c2n/components/upload'
+
+  const ready = (cropper: ImageCropper) => !!cropper.crop && cropper.naturalWidth > 0
+  const sizeOf = ({ crop }: ImageCropper) => (crop ? `${Math.round(crop.width)} × ${Math.round(crop.height)} px` : '')
+
+  async function setUp(cropper: ImageCropper) {
+    const example = cropper.closest('.example')!
+    const kind = cropper.dataset.imageCropperExample
+    const status = example.querySelector<HTMLElement>('output, [role="status"]')
+    const button = (action: string) => example.querySelector<Button>(`[data-image-cropper-action="${action}"]`)
+    const previews = example.querySelectorAll('canvas')
+    const hint = kind === 'profile' ? status?.textContent : ''
+
+    /** The crop has changed: draw it again, or write its new size. */
+    const refresh = () => {
+      if (!ready(cropper)) return
+      for (const preview of previews) {
+        const context = preview.getContext('2d')
+        context?.clearRect(0, 0, preview.width, preview.height)
+        context?.drawImage(cropper.toCanvas({ width: preview.width }), 0, 0, preview.width, preview.height)
+      }
+      if (status) status.textContent = hint || sizeOf(cropper)
+    }
+
+    button('download')?.addEventListener('click', async () => {
+      const name = button('download')?.dataset.fileName ?? 'crop.png'
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(await cropper.toBlob())
+      link.download = name
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+      if (status) status.textContent = `${name} saved, ${sizeOf(cropper)}`
+    })
+    button('set')?.addEventListener('click', async () => {
+      const picture = await cropper.toBlob('image/png', undefined, { width: 256 })
+      if (status) status.textContent = `Picture set: 256 × 256 px, ${Math.ceil(picture.size / 1024)} KB.`
+    })
+    button('reset')?.addEventListener('click', async () => {
+      cropper.reset()
+      await cropper.updateComplete
+      refresh()
+    })
+
+    await cropper.updateComplete
+    cropper.addEventListener('crop-input', refresh)
+    cropper.addEventListener('load', refresh)
+    refresh()
+
+    // The buttons are drawn in the browser, maybe after this runs: their event is heard from the card.
+    example.addEventListener('change', async (event) => {
+      if (!(event.target as Element).closest('c2-button-group')) return
+      const value = (event as CustomEvent<{ value: string }>).detail.value
+      const [width, height = '1'] = value.split('/')
+      cropper.aspectRatio = value === 'free' ? 0 : Number(width) / Number(height)
+      // A new ratio starts from the middle of the picture again.
+      if (value !== 'free') cropper.reset()
+      await cropper.updateComplete
+      refresh()
+    })
+
+    const upload = cropper.querySelector<Upload>('c2-upload')
+    if (!upload) return
+    const setPhoto = (photo?: File) => {
+      if (cropper.src) URL.revokeObjectURL(cropper.src)
+      cropper.src = photo ? URL.createObjectURL(photo) : ''
+      button('other')!.closest('div')!.hidden = !photo
+      if (!photo && status) status.textContent = 'No photo yet'
+    }
+    upload.addEventListener('files-selected', () => {
+      setPhoto(upload.value[0])
+      upload.clear()
+    })
+    button('other')?.addEventListener('click', () => {
+      setPhoto()
+      upload.browse()
+    })
+    cropper.addEventListener('error', () => {
+      setPhoto()
+      if (status) status.textContent = 'This file could not be read as a picture. Try another one.'
+    })
+  }
+
+  void customElements
+    .whenDefined('c2-image-cropper')
+    .then(() => document.querySelectorAll<ImageCropper>('.example c2-image-cropper').forEach((cropper) => void setUp(cropper)))
+</script>

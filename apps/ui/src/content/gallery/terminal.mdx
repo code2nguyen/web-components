@@ -1,67 +1,93 @@
+---
+title: 'Terminal gallery'
+description: 'A command line that answers: a session, a log that streams, a folder in the prompt, errors and your own colours.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import TerminalExamplesRuntime from '../../components/TerminalExamplesRuntime.astro'
 
 import { Terminal } from '@c2n/components/terminal'
 
-## Presets
+<GalleryGrid columns="1">
 
-A terminal is dark in both themes, as one reads as a terminal. Its colours are all variables: `--c2-terminal--background-color` and `--c2-terminal--color` set the screen, `--c2-terminal__prompt--color` the prompt and caret, and the eight `--c2-terminal__ansi-*--color` variables the colours CLI output carries.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Default
-<c2-terminal heading="acme-cli"></c2-terminal>
-```
-
-```html tag=MdxCodeBlock,label=Midnight
-<style>
-  .terminal-midnight {
-    --c2-terminal--background-color: #0b1220;
-    --c2-terminal__titlebar--background-color: #0f172a;
-    --c2-terminal--border: 1px solid #1e293b;
-    --c2-terminal__titlebar--border-bottom: 1px solid #1e293b;
-    --c2-terminal__dot--color: #334155;
-    --c2-terminal--color: #e2e8f0;
-    --c2-terminal__muted--color: #94a3b8;
-    --c2-terminal__prompt--color: #a78bfa;
-    --c2-terminal--border-radius: 12px;
-  }
-</style>
-<c2-terminal class="terminal-midnight" heading="ops · eu-west-1" prompt="λ">
-  <span slot="banner">Connected as ana@ops. Type help.</span>
-</c2-terminal>
-```
-
-```html tag=MdxCodeBlock,label=Green phosphor
-<style>
-  .terminal-phosphor {
-    --c2-terminal--background-color: #031a0b;
-    --c2-terminal--border: 1px solid #14532d;
-    --c2-terminal--color: #4ade80;
-    --c2-terminal__muted--color: #22c55e;
-    --c2-terminal__prompt--color: #86efac;
-    --c2-terminal--font-size: 14px;
-    --c2-terminal--border-radius: 4px;
-  }
-</style>
-<c2-terminal class="terminal-phosphor" prompt=">">
-  <span slot="banner">READY.</span>
-</c2-terminal>
-```
-
-```html tag=MdxCodeBlock,label=Compact
-<style>
-  .terminal-compact {
-    --c2-terminal--font-size: 12px;
-    --c2-terminal--line-height: 18px;
-    --c2-terminal__screen--padding: 6px 10px 8px;
-    --c2-terminal--border-radius: 6px;
-    --c2-terminal--max-height: 160px;
-  }
-</style>
-<c2-terminal class="terminal-compact" label="Console command">
-  <span slot="banner">Console · press Tab to complete</span>
-</c2-terminal>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-terminal
+  data-terminal-demo
+  data-terminal-run="test; deploy web"
+  heading="acme · web"
+  commands='[{"name":"deploy","description":"Deploy a service: web, api or billing"},{"name":"logs","description":"Follow the log of a service"},{"name":"status","description":"Show every service"},{"name":"test","description":"Run the tests"}]'
+></c2-terminal>
+<output>Type help, then Enter.</output>
 ```
 
 </GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Streaming output,bare=true
+<style>
+  .terminal-stream { --c2-terminal--height: 240px; }
+</style>
+<c2-terminal class="terminal-stream" data-terminal-demo data-terminal-run="logs web" heading="acme · log"></c2-terminal>
+<output>Click the log, then press Ctrl+C to stop it.</output>
+```
+
+```html tag=MdxCodeBlock,label=Folder in the prompt,bare=true
+<style>
+  .terminal-folder { --c2-terminal--height: 240px; }
+</style>
+<c2-terminal class="terminal-folder" data-terminal-demo data-terminal-run="git status" heading="acme · shell" prompt="❯">
+  <span slot="prompt">~/acme/web (main)</span>
+</c2-terminal>
+<output>Try git log.</output>
+```
+
+</GalleryGrid>
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Errors,bare=true
+<c2-terminal data-terminal-demo data-terminal-run="depoy web; deploy billing" heading="acme · billing"></c2-terminal>
+<output>Type deploy web: that one works.</output>
+```
+
+</GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Compact,bare=true
+<style>
+  .terminal-compact {
+    --c2-terminal--height: 228px;
+    --c2-terminal--font-size: 12px;
+    --c2-terminal--line-height: 18px;
+    --c2-terminal__screen--padding: 6px 12px 8px;
+  }
+</style>
+<c2-terminal class="terminal-compact" data-terminal-demo data-terminal-run="status; test" label="Console command" aria-label="Console"></c2-terminal>
+<output>Press Tab to complete a command.</output>
+```
+
+```html tag=MdxCodeBlock,label=Your colours,bare=true
+<style>
+  .terminal-palette {
+    --c2-terminal--height: 228px;
+    --c2-terminal--background-color: #1e1b2e;
+    --c2-terminal--color: #ece9f5;
+    --c2-terminal__muted--color: #a9a3c2;
+    --c2-terminal__prompt--color: #c4a7f7;
+    --c2-terminal__info--color: #9ccfd8;
+    --c2-terminal__ansi-green--color: #a6d189;
+    --c2-terminal__ansi-yellow--color: #f2c97d;
+    --c2-terminal__ansi-cyan--color: #9ccfd8;
+    --c2-terminal__ansi-black--color: #a9a3c2;
+  }
+</style>
+<c2-terminal class="terminal-palette" data-terminal-demo data-terminal-run="status; deploy api" prompt="λ" aria-label="Terminal in violet"></c2-terminal>
+<output>Type help, then Enter.</output>
+```
+
+</GalleryGrid>
+
+<TerminalExamplesRuntime />

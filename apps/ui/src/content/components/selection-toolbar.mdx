@@ -1,5 +1,5 @@
 ---
-title: 'Selection Toolbar'
+title: 'Selection toolbar'
 description: 'A toolbar that appears over the text a reader selects: Ask AI, Comment, Bold, or any action the app slots in, and an inline prompt at the same spot.'
 category: 'Editors & viewers'
 intents:
@@ -11,10 +11,18 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import SelectionToolbarExamplesRuntime from '../../components/SelectionToolbarExamplesRuntime.astro'
 
 import { SelectionToolbar } from '@c2n/components/selection-toolbar'
 import { Button } from '@c2n/components/button'
+import { ChatInput } from '@c2n/components/chat-input'
+import { IconButton } from '@c2n/components/icon-button'
+import { StreamingText } from '@c2n/components/streaming-text'
 import { TextField } from '@c2n/components/text-field'
+import { FeatherCopyIcon as FeatherCopy } from '@c2n/feather-icons/icons/copy.js'
+import { FeatherEdit2Icon as FeatherEdit_2 } from '@c2n/feather-icons/icons/edit-2.js'
+import { FeatherMessageSquareIcon as FeatherMessageSquare } from '@c2n/feather-icons/icons/message-square.js'
+import { FeatherZapIcon as FeatherZap } from '@c2n/feather-icons/icons/zap.js'
 
 `c2-selection-toolbar` wraps content and shows a small toolbar over any text selected in it, like the selection bubbles of Notion and Medium, the "Add comment" button of Google Docs, or "Ask ChatGPT" on a selection. The app slots in the controls; the toolbar positions them, keeps the selection while they are pressed, and makes them reachable from the keyboard.
 
@@ -28,50 +36,78 @@ import '@c2n/components/selection-toolbar'
 
 ```html tag=UsageBlock,package=@c2n/selection-toolbar
 <style>
-  .selection-demo {
-    max-width: 440px;
-    line-height: 1.6;
-  }
-  .selection-demo-button {
-    --c2-button__container--height: 30px;
-    --c2-button__container--padding-left: 10px;
-    --c2-button__container--padding-right: 10px;
+  .selection-toolbar-ask c2-button {
+    --c2-button__container--height: 32px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
     --c2-button__container--font-size: 13px;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--background-color: transparent;
+    --c2-button__container__hover--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 8%, transparent);
+    --c2-button__container__active--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 12%, transparent);
+  }
+  .selection-toolbar-ask c2-text-field { --c2-text-field--width: 100%; }
+  .selection-toolbar-ask .selection-toolbar-quick:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; }
+  .selection-toolbar-ask .selection-toolbar-quick c2-button {
+    --c2-button__container--height: 28px;
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
+  }
+  /* The answer, in the result slot: no room for it until there is one. */
+  .selection-toolbar-ask:has(> .selection-toolbar-answer[hidden])::part(result) { display: none; }
+  .selection-toolbar-ask .selection-toolbar-answer:not([hidden]) { display: grid; gap: 8px; }
+  .selection-toolbar-ask c2-streaming-text { margin: 0 4px; font-size: 14px; line-height: 1.6; }
+  .selection-toolbar-ask .selection-toolbar-actions:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding-top: 8px;
+    border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .selection-toolbar-ask [data-action='replace'] {
+    --c2-button__container--color: var(--c2-theme--color-on-primary, #ffffff);
+    --c2-button__container--background-color: var(--c2-theme--color-primary, #0265dc);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-primary-hover, #0154b8);
+    --c2-button__container__active--background-color: var(--c2-theme--color-primary-active, #01469a);
   }
 </style>
-<div data-label="Select some text">
-  <c2-selection-toolbar class="selection-demo">
-    <p>Select any words in this paragraph. A toolbar appears above the selection with the actions the app put in it, and pressing one keeps the selection, so the app can read it.</p>
-    <c2-button slot="toolbar" class="selection-demo-button" data-action="ask">Ask AI</c2-button>
-    <c2-button slot="toolbar" class="selection-demo-button" data-action="comment">Comment</c2-button>
-  </c2-selection-toolbar>
+<div data-label="Act on a selection">
+<c2-selection-toolbar>
+  <article>
+    <h3>Moving the office to four days</h3>
+    <p>We tried the four-day week for a quarter, with the same pay and the same goals. Nobody was asked to work longer days, and every team chose its own day off.</p>
+    <p>Support answered as fast as before, because the team split its days off instead of closing on Friday. Meetings fell by a third, and the two teams that kept their old meetings were the ones that struggled.</p>
+  </article>
+  <c2-icon-button slot="toolbar" tooltip="Highlight" data-action="highlight"><c2-feather-edit-2></c2-feather-edit-2></c2-icon-button>
+  <c2-icon-button slot="toolbar" tooltip="Comment" data-prompt><c2-feather-message-square></c2-feather-message-square></c2-icon-button>
+  <c2-icon-button slot="toolbar" tooltip="Copy quote" data-action="copy"><c2-feather-copy></c2-feather-copy></c2-icon-button>
+  <c2-chat-input slot="prompt" aria-label="Comment" placeholder="Write a comment…" send-label="Comment"></c2-chat-input>
+</c2-selection-toolbar>
+<output>Select any words to act on them.</output>
 </div>
-<div data-label="Inline prompt">
-  <c2-selection-toolbar class="selection-demo">
-    <p>Select a few words, then press Ask AI: the toolbar turns into a field at the same spot, and the selection waits while you type.</p>
-    <c2-button slot="toolbar" class="selection-demo-button" data-prompt>Ask AI</c2-button>
-    <c2-text-field slot="prompt" aria-label="Instruction" placeholder="Ask AI to edit or explain…"></c2-text-field>
-  </c2-selection-toolbar>
-</div>
-<div data-label="Whole phrases only">
-  <c2-selection-toolbar class="selection-demo" minlength="12" label="Quote actions">
-    <p>Double-click one short word here and nothing shows. Select twelve characters or more and the toolbar appears, so a stray selection does not open it.</p>
-    <c2-button slot="toolbar" class="selection-demo-button" data-action="quote">Quote</c2-button>
-    <c2-button slot="toolbar" class="selection-demo-button" data-action="highlight">Highlight</c2-button>
-  </c2-selection-toolbar>
-</div>
-<div data-label="Below the selection">
-  <c2-selection-toolbar class="selection-demo" placement="bottom">
-    <p>Select some words in this paragraph. The toolbar sits under the selection, which keeps the line above it readable, and flips above when there is no room below.</p>
-    <c2-button slot="toolbar" class="selection-demo-button" data-action="comment">Comment</c2-button>
-    <c2-button slot="toolbar" class="selection-demo-button" data-action="copy">Copy link</c2-button>
-  </c2-selection-toolbar>
-</div>
-<div data-label="Disabled">
-  <c2-selection-toolbar class="selection-demo" disabled>
-    <p>Select anything in this paragraph: no toolbar shows while the element is disabled, as for a reader without the right to comment.</p>
-    <c2-button slot="toolbar" class="selection-demo-button" data-action="comment">Comment</c2-button>
-  </c2-selection-toolbar>
+<div data-label="Ask about it">
+<c2-selection-toolbar class="selection-toolbar-ask" placement="bottom">
+  <article>
+    <h3>Moving the office to four days</h3>
+    <p>We tried the four-day week for a quarter, with the same pay and the same goals.</p>
+    <p>Support answered as fast as before, because the team split its days off instead of closing on Friday, which was really quite a big surprise to basically everyone involved.</p>
+  </article>
+  <c2-button slot="toolbar" data-prompt><c2-feather-zap slot="prefix-icon"></c2-feather-zap>Ask AI</c2-button>
+  <c2-text-field slot="prompt" aria-label="Instruction" placeholder="Tell the AI what to change…"></c2-text-field>
+  <div slot="prompt" class="selection-toolbar-quick">
+    <c2-button data-action="improve">Improve</c2-button>
+    <c2-button data-action="shorten">Shorten</c2-button>
+    <c2-button data-action="translate">Translate</c2-button>
+  </div>
+  <div slot="result" class="selection-toolbar-answer" hidden>
+    <c2-streaming-text aria-live="polite"></c2-streaming-text>
+    <div class="selection-toolbar-actions">
+      <c2-button data-action="replace">Replace</c2-button>
+      <c2-button data-action="insert">Insert below</c2-button>
+      <c2-button data-action="retry">Try again</c2-button>
+    </div>
+  </div>
+</c2-selection-toolbar>
+<output>Select a sentence, then press Ask AI. The answers are samples.</output>
 </div>
 ```
 
@@ -97,7 +133,7 @@ The toolbar never takes focus on its own. When it appears, a screen reader hears
 
 ### Inline prompt
 
-`prompting` turns the toolbar into a prompt anchored where it stands, like Notion AI or "Help me write": the `prompt` slot (a field, quick actions) and the `result` slot (the answer, then Replace, Insert below, Retry, Discard) replace the toolbar's controls. A control with `data-prompt` sets it from markup. Focus moves to the first field, and the selection stays frozen while the reader types: `selection` still holds its text and range, and every `data-action` control in the prompt fires `selection-action` with that text. With no selection, `prompting = true` anchors to the caret in the content, so an editor can open it from a shortcut, or to the content itself.
+`prompting` turns the toolbar into a prompt anchored where it stands, like Notion AI or "Help me write": the `prompt` slot (a field, quick actions) and the `result` slot (the answer, then Replace, Insert below, Retry, Discard) replace the toolbar's controls. A control with `data-prompt` sets it from markup. Focus moves to the first field, and the selection stays frozen while the reader types: `selection` still holds its text and range, and every `data-action` control in the prompt fires `selection-action` with that text. The selected text stays marked while the prompt is open, in the colour of `--c2-selection-toolbar__selection--background-color`. With no selection, `prompting = true` anchors to the caret in the content, so an editor can open it from a shortcut, or to the content itself.
 
 The prompt is a non-modal dialog: Tab moves between its controls, and the arrow keys stay with its field.
 
@@ -119,3 +155,5 @@ The Gallery has a live version with a streaming answer, and one at the caret.
 ### Limits
 
 It acts on selections in the page's own text. Selections inside form fields belong to those fields, and by default so do selections inside other components' shadow roots; set `composed` to act on those too (an answer drawn by `c2-markdown`, the text of `c2-text-annotator`). Chromium and Firefox report such a selection directly; WebKit reports a caret next to the component, which the toolbar resolves with `Selection.getComposedRanges()` (Baseline newly available, feature-detected).
+
+<SelectionToolbarExamplesRuntime />

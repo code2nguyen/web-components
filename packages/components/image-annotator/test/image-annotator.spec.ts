@@ -228,3 +228,190 @@ test('toolbar buttons and groups have parts and leave no space when hidden', asy
   // Nothing but the toolbar's own padding and border is left.
   await expect.poll(async () => (await toolbar.boundingBox())!.height).toBeLessThanOrEqual(12)
 })
+
+/** The black part of an image, in shares of its size. */
+const blackPart = (page: Page, source: string) =>
+  page.evaluate(async (src) => {
+    const image = new Image()
+    image.src = src
+    await image.decode()
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height })
+    const context = canvas.getContext('2d')!
+    context.drawImage(image, 0, 0)
+    const { data } = context.getImageData(0, 0, image.width, image.height)
+    const at = { x: [] as number[], y: [] as number[] }
+    // Below the line of black text of the test image.
+    for (let y = Math.ceil(image.height * 0.4); y < image.height; y++)
+      for (let x = 0; x < image.width; x++) {
+        const index = (y * image.width + x) * 4
+        if (data[index] + data[index + 1] + data[index + 2] < 30 && data[index + 3] === 255) {
+          at.x.push(x / image.width)
+          at.y.push(y / image.height)
+        }
+      }
+    const range = (list: number[]) => [list.reduce((a, b) => Math.min(a, b), 1), list.reduce((a, b) => Math.max(a, b), 0)]
+    return [...range(at.x), ...range(at.y)]
+  }, source)
+
+for (const [name, style] of [
+  ['in a box wider than the image', ''],
+  ['stretched to its box', 'c2-image-annotator::part(image) { width: 100% }'],
+  ['kept low', 'c2-image-annotator::part(image) { max-height: 120px }'],
+]) {
+  test(`a redaction is saved where it shows: ${name}`, async ({ page, renderScenario }) => {
+    await open(page, renderScenario, '', 700)
+    if (style) await page.addStyleTag({ content: style })
+    const host = annotator(page)
+    const image = (await host.locator('img').boundingBox())!
+    await tool(host, 'redact').click()
+    // Drawn over the picture, from its middle to three quarters of it.
+    await page.mouse.move(image.x + image.width * 0.5, image.y + image.height * 0.5)
+    await page.mouse.down()
+    await page.mouse.move(image.x + image.width * 0.75, image.y + image.height * 0.75, { steps: 4 })
+    await page.mouse.up()
+    await expect(host.locator('g.shape')).toHaveCount(1)
+
+    const saved = await blackPart(page, await host.evaluate((element) => (element as HTMLElement & { toDataURL(): Promise<string> }).toDataURL()))
+    ;[0.5, 0.75, 0.5, 0.75].forEach((share, index) => expect(Math.abs(saved[index] - share)).toBeLessThan(0.02))
+    const mark = (await host.locator('g.shape > :first-child').boundingBox())!
+    expect(Math.abs(mark.x - (image.x + image.width * 0.5))).toBeLessThan(2)
+    expect(Math.abs(mark.width - image.width * 0.25)).toBeLessThan(2)
+  })
+}
+
+test('an image narrower than its box stands in the middle, and its card beside the mark', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-image-annotator style="width: 700px" readonly selectable active="a"><span slot="detail">Wrong total</span></c2-image-annotator>')
+  const host = annotator(page)
+  await host.evaluate((element) => ((element as HTMLElement & { src: string }).src = (window as unknown as { testImage(): string }).testImage()))
+  await props(host, { shapes: [{ id: 'a', type: 'rect', x: 40, y: 40, w: 100, h: 60, color: '#e11d48', stroke: 4 }] })
+  const box = (await host.boundingBox())!
+  const image = (await host.locator('img').boundingBox())!
+  expect(Math.abs(image.x - box.x - (box.x + box.width - image.x - image.width))).toBeLessThan(2)
+  const detail = host.locator('.detail')
+  await expect(detail).toBeVisible()
+  // 8px (the default offset) from the right edge of the mark.
+  expect(Math.abs((await detail.boundingBox())!.x - (image.x + 140 + 8))).toBeLessThan(2)
+})
+
+test('beside an image narrower than its box, a press clears the choice and a drag starts at the edge', async ({ page, renderScenario }) => {
+  await open(page, renderScenario, '', 700)
+  const host = annotator(page)
+  const image = (await host.locator('img').boundingBox())!
+  // A bar over the left edge of the picture, begun in the empty part of the stage.
+  await tool(host, 'redact').click()
+  await page.mouse.move(image.x - 40, image.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(image.x + 100, image.y + 60, { steps: 4 })
+  await page.mouse.up()
+  await expect.poll(() => shapes(host)).toMatchObject([{ type: 'redact', x: 0, y: 20, w: 100, h: 40 }])
+  await tool(host, 'number').click()
+  await page.mouse.click(image.x - 40, image.y + 100)
+  expect(await shapes(host)).toHaveLength(1)
+  // A click whose hand shakes, all of it beside the picture, leaves nothing behind.
+  await tool(host, 'arrow').click()
+  await page.mouse.move(image.x - 40, image.y + 100)
+  await page.mouse.down()
+  await page.mouse.move(image.x - 44, image.y + 100, { steps: 2 })
+  await page.mouse.up()
+  expect(await shapes(host)).toHaveLength(1)
+  await tool(host, 'select').click()
+  await page.mouse.click(image.x + 50, image.y + 40)
+  await expect(host).toHaveJSProperty('active', (await shapes(host))[0].id)
+  await page.mouse.click(image.x - 40, image.y + 100)
+  await expect(host).toHaveJSProperty('active', null)
+})
+
+test('the card of a shape takes the room beside a narrow image, and stays in the box', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-image-annotator style="width: 700px" readonly selectable active="a"><span slot="detail">Wrong total</span></c2-image-annotator>')
+  await page.addStyleTag({ content: 'c2-image-annotator::part(image) { width: 160px }' })
+  const host = annotator(page)
+  await host.evaluate((element) => ((element as HTMLElement & { src: string }).src = (window as unknown as { testImage(): string }).testImage()))
+  // 60px of the 160 are free on its right, and 270 more beside the image.
+  await props(host, { shapes: [{ id: 'a', type: 'rect', x: 100, y: 40, w: 150, h: 60, color: '#e11d48', stroke: 4 }] })
+  await expect(host.locator('.detail')).toHaveCSS('width', '260px')
+  await host.evaluate((element) => (element.style.width = '300px'))
+  const [box, card] = [(await host.boundingBox())!, (await host.locator('.detail').boundingBox())!]
+  expect(card.x + card.width).toBeLessThanOrEqual(box.x + box.width + 1)
+})
+
+test('a mark that leaves a narrow image is cut at its edge, as in the saved picture; a finger scrolls over a read-only one', async ({
+  page,
+  renderScenario,
+}) => {
+  await open(page, renderScenario, '', 700)
+  const host = annotator(page)
+  await props(host, { shapes: [{ id: 'a', type: 'redact', x: 350, y: 120, w: 150, h: 40, color: '#000000', stroke: 4 }] })
+  await expect(host.locator('g.shape')).toHaveCount(1)
+  const image = (await host.locator('img').boundingBox())!
+  const shot = async (x: number) => {
+    const picture = (await page.screenshot({ clip: { x: image.x + x, y: image.y + 130, width: 20, height: 20 } })).toString('base64')
+    return blackPart(page, `data:image/png;base64,${picture}`)
+  }
+  expect((await shot(370))[1]).toBeGreaterThan(0.9)
+  // Nothing black in the margin.
+  expect((await shot(430))[1]).toBe(0)
+  await expect(host.locator('.stage')).toHaveCSS('touch-action', 'none')
+  await props(host, { readOnly: true })
+  await expect(host.locator('.stage')).toHaveCSS('touch-action', 'auto')
+})
+
+test('a resize and a Shift drag stop at the edge of a narrow image', async ({ page, renderScenario }) => {
+  await open(page, renderScenario, '', 700)
+  const host = annotator(page)
+  await tool(host, 'rect').click()
+  await drag(page, [350, 10], [390, 190], true)
+  await expect.poll(() => shapes(host)).toMatchObject([{ x: 350, y: 10, w: 50, h: 50 }])
+  await tool(host, 'select').click()
+  // By the half of the handle that stands beside the image.
+  await drag(page, [403, 62], [470, 90])
+  await expect.poll(() => shapes(host)).toMatchObject([{ x: 350, y: 10, w: 50, h: 80 }])
+})
+
+test('it works inside an element of the page with any class or data, and a scroll over a review keeps the choice', async ({ page, renderScenario }) => {
+  await renderScenario('<div class="text-editor" data-id="note" data-handle="1"><c2-image-annotator style="width: 400px"></c2-image-annotator></div>')
+  const host = annotator(page)
+  await host.evaluate((element) => ((element as HTMLElement & { src: string }).src = (window as unknown as { testImage(): string }).testImage()))
+  await expect(overlay(host)).toBeVisible()
+  await tool(host, 'rect').click()
+  await drag(page, [20, 20], [120, 80])
+  await expect.poll(() => shapes(host)).toHaveLength(1)
+  const [{ id }] = await shapes(host)
+  await props(host, { readOnly: true, selectable: true, active: id })
+  // The press of a finger that goes on to scroll: the browser takes it away, and there is no click.
+  await host.locator('.stage').evaluate((stage) => {
+    const init = { bubbles: true, composed: true, pointerType: 'touch', pointerId: 7 }
+    stage.dispatchEvent(new PointerEvent('pointerdown', init))
+    stage.dispatchEvent(new PointerEvent('pointercancel', init))
+  })
+  await expect(host).toHaveJSProperty('active', id)
+  await overlay(host).click({ position: { x: 300, y: 150 } })
+  await expect(host).toHaveJSProperty('active', null)
+  await overlay(host).click({ position: { x: 60, y: 50 } })
+  await expect(host).toHaveJSProperty('active', id)
+})
+
+test('a line drawn with Shift straight down or to the left keeps its length', async ({ page, renderScenario }) => {
+  await open(page, renderScenario)
+  const host = annotator(page)
+  await tool(host, 'arrow').click()
+  await drag(page, [300, 40], [302, 160], true)
+  await drag(page, [300, 100], [100, 102], true)
+  await expect.poll(() => shapes(host)).toHaveLength(2)
+  const [down, left] = await shapes(host)
+  expect([down.w, Math.round(down.h)]).toEqual([0, 120])
+  expect([Math.round(left.w), Math.abs(left.h)]).toEqual([-200, 0])
+})
+
+test('a press that slips off a shape in a review still chooses it', async ({ page, renderScenario }) => {
+  await open(page, renderScenario, 'readonly selectable')
+  const host = annotator(page)
+  await props(host, { shapes: [{ id: 'pin', type: 'number', x: 200, y: 100, w: 0, h: 0, n: 1, color: '#e11d48', stroke: 4 }] })
+  await watch(host, 'shape-select')
+  const box = (await overlay(host).boundingBox())!
+  await page.mouse.move(box.x + 200, box.y + 100)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 280, box.y + 150, { steps: 3 })
+  await page.mouse.up()
+  await expect(host).toHaveJSProperty('active', 'pin')
+  expect(await events(host)).toHaveLength(1)
+})

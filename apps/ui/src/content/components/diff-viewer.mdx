@@ -1,5 +1,5 @@
 ---
-title: 'Diff Viewer'
+title: 'Diff viewer'
 description: 'Read-only line diff of two texts, unified or side by side, with folded unchanged lines and word highlights.'
 category: 'Editors & viewers'
 keywords: ['compare', 'code diff', 'text diff', 'changes']
@@ -28,45 +28,63 @@ import '@c2n/components/diff-viewer'
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/diff-viewer
-<div data-label="Unified, with line numbers and labels">
+<div data-label="Unified">
   <c2-diff-viewer
+    label="Changes in compose.yml"
+    original-label="compose.yml"
     line-numbers
-    original-label="plan v3 (live)"
-    modified-label="plan v4 (repaired)"
-    original="name: shop
-start_url: https://shop.example/list
-selectors:
-  item: .card
-  price: .price
-pagination: next
+    original="services:
+  web:
+    image: acme/web:4.1
+    environment:
+      LOG_LEVEL: info
+      CACHE_TTL: 600
+    ports:
+      - &quot;8080:80&quot;
+    restart: always
 "
-    modified="name: shop
-start_url: https://shop.example/list
-selectors:
-  item: article.product
-  price: .price
-  title: h2
-pagination: next
+    modified="services:
+  web:
+    image: acme/web:4.2
+    environment:
+      LOG_LEVEL: info
+      CACHE_TTL: 600
+      MAX_UPLOAD: 20mb
+    ports:
+      - &quot;8080:80&quot;
+    restart: always
 "
   ></c2-diff-viewer>
 </div>
 <div data-label="Side by side">
   <c2-diff-viewer
     mode="split"
-    original-label="Before"
-    modified-label="After"
-    original="timeout: 30
-retries: 2
-user_agent: my-plan/1.0"
-    modified="timeout: 45
-retries: 2
-user_agent: my-plan/1.1"
+    label="Changes in compose.yml, side by side"
+    original-label="Running now"
+    modified-label="Next release"
+    line-numbers
+    original="services:
+  web:
+    image: acme/web:4.1
+    environment:
+      LOG_LEVEL: info
+      CACHE_TTL: 600
+    ports:
+      - &quot;8080:80&quot;
+    restart: always
+"
+    modified="services:
+  web:
+    image: acme/web:4.2
+    environment:
+      LOG_LEVEL: info
+      CACHE_TTL: 600
+      MAX_UPLOAD: 20mb
+    ports:
+      - &quot;8080:80&quot;
+    restart: always
+"
   ></c2-diff-viewer>
-</div>
-<div data-label="Identical texts">
-  <c2-diff-viewer original="same text
-on two lines" modified="same text
-on two lines"></c2-diff-viewer>
 </div>
 ```
 
@@ -74,10 +92,18 @@ Set the texts as properties when they come from the app, and read the counts bac
 
 ```js tag=CodeBlock
 const viewer = document.querySelector('c2-diff-viewer')
-viewer.original = await loadPlan('live')
-viewer.modified = await loadPlan('repaired')
+viewer.original = await loadFile('compose.yml', 'live')
+viewer.modified = await loadFile('compose.yml', 'next')
 
 await viewer.updateComplete
 publishButton.disabled = viewer.stats.additions + viewer.stats.deletions === 0
 viewer.addEventListener('fold-expand', (event) => console.log(event.detail)) // { originalStart, modifiedStart, count }
 ```
+
+## Colours and density
+
+The `__line__added` and `__line__removed` background colours tint the rows, the `__word__*` ones the words that changed inside them, and the `__line-number__*` ones the numbers. Set the row colours to `transparent` to mark the words only, or change green and red for blue and orange. The `__fold--*` variables style the folded lines, and the `__code--*` ones the font, its size, the line height and whether long lines wrap.
+
+## Hiding the small marks
+
+`::part(arrow)` with `display: none` takes away the arrow between the two names in the header, and `::part(fold-icon)` the mark before "Show 12 unchanged lines".

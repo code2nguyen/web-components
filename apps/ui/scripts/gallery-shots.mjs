@@ -157,7 +157,8 @@ const contrastByCard = async () => {
 async function walk(gallery, theme) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, colorScheme: theme, reducedMotion: 'reduce' })
   // The site resolves its theme from localStorage before first paint (Main.astro).
-  await context.addInitScript((value) => localStorage.setItem('c2n-theme', value), theme)
+  // Not in a frame: a sandboxed one (a PDF of another site) has no localStorage.
+  await context.addInitScript((value) => self === top && localStorage.setItem('c2n-theme', value), theme)
   const page = await context.newPage()
   const consoleErrors = new Set()
   page.on('console', (message) => message.type() === 'error' && consoleErrors.add(message.text().slice(0, 200)))

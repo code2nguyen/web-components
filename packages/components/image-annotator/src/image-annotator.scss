@@ -135,7 +135,6 @@
 
 .stage {
   position: relative;
-  container-type: inline-size;
   max-width: 100%;
   overflow: hidden;
   border-radius: css.cssVar(border-radius);
@@ -150,21 +149,42 @@
 
 img {
   display: block;
+  anchor-name: --image;
   max-width: 100%;
+  margin-inline: auto;
   height: auto;
   user-select: none;
 }
 
-.overlay {
+// What is drawn over the image, or placed by a share of its size, covers the image itself and not the box around it:
+// on the wrong one of the two, a redaction is saved in another place than it shows.
+.layer {
   position: absolute;
-  inset: 0;
+  inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+  position-anchor: --image;
+  container-type: inline-size;
+
+  &.card {
+    container-type: normal;
+    pointer-events: none;
+  }
+}
+
+.overlay {
+  display: block;
   width: 100%;
   height: 100%;
+  // The shapes are clipped to the image: what leaves it is not saved, so it does not show in the margin of a narrow one
+  // either. The handles on the edge stay whole.
   overflow: visible;
+}
+
+// A finger draws, or scrolls the page over a picture there is nothing to draw on.
+:host(:not([readonly])) .stage {
   touch-action: none;
 }
 
-:host(:not([readonly])) .stage:not(.tool-select) .overlay {
+:host(:not([readonly])) .stage:not(.tool-select) {
   cursor: crosshair;
 }
 
@@ -201,12 +221,15 @@ img {
 
 .canvas {
   position: relative;
+  container-type: inline-size;
 }
 
 .detail {
   position: absolute;
   box-sizing: border-box;
-  width: min(#{css.cssVar(detail--width)}, calc(var(--_room, 100%) - #{css.cssVar(detail--offset)}));
+  pointer-events: auto;
+  // The room beside the shape, and what an image narrower than the box leaves on that side.
+  width: min(#{css.cssVar(detail--width)}, calc(var(--_room, 100%) + (100cqw - 100%) / 2 - #{css.cssVar(detail--offset)}));
   margin-left: css.cssVar(detail--offset);
   padding: css.cssVar(detail--padding);
   border: css.cssVar(detail--border);

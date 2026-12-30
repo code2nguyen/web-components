@@ -1,78 +1,116 @@
+---
+title: 'Image cropper gallery'
+description: 'A free crop with its size, a round profile picture with live previews, a choice of ratios, a scanned receipt and a photo chosen by the reader.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ImageCropperExamplesRuntime from '../../components/ImageCropperExamplesRuntime.astro'
 
 import { ImageCropper } from '@c2n/components/image-cropper'
-
-## Presets
-
-Croppers for the usual jobs. `--c2-image-cropper__overlay--color` and the handle variables do most of the work; `aspect-ratio` and `shape` set the job itself.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Default
-<c2-image-cropper src="/web-components/images/image-mountains.svg" alt="Mountains at sunset"></c2-image-cropper>
-```
-
-```html tag=MdxCodeBlock,label=Avatar
-<style>
-  .cropper-avatar {
-    --c2-image-cropper__overlay--color: rgba(9, 9, 11, 0.7);
-    --c2-image-cropper__guides--display: none;
-    --c2-image-cropper__selection--border: 2px solid #ffffff;
-    --c2-image-cropper__frame--background: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-image-cropper__frame--border: none;
-    --c2-image-cropper__frame--border-radius: 14px;
-  }
-</style>
-<c2-image-cropper class="cropper-avatar" aspect-ratio="1" shape="ellipse" src="/web-components/images/image-mountains.svg" alt="Mountains at sunset"></c2-image-cropper>
-```
-
-```html tag=MdxCodeBlock,label=Accent handles
-<style>
-  .cropper-accent {
-    --c2-image-cropper__overlay--color: rgba(2, 101, 220, 0.35);
-    --c2-image-cropper__selection--border: 2px solid rgb(2, 101, 220);
-    --c2-image-cropper__handle--size: 10px;
-    --c2-image-cropper__handle--background: rgb(2, 101, 220);
-    --c2-image-cropper__handle--border: 2px solid #ffffff;
-    --c2-image-cropper__handle--border-radius: 2px;
-    --c2-image-cropper__frame--padding: 8px;
-  }
-</style>
-<c2-image-cropper class="cropper-accent" aspect-ratio="16/9" src="/web-components/images/image-workspace.svg" alt="A desk with a laptop"></c2-image-cropper>
-```
-
-```html tag=MdxCodeBlock,label=Document scan
-<style>
-  .cropper-scan {
-    --c2-image-cropper__overlay--color: rgba(255, 255, 255, 0.7);
-    --c2-image-cropper__selection--border: 1px dashed #18181b;
-    --c2-image-cropper__guides--color: rgba(24, 24, 27, 0.35);
-    --c2-image-cropper__handle--size: 14px;
-    --c2-image-cropper__handle--background: #18181b;
-    --c2-image-cropper__handle--border: 2px solid #ffffff;
-    --c2-image-cropper__handle--box-shadow: none;
-    --c2-image-cropper__frame--padding: 12px;
-  }
-</style>
-<c2-image-cropper class="cropper-scan" src="/web-components/images/image-chart.svg" alt="Revenue by month, bar chart"></c2-image-cropper>
-```
-
-</GalleryGrid>
-
-## Slots
+import { Button } from '@c2n/components/button'
+import { ButtonGroup } from '@c2n/components/button-group'
+import { Upload } from '@c2n/components/upload'
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Before content
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-image-cropper src="/web-components/images/image-harbour.svg" alt="Harbour with coloured houses and a lighthouse"></c2-image-cropper>
+<output aria-live="off">1280 × 413 px</output>
+```
+
+```html tag=MdxCodeBlock,label=Profile picture,bare=true
 <style>
-  .image-cropper-states { display: grid; gap: 12px; width: 100%; }
+  .cropper-profile { display: flex; flex-wrap: wrap; overflow: hidden; border-radius: 0 0 12px 12px; }
+  .cropper-profile c2-image-cropper { flex: 3 1 340px; min-width: 0; --c2-image-cropper__frame--background: #18181b; --c2-image-cropper__frame--border-radius: 0; --c2-image-cropper__overlay--color: rgba(9, 9, 11, 0.6); }
+  .cropper-profile-panel { flex: 1 1 240px; display: flex; flex-direction: column; box-sizing: border-box; padding: 20px; font-size: 13px; line-height: 20px; }
+  .cropper-profile-previews { display: flex; align-items: center; gap: 16px; margin: 16px 0; }
+  .cropper-profile-previews canvas { border-radius: 50%; background: var(--c2-theme--color-surface-container, #f4f4f5); }
+  .cropper-profile-panel output { margin-bottom: auto; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .cropper-profile-actions { --c2-button__container--height: 32px; display: flex; gap: 8px; margin-top: 16px; }
+  .cropper-profile-reset { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
 </style>
-<div class="image-cropper-states">
-  <c2-image-cropper>
-    <div slot="placeholder">Drop a photo here, or paste one.</div>
-  </c2-image-cropper>
+<div class="cropper-profile">
+  <c2-image-cropper data-image-cropper-example="profile" aspect-ratio="1" shape="ellipse" src="/web-components/images/image-portrait.svg" alt="Smiling person in a red sweater"></c2-image-cropper>
+  <div class="cropper-profile-panel">
+    <strong>Preview</strong>
+    <div class="cropper-profile-previews" role="img" aria-label="The picture at three sizes">
+      <canvas style="width: 96px; height: 96px" width="192" height="192"></canvas>
+      <canvas style="width: 40px; height: 40px" width="80" height="80"></canvas>
+      <canvas style="width: 24px; height: 24px" width="48" height="48"></canvas>
+    </div>
+    <output>Drag the circle to move it, or a dot to resize it.</output>
+    <div class="cropper-profile-actions">
+      <c2-button data-image-cropper-action="set">Set picture</c2-button>
+      <c2-button class="cropper-profile-reset" data-image-cropper-action="reset">Reset</c2-button>
+    </div>
+  </div>
 </div>
 ```
 
 </GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Choose a ratio,bare=true
+<style>
+  .cropper-ratio { --c2-image-cropper__image--max-height: 480px; }
+  .cropper-ratio-choice { --c2-button-group__segmented--padding: 1px; }
+  .cropper-ratio-save { --c2-button__container--height: 32px; }
+</style>
+<c2-image-cropper class="cropper-ratio" data-image-cropper-example="ratio" aspect-ratio="16/9" src="/web-components/images/image-workspace.svg" alt="Desk with a screen and a plant"></c2-image-cropper>
+<div role="toolbar" aria-label="Ratio and download">
+  <div class="cropper-ratio-choice">
+    <c2-button-group client:only="lit" appearance="segmented" size="s" value="16/9" aria-label="Ratio">
+      <c2-button value="free">Free</c2-button>
+      <c2-button value="1">1:1</c2-button>
+      <c2-button value="16/9">16:9</c2-button>
+      <c2-button value="3">3:1</c2-button>
+    </c2-button-group>
+  </div>
+  <c2-button class="cropper-ratio-save" data-image-cropper-action="download" data-file-name="banner.png">Download PNG</c2-button>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Document scan,bare=true
+<style>
+  .cropper-scan { --c2-image-cropper__image--max-height: 480px; --c2-image-cropper__overlay--color: light-dark(rgba(255, 255, 255, 0.6), rgba(9, 9, 11, 0.65)); --c2-image-cropper__selection--border: 2px dashed #18181b; --c2-image-cropper__guides--color: rgba(24, 24, 27, 0.35); --c2-image-cropper__handle--size: 14px; --c2-image-cropper__handle--background: #18181b; --c2-image-cropper__handle--border: 2px solid #ffffff; }
+  .cropper-scan-bar { --c2-button__container--height: 32px; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+</style>
+<c2-image-cropper class="cropper-scan" data-image-cropper-example="scan" crop='{"x":330,"y":50,"width":420,"height":706}' src="/web-components/images/image-receipt-table.svg" alt="Receipt from Harbor Cafe on a table, total 41.70"></c2-image-cropper>
+<div class="cropper-scan-bar" role="toolbar" aria-label="Save the scan">
+  <span role="status">420 × 706 px</span>
+  <c2-button data-image-cropper-action="download" data-file-name="receipt.png">Download PNG</c2-button>
+</div>
+```
+
+</GalleryGrid>
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Choose a photo,bare=true
+<style>
+  .cropper-photo { --c2-image-cropper__frame--min-height: 220px; --c2-image-cropper__frame--background: transparent; --c2-image-cropper__frame--padding: 16px; --c2-upload--width: min(100%, 480px); }
+  .cropper-photo c2-upload::part(list) { display: none; }
+  .cropper-photo-bar { --c2-button__container--height: 32px; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .cropper-photo-actions:not([hidden]) { display: flex; gap: 8px; }
+  .cropper-photo-other { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-image-cropper class="cropper-photo" data-image-cropper-example="photo" alt="Your photo">
+  <c2-upload slot="placeholder" accept="image/*" paste aria-label="Choose a photo">
+    <span slot="prompt">Drop a photo here, or choose one</span>
+    <span slot="hint">It stays on this page</span>
+  </c2-upload>
+</c2-image-cropper>
+<div class="cropper-photo-bar" role="toolbar" aria-label="Your photo">
+  <span role="status">No photo yet</span>
+  <div class="cropper-photo-actions" hidden>
+    <c2-button class="cropper-photo-other" data-image-cropper-action="other">Change</c2-button>
+    <c2-button data-image-cropper-action="download" data-file-name="photo.png">Download PNG</c2-button>
+  </div>
+</div>
+```
+
+</GalleryGrid>
+
+<ImageCropperExamplesRuntime />

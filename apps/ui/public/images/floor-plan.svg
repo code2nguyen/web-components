@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760">
+  <!-- Drawn with <use href="…/floor-plan.svg#plan">, so its colours follow the theme of the page. -->
+  <g id="plan">
+    <!-- The rooms alone, for a minimap: <use href="…/floor-plan.svg#rooms">. -->
+    <g id="rooms" style="stroke: var(--c2-theme--color-on-surface, #18181b); stroke-width: 6">
+      <rect x="8" y="8" width="452" height="402" style="fill: var(--c2-theme--color-surface, #ffffff)" />
+      <rect x="460" y="8" width="320" height="232" style="fill: light-dark(#eaf2fd, #172a45)" />
+      <rect x="780" y="8" width="210" height="232" style="fill: light-dark(#eaf2fd, #172a45)" />
+      <rect x="990" y="8" width="202" height="402" style="fill: light-dark(#fdf0e7, #3b2617)" />
+      <rect x="460" y="240" width="530" height="170" style="fill: var(--c2-theme--color-surface, #ffffff)" />
+      <rect x="8" y="410" width="262" height="170" style="fill: light-dark(#f2edfd, #2a1f45)" />
+      <rect x="8" y="580" width="262" height="172" style="fill: light-dark(#fcedf2, #3d1d29)" />
+      <rect x="270" y="410" width="440" height="342" style="fill: light-dark(#e8f5f1, #16332b)" />
+      <rect x="710" y="410" width="482" height="342" style="fill: var(--c2-theme--color-surface, #ffffff)" />
+      <path d="M139 640V752" />
+    </g>
+    <g style="fill: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 5%, var(--c2-theme--color-surface, #ffffff)); stroke: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 40%, var(--c2-theme--color-surface, #ffffff)); stroke-width: 2">
+      <rect x="40" y="78" width="60" height="34" rx="5" /><circle cx="70" cy="130" r="11" /><rect x="124" y="78" width="60" height="34" rx="5" /><circle cx="154" cy="130" r="11" /><rect x="208" y="78" width="60" height="34" rx="5" /><circle cx="238" cy="130" r="11" /><rect x="292" y="78" width="60" height="34" rx="5" /><circle cx="322" cy="130" r="11" /><rect x="376" y="78" width="60" height="34" rx="5" /><circle cx="406" cy="130" r="11" />
+      <rect x="40" y="172" width="60" height="34" rx="5" /><circle cx="70" cy="224" r="11" /><rect x="124" y="172" width="60" height="34" rx="5" /><circle cx="154" cy="224" r="11" /><rect x="208" y="172" width="60" height="34" rx="5" /><circle cx="238" cy="224" r="11" /><rect x="292" y="172" width="60" height="34" rx="5" /><circle cx="322" cy="224" r="11" /><rect x="376" y="172" width="60" height="34" rx="5" /><circle cx="406" cy="224" r="11" />
+      <rect x="40" y="266" width="60" height="34" rx="5" /><circle cx="70" cy="318" r="11" /><rect x="124" y="266" width="60" height="34" rx="5" /><circle cx="154" cy="318" r="11" /><rect x="208" y="266" width="60" height="34" rx="5" /><circle cx="238" cy="318" r="11" /><rect x="292" y="266" width="60" height="34" rx="5" /><circle cx="322" cy="318" r="11" /><rect x="376" y="266" width="60" height="34" rx="5" /><circle cx="406" cy="318" r="11" />
+      <rect x="530" y="112" width="180" height="64" rx="10" /><circle cx="560" cy="92" r="11" /><circle cx="600" cy="92" r="11" /><circle cx="640" cy="92" r="11" /><circle cx="680" cy="92" r="11" /><circle cx="560" cy="196" r="11" /><circle cx="600" cy="196" r="11" /><circle cx="640" cy="196" r="11" /><circle cx="680" cy="196" r="11" />
+      <rect x="830" y="116" width="110" height="56" rx="10" /><circle cx="855" cy="96" r="11" /><circle cx="885" cy="96" r="11" /><circle cx="915" cy="96" r="11" /><circle cx="855" cy="192" r="11" /><circle cx="885" cy="192" r="11" /><circle cx="915" cy="192" r="11" />
+      <rect x="1012" y="68" width="160" height="34" rx="4" />
+      <rect x="1032" y="230" width="120" height="60" rx="10" /><circle cx="1052" cy="210" r="11" /><circle cx="1092" cy="210" r="11" /><circle cx="1132" cy="210" r="11" /><circle cx="1052" cy="310" r="11" /><circle cx="1092" cy="310" r="11" /><circle cx="1132" cy="310" r="11" />
+      <rect x="40" y="476" width="76" height="34" rx="5" /><circle cx="78" cy="532" r="11" />
+      <rect x="150" y="476" width="76" height="34" rx="5" /><circle cx="188" cy="532" r="11" />
+      <rect x="48" y="664" width="52" height="60" rx="8" /><rect x="178" y="664" width="52" height="60" rx="8" />
+      <rect x="300" y="480" width="160" height="50" rx="16" /><rect x="300" y="580" width="50" height="130" rx="16" /><circle cx="540" cy="630" r="48" />
+      <path d="M800 600H990a30 30 0 0 1 30 30v30H800Z" /><path d="M1110 540V730M1126 540V730M1142 540V730M1158 540V730M1174 540V730" />
+    </g>
+    <g style="fill: #3f9a86"><circle cx="684" cy="436" r="13" /><circle cx="684" cy="726" r="13" /><circle cx="1166" cy="440" r="13" /></g>
+    <g style="fill: var(--c2-theme--color-on-surface, #18181b); font: 600 26px system-ui, sans-serif">
+      <text x="28" y="50">Open office</text>
+      <text x="480" y="50">Meeting A</text>
+      <text x="800" y="50">Meeting B</text>
+      <text x="1010" y="50">Kitchen</text>
+      <text x="480" y="284">Corridor</text>
+      <text x="28" y="452">Focus room</text>
+      <text x="28" y="622">Phone booths</text>
+      <text x="290" y="452">Lounge</text>
+      <text x="730" y="452">Reception</text>
+    </g>
+  </g>
+</svg>

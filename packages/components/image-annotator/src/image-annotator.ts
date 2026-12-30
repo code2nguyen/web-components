@@ -580,24 +580,43 @@ export class ImageAnnotator extends LitElement {
     return [round(((event.clientX - rect.left) / rect.width) * this.natural.width), round(((event.clientY - rect.top) / rect.height) * this.natural.height)]
   }
 
+  /** A point kept on the image: what is drawn beside one narrower than its box would be saved without being seen. */
+  private within(x: number, y: number): [number, number] {
+    return [Math.min(Math.max(x, 0), this.natural.width), Math.min(Math.max(y, 0), this.natural.height)]
+  }
+
+  /** The shape under the last press. */
+  private pressed: SVGGElement | null = null
+
+  /** The shape under a pointer. */
+  private shapeAt(event: Event): SVGGElement | null {
+    return (event.target as Element).closest<SVGGElement>('[data-id]')
+  }
+
+  /**
+   * Review mode: a click chooses a shape (and focuses it, so the arrow keys go on from there) or clears the choice. Not
+   * the press: a finger that scrolls the page over the image presses it too.
+   */
+  private onClick(event: MouseEvent): void {
+    if (!this.readOnly || !this.selectable || !this.natural.width) return
+    // A press that slips off a small shape before it is released was for that shape.
+    const target = this.shapeAt(event) ?? this.pressed
+    this.choose(target?.getAttribute('data-id') ?? null)
+    target?.focus({ preventScroll: true })
+  }
+
   private onPointerDown(event: PointerEvent): void {
-    if (event.button !== 0 || !this.natural.width) return
-    const target = (event.composedPath() as Element[]).find((node) => node instanceof Element && (node as Element).getAttribute?.('data-id'))
-    if (this.readOnly) {
-      // Review mode: a click chooses a shape (and focuses it, so the arrow keys go on from there) or clears the choice.
-      if (!this.selectable) return
-      event.preventDefault()
-      this.choose(target?.getAttribute('data-id') ?? null)
-      ;(target as SVGGElement | undefined)?.focus({ preventScroll: true })
-      return
-    }
+    this.pressed = this.shapeAt(event)
+    // The text being typed is a field of its own; a read-only image takes clicks, above.
+    if (event.button !== 0 || !this.natural.width || this.readOnly || (event.target as Element).matches('.text-editor')) return
+    const target = this.shapeAt(event)
     if (this.editing) this.finishText()
     // The pointer default is prevented (no text selection, no image drag), so focus the stage by hand: the keys that
     // follow (Delete, the arrows, undo) are for it.
     this.stageElement?.focus({ preventScroll: true })
-    const [x, y] = this.point(event)
-    const handle = (event.composedPath() as Element[]).find((node) => node instanceof Element && node.getAttribute?.('data-handle'))
-    const overlay = event.currentTarget as Element
+    let [x, y] = this.point(event)
+    const handle = (event.target as Element).closest('[data-handle]')
+    const stage = event.currentTarget as Element
     if (this.tool === 'select') {
       if (handle && this.active) {
         const origin = this.shapes.find((shape) => shape.id === this.active)
@@ -612,21 +631,24 @@ export class ImageAnnotator extends LitElement {
         this.choose(null)
       }
     } else if (this.tool === 'number' || this.tool === 'text') {
-      this.add(this.create(this.tool, x, y))
+      // Beside an image narrower than its box there is nothing to number or to write on.
+      if (x >= 0 && y >= 0 && x <= this.natural.width && y <= this.natural.height) this.add(this.create(this.tool, x, y))
       event.preventDefault()
       return
     } else {
+      ;[x, y] = this.within(x, y)
       this.draft = this.create(this.tool, x, y)
       this.gesture = { kind: 'draw', startX: x, startY: y, origin: this.draft, moved: false }
     }
-    if (this.gesture) overlay.setPointerCapture?.(event.pointerId)
+    if (this.gesture) stage.setPointerCapture?.(event.pointerId)
     event.preventDefault()
   }
 
   private onPointerMove(event: PointerEvent): void {
     const gesture = this.gesture
     if (!gesture) return
-    const [x, y] = this.point(event)
+    const at = this.point(event)
+    const [x, y] = gesture.kind === 'move' ? at : this.within(...at)
     const origin = gesture.origin
     gesture.moved = gesture.moved || Math.hypot(x - gesture.startX, y - gesture.startY) > 2
     if (gesture.kind === 'draw' && this.draft) {
@@ -641,13 +663,19 @@ export class ImageAnnotator extends LitElement {
           // Snap to 45° steps.
           const angle = Math.round(Math.atan2(h, w) / (Math.PI / 4)) * (Math.PI / 4)
           const length = Math.hypot(w, h)
-          w = Math.cos(angle) * length
-          h = Math.sin(angle) * length
+          // Rounded: the cosine of a right angle is not quite 0.
+          w = Math.round(Math.cos(angle) * length * 100) / 100
+          h = Math.round(Math.sin(angle) * length * 100) / 100
         } else {
           const side = Math.max(Math.abs(w), Math.abs(h))
           w = Math.sign(w || 1) * side
           h = Math.sign(h || 1) * side
         }
+        // As much of it as the image has room for.
+        const [right, bottom] = this.within(gesture.startX + w, gesture.startY + h)
+        const fit = Math.min(w ? (right - gesture.startX) / w : 1, h ? (bottom - gesture.startY) / h : 1)
+        w *= fit
+        h *= fit
       }
       this.draft = { ...this.draft, w, h }
       return
@@ -1154,6 +1182,11 @@ export class ImageAnnotator extends LitElement {
           role="group"
           tabindex=${this.readOnly ? -1 : 0}
           aria-label=${this.alt || this.msg.t('stage')}
+          @click=${this.onClick}
+          @pointerdown=${this.onPointerDown}
+          @pointermove=${this.onPointerMove}
+          @pointerup=${this.onPointerUp}
+          @pointercancel=${this.onPointerUp}
         >
           <img
             part="image"
@@ -1166,28 +1199,26 @@ export class ImageAnnotator extends LitElement {
               this.natural = { width: image.naturalWidth, height: image.naturalHeight }
             }}
           />
-          ${
-            width
-              ? html`<svg
-                  class="overlay ${this.active ? 'has-active' : ''}"
-                  viewBox="0 0 ${width} ${height}"
-                  preserveAspectRatio="none"
-                  @pointerdown=${this.onPointerDown}
-                  @pointermove=${this.onPointerMove}
-                  @pointerup=${this.onPointerUp}
-                  @pointercancel=${this.onPointerUp}
-                >
-                  <defs>
-                    <filter id="blur"><feGaussianBlur stdDeviation=${Math.max(4, width / 120)}></feGaussianBlur></filter>
-                  </defs>
-                  ${this.layered().map((shape) => this.renderShape(shape, this.shapes.indexOf(shape), count))}
-                  ${this.draft ? this.renderShape(this.draft, 0, 0, true) : nothing} ${this.renderSelection()}
-                </svg>`
-              : nothing
-          }
-          ${this.renderEditor()}
+          <div class="layer">
+            ${
+              width
+                ? html`<svg class="overlay ${this.active ? 'has-active' : ''}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
+                    <defs>
+                      <filter id="blur"><feGaussianBlur stdDeviation=${Math.max(4, width / 120)}></feGaussianBlur></filter>
+                      <clipPath id="image"><rect width=${width} height=${height}></rect></clipPath>
+                    </defs>
+                    <g clip-path="url(#image)">
+                      ${this.layered().map((shape) => this.renderShape(shape, this.shapes.indexOf(shape), count))}
+                      ${this.draft ? this.renderShape(this.draft, 0, 0, true) : nothing}
+                    </g>
+                    ${this.renderSelection()}
+                  </svg>`
+                : nothing
+            }
+            ${this.renderEditor()}
+          </div>
         </div>
-        ${this.renderCard()}
+        <div class="layer card">${this.renderCard()}</div>
       </div>
       <div class="live" role="status">${this.announcement}</div>
     </div>`

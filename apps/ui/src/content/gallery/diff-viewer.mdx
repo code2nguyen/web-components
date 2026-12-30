@@ -1,5 +1,5 @@
 ---
-description: 'Ready-made looks for c2-diff-viewer: a review panel, side by side, word highlights only, a colour-blind safe palette, a compact log and a terminal. Open any card in the studio to start from it.'
+description: 'Ways to show a change with c2-diff-viewer: in one column, side by side, with folded lines, word by word, in colour-blind safe colours, compact, and when nothing changed.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
@@ -7,101 +7,33 @@ import GalleryGrid from '../../components/GalleryGrid.astro'
 
 import { DiffViewer } from '@c2n/components/diff-viewer'
 
-## Presets
-
-Rows are tinted by `--c2-diff-viewer__line__added--background-color` and `__line__removed--background-color`, the changed words inside them by the `__word__*` variables, and the line numbers by `__line-number__*`. Folded runs are the `__fold--*` variables; the code font, size and wrapping are `__code--*`.
-
 <GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-diff-viewer
-  original="name: shop
-selectors:
-  item: .card
-  price: .price
-"
-  modified="name: shop
-selectors:
-  item: article.product
-  price: .price
-  title: h2
-"
-></c2-diff-viewer>
-```
-
-```html tag=MdxCodeBlock,label=Review panel,bare=true
-<style>
-  .diff-review {
-    --c2-diff-viewer--border-radius: 12px;
-    --c2-diff-viewer--max-height: 220px;
-    --c2-diff-viewer__header--padding: 10px 14px;
-    --c2-diff-viewer__header--font-size: 13px;
-  }
-</style>
-<c2-diff-viewer
-  class="diff-review"
+  label="Changes in compose.yml"
+  original-label="compose.yml"
   line-numbers
-  original-label="plan v3 (live)"
-  modified-label="plan v4 (repaired)"
-  original="name: shop
-start_url: https://shop.example/list
-selectors:
-  item: .card
-  price: .price
-  stock: .availability
-pagination:
-  next: a.next
-  max_pages: 5
-schedule: daily
+  original="services:
+  web:
+    image: acme/web:4.1
+    environment:
+      LOG_LEVEL: info
+      CACHE_TTL: 600
+    ports:
+      - &quot;8080:80&quot;
+    restart: always
 "
-  modified="name: shop
-start_url: https://shop.example/list
-selectors:
-  item: article.product
-  price: .price
-  stock: .availability
-pagination:
-  next: a[rel=next]
-  max_pages: 5
-schedule: daily
-"
-></c2-diff-viewer>
-```
-
-```html tag=MdxCodeBlock,label=No arrow or fold icon,bare=true
-<style>
-  .diff-plain::part(arrow),
-  .diff-plain::part(fold-icon) {
-    display: none;
-  }
-</style>
-<c2-diff-viewer
-  class="diff-plain"
-  line-numbers
-  context="1"
-  original-label="plan v3"
-  modified-label="plan v4"
-  original="name: shop
-start_url: https://shop.example/list
-selectors:
-  item: .card
-  price: .price
-  stock: .availability
-pagination:
-  next: a.next
-  max_pages: 5
-schedule: daily
-"
-  modified="name: shop
-start_url: https://shop.example/list
-selectors:
-  item: article.product
-  price: .price
-  stock: .availability
-pagination:
-  next: a.next
-  max_pages: 5
-schedule: daily
+  modified="services:
+  web:
+    image: acme/web:4.2
+    environment:
+      LOG_LEVEL: info
+      CACHE_TTL: 600
+      MAX_UPLOAD: 20mb
+    ports:
+      - &quot;8080:80&quot;
+    restart: always
 "
 ></c2-diff-viewer>
 ```
@@ -109,52 +41,166 @@ schedule: daily
 ```html tag=MdxCodeBlock,label=Side by side,bare=true
 <c2-diff-viewer
   mode="split"
+  label="Changes in compose.yml, side by side"
+  original-label="Running now"
+  modified-label="Next release"
   line-numbers
-  original-label="Before"
-  modified-label="After"
-  original="timeout: 30
-retries: 2
-user_agent: my-plan/1.0
+  original="services:
+  web:
+    image: acme/web:4.1
+    environment:
+      LOG_LEVEL: info
+      CACHE_TTL: 600
+    ports:
+      - &quot;8080:80&quot;
+    restart: always
 "
-  modified="timeout: 45
-retries: 2
-user_agent: my-plan/1.1
-proxy: none
+  modified="services:
+  web:
+    image: acme/web:4.2
+    environment:
+      LOG_LEVEL: info
+      CACHE_TTL: 600
+      MAX_UPLOAD: 20mb
+    ports:
+      - &quot;8080:80&quot;
+    restart: always
 "
 ></c2-diff-viewer>
 ```
 
-```html tag=MdxCodeBlock,label=Word highlights only,bare=true
+```html tag=MdxCodeBlock,label=Folded lines,bare=true
+<style>
+  .diff-code {
+    --c2-diff-viewer__code--white-space: pre;
+  }
+</style>
+<c2-diff-viewer
+  class="diff-code"
+  label="Changes in invoice.ts"
+  original-label="invoice.ts"
+  line-numbers
+  original="import { formatMoney } from './money'
+import type { Invoice, Line } from './types'
+
+const TAX_RATE = 0.2
+
+export function subtotal(lines: Line[]): number {
+  return lines.reduce((sum, line) => sum + line.price * line.quantity, 0)
+}
+
+export function tax(invoice: Invoice): number {
+  return subtotal(invoice.lines) * TAX_RATE
+}
+
+export function total(invoice: Invoice): number {
+  return subtotal(invoice.lines) + tax(invoice)
+}
+
+export function title(invoice: Invoice): string {
+  return `Invoice ${invoice.number}`
+}
+
+export function dueDate(invoice: Invoice): Date {
+  const due = new Date(invoice.sentAt)
+  due.setDate(due.getDate() + 30)
+  return due
+}
+
+export function isLate(invoice: Invoice, today = new Date()): boolean {
+  return !invoice.paidAt &amp;&amp; dueDate(invoice) &lt; today
+}
+
+export function summary(invoice: Invoice): string {
+  const state = invoice.paidAt ? 'paid' : isLate(invoice) ? 'late' : 'open'
+  return `${title(invoice)}: ${formatMoney(total(invoice))}, ${state}`
+}
+
+export function sortByDate(invoices: Invoice[]): Invoice[] {
+  return invoices.toSorted((a, b) => b.sentAt.localeCompare(a.sentAt))
+}
+"
+  modified="import { formatMoney } from './money'
+import type { Invoice, Line } from './types'
+
+const TAX_RATE = 0.2
+
+export function subtotal(lines: Line[]): number {
+  return lines.reduce((sum, line) => sum + line.price * line.quantity, 0)
+}
+
+export function tax(invoice: Invoice): number {
+  return Math.round(subtotal(invoice.lines) * TAX_RATE)
+}
+
+export function total(invoice: Invoice): number {
+  return subtotal(invoice.lines) + tax(invoice)
+}
+
+export function title(invoice: Invoice): string {
+  return `Invoice ${invoice.number}`
+}
+
+export function dueDate(invoice: Invoice): Date {
+  const due = new Date(invoice.sentAt)
+  due.setDate(due.getDate() + invoice.paymentDays)
+  return due
+}
+
+export function isLate(invoice: Invoice, today = new Date()): boolean {
+  return !invoice.paidAt &amp;&amp; dueDate(invoice) &lt; today
+}
+
+export function summary(invoice: Invoice): string {
+  const state = invoice.paidAt ? 'paid' : isLate(invoice) ? 'late' : 'open'
+  return `${title(invoice)}: ${formatMoney(total(invoice))}, ${state}`
+}
+
+export function sortByDate(invoices: Invoice[]): Invoice[] {
+  return invoices.toSorted((a, b) => b.sentAt.localeCompare(a.sentAt))
+}
+"
+></c2-diff-viewer>
+```
+
+</GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Changed words,bare=true
 <style>
   .diff-words {
+    --c2-diff-viewer__code--font-family: var(--c2-theme--font-family, system-ui, sans-serif);
+    --c2-diff-viewer__code--font-size: 14px;
+    --c2-diff-viewer__code--line-height: 28px;
     --c2-diff-viewer__line__added--background-color: transparent;
     --c2-diff-viewer__line__removed--background-color: transparent;
-    --c2-diff-viewer__line-number__added--background-color: transparent;
-    --c2-diff-viewer__line-number__removed--background-color: transparent;
-    --c2-diff-viewer__word__added--background-color: rgba(22, 163, 74, 0.28);
-    --c2-diff-viewer__word__removed--background-color: rgba(220, 38, 38, 0.24);
-    --c2-diff-viewer__word--border-radius: 4px;
   }
 </style>
 <c2-diff-viewer
   class="diff-words"
-  original="The quick brown fox jumps over the lazy dog.
-It barked twice."
-  modified="The quick red fox leaps over the lazy dog.
-It barked twice."
+  label="Changes in the returns policy"
+  original-label="Returns policy"
+  original="You can return an item within 14 days.
+Keep the receipt and the original box.
+"
+  modified="You can return an item within 30 days.
+Keep the receipt or the order number.
+"
 ></c2-diff-viewer>
 ```
 
 ```html tag=MdxCodeBlock,label=Colour-blind safe,bare=true
 <style>
   .diff-safe {
-    --c2-diff-viewer__line__added--background-color: rgba(2, 101, 220, 0.12);
-    --c2-diff-viewer__line-number__added--background-color: rgba(2, 101, 220, 0.2);
+    --c2-diff-viewer__code--font-family: var(--c2-theme--font-family, system-ui, sans-serif);
+    --c2-diff-viewer__code--font-size: 14px;
+    --c2-diff-viewer__code--line-height: 28px;
+    --c2-diff-viewer__line__added--background-color: rgba(2, 101, 220, 0.1);
     --c2-diff-viewer__word__added--background-color: rgba(2, 101, 220, 0.3);
     --c2-diff-viewer__marker__added--color: light-dark(#0154b8, #60a5fa);
     --c2-diff-viewer__stats__added--color: light-dark(#0154b8, #60a5fa);
-    --c2-diff-viewer__line__removed--background-color: rgba(234, 88, 12, 0.12);
-    --c2-diff-viewer__line-number__removed--background-color: rgba(234, 88, 12, 0.2);
+    --c2-diff-viewer__line__removed--background-color: rgba(234, 88, 12, 0.1);
     --c2-diff-viewer__word__removed--background-color: rgba(234, 88, 12, 0.3);
     --c2-diff-viewer__marker__removed--color: light-dark(#9a3412, #fb923c);
     --c2-diff-viewer__stats__removed--color: light-dark(#9a3412, #fb923c);
@@ -162,89 +208,100 @@ It barked twice."
 </style>
 <c2-diff-viewer
   class="diff-safe"
-  line-numbers
-  original-label="Draft"
-  modified-label="Final"
-  original="Ship on Friday.
-Owner: Ana"
-  modified="Ship on Monday.
-Owner: Ana"
+  label="Changes in the returns policy, in blue and orange"
+  original-label="Returns policy"
+  original="You can return an item within 14 days.
+Keep the receipt and the original box.
+"
+  modified="You can return an item within 30 days.
+Keep the receipt or the order number.
+"
 ></c2-diff-viewer>
 ```
 
 ```html tag=MdxCodeBlock,label=Compact,bare=true
 <style>
   .diff-compact {
-    --c2-diff-viewer--border-radius: 6px;
+    --c2-diff-viewer__header--padding: 4px 12px;
     --c2-diff-viewer__code--font-size: 12px;
-    --c2-diff-viewer__code--line-height: 1.4;
-    --c2-diff-viewer__line--padding: 0 8px 0 2px;
-    --c2-diff-viewer__marker--width: 2ch;
-    --c2-diff-viewer__fold--padding: 2px 8px;
+    --c2-diff-viewer__code--line-height: 18px;
+    --c2-diff-viewer__line-number--width: 3ch;
   }
 </style>
 <c2-diff-viewer
   class="diff-compact"
-  context="1"
-  original="a: 1
-b: 2
-c: 3
-d: 4
-e: 5
-f: 6
+  label="Changes in web.yml"
+  original-label="web.yml"
+  context="-1"
+  line-numbers
+  original="name: web
+port: 8080
+workers: 2
+log:
+  level: info
+  format: json
+cache:
+  size: 256mb
+  ttl: 600
+health:
+  path: /healthz
+  every: 10s
 "
-  modified="a: 1
-b: 2
-c: 3
-d: 40
-e: 5
-f: 6
+  modified="name: web
+port: 8080
+workers: 4
+log:
+  level: info
+  format: json
+cache:
+  size: 256mb
+  ttl: 600
+health:
+  path: /healthz
+  every: 10s
 "
 ></c2-diff-viewer>
 ```
 
-```html tag=MdxCodeBlock,label=Terminal,bare=true
+```html tag=MdxCodeBlock,label=No changes,bare=true
 <style>
-  .diff-terminal {
-    --c2-diff-viewer--background-color: var(--c2-theme--color-dark-surface, #18181b);
-    --c2-diff-viewer--color: var(--c2-theme--color-on-dark-surface, #fafafa);
-    --c2-diff-viewer--border: 1px solid var(--c2-theme--color-dark-outline, #3f3f46);
-    --c2-diff-viewer__header--background-color: var(--c2-theme--color-dark-surface-container, #27272a);
-    --c2-diff-viewer__header--color: var(--c2-theme--color-on-dark-surface, #fafafa);
-    --c2-diff-viewer__header--border-bottom: 1px solid var(--c2-theme--color-dark-outline, #3f3f46);
-    --c2-diff-viewer__line-number--color: var(--c2-theme--color-on-dark-surface-variant, #a1a1aa);
-    --c2-diff-viewer__line-number__added--color: var(--c2-theme--color-on-dark-surface, #fafafa);
-    --c2-diff-viewer__line-number__removed--color: var(--c2-theme--color-on-dark-surface, #fafafa);
-    --c2-diff-viewer__line__added--background-color: rgba(74, 222, 128, 0.14);
-    --c2-diff-viewer__line__removed--background-color: rgba(248, 113, 113, 0.14);
-    --c2-diff-viewer__line-number__added--background-color: rgba(74, 222, 128, 0.22);
-    --c2-diff-viewer__line-number__removed--background-color: rgba(248, 113, 113, 0.22);
-    --c2-diff-viewer__word__added--background-color: rgba(74, 222, 128, 0.32);
-    --c2-diff-viewer__word__removed--background-color: rgba(248, 113, 113, 0.32);
-    --c2-diff-viewer__marker__added--color: #4ade80;
-    --c2-diff-viewer__marker__removed--color: #f87171;
-    --c2-diff-viewer__stats__added--color: #4ade80;
-    --c2-diff-viewer__stats__removed--color: #f87171;
-    --c2-diff-viewer__fold--background-color: var(--c2-theme--color-dark-surface-container, #27272a);
-    --c2-diff-viewer__fold--color: var(--c2-theme--color-on-dark-surface-variant, #a1a1aa);
-    --c2-diff-viewer__fold__hover--color: #93c5fd;
-    --c2-diff-viewer__empty--color: var(--c2-theme--color-on-dark-surface-variant, #a1a1aa);
-    --c2-diff-viewer__no-newline--color: var(--c2-theme--color-on-dark-surface-variant, #a1a1aa);
-    --c2-diff-viewer__line__empty--background-color: var(--c2-theme--color-dark-surface-container, #27272a);
-    --c2-diff-viewer__divider--border: 1px solid var(--c2-theme--color-dark-outline, #3f3f46);
+  .diff-same {
+    --c2-diff-viewer__header--padding: 4px 12px;
+    --c2-diff-viewer__code--font-size: 12px;
+    --c2-diff-viewer__code--line-height: 18px;
+    --c2-diff-viewer__line-number--width: 3ch;
+    --c2-diff-viewer__empty--padding: 6px 12px;
   }
 </style>
 <c2-diff-viewer
-  class="diff-terminal"
+  class="diff-same"
+  label="web.yml, unchanged"
+  original-label="web.yml"
+  context="-1"
   line-numbers
-  original-label="config.yml"
-  modified-label="config.yml (staged)"
-  original="port: 8080
-log_level: info
-workers: 2"
-  modified="port: 8080
-log_level: debug
-workers: 4
+  original="name: web
+port: 8080
+workers: 2
+log:
+  level: info
+  format: json
+cache:
+  size: 256mb
+  ttl: 600
+health:
+  path: /healthz
+"
+  modified="name: web
+port: 8080
+workers: 2
+log:
+  level: info
+  format: json
+cache:
+  size: 256mb
+  ttl: 600
+health:
+  path: /healthz
 "
 ></c2-diff-viewer>
 ```

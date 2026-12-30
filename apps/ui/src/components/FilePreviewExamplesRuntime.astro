@@ -1,93 +1,114 @@
 ---
 /**
- * Plays the application's part in the file preview gallery: the French of the card under `lang="fr"`, the `File`
- * items of the Local files card and the `renderViewer` of the Custom viewer card (properties, so they cannot be
- * written in the fence), and the button of the Dialog card, which calls `showModal()`.
+ * Plays the application's part in the file preview examples: the link the Share button copies, the files of the "Before
+ * upload" card (`File` objects, which cannot be written in the fence) and those a reader chooses, the `renderViewer` of
+ * the CSV card, and the button that opens the dialog. Goes at the end of a page that shows them.
  */
 ---
 
 <script>
-  import { addTranslations } from '@c2n/core/localize.js'
+  import '@c2n/components/attachment/file-preview'
+  import '@c2n/components/button'
+  import '@c2n/components/upload'
   import type { FilePreview } from '@c2n/components/attachment/file-preview'
+  import type { Upload } from '@c2n/components/upload'
 
-  addTranslations({
-    fr: {
-      'file-preview': {
-        label: 'Aperçu de {0}',
-        counter: '{0} sur {1}',
-        previous: 'Fichier précédent',
-        next: 'Fichier suivant',
-        zoomIn: 'Zoom avant',
-        zoomOut: 'Zoom arrière',
-        fit: 'Ajuster à la vue',
-        download: 'Télécharger {0}',
-        close: "Fermer l'aperçu",
-        loading: "Chargement de l'aperçu…",
-        unsupported: "Aucun aperçu n'est disponible pour ce fichier.",
-        error: "Ce fichier n'a pas pu être affiché.",
-        empty: 'Aucun fichier à afficher.',
-        truncated: 'Seul le début du fichier est affiché.',
-        image: 'Image',
-        video: 'Vidéo',
-        audio: 'Audio',
-        pdf: 'PDF',
-        text: 'Texte',
-        file: 'Fichier',
-      },
-    },
-  })
+  /** The whole example: an element and its neighbour are in islands of their own. */
+  const exampleOf = (element: Element) => element.closest('.example, [data-label]')
 
-  const NOTES = '# Launch notes\n\n- Preview files before they upload\n- <b>Markup</b> stays text\n'
-  const SWATCH =
-    '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#dbeafe"/><circle cx="110" cy="100" r="60" fill="#2563eb"/><rect x="180" y="50" width="100" height="100" rx="16" fill="#f59e0b"/></svg>'
-  const CSV = 'date,category,amount\n2026-11-02,Travel,412.50\n2026-11-04,Meals,38.20\n2026-11-09,Software,99.00'
+  const sizeOf = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`)
 
-  /** A CSV as a table, drawn inside the preview's shadow root, so it styles itself. */
-  function csvTable(text: string) {
+  const NOTES = '# Trip to Harbor Cafe\n\n- Train at 8:12, back at 17:40\n- Lunch for three, paid by card\n- Ask for an invoice with VAT\n'
+  const CSV = `date,item,amount
+2026-11-02,Train tickets,212.50
+2026-11-04,Client lunch,64.20
+2026-11-09,Software,99.00
+2026-11-12,Taxi,18.40
+2026-11-17,Hotel for two nights,286.00
+2026-11-24,Printing,37.90`
+
+  /** The rows of a CSV as a table with a total. It is drawn inside the preview's shadow root, so it styles itself. */
+  function csvTable(csv: string) {
     const table = document.createElement('table')
-    Object.assign(table.style, { borderCollapse: 'collapse', width: '100%', fontSize: '13px', alignSelf: 'start' })
-    text.split('\n').forEach((line, row) => {
-      const tr = table.insertRow()
-      for (const value of line.split(',')) {
-        const cell = document.createElement(row === 0 ? 'th' : 'td')
+    table.style.cssText = 'width:100%;margin-bottom:auto;border-collapse:collapse;font-size:14px;line-height:20px;font-variant-numeric:tabular-nums'
+    const addRow = (values: string[], tag: 'td' | 'th') => {
+      const row = table.insertRow()
+      values.forEach((value, column) => {
+        const cell = row.appendChild(document.createElement(tag))
         cell.textContent = value
-        Object.assign(cell.style, { padding: '6px 10px', textAlign: 'start', borderBottom: '1px solid color-mix(in srgb, currentColor 20%, transparent)' })
-        tr.append(cell)
-      }
-    })
+        cell.style.cssText = `padding:9px 16px;text-align:${column === 2 ? 'end' : 'start'};border-bottom:1px solid color-mix(in srgb, currentColor 12%, transparent)`
+        if (tag === 'th') cell.style.fontWeight = '600'
+      })
+    }
+    const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+    const rows = csv
+      .split('\n')
+      .slice(1)
+      .map((line) => line.split(','))
+    addRow(['Date', 'Item', 'Amount'], 'th')
+    for (const [date, item, amount] of rows) addRow([day.format(new Date(date)), item, amount], 'td')
+    addRow(['Total', '', rows.reduce((sum, row) => sum + Number(row[2]), 0).toFixed(2)], 'th')
     return table
   }
 
-  const LOCAL_FILES = () => [
-    { name: 'launch-notes.md', file: new File([NOTES], 'launch-notes.md', { type: 'text/markdown' }), size: '1 KB' },
-    { name: 'swatch.svg', file: new File([SWATCH], 'swatch.svg', { type: 'image/svg+xml' }), size: '1 KB' },
-  ]
-
   /** Gives each card its data once its island has hydrated, so the first client render matches the server's. */
-  function setUp() {
-    for (const preview of document.querySelectorAll<FilePreview>('c2-file-preview[data-file-preview-example="files"]')) {
-      void preview.updateComplete.then(() => {
-        if (!preview.items?.length) preview.items = LOCAL_FILES()
-      })
+  async function setUp(preview: FilePreview) {
+    await preview.updateComplete
+    if (preview.dataset.filePreviewExample === 'csv') {
+      const file = new File([CSV], 'expenses.csv', { type: 'text/csv' })
+      preview.renderViewer = ({ item }) => (item.name.endsWith('.csv') ? csvTable(item.text ?? '') : undefined)
+      preview.items = [{ name: file.name, text: CSV, file, size: sizeOf(file.size) }]
+      return
     }
-    for (const preview of document.querySelectorAll<FilePreview>('c2-file-preview[data-file-preview-example="render"]')) {
-      void preview.updateComplete.then(() => {
-        if (preview.renderViewer) return
-        preview.renderViewer = ({ item }) => (item.name.endsWith('.csv') ? csvTable(item.text ?? '') : undefined)
-        preview.items = [
-          { name: 'expenses.csv', text: CSV, size: '1 KB' },
-          { name: 'mountains.svg', src: '/web-components/images/image-mountains.svg', size: '3 KB' },
-        ]
-      })
+    const notes = new File([NOTES], 'trip-notes.md', { type: 'text/markdown' })
+    preview.items = [
+      { name: 'lunch-receipt.svg', src: '/web-components/images/image-receipt-table.svg', size: '4 KB' },
+      { name: notes.name, file: notes, size: sizeOf(notes.size) },
+    ]
+    const upload = exampleOf(preview)?.querySelector<Upload>('c2-upload')
+    upload?.addEventListener('files-selected', () => {
+      preview.items = upload.value.map((file) => ({ name: file.name, file, size: sizeOf(file.size) }))
+      preview.index = 0
+      // The next choice replaces this one.
+      upload.clear()
+    })
+  }
+
+  void customElements.whenDefined('c2-file-preview').then(() => {
+    document
+      .querySelectorAll<FilePreview>('c2-file-preview:is([data-file-preview-example="csv"], [data-file-preview-example="files"])')
+      .forEach((preview) => void setUp(preview))
+  })
+
+  async function share(button: Element) {
+    const example = exampleOf(button)
+    const preview = example?.querySelector<FilePreview>('c2-file-preview')
+    const output = example?.querySelector('output')
+    const item = preview?.items[preview.index]
+    if (!item?.src || !output) return
+    const link = new URL(item.src, location.href).href
+    try {
+      await navigator.clipboard.writeText(link)
+      output.textContent = `Link to ${item.name} copied.`
+    } catch {
+      output.textContent = `Copy this link: ${link}`
     }
   }
 
-  // The previews are islands: their properties are set once the element is defined and has hydrated, never before,
-  // or the hydrating render would differ from the server's.
-  customElements.whenDefined('c2-file-preview').then(setUp)
+  // What was said of one file is not true of the next: the first sentence comes back.
+  for (const button of document.querySelectorAll('c2-button[data-file-preview-example="share"]')) {
+    const output = exampleOf(button)?.querySelector('output')
+    const hint = output?.textContent ?? ''
+    exampleOf(button)
+      ?.querySelector('c2-file-preview')
+      ?.addEventListener('preview-change', () => {
+        if (output) output.textContent = hint
+      })
+  }
 
   document.addEventListener('click', (event) => {
-    const button = (event.target as Element | null)?.closest('[data-file-preview-example="open"]')
-    void button?.parentElement?.querySelector<FilePreview>('c2-file-preview')?.showModal()
+    const button = (event.target as Element | null)?.closest('c2-button[data-file-preview-example]')
+    if (button?.getAttribute('data-file-preview-example') === 'share') void share(button)
+    if (button?.getAttribute('data-file-preview-example') === 'open') void exampleOf(button)?.querySelector<FilePreview>('c2-file-preview')?.showModal()
   })
 </script>
