@@ -404,7 +404,8 @@ try {
   const uploads = textOf(await umbrellaClient.callTool({ name: 'search_components', arguments: { query: 'file upload', limit: 5 } }))
   assert(uploads.includes("import '@c2n/components/upload/image-uploader'"), 'A secondary image picker hit needs its own registration entry')
   for (const [query, id, entry] of [
-    ['profile portrait upload', 'image-uploader', 'upload/image-uploader'],
+    ['profile portrait upload', 'editable-avatar', 'avatar/editable-avatar'],
+    ['product photo upload', 'image-uploader', 'upload/image-uploader'],
     ['file upload', 'upload', 'upload'],
     ['dispatch checklist', 'todo-list', 'todo-list'],
     ['checkable dispatch duties', 'todo-list', 'todo-list'],

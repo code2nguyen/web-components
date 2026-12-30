@@ -1,5 +1,5 @@
-import { LitElement, html, nothing, unsafeCSS, type PropertyValues } from 'lit'
-import { query, state } from 'lit/decorators.js'
+import { LitElement, html, nothing, unsafeCSS, type CSSResultGroup, type PropertyValues, type TemplateResult } from 'lit'
+import { state } from 'lit/decorators.js'
 import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
@@ -14,30 +14,11 @@ export type AvatarStatus = 'online' | 'away' | 'busy' | 'offline'
 /** The statuses with a message; any other value an app sets is read out as written. */
 const STATUSES: ReadonlySet<string> = new Set<AvatarStatus>(['online', 'away', 'busy', 'offline'])
 
-export interface AvatarChangeDetail {
-  file: File
-  previewUrl: string
-}
-
-export interface AvatarRemoveDetail {
-  file?: File
-  previousSrc?: string
-}
-
-export interface AvatarFileRejection {
-  file: File
-  reason: 'type' | 'size'
-  message: string
-}
-
 const LEGACY_COUNT_ATTRIBUTE = 'initialcount'
 
 /** Events fired by {@link Avatar}, keyed for `addEventListener`. */
 export interface AvatarEventMap {
   error: Event
-  'avatar-change': CustomEvent<AvatarChangeDetail>
-  'avatar-remove': CustomEvent<AvatarRemoveDetail>
-  'file-reject': CustomEvent<AvatarFileRejection>
 }
 
 export interface Avatar {
@@ -49,21 +30,15 @@ export interface Avatar {
  * Shows a person or entity as an image, initials or any slotted content, with an optional status dot or badge.
  *
  * Resolution order: the `src` image (falling back to initials if it fails to load), then slotted content, then the
- * initials computed from `name`. Set `auto-color` to derive a stable background hue from the name.
+ * initials computed from `name`. Set `auto-color` to derive a stable background hue from the name. For a photo that people
+ * choose, replace or remove themselves, use `c2-editable-avatar`.
  *
  * @tag c2-avatar
  *
  * @slot - Custom content shown instead of the initials (an icon, an emoji, an `<img>`).
  * @slot badge - Small element pinned to the bottom-right corner (a count, an icon). Replaces the `status` dot.
- * @slot edit-icon - Icon shown over an editable avatar. Defaults to a camera.
- * @slot remove-icon - Icon shown in the remove action. Defaults to a close mark.
- * @csspart edit-overlay - The scrim with the edit icon shown over an editable avatar on hover and focus. Hide it with `::part(edit-overlay) { display: none }`.
- * @csspart remove-button - The built-in remove button at the corner of an editable avatar that has an image. Hide it with `::part(remove-button) { display: none }`: it is the only built-in way to clear the image.
  *
  * @event {Event} error - Fired when the `src` image fails to load; the initials are shown instead.
- * @event {CustomEvent<AvatarChangeDetail>} avatar-change - Fired after an editable avatar accepts a local image. Upload `detail.file` and use `detail.previewUrl` for the immediate preview.
- * @event {CustomEvent<AvatarRemoveDetail>} avatar-remove - Fired after the current local preview or `src` image is removed.
- * @event {CustomEvent<AvatarFileRejection>} file-reject - Fired when an editable avatar rejects a file by type or size.
  *
  * @cssproperty {pixel} [--c2-avatar--size=32px] - Width and height of the avatar; the initials scale with it.
  * @cssproperty {pixel} --c2-avatar--width - Falls back to `--c2-avatar--size`.
@@ -92,16 +67,6 @@ export interface Avatar {
  * @cssproperty {lightness} [--c2-avatar__auto-color--lightness=30%] - Lightness of the hue derived from the name. At the default saturation every hue keeps white initials at 4.5:1 or better.
  *
  * @cssproperty {object-fit} [--c2-avatar__image--object-fit=cover]
- * @cssproperty {color} [--c2-avatar__editor--background=rgba(0, 0, 0, 0.5)]
- * @cssproperty {color} [--c2-avatar__editor--color=#ffffff]
- * @cssproperty {outline} [--c2-avatar__editor__focus--outline=2px solid rgba(2, 101, 220, 0.45)]
- * @cssproperty {pixel} [--c2-avatar__editor__focus--outline-offset=2px]
- * @cssproperty {pixel} [--c2-avatar__editor-icon--size=18px] - Width and height of the editor icon.
- * @cssproperty {pixel} [--c2-avatar__remove--size=22px] - Width and height of the remove button.
- * @cssproperty {color} [--c2-avatar__remove--background=#ffffff]
- * @cssproperty {color} [--c2-avatar__remove--color=#52525b]
- * @cssproperty {border} [--c2-avatar__remove--border=1px solid #e4e4e7]
- * @cssproperty {box-shadow} [--c2-avatar__remove--box-shadow=0 1px 3px rgba(0, 0, 0, 0.18)]
  *
  * @cssproperty {pixel} [--c2-avatar__badge--size=10px] - Diameter of the status dot; slotted badges size themselves.
  * @cssproperty {border} [--c2-avatar__badge--border=2px solid #ffffff] - Ring separating the badge from the avatar.
@@ -113,7 +78,7 @@ export interface Avatar {
  */
 @customElement('c2-avatar')
 export class Avatar extends LitElement {
-  static override styles = unsafeCSS(styles)
+  static override styles: CSSResultGroup = unsafeCSS(styles)
 
   /** Full name: source of the initials, the accessible label and the `auto-color` hue. */
   @property() name = ''
@@ -136,27 +101,13 @@ export class Avatar extends LitElement {
   /** Presence dot in the bottom-right corner. */
   @property({ reflect: true }) status: AvatarStatus | undefined = undefined
 
-  /** Allows the avatar to open an image picker and exposes a remove action for the current image. */
-  @property({ type: Boolean, reflect: true }) editable = false
-
-  /** Disables editable avatar actions. */
-  @property({ type: Boolean, reflect: true }) disabled = false
-
-  /** Accepted image MIME types or file extensions, using native file-input syntax. */
-  @property() accept = 'image/*'
-
-  /** Maximum accepted image size in bytes. Zero means unlimited. */
-  @property({ type: Number, attribute: 'max-size' }) maxSize = 0
-
   // Group state lives in a custom state, never on an attribute: the parent group measures on connect, before a
   // framework hydrates, and an attribute it wrote then would be one the server never rendered.
   private readonly internals = this.attachInternals()
   private readonly msg = new LocalizeController(this, avatarMessages)
 
-  @state() private imageFailed = false
-  @state() private previewUrl: string | undefined = undefined
-  private selectedFile: File | undefined
-  @query('input') private input?: HTMLInputElement | null
+  /** Whether the current image could not be loaded. @internal */
+  @state() protected imageFailed = false
 
   /** Accepts the pre-1.0 camelCase `initialCount="2"` attribute as well. */
   static override get observedAttributes() {
@@ -192,23 +143,7 @@ export class Avatar extends LitElement {
   }
 
   override willUpdate(changed: PropertyValues<this>) {
-    if (changed.has('src')) {
-      this.imageFailed = false
-      if (this.previewUrl) {
-        this.revokePreview()
-        this.selectedFile = undefined
-      }
-    }
-  }
-
-  override disconnectedCallback(): void {
-    super.disconnectedCallback()
-    this.revokePreview()
-  }
-
-  override connectedCallback(): void {
-    super.connectedCallback()
-    if (this.selectedFile && !this.previewUrl) this.previewUrl = URL.createObjectURL(this.selectedFile)
+    if (changed.has('src')) this.imageFailed = false
   }
 
   /**
@@ -224,28 +159,14 @@ export class Avatar extends LitElement {
     else this.internals.states.delete('group-hidden')
   }
 
-  /** Locally selected image file, if the avatar was changed through its picker. */
-  get file(): File | undefined {
-    return this.selectedFile
+  /** The image to show. @internal */
+  protected get source(): string | undefined {
+    return this.src
   }
 
-  /** Opens the avatar image picker. */
-  browse(): void {
-    if (this.editable && !this.disabled) this.input?.click()
-  }
-
-  /** Clears the selected preview and the current `src` image. */
-  removeImage(): void {
-    if (this.disabled || (!this.previewUrl && !this.src)) return
-    const detail: AvatarRemoveDetail = { file: this.selectedFile, previousSrc: this.previewUrl ?? this.src }
-    this.revokePreview()
-    this.selectedFile = undefined
-    // modern-web-ignore: host-attribute-write removes the author's own `src` only on an explicit user removal (never on upgrade or render), so the attribute does not contradict the cleared, unreflected property
-    this.removeAttribute('src')
-    this.src = undefined
-    this.imageFailed = false
-    if (this.input) this.input.value = ''
-    this.dispatchEvent(new CustomEvent('avatar-remove', { detail, bubbles: true, composed: true }))
+  /** Whether the image shows, rather than the slotted content or the initials. @internal */
+  protected get showsImage(): boolean {
+    return !!this.source && !this.imageFailed
   }
 
   private handleImageError() {
@@ -253,65 +174,23 @@ export class Avatar extends LitElement {
     this.dispatchEvent(new Event('error'))
   }
 
-  private handleFileChange(event: Event): void {
-    event.stopPropagation()
-    const input = event.currentTarget as HTMLInputElement
-    const file = input.files?.[0]
-    input.value = ''
-    if (!file) return
-    const rejection = this.validateFile(file)
-    if (rejection) {
-      this.dispatchEvent(new CustomEvent('file-reject', { detail: rejection, bubbles: true, composed: true }))
-      return
-    }
-    this.revokePreview()
-    this.selectedFile = file
-    this.previewUrl = URL.createObjectURL(file)
-    this.imageFailed = false
-    this.dispatchEvent(new CustomEvent('avatar-change', { detail: { file, previewUrl: this.previewUrl }, bubbles: true, composed: true }))
-  }
-
-  private stopNativeInput(event: Event): void {
-    event.stopPropagation()
-  }
-
-  private validateFile(file: File): AvatarFileRejection | undefined {
-    const rules = this.accept
-      .split(',')
-      .map((rule) => rule.trim().toLowerCase())
-      .filter(Boolean)
-    const name = file.name.toLowerCase()
-    const type = file.type.toLowerCase()
-    const accepted =
-      rules.length === 0 ||
-      rules.some((rule) => (rule.startsWith('.') ? name.endsWith(rule) : rule.endsWith('/*') ? type.startsWith(rule.slice(0, -1)) : type === rule))
-    if (!accepted) return { file, reason: 'type', message: `${file.name} is not an accepted image type.` }
-    if (this.maxSize > 0 && file.size > this.maxSize) return { file, reason: 'size', message: `${file.name} exceeds the avatar size limit.` }
-    return undefined
-  }
-
-  private revokePreview(): void {
-    if (this.previewUrl) URL.revokeObjectURL(this.previewUrl)
-    this.previewUrl = undefined
-  }
-
-  private renderVisual(source: string | undefined, interactive: boolean) {
-    const showImage = !!source && !this.imageFailed
+  /** The picture. `decorative` leaves out its name, for a control around it that has one. @internal */
+  protected renderPicture(decorative = false): TemplateResult {
     const label = this.alt ?? this.name
     return html`
       <div
-        class=${classMap({ 'c2-avatar': true, 'has-image': showImage })}
+        class=${classMap({ 'c2-avatar': true, 'has-image': this.showsImage })}
         style=${this.autoColor ? `--_c2-avatar-hue: ${this.hue}` : nothing}
-        role=${interactive ? nothing : 'img'}
-        aria-label=${interactive ? nothing : label || nothing}
-        aria-hidden=${interactive ? 'true' : nothing}
+        role=${decorative ? nothing : 'img'}
+        aria-label=${decorative ? nothing : label || nothing}
+        aria-hidden=${decorative ? 'true' : nothing}
       >
         ${
-          showImage
+          this.showsImage
             ? html`<img
                 class="c2-avatar-image"
-                src=${source}
-                alt=${interactive ? '' : ifDefined(this.alt ?? (this.name || undefined))}
+                src=${ifDefined(this.source)}
+                alt=${decorative ? '' : ifDefined(this.alt ?? (this.name || undefined))}
                 loading="lazy"
                 @error=${this.handleImageError}
               />`
@@ -321,67 +200,12 @@ export class Avatar extends LitElement {
     `
   }
 
-  override render() {
-    const source = this.previewUrl ?? this.src
-    const showImage = !!source && !this.imageFailed
-    const subject = this.name ? this.msg.t('subject', this.name) : this.msg.t('subjectUnnamed')
-    // The file input exists only while the avatar is editable, and is hidden from assistive technology even then: the
-    // Change/Upload button opens it, and an exposed one is a second "No file chosen" button in every row that shows an
-    // avatar.
+  override render(): TemplateResult {
     return html`
-      ${
-        this.editable
-          ? html`<input
-              type="file"
-              tabindex="-1"
-              .accept=${this.accept}
-              ?disabled=${this.disabled}
-              aria-hidden="true"
-              @input=${this.stopNativeInput}
-              @change=${this.handleFileChange}
-            />`
-          : nothing
-      }
-      ${
-        this.editable
-          ? html`<button
-              type="button"
-              class="avatar-trigger"
-              ?disabled=${this.disabled}
-              aria-label=${showImage ? this.msg.t('change', subject) : this.msg.t('upload', subject)}
-              @click=${this.browse}
-            >
-              ${this.renderVisual(source, true)}
-              <span class="edit-overlay" part="edit-overlay" aria-hidden="true">
-                <slot name="edit-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M14.5 4h-5L8 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3l-1.5-2z"></path>
-                    <circle cx="12" cy="13" r="3"></circle>
-                  </svg>
-                </slot>
-              </span>
-            </button>`
-          : this.renderVisual(source, false)
-      }
+      ${this.renderPicture()}
       <slot name="badge" class="c2-avatar-badge">
         ${this.status ? html`<span class="c2-avatar-status" aria-label=${STATUSES.has(this.status) ? this.msg.t(this.status as AvatarStatus) : this.status}></span>` : nothing}
       </slot>
-      ${
-        this.editable && showImage
-          ? html`<button
-              type="button"
-              class="remove-action"
-              part="remove-button"
-              ?disabled=${this.disabled}
-              aria-label=${this.msg.t('remove', subject)}
-              @click=${this.removeImage}
-            >
-              <slot name="remove-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
-              </slot>
-            </button>`
-          : nothing
-      }
     `
   }
 }

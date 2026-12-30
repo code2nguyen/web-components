@@ -10,6 +10,7 @@
 import type { DefineComponent, HTMLAttributes } from 'vue'
 import type { EventMapOf } from '@c2n/core/event-helper.js'
 import type { Avatar, AvatarGroup } from '@c2n/avatar'
+import type { EditableAvatar } from '@c2n/avatar/editable-avatar.js'
 
 /**
  * The element's own public properties, plus every attribute Vue understands on a host element. Vue assigns a static
@@ -25,14 +26,10 @@ type EventOf<T extends EventTarget, Name extends string> = Name extends keyof Ev
 declare module 'vue' {
   interface GlobalComponents {
     'c2-avatar': DefineComponent<
-      C2Props<Avatar, never, 'initialCount' | 'maxSize'> & {
+      C2Props<Avatar, never, 'initialCount'> & {
         'initial-count'?: unknown
         'auto-color'?: unknown
-        'max-size'?: unknown
-        onAvatarRemove?: (event: EventOf<Avatar, 'avatar-remove'>) => void
         onError?: (event: EventOf<Avatar, 'error'>) => void
-        onFileReject?: (event: EventOf<Avatar, 'file-reject'>) => void
-        onAvatarChange?: (event: EventOf<Avatar, 'avatar-change'>) => void
       }
     >
     'c2-avatar-group': DefineComponent<
@@ -41,6 +38,17 @@ declare module 'vue' {
         'count-mode'?: unknown
         'aria-label'?: unknown
         onOverflowChange?: (event: EventOf<AvatarGroup, 'overflow-change'>) => void
+      }
+    >
+    'c2-editable-avatar': DefineComponent<
+      C2Props<EditableAvatar, never, 'maxSize' | 'initialCount'> & {
+        'max-size'?: unknown
+        'initial-count'?: unknown
+        'auto-color'?: unknown
+        onAvatarRemove?: (event: EventOf<EditableAvatar, 'avatar-remove'>) => void
+        onFileReject?: (event: EventOf<EditableAvatar, 'file-reject'>) => void
+        onAvatarChange?: (event: EventOf<EditableAvatar, 'avatar-change'>) => void
+        onError?: (event: EventOf<EditableAvatar, 'error'>) => void
       }
     >
   }
