@@ -75,7 +75,8 @@ Figures for France, from the [Our World in Data energy dataset](https://github.c
 
 `label-field` names the key that holds each band's label, and `x-type="category"` reads the x as slots. The
 tick shows the label rather than the slot index, and the tooltip follows the band. Without a `label-field`
-the bars fall back to `x-field` (or the row index), which is what a time-bucketed histogram usually wants. For raw
+the bars fall back to `x-field` (or the row index), which is what a time-bucketed histogram usually wants: each date or number
+stands under its own bar, and only some are written when there is no room for all. For raw
 samples that still need binning, use the [histogram chart](../histogram-chart).
 
 Rows may also come one per value, each under its series' own key, in any order: `{ "at": "2026-01-05", "north": 10 }` and
@@ -86,7 +87,7 @@ up first: otherwise no rows are joined, and the bars are drawn as thin lines. Ro
 A bar whose row has no `x-field` is named "No date" on a time axis and "Not set" among numbers, or by the word the row holds
 there, such as "Unrated" or "TBD". It stands past the last band, where rows of different series share the bar of their name.
 When the rows are in order, a word beside the lowest band and a row between two others keep their place; a crowded axis writes
-the dates first, and only the tooltip names a bar between them.
+the dates or numbers first, and only the tooltip names a bar between them.
 
 ## Stacking
 

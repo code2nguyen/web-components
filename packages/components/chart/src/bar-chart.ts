@@ -15,6 +15,7 @@ import { BarFrameBuilder } from './bar-data.js'
 import type { NormalizeContext } from './chart-data.js'
 import type { ChartFrame, ChartSeriesConfig } from './chart-types.js'
 import { readableOn } from './chart-contrast.js'
+import { numberFormat } from './chart-format.js'
 import './chart-series.js'
 import type { ChartKindMessage } from './messages.js'
 
@@ -25,6 +26,15 @@ export type BarOrientation = 'vertical' | 'horizontal'
 
 /** Formats one bar's value label. `value` is the series' own value, never the stacked total, and `index` the row that holds it. */
 export type BarLabelFormatter = (value: number, series: ChartSeriesConfig, index: number) => string
+
+/** The decimals a number has, but for float noise, or `undefined` when there are more than `most`. */
+function decimalsOf(value: number, most: number): number | undefined {
+  for (let digits = 0; digits <= most; digits += 1) {
+    const whole = Math.abs(value) * 10 ** digits
+    if (Math.abs(whole - Math.round(whole)) <= whole * 2 ** -48) return digits
+  }
+  return undefined
+}
 
 export interface BarChart {
   addEventListener: TypedAddEventListener<BarChart, ChartEventMap>
@@ -168,7 +178,38 @@ export class BarChart extends UplotChartBase {
 
   protected override formatAxisX(value: number): string {
     const name = this.#unplacedAt(value)
-    return name === undefined ? super.formatAxisX(value) : (this.#shortened.get(value) ?? name)
+    if (name !== undefined) return this.#shortened.get(value) ?? name
+    return this.xType === 'time' || this.frame?.labels ? super.formatAxisX(value) : this.#writeNumber(value)
+  }
+
+  protected override formatX(value: number): string {
+    return this.xType === 'time' ? super.formatX(value) : this.#writeNumber(value)
+  }
+
+  #numberBand?: { rows: unknown; band: number }
+
+  /** The smallest distance between two numbers of the data: a bar without one stands between two others, or past them. */
+  get #band(): number {
+    const { frame } = this
+    if (!frame) return 1
+    const rows = this.frameBuilder.uplotView(frame)
+    if (this.#numberBand?.rows !== rows) {
+      const xs: number[] = []
+      for (let row = 0; row < frame.length; row += 1) if (frame.unplaced?.[row] === undefined) xs.push(Number(frame.x[row]))
+      xs.sort((a, b) => a - b)
+      let band = Infinity
+      for (let index = 1; index < xs.length; index += 1) if (xs[index] > xs[index - 1]) band = Math.min(band, xs[index] - xs[index - 1])
+      this.#numberBand = { rows, band: Number.isFinite(band) ? band : 1 }
+    }
+    return this.#numberBand.band
+  }
+
+  /** A number of the data as it is, since 0.125 is no 0.13. One with no end of decimals has those that tell the bars apart. */
+  #writeNumber(value: number): string {
+    const apart = Math.min(15, Math.max(2, 2 - Math.floor(Math.log10(this.#band))))
+    const digits = decimalsOf(value, apart + 3) ?? apart
+    // What a subtraction leaves of a zero is not written as "-0".
+    return numberFormat(this.intlLocale, { maximumFractionDigits: digits }).format(Number(value.toFixed(digits)) || 0)
   }
 
   protected override xSpan(): number {
@@ -279,7 +320,7 @@ export class BarChart extends UplotChartBase {
 
     // One tick per named band. uPlot spaces ticks by pixels and would label every other band once they are narrow;
     // only when even the labels would collide does it thin out, to every second or third band.
-    // Dates stand under their bars too, and a single band has its one tick; numbers keep the round steps uPlot would draw.
+    // Dates and numbers stand under their bars too, and a single band has its one tick.
     if (axes[0]) {
       axes[0] = {
         ...axes[0],
@@ -289,7 +330,7 @@ export class BarChart extends UplotChartBase {
               const only = onlyX(self)
               if (only !== undefined) return [only]
               return this.#withUnplaced(self, min, max, context, (bars) =>
-                this.xType === 'time' ? this.#dateSplits(self, bars, min, max, step, context) : ticks(min, max, step),
+                this.xType === 'time' ? this.#dateSplits(self, bars, min, max, step, context) : this.#numberSplits(self, bars, min, max, step, context),
               )
             },
       }
@@ -427,13 +468,10 @@ export class BarChart extends UplotChartBase {
     const named = names ? bars.filter((x) => names.has(x)) : []
     if (named.length === 0) return ticksOf(bars)
     const placed = bars.filter((x) => !names?.has(x))
-    // Round numbers past the ends of the data would count on to the place of a bar that is at none.
     const [low, high] = [placed[0], placed[placed.length - 1]]
-    // Nor is one written at such a place, which may be a rounding error away from it.
+    // No number is written at such a place, which may be a rounding error away from it.
     const near = bandStep(self) / 1000
-    const others = (placed.length ? ticksOf(placed) : []).filter(
-      (x) => (x >= low || named[0] > low) && (x <= high || named[named.length - 1] < high) && !named.some((at) => Math.abs(at - x) < near),
-    )
+    const others = (placed.length ? ticksOf(placed) : []).filter((x) => !named.some((at) => Math.abs(at - x) < near))
 
     const horizontal = this.orientation === 'horizontal'
     const position = (x: number) => self.valToPos(x, 'x')
@@ -490,10 +528,11 @@ export class BarChart extends UplotChartBase {
 
   /**
    * A date under its own bar: uPlot's round steps are of milliseconds, so its ticks stand between the bars. Bars that would
-   * write the same text, as the hours of a day do, share the tick of the first, and what does not fit is thinned out. Between the bars only when a zoom shows the middle of none.
+   * write the same text, as the hours of a day do, share the tick of the first, and what does not fit is thinned out. Between
+   * the bars only when a zoom shows the middle of none.
    */
   #dateSplits(self: uPlot, bars: number[], min: number, max: number, step: number, context: ChartBuildContext): number[] {
-    const written = this.#dateTexts(bars)
+    const written = this.#barTexts(bars)
     const texts: string[] = []
     const dates = (bars.length ? bars : ticks(min, max, step)).filter((x) => {
       const text = written.get(x) ?? this.formatAxisX(x)
@@ -516,26 +555,81 @@ export class BarChart extends UplotChartBase {
       dates.shift()
       gaps.shift()
     }
-    const narrowest = Math.min(...gaps)
-    if (narrowest >= need) return dates
-    // Months are not all as long, of days or of four and five weeks: at about one distance they are named at a constant step.
-    if (Math.max(...gaps) <= narrowest * 1.3) {
+    return this.#thinned(dates, need, position)
+  }
+
+  /** The ticks that have room for `need` pixels, at a constant step where they are at about one distance. */
+  #thinned(at: number[], need: number, position: (x: number) => number): number[] {
+    let narrowest = Infinity
+    let widest = 0
+    for (let index = 1; index < at.length; index += 1) {
+      const gap = Math.abs(position(at[index]) - position(at[index - 1]))
+      narrowest = Math.min(narrowest, gap)
+      widest = Math.max(widest, gap)
+    }
+    if (narrowest >= need) return at
+    // Months are not all as long, of days or of four and five weeks.
+    if (widest <= narrowest * 1.3) {
       const nth = Math.ceil(need / narrowest)
-      return dates.filter((_, index) => index % nth === 0)
+      return at.filter((_, index) => index % nth === 0)
     }
     let last = -Infinity
-    return dates.filter((x) => {
+    return at.filter((x) => {
       if (Math.abs(position(x) - last) < need) return false
       last = position(x)
       return true
     })
   }
 
-  #texts?: { format: Intl.DateTimeFormat; byX: Map<number, string> }
+  /**
+   * A number under its own bar: the engine's round steps stand between the bars, at values that are not in the data. Without
+   * room for all, they are counted in round steps, 0, 10, 20 and not 0, 7, 14, where bars can stand at those. Between the
+   * bars only when a zoom shows the middle of none.
+   */
+  #numberSplits(self: uPlot, bars: number[], min: number, max: number, step: number, context: ChartBuildContext): number[] {
+    if (bars.length === 0) return ticks(min, max, step)
+    const position = (x: number) => self.valToPos(x, 'x')
+    let need = context.theme.axisFontSize * 1.6
+    if (this.orientation !== 'horizontal') {
+      let longest = ''
+      for (const text of this.#barTexts(bars).values()) if (text.length > longest.length) longest = text
+      self.ctx.save()
+      self.ctx.font = this.#font(context, context.theme.axisFontSize)
+      // The other numbers of that length may have wider digits.
+      need = self.ctx.measureText(longest.replace(/\d/g, '0')).width / devicePixelRatio + 8
+      self.ctx.restore()
+    }
+    const thinned = this.#thinned(bars, need, position)
+    if (thinned.length === bars.length) return bars
 
-  /** The text of each date, kept from one draw to the next: a live chart of thousands of bars adds a few at a time. */
-  #dateTexts(bars: number[]): Map<number, string> {
-    const format = this.axisDates
+    // A round number may miss its bar: it is a place where one could stand, when most of the places and of those have theirs.
+    const [first, last] = [bars[0], bars[bars.length - 1]]
+    const band = this.#band
+    if ((last - first) / band + 1 > bars.length * 2) return thinned
+    const placeOf = (x: number) => (x - first) / band
+    const placed = (x: number) => Math.abs(placeOf(x) - Math.round(placeOf(x))) < 0.001
+    if (!bars.every(placed)) return thinned
+    const taken = new Set(bars.map((x) => Math.round(placeOf(x))))
+    const least = (need * (last - first)) / Math.abs(position(last) - position(first))
+    const size = 10 ** Math.floor(Math.log10(least))
+    for (const times of [1, 2, 2.5, 5, 10, 20, 25]) {
+      // A step that is much wider than it has to be leaves out more than every nth bar does.
+      if (size * times < least || size * times > least * 3) continue
+      const round = ticks(first, last, size * times)
+      if (round.length > 1 && round.every(placed) && round.filter((x) => taken.has(Math.round(placeOf(x)))).length * 2 > round.length) return round
+    }
+    // Every nth place, counted from zero and not from the first bar: that one goes when points come, and all would change.
+    const nth = Math.ceil(least / band)
+    const counted = bars.filter((x) => Math.floor(x / band + 0.001) % nth === 0)
+    // Unless too many of those miss their bar.
+    return counted.length * 4 >= thinned.length * 3 ? counted : thinned
+  }
+
+  #texts?: { format: unknown; byX: Map<number, string> }
+
+  /** The text of each bar's date or number, kept from one draw to the next: a live chart of thousands of bars adds a few at a time. */
+  #barTexts(bars: number[]): Map<number, string> {
+    const format = this.xType === 'time' ? this.axisDates : `${this.#band}|${this.intlLocale}`
     const known = this.#texts?.format === format ? this.#texts.byX : undefined
     const byX = new Map(bars.map((x) => [x, known?.get(x) ?? this.formatAxisX(x)]))
     this.#texts = { format, byX }
