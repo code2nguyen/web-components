@@ -39,6 +39,20 @@ test('positioning variables set on the open overlay move it without a resize or 
   await host.evaluate((element) => element.style.setProperty('--c2-overlay--offset-x', '24px'))
   await expect.poll(shift).toBeCloseTo(24, 0)
 })
+test('an anchor without a box of its own stands for the element it wraps', async ({ page, renderScenario }) => {
+  // What Astro puts around an interactive component, and any `display: contents` element.
+  await renderScenario(
+    `<div style="padding: 160px 0 400px 220px"><astro-island id="anchor" style="display: contents"><span style="display: contents"><button>Open menu</button></span><template></template></astro-island></div>
+     <c2-overlay id="menu" anchor="anchor" placement="bottom-start"><button>Action</button></c2-overlay>`,
+  )
+  const host = page.locator('c2-overlay')
+  await props(host, { open: true })
+  const button = (await page.getByRole('button', { name: 'Open menu' }).boundingBox())!
+  await expect.poll(async () => Math.abs(Math.round((await host.boundingBox())!.x - button.x))).toBe(0)
+  await expect.poll(async () => (await host.boundingBox())!.y - (button.y + button.height)).toBeCloseTo(8, 0)
+  await expect.poll(async () => (await host.boundingBox())!.width).toBeGreaterThanOrEqual(button.width)
+})
+
 test('viewport padding keeps the open overlay that far from the viewport edge', async ({ page, renderScenario }) => {
   await renderScenario(
     '<button id="anchor" popovertarget="menu" style="margin: 120px 0 0 4px">Open menu</button><c2-overlay id="menu" placement="bottom-end" free-width disabled-cross-axis><button style="width: 240px">Action</button></c2-overlay>',

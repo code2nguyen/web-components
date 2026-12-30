@@ -1,9 +1,9 @@
 import { LitElement, html, nothing, svg, unsafeCSS, type PropertyValues } from 'lit'
 import { state } from 'lit/decorators.js'
 import { classMap } from 'lit/directives/class-map.js'
-import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
+import { property, jsonPropertyConverter, SlotReplayController } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
-import { fromRunningTrigger } from '@c2n/core/dom-helper.js'
+import { fromRunningTrigger, unwrapContents } from '@c2n/core/dom-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
 import { instantOf, parseWallClock } from '@c2n/core/zoned-time.js'
@@ -216,6 +216,12 @@ export class QuickTimeMenu extends LitElement {
   private closedAt = 0
   private focusLast = false
 
+  constructor() {
+    super()
+    // A server-rendered trigger was slotted before this code ran: its `slotchange` is not heard.
+    new SlotReplayController(this, () => this.readTrigger())
+  }
+
   /** The instant the value names in `time-zone`, or `null` when empty. */
   get valueAsDate(): Date | null {
     const clock = parseWallClock(this.value)
@@ -278,7 +284,12 @@ export class QuickTimeMenu extends LitElement {
 
   override focus(options?: FocusOptions): void {
     if (this.inline) this.rowElements()[this.active]?.focus(options)
-    else (this.slottedTrigger ?? this.renderRoot.querySelector<HTMLElement>('.trigger'))?.focus(options)
+    else {
+      const trigger = this.slottedTrigger ?? this.renderRoot.querySelector<HTMLElement>('.trigger')
+      trigger?.focus(options)
+      // A framework may wrap the app's button in an element that takes no focus (Astro's island).
+      if (trigger && !trigger.matches(':focus-within')) (unwrapContents(trigger, { onlyChild: false }) as HTMLElement).focus(options)
+    }
   }
 
   override connectedCallback(): void {
@@ -520,9 +531,9 @@ export class QuickTimeMenu extends LitElement {
     }
   }
 
-  private handleSlotChange(event: Event): void {
-    const slot = event.target as HTMLSlotElement
-    this.slottedTrigger = (slot.assignedElements()[0] as HTMLElement | undefined) ?? null
+  private readTrigger(): void {
+    const slot = this.renderRoot.querySelector<HTMLSlotElement>('slot[name="trigger"]')
+    this.slottedTrigger = (slot?.assignedElements()[0] as HTMLElement | undefined) ?? null
   }
 
   private handleSlottedClick(): void {
@@ -602,7 +613,7 @@ export class QuickTimeMenu extends LitElement {
     const options = this.options
     const time = this.value ? formatQuickTime(this.value, options) : ''
     const disabled = this.isDisabled
-    return html`<slot name="trigger" @slotchange=${this.handleSlotChange} @click=${this.handleSlottedClick} @keydown=${this.handleTriggerKeyDown}
+    return html`<slot name="trigger" @slotchange=${this.readTrigger} @click=${this.handleSlottedClick} @keydown=${this.handleTriggerKeyDown}
         ><button
           id="trigger"
           class=${classMap({ trigger: true, set: !!time, open: this.open, invalid: this.field.invalid })}
