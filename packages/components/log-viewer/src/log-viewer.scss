@@ -142,7 +142,14 @@
 [part~='text'] {
   white-space: pre;
   font: inherit;
+  // The widths are measured without the spacing a page may set.
+  letter-spacing: normal;
+  word-spacing: normal;
   font-variant-ligatures: none;
+}
+// The spaces a wrapped line breaks at take no room past its edge, where they would make the viewer scroll.
+.wrapped [part~='text'] {
+  overflow-x: clip;
 }
 .plain {
   position: absolute;

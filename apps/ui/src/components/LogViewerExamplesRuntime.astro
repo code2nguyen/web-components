@@ -1,19 +1,13 @@
 ---
 /**
  * Plays the application's part in the log viewer examples (`data-log-example`): the entries, the controls over a log
- * (search, level, pause, latest) and the count. In a gallery card a log is 360px high, and on a phone its message may be
- * narrower than the component allows by default, so that a wrapped line ends inside the card.
+ * (search, level, pause, latest) and the count. In a gallery card a log is 360px high.
  */
 ---
 
 <style is:global>
   :where(.example--bare .example__canvas) c2-log-viewer {
     --c2-log-viewer--height: 360px;
-  }
-  @media (max-width: 600px) {
-    :where(.example, .usage) c2-log-viewer {
-      --c2-log-viewer__message--min-width: 160px;
-    }
   }
 </style>
 

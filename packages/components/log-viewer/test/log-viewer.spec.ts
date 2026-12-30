@@ -446,3 +446,109 @@ test('scrollToStart jumps instantly under smooth scroll-behavior and stays pinne
   await viewer.evaluate((element) => (element as LogViewer).updateComplete)
   expect(await viewer.evaluate((element) => element.shadowRoot!.querySelector('[part="viewport"]')!.scrollTop)).toBe(0)
 })
+
+test('with wrap, a narrow viewer shows whole lines without scrolling sideways', async ({ page, scenario }) => {
+  await scenario()
+  const viewer = page.locator('c2-log-viewer')
+  await viewer.evaluate((element) => {
+    const log = element as LogViewer
+    log.style.width = '330px'
+    log.wrap = true
+    log.columns = ['timestamp', 'level', 'message']
+    log.appendEntries({ timestamp: '14:33:18', level: 'ERROR', message: 'POST /charge 502, no answer from the card provider in 5 s' })
+  })
+  await expect(viewer.locator('[part="entry"]')).toHaveCount(1)
+  const width = () => viewer.locator('[part="viewport"]').evaluate((viewport) => viewport.scrollWidth - viewport.clientWidth)
+  await expect.poll(width).toBe(0)
+  // A minimum of the app's own is kept, whatever the width.
+  await viewer.evaluate((element) => {
+    const log = element as LogViewer
+    log.style.setProperty('--c2-log-viewer__message--min-width', '300px')
+    log.style.width = '320px'
+  })
+  await expect.poll(() => viewer.locator('[data-attribute="message"]').evaluate((cell) => cell.getBoundingClientRect().width)).toBe(300)
+  await viewer.evaluate((element) => {
+    const log = element as LogViewer
+    log.style.removeProperty('--c2-log-viewer__message--min-width')
+    log.style.width = '330px'
+    log.wrap = false
+  })
+  await expect.poll(width).toBeGreaterThan(0)
+})
+
+for (const tabular of [true, false])
+  test(`with wrap, spaces at the end of a line do not make the viewer scroll sideways (${tabular ? 'tabular' : 'plain'})`, async ({ page, scenario }) => {
+    await scenario()
+    const viewer = page.locator('c2-log-viewer')
+    await viewer.evaluate((element, table) => {
+      const log = element as LogViewer
+      log.style.cssText = 'width: 330px; --c2-log-viewer__cell--padding: 4px 2px; --c2-log-viewer__text--inset: 2px'
+      log.wrap = true
+      log.tabular = table
+      log.columns = ['message']
+      log.appendEntries({ message: `GET /orders/A-1042 from the shop${' '.repeat(60)}200 in 12 ms` })
+    }, tabular)
+    await expect(viewer.locator('[part~="text"]')).toHaveCount(1)
+    await expect.poll(() => viewer.locator('[part~="text"]').evaluate((text) => text.textContent!.split('\n').length)).toBe(2)
+    expect(await viewer.locator('[part="viewport"]').evaluate((viewport) => viewport.scrollWidth - viewport.clientWidth)).toBe(0)
+  })
+
+test('the letter spacing of the page does not cut the end of a wrapped line', async ({ page, scenario }) => {
+  await scenario()
+  const viewer = page.locator('c2-log-viewer')
+  await viewer.evaluate((element) => {
+    const log = element as LogViewer
+    log.style.cssText = 'width: 330px; letter-spacing: 2px; word-spacing: 4px'
+    log.wrap = true
+    log.appendEntries({ message: 'abcdefghij'.repeat(12) })
+  })
+  const text = viewer.locator('[data-attribute="message"] [part~="text"]')
+  await expect(text).toHaveCount(1)
+  expect(await text.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
+})
+
+test('a message that cannot fit beside wide attributes keeps its readable width', async ({ page, scenario }) => {
+  await scenario()
+  const viewer = page.locator('c2-log-viewer')
+  await viewer.evaluate((element) => {
+    const log = element as LogViewer
+    log.style.width = '330px'
+    log.wrap = true
+    log.appendEntries({ timestamp: '2026-12-30T14:33:18.042Z', level: 'ERROR', message: 'POST /charge 502, no answer from the card provider' })
+  })
+  await expect.poll(() => viewer.locator('[data-attribute="message"]').evaluate((cell) => cell.getBoundingClientRect().width)).toBe(240)
+})
+
+test('a scrollbar that takes room does not switch the message column to its wide minimum', async ({ page, scenario }) => {
+  await scenario()
+  const viewer = page.locator('c2-log-viewer')
+  await viewer.evaluate((element) => {
+    const log = element as LogViewer
+    log.wrap = true
+    log.columns = ['service', 'message']
+    log.style.cssText = 'width: 330px; --c2-log-viewer--border: none; --c2-log-viewer__cell--padding: 4px 0'
+    log.appendEntries({ service: 'x'.repeat(10), message: 'A message of a few words' })
+  })
+  const width = (name: string) => viewer.locator(`[data-attribute="${name}"]`).evaluate((cell) => cell.getBoundingClientRect().width)
+  await expect.poll(() => width('service')).toBeGreaterThan(0)
+  const letter = (await width('service')) / 10
+  // The attribute leaves the message just over two fifths of the viewer.
+  await viewer.evaluate(
+    (element, letters) => {
+      const log = element as LogViewer
+      log.clear()
+      log.appendEntries({ service: 'x'.repeat(letters), message: 'A message of a few words' })
+    },
+    Math.floor((330 * 0.6) / letter),
+  )
+  await expect.poll(() => width('service')).toBeGreaterThan(150)
+  const alone = await width('message')
+  expect(alone).toBeLessThan(200)
+  // The tests run without scrollbars of their own: one of 15px takes its room here.
+  await viewer.evaluate((element) => {
+    const viewport = element.shadowRoot!.querySelector<HTMLElement>('[part="viewport"]')!
+    Object.defineProperty(viewport, 'clientWidth', { get: () => viewport.offsetWidth - 15 })
+    ;(element as LogViewer).columns = ['service', 'message']
+  })
+  await expect.poll(() => width('message')).toBeCloseTo(alone - 15, 0)
+})

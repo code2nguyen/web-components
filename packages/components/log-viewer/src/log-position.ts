@@ -28,7 +28,8 @@ export interface TextLayout {
 }
 
 /**
- * Explicit line breaks, tabs and measured glyph widths; breaks long tokens without assuming equal glyph widths.
+ * Explicit line breaks, tabs and measured glyph widths. A wrapped line breaks after a space, and inside a word only when
+ * the word alone is wider than the line. The space stays at the end of its line, so the lines joined are the text.
  * widths caches each logical line's natural width across calls, so rewrapping the same text at a new width does not measure it again.
  */
 export function textLayout(text: string, width: number, measure: (text: string) => number, wrap: boolean, widths?: number[]): TextLayout {
@@ -47,16 +48,31 @@ export function textLayout(text: string, width: number, measure: (text: string) 
     let line = ''
     let size = 0
     let start = 0
+    // The text up to its last space, once there is a word before it.
+    let breakAt = 0
+    let breakSize = 0
+    let word = false
     for (const glyph of logical) {
       const advance = measure(glyph)
-      if (line && size + advance > width) {
-        push(line, source, start)
-        start += line.length
-        line = ''
-        size = 0
+      const space = glyph === ' '
+      // Spaces that do not fit hang past the edge, where the viewer clips them, so the next line starts with a word.
+      while (line && size + advance > width && !space) {
+        // Before the word, or inside it when it is as wide as the line itself.
+        const at = breakAt || line.length
+        push(line.slice(0, at), source, start)
+        start += at
+        line = line.slice(at)
+        size = breakAt ? size - breakSize : 0
+        word = !!line
+        breakAt = 0
       }
       line += glyph
       size += advance
+      if (!space) word = true
+      else if (word) {
+        breakAt = line.length
+        breakSize = size
+      }
     }
     push(line, source, start)
   }
