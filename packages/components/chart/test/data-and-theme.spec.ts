@@ -24,6 +24,44 @@ const recordText = (page: Page) =>
     }
   })
 
+test('a line of years has no half years on its axis, but for a zoom inside one', async ({ page, scenario }) => {
+  await recordText(page)
+  await scenario('family')
+  const texts = await page.evaluate(async () => {
+    const main = document.querySelector('main')!
+    main.innerHTML = ''
+    const chart = document.createElement('c2-line-chart') as unknown as Subject
+    for (const [name, value] of Object.entries({ 'x-field': 'year', axes: 'x', animation: 'none', zoom: '' })) chart.setAttribute(name, value)
+    chart.data = [2023, 2024, 2025].map((year) => ({ year, revenue: year }))
+    main.append(chart)
+    await new Promise((resolve) => chart.addEventListener('chart-ready', resolve, { once: true }))
+    const frame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    await frame()
+    const { drawn } = window as unknown as { drawn: string[] }
+    const { adapter } = chart as unknown as {
+      adapter: { resize(width: number, height: number): void; setData(data: unknown, range?: { min: number; max: number }): void }
+    }
+    const written = () => [...new Set(drawn.filter(Boolean))].sort()
+    drawn.length = 0
+    adapter.resize(500, 200)
+    await frame()
+    const all = written()
+    drawn.length = 0
+    adapter.setData(
+      [
+        [2023, 2024, 2025],
+        [2023, 2024, 2025],
+      ],
+      { min: 2023.2, max: 2023.8 },
+    )
+    await frame()
+    return { all, inside: written() }
+  })
+  expect(texts.all).toEqual(['2023', '2024', '2025'])
+  expect(texts.inside.length).toBeGreaterThan(1)
+  for (const text of texts.inside) expect(text).toMatch(/^2023\.\d+$/)
+})
+
 for (const tag of ['c2-line-chart', 'c2-area-chart', 'c2-bar-chart'])
   test(`${tag}: the names on the axis are those of the rows on show, after each update`, async ({ page, scenario }) => {
     await recordText(page)

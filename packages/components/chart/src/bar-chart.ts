@@ -15,7 +15,6 @@ import { BarFrameBuilder } from './bar-data.js'
 import type { NormalizeContext } from './chart-data.js'
 import type { ChartFrame, ChartSeriesConfig } from './chart-types.js'
 import { readableOn } from './chart-contrast.js'
-import { numberFormat } from './chart-format.js'
 import './chart-series.js'
 import type { ChartKindMessage } from './messages.js'
 
@@ -209,7 +208,7 @@ export class BarChart extends UplotChartBase {
     const apart = Math.min(15, Math.max(2, 2 - Math.floor(Math.log10(this.#band))))
     const digits = decimalsOf(value, apart + 3) ?? apart
     // What a subtraction leaves of a zero is not written as "-0".
-    return numberFormat(this.intlLocale, { maximumFractionDigits: digits }).format(Number(value.toFixed(digits)) || 0)
+    return this.formatNumberX(Number(value.toFixed(digits)) || 0, digits)
   }
 
   protected override xSpan(): number {
@@ -629,7 +628,7 @@ export class BarChart extends UplotChartBase {
 
   /** The text of each bar's date or number, kept from one draw to the next: a live chart of thousands of bars adds a few at a time. */
   #barTexts(bars: number[]): Map<number, string> {
-    const format = this.xType === 'time' ? this.axisDates : `${this.#band}|${this.intlLocale}`
+    const format = this.xType === 'time' ? this.axisDates : `${this.#band}|${this.countsYears}|${this.intlLocale}`
     const known = this.#texts?.format === format ? this.#texts.byX : undefined
     const byX = new Map(bars.map((x) => [x, known?.get(x) ?? this.formatAxisX(x)]))
     this.#texts = { format, byX }

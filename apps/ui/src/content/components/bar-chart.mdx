@@ -75,9 +75,11 @@ Figures for France, from the [Our World in Data energy dataset](https://github.c
 
 `label-field` names the key that holds each band's label, and `x-type="category"` reads the x as slots. The
 tick shows the label rather than the slot index, and the tooltip follows the band. Without a `label-field`
-the bars fall back to `x-field` (or the row index), which is what a time-bucketed histogram usually wants: each date or number
-stands under its own bar, and only some are written when there is no room for all. For raw
-samples that still need binning, use the [histogram chart](../histogram-chart).
+the bars fall back to `x-field` (or the row index), which is what a time-bucketed histogram usually wants:
+each date or number stands under its own bar, and only some are written when there is no room for all. Whole
+numbers in `x-field` that are all between 1700 and 2100 are written as years, 2021 and not 2,021; when they
+are something else, give the bars a text with `label-field`. For raw samples that still need binning, use
+the [histogram chart](../histogram-chart).
 
 Rows may also come one per value, each under its series' own key, in any order: `{ "at": "2026-01-05", "north": 10 }` and
 `{ "at": "2026-01-05", "south": 18 }` are drawn as one band, since they have the same number or date in `x-field`. Declare the
