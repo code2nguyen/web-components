@@ -115,9 +115,7 @@
     "packages/components/reaction-bar/test/reaction-bar.spec.ts": [
       "the add button opens the quick reactions; one adds a reaction, closes the popup and returns focus"
     ],
-    "packages/components/recurrence-editor/test/recurrence-editor.spec.ts": [
-      "cron format: reads and writes cron, offers only what cron can say, and shows the time row"
-    ],
+    "packages/components/recurrence-editor/test/cron-editor.spec.ts": ["reads and writes cron, offers only what cron can say, and shows the time row"],
     "packages/components/rich-text-editor/test/rich-text-editor.spec.ts": [
       "Mod+K edits a link; an unsafe address is refused",
       "Tab leaves the field, except in a list, where Escape gives it back",

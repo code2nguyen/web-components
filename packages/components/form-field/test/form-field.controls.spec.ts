@@ -56,6 +56,7 @@ const controls: { tag: string; markup: string; selfLabelled?: boolean }[] = [
   { tag: 'c2-date-fields', markup: '<c2-date-fields></c2-date-fields>', selfLabelled: true },
   // A group named by the field; each inner control keeps its own name.
   { tag: 'c2-recurrence-editor', markup: '<c2-recurrence-editor></c2-recurrence-editor>' },
+  { tag: 'c2-cron-editor', markup: '<c2-cron-editor></c2-cron-editor>' },
   {
     tag: 'c2-time-slot-picker',
     markup: `<c2-time-slot-picker time-zone="UTC" slots='[{"start":"2030-01-07T09:00:00Z"}]'></c2-time-slot-picker>`,

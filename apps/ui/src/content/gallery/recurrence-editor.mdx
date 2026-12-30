@@ -45,17 +45,6 @@ Looks and jobs for `c2-recurrence-editor`. The weekday toggles are drawn by `--c
 <c2-recurrence-editor class="recurrence-invoice" frequencies="weekly monthly yearly" start="2026-11-30" value="FREQ=MONTHLY;BYMONTHDAY=-1;UNTIL=20271231" preview-count="4"></c2-recurrence-editor>
 ```
 
-```html tag=MdxCodeBlock,label=Job schedule (cron)
-<style>
-  .recurrence-cron {
-    --c2-recurrence-editor__summary--border-radius: 8px;
-    --c2-recurrence-editor__occurrence--border: 1px solid transparent;
-    --c2-recurrence-editor__occurrence--background: var(--c2-theme--color-surface-container, #f4f4f5);
-  }
-</style>
-<c2-recurrence-editor class="recurrence-cron" format="cron" start="2026-11-16T02:00" value="0 2 * * *" preview-count="3"></c2-recurrence-editor>
-```
-
 ```html tag=MdxCodeBlock,label=Calendar event
 <c2-recurrence-editor frequencies="none daily weekly monthly yearly" with-time start="2026-11-16T10:00" preview-count="0"></c2-recurrence-editor>
 ```

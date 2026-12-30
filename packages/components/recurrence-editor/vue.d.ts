@@ -9,6 +9,7 @@
 
 import type { DefineComponent, HTMLAttributes } from 'vue'
 import type { EventMapOf } from '@c2n/core/event-helper.js'
+import type { CronEditor } from '@c2n/recurrence-editor/cron-editor.js'
 import type { RecurrenceEditor } from '@c2n/recurrence-editor'
 
 /**
@@ -24,6 +25,16 @@ type EventOf<T extends EventTarget, Name extends string> = Name extends keyof Ev
 
 declare module 'vue' {
   interface GlobalComponents {
+    'c2-cron-editor': DefineComponent<
+      C2Props<CronEditor, never, 'previewCount'> & {
+        'week-start'?: unknown
+        'with-time'?: unknown
+        'preview-count'?: unknown
+        'aria-label'?: unknown
+        onInput?: (event: EventOf<CronEditor, 'input'>) => void
+        onChange?: (event: EventOf<CronEditor, 'change'>) => void
+      }
+    >
     'c2-recurrence-editor': DefineComponent<
       C2Props<RecurrenceEditor, never, 'previewCount'> & {
         'week-start'?: unknown

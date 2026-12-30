@@ -1,0 +1,65 @@
+---
+description: 'Job schedules in c2-cron-editor: every weekday, every few minutes, a monthly report, and a schedule that can be switched off.'
+---
+
+import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
+import GalleryGrid from '../../components/GalleryGrid.astro'
+
+import { Button } from '@c2n/components/button'
+import { CronEditor } from '@c2n/components/recurrence-editor/cron-editor'
+
+## Presets
+
+`c2-cron-editor` takes its look from the `--c2-recurrence-editor__*` variables: the weekday toggles, the sentence and the next runs each have their own.
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Default
+<c2-cron-editor start="2026-11-16" value="30 9 * * 1-5"></c2-cron-editor>
+```
+
+```html tag=MdxCodeBlock,label=Nightly job
+<style>
+  .cron-nightly {
+    --c2-recurrence-editor__summary--border-radius: 8px;
+    --c2-recurrence-editor__occurrence--border: 1px solid transparent;
+    --c2-recurrence-editor__occurrence--background: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+</style>
+<c2-cron-editor class="cron-nightly" start="2026-11-16T02:00" value="0 2 * * *" preview-count="3"></c2-cron-editor>
+```
+
+```html tag=MdxCodeBlock,label=Health check every few minutes
+<style>
+  .cron-check {
+    --c2-recurrence-editor__summary--background: transparent;
+    --c2-recurrence-editor__summary--padding: 0;
+    --c2-recurrence-editor__summary--font-weight: 600;
+    --c2-recurrence-editor__occurrence--border-radius: 4px;
+  }
+</style>
+<c2-cron-editor class="cron-check" frequencies="minutely hourly" start="2026-11-16" value="*/5 * * * *" preview-count="4"></c2-cron-editor>
+```
+
+```html tag=MdxCodeBlock,label=Optional schedule with footer actions
+<style>
+  .cron-dialog {
+    padding: 16px;
+    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    border-radius: 8px;
+    background: var(--c2-theme--color-surface, #ffffff);
+  }
+  .cron-dialog c2-button.quiet {
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+</style>
+<c2-cron-editor class="cron-dialog" frequencies="none daily weekly monthly" start="2026-11-16" value="0 8 1 * *" preview-count="2">
+  <c2-button class="quiet" slot="footer">Cancel</c2-button>
+  <c2-button slot="footer">Save schedule</c2-button>
+</c2-cron-editor>
+```
+
+</GalleryGrid>
