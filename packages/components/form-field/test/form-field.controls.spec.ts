@@ -28,6 +28,7 @@ const controls: { tag: string; markup: string; selfLabelled?: boolean }[] = [
   { tag: 'c2-cascader', markup: '<c2-cascader></c2-cascader>' },
   { tag: 'c2-tag-input', markup: '<c2-tag-input></c2-tag-input>' },
   { tag: 'c2-slider', markup: '<c2-slider></c2-slider>' },
+  { tag: 'c2-range-slider', markup: '<c2-range-slider></c2-range-slider>' },
   { tag: 'c2-rate', markup: '<c2-rate></c2-rate>' },
   { tag: 'c2-radio-group', markup: '<c2-radio-group><c2-radio value="a">A</c2-radio><c2-radio value="b">B</c2-radio></c2-radio-group>' },
   { tag: 'c2-checkbox-group', markup: '<c2-checkbox-group><c2-checkbox value="a">A</c2-checkbox></c2-checkbox-group>' },

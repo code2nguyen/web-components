@@ -1,0 +1,84 @@
+@use '@c2n/sass/css-variable' as css with (
+  $prefix: c2-slider,
+  $theme: (
+    thumb--size: 18px,
+    thumb__hover--box-shadow: 0 0 0 6px rgba(2, 101, 220, 0.12),
+    thumb__active--box-shadow: 0 0 0 8px rgba(2, 101, 220, 0.18),
+    thumb__focus--outline: 2px solid rgba(2, 101, 220, 0.4),
+    thumb__focus--outline-offset: 2px,
+  )
+);
+
+$_thumb: css.cssVar(thumb--size);
+// The fill runs between the two thumb centres.
+$_offset: calc(#{$_thumb} / 2 + var(--_start) * (100% - #{$_thumb}));
+$_length: calc((var(--_end) - var(--_start)) * (100% - #{$_thumb}));
+
+.c2-slider-fill {
+  inset-inline-start: $_offset;
+  width: $_length;
+}
+
+:host([orientation='vertical']) .c2-slider-fill {
+  inset: auto 0 $_offset 0;
+  width: auto;
+  height: $_length;
+}
+
+// Two inputs overlap, so each takes presses on its own thumb only (a press on the track is handled by the component),
+// and each state styles the matching thumb. The upper thumb sits on top unless the lower one is past the middle, so
+// where they meet the thumb that can still move is the one under the pointer.
+.c2-slider {
+  cursor: pointer;
+}
+
+:host([disabled]) .c2-slider {
+  cursor: default;
+}
+
+.c2-slider-inputs {
+  display: contents;
+}
+
+.c2-slider-input {
+  pointer-events: none;
+
+  &::-webkit-slider-thumb {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  &::-moz-range-thumb {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  &.is-end {
+    z-index: 2;
+  }
+
+  .is-start-on-top &.is-start {
+    z-index: 3;
+  }
+}
+
+@each $thumb in start, end {
+  .c2-slider:has(.c2-slider-input.is-#{$thumb}:enabled:hover) .c2-slider-thumb.is-#{$thumb} {
+    box-shadow: css.cssVar(thumb__hover--box-shadow);
+  }
+
+  .c2-slider:has(.c2-slider-input.is-#{$thumb}:enabled:active) .c2-slider-thumb.is-#{$thumb} {
+    box-shadow: css.cssVar(thumb__active--box-shadow);
+  }
+
+  .c2-slider:has(.c2-slider-input.is-#{$thumb}:focus-visible) .c2-slider-thumb.is-#{$thumb} {
+    outline: css.cssVar(thumb__focus--outline);
+    outline-offset: css.cssVar(thumb__focus--outline-offset);
+  }
+
+  .c2-slider:has(.c2-slider-input.is-#{$thumb}:enabled:hover) .c2-slider-thumb.is-#{$thumb} .c2-slider-value,
+  .c2-slider:has(.c2-slider-input.is-#{$thumb}:enabled:active) .c2-slider-thumb.is-#{$thumb} .c2-slider-value,
+  .c2-slider:has(.c2-slider-input.is-#{$thumb}:focus) .c2-slider-thumb.is-#{$thumb} .c2-slider-value {
+    opacity: 1;
+  }
+}

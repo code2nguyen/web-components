@@ -149,7 +149,7 @@
       "id": "c025",
       "domain": "real estate listings",
       "requirement": "Buyers set a minimum and a maximum price by moving two handles along a single line.",
-      "expect": ["slider"]
+      "expect": ["range-slider"]
     },
     {
       "id": "c026",

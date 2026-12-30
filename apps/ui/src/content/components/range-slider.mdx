@@ -1,0 +1,91 @@
+---
+title: 'Range Slider'
+description: 'A slider with two thumbs that select an interval, such as a minimum and a maximum price.'
+category: 'Inputs'
+package: '@c2n/slider'
+tag: 'c2-range-slider'
+apiTags: ['c2-range-slider']
+keywords: ['two thumbs', 'price range', 'interval', 'min max', 'dual slider', 'filter']
+intents:
+  - 'Select a price range between a minimum and a maximum.'
+  - 'Filter results by an interval, dragging a lower and an upper handle.'
+  - 'Choose a window of hours on a track.'
+  - 'Submit a minimum and a maximum in a form from one control.'
+---
+
+import UsageBlock from '../../components/UsageBlock.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+
+import { RangeSlider } from '@c2n/components/slider/range-slider'
+
+`c2-range-slider` selects an interval. Two thumbs edit `value-start` and `value-end` (`valueStart` and `valueEnd`). The
+thumbs cannot cross, and a press on the track moves the nearer one.
+
+It is a [`c2-slider`](../slider) with two thumbs: it has the same `min`, `max`, `step`, `ticks`, `show-value`,
+`formatValue`, `markers` and `orientation`, and the same `--c2-slider__*` variables. For a single value, use that element.
+
+## Import
+
+```typescript tag=CodeBlock
+import '@c2n/components/slider/range-slider'
+```
+
+## Usage
+
+```html tag=UsageBlock,package=@c2n/slider
+<style>
+  .stack {
+    display: grid;
+    gap: 20px;
+    width: 260px;
+    max-width: 100%;
+  }
+  .wide {
+    width: 260px;
+    max-width: 100%;
+  }
+</style>
+<div data-label="Default">
+  <c2-range-slider class="wide" value-start="20" value-end="80" show-value aria-label="Price"></c2-range-slider>
+</div>
+<div data-label="Steps and ticks">
+  <div class="stack">
+    <c2-range-slider min="0" max="10" step="1" value-start="3" value-end="7" ticks aria-label="Rating"></c2-range-slider>
+  </div>
+</div>
+<div data-label="Vertical">
+  <c2-range-slider orientation="vertical" value-start="30" value-end="70" show-value aria-label="Level"></c2-range-slider>
+</div>
+<div data-label="Disabled">
+  <c2-range-slider class="wide" value-start="30" value-end="60" disabled aria-label="Disabled"></c2-range-slider>
+</div>
+```
+
+`input` fires on every step of a drag, and `change` when an end is committed. Read `valueStart` and `valueEnd` from the
+element in both:
+
+```ts tag=CodeBlock
+const price = document.querySelector('c2-range-slider')!
+price.addEventListener('change', () => search({ min: price.valueStart, max: price.valueEnd }))
+```
+
+If the application sets a start above the end, the two are swapped.
+
+## In a form
+
+With a `name`, the form receives two entries under it, start first:
+
+```ts tag=CodeBlock
+const [min, max] = new FormData(form).getAll('price').map(Number)
+```
+
+A form reset, a disabled `<fieldset>` and the constraint validation methods work as on `c2-slider`. Angular's `ngModel` and
+Vue's `v-model` bind one value, so with a range bind `valueStart` and `valueEnd` and listen to `input`.
+
+## Accessibility
+
+Each thumb is a `slider` of its own. Its name is the `aria-label` followed by "Minimum" or "Maximum": "Price, Minimum". Set
+`start-label` and `end-label` to change those words for one slider. To translate them for the application, see
+[Language](/web-components/components/range-slider/gallery#language) in the gallery.
+
+The arrow keys, Page Up, Page Down, Home and End move the focused thumb. It stops at the other one.

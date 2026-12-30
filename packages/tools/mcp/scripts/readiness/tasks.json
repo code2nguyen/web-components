@@ -544,8 +544,8 @@
     {
       "id": "volume",
       "requirement": "Range control for picking a minimum and maximum price",
-      "expect": ["slider"],
-      "tags": ["c2-slider"]
+      "expect": ["range-slider"],
+      "tags": ["c2-range-slider"]
     },
     {
       "id": "search",

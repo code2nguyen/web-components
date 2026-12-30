@@ -1,5 +1,5 @@
-// Reviewed exceptions to reading a control's value. A list can include mode-dependent fields
-// (e.g. the two slider thumbs). CustomEvent payloads are read from detail instead.
+// Reviewed exceptions to reading a control's value. A list can hold several fields
+// (e.g. the two thumbs of a range slider). CustomEvent payloads are read from detail instead.
 const state = {
   'c2-autocomplete': ['value', 'selectedItems'],
   'c2-card-input': ['complete', 'brand'],
@@ -16,7 +16,7 @@ const state = {
   'c2-tier-editor': ['tiers'],
   'c2-money-input': ['value', 'currency'],
   'c2-signature-pad': ['strokes'],
-  'c2-slider': ['value', 'valueStart', 'valueEnd'],
+  'c2-range-slider': ['valueStart', 'valueEnd'],
   'c2-spreadsheet': ['data'],
 }
 
@@ -57,7 +57,8 @@ const silentWrites = {
   'c2-text-field': ['value'],
   'c2-text-field-clear': ['value'],
   'c2-textarea': ['value'],
-  'c2-slider': ['value', 'valueStart', 'valueEnd'],
+  'c2-slider': ['value'],
+  'c2-range-slider': ['valueStart', 'valueEnd'],
   'c2-signature-pad': ['strokes'],
   'c2-angle-slider': ['value'],
   'c2-button-group': ['value'],

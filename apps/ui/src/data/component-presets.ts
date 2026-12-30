@@ -2328,6 +2328,25 @@ Alan Turing,alan@bletchley.org,,Call back"></c2-import-mapper>`,
       { name: 'Always show value', css: { '--c2-slider__value--opacity': '1' } },
     ],
   },
+  'c2-range-slider': {
+    html: `<c2-range-slider value-start="20" value-end="80" show-value style="width: 220px"></c2-range-slider>`,
+    presets: [
+      {
+        name: 'Always show values',
+        description: 'Both ends readable without hovering, for a price filter.',
+        css: { '--c2-slider__track--height': '6px', '--c2-slider__value--opacity': '1' },
+      },
+      {
+        name: 'Flat thumbs',
+        css: {
+          '--c2-slider__thumb--color': '#0265dc',
+          '--c2-slider__thumb--border': 'none',
+          '--c2-slider__thumb--box-shadow': 'none',
+          '--c2-slider__thumb--size': '14px',
+        },
+      },
+    ],
+  },
   'c2-spinner': {
     html: `<c2-spinner></c2-spinner>`,
     presets: [

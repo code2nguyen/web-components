@@ -13,6 +13,7 @@
 // also accept their serialized string form, so server JSX can emit the same JSON/CSV attribute used by HTML.
 
 import type { DetailedHTMLProps, HTMLAttributes } from 'react'
+import type { RangeSlider } from '@c2n/slider/range-slider.js'
 import type { Slider } from '@c2n/slider'
 
 /** Standard React host-element attributes plus the element's own public properties. */
@@ -23,12 +24,18 @@ type Attribute = string | number | boolean
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
-      'c2-slider': Omit<C2Props<Slider>, 'markers'> & {
+      'c2-range-slider': Omit<C2Props<RangeSlider>, 'markers'> & {
         'value-start'?: Attribute
         'value-end'?: Attribute
-        'show-value'?: Attribute
         'start-label'?: Attribute
         'end-label'?: Attribute
+        'show-value'?: Attribute
+        'aria-label'?: Attribute
+        'aria-labelledby'?: Attribute
+        markers?: RangeSlider['markers'] | string
+      }
+      'c2-slider': Omit<C2Props<Slider>, 'markers'> & {
+        'show-value'?: Attribute
         'aria-label'?: Attribute
         'aria-labelledby'?: Attribute
         markers?: Slider['markers'] | string

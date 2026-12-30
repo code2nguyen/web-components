@@ -6,17 +6,24 @@ import { customLitCemPlugin } from '../../../scripts/cem-plugin-customize/index'
 export default defineConfig({
   build: {
     lib: {
-      entry: ['src/slider.ts'],
+      entry: {
+        slider: 'src/slider.ts',
+        'range-slider': 'src/range-slider.ts',
+      },
       formats: ['es'],
     },
     minify: false,
     rollupOptions: {
       external: /^lit|@c2n/,
+      output: {
+        // The two entries share the Slider class; keep the shared chunk out of the dist root.
+        chunkFileNames: 'chunks/[name]-[hash].js',
+      },
     },
   },
   plugins: [
     VitePluginCustomElementsManifest({
-      files: ['src/slider.ts'],
+      files: ['src/slider.ts', 'src/range-slider.ts'],
       lit: true,
       output: '../custom-elements.json',
       plugins: [customLitCemPlugin()],

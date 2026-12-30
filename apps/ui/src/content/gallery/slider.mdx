@@ -5,7 +5,6 @@ import SliderExamplesRuntime from '../../components/SliderExamplesRuntime.astro'
 
 import { Slider } from '@c2n/components/slider'
 import { Button } from '@c2n/components/button'
-import { NumberInput } from '@c2n/components/number-input'
 
 <SliderExamplesRuntime />
 
@@ -68,40 +67,6 @@ Curated looks for `c2-slider`. Open any card in the studio to start from it. The
 <c2-slider min="0" max="10" step="1" value="6" ticks show-value style="width: 220px" aria-label="Ticks"></c2-slider>
 ```
 
-```html tag=MdxCodeBlock,label=Price range
-<style>
-  .price-range {
-    width: 220px;
-    margin-top: 20px;
-    --c2-slider__track--height: 6px;
-    --c2-slider__value--opacity: 1;
-  }
-</style>
-<c2-slider class="price-range" mode="range" value-start="25" value-end="75" show-value aria-label="Price"></c2-slider>
-```
-
-```html tag=MdxCodeBlock,label=Range with typed ends
-<style>
-  .price-filter {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 8px;
-    width: min(240px, 100%);
-  }
-  .price-filter c2-slider {
-    grid-column: 1 / -1;
-  }
-  .price-filter c2-number-input {
-    min-width: 0;
-  }
-</style>
-<div class="price-filter" data-slider-example="range-inputs">
-  <c2-slider mode="range" min="0" max="500" step="5" value-start="50" value-end="300" aria-label="Price" start-label="Minimum price" end-label="Maximum price"></c2-slider>
-  <c2-number-input data-end="start" min="0" max="500" step="5" value="50" aria-label="Minimum price"></c2-number-input>
-  <c2-number-input data-end="end" min="0" max="500" step="5" value="300" aria-label="Maximum price"></c2-number-input>
-</div>
-```
-
 ```html tag=MdxCodeBlock,label=Always visible value
 <style>
   .readout {
@@ -161,38 +126,6 @@ Curated looks for `c2-slider`. Open any card in the studio to start from it. The
 ```
 
 </GalleryGrid>
-
-A range slider is dragged and stepped with the arrow keys; for a value typed exactly, such as a price, pair it with two `c2-number-input`s. The slider keeps its ends in order and on the step grid, so the fields are set back to what it kept:
-
-```ts tag=CodeBlock
-import type { Slider } from '@c2n/components/slider'
-import type { NumberInput } from '@c2n/components/number-input'
-
-const filter = document.querySelector('.price-filter')!
-const slider = filter.querySelector<Slider>('c2-slider')!
-const start = filter.querySelector<NumberInput>('[data-end="start"]')!
-const end = filter.querySelector<NumberInput>('[data-end="end"]')!
-
-// An empty field falls back to the end of the scale.
-const typed = (field: NumberInput, fallback: number) => (Number.isNaN(field.valueAsNumber) ? fallback : field.valueAsNumber)
-const showEnds = () => {
-  start.value = String(slider.valueStart)
-  end.value = String(slider.valueEnd)
-}
-// Dragging the thumbs fills the fields.
-slider.addEventListener('input', showEnds)
-// A typed value moves its thumb once committed, kept within the other end.
-start.addEventListener('change', async () => {
-  slider.valueStart = Math.min(typed(start, slider.min), slider.valueEnd)
-  await slider.updateComplete
-  showEnds()
-})
-end.addEventListener('change', async () => {
-  slider.valueEnd = Math.max(typed(end, slider.max), slider.valueStart)
-  await slider.updateComplete
-  showEnds()
-})
-```
 
 ## Markers
 
@@ -308,28 +241,6 @@ end.addEventListener('change', async () => {
 ></c2-slider>
 ```
 
-```html tag=MdxCodeBlock,label=Markers in a range
-<style>
-  .window {
-    width: 260px;
-    --c2-slider__marker--size: 8px;
-    --c2-slider__marker--border-radius: 2px;
-    --c2-slider__marker__filled--color: var(--c2-theme--color-on-surface, #18181b);
-  }
-</style>
-<c2-slider
-  class="window"
-  mode="range"
-  min="0"
-  max="24"
-  value-start="8"
-  value-end="17"
-  show-value
-  aria-label="Export window"
-  markers='[{"value":3,"label":"Backup"},{"value":9,"label":"Deploy"},{"value":12,"label":"Incident"},{"value":15,"label":"Deploy"},{"value":21,"label":"Backup"}]'
-></c2-slider>
-```
-
 </GalleryGrid>
 
 The two property-only parts, the time format and the marker content, and the transport around the scrubber are the application's code. Play, pause and speed are a timer that moves `value`; Previous and Next call `seekMarker()`:
@@ -374,37 +285,4 @@ button('next').addEventListener('click', () => slider.seekMarker(1))
 
 // Marker content: the chapter number inside each dot.
 document.querySelector<Slider>('.chapters')!.renderMarker = ({ index }) => String(index + 1)
-```
-
-## Language
-
-The names of the two thumbs of a range are message tokens: an app translates them once with `addTranslations`, and each slider speaks the language of its nearest `lang`. `start-label` and `end-label` still override one instance.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=En français,description=The thumbs named in the language of the page,useWhen=The application is translated
-<style>
-  .slider-fr {
-    width: 180px;
-  }
-</style>
-<div lang="fr">
-  <c2-slider client:only="lit" class="slider-fr" aria-label="Prix" mode="range" min="0" max="1000" step="10" value-start="250" value-end="750"></c2-slider>
-</div>
-```
-
-</GalleryGrid>
-
-```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
-
-addTranslations({
-  fr: {
-    slider: {
-      start: 'Minimum',
-      end: 'Maximum',
-      thumb: '{0} : {1}',
-    },
-  },
-})
 ```
