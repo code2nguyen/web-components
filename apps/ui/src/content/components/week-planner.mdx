@@ -12,12 +12,9 @@ intents:
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 import ExampleModules from '../../components/ExampleModules.astro'
+import PlannerExamplesRuntime from '../../components/PlannerExamplesRuntime.astro'
 
 import { WeekPlanner } from '@c2n/components/week-planner'
-import { Button } from '@c2n/components/button'
-import { IconButton } from '@c2n/components/icon-button'
-import { FeatherPlusIcon as FeatherPlus } from '@c2n/feather-icons/icons/plus.js'
-import { FeatherSettingsIcon as FeatherSettings } from '@c2n/feather-icons/icons/settings.js'
 
 <ExampleModules />
 
@@ -37,95 +34,82 @@ default) grows to fit every event.
 import '@c2n/components/week-planner'
 ```
 
-The examples use icons from the separate `@c2n/feather-icons` package: `npm install @c2n/feather-icons`.
-
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/week-planner
 <style>
   .planner-demo {
-    flex: 1 1 0;
-    min-width: 0;
+    width: 100%;
   }
   .planner-result {
-    display: block;
-    min-height: 20px;
-    margin-top: 8px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 12px;
-  }
-  .planner-add {
-    --c2-button__container--height: 32px;
-    --c2-button__container--padding-left: 10px;
-    --c2-button__container--padding-right: 12px;
-    --c2-button__container--gap: 6px;
-    --c2-button__container--font-size: 13px;
-    --c2-feather-icon--size: 16px;
-  }
-  .planner-icon-action {
-    --c2-icon-button__state-layer--size: 32px;
-    --c2-icon-button--border-radius: 6px;
-    --c2-icon-button__icon--width: 16px;
-    --c2-icon-button__icon--height: 16px;
-    --c2-icon-button__icon--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 60%, var(--c2-theme--color-surface, #ffffff));
-    --c2-icon-button__icon__hover--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-icon-button__hover--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, transparent);
-    --c2-feather-icon--stroke-width: 1.75;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
   }
 </style>
-<div data-label="Every week">
+<div data-label="A dated week">
   <c2-week-planner
-    locale="en-US"
-    start-hour="8"
-    end-hour="13"
-    events='[{"title":"Team stand-up","day":"mon","start":"08:30","end":"09:00"},{"title":"Team stand-up","day":"thu","start":"08:30","end":"09:00"},{"title":"Client workshop","day":"tue","start":"10:00","end":"12:00","color":"#b45309"},{"title":"Design review","day":"tue","start":"11:00","end":"12:30","color":"#be185d"},{"title":"Focus time","day":"fri","start":"09:00","end":"12:00","color":"#52525b"}]'
-  ></c2-week-planner>
-</div>
-<div data-label="Odd and even weeks">
-  <c2-week-planner
-    heading="Kids’ schedule"
-    alternate-weeks
-    locale="en-US"
-    start-hour="9"
-    end-hour="19"
-    events='[{"title":"Kids: school pick-up","day":"wed","start":"13:30","end":"17:00","weeks":"even","color":"#0f766e"},{"title":"Kids: football","day":"sat","start":"09:00","end":"12:00","weeks":"even","color":"#0f766e"},{"title":"Gym","day":"wed","start":"18:00","end":"19:00","weeks":"odd","color":"#52525b"},{"title":"Piano lesson","day":"sat","start":"10:00","end":"11:00","weeks":"odd","color":"#0369a1"},{"title":"Swimming","day":"mon","start":"17:00","end":"18:00"}]'
-  ></c2-week-planner>
-</div><div data-label="Heading and actions">
-  <c2-week-planner
-    heading="Team week"
-    locale="en-US"
-    start-hour="9"
-    end-hour="13"
-    events='[{"title":"Planning","day":"mon","start":"09:00","end":"10:00"},{"title":"Client workshop","day":"wed","start":"10:00","end":"12:00","color":"#b45309"}]'
-  >
-    <c2-button class="planner-add" slot="actions"><c2-feather-plus slot="prefix-icon"></c2-feather-plus>Add event</c2-button>
-    <c2-icon-button class="planner-icon-action" slot="actions" tooltip="Settings" aria-label="Settings"><c2-feather-settings></c2-feather-settings></c2-icon-button>
-  </c2-week-planner>
-</div>
-<div data-label="Dated week">
-  <c2-week-planner
+    class="planner-demo"
     date="2026-10-07"
-    week-start="monday"
-    locale="en-US"
-    start-hour="8"
-    end-hour="13"
-    events='[{"title":"Team stand-up","day":"mon","start":"08:30","end":"09:00"},{"title":"Team stand-up","day":"thu","start":"08:30","end":"09:00"},{"title":"Dentist","date":"2026-10-06","start":"10:00","end":"11:00","color":"#0f766e"},{"title":"Quarterly review","date":"2026-10-08","start":"10:30","end":"12:30","color":"#be185d"}]'
+    locale="en-GB"
+    data-example-today="2026-10-07"
+    aria-label="Week plan"
+    events='[
+      {"title":"Stand-up","day":"mon","start":"09:00","end":"09:30"},
+      {"title":"Sprint planning","date":"2026-10-05","start":"10:00","end":"11:30"},
+      {"title":"Design review","date":"2026-10-06","start":"10:00","end":"11:30"},
+      {"title":"Job interview","date":"2026-10-06","start":"11:00","end":"12:00"},
+      {"title":"Stand-up","day":"wed","start":"09:00","end":"09:30"},
+      {"title":"Focus time","date":"2026-10-07","start":"13:00","end":"15:30"},
+      {"title":"Customer call","date":"2026-10-08","start":"14:00","end":"15:00"},
+      {"title":"Team demo","date":"2026-10-09","start":"11:00","end":"12:00"},
+      {"title":"Farmers market","date":"2026-10-10","start":"10:00","end":"11:30"},
+      {"title":"Family lunch","date":"2026-10-11","start":"12:00","end":"14:00"}
+    ]'
   ></c2-week-planner>
 </div>
 <div data-label="Editable">
-  <div class="planner-demo">
-    <c2-week-planner
-      editable
-      data-planner-demo="editable"
-      date="2026-10-07"
-      week-start="monday"
-      locale="en-US"
-      start-hour="8"
-      end-hour="13"
-      events='[{"id":"standup","title":"Team stand-up","day":"mon","start":"08:30","end":"09:00"},{"id":"dentist","title":"Dentist","date":"2026-10-06","start":"10:00","end":"11:00","color":"#0f766e"},{"id":"review","title":"Quarterly review","date":"2026-10-08","start":"10:30","end":"12:30","color":"#be185d"}]'
-    ></c2-week-planner>
-    <output class="planner-result">Click an empty spot, drag a block, or drag its bottom edge.</output>
-  </div>
+  <c2-week-planner
+    class="planner-demo"
+    editable
+    data-planner-demo="editable"
+    date="2026-10-07"
+    locale="en-GB"
+    data-example-today="2026-10-07"
+    aria-label="Week to edit"
+    events='[
+      {"id":"sync","title":"Sync","date":"2026-10-05","start":"09:00","end":"10:00"},
+      {"id":"workshop","title":"Workshop","date":"2026-10-06","start":"10:00","end":"12:00"},
+      {"id":"lunch","title":"Lunch","date":"2026-10-07","start":"12:00","end":"13:00"},
+      {"id":"interview","title":"Interview","date":"2026-10-08","start":"09:30","end":"10:30"},
+      {"id":"budget","title":"Budget review","date":"2026-10-08","start":"13:30","end":"15:00"},
+      {"id":"demo","title":"Team demo","date":"2026-10-09","start":"11:00","end":"12:00"},
+      {"id":"tennis","title":"Tennis","date":"2026-10-10","start":"10:00","end":"11:30"},
+      {"id":"brunch","title":"Brunch","date":"2026-10-11","start":"11:00","end":"13:00"}
+    ]'
+  ></c2-week-planner>
+  <output class="planner-result">Click an empty spot, drag a block, or drag its bottom edge.</output>
+</div>
+<div data-label="Odd and even weeks">
+  <c2-week-planner
+    class="planner-demo"
+    alternate-weeks
+    heading="Family week"
+    locale="en-GB"
+    start-hour="10"
+    end-hour="19"
+    events='[
+      {"title":"Swimming","day":"mon","start":"17:00","end":"18:00"},
+      {"title":"Piano lesson","day":"tue","start":"16:00","end":"17:00","weeks":"odd"},
+      {"title":"Pick-up: grandparents","day":"wed","start":"13:30","end":"17:00","weeks":"even"},
+      {"title":"Pick-up: Tom","day":"wed","start":"13:30","end":"15:00","weeks":"odd"},
+      {"title":"Choir","day":"thu","start":"16:30","end":"18:00"},
+      {"title":"Cinema evening","day":"fri","start":"17:00","end":"19:00","weeks":"odd"},
+      {"title":"Board games","day":"fri","start":"17:00","end":"19:00","weeks":"even"},
+      {"title":"Football match","day":"sat","start":"10:00","end":"12:00","weeks":"even"},
+      {"title":"Library","day":"sat","start":"10:00","end":"11:30","weeks":"odd"},
+      {"title":"Family lunch","day":"sun","start":"12:00","end":"14:00"}
+    ]'
+  ></c2-week-planner>
 </div>
 ```
 
@@ -137,6 +121,17 @@ repeats every week, `date` (`YYYY-MM-DD`) is a single day shown only in a [dated
 both. Entries whose times are invalid or end before they start are skipped. `color`
 is any CSS colour for that block (its text stays white in both themes; add `textColor` for a light `color`); otherwise
 `--c2-week-planner__event--background` applies.
+
+`renderEvent` draws the content of each block from `{ event, start, end, dayName }`. `event` is the object given in
+`events`, with the app's own fields. The planner keeps the block, its colour, its `event` part, dragging and the keyboard, and
+names it by title, time and day, so start the content with the title and the time:
+
+```js tag=CodeBlock
+import { html } from 'lit'
+
+planner.events = [{ title: 'BK-4240', date: '2026-10-07', start: '08:00', end: '09:30', carrier: 'Fernside Haulage' }]
+planner.renderEvent = ({ event, start, end }) => html`<strong>${event.title}</strong> ${start}–${end}<br />${event.carrier}`
+```
 
 ## Heading
 
@@ -163,8 +158,7 @@ the header shows for them even without a heading or the week switch. The planner
 
 ```html tag=CodeBlock
 <c2-week-planner heading="Team week">
-  <c2-button class="planner-add" slot="actions"><c2-feather-plus slot="prefix-icon"></c2-feather-plus>Add event</c2-button>
-  <c2-icon-button class="planner-icon-action" slot="actions" tooltip="Settings" aria-label="Settings"><c2-feather-settings></c2-feather-settings></c2-icon-button>
+  <c2-button slot="actions">Add event</c2-button>
 </c2-week-planner>
 ```
 
@@ -256,40 +250,40 @@ Each range is drawn under the events, which stay on view but let a stroke throug
 its category, or "Available", and its times, coloured by `--c2-week-planner__range--background`,
 `--c2-week-planner__range--color` and `--c2-week-planner__range--border-radius`. It exports a `range` part, plus
 `range-<value>` when the value is a plain word, so `::part(range-peak)` colours a category. `renderRange` replaces the
-content. The interaction loads the first time `paint` is set; `updateComplete` waits for it.
+content: it draws each range from `{ range, dayName }`. The interaction loads the first time `paint` is set; `updateComplete` waits for it.
 
 ```html tag=UsageBlock,package=@c2n/week-planner
 <style>
-  .paint-demo {
-    flex: 1 1 0;
-    min-width: 0;
-  }
   .paint-planner {
+    width: 100%;
     --c2-week-planner__hour--height: 28px;
   }
   .paint-result {
-    display: block;
-    min-height: 20px;
-    margin-top: 8px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 12px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
   }
 </style>
 <div data-label="Opening hours">
-  <div class="paint-demo">
-    <c2-week-planner
-      class="paint-planner"
-      paint
-      data-planner-demo="editable"
-      heading="Opening hours"
-      locale="en-US"
-      week-start="monday"
-      start-hour="8"
-      end-hour="19"
-      ranges='[{"day":"mon","start":"09:00","end":"18:00"},{"day":"tue","start":"09:00","end":"18:00"},{"day":"wed","start":"09:00","end":"13:00"},{"day":"thu","start":"09:00","end":"18:00"},{"day":"fri","start":"09:00","end":"17:00"}]'
-    ></c2-week-planner>
-    <output class="paint-result">Drag across days and hours to paint them, or across painted ones to clear them.</output>
-  </div>
+  <c2-week-planner
+    class="paint-planner"
+    paint
+    paint-value="Open"
+    data-planner-demo="editable"
+    heading="Harbor Cafe"
+    locale="en-GB"
+    start-hour="8"
+    end-hour="21"
+    ranges='[
+      {"day":"mon","start":"09:00","end":"18:00","value":"Open"},
+      {"day":"tue","start":"09:00","end":"18:00","value":"Open"},
+      {"day":"wed","start":"09:00","end":"13:00","value":"Open"},
+      {"day":"thu","start":"09:00","end":"20:00","value":"Open"},
+      {"day":"fri","start":"09:00","end":"18:00","value":"Open"},
+      {"day":"sat","start":"10:00","end":"16:00","value":"Open"},
+      {"day":"sun","start":"10:00","end":"14:00","value":"Open"}
+    ]'
+  ></c2-week-planner>
+  <output class="paint-result">Drag across days and hours to paint them, or across painted ones to clear them.</output>
 </div>
 ```
 
@@ -329,20 +323,40 @@ the viewport's, so a planner in a narrow sidebar switches too.
   <c2-week-planner
     class="phone"
     heading="Team week"
-    locale="en-US"
+    locale="en-GB"
     start-hour="8"
-    end-hour="13"
-    events='[{"title":"Team stand-up","day":"mon","start":"08:30","end":"09:00"},{"title":"Team stand-up","day":"thu","start":"08:30","end":"09:00"},{"title":"Client workshop","day":"tue","start":"10:00","end":"12:00","color":"#b45309"},{"title":"Design review","day":"tue","start":"11:00","end":"12:30","color":"#be185d"},{"title":"Focus time","day":"fri","start":"09:00","end":"12:00","color":"#52525b"}]'
+    end-hour="15"
+    events='[
+      {"title":"Stand-up","day":"mon","start":"09:00","end":"09:30"},
+      {"title":"Planning","day":"mon","start":"10:00","end":"11:30"},
+      {"title":"Client workshop","day":"tue","start":"10:00","end":"12:00"},
+      {"title":"Stand-up","day":"wed","start":"09:00","end":"09:30"},
+      {"title":"Design review","day":"wed","start":"13:00","end":"14:30"},
+      {"title":"Interviews","day":"thu","start":"10:00","end":"12:00"},
+      {"title":"Focus time","day":"fri","start":"09:00","end":"12:00"},
+      {"title":"Open day","day":"sat","start":"10:00","end":"14:00"},
+      {"title":"Open day","day":"sun","start":"10:00","end":"13:00"}
+    ]'
   ></c2-week-planner>
 </div>
 <div data-label="Three days">
   <c2-week-planner
     class="tablet"
     heading="Team week"
-    locale="en-US"
+    locale="en-GB"
     start-hour="8"
-    end-hour="13"
-    events='[{"title":"Team stand-up","day":"mon","start":"08:30","end":"09:00"},{"title":"Team stand-up","day":"thu","start":"08:30","end":"09:00"},{"title":"Client workshop","day":"tue","start":"10:00","end":"12:00","color":"#b45309"},{"title":"Design review","day":"tue","start":"11:00","end":"12:30","color":"#be185d"},{"title":"Focus time","day":"fri","start":"09:00","end":"12:00","color":"#52525b"}]'
+    end-hour="15"
+    events='[
+      {"title":"Stand-up","day":"mon","start":"09:00","end":"09:30"},
+      {"title":"Planning","day":"mon","start":"10:00","end":"11:30"},
+      {"title":"Client workshop","day":"tue","start":"10:00","end":"12:00"},
+      {"title":"Stand-up","day":"wed","start":"09:00","end":"09:30"},
+      {"title":"Design review","day":"wed","start":"13:00","end":"14:30"},
+      {"title":"Interviews","day":"thu","start":"10:00","end":"12:00"},
+      {"title":"Focus time","day":"fri","start":"09:00","end":"12:00"},
+      {"title":"Open day","day":"sat","start":"10:00","end":"14:00"},
+      {"title":"Open day","day":"sun","start":"10:00","end":"13:00"}
+    ]'
   ></c2-week-planner>
 </div>
 ```
@@ -360,13 +374,28 @@ columns start on that language's usual first day (Sunday in `en-US`, Monday in `
 Dutch and Vietnamese, and fall back to English otherwise. A dated week formats its dates and range through `Intl` too.
 
 ```html tag=UsageBlock,package=@c2n/week-planner
+<style>
+  .planner-demo {
+    width: 100%;
+  }
+</style>
 <div data-label="French">
   <c2-week-planner
+    class="planner-demo"
     alternate-weeks
     locale="fr"
+    heading="Semaine type"
     start-hour="8"
     end-hour="12"
-    events='[{"title":"Réunion d’équipe","day":"mon","start":"08:30","end":"09:30"},{"title":"Enfants : piscine","day":"wed","start":"09:00","end":"11:00","weeks":"even","color":"#0f766e"},{"title":"Marché","day":"sat","start":"09:00","end":"10:30","weeks":"odd","color":"#b45309"}]'
+    events='[
+      {"title":"Réunion","day":"mon","start":"08:30","end":"09:30"},
+      {"title":"Dentiste","day":"tue","start":"10:00","end":"11:00","weeks":"odd"},
+      {"title":"Piscine","day":"wed","start":"09:00","end":"11:00","weeks":"even"},
+      {"title":"Bibliothèque","day":"wed","start":"10:00","end":"11:30","weeks":"odd"},
+      {"title":"Réunion","day":"thu","start":"08:30","end":"09:30"},
+      {"title":"Télétravail","day":"fri","start":"08:30","end":"12:00"},
+      {"title":"Marché","day":"sat","start":"09:00","end":"10:30"}
+    ]'
   ></c2-week-planner>
 </div>
 ```
@@ -378,3 +407,5 @@ const planner = document.querySelector('c2-week-planner')!
 planner.events = [{ id: 'pickup', title: 'School pick-up', day: 'wed', start: '13:30', end: '17:00', weeks: 'even' }]
 planner.addEventListener('event-click', (event) => console.log(event.detail.event.id))
 ```
+
+<PlannerExamplesRuntime />

@@ -18,6 +18,8 @@
 }
 
 .board {
+  // Keeps the hidden instructions of the columns inside: past the edge of the board, they would make the page around it scroll sideways.
+  position: relative;
   display: flex;
   align-items: stretch;
   gap: css.cssVar(gap);

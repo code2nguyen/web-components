@@ -1,345 +1,349 @@
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import PlannerExamplesRuntime from '../../components/PlannerExamplesRuntime.astro'
+import SchedulerExamplesRuntime from '../../components/SchedulerExamplesRuntime.astro'
 
 import { Scheduler } from '@c2n/components/scheduler'
 import { Button } from '@c2n/components/button'
-import CodeBlock from '../../components/CodeBlock.astro'
-import SchedulerExamplesRuntime from '../../components/SchedulerExamplesRuntime.astro'
-
-## Presets
-
-Row height, lane height and the column width set how dense the timeline reads; the event, today and now colours
-carry the accent.
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-scheduler
-  date="2026-11-09"
-  day-start="08:00"
-  day-end="15:00"
-  locale="en-GB"
-  resources='[{"id":"ana","label":"Ana Ruiz","description":"Product designer"},{"id":"kenji","label":"Kenji Ono","description":"UX research"}]'
-  events='[{"id":"1","resource":"ana","start":"2026-11-09T09:00","end":"2026-11-09T10:30","title":"Kick-off"},{"id":"2","resource":"kenji","start":"2026-11-09T09:30","end":"2026-11-09T11:30","title":"Interviews"},{"id":"3","resource":"kenji","start":"2026-11-09T10:00","end":"2026-11-09T11:00","title":"Sync"}]'
-></c2-scheduler>
-```
-
-```html tag=MdxCodeBlock,label=Compact rooms
-<style>
-  .compact-rooms {
-    --c2-scheduler__row--height: 36px;
-    --c2-scheduler__lane--height: 20px;
-    --c2-scheduler__slot--width: 64px;
-    --c2-scheduler__resource--width: 140px;
-    --c2-scheduler__avatar--size: 22px;
-    --c2-scheduler__event--border-radius: 4px;
-    --c2-scheduler__event--color: #0f766e;
-    --c2-scheduler__avatar--color: #ffffff;
-  }
-</style>
-<c2-scheduler
-  class="compact-rooms"
-  date="2026-11-09"
+  data-example-today="2026-10-07"
+  label="Team schedule"
+  resource-heading="Team"
+  date="2026-10-07"
   day-start="08:00"
   day-end="18:00"
+  scroll-time="09:00"
   locale="en-GB"
+  resources='[{"id":"ana","label":"Ana Ruiz","description":"Design"},{"id":"ben","label":"Ben Carter","description":"Engineering"},{"id":"eva","label":"Eva Novak","description":"Support"},{"id":"dev","label":"Dev Patel","description":"Sales"},{"id":"mia","label":"Mia Lund","description":"Engineering"}]'
+  events='[{"id":"1","resource":"ana","start":"2026-10-07T09:00","end":"2026-10-07T10:30","title":"Kick-off"},{"id":"2","resource":"ana","start":"2026-10-07T13:00","end":"2026-10-07T14:30","title":"Design review"},{"id":"3","resource":"ben","start":"2026-10-07T09:30","end":"2026-10-07T11:00","title":"Interview"},{"id":"4","resource":"ben","start":"2026-10-07T14:00","end":"2026-10-07T16:00","title":"Code review"},{"id":"5","resource":"eva","start":"2026-10-07T10:00","end":"2026-10-07T12:00","title":"Customer call"},{"id":"6","resource":"dev","start":"2026-10-07T11:00","end":"2026-10-07T12:30","title":"Demo"},{"id":"7","resource":"mia","start":"2026-10-07T09:00","end":"2026-10-07T10:00","title":"Planning"},{"id":"8","resource":"mia","start":"2026-10-07T13:30","end":"2026-10-07T16:30","title":"Focus time"}]'
+></c2-scheduler>
+```
+
+```html tag=MdxCodeBlock,label=Drag to reschedule,bare=true
+<style>
+  .scheduler-rooms {
+    --c2-scheduler__resource--width: 160px;
+  }
+  @media (max-width: 640px) {
+    .scheduler-rooms {
+      --c2-scheduler__resource--width: 112px;
+      --c2-scheduler__avatar--size: 20px;
+    }
+  }
+</style>
+<c2-scheduler
+  class="scheduler-rooms"
+  editable
+  data-planner-demo="editable"
+  data-example-today="2026-10-07"
+  label="Meeting rooms"
   resource-heading="Rooms"
-  hide-header
-  resources='[{"id":"a","label":"Aurora","group":"Floor 2"},{"id":"b","label":"Borealis","group":"Floor 2"},{"id":"c","label":"Cirrus","group":"Floor 3"},{"id":"d","label":"Dune","group":"Floor 3"}]'
-  events='[{"id":"1","resource":"a","start":"2026-11-09T09:00","end":"2026-11-09T10:00","title":"Stand-up"},{"id":"2","resource":"a","start":"2026-11-09T11:00","end":"2026-11-09T13:30","title":"Board prep"},{"id":"3","resource":"b","start":"2026-11-09T13:00","end":"2026-11-09T14:30","title":"1:1"},{"id":"4","resource":"c","start":"2026-11-09T08:30","end":"2026-11-09T12:00","title":"Workshop"},{"id":"5","resource":"d","start":"2026-11-09T14:00","end":"2026-11-09T16:00","title":"Interviews"},{"id":"6","resource":"d","start":"2026-11-09T15:00","end":"2026-11-09T16:30","title":"Debrief"}]'
-></c2-scheduler>
-```
-
-```html tag=MdxCodeBlock,label=Production week
-<style>
-  .production-week {
-    --c2-scheduler__day--width: 110px;
-    --c2-scheduler__event--color: #b45309;
-    --c2-scheduler__avatar--color: #ffffff;
-    --c2-scheduler__today--color: light-dark(#b45309, #f59e0b);
-    --c2-scheduler__now--color: #b45309;
-    --c2-scheduler__event--border-radius: 999px;
-    --c2-button-group__indicator--background-color: #b45309;
-    --c2-button-group__segmented-item__selected--color: var(--c2-theme--color-on-fill, #ffffff);
-  }
-</style>
-<c2-scheduler
-  class="production-week"
-  view="week"
-  date="2026-11-09"
-  locale="en-GB"
-  resource-heading="Machines"
-  resources='[{"id":"p1","label":"Press 1","description":"Line A"},{"id":"p2","label":"Press 2","description":"Line A"},{"id":"l1","label":"Laser cutter","description":"Line B"}]'
-  events='[{"id":"1","resource":"p1","start":"2026-11-09T08:00","end":"2026-11-10T14:00","title":"Order 1182"},{"id":"2","resource":"p1","start":"2026-11-10T16:00","end":"2026-11-13T10:00","title":"Order 1190"},{"id":"3","resource":"p2","start":"2026-11-11T07:00","end":"2026-11-13T18:00","title":"Order 1185"},{"id":"4","resource":"l1","start":"2026-11-09T06:00","end":"2026-11-12T22:00","title":"Panels batch 7"}]'
-></c2-scheduler>
-```
-
-```html tag=MdxCodeBlock,label=No arrows
-<style>
-  .no-arrows::part(previous-button),
-  .no-arrows::part(next-button),
-  .no-arrows::part(group-icon) {
-    display: none;
-  }
-</style>
-<c2-scheduler
-  class="no-arrows"
-  date="2026-11-09"
+  date="2026-10-07"
   day-start="08:00"
-  day-end="15:00"
+  day-end="18:00"
+  scroll-time="09:00"
   locale="en-GB"
-  resources='[{"id":"ana","label":"Ana Ruiz","group":"Design"},{"id":"kenji","label":"Kenji Ono","group":"Design"},{"id":"aurora","label":"Aurora","group":"Rooms"}]'
-  events='[{"id":"1","resource":"ana","start":"2026-11-09T09:00","end":"2026-11-09T10:30","title":"Kick-off"},{"id":"2","resource":"kenji","start":"2026-11-09T09:30","end":"2026-11-09T11:30","title":"Interviews"},{"id":"3","resource":"aurora","start":"2026-11-09T10:00","end":"2026-11-09T11:00","title":"Stand-up"}]'
+  hide-header
+  resources='[{"id":"birch","label":"Birch","description":"4 seats"},{"id":"cedar","label":"Cedar","description":"6 seats"},{"id":"maple","label":"Maple","description":"8 seats"},{"id":"willow","label":"Willow","description":"16 seats"}]'
+  events='[{"id":"1","resource":"birch","start":"2026-10-07T09:00","end":"2026-10-07T10:30","title":"Interview"},{"id":"2","resource":"birch","start":"2026-10-07T14:00","end":"2026-10-07T15:30","title":"Budget review"},{"id":"3","resource":"cedar","start":"2026-10-07T10:00","end":"2026-10-07T12:00","title":"Workshop"},{"id":"4","resource":"maple","start":"2026-10-07T11:00","end":"2026-10-07T12:30","title":"Client visit"},{"id":"5","resource":"maple","start":"2026-10-07T15:00","end":"2026-10-07T17:00","title":"Training"},{"id":"6","resource":"willow","start":"2026-10-07T09:00","end":"2026-10-07T10:00","title":"Stand-up"}]'
+></c2-scheduler>
+<output>Drag a booking to another time or room, drag its edge to resize it, or drag across free time to add one.</output>
+```
+
+```html tag=MdxCodeBlock,label=Rooms by floor,bare=true
+<style>
+  .scheduler-floors {
+    --c2-scheduler__row--height: 32px;
+    --c2-scheduler__lane--height: 22px;
+    --c2-scheduler__slot--width: 84px;
+    --c2-scheduler__resource--width: 140px;
+    --c2-scheduler__avatar--size: 20px;
+    --c2-scheduler__event--border-radius: 4px;
+  }
+  @media (max-width: 640px) {
+    .scheduler-floors {
+      --c2-scheduler__resource--width: 112px;
+      --c2-scheduler__avatar--size: 20px;
+    }
+  }
+</style>
+<c2-scheduler
+  class="scheduler-floors"
+  data-example-today="2026-10-07"
+  label="Rooms by floor"
+  resource-heading="Rooms"
+  date="2026-10-07"
+  day-start="08:00"
+  day-end="18:00"
+  scroll-time="09:00"
+  locale="en-GB"
+  resources='[{"id":"birch","label":"Birch","group":"Floor 1"},{"id":"cedar","label":"Cedar","group":"Floor 1"},{"id":"maple","label":"Maple","group":"Floor 1"},{"id":"willow","label":"Willow","group":"Floor 2"},{"id":"hazel","label":"Hazel","group":"Floor 2"},{"id":"rowan","label":"Rowan","group":"Floor 2"}]'
+  events='[{"id":"1","resource":"birch","start":"2026-10-07T09:00","end":"2026-10-07T10:30","title":"Interview"},{"id":"2","resource":"birch","start":"2026-10-07T11:00","end":"2026-10-07T12:00","title":"1:1"},{"id":"3","resource":"birch","start":"2026-10-07T14:00","end":"2026-10-07T15:30","title":"Budget review"},{"id":"4","resource":"cedar","start":"2026-10-07T09:30","end":"2026-10-07T12:00","title":"Workshop"},{"id":"5","resource":"cedar","start":"2026-10-07T13:00","end":"2026-10-07T14:30","title":"Quarterly planning with the regional leads"},{"id":"6","resource":"maple","start":"2026-10-07T10:00","end":"2026-10-07T11:30","title":"Client visit"},{"id":"7","resource":"maple","start":"2026-10-07T15:00","end":"2026-10-07T17:00","title":"Training"},{"id":"8","resource":"willow","start":"2026-10-07T09:00","end":"2026-10-07T10:00","title":"Stand-up"},{"id":"9","resource":"willow","start":"2026-10-07T13:00","end":"2026-10-07T16:00","title":"New starters"},{"id":"10","resource":"hazel","start":"2026-10-07T09:00","end":"2026-10-07T11:00","title":"Support rota"},{"id":"11","resource":"hazel","start":"2026-10-07T14:00","end":"2026-10-07T16:00","title":"Design review"},{"id":"12","resource":"hazel","start":"2026-10-07T15:00","end":"2026-10-07T17:00","title":"Rehearsal"},{"id":"13","resource":"rowan","start":"2026-10-07T11:00","end":"2026-10-07T13:00","title":"Team lunch"}]'
 ></c2-scheduler>
 ```
 
-</GalleryGrid>
-
-## Absence calendar
-
-People down the side and a month across: each absence is a bar coloured by its type, `pending` requests are hatched,
-`bands` shade the public holidays, and `renderSummary` draws a "who is out" row under the grid that flags the days
-below cover.
-
-<GalleryGrid columns="1">
+```html tag=MdxCodeBlock,label=Orders by machine,bare=true
+<style>
+  .scheduler-orders {
+    --c2-scheduler__resource--width: 160px;
+    --c2-scheduler__day--width: 104px;
+  }
+  @media (max-width: 640px) {
+    .scheduler-orders {
+      --c2-scheduler__resource--width: 112px;
+      --c2-scheduler__avatar--size: 20px;
+    }
+  }
+  .scheduler-orders-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .scheduler-orders-key span::before {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-inline-end: 6px;
+    border-radius: 2px;
+    background: light-dark(#0265dc, #60a5fa);
+    content: '';
+  }
+  .scheduler-orders-key .prototype::before {
+    background: light-dark(#0f766e, #2dd4bf);
+  }
+  .scheduler-orders-key .urgent::before {
+    background: light-dark(#dc2626, #f87171);
+  }
+</style>
+<c2-scheduler
+  class="scheduler-orders"
+  data-example-today="2026-10-07"
+  view="week"
+  label="Orders by machine"
+  resource-heading="Machines"
+  date="2026-10-07"
+  locale="en-GB"
+  resources='[{"id":"press1","label":"Press 1","description":"Line A"},{"id":"press2","label":"Press 2","description":"Line A"},{"id":"laser","label":"Laser","description":"Line B"},{"id":"paint","label":"Paint","description":"Line B"}]'
+  events='[{"id":"1","resource":"press1","start":"2026-10-05T06:00","end":"2026-10-07T18:00","title":"Order 1182","color":"light-dark(#0f766e, #2dd4bf)"},{"id":"2","resource":"press1","start":"2026-10-08T06:00","end":"2026-10-10T12:00","title":"Order 1190"},{"id":"3","resource":"press2","start":"2026-10-05T06:00","end":"2026-10-06T20:00","title":"Order 1179","color":"light-dark(#dc2626, #f87171)"},{"id":"4","resource":"press2","start":"2026-10-07T06:00","end":"2026-10-09T14:00","title":"Order 1185","color":"light-dark(#0f766e, #2dd4bf)"},{"id":"5","resource":"laser","start":"2026-10-05T14:00","end":"2026-10-08T22:00","title":"Order 1183","color":"light-dark(#0f766e, #2dd4bf)"},{"id":"6","resource":"laser","start":"2026-10-09T06:00","end":"2026-10-10T18:00","title":"Order 1192"},{"id":"7","resource":"paint","start":"2026-10-06T06:00","end":"2026-10-07T12:00","title":"Order 1176","color":"light-dark(#dc2626, #f87171)"},{"id":"8","resource":"paint","start":"2026-10-08T12:00","end":"2026-10-10T06:00","title":"Order 1182","color":"light-dark(#0f766e, #2dd4bf)"}]'
+></c2-scheduler>
+<div class="scheduler-orders-key"><span>Standard</span><span class="prototype">Prototype</span><span class="urgent">Urgent</span></div>
+```
 
 ```html tag=MdxCodeBlock,label=Team absences,bare=true
 <style>
-  .absence-calendar {
-    --c2-scheduler__month-day--width: 36px;
+  .scheduler-absences {
+    --c2-scheduler__month-day--width: 28px;
+    --c2-scheduler__resource--width: 160px;
     --c2-scheduler__row--height: 40px;
-    --c2-scheduler__band--color: color-mix(in srgb, #f59e0b 22%, transparent);
   }
-  .absence-calendar::part(out) {
-    display: inline-grid;
+  @media (max-width: 640px) {
+    .scheduler-absences {
+      --c2-scheduler__resource--width: 112px;
+      --c2-scheduler__avatar--size: 0px;
+    }
+  }
+  .scheduler-absences::part(out) {
+    display: grid;
     min-width: 20px;
     height: 20px;
     place-items: center;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 8%, var(--c2-theme--color-surface, #ffffff));
-    font-size: 11px;
     font-weight: 600;
   }
-  .absence-calendar::part(short) {
-    background: #dc2626;
-    color: #ffffff;
+  .scheduler-absences::part(over) {
+    background: light-dark(#dc2626, #f87171);
+    color: light-dark(#ffffff, #18181b);
   }
 </style>
 <c2-scheduler
-  class="absence-calendar"
-  data-scheduler-example="absence"
-  data-min-staff="4"
+  class="scheduler-absences"
+  data-scheduler-example="absences"
+  data-example-month="2026-10"
   view="month"
-  date="2026-05-01"
-  locale="en-GB"
+  label="Team absences"
   resource-heading="People"
-  summary-heading="Out"
-  resources='[{"id":"ana","label":"Ana Ruiz","group":"Support"},{"id":"ben","label":"Ben Carter","group":"Support"},{"id":"chloe","label":"Chloé Martin","group":"Support"},{"id":"dev","label":"Dev Patel","group":"Support"},{"id":"eva","label":"Eva Novak","group":"Engineering"},{"id":"femi","label":"Femi Adeyemi","group":"Engineering"}]'
-  events='[{"id":"1","resource":"ana","start":"2026-05-05","end":"2026-05-09","title":"Vacation","color":"#0891b2"},{"id":"2","resource":"ben","start":"2026-05-05","end":"2026-05-08","title":"Vacation","color":"#0891b2","pending":true},{"id":"3","resource":"chloe","start":"2026-05-06","end":"2026-05-08","title":"Sick leave","color":"#dc2626"},{"id":"4","resource":"dev","start":"2026-05-11","end":"2026-05-13","title":"Training","color":"#7c3aed"},{"id":"5","resource":"eva","start":"2026-05-11","end":"2026-05-14","title":"Conference","color":"#7c3aed"},{"id":"6","resource":"femi","start":"2026-05-18","end":"2026-05-23","title":"Vacation","color":"#0891b2","pending":true},{"id":"7","resource":"chloe","start":"2026-05-26","end":"2026-05-30","title":"Vacation","color":"#0891b2","pending":true}]'
-  bands='[{"start":"2026-05-04","end":"2026-05-05","label":"Early May bank holiday"},{"start":"2026-05-25","end":"2026-05-26","label":"Spring bank holiday"}]'
+  summary-heading="Out (max 2)"
+  date="2026-10-05"
+  locale="en-GB"
+  resources='[{"id":"ana","label":"Ana Ruiz","group":"Support"},{"id":"ben","label":"Ben Carter","group":"Support"},{"id":"eva","label":"Eva Novak","group":"Support"},{"id":"dev","label":"Dev Patel","group":"Design"},{"id":"mia","label":"Mia Lund","group":"Design"},{"id":"leo","label":"Leo Marsh","group":"Design"}]'
+  events='[{"id":"1","resource":"ana","start":"2026-10-01","end":"2026-10-08","title":"Vacation","color":"light-dark(#0f766e, #2dd4bf)"},{"id":"2","resource":"ben","start":"2026-10-13","end":"2026-10-17","title":"Vacation","color":"light-dark(#0f766e, #2dd4bf)"},{"id":"3","resource":"eva","start":"2026-10-06","end":"2026-10-08","title":"Sick","color":"light-dark(#b45309, #fbbf24)"},{"id":"4","resource":"eva","start":"2026-10-20","end":"2026-10-24","title":"Vacation","color":"light-dark(#0f766e, #2dd4bf)","pending":true},{"id":"5","resource":"dev","start":"2026-10-13","end":"2026-10-16","title":"Course","color":"light-dark(#7c3aed, #a78bfa)"},{"id":"6","resource":"dev","start":"2026-10-26","end":"2026-10-29","title":"Vacation","color":"light-dark(#0f766e, #2dd4bf)","pending":true},{"id":"7","resource":"mia","start":"2026-10-07","end":"2026-10-10","title":"Vacation","color":"light-dark(#0f766e, #2dd4bf)"},{"id":"8","resource":"leo","start":"2026-10-14","end":"2026-10-17","title":"Course","color":"light-dark(#7c3aed, #a78bfa)"},{"id":"9","resource":"leo","start":"2026-10-21","end":"2026-10-24","title":"Vacation","color":"light-dark(#0f766e, #2dd4bf)"}]'
+  bands='[{"start":"2026-10-12","end":"2026-10-13","label":"Office closed"}]'
 ></c2-scheduler>
+<output>A hatched absence is not approved yet.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Requests to approve
+```html tag=MdxCodeBlock,label=Requests to approve,bare=true
 <style>
-  .time-off-requests {
-    --c2-scheduler__day--width: 96px;
-    --c2-scheduler__event__pending--stripe-color: light-dark(rgba(180, 83, 9, 0.22), rgba(245, 158, 11, 0.3));
-    --c2-scheduler__band--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, transparent);
+  .scheduler-requests {
+    --c2-scheduler__day--width: 104px;
+    --c2-scheduler__resource--width: 160px;
+    --c2-scheduler__row--height: 46px;
+  }
+  @media (max-width: 640px) {
+    .scheduler-requests {
+      --c2-scheduler__resource--width: 112px;
+      --c2-scheduler__avatar--size: 0px;
+    }
   }
 </style>
 <c2-scheduler
-  class="time-off-requests"
+  class="scheduler-requests"
+  data-scheduler-example="requests"
+  data-example-today="2026-10-07"
   view="week"
-  date="2026-11-16"
+  label="Time off requests"
+  resource-heading="Team"
+  date="2026-10-07"
   locale="en-GB"
   hide-header
-  resource-heading="Team"
-  resources='[{"id":"lea","label":"Léa Moreau","description":"Part time, off Fridays","color":"#0f766e"},{"id":"omar","label":"Omar Haddad","description":"Full time","color":"#2563eb"},{"id":"sofia","label":"Sofia Rossi","description":"Full time","color":"#db2777"}]'
-  events='[{"id":"1","resource":"lea","start":"2026-11-16","end":"2026-11-18","title":"Vacation"},{"id":"2","resource":"omar","start":"2026-11-18","end":"2026-11-21","title":"Vacation","pending":true},{"id":"3","resource":"sofia","start":"2026-11-17T09:00","end":"2026-11-17T13:00","title":"Dentist","pending":true}]'
-  bands='[{"start":"2026-11-20","end":"2026-11-21","label":"Non-working day","resource":"lea"}]'
+  resources='[{"id":"lea","label":"Lea Roux","description":"Off Fridays"},{"id":"omar","label":"Omar Aziz","description":"Full time"},{"id":"sofia","label":"Sofia Rossi","description":"Full time"},{"id":"jan","label":"Jan Kowal","description":"Full time"}]'
+  events='[{"id":"1","resource":"lea","start":"2026-10-05","end":"2026-10-07","title":"Vacation"},{"id":"2","resource":"omar","start":"2026-10-07","end":"2026-10-10","title":"Vacation","pending":true},{"id":"3","resource":"sofia","start":"2026-10-06","end":"2026-10-07","title":"Dentist","pending":true},{"id":"4","resource":"sofia","start":"2026-10-08","end":"2026-10-10","title":"Course"},{"id":"5","resource":"jan","start":"2026-10-05","end":"2026-10-08","title":"Parental leave","pending":true}]'
+  bands='[{"start":"2026-10-09","end":"2026-10-10","label":"Not a working day","resource":"lea"}]'
 ></c2-scheduler>
+<output>Click a hatched request to approve it.</output>
 ```
 
-</GalleryGrid>
-
-## Find a time
-
-The attendees are the resources and their bookings read-only events (`pending` ones are tentative). `proposal` draws
-the meeting being planned as a block in the header and a column on every row: red where an attendee is busy, amber
-where they are only tentative, green where they are free. Drag the block or its column where a row is free, or
-focus the block and use the arrow keys; `proposal-change` reports who is busy at the new time, checked on drop, and
-the page moves the proposal there. Across time zones, per-resource `bands` shade each attendee's evening and night in the scheduler's
-own zone; they are drawn, not checked.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Meeting finder
+```html tag=MdxCodeBlock,label=Find a time,bare=true
 <style>
-  .meeting-finder {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+  .scheduler-meeting {
+    --c2-scheduler__resource--width: 160px;
   }
-  .meeting-finder-scheduler {
-    --c2-scheduler__slot--width: 64px;
-    --c2-scheduler__resource--width: 150px;
+  @media (max-width: 640px) {
+    .scheduler-meeting {
+      --c2-scheduler__resource--width: 112px;
+      --c2-scheduler__avatar--size: 0px;
+    }
   }
-  .meeting-finder-actions {
+  .scheduler-meeting::part(free) {
+    color: light-dark(#15803d, #4ade80);
+    font-weight: 600;
+  }
+  .scheduler-meeting-bar {
     display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
     align-items: center;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 12px;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 16px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .scheduler-meeting-bar c2-button {
+    flex: none;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container--height: 32px;
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
-<div class="meeting-finder">
-  <c2-scheduler
-    class="meeting-finder-scheduler"
-    data-scheduler-example="find-a-time"
-    date="2026-11-09"
-    day-start="08:00"
-    day-end="18:00"
-    locale="en-GB"
-    hide-header
-    resource-heading="Attendees"
-    proposal='{"start":"2026-11-09T10:00","end":"2026-11-09T11:00","title":"Design review"}'
-    resources='[{"id":"ana","label":"Ana Ruiz","description":"Organiser","color":"#7c3aed"},{"id":"ben","label":"Ben Carter","description":"Engineering","color":"#0891b2"},{"id":"chloe","label":"Chloé Martin","description":"Support","color":"#db2777"},{"id":"dev","label":"Dev Patel","description":"Sales","color":"#ea580c"}]'
-    events='[{"id":"1","resource":"ana","start":"2026-11-09T09:00","end":"2026-11-09T10:30","title":"Kick-off","readonly":true},{"id":"2","resource":"ana","start":"2026-11-09T14:00","end":"2026-11-09T15:00","title":"1:1","readonly":true},{"id":"3","resource":"ben","start":"2026-11-09T10:00","end":"2026-11-09T11:00","title":"Interview","pending":true,"readonly":true},{"id":"4","resource":"ben","start":"2026-11-09T13:00","end":"2026-11-09T14:30","title":"Focus time","readonly":true},{"id":"5","resource":"chloe","start":"2026-11-09T11:00","end":"2026-11-09T12:00","title":"Customer call","readonly":true},{"id":"6","resource":"dev","start":"2026-11-09T08:00","end":"2026-11-09T09:30","title":"Gym","readonly":true},{"id":"7","resource":"dev","start":"2026-11-09T15:30","end":"2026-11-09T17:00","title":"Demo","readonly":true}]'
-  ></c2-scheduler>
-  <div class="meeting-finder-actions">
-    <c2-button data-find-free>Next free time</c2-button>
-    <output>Busy: Ana Ruiz. Tentative: Ben Carter.</output>
-  </div>
+<c2-scheduler
+  class="scheduler-meeting"
+  data-scheduler-example="find-a-time"
+  data-planner-demo="editable"
+  data-example-today="2026-10-07"
+  label="Find a time for the workshop"
+  resource-heading="Attendees"
+  summary-heading="Free"
+  date="2026-10-07"
+  day-start="08:00"
+  day-end="18:00"
+  scroll-time="09:00"
+  locale="en-GB"
+  hide-header
+  proposal='{"start":"2026-10-07T10:00","end":"2026-10-07T11:00","title":"Workshop"}'
+  resources='[{"id":"ana","label":"Ana Ruiz","description":"Organiser"},{"id":"ben","label":"Ben Carter","description":"Engineering"},{"id":"eva","label":"Eva Novak","description":"Support"},{"id":"dev","label":"Dev Patel","description":"Sales"}]'
+  events='[{"id":"1","resource":"ana","start":"2026-10-07T09:00","end":"2026-10-07T10:30","title":"Kick-off","readonly":true},{"id":"2","resource":"ana","start":"2026-10-07T14:00","end":"2026-10-07T15:00","title":"Review","readonly":true},{"id":"3","resource":"ben","start":"2026-10-07T10:00","end":"2026-10-07T11:00","title":"Interview","pending":true,"readonly":true},{"id":"4","resource":"ben","start":"2026-10-07T13:00","end":"2026-10-07T14:30","title":"Focus time","readonly":true},{"id":"5","resource":"eva","start":"2026-10-07T11:00","end":"2026-10-07T12:00","title":"Client call","readonly":true},{"id":"6","resource":"eva","start":"2026-10-07T15:00","end":"2026-10-07T16:00","title":"Training","readonly":true},{"id":"7","resource":"dev","start":"2026-10-07T08:00","end":"2026-10-07T09:30","title":"Site visit","readonly":true},{"id":"8","resource":"dev","start":"2026-10-07T15:30","end":"2026-10-07T17:00","title":"Demo","readonly":true}]'
+></c2-scheduler>
+<div class="scheduler-meeting-bar">
+  <output>10:00 to 11:00. Ana Ruiz: busy. Ben Carter: not sure yet.</output>
+  <c2-button data-find-free>Next free time</c2-button>
 </div>
 ```
 
-```html tag=MdxCodeBlock,label=Across time zones
+```html tag=MdxCodeBlock,label=Across time zones,bare=true
 <style>
-  .time-zones {
-    --c2-scheduler__slot--width: 56px;
+  .scheduler-zones {
     --c2-scheduler__resource--width: 160px;
-    --c2-scheduler__band--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 10%, transparent);
-    --c2-scheduler__proposal--color: #0d9488;
-    --c2-scheduler__proposal__tentative--color: #ca8a04;
-    --c2-scheduler__proposal__busy--color: #be123c;
-    --c2-scheduler__event--color: #64748b;
+    --c2-scheduler__slot--width: 80px;
+  }
+  @media (max-width: 640px) {
+    .scheduler-zones {
+      --c2-scheduler__resource--width: 112px;
+      --c2-scheduler__avatar--size: 0px;
+    }
   }
 </style>
 <c2-scheduler
-  class="time-zones"
-  data-scheduler-example="time-zones"
-  date="2026-11-09"
+  class="scheduler-zones"
+  data-planner-demo="editable"
+  data-example-today="2026-10-07"
+  label="Find a time across time zones"
+  resource-heading="Paris time"
+  date="2026-10-07"
   day-start="09:00"
   day-end="20:00"
+  scroll-time="15:00"
   working-hours=""
   time-zone="Europe/Paris"
   locale="en-GB"
   hide-header
-  resource-heading="Paris time"
-  proposal='{"start":"2026-11-09T16:00","end":"2026-11-09T17:00","title":"Quarterly plan"}'
-  resources='[{"id":"lea","label":"Léa Moreau","description":"Paris · UTC+1"},{"id":"tom","label":"Tom Hughes","description":"London · UTC+0"},{"id":"maya","label":"Maya Singh","description":"New York · UTC−5"}]'
-  events='[{"id":"1","resource":"lea","start":"2026-11-09T15:00","end":"2026-11-09T16:00","title":"Review","readonly":true},{"id":"2","resource":"tom","start":"2026-11-09T16:30","end":"2026-11-09T17:30","title":"Hiring panel","pending":true,"readonly":true},{"id":"3","resource":"maya","start":"2026-11-09T15:00","end":"2026-11-09T15:30","title":"Stand-up","readonly":true}]'
-  bands='[{"start":"2026-11-09T18:00","end":"2026-11-09T20:00","resource":"lea","label":"After 18:00 in Paris"},{"start":"2026-11-09T09:00","end":"2026-11-09T10:00","resource":"tom","label":"Before 09:00 in London"},{"start":"2026-11-09T19:00","end":"2026-11-09T20:00","resource":"tom","label":"After 18:00 in London"},{"start":"2026-11-09T09:00","end":"2026-11-09T15:00","resource":"maya","label":"Before 09:00 in New York"}]'
+  proposal='{"start":"2026-10-07T16:00","end":"2026-10-07T17:00","title":"Workshop"}'
+  resources='[{"id":"lea","label":"Lea Roux","description":"Paris"},{"id":"tom","label":"Tom Hale","description":"London −1 h"},{"id":"ada","label":"Ada Quinn","description":"Boston −6 h"}]'
+  events='[{"id":"1","resource":"lea","start":"2026-10-07T11:00","end":"2026-10-07T12:30","title":"Interview","readonly":true},{"id":"2","resource":"lea","start":"2026-10-07T15:00","end":"2026-10-07T16:00","title":"Review","readonly":true},{"id":"3","resource":"tom","start":"2026-10-07T10:30","end":"2026-10-07T12:00","title":"Planning","readonly":true},{"id":"4","resource":"tom","start":"2026-10-07T16:00","end":"2026-10-07T17:00","title":"Site call","pending":true,"readonly":true},{"id":"5","resource":"ada","start":"2026-10-07T15:00","end":"2026-10-07T16:00","title":"Stand-up","readonly":true}]'
+  bands='[{"start":"2026-10-07T18:00","end":"2026-10-07T20:00","resource":"lea","label":"After 18:00 in Paris"},{"start":"2026-10-07T09:00","end":"2026-10-07T10:00","resource":"tom","label":"Before 09:00 in London"},{"start":"2026-10-07T19:00","end":"2026-10-07T20:00","resource":"tom","label":"After 18:00 in London"},{"start":"2026-10-07T09:00","end":"2026-10-07T15:00","resource":"ada","label":"Before 09:00 in Boston"}]'
 ></c2-scheduler>
-```
-
-```html tag=MdxCodeBlock,label=Free count
-<style>
-  .free-count {
-    --c2-scheduler__slot--width: 64px;
-    --c2-scheduler__resource--width: 150px;
-  }
-  .free-count::part(free) {
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .free-count::part(all) {
-    color: light-dark(#15803d, #4ade80);
-    font-weight: 600;
-  }
-  .free-count::part(count) {
-    font-weight: 400;
-  }
-</style>
-<c2-scheduler
-  class="free-count"
-  data-scheduler-example="free-count"
-  date="2026-11-09"
-  day-start="08:00"
-  day-end="18:00"
-  locale="en-GB"
-  hide-header
-  resource-heading="Attendees"
-  summary-heading="Free"
-  proposal='{"start":"2026-11-09T12:00","end":"2026-11-09T13:00","title":"Lunch and learn"}'
-  resources='[{"id":"ana","label":"Ana Ruiz","description":"Organiser","color":"#7c3aed"},{"id":"ben","label":"Ben Carter","description":"Engineering","color":"#0891b2"},{"id":"chloe","label":"Chloé Martin","description":"Support","color":"#db2777"},{"id":"dev","label":"Dev Patel","description":"Sales","color":"#ea580c"}]'
-  events='[{"id":"1","resource":"ana","start":"2026-11-09T09:00","end":"2026-11-09T10:30","title":"Kick-off","readonly":true},{"id":"2","resource":"ana","start":"2026-11-09T14:00","end":"2026-11-09T15:00","title":"1:1","readonly":true},{"id":"3","resource":"ben","start":"2026-11-09T10:00","end":"2026-11-09T11:00","title":"Interview","pending":true,"readonly":true},{"id":"4","resource":"ben","start":"2026-11-09T13:00","end":"2026-11-09T14:30","title":"Focus time","readonly":true},{"id":"5","resource":"chloe","start":"2026-11-09T11:00","end":"2026-11-09T12:00","title":"Customer call","readonly":true},{"id":"6","resource":"dev","start":"2026-11-09T08:00","end":"2026-11-09T09:30","title":"Gym","readonly":true},{"id":"7","resource":"dev","start":"2026-11-09T15:30","end":"2026-11-09T17:00","title":"Demo","readonly":true}]'
-></c2-scheduler>
-```
-
-```html tag=MdxCodeBlock,label=Français
-<style>
-  .creneau {
-    --c2-scheduler__slot--width: 64px;
-    --c2-scheduler__resource--width: 140px;
-  }
-</style>
-<div lang="fr">
-  <c2-scheduler
-    class="creneau"
-    data-scheduler-example="fr"
-    date="2026-11-09"
-    day-start="08:00"
-    day-end="16:00"
-    locale="fr"
-    hide-header
-    resource-heading="Participants"
-    proposal='{"start":"2026-11-09T11:00","end":"2026-11-09T12:00"}'
-    resources='[{"id":"lea","label":"Léa Moreau"},{"id":"hugo","label":"Hugo Bernard"},{"id":"ines","label":"Inès Petit"}]'
-    events='[{"id":"1","resource":"lea","start":"2026-11-09T09:00","end":"2026-11-09T10:00","title":"Point équipe","readonly":true},{"id":"2","resource":"hugo","start":"2026-11-09T10:30","end":"2026-11-09T12:00","title":"Atelier","readonly":true},{"id":"3","resource":"ines","start":"2026-11-09T11:00","end":"2026-11-09T12:00","title":"Rendez-vous","pending":true,"readonly":true}]'
-  ></c2-scheduler>
-</div>
+<output>Grey is outside working hours. Drag the workshop to a time that suits everyone.</output>
 ```
 
 </GalleryGrid>
 
-<SchedulerExamplesRuntime />
+Code for "Team absences". The summary row counts the people out each day and marks a day with more than two.
 
 ```ts tag=CodeBlock
 import { html } from 'lit'
-import type { Scheduler } from '@c2n/components/scheduler'
 
-const scheduler = document.querySelector<Scheduler>('c2-scheduler')!
-// Called once per column (a day here) with the absences over it and every resource.
-scheduler.renderSummary = ({ events, resources }) => {
+scheduler.renderSummary = ({ events }) => {
   const out = new Set(events.map((event) => event.resource)).size
-  if (!out) return ''
-  const short = resources.length - out < 4
-  return html`<span part=${short ? 'out short' : 'out'}>${out}</span>`
+  return out ? html`<span part=${out > 2 ? 'out over' : 'out'}>${out}</span>` : ''
 }
 ```
+
+Code for "Requests to approve". A click turns the request into a booking.
 
 ```ts tag=CodeBlock
-// Find a time: the page owns the proposal and moves it where the user dropped it.
-scheduler.proposal = { start: '2026-11-09T10:00', end: '2026-11-09T11:00', title: 'Design review' }
+scheduler.addEventListener('event-click', ({ detail }) => {
+  scheduler.events = scheduler.events.map((event) => (event === detail.event ? { ...event, pending: false } : event))
+})
+```
+
+Code for "Find a time". The scheduler says where the meeting was dropped and who is busy then; the app moves it.
+
+```ts tag=CodeBlock
 scheduler.addEventListener('proposal-change', ({ detail }) => {
   scheduler.proposal = { ...scheduler.proposal, start: detail.start, end: detail.end }
-  console.log('busy', detail.busy, 'tentative', detail.tentative)
 })
-
-// "Next free time": the first hour after the proposal when no attendee has a booking.
-nextFree.addEventListener('click', () => {
-  const slot = scheduler.findFreeTime(60, scheduler.proposal!.end)
-  if (!slot) return
-  scheduler.proposal = { ...scheduler.proposal, ...slot }
-  scheduler.scrollTime = slot.start.slice(11) // brings it on screen
+nextFreeButton.addEventListener('click', () => {
+  const slot = scheduler.findFreeTime(60, scheduler.proposal?.end) ?? scheduler.findFreeTime(60)
+  if (slot) scheduler.proposal = { ...scheduler.proposal, ...slot }
 })
-
-// How many are free, in the block and in a row under the grid.
-scheduler.renderProposal = ({ title, busy, resources }) => html`${title} <span part="count">${resources.length - busy.length}/${resources.length} free</span>`
+// How many are free in each hour, in the last row.
 scheduler.renderSummary = ({ events, resources }) => {
   const busy = new Set(events.filter((event) => !event.pending).map((event) => event.resource)).size
-  return html`<span part="free">${resources.length - busy}/${resources.length}</span>`
+  return html`<span part=${busy ? 'count' : 'free'}>${resources.length - busy}/${resources.length}</span>`
 }
 ```
+
+<SchedulerExamplesRuntime />
+<PlannerExamplesRuntime />

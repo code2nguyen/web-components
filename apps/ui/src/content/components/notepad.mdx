@@ -32,44 +32,30 @@ The examples use icons from the separate `@c2n/feather-icons` package: `npm inst
 
 ## Usage
 
-```html tag=UsageBlock,package=@c2n/notepad
+```html tag=UsageBlock,package=@c2n/notepad,columns=2
 <style>
-  .note { width: 360px; max-width: 100%; }
-  .small { width: 240px; max-width: 100%; }
+  .note { width: 100%; }
 </style>
 <div data-label="Default">
-  <c2-notepad class="note" paper-picker label="Meeting notes" placeholder="Write something…" value="Thursday sync
-Ship the notepad **behind a flag**
-Ask about the <span data-ink=&quot;red&quot;>night paper</span>"><span slot="header">Notes · Oct 1</span></c2-notepad>
+  <c2-notepad class="note" paper-picker label="Team sync" value="Ship it **behind a flag**
+Ask about the <span data-ink=&quot;red&quot;>night paper</span>
+- [ ] Book the small room"><span slot="header">Team sync</span></c2-notepad>
 </div>
 <div data-label="Memo">
-  <c2-notepad class="note" pad="memo" paper-color="yellow" paper-picker label="AI Readiness" value="# AI Readiness
-- https://docs.factory.com/factory-app/quickstart
-- Review the onboarding guide
-#AI #research"></c2-notepad>
+  <c2-notepad class="note" pad="memo" paper-color="yellow" paper-picker label="Reading list" value="# Reading list
+- https://example.com/guide
+- The chapter on colour
+#design #research"></c2-notepad>
 </div>
 <div data-label="Checklist">
   <c2-notepad class="note" label="Groceries" value="- [x] Oat milk
 - [ ] Sourdough
-- [ ] Lemons ×3
+- [ ] Three lemons
 remember the ==blue== bag"></c2-notepad>
 </div>
-<div data-label="Pads">
-  <c2-notepad class="small" pad="legal" label="Deposition prep" value="1. Timeline of the March emails
-2. Who signed the ~~first~~ second draft?"></c2-notepad>
-  <c2-notepad class="small" pad="sticky" label="Reminder" value="Dentist Tue 9:30
-bring the **insurance card**!"></c2-notepad>
-  <c2-notepad class="small" pad="index-card" label="Recipe" value="2 cans San Marzano, 5 garlic
-olive oil, basil, slow 40 min"><span slot="header">Nonna's tomato sauce</span></c2-notepad>
-</div>
 <div data-label="Tear-off pad">
-  <c2-notepad class="note" label="To call" tearable value="Plumber: Thu after 4
+  <c2-notepad class="note" label="To call" tearable value="Plumber, Thu after 4
 Landlord about the heating"></c2-notepad>
-</div>
-<div data-label="States">
-  <c2-notepad class="note" label="Signed copy" readonly value="Signed copy, read-only"></c2-notepad>
-  <c2-notepad class="note" label="Archived page" disabled value="Archived page"></c2-notepad>
-  <c2-notepad class="note" label="Summary" required error error-text="Write a summary first"></c2-notepad>
 </div>
 ```
 
@@ -245,7 +231,7 @@ notepad.addEventListener('paper-change', (event) => savePreference(event.detail)
 
 Switching pads in the Paper picker changes the ruling to the new pad’s default when the current ruling is the old pad’s default. A custom ruling stays selected. A pad is a preset of the paper's CSS variables: binding, corners, shadow, line spacing, margin and the size of the writing. A variable you set on the element, or on a class on it, still wins over the preset, so you can tune a pad without leaving it. A sticky note leans as if stuck on by hand, at a random angle between 1° and 4° either way, picked again each time the pad is switched to a sticky note; set `--c2-notepad__sheet--rotate` to choose the angle, or `0deg` to keep it straight. Each pad's colour has its own variable (`--c2-notepad__pad-legal--background`, `--c2-notepad__pad-sticky--background`, `--c2-notepad__pad-index-card--background`); the notebook uses `--c2-notepad__sheet--background`. Under `@c2n/theme` these darken with the surface in dark mode.
 
-Every pad shares the same ten colours. Light mode uses pale paper and dark ink. Dark mode uses deep tints and light ink. Memo titles use a brighter shade of the paper colour that softens in dark mode. Compare the [paper styles](/web-components/components/notepad/gallery/#paper-and-binding). Try the [live palette](/web-components/components/notepad/gallery/#memo-colours) and switch the site theme.
+Every pad shares the same ten colours. Light mode uses pale paper and dark ink. Dark mode uses deep tints and light ink. Memo titles use a brighter shade of the paper colour that softens in dark mode. The [gallery](/web-components/components/notepad/gallery/) shows every pad and every paper colour: switch the site theme to compare them.
 
 The colours are still CSS variables: `--c2-notepad__paper-yellow--background` and `--c2-notepad__paper-yellow--color` (and the same pair for each colour) decide what each choice looks like. Under `@c2n/theme` the pastel papers darken with the surface in dark mode and their inks lighten.
 
@@ -253,7 +239,7 @@ The colours are still CSS variables: `--c2-notepad__paper-yellow--background` an
 
 Buttons slotted into `actions` sit in the row of the "Paper" and "Tear off" buttons, on their left: the place for a delete, pin or share button that belongs to the note rather than to the selected text (that is the `toolbar` slot). A `c2-icon-button` there is shrunk to a 24px button with a 14px icon to match that row; set its own `--c2-icon-button__state-layer--size` and `--c2-icon-button__icon--width`/`--height` to change that. The buttons keep their own events. Set `actions-placement="end"` to put them on the right of the "Paper" and "Tear off" buttons instead; the keyboard order follows.
 
-On a board of many notes, set `--c2-notepad__controls--opacity: 0` to show the "Paper" button, the "Tear off" button and the actions only on the note being pointed at or written in. A touch screen has no hover: there they show once the writer taps into the page. They stay while the paper picker is open.
+On a board of many notes, set `--c2-notepad__controls--opacity: 0` to show the "Paper" button, the "Tear off" button and the actions only on the note being pointed at or written in. A touch screen has no hover: there they show once the writer taps into the page. They stay while the paper picker is open. With `floating-controls` they appear over the end of the header row instead, which then has the whole width for a title or tags.
 
 Hover the notes of the second row, or tab into one, to see its controls.
 
@@ -300,8 +286,12 @@ Hover the notes of the second row, or tab into one, to see its controls.
 
 ## Paper and binding
 
-The paper is styled through CSS variables only. Graph paper sets `--c2-notepad__grid--color`. A dot grid sets `--c2-notepad__dot--color` and makes the rules transparent. A blank page makes the rules and the margin transparent. `--c2-notepad__rule--spacing` is also the line height: the default 28px is college ruling. `--c2-notepad__spiral--display` and `--c2-notepad__glue--display` switch between a spiral and the glued top of a legal pad, `--c2-notepad__margin--gap` adds a second margin line, `--c2-notepad__headline--color` draws the red headline of an index card, and `--c2-notepad__sheet--rotate` tilts the sheet. Under `@c2n/theme` the paper, rules, margin and inks are mixed from the surface tokens, so a dark theme gives night paper. The Gallery tab has a legal pad, a dot-grid journal, an engineering pad, a sticky note and an index card.
+The paper is styled through CSS variables only. Graph paper (`paper="grid"`) shows its vertical lines once you set `--c2-notepad__grid--color`. A dot grid sets `--c2-notepad__dot--color` and makes the rules transparent. A blank page makes the rules and the margin transparent. `--c2-notepad__rule--spacing` is also the line height: the default 28px is college ruling. `--c2-notepad__spiral--display` and `--c2-notepad__glue--display` switch between a spiral and the glued top of a legal pad, `--c2-notepad__margin--gap` adds a second margin line, `--c2-notepad__headline--color` draws the red headline of an index card, and `--c2-notepad__sheet--rotate` tilts the sheet. Under `@c2n/theme` the paper, rules, margin and inks are mixed from the surface tokens, so a dark theme gives night paper. The Gallery tab shows each of them.
 
 ## The handwriting face
 
 The default `--c2-notepad__writing--font-family` starts with `'C2 Notepad Hand'`. That is [Patrick Hand](https://fonts.google.com/specimen/Patrick+Hand) by Patrick Wagesreiter, under the SIL Open Font License 1.1 (the license ships in the package's `fonts/` directory). The face is subset to Latin and Vietnamese and kept in a separate 57 kB chunk, which the notepad registers through `document.fonts` only when its writing surface uses it. Set the variable to another family, or to `inherit`, and the face is never downloaded.
+
+## Hiding the small marks
+
+`::part(separator)` and `::part(color-caret)` with `display: none` take the lines and the small arrows off the selection toolbar. `--c2-notepad__paper-menu-arrow--display: none` removes the arrow of the paper picker, and `--c2-notepad__image-handle--display: none` the handle of a selected image.

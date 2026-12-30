@@ -853,3 +853,13 @@ test("a finger on a card's grip starts the board's own drag, as a mouse on the c
   // The mouse keeps the browser's drag on the grip; a finger or a pen gets the board's.
   expect(armed).toEqual([null, 'armed', 'armed'])
 })
+
+test('a board wider than its place scrolls by itself, and never widens what is around it', async ({ page, renderScenario }) => {
+  await renderScenario(`<div id="around" style="position: relative; width: 400px; overflow-x: auto">${board()}</div>`)
+  await expect(card(page, 'Alpha')).toBeVisible()
+  const widths = await page.locator('#around').evaluate((around) => {
+    const scroller = around.querySelector('c2-kanban')!.shadowRoot!.querySelector('.board')!
+    return { around: around.scrollWidth, scrolls: scroller.scrollWidth > scroller.clientWidth }
+  })
+  expect(widths).toEqual({ around: 400, scrolls: true })
+})

@@ -1,108 +1,85 @@
 ---
-/** Enhances scheduler examples whose property-only APIs (`renderSummary`, `renderProposal`, `findFreeTime`) cannot be expressed as HTML attributes. */
+/**
+ * Plays the app for the cards of the scheduler gallery that need more than markup (`data-scheduler-example`): the people
+ * out per day, a request a click approves, and the search for a free time. What a reader drags is applied by
+ * `PlannerExamplesRuntime.astro`.
+ */
 ---
 
 <script>
   import { html } from 'lit'
   import type { Scheduler } from '@c2n/components/scheduler'
-  import '@c2n/components/scheduler'
-  import '@c2n/components/button'
-  import { addTranslations } from '@c2n/core/localize.js'
-
-  // The French an app would add for the gallery's French card: the library ships English only.
-  addTranslations({
-    fr: {
-      scheduler: {
-        schedule: 'Planning',
-        resources: 'Ressources',
-        range: '{0} à {1}',
-        event: '{0}, {1}, {2}',
-        readonly: 'non modifiable',
-        pending: 'en attente',
-        slot: '{0}, {1}',
-        slotBookings: '{0}, occupé : {1}',
-        slotBands: '{0}, {1}',
-        now: 'Maintenant',
-        proposal: 'Créneau proposé',
-        proposalName: '{0}, {1}, {2}',
-        allFree: 'tout le monde est libre',
-        busy: 'occupé : {0}',
-        tentative: 'à confirmer : {0}',
-      },
-    },
-  })
 
   const initialized = new WeakSet<Scheduler>()
 
-  /** The card around a scheduler: past the `<astro-island>` a fence's element is hydrated in. */
-  function cardOf(scheduler: Scheduler): HTMLElement | null {
-    let element = scheduler.parentElement
-    while (element?.localName === 'astro-island') element = element.parentElement
-    return element
-  }
+  /** What stands beside a scheduler in its card: past the `<astro-island>` it is hydrated in. */
+  const beside = <T extends HTMLElement>(scheduler: Scheduler, selector: string) =>
+    (scheduler.closest('astro-island') ?? scheduler).parentElement?.querySelector<T>(selector)
 
-  /** "Who is out" per day, flagged when fewer than `data-min-staff` people are left. */
-  function setupAbsence(scheduler: Scheduler) {
-    const minStaff = Number(scheduler.dataset.minStaff ?? 3)
-    scheduler.renderSummary = ({ events, resources }) => {
+  /** How many people are out each day, marked when there are more than two. */
+  function setupAbsences(scheduler: Scheduler) {
+    scheduler.renderSummary = ({ events }) => {
       const out = new Set(events.map((event) => event.resource)).size
-      if (!out) return ''
-      const short = resources.length - out < minStaff
-      return html`<span part=${short ? 'out short' : 'out'} title=${`${out} out${short ? ', below cover' : ''}`}>${out}</span>`
+      return out ? html`<span part=${out > 2 ? 'out over' : 'out'}>${out}</span>` : ''
     }
   }
 
-  /** Plays the app: the scheduler reports where the proposal was moved, and the page moves it there. */
-  function applyProposal(scheduler: Scheduler) {
-    const output = cardOf(scheduler)?.querySelector('output')
-    const names = (ids: string[]) => ids.map((id) => scheduler.resources.find((resource) => resource.id === id)?.label ?? id).join(', ')
-    scheduler.addEventListener('proposal-change', ({ detail }) => {
-      scheduler.proposal = { ...scheduler.proposal, start: detail.start, end: detail.end }
-      if (!output) return
-      const busy = detail.busy.length ? `Busy: ${names(detail.busy)}. ` : ''
-      const tentative = detail.tentative.length ? `Tentative: ${names(detail.tentative)}.` : ''
-      output.textContent = busy || tentative ? `${busy}${tentative}` : 'Everyone is free.'
+  /** A click on a hatched request approves it. */
+  function setupRequests(scheduler: Scheduler) {
+    const output = beside(scheduler, 'output')
+    scheduler.addEventListener('event-click', ({ detail: { event } }) => {
+      const who = scheduler.resources.find((resource) => resource.id === event.resource)?.label
+      if (event.pending) scheduler.events = scheduler.events.map((entry) => (entry === event ? { ...entry, pending: false } : entry))
+      if (output) output.textContent = `${who}, ${event.title.toLowerCase()}: ${event.pending ? 'approved' : 'already approved'}.`
     })
   }
 
-  /** "Next free time": the first time after the proposal when no attendee is booked, wrapping to the start of the day. */
+  /** The free attendees of each hour, "Next free time", and no old answer while the meeting is dragged. */
   function setupFindATime(scheduler: Scheduler) {
-    const button = cardOf(scheduler)?.querySelector('c2-button[data-find-free]')
-    const output = cardOf(scheduler)?.querySelector('output')
-    button?.addEventListener('click', () => {
-      const proposal = scheduler.proposal
+    const output = beside(scheduler, 'output')
+    scheduler.renderSummary = ({ events, resources }) => {
+      const busy = new Set(events.filter((event) => !event.pending).map((event) => event.resource)).size
+      return html`<span part=${busy ? 'count' : 'free'}>${resources.length - busy}/${resources.length}</span>`
+    }
+    beside(scheduler, 'c2-button[data-find-free]')?.addEventListener('click', () => {
+      const { proposal } = scheduler
       if (!proposal) return
       const minutes = (Date.parse(`${proposal.end}Z`) - Date.parse(`${proposal.start}Z`)) / 60_000
       const slot = scheduler.findFreeTime(minutes, proposal.end) ?? scheduler.findFreeTime(minutes)
-      if (!slot) {
-        if (output) output.textContent = 'No time when everyone is free today.'
-        return
+      if (slot) {
+        scheduler.proposal = { ...proposal, ...slot }
+        // The time found may be past the hours on screen.
+        scheduler.scrollTime = slot.start.slice(11)
       }
-      scheduler.proposal = { ...proposal, ...slot }
-      // Scroll the day to it: the free time found may be past the hours on screen.
-      scheduler.scrollTime = slot.start.slice(11)
-      if (output) output.textContent = `Everyone is free ${slot.start.slice(11)}–${slot.end.slice(11)}.`
+      if (output) output.textContent = slot ? `${slot.start.slice(11)} to ${slot.end.slice(11)}. Everyone is free.` : 'No time today when everyone is free.'
+    })
+    scheduler.addEventListener('pointerdown', (event) => {
+      const onProposal = event.composedPath().some((target) => target instanceof Element && target.part.value.startsWith('proposal'))
+      if (!output || !onProposal) return
+      const before = output.textContent
+      const drag = new AbortController()
+      const moving = 'Drop it to see who is free.'
+      window.addEventListener('pointermove', () => (output.textContent = moving), { signal: drag.signal, once: true })
+      const end = () => {
+        drag.abort()
+        // Dropped where it was, or cancelled: nothing changed.
+        setTimeout(() => output.textContent === moving && (output.textContent = before))
+      }
+      window.addEventListener('pointerup', end, { signal: drag.signal })
+      window.addEventListener('pointercancel', end, { signal: drag.signal })
     })
   }
 
-  /** How many attendees are free in each hour, and in the proposal. */
-  function setupFreeCount(scheduler: Scheduler) {
-    const free = (busy: number, total: number) => `${total - busy}/${total}`
-    scheduler.renderSummary = ({ events, resources }) => {
-      const busy = new Set(events.filter((event) => !event.pending).map((event) => event.resource)).size
-      return html`<span part=${busy ? 'free' : 'free all'}>${free(busy, resources.length)}</span>`
-    }
-    scheduler.renderProposal = ({ title, busy, resources }) => html`${title} <span part="count">${free(busy.length, resources.length)} free</span>`
+  const examples: Record<string, (scheduler: Scheduler) => void> = {
+    absences: setupAbsences,
+    requests: setupRequests,
+    'find-a-time': setupFindATime,
   }
 
   async function setupOne(scheduler: Scheduler) {
     await customElements.whenDefined('c2-scheduler')
     await scheduler.updateComplete
-    const example = scheduler.dataset.schedulerExample
-    if (example === 'absence') setupAbsence(scheduler)
-    if (scheduler.hasAttribute('proposal')) applyProposal(scheduler)
-    if (example === 'find-a-time') setupFindATime(scheduler)
-    if (example === 'free-count') setupFreeCount(scheduler)
+    examples[scheduler.dataset.schedulerExample ?? '']?.(scheduler)
   }
 
   function setup() {
@@ -114,7 +91,6 @@
   }
 
   setup()
-  const observer = new MutationObserver(setup)
-  observer.observe(document.documentElement, { childList: true, subtree: true })
+  new MutationObserver(setup).observe(document.documentElement, { childList: true, subtree: true })
   document.addEventListener('astro:page-load', setup)
 </script>
