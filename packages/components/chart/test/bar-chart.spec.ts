@@ -238,3 +238,55 @@ test('names every band on the category axis', async ({ page, scenario }) => {
   expect(labels).toEqual(expect.arrayContaining(['Q1', 'Q2', 'Q3']))
   expect(labels).not.toContain('')
 })
+
+for (const [name, orientation] of [
+  ['labelled-bars', 'vertical'],
+  ['stacked-bars', 'vertical'],
+  ['horizontal-grouped-bars', 'horizontal'],
+] as const)
+  test(`a single band stands whole in the middle of the plot: ${name}`, async ({ page, scenario }) => {
+    await scenario(name)
+    const chart = page.locator('c2-bar-chart')
+    await ready(chart)
+    // Down to one row by new data, as a filter does it: the chart is not built again.
+    await chart.evaluate((element) => {
+      ;(element as unknown as { data: unknown }).data = [{ quarter: 'Q1', small: 60, large: 80 }]
+    })
+    const along = orientation === 'vertical' ? 'x' : 'y'
+    await expect.poll(async () => (await paint(chart, along)).blue.runs.length).toBe(1)
+
+    const { blue, red, dpr } = await paint(chart, along)
+    const plot = await chart.evaluate((element, axis) => {
+      const { style } = element.shadowRoot!.querySelector<HTMLElement>('.u-over')!
+      const [start, size] = axis === 'x' ? [style.left, style.width] : [style.top, style.height]
+      return { start: parseFloat(start), size: parseFloat(size) }
+    }, along)
+    const start = Math.min(blue.runs[0].start, red.runs[0].start) / dpr
+    const end = (Math.max(blue.runs[0].end, red.runs[0].end) + 1) / dpr
+    expect(Math.abs((start + end) / 2 - (plot.start + plot.size / 2))).toBeLessThanOrEqual(2)
+    // The group fills its share of the band (`bar-width`, less the gap at both ends of a group), not a hairline of it.
+    expect((end - start) / plot.size).toBeGreaterThan(0.5)
+    expect((end - start) / plot.size).toBeLessThan(0.62)
+  })
+
+test('a single band with a date for a name has one tick', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const ticks = await page.evaluate(async () => {
+    const chart = document.createElement('c2-bar-chart')
+    chart.setAttribute('x-field', 'day')
+    chart.setAttribute('x-type', 'time')
+    chart.setAttribute('fields', 'small')
+    const seen: number[] = []
+    const subject = chart as unknown as { data: unknown; formatAxisX(value: number): string }
+    subject.formatAxisX = (value) => {
+      seen.push(value)
+      return String(value)
+    }
+    subject.data = [{ day: Date.UTC(2026, 0, 5), small: 20 }]
+    const drawn = new Promise((resolve) => chart.addEventListener('chart-ready', resolve, { once: true }))
+    document.querySelector('main')!.append(chart)
+    await drawn
+    return [...new Set(seen)]
+  })
+  expect(ticks).toEqual([Date.UTC(2026, 0, 5)])
+})

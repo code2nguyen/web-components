@@ -7,6 +7,7 @@ import { UplotChartBase, type UplotSeriesStyle } from './uplot-chart-base.js'
 import { bandStep, barPaths, layout, stackExtents, stackRange, stackedBarPaths, type BarStack } from './engines/uplot-paths.js'
 import { createUplotAdapter } from './engines/uplot-adapter.js'
 import { loadedUplot } from './engines/uplot-loader.js'
+import { ticks } from './engines/native/scale.js'
 import type { ChartEventMap } from './chart-base.js'
 import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
 import type { ChartSeriesConfig } from './chart-types.js'
@@ -25,6 +26,12 @@ export type BarLabelFormatter = (value: number, series: ChartSeriesConfig, index
 export interface BarChart {
   addEventListener: TypedAddEventListener<BarChart, ChartEventMap>
   removeEventListener: TypedRemoveEventListener<BarChart, ChartEventMap>
+}
+
+/** The x of a chart with a single band, whose range the engine cannot tell from its rows. */
+function onlyX(self: uPlot): number | undefined {
+  const xs = self.data[0]
+  return xs?.length && xs[0] === xs[xs.length - 1] ? xs[0] : undefined
 }
 
 /** Space between a bar's value end and its outside label, and the inside label's margin, in CSS pixels. */
@@ -123,7 +130,11 @@ export class BarChart extends UplotChartBase {
     scales.x = {
       ...scales.x,
       time: false,
-      range: (_self, min, max) => [min - 0.5, max + 0.5],
+      range: (self, min, max) => {
+        // uPlot widens a lone x before it asks: a range of its own around that x, not the band the bar stands in.
+        const only = onlyX(self)
+        return only === undefined ? [min - 0.5, max + 0.5] : [only - 0.5, only + 0.5]
+      },
       // Down the left edge, first category at the top, the way a ranked list reads.
       ...(horizontal ? { ori: 1 as const, dir: -1 as const } : {}),
     }
@@ -165,8 +176,17 @@ export class BarChart extends UplotChartBase {
 
     // One tick per named band. uPlot spaces ticks by pixels and would label every other band once they are narrow;
     // only when even the labels would collide does it thin out, to every second or third band.
-    if (this.frame?.labels && axes[0]) {
-      axes[0] = { ...axes[0], splits: (self) => this.#categorySplits(self, context) }
+    // A single band without a name has its one tick too, not the fractions of a unit around it.
+    if (axes[0]) {
+      axes[0] = {
+        ...axes[0],
+        splits: this.frame?.labels
+          ? (self) => this.#categorySplits(self, context)
+          : (self, _axis, min, max, step) => {
+              const only = onlyX(self)
+              return only === undefined ? ticks(min, max, step) : [only]
+            },
+      }
     }
 
     if (horizontal) {
