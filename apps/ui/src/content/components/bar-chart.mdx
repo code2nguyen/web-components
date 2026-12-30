@@ -5,12 +5,14 @@ category: 'Chart'
 package: '@c2n/chart'
 tag: 'c2-bar-chart'
 apiTags: ['c2-bar-chart', 'c2-chart-series', 'c2-chart-legend', 'c2-chart-tooltip']
-keywords: ['column chart', 'bar graph']
+keywords: ['column chart', 'bar graph', 'combo chart', 'mixed chart', 'bar and line chart', 'pareto chart', 'actual vs target']
 intents:
   - 'Compare values across categories or time buckets with bars.'
   - 'Show several series side by side for each category.'
   - 'Visualise counts per weekday, team or plan.'
   - 'Compare monthly totals between this year and last year.'
+  - 'Draw a line over bars: actual against target, or a rate on a second axis.'
+  - 'Show a pareto chart: sorted bars with their cumulative percentage.'
 ---
 
 import UsageBlock from '../../components/UsageBlock.astro'
@@ -107,6 +109,28 @@ series never draws across the other stack. `stack="percent"` divides every band 
 100 high and the axis reads in percent: use it when the share matters more than the size. Hiding a series from
 the legend re-stacks the others. The tooltip and the value labels always show a series' own value, never the
 running total. `bar-gap` has no effect on a stacked chart, since there are no gaps between grouped bars.
+
+## Lines over the bars
+
+Give a series `type="line"` or `type="area"` and it is drawn over the bars, for a target, last year's figures or a trend.
+It takes no place in a group nor in a stack, and `value-labels` leaves it out. Of several values for one date it shows the
+last and not the sum, since a target or a rate is no amount to add up. Series are painted in their order, so list
+the lines after the bars.
+
+```html tag=CodeBlock
+<c2-bar-chart label-field="month" data='[{ "month": "Jan", "sales": 42, "target": 40, "rate": 2.4 }, { "month": "Feb", "sales": 38, "target": 42, "rate": 2.6 }]'>
+  <c2-chart-series field="sales" label="Sales"></c2-chart-series>
+  <c2-chart-series field="target" label="Target" type="line"></c2-chart-series>
+  <c2-chart-series field="rate" label="Conversion in %, right" type="line" axis="right"></c2-chart-series>
+</c2-bar-chart>
+```
+
+`axis="right"` gives a series a scale of its own, for a rate beside a count: say in its label which axis it reads. An axis
+that has only lines fits their values; one with bars or an area starts at zero. `y-min` and `y-max` fix both axes, and
+`y2-min` and `y2-max` the right one alone.
+
+For a pareto chart, sort the rows from the largest down, add the running percentage to each, and set `y2-max="100"`. With
+`y-min="0"` and `y-max` at the total of the bars, the line starts at the top of the first bar.
 
 ## Orientation
 

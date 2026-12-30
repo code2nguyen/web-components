@@ -147,6 +147,44 @@ function smallestStep(xs: readonly number[]): number {
   return Number.isFinite(smallest) ? smallest : 1
 }
 
+/** A series drawn over the bars, which takes no place in a group nor in a stack. */
+export interface OverlaySeries {
+  overlay?: boolean
+}
+
+export function isOverlay(self: uPlot, seriesIndex: number): boolean {
+  return !!(self.series[seriesIndex] as OverlaySeries | undefined)?.overlay
+}
+
+/** Surface left on each side of a line over the bars, in CSS pixels. */
+const CASING = 2
+
+/**
+ * Hook for `drawSeries`, called once the series at `after` is drawn: outlines the next one in the colour of the surface
+ * when it is a line over the bars. Its own colour may be as light or as dark as a bar's.
+ */
+export function drawCasing(self: uPlot, after: number, color: string): void {
+  const next = self.series.findIndex((series, index) => index > after && series.show !== false)
+  if (next < 0 || !isOverlay(self, next)) return
+  // Both engines keep what a builder returned, under a name of their own.
+  type Built = { stroke?: Path2D | null; clip?: Path2D | null; width?: number } | null | undefined
+  const series = self.series[next] as uPlot.Series & { _paths?: Built; built?: Built }
+  const paths = series._paths ?? series.built
+  if (!paths?.stroke) return
+  const { ctx, bbox } = self
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(bbox.left, bbox.top, bbox.width, bbox.height)
+  ctx.clip()
+  if (paths.clip) ctx.clip(paths.clip)
+  ctx.globalAlpha = series.alpha ?? 1
+  ctx.strokeStyle = color
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = ((paths.width ?? series.width ?? 1) + CASING * 2) * devicePixelRatio
+  ctx.stroke(paths.stroke)
+  ctx.restore()
+}
+
 /** How a bar chart's series combine within a band. */
 export type BarStack = 'none' | 'normal' | 'percent'
 
@@ -182,7 +220,7 @@ export function stackExtents(self: uPlot, mode: BarStack): StackExtents {
 
   if (mode === 'percent') {
     for (let seriesIndex = 1; seriesIndex < columns.length; seriesIndex += 1) {
-      if (self.series[seriesIndex]?.show === false) continue
+      if (self.series[seriesIndex]?.show === false || isOverlay(self, seriesIndex)) continue
       const column = columns[seriesIndex] ?? []
       for (let index = 0; index < length; index += 1) total[index] += Math.abs(Number(column[index] ?? 0) || 0)
     }
@@ -192,7 +230,7 @@ export function stackExtents(self: uPlot, mode: BarStack): StackExtents {
     const column = columns[seriesIndex] ?? []
     const starts: (number | null)[] = new Array(length).fill(null)
     const ends: (number | null)[] = new Array(length).fill(null)
-    if (self.series[seriesIndex]?.show !== false) {
+    if (self.series[seriesIndex]?.show !== false && !isOverlay(self, seriesIndex)) {
       for (let index = 0; index < length; index += 1) {
         const raw = column[index]
         if (raw === null || raw === undefined || !Number.isFinite(raw)) continue
@@ -227,6 +265,22 @@ export function stackRange(self: uPlot, mode: BarStack): [number, number] {
   return [low, high]
 }
 
+/** The smallest and largest value of the lines and areas a scale has over the bars, with zero. */
+export function overlayExtent(self: uPlot, scale: string): [number, number] {
+  let low = 0
+  let high = 0
+  for (let seriesIndex = 1; seriesIndex < self.series.length; seriesIndex += 1) {
+    const series = self.series[seriesIndex]
+    if (!isOverlay(self, seriesIndex) || series.show === false || (series.scale ?? 'y') !== scale) continue
+    for (const value of self.data[seriesIndex] as unknown as (number | null | undefined)[]) {
+      if (value === null || value === undefined || !Number.isFinite(value)) continue
+      if (value < low) low = value
+      if (value > high) high = value
+    }
+  }
+  return [low, high]
+}
+
 /**
  * The bars path builder for a stacked series: every series fills the whole group width, and `disp.y0`/`disp.y1`
  * hand uPlot each segment's two ends from {@link stackExtents}. Only the outermost shown series rounds its value
@@ -239,7 +293,7 @@ export function stackedBarPaths(engine: ChartEngine, width: number, mode: BarSta
       radius: (self, seriesIndex) => {
         let outermost = 0
         for (let index = self.series.length - 1; index > 0; index -= 1) {
-          if (self.series[index]?.show !== false) {
+          if (self.series[index]?.show !== false && !isOverlay(self, index)) {
             outermost = index
             break
           }

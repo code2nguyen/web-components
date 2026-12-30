@@ -4,7 +4,21 @@ import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/
 import type uPlot from 'uplot'
 import type { Options, PaddingSide } from 'uplot'
 import { UplotChartBase, type UplotSeriesStyle } from './uplot-chart-base.js'
-import { bandStep, barPaths, layout, onlyX, stackExtents, stackRange, stackedBarPaths, type BarStack } from './engines/uplot-paths.js'
+import {
+  bandStep,
+  barPaths,
+  drawCasing,
+  isOverlay,
+  layout,
+  onlyX,
+  overlayExtent,
+  stackExtents,
+  stackRange,
+  stackedBarPaths,
+  withAlpha,
+  type BarStack,
+} from './engines/uplot-paths.js'
+import { lineStyle } from './line-style.js'
 import { createUplotAdapter } from './engines/uplot-adapter.js'
 import { loadedUplot } from './engines/uplot-loader.js'
 import { ticks } from './engines/native/ticks.js'
@@ -43,6 +57,12 @@ export interface BarChart {
   removeEventListener: TypedRemoveEventListener<BarChart, ChartEventMap>
 }
 
+/** How near a line's point the pointer takes the line rather than the bar under it, in CSS pixels. */
+const LINE_REACH = 10
+
+/** Whether a series is a line or an area over the bars. */
+const drawnOver = (series: ChartSeriesConfig): boolean => series.type === 'line' || series.type === 'area'
+
 /** Space between a bar's value end and its outside label, and the inside label's margin, in CSS pixels. */
 const LABEL_OFFSET = 4
 
@@ -64,17 +84,25 @@ const NAME_SHARE = 0.4
  * </c2-bar-chart>
  * ```
  *
+ * A series of `type="line"` or `type="area"` is drawn over the bars, which makes a combo chart: a target, last year's
+ * figures, or with `axis="right"` a rate or a running total on a scale of its own. Series are painted in their order, so
+ * list the lines after the bars. They take no place in a group or a stack, and `value-labels` leaves them out.
+ *
  * @tag c2-bar-chart
  *
  * @slotcomponent c2-chart-series
  * @accepts default c2-chart-series closed
  *
  * @cssproperty {number} [--c2-chart__bar--border-radius=0] - Roundedness of a bar's value end, from 0 (square) to 0.5 (fully rounded).
+ * @cssproperty {pixel} [--c2-chart__line--width=2px] - Stroke width of a series of `type="line"` or `type="area"`.
+ * @cssproperty {pixel} [--c2-chart__point--radius=2.5px] - Radius of the point markers of such a series.
+ * @cssproperty {opacity} [--c2-chart__area--opacity=0.15] - Opacity of the fill under a series of `type="area"`.
  */
 @customElement('c2-bar-chart')
 export class BarChart extends UplotChartBase {
   protected override get chartKind(): ChartKindMessage {
-    return 'barChart'
+    const series = this.resolvedSeries
+    return series.some(drawnOver) && !series.every(drawnOver) ? 'comboChart' : 'barChart'
   }
 
   /** Share of each band a bar group occupies, from 0 to 1. */
@@ -118,13 +146,23 @@ export class BarChart extends UplotChartBase {
     return { ...super.normalizeContext(), bandStep: this.xType === 'time' ? 86_400_000 : 1 }
   }
 
-  #banded?: { rows: unknown[]; bands?: BarBands }
+  /** Which series are lines, "001": one can become a line, or a bar again, over the same rows. Read once per draw, not per bar. */
+  #lines = ''
+
+  protected override buildContext(): ChartBuildContext {
+    const context = super.buildContext()
+    this.#lines = context.series.map((series) => (drawnOver(series) ? 1 : 0)).join('')
+    return context
+  }
+
+  #banded?: { rows: unknown[]; lines: string; bands?: BarBands }
 
   /** The bands of the rows on show, when they are not one row each, in order. */
   #bandsOf(frame: ChartFrame): BarBands | undefined {
     // The same array until the rows change.
     const rows = this.frameBuilder.uplotView(frame)
-    if (this.#banded?.rows !== rows) this.#banded = { rows, bands: barBands(frame) }
+    const lines = this.#lines
+    if (this.#banded?.rows !== rows || this.#banded.lines !== lines) this.#banded = { rows, lines, bands: barBands(frame, (index) => lines[index] === '1') }
     return this.#banded.bands
   }
 
@@ -287,6 +325,11 @@ export class BarChart extends UplotChartBase {
 
   protected override seriesStyle(series: ChartSeriesConfig, index: number, context: ChartBuildContext): UplotSeriesStyle {
     const color = this.colorOf(series, index, context.theme)
+    if (drawnOver(series)) {
+      const style = lineStyle(this.drawsWith, series, color, context.theme, { curve: 'linear', points: series.points ?? 'auto' })
+      return { ...style, ...(series.type === 'area' ? { fill: withAlpha(color, this.areaOpacity) } : {}), overlay: true }
+    }
+    const bars = context.series.filter((item) => !drawnOver(item))
     return {
       stroke: color,
       fill: color,
@@ -294,7 +337,7 @@ export class BarChart extends UplotChartBase {
       // The builder places this series within the group, so it has to know how many there are.
       paths:
         this.stack === 'none'
-          ? barPaths(this.drawsWith, this.barWidth, this.barGap, index, context.series.length, context.theme.barRadius)
+          ? barPaths(this.drawsWith, this.barWidth, this.barGap, bars.indexOf(series), bars.length, context.theme.barRadius)
           : stackedBarPaths(this.drawsWith, this.barWidth, this.stack, context.theme.barRadius),
       // A bar already marks its value; a dot on top of it is uPlot's line default showing through.
       points: { show: false },
@@ -341,32 +384,44 @@ export class BarChart extends UplotChartBase {
     // uPlot auto-ranges a scale on the raw values, which for a stack is the height of one segment, not the bar.
     // A bar's length is its value, so a value axis always reaches zero, which uPlot does only when the values come near it.
     // An explicit `y-min` or `y-max` wins, each for its own end.
-    const bounds = this.yBounds
-    const ends = (autoLow: number, autoHigh: number): [number, number] => {
+    const { yBounds, y2Bounds } = this
+    type Bounds = typeof yBounds
+    const ends = (bounds: Bounds, autoLow: number, autoHigh: number): [number, number] => {
       const low = bounds.low ?? autoLow
       const high = bounds.high ?? autoHigh
       if (low < high) return [low, high]
       // Every value is past the one bound that is set: the axis keeps its direction, and the bound.
       return bounds.low === undefined ? [high - (Math.abs(high) || 1), high] : [low, low + (Math.abs(low) || 1)]
     }
-    const fromZero = (low: number, high: number): [number, number] => {
+    const fromZero = (bounds: Bounds, low: number, high: number): [number, number] => {
       const nice = loadedUplot(this.drawsWith)?.rangeNum(low, high, 0.1, true) ?? [low, high]
-      return ends(Math.min(0, nice[0] ?? low), Math.max(0, nice[1] ?? high))
+      return ends(bounds, Math.min(0, nice[0] ?? low), Math.max(0, nice[1] ?? high))
     }
-    if (bounds.low === undefined || bounds.high === undefined) {
+    // Lines alone on an axis need no zero: it fits them, as a line chart's does. An area stands on it, like a bar.
+    const reachesZero = (right: boolean) =>
+      !context.series.some((item) => (item.axis === 'right') === right) ||
+      context.series.some((item) => (item.axis === 'right') === right && item.type !== 'line')
+    if ((yBounds.low === undefined || yBounds.high === undefined) && reachesZero(false)) {
       scales.y = {
         ...scales.y,
         range: (self, min, max) => {
           // With every series hidden, a bound alone does not make a scale.
-          if ((min === null || max === null) && (bounds.low !== undefined || bounds.high !== undefined)) return [null, null]
+          if ((min === null || max === null) && (yBounds.low !== undefined || yBounds.high !== undefined)) return [null, null]
           const [low, high] = stacked ? stackRange(self, this.stack) : [Math.min(0, min ?? 0), Math.max(0, max ?? 0)]
-          if (this.stack === 'percent') return ends(low < 0 ? -100 : 0, high > 0 || low >= 0 ? 100 : 0)
-          return fromZero(low, high)
+          // A stack is as high as its segments together; a line over it may be higher.
+          const over = stacked ? overlayExtent(self, 'y') : [0, 0]
+          if (this.stack === 'percent') return ends(yBounds, Math.min(low < 0 ? -100 : 0, over[0]), Math.max(high > 0 || low >= 0 ? 100 : 0, over[1]))
+          return fromZero(yBounds, Math.min(low, over[0]), Math.max(high, over[1]))
         },
       }
+    }
+    if ((y2Bounds.low === undefined || y2Bounds.high === undefined) && reachesZero(true)) {
       // With none of its series shown, the right axis has no range and goes with them.
       if (scales.y2)
-        scales.y2 = { ...scales.y2, range: (_self, min, max) => (min === null || max === null ? [null, null] : fromZero(Math.min(0, min), Math.max(0, max))) }
+        scales.y2 = {
+          ...scales.y2,
+          range: (_self, min, max) => (min === null || max === null ? [null, null] : fromZero(y2Bounds, Math.min(0, min), Math.max(0, max))),
+        }
     }
 
     // One tick per named band. uPlot spaces ticks by pixels and would label every other band once they are narrow;
@@ -409,7 +464,11 @@ export class BarChart extends UplotChartBase {
       // A bar chart's cursor belongs on the band, not between two points, and uPlot's hover points stand in the middle of the
       // band, where a group has no bar of that series.
       cursor: { ...options.cursor, x: true, y: false, points: { show: false } },
-      hooks: { ...options.hooks, draw: [...(options.hooks?.draw ?? []), (self: uPlot) => this.#drawLabels(self, context)] },
+      hooks: {
+        ...options.hooks,
+        drawSeries: [...(options.hooks?.drawSeries ?? []), (self: uPlot, index: number) => drawCasing(self, index, context.theme.surface)],
+        draw: [...(options.hooks?.draw ?? []), (self: uPlot) => this.#drawLabels(self, context)],
+      },
     }
   }
 
@@ -418,6 +477,24 @@ export class BarChart extends UplotChartBase {
     const horizontal = this.orientation === 'horizontal'
     const along = (horizontal ? self.cursor.top : self.cursor.left) ?? 0
     const across = (horizontal ? self.cursor.left : self.cursor.top) ?? 0
+    const xs = self.data[0] as unknown as number[]
+    const bars: number[] = []
+
+    let nearest = LINE_REACH
+    let line: number | undefined
+    for (let seriesIndex = 1; seriesIndex < self.series.length; seriesIndex += 1) {
+      if (!isOverlay(self, seriesIndex)) {
+        bars.push(seriesIndex - 1)
+        continue
+      }
+      const value = self.data[seriesIndex]?.[index]
+      if (self.series[seriesIndex].show === false || value === null || value === undefined) continue
+      const distance = Math.hypot(self.valToPos(xs[index], 'x') - along, self.valToPos(value, self.series[seriesIndex].scale ?? 'y') - across)
+      if (distance > nearest) continue
+      nearest = distance
+      line = seriesIndex - 1
+    }
+    if (line !== undefined) return line
 
     if (this.stack !== 'none') {
       const value = self.posToVal(across, 'y')
@@ -431,19 +508,22 @@ export class BarChart extends UplotChartBase {
       return undefined
     }
 
-    const count = self.series.length - 1
-    if (count < 2) return undefined
-    const xs = self.data[0] as unknown as number[]
+    const count = bars.length
+    if (self.series.length < 3 || !count) return undefined
     const band = bandStep(self) * this.barWidth
     const offset = self.posToVal(along, 'x') - (xs[index] - band / 2)
     if (offset < 0 || offset > band) return undefined
     const slot = Math.min(count - 1, Math.floor(offset / (band / count)))
-    return self.series[slot + 1]?.show === false ? undefined : slot
+    return self.series[bars[slot] + 1]?.show === false ? undefined : bars[slot]
   }
 
-  /** The rectangle of one bar, in scale values: its slot in a group, or its segment in a stack. */
+  /** The rectangle of one bar, in scale values: its slot in a group, or its segment in a stack. A line has its point. */
   #mark(self: uPlot, seriesIndex: number, index: number): { x: [number, number]; y: [number, number] } | undefined {
     const xs = self.data[0] as unknown as number[]
+    if (isOverlay(self, seriesIndex + 1)) {
+      const at = self.data[seriesIndex + 1][index]
+      return typeof at === 'number' ? { x: [xs[index], xs[index]], y: [at, at] } : undefined
+    }
     if (this.stack !== 'none') {
       const { y0, y1 } = stackExtents(self, this.stack)
       const start = y0[seriesIndex + 1]?.[index]
@@ -455,11 +535,12 @@ export class BarChart extends UplotChartBase {
     const value = self.data[seriesIndex + 1][index]
     // A bar of nothing is not there to be touched.
     if (!value) return undefined
-    const slots = Math.max(1, self.series.length - 1)
+    const bars = self.series.map((_, index) => index).filter((index) => index > 0 && !isOverlay(self, index))
+    const slots = Math.max(1, bars.length)
     const slot = (bandStep(self) * this.barWidth) / slots
     // The gap is between the bars of a group: a series on its own fills the band.
     const width = slots > 1 ? slot * (1 - this.barGap) : slot
-    const left = xs[index] - (slot * slots) / 2 + slot * seriesIndex + (slot - width) / 2
+    const left = xs[index] - (slot * slots) / 2 + slot * bars.indexOf(seriesIndex + 1) + (slot - width) / 2
     return { x: [left, left + width], y: [0, value] }
   }
 
@@ -723,6 +804,7 @@ export class BarChart extends UplotChartBase {
     if (frame) {
       const bars = this.#bandsOf(frame)?.view[0].length ?? frame.length
       context.series.forEach((series, seriesIndex) => {
+        if (drawnOver(series)) return
         for (let index = 0; index < bars; index += 1) {
           const value = this.#valueAt(seriesIndex, index)
           if (value !== null && Number.isFinite(value)) longest = Math.max(longest, this.#labelText(value, series, this.rowOf(seriesIndex, index)).length)
@@ -759,7 +841,8 @@ export class BarChart extends UplotChartBase {
     const ratio = devicePixelRatio
     const ctx = self.ctx
     const xs = self.data[0] as unknown as number[]
-    const count = self.series.length - 1
+    const bars = self.series.map((_, index) => index).filter((index) => index > 0 && !isOverlay(self, index))
+    const count = bars.length
     const group = layout(self, this.barWidth, this.barGap, Math.max(1, count))
     const band = bandStep(self) * this.barWidth
     // A bar's thickness in canvas pixels, which decides whether an inside label fits across it.
@@ -770,13 +853,13 @@ export class BarChart extends UplotChartBase {
 
     ctx.save()
     ctx.font = this.#font(context, context.theme.fontSize)
-    for (let seriesIndex = 1; seriesIndex <= count; seriesIndex += 1) {
+    for (const [slot, seriesIndex] of bars.entries()) {
       const engineSeries = self.series[seriesIndex]
       const series = context.series[seriesIndex - 1]
       if (!series || engineSeries?.show === false) continue
       const scale = engineSeries?.scale ?? 'y'
       const column = self.data[seriesIndex] as unknown as (number | null | undefined)[]
-      const lefts = stacked || count < 2 ? undefined : group.left(seriesIndex - 1)
+      const lefts = stacked || count < 2 ? undefined : group.left(slot)
 
       for (let index = 0; index < xs.length; index += 1) {
         const value = column[index]

@@ -88,6 +88,9 @@ as years, 2021 and not 2,021; when they are something else, give the points a te
 `label`, a `color` and a `line-width`. With no children at all, one line is drawn per numeric key of the
 first row that has one.
 
+A series of `type="area"` is filled down to the axis while the others stay lines. In an [area chart](../area-chart), `type="line"`
+does the reverse. For lines over bars, use the [bar chart](../bar-chart#lines-over-the-bars).
+
 The children are definitions, not rendered elements: they are read the way `c2-table` reads its columns, so
 adding, hiding or re-colouring one is an ordinary attribute change.
 

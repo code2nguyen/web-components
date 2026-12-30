@@ -25,6 +25,8 @@ export interface AreaChart {
  * </c2-area-chart>
  * ```
  *
+ * A series of `type="line"` keeps its line without the fill, for a target or last year's figures over the areas.
+ *
  * @tag c2-area-chart
  *
  * @slotcomponent c2-chart-series
@@ -44,11 +46,12 @@ export class AreaChart extends LineChart {
   /** Opacity of the fill under each line. Falls back to `--c2-chart__area--opacity`. */
   @property({ type: Number, attribute: 'fill-opacity' }) fillOpacity?: number
 
-  protected override seriesStyle(series: ChartSeriesConfig, index: number, context: ChartBuildContext): UplotSeriesStyle {
-    const base = super.seriesStyle(series, index, context)
-    const color = this.colorOf(series, index, context.theme)
-    const opacity = this.fillOpacity ?? this.areaOpacity(context)
-    return { ...base, fill: withAlpha(color, opacity) }
+  protected override fills(series: ChartSeriesConfig): boolean {
+    return series.type !== 'line'
+  }
+
+  protected override get areaOpacity(): number {
+    return this.fillOpacity ?? super.areaOpacity
   }
 
   /** The highlighted area's fill deepens as well as its line, so the whole band comes forward. */
@@ -56,14 +59,7 @@ export class AreaChart extends LineChart {
     const base = super.highlightStyle(style, index, context)
     if (index !== context.highlighted) return base
     const series = context.series[index]
-    const opacity = this.fillOpacity ?? this.areaOpacity(context)
-    return series ? { ...base, fill: withAlpha(this.colorOf(series, index, context.theme), Math.min(1, opacity * 2.4)) } : base
-  }
-
-  /** Reads `--c2-chart__area--opacity` off the host, falling back to uPlot-friendly 0.15. */
-  private areaOpacity(_context: ChartBuildContext): number {
-    const raw = parseFloat(getComputedStyle(this).getPropertyValue('--c2-chart__area--opacity'))
-    return Number.isFinite(raw) ? raw : 0.15
+    return series && this.fills(series) ? { ...base, fill: withAlpha(this.colorOf(series, index, context.theme), Math.min(1, this.areaOpacity * 2.4)) } : base
   }
 }
 

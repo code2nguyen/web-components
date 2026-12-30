@@ -114,7 +114,7 @@ export class Sparkline extends UplotChartBase {
   protected override seriesStyle(series: ChartSeriesConfig, index: number, context: ChartBuildContext): UplotSeriesStyle {
     // uPlot asks for the colours at every draw: new data takes the fast path, which rebuilds no options.
     const color = () => this.resolveTone(series, index, context)
-    const opacity = this.type === 'area' ? this.areaOpacity() : 0
+    const opacity = this.type === 'area' ? this.areaOpacity : 0
     return {
       stroke: color,
       width: series.lineWidth ?? context.theme.lineWidth,
@@ -128,7 +128,7 @@ export class Sparkline extends UplotChartBase {
    * Reads `--c2-chart__area--opacity` off the host, as `c2-area-chart` does. The sparkline's own default is a touch
    * stronger (0.18 against 0.15), because its fill is a few pixels tall.
    */
-  private areaOpacity(): number {
+  protected override get areaOpacity(): number {
     const raw = parseFloat(getComputedStyle(this).getPropertyValue('--c2-chart__area--opacity'))
     return Number.isFinite(raw) ? Math.min(1, Math.max(0, raw)) : 0.18
   }

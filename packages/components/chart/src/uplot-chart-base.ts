@@ -8,6 +8,7 @@ import { CLICK_SLIP, createUplotAdapter, type UplotHitMode } from './engines/upl
 import type { ChartFrame, ChartSeriesConfig } from './chart-types.js'
 import { isGap } from './chart-fields.js'
 import { dateTimeFormat, numberFormat } from './chart-format.js'
+import type { OverlaySeries } from './engines/uplot-paths.js'
 
 const DAY = 86_400_000
 const YEAR = 365 * DAY
@@ -51,8 +52,11 @@ function textAxisSize(values: string[] | null, fontSize: number): number {
   return Math.ceil(lines * fontSize * AXIS_LINE_HEIGHT) + 16
 }
 
-/** The per-series drawing options a concrete uPlot chart contributes. */
-export type UplotSeriesStyle = Omit<Series, 'label' | 'show'>
+/**
+ * The per-series drawing options a concrete uPlot chart contributes. `overlay` marks a line or an area over the bars of a
+ * bar chart: both engines keep the key on their series, where what combines the bars reads it.
+ */
+export type UplotSeriesStyle = Omit<Series, 'label' | 'show'> & OverlaySeries
 
 /**
  * The uPlot half of the hierarchy: the cartesian presentation shared by the line, area, bar and sparkline
@@ -87,6 +91,12 @@ export abstract class UplotChartBase extends ChartBase {
 
   /** Upper bound of the y scale. Auto-ranged when unset. */
   @property({ type: Number, attribute: 'y-max' }) yMax?: number
+
+  /** Lower bound of the right axis, for the series of `axis="right"`. `y-min` when unset. */
+  @property({ type: Number, attribute: 'y2-min' }) y2Min?: number
+
+  /** Upper bound of the right axis, for the series of `axis="right"`: `100` for a percentage. `y-max` when unset. */
+  @property({ type: Number, attribute: 'y2-max' }) y2Max?: number
 
   /**
    * Lets the user zoom the x scale with a drag along it. A double click shows everything again, and so do new rows. With
@@ -192,7 +202,7 @@ export abstract class UplotChartBase extends ChartBase {
           time: false,
         },
         y: { range: this.yRange() },
-        ...(hasRight ? { [RIGHT_SCALE]: { range: this.yRange() } } : {}),
+        ...(hasRight ? { [RIGHT_SCALE]: { range: this.yRange(this.y2Bounds) } } : {}),
       },
       axes: [axis(showX, true), axis(showY, false), ...(hasRight ? [axis(showY, false, RIGHT_SCALE)] : [])],
       series: [
@@ -224,14 +234,25 @@ export abstract class UplotChartBase extends ChartBase {
     return style.stroke ? { width: (style.width ?? context.theme.lineWidth) + 1 } : {}
   }
 
+  /** Opacity of the fill under an area, `--c2-chart__area--opacity`. */
+  protected get areaOpacity(): number {
+    const raw = parseFloat(getComputedStyle(this).getPropertyValue('--c2-chart__area--opacity'))
+    return Number.isFinite(raw) ? raw : 0.15
+  }
+
   /** The bounds that are set. One removed from markup reads as `null`: auto, like `undefined`. */
   protected get yBounds(): { low?: number; high?: number } {
     return { low: this.yMin ?? undefined, high: this.yMax ?? undefined }
   }
 
-  /** A fixed y range when either bound is set, otherwise uPlot's own auto-ranging. */
-  private yRange(): Options['scales'] extends undefined ? never : [number | null, number | null] | undefined {
+  /** The bounds of the right axis: its own, then those of both. */
+  protected get y2Bounds(): { low?: number; high?: number } {
     const { low, high } = this.yBounds
+    return { low: this.y2Min ?? low, high: this.y2Max ?? high }
+  }
+
+  /** A fixed y range when either bound is set, otherwise uPlot's own auto-ranging. */
+  private yRange({ low, high } = this.yBounds): Options['scales'] extends undefined ? never : [number | null, number | null] | undefined {
     if (low === undefined && high === undefined) return undefined
     return [low ?? null, high ?? null]
   }

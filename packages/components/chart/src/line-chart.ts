@@ -3,7 +3,8 @@ import type { Options } from 'uplot'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { UplotChartBase, type UplotSeriesStyle } from './uplot-chart-base.js'
-import { linePaths } from './engines/uplot-paths.js'
+import { withAlpha } from './engines/uplot-paths.js'
+import { lineStyle } from './line-style.js'
 import type { ChartEventMap } from './chart-base.js'
 import type { ChartBuildContext } from './chart-adapter.js'
 import type { ChartReferenceLine, ChartSeriesConfig, ChartTooltipContext } from './chart-types.js'
@@ -45,6 +46,7 @@ export interface LineChart {
  *
  * @cssproperty {pixel} [--c2-chart__line--width=2px] - Stroke width of a line series.
  * @cssproperty {pixel} [--c2-chart__point--radius=2.5px] - Radius of a data point marker.
+ * @cssproperty {opacity} [--c2-chart__area--opacity=0.15] - Opacity of the fill under a series of `type="area"`.
  */
 @customElement('c2-line-chart')
 export class LineChart extends UplotChartBase {
@@ -67,29 +69,14 @@ export class LineChart extends UplotChartBase {
   @property({ converter: jsonPropertyConverter, attribute: 'reference-lines' }) referenceLines?: ChartReferenceLine[]
 
   protected override seriesStyle(series: ChartSeriesConfig, index: number, context: ChartBuildContext): UplotSeriesStyle {
-    const { theme } = context
-    const stroke = this.colorOf(series, index, theme)
-    const points = series.points ?? this.points
-    if (points === 'only') {
-      // Solid dots a little larger than a line's, so a flagged point reads over the line it sits on.
-      return {
-        stroke,
-        width: series.lineWidth ?? theme.lineWidth,
-        paths: () => null,
-        spanGaps: false,
-        points: { show: true, size: theme.pointRadius * 3.2, fill: stroke },
-      }
-    }
-    return {
-      stroke,
-      width: series.lineWidth ?? theme.lineWidth,
-      paths: linePaths(this.drawsWith, this.curve),
-      spanGaps: series.spanGaps ?? false,
-      points: {
-        show: points === 'none' ? false : points === 'always' ? true : undefined,
-        size: theme.pointRadius * 2,
-      },
-    }
+    const color = this.colorOf(series, index, context.theme)
+    const style = lineStyle(this.drawsWith, series, color, context.theme, { curve: this.curve, points: series.points ?? this.points })
+    return this.fills(series) ? { ...style, fill: withAlpha(color, this.areaOpacity) } : style
+  }
+
+  /** Whether the region under a series is filled. */
+  protected fills(series: ChartSeriesConfig): boolean {
+    return series.type === 'area'
   }
 
   protected override decorateOptions(options: Options, context: ChartBuildContext): Options {

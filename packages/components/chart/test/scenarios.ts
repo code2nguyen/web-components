@@ -185,6 +185,45 @@ function build(): void {
         </c2-bar-chart>`
       break
     }
+    case 'combo':
+    case 'combo-right':
+    case 'combo-stacked':
+    case 'combo-percent':
+    case 'combo-horizontal':
+    case 'combo-grouped':
+    case 'combo-area': {
+      // `over` is higher than either bar and lower than the two of them stacked, but for the last row.
+      const attributes: Record<string, string> = {
+        'combo-stacked': 'stack="normal"',
+        'combo-percent': 'stack="percent"',
+        'combo-horizontal': 'orientation="horizontal" value-labels',
+      }
+      const line = {
+        'combo-right': '<c2-chart-series field="rate" label="Rate" type="line" axis="right" color="#00ff00"></c2-chart-series>',
+        'combo-area': '<c2-chart-series field="over" label="Over" type="area" color="#00ff00"></c2-chart-series>',
+      }[scenario as string]
+      main.innerHTML = `
+        <c2-bar-chart id="chart" label-field="quarter" x-type="category" legend="none" animation="none" ${attributes[scenario] ?? ''}>
+          <c2-chart-series field="small" label="Small" color="#0000ff"></c2-chart-series>
+          ${scenario === 'combo' || scenario === 'combo-right' || scenario === 'combo-horizontal' ? '' : '<c2-chart-series field="large" label="Large" color="#ff0000"></c2-chart-series>'}
+          ${line ?? '<c2-chart-series field="over" label="Over" type="line" line-width="4" color="#00ff00"></c2-chart-series>'}
+        </c2-bar-chart>`
+      break
+    }
+    case 'mixed-lines':
+      main.innerHTML = `
+        <c2-line-chart id="chart" x-field="t" legend="none" animation="none">
+          <c2-chart-series field="s0" label="First" color="#0000ff" type="area"></c2-chart-series>
+          <c2-chart-series field="s1" label="Second" color="#ff0000"></c2-chart-series>
+        </c2-line-chart>`
+      break
+    case 'mixed-areas':
+      main.innerHTML = `
+        <c2-area-chart id="chart" x-field="t" legend="none" animation="none">
+          <c2-chart-series field="s0" label="First" color="#0000ff"></c2-chart-series>
+          <c2-chart-series field="s1" label="Second" color="#ff0000" type="line"></c2-chart-series>
+        </c2-area-chart>`
+      break
     case 'dual-axis':
       // Two quantities three orders of magnitude apart: on one scale the small one is a flat line.
       main.innerHTML = `
@@ -508,6 +547,12 @@ function build(): void {
   } else if (scenario === 'intraday') {
     const base = Date.UTC(2024, 0, 1, 9)
     chart.data = Array.from({ length: 6 }, (_, index) => ({ at: base + index * 900_000, v: 10 + index }))
+  } else if (scenario.startsWith('combo')) {
+    chart.data = [
+      { quarter: 'Q1', small: 20, large: 80, over: 90, rate: 0.52 },
+      { quarter: 'Q2', small: 25, large: 90, over: 100, rate: 0.55 },
+      { quarter: 'Q3', small: 15, large: 70, over: 160, rate: 0.58 },
+    ]
   } else if (scenario === 'grouped-bars' || scenario.endsWith('-bars')) {
     chart.data = [
       { quarter: 'Q1', small: 20, large: 80 },
