@@ -39,6 +39,15 @@
     matching-bracket--background: rgba(2, 101, 220, 0.16),
     placeholder--color: #71717a,
 
+    floating--background: Canvas,
+    tooltip--border: 1px solid color-mix(in srgb, currentColor 20%, transparent),
+    tooltip--border-radius: 6px,
+    tooltip--box-shadow: 0 6px 20px rgb(0 0 0 / 16%),
+    panel--border: 1px solid color-mix(in srgb, currentColor 20%, transparent),
+    panel__field--border: 1px solid color-mix(in srgb, currentColor 35%, transparent),
+    panel__field--border-radius: 4px,
+    panel__field__focus--outline: 2px solid rgb(2, 101, 220),
+
     theme--token-keyword: #cf222e,
     theme--token-string: #032f62,
     theme--token-comment: #636c76,
@@ -166,15 +175,20 @@
   }
 }
 
+// What floats over the text is never see-through: under the background of the editor, which can be, it has one of its own.
+@mixin floating {
+  background: linear-gradient(css.cssVar(background), css.cssVar(background)) css.cssVar(floating--background);
+  color: css.cssVar(color);
+}
+
 /**
  * CodeMirror's own DOM.
  *
- * Its base styles are injected as a `<style>` element into this shadow root, and Lit's `static styles` are an
- * adopted stylesheet — adopted sheets come last in the shadow root's cascade, so these rules win on equal
- * specificity without `!important`, and the extra `.c2-code-editor__surface` ancestor settles the rest. Only the
- * class names CodeMirror documents as stable are used.
+ * Its base styles are an adopted sheet, which comes before Lit's in a page the browser draws, but after the `<style>` a
+ * server-rendered shadow root brings: a tie would go to CodeMirror there. `:host` lifts these rules above it without
+ * `!important`. Only the class names CodeMirror documents as stable are used.
  */
-.c2-code-editor__surface {
+:host .c2-code-editor__surface {
   .cm-editor {
     height: 100%;
     background: transparent;
@@ -205,7 +219,10 @@
 
   .cm-editor .cm-gutters {
     min-width: css.cssVar(gutter--min-width);
-    background: css.cssVar(gutter--background);
+    // The line numbers stay while a long line scrolls sideways under them, so the background of the editor is under them
+    // when it is solid (the alpha here is 1 then, else 0). A translucent one would be painted twice.
+    background: linear-gradient(css.cssVar(gutter--background), css.cssVar(gutter--background))
+      #{'rgb(from ' + css.cssVar(background) + ' r g b / calc((alpha - 0.99) * 1000))'};
     color: css.cssVar(gutter--color);
     border-right: css.cssVar(gutter--border-right);
   }
@@ -224,7 +241,7 @@
   // CodeMirror draws the selection itself (`drawSelection`), so both spellings have to be covered.
   .cm-selectionBackground,
   .cm-content ::selection,
-  .cm-editor.cm-focused .cm-selectionBackground {
+  .cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground {
     background: css.cssVar(selection--background);
   }
 
@@ -247,11 +264,92 @@
     color: css.cssVar(placeholder--color);
   }
 
+  // It floats over the page, so it has a frame of its own: the editor's can be off, in a card that is its frame.
   .cm-tooltip {
-    background: css.cssVar(background);
-    color: css.cssVar(color);
-    border: css.cssVar(border);
-    border-radius: css.cssVar(border-radius);
+    @include floating;
+    border: css.cssVar(tooltip--border);
+    border-radius: css.cssVar(tooltip--border-radius);
+    box-shadow: css.cssVar(tooltip--box-shadow);
+  }
+
+  .cm-tooltip.cm-tooltip-autocomplete > ul {
+    font-family: inherit;
+    padding: 4px;
+  }
+
+  .cm-tooltip.cm-tooltip-autocomplete > ul > li {
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+
+  // The find panel and the other panels: the surface of the editor, with its own frame between them and the text.
+  .cm-editor .cm-panels {
+    @include floating;
+  }
+
+  .cm-editor .cm-panels-top {
+    border-bottom: css.cssVar(panel--border);
+  }
+
+  .cm-editor .cm-panels-bottom {
+    border-top: css.cssVar(panel--border);
+  }
+
+  .cm-editor .cm-panel.cm-search {
+    padding: 8px 32px 8px 8px;
+  }
+
+  .cm-editor .cm-panel label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: 12px;
+  }
+
+  .cm-editor .cm-panel input[type='checkbox'] {
+    margin: 0;
+  }
+
+  .cm-editor .cm-textfield::placeholder {
+    color: css.cssVar(placeholder--color);
+    opacity: 1;
+  }
+
+  .cm-editor .cm-textfield,
+  .cm-editor .cm-button {
+    background: transparent;
+    border: css.cssVar(panel__field--border);
+    border-radius: css.cssVar(panel__field--border-radius);
+    color: inherit;
+    font: inherit;
+  }
+
+  .cm-editor .cm-textfield:focus-visible,
+  .cm-editor .cm-button:focus-visible {
+    outline: css.cssVar(panel__field__focus--outline);
+    outline-offset: 0;
+  }
+
+  .cm-editor .cm-button:hover,
+  .cm-editor .cm-button:active {
+    background: color-mix(in srgb, currentColor 8%, transparent);
+  }
+
+  .cm-editor .cm-panel :is(button[name='close'], .cm-dialog-close) {
+    top: 4px;
+    right: 4px;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border-radius: 4px;
+    color: inherit;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover {
+      background: color-mix(in srgb, currentColor 8%, transparent);
+    }
   }
 
   .cm-tooltip-autocomplete ul li[aria-selected] {

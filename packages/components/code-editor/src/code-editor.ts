@@ -85,7 +85,7 @@ export interface CodeEditor {
  * @cssproperty {padding} [--c2-code-editor--padding-block=10px]
  * @cssproperty {padding} [--c2-code-editor--padding-inline=12px]
  *
- * @cssproperty {color} [--c2-code-editor__gutter--background=transparent]
+ * @cssproperty {color} [--c2-code-editor__gutter--background=transparent] - Painted over the editor's background, behind the line numbers
  * @cssproperty {color} [--c2-code-editor__gutter--color=#71717a]
  * @cssproperty {color} [--c2-code-editor__gutter__active--color=#18181b]
  * @cssproperty {border} [--c2-code-editor__gutter--border-right=1px solid #e4e4e7]
@@ -96,6 +96,15 @@ export interface CodeEditor {
  * @cssproperty {color} [--c2-code-editor__cursor--color=#18181b]
  * @cssproperty {color} [--c2-code-editor__matching-bracket--background=rgba(2, 101, 220, 0.16)]
  * @cssproperty {color} [--c2-code-editor__placeholder--color=#71717a]
+ *
+ * @cssproperty {color} [--c2-code-editor__floating--background=Canvas] - Under the editor's background in the list of suggestions and the find panel. Set it, solid, with a see-through `--c2-code-editor--background`
+ * @cssproperty {border} [--c2-code-editor__tooltip--border=1px solid color-mix(in srgb, currentColor 20%, transparent)] - Frame of the list of suggestions
+ * @cssproperty {border-radius} [--c2-code-editor__tooltip--border-radius=6px]
+ * @cssproperty {box-shadow} [--c2-code-editor__tooltip--box-shadow=0 6px 20px rgb(0 0 0 / 16%)]
+ * @cssproperty {border} [--c2-code-editor__panel--border=1px solid color-mix(in srgb, currentColor 20%, transparent)] - Between the text and the find panel
+ * @cssproperty {border} [--c2-code-editor__panel__field--border=1px solid color-mix(in srgb, currentColor 35%, transparent)] - Fields and buttons of the find panel
+ * @cssproperty {border-radius} [--c2-code-editor__panel__field--border-radius=4px]
+ * @cssproperty {outline} [--c2-code-editor__panel__field__focus--outline=2px solid rgb(2, 101, 220)]
  *
  * @cssproperty {color} [--c2-code-editor__theme--token-keyword=#cf222e] - Text colour of keywords (`if`, `return`, `const`).
  * @cssproperty {color} [--c2-code-editor__theme--token-string=#032f62] - Text colour of string literals.
