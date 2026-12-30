@@ -14,6 +14,7 @@
 
 import type { DetailedHTMLProps, HTMLAttributes } from 'react'
 import type { Markdown } from '@c2n/markdown'
+import type { StreamingMarkdown } from '@c2n/markdown/streaming-markdown.js'
 
 /** Standard React host-element attributes plus the element's own public properties. */
 type C2Props<T> = DetailedHTMLProps<HTMLAttributes<T>, T> & Partial<Omit<T, keyof HTMLElement>>
@@ -29,6 +30,13 @@ declare module 'react' {
         'heading-offset'?: Attribute
         'heading-anchors'?: Attribute
         imageOrigins?: Markdown['imageOrigins'] | string
+      }
+      'c2-streaming-markdown': Omit<C2Props<StreamingMarkdown>, 'imageOrigins'> & {
+        'image-policy'?: Attribute
+        'image-origins'?: Attribute
+        'heading-offset'?: Attribute
+        'heading-anchors'?: Attribute
+        imageOrigins?: StreamingMarkdown['imageOrigins'] | string
       }
     }
   }

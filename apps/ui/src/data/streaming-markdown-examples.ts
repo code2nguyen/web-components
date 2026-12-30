@@ -1,7 +1,7 @@
-import type { Markdown } from '@c2n/components/markdown'
+import type { StreamingMarkdown } from '@c2n/components/markdown/streaming-markdown'
 
 /**
- * Streams a canned assistant answer into every `c2-markdown[data-markdown-demo]` the way a model sends one: chunks of
+ * Streams a canned assistant answer into every `c2-streaming-markdown[data-markdown-demo]` the way a model sends one: chunks of
  * a few characters to a few words with irregular pauses, so the docs show the healing (bold, links, the code fence)
  * and the steady reveal. A `[data-markdown-action="replay"]` button in the same `[data-markdown-demo-box]` restarts it. Doc pages load this
  * through `StreamingExamples.astro`, the landing page through `component-modules.ts`.
@@ -33,9 +33,9 @@ const answers: Record<string, string> = {
   ].join('\n'),
 }
 
-const timers = new WeakMap<Markdown, number>()
+const timers = new WeakMap<StreamingMarkdown, number>()
 
-function play(element: Markdown): void {
+function play(element: StreamingMarkdown): void {
   const text = answers[element.dataset.markdownDemo ?? ''] ?? answers.answer
   window.clearTimeout(timers.get(element))
   element.clear()
@@ -54,7 +54,7 @@ function play(element: Markdown): void {
   timers.set(element, window.setTimeout(next, 300))
 }
 
-function wire(element: Markdown): void {
+function wire(element: StreamingMarkdown): void {
   if (element.dataset.markdownWired) return
   element.dataset.markdownWired = 'true'
   const observer = new IntersectionObserver(([entry]) => {
@@ -65,14 +65,14 @@ function wire(element: Markdown): void {
   observer.observe(element)
 }
 
-void customElements.whenDefined('c2-markdown').then(() => {
-  const scan = () => document.querySelectorAll<Markdown>('c2-markdown[data-markdown-demo]').forEach(wire)
+void customElements.whenDefined('c2-streaming-markdown').then(() => {
+  const scan = () => document.querySelectorAll<StreamingMarkdown>('c2-streaming-markdown[data-markdown-demo]').forEach(wire)
   scan()
   document.addEventListener('astro:page-load', scan)
   // One listener for every Replay button: it works whichever of the button and the element hydrates first.
   document.addEventListener('click', (event) => {
     const button = event.composedPath().find((node): node is HTMLElement => node instanceof HTMLElement && node.dataset.markdownAction === 'replay')
-    const element = button?.closest('[data-markdown-demo-box]')?.querySelector<Markdown>('c2-markdown[data-markdown-demo]')
+    const element = button?.closest('[data-markdown-demo-box]')?.querySelector<StreamingMarkdown>('c2-streaming-markdown[data-markdown-demo]')
     if (element) play(element)
   })
 })

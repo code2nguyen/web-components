@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>c2-markdown</title>
     <script type="module" src="/src/markdown.ts"></script>
+    <script type="module" src="/src/streaming-markdown.ts"></script>
     <style>
       body {
         display: grid;
@@ -18,7 +19,7 @@
 
   <body>
     <button id="replay">Replay stream</button>
-    <c2-markdown id="stream" streaming breaks image-policy="click"></c2-markdown>
+    <c2-streaming-markdown id="stream" streaming breaks image-policy="click"></c2-streaming-markdown>
     <c2-markdown heading-anchors>
       <script type="text/markdown">
         # Static document

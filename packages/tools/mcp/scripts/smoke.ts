@@ -466,7 +466,7 @@ try {
     'Incomplete form discovery should find the form first',
   )
   const agentMarkup = `<c2-chat-message-list label="Conversation">
-    <c2-chat-message align="left"><span slot="title">Assistant</span><c2-markdown streaming value="Draft"></c2-markdown></c2-chat-message>
+    <c2-chat-message align="left"><span slot="title">Assistant</span><c2-streaming-markdown streaming value="Draft"></c2-streaming-markdown></c2-chat-message>
   </c2-chat-message-list>
   <c2-chat-input aria-label="Message"></c2-chat-input>
   <c2-steps aria-label="Tool progress"><c2-step label="Prepare" status="success"></c2-step><c2-step label="Review" status="current"></c2-step></c2-steps>

@@ -17,7 +17,7 @@ const runtimeTags = {
   'context-menu': ['c2-context-menu'],
   flow: ['c2-flow'],
   'log-viewer': ['c2-log-viewer'],
-  markdown: ['c2-markdown'],
+  'streaming-markdown': ['c2-streaming-markdown'],
   planner: ['c2-month-planner', 'c2-week-planner', 'c2-scheduler'],
   devtools: ['c2-file-browser', 'c2-terminal'],
   spreadsheet: ['c2-spreadsheet'],

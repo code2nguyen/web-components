@@ -200,8 +200,8 @@
     {
       "id": "llm-answer",
       "requirement": "Render an assistant's answer written in markdown as it streams in, with code blocks",
-      "expect": ["markdown", "streaming-text"],
-      "tags": ["c2-markdown"]
+      "expect": ["streaming-markdown", "markdown"],
+      "tags": ["c2-streaming-markdown"]
     },
     {
       "id": "chat-composer",
