@@ -656,6 +656,93 @@ test('the axis names a bar without a date, and no date that is not in the data',
   expect(names.length).toBeLessThan(31)
 })
 
+test('the axis writes the numbers of the bars, under them', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const at = (xs: number[]) => xs.map((x, index) => ({ at: x, a: 3 + (index % 4) }))
+  const linear = { 'x-type': 'linear', style: 'width: 400px' }
+  for (const attributes of [linear, { ...linear, orientation: 'horizontal' }]) {
+    expect(await axisOf(page, at([1, 2, 3, 4, 5]), attributes)).toEqual(['1', '2', '3', '4', '5'])
+    expect(await axisOf(page, at([18, 25, 40]), attributes)).toEqual(['18', '25', '40'])
+    expect(await axisOf(page, at([25, 18, 40]), attributes)).toEqual(['18', '25', '40'])
+    expect(await axisOf(page, at([0.1, 0.2, 0.3]), attributes)).toEqual(['0.1', '0.2', '0.3'])
+  }
+
+  // As many decimals as tell them apart, here and in the table.
+  expect(await axisOf(page, at([0.125, 0.25, 0.375, 0.5]), linear)).toEqual(['0.125', '0.25', '0.375', '0.5'])
+  await expect(page.locator('c2-bar-chart .a11y-table tbody th').first()).toHaveText('0.125')
+  expect(await axisOf(page, at([0.001, 0.002, 0.003]), linear)).toEqual(['0.001', '0.002', '0.003'])
+  expect(await axisOf(page, at([1.125, 2.25, 3.375]), linear)).toEqual(['1.125', '2.25', '3.375'])
+  expect(await axisOf(page, at([0, 0.125, 0.225]), linear)).toEqual(['0', '0.125', '0.225'])
+  expect(await axisOf(page, at([0, 0.25, 0.5, 0.125, 0.375]), { ...linear, style: 'width: 500px' })).toEqual(['0', '0.125', '0.25', '0.375', '0.5'])
+  // Without an end, those that tell the bars apart.
+  expect(await axisOf(page, at([1 / 3, 2 / 3, 1]), linear)).toEqual(['0.333', '0.667', '1'])
+  expect(await axisOf(page, at([0.1, 0.1 + 0.2, 0.5]), linear)).toEqual(['0.1', '0.3', '0.5'])
+  expect(await axisOf(page, at([0.3 - 0.1 - 0.1 - 0.1, 0.1, 0.2]), linear)).toEqual(['0', '0.1', '0.2'])
+  const seconds = [1_700_000_000, 1_700_000_000.5, 1_700_000_001]
+  expect(await axisOf(page, at(seconds), { ...linear, style: 'width: 700px' })).toEqual(['1,700,000,000', '1,700,000,000.5', '1,700,000,001'])
+})
+
+test('the axis counts in round numbers when there is no room for every number', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const at = (xs: number[]) => xs.map((x, index) => ({ at: x, a: 3 + (index % 4) }))
+  const linear = { 'x-type': 'linear', style: 'width: 400px' }
+  const hundred = Array.from({ length: 101 }, (_, x) => x)
+  // How many there are depends on the fonts of the system. A value that is missing leaves its number, since a bar could stand there.
+  for (const xs of [hundred, hundred.filter((x) => x !== 40), hundred.filter((x) => x % 7 !== 3)]) {
+    const names = (await axisOf(page, at(xs), linear)).map(Number)
+    const step = names[1] - names[0]
+    expect([10, 20, 25]).toContain(step)
+    expect(names).toEqual(Array.from({ length: 100 / step + 1 }, (_, index) => index * step))
+  }
+  expect(await axisOf(page, at(hundred.slice(1, 31)), { ...linear, orientation: 'horizontal' })).toEqual(['5', '10', '15', '20', '25', '30'])
+
+  // No bar could stand at the round numbers between these: every second or third one is written.
+  const middles = Array.from({ length: 20 }, (_, index) => 5 + index * 10)
+  const some = (await axisOf(page, at(middles), linear)).map(Number)
+  expect(some.length).toBeGreaterThan(3)
+  expect(some.length).toBeLessThan(middles.length)
+  expect(some).toEqual(middles.filter((_, index) => index % middles.indexOf(some[1]) === 0))
+  // The same ones stay named while a feed drops the oldest bars.
+  await painted(page, at(middles) as Record<string, number>[], { ...linear, 'max-points': '20' })
+  const before = (await written(page)).map(({ text }) => text).filter((text) => middles.includes(Number(text)) && Number(text) > 5)
+  await page
+    .locator('c2-bar-chart')
+    .evaluate((element) => (element as HTMLElement & { appendPoint(x: number, values: (number | null)[]): void }).appendPoint(205, [4, null, null]))
+  // The axis is written before the values of the bars.
+  await expect.poll(async () => (await written(page))[0].text).not.toBe('5')
+  expect((await written(page)).map(({ text }) => text)).toEqual(expect.arrayContaining(before))
+
+  // Even numbers have no bar here, though they could.
+  const odd = [1, 2, ...Array.from({ length: 15 }, (_, index) => 3 + index * 2)]
+  for (const width of [300, 400, 500]) {
+    const names = (await axisOf(page, at(odd), { ...linear, style: `width: ${width}px` })).map(Number)
+    expect(names.filter((x) => odd.includes(x)).length * 2, `${width}px: ${names.join()}`).toBeGreaterThan(names.length)
+  }
+  // Bars that thin out keep names to the last one, and those at halves have none between them.
+  const sparse = [1, 2, 3, 4, 5, 7, 8, ...Array.from({ length: 17 }, (_, index) => 9 + index * 2)]
+  const halves = [0, ...Array.from({ length: 30 }, (_, index) => 1.5 + index)]
+  for (const width of [340, 380, 420]) {
+    expect(Number((await axisOf(page, at(sparse), { ...linear, style: `width: ${width}px` })).at(-1))).toBeGreaterThan(30)
+    for (const name of await axisOf(page, at(halves), { ...linear, style: `width: ${width}px` })) expect(halves).toContain(Number(name))
+  }
+  // The first round step they share, 200, would leave out nearly all.
+  const eights = Array.from({ length: 31 }, (_, index) => index * 8)
+  expect((await axisOf(page, at(eights), linear)).length).toBeGreaterThan(4)
+  // A bar without a number between two others is no place for half a one.
+  const between = [...at(hundred.slice(1, 15)), { at: 'TBD', a: 5 }, ...at(hundred.slice(15, 31))]
+  for (const width of [260, 320, 400, 520]) {
+    const names = await axisOf(page, between, { ...linear, style: `width: ${width}px` })
+    for (const name of names.filter((text) => text !== 'TBD' && !text.endsWith('…'))) expect(Number(name) % 1, `${width}px: ${names.join()}`).toBe(0)
+  }
+  // Far apart, those that have room are written, round or not.
+  expect(await axisOf(page, at([3, 20, 21, 22, 40, 47]), linear)).toEqual(['3', '20', '40', '47'])
+
+  // Quarters are wider than the whole numbers among them.
+  await painted(page, at(Array.from({ length: 33 }, (_, index) => index / 4)) as Record<string, number>[], { 'x-type': 'linear', style: 'width: 600px' })
+  const texts = (await written(page)).slice(0, 12).map(({ x }) => x)
+  for (let index = 1; index < 6; index += 1) expect(texts[index] - texts[index - 1]).toBeGreaterThan(24)
+})
+
 test('the axis names a bar without a number by the word it has', async ({ page, scenario }) => {
   await scenario('labelled-bars')
   const ratings = [1, 2, 3, 4, 5].map((at) => ({ at, a: at * 3 }))
@@ -751,7 +838,7 @@ test('a word before the first number in order stays the first bar', async ({ pag
   const live = async () => (await written(page)).filter(({ text }) => /Under|25/.test(text)).sort((a, b) => a.x - b.x)
   await expect.poll(async () => (await live()).map(({ text }) => text)).toEqual(['Under 18', '25'])
   // A bar without a name before it goes to the end, and not beside it.
-  expect(await axisOf(page, [{ a: 9 }, ...ages], { 'x-type': 'linear' })).toEqual(['Under 18', '20', '25', 'Not set'])
+  expect(await axisOf(page, [{ a: 9 }, ...ages], { 'x-type': 'linear' })).toEqual(['Under 18', '18', '25', 'Not set'])
   // Beside one date, a day before it.
   expect(
     await axisOf(
@@ -1015,8 +1102,8 @@ for (const [name, xs, attributes] of [
   test(`the first and the last bar are whole: ${name}`, async ({ page, scenario }) => {
     await scenario('labelled-bars')
     const ticks = await bandsAt(page, xs, attributes)
-    // A date stands under its bar; numbers keep round ticks.
-    if (attributes['x-type'] === 'time') expect(ticks).toEqual(DAYS)
+    // Each under its bar.
+    expect(ticks).toEqual([...xs].sort((a, b) => a - b))
 
     const { blue } = await paint(page.locator('c2-bar-chart'), attributes.orientation ? 'y' : 'x')
     expect(blue.runs).toHaveLength(3)
