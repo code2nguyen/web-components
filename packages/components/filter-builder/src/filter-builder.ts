@@ -469,11 +469,13 @@ export class FilterBuilder extends LitElement {
   }
 
   private focusEditor() {
-    const root = this.compact && this.sheetOpen ? this.renderRoot.querySelector('.sheet-editor') : this.overlay
+    const inSheet = this.compact && this.sheetOpen
+    const root = inSheet ? this.renderRoot.querySelector('.sheet-editor') : this.overlay
     const target =
       root?.querySelector<HTMLElement>('[data-autofocus]') ??
       root?.querySelector<HTMLElement>('c2-command, c2-list, c2-text-field, c2-number-input, c2-date-input')
-    target?.focus()
+    // The overlay may not be placed yet: until then it is at the top of the page, where the focus would scroll.
+    target?.focus({ preventScroll: !inSheet })
   }
 
   private close() {
