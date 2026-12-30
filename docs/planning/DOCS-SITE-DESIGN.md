@@ -32,7 +32,6 @@ Found while building the layout. A defect of a component is listed here for a de
 - Table: the text of a `status` cell sits 1px below the text of the other cells.
 - Table: a checkbox cell stands about 3px too high in its row.
 - Table: a click that starts an edit also selects the row.
-- Table: the empty and error messages are centred on the whole width of the columns, so a table that scrolls sideways can cut them.
 - Area chart: it does not start at zero on its own, so its area says too much; the pages set `y-min="0"`.
 - Charts drawn by ECharts: axis labels, slice labels and tooltips do not use the font of the page (`--c2-chart--font-family` is `inherit`).
 - Charts drawn by ECharts: no attribute hides the axes or the grid, as `axes` and `grid` do for line, area and bar. The phone cards of the Charts page cut them off instead.
@@ -102,7 +101,7 @@ For every page:
 
 What the components themselves lack, for the maintainer to decide (nothing of this was changed with the pages):
 
-- **High.** Table family, on a phone: the loading, empty and error messages are centred on all the columns, so they are cut; pinned columns leave about 40px for the rest; nothing shows that a table scrolls sideways; a detail panel is as wide as the columns.
+- **High.** Table family, on a phone: pinned columns leave about 40px for the rest; nothing shows that a table scrolls sideways; a detail panel is as wide as the columns.
 - **Medium.** Table: in the dark theme an open or hovered filter button is a near-white square (`--c2-table__filter-button__hover--background` is a fixed `#e4e4e7`); a click on an editable cell leaves no mark, the outline appears with the first key; the header of a sortable number column sits 20px left of its numbers; the filter row, the filter panel and the cell editor use the browser's own selects; an excluded value in the filter list is red and struck through instead of unchecked; a cut count in the summary row gives no sign; a table without a summary row ends with a double line in a frame; status text sits 1px low; `scrollToIndex` cannot say where the row lands. Group table: groups sort by name, with no way to keep the order of the data; no summary row of the app's own (tax, total due), and the printed report leaves the footer out; a long subtotal label is cut. Pivot and aging: no way to fill the width without `::part()`; names are indented for an arrow that is not there; the arrow is a text triangle; an empty white cell under "Total" with two fields on the columns; "Grand total" cannot be renamed for one table. Spreadsheet: a frame wider than its columns shows an empty area; the first column cannot stay in place. Flowsheet: dates ignore the `lang` of the page.
 - **Low.** Table: the placeholder shapes of a loading row vanish under the pointer; the pager says "0–0 of 0" while a search loads. Filter builder on a phone: "Filters2" without a space, and a value is cut ("Op"). Aging table: "Over 90" is not bold in the total rows. Compact pager: it wraps to two lines at about 330px. Spreadsheet: "Count 1" with nothing selected, and sums without their currency. Table and flowsheet: a low reading has a red cell and a blue letter. Table: a separator after the last column header; the note on a wrong cell covers the value below it.
 

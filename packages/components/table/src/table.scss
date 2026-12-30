@@ -920,6 +920,13 @@
 .cell--state {
   grid-column: 1 / -1;
   justify-content: center;
+  // `#fitState` makes it as wide as what is seen of the table, and it stays there while the columns scroll sideways under
+  // their headers: in the middle of columns wider than the table, a message would be out of sight.
+  position: sticky;
+  inset-inline-start: 0;
+  justify-self: start;
+  box-sizing: border-box;
+  width: 100%;
   padding: css.cssVar(state--padding);
   color: css.cssVar(state--color);
   font-size: css.cssVar(state--font-size);
