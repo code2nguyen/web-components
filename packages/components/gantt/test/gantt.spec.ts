@@ -443,3 +443,12 @@ test('the group toggle and the milestone mark hide through their parts and give 
   await page.keyboard.press('ArrowLeft')
   await expect(group).toHaveAttribute('aria-expanded', 'false')
 })
+
+test("today's number on the day scale is written on the header, not on the red of the today line", async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-gantt aria-label="Sprint" scale="day" today="2026-10-01" start="2026-09-28" end="2026-10-09" tasks='${JSON.stringify(plan)}'></c2-gantt>`,
+  )
+  const number = page.locator('c2-gantt .tick.minor', { hasText: /^\s*1\s*$/ })
+  await expect(number).toHaveCSS('color', 'rgb(2, 101, 220)')
+  await expect(number).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+})

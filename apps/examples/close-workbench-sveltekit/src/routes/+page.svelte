@@ -254,7 +254,7 @@
   .calendar {
     --c2-gantt__column-day--width: 104px;
     --c2-gantt__today--color: var(--cw-accent);
-    --c2-gantt__header__today--color: var(--cw-surface);
+    --c2-gantt__header__today--color: var(--cw-accent);
   }
 
   /* The host is a flex column whose plot grows to fill it: size it through the variable, never `display`. */
