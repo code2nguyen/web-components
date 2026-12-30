@@ -171,10 +171,16 @@
 
 .card--movable {
   cursor: grab;
-  touch-action: none;
+  // A finger scrolls over the cards, and takes one by resting on it (`HOLD_DELAY` in kanban.ts).
+  touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
+
+  // A finger that rests on a picture takes the card, not the browser's menu for the picture. A link is left alone.
+  img:not([href] *) {
+    -webkit-touch-callout: none;
+  }
 
   @include pointer.hover {
     border-color: css.cssVar(card__hover--border-color);
