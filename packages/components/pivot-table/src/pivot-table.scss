@@ -17,7 +17,7 @@
     muted--color: #71717a,
     focus--outline-color: rgb(2, 101, 220),
     heat--color: rgb(2, 101, 220),
-    heat--on-color: #ffffff,
+    heat--on-color: null,
     indent--width: 20px,
     field-list--width: 220px,
     chip--background-color: #ffffff,
@@ -186,8 +186,12 @@ td.heat {
   background-color: color-mix(in srgb, #{css.cssVar(heat--color)} calc(var(--_heat) * 0.8), transparent);
 }
 
+// The colour the app gave, or black or white: whichever reads better on the tint, as it is painted over the table. A
+// table that shows the page behind it cannot know that colour: the opposite of its own text stands for it. (Mixed in at
+// 0.1%, it is all there is of a transparent background and nothing of a solid one.)
 td.hot {
-  color: css.cssVar(heat--on-color);
+  --_surface: rgb(from color-mix(in srgb, #{css.cssVar(background-color)} 99.9%, contrast-color(#{css.cssVar(color)})) r g b / 1);
+  color: var(--c2-pivot-table__heat--on-color, contrast-color(color-mix(in srgb, #{css.cssVar(heat--color)} calc(var(--_heat) * 0.8), var(--_surface))));
 }
 
 [data-cell]:focus-visible {

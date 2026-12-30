@@ -530,3 +530,20 @@ test('groups: the grip, the remove-group button and the add buttons hide through
   expect(end).toBe(0)
   expect((await boxOf(page, '.group.is-root')).height).toBeLessThan(rootHeight)
 })
+
+test('opening an editor far down a page leaves the page where it is', async ({ page, scenario }) => {
+  await scenario('applied')
+  await page.addStyleTag({ content: 'body { padding-block: 3000px }' })
+  await addButton(page).scrollIntoViewIfNeeded()
+  const top = await page.evaluate(() => scrollY)
+  expect(top).toBeGreaterThan(1000)
+  // The field picker, then the values of a condition: each takes the focus when it opens.
+  await addButton(page).click()
+  await expect(search(page)).toBeFocused()
+  expect(await page.evaluate(() => scrollY)).toBe(top)
+  await page.keyboard.press('Escape')
+  await expect(addButton(page)).toBeFocused()
+  await page.getByRole('button', { name: 'Status is any of: In progress, In review' }).click()
+  await expect(search(page)).toBeFocused()
+  expect(await page.evaluate(() => scrollY)).toBe(top)
+})

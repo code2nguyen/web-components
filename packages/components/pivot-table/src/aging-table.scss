@@ -16,11 +16,15 @@
   font-size: css.cssVar(as-of--font-size);
 }
 
-td.overdue:not(.hot, .negative, .positive) {
+// On a heatmap the tint speaks, and a red amount on a blue one is hard to read: the cell keeps the text colour of the table.
+td.overdue:not(.heat, .negative, .positive) {
   color: css.cssVar(overdue--color);
 }
 
-td.oldest:not(.hot, .negative, .positive) {
-  color: css.cssVar(oldest--color);
+td.oldest:not(.negative, .positive) {
   font-weight: css.cssVar(oldest--font-weight);
+
+  &:not(.heat) {
+    color: css.cssVar(oldest--color);
+  }
 }
