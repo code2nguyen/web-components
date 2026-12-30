@@ -17,6 +17,7 @@ import {
   firstFree,
   fractionOf,
   fromMinutes,
+  isWholeDays,
   localeWeekend,
   minutesAt,
   nowIn,
@@ -554,12 +555,21 @@ export class Scheduler extends LitElement {
   private spoken(start: number, end: number): string {
     const sameDay = startOfDay(start) === startOfDay(end - 1)
     const day = (minutes: number) => this.format({ weekday: 'long', month: 'long', day: 'numeric' }, minutes)
+    if (isWholeDays(start, end)) return sameDay ? day(start) : this.msg.t('range', day(start), day(end - 1))
     if (sameDay) return `${day(start)}, ${this.msg.t('range', this.time(start), this.time(end))}`
     return this.msg.t('range', `${day(start)} ${this.time(start)}`, `${day(end)} ${this.time(end)}`)
   }
 
-  /** A bar's visible time: "09:00–10:30" in one day, "Mon 08:00 – Tue 14:00" across days. */
+  /** A bar's visible time: "09:00–10:30" in one day, "Mon 08:00 – Tue 14:00" across days, "Mon – Tue" for whole days. */
   private shown(start: number, end: number): { full: string; short: string } {
+    if (isWholeDays(start, end)) {
+      const last = startOfDay(end - 1)
+      // From a week on, the same weekday comes twice.
+      const day = (minutes: number) =>
+        this.format(last - startOfDay(start) < 7 * MINUTES_PER_DAY ? { weekday: 'short' } : { day: 'numeric', month: 'short' }, minutes)
+      const text = last === start ? day(start) : `${day(start)} – ${day(last)}`
+      return { full: text, short: text }
+    }
     if (startOfDay(start) === startOfDay(end - 1)) {
       const onHour = start % 60 === 0 && end % 60 === 0
       const hour = (minutes: number) => this.format({ hour: this.hourStyle }, minutes)
