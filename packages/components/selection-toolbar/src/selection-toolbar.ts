@@ -1,7 +1,7 @@
 import { LitElement, isServer, nothing, html, unsafeCSS, type PropertyValues } from 'lit'
 import { state } from 'lit/decorators.js'
 import { computePosition, autoUpdate, flip, shift, offset, type VirtualElement } from '@floating-ui/dom'
-import { property } from '@c2n/core/lit-helper.js'
+import { property, SlotReplayController } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { composedSelectionRange, isFormControl } from '@c2n/core/dom-helper.js'
@@ -152,6 +152,8 @@ export class SelectionToolbar extends LitElement {
   @state() private hasResult = false
 
   private readonly msg = new LocalizeController(this, selectionToolbarMessages)
+  /** A result rendered by the server fired its slotchange before the listener was bound. */
+  private readonly hydration = new SlotReplayController(this, () => this.handleResultChange())
   private range: Range | null = null
   /** The range marked in the content while the prompt is open. */
   private marked: Range | null = null
@@ -193,8 +195,7 @@ export class SelectionToolbar extends LitElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (isServer) return
-    // A result rendered by the server fired its slotchange before the listener was bound.
-    if (!this.hasUpdated) this.hasResult = !!this.querySelector(':scope > [slot="result"]')
+    if (!this.hasUpdated && !this.hydration.hydrating) this.hasResult = !!this.querySelector(':scope > [slot="result"]')
     if (changed.has('disabled') && this.disabled) this.hide()
     if (!changed.has('prompting')) return
     if (!this.prompting || this.disabled) return this.hide()
@@ -222,8 +223,8 @@ export class SelectionToolbar extends LitElement {
     if (!this.inToolbar(active)) this.returnFocus = active instanceof HTMLElement ? active : null
   }
 
-  private readonly handleResultChange = (event: Event) => {
-    this.hasResult = (event.target as HTMLSlotElement).assignedNodes().length > 0
+  private readonly handleResultChange = () => {
+    this.hasResult = !!this.renderRoot.querySelector<HTMLSlotElement>('slot[name="result"]')?.assignedNodes().length
   }
 
   private get panel(): HTMLElement | null {
