@@ -656,6 +656,18 @@ test('the axis names a bar without a date, and no date that is not in the data',
   expect(names.length).toBeLessThan(31)
 })
 
+test('a bar between two years keeps its name', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const years = (between: Record<string, unknown>) => [
+    { at: 2021, a: 3 },
+    { a: 5, ...between },
+    { at: 2022, a: 4 },
+  ]
+  const linear = { 'x-type': 'linear' }
+  expect(await axisOf(page, years({ at: 'Unknown' }), linear)).toEqual(['2021', 'Unknown', '2022'])
+  expect(await axisOf(page, years({}), linear)).toEqual(['2021', 'Not set', '2022'])
+})
+
 test('the axis writes the numbers of the bars, under them', async ({ page, scenario }) => {
   await scenario('labelled-bars')
   const at = (xs: number[]) => xs.map((x, index) => ({ at: x, a: 3 + (index % 4) }))

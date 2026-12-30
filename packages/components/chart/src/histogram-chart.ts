@@ -210,6 +210,11 @@ export class HistogramChart extends BarChart {
     return super.isMeasure(value) || Array.isArray(value)
   }
 
+  /** Its numbers are measured, and its bins have no label to name them otherwise. */
+  protected override get countsYears(): boolean {
+    return false
+  }
+
   /** With one series there is no legend to stand beside. */
   protected override get actionsBesideLegend(): boolean {
     return this.seesChildren && this.legendItems().length > 0

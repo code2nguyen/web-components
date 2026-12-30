@@ -359,7 +359,7 @@ export abstract class ChartBase extends LitElement {
 
   /**
    * Row field holding each row's label: the slice names of a pie, the category axis of a bar chart, and the x tick
-   * labels of a line, area or sparkline chart (`label-field="month"`, or `"year"` to print 2021 rather than 2,021).
+   * labels of a line, area or sparkline chart (`label-field="month"`). It is written as it is, so a number has no thousands separator.
    */
   @property({ type: String, attribute: 'label-field' }) labelField = ''
 

@@ -338,6 +338,11 @@ export class DepthChart extends UplotChartBase {
     return this.#format('impact', { style: 'percent', minimumFractionDigits: 3, maximumFractionDigits: 3, signDisplay: 'exceptZero' }).format(value)
   }
 
+  /** Its numbers are prices. */
+  protected override get countsYears(): boolean {
+    return false
+  }
+
   /** Axis ticks: prices on x; y in the summed unit, compact once it runs to six figures. */
   protected override formatAxisX(value: number): string {
     return this.#format(`tick:${this.#priceDecimals()}`, { maximumFractionDigits: this.#priceDecimals() }).format(value)

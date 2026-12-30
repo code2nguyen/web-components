@@ -203,6 +203,17 @@ test('loads the overlay on demand: a density curve over the bars', async ({ page
   await expect(chart.locator('.a11y-table caption')).toContainText('with a density curve')
 })
 
+test('measured numbers keep their separator, on the axis and in the name of an annotation', async ({ page }) => {
+  const chart = await open(page, 'cumulative')
+  await expect(chart).toHaveState('ready')
+  await chart.evaluate((element) => {
+    element.innerHTML = ''
+    Object.assign(element, { data: Array.from({ length: 40 }, (_, index) => 1000 + 40 * index), annotations: [{ x: 1500, label: 'Limit' }] })
+  })
+  await expect(chart.locator('.a11y-table tbody th').first()).toHaveText(/^1,\d{3} to 1,\d{3}$/)
+  await expect(chart.locator('.annotation-marker')).toHaveAccessibleName('Limit, 1,500')
+})
+
 test('draws the cumulative share against its own 0–100% axis', async ({ page }) => {
   const chart = await open(page, 'cumulative')
   await expect(chart).toHaveState('ready')
