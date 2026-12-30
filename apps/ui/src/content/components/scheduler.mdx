@@ -12,6 +12,7 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import PlannerExamplesRuntime from '../../components/PlannerExamplesRuntime.astro'
 
 import { Scheduler } from '@c2n/components/scheduler'
 
@@ -32,83 +33,78 @@ import '@c2n/components/scheduler'
 
 ```html tag=UsageBlock,package=@c2n/scheduler
 <style>
-  .scheduler-demo {
+  .scheduler-docs {
+    --c2-scheduler__resource--width: 160px;
+  }
+  .scheduler-docs-month {
+    --c2-scheduler__month-day--width: 28px;
+    --c2-scheduler__row--height: 40px;
+  }
+  @media (max-width: 640px) {
+    .scheduler-docs {
+      --c2-scheduler__resource--width: 112px;
+      --c2-scheduler__avatar--size: 0px;
+    }
+  }
+  .scheduler-docs-editable {
     flex: 1 1 0;
     min-width: 0;
   }
-  .scheduler-absence {
-    --c2-scheduler__month-day--width: 36px;
-  }
-  .scheduler-result {
+  .scheduler-docs-result {
     display: block;
-    min-height: 20px;
     margin-top: 8px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 12px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+    line-height: 20px;
   }
 </style>
 <div data-label="Day view">
   <c2-scheduler
-    date="2026-11-09"
-    day-start="07:00"
-    day-end="19:00"
+    class="scheduler-docs"
+    data-example-today="2026-10-07"
+    label="People and rooms"
+    date="2026-10-07"
+    day-start="08:00"
+    day-end="18:00"
+    scroll-time="09:00"
     locale="en-GB"
-    resources='[{"id":"ana","label":"Ana Ruiz","group":"Design","description":"Product designer","color":"#7c3aed"},{"id":"kenji","label":"Kenji Ono","group":"Design","description":"UX research","color":"#0891b2"},{"id":"aurora","label":"Aurora","group":"Rooms","description":"8 seats","color":"#16a34a"},{"id":"borealis","label":"Borealis","group":"Rooms","description":"4 seats","color":"#ea580c"}]'
-    events='[{"id":"1","resource":"ana","start":"2026-11-09T09:00","end":"2026-11-09T10:30","title":"Kick-off"},{"id":"2","resource":"ana","start":"2026-11-09T11:30","end":"2026-11-09T13:30","title":"Design review"},{"id":"3","resource":"kenji","start":"2026-11-09T09:30","end":"2026-11-09T11:30","title":"Interviews"},{"id":"4","resource":"kenji","start":"2026-11-09T10:00","end":"2026-11-09T11:00","title":"Sync with PM"},{"id":"5","resource":"kenji","start":"2026-11-09T12:30","end":"2026-11-09T14:00","title":"Synthesis"},{"id":"6","resource":"aurora","start":"2026-11-09T09:00","end":"2026-11-09T10:00","title":"Stand-up"},{"id":"7","resource":"aurora","start":"2026-11-09T11:00","end":"2026-11-09T13:30","title":"Board prep"},{"id":"8","resource":"borealis","start":"2026-11-09T13:00","end":"2026-11-09T14:30","title":"1:1 Kenji / Lea"}]'
-  ></c2-scheduler>
-</div>
-<div data-label="Week view">
-  <c2-scheduler
-    view="week"
-    date="2026-11-09"
-    locale="en-GB"
-    resource-heading="Machines"
-    resources='[{"id":"p1","label":"Press 1","description":"Line A","color":"#2563eb"},{"id":"p2","label":"Press 2","description":"Line A","color":"#db2777"},{"id":"l1","label":"Laser cutter","description":"Line B","color":"#0d9488"}]'
-    events='[{"id":"1","resource":"p1","start":"2026-11-09T08:00","end":"2026-11-10T14:00","title":"Order 1182"},{"id":"2","resource":"p1","start":"2026-11-10T16:00","end":"2026-11-13T10:00","title":"Order 1190"},{"id":"3","resource":"p2","start":"2026-11-10T07:00","end":"2026-11-10T17:00","title":"Maintenance","readonly":true},{"id":"4","resource":"p2","start":"2026-11-11T07:00","end":"2026-11-13T18:00","title":"Order 1185"},{"id":"5","resource":"l1","start":"2026-11-09T06:00","end":"2026-11-12T22:00","title":"Panels batch 7"}]'
+    resources='[{"id":"ana","label":"Ana Ruiz","description":"Design","group":"People"},{"id":"ben","label":"Ben Carter","description":"Engineering","group":"People"},{"id":"birch","label":"Birch","description":"4 seats","group":"Rooms"},{"id":"maple","label":"Maple","description":"8 seats","group":"Rooms"}]'
+    events='[{"id":"1","resource":"ana","start":"2026-10-07T09:00","end":"2026-10-07T10:30","title":"Kick-off"},{"id":"2","resource":"ana","start":"2026-10-07T11:30","end":"2026-10-07T13:00","title":"Design review"},{"id":"3","resource":"ben","start":"2026-10-07T09:30","end":"2026-10-07T11:30","title":"Interviews"},{"id":"4","resource":"ben","start":"2026-10-07T10:00","end":"2026-10-07T11:00","title":"Call"},{"id":"5","resource":"ben","start":"2026-10-07T14:00","end":"2026-10-07T16:00","title":"Code review"},{"id":"6","resource":"birch","start":"2026-10-07T09:30","end":"2026-10-07T11:30","title":"Interviews"},{"id":"7","resource":"birch","start":"2026-10-07T13:30","end":"2026-10-07T15:00","title":"Budget review"},{"id":"8","resource":"maple","start":"2026-10-07T09:00","end":"2026-10-07T10:30","title":"Kick-off"},{"id":"9","resource":"maple","start":"2026-10-07T15:00","end":"2026-10-07T17:00","title":"Training"}]'
   ></c2-scheduler>
 </div>
 <div data-label="Absence calendar">
   <c2-scheduler
+    class="scheduler-docs scheduler-docs-month"
+    data-example-month="2026-10"
     view="month"
-    date="2026-05-01"
-    locale="en-GB"
+    label="Absences"
     resource-heading="People"
-    class="scheduler-absence"
-    resources='[{"id":"ana","label":"Ana Ruiz"},{"id":"ben","label":"Ben Carter"},{"id":"chloe","label":"Chloé Martin"}]'
-    events='[{"id":"1","resource":"ana","start":"2026-05-05","end":"2026-05-09","title":"Vacation","color":"#0891b2"},{"id":"2","resource":"ben","start":"2026-05-05","end":"2026-05-08","title":"Vacation","color":"#0891b2","pending":true},{"id":"3","resource":"chloe","start":"2026-05-06","end":"2026-05-08","title":"Sick leave","color":"#dc2626"}]'
-    bands='[{"start":"2026-05-04","end":"2026-05-05","label":"Early May bank holiday"},{"start":"2026-05-25","end":"2026-05-26","label":"Spring bank holiday"}]'
+    date="2026-10-05"
+    locale="en-GB"
+    resources='[{"id":"ana","label":"Ana Ruiz"},{"id":"ben","label":"Ben Carter"},{"id":"eva","label":"Eva Novak"},{"id":"dev","label":"Dev Patel"}]'
+    events='[{"id":"1","resource":"ana","start":"2026-10-01","end":"2026-10-08","title":"Vacation","color":"light-dark(#0f766e, #2dd4bf)"},{"id":"2","resource":"ben","start":"2026-10-13","end":"2026-10-17","title":"Vacation","color":"light-dark(#0f766e, #2dd4bf)","pending":true},{"id":"3","resource":"eva","start":"2026-10-07","end":"2026-10-09","title":"Sick","color":"light-dark(#b45309, #fbbf24)"},{"id":"4","resource":"eva","start":"2026-10-21","end":"2026-10-24","title":"Vacation","color":"light-dark(#0f766e, #2dd4bf)"},{"id":"5","resource":"dev","start":"2026-10-14","end":"2026-10-17","title":"Course","color":"light-dark(#7c3aed, #a78bfa)"}]'
+    bands='[{"start":"2026-10-12","end":"2026-10-13","label":"Office closed"}]'
   ></c2-scheduler>
 </div>
 <div data-label="Editable">
-  <div class="scheduler-demo">
+  <div class="scheduler-docs-editable">
     <c2-scheduler
+      class="scheduler-docs"
       editable
       data-planner-demo="editable"
-      date="2026-11-09"
+      data-example-today="2026-10-07"
+      label="Meeting rooms"
+      resource-heading="Rooms"
+      date="2026-10-07"
       day-start="08:00"
-      day-end="14:00"
-      locale="en-GB"
-      resources='[{"id":"aurora","label":"Aurora","description":"8 seats","color":"#16a34a"},{"id":"borealis","label":"Borealis","description":"4 seats","color":"#ea580c"}]'
-      events='[{"id":"1","resource":"aurora","start":"2026-11-09T09:00","end":"2026-11-09T10:00","title":"Stand-up"},{"id":"2","resource":"borealis","start":"2026-11-09T11:00","end":"2026-11-09T12:30","title":"Interview"}]'
-    ></c2-scheduler>
-    <output class="scheduler-result">Drag across empty time, drag a booking, or drag one of its edges.</output>
-  </div>
-</div>
-<div data-label="Find a time">
-  <div class="scheduler-demo">
-    <c2-scheduler
-      data-planner-demo="editable"
-      date="2026-11-09"
-      day-start="08:00"
-      day-end="15:00"
+      day-end="18:00"
+      scroll-time="09:00"
       locale="en-GB"
       hide-header
-      resource-heading="Attendees"
-      proposal='{"start":"2026-11-09T10:00","end":"2026-11-09T11:00","title":"Design review"}'
-      resources='[{"id":"ana","label":"Ana Ruiz","color":"#7c3aed"},{"id":"ben","label":"Ben Carter","color":"#0891b2"},{"id":"chloe","label":"Chloé Martin","color":"#db2777"}]'
-      events='[{"id":"1","resource":"ana","start":"2026-11-09T09:00","end":"2026-11-09T10:30","title":"Kick-off","readonly":true},{"id":"2","resource":"ben","start":"2026-11-09T10:00","end":"2026-11-09T11:00","title":"Interview","pending":true,"readonly":true},{"id":"3","resource":"chloe","start":"2026-11-09T11:00","end":"2026-11-09T12:30","title":"Customer call","readonly":true},{"id":"4","resource":"ben","start":"2026-11-09T13:00","end":"2026-11-09T14:00","title":"Focus time","readonly":true}]'
+      resources='[{"id":"birch","label":"Birch","description":"4 seats"},{"id":"maple","label":"Maple","description":"8 seats"},{"id":"willow","label":"Willow","description":"16 seats"}]'
+      events='[{"id":"1","resource":"birch","start":"2026-10-07T09:00","end":"2026-10-07T10:30","title":"Interview"},{"id":"2","resource":"birch","start":"2026-10-07T14:00","end":"2026-10-07T15:30","title":"Budget review"},{"id":"3","resource":"maple","start":"2026-10-07T11:00","end":"2026-10-07T12:30","title":"Client visit"},{"id":"4","resource":"willow","start":"2026-10-07T09:00","end":"2026-10-07T10:00","title":"Stand-up"}]'
     ></c2-scheduler>
-    <output class="scheduler-result">Drag the proposed time, or focus it and use the arrow keys, to a time when everyone is free.</output>
+    <output class="scheduler-docs-result">Drag a booking to another time or room, drag its edge to resize it, or drag across free time to add one.</output>
   </div>
 </div>
 ```
@@ -218,7 +214,37 @@ change its end, and Alt+Up and Alt+Down move it to the previous or next resource
 Escape goes back to the slot cursor. Each bar is a button named by its title, resource and time ("Kick-off, Ana Ruiz,
 Monday 9 November, 09:00 to 10:30"), and moves and new bookings are announced.
 
+## Language
+
+`locale`, or the nearest `lang`, writes the dates, sets the first day of the week and the weekend. The buttons, the
+default headings, the names read aloud and the announcements are message tokens, listed on the API tab: an app
+translates them once.
+
+```typescript tag=CodeBlock
+import { addTranslations } from '@c2n/core/localize.js'
+
+addTranslations({
+  fr: {
+    scheduler: {
+      schedule: 'Planning',
+      resources: 'Ressources',
+      today: "Aujourd'hui",
+      day: 'Jour',
+      week: 'Semaine',
+      month: 'Mois',
+      range: '{0} à {1}',
+      proposal: 'Créneau proposé',
+      allFree: 'tout le monde est libre',
+      busy: 'occupé : {0}',
+      tentative: 'à confirmer : {0}',
+    },
+  },
+})
+```
+
 ## Limits
 
 Rows are not virtualised: the scheduler stays smooth up to about 200 resources and 2,000 bookings in view. Recurring
 bookings are expanded by the app before they reach `events`.
+
+<PlannerExamplesRuntime />

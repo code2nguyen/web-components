@@ -1,30 +1,35 @@
 ---
 /**
- * Plays the application's part in the month planner gallery: the "Month or agenda" card's button switches `view`, as an
- * app's own control in the `actions` slot does, and the "Agenda items" card draws its events through
- * `renderAgendaEvent`, a property that cannot be written in the fence.
+ * Plays the application's part in the month planner examples: moves the events named in `data-month-planner-today` to
+ * the visitor's day (`example-dates.ts` only moves a month by whole weeks), switches `view`, filters and adds events
+ * from the controls in the `actions` slot, and draws the "Your own list items" card with `renderAgendaEvent`, a
+ * property that cannot be written in the fence.
  */
 ---
 
 <script>
   import { html } from 'lit'
   import type { Button } from '@c2n/components/button'
-  import type { MonthPlanner, MonthPlannerAgendaEventContext } from '@c2n/components/month-planner'
+  import type { ButtonGroup } from '@c2n/components/button-group'
+  import type { MonthPlanner, MonthPlannerAgendaEventContext, MonthPlannerEvent } from '@c2n/components/month-planner'
   import '@c2n/components/month-planner'
 
-  const initialized = new WeakSet<MonthPlanner>()
+  type AppEvent = MonthPlannerEvent & { kind?: string; time?: string; place?: string }
 
-  /** Days from `from` to `to` (both `YYYY-MM-DD`), counted as calendar days. */
-  function daysBetween(from: string, to: string) {
-    return Math.round((Date.parse(`${to}T00:00Z`) - Date.parse(`${from}T00:00Z`)) / 86_400_000)
+  const SELECTOR = 'c2-month-planner:is([data-month-planner-example], [data-month-planner-today])'
+  const initialized = new WeakSet<MonthPlanner>()
+  /** Every event of a filtered planner, those it does not show included. */
+  const allEvents = new WeakMap<MonthPlanner, AppEvent[]>()
+
+  /** The visitor's day, as `YYYY-MM-DD`. */
+  function today() {
+    const now = new Date()
+    return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).toISOString().slice(0, 10)
   }
 
-  /** A change calendar's row: what kind of entry it is, its title, and how far into a multi-day window the day is. */
-  function renderChange({ event, date, start, end, background }: MonthPlannerAgendaEventContext) {
-    const length = daysBetween(start, end) + 1
-    return html`<span part="change-kind">${background ? 'Window' : 'Change'}</span>
-      <span part="change-title">${event.title}</span>
-      ${length > 1 ? html`<span part="change-progress">Day ${daysBetween(start, date) + 1} of ${length}</span>` : ''}`
+  function renderVisit({ event }: MonthPlannerAgendaEventContext) {
+    const { title, time, place } = event as AppEvent
+    return html`<span part="time">${time}</span><span part="job">${title}</span><span part="place">${place}</span>`
   }
 
   async function setUp(planner: MonthPlanner) {
@@ -32,21 +37,47 @@
     initialized.add(planner)
     await customElements.whenDefined('c2-month-planner')
     await planner.updateComplete
-    if (planner.dataset.monthPlannerExample === 'renderer') planner.renderAgendaEvent = renderChange
+    const { monthPlannerExample, monthPlannerToday, exampleMonth } = planner.dataset
+    if (monthPlannerExample === 'visits') planner.renderAgendaEvent = renderVisit
+    if (monthPlannerToday) {
+      const ids = monthPlannerToday.split(' ')
+      const day = today()
+      // After `example-dates.ts` has moved the month, or it would move these events once more.
+      while (exampleMonth && planner.month !== day.slice(0, 7)) await new Promise(requestAnimationFrame)
+      planner.events = planner.events.map((event) => (event.id && ids.includes(event.id) ? { ...event, start: day } : event))
+    }
   }
 
   function setUpAll() {
-    document.querySelectorAll<MonthPlanner>('c2-month-planner[data-month-planner-example]').forEach((planner) => void setUp(planner))
+    document.querySelectorAll<MonthPlanner>(SELECTOR).forEach((planner) => void setUp(planner))
   }
 
-  // The view switch is the app's own toggle button in the `actions` slot, pressed while the agenda shows; one listener
-  // serves every card, however late it hydrates.
+  function show(planner: MonthPlanner, kind: string) {
+    const events: AppEvent[] = allEvents.get(planner) ?? planner.events
+    allEvents.set(planner, events)
+    planner.events = kind === 'all' ? events : events.filter((event) => (event.kind ?? 'event') === kind)
+  }
+
+  // One listener of each serves every card, however late it hydrates.
+  document.addEventListener('change', (event) => {
+    const group = (event.target as Element | null)?.closest<ButtonGroup>('c2-button-group[data-month-planner-action]')
+    const planner = group?.closest<MonthPlanner>('c2-month-planner')
+    if (!group || !planner || typeof group.value !== 'string') return
+    if (group.dataset.monthPlannerAction === 'view') planner.view = group.value === 'agenda' ? 'agenda' : 'month'
+    else show(planner, group.value)
+  })
   document.addEventListener('click', (event) => {
-    const button = (event.target as Element | null)?.closest<Button>('[data-month-planner-action="view"]')
+    const button = (event.target as Element | null)?.closest<Button>('c2-button[data-month-planner-action="add"]')
     const planner = button?.closest<MonthPlanner>('c2-month-planner')
-    if (!button || !planner) return
-    planner.view = planner.view === 'agenda' ? 'month' : 'agenda'
-    button.selected = planner.view === 'agenda'
+    if (!planner) return
+    const day = today()
+    const group = planner.querySelector<ButtonGroup>('[data-month-planner-action="filter"]')
+    allEvents.set(planner, [...(allEvents.get(planner) ?? planner.events), { title: 'New event', start: day }])
+    if (group?.value === 'order') group.value = 'all'
+    show(planner, typeof group?.value === 'string' ? group.value : 'all')
+    planner.month = day.slice(0, 7)
+    const output = planner.closest('.example')?.querySelector('output')
+    if (output) output.textContent = 'New event added today.'
   })
 
   setUpAll()

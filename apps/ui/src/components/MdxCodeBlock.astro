@@ -118,7 +118,8 @@ const { code, lang, uid, style, label, bare, wide, offscreen } = Astro.props
       position: relative;
       display: flex;
       align-items: center;
-      justify-content: center;
+      // Safe: an example wider than a phone starts at its left edge, which would be out of reach otherwise.
+      justify-content: safe center;
       gap: 16px;
       flex-wrap: wrap;
       flex: 1 0 auto;
@@ -172,13 +173,31 @@ const { code, lang, uid, style, label, bare, wide, offscreen } = Astro.props
       border-radius: 0;
       overflow: visible;
       overflow-x: clip;
+      // A line or a bar under a component touches it, and draws its own border; a table under a table keeps its distance.
+      &:not(:has(c2-table)) {
+        row-gap: 0;
+      }
       // A chart starts on the line of the card's title. Set here and not on the chart, so what an example says itself wins.
       --c2-chart--padding: 12px 16px;
+      // Four columns of a board fill a whole row; on a phone one column and the edge of the next.
+      --c2-kanban--padding: 16px;
+      --c2-kanban-column--width: 260px;
+      @media (min-width: 1240px) {
+        --c2-kanban-column--width: max(208px, calc(25% - 9px));
+      }
       > *,
       > astro-island > * {
         flex: 1 1 100%;
         max-width: none;
         min-width: 0;
+      }
+      // What an example tells of what a reader did, in a line under it.
+      > output {
+        padding: 10px 16px;
+        border-top: 1px solid var(--site-color-outline-variant);
+        color: var(--site-color-on-surface-variant);
+        font-size: 13px;
+        line-height: 20px;
       }
       > c2-card,
       > astro-island > c2-card {
@@ -189,10 +208,13 @@ const { code, lang, uid, style, label, bare, wide, offscreen } = Astro.props
       > astro-island > :not(c2-card) {
         @include frameless(chart);
         @include frameless(table);
-        @each $name in log-viewer, gantt, diff-viewer, scheduler, pan-zoom, master-detail {
+        @each $name in log-viewer, gantt, diff-viewer, scheduler, month-planner, week-planner, pan-zoom, master-detail {
           --c2-#{$name}--border: none !important;
           --c2-#{$name}--border-radius: 0 0 var(--example-radius) var(--example-radius) !important;
         }
+        --c2-todo-list__container--border: none !important;
+        --c2-todo-list__container--border-radius: 0 0 var(--example-radius) var(--example-radius) !important;
+        --c2-todo-list__container--box-shadow: none !important;
       }
       // As wide as their columns by themselves: here they fill the card, and its frame is theirs.
       > :is(c2-pivot-table, c2-aging-table),

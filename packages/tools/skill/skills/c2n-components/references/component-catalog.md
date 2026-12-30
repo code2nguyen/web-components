@@ -295,7 +295,7 @@ Use this compact index only to discover a likely component when the c2n MCP serv
 - **Month Planner** — `c2-month-planner` · `@c2n/components/month-planner` — Month calendar that draws events and trips as bars across the days they cover.
 - **Notepad** — `c2-notepad` · `@c2n/components/notepad` — Write on ruled paper or a colour-coded memo. Edit Markdown titles, lists, links and hashtags directly on the page.
 - **Scheduler** — `c2-scheduler` · `@c2n/components/scheduler` — Resource timeline: people, rooms or machines down the side, time across the top, each booking a bar you can drag. Also: calendar, booking, appointments, resource calendar.
-- **Todo List** — `c2-todo-list` · `@c2n/components/todo-list` — A to-do list with the feel of paper: hand-drawn ticks, notes, highlighters, swipe and drag, and a remembered look.
+- **Todo list** — `c2-todo-list` · `@c2n/components/todo-list` — A to-do list with the feel of paper: hand-drawn ticks, notes, highlighters, swipe and drag, and a remembered look.
 - **Week Planner** — `c2-week-planner` · `@c2n/components/week-planner` — Weekly schedule with time blocks: a typical week with optional odd and even weeks, or a dated week the user edits.
 
 ## Table

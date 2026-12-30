@@ -4,144 +4,84 @@ title: 'Notepad gallery'
 
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
+import NotepadExamplesRuntime from '../../components/NotepadExamplesRuntime.astro'
 import { Notepad } from '@c2n/components/notepad'
-import { IconButton } from '@c2n/components/icon-button'
-import { FeatherTrashIcon as FeatherTrash } from '@c2n/feather-icons/icons/trash.js'
-import { FeatherBookmarkIcon as FeatherBookmark } from '@c2n/feather-icons/icons/bookmark.js'
 import { Button } from '@c2n/components/button'
 import { ChipGroup } from '@c2n/components/chip-group'
 import { Chip } from '@c2n/components/chip'
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .spiral-pad { width: 320px; max-width: 100%; }
-</style>
-<c2-notepad class="spiral-pad" label="Notes" value="Thursday sync
-Ship it **behind a flag**
-- [ ] Ask about night paper"><span slot="header">Notes · Oct 1</span></c2-notepad>
-```
-
-```html tag=MdxCodeBlock,label=Reading list
-<style>
-  .reading-memo { width: 100%; }
-</style>
-<c2-notepad class="reading-memo" pad="memo" paper-color="yellow" paper-picker tearable label="Reading list" value="# AI Readiness
-- https://docs.factory.com/factory-app/quickstart
-- https://walkinglabs.github.io/learn-harness-engineering/fr/
-- https://github.com/napetrov/agentready
-#AI #research"></c2-notepad>
-```
-
-```html tag=MdxCodeBlock,label=Untitled memo
-<c2-notepad pad="memo" paper-picker label="Memo" placeholder="Write something…"></c2-notepad>
-```
-
-</GalleryGrid>
-
-## Memo colours
-
-Switch the site theme to compare the ten paper colours. Click the empty Title bar to enter a title, or type `# ` at the start of the first writing line. Press Enter to continue in the body. Choose the icon in Paper or click it beside the title.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Paper palette
-<style>
-  .memo-palette {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
-    gap: 16px;
-    width: 100%;
-  }
-  .memo-palette c2-notepad {
-    --c2-notepad__sheet--min-height: 100px;
-  }
-</style>
-<div class="memo-palette">
-  <c2-notepad pad="memo" paper-color="yellow" paper-icon="" paper-picker label="Yellow memo" value="# Yellow&#10;Review the roadmap"></c2-notepad>
-  <c2-notepad pad="memo" paper-color="pink" paper-icon="" paper-picker label="Pink memo" value="# Pink&#10;Sketch the cover"></c2-notepad>
-  <c2-notepad pad="memo" paper-color="orange" paper-icon="" paper-picker label="Orange memo" value="# Orange&#10;Prepare the demo"></c2-notepad>
-  <c2-notepad pad="memo" paper-color="green" paper-icon="" paper-picker label="Green memo" value="# Green&#10;Deploy to staging"></c2-notepad>
-  <c2-notepad pad="memo" paper-color="blue" paper-icon="" paper-picker label="Blue memo" value="# Blue&#10;Test the new build"></c2-notepad>
-  <c2-notepad pad="memo" paper-color="violet" paper-icon="" paper-picker label="Violet memo" value="# Violet&#10;Explore the API"></c2-notepad>
-  <c2-notepad pad="memo" paper-color="red" paper-icon="" paper-picker label="Red memo" value="# Red&#10;Fix broken links"></c2-notepad>
-  <c2-notepad pad="memo" paper-color="teal" paper-icon="" paper-picker label="Teal memo" value="# Teal&#10;Plan the workshop"></c2-notepad>
-  <c2-notepad pad="memo" paper-color="mint" paper-icon="" paper-picker label="Mint memo" value="# Mint&#10;Share the notes"></c2-notepad>
-  <c2-notepad pad="memo" paper-color="lavender" paper-icon="" paper-picker label="Lavender memo" value="# Lavender&#10;Draft the release"></c2-notepad>
-</div>
-```
-
-</GalleryGrid>
+import { IconButton } from '@c2n/components/icon-button'
+import { FeatherBookmarkIcon as FeatherBookmark } from '@c2n/feather-icons/icons/bookmark.js'
+import { FeatherStarIcon as FeatherStar } from '@c2n/feather-icons/icons/star.js'
+import { FeatherTrashIcon as FeatherTrash } from '@c2n/feather-icons/icons/trash.js'
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=To do
-<c2-notepad pad="memo" paper-color="green" paper-icon="✅" paper-picker label="To do" value="# To do
-- [ ] Deploy the staging build
-- [x] Review the release notes"></c2-notepad>
+```html tag=MdxCodeBlock,label=Default
+<c2-notepad label="Team sync" paper-picker value="Ship it **behind a flag**
+- [ ] Ask Mira about night paper
+- [x] Book the small room"><span slot="header">Team sync</span></c2-notepad>
 ```
 
-```html tag=MdxCodeBlock,label=Ideas
-<c2-notepad pad="memo" paper-color="blue" paper-icon="💡" paper-picker label="Ideas" value="# Ideas
-- Add dark mode
-- Simplify onboarding"></c2-notepad>
-```
-
-```html tag=MdxCodeBlock,label=Nested lists
+```html tag=MdxCodeBlock,label=Memo
 <style>
-  .trip-memo { --c2-notepad__item--indent: 1.5em; }
+  .notepad-memo {
+    width: 320px;
+    max-width: 100%;
+  }
 </style>
-<c2-notepad class="trip-memo" pad="memo" paper-color="mint" paper-icon="📋" paper-picker label="Trip" value="# Trip&#10;- Pack&#10;  - [x] Passport&#10;  - [ ] Chargers&#10;    - Phone&#10;    - Camera&#10;- Book the train"></c2-notepad>
+<c2-notepad class="notepad-memo" pad="memo" paper-color="yellow" paper-picker label="Reading list" value="# Reading list
+- https://example.com/guide
+- The chapter on colour
+- Notes from Jonas
+#design #research"></c2-notepad>
+```
+
+```html tag=MdxCodeBlock,label=Checklist
+<style>
+  .notepad-checklist {
+    width: 320px;
+    max-width: 100%;
+  }
+</style>
+<c2-notepad class="notepad-checklist" pad="memo" paper-color="mint" paper-icon="📋" paper-picker label="Trip" value="# Trip&#10;- Pack&#10;  - [x] Passport&#10;  - [ ] Chargers&#10;    - Phone&#10;    - Camera&#10;- [ ] Book the train"></c2-notepad>
 ```
 
 ```html tag=MdxCodeBlock,label=Code block
 <style>
-  .deploy-memo { --c2-notepad__code-block--border-radius: 6px; }
-</style>
-<c2-notepad class="deploy-memo" pad="memo" paper-color="blue" paper-icon="💻" paper-picker label="Deploy" value="# Deploy&#10;Run from the main branch:&#10;```bash&#10;pnpm build&#10;pnpm deploy --env staging&#10;```&#10;- [ ] Check the logs"></c2-notepad>
-```
-
-```html tag=MdxCodeBlock,label=Custom title colours
-<style>
-  .project-memo {
-    --c2-notepad__memo--background: #593779;
-    --c2-notepad__memo--color: white;
-    --c2-notepad__hashtag--color: light-dark(#593779, #f8e6ff);
-    --c2-notepad__hashtag--background: light-dark(#ead3fc, #593779);
+  .notepad-code {
+    width: 320px;
+    max-width: 100%;
   }
 </style>
-<c2-notepad class="project-memo" pad="memo" paper-icon="" paper-color="pink" paper-picker label="Project" value="# Project sync
-Review the latest design feedback on Friday. #design"></c2-notepad>
+<c2-notepad class="notepad-code" pad="memo" paper-color="blue" paper-icon="💻" paper-picker label="Deploy" value="# Deploy&#10;Run from the main branch:&#10;```bash&#10;pnpm build&#10;pnpm deploy --env staging&#10;```&#10;- [ ] Check the logs"></c2-notepad>
 ```
 
 </GalleryGrid>
 
-## Paper and binding
-
-Open Paper to change the colour or binding. Each pad keeps the same link and hashtag styles when you switch themes.
-
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Paper styles
+```html tag=MdxCodeBlock,label=Pads
 <style>
-  .paper-styles {
+  .notepad-pads {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(max(200px, 21%), 1fr));
     gap: 24px;
     width: 100%;
-    max-width: 800px;
-  }
-  .paper-styles c2-notepad {
-    min-width: 0;
-    --c2-notepad__sheet--min-height: 180px;
   }
 </style>
-<div class="paper-styles">
-  <c2-notepad pad="notebook" paper-color="blue" paper-picker label="Notebook" value="Research notes #reading&#10;https://arxiv.org"></c2-notepad>
-  <c2-notepad pad="legal" paper-color="yellow" paper-picker label="Legal pad" value="Review the draft #legal&#10;https://www.w3.org"></c2-notepad>
-  <c2-notepad pad="sticky" paper="blank" paper-color="pink" paper-picker label="Sticky note" value="Check the build #release&#10;https://github.com"></c2-notepad>
-  <c2-notepad pad="index-card" paper-color="mint" paper-picker label="Index card" value="Grid layouts #css&#10;https://web.dev"></c2-notepad>
+<div class="notepad-pads">
+  <c2-notepad pad="notebook" paper-picker label="Notebook" value="Garden plan
+- [x] Order the seeds
+- [ ] Dig the **north bed**
+- [ ] Fix the gate"></c2-notepad>
+  <c2-notepad pad="legal" paper-picker label="Legal pad" value="Questions for Monday
+1. Who signed the second draft?
+2. When was it sent?"></c2-notepad>
+  <c2-notepad pad="sticky" paper="blank" paper-picker label="Sticky note" value="Dentist Tue 9:30
+bring the **insurance card**!"></c2-notepad>
+  <c2-notepad pad="index-card" paper-picker label="Index card" value="2 cans of tomatoes, 5 garlic
+olive oil, basil
+slow, 40 min"><span slot="header">Tomato sauce</span></c2-notepad>
 </div>
 ```
 
@@ -149,176 +89,214 @@ Open Paper to change the colour or binding. Each pad keeps the same link and has
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Legal pad
+```html tag=MdxCodeBlock,label=Dot grid
 <style>
-  .legal-pad { width: 320px; max-width: 100%; }
+  .notepad-dots {
+    width: 320px;
+    max-width: 100%;
+  }
 </style>
-<c2-notepad class="legal-pad" pad="legal" paper-picker label="Deposition prep" value="Deposition prep: Monday
-1. Timeline of the March emails
-2. Who signed the second draft?"></c2-notepad>
-```
-
-```html tag=MdxCodeBlock,label=Dot grid journal
-<style>
-  .dot-journal { width: 320px; max-width: 100%; }
-</style>
-<c2-notepad class="dot-journal" paper="dot" paper-picker label="October goals" value="October goals
+<c2-notepad class="notepad-dots" paper="dot" paper-picker label="Goals" value="Goals for the month
 - [x] read two books
-- [ ] run 3× a week
+- [ ] run three times a week
 - [ ] call grandma on Sundays"></c2-notepad>
 ```
 
-```html tag=MdxCodeBlock,label=Engineering pad
+```html tag=MdxCodeBlock,label=Graph paper
 <style>
-  .engineering-pad { width: 320px; max-width: 100%; }
+  .notepad-graph {
+    width: 320px;
+    max-width: 100%;    --c2-notepad__grid--color: light-dark(#c3d3ea, #414656);
+  }
 </style>
-<c2-notepad class="engineering-pad" paper="grid" paper-color="green" paper-picker label="Shelf bracket" value="Shelf bracket
-load ≈ 12 kg, span 80 cm
-2 × M6 into studs @ 40 cm
-check: ==18 mm ply== is enough"></c2-notepad>
+<c2-notepad class="notepad-graph" paper="grid" paper-picker label="Shelf bracket" value="Shelf bracket
+load 12 kg, span 80 cm
+two screws, 40 cm apart
+==18 mm ply== is enough"></c2-notepad>
 ```
 
-```html tag=MdxCodeBlock,label=Sticky note
+</GalleryGrid>
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Paper colours
 <style>
-  .sticky-note { width: 320px; max-width: 100%; }
+  .notepad-colours {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(max(120px, 22%), 1fr));
+    gap: 16px;
+    width: 100%;
+    --c2-notepad__sheet--min-height: 96px;
+  }
 </style>
-<c2-notepad class="sticky-note" pad="sticky" paper="blank" paper-picker label="Reminder" value="Dentist Tue 9:30
-bring the **insurance card**!"></c2-notepad>
+<div class="notepad-colours">
+  <c2-notepad pad="memo" paper-icon="" label="Original" value="# Original
+Buy stamps"></c2-notepad>
+  <c2-notepad pad="memo" paper-color="yellow" paper-icon="" label="Yellow" value="# Yellow
+Plan the week"></c2-notepad>
+  <c2-notepad pad="memo" paper-color="pink" paper-icon="" label="Pink" value="# Pink
+Sketch the cover"></c2-notepad>
+  <c2-notepad pad="memo" paper-color="orange" paper-icon="" label="Orange" value="# Orange
+Plan the demo"></c2-notepad>
+  <c2-notepad pad="memo" paper-color="green" paper-icon="" label="Green" value="# Green
+Water the plants"></c2-notepad>
+  <c2-notepad pad="memo" paper-color="blue" paper-icon="" label="Blue" value="# Blue
+Book the train"></c2-notepad>
+  <c2-notepad pad="memo" paper-color="violet" paper-icon="" label="Violet" value="# Violet
+Pick a font"></c2-notepad>
+  <c2-notepad pad="memo" paper-color="red" paper-icon="" label="Red" value="# Red
+Call the bank"></c2-notepad>
+  <c2-notepad pad="memo" paper-color="teal" paper-icon="" label="Teal" value="# Teal
+Plan a workshop"></c2-notepad>
+  <c2-notepad pad="memo" paper-color="mint" paper-icon="" label="Mint" value="# Mint
+Share the notes"></c2-notepad>
+  <c2-notepad pad="memo" paper-color="lavender" paper-icon="" label="Lavender" value="# Lavender
+Draft the invite"></c2-notepad>
+  <c2-notepad pad="memo" paper-color="night" paper-icon="" label="Night" value="# Night
+Watch the stars"></c2-notepad>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Index card
+</GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Inks and highlighters
 <style>
-  .index-card { width: 320px; max-width: 100%; }
+  .notepad-inks {
+    width: 320px;
+    max-width: 100%;
+  }
 </style>
-<c2-notepad class="index-card" pad="index-card" paper-picker label="Recipe" value="2 cans San Marzano, 5 garlic
-olive oil, basil, slow 40 min"><span slot="header">Nonna's tomato sauce · No. 14</span></c2-notepad>
+<c2-notepad class="notepad-inks" label="Launch notes" inks='[{"name":"Ink","value":"light-dark(#1f2937, #e5e7eb)"},{"name":"Brand","value":"light-dark(#4338ca, #a5b4fc)"},{"name":"Alert","value":"light-dark(#b91c1c, #fca5a5)"}]' highlights='[{"name":"Marker","value":"rgba(250, 204, 21, 0.4)"},{"name":"Mint","value":"rgba(52, 211, 153, 0.35)"}]' value="<span data-ink=&quot;2&quot;>Brand colour</span> on the first page
+<span data-ink=&quot;3&quot;>Legal</span> must sign off ==by Friday==
+<mark data-color=&quot;2&quot;>Ship it</mark>
+Select a word to colour it"></c2-notepad>
+```
+
+```html tag=MdxCodeBlock,label=Header and margin
+<style>
+  .notepad-margin {
+    width: 320px;
+    max-width: 100%;
+  }
+  .notepad-margin c2-feather-star {
+    margin: 4px 0 0 20px;
+    --c2-feather-icon--size: 18px;
+    color: light-dark(#b45309, #fbbf24);
+  }
+</style>
+<c2-notepad class="notepad-margin" label="Interview notes" value="Mira runs the shop **alone**
+Orders come by phone
+- [ ] Send her the first draft">
+  <span slot="header">Interview notes</span>
+  <c2-feather-star slot="margin"></c2-feather-star>
+</c2-notepad>
 ```
 
 ```html tag=MdxCodeBlock,label=Tear-off pad
 <style>
-  .tear-pad { width: 320px; max-width: 100%; }
+  .notepad-tear {
+    width: 320px;
+    max-width: 100%;
+  }
 </style>
-<c2-notepad class="tear-pad" label="To call" tearable value="Plumber: Thu after 4
+<c2-notepad class="notepad-tear" label="To call" tearable value="Plumber, Thu after 4
 Landlord about the heating
 Pick up the dry cleaning"></c2-notepad>
 ```
 
-```html tag=MdxCodeBlock,label=Board of notes
+```html tag=MdxCodeBlock,label=Tags and buttons
 <style>
-  .board {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-  }
-  .board-note {
-    width: 200px;
+  .notepad-tags {
+    width: 360px;
     max-width: 100%;
-    --c2-notepad__controls--opacity: 0;
-  }
-  .note-action {
+    --c2-chip__container--height: 24px;
+    --c2-chip__container--font-size: 12px;
     --c2-icon-button__state-layer--size: 24px;
-    --c2-icon-button--border-radius: 4px;
     --c2-icon-button__icon--width: 14px;
     --c2-icon-button__icon--height: 14px;
-    --c2-icon-button__icon--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 55%, var(--c2-theme--color-surface, #ffffff));
-    --c2-icon-button__icon__hover--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-icon-button__hover--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, transparent);
-    --c2-feather-icon--stroke-width: 1.75;
   }
 </style>
-<div class="board">
-  <c2-notepad class="board-note" pad="sticky" paper-picker label="Reminder" value="Dentist Tue 9:30">
-    <c2-icon-button class="note-action" slot="actions" aria-label="Delete note"><c2-feather-trash></c2-feather-trash></c2-icon-button>
+<c2-notepad class="notepad-tags" pad="index-card" paper-picker actions-placement="end" label="Idea" value="A night paper for the **dark theme**
+Dim ink, no grain">
+  <c2-chip-group slot="header" aria-label="Tags">
+    <c2-chip>design</c2-chip>
+    <c2-chip>theme</c2-chip>
+  </c2-chip-group>
+  <c2-icon-button slot="actions" data-note-pin toggle selected aria-label="Pin the note"><c2-feather-bookmark></c2-feather-bookmark></c2-icon-button>
+</c2-notepad>
+```
+
+</GalleryGrid>
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Board of notes
+<style>
+  .notepad-board {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(max(128px, 16%), 1fr));
+    align-items: start;
+    gap: 16px;
+    width: 100%;
+    --c2-notepad__sheet--min-height: 136px;
+    --c2-notepad__controls--opacity: 0;
+    --c2-icon-button__state-layer--size: 24px;
+    --c2-icon-button__icon--width: 14px;
+    --c2-icon-button__icon--height: 14px;
+  }
+  .notepad-add {
+    grid-column: 1 / -1;
+    justify-self: start;
+    --c2-button__container--height: 32px;
+    --c2-button__container--font-size: 13px;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+</style>
+<div class="notepad-board">
+  <c2-button class="notepad-add" data-note-add>Add a note</c2-button>
+  <c2-notepad pad="sticky" paper="blank" label="Reminder" paper-picker value="Dentist Tue 9:30">
+    <c2-icon-button slot="actions" data-note-delete aria-label="Delete the note"><c2-feather-trash></c2-feather-trash></c2-icon-button>
   </c2-notepad>
-  <c2-notepad class="board-note" pad="index-card" paper-picker label="Idea" value="Night paper for the **dark theme**">
-    <c2-icon-button class="note-action" slot="actions" aria-label="Pin note"><c2-feather-bookmark></c2-feather-bookmark></c2-icon-button>
-    <c2-icon-button class="note-action" slot="actions" aria-label="Delete note"><c2-feather-trash></c2-feather-trash></c2-icon-button>
+  <c2-notepad pad="index-card" label="Idea" paper-picker value="A night paper for the **dark theme**">
+    <c2-icon-button slot="actions" data-note-delete aria-label="Delete the note"><c2-feather-trash></c2-feather-trash></c2-icon-button>
+  </c2-notepad>
+  <c2-notepad pad="sticky" paper="blank" paper-color="pink" label="Groceries" paper-picker value="- [ ] Oat milk
+- [ ] Lemons">
+    <c2-icon-button slot="actions" data-note-delete aria-label="Delete the note"><c2-feather-trash></c2-feather-trash></c2-icon-button>
+  </c2-notepad>
+  <c2-notepad pad="sticky" paper="blank" paper-color="blue" label="Call" paper-picker value="Call Anna back">
+    <c2-icon-button slot="actions" data-note-delete aria-label="Delete the note"><c2-feather-trash></c2-feather-trash></c2-icon-button>
+  </c2-notepad>
+  <c2-notepad pad="index-card" label="Quote" paper-picker value="Measure twice, ==cut once==">
+    <c2-icon-button slot="actions" data-note-delete aria-label="Delete the note"><c2-feather-trash></c2-feather-trash></c2-icon-button>
   </c2-notepad>
 </div>
 ```
 
-```html tag=MdxCodeBlock,label=Tags in the header with controls on hover
-<style>
-  .tagged-note {
-    width: 280px;
-    max-width: 100%;
-  }
-</style>
-<c2-notepad class="tagged-note" pad="index-card" paper-picker floating-controls actions-placement="end" label="Idea" value="Night paper for the **dark theme**">
-  <c2-chip-group slot="header" aria-label="Tags">
-    <c2-chip>design</c2-chip>
-    <c2-chip>theme</c2-chip>
-    <c2-chip>v2</c2-chip>
-  </c2-chip-group>
-  <c2-icon-button slot="actions" aria-label="Pin note"><c2-feather-bookmark></c2-feather-bookmark></c2-icon-button>
-</c2-notepad>
+</GalleryGrid>
+
+<GalleryGrid columns="3">
+
+```html tag=MdxCodeBlock,label=Empty
+<c2-notepad pad="memo" paper-picker label="Memo" placeholder="Write something…"></c2-notepad>
 ```
 
-```html tag=MdxCodeBlock,label=Brand inks
-<style>
-  .brand-inks { width: 320px; max-width: 100%; }
-</style>
-<c2-notepad
-  class="brand-inks"
-  label="Brand notes"
-  inks='[{"name":"Ink","value":"#1f2937"},{"name":"Brand","value":"#4f46e5"},{"name":"Alert","value":"#b91c1c"}]'
-  highlights='[{"name":"Marker","value":"rgba(250, 204, 21, 0.5)"},{"name":"Mint","value":"rgba(52, 211, 153, 0.35)"}]'
-  value="Launch checklist
-<span data-ink=&quot;2&quot;>Brand colour</span> on the hero
-<span data-ink=&quot;3&quot;>Legal</span> must sign off ==by Friday==
-<mark data-color=&quot;2&quot;>Ship it</mark>"
-></c2-notepad>
+```html tag=MdxCodeBlock,label=Read-only
+<c2-notepad pad="memo" paper-color="green" paper-icon="" readonly label="House rules" value="# House rules
+- Shoes off at the door
+- The bins go out on Monday"></c2-notepad>
 ```
 
-```html tag=MdxCodeBlock,label=Links
-<style>
-  .linked-notes {
-    width: 320px;
-    max-width: 100%;
-  }
-</style>
-<c2-notepad class="linked-notes" label="Reading list" value="Reading list
-- [ ] Lit docs: https://lit.dev/docs/
-- [x] www.w3.org/WAI/ARIA/apg (patterns)
-Click an address to open it."></c2-notepad>
-```
-
-```html tag=MdxCodeBlock,label=Bare toolbar,description=Select a word for the toolbar and press Paper for the picker. No separator and no carets on the colour buttons and no arrow on the picker.
-<style>
-  .bare-notes {
-    width: 320px;
-    max-width: 100%;
-    --c2-notepad__paper-menu-arrow--display: none;
-    --c2-notepad__image-handle--display: none;
-  }
-  .bare-notes::part(separator),
-  .bare-notes::part(color-caret) {
-    display: none;
-  }
-</style>
-<c2-notepad class="bare-notes" label="Packing list" paper-picker value="Packing list
-- [x] Passport
-- [ ] Charger and **adapter**
-Select a word to format it."></c2-notepad>
+```html tag=MdxCodeBlock,label=Error
+<c2-notepad pad="memo" required error error-text="Write a summary first" label="Summary" placeholder="What happened?"></c2-notepad>
 ```
 
 </GalleryGrid>
 
-## Slots
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Slotted content
-<style>
-  .spiral-pad { width: 320px; max-width: 100%; }
-</style>
-<c2-notepad class="spiral-pad" label="Notes" value="Thursday sync
-Ship it **behind a flag**
-- [ ] Ask about night paper">
-  <span slot="header">Notes · Oct 1</span>
-  <span slot="margin">Draft</span>
-  <c2-button slot="toolbar">Summarize</c2-button>
-</c2-notepad>
-```
-
-</GalleryGrid>
+<NotepadExamplesRuntime />

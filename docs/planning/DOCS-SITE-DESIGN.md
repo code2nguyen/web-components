@@ -105,6 +105,30 @@ What the components themselves lack, for the maintainer to decide (nothing of th
 - **Medium.** Table: in the dark theme an open or hovered filter button is a near-white square (`--c2-table__filter-button__hover--background` is a fixed `#e4e4e7`); a click on an editable cell leaves no mark, the outline appears with the first key; the header of a sortable number column sits 20px left of its numbers; the filter row, the filter panel and the cell editor use the browser's own selects; an excluded value in the filter list is red and struck through instead of unchecked; a cut count in the summary row gives no sign; a table without a summary row ends with a double line in a frame; status text sits 1px low; `scrollToIndex` cannot say where the row lands. Group table: groups sort by name, with no way to keep the order of the data; no summary row of the app's own (tax, total due), and the printed report leaves the footer out; a long subtotal label is cut. Pivot and aging: no way to fill the width without `::part()`; names are indented for an arrow that is not there; the arrow is a text triangle; an empty white cell under "Total" with two fields on the columns; "Grand total" cannot be renamed for one table. Spreadsheet: a frame wider than its columns shows an empty area; the first column cannot stay in place. Flowsheet: dates ignore the `lang` of the page.
 - **Low.** Table: the placeholder shapes of a loading row vanish under the pointer; the pager says "0–0 of 0" while a search loads. Filter builder on a phone: "Filters2" without a space, and a value is cut ("Op"). Aging table: "Over 90" is not bold in the total rows. Compact pager: it wraps to two lines at about 330px. Spreadsheet: "Count 1" with nothing selected, and sums without their currency. Table and flowsheet: a low reading has a red cell and a blue letter. Table: a separator after the last column header; the note on a wrong cell covers the value below it.
 
+## Planning: what the review found (30 December 2026)
+
+Two designers looked at the eight pages of the Planning family. The components are calm and dragging feels right; the pages hide it: small calendars with two events and dates in the past, boards at half the width of their card, a dragged booking that jumps back.
+
+For every page:
+
+- `bare=true` on every card. A calendar, a scheduler, a gantt chart and a to-do list lose their own frame in a card, and a board gets its padding and four columns of 260px (`MdxCodeBlock.astro`). A note keeps its shadow.
+- No example looks out of date. A calendar is written with plain dates and `data-example-today` or `data-example-month`: `PlannerExamplesRuntime.astro` moves them to now. A schedule that repeats every week has no date. Lists and boards say "Today", "Tomorrow", "Fri".
+- `en-GB`, 24-hour clock, weeks from Monday.
+- Enough content: 8 to 10 events in a week, 8 to 12 in a month, 7 to 11 cards on a board, 5 tasks in a list. At most one empty column.
+- Full width for a scheduler, a month and a week; a half card only to show the phone view. No fixed height: a day runs from 08:00 to 18:00.
+- Colour means something (a calendar, a type, a state): one hue by default, four at most, each a `light-dark()` pair. Red once per page.
+- An interactive card says what to do ("Drag to reschedule") and tells what happened in a sentence, in the `<output>` under it (`data-planner-demo="editable"` for the planners).
+- Every button works, or it is not there. Outlined, 32px.
+- Titles fit. One long title per page, in the card about density, called "Compact".
+- Phone: at least one event or one whole column is seen before scrolling; a board that scrolls cuts its next column.
+- No French card, no card for an arrow or a chevron.
+
+What the components themselves lack, for the maintainer to decide (nothing of this was changed with the pages; two flaws are hidden on this site by a line of CSS: the row names of the matrix board, today's number on the day scale of the gantt chart):
+
+- **High.** To-do list: a drag is not saved on a server-rendered page when the tasks have no `id`. Kanban on a phone: a finger on a card always drags it, so the page does not scroll (`touch-action: none` with no press and hold). Matrix board on a phone: row names are written one letter per line. Scheduler: an all-day booking shows midnight ("Mon 00:00 – Wed 00:00"), and names a day that is not included; a booking dragged straight down to another row counts as a click; on a phone the names take half the width. Week planner: an event of 15 minutes is a 12px block that cuts its title. Gantt: today's number on the day scale is blue on red; a long task name makes the list wider than its header, so the bars are under the wrong dates; on a phone it opens with today too far left.
+- **Medium.** Week planner: with `paint`, a server-rendered page opens on a phone on the day it was built. Scheduler: "Today" does not scroll to today in the month view; no loading and no empty state; a booking dragged onto another draws two titles over each other; "09–10" stands beside "09:00–10:30". Month planner: no "+3 more" on a full day; the list opens on the first day, not on today; no loading state. The header buttons are outlined in the scheduler and plain in the planners. Gantt: the grid stops before the right edge; two date formats; links cross names. Kanban: no gap in the other board where a card will land; columns cannot share the width with `1fr`; the footer of an empty column moves up. To-do list: the pen stroke of a done task is misplaced over two lines; the keys do nothing after a click on a task. Notepad: "Grid" paper has no grid; `floating-controls` covers the tags; a slotted icon button is not made small on a server-rendered page. Chip: the bottom of a "g" is cut. Copy button: invisible at rest without `reveal="always"`.
+- **Low.** Agenda: a three-day event has no "Day 2 of 3". Week planner: the now line crosses the text of an event; two events that start together hide a title; the badge of a two-digit week number is too narrow; an empty header on a phone. Month planner: the last bar of a week touches the line below. To-do list: the dragged row loses its tick; the hint of the add field is cut at 360px; rows start 20px right of the heading. Matrix board: a "0" in each empty box; bands 3 and 4 look the same. Gantt: the loading bars run off a phone; a narrow first year is cut.
+
 ## Components
 
 ### Chart (26)
@@ -149,14 +173,14 @@ What the components themselves lack, for the maintainer to decide (nothing of th
 
 ### Planning (8)
 
-- [ ] gantt
-- [ ] kanban
-- [ ] matrix-board
-- [ ] month-planner
-- [ ] notepad
-- [ ] scheduler
-- [ ] todo-list
-- [ ] week-planner
+- [x] gantt
+- [x] kanban
+- [x] matrix-board
+- [x] month-planner
+- [x] notepad
+- [x] scheduler
+- [x] todo-list
+- [x] week-planner
 
 ### Editors & viewers (18)
 

@@ -34,22 +34,29 @@ The entry registers `c2-matrix-board` and `c2-kanban-column`, which draws each c
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/kanban
-<div data-label="9-box talent grid">
-  <style>
-    .usage-matrix {
-      width: 100%;
-      --c2-matrix-board__cell--min-width: 130px;
-      --c2-matrix-board__cell--min-height: 84px;
-    }
-    .usage-matrix-status {
-      margin: 0;
-      color: var(--c2-theme--color-on-surface-variant, #71717a);
-      font-size: 12px;
-    }
-  </style>
+<style>
+  .matrix { width: 100%; --c2-matrix-board__cell--min-width: 168px; --c2-matrix-board__cell--min-height: 84px; }
+  .matrix--talent {
+    --c2-matrix-board__band-1--background-color: light-dark(#bfdbfe, #1e4580);
+    --c2-matrix-board__band-2--background-color: light-dark(#dbeafe, #17325c);
+    --c2-matrix-board__band-3--background-color: light-dark(#eff6ff, #12233d);
+    --c2-matrix-board__cell-count--color: light-dark(#3f3f46, #d4d4d8);
+  }
+  .matrix--risk {
+    --c2-matrix-board__band-1--background-color: light-dark(#dcfce7, #12331f);
+    --c2-matrix-board__band-2--background-color: light-dark(#ecfccb, #2b3a10);
+    --c2-matrix-board__band-3--background-color: light-dark(#fef08a, #4a3d08);
+    --c2-matrix-board__band-4--background-color: light-dark(#fed7aa, #6b330c);
+    --c2-matrix-board__band-5--background-color: light-dark(#fca5a5, #7a1f1f);
+    --c2-matrix-board__cell-count--color: light-dark(#3f3f46, #d4d4d8);
+  }
+  .matrix-status { font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+</style>
+
+<div data-label="Talent grid">
   <c2-matrix-board
     client:only="lit"
-    class="usage-matrix"
+    class="matrix matrix--talent"
     data-matrix-example="people"
     editable
     aria-label="Talent review"
@@ -57,16 +64,16 @@ The entry registers `c2-matrix-board` and `c2-kanban-column`, which draws each c
     column-title="Performance"
     rows='[{"id":"high","label":"High"},{"id":"medium","label":"Medium"},{"id":"low","label":"Low"}]'
     columns='[{"id":"low","label":"Low"},{"id":"medium","label":"Medium"},{"id":"high","label":"High"}]'
-    cells='[{"row":"high","column":"low","label":"Rough diamond","band":3},{"row":"high","column":"medium","label":"Future star","band":2},{"row":"high","column":"high","label":"Star","band":1},{"row":"medium","column":"low","label":"Inconsistent","band":4},{"row":"medium","column":"medium","label":"Core player","band":3},{"row":"medium","column":"high","label":"High performer","band":2},{"row":"low","column":"low","label":"Risk","band":5},{"row":"low","column":"medium","label":"Effective","band":4},{"row":"low","column":"high","label":"Trusted pro","band":3}]'
-    items='[{"id":"p1","row":"high","column":"high","name":"Ana Lima","role":"Staff engineer"},{"id":"p2","row":"medium","column":"high","name":"Mo Kader","role":"Designer"},{"id":"p3","row":"medium","column":"medium","name":"Vinh Nguyen","role":"Engineer"},{"id":"p4","row":"high","column":"low","name":"Sara Holm","role":"Analyst"},{"id":"p5","row":"low","column":"medium","name":"Tom Reyes","role":"Support lead"}]'
-  >
-    <p class="usage-matrix-status" data-matrix-status>Move a card to see card-move</p>
-  </c2-matrix-board>
+    cells='[{"row":"high","column":"low","label":"Rough diamond","band":3},{"row":"high","column":"medium","label":"Future star","band":2},{"row":"high","column":"high","label":"Star","band":1},{"row":"medium","column":"low","label":"Inconsistent"},{"row":"medium","column":"medium","label":"Core player","band":3},{"row":"medium","column":"high","label":"High performer","band":2},{"row":"low","column":"low","label":"Risk"},{"row":"low","column":"medium","label":"Effective"},{"row":"low","column":"high","label":"Trusted pro","band":3}]'
+    items='[{"id":"1","row":"high","column":"high","name":"Ana Lima","role":"Staff engineer"},{"id":"2","row":"high","column":"medium","name":"Lea Fontaine","role":"Product designer"},{"id":"3","row":"high","column":"medium","name":"Ivo Petrov","role":"Engineer"},{"id":"4","row":"high","column":"low","name":"Sara Holm","role":"Analyst"},{"id":"5","row":"medium","column":"high","name":"Mo Kader","role":"Designer"},{"id":"6","row":"medium","column":"high","name":"Priya Nair","role":"Account manager"},{"id":"7","row":"medium","column":"medium","name":"Nina Park","role":"Engineer"},{"id":"8","row":"medium","column":"medium","name":"Mira Olsen","role":"Researcher"},{"id":"9","row":"medium","column":"medium","name":"Peter Lind","role":"Accountant"},{"id":"10","row":"low","column":"medium","name":"Tom Reyes","role":"Support lead"},{"id":"11","row":"low","column":"high","name":"Hana Sato","role":"Operations"}]'
+  ></c2-matrix-board>
+  <output class="matrix-status" aria-live="off">Drag a card to another cell.</output>
 </div>
+
 <div data-label="Risk matrix, read-only">
   <c2-matrix-board
     client:only="lit"
-    class="usage-matrix"
+    class="matrix matrix--risk"
     aria-label="Risk register"
     row-title="Likelihood"
     column-title="Impact"
@@ -75,22 +82,7 @@ The entry registers `c2-matrix-board` and `c2-kanban-column`, which draws each c
     rows='[{"id":3,"label":"Likely"},{"id":2,"label":"Possible"},{"id":1,"label":"Rare"}]'
     columns='[{"id":1,"label":"Minor"},{"id":2,"label":"Major"},{"id":3,"label":"Severe"}]'
     cells='[{"row":3,"column":1,"band":3},{"row":3,"column":2,"band":4},{"row":3,"column":3,"band":5},{"row":2,"column":1,"band":2},{"row":2,"column":2,"band":3},{"row":2,"column":3,"band":4},{"row":1,"column":1,"band":1},{"row":1,"column":2,"band":2},{"row":1,"column":3,"band":3}]'
-    items='[{"id":"r1","likelihood":2,"impact":3,"title":"Payment provider outage"},{"id":"r2","likelihood":3,"impact":1,"title":"Slow search"},{"id":"r3","likelihood":1,"impact":3,"title":"Data center fire"}]'
-  ></c2-matrix-board>
-</div>
-<div data-label="Risk matrix, editable">
-  <c2-matrix-board editable
-    client:only="lit"
-    class="usage-matrix"
-    aria-label="Risk register"
-    row-title="Likelihood"
-    column-title="Impact"
-    row-field="likelihood"
-    column-field="impact"
-    rows='[{"id":3,"label":"Likely"},{"id":2,"label":"Possible"},{"id":1,"label":"Rare"}]'
-    columns='[{"id":1,"label":"Minor"},{"id":2,"label":"Major"},{"id":3,"label":"Severe"}]'
-    cells='[{"row":3,"column":1,"band":3},{"row":3,"column":2,"band":4},{"row":3,"column":3,"band":5},{"row":2,"column":1,"band":2},{"row":2,"column":2,"band":3},{"row":2,"column":3,"band":4},{"row":1,"column":1,"band":1},{"row":1,"column":2,"band":2},{"row":1,"column":3,"band":3}]'
-    items='[{"id":"r1","likelihood":2,"impact":3,"title":"Payment provider outage"},{"id":"r2","likelihood":3,"impact":1,"title":"Slow search"},{"id":"r3","likelihood":1,"impact":3,"title":"Data center fire"}]'
+    items='[{"id":"1","likelihood":3,"impact":2,"title":"Late deliveries"},{"id":"2","likelihood":3,"impact":1,"title":"Slow search"},{"id":"3","likelihood":2,"impact":2,"title":"Key hire leaves"},{"id":"4","likelihood":2,"impact":3,"title":"Payment outage"},{"id":"5","likelihood":1,"impact":3,"title":"Fire in the warehouse"},{"id":"6","likelihood":1,"impact":1,"title":"Lost laptop"}]'
   ></c2-matrix-board>
 </div>
 ```
@@ -118,6 +110,19 @@ the board is one tab stop; the arrow keys move focus within a cell and on to the
 card up, the arrow keys move it (Up from a cell's first card reaches the bottom of the cell above, Down from its last
 the top of the cell below, Left and Right the next column), Home and End move it within its cell, Space drops it and
 Escape returns it.
+
+Draw richer cards with `renderItem`, a JavaScript property. The board still draws the card box, its focus ring and its
+drag lift:
+
+```ts tag=CodeBlock
+import { html } from 'lit'
+
+board.renderItem = ({ item }) => html`
+  <c2-avatar name=${item.name}></c2-avatar>
+  <span>${item.name}</span>
+  <span>${item.role}</span>
+`
+```
 
 A drop fires `card-move` with the kanban's detail plus the rows: `fromRow`/`toRow` and `fromColumn`/`toColumn` are
 the axis ids of the two cells, as strings.

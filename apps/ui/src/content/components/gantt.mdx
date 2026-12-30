@@ -12,6 +12,7 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import PlannerExamplesRuntime from '../../components/PlannerExamplesRuntime.astro'
 
 import { Gantt, GanttTask } from '@c2n/components/gantt'
 
@@ -36,40 +37,98 @@ import '@c2n/components/gantt'
 
 ```html tag=UsageBlock,package=@c2n/gantt
 <style>
-  .gantt-demo { width: min(760px, 100%); }
-  .gantt-narrow { width: 340px; }
+  .gantt-plan { width: 100%; }
 </style>
-<div data-label="Markup">
-  <c2-gantt class="gantt-demo" aria-label="Docs relaunch" today="2026-10-01" selected="vis">
-    <c2-gantt-task task-id="discovery" label="Discovery">
-      <c2-gantt-task task-id="interviews" start="2026-09-14" end="2026-09-18" progress="1">Stakeholder interviews</c2-gantt-task>
-      <c2-gantt-task task-id="audit" start="2026-09-16" end="2026-09-24" progress="1">Audit current docs</c2-gantt-task>
-      <c2-gantt-task task-id="scope" start="2026-09-25" milestone dependencies="audit">Scope signed off</c2-gantt-task>
-    </c2-gantt-task>
+<div data-label="By week">
+  <c2-gantt class="gantt-plan" aria-label="New docs site" locale="en-GB" data-example-today="2026-10-07" today="2026-10-07">
     <c2-gantt-task task-id="design" label="Design">
-      <c2-gantt-task task-id="ia" start="2026-09-28" end="2026-10-02" progress="0.8" dependencies="scope">Information architecture</c2-gantt-task>
-      <c2-gantt-task task-id="vis" start="2026-10-05" end="2026-10-16" progress="0.35" dependencies="ia">Visual design</c2-gantt-task>
-      <c2-gantt-task task-id="review" start="2026-10-16" milestone dependencies="vis">Design review</c2-gantt-task>
+      <c2-gantt-task task-id="map" start="2026-09-28" end="2026-10-02" progress="1">Site map</c2-gantt-task>
+      <c2-gantt-task task-id="visual" start="2026-10-05" end="2026-10-16" progress="0.35" dependencies="map">Visual design</c2-gantt-task>
+      <c2-gantt-task task-id="review" start="2026-10-19" milestone dependencies="visual">Design review</c2-gantt-task>
     </c2-gantt-task>
-    <c2-gantt-task task-id="launch" start="2026-10-23" milestone dependencies="review">Launch</c2-gantt-task>
+    <c2-gantt-task task-id="build" label="Build">
+      <c2-gantt-task task-id="pages" start="2026-10-12" end="2026-10-30" dependencies="map">Component pages</c2-gantt-task>
+      <c2-gantt-task task-id="search" start="2026-10-21" end="2026-11-02" dependencies="visual">Search and navigation</c2-gantt-task>
+    </c2-gantt-task>
+    <c2-gantt-task task-id="launch" label="Launch">
+      <c2-gantt-task task-id="check" start="2026-11-05" end="2026-11-10" dependencies="pages search">Final check</c2-gantt-task>
+      <c2-gantt-task task-id="live" start="2026-11-13" milestone dependencies="check">Go live</c2-gantt-task>
+    </c2-gantt-task>
   </c2-gantt>
 </div>
-<div data-label="Data, month scale">
-  <c2-gantt class="gantt-demo" scale="month" aria-label="Roadmap" today="2026-10-01" tasks='[
-    {"id":"p","label":"Platform"},
-    {"id":"p1","label":"SSR hydration audit","start":"2026-10-05","end":"2026-11-13","progress":0.6,"parent":"p","tone":1},
-    {"id":"p2","label":"Svelte adapter","start":"2026-11-16","end":"2027-01-22","progress":0.1,"parent":"p","tone":1,"dependencies":["p1"]},
-    {"id":"d","label":"Design system"},
-    {"id":"d1","label":"Gantt v1","start":"2026-10-12","end":"2026-12-04","progress":0.15,"parent":"d","tone":2},
-    {"id":"d2","label":"Token audit","start":"2026-11-02","end":"2026-12-18","progress":0.3,"parent":"d","tone":6},
-    {"id":"x","label":"v1.0 release","start":"2027-01-29","milestone":true,"dependencies":["p2","d1"]}
+<div data-label="By month">
+  <c2-gantt class="gantt-plan" scale="month" aria-label="App launch" start="2026-09-07" end="2027-03-07" locale="en-GB" data-example-today="2026-10-07" today="2026-10-07" tasks='[
+    {"id":"design","label":"Design"},
+    {"id":"research","label":"Research","start":"2026-09-14","end":"2026-09-30","parent":"design","progress":1,"tone":6},
+    {"id":"prototype","label":"Prototype","start":"2026-10-05","end":"2026-11-06","parent":"design","progress":0.1,"tone":6,"dependencies":["research"]},
+    {"id":"engineering","label":"Engineering"},
+    {"id":"accounts","label":"Accounts and sync","start":"2026-09-21","end":"2026-11-13","parent":"engineering","progress":0.3,"tone":1},
+    {"id":"payments","label":"Payments","start":"2026-11-18","end":"2027-01-08","parent":"engineering","tone":1,"dependencies":["accounts","prototype"]},
+    {"id":"beta","label":"Beta test","start":"2027-01-13","end":"2027-02-05","parent":"engineering","tone":1,"dependencies":["payments"]},
+    {"id":"marketing","label":"Marketing"},
+    {"id":"page","label":"Landing page","start":"2026-11-11","end":"2026-12-11","parent":"marketing","tone":3,"dependencies":["prototype"]},
+    {"id":"press","label":"Press kit","start":"2026-12-16","end":"2027-01-29","parent":"marketing","tone":3,"dependencies":["page"]},
+    {"id":"launch","label":"Launch","start":"2027-02-10","milestone":true,"dependencies":["beta","press"]}
   ]'></c2-gantt>
 </div>
-<div data-label="Compact">
-  <c2-gantt class="gantt-narrow" aria-label="Sprint" today="2026-10-07" week-start="monday">
-    <c2-gantt-task task-id="a" start="2026-10-05" end="2026-10-07" progress="1" tone="success">Spec</c2-gantt-task>
-    <c2-gantt-task task-id="b" start="2026-10-08" end="2026-10-14" progress="0.4" dependencies="a">Build</c2-gantt-task>
-    <c2-gantt-task task-id="c" start="2026-10-15" end="2026-10-16" tone="warning" dependencies="b">QA</c2-gantt-task>
-  </c2-gantt>
-</div>
 ```
+
+## Selection
+
+A click on a bar or a row, or Enter on a row, selects the task: its row is tinted and its links take the accent
+colour. `selection-change` carries the task, so the app can show its details. Cancel `task-click` to keep the
+selection as it is, for example to open a page instead.
+
+```ts tag=CodeBlock
+gantt.addEventListener('selection-change', ({ detail }) => {
+  const { label, progress = 0 } = detail.task
+  details.textContent = `${label}: ${Math.round(progress * 100)}% done`
+})
+```
+
+## Narrow screens
+
+Below 560px of width the chart drops the task list and writes each name, with its dates, above its bar.
+`layout="compact"` does so at any width, and `layout="split"` keeps the names beside or inside the bars.
+
+## Look
+
+A bar is drawn from one hue, `--c2-gantt__bar--color`, mixed into the chart's background by
+`--c2-gantt__bar--background-mix`, `--c2-gantt__bar--border-mix` and `--c2-gantt__progress--background-mix`; a task's
+`tone` swaps the hue. `--c2-gantt__row--height` and `--c2-gantt__bar--height` set the density, and
+`--c2-gantt__column-day--width`, `--c2-gantt__column-week--width` and `--c2-gantt__column-month--width` the width of one
+day on each scale. The `list-header` and `duration-header` slots replace the headings "Task" and "Days".
+
+## Language
+
+`locale`, or the nearest `lang`, dates the timeline and sets the first day of the week. The headings, the tooltip, the
+empty state and the name each row reads are message tokens: an app translates them once.
+
+```ts tag=CodeBlock
+import { addTranslations } from '@c2n/core/localize.js'
+
+addTranslations({
+  fr: {
+    gantt: {
+      empty: 'Aucune tâche à afficher',
+      task: 'Tâche',
+      duration: 'Jours',
+      days: {
+        one: '{0} jour',
+        other: '{0} jours',
+      },
+      describeMilestone: 'jalon, {0}',
+      describeRange: 'du {0} au {1}',
+      describeProgress: '{0} terminé',
+      describeAfter: 'après {0}',
+      date: 'Date',
+      dates: 'Dates',
+      length: 'Durée',
+      after: 'Après',
+      done: 'Terminé',
+    },
+  },
+})
+```
+
+<PlannerExamplesRuntime />
