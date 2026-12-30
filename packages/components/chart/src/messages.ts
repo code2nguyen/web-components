@@ -11,6 +11,10 @@ const chartEn = {
   value: 'Value',
   /** Names a series given as a column, without a name of its own. */
   seriesNumber: (number: number) => `Series ${number}`,
+  /** Names the bars of rows without a date, on a time axis. A short text leaves room to the dates beside it. */
+  noDate: 'No date',
+  /** Names the bars of rows without their `x-field`, on an axis of numbers. */
+  notSet: 'Not set',
   annotations: 'Annotations',
   annotationAt: (label: string, at: string) => `${label}, ${at}`,
   annotationRange: (label: string, from: string, to: string) => `${label}, ${from} to ${to}`,

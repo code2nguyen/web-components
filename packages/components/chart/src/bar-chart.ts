@@ -2,7 +2,7 @@ import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import type uPlot from 'uplot'
-import type { Options } from 'uplot'
+import type { Options, PaddingSide } from 'uplot'
 import { UplotChartBase, type UplotSeriesStyle } from './uplot-chart-base.js'
 import { bandStep, barPaths, layout, onlyX, stackExtents, stackRange, stackedBarPaths, type BarStack } from './engines/uplot-paths.js'
 import { createUplotAdapter } from './engines/uplot-adapter.js'
@@ -11,6 +11,7 @@ import { ticks } from './engines/native/ticks.js'
 import type { ChartEventMap } from './chart-base.js'
 import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
 import { barBands, type BarBands } from './bar-bands.js'
+import { BarFrameBuilder } from './bar-data.js'
 import type { NormalizeContext } from './chart-data.js'
 import type { ChartFrame, ChartSeriesConfig } from './chart-types.js'
 import { readableOn } from './chart-contrast.js'
@@ -32,6 +33,12 @@ export interface BarChart {
 
 /** Space between a bar's value end and its outside label, and the inside label's margin, in CSS pixels. */
 const LABEL_OFFSET = 4
+
+/** The room the engines leave at the right of a plot by themselves. */
+const ENGINE_PADDING = 25
+
+/** Share of a horizontal chart that a word in place of a date may take beside the bars, which an app may not have foreseen. */
+const NAME_SHARE = 0.4
 
 /**
  * A bar chart drawn by uPlot's bars path builder, for categorical or time-bucketed values. Several series are
@@ -93,6 +100,8 @@ export class BarChart extends UplotChartBase {
     return false
   }
 
+  protected override frameBuilder = new BarFrameBuilder()
+
   protected override normalizeContext(): NormalizeContext {
     return { ...super.normalizeContext(), bandStep: this.xType === 'time' ? 86_400_000 : 1 }
   }
@@ -118,10 +127,53 @@ export class BarChart extends UplotChartBase {
   /** A band's name may be on any of its rows. */
   protected override labelOf(row: number): string | undefined {
     const { frame } = this
-    return super.labelOf(row) ?? (frame?.labels && this.#bandsOf(frame) ? this.labelsByX()?.get(Number(frame.x[row])) : undefined)
+    if (!frame) return undefined
+    const x = Number(frame.x[row])
+    return this.#unplacedAt(x) ?? super.labelOf(row) ?? (frame.labels && this.#bandsOf(frame) ? this.labelsByX()?.get(x) : undefined)
+  }
+
+  #unplaced?: { frame: ChartFrame; revision: number; names: Map<number, string>; span: number }
+
+  /**
+   * What the rows without a date or a number hold instead of it, by the place they stand on, and the span of the others. One
+   * with a label has its name.
+   */
+  get #unplacedRows(): { names: Map<number, string>; span: number } | undefined {
+    const { frame } = this
+    if (!frame?.unplaced) return undefined
+    if (this.#unplaced?.frame !== frame || this.#unplaced.revision !== frame.revision) {
+      const names = new Map<number, string>()
+      const labels = this.labelsByX()
+      // An entry per such row, and none for the others.
+      frame.unplaced.forEach((held, row) => {
+        const x = Number(frame.x[row])
+        if (!labels?.get(x)) names.set(x, held)
+      })
+      let [first, last] = [Infinity, -Infinity]
+      for (let row = 0; row < frame.length; row += 1) {
+        if (frame.unplaced[row] !== undefined) continue
+        first = Math.min(first, Number(frame.x[row]))
+        last = Math.max(last, Number(frame.x[row]))
+      }
+      this.#unplaced = { frame, revision: frame.revision, names, span: Math.max(0, last - first) }
+    }
+    return this.#unplaced
+  }
+
+  /** The name of the bars at an x that is only a place: the axis would write a date that is not in the data. */
+  #unplacedAt(x: number): string | undefined {
+    const held = this.#unplacedRows?.names.get(x)
+    return held === undefined ? undefined : held || this.chartMsg.t(this.xType === 'time' ? 'noDate' : 'notSet')
+  }
+
+  protected override formatAxisX(value: number): string {
+    const name = this.#unplacedAt(value)
+    return name === undefined ? super.formatAxisX(value) : (this.#shortened.get(value) ?? name)
   }
 
   protected override xSpan(): number {
+    const placed = this.#unplacedRows
+    if (placed) return placed.span
     const xs = this.frame && (this.#bandsOf(this.frame)?.view[0] as number[] | undefined)
     return xs ? xs[xs.length - 1] - xs[0] : super.xSpan()
   }
@@ -162,6 +214,7 @@ export class BarChart extends UplotChartBase {
     const horizontal = this.orientation === 'horizontal'
     const stacked = this.stack !== 'none'
     const scales = { ...options.scales }
+    this.#shortened.clear()
     const axes = [...(options.axes ?? [])]
 
     scales.x = {
@@ -231,11 +284,13 @@ export class BarChart extends UplotChartBase {
       axes[0] = {
         ...axes[0],
         splits: this.frame?.labels
-          ? (self) => this.#categorySplits(self, context)
+          ? (self, _axis, min, max) => this.#withUnplaced(self, min, max, context, () => this.#categorySplits(self, context))
           : (self, _axis, min, max, step) => {
               const only = onlyX(self)
               if (only !== undefined) return [only]
-              return this.xType === 'time' ? this.#dateSplits(self, min, max, step, context) : ticks(min, max, step)
+              return this.#withUnplaced(self, min, max, context, (bars) =>
+                this.xType === 'time' ? this.#dateSplits(self, bars, min, max, step, context) : ticks(min, max, step),
+              )
             },
       }
     }
@@ -250,12 +305,15 @@ export class BarChart extends UplotChartBase {
       axes[1] = { ...axes[1], values: (_self: unknown, splits: number[]) => splits.map((value) => `${this.formatValue(value)}%`) }
     }
 
+    // Asked again at each layout, since rows without a date may come later.
+    const right = horizontal ? null : this.#nameRoom
+
     return {
       ...options,
       scales,
       axes,
       // An outside label sits past the tallest bar, so the plot gives up that much room on the value end.
-      ...(this.valueLabels && !stacked ? { padding: this.#labelPadding(context) } : {}),
+      padding: this.valueLabels && !stacked ? this.#labelPadding(context, right) : [null, right, null, null],
       // A bar chart's cursor belongs on the band, not between two points, and uPlot's hover points stand in the middle of the
       // band, where a group has no bar of that series.
       cursor: { ...options.cursor, x: true, y: false, points: { show: false } },
@@ -329,16 +387,112 @@ export class BarChart extends UplotChartBase {
       ctx.restore()
     }
     const step = band > 0 ? Math.max(1, Math.ceil(need / band)) : 1
-    return xs.filter((_, index) => index % step === 0)
+    const unplaced = this.#unplacedRows?.names
+    return xs.filter((x, index) => index % step === 0 && !unplaced?.has(x))
+  }
+
+  /** The names of bars that are at no date or number, where the axis has no room for all of it. */
+  readonly #shortened = new Map<number, string>()
+
+  /** Keeps the start of the name at `x` that fits in `room`, with an ellipsis, cut between two characters. */
+  #shorten(x: number, room: number, width: (text: string) => number): void {
+    const text = this.#unplacedAt(x) ?? ''
+    if (width(text) <= room) return
+    const letters = [...text].slice(0, 100)
+    const cut = () => `${letters.join('').trimEnd()}…`
+    while (letters.length > 1 && width(cut()) > room) letters.pop()
+    this.#shortened.set(x, cut())
+  }
+
+  /** Measures text in the axis font, which it sets, and the least a name may take: its band, or the chart's own name for it. */
+  #nameWidths(self: uPlot, context: ChartBuildContext): { width: (text: string) => number; least: number } {
+    self.ctx.font = this.#font(context, context.theme.axisFontSize)
+    const widths = new Map<string, number>()
+    const width = (text: string) => {
+      const known = widths.get(text) ?? self.ctx.measureText(text).width / devicePixelRatio
+      widths.set(text, known)
+      return known
+    }
+    const x = Number(self.data[0][0])
+    const band = Math.abs(self.valToPos(x + bandStep(self), 'x') - self.valToPos(x, 'x'))
+    return { width, least: Math.max(band - 8, width(this.chartMsg.t(this.xType === 'time' ? 'noDate' : 'notSet'))) }
+  }
+
+  /** The ticks of the dates or the numbers, and one for every bar that is at none: without its name it would be taken for the next. */
+  #withUnplaced(self: uPlot, min: number, max: number, context: ChartBuildContext, ticksOf: (bars: number[]) => number[]): number[] {
+    // Each x once and in order, whatever the order of the rows.
+    const bars = [...new Set(self.data[0] as unknown as number[])].filter((x) => x >= min && x <= max).sort((a, b) => a - b)
+    const names = this.#unplacedRows?.names
+    this.#shortened.clear()
+    const named = names ? bars.filter((x) => names.has(x)) : []
+    if (named.length === 0) return ticksOf(bars)
+    const placed = bars.filter((x) => !names?.has(x))
+    // Round numbers past the ends of the data would count on to the place of a bar that is at none.
+    const [low, high] = [placed[0], placed[placed.length - 1]]
+    // Nor is one written at such a place, which may be a rounding error away from it.
+    const near = bandStep(self) / 1000
+    const others = (placed.length ? ticksOf(placed) : []).filter(
+      (x) => (x >= low || named[0] > low) && (x <= high || named[named.length - 1] < high) && !named.some((at) => Math.abs(at - x) < near),
+    )
+
+    const horizontal = this.orientation === 'horizontal'
+    const position = (x: number) => self.valToPos(x, 'x')
+    self.ctx.save()
+    const { width, least } = this.#nameWidths(self, context)
+    const nameOf = (x: number) => this.#unplacedAt(x) ?? ''
+    /** What a tick takes at the least: a name can be shortened, a date cannot. */
+    const shortest = (x: number) => (names?.has(x) ? Math.min(least, width(nameOf(x))) : width(this.formatAxisX(x)))
+    const clear = (x: number, other: number | undefined) =>
+      other === undefined ||
+      Math.abs(position(x) - position(other)) >= (horizontal ? context.theme.axisFontSize * 1.6 : (shortest(x) + shortest(other)) / 2 + 8)
+    /** Adds the ticks that touch neither those that are kept already nor each other. */
+    const add = (kept: number[], more: number[]) => {
+      let after = 0
+      let last: number | undefined
+      const added = more.filter((x) => {
+        while (kept[after] < x) after += 1
+        if (!clear(x, kept[after - 1]) || !clear(x, kept[after]) || !clear(x, last)) return false
+        last = x
+        return true
+      })
+      return [...kept, ...added].sort((a, b) => a - b)
+    }
+    // A bar past the others would be taken for the next date, so its name comes first. One between two dates makes way for them.
+    const outside = (x: number) => !(x >= low && x <= high)
+    const kept = add(
+      add(add([], named.filter(outside)), others),
+      named.filter((x) => !outside(x)),
+    )
+
+    // A word may be of any length. It gets the width of its band, or what the chart's own names take, and the room there is up
+    // to the next tick, but not past the edge. Lying down, the names may take a part of the chart.
+    const left = self.bbox.left / devicePixelRatio
+    kept.forEach((x, index) => {
+      if (!names?.has(x)) return
+      let room = self.width * NAME_SHARE
+      if (!horizontal) {
+        let free = Infinity
+        for (const next of [kept[index - 1], kept[index + 1]]) {
+          if (next === undefined) continue
+          const distance = Math.abs(position(next) - position(x))
+          // Two long names share the room between them, and a short one leaves the other the rest.
+          const taken = names.has(next) ? Math.max(shortest(next), Math.min(width(nameOf(next)), distance - 8)) : shortest(next)
+          free = Math.min(free, 2 * distance - taken - 16)
+        }
+        const at = left + position(x)
+        room = Math.min(Math.max(shortest(x), free), 2 * Math.min(at, self.width - at))
+      }
+      this.#shorten(x, room, width)
+    })
+    self.ctx.restore()
+    return kept
   }
 
   /**
    * A date under its own bar: uPlot's round steps are of milliseconds, so its ticks stand between the bars. Bars that would
    * write the same text, as the hours of a day do, share the tick of the first, and what does not fit is thinned out. Between the bars only when a zoom shows the middle of none.
    */
-  #dateSplits(self: uPlot, min: number, max: number, step: number, context: ChartBuildContext): number[] {
-    // Each date once and in order, whatever the order of the rows.
-    const bars = [...new Set(self.data[0] as unknown as number[])].filter((x) => x >= min && x <= max).sort((a, b) => a - b)
+  #dateSplits(self: uPlot, bars: number[], min: number, max: number, step: number, context: ChartBuildContext): number[] {
     const written = this.#dateTexts(bars)
     const texts: string[] = []
     const dates = (bars.length ? bars : ticks(min, max, step)).filter((x) => {
@@ -415,9 +569,9 @@ export class BarChart extends UplotChartBase {
   }
 
   /** uPlot's `padding` with the value end widened for outside labels; `null` keeps uPlot's own for that side. */
-  #labelPadding(context: ChartBuildContext): Options['padding'] {
+  #labelPadding(context: ChartBuildContext, right: PaddingSide | null): Options['padding'] {
     const size = context.theme.fontSize
-    if (this.orientation !== 'horizontal') return [size + LABEL_OFFSET * 2, null, null, null]
+    if (this.orientation !== 'horizontal') return [size + LABEL_OFFSET * 2, right, null, null]
     // Text width is not known until the canvas exists, so the widest label is estimated from its length.
     const frame = this.frame
     let longest = 0
@@ -431,6 +585,16 @@ export class BarChart extends UplotChartBase {
       })
     }
     return [null, Math.ceil(longest * size * 0.62) + LABEL_OFFSET * 2, null, null]
+  }
+
+  /** The room at the right of a vertical chart, where the chart's own name of a last bar without a date needs more than the engine leaves. */
+  readonly #nameRoom = (_self: uPlot, _side: number, [top, right, bottom]: boolean[]): number => {
+    // The engine leaves none beside an axis on the right, or without one along the bars.
+    if (right || !(top || bottom)) return 0
+    if (![...(this.#unplacedRows?.names.values() ?? [])].includes('')) return ENGINE_PADDING
+    // Half of it stands past the middle of the bar. Its width is estimated, as that of the value labels.
+    const name = this.chartMsg.t(this.xType === 'time' ? 'noDate' : 'notSet')
+    return Math.max(ENGINE_PADDING, Math.ceil((name.length * this.themeController.theme.axisFontSize * 0.62) / 2))
   }
 
   #labelText(value: number, series: ChartSeriesConfig, index: number): string {

@@ -96,6 +96,9 @@ interface PlotSeries extends PlotSeriesOptions {
 
 type Hook = (plot: CartesianPlot) => void
 
+/** The room of one side, asked for at each layout with the sides (top, right, bottom, left) that have an axis. */
+type PaddingRoom = (self: unknown, side: number, sidesWithAxes: boolean[]) => number
+
 export interface PlotOptions {
   width: number
   height: number
@@ -103,7 +106,7 @@ export interface PlotOptions {
   axes?: PlotAxisOptions[]
   series: PlotSeriesOptions[]
   /** Extra room at the top, right, bottom and left. `null` leaves a side to the plot. */
-  padding?: (number | null | undefined)[]
+  padding?: (number | PaddingRoom | null | undefined)[]
   cursor?: { show?: boolean; x?: boolean; y?: boolean; points?: { show?: boolean }; drag?: { x?: boolean; y?: boolean; setScale?: boolean; dist?: number } }
   hooks?: Partial<Record<'setCursor' | 'setSelect' | 'drawAxes' | 'draw', Hook[]>>
 }
@@ -165,7 +168,7 @@ export class CartesianPlot {
 
   readonly #canvas = document.createElement('canvas')
   readonly #wrap: HTMLElement
-  readonly #padding: (number | null | undefined)[]
+  readonly #padding: (number | PaddingRoom | null | undefined)[]
   readonly #hooks: NonNullable<PlotOptions['hooks']>
   readonly #listeners = new AbortController()
   #lines: { x?: HTMLElement; y?: HTMLElement } = {}
@@ -405,9 +408,11 @@ export class CartesianPlot {
     for (const axis of this.axes) if (axis.element && axis.live) sides[axis.side] += axis.room
     const across = sides[1] > 0 || sides[3] > 0
     const along = sides[0] > 0 || sides[2] > 0
+    const beside = sides.map((size) => size > 0)
     // A label centred on the first or last tick reaches past the plot: a side with no axis of its own keeps room for half of it.
     const inset = sides.map((size, side) => {
-      const own = this.#padding[side]
+      const padding = this.#padding[side]
+      const own = typeof padding === 'function' ? padding(this, side, beside) : padding
       if (own != null) return size + own
       if (size > 0) return size
       return side % 2 === 0 ? (across ? Math.round(AXIS_SIZE / 3) : 0) : along ? Math.round(AXIS_SIZE / 2) : 0

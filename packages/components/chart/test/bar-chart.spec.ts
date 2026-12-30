@@ -553,17 +553,32 @@ test('a value label is formatted with the row that holds the value', async ({ pa
   await expect.poll(async () => (await written(page)).filter(({ text }) => text === 'true').length).toBe(bySeries.length)
 })
 
+/** The bars alone, without the axis that names them. */
+const BARS = { axes: 'y' }
+
 test('a row without a date stands after the others, not on the bar of a date', async ({ page, scenario }) => {
   await scenario('labelled-bars')
   const { byDate } = layouts(THREE_DATES)
-  const expected = await painted(page, [...byDate, { at: Date.UTC(2026, 0, 8), a: 9 }], { stack: 'normal' })
+  const stacked = { ...BARS, stack: 'normal' }
+  const expected = await painted(page, [...byDate, { at: Date.UTC(2026, 0, 8), a: 9 }], stacked)
   const undated: Record<string, number>[] = [byDate[0], { a: 9 }, ...byDate.slice(1)]
-  expect((await painted(page, undated, { stack: 'normal' })) === expected).toBe(true)
+  expect((await painted(page, undated, stacked)) === expected).toBe(true)
 
-  // One date tells no distance to stand at: it is a day, and the axis still writes dates.
+  // One date tells no distance to stand at: it is a day.
   for (const one of [byDate.slice(0, 2), byDate.slice(0, 1)]) {
-    const two = await painted(page, [...one, { at: Date.UTC(2026, 0, 6), a: 9 }], {})
-    expect((await painted(page, [...one, { a: 9 }], {})) === two, `${one.length} dated rows`).toBe(true)
+    const two = await painted(page, [...one, { at: Date.UTC(2026, 0, 6), a: 9 }], BARS)
+    expect((await painted(page, [...one, { a: 9 }], BARS)) === two, `${one.length} dated rows`).toBe(true)
+  }
+})
+
+test('rows without a date share a band, a value of each series', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const { byDate } = layouts(THREE_DATES)
+  for (const stack of ['none', 'normal']) {
+    const expected = await painted(page, [...THREE_DATES, { a: 9, c: 4 }, { a: 5 }], { stack })
+    expect((await painted(page, [...byDate, { a: 9 }, { c: 4 }, { a: 5 }], { stack })) === expected, stack).toBe(true)
+    // After dates that are in order, one row each.
+    expect((await painted(page, [...THREE_DATES, { a: 9 }, { c: 4 }, { a: 5 }], { stack })) === expected, `${stack}, wide`).toBe(true)
   }
 })
 
@@ -571,17 +586,363 @@ test('a row without a date keeps its place between dates in order, newest first 
   await scenario('labelled-bars')
   const rows = (dates: (number | undefined)[]) => dates.map((at, index) => ({ at, a: 10 + index })) as Record<string, number>[]
   for (const [first, middle, last] of [DAYS, [...DAYS].reverse()]) {
-    const expected = await painted(page, rows([first, middle, last]), {})
-    expect((await painted(page, rows([first, undefined, last]), {})) === expected).toBe(true)
+    const expected = await painted(page, rows([first, middle, last]), BARS)
+    expect((await painted(page, rows([first, undefined, last]), BARS)) === expected).toBe(true)
   }
 })
 
 test('a word among numbers has a place of its own', async ({ page, scenario }) => {
   await scenario('labelled-bars')
   const ratings = [1, 2, 3, 4, 5].map((at) => ({ at, a: at * 3 }))
-  const expected = await painted(page, [...ratings, { at: 6, a: 4 }], { 'x-type': 'linear' })
+  const expected = await painted(page, [...ratings, { at: 6, a: 4 }], { ...BARS, 'x-type': 'linear' })
   const unrated = [...ratings, { at: 'Unrated', a: 4 }] as unknown as Record<string, number>[]
-  expect((await painted(page, unrated, { 'x-type': 'linear' })) === expected).toBe(true)
+  expect((await painted(page, unrated, { ...BARS, 'x-type': 'linear' })) === expected).toBe(true)
+})
+
+/** The names along the x axis of a chart of `data`, in order. */
+async function axisOf(page: Page, data: unknown[], attributes: Record<string, string>): Promise<string[]> {
+  await page.evaluate(() => {
+    const { fillText, clearRect } = CanvasRenderingContext2D.prototype
+    const drawn: { text: string; x: number; y: number }[] = []
+    CanvasRenderingContext2D.prototype.clearRect = function (...rect) {
+      drawn.length = 0
+      return clearRect.call(this, ...rect)
+    }
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...rest) {
+      const at = this.getTransform().transformPoint({ x, y })
+      drawn.push({ text, x: at.x, y: at.y })
+      return fillText.call(this, text, x, y, ...rest)
+    }
+    Object.assign(window, { drawn, restore: () => Object.assign(CanvasRenderingContext2D.prototype, { fillText, clearRect }) })
+  })
+  await painted(page, data as Record<string, number>[], attributes)
+  return page.evaluate((horizontal) => {
+    const { drawn, restore } = window as unknown as { drawn: { text: string; x: number; y: number }[]; restore(): void }
+    restore()
+    const edge = horizontal ? Math.min(...drawn.map(({ x }) => x)) : Math.max(...drawn.map(({ y }) => y))
+    return drawn
+      .filter(({ x, y }) => Math.abs((horizontal ? x : y) - edge) < 1)
+      .sort((a, b) => (horizontal ? a.y - b.y : a.x - b.x))
+      .map(({ text }) => text)
+  }, attributes.orientation === 'horizontal')
+}
+
+test('the axis names a bar without a date, and no date that is not in the data', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const { byDate } = layouts(THREE_DATES)
+  const dates = ['Jan 5', 'Jan 6', 'Jan 7']
+  for (const attributes of [{}, { stack: 'normal' }, { orientation: 'horizontal' }] as Record<string, string>[]) {
+    expect(await axisOf(page, [...byDate, { a: 9 }], attributes)).toEqual([...dates, 'No date'])
+    expect(await axisOf(page, [...THREE_DATES, { a: 9 }], attributes)).toEqual([...dates, 'No date'])
+  }
+  expect(await axisOf(page, [...byDate, { a: 9 }], { locale: 'fr' })).toEqual(['5 janv.', '6 janv.', '7 janv.', 'Sans date'])
+
+  // A longer one has its room beside the last of many bars, on a chart that had none before.
+  const days = Array.from({ length: 90 }, (_, day) => ({ at: Date.UTC(2026, 0, day + 1), a: 10 + (day % 9) }))
+  for (const width of [375, 600]) expect((await axisOf(page, [...days, { a: 9 }], { locale: 'fr', style: `width: ${width}px` })).at(-1)).toBe('Sans date')
+  await painted(page, days, { locale: 'fr', style: 'width: 375px' })
+  await page.locator('c2-bar-chart').evaluate((element, data) => Object.assign(element, { data }), [...days, { a: 9 }])
+  await expect.poll(async () => (await written(page)).map(({ text }) => text)).toContain('Sans date')
+
+  // The language of the page may change under a chart that is drawn.
+  await painted(page, [...byDate, { a: 9 }], {})
+  await page.locator('c2-bar-chart').evaluate((element) => element.setAttribute('lang', 'fr'))
+  await expect.poll(async () => (await written(page)).map(({ text }) => text)).toContain('Sans date')
+
+  // Among many dates, some of which have no room, it is still named.
+  const month = Array.from({ length: 31 }, (_, day) => ({ at: Date.UTC(2026, 0, day + 1), a: 10 + day }))
+  const names = await axisOf(page, [...month, { a: 9 }], {})
+  expect(names.at(-1)).toBe('No date')
+  expect(names.length).toBeLessThan(31)
+})
+
+test('the axis names a bar without a number by the word it has', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const ratings = [1, 2, 3, 4, 5].map((at) => ({ at, a: at * 3 }))
+  expect((await axisOf(page, [...ratings, { at: 'Unrated', a: 4 }], { 'x-type': 'linear' })).at(-1)).toBe('Unrated')
+  expect((await axisOf(page, [...ratings, { a: 4 }], { 'x-type': 'linear' })).at(-1)).toBe('Not set')
+  // One with a label has its name.
+  const named = [{ at: 1, a: 3, name: 'Poor' }, { a: 4, name: 'Skipped' }, { at: 2, a: 5, name: 'Good' }, { a: 6 }]
+  expect(await axisOf(page, named, { 'x-type': 'linear', 'label-field': 'name' })).toEqual(['Poor', 'Skipped', 'Good', 'Not set'])
+})
+
+test('rows without a date share a bar only with those of their name', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const words = [
+    { at: 1, a: 1 },
+    { at: 1, b: 4 },
+    { at: 'Unrated', a: 3 },
+    { at: 'Declined', b: 6 },
+    { at: 'Unrated', b: 2 },
+    { at: 2, a: 5 },
+  ]
+  expect((await axisOf(page, words, { 'x-type': 'linear' })).slice(-2)).toEqual(['Unrated', 'Declined'])
+  const labels = [
+    { at: 1, a: 1, name: 'Poor' },
+    { at: 1, b: 4, name: 'Poor' },
+    { a: 3, name: 'Skipped' },
+    { b: 6, name: 'Refused' },
+    { b: 6, name: '' },
+  ]
+  expect(await axisOf(page, labels, { 'x-type': 'linear', 'label-field': 'name' })).toEqual(['Poor', 'Skipped', 'Refused', 'Not set'])
+  await expect(page.locator('c2-bar-chart .a11y-table tbody th').last()).toHaveText('Not set')
+})
+
+test('a long word instead of a date is shortened on the axis, and leaves the dates', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const word = { at: 'Awaiting confirmation', a: 9 }
+  const names = await axisOf(page, [...THREE_DATES, word], { style: 'width: 375px' })
+  expect(names.slice(0, 3)).toEqual(['Jan 5', 'Jan 6', 'Jan 7'])
+  expect(names[3]).toMatch(/^Await.*…$/)
+  await expect(page.locator('c2-bar-chart .a11y-table tbody th').last()).toHaveText('Awaiting confirmation')
+  // It has the room up to the next tick, wider than its band.
+  const ratings = [1, 2, 3, 4, 5].map((at) => ({ at, a: at * 3 }))
+  const rated = await axisOf(page, [...ratings, { at: 'Unrated', a: 4 }], { 'x-type': 'linear', style: 'width: 400px' })
+  expect(rated.at(-1)).toBe('Unrated')
+  // Two long ones share what there is, and one that has no room leaves it to the other.
+  const cancelled = { at: 'Cancelled by customer', a: 5 }
+  const both = await axisOf(page, [...THREE_DATES, word, cancelled], { style: 'width: 500px' })
+  expect(both).toEqual(['Jan 5', 'Jan 6', 'Jan 7', expect.stringMatching(/^Await.*…$/), expect.stringMatching(/^Canc.*…$/)])
+  const crowded = await axisOf(page, [...ratings, { at: 'Unrated', a: 4 }, cancelled], { 'x-type': 'linear', style: 'width: 375px' })
+  expect(crowded.at(-1)).toBe('Unrated')
+  // Lying down, there is room.
+  const lying = await axisOf(page, [...THREE_DATES, word], { style: 'width: 375px', orientation: 'horizontal' })
+  expect(lying).toEqual(['Jan 5', 'Jan 6', 'Jan 7', 'Awaiting confirmation'])
+  // But not for a text that would leave none to the bars.
+  const sentence = { at: 'Awaiting confirmation from the supplier, see the ticket', a: 9 }
+  expect((await axisOf(page, [...THREE_DATES, sentence], { style: 'width: 375px', orientation: 'horizontal' })).at(-1)).toMatch(/^Awaiting.*…$/)
+  const plot = (await page.locator('c2-bar-chart .u-over').boundingBox())!
+  expect(plot.width).toBeGreaterThan(375 / 3)
+})
+
+test('dates come before the names of the bars between them', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const holes = Array.from({ length: 60 }, (_, day) => ({ at: day % 2 ? undefined : Date.UTC(2026, 0, day + 1), a: 10 + day }))
+  const names = await axisOf(page, holes, { style: 'width: 600px' })
+  expect(names.filter((name) => name !== 'No date').length).toBeGreaterThan(4)
+})
+
+test('rows without a date after the last one share a bar, whatever stands between the others', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const between = [{ at: DAYS[0], a: 3 }, { a: 2 }, { at: DAYS[2], a: 5 }] as Record<string, number>[]
+  expect(await axisOf(page, [...between, { a: 9 }, { b: 4 }], {})).toEqual(['Jan 5', 'No date', 'Jan 7', 'No date'])
+})
+
+test('rows without a date before the first one stand past the last', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const dates = DAYS.map((at) => ({ at, a: 1 }))
+  expect(await axisOf(page, [{ a: 9 }, ...dates, { at: 'TBD', a: 4 }], {})).toEqual(['Jan 5', 'Jan 6', 'Jan 7', 'No date', 'TBD'])
+  expect(await axisOf(page, [{ a: 9 }, ...[...dates].reverse(), { a: 4 }], {})).toEqual(['Jan 5', 'Jan 6', 'Jan 7', 'No date', 'No date'])
+})
+
+test('a word before the first number in order stays the first bar', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const ages = [
+    { at: 'Under 18', a: 3 },
+    { at: '18', a: 5 },
+    { at: '25', a: 7 },
+  ]
+  expect(await axisOf(page, ages, { 'x-type': 'category', 'label-field': 'at' })).toEqual(['Under 18', '18', '25'])
+  expect((await axisOf(page, ages, { 'x-type': 'linear' }))[0]).toBe('Under 18')
+  expect((await axisOf(page, [...ages].reverse(), { 'x-type': 'linear' }))[0]).toBe('Under 18')
+  await page
+    .locator('c2-bar-chart')
+    .evaluate((element) => (element as HTMLElement & { appendPoint(x: number, values: (number | null)[]): void }).appendPoint(11, [4, null, null]))
+  const live = async () => (await written(page)).filter(({ text }) => /Under|25/.test(text)).sort((a, b) => a.x - b.x)
+  await expect.poll(async () => (await live()).map(({ text }) => text)).toEqual(['Under 18', '25'])
+  // A bar without a name before it goes to the end, and not beside it.
+  expect(await axisOf(page, [{ a: 9 }, ...ages], { 'x-type': 'linear' })).toEqual(['Under 18', '20', '25', 'Not set'])
+  // Beside one date, a day before it.
+  expect(
+    await axisOf(
+      page,
+      [
+        { at: 'TBD', a: 3 },
+        { at: DAYS[0], a: 5 },
+      ],
+      {},
+    ),
+  ).toEqual(['TBD', 'Jan 5'])
+})
+
+test('rows without a date share a bar after dates that are newest first', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const expected = await painted(page, [...THREE_DATES, { a: 9, c: 4 }], { stack: 'normal' })
+  const newest = [...[...THREE_DATES].reverse(), { a: 9 }, { c: 4 }] as Record<string, number>[]
+  expect((await painted(page, newest, { stack: 'normal' })) === expected).toBe(true)
+})
+
+test('a long word leaves room to the labels beside it and to the bars', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const labelled = [...['Poor', 'Fair', 'Good'].map((name, index) => ({ at: index + 1, a: 5, name })), { at: 'Awaiting confirmation from the supplier', a: 9 }]
+  const attributes = { 'x-type': 'linear', 'label-field': 'name', style: 'width: 375px' }
+  const shortened = ['Poor', 'Fair', 'Good', expect.stringMatching(/^Await.*…$/)]
+  expect(await axisOf(page, labelled, attributes)).toEqual(shortened)
+  expect(await axisOf(page, labelled, { ...attributes, orientation: 'horizontal' })).toEqual(shortened)
+  expect((await page.locator('c2-bar-chart .u-over').boundingBox())!.width).toBeGreaterThan(375 / 3)
+})
+
+test('a bar without a label or a number takes no name from those beside it', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const named = Array.from({ length: 21 }, (_, index) => ({ at: index + 1, a: 5, name: String(index + 1) }))
+  const names = await axisOf(page, [...named, { a: 4 }], { 'x-type': 'linear', 'label-field': 'name', style: 'width: 760px' })
+  expect(names.slice(0, 20)).toEqual(named.slice(0, 20).map(({ name }) => name))
+  expect(names.at(-1)).toBe('Not set')
+})
+
+test('a missing decimal is not written as the number between its neighbours', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const decimals = [0.1, 0.2, undefined, 0.4, 0.5].map((at) => ({ at, a: 5 }))
+  const names = await axisOf(page, decimals, { 'x-type': 'linear', style: 'width: 800px' })
+  expect(names).toContain('Not set')
+  expect(names).not.toContain('0.3')
+})
+
+test('an axis on the right leaves no room beside it for a name', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const beside = await page.evaluate(async () => {
+    await customElements.whenDefined('c2-histogram-chart')
+    document.querySelector('main')!.innerHTML = '<c2-histogram-chart overlay="cumulative" animation="none" style="width: 400px"></c2-histogram-chart>'
+    const chart = document.querySelector('c2-histogram-chart') as HTMLElement & { data: unknown }
+    chart.data = [1, 2, 2, 3, 3, 3, 4, 4, 5]
+    await new Promise((resolve) => chart.addEventListener('chart-ready', resolve, { once: true }))
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    const [over, canvas] = ['.u-over', 'canvas'].map((part) => chart.shadowRoot!.querySelector(part)!.getBoundingClientRect())
+    const axis = [...chart.shadowRoot!.querySelectorAll('.u-axis')].map((part) => part.getBoundingClientRect()).find(({ left }) => left >= over.right - 1)!
+    return { room: canvas.right - over.right, axis: axis.width }
+  })
+  // The axis alone, as wide as its text is in the fonts of the system.
+  expect(beside.axis).toBeGreaterThan(40)
+  expect(Math.abs(beside.room - beside.axis)).toBeLessThanOrEqual(1)
+})
+
+test('names of bars without a date stay apart when a zoom shows only them', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const words = ['Awaiting confirmation', 'Declined by customer', 'Unrated by anyone'].map((at) => ({ at, a: 9 }))
+  await painted(page, [...THREE_DATES, ...words] as unknown as Record<string, number>[], { zoom: '', style: 'width: 375px' })
+  await drag(page, 0.55, 0.98)
+  const texts = async () => (await written(page)).map(({ text }) => text)
+  await expect.poll(texts).not.toContain('Jan 5')
+  const names = (await texts()).filter((text) => /[a-z]{3}/i.test(text))
+  expect(names.length).toBeGreaterThan(0)
+  for (const name of names) expect(name).toMatch(/…$/)
+})
+
+test('a bar without a date changes neither what the axis writes nor how far it counts', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const hours = Array.from({ length: 24 }, (_, hour) => ({ at: Date.UTC(2026, 0, 5, hour), a: 10 + hour }))
+  const names = await axisOf(page, [...hours, { a: 9 }], {})
+  expect(names.at(-1)).toBe('No date')
+  expect(names[0]).toMatch(/\d+:\d\d/)
+
+  const ratings = [10, 20, 30, 40, 50].map((at) => ({ at, a: at }))
+  const numbers = await axisOf(page, [...ratings, { at: 'Unrated', a: 4 }], { 'x-type': 'linear', style: 'width: 900px' })
+  expect(numbers.at(-1)).toBe('Unrated')
+  expect(Math.max(...numbers.slice(0, -1).map(Number))).toBeLessThanOrEqual(50)
+
+  // What an app makes of a date that is missing.
+  const invalid = await page.evaluate(() => {
+    const element = document.querySelector('c2-bar-chart') as HTMLElement & { data: unknown }
+    element.setAttribute('x-type', 'time')
+    element.data = [
+      { at: new Date(Date.UTC(2026, 0, 5)), a: 3 },
+      { at: new Date(Number.NaN), a: 4 },
+    ]
+    return new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve(element.shadowRoot!.querySelector('.a11y-table tbody tr:last-child th')?.textContent))),
+    )
+  })
+  expect(invalid).toBe('No date')
+})
+
+test('the tooltip, the events and the table name a bar without a date', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  await painted(page, [...layouts(THREE_DATES).byDate, { a: 9 }], { stack: 'normal' })
+  const chart = page.locator('c2-bar-chart')
+  await expect(chart.locator('.a11y-table tbody th').last()).toHaveText('No date')
+  await expect(chart.locator('.a11y-table tbody th').first()).toContainText('Jan 5, 2026')
+  const point = chart.evaluate(
+    (element) => new Promise((resolve) => element.addEventListener('point-click', (event) => resolve((event as CustomEvent).detail), { once: true })),
+  )
+  const over = (await chart.locator('.u-over').boundingBox())!
+  await page.mouse.move(over.x + over.width * 0.875, over.y + over.height * 0.7)
+  await expect(chart.locator('.tooltip-title')).toHaveText('No date')
+  await page.mouse.down()
+  await page.mouse.up()
+  expect(await point).toMatchObject({ index: 7, label: 'No date', y: 9 })
+})
+
+test('a live chart keeps a row without a date apart from the dates that come', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const { byDate } = layouts(THREE_DATES)
+  const next = { at: Date.UTC(2026, 0, 8), a: 4, b: 5 }
+  for (const rows of [byDate, THREE_DATES]) {
+    const expected = await painted(page, [...rows, { at: next.at, a: 4 }, { at: next.at, b: 5 }, { a: 9 }], {})
+    await painted(page, [...rows, { a: 9 }], {})
+    const live = await page.locator('c2-bar-chart').evaluate(async (element, { at, a, b }) => {
+      ;(element as HTMLElement & { appendPoint(x: number, values: (number | null)[]): void }).appendPoint(at, [a, b, null])
+      for (let frame = 0; frame < 4; frame += 1) await new Promise(requestAnimationFrame)
+      return element.shadowRoot!.querySelector('canvas')!.toDataURL()
+    }, next)
+    expect(live === expected).toBe(true)
+  }
+
+  // A date that comes late takes the place of a row that stood between two others.
+  const [first, late, last] = DAYS
+  await painted(page, [{ at: first, a: 3 }, { a: 9 }, { at: last, a: 5 }] as Record<string, number>[], {})
+  await page
+    .locator('c2-bar-chart')
+    .evaluate((element, x) => (element as HTMLElement & { appendPoint(x: number, values: (number | null)[]): void }).appendPoint(x, [4, null, null]), late)
+  await expect.poll(async () => (await written(page)).map(({ text }) => text)).toEqual(expect.arrayContaining(['Jan 5', 'Jan 6', 'Jan 7', 'No date']))
+
+  // Two of them keep their own.
+  await painted(
+    page,
+    [
+      { at: first, a: 3 },
+      { at: 'TBD', a: 9 },
+      { at: 'Unrated', a: 7 },
+      { at: last, a: 5 },
+    ] as unknown as Record<string, number>[],
+    {},
+  )
+  await page
+    .locator('c2-bar-chart')
+    .evaluate((element, x) => (element as HTMLElement & { appendPoint(x: number, values: (number | null)[]): void }).appendPoint(x, [4, null, null]), late)
+  await expect.poll(async () => (await written(page)).map(({ text }) => text)).toEqual(expect.arrayContaining(['Jan 5', 'Jan 6', 'Jan 7', 'TBD', 'Unrated']))
+
+  // A feed that starts with one point has its bars beside each other, not a day before the bar without a date.
+  const second = (at: number) => first + at * 1000
+  const seconds = await painted(page, [...[0, 1, 2, 3].map((at) => ({ at: second(at), a: 5 })), { at: second(4), a: 9 }], BARS)
+  await painted(page, [{ at: first, a: 5 }, { a: 9 }] as Record<string, number>[], BARS)
+  const fed = await page.locator('c2-bar-chart').evaluate(async (element, xs) => {
+    for (const x of xs) (element as HTMLElement & { appendPoint(x: number, values: (number | null)[]): void }).appendPoint(x, [5, null, null])
+    for (let frame = 0; frame < 4; frame += 1) await new Promise(requestAnimationFrame)
+    return element.shadowRoot!.querySelector('canvas')!.toDataURL()
+  }, [1, 2, 3].map(second))
+  expect(fed === seconds).toBe(true)
+
+  // So has one that starts with a word before it.
+  const word = { at: 'TBD', a: 9 } as unknown as Record<string, number>
+  const led = await painted(page, [word, ...[0, 1, 2, 3].map((at) => ({ at: second(at), a: 5 }))], BARS)
+  await painted(page, [word, { at: first, a: 5 }], BARS)
+  const leading = await page.locator('c2-bar-chart').evaluate(async (element, xs) => {
+    for (const x of xs) (element as HTMLElement & { appendPoint(x: number, values: (number | null)[]): void }).appendPoint(x, [5, null, null])
+    for (let frame = 0; frame < 4; frame += 1) await new Promise(requestAnimationFrame)
+    return element.shadowRoot!.querySelector('canvas')!.toDataURL()
+  }, [1, 2, 3].map(second))
+  expect(leading === led).toBe(true)
+
+  // Nor does one that comes beside it leave the bars as narrow as the distance to it: a month is not in the middle of two.
+  const months = [0, 1, 2].map((month) => ({ at: Date.UTC(2026, month, 1), a: 5 }))
+  const whole = await painted(page, [...months, { at: Date.UTC(2026, 2, 29), a: 9 }], BARS)
+  await painted(page, [months[0], { a: 9 }, months[2]] as Record<string, number>[], BARS)
+  const drawn = await page.locator('c2-bar-chart').evaluate(async (element, { at, a: value }) => {
+    ;(element as HTMLElement & { appendPoint(x: number, values: (number | null)[]): void }).appendPoint(at, [value, null, null])
+    for (let frame = 0; frame < 4; frame += 1) await new Promise(requestAnimationFrame)
+    return element.shadowRoot!.querySelector('canvas')!.toDataURL()
+  }, months[1])
+  expect(drawn === whole).toBe(true)
 })
 
 test('dates in no order are all on the axis', async ({ page, scenario }) => {
