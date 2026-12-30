@@ -1928,10 +1928,13 @@ declare module 'svelte/elements' {
     'c2-mermaid': C2Props<Mermaid, { events: 'mermaid-render' | 'mermaid-error' }>
     'c2-meter': C2Props<Meter, { attributes: 'value-text'; strings: 'segments'; numbers: 'value' | 'min' | 'max' | 'low' | 'high' | 'optimum' }>
     'c2-range-indicator': C2Props<RangeIndicator, { attributes: 'value-text'; strings: 'bands'; numbers: 'value' | 'min' | 'max' }>
-    'c2-mind-map': C2Props<MindMap, { strings: 'data'; events: 'change' | 'selection-change' | 'node-click' | 'before-change' }>
+    'c2-mind-map': C2Props<
+      MindMap,
+      { attributes: 'fit-min-zoom'; strings: 'data'; numbers: 'fitMinZoom'; events: 'change' | 'selection-change' | 'node-click' | 'before-change' }
+    >
     'c2-mind-map-editor': C2Props<
       MindMapEditor,
-      { attributes: 'no-drag'; strings: 'data'; events: 'before-change' | 'change' | 'node-click' | 'selection-change' }
+      { attributes: 'no-drag' | 'fit-min-zoom'; strings: 'data'; numbers: 'fitMinZoom'; events: 'before-change' | 'change' | 'node-click' | 'selection-change' }
     >
     'c2-modal': C2Props<
       Modal,
@@ -2100,9 +2103,9 @@ declare module 'svelte/elements' {
     'c2-pan-zoom': C2Props<
       PanZoom,
       {
-        attributes: 'min-zoom' | 'max-zoom' | 'zoom-step' | 'fit' | 'no-inertia' | 'no-double-click-zoom' | 'no-keyboard'
+        attributes: 'min-zoom' | 'max-zoom' | 'zoom-step' | 'fit' | 'fit-min-zoom' | 'no-inertia' | 'no-double-click-zoom' | 'no-keyboard'
         strings: 'view'
-        numbers: 'maxZoom' | 'zoomStep' | 'zoom'
+        numbers: 'maxZoom' | 'zoomStep' | 'fitMinZoom' | 'zoom'
         events: 'view-settle' | 'view-change'
       }
     >

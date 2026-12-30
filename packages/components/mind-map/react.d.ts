@@ -24,9 +24,12 @@ type Attribute = string | number | boolean
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
-      'c2-mind-map': C2Props<MindMap>
+      'c2-mind-map': C2Props<MindMap> & {
+        'fit-min-zoom'?: Attribute
+      }
       'c2-mind-map-editor': C2Props<MindMapEditor> & {
         'no-drag'?: Attribute
+        'fit-min-zoom'?: Attribute
       }
     }
   }

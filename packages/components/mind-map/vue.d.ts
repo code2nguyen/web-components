@@ -26,7 +26,8 @@ type EventOf<T extends EventTarget, Name extends string> = Name extends keyof Ev
 declare module 'vue' {
   interface GlobalComponents {
     'c2-mind-map': DefineComponent<
-      C2Props<MindMap, 'data'> & {
+      C2Props<MindMap, 'data', 'fitMinZoom'> & {
+        'fit-min-zoom'?: unknown
         onChange?: (event: EventOf<MindMap, 'change'>) => void
         onSelectionChange?: (event: EventOf<MindMap, 'selection-change'>) => void
         onNodeClick?: (event: EventOf<MindMap, 'node-click'>) => void
@@ -34,8 +35,9 @@ declare module 'vue' {
       }
     >
     'c2-mind-map-editor': DefineComponent<
-      C2Props<MindMapEditor, 'data'> & {
+      C2Props<MindMapEditor, 'data', 'fitMinZoom'> & {
         'no-drag'?: unknown
+        'fit-min-zoom'?: unknown
         onBeforeChange?: (event: EventOf<MindMapEditor, 'before-change'>) => void
         onChange?: (event: EventOf<MindMapEditor, 'change'>) => void
         onNodeClick?: (event: EventOf<MindMapEditor, 'node-click'>) => void

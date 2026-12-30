@@ -590,3 +590,68 @@ test.describe('second review fixes', () => {
     expect(await host(page).evaluate((map: MindMapEditor) => map.undo())).toBe(false)
   })
 })
+
+test.describe('on a page', () => {
+  test('a finger drags a topic, except with no-drag, where it scrolls the page', async ({ page, renderScenario }) => {
+    await render(page, renderScenario, mindMapEditor(plan))
+    const touch = () => topic(page, 'Marketing').evaluate((element) => getComputedStyle(element).touchAction)
+    expect(await touch()).toBe('none')
+    await host(page).evaluate((map: MindMapEditor) => (map.noDrag = true))
+    await settle(page)
+    expect(await touch()).toBe('auto')
+  })
+
+  test('a pinch with one finger on a topic zooms the map and leaves the topic where it is', async ({ page, renderScenario }) => {
+    await render(page, renderScenario, mindMapEditor(plan))
+    const zoom = () => host(page).evaluate((map: MindMapEditor) => map.panZoom!.zoom)
+    const [before, data] = [await zoom(), await dataOf(page)]
+    await topic(page, 'Marketing').evaluate((element) => {
+      const viewport = (element.getRootNode() as ShadowRoot).querySelector('c2-pan-zoom')!.shadowRoot!.querySelector('[part="viewport"]')!
+      // No real finger is down, and Firefox reports the capture of one that is not.
+      element.setPointerCapture = () => {}
+      const { left, top } = element.getBoundingClientRect()
+      const fire = (target: Element, type: string, pointerId: number, x: number, y: number) =>
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId,
+            pointerType: 'touch',
+            isPrimary: pointerId === 1,
+            button: type === 'pointermove' ? -1 : 0,
+            clientX: left + x,
+            clientY: top + y,
+            bubbles: true,
+            composed: true,
+          }),
+        )
+      fire(element, 'pointerdown', 1, 10, 10)
+      fire(element, 'pointermove', 1, 10, 30)
+      fire(viewport, 'pointerdown', 2, 10, -70)
+      fire(viewport, 'pointermove', 2, 10, -170)
+      fire(element, 'pointerup', 1, 10, 30)
+      fire(viewport, 'pointerup', 2, 10, -170)
+    })
+    await settle(page)
+    expect(await zoom()).toBeCloseTo(before * 2, 3)
+    await expect(host(page).locator('.dragging, [part~="ghost"]')).toHaveCount(0)
+    expect(await dataOf(page)).toEqual(data)
+  })
+
+  test('an app that writes each edit back sees the map where it would be without', async ({ page, renderScenario }) => {
+    const folded = { ...plan, children: plan.children!.map((node) => ({ ...node, collapsed: true })) }
+    /** Where the central topic is once a branch on its left opened, which grows the board on that side. */
+    const edited = async (echo: boolean) => {
+      await render(page, renderScenario, mindMapEditor(folded, 'style="width: 340px"'))
+      await host(page).evaluate((map: MindMapEditor, back) => {
+        if (back) map.addEventListener('change', () => (map.data = structuredClone(map.data)))
+        // An edit that opens no text field: a field takes the focus, and each browser shows it in its own way.
+        map.fold('eng', false)
+      }, echo)
+      await settle(page)
+      await expect(topic(page, 'Performance')).toBeVisible()
+      return box(topic(page, 'Q3 launch'))
+    }
+    const [alone, echoed] = [await edited(false), await edited(true)]
+    expect(Math.abs(alone.x - echoed.x)).toBeLessThan(1)
+    expect(Math.abs(alone.y - echoed.y)).toBeLessThan(1)
+  })
+})
