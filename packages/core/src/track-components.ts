@@ -28,7 +28,7 @@ export interface TrackComponentsOptions {
   roots?: readonly (Document | ShadowRoot | Element)[]
 }
 
-/** Buttons whose use is a click. `c2-split-button` fires `action` instead: its caret and its menu are clicked too. */
+/** Buttons whose use is a click. `c2-split-button` fires `action` instead, and `c2-speed-dial` `action-select`: their menus are clicked too. */
 const buttonTags = new Set(['c2-button', 'c2-progress-button', 'c2-hold-button', 'c2-icon-button', 'c2-link-button', 'c2-copy-button', 'c2-float-button'])
 
 /** The fields whose `input` is the one of their native control. The others fire their own. */
@@ -74,9 +74,7 @@ function usedComponent(event: Event): Element | undefined {
   }
   // A click starts on a part of the button, or on an icon in it.
   const button = own.find((element) => buttonTags.has(c2TagOf(element) ?? '')) as (Element & { disabled?: boolean; running?: boolean }) | undefined
-  if (!button || button.disabled || button.running || button.matches(':disabled')) return undefined
-  // With actions, a float button only opens their menu.
-  return button.querySelector('c2-float-button-action') ? undefined : button
+  return !button || button.disabled || button.running || button.matches(':disabled') ? undefined : button
 }
 
 /** The nearest `data-track`, on the element or around it, out of the shadow roots it is in. */

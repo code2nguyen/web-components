@@ -1,0 +1,81 @@
+---
+title: 'Speed Dial'
+description: 'A floating button that opens a short menu of related actions, fanning out in one of four directions.'
+category: 'Buttons'
+package: '@c2n/float-button'
+tag: 'c2-speed-dial'
+apiTags: ['c2-speed-dial', 'c2-float-button-action']
+keywords: ['fab menu', 'floating action menu', 'expandable fab', 'floating menu button']
+intents:
+  - 'Expand a floating button into several related actions.'
+  - 'Offer create, upload and share actions from one floating button.'
+  - 'Open a small menu of round buttons on hover or click.'
+  - 'Build a support launcher that offers chat and help articles.'
+---
+
+import UsageBlock from '../../components/UsageBlock.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+
+import { SpeedDial, FloatButtonAction } from '@c2n/components/float-button/speed-dial'
+import { FeatherUploadIcon as FeatherUpload } from '@c2n/feather-icons/icons/upload.js'
+import { FeatherFileTextIcon as FeatherFileText } from '@c2n/feather-icons/icons/file-text.js'
+import { FeatherImageIcon as FeatherImage } from '@c2n/feather-icons/icons/image.js'
+import { FeatherLinkIcon as FeatherLink } from '@c2n/feather-icons/icons/link.js'
+
+`c2-speed-dial` is a [float button](../float-button) that opens a short menu of related actions. Put a `c2-float-button-action` in it for each one: a small round button with a label chip beside it. The actions fan out in `direction` (`up`, `down`, `left` or `right`), and the plus of the button turns into a cross. Activating an action fires `action-select` with its `value` and closes the dial.
+
+The dial follows the menu-button pattern: Enter, Space or an arrow key opens it on the first action, the arrow keys move between actions (back past the first returns to the button), Escape closes it and returns focus, and Tab or a click outside closes it. `trigger="hover"` also opens it while a mouse pointer is over it. Hidden actions are out of the tab order and the accessibility tree.
+
+Its place on the screen, its label and its look are those of the float button, with the same `--c2-float-button__*` variables: see that page to move it or to show its label.
+
+## Import
+
+```typescript tag=CodeBlock
+import '@c2n/components/float-button/speed-dial'
+```
+
+This also registers `c2-float-button-action`. The examples use icons from the separate `@c2n/feather-icons` package: `npm install @c2n/feather-icons`.
+
+## Usage
+
+```html tag=UsageBlock,package=@c2n/float-button
+<style>
+  .stage {
+    contain: layout;
+    position: relative;
+    width: 100%;
+    min-width: 280px;
+    height: 320px;
+  }
+  .stage.short {
+    height: 96px;
+  }
+</style>
+<div data-label="Open">
+  <div class="stage">
+    <c2-speed-dial label="Create" open>
+      <c2-float-button-action label="Upload file" value="upload"><c2-feather-upload></c2-feather-upload></c2-float-button-action>
+      <c2-float-button-action label="New document" value="document"><c2-feather-file-text></c2-feather-file-text></c2-float-button-action>
+      <c2-float-button-action label="Add image" value="image"><c2-feather-image></c2-feather-image></c2-float-button-action>
+      <c2-float-button-action label="Share link" value="link"><c2-feather-link></c2-feather-link></c2-float-button-action>
+    </c2-speed-dial>
+  </div>
+</div>
+<div data-label="Horizontal, on hover">
+  <div class="stage short">
+    <c2-speed-dial label="Share" direction="left" trigger="hover">
+      <c2-float-button-action label="Copy link" value="link"><c2-feather-link></c2-feather-link></c2-float-button-action>
+      <c2-float-button-action label="Image" value="image"><c2-feather-image></c2-feather-image></c2-float-button-action>
+      <c2-float-button-action label="Upload" value="upload"><c2-feather-upload></c2-feather-upload></c2-float-button-action>
+    </c2-speed-dial>
+  </div>
+</div>
+```
+
+Listen for `action-select` on the dial rather than `click` on each action. `preventDefault()` keeps the dial open, for instance while a confirmation runs.
+
+```typescript tag=CodeBlock
+const dial = document.querySelector('c2-speed-dial')!
+dial.addEventListener('action-select', (event) => openComposer(event.detail.value))
+dial.addEventListener('toggle', (event) => analytics.track('speed-dial', event.newState))
+```

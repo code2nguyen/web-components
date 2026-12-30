@@ -47,7 +47,7 @@ Give a `data-track` to what you want to tell apart:
 </section>
 ```
 
-- **`click`** is reported for `c2-button`, `c2-icon-button`, `c2-link-button`, `c2-copy-button` and `c2-float-button`, unless they are disabled or running. A `c2-split-button` has its own event, `action`, and so has a float button with actions, `action-select`.
+- **`click`** is reported for `c2-button`, `c2-icon-button`, `c2-link-button`, `c2-copy-button` and `c2-float-button`, unless they are disabled or running. A `c2-split-button` has its own event, `action`, and so has a `c2-speed-dial`, `action-select`.
 - **The parts of a component are left out.** The checkboxes inside a table fire events too, and you get only the table's own.
 - **Your own tags count.** A tag that extends a component is reported under its own name, such as `app-orders-table`.
 - **In a table cell,** give a component that `renderCell` returns, or your own element around it, a `data-track` of its own. Without one it counts as a part of the table. Events that are not composed, such as `change`, stay inside the table: add its `shadowRoot` to `roots` to hear those.

@@ -13,6 +13,10 @@
       "types": "./types/src/float-button-action.d.ts",
       "default": "./dist/float-button-action.js"
     },
+    "./speed-dial.js": {
+      "types": "./types/src/speed-dial.d.ts",
+      "default": "./dist/speed-dial.js"
+    },
     "./react": {
       "types": "./react.d.ts",
       "default": "./react.js"
@@ -34,6 +38,7 @@
   ],
   "keywords": [
     "float-button",
+    "speed-dial",
     "web component",
     "lit"
   ],
@@ -60,5 +65,11 @@
     "vite": "catalog:",
     "vite-plugin-cem": "catalog:"
   },
-  "customElements": "custom-elements.json"
+  "customElements": "custom-elements.json",
+  "c2n": {
+    "separateEntries": [
+      "./float-button-action.js",
+      "./speed-dial.js"
+    ]
+  }
 }

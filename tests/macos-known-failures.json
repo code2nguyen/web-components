@@ -53,7 +53,7 @@
       "interactive: legend entries are buttons and segments clickable, both firing item-click",
       "without interactive, a click fires nothing and nothing takes focus"
     ],
-    "packages/components/float-button/test/float-button.spec.ts": [
+    "packages/components/float-button/test/speed-dial.spec.ts": [
       "Tab leaves the dial, skipping hidden and visible actions, and closes it",
       "a click opens the dial, a second click closes it, and toggle reports both",
       "keyboard: Enter opens on the first action, arrows skip disabled ones, Escape returns focus"
