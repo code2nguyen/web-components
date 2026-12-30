@@ -57,7 +57,8 @@ textarea {
     color: css.cssVar(placeholder--color);
     opacity: 1;
   }
-  @include pointer.hover(':not(:disabled)') {
+  // Not while it has the focus, whose border would be gone under a pointer that rests on the field.
+  @include pointer.hover(':not(:disabled, :focus-visible)') {
     border: css.cssVar(container__hover--border);
   }
   // A textarea matches :focus-visible on every focus, pointer included.
