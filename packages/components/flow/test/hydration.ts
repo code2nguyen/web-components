@@ -6,6 +6,7 @@ import type { Flow } from '../src/flow'
 declare global {
   interface Window {
     sendThenHydrate(markup: string): Promise<void>
+    hydrateEditors(markup: string): Promise<void>
   }
 }
 
@@ -22,5 +23,14 @@ window.sendThenHydrate = async (markup) => {
   await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 50)))
   flow.removeAttribute('defer-hydration')
   await flow.updateComplete
+}
+
+window.hydrateEditors = async (markup) => {
+  document.querySelector('main')!.setHTMLUnsafe(markup)
+  await import('../src/flow-editor')
+  for (const editor of document.querySelectorAll('c2-flow-editor')) {
+    editor.removeAttribute('defer-hydration')
+    await editor.updateComplete
+  }
 }
 document.documentElement.dataset.modulesReady = 'true'

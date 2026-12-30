@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
-import type { Flow, FlowEdge, FlowNode } from '../src/flow'
+import type { FlowEdge, FlowNode } from '../src/flow'
+import type { FlowEditor } from '../src/flow-editor'
 import { test, expect, accessible } from '../../../../tests/component-fixture'
 import { layout } from './layout'
 
@@ -21,15 +22,15 @@ interface Recorded {
   detail: Record<string, unknown>
 }
 
-function flow({ nodes = NODES, edges = EDGES, attributes = 'editable' }: { nodes?: FlowNode[]; edges?: FlowEdge[]; attributes?: string } = {}) {
-  return `<c2-flow aria-label="Notes" nodes='${JSON.stringify(nodes)}' edges='${JSON.stringify(edges)}' ${attributes}></c2-flow>`
+function flow({ nodes = NODES, edges = EDGES, attributes = '' }: { nodes?: FlowNode[]; edges?: FlowEdge[]; attributes?: string } = {}) {
+  return `<c2-flow-editor aria-label="Notes" nodes='${JSON.stringify(nodes)}' edges='${JSON.stringify(edges)}' ${attributes}></c2-flow-editor>`
 }
 
-const host = (page: Page) => page.locator('c2-flow')
-const node = (page: Page, id: string) => page.locator(`c2-flow .node[data-node-id="${id}"]`)
-const editor = (page: Page) => page.locator('c2-flow .label-editor')
-const edgeEditor = (page: Page) => page.locator('c2-flow .label-editor--edge')
-const edgeLabel = (page: Page) => page.locator('c2-flow .edge-label')
+const host = (page: Page) => page.locator('c2-flow-editor')
+const node = (page: Page, id: string) => page.locator(`c2-flow-editor .node[data-node-id="${id}"]`)
+const editor = (page: Page) => page.locator('c2-flow-editor .label-editor')
+const edgeEditor = (page: Page) => page.locator('c2-flow-editor .label-editor--edge')
+const edgeLabel = (page: Page) => page.locator('c2-flow-editor .edge-label')
 
 /** The middle of the straight edge between two nodes of the single row the fitted view draws. */
 async function between(page: Page, source: string, target: string) {
@@ -47,7 +48,7 @@ const recorded = (page: Page, type?: string) =>
  * `nodes` and `edges` the way a notes app would.
  */
 async function wire(page: Page, controlled = true) {
-  await host(page).evaluate((element: Flow, controlled) => {
+  await host(page).evaluate((element: FlowEditor, controlled) => {
     const recorded: Recorded[] = []
     ;(element as unknown as { recorded: Recorded[] }).recorded = recorded
     let count = 0
@@ -90,7 +91,7 @@ async function center(locator: Locator) {
 
 /** A point of empty canvas: below the single row of nodes the fitted view draws. */
 async function emptyCanvas(page: Page) {
-  const stage = (await page.locator('c2-flow .stage').boundingBox())!
+  const stage = (await page.locator('c2-flow-editor .stage').boundingBox())!
   return { x: stage.x + stage.width / 2, y: stage.y + stage.height - 40 }
 }
 
@@ -107,55 +108,7 @@ async function connect(page: Page, from: string, to: { x: number; y: number }, r
   if (release) await page.mouse.up()
 }
 
-test.describe('without editable', () => {
-  test('a read-only flow has no handles, no edge targets and ignores the editing gestures and keys', async ({ page, renderScenario, browserName }) => {
-    await renderScenario(flow({ attributes: '' }))
-    await wire(page, false)
-    const before = await layout(page)
-    await expect(page.locator('c2-flow .connector')).toHaveCount(0)
-    await expect(page.locator('c2-flow .edge-hit')).toHaveCount(0)
-    await expect(page.locator('c2-flow .handle--out')).toHaveCount(3)
-
-    const { x, y } = await emptyCanvas(page)
-    await page.mouse.dblclick(x, y)
-    await node(page, 'draft').dblclick()
-    await expect(editor(page)).toHaveCount(0)
-    await node(page, 'draft').focus()
-    // Playwright's WebKit still goes back in history on a Backspace outside a text field, which a read-only flow rightly
-    // leaves alone: stop that default once the flow has seen the key.
-    if (browserName === 'webkit')
-      await page.evaluate(() => document.addEventListener('keydown', (event) => event.key === 'Backspace' && event.preventDefault()))
-    for (const key of ['n', 'c', 'e', 'F2', 'Delete', 'Backspace']) await page.keyboard.press(key)
-    await page.keyboard.press('Enter')
-    await expect(editor(page)).toHaveCount(0)
-
-    expect((await recorded(page)).filter((r) => r.type !== 'selection-change')).toEqual([])
-    expect(await layout(page)).toEqual(before)
-    // A node still opens no built-in menu.
-    const point = await center(node(page, 'review'))
-    await page.mouse.click(point.x, point.y, { button: 'right' })
-    await expect(item(page, 'flow:delete')).toHaveCount(0)
-  })
-
-  test('a read-only flow never edits an edge label', async ({ page, renderScenario }) => {
-    const edges = EDGES.map((edge) => (edge.target === 'review' ? { ...edge, label: 'done' } : edge))
-    await renderScenario(flow({ edges, attributes: '' }))
-    await wire(page, false)
-    const point = await between(page, 'idea', 'draft')
-    await page.mouse.dblclick(point.x, point.y)
-    const label = await center(edgeLabel(page))
-    await page.mouse.dblclick(label.x, label.y)
-    await expect(page.locator('c2-flow .edge.is-selected')).toHaveCount(0)
-    await node(page, 'draft').focus()
-    for (const key of ['e', 'F2', 'Enter']) await page.keyboard.press(key)
-    await expect(edgeEditor(page)).toHaveCount(0)
-    await host(page).evaluate((element: Flow) => element.editEdgeLabel('draft', 'review'))
-    await expect(edgeEditor(page)).toHaveCount(0)
-    expect(await recorded(page, 'edge-edit')).toEqual([])
-  })
-})
-
-test.describe('editable', () => {
+test.describe('editing', () => {
   test('double-clicking empty canvas asks for a node where the pointer is, and adding it moves no other node', async ({ page, renderScenario }) => {
     await renderScenario(flow())
     await wire(page)
@@ -217,15 +170,15 @@ test.describe('editable', () => {
     await expect(node(page, 'new-2')).toBeFocused()
     const after = await layout(page)
     expect(after['new-2'].x).toBeGreaterThan(after['new-1'].x)
-    await expect(page.locator('c2-flow .edge')).toHaveCount(4)
+    await expect(page.locator('c2-flow-editor .edge')).toHaveCount(4)
   })
 
-  test('an empty editable flow takes focus on its canvas and Enter adds the first node', async ({ page, renderScenario, tab }) => {
+  test('an empty editor takes focus on its canvas and Enter adds the first node', async ({ page, renderScenario, tab }) => {
     await renderScenario(`<button>Before</button>${flow({ nodes: [], edges: [] })}`)
     await wire(page)
     await page.getByRole('button', { name: 'Before' }).focus()
     await tab()
-    const stage = page.locator('c2-flow .stage')
+    const stage = page.locator('c2-flow-editor .stage')
     await expect(stage).toBeFocused()
     await expect(stage).toHaveAttribute('aria-label', 'Empty flow')
     await accessible(page)
@@ -245,7 +198,7 @@ test.describe('editable', () => {
     await node(page, 'draft').dblclick()
     await expect(editor(page)).toBeFocused()
     await expect(editor(page)).toHaveValue('Draft')
-    await expect(page.locator('c2-flow .card:popover-open')).toHaveCount(0)
+    await expect(page.locator('c2-flow-editor .card:popover-open')).toHaveCount(0)
     await accessible(page)
     await page.keyboard.type('First draft')
     await page.keyboard.press('Enter')
@@ -287,7 +240,7 @@ test.describe('editable', () => {
   test('a node drawn by renderNode gets the editor over its whole body and the same event', async ({ page, renderScenario }) => {
     await renderScenario(flow())
     await wire(page)
-    await host(page).evaluate(async (element: Flow) => {
+    await host(page).evaluate(async (element: FlowEditor) => {
       element.renderNode = ({ node }) => {
         const body = document.createElement('strong')
         body.className = 'custom-body'
@@ -312,15 +265,15 @@ test.describe('editable', () => {
     const before = await layout(page)
 
     await connect(page, 'idea', await center(node(page, 'review')), false)
-    await expect(page.locator('c2-flow .edge--draft')).toHaveCount(1)
+    await expect(page.locator('c2-flow-editor .edge--draft')).toHaveCount(1)
     await expect(node(page, 'review')).toHaveClass(/is-connect-target/)
     await page.mouse.up()
-    await expect(page.locator('c2-flow .edge--draft')).toHaveCount(0)
+    await expect(page.locator('c2-flow-editor .edge--draft')).toHaveCount(0)
     // Dropped in the middle of the node: it arrives by the side nearest the pointer.
     expect((await recorded(page, 'edge-add')).map((r) => ({ source: r.detail.source, target: r.detail.target, sourceSide: r.detail.sourceSide }))).toEqual([
       { source: 'idea', target: 'review', sourceSide: 'right' },
     ])
-    await expect(page.locator('c2-flow .edge')).toHaveCount(4)
+    await expect(page.locator('c2-flow-editor .edge')).toHaveCount(4)
 
     // Already connected: no duplicate, and the node is not offered as a target.
     await connect(page, 'idea', await center(node(page, 'draft')), false)
@@ -345,11 +298,11 @@ test.describe('editable', () => {
     const box = (await node(page, 'new-1').boundingBox())!
     expect(Math.abs(box.x - target.x)).toBeLessThan(4)
     expect(Math.abs(box.y + box.height / 2 - target.y)).toBeLessThan(4)
-    await expect(page.locator('c2-flow .edge')).toHaveCount(4)
+    await expect(page.locator('c2-flow-editor .edge')).toHaveCount(4)
 
     await connect(page, 'idea', await center(node(page, 'publish')), false)
     await page.keyboard.press('Escape')
-    await expect(page.locator('c2-flow .edge--draft')).toHaveCount(0)
+    await expect(page.locator('c2-flow-editor .edge--draft')).toHaveCount(0)
     await page.mouse.up()
     expect(await recorded(page, 'edge-add')).toEqual([])
     expect(await recorded(page, 'node-add')).toHaveLength(1)
@@ -362,8 +315,8 @@ test.describe('editable', () => {
     await page.keyboard.press('c')
     // Draft is already connected, so the first candidate is the next node in reading order.
     await expect(node(page, 'review')).toHaveClass(/is-connect-target/)
-    await expect(page.locator('c2-flow [role="status"]')).toContainText('Connect Idea to Review')
-    await expect(page.locator('c2-flow .edge--draft')).toHaveCount(1)
+    await expect(page.locator('c2-flow-editor [role="status"]')).toContainText('Connect Idea to Review')
+    await expect(page.locator('c2-flow-editor .edge--draft')).toHaveCount(1)
     await page.keyboard.press('ArrowRight')
     await expect(node(page, 'publish')).toHaveClass(/is-connect-target/)
     await page.keyboard.press('Tab')
@@ -373,12 +326,12 @@ test.describe('editable', () => {
     await expect(node(page, 'idea')).toBeFocused()
     await page.keyboard.press('Enter')
     expect((await recorded(page, 'edge-add')).map((r) => r.detail)).toEqual([{ source: 'idea', target: 'publish', sourceSide: 'right', targetSide: 'left' }])
-    await expect(page.locator('c2-flow .edge--draft')).toHaveCount(0)
+    await expect(page.locator('c2-flow-editor .edge--draft')).toHaveCount(0)
 
     await page.keyboard.press('c')
     await page.keyboard.press('Escape')
-    await expect(page.locator('c2-flow .is-connect-target')).toHaveCount(0)
-    await expect(page.locator('c2-flow [role="status"]')).toHaveText('Connection cancelled.')
+    await expect(page.locator('c2-flow-editor .is-connect-target')).toHaveCount(0)
+    await expect(page.locator('c2-flow-editor [role="status"]')).toHaveText('Connection cancelled.')
     expect(await recorded(page, 'edge-add')).toHaveLength(1)
   })
 
@@ -409,7 +362,7 @@ test.describe('editable', () => {
     }
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
     await clickEdge('draft', 'review')
-    await expect(page.locator('c2-flow .edge.is-selected')).toHaveCount(1)
+    await expect(page.locator('c2-flow-editor .edge.is-selected')).toHaveCount(1)
     await page.keyboard.press('Delete')
     expect((await recorded(page, 'edge-delete')).map((r) => r.detail)).toEqual([{ source: 'draft', target: 'review' }])
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
@@ -421,7 +374,7 @@ test.describe('editable', () => {
     ])
     expect(await recorded(page, 'node-delete')).toEqual([])
     // The canvas only took focus for the selected edge: it is not in the tab order once the edge is gone.
-    await expect(page.locator('c2-flow .stage')).not.toHaveAttribute('tabindex', /.*/)
+    await expect(page.locator('c2-flow-editor .stage')).not.toHaveAttribute('tabindex', /.*/)
   })
 
   test('a click selects an edge, E steps through a node’s edges, Delete fires edge-delete and Escape deselects', async ({ page, renderScenario }) => {
@@ -431,28 +384,28 @@ test.describe('editable', () => {
     const a = (await node(page, 'draft').boundingBox())!
     const b = (await node(page, 'review').boundingBox())!
     await page.mouse.click((a.x + a.width + b.x) / 2, (a.y + a.height / 2 + b.y + b.height / 2) / 2)
-    await expect(page.locator('c2-flow .edge.is-selected')).toHaveCount(1)
-    await expect(page.locator('c2-flow [role="status"]')).toContainText('Edge from Draft to Review selected')
+    await expect(page.locator('c2-flow-editor .edge.is-selected')).toHaveCount(1)
+    await expect(page.locator('c2-flow-editor [role="status"]')).toContainText('Edge from Draft to Review selected')
 
     // Keyboard focus is still where it was; Delete removes the selected edge, not a node.
     await node(page, 'idea').focus()
     await page.keyboard.press('Delete')
     expect((await recorded(page, 'edge-delete')).map((r) => r.detail)).toEqual([{ source: 'draft', target: 'review' }])
     expect(await recorded(page, 'node-delete')).toEqual([])
-    await expect(page.locator('c2-flow .edge')).toHaveCount(2)
-    await expect(page.locator('c2-flow .edge.is-selected')).toHaveCount(0)
+    await expect(page.locator('c2-flow-editor .edge')).toHaveCount(2)
+    await expect(page.locator('c2-flow-editor .edge.is-selected')).toHaveCount(0)
 
     await node(page, 'review').focus()
     await page.keyboard.press('e')
-    await expect(page.locator('c2-flow [role="status"]')).toContainText('Edge from Review to Publish selected')
+    await expect(page.locator('c2-flow-editor [role="status"]')).toContainText('Edge from Review to Publish selected')
     await page.keyboard.press('Escape')
-    await expect(page.locator('c2-flow .edge.is-selected')).toHaveCount(0)
+    await expect(page.locator('c2-flow-editor .edge.is-selected')).toHaveCount(0)
     await node(page, 'draft').focus()
     await page.keyboard.press('e')
-    await expect(page.locator('c2-flow [role="status"]')).toContainText('Edge from Idea to Draft selected')
+    await expect(page.locator('c2-flow-editor [role="status"]')).toContainText('Edge from Idea to Draft selected')
     await page.keyboard.press('e')
     // Draft has a single edge left: E stays on it.
-    await expect(page.locator('c2-flow .edge.is-selected')).toHaveCount(1)
+    await expect(page.locator('c2-flow-editor .edge.is-selected')).toHaveCount(1)
     await page.keyboard.press('Backspace')
     expect((await recorded(page, 'edge-delete')).map((r) => r.detail)).toEqual([
       { source: 'draft', target: 'review' },
@@ -549,7 +502,7 @@ test.describe('editable', () => {
     await wire(page)
     await node(page, 'draft').focus()
     await page.keyboard.press('e')
-    await expect(page.locator('c2-flow [role="status"]')).toContainText('Edge from Idea to Draft, labelled yes, 1 of 2, selected')
+    await expect(page.locator('c2-flow-editor [role="status"]')).toContainText('Edge from Idea to Draft, labelled yes, 1 of 2, selected')
     await page.keyboard.press('Enter')
     await expect(edgeEditor(page)).toBeFocused()
     await expect(edgeEditor(page)).toHaveValue('yes')
@@ -558,7 +511,7 @@ test.describe('editable', () => {
     await expect(edgeEditor(page)).toHaveCount(0)
     await expect(node(page, 'draft')).toBeFocused()
     // Escape in the editor leaves the edge selected and the label as it was.
-    await expect(page.locator('c2-flow .edge.is-selected')).toHaveCount(1)
+    await expect(page.locator('c2-flow-editor .edge.is-selected')).toHaveCount(1)
     await expect(edgeLabel(page)).toHaveText('yes')
     expect(await recorded(page, 'edge-edit')).toEqual([])
 
@@ -603,7 +556,7 @@ test.describe('editable', () => {
       document.addEventListener('keydown', (event) => {
         if (event.key !== 's' || !event.ctrlKey) return
         event.preventDefault()
-        document.querySelector('c2-flow')!.commitEdit({ keepOpen: true })
+        document.querySelector('c2-flow-editor')!.commitEdit({ keepOpen: true })
       }),
     )
     // The edge edited from its menu is not the selected one: the application need not know which it is.
@@ -617,7 +570,7 @@ test.describe('editable', () => {
     await page.keyboard.press('Control+s')
     expect((await recorded(page, 'edge-edit')).map((r) => r.detail)).toEqual([{ source: 'draft', target: 'review', label: 'when' }])
     // The saved label comes back trimmed and must not rewrite what is in the field.
-    await host(page).evaluate((element: Flow) => element.updateComplete)
+    await host(page).evaluate((element: FlowEditor) => element.updateComplete)
     await expect(edgeEditor(page)).toBeFocused()
     await expect(edgeEditor(page)).toHaveValue('when ')
     await page.keyboard.type('ready')
@@ -626,7 +579,7 @@ test.describe('editable', () => {
     await expect(edgeEditor(page)).toHaveCount(0)
 
     // A node, saved twice: the second save has nothing new to say, and Escape goes back to the saved label.
-    await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+    await host(page).evaluate((element: FlowEditor) => element.editLabel('idea'))
     await page.keyboard.type('Plan')
     await page.keyboard.press('Control+s')
     await page.keyboard.press('Control+s')
@@ -636,9 +589,9 @@ test.describe('editable', () => {
     expect((await recorded(page, 'node-edit')).map((r) => r.detail)).toEqual([{ id: 'idea', label: 'Plan' }])
 
     // Without keepOpen it closes the field, and with none open it does nothing.
-    await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+    await host(page).evaluate((element: FlowEditor) => element.editLabel('idea'))
     await page.keyboard.type('Brief')
-    await host(page).evaluate((element: Flow) => {
+    await host(page).evaluate((element: FlowEditor) => {
       element.commitEdit()
       element.commitEdit()
     })
@@ -649,7 +602,7 @@ test.describe('editable', () => {
   test('commitEdit before the editor is drawn changes nothing', async ({ page, renderScenario }) => {
     await renderScenario(flow({ edges: EDGES.map((edge) => (edge.target === 'draft' ? { ...edge, label: 'yes' } : edge)) }))
     await wire(page)
-    await host(page).evaluate((element: Flow) => {
+    await host(page).evaluate((element: FlowEditor) => {
       void element.editEdgeLabel('idea', 'draft')
       element.commitEdit({ keepOpen: true })
       element.commitEdit()
@@ -657,7 +610,7 @@ test.describe('editable', () => {
     await expect(edgeEditor(page)).toBeFocused()
     await expect(edgeEditor(page)).toHaveValue('yes')
     await page.keyboard.press('Escape')
-    await host(page).evaluate((element: Flow) => {
+    await host(page).evaluate((element: FlowEditor) => {
       void element.editLabel('idea')
       element.commitEdit()
     })
@@ -670,31 +623,31 @@ test.describe('editable', () => {
     await wire(page)
     const rename = (id: string, label: string) =>
       host(page).evaluate(
-        async (element: Flow, [id, label]) => {
+        async (element: FlowEditor, [id, label]) => {
           element.nodes = element.nodes.map((node) => (node.id === id ? { ...node, label } : node))
           await element.updateComplete
         },
         [id, label],
       )
     // Untouched: a collaborator's name stays.
-    await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+    await host(page).evaluate((element: FlowEditor) => element.editLabel('idea'))
     await expect(editor(page)).toBeFocused()
     await rename('idea', 'Final')
     await editor(page).blur()
     await expect(editor(page)).toHaveCount(0)
     expect(await recorded(page, 'node-edit')).toEqual([])
     // Saved, then normalised by the application: leaving the field has nothing new to say.
-    await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+    await host(page).evaluate((element: FlowEditor) => element.editLabel('idea'))
     await expect(editor(page)).toBeFocused()
     await page.keyboard.type('Plan')
-    await host(page).evaluate((element: Flow) => element.commitEdit({ keepOpen: true }))
+    await host(page).evaluate((element: FlowEditor) => element.commitEdit({ keepOpen: true }))
     await rename('idea', 'PLAN')
     await editor(page).blur()
     await expect(editor(page)).toHaveCount(0)
     expect((await recorded(page, 'node-edit')).map((r) => r.detail)).toEqual([{ id: 'idea', label: 'Plan' }])
 
     // Not applied yet: an autosave says nothing new, the first label typed back is an edit, and Enter tries again.
-    await host(page).evaluate((element: Flow) => {
+    await host(page).evaluate((element: FlowEditor) => {
       const labels: string[] = []
       Object.assign(window, { labels })
       const refuse = (event: Event) => {
@@ -703,11 +656,11 @@ test.describe('editable', () => {
       }
       element.addEventListener('node-edit', refuse, { capture: true })
     })
-    await host(page).evaluate((element: Flow) => element.editLabel('draft'))
+    await host(page).evaluate((element: FlowEditor) => element.editLabel('draft'))
     await expect(editor(page)).toBeFocused()
     const first = await editor(page).inputValue()
     await page.keyboard.type('B')
-    const save = () => host(page).evaluate((element: Flow) => element.commitEdit({ keepOpen: true }))
+    const save = () => host(page).evaluate((element: FlowEditor) => element.commitEdit({ keepOpen: true }))
     for (let time = 0; time < 2; time++) await save()
     await editor(page).fill(first)
     await save()
@@ -717,9 +670,9 @@ test.describe('editable', () => {
     expect(await page.evaluate(() => (window as unknown as { labels: string[] }).labels)).toEqual(['B', first, 'C', 'C'])
 
     // The same for the label of an edge.
-    await host(page).evaluate((element: Flow) => element.editEdgeLabel('idea', 'draft'))
+    await host(page).evaluate((element: FlowEditor) => element.editEdgeLabel('idea', 'draft'))
     await expect(edgeEditor(page)).toBeFocused()
-    await host(page).evaluate(async (element: Flow) => {
+    await host(page).evaluate(async (element: FlowEditor) => {
       element.edges = element.edges.map((edge) => (edge.target === 'draft' ? { ...edge, label: 'agreed' } : edge))
       await element.updateComplete
     })
@@ -731,11 +684,11 @@ test.describe('editable', () => {
   test('opening another editor right after a save starts from its own label', async ({ page, renderScenario }) => {
     await renderScenario(flow())
     await wire(page)
-    await host(page).evaluate((element: Flow) => element.editEdgeLabel('idea', 'draft'))
+    await host(page).evaluate((element: FlowEditor) => element.editEdgeLabel('idea', 'draft'))
     await expect(edgeEditor(page)).toBeFocused()
     await page.keyboard.type('when')
     // The second commit comes before the second field is drawn: it has nothing to save.
-    await host(page).evaluate(async (element: Flow) => {
+    await host(page).evaluate(async (element: FlowEditor) => {
       element.commitEdit({ keepOpen: true })
       const opened = element.editEdgeLabel('draft', 'review')
       element.commitEdit({ keepOpen: true })
@@ -752,25 +705,25 @@ test.describe('editable', () => {
     await renderScenario(flow())
     await wire(page)
     const edits = async () => (await recorded(page)).filter((r) => r.type.endsWith('-edit')).map((r) => r.detail)
-    await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+    await host(page).evaluate((element: FlowEditor) => element.editLabel('idea'))
     await expect(editor(page)).toBeFocused()
     await page.keyboard.type('Plan')
-    await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+    await host(page).evaluate((element: FlowEditor) => element.editLabel('idea'))
     await expect(editor(page)).toHaveValue('Plan')
     await expect(editor(page)).toBeFocused()
     expect(await edits()).toEqual([])
-    await host(page).evaluate((element: Flow) => element.editLabel('draft'))
+    await host(page).evaluate((element: FlowEditor) => element.editLabel('draft'))
     await expect(editor(page)).toHaveCount(1)
     await expect(editor(page)).toHaveValue('Draft')
     await expect(editor(page)).toBeFocused()
     expect(await edits()).toEqual([{ id: 'idea', label: 'Plan' }])
 
-    await host(page).evaluate((element: Flow) => element.editEdgeLabel('idea', 'draft'))
+    await host(page).evaluate((element: FlowEditor) => element.editEdgeLabel('idea', 'draft'))
     await expect(edgeEditor(page)).toBeFocused()
     await page.keyboard.type('when')
-    await host(page).evaluate((element: Flow) => element.editEdgeLabel('idea', 'draft'))
+    await host(page).evaluate((element: FlowEditor) => element.editEdgeLabel('idea', 'draft'))
     await expect(edgeEditor(page)).toHaveValue('when')
-    await host(page).evaluate((element: Flow) => element.editEdgeLabel('draft', 'review'))
+    await host(page).evaluate((element: FlowEditor) => element.editEdgeLabel('draft', 'review'))
     await expect(edgeEditor(page)).toHaveValue('')
     await expect(edgeEditor(page)).toBeFocused()
     expect(await edits()).toEqual([
@@ -781,7 +734,7 @@ test.describe('editable', () => {
 
   test('an editor opened in the same task as a rename starts from the new label', async ({ page, renderScenario }) => {
     await renderScenario(flow())
-    await host(page).evaluate((element: Flow) => {
+    await host(page).evaluate((element: FlowEditor) => {
       element.nodes = element.nodes.map((node) => (node.id === 'idea' ? { ...node, label: 'Plan' } : node))
       return element.editLabel('idea')
     })
@@ -794,9 +747,9 @@ test.describe('editable', () => {
     page.on('pageerror', (error) => errors.push(error.message))
     await renderScenario(flow())
     await wire(page)
-    await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+    await host(page).evaluate((element: FlowEditor) => element.editLabel('idea'))
     await expect(editor(page)).toBeFocused()
-    await host(page).evaluate(async (element: Flow) => {
+    await host(page).evaluate(async (element: FlowEditor) => {
       element.nodes = element.nodes.map((node) => (node.id === 'idea' ? { ...node, label: 'Final' } : node))
       await element.updateComplete
     })
@@ -806,7 +759,7 @@ test.describe('editable', () => {
     await page.keyboard.press('Enter')
     expect((await recorded(page, 'node-edit')).map((r) => r.detail)).toEqual([{ id: 'idea', label: 'Idea' }])
 
-    await host(page).evaluate(async (element: Flow) => {
+    await host(page).evaluate(async (element: FlowEditor) => {
       element.nodes = [...element.nodes, { id: 'n4' } as FlowNode]
       await element.updateComplete
       await element.editLabel('n4')
@@ -823,29 +776,29 @@ test.describe('editable', () => {
     await wire(page)
     const labels = async () => (await recorded(page, 'node-edit')).map((r) => r.detail.label)
     const undo = () =>
-      host(page).evaluate(async (element: Flow) => {
+      host(page).evaluate(async (element: FlowEditor) => {
         await element.updateComplete
         element.nodes = element.nodes.map((node) => (node.id === 'idea' ? { ...node, label: 'Old' } : node))
         await element.updateComplete
       })
     await undo()
     for (const [round, leave] of [() => editor(page).blur(), () => page.keyboard.press('Enter')].entries()) {
-      await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+      await host(page).evaluate((element: FlowEditor) => element.editLabel('idea'))
       await expect(editor(page)).toBeFocused()
       await page.keyboard.type('Plan')
-      await host(page).evaluate((element: Flow) => element.commitEdit({ keepOpen: true }))
+      await host(page).evaluate((element: FlowEditor) => element.commitEdit({ keepOpen: true }))
       await undo()
       await leave()
       await expect(editor(page)).toHaveCount(0)
       expect(await labels()).toEqual(Array(round + 1).fill('Plan'))
-      expect(await host(page).evaluate((element: Flow) => element.nodes.find((node) => node.id === 'idea')!.label)).toBe('Old')
+      expect(await host(page).evaluate((element: FlowEditor) => element.nodes.find((node) => node.id === 'idea')!.label)).toBe('Old')
     }
 
     // Typed again after that, it is an edit.
-    await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+    await host(page).evaluate((element: FlowEditor) => element.editLabel('idea'))
     await expect(editor(page)).toBeFocused()
     await page.keyboard.type('Plan')
-    await host(page).evaluate((element: Flow) => element.commitEdit({ keepOpen: true }))
+    await host(page).evaluate((element: FlowEditor) => element.commitEdit({ keepOpen: true }))
     await undo()
     await editor(page).fill('')
     await page.keyboard.type('Plan')
@@ -856,15 +809,15 @@ test.describe('editable', () => {
   test('a label typed while earlier saves are being answered is saved', async ({ page, renderScenario }) => {
     await renderScenario(flow())
     await wire(page, false)
-    const save = () => host(page).evaluate((element: Flow) => element.commitEdit({ keepOpen: true }))
-    await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+    const save = () => host(page).evaluate((element: FlowEditor) => element.commitEdit({ keepOpen: true }))
+    await host(page).evaluate((element: FlowEditor) => element.editLabel('idea'))
     await expect(editor(page)).toBeFocused()
     await page.keyboard.type('X')
     await save()
     await page.keyboard.type('Y')
     await save()
     // The answer to the first save arrives after the second one was sent.
-    await host(page).evaluate(async (element: Flow) => {
+    await host(page).evaluate(async (element: FlowEditor) => {
       element.nodes = element.nodes.map((node) => (node.id === 'idea' ? { ...node, label: 'X' } : node))
       await element.updateComplete
     })
@@ -876,7 +829,7 @@ test.describe('editable', () => {
   test('the label of a node drawn in a slot is typed and saved in the field over it', async ({ page, renderScenario }) => {
     await renderScenario(flow())
     await wire(page)
-    await host(page).evaluate(async (element: Flow) => {
+    await host(page).evaluate(async (element: FlowEditor) => {
       const own = document.createElement('div')
       own.slot = 'node:idea'
       own.textContent = 'My idea'
@@ -886,7 +839,7 @@ test.describe('editable', () => {
     })
     const labels = async () => (await recorded(page, 'node-edit')).map((r) => r.detail.label)
     for (const [round, leave] of [() => page.keyboard.press('Enter'), () => editor(page).blur()].entries()) {
-      await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+      await host(page).evaluate((element: FlowEditor) => element.editLabel('idea'))
       await expect(editor(page)).toHaveCount(1)
       await expect(editor(page)).toBeFocused()
       await page.keyboard.type(`Plan ${round}`)
@@ -905,20 +858,20 @@ test.describe('editable', () => {
       page.on('pageerror', (error) => errors.push(error.message))
       await renderScenario(flow())
       await wire(page, applied)
-      await host(page).evaluate((element: Flow) => {
+      await host(page).evaluate((element: FlowEditor) => {
         for (const type of ['node-edit', 'edge-edit'] as const) element.addEventListener(type, () => element.commitEdit({ keepOpen: true }))
       })
       const save = () =>
-        host(page).evaluate((element: Flow) => {
+        host(page).evaluate((element: FlowEditor) => {
           element.commitEdit({ keepOpen: true })
           element.commitEdit({ keepOpen: true })
         })
-      await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+      await host(page).evaluate((element: FlowEditor) => element.editLabel('idea'))
       await expect(editor(page)).toBeFocused()
       await page.keyboard.type('Plan')
       await save()
       expect((await recorded(page, 'node-edit')).map((r) => r.detail.label)).toEqual(['Plan'])
-      await host(page).evaluate((element: Flow) => element.editEdgeLabel('idea', 'draft'))
+      await host(page).evaluate((element: FlowEditor) => element.editEdgeLabel('idea', 'draft'))
       await expect(edgeEditor(page)).toBeFocused()
       await page.keyboard.type('when')
       await save()
@@ -931,17 +884,17 @@ test.describe('editable', () => {
     await renderScenario(flow())
     await wire(page)
     const draw = (own: boolean) =>
-      host(page).evaluate(async (element: Flow, own) => {
+      host(page).evaluate(async (element: FlowEditor, own) => {
         element.renderNode = own ? ({ node }) => node.label : undefined
         await element.updateComplete
       }, own)
     for (const own of [true, false]) {
-      await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+      await host(page).evaluate((element: FlowEditor) => element.editLabel('idea'))
       await expect(editor(page)).toBeFocused()
       await page.keyboard.type(own ? 'Plan' : 'Brief')
       await draw(own)
       // Saved as the first field went, or still there to save.
-      await host(page).evaluate((element: Flow) => element.commitEdit())
+      await host(page).evaluate((element: FlowEditor) => element.commitEdit())
       await expect(editor(page)).toHaveCount(0)
     }
     expect((await recorded(page, 'node-edit')).map((r) => r.detail.label)).toEqual(['Plan', 'Brief'])
@@ -950,10 +903,10 @@ test.describe('editable', () => {
   test('leaving a field whose save is still pending does not save it twice', async ({ page, renderScenario }) => {
     await renderScenario(flow())
     await wire(page, false)
-    await host(page).evaluate((element: Flow) => element.editLabel('idea'))
+    await host(page).evaluate((element: FlowEditor) => element.editLabel('idea'))
     await expect(editor(page)).toBeFocused()
     await page.keyboard.type('Plan')
-    await host(page).evaluate((element: Flow) => element.commitEdit({ keepOpen: true }))
+    await host(page).evaluate((element: FlowEditor) => element.commitEdit({ keepOpen: true }))
     await editor(page).blur()
     await expect(editor(page)).toHaveCount(0)
     expect((await recorded(page, 'node-edit')).map((r) => r.detail)).toEqual([{ id: 'idea', label: 'Plan' }])
@@ -963,7 +916,7 @@ test.describe('editable', () => {
     const edges = EDGES.map((edge) => (edge.target === 'review' ? { ...edge, label: 'ok' } : edge))
     await renderScenario(flow({ edges }))
     await edgeLabel(page).click()
-    await expect(page.locator('c2-flow .edge.is-selected')).toHaveCount(1)
+    await expect(page.locator('c2-flow-editor .edge.is-selected')).toHaveCount(1)
     const colours = () =>
       host(page).evaluate((element) => {
         const root = element.shadowRoot!
@@ -985,16 +938,16 @@ test.describe('editable', () => {
         return [getComputedStyle(root.querySelector('path.edge--draft')!).stroke, getComputedStyle(root.querySelector('.arrow.mark--draft')!).backgroundColor]
       })
     await expect.poll(draft).toEqual(['rgb(2, 101, 220)', 'rgb(2, 101, 220)'])
-    const tip = (await page.locator('c2-flow .arrow.mark--draft').boundingBox())!
+    const tip = (await page.locator('c2-flow-editor .arrow.mark--draft').boundingBox())!
     const target = (await node(page, 'publish').boundingBox())!
     expect(tip.x + tip.width).toBeLessThan(target.x)
     expect(tip.x + tip.width).toBeGreaterThan(target.x - 8)
     await page.mouse.up()
-    await expect(page.locator('c2-flow .arrow.mark--draft')).toHaveCount(0)
+    await expect(page.locator('c2-flow-editor .arrow.mark--draft')).toHaveCount(0)
   })
 
   test('connection handles show on hover and selection, one on the side the flow runs to', async ({ page, renderScenario }) => {
-    await renderScenario(flow({ attributes: 'editable direction="TB"' }))
+    await renderScenario(flow({ attributes: 'direction="TB"' }))
     await expect(node(page, 'draft').locator('.connector')).toHaveCount(4)
     const handle = node(page, 'draft').locator('.connector--bottom')
     await expect(handle).toHaveCSS('opacity', '0')
@@ -1005,80 +958,22 @@ test.describe('editable', () => {
     expect(Math.abs(dot.y - (box.y + box.height))).toBeLessThan(2)
     expect(Math.abs(dot.x - (box.x + box.width / 2))).toBeLessThan(2)
     // The hover opens the node's card too; check it with the rest, once it is open, so the result does not depend on timing.
-    await expect(page.locator('c2-flow .card')).toHaveCSS('opacity', '1')
+    await expect(page.locator('c2-flow-editor .card')).toHaveCSS('opacity', '1')
     await accessible(page)
-  })
-})
-
-test.describe('node positions', () => {
-  test('a node with a position is placed there, a saved layout wins over it, and a changed position moves it', async ({ page, renderScenario }) => {
-    const nodes: FlowNode[] = [...NODES, { id: 'aside', label: 'Aside', position: { x: 40, y: 400 } }]
-    await renderScenario(flow({ nodes, attributes: 'storage-key="flow-test:positions"' }))
-    expect((await layout(page)).aside).toEqual({ x: 40, y: 400 })
-    // Nodes without a position still follow the auto layout.
-    const positions = await layout(page)
-    expect(positions.idea.x).toBeLessThan(positions.draft.x)
-
-    await host(page).evaluate(async (element: Flow) => {
-      element.setLayout({ ...element.getLayout(), aside: { x: 100, y: 500 } })
-      await element.updateComplete
-    })
-    await renderScenario(flow({ nodes, attributes: 'storage-key="flow-test:positions"' }))
-    expect((await layout(page)).aside).toEqual({ x: 100, y: 500 })
-
-    await host(page).evaluate(async (element: Flow) => {
-      element.nodes = element.nodes.map((node) => (node.id === 'aside' ? { ...node, position: { x: 0, y: 300 } } : node))
-      await element.updateComplete
-    })
-    expect((await layout(page)).aside).toEqual({ x: 0, y: 300 })
   })
 })
 
 test.describe('actions', () => {
   const withActions = (attributes: string) =>
     flow({ attributes }).replace(
-      '></c2-flow>',
-      '><button slot="actions" type="button">Add node</button><button slot="actions" type="button">Auto layout</button><button slot="actions" type="button">Fit</button></c2-flow>',
+      '></c2-flow-editor>',
+      '><button slot="actions" type="button">Add node</button><button slot="actions" type="button">Auto layout</button><button slot="actions" type="button">Fit</button></c2-flow-editor>',
     )
 
-  test('the toolbar sits along the edge actions-placement names, in a row or a column', async ({ page, renderScenario }) => {
-    for (const placement of ['top', 'right', 'bottom', 'left'] as const) {
-      await renderScenario(withActions(`editable actions-placement="${placement}"`))
-      const box = (await host(page).boundingBox())!
-      const toolbar = page.getByRole('toolbar', { name: 'Flow actions' })
-      await expect(toolbar).toHaveAttribute('aria-orientation', placement === 'left' || placement === 'right' ? 'vertical' : 'horizontal')
-      const add = (await page.getByRole('button', { name: 'Add node' }).boundingBox())!
-      const fit = (await page.getByRole('button', { name: 'Fit' }).boundingBox())!
-      if (placement === 'top') expect(add.y - box.y).toBeLessThan(32)
-      if (placement === 'bottom') expect(box.y + box.height - (add.y + add.height)).toBeLessThan(32)
-      if (placement === 'left') expect(add.x - box.x).toBeLessThan(32)
-      if (placement === 'right') expect(box.x + box.width - (add.x + add.width)).toBeLessThan(32)
-      if (placement === 'top' || placement === 'bottom') {
-        expect(fit.x).toBeGreaterThan(add.x)
-        expect(Math.abs(fit.y - add.y)).toBeLessThan(1)
-      } else {
-        expect(fit.y).toBeGreaterThan(add.y)
-      }
-    }
-  })
-
-  test('the arrow keys move along the toolbar and wrap', async ({ page, renderScenario }) => {
-    await renderScenario(withActions('editable actions-placement="left"'))
-    await page.getByRole('button', { name: 'Add node' }).focus()
-    await page.keyboard.press('ArrowDown')
-    await expect(page.getByRole('button', { name: 'Auto layout' })).toBeFocused()
-    await page.keyboard.press('End')
-    await expect(page.getByRole('button', { name: 'Fit' })).toBeFocused()
-    await page.keyboard.press('ArrowDown')
-    await expect(page.getByRole('button', { name: 'Add node' })).toBeFocused()
-    await page.keyboard.press('ArrowUp')
-    await expect(page.getByRole('button', { name: 'Fit' })).toBeFocused()
-  })
-
   test('a click on an action does not pan the canvas, and addNode() asks for a node like N', async ({ page, renderScenario }) => {
-    await renderScenario(withActions('editable'))
+    await renderScenario(withActions(''))
     await wire(page)
-    await host(page).evaluate((element: Flow) => {
+    await host(page).evaluate((element: FlowEditor) => {
       element.querySelector('button')!.addEventListener('click', () => element.addNode())
     })
     const before = await node(page, 'idea').boundingBox()
@@ -1090,9 +985,9 @@ test.describe('actions', () => {
   })
 
   test('addNode() with a node selected connects the new one after it, so repeated adds make a chain', async ({ page, renderScenario }) => {
-    await renderScenario(withActions('editable'))
+    await renderScenario(withActions(''))
     await wire(page)
-    await host(page).evaluate((element: Flow) => {
+    await host(page).evaluate((element: FlowEditor) => {
       element.querySelector('button')!.addEventListener('click', () => element.addNode())
     })
     await node(page, 'publish').click()
@@ -1107,12 +1002,12 @@ test.describe('actions', () => {
   })
 
   test('a node added out of sight is brought into view; nothing selected, it goes in the middle of the view', async ({ page, renderScenario }) => {
-    await renderScenario(withActions('editable'))
+    await renderScenario(withActions(''))
     await wire(page)
-    await host(page).evaluate((element: Flow) => {
+    await host(page).evaluate((element: FlowEditor) => {
       element.querySelector('button')!.addEventListener('click', () => element.addNode())
     })
-    const stage = page.locator('c2-flow .stage')
+    const stage = page.locator('c2-flow-editor .stage')
     /** Fully in sight, clear of the edges by `margin` pixels. */
     const inView = async (id: string, margin = 0) => {
       const view = (await stage.boundingBox())!
@@ -1154,17 +1049,17 @@ test.describe('actions', () => {
   })
 
   test('dragNewNode(): drag the add button onto the canvas to drop a node there; elsewhere or Escape cancels', async ({ page, renderScenario }) => {
-    await renderScenario(withActions('editable no-double-click-add'))
+    await renderScenario(withActions('no-double-click-add'))
     await wire(page)
-    await host(page).evaluate((element: Flow) => {
+    await host(page).evaluate((element: FlowEditor) => {
       const button = element.querySelector('button')!
       button.addEventListener('pointerdown', (event) => element.dragNewNode(event))
       button.addEventListener('click', () => element.addNode())
     })
-    const ghost = page.locator('c2-flow .ghost')
+    const ghost = page.locator('c2-flow-editor .ghost')
     const button = await center(page.getByRole('button', { name: 'Add node' }))
     // Empty canvas below the row of nodes, clear of the edge (a node dropped at the very edge is panned into view).
-    const stage = (await page.locator('c2-flow .stage').boundingBox())!
+    const stage = (await page.locator('c2-flow-editor .stage').boundingBox())!
     const drop = { x: stage.x + stage.width / 2, y: stage.y + stage.height * 0.75 }
 
     // Released outside the canvas: nothing. The placeholder shows only over the canvas.
@@ -1222,15 +1117,15 @@ test.describe('actions', () => {
   })
 
   test('dragNewNode(): canvas beside the toolbar, in its band along the edge, still takes a drop', async ({ page, renderScenario }) => {
-    await renderScenario(withActions('editable'))
+    await renderScenario(withActions(''))
     await wire(page)
-    await host(page).evaluate((element: Flow) => {
+    await host(page).evaluate((element: FlowEditor) => {
       const button = element.querySelector('button')!
       button.addEventListener('pointerdown', (event) => element.dragNewNode(event))
     })
-    const ghost = page.locator('c2-flow .ghost')
+    const ghost = page.locator('c2-flow-editor .ghost')
     const button = await center(page.getByRole('button', { name: 'Add node' }))
-    const stage = (await page.locator('c2-flow .stage').boundingBox())!
+    const stage = (await page.locator('c2-flow-editor .stage').boundingBox())!
     const toolbar = (await page.getByRole('button', { name: 'Fit' }).boundingBox())!
     // Level with the buttons, well to the right of the last one: inside the toolbar's strip, outside its panel.
     const drop = { x: stage.x + stage.width - 60, y: button.y }
@@ -1259,9 +1154,9 @@ test.describe('actions', () => {
     renderScenario,
     browserName,
   }) => {
-    await renderScenario(withActions('editable'))
+    await renderScenario(withActions(''))
     await wire(page)
-    await host(page).evaluate((element: Flow) => {
+    await host(page).evaluate((element: FlowEditor) => {
       element.querySelector('button')!.addEventListener('click', () => element.addNode())
     })
     // Focused from the keyboard, not selected.
@@ -1276,7 +1171,7 @@ test.describe('actions', () => {
 
     // Pan the nodes up out of the middle, so the middle of the view is empty canvas: a node placed there stays put
     // instead of being pushed aside by the overlap check, by a distance that depends on the browser's text metrics.
-    const view = (await page.locator('c2-flow .stage').boundingBox())!
+    const view = (await page.locator('c2-flow-editor .stage').boundingBox())!
     await page.mouse.move(view.x + 24, view.y + view.height - 24)
     await page.mouse.down()
     await page.mouse.move(view.x + 24, view.y + view.height * 0.4, { steps: 8 })
@@ -1291,7 +1186,7 @@ test.describe('actions', () => {
     if (browserName === 'webkit') await page.locator('#outside').focus()
     else await page.locator('#outside').click()
     await expect(page.locator('#outside')).toBeFocused()
-    expect(await host(page).evaluate((element: Flow) => element.shadowRoot!.activeElement)).toBeNull()
+    expect(await host(page).evaluate((element: FlowEditor) => element.shadowRoot!.activeElement)).toBeNull()
     await page.getByRole('button', { name: 'Add node' }).click()
     await expect(node(page, 'new-2')).toBeVisible()
     const added = await center(node(page, 'new-2'))
@@ -1304,10 +1199,10 @@ test.describe('actions', () => {
   })
 
   test('a toolbar press released outside the flow, then focus outside it, forgets the node the keyboard was on', async ({ page, renderScenario }) => {
-    await renderScenario(withActions('editable'))
+    await renderScenario(withActions(''))
     await wire(page)
     await page.evaluate(() => document.body.insertAdjacentHTML('afterbegin', '<input id="away" aria-label="Away">'))
-    await host(page).evaluate((element: Flow) => {
+    await host(page).evaluate((element: FlowEditor) => {
       element.querySelector('button')!.addEventListener('click', () => element.addNode())
     })
     await node(page, 'review').focus()
@@ -1332,17 +1227,17 @@ test.describe('actions', () => {
       page,
       renderScenario,
     }) => {
-      await renderScenario(withActions('editable'))
+      await renderScenario(withActions(''))
       // An app that renders the flow in its own shadow root: the document hears its events retargeted to the app.
       if (inShadowRoot)
-        await host(page).evaluate((element: Flow) => {
+        await host(page).evaluate((element: FlowEditor) => {
           const app = document.createElement('div')
           element.before(app)
           app.attachShadow({ mode: 'open' }).append(element)
         })
       await wire(page)
       // A toolbar control that hands focus to another one (a menu opening on its first item) before it adds.
-      await host(page).evaluate((element: Flow) => {
+      await host(page).evaluate((element: FlowEditor) => {
         element.querySelector('button')!.addEventListener('click', () =>
           // In a later task, as a menu focuses its first item once its popover has opened.
           setTimeout(() => {
@@ -1360,22 +1255,22 @@ test.describe('actions', () => {
     })
 
   test('a press on toolbar text, not a control, forgets the node the keyboard was on', async ({ page, renderScenario }) => {
-    await renderScenario(withActions('editable'))
+    await renderScenario(withActions(''))
     await wire(page)
-    await host(page).evaluate((element: Flow) => element.insertAdjacentHTML('beforeend', '<span slot="actions" id="label">Pipeline</span>'))
+    await host(page).evaluate((element: FlowEditor) => element.insertAdjacentHTML('beforeend', '<span slot="actions" id="label">Pipeline</span>'))
     await node(page, 'review').focus()
     await page.locator('#label').click()
     // Focus left the flow for nowhere, and no control was pressed: an `addNode()` from outside goes to the view.
-    await host(page).evaluate((element: Flow) => element.addNode())
+    await host(page).evaluate((element: FlowEditor) => element.addNode())
     await expect(node(page, 'new-1')).toBeVisible()
     const positions = await layout(page)
     expect(positions['new-1'].x === positions.review.x && positions['new-1'].y > positions.review.y).toBe(false)
   })
 
   test('a toolbar press after focus had left for nowhere does not add beside the node the user left', async ({ page, renderScenario }) => {
-    await renderScenario(withActions('editable'))
+    await renderScenario(withActions(''))
     await wire(page)
-    await host(page).evaluate((element: Flow) => {
+    await host(page).evaluate((element: FlowEditor) => {
       element.querySelector('button')!.addEventListener('click', () => element.addNode())
     })
     await node(page, 'review').focus()
@@ -1388,9 +1283,9 @@ test.describe('actions', () => {
   })
 
   test('no-double-click-add: double-clicking empty canvas adds nothing, N and addNode() still do', async ({ page, renderScenario }) => {
-    await renderScenario(withActions('editable no-double-click-add'))
+    await renderScenario(withActions('no-double-click-add'))
     await wire(page)
-    await host(page).evaluate((element: Flow) => {
+    await host(page).evaluate((element: FlowEditor) => {
       element.querySelector('button')!.addEventListener('click', () => element.addNode())
     })
     const { x, y } = await emptyCanvas(page)
@@ -1406,11 +1301,6 @@ test.describe('actions', () => {
     await page.keyboard.press('n')
     await expect(node(page, 'new-2')).toBeFocused()
   })
-
-  test('without slotted actions there is no toolbar', async ({ page, renderScenario }) => {
-    await renderScenario(flow())
-    await expect(page.getByRole('toolbar')).toHaveCount(0)
-  })
 })
 
 test('the menu names the Delete key in the language of the page', async ({ page, renderScenario }) => {
@@ -1422,28 +1312,51 @@ test('the menu names the Delete key in the language of the page', async ({ page,
 test('its text follows the nearest lang, and a lang change, without re-creating the element', async ({ page, renderScenario }) => {
   await renderScenario(`<div lang="fr">${flow({ nodes: [], edges: [] })}</div>`)
   const lang = page.locator('div[lang]')
-  const stage = page.locator('c2-flow .stage')
+  const stage = page.locator('c2-flow-editor .stage')
   await expect(stage).toHaveAttribute('aria-label', 'Flux vide')
-  await expect(page.locator('c2-flow #empty-hint')).toHaveText('Appuyez sur N ou Entrée pour ajouter un nœud.')
+  await expect(page.locator('c2-flow-editor #canvas-hint')).toHaveText('Appuyez sur N ou Entrée pour ajouter un nœud.')
   await lang.evaluate((el) => el.setAttribute('lang', 'vi'))
   await expect(stage).toHaveAttribute('aria-label', 'Sơ đồ trống')
 
   // Nodes, their status and an announcement, built outside the render when a key is pressed.
-  await host(page).evaluate((element: Flow) => (element.nodes = [{ id: 'solo', label: 'Solo', status: 'running' }]))
+  await host(page).evaluate((element: FlowEditor) => (element.nodes = [{ id: 'solo', label: 'Solo', status: 'running' }]))
   await expect(node(page, 'solo')).toHaveAttribute('aria-label', 'Solo, đang chạy')
   await node(page, 'solo').focus()
   await page.keyboard.press('e')
-  await expect(page.locator('c2-flow [role="status"]')).toHaveText('Solo không có cạnh nào.')
-  await expect(page.locator('c2-flow .connector').first()).toHaveAttribute('title', 'Kéo để nối')
+  await expect(page.locator('c2-flow-editor [role="status"]')).toHaveText('Solo không có cạnh nào.')
+  await expect(page.locator('c2-flow-editor .connector').first()).toHaveAttribute('title', 'Kéo để nối')
 
   await lang.evaluate((el) => el.setAttribute('lang', 'fr'))
   await expect(node(page, 'solo')).toHaveAttribute('aria-label', 'Solo, en cours')
   await page.keyboard.press('e')
-  await expect(page.locator('c2-flow [role="status"]')).toHaveText('Solo n’a aucun lien.')
+  await expect(page.locator('c2-flow-editor [role="status"]')).toHaveText('Solo n’a aucun lien.')
 
   // A language the library does not ship falls back to English.
   await lang.evaluate((el) => el.setAttribute('lang', 'de'))
   await expect(node(page, 'solo')).toHaveAttribute('aria-label', 'Solo, running')
   await page.keyboard.press('e')
-  await expect(page.locator('c2-flow [role="status"]')).toHaveText('Solo has no edges.')
+  await expect(page.locator('c2-flow-editor [role="status"]')).toHaveText('Solo has no edges.')
+})
+
+test('taken out of the page and put back, it still edits, and leaves no drag or listener behind', async ({ page, renderScenario }) => {
+  await renderScenario(flow())
+  await wire(page)
+  await node(page, 'draft').focus()
+  await host(page).evaluate((element: FlowEditor) => {
+    element.dragNewNode(new PointerEvent('pointerdown', { pointerId: 7, clientX: 0, clientY: 0 }))
+    const parent = element.parentElement!
+    element.remove()
+    // The drag ended with the removal: a release over the canvas asks for nothing.
+    parent.append(element)
+    const { left, top, width, height } = element.getBoundingClientRect()
+    const at = { pointerId: 7, clientX: left + width / 2, clientY: top + height - 40, bubbles: true }
+    window.dispatchEvent(new PointerEvent('pointermove', at))
+    window.dispatchEvent(new PointerEvent('pointerup', at))
+  })
+  expect(await recorded(page, 'node-add')).toEqual([])
+  await node(page, 'draft').dblclick()
+  await expect(editor(page)).toHaveValue('Draft')
+  await editor(page).fill('Outline')
+  await page.keyboard.press('Enter')
+  await expect(node(page, 'draft')).toHaveAttribute('aria-label', /^Outline/)
 })

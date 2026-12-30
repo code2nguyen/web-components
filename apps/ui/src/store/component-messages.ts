@@ -109,6 +109,7 @@ const SHARED: Record<string, readonly string[]> = {
   markdown: ['streaming-markdown'],
   'mind-map': ['mind-map-editor'],
   'todo-list': ['custom-todo-list'],
+  flow: ['flow-editor'],
   'text-field': ['mention-field', 'text-field-clear'],
 }
 

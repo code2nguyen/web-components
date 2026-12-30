@@ -10,6 +10,7 @@
 import type { DefineComponent, HTMLAttributes } from 'vue'
 import type { EventMapOf } from '@c2n/core/event-helper.js'
 import type { Flow } from '@c2n/flow'
+import type { FlowEditor } from '@c2n/flow/flow-editor.js'
 
 /**
  * The element's own public properties, plus every attribute Vue understands on a host element. Vue assigns a static
@@ -28,7 +29,6 @@ declare module 'vue' {
       C2Props<Flow, 'nodes' | 'edges' | 'groups' | 'recording', 'fitMinZoom' | 'rowLimit' | 'openDelay' | 'closeDelay' | 'playbackRate'> & {
         'edge-type'?: unknown
         'storage-key'?: unknown
-        'no-double-click-add'?: unknown
         'actions-placement'?: unknown
         'fit-min-zoom'?: unknown
         'row-limit'?: unknown
@@ -41,17 +41,40 @@ declare module 'vue' {
         onLayoutChange?: (event: EventOf<Flow, 'layout-change'>) => void
         onSelectionChange?: (event: EventOf<Flow, 'selection-change'>) => void
         onNodeClick?: (event: EventOf<Flow, 'node-click'>) => void
+        onMessageClick?: (event: EventOf<Flow, 'message-click'>) => void
         onRowsToggle?: (event: EventOf<Flow, 'rows-toggle'>) => void
-        onRowMove?: (event: EventOf<Flow, 'row-move'>) => void
-        onNodeAdd?: (event: EventOf<Flow, 'node-add'>) => void
-        onEdgeAdd?: (event: EventOf<Flow, 'edge-add'>) => void
-        onNodeDelete?: (event: EventOf<Flow, 'node-delete'>) => void
-        onEdgeDelete?: (event: EventOf<Flow, 'edge-delete'>) => void
-        onEdgeEdit?: (event: EventOf<Flow, 'edge-edit'>) => void
-        onNodeEdit?: (event: EventOf<Flow, 'node-edit'>) => void
         onFlowMenuSelect?: (event: EventOf<Flow, 'flow-menu-select'>) => void
         onMessageArrive?: (event: EventOf<Flow, 'message-arrive'>) => void
-        onMessageClick?: (event: EventOf<Flow, 'message-click'>) => void
+      }
+    >
+    'c2-flow-editor': DefineComponent<
+      C2Props<FlowEditor, 'nodes' | 'edges' | 'groups' | 'recording', 'fitMinZoom' | 'rowLimit' | 'openDelay' | 'closeDelay' | 'playbackRate'> & {
+        'no-double-click-add'?: unknown
+        'edge-type'?: unknown
+        'storage-key'?: unknown
+        'actions-placement'?: unknown
+        'fit-min-zoom'?: unknown
+        'row-limit'?: unknown
+        'no-card'?: unknown
+        'no-context-menu'?: unknown
+        'open-delay'?: unknown
+        'close-delay'?: unknown
+        'playback-rate'?: unknown
+        onRowMove?: (event: EventOf<FlowEditor, 'row-move'>) => void
+        onNodeAdd?: (event: EventOf<FlowEditor, 'node-add'>) => void
+        onEdgeAdd?: (event: EventOf<FlowEditor, 'edge-add'>) => void
+        onNodeDelete?: (event: EventOf<FlowEditor, 'node-delete'>) => void
+        onEdgeDelete?: (event: EventOf<FlowEditor, 'edge-delete'>) => void
+        onEdgeEdit?: (event: EventOf<FlowEditor, 'edge-edit'>) => void
+        onNodeEdit?: (event: EventOf<FlowEditor, 'node-edit'>) => void
+        onPlaybackChange?: (event: EventOf<FlowEditor, 'playback-change'>) => void
+        onLayoutChange?: (event: EventOf<FlowEditor, 'layout-change'>) => void
+        onSelectionChange?: (event: EventOf<FlowEditor, 'selection-change'>) => void
+        onNodeClick?: (event: EventOf<FlowEditor, 'node-click'>) => void
+        onMessageClick?: (event: EventOf<FlowEditor, 'message-click'>) => void
+        onRowsToggle?: (event: EventOf<FlowEditor, 'rows-toggle'>) => void
+        onFlowMenuSelect?: (event: EventOf<FlowEditor, 'flow-menu-select'>) => void
+        onMessageArrive?: (event: EventOf<FlowEditor, 'message-arrive'>) => void
       }
     >
   }

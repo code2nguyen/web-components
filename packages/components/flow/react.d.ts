@@ -14,6 +14,7 @@
 
 import type { DetailedHTMLProps, HTMLAttributes } from 'react'
 import type { Flow } from '@c2n/flow'
+import type { FlowEditor } from '@c2n/flow/flow-editor.js'
 
 /** Standard React host-element attributes plus the element's own public properties. */
 type C2Props<T> = DetailedHTMLProps<HTMLAttributes<T>, T> & Partial<Omit<T, keyof HTMLElement>>
@@ -26,7 +27,6 @@ declare module 'react' {
       'c2-flow': Omit<C2Props<Flow>, 'nodes' | 'edges' | 'groups' | 'recording'> & {
         'edge-type'?: Attribute
         'storage-key'?: Attribute
-        'no-double-click-add'?: Attribute
         'actions-placement'?: Attribute
         'fit-min-zoom'?: Attribute
         'row-limit'?: Attribute
@@ -39,6 +39,23 @@ declare module 'react' {
         edges?: Flow['edges'] | string
         groups?: Flow['groups'] | string
         recording?: Flow['recording'] | string
+      }
+      'c2-flow-editor': Omit<C2Props<FlowEditor>, 'nodes' | 'edges' | 'groups' | 'recording'> & {
+        'no-double-click-add'?: Attribute
+        'edge-type'?: Attribute
+        'storage-key'?: Attribute
+        'actions-placement'?: Attribute
+        'fit-min-zoom'?: Attribute
+        'row-limit'?: Attribute
+        'no-card'?: Attribute
+        'no-context-menu'?: Attribute
+        'open-delay'?: Attribute
+        'close-delay'?: Attribute
+        'playback-rate'?: Attribute
+        nodes?: FlowEditor['nodes'] | string
+        edges?: FlowEditor['edges'] | string
+        groups?: FlowEditor['groups'] | string
+        recording?: FlowEditor['recording'] | string
       }
     }
   }

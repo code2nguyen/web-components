@@ -1,19 +1,17 @@
-import { LitElement, html, nothing, svg, unsafeCSS, isServer, type PropertyValues } from 'lit'
+import { LitElement, html, nothing, svg, unsafeCSS, isServer, type CSSResultGroup, type PropertyValues } from 'lit'
 import { query, state } from 'lit/decorators.js'
-import { keyed } from 'lit/directives/keyed.js'
 import { repeat } from 'lit/directives/repeat.js'
 import { styleMap } from 'lit/directives/style-map.js'
 import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { provideContextMenuData } from '@c2n/core/context-menu-helper.js'
-import { SlotPresenceController, isComposingKey } from '@c2n/core/dom-helper.js'
+import { SlotPresenceController } from '@c2n/core/dom-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { ariaKeyShortcuts, isApplePlatform, matchesStroke, parseShortcut } from '@c2n/core/shortcut-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import type { ContextMenuContext, ContextMenuSelectEventDetail } from '@c2n/context-menu'
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom'
 import {
-  avoidOverlap,
   buildGraph,
   groupRects,
   groupTree,
@@ -25,20 +23,8 @@ import {
   type GroupTree,
   type LayoutOptions,
 } from './flow-layout.js'
-import {
-  FLOW_SIDES,
-  defaultSides,
-  facingSides,
-  nearestSide,
-  oppositeSide,
-  routeBetween,
-  spreadLabel,
-  rowPoint,
-  sidePoint,
-  type EdgeAnchors,
-  type EdgeRoute,
-  type Rect,
-} from './flow-geometry.js'
+import { defaultSides, facingSides, routeBetween, spreadLabel, rowPoint, type EdgeAnchors, type EdgeRoute, type Rect } from './flow-geometry.js'
+import { ESTIMATED_SIZE, DRAG_THRESHOLD, edgeKey, isSide, pairKey, portId, rowTop, rowsOf, type PortBox } from './flow-parts.js'
 import { FlowPlayback } from './flow-playback.js'
 import { FlowFlight, chipOf, rateOf, trafficGap, type FlowChip } from './flow-flight.js'
 import { MENU_ICONS, STATUS_ICONS } from './flow-icons.js'
@@ -48,9 +34,6 @@ import type {
   FlowContextMenuRenderer,
   FlowDirection,
   FlowEdge,
-  FlowEdgeAddDetail,
-  FlowEdgeEditDetail,
-  FlowEdgeEventDetail,
   FlowEdgeMarker,
   FlowEdgeType,
   FlowLayout,
@@ -62,9 +45,6 @@ import type {
   FlowMessageEventDetail,
   FlowMessageRenderer,
   FlowNode,
-  FlowNodeAddDetail,
-  FlowNodeDeleteDetail,
-  FlowNodeEditDetail,
   FlowNodeEventDetail,
   FlowNodeRow,
   FlowNodeShape,
@@ -72,7 +52,6 @@ import type {
   FlowRenderContext,
   FlowRenderer,
   FlowGroup,
-  FlowRowMoveDetail,
   FlowPlaybackChangeDetail,
   FlowPlaybackReason,
   FlowPlaybackState,
@@ -98,14 +77,7 @@ export interface FlowEventMap {
   'selection-change': CustomEvent<FlowSelectionChangeDetail>
   'layout-change': CustomEvent<FlowLayoutChangeDetail>
   'flow-menu-select': CustomEvent<FlowMenuSelectDetail>
-  'node-add': CustomEvent<FlowNodeAddDetail>
-  'node-edit': CustomEvent<FlowNodeEditDetail>
-  'node-delete': CustomEvent<FlowNodeDeleteDetail>
-  'edge-add': CustomEvent<FlowEdgeAddDetail>
-  'edge-delete': CustomEvent<FlowEdgeEventDetail>
-  'edge-edit': CustomEvent<FlowEdgeEditDetail>
   'rows-toggle': CustomEvent<FlowRowsToggleDetail>
-  'row-move': CustomEvent<FlowRowMoveDetail>
   'message-arrive': CustomEvent<FlowMessageEventDetail>
   'message-click': CustomEvent<FlowMessageClickDetail>
   'playback-change': CustomEvent<FlowPlaybackChangeDetail>
@@ -133,11 +105,9 @@ const DEFAULT_FIT_MIN_ZOOM = MIN_ZOOM
 const MAX_ZOOM = 2
 const ZOOM_STEP = 1.2
 const FIT_PADDING = 24
-const DRAG_THRESHOLD = 4
 const NUDGE = 8
 const NUDGE_LARGE = 24
 const TWEEN_DURATION = 320
-const ESTIMATED_SIZE: FlowSize = { width: 200, height: 56 }
 
 const SHAPES = new Set<FlowNodeShape>(['rect', 'pill', 'diamond', 'circle', 'note', 'slanted', 'database', 'queue', 'cloud'])
 /** A colour from the data, unless it would end its declaration and start another one. */
@@ -155,10 +125,6 @@ const OUTLINES: Partial<Record<FlowNodeShape, unknown>> = {
   slanted: svg`<polygon points="5,0.5 105,0.5 95,99.5 -5,99.5" vector-effect="non-scaling-stroke"></polygon>`,
   cloud: svg`<path d="M21 99.5C8 99.5 .5 80 .5 56C.5 42 7 31 18 30C22 12 35 .5 50 .5C64 .5 75 9 80 25C92 24 99.5 38 99.5 55C99.5 80 92 99.5 79 99.5Z" vector-effect="non-scaling-stroke"></path>`,
 }
-/** Two presses this close in time (ms) and space (px) on the same thing are a double click, or a double tap. */
-const DOUBLE_TAP_TIME = 500
-const DOUBLE_TAP_DISTANCE = 8
-
 const ACTIONS_PLACEMENTS: readonly FlowActionsPlacement[] = ['top', 'right', 'bottom', 'left']
 
 /** The zoom shortcuts every canvas app uses: ⌘ on Apple platforms, Ctrl elsewhere. `=` is the unshifted `+` key. */
@@ -186,9 +152,6 @@ function detailRows(details: FlowNode['details']): [string, string][] {
   return Array.isArray(details) ? details : Object.entries(details)
 }
 
-/** The well-formed rows of a node. */
-const rowsOf = (node: FlowNode): FlowNodeRow[] => (Array.isArray(node.rows) ? node.rows.filter((row) => !!row && typeof row.id === 'string' && !!row.id) : [])
-
 /** See `edgeEnds()`. */
 type NodeEnds = Map<string, Map<string, { in: boolean; out: boolean }>>
 
@@ -204,29 +167,6 @@ const STATUS_MESSAGES = {
   warning: 'statusWarning',
   skipped: 'statusSkipped',
 } as const satisfies Record<FlowStatus, string>
-
-const pairKey = (source: string, target: string) => `${source}\u0000${target}`
-
-/** A port id, or `undefined` for anything else (an empty string included). */
-const portId = (value: unknown): string | undefined => (typeof value === 'string' && value ? value : undefined)
-
-type EdgeIdentity = Pick<FlowEdge, 'source' | 'target' | 'sourcePort' | 'targetPort'>
-
-/** Identity of an edge: its two nodes, and its two rows when it has any, since two tables can be linked by several columns. */
-const edgeKey = (edge: EdgeIdentity) => {
-  const [sourcePort, targetPort] = [portId(edge.sourcePort), portId(edge.targetPort)]
-  const pair = pairKey(edge.source, edge.target)
-  return sourcePort || targetPort ? `${pair}\u0000${sourcePort ?? ''}\u0000${targetPort ?? ''}` : pair
-}
-
-/** The ports of an edge, for the detail of an event about it: only those it has. */
-const portsOf = (edge: EdgeIdentity): Pick<FlowEdge, 'sourcePort' | 'targetPort'> => {
-  const ports: Pick<FlowEdge, 'sourcePort' | 'targetPort'> = {}
-  const [sourcePort, targetPort] = [portId(edge.sourcePort), portId(edge.targetPort)]
-  if (sourcePort) ports.sourcePort = sourcePort
-  if (targetPort) ports.targetPort = targetPort
-  return ports
-}
 
 const MARKERS = new Set<FlowEdgeMarker>(['arrow', 'none', 'one', 'zero-one', 'many', 'one-many', 'zero-many'])
 
@@ -244,13 +184,6 @@ const MARKER_PATHS: Partial<Record<FlowEdgeMarker, unknown>> = {
 
 const markerOf = (value: unknown, fallback: FlowEdgeMarker): FlowEdgeMarker => (MARKERS.has(value as FlowEdgeMarker) ? (value as FlowEdgeMarker) : fallback)
 
-/** Where a row sits in its node, in canvas pixels from the top of the node's border box; `inset` is its top border. */
-interface PortBox {
-  top: number
-  height: number
-  inset: number
-}
-
 /** The geometry of an edge's two ends: the nodes it joins, the sides it uses and, for rows, where on those sides. */
 interface EdgeEnds {
   a: Rect
@@ -261,33 +194,9 @@ interface EdgeEnds {
   ported: boolean
 }
 
-/** A key press without Ctrl, ⌘ or Alt: the single-letter editing shortcuts must not shadow browser or app chords. */
-const plainKey = (event: KeyboardEvent, key: string) => !event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === key
-
-/** A connection being drawn from `source`: by the pointer (`point` follows it) or by the keyboard (`target` is chosen). */
-interface Connection {
-  source: string
-  /** The side of `source` it leaves by: the handle the drag started on, or the outgoing side for the keyboard. */
-  sourceSide: FlowSide
-  /** Pointer position in canvas pixels; `null` while the keyboard chooses. */
-  point: FlowPoint | null
-  /** The row of `source` it was dragged from, when it started on a row's handle. */
-  sourcePort?: string
-  /** The node under the pointer, or the keyboard's candidate. */
-  target: string | null
-  /** The row of `target` under the pointer, if any. */
-  targetPort?: string
-  /** The side of `target` it would arrive by; `null` without a target. */
-  targetSide: FlowSide | null
-  keyboard: boolean
-}
-
-const isSide = (value: unknown): value is FlowSide => typeof value === 'string' && (FLOW_SIDES as readonly string[]).includes(value)
-
 /**
  * A pipeline or dependency graph drawn as nodes and smooth edges on a pannable, zoomable canvas, in the spirit of
- * React Flow but controlled in its topology: the graph comes from the `nodes` and `edges` properties (an `editable`
- * flow lets the user ask for changes, which the application applies), each node carries a {@link FlowStatus}, and
+ * React Flow: the graph comes from the `nodes` and `edges` properties, each node carries a {@link FlowStatus}, and
  * edges take their style from the statuses at both ends (an edge into a running step animates, one out of a failed
  * step turns red, one touching a skipped step is dotted). Every edge ends in an arrowhead at its target, in the edge's
  * own colour; `--c2-flow__arrow--display: none` turns them off. An edge with a `label` shows it halfway along, as a
@@ -340,65 +249,31 @@ const isSide = (value: unknown): value is FlowSide => typeof value === 'string' 
  * highlights its edges and the rows at their far ends; a row with `details` opens its own hover card. Screen readers
  * hear the rows and the rows each edge joins ("After customers.id through customer_id."). Past `row-limit` (or a
  * node's `rowLimit`) the other rows fold into a "+ N more" row, whose card lists them: a click on it, Shift+Enter on
- * the node or its context menu shows them all (`rows-toggle`). Rows an edge meets always show. In an `editable` flow a
- * hovered row shows a grip: dragging it moves the row among the node's shown rows, live, with its edges, and fires
- * `row-move` on release (Escape puts it back); `R` on a focused node does the same from the keyboard (arrows pick a
- * row, Alt+arrows move it, Enter or Escape ends), and a row's context menu has **Move row up** and **Move row down**. `sourceMarker` and
+ * the node or its context menu shows them all (`rows-toggle`). Rows an edge meets always show. `sourceMarker` and
  * `targetMarker` draw an end as an `arrow` (the target's default), `none` (the source's) or a crow's-foot cardinality:
  * `one`, `zero-one`, `many`, `one-many`, `zero-many`. With `edge-type="step"`, `direction="LR"`,
  * `--c2-flow__marker--display: none` and a monospace `--c2-flow__row--font-family`, a flow is an entity-relationship
- * diagram. In an `editable` flow a node with rows is connected row to row: each row has a handle on both sides, and
- * `edge-add` names the rows (`node-add`, `edge-delete` and `edge-edit` too); the keyboard still connects whole nodes.
+ * diagram.
  *
  * **Keyboard.** One node is in the tab order; arrow keys follow the edges (forward to the next step, back to the
  * previous one, across to a sibling of the same rank), Enter selects, Alt+arrow moves the node (8px, 24px with
  * Shift), Ctrl/⌘ + `+` and Ctrl/⌘ + `-` zoom and Ctrl/⌘ + `0` fits the view, while focus is in the flow (the
  * browser's page zoom keeps those keys everywhere else). Ctrl/⌘ + wheel zooms; a plain wheel keeps scrolling the page.
  *
- * **Editing.** `editable` lets the user draw the diagram. The flow stays controlled: it never changes `nodes` or
- * `edges` itself, it fires an event and the application updates the properties.
- *
- * - *Add a node*: double-click (or double-tap) empty canvas (unless `no-double-click-add`), choose **Add node** in
- *   the canvas menu, press `N` or Enter on the empty canvas, or call `addNode()`: `node-add` with the `position` to
- *   give the new node. `N` and `addNode()` place it where it is easy to find: connected after the selected node (`N`:
- *   the focused node, when it is the selected one), else beside the focused node, else in the middle of the view;
- *   always in a spot no node covers, and the view pans to show it once the application has added it.
- * - *Rename*: double-click a node, press Enter on the selected node or F2 on the focused one, or choose **Rename**:
- *   an inline field opens over the label. Enter or leaving the field commits (`node-edit`), Escape cancels. A node
- *   drawn by `renderNode` or a `node:<id>` slot gets the field over its whole body and the same event, but must
- *   render `label` itself to show the change. `editLabel(id)` opens the field from script, e.g. on a new node.
- * - *Connect*: a hovered, focused or selected node shows a handle in the middle of each of its four sides; drag one.
- *   Released on another node it fires `edge-add` (never a self-loop or a duplicate) with the `sourceSide` it was
- *   dragged from and the `targetSide` it arrives by: the handle it was dropped on, else the side of the target nearest
- *   the pointer. Store both on the edge and it is drawn between those sides. Released on empty canvas it fires
- *   `node-add` with `source` and `sourceSide`, for a connected new node. From the keyboard, `C` on the focused node
- *   starts a connection, the arrow keys or Tab choose the target, Enter connects and Escape cancels; it connects the
- *   outgoing side of the `direction` to the incoming one (`right` to `left` in `LR`, `bottom` to `top` in `TB`).
- * - *Label an edge*: double-click an edge or its label, press Enter or F2 on the selected edge, or choose **Edit
- *   label** in its menu: the same inline field opens halfway along the edge. Enter or leaving the field commits
- *   (`edge-edit`, with an empty `label` when the user cleared it), Escape cancels. `editEdgeLabel()` opens it from script.
- * - *Save while editing*: `commitEdit()` saves the label being typed, a node's or an edge's, as Enter does, and
- *   `commitEdit({ keepOpen: true })` leaves the field open to go on typing: call it from the app's save shortcut.
- * - *Delete*: Delete or Backspace on the focused node fires `node-delete`. An edge is selected by a click, or by `E`
- *   on a focused node (repeat to step through its edges); Delete then fires `edge-delete`. The node and edge
- *   context menus have a **Delete** row.
- *
- * In an editable flow a change to the graph never moves the nodes already on the canvas: the current positions are
- * pinned as a custom layout (`layout-change` with reason `edit`) and the view keeps its pan and zoom.
+ * **Editing.** To let the user draw the graph (add, rename, connect and delete nodes, label edges, reorder rows), use
+ * `c2-flow-editor`, which extends this element.
  *
  * **Actions.** Buttons slotted into `actions` sit in a toolbar over the canvas, at the top by default;
  * `actions-placement` moves it to the `right`, `bottom` or `left` edge, where it stacks vertically. Wire them to the
- * public methods: `addNode()` asks for a node as `N` does (with `no-double-click-add`, it is the way a pointer adds
- * one), and `dragNewNode(event)`, called from the same button's `pointerdown`, lets the user drag the new node onto
- * the canvas as a design tool drags a shape; `resetLayout()` goes back to the auto layout, `fitView()`,
- * `zoomIn()` and `zoomOut()` move the view. The toolbar's look and its alignment along the edge are CSS variables.
+ * public methods: `resetLayout()` goes back to the auto layout, `fitView()`, `zoomIn()` and `zoomOut()` move the view.
+ * The toolbar's look and its alignment along the edge are CSS variables.
  *
  * **Movement.** `send()` makes a message travel along the edge between two nodes as a beam of light, backwards when the
  * only edge runs the other way (the response to a request). Its `kind` (`event`, `request`, `response`, `error`) gives
  * it a colour, its `label` shows at the middle of the edge while it passes, and the promise resolves when it arrives
  * (`message-arrive`), so awaiting one `send()` after another walks a message through a system. Messages alike sent at
- * the same moment share one beam with a count. A press on the edge or the label (in an `editable` flow, the label only:
- * a press on the edge selects it) fires `message-click` with its messages. `renderMessage` draws the label. For steady traffic, an edge's `rate` draws a stream of short beams, denser
+ * the same moment share one beam with a count. A press on the edge or the label fires
+ * `message-click` with its messages. `renderMessage` draws the label. For steady traffic, an edge's `rate` draws a stream of short beams, denser
  * the higher the rate. With reduced motion a message lights its whole edge instead of travelling, and the stream stands
  * still. Messages are not read out, nor reachable by keyboard, since they pass: list the ones that matter next to the
  * flow (`c2-log-viewer`, `c2-timeline`).
@@ -413,28 +288,20 @@ const isSide = (value: unknown): value is FlowSide => typeof value === 'string' 
  *
  * @slot node:{id} - Body of the node whose `id` is `{id}`, e.g. `slot="node:build"`. Replaces `renderNode` and the default body for that node.
  * @slot card:{id} - Content of the hover card of node `{id}`. Replaces `renderCard` and the default card for that node.
- * @slot actions - Buttons drawn over the canvas, along the edge `actions-placement` names, e.g. add node, auto layout (`resetLayout()`) or fit view (`fitView()`). They form a toolbar: the arrow keys move between them.
+ * @slot actions - Buttons drawn over the canvas, along the edge `actions-placement` names, e.g. auto layout (`resetLayout()`) or fit view (`fitView()`). They form a toolbar: the arrow keys move between them.
  *
  * @event {CustomEvent<FlowNodeEventDetail>} node-click - A node was clicked, activated with Enter or Space, or chosen with a `flow:details` context-menu row. Does not bubble.
  * @event {CustomEvent<FlowSelectionChangeDetail>} selection-change - The selected node changed through the user. `detail.selected` is its id, or `null`. Does not bubble.
  * @event {CustomEvent<FlowLayoutChangeDetail>} layout-change - The user moved a node, switched direction or went back to auto layout, or `setLayout()` was called. Does not bubble.
  * @event {CustomEvent<FlowMenuSelectDetail>} flow-menu-select - A context-menu row added by `renderContextMenu` was activated, with the node it was opened on. Does not bubble.
- * @event {CustomEvent<FlowNodeAddDetail>} node-add - `editable` only: the user asked for a node at `detail.position` (canvas pixels, the node's top-left corner), connected from `detail.source` (by its side `detail.sourceSide`, into the new node's `detail.targetSide`) when it came from a connection dropped on empty canvas. Append it to `nodes`. Does not bubble.
- * @event {CustomEvent<FlowNodeEditDetail>} node-edit - `editable` only: the user renamed node `detail.id` to `detail.label` with the inline editor. Does not bubble.
- * @event {CustomEvent<FlowNodeDeleteDetail>} node-delete - `editable` only: the user asked to delete node `detail.id`. Does not bubble.
- * @event {CustomEvent<FlowEdgeAddDetail>} edge-add - `editable` only: the user connected `detail.source` to `detail.target`, from side `detail.sourceSide` of the source to side `detail.targetSide` of the target, or between rows `detail.sourcePort` and `detail.targetPort` (an end on a row has no side: it faces the other end). Never an existing edge, nor a self-loop except between two different rows of one node. Does not bubble.
- * @event {CustomEvent<FlowEdgeEventDetail>} edge-delete - `editable` only: the user asked to delete the edge from `detail.source` to `detail.target`. Does not bubble.
- * @event {CustomEvent<FlowRowMoveDetail>} row-move - `editable` only: the user moved row `detail.row` of node `detail.id` from index `detail.from` to `detail.to` of its `rows`, by its grip, the keyboard (`R`) or the row's context menu. Move it in `rows`. Does not bubble.
  * @event {CustomEvent<FlowRowsToggleDetail>} rows-toggle - The user showed or folded the rows of node `detail.id` past the `row-limit` (the "+ N more" row, Shift+Enter or the context menu). Does not bubble.
- * @event {CustomEvent<FlowEdgeEditDetail>} edge-edit - `editable` only: the user changed the label of the edge from `detail.source` to `detail.target` to `detail.label` with the inline editor; an empty `label` removes it. Does not bubble.
  * @event {CustomEvent<FlowMessageEventDetail>} message-arrive - A message given to `send()`, or one of the `recording` being played, reached its target (not when `seek()` jumps past it). `detail.message` is the object that was sent. Does not bubble.
- * @event {CustomEvent<FlowMessageClickDetail>} message-click - A passing message was pressed, on its edge or its label (only the label in an `editable` flow): `detail.message`, and `detail.messages` for a beam that carries several. Does not bubble.
+ * @event {CustomEvent<FlowMessageClickDetail>} message-click - A passing message was pressed, on its edge or its label: `detail.message`, and `detail.messages` for a beam that carries several. Does not bubble.
  * @event {CustomEvent<FlowPlaybackChangeDetail>} playback-change - The playback of the `recording` started, stopped, moved, changed speed, ended, or a message left or arrived (`detail.reason`). `detail` also holds the state of `playback`. Does not bubble.
  *
  * @csspart message - What shows halfway along the edge while a message passes: its label and count, or what `renderMessage` returns.
  * @csspart actions - The toolbar around the `actions` slot.
  * @csspart menu-icon - The icon before a row of the built-in context menu. Hide them with `::part(menu-icon) { display: none }`: the rows keep no space for them.
- * @csspart row-grip - The grip an `editable` flow shows at the start of a hovered row. Hide it with `::part(row-grip) { display: none }`: the row's label moves to the row's padding, and rows are still moved with `R` or the context menu.
  * @csspart card-marker - The status marker at the head of the default hover card. Hide it with `::part(card-marker) { display: none }`.
  *
  * @internalcomponent c2-context-menu
@@ -470,7 +337,7 @@ const isSide = (value: unknown): value is FlowSide => typeof value === 'string' 
  * @cssproperty {border} [--c2-flow__node--border=1px solid #bcbcc6]
  * @cssproperty {border-radius} [--c2-flow__node--border-radius=8px]
  * @cssproperty {box-shadow} [--c2-flow__node--box-shadow=0 1px 2px rgba(24, 24, 27, 0.06)]
- * @cssproperty {cursor} [--c2-flow__node--cursor=default] - Pointer over a node that can be moved, its label and rows included; `grab` shows the hand there. A row's grip shows `grab`, a node being dragged `grabbing`, a node of a `locked` flow `pointer`.
+ * @cssproperty {cursor} [--c2-flow__node--cursor=default] - Pointer over a node that can be moved, its label and rows included; `grab` shows the hand there. In a `c2-flow-editor` a row's grip shows `grab`; a node being dragged shows `grabbing`, a node of a `locked` flow `pointer`.
  * @cssproperty {color} [--c2-flow__node__hover--border-color=#a1a1aa]
  * @cssproperty {color} [--c2-flow__node__selected--border-color=rgb(2, 101, 220)]
  * @cssproperty {box-shadow} [--c2-flow__node__selected--box-shadow=0 0 0 3px rgba(2, 101, 220, 0.2)]
@@ -539,23 +406,7 @@ const isSide = (value: unknown): value is FlowSide => typeof value === 'string' 
  * @cssproperty {pixel} [--c2-flow__card--offset=8px] - Distance between the node and its hover card.
  * @cssproperty {color} [--c2-flow__card__term--color=#71717a] - The card's status line and the labels of its detail rows.
  * @cssproperty {time} [--c2-flow__card--transition-duration=150ms]
- * @cssproperty {outline} [--c2-flow__canvas__focus--outline=2px solid rgba(2, 101, 220, 0.4)] - Focus ring of the empty canvas of an `editable` flow, the one place that takes focus when there is no node.
- * @cssproperty {pixel} [--c2-flow__connector--size=12px] - Diameter of the connection handles an `editable` flow shows in the middle of each side of a hovered, focused or selected node.
- * @cssproperty {color} [--c2-flow__connector--background-color=rgb(2, 101, 220)]
- * @cssproperty {color} [--c2-flow__connector--border-color=#ffffff]
- * @cssproperty {color} [--c2-flow__node__connect-target--border-color=rgb(2, 101, 220)] - Border of the node a connection would be made to.
- * @cssproperty {border} [--c2-flow__ghost--border=1.5px dashed rgb(2, 101, 220)] - Outline of the placeholder that follows the pointer while `dragNewNode()` drags a new node onto the canvas.
- * @cssproperty {color} [--c2-flow__ghost--background-color=rgba(2, 101, 220, 0.06)]
- * @cssproperty {box-shadow} [--c2-flow__node__connect-target--box-shadow=0 0 0 3px rgba(2, 101, 220, 0.2)]
- * @cssproperty {color} [--c2-flow__edge__draft--color=rgb(2, 101, 220)] - The edge drawn while a connection is being made.
- * @cssproperty {color} [--c2-flow__edge__selected--color=rgb(2, 101, 220)] - Selected edge of an `editable` flow.
- * @cssproperty {pixel} [--c2-flow__edge__selected--width=2.5px]
- * @cssproperty {pixel} [--c2-flow__edge-hit--width=12px] - Width of the invisible band round an edge that a click selects it by.
- * @cssproperty {color} [--c2-flow__editor--background-color=#ffffff] - Inline label editor.
- * @cssproperty {color} [--c2-flow__editor--color=#18181b]
- * @cssproperty {border} [--c2-flow__editor--border=1px solid #bcbcc6]
- * @cssproperty {border-radius} [--c2-flow__editor--border-radius=4px]
- * @cssproperty {outline} [--c2-flow__editor__focus--outline=2px solid rgba(2, 101, 220, 0.4)]
+ * @cssproperty {pixel} [--c2-flow__edge-hit--width=12px] - Width of the invisible band round an edge where a press reaches it: a passing message, or the edge itself in `c2-flow-editor`.
  *
  * @cssproperty {pixel} [--c2-flow__icon--size=16px] - Size of a node's `icon` and of a row's.
  * @cssproperty {color} [--c2-flow__icon--color=currentColor] - Colour of a node's `icon`; the node's text colour by default.
@@ -566,11 +417,9 @@ const isSide = (value: unknown): value is FlowSide => typeof value === 'string' 
  * @cssproperty {font-family} --c2-flow__row--font-family - Font of the rows, e.g. a monospace one for a schema.
  * @cssproperty {font-size} [--c2-flow__row--font-size=13px]
  * @cssproperty {border} [--c2-flow__row--border-top=1px solid #f4f4f5] - Line between two rows.
- * @cssproperty {color} [--c2-flow__row__highlighted--background-color=rgba(2, 101, 220, 0.08)] - The hovered row and the rows at the far end of its edges, and the row a connection would arrive at.
+ * @cssproperty {color} [--c2-flow__row__highlighted--background-color=rgba(2, 101, 220, 0.08)] - The hovered row and the rows at the far end of its edges, and, in a `c2-flow-editor`, the row a connection would arrive at.
  * @cssproperty {color} [--c2-flow__row-meta--color=#71717a] - A row's `meta`, such as a column type.
  * @cssproperty {font-size} [--c2-flow__row-meta--font-size=12px]
- * @cssproperty {color} [--c2-flow__row-grip--color=#a1a1aa] - The grip an `editable` flow shows on a hovered row, which reorders the rows.
- * @cssproperty {color} [--c2-flow__row__moving--background-color=rgba(2, 101, 220, 0.12)] - The row being moved, by its grip or the keyboard.
  * @cssproperty {color} [--c2-flow__row-more--color=rgb(2, 101, 220)] - The "+ N more" row of a node past its `row-limit`.
  * @cssproperty {font-size} [--c2-flow__row-more--font-size=12px]
  * @cssproperty {color} [--c2-flow__shape--border-color=#bcbcc6] - Outline of a diamond, circle, slanted or cloud node, and the fold of a note.
@@ -595,7 +444,7 @@ const isSide = (value: unknown): value is FlowSide => typeof value === 'string' 
  */
 @customElement('c2-flow')
 export class Flow extends LitElement {
-  static override styles = unsafeCSS(styles)
+  static override styles: CSSResultGroup = unsafeCSS(styles)
 
   /** The steps. A property, or a JSON attribute. */
   @property({ converter: jsonPropertyConverter }) nodes: FlowNode[] = []
@@ -617,19 +466,6 @@ export class Flow extends LitElement {
 
   /** `localStorage` key the custom layout and direction are saved under. Empty disables persistence. */
   @property({ attribute: 'storage-key' }) storageKey = ''
-
-  /**
-   * Lets the user add, rename, connect and delete nodes and delete edges. The flow fires `node-add`, `node-edit`,
-   * `node-delete`, `edge-add` and `edge-delete` and the application updates `nodes` and `edges`.
-   */
-  @property({ type: Boolean }) editable = false
-
-  /**
-   * Turns off adding a node by double-clicking (or double-tapping) empty canvas, for an application whose `actions`
-   * toolbar has an add button calling `addNode()`: a double-click then only selects nothing, and no node appears
-   * where the user merely meant to deselect or zoom. The canvas menu's **Add node**, `N` and Enter still add one.
-   */
-  @property({ type: Boolean, attribute: 'no-double-click-add' }) noDoubleClickAdd = false
 
   /** Edge of the canvas the `actions` toolbar sits on: `top` or `bottom` lay the buttons out in a row, `left` or `right` in a column (and the arrow keys follow). */
   @property({ attribute: 'actions-placement' }) actionsPlacement: FlowActionsPlacement = 'top'
@@ -696,82 +532,66 @@ export class Flow extends LitElement {
   @state() private tx = 0
   @state() private ty = 0
   @state() private zoom = 1
-  @state() private cardId: string | null = null
+  /** @internal */
+  @state() protected cardId: string | null = null
   /** The row of `cardId` whose own card is open, or `null` for the node's card. */
   @state() private cardPort: string | null = null
   @state() private highlightId: string | null = null
-  /** The row under the pointer: its edges and the rows at their far ends are highlighted. */
-  @state() private highlightPort: { node: string; port: string } | null = null
-  /** Nodes whose rows past the limit are shown. */
-  @state() private expanded = new Set<string>()
-  /**
-   * A row being moved: by its grip (`pointer`) or the keyboard (`R`). While it moves, its node draws it at `to` among
-   * its other shown rows, so the edges follow it.
-   */
-  @state() private rowMove: { node: string; row: string; to: number; pointer: boolean } | null = null
-  @state() private focusId: string | null = null
-  /** Where the placeholder of a node dragged in by `dragNewNode()` is, in canvas pixels; null when not over the canvas. */
-  @state() private ghost: FlowPoint | null = null
+  /** The row under the pointer: its edges and the rows at their far ends are highlighted. @internal */
+  @state() protected highlightPort: { node: string; port: string } | null = null
+  /** Nodes whose rows past the limit are shown. @internal */
+  @state() protected expanded = new Set<string>()
+  /** @internal */
+  @state() protected focusId: string | null = null
   @state() private draggingId: string | null = null
   @state() private panning = false
-  @state() private custom = false
-  @state() private editingId: string | null = null
-  /** Key of the edge whose label is being edited. */
-  @state() private editingEdge: string | null = null
-  /** The text of the open editor: the label it started with, then what the user types, whatever the application saves or changes. */
-  private editingText = ''
-  /** Counts the editors opened, so that one never takes over the field, or the typed text, of another. */
-  private editSession = 0
-  /** Whether the user has typed in the open editor since it opened, or since its last save. */
-  private editTyped = false
-  /**
-   * The label the open editor last saved and the application's label then; `null` until it saves with `keepOpen`.
-   * `answered` once the application's label has changed since.
-   */
-  private savedEdit: { label: string; before: string; answered: boolean } | null = null
-  @state() private selectedEdge: string | null = null
-  @state() private connection: Connection | null = null
-  @state() private announcement = ''
+  /** @internal */
+  @state() protected custom = false
 
   private readonly msg = new LocalizeController(this, flowMessages)
 
-  @query('.stage') private stage?: HTMLElement
+  /** @internal */
+  @query('.stage') protected stage?: HTMLElement
   @query('.card') private card?: HTMLElement
 
   private readonly internals = isServer ? undefined : this.attachInternals()
 
-  private graph: Graph = buildGraph([], [])
+  /** @internal */
+  protected graph: Graph = buildGraph([], [])
   private tree: GroupTree = groupTree([], [])
   private groupSpace: GroupSpace = { padding: 0, header: 0 }
   private layers: string[][] = []
   private rank = new Map<string, number>()
-  private positions = new Map<string, FlowPoint>()
-  private sizes = new Map<string, FlowSize>()
-  /** Every port of every node, as measured: rows of the default body and `data-flow-port` elements of custom ones. */
-  private ports = new Map<string, Map<string, PortBox>>()
-  /** The nodes' content may have changed, so the ports are measured again after the next render. */
-  private portsDirty = true
+  /** @internal */
+  protected positions = new Map<string, FlowPoint>()
+  /** @internal */
+  protected sizes = new Map<string, FlowSize>()
+  /** Every port of every node, as measured: rows of the default body and `data-flow-port` elements of custom ones. @internal */
+  protected ports = new Map<string, Map<string, PortBox>>()
+  /** The nodes' content may have changed, so the ports are measured again after the next render. @internal */
+  protected portsDirty = true
   /** The rows each node's edges meet, by node id: those always show past the row limit. */
   private linkedPorts = new Map<string, Set<string>>()
   /** What each node slot had assigned when it last changed; see `handleNodeSlotChange`. */
   private slotted = new WeakMap<HTMLSlotElement, Node[]>()
   /** Rows to highlight in this render, as `node\0port`: the hovered row and the rows at the far end of its edges. */
   private litRows = new Set<string>()
-  /** Positions the user chose (or that were restored): the input of the merge on every re-layout. */
-  private pinned: FlowLayout = {}
-  private byId = new Map<string, FlowNode>()
+  /** Positions the user chose (or that were restored): the input of the merge on every re-layout. @internal */
+  protected pinned: FlowLayout = {}
+  /** @internal */
+  protected byId = new Map<string, FlowNode>()
   /** The trimmed `label` of every labelled edge, by edge key. */
   private edgeLabels = new Map<string, string>()
   private topologyKey = ''
   private layoutDirection: FlowDirection | null = null
   private storageLoaded = false
-  /** The user panned or zoomed, so a resize no longer refits the view. */
-  private viewTouched = false
+  /** The user panned or zoomed, so a resize no longer refits the view. @internal */
+  protected viewTouched = false
   private fitted = false
 
   /** A press on a node; `more` when it was on the node's "+ N more" row, which a click toggles. */
   private drag: { id: string; startX: number; startY: number; origin: FlowPoint; moved: boolean; pointerId: number; more: boolean } | null = null
-  /** A press on empty canvas, or on an edge of an editable flow (`edge`), until it moves far enough to pan. */
+  /** A press on empty canvas, until it moves far enough to pan. */
   private pan: {
     startX: number
     startY: number
@@ -779,33 +599,15 @@ export class Flow extends LitElement {
     ty: number
     moved: boolean
     pointerId: number
-    edge: string | null
     messages: FlowMessage[]
   } | null = null
   private tween = 0
-  private menuNode: FlowNode | null = null
-  private menuEdge: FlowEdge | null = null
-  private menuPoint: FlowPoint | null = null
-  /** A press on a row's grip, until it moves far enough to start moving the row. */
-  private rowDrag: { node: string; row: string; startY: number; moved: boolean; pointerId: number } | null = null
-  /** The row under the pointer when the context menu opened on a node. */
-  private menuRow: string | null = null
-  /** A press on a node's connection handle, until it moves far enough to become a connection. */
-  private connectDrag: { source: string; side: FlowSide; port?: string; startX: number; startY: number; moved: boolean; pointerId: number } | null = null
-  private lastTap: { target: string; time: number; x: number; y: number } | null = null
+  /** @internal */
+  protected menuNode: FlowNode | null = null
+  /** @internal */
+  protected menuEdge: FlowEdge | null = null
   /** The position each node's own `position` field was last applied with, so an unchanged value does not undo a drag. */
   private appliedPositions = new Map<string, string>()
-  /** The graph changed in an editable flow: save and report the pinned layout once rendered. */
-  private editedLayout = false
-  /** A keyboard `N`: focus the node the application adds in answer. */
-  private focusAdded: Set<string> | null = null
-  /** The node that last had focus, while focus stays in the flow or its toolbar; see `lastFocusedNode()`. */
-  private lastFocusedId: string | null = null
-  /** A `mousedown` on the toolbar (a light-DOM child) is moving focus: see `handleHostFocusOut`. */
-  private pressOnChild = false
-  /** A toolbar press blurred `lastFocusedId` without focusing anything (Safari): see `keepUntilFocusMoves()`. */
-  private keepLastFocused: AbortController | null = null
-  private newNodeDrag: { pointerId: number; startX: number; startY: number; moved: boolean } | null = null
   /** The messages on their way. */
   private readonly flight = new FlowFlight(
     () => this.requestUpdate(),
@@ -829,14 +631,12 @@ export class Flow extends LitElement {
   private loaded: FlowRecordedMessage[] | null = null
   /** The step `follow` last brought into view. */
   private followed = -1
-  /** The route of each edge as last drawn, by key, for the messages to follow. */
-  private paths = new Map<string, EdgeRoute>()
-  /** What shows on each edge while a message passes, as last drawn. */
-  private names = new Map<string, { chip: FlowChip; custom: boolean; content: unknown }>()
+  /** The route of each edge as last drawn, by key, for the messages to follow. @internal */
+  protected paths = new Map<string, EdgeRoute>()
+  /** What shows on each edge while a message passes, as last drawn. @internal */
+  protected names = new Map<string, { chip: FlowChip; custom: boolean; content: unknown }>()
   private visibilityObserver: IntersectionObserver | null = null
   private readonly slotPresence = new SlotPresenceController(this, ['actions'])
-  /** A keyboard delete: where focus goes once the application has removed the node. */
-  private refocus: { removed: string; next: string | null } | null = null
   private openTimer: ReturnType<typeof setTimeout> | undefined
   /** The card `openTimer` opens, as `node\0port`. */
   private pendingCard: string | null = null
@@ -851,10 +651,6 @@ export class Flow extends LitElement {
       this.internals.role = 'group'
       this.internals.ariaRoleDescription = 'flow diagram'
     }
-    // On the host, not the stage: focus can also leave from the slotted toolbar, which the stage never hears about.
-    this.addEventListener('focusout', this.handleHostFocusOut)
-    this.addEventListener('focusin', this.handleHostFocusIn)
-    this.addEventListener('mousedown', this.handleHostMouseDown, { capture: true })
   }
 
   override connectedCallback() {
@@ -891,12 +687,7 @@ export class Flow extends LitElement {
     this.run.pause()
     cancelAnimationFrame(this.tween)
     this.clearCardTimers()
-    // A kept node is one focus has already left: removed, the flow has nothing to keep it for.
-    if (this.keepLastFocused) this.lastFocusedId = null
-    this.keepLastFocused?.abort()
-    this.keepLastFocused = null
     this.stopCardPositioning()
-    this.endNewNodeDrag()
   }
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -913,18 +704,6 @@ export class Flow extends LitElement {
     this.ty = view.ty
     this.zoom = view.zoom
     this.fitted = true
-  }
-
-  /**
-   * Asks for a new node as `N` does: connected after the selected node, else beside the node that last had focus in the
-   * flow (a toolbar button calling this has taken focus by then), else in the middle of the view, in a spot no node
-   * covers. Fires `node-add`; once the application has added the node, it is selected and focused, and the view pans
-   * to show it if it is out of sight. Does nothing unless the flow is `editable`.
-   */
-  addNode(): void {
-    if (!this.editable) return
-    const selected = this.selected !== null && this.byId.has(this.selected) ? this.selected : null
-    this.requestNodeNearby(selected ?? this.focusedNodeId() ?? this.lastFocusedNode(), selected !== null)
   }
 
   /**
@@ -1132,80 +911,19 @@ export class Flow extends LitElement {
     this.emitLayout('reset')
   }
 
-  /**
-   * Opens the inline label editor on node `id`, as a double-click would; for example on the node an application has
-   * just added for `node-add`. Does nothing unless the flow is `editable` and the node is rendered.
-   */
-  async editLabel(id: string): Promise<void> {
-    if (!this.editable || !this.byId.has(id)) return
-    // Open already: the typed text stays.
-    if (id === this.editingId && this.editorInput) return this.focusEditor()
-    this.saveEdit(false)
-    this.hideCard(true)
-    this.cancelConnection()
-    this.focusId = id
-    this.editingEdge = null
-    this.editingText = this.currentLabel(id)
-    this.savedEdit = null
-    this.editTyped = false
-    this.editSession++
-    this.editingId = id
-    await this.updateComplete
-    this.focusEditor()
-  }
-
-  private focusEditor() {
-    const input = this.editorInput
-    input?.focus()
-    input?.select()
-  }
-
-  /**
-   * Opens the inline label editor on the edge from `source` to `target` (between rows `sourcePort` and `targetPort`,
-   * for an edge between rows), as a double-click would; for example on the branch an application has just added to a
-   * decision. Does nothing unless the flow is `editable` and the edge exists.
-   */
-  async editEdgeLabel(source: string, target: string, sourcePort?: string, targetPort?: string): Promise<void> {
-    await this.openEdgeEditor(edgeKey({ source, target, sourcePort, targetPort }))
-  }
-
-  /**
-   * Saves the label being typed in the open inline editor, a node's or an edge's, as Enter does: `node-edit` or
-   * `edge-edit` fires when it changed. `keepOpen` leaves the field open with the caret where it is, so a save shortcut
-   * can save the diagram and let the user go on typing. Does nothing when no editor is open.
-   */
-  commitEdit({ keepOpen = false }: { keepOpen?: boolean } = {}): void {
-    this.saveEdit(true, keepOpen)
-  }
-
-  private async openEdgeEditor(key: string) {
-    const edge = this.edgeByKey(key)
-    if (!this.editable || !edge || !this.positions.has(edge.source) || !this.positions.has(edge.target)) return
-    if (key === this.editingEdge && this.editorInput) return this.focusEditor()
-    this.saveEdit(false)
-    this.hideCard(true)
-    this.cancelConnection()
-    this.editingId = null
-    this.editingText = edge.label ?? ''
-    this.savedEdit = null
-    this.editTyped = false
-    this.editSession++
-    this.editingEdge = key
-    await this.updateComplete
-    this.focusEditor()
-  }
-
   // ---------------------------------------------------------------------------------------------------------------
   // Layout
 
-  private readPixels(name: string, fallback: number) {
+  /** @internal */
+  protected readPixels(name: string, fallback: number) {
     // The first render has to match what a server drew, which knows no style; measuring the nodes then lays them out again.
     if (isServer || !this.hasUpdated) return fallback
     const value = Number.parseFloat(getComputedStyle(this).getPropertyValue(name))
     return Number.isFinite(value) ? value : fallback
   }
 
-  private layoutOptions(): LayoutOptions {
+  /** @internal */
+  protected layoutOptions(): LayoutOptions {
     const tb = this.direction === 'TB'
     const rankGap = this.readPixels('--c2-flow__rank--gap', 72)
     const nodeGap = this.readPixels('--c2-flow__node--gap', 20)
@@ -1213,9 +931,11 @@ export class Flow extends LitElement {
     return { direction: this.direction, rankGap: tb ? rankGap * 0.7 : rankGap, nodeGap }
   }
 
-  private sizeOf = (id: string): FlowSize => this.sizes.get(id) ?? ESTIMATED_SIZE
+  /** @internal */
+  protected sizeOf = (id: string): FlowSize => this.sizes.get(id) ?? ESTIMATED_SIZE
 
-  private relayout() {
+  /** @internal */
+  protected relayout() {
     const ids = this.nodes.map((node) => node.id)
     this.graph = buildGraph(ids, this.edges)
     const options = this.layoutOptions()
@@ -1260,7 +980,8 @@ export class Flow extends LitElement {
     }
   }
 
-  private save() {
+  /** @internal */
+  protected save() {
     if (!this.storageKey || isServer) return
     try {
       const stored: StoredLayout = { v: STORAGE_VERSION, direction: this.direction, positions: this.custom ? this.getLayout() : null }
@@ -1271,7 +992,8 @@ export class Flow extends LitElement {
     }
   }
 
-  private emitLayout(reason: FlowLayoutChangeReason) {
+  /** @internal */
+  protected emitLayout(reason: FlowLayoutChangeReason) {
     this.dispatchEvent(
       new CustomEvent<FlowLayoutChangeDetail>('layout-change', {
         detail: { positions: this.custom ? this.getLayout() : null, direction: this.direction, reason },
@@ -1482,8 +1204,8 @@ export class Flow extends LitElement {
   // ---------------------------------------------------------------------------------------------------------------
   // Selection
 
-  private select(id: string | null, click = false) {
-    this.selectedEdge = null
+  /** Selects node `id`, or nothing; `click` also reports a click on it. @internal */
+  protected select(id: string | null, click = false) {
     const node = id ? (this.byId.get(id) ?? null) : null
     if (id !== this.selected) {
       this.selected = id
@@ -1495,7 +1217,8 @@ export class Flow extends LitElement {
   // ---------------------------------------------------------------------------------------------------------------
   // Pointer
 
-  private nodeIdFromEvent(event: Event): string | null {
+  /** @internal */
+  protected nodeIdFromEvent(event: Event): string | null {
     for (const target of event.composedPath()) {
       if (target === this) break
       if (target instanceof HTMLElement && target.dataset.nodeId !== undefined && target.classList.contains('node')) return target.dataset.nodeId
@@ -1503,8 +1226,8 @@ export class Flow extends LitElement {
     return null
   }
 
-  /** Whether the event comes from (or through) an element of the shadow root carrying `className`. */
-  private fromPart(event: Event, className: string) {
+  /** Whether the event comes from (or through) an element of the shadow root carrying `className`. @internal */
+  protected fromPart(event: Event, className: string) {
     for (const target of event.composedPath()) {
       if (target === this) break
       if (target instanceof Element && target.classList.contains(className)) return target
@@ -1512,146 +1235,39 @@ export class Flow extends LitElement {
     return null
   }
 
-  /** The edge under the event: its hit band or its label. */
-  private edgeKeyFromEvent(event: Event): string | null {
-    const part = (this.fromPart(event, 'edge-hit') ?? this.fromPart(event, 'edge-label')) as HTMLElement | SVGElement | null
-    return part?.dataset.edgeKey ?? null
-  }
-
-  /** Viewport coordinates to canvas pixels. */
-  private toCanvas(clientX: number, clientY: number): FlowPoint {
+  /** Viewport coordinates to canvas pixels. @internal */
+  protected toCanvas(clientX: number, clientY: number): FlowPoint {
     const stage = this.stage
     if (!stage) return { x: 0, y: 0 }
     const rect = stage.getBoundingClientRect()
     return { x: (clientX - rect.left - stage.clientLeft - this.tx) / this.zoom, y: (clientY - rect.top - stage.clientTop - this.ty) / this.zoom }
   }
 
-  /** The topmost node under a point in canvas pixels. */
-  private nodeAt(point: FlowPoint): string | null {
-    for (let i = this.nodes.length - 1; i >= 0; i--) {
-      const id = this.nodes[i].id
-      const p = this.positions.get(id)
-      const size = this.sizeOf(id)
-      if (p && point.x >= p.x && point.x <= p.x + size.width && point.y >= p.y && point.y <= p.y + size.height) return id
-    }
-    return null
-  }
-
-  /** The rectangle node `id` takes, in canvas pixels. */
-  private rectOf(id: string, positions: Map<string, FlowPoint> = this.positions) {
+  /** The rectangle node `id` takes, in canvas pixels. @internal */
+  protected rectOf(id: string, positions: Map<string, FlowPoint> = this.positions) {
     const p = positions.get(id)
     return p ? { ...p, ...this.sizeOf(id) } : null
   }
 
-  /**
-   * Where a connection from `source` dragged to `point` would arrive: the node whose side handle is under the point
-   * (handles reach past the node's box), else the topmost node under the point, by its side nearest the point. Ties
-   * go to the incoming side of the direction. On a node with rows, the handles are those of its rows and the point
-   * picks the row it is level with, by its left or right side; a connection from a row may end on another row of its
-   * own node.
-   */
-  private dropTarget(point: FlowPoint, source: string, sourcePort?: string): { target: string | null; side: FlowSide | null; port?: string } {
-    // The handle's visible radius plus the 6px of hit area round it (`.connector::before`).
-    const reach = this.readPixels('--c2-flow__connector--size', 12) / 2 + 6
-    const near = (handle: FlowPoint) => Math.hypot(point.x - handle.x, point.y - handle.y) <= reach
-    for (let i = this.nodes.length - 1; i >= 0; i--) {
-      const id = this.nodes[i].id
-      const rect = this.rectOf(id)
-      const ports = this.ports.get(id)
-      if (!rect || (id === source && !(sourcePort && ports))) continue
-      if (ports) {
-        for (const [port, box] of ports) {
-          if (id === source && port === sourcePort) continue
-          for (const side of ['left', 'right'] as const) if (near(rowPoint(rect, side, box.top, box.height))) return { target: id, side, port }
-        }
-        continue
-      }
-      for (const side of FLOW_SIDES) if (near(sidePoint(rect, side))) return { target: id, side }
-    }
-    const target = this.nodeAt(point)
-    const rect = target === null ? null : this.rectOf(target)
-    if (target === null || !rect) return { target: null, side: null }
-    const side: FlowSide = point.x < rect.x + rect.width / 2 ? 'left' : 'right'
-    for (const [port, box] of this.ports.get(target) ?? []) {
-      if (point.y >= rect.y + box.top && point.y <= rect.y + box.top + box.height) {
-        return target === source && (!sourcePort || port === sourcePort) ? { target: null, side: null } : { target, side, port }
-      }
-    }
-    const incoming = defaultSides(this.direction).target
-    return { target, side: nearestSide(rect, point, [incoming, ...FLOW_SIDES.filter((side) => side !== incoming)]) }
-  }
-
-  /** A second press on the same thing, soon after and close to the first: a double click, or a double tap. */
-  private isDoubleTap(target: string, event: PointerEvent) {
-    const last = this.lastTap
-    const tap = { target, time: event.timeStamp, x: event.clientX, y: event.clientY }
-    const double =
-      !!last && last.target === target && tap.time - last.time < DOUBLE_TAP_TIME && Math.hypot(tap.x - last.x, tap.y - last.y) < DOUBLE_TAP_DISTANCE
-    this.lastTap = double ? null : tap
-    return double
-  }
-
-  private handlePointerDown = (event: PointerEvent) => {
-    if (event.button !== 0 || !this.stage || this.fromPart(event, 'label-editor')) return
+  /** @internal */
+  protected handlePointerDown(event: PointerEvent) {
+    if (event.button !== 0 || !this.stage) return
     const id = this.nodeIdFromEvent(event)
-    const connector = this.editable && id ? (this.fromPart(event, 'connector') as HTMLElement | null) : null
-    const grip = this.editable && id ? (this.fromPart(event, 'row-grip') as HTMLElement | null) : null
-    if (id && grip) {
-      const row = grip.closest<HTMLElement>('[data-flow-port]')?.dataset.flowPort
-      if (row) this.rowDrag = { node: id, row, startY: event.clientY, moved: false, pointerId: event.pointerId }
-    } else if (id && connector) {
-      const side = isSide(connector.dataset.side) ? connector.dataset.side : defaultSides(this.direction).source
-      const port = portId(connector.dataset.port)
-      this.connectDrag = { source: id, side, port, startX: event.clientX, startY: event.clientY, moved: false, pointerId: event.pointerId }
-    } else if (id) {
+    if (id) {
       // A locked flow still tracks the press on a node, so it can tell a click from a pan.
       const more = !!this.fromPart(event, 'row-more')
       this.drag = { id, startX: event.clientX, startY: event.clientY, origin: { ...this.positions.get(id)! }, moved: false, pointerId: event.pointerId, more }
     } else {
       // Copied with the press: the message moves on, or arrives and leaves its beam, before the release.
       const messages = [...(this.chipFromEvent(event)?.messages ?? [])]
-      const edge = this.editable ? this.edgeKeyFromEvent(event) : null
-      this.pan = { startX: event.clientX, startY: event.clientY, tx: this.tx, ty: this.ty, moved: false, pointerId: event.pointerId, edge, messages }
+      this.pan = { startX: event.clientX, startY: event.clientY, tx: this.tx, ty: this.ty, moved: false, pointerId: event.pointerId, messages }
     }
     this.stage.setPointerCapture(event.pointerId)
   }
 
-  private handlePointerMove = (event: PointerEvent) => {
-    if (this.rowDrag && event.pointerId === this.rowDrag.pointerId) {
-      const drag = this.rowDrag
-      if (!drag.moved && Math.abs(event.clientY - drag.startY) < DRAG_THRESHOLD) return
-      if (!drag.moved) {
-        drag.moved = true
-        this.hideCard(true)
-      }
-      const node = this.byId.get(drag.node)
-      const p = this.positions.get(drag.node)
-      if (!node || !p) return
-      // The slot among the other shown rows the pointer is past the middle of.
-      const y = this.toCanvas(event.clientX, event.clientY).y - p.y
-      const ports = this.ports.get(drag.node)
-      const others = this.visibleRows(node).shown.filter((row) => row.id !== drag.row)
-      const to = others.filter((row) => {
-        const box = ports?.get(row.id)
-        return !!box && box.top + box.height / 2 < y
-      }).length
-      if (this.rowMove?.to !== to || this.rowMove.row !== drag.row) {
-        this.rowMove = { node: drag.node, row: drag.row, to, pointer: true }
-        this.portsDirty = true
-      }
-      return
-    }
-    if (this.connectDrag && event.pointerId === this.connectDrag.pointerId) {
-      const { source, side, port, startX, startY } = this.connectDrag
-      if (!this.connectDrag.moved && Math.hypot(event.clientX - startX, event.clientY - startY) < DRAG_THRESHOLD) return
-      if (!this.connectDrag.moved) {
-        this.connectDrag.moved = true
-        this.hideCard(true)
-      }
-      const point = this.toCanvas(event.clientX, event.clientY)
-      const { target, side: targetSide, port: targetPort } = this.dropTarget(point, source, port)
-      this.connection = { source, sourceSide: side, sourcePort: port, point, target, targetPort, targetSide, keyboard: false }
-    } else if (this.drag && event.pointerId === this.drag.pointerId) {
+  /** @internal */
+  protected handlePointerMove(event: PointerEvent) {
+    if (this.drag && event.pointerId === this.drag.pointerId) {
       const dx = event.clientX - this.drag.startX
       const dy = event.clientY - this.drag.startY
       if (!this.drag.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return
@@ -1678,58 +1294,35 @@ export class Flow extends LitElement {
     }
   }
 
-  private handlePointerUp = (event: PointerEvent) => {
+  /** @internal */
+  protected handlePointerUp(event: PointerEvent) {
     const released = event.type === 'pointerup'
-    if (this.rowDrag && event.pointerId === this.rowDrag.pointerId) {
-      const { moved } = this.rowDrag
-      const move = this.rowMove
-      this.rowDrag = null
-      this.endRowMove()
-      if (moved && released && move) this.moveRow(move.node, move.row, move.to)
-      return
-    }
-    if (this.connectDrag && event.pointerId === this.connectDrag.pointerId) {
-      const { source, moved } = this.connectDrag
-      const connection = this.connection
-      this.connectDrag = null
-      this.connection = null
-      if (!moved) {
-        if (released) this.select(source, true)
-      } else if (released && connection?.point) this.finishConnection(connection)
-    }
     if (this.drag && event.pointerId === this.drag.pointerId) {
       const { id, moved, more } = this.drag
       this.drag = null
       this.draggingId = null
       if (moved) this.commitCustomLayout()
       else if (released && more) this.userToggleRows(id)
-      else if (released) {
-        this.select(id, true)
-        if (this.editable && this.isDoubleTap(`node:${id}`, event)) void this.editLabel(id)
-      }
+      else if (released) this.clickNode(id, event)
     }
     if (this.pan && event.pointerId === this.pan.pointerId) {
-      const { moved, edge, messages } = this.pan
+      const { moved, messages } = this.pan
       this.pan = null
       this.panning = false
-      if (!moved && released) {
-        if (messages.length) {
-          this.dispatchEvent(new CustomEvent<FlowMessageClickDetail>('message-click', { detail: { message: messages[0], messages } }))
-        } else if (edge) {
-          this.selectEdge(edge)
-          // Delete and F2 act on the selected edge from wherever focus is in the flow; when it is outside (a click on an
-          // edge, unlike one on a node, focuses nothing), the canvas takes it while the edge is selected, so they
-          // reach the flow at all.
-          if (!(this.renderRoot as ShadowRoot).activeElement) void this.updateComplete.then(() => this.stage?.focus({ preventScroll: true }))
-          if (this.edgeByKey(edge) && this.isDoubleTap(`edge:${edge}`, event)) void this.openEdgeEditor(edge)
-        } else {
-          this.select(null)
-          if (this.editable && !this.noDoubleClickAdd && this.isDoubleTap('canvas', event)) {
-            this.requestNode(this.centred(this.toCanvas(event.clientX, event.clientY)))
-          }
-        }
-      }
+      if (moved || !released) return
+      if (messages.length) this.dispatchEvent(new CustomEvent<FlowMessageClickDetail>('message-click', { detail: { message: messages[0], messages } }))
+      else this.clickCanvas(event)
     }
+  }
+
+  /** @internal */
+  protected clickNode(id: string, _event: PointerEvent) {
+    this.select(id, true)
+  }
+
+  /** @internal */
+  protected clickCanvas(_event: PointerEvent) {
+    this.select(null)
   }
 
   private commitCustomLayout() {
@@ -1763,16 +1356,18 @@ export class Flow extends LitElement {
   }
 
   // ---------------------------------------------------------------------------------------------------------------
-  // Editing
+  // Labels and rows
 
-  private labelOf = (id: string) => this.byId.get(id)?.label ?? id
+  /** @internal */
+  protected labelOf = (id: string) => this.byId.get(id)?.label ?? id
 
-  /** The label of a row: its `label` in `rows`, else its id (a port of a custom body). */
-  private rowLabel(id: string, port: string) {
+  /** The label of a row: its `label` in `rows`, else its id (a port of a custom body). @internal */
+  protected rowLabel(id: string, port: string) {
     return this.rowOf(id, port)?.label ?? port
   }
 
-  private rowOf(id: string, port: string): FlowNodeRow | undefined {
+  /** @internal */
+  protected rowOf(id: string, port: string): FlowNodeRow | undefined {
     const rows = this.byId.get(id)?.rows
     return Array.isArray(rows) ? rows.find((row) => row?.id === port) : undefined
   }
@@ -1786,8 +1381,9 @@ export class Flow extends LitElement {
   /**
    * The rows of `node` that show and those folded into its "+ N more" row: past its limit, only the rows an edge meets
    * show, unless the user opened the node.
+   * @internal
    */
-  private visibleRows(node: FlowNode): { shown: FlowNodeRow[]; hidden: FlowNodeRow[] } {
+  protected visibleRows(node: FlowNode): { shown: FlowNodeRow[]; hidden: FlowNodeRow[] } {
     const rows = rowsOf(node)
     const limit = this.limitOf(node)
     if (!limit || rows.length <= limit || this.expanded.has(node.id)) return { shown: rows, hidden: [] }
@@ -1798,280 +1394,30 @@ export class Flow extends LitElement {
     return { shown, hidden }
   }
 
-  /** Whether node `id` has rows past its limit to show or fold, open or not. */
-  private foldsRows(id: string) {
+  /** Whether node `id` has rows past its limit to show or fold, open or not. @internal */
+  protected foldsRows(id: string) {
     const node = this.byId.get(id)
     if (!node) return false
     const limit = this.limitOf(node)
     return !!limit && rowsOf(node).length > limit && (this.expanded.has(id) || this.visibleRows(node).hidden.length > 0)
   }
 
-  /** The user toggled the rows of node `id`: as `toggleRows`, and reported. */
-  private userToggleRows(id: string) {
+  /** The user toggled the rows of node `id`: as `toggleRows`, and reported. @internal */
+  protected userToggleRows(id: string) {
     if (!this.foldsRows(id)) return
     this.toggleRows(id)
     const expanded = this.expanded.has(id)
     this.hideCard(true)
-    this.announce(this.msg.t(expanded ? 'rowsShown' : 'rowsFolded', this.labelOf(id)))
     this.dispatchEvent(new CustomEvent<FlowRowsToggleDetail>('rows-toggle', { detail: { id, expanded } }))
   }
 
-  /** Stops showing a row being moved anywhere but in its own place. */
-  private endRowMove() {
-    if (!this.rowMove) return
-    this.rowMove = null
-    this.portsDirty = true
-  }
-
-  /**
-   * Asks for row `row` of node `id` to go to slot `to` among the node's other shown rows (its folded rows keep their
-   * place): fires `row-move` with its indices in `rows`. Returns whether it moved.
-   */
-  private moveRow(id: string, row: string, to: number) {
-    const node = this.byId.get(id)
-    if (!node || !this.editable) return false
-    // Indices into the node's own `rows`, malformed entries included, since that is the array the application moves in.
-    const raw = Array.isArray(node.rows) ? node.rows : []
-    const moving = rowsOf(node).find((r) => r.id === row)
-    const from = moving ? raw.indexOf(moving) : -1
-    if (!moving || from < 0) return false
-    const rest = raw.filter((r) => r !== moving)
-    const others = this.visibleRows(node).shown.filter((r) => r !== moving)
-    const slot = Math.max(0, Math.min(to, others.length))
-    // Before the shown row now in that slot, or just after the last shown row.
-    const index = slot < others.length ? rest.indexOf(others[slot]) : rest.indexOf(others[others.length - 1]) + 1
-    if (index === from) return false
-    this.dispatchEvent(new CustomEvent<FlowRowMoveDetail>('row-move', { detail: { id, row, from, to: index } }))
-    return true
-  }
-
-  /** The slot of row `row` among the shown rows of node `id`, and how many there are. */
-  private rowSlot(id: string, row: string) {
-    const node = this.byId.get(id)
-    const shown = node ? this.visibleRows(node).shown : []
-    return { index: shown.findIndex((r) => r.id === row), total: shown.length }
-  }
-
-  /** `R` on a node with rows: picks its first row to move, until Enter or Escape. */
-  private startRowKeyboard(id: string) {
-    const node = this.byId.get(id)
-    const shown = node ? this.visibleRows(node).shown : []
-    if (!node || shown.length < 2) return false
-    this.hideCard(true)
-    const row = shown[0]
-    this.rowMove = { node: id, row: row.id, to: 0, pointer: false }
-    this.announce(this.msg.t('rowMovePrompt', node.label, row.label, 1, shown.length))
-    return true
-  }
-
-  private handleRowKey(event: KeyboardEvent, move: { node: string; row: string; to: number; pointer: boolean }) {
-    const step = ({ ArrowDown: 1, ArrowUp: -1 } as Record<string, number>)[event.key]
-    if (step) {
-      event.preventDefault()
-      const node = this.byId.get(move.node)
-      const shown = node ? this.visibleRows(node).shown : []
-      const { index } = this.rowSlot(move.node, move.row)
-      if (event.altKey) {
-        // Alt moves the row; the application reorders `rows`, and the row stays the one picked.
-        if (this.moveRow(move.node, move.row, index + step)) {
-          const at = Math.max(0, Math.min(shown.length - 1, index + step))
-          this.announce(this.msg.t('rowMoved', this.rowLabel(move.node, move.row), at + 1, shown.length))
-        }
-        return
-      }
-      const next = shown[Math.max(0, Math.min(shown.length - 1, index + step))]
-      if (next && next.id !== move.row) {
-        this.rowMove = { ...move, row: next.id }
-        this.announce(this.msg.t('rowPicked', next.label, shown.indexOf(next) + 1, shown.length))
-      }
-    } else if (event.key === 'Enter' || event.key === 'Escape') {
-      event.preventDefault()
-      event.stopPropagation()
-      this.rowMove = null
-      this.announce(this.msg.t('rowMoveEnded'))
-    }
-  }
-
-  /** "orders.customer_id" for an end on a row, else the node's label. */
-  private endLabel(id: string, port?: string) {
+  /** "orders.customer_id" for an end on a row, else the node's label. @internal */
+  protected endLabel(id: string, port?: string) {
     return port ? `${this.labelOf(id)}.${this.rowLabel(id, port)}` : this.labelOf(id)
   }
 
-  private hasEdge(source: string, target: string, sourcePort?: string, targetPort?: string) {
-    const key = edgeKey({ source, target, sourcePort, targetPort })
-    return this.edges.some((edge) => edgeKey(edge) === key)
-  }
-
-  /**
-   * Whether connecting `source` to `target` would make a new edge: no duplicate, and no self-loop except between two
-   * different rows of one node (a table referencing itself).
-   */
-  private canConnect(source: string, target: string | null, sourcePort?: string, targetPort?: string): target is string {
-    if (target === null || !this.byId.has(target)) return false
-    if (target === source && !(sourcePort && targetPort && sourcePort !== targetPort)) return false
-    return !this.hasEdge(source, target, sourcePort, targetPort)
-  }
-
-  private edgeByKey(key: string | null): FlowEdge | null {
-    return key === null ? null : (this.edges.find((edge) => edgeKey(edge) === key) ?? null)
-  }
-
-  private announce(text: string) {
-    this.announcement = text
-  }
-
-  /** The size a new node is expected to take: that of a measured node, or the estimate. */
-  private typicalSize(): FlowSize {
-    return this.sizes.values().next().value ?? ESTIMATED_SIZE
-  }
-
-  /** Top-left corner that centres a typical node on `point`. */
-  private centred(point: FlowPoint): FlowPoint {
-    const size = this.typicalSize()
-    return { x: point.x - size.width / 2, y: point.y - size.height / 2 }
-  }
-
-  /** Top-left corner for a node dropped at `point` at the end of a connection: the middle of its side `side` on the point. */
-  private sideAt(point: FlowPoint, side: FlowSide): FlowPoint {
-    const size = this.typicalSize()
-    const offset = sidePoint({ x: 0, y: 0, ...size }, side)
-    return { x: point.x - offset.x, y: point.y - offset.y }
-  }
-
-  /** A spot near `start` that no node covers, for the nodes the keyboard asks for. */
-  private freeSpot(start: FlowPoint): FlowPoint {
-    const id = '\u0000new'
-    const size = this.typicalSize()
-    return avoidOverlap(id, start, [...this.positions.keys()], this.positions, (key) => (key === id ? size : this.sizeOf(key)), this.layoutOptions())
-  }
-
-  private requestNode(position: FlowPoint, source?: string, fromKeyboard = false, sides?: { source: FlowSide; target: FlowSide }, sourcePort?: string) {
-    if (fromKeyboard) this.focusAdded = new Set(this.byId.keys())
-    const detail: FlowNodeAddDetail = { position: { x: Math.round(position.x), y: Math.round(position.y) } }
-    if (source !== undefined) detail.source = source
-    if (source !== undefined && sides) {
-      detail.sourceSide = sides.source
-      detail.targetSide = sides.target
-    }
-    if (source !== undefined && sourcePort) detail.sourcePort = sourcePort
-    this.dispatchEvent(new CustomEvent<FlowNodeAddDetail>('node-add', { detail }))
-  }
-
-  /**
-   * The node that last had focus while focus is still in the flow: a toolbar button takes focus before its `click`
-   * calls `addNode()`, and the node the user was on should still count.
-   */
-  private lastFocusedNode(): string | null {
-    const id = this.lastFocusedId
-    return id !== null && this.byId.has(id) ? id : null
-  }
-
-  /** The node that has focus, if focus is on one. */
-  private focusedNodeId(): string | null {
-    const active = (this.renderRoot as ShadowRoot).activeElement
-    const id = active instanceof HTMLElement ? (active.closest<HTMLElement>('.node')?.dataset.nodeId ?? null) : null
-    return id !== null && this.byId.has(id) ? id : null
-  }
-
-  /**
-   * `N` and `addNode()`: a node next to `id`, connected after it when `connect` (the next rank along the layout's
-   * axis), else beside it (the next spot across the axis); without `id`, one in the middle of the view. Always in a
-   * spot no node covers.
-   */
-  private requestNodeNearby(id: string | null, connect: boolean) {
-    const p = id !== null ? this.positions.get(id) : undefined
-    if (id !== null && p) {
-      const size = this.sizeOf(id)
-      const { rankGap, nodeGap } = this.layoutOptions()
-      const lr = this.direction === 'LR'
-      const start = connect
-        ? lr
-          ? { x: p.x + size.width + rankGap, y: p.y }
-          : { x: p.x, y: p.y + size.height + rankGap }
-        : lr
-          ? { x: p.x, y: p.y + size.height + nodeGap }
-          : { x: p.x + size.width + nodeGap, y: p.y }
-      this.requestNode(this.freeSpot(start), connect ? id : undefined, true)
-      return
-    }
-    const stage = this.stage
-    if (!stage) return
-    const rect = stage.getBoundingClientRect()
-    this.requestNode(this.freeSpot(this.centred(this.toCanvas(rect.left + rect.width / 2, rect.top + rect.height / 2))), undefined, true)
-  }
-
-  /**
-   * Starts dragging a new node onto the canvas from outside it, the way a design tool drags a shape from its toolbar:
-   * call it from the `pointerdown` of a button in the `actions` slot. While the pointer is over the canvas a
-   * placeholder follows it; releasing there fires `node-add` at that spot (moved aside if it would cover a node), and
-   * the node is then selected and focused like one `addNode()` asked for. Released elsewhere (the toolbar included),
-   * or Escape, cancels. A press that does not move, or comes back to the button, adds nothing here, so the same
-   * button can call `addNode()` on `click`. On a touch screen,
-   * give the button `touch-action: none` so the drag is not taken as a page scroll. Does nothing unless `editable`.
-   */
-  dragNewNode(event: PointerEvent): void {
-    if (!this.editable || (event.pointerType === 'mouse' && event.button !== 0)) return
-    this.endNewNodeDrag()
-    this.newNodeDrag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, moved: false }
-    // The press starts on the application's own button in the actions slot and ends over the canvas, so it is followed on
-    // the window: capturing it on that button would retarget every move and the release away from the canvas.
-    // modern-web-ignore: document-pointer-drag the drag starts on an app-owned button and drops on the canvas
-    window.addEventListener('pointermove', this.handleNewNodeMove)
-    window.addEventListener('pointerup', this.handleNewNodeUp)
-    window.addEventListener('pointercancel', this.endNewNodeDrag)
-    window.addEventListener('keydown', this.handleNewNodeKey, true)
-  }
-
-  /**
-   * Canvas position of a new node centred on a viewport point, or null when the point is outside the canvas or over
-   * the actions toolbar: a press that wanders a few pixels and is released back on the add button is that button's
-   * click, not a drop under the toolbar as well. The toolbar is the visible panel (the slot's box), not the `.actions`
-   * strip that positions it along the whole edge: canvas beside the panel still takes a drop.
-   */
-  private dropPoint(clientX: number, clientY: number): FlowPoint | null {
-    const inside = (rect: DOMRect | undefined) => !!rect && clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom
-    if (!inside(this.stage?.getBoundingClientRect())) return null
-    const actions = this.renderRoot.querySelector<HTMLElement>('.actions')
-    const panel = actions?.querySelector('slot')
-    if (actions && !actions.hidden && panel && inside(panel.getBoundingClientRect())) return null
-    return this.centred(this.toCanvas(clientX, clientY))
-  }
-
-  private handleNewNodeMove = (event: PointerEvent) => {
-    const drag = this.newNodeDrag
-    if (!drag || event.pointerId !== drag.pointerId) return
-    if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < DRAG_THRESHOLD) return
-    drag.moved = true
-    event.preventDefault()
-    this.ghost = this.dropPoint(event.clientX, event.clientY)
-  }
-
-  private handleNewNodeUp = (event: PointerEvent) => {
-    const drag = this.newNodeDrag
-    if (!drag || event.pointerId !== drag.pointerId) return
-    const point = drag.moved ? this.dropPoint(event.clientX, event.clientY) : null
-    this.endNewNodeDrag()
-    if (point) this.requestNode(this.freeSpot(point), undefined, true)
-  }
-
-  private handleNewNodeKey = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || !this.newNodeDrag) return
-    event.preventDefault()
-    event.stopPropagation()
-    this.endNewNodeDrag()
-  }
-
-  private endNewNodeDrag = () => {
-    this.newNodeDrag = null
-    this.ghost = null
-    window.removeEventListener('pointermove', this.handleNewNodeMove)
-    window.removeEventListener('pointerup', this.handleNewNodeUp)
-    window.removeEventListener('pointercancel', this.endNewNodeDrag)
-    window.removeEventListener('keydown', this.handleNewNodeKey, true)
-  }
-
-  /** Pans the view, if needed, so node `id` is in sight with a margin; the zoom stays as it is. */
-  private reveal(id: string) {
+  /** Pans the view, if needed, so node `id` is in sight with a margin; the zoom stays as it is. @internal */
+  protected reveal(id: string) {
     const stage = this.stage
     const p = this.positions.get(id)
     if (!stage || !p) return
@@ -2091,285 +1437,15 @@ export class Flow extends LitElement {
     this.viewTouched = true
   }
 
-  /**
-   * Ends a connection: an edge to its target, or a new connected node at its point when there is no target, placed
-   * with the side facing the source (opposite the source side) on the point.
-   */
-  private finishConnection({ source, sourceSide, sourcePort, target, targetSide, targetPort, point }: Connection) {
-    if (target === null) {
-      const side = oppositeSide(sourceSide)
-      if (point) this.requestNode(this.sideAt(point, side), source, false, { source: sourceSide, target: side }, sourcePort)
-      return
-    }
-    if (!this.canConnect(source, target, sourcePort, targetPort)) return
-    const detail: FlowEdgeAddDetail = { source, target, ...portsOf({ source, target, sourcePort, targetPort }) }
-    // An end on a row faces the other end by itself, wherever the nodes later move: its side is left out, so an
-    // application storing the detail does not pin it.
-    if (!detail.sourcePort) detail.sourceSide = sourceSide
-    if (!detail.targetPort) detail.targetSide = targetSide ?? defaultSides(this.direction).target
-    this.dispatchEvent(new CustomEvent<FlowEdgeAddDetail>('edge-add', { detail }))
-  }
-
-  private cancelConnection() {
-    this.connection = null
-    this.connectDrag = null
-  }
-
-  /** The nodes a connection from `source` can go to, in reading order: along the layout's main axis, then across. */
-  private connectionTargets(source: string) {
-    const [main, cross] = this.direction === 'LR' ? (['x', 'y'] as const) : (['y', 'x'] as const)
-    const at = (id: string) => this.positions.get(id) ?? { x: 0, y: 0 }
-    return this.nodes
-      .map((node) => node.id)
-      .filter((id) => this.canConnect(source, id))
-      .sort((a, b) => at(a)[main] - at(b)[main] || at(a)[cross] - at(b)[cross])
-  }
-
-  private startKeyboardConnection(source: string) {
-    const targets = this.connectionTargets(source)
-    if (!targets.length) {
-      this.announce(this.msg.t('alreadyConnected', this.labelOf(source)))
-      return
-    }
-    this.hideCard(true)
-    const main = this.direction === 'LR' ? 'x' : 'y'
-    const from = this.positions.get(source)![main]
-    const target = targets.find((id) => this.positions.get(id)![main] > from) ?? targets[0]
-    const sides = defaultSides(this.direction)
-    this.connection = { source, sourceSide: sides.source, point: null, target, targetSide: sides.target, keyboard: true }
-    this.announce(this.msg.t('connectPrompt', this.labelOf(source), this.labelOf(target)))
-  }
-
-  private handleConnectionKey(event: KeyboardEvent, connection: Connection) {
-    const step = ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Tab: event.shiftKey ? -1 : 1 } as Record<string, number>)[event.key]
-    if (step) {
-      event.preventDefault()
-      const targets = this.connectionTargets(connection.source)
-      if (!targets.length) return
-      const index = targets.indexOf(connection.target ?? '')
-      const next = index < 0 ? 0 : (index + step + targets.length) % targets.length
-      this.connection = { ...connection, target: targets[next] }
-      this.announce(this.msg.t('connectTarget', this.labelOf(targets[next]), next + 1, targets.length))
-    } else if (event.key === 'Enter') {
-      event.preventDefault()
-      this.connection = null
-      if (this.canConnect(connection.source, connection.target)) {
-        this.finishConnection({ ...connection, point: null })
-        this.announce(this.msg.t('connected', this.labelOf(connection.source), this.labelOf(connection.target)))
-      }
-    } else if (event.key === 'Escape') {
-      event.preventDefault()
-      event.stopPropagation()
-      this.cancelConnection()
-      this.announce(this.msg.t('connectionCancelled'))
-    }
-  }
-
-  /** `position` of `total` when `E` steps through several edges of a node; `total` 0 otherwise. */
-  private selectEdge(key: string, position = 0, total = 0) {
-    const edge = this.edgeByKey(key)
-    if (!edge) return
-    this.select(null)
-    this.selectedEdge = key
-    this.hideCard(true)
-    const [source, target] = [this.endLabel(edge.source, portId(edge.sourcePort)), this.endLabel(edge.target, portId(edge.targetPort))]
-    this.announce(this.msg.t('edgeSelected', source, target, edge.label?.trim() ?? '', position, total))
-  }
-
-  /** `E` on a node: selects its edges one after the other. */
-  private stepEdges(id: string) {
-    const keys = [...new Set(this.edges.filter((edge) => edge.source === id || edge.target === id).map((edge) => edgeKey(edge)))]
-    if (!keys.length) {
-      this.announce(this.msg.t('noEdges', this.labelOf(id)))
-      return
-    }
-    const index = (keys.indexOf(this.selectedEdge ?? '') + 1) % keys.length
-    this.selectEdge(keys[index], index + 1, keys.length > 1 ? keys.length : 0)
-  }
-
-  private deleteNode(id: string, fromKeyboard = false) {
-    if (fromKeyboard) {
-      const index = this.nodes.findIndex((node) => node.id === id)
-      const next = this.graph.predecessors.get(id)?.[0] ?? this.graph.successors.get(id)?.[0] ?? this.nodes[index + 1]?.id ?? this.nodes[index - 1]?.id ?? null
-      this.refocus = { removed: id, next }
-    }
-    this.dispatchEvent(new CustomEvent<FlowNodeDeleteDetail>('node-delete', { detail: { id } }))
-  }
-
-  private deleteEdge(edge: FlowEdge) {
-    this.dispatchEvent(new CustomEvent<FlowEdgeEventDetail>('edge-delete', { detail: { source: edge.source, target: edge.target, ...portsOf(edge) } }))
-  }
-
-  /** The application's label of node `id`, from `nodes`: `byId` is only read again at the next update. */
-  private currentLabel(id: string): string {
-    const nodes = Array.isArray(this.nodes) ? this.nodes : []
-    return (nodes.find((node) => node.id === id) ?? this.byId.get(id))?.label ?? ''
-  }
-
-  /** The field of the open editor; null while it is not drawn yet, even if the field of the previous one still is. */
-  private get editorInput(): HTMLInputElement | null {
-    return this.renderRoot.querySelector<HTMLInputElement>(`.label-editor[data-session="${this.editSession}"]`)
-  }
-
-  /**
-   * Whether the label in the open editor is an edit to report, given the application's label now; it is then
-   * remembered as saved. An untouched field is not an edit, whatever the application did to the label meanwhile, except
-   * to `retry` a save the application has not answered, as Enter closes the field; a save that keeps it open, such as an
-   * autosave, does not repeat itself. After a save, any other label typed is an edit, even the application's own: that
-   * one may only be the late answer to an earlier save.
-   */
-  private isNewLabel(label: string, current: string, retry: boolean): boolean {
-    const saved = this.savedEdit
-    const differs = label !== current.trim()
-    const isNew = this.editTyped ? differs || (saved !== null && label !== saved.label) : differs && retry && saved !== null && !saved.answered
-    this.editTyped = false
-    if (isNew) this.savedEdit = { label, before: current, answered: false }
-    return isNew
-  }
-
-  private saveEdgeEdit(refocus: boolean, keepOpen: boolean) {
-    const key = this.editingEdge
-    if (key === null) return
-    const input = this.editorInput
-    // Opened but not drawn yet: there is nothing typed to save.
-    if (!input) return
-    const label = input.value.trim()
-    if (!keepOpen) this.editingEdge = null
-    const edge = this.edgeByKey(key)
-    if (edge && this.isNewLabel(label, edge.label ?? '', refocus && !keepOpen)) {
-      this.dispatchEvent(new CustomEvent<FlowEdgeEditDetail>('edge-edit', { detail: { source: edge.source, target: edge.target, ...portsOf(edge), label } }))
-    }
-    if (refocus && !keepOpen) this.refocusAfterEdgeEdit()
-  }
-
-  /** Back to the node keyboard focus was on, or to the canvas. */
-  private refocusAfterEdgeEdit() {
-    if (this.focusId !== null && this.byId.has(this.focusId)) void this.focusNode(this.focusId)
-    else void this.updateComplete.then(() => this.stage?.focus())
-  }
-
-  private saveEdit(refocus: boolean, keepOpen = false) {
-    if (this.editingEdge !== null) return this.saveEdgeEdit(refocus, keepOpen)
-    const id = this.editingId
-    if (id === null) return
-    const input = this.editorInput
-    if (!input) return
-    const label = input.value.trim()
-    if (!keepOpen) this.editingId = null
-    const node = this.byId.get(id)
-    if (node && label && this.isNewLabel(label, this.currentLabel(id), refocus && !keepOpen)) {
-      this.dispatchEvent(new CustomEvent<FlowNodeEditDetail>('node-edit', { detail: { id, label } }))
-    }
-    if (refocus && !keepOpen) void this.focusNode(id)
-  }
-
-  private handleEditorKeydown = (event: KeyboardEvent) => {
-    if (event.key === 'Enter' && !isComposingKey(event)) {
-      event.preventDefault()
-      event.stopPropagation()
-      this.saveEdit(true)
-    } else if (event.key === 'Escape') {
-      event.preventDefault()
-      event.stopPropagation()
-      if (this.editingEdge !== null) {
-        this.editingEdge = null
-        this.refocusAfterEdgeEdit()
-        return
-      }
-      const id = this.editingId
-      this.editingId = null
-      if (id !== null) void this.focusNode(id)
-    }
-  }
-
-  private handleEditorInput = (event: Event) => {
-    this.editTyped = true
-    // A node the application starts or stops drawing itself gets another field: it goes on with the same text.
-    this.editingText = (event.target as HTMLInputElement).value
-  }
-
-  /** A field replaced by the one of another editor loses focus as it goes: the text it held is not that editor's. */
-  private handleEditorBlur = (event: FocusEvent) => {
-    if (event.target === this.editorInput) this.saveEdit(false)
-  }
-
-  /** The editing shortcuts. Returns whether the key was one of them. */
-  private handleEditKey(event: KeyboardEvent, id: string | null): boolean {
-    if (event.key === 'Delete' || event.key === 'Backspace') {
-      const edge = this.edgeByKey(this.selectedEdge)
-      if (edge) this.deleteEdge(edge)
-      else if (id !== null) this.deleteNode(id, true)
-      else return false
-      event.preventDefault()
-      return true
-    }
-    if (this.selectedEdge !== null && this.edgeByKey(this.selectedEdge) && (event.key === 'F2' || (event.key === 'Enter' && !event.shiftKey))) {
-      event.preventDefault()
-      void this.openEdgeEditor(this.selectedEdge)
-      return true
-    }
-    if (plainKey(event, 'n')) {
-      event.preventDefault()
-      this.requestNodeNearby(id, id !== null && id === this.selected)
-      return true
-    }
-    if (id === null) {
-      // The empty canvas, the only place that takes focus when there is no node.
-      if (event.key !== 'Enter' || this.nodes.length) return false
-      event.preventDefault()
-      this.requestNodeNearby(null, false)
-      return true
-    }
-    if (event.key === 'F2' || (event.key === 'Enter' && id === this.selected && !event.shiftKey)) {
-      event.preventDefault()
-      this.select(id)
-      void this.editLabel(id)
-      return true
-    }
-    if (plainKey(event, 'c')) {
-      event.preventDefault()
-      this.startKeyboardConnection(id)
-      return true
-    }
-    if (plainKey(event, 'r') && this.startRowKeyboard(id)) {
-      event.preventDefault()
-      return true
-    }
-    if (plainKey(event, 'e')) {
-      event.preventDefault()
-      this.stepEdges(id)
-      return true
-    }
-    return false
-  }
-
   // ---------------------------------------------------------------------------------------------------------------
   // Keyboard
 
-  private handleKeydown = (event: KeyboardEvent) => {
-    // The label editor handles its own keys.
-    if (this.fromPart(event, 'label-editor')) return
-    if (this.connection?.keyboard) return this.handleConnectionKey(event, this.connection)
-    if (this.rowMove && !this.rowMove.pointer) return this.handleRowKey(event, this.rowMove)
-    if (this.rowDrag?.moved && event.key === 'Escape') {
-      // Escape while dragging a row puts it back.
-      event.stopPropagation()
-      this.rowDrag = null
-      this.endRowMove()
-      return
-    }
-    if (this.connection && event.key === 'Escape') {
-      event.stopPropagation()
-      this.cancelConnection()
-      return
-    }
+  /** @internal */
+  protected handleKeydown(event: KeyboardEvent) {
     const id = this.nodeIdFromEvent(event)
     if (event.key === 'Escape') {
       if (this.cardId) {
         this.hideCard(true)
-        event.stopPropagation()
-      } else if (this.selectedEdge) {
-        this.selectedEdge = null
         event.stopPropagation()
       } else if (this.selected) this.select(null)
       return
@@ -2387,7 +1463,6 @@ export class Flow extends LitElement {
       this.userToggleRows(id)
       return
     }
-    if (this.editable && this.handleEditKey(event, id)) return
     if (!id) return
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
@@ -2419,10 +1494,7 @@ export class Flow extends LitElement {
       layer.sort((a, b) => this.positions.get(a)![axis] - this.positions.get(b)![axis])
       next = layer[layer.indexOf(id) + across]
     }
-    if (next) {
-      this.selectedEdge = null
-      void this.focusNode(next)
-    }
+    if (next) void this.focusNode(next)
   }
 
   /** Of `candidates`, the one closest to `id` on the cross axis: arrowing forward goes straight ahead first. */
@@ -2457,102 +1529,28 @@ export class Flow extends LitElement {
     this.zoomAround(factor)
   }
 
-  private async focusNode(id: string) {
+  /** @internal */
+  protected async focusNode(id: string) {
     this.focusId = id
     await this.updateComplete
     this.renderRoot.querySelector<HTMLElement>(`.node[data-node-id="${CSS.escape(id)}"]`)?.focus()
   }
 
-  private handleFocusIn = (event: FocusEvent) => {
+  /** @internal */
+  protected handleFocusIn(event: FocusEvent) {
     const id = this.nodeIdFromEvent(event)
     if (!id) return
-    // Reordering from the keyboard belongs to the node it started on.
-    if (this.rowMove && !this.rowMove.pointer && this.rowMove.node !== id) this.rowMove = null
-    this.lastFocusedId = id
     this.focusId = id
     this.highlightId = id
     this.scheduleCard(id)
   }
 
-  private handleFocusOut = (event: FocusEvent) => {
+  /** @internal */
+  protected handleFocusOut(event: FocusEvent) {
     const next = event.relatedTarget as Node | null
-    // A keyboard connection lasts while focus stays in the flow.
-    if (this.connection?.keyboard && !(next && this.renderRoot.contains(next))) this.cancelConnection()
-    if (this.rowMove && !this.rowMove.pointer && !(next && this.renderRoot.contains(next))) this.rowMove = null
     if (next && (this.card?.contains(next) || this.contains(next))) return
     this.highlightId = null
     this.scheduleCardClose()
-  }
-
-  /**
-   * Focus left the flow altogether, from a node or from the toolbar (which counts as inside): a later `addNode()` no
-   * longer goes beside the node it was last on. A target in the shadow root is retargeted to the host here.
-   */
-  private handleHostFocusOut = (event: FocusEvent) => {
-    const next = event.relatedTarget as Node | null
-    if (next && (next === this || this.contains(next) || this.renderRoot.contains(next))) return
-    if (!next && this.pressOnChild) this.keepUntilFocusMoves()
-    else this.lastFocusedId = null
-  }
-
-  /** Focus is back in the flow or its toolbar: a toolbar press that had sent it nowhere has nothing left to forget. */
-  private handleHostFocusIn = () => {
-    this.keepLastFocused?.abort()
-    this.keepLastFocused = null
-  }
-
-  /**
-   * Marks a press on the toolbar while the browser moves focus, its default action. `mousedown`, not `pointerdown`: on
-   * a touch screen the browser moves focus at the compatibility `mousedown` that follows `pointerup`. Only a control in
-   * the toolbar counts: not its padding or labels, the shadow canvas, slotted node bodies or cards.
-   */
-  private handleHostMouseDown = (event: MouseEvent) => {
-    if (!this.pressesToolbarControl(event)) return
-    this.pressOnChild = true
-    setTimeout(() => (this.pressOnChild = false))
-  }
-
-  /**
-   * Where the event's path enters the flow's own `actions` toolbar (the slotted child), or -1. The composed path, not
-   * the target: a listener on the document, in an app whose own shadow root holds the flow, gets the app as target.
-   */
-  private toolbarIndex(event: Event): number {
-    return event.composedPath().findIndex((node) => node instanceof Element && node.parentElement === this && node.slot === 'actions')
-  }
-
-  /** The press lands on a control of the toolbar (a button, which Safari does not focus), not on its padding or text. */
-  private pressesToolbarControl(event: Event): boolean {
-    const toolbar = this.toolbarIndex(event)
-    if (toolbar < 0) return false
-    const path = event.composedPath()
-    // The slotted element is a control only as one itself: a focusable wrapper (`role="toolbar" tabindex="-1"`) is not.
-    if ((path[toolbar] as Element).matches('button, a[href], input, select, textarea, summary, [role="button"]')) return true
-    return path
-      .slice(0, toolbar)
-      .some((node) => node instanceof Element && node.matches('button, a[href], input, select, textarea, summary, [role="button"], [tabindex]'))
-  }
-
-  /**
-   * Safari does not focus a clicked button: a press on a toolbar button blurs the node without focusing anything, and
-   * the node should still count for what the button does, an `addNode()` in its `click` or after a menu it opens took
-   * focus. It counts until focus goes somewhere else: into the page outside the flow, to a press anywhere but the
-   * toolbar, or away with the window. Focus back in the flow or the toolbar keeps it (`handleHostFocusIn`).
-   */
-  private keepUntilFocusMoves() {
-    this.keepLastFocused?.abort()
-    const keep = (this.keepLastFocused = new AbortController())
-    const forget = () => {
-      keep.abort()
-      if (this.keepLastFocused !== keep) return
-      this.keepLastFocused = null
-      this.lastFocusedId = null
-    }
-    const options = { capture: true, signal: keep.signal }
-    // Through the composed path: the document hears an event from a shadow root retargeted to its host.
-    this.ownerDocument.addEventListener('focusin', (event) => !event.composedPath().includes(this) && forget(), options)
-    this.ownerDocument.addEventListener('mousedown', (event) => this.toolbarIndex(event) < 0 && forget(), options)
-    // Not captured: a capturing listener on the window would also hear every element's `blur`.
-    this.ownerDocument.defaultView?.addEventListener('blur', forget, { signal: keep.signal })
   }
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -2571,21 +1569,20 @@ export class Flow extends LitElement {
     if (event.pointerType !== 'touch') this.scheduleCardClose()
   }
 
-  /** The `data-flow-port` of the row the event comes from, inside the node it reached; a row's handle counts as the row. */
-  private portFromEvent(event: Event): string | null {
+  /** The `data-flow-port` of the row the event comes from, inside the node it reached. @internal */
+  protected portFromEvent(event: Event): string | null {
     for (const target of event.composedPath()) {
       if (target === this || (target instanceof HTMLElement && target.classList.contains('node'))) break
       if (!(target instanceof HTMLElement)) continue
       if (target.dataset.flowPort) return target.dataset.flowPort
       if (target.classList.contains('row-more')) return MORE_ROWS
-      if (target.classList.contains('connector') && target.dataset.port) return target.dataset.port
     }
     return null
   }
 
-  /** The pointer moved onto another part of a node: a row lights its edges, and a row with `details` opens its own card. */
-  private handleNodeOver = (event: PointerEvent) => {
-    if (this.drag || this.pan?.moved || this.connection) return
+  /** The pointer moved onto another part of a node: a row lights its edges, and a row with `details` opens its own card. @internal */
+  protected handleNodeOver(event: PointerEvent) {
+    if (this.drag || this.pan?.moved) return
     const id = (event.currentTarget as HTMLElement).dataset.nodeId!
     const port = this.portFromEvent(event)
     if (port === MORE_ROWS) {
@@ -2602,10 +1599,11 @@ export class Flow extends LitElement {
     this.scheduleCard(id, row?.details ? port : null)
   }
 
-  private scheduleCard(id: string, port: string | null = null) {
+  /** @internal */
+  protected scheduleCard(id: string, port: string | null = null) {
     clearTimeout(this.closeTimer)
     this.closeTimer = undefined
-    if (this.noCard || this.draggingId || this.editingId !== null || this.editingEdge !== null || this.connection) return
+    if (this.noCard || this.draggingId) return
     if (this.cardId === id && this.cardPort === port) {
       // Back on the card that is open: a switch to another one that was about to happen is off.
       this.cancelPendingCard()
@@ -2641,7 +1639,8 @@ export class Flow extends LitElement {
     }, this.closeDelay)
   }
 
-  private hideCard(now = false) {
+  /** @internal */
+  protected hideCard(now = false) {
     this.cancelPendingCard()
     if (now) {
       clearTimeout(this.closeTimer)
@@ -2719,71 +1718,46 @@ export class Flow extends LitElement {
   // ---------------------------------------------------------------------------------------------------------------
   // Context menu
 
-  private buildMenu = (context: ContextMenuContext) => {
-    const data = context.data as { node?: FlowNode; edge?: FlowEdge } | undefined
-    const node = data?.node ?? null
-    const edge = data?.edge ?? null
-    // The view controls belong to the canvas: a node has no built-in rows unless the flow is editable, so it opens a
-    // menu only when `renderContextMenu` gives it one.
-    // A node with folded rows offers to show them, in a read-only flow too.
-    const rowItem =
-      node && this.foldsRows(node.id)
-        ? html`<c2-menu-item value="flow:toggle-rows" aria-keyshortcuts="Shift+Enter"
-            >${this.menuIcon(this.expanded.has(node.id) ? MENU_ICONS.hideRows : MENU_ICONS.showRows)}${this.msg.t(
-              this.expanded.has(node.id) ? 'showFewerRows' : 'showAllRows',
-            )}<c2-kbd slot="shortcut">⇧↵</c2-kbd></c2-menu-item
-          >`
-        : nothing
-    // The row under the pointer can move up or down among the node's shown rows.
-    const menuRow = this.editable && node && this.highlightPort?.node === node.id ? this.highlightPort.port : null
-    const slot = menuRow && node ? this.rowSlot(node.id, menuRow) : null
-    const moveItems =
-      slot && slot.index >= 0 && slot.total > 1
-        ? html`<c2-menu-item value="flow:row-up" ?disabled=${slot.index === 0}>${this.menuIcon(MENU_ICONS.rowUp)}${this.msg.t('moveRowUp')}</c2-menu-item>
-            <c2-menu-item value="flow:row-down" ?disabled=${slot.index === slot.total - 1}
-              >${this.menuIcon(MENU_ICONS.rowDown)}${this.msg.t('moveRowDown')}</c2-menu-item
-            >
-            <hr />`
-        : nothing
-    const nodeItems = this.editable ? html`${moveItems}${rowItem}${rowItem === nothing ? nothing : html`<hr />`}${this.editMenuItems(node)}` : rowItem
-    const defaultItems = node ? nodeItems : edge ? (this.editable ? this.editMenuItems(null) : nothing) : this.defaultMenuItems()
+  /** @internal */
+  protected buildMenu(context: ContextMenuContext) {
+    const { node = null, edge = null } = (context.data ?? {}) as { node?: FlowNode | null; edge?: FlowEdge | null }
+    const defaultItems = this.menuItems(node, edge)
     const custom = this.renderContextMenu?.({ node, edge, defaultItems, x: context.x, y: context.y })
     const rows = custom === undefined ? (defaultItems === nothing ? null : defaultItems) : custom
     if (rows !== null && rows !== undefined && rows !== nothing && rows !== false) {
       this.menuNode = node
-      this.menuRow = menuRow
       this.menuEdge = edge
-      this.menuPoint = this.toCanvas(context.x, context.y)
       this.hideCard(true)
-      this.cancelConnection()
     }
     return rows
   }
 
-  /** The rows of a node or an edge in an editable flow. */
-  private editMenuItems(node: FlowNode | null) {
-    return html`
-      ${
-        node
-          ? html`<c2-menu-item value="flow:rename" aria-keyshortcuts="F2"
-              >${this.menuIcon(MENU_ICONS.rename)}${this.msg.t('rename')}<c2-kbd slot="shortcut">F2</c2-kbd></c2-menu-item
-            >`
-          : nothing
-      }
-      ${
-        node
-          ? nothing
-          : html`<c2-menu-item value="flow:edit-label" aria-keyshortcuts="F2"
-              >${this.menuIcon(MENU_ICONS.rename)}${this.msg.t('editLabel')}<c2-kbd slot="shortcut">F2</c2-kbd></c2-menu-item
-            >`
-      }
-      <c2-menu-item value="flow:delete" aria-keyshortcuts="Delete"
-        >${this.menuIcon(MENU_ICONS.remove)}${this.msg.t('delete')}<c2-kbd slot="shortcut">${this.msg.t('deleteKey')}</c2-kbd></c2-menu-item
-      >
-    `
+  private readonly renderMenu = (context: ContextMenuContext) => this.buildMenu(context)
+
+  /** Tells the menu what it opens on. @internal */
+  protected handleMenuRequest(event: Event) {
+    const node = this.byId.get(this.nodeIdFromEvent(event) ?? '')
+    if (node) provideContextMenuData(event, this, { node })
   }
 
-  private menuIcon(icon: unknown) {
+  /**
+   * The built-in rows for a node, an edge or the canvas. The view controls belong to the canvas: a node only has a row
+   * when some of its rows are folded, to show them.
+   * @internal
+   */
+  protected menuItems(node: FlowNode | null, edge: FlowEdge | null): unknown {
+    if (!node) return edge ? nothing : this.viewItems()
+    if (!this.foldsRows(node.id)) return nothing
+    const open = this.expanded.has(node.id)
+    return html`<c2-menu-item value="flow:toggle-rows" aria-keyshortcuts="Shift+Enter"
+      >${this.menuIcon(open ? MENU_ICONS.hideRows : MENU_ICONS.showRows)}${this.msg.t(open ? 'showFewerRows' : 'showAllRows')}<c2-kbd slot="shortcut"
+        >⇧↵</c2-kbd
+      ></c2-menu-item
+    >`
+  }
+
+  /** @internal */
+  protected menuIcon(icon: unknown) {
     return html`<svg
       slot="prefix-icon"
       part="menu-icon"
@@ -2801,19 +1775,11 @@ export class Flow extends LitElement {
     </svg>`
   }
 
-  private defaultMenuItems() {
+  private viewItems() {
     const lr = this.direction === 'LR'
     // Written the way each platform's own menus do: ⌘+ on Apple platforms, Ctrl + + elsewhere.
     const mod = isApplePlatform() ? '⌘' : 'Ctrl '
     return html`
-      ${
-        this.editable
-          ? html`<c2-menu-item value="flow:add-node" aria-keyshortcuts="N"
-                >${this.menuIcon(MENU_ICONS.add)}${this.msg.t('addNode')}<c2-kbd slot="shortcut">N</c2-kbd></c2-menu-item
-              >
-              <hr />`
-          : nothing
-      }
       <c2-menu-item value="flow:zoom-in" keep-open aria-keyshortcuts=${ariaKeyShortcuts(ZOOM_IN_KEYS)}
         >${this.menuIcon(MENU_ICONS.zoomIn)}${this.msg.t('zoomIn')}<c2-kbd slot="shortcut">${mod}+</c2-kbd></c2-menu-item
       >
@@ -2832,30 +1798,12 @@ export class Flow extends LitElement {
     `
   }
 
-  private handleMenuSelect = (event: CustomEvent<ContextMenuSelectEventDetail>) => {
+  /** @internal */
+  protected handleMenuSelect(event: CustomEvent<ContextMenuSelectEventDetail>) {
     const { value, checked, data } = event.detail
     const node = this.menuNode
     const edge = this.menuEdge
     switch (value) {
-      case 'flow:add-node':
-        if (this.editable) this.requestNode(this.centred(this.menuPoint ?? { x: 0, y: 0 }))
-        return
-      case 'flow:rename':
-        // After the menu has closed and handed focus back, or the editor would lose it at once and commit.
-        if (node) setTimeout(() => void this.editLabel(node.id))
-        return
-      case 'flow:edit-label':
-        if (edge) setTimeout(() => void this.openEdgeEditor(edgeKey(edge)))
-        return
-      case 'flow:delete':
-        if (!this.editable) return
-        if (node) this.deleteNode(node.id)
-        else if (edge) this.deleteEdge(edge)
-        return
-      case 'flow:row-up':
-      case 'flow:row-down':
-        if (node && this.menuRow) this.moveRow(node.id, this.menuRow, this.rowSlot(node.id, this.menuRow).index + (value === 'flow:row-up' ? -1 : 1))
-        return
       case 'flow:toggle-rows':
         if (node) this.userToggleRows(node.id)
         return
@@ -2925,9 +1873,6 @@ export class Flow extends LitElement {
       if (nodes !== this.nodes) this.nodes = nodes
       this.byId = new Map(nodes.map((node) => [node.id, node]))
       applied = this.applyNodePositions(nodes)
-      if (this.editingId !== null && !this.byId.has(this.editingId)) this.editingId = null
-      const connection = this.connection
-      if (connection && (!this.byId.has(connection.source) || (connection.target !== null && !this.byId.has(connection.target)))) this.cancelConnection()
     }
     if (changed.has('edges')) {
       if (!Array.isArray(this.edges)) this.edges = []
@@ -2940,9 +1885,6 @@ export class Flow extends LitElement {
       }
     }
     if (changed.has('nodes') || changed.has('edges')) {
-      const saved = this.savedEdit
-      const label = this.editingEdge === null ? this.byId.get(this.editingId ?? '')?.label : this.edgeByKey(this.editingEdge)?.label
-      if (saved && (label ?? '') !== saved.before) saved.answered = true
       const joined = this.edges.filter((edge) => this.byId.has(edge.source) && this.byId.has(edge.target))
       this.flight.keepOnly(new Set(joined.map(edgeKey)))
     }
@@ -2973,10 +1915,6 @@ export class Flow extends LitElement {
       }
     }
     if (this.highlightPort && !this.byId.has(this.highlightPort.node)) this.highlightPort = null
-    if (this.rowMove && (!this.editable || !this.rowOf(this.rowMove.node, this.rowMove.row))) this.rowMove = null
-    if (changed.has('nodes') && this.rowMove) this.portsDirty = true
-    if (this.selectedEdge !== null && !this.edgeByKey(this.selectedEdge)) this.selectedEdge = null
-    if (this.editingEdge !== null && !this.edgeByKey(this.editingEdge)) this.editingEdge = null
     if (changed.has('nodes') || changed.has('groups')) this.tree = groupTree(this.nodes, Array.isArray(this.groups) ? this.groups.filter(Boolean) : [])
     const ids = this.nodes.map((node) => node.id).join('\u0000')
     const key = `${ids}\u0001${this.edges.map((edge) => `${edge.source}\u0000${edge.target}`).join('\u0001')}\u0002${[...this.tree.ofNode].map(([id, path]) => [id, ...path].join('\u0000')).join('\u0001')}`
@@ -2989,75 +1927,37 @@ export class Flow extends LitElement {
     // Other groups round the same graph are not an edit: an automatic layout is made again for them.
     const graphChanged = key.slice(0, key.indexOf('\u0002')) !== this.topologyKey.slice(0, this.topologyKey.indexOf('\u0002'))
     if (topologyChanged || this.direction !== this.layoutDirection || changed.has('storageKey')) {
-      // In an editable flow the user is drawing: a node or edge added or removed must not move the others.
-      const edit =
-        graphChanged && this.editable && this.hasUpdated && this.positions.size > 0 && this.direction === this.layoutDirection && !changed.has('storageKey')
-      const idsChanged = ids !== this.topologyKey.slice(0, this.topologyKey.indexOf('\u0001'))
-      const wasCustom = this.custom
-      if (edit) this.pinCurrentLayout(applied)
+      const edited =
+        graphChanged && this.hasUpdated && this.positions.size > 0 && this.direction === this.layoutDirection && !changed.has('storageKey') ? applied : null
+      const nodesChanged = ids !== this.topologyKey.slice(0, this.topologyKey.indexOf('\u0001'))
       this.topologyKey = key
-      this.relayout()
-      if (edit) {
-        for (const [id, p] of this.positions) this.pinned[id] ??= { x: Math.round(p.x), y: Math.round(p.y) }
-        this.editedLayout ||= idsChanged || !wasCustom
-        // Keep the user's pan and zoom: refitting would move the canvas under the pointer.
-        this.viewTouched = true
-      } else {
-        this.fitted = false
-        this.followed = -1
-      }
+      this.placeNodes(edited, nodesChanged)
     } else if (applied.size) this.relayout()
     // A new least zoom refits a view the user has not panned or zoomed.
     if (changed.has('fitMinZoom') && this.hasUpdated && !this.viewTouched) this.fitted = false
   }
 
-  /** Pins every node at the position it is drawn at, except those whose `position` was just applied. */
-  private pinCurrentLayout(applied: Set<string>) {
-    const pinned: FlowLayout = {}
-    for (const node of this.nodes) {
-      const p = applied.has(node.id) ? this.pinned[node.id] : (this.positions.get(node.id) ?? this.pinned[node.id])
-      if (p) pinned[node.id] = { x: Math.round(p.x), y: Math.round(p.y) }
-    }
-    this.pinned = pinned
-    this.custom = true
+  /**
+   * Lays out a new graph, or a new direction. `edited`, when only the graph changed, holds the nodes placed by their own
+   * `position`; `nodesChanged` tells a change of the nodes from one of the edges alone.
+   * @internal
+   */
+  protected placeNodes(_edited: Set<string> | null, _nodesChanged: boolean) {
+    this.relayout()
+    this.fitted = false
+    this.followed = -1
   }
 
   override firstUpdated() {
     this.observe()
   }
 
-  /** After the application answered an edit: focus the node the keyboard added, or a neighbour of the one it deleted. */
-  private followNodeChanges(previous: FlowNode[] | undefined) {
-    const added = this.focusAdded
-    const refocus = this.refocus
-    this.focusAdded = null
-    this.refocus = null
-    if (added) {
-      const fresh = this.nodes.filter((node) => !added.has(node.id))
-      if (fresh.length === 1) {
-        this.select(fresh[0].id)
-        this.reveal(fresh[0].id)
-        void this.focusNode(fresh[0].id)
-      }
-    }
-    if (refocus && !this.byId.has(refocus.removed)) {
-      const next = refocus.next !== null && this.byId.has(refocus.next) ? refocus.next : (this.nodes[0]?.id ?? null)
-      if (next !== null) void this.focusNode(next)
-      else void this.updateComplete.then(() => this.stage?.focus())
-    }
-    if (this.selected !== null && !this.byId.has(this.selected) && previous?.some((node) => node.id === this.selected)) this.select(null)
-  }
-
   override updated(changed: PropertyValues<this>) {
     if (isServer) return
     if (changed.has('nodes')) {
       this.observe()
-      this.followNodeChanges(changed.get('nodes') as FlowNode[] | undefined)
-    }
-    if (this.editedLayout) {
-      this.editedLayout = false
-      this.save()
-      this.emitLayout('edit')
+      const previous = changed.get('nodes') as FlowNode[] | undefined
+      if (this.selected !== null && !this.byId.has(this.selected) && previous?.some((node) => node.id === this.selected)) this.select(null)
     }
     this.measure()
     if (!this.fitted && !this.viewTouched) this.fitView()
@@ -3082,65 +1982,59 @@ export class Flow extends LitElement {
     return html`<span class="status status--${status}" part=${part ?? nothing} aria-hidden="true"><svg viewBox="0 0 16 16">${STATUS_ICONS[status]}</svg></span>`
   }
 
-  private labelEditor(node: FlowNode, overlay: boolean) {
-    return keyed(
-      this.editSession,
-      html`<input
-        class=${overlay ? 'label-editor label-editor--overlay' : 'label-editor'}
-        .value=${this.editingText}
-        aria-label=${this.msg.t('renameNode', node.label)}
-        autocomplete="off"
-        enterkeyhint="done"
-        data-session=${this.editSession}
-        @keydown=${this.handleEditorKeydown}
-        @input=${this.handleEditorInput}
-        @blur=${this.handleEditorBlur}
-      />`,
-    )
-  }
-
-  /** `editing` draws the field over the label; a custom node has its own (`labelEditor()` as an overlay). */
-  private defaultNode(node: FlowNode, editing: boolean) {
+  private defaultNode(node: FlowNode) {
     const status = this.statusFor(node)
     return html`<div class="body">
         ${this.icon(status)} ${node.icon ? html`<span class="node-icon" aria-hidden="true">${node.icon}</span>` : nothing}
-        <span class="text">
-          ${editing ? this.labelEditor(node, false) : html`<span class="label">${node.label}</span>`}
-          ${node.description ? html`<span class="description">${node.description}</span>` : nothing}
-        </span>
+        <span class="text"> ${this.renderLabel(node)} ${node.description ? html`<span class="description">${node.description}</span>` : nothing} </span>
         ${node.meta ? html`<span class="meta">${node.meta}</span>` : nothing}
       </div>
       ${this.renderRows(node)}`
+  }
+
+  /** The label in the default body. @internal */
+  protected renderLabel(node: FlowNode): unknown {
+    return html`<span class="label">${node.label}</span>`
+  }
+
+  /** The order the shown rows of `node` are drawn in. @internal */
+  protected orderRows(_node: FlowNode, rows: FlowNodeRow[]): FlowNodeRow[] {
+    return rows
+  }
+
+  /** What a variant adds to row `row`: classes, and what it draws at the start. @internal */
+  protected rowExtras(_node: FlowNode, _row: FlowNodeRow, _shown: number): { classes?: string; start?: unknown } {
+    return {}
+  }
+
+  /** What a variant adds to `node`: classes, another role, and what it draws over it. @internal */
+  protected nodeExtras(_node: FlowNode): { classes?: string; role?: string; over?: unknown } {
+    return {}
+  }
+
+  /** What a variant adds to the canvas: classes, a tab stop, and its name when it takes focus. @internal */
+  protected canvasExtras(): { classes?: string; tabindex?: number; label?: string } {
+    return {}
+  }
+
+  /** The classes a variant adds to the line, the ends and the label of the edge with key `key`. @internal */
+  protected edgeClasses(_key: string): string {
+    return ''
   }
 
   /** The rows of the default body; see {@link FlowNodeRow}. */
   private renderRows(node: FlowNode) {
     const { shown, hidden } = this.visibleRows(node)
     if (!shown.length) return nothing
-    const move = this.rowMove?.node === node.id ? this.rowMove : null
-    let rows = shown
-    // A row dragged by its grip is drawn in the slot it would land in.
-    const moving = move?.pointer ? shown.find((row) => row.id === move.row) : undefined
-    if (move && moving) {
-      rows = shown.filter((row) => row !== moving)
-      rows.splice(Math.min(move.to, rows.length), 0, moving)
-    }
+    const rows = this.orderRows(node, shown)
     // A row without an icon keeps the icon's room when another row has one, so the labels line up.
     const icons = rows.some((row) => row.icon)
-    const connection = this.connection
     return html`<div class="rows">
       ${rows.map((row) => {
-        const target =
-          connection?.target === node.id && connection.targetPort === row.id && this.canConnect(connection.source, node.id, connection.sourcePort, row.id)
-        const classes = [
-          'row',
-          this.litRows.has(`${node.id}\u0000${row.id}`) ? 'is-highlighted' : '',
-          target ? 'is-connect-target' : '',
-          move?.row === row.id ? (move.pointer ? 'is-moving' : 'is-picked') : '',
-        ]
-        return html`<div class=${classes.filter(Boolean).join(' ')} data-flow-port=${row.id}>
-          ${this.editable && shown.length > 1 ? html`<span class="row-grip" part="row-grip" title=${this.msg.t('dragToReorder')} aria-hidden="true"></span>` : nothing}
-          ${icons ? html`<span class="row-icon" aria-hidden="true">${row.icon ?? nothing}</span>` : nothing}
+        const { classes, start } = this.rowExtras(node, row, shown.length)
+        const highlighted = this.litRows.has(`${node.id}\u0000${row.id}`)
+        return html`<div class=${`row${highlighted ? ' is-highlighted' : ''}${classes ? ` ${classes}` : ''}`} data-flow-port=${row.id}>
+          ${start ?? nothing} ${icons ? html`<span class="row-icon" aria-hidden="true">${row.icon ?? nothing}</span>` : nothing}
           <span class="row-label">${row.label}</span>
           ${row.meta ? html`<span class="row-meta">${row.meta}</span>` : nothing}
         </div>`
@@ -3203,8 +2097,8 @@ export class Flow extends LitElement {
     </div>`
   }
 
-  /** An arrowhead at the end of an edge, pointing into the target through the side the edge arrives by. */
-  private arrow(classes: string, end: FlowPoint, angle: number) {
+  /** An arrowhead at the end of an edge, pointing into the target through the side the edge arrives by. @internal */
+  protected arrow(classes: string, end: FlowPoint, angle: number) {
     return html`<span
       class=${`arrow ${classes}`}
       style=${`transform: translate(${end.x}px, ${end.y}px) rotate(${angle}deg) translate(var(--_arrow-offset), -50%)`}
@@ -3270,11 +2164,11 @@ export class Flow extends LitElement {
     </div>`
   }
 
-  private renderEdges(port: { node: string; port: string } | null) {
+  /** @internal */
+  protected renderEdges(port: { node: string; port: string } | null) {
     const highlight = this.highlightId ?? this.selected
     const paths: unknown[] = []
     const marks: unknown[] = []
-    let editor: unknown = nothing
     const rects = this.nodeRects()
     const busiest = this.edges.reduce((max, edge) => (this.byId.has(edge.source) && this.byId.has(edge.target) ? Math.max(max, rateOf(edge.rate)) : max), 0)
     const chips = this.chips
@@ -3292,10 +2186,9 @@ export class Flow extends LitElement {
       const edgeClass = edgeState(this.statusFor(this.byId.get(edge.source)!), this.statusFor(this.byId.get(edge.target)!))
       const on = port ? this.touchesPort(edge, port) : highlight !== null && (edge.source === highlight || edge.target === highlight)
       const key = edgeKey(edge)
-      const selected = key === this.selectedEdge
       if (!this.paths.has(key)) this.paths.set(key, route)
       const line = LINES.has(edge.line) ? ` line--${edge.line}` : ''
-      const states = `${on ? ' is-highlighted' : ''}${selected ? ' is-selected' : ''}`
+      const states = `${on ? ' is-highlighted' : ''}${this.edgeClasses(key)}`
       paths.push(svg`<path class=${`edge edge--${edgeClass}${back ? ' edge--back' : ''}${line}${states}`} d=${route.d}></path>`)
       const rate = rateOf(edge.rate)
       // A tail, then the bright head over it. An edge without a rate keeps their places in the list: the streams after it
@@ -3307,42 +2200,21 @@ export class Flow extends LitElement {
             : nothing,
         )
       }
-      // A wide transparent stroke over the edge, so a click or a right-click does not need to hit a 1.5px line.
-      if (this.editable) {
-        paths.push(svg`<path
-          class="edge-hit"
-          data-edge-key=${key}
-          d=${route.d}
-          @c2-context-menu-request=${(event: Event) => provideContextMenuData(event, this, { edge })}
-        ></path>`)
-      }
       // The arrowhead and the label take the edge's colour from a `mark--<state>` class of their own.
       const classes = `mark--${edgeClass}${states}`
       marks.push(this.marker(markerOf(edge.targetMarker, 'arrow'), classes, route.end, route.angle))
       marks.push(this.marker(markerOf(edge.sourceMarker, 'none'), classes, route.start, route.startAngle))
       const label = edge.label?.trim()
-      if (key === this.editingEdge) editor = this.edgeLabelEditor(edge, route.mid)
-      else if (label && !this.names.has(key)) {
-        marks.push(
-          html`<span
-            class=${`edge-label ${classes}`}
-            data-edge-key=${this.editable ? key : nothing}
-            style=${`transform: translate(${route.mid.x}px, ${route.mid.y}px) translate(-50%, -50%)`}
-            @c2-context-menu-request=${this.editable ? (event: Event) => provideContextMenuData(event, this, { edge }) : nothing}
-            >${label}</span
-          >`,
-        )
-      }
+      if (label && !this.names.has(key)) marks.push(this.renderEdgeLabel(label, key, route.mid, `edge-label ${classes}`))
     })
-    const draft = this.draftRoute()
-    if (draft) {
-      paths.push(svg`<path class="edge edge--draft" d=${draft.d}></path>`)
-      marks.push(this.arrow('mark--draft', draft.end, draft.angle))
-    }
     const dim = highlight !== null && this.byId.has(highlight)
     return html`<svg class="edges${dim ? ' has-highlight' : ''}" aria-hidden="true">${paths}${this.renderBeams(chips)}</svg>
-      <div class="edge-marks${dim ? ' has-highlight' : ''}" aria-hidden="true">${marks}</div>
-      ${editor}`
+      <div class="edge-marks${dim ? ' has-highlight' : ''}" aria-hidden="true">${marks}</div>`
+  }
+
+  /** @internal */
+  protected renderEdgeLabel(label: string, _key: string, at: FlowPoint, classes: string): unknown {
+    return html`<span class=${classes} style=${`transform: translate(${at.x}px, ${at.y}px) translate(-50%, -50%)`}>${label}</span>`
   }
 
   /**
@@ -3363,7 +2235,7 @@ export class Flow extends LitElement {
           <path class="beam-glow" pathLength="100" d=${d}></path>
           <path class="beam-tail" pathLength="100" d=${d}></path>
           <path class="beam-head" pathLength="100" d=${d}></path>
-          ${this.editable ? nothing : svg`<path class="beam-hit" data-message-key=${key} d=${d}></path>`}
+          <path class="beam-hit" data-message-key=${key} d=${d}></path>
         </g>`
       },
     )}</g>`
@@ -3417,30 +2289,11 @@ export class Flow extends LitElement {
           class=${`message--${kind} ${custom ? 'message-custom' : 'message-label'}`}
           part="message"
           data-message-key=${key}
-          @c2-context-menu-request=${this.editable ? (event: Event) => provideContextMenuData(event, this, { edge: this.edgeByKey(edge) }) : nothing}
           style=${`transform: translate(${mid.x}px, ${mid.y}px) translate(-50%, ${lift})${color ? `; --_message-color: ${color}` : ''}`}
         >
           ${content}<span class="message-press" style=${`width: ${room}${across ? '' : '; bottom: 50%; transform: translate(-50%, 50%)'}`}></span>
         </div>`
       },
-    )
-  }
-
-  private edgeLabelEditor(edge: FlowEdge, mid: FlowPoint) {
-    return keyed(
-      this.editSession,
-      html`<input
-        class="label-editor label-editor--edge"
-        style=${`transform: translate(${mid.x}px, ${mid.y}px) translate(-50%, -50%)`}
-        .value=${this.editingText}
-        aria-label=${this.msg.t('edgeLabelField', this.endLabel(edge.source, portId(edge.sourcePort)), this.endLabel(edge.target, portId(edge.targetPort)))}
-        autocomplete="off"
-        enterkeyhint="done"
-        data-session=${this.editSession}
-        @keydown=${this.handleEditorKeydown}
-        @input=${this.handleEditorInput}
-        @blur=${this.handleEditorBlur}
-      />`,
     )
   }
 
@@ -3479,8 +2332,8 @@ export class Flow extends LitElement {
     return { a, b, sides: { source, target }, anchors, ported }
   }
 
-  /** The rectangle of every node at `positions`, once per drawing, for the routes between rows to go round. */
-  private nodeRects(positions: Map<string, FlowPoint> = this.positions) {
+  /** The rectangle of every node at `positions`, once per drawing, for the routes between rows to go round. @internal */
+  protected nodeRects(positions: Map<string, FlowPoint> = this.positions) {
     const rects = new Map<string, Rect>()
     for (const id of positions.keys()) {
       const rect = this.rectOf(id, positions)
@@ -3506,42 +2359,6 @@ export class Flow extends LitElement {
     if (!ends) return null
     const { a, b, sides, anchors } = ends
     return routeBetween(a, b, this.direction, this.edgeType, this.graph.backEdges.has(index), sides.source, sides.target, anchors)
-  }
-
-  /**
-   * The route of the edge following the pointer, or pointing at the keyboard's candidate, while a connection is made.
-   * It leaves by the connection's side; over no target, it ends on the pointer, arriving as an edge from the default
-   * side does (along the axis) or, from any other side, through the side of the pointer facing back to the source.
-   */
-  private draftRoute() {
-    const connection = this.connection
-    const rects = connection ? this.nodeRects() : undefined
-    const a = connection && rects?.get(connection.source)
-    if (!connection || !a) return null
-    const target = this.canConnect(connection.source, connection.target, connection.sourcePort, connection.targetPort) ? connection.target : null
-    const b = target === null ? undefined : rects?.get(target)
-    const defaults = defaultSides(this.direction)
-    // Out of the row it was dragged from, and into the row under the pointer.
-    const anchors: EdgeAnchors = { nodes: rects }
-    const sp = connection.sourcePort ? this.ports.get(connection.source)?.get(connection.sourcePort) : undefined
-    if (sp && (connection.sourceSide === 'left' || connection.sourceSide === 'right')) anchors.start = rowPoint(a, connection.sourceSide, sp.top, sp.height)
-    if (anchors.start) {
-      anchors.obstacles = [...rects!].filter(([id]) => id !== connection.source && id !== target).map(([, rect]) => rect)
-    }
-    if (b && target !== null) {
-      const side = connection.targetSide ?? defaults.target
-      const tp = connection.targetPort ? this.ports.get(target)?.get(connection.targetPort) : undefined
-      if (tp && (side === 'left' || side === 'right')) anchors.end = rowPoint(b, side, tp.top, tp.height)
-      return routeBetween(a, b, this.direction, this.edgeType, false, connection.sourceSide, side, anchors)
-    }
-    const point = connection.point
-    if (!point) return null
-    const end = { ...point, width: 0, height: 0 }
-    if (connection.sourceSide === defaults.source && !anchors.start) return routeBetween(a, end, this.direction, this.edgeType, false)
-    const start = anchors.start ?? sidePoint(a, connection.sourceSide)
-    const [dx, dy] = [start.x - point.x, start.y - point.y]
-    const facing: FlowSide = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'top' : 'bottom'
-    return routeBetween(a, end, this.direction, this.edgeType, false, connection.sourceSide, facing, anchors)
   }
 
   /**
@@ -3624,10 +2441,8 @@ export class Flow extends LitElement {
       .filter(Boolean)
       .join(' ')
     const context = this.context(node)
-    const editing = node.id === this.editingId
-    const custom = !!this.renderNode || (!isServer && !!this.querySelector(`:scope > [slot="node:${CSS.escape(node.id)}"]`))
-    const body = this.renderNode ? this.renderNode(context) : this.defaultNode(node, editing && !custom)
-    const connection = this.connection
+    const body = this.renderNode ? this.renderNode(context) : this.defaultNode(node)
+    const extras = this.nodeExtras(node)
     const shape = node.shape && node.shape !== 'rect' && SHAPES.has(node.shape) ? node.shape : null
     const classes = [
       'node',
@@ -3636,16 +2451,10 @@ export class Flow extends LitElement {
       shape && OUTLINES[shape] ? 'is-drawn' : '',
       node.id === this.selected ? 'is-selected' : '',
       node.id === this.draggingId ? 'is-dragging' : '',
-      connection?.source === node.id ? 'is-connect-source' : '',
-      connection && connection.target === node.id && this.canConnect(connection.source, node.id, connection.sourcePort, connection.targetPort)
-        ? 'is-connect-target'
-        : '',
+      extras.classes ?? '',
     ]
     const sides = ends.get(node.id)
     const ports = this.ports.get(node.id)
-    // Handles and connectors on a row sit level with it; `inset` turns its offset from the border box into one from
-    // the padding box the handle is placed in.
-    const rowTop = (box: PortBox) => `top: ${box.top + box.height / 2 - box.inset}px`
     // A dot on every side an edge leaves or arrives by, or on the side of the row it meets; one place can take both.
     const handles = [...(sides ?? [])].flatMap(([key, end]) => {
       const [port, side] = key.includes('\u0000') ? key.split('\u0000') : [null, key]
@@ -3654,43 +2463,10 @@ export class Flow extends LitElement {
       const classes = `handle handle--${side}${box ? ' handle--port' : ''}${end.in ? ' handle--in' : ''}${end.out ? ' handle--out' : ''}`
       return [html`<span class=${classes} style=${box ? rowTop(box) : nothing}></span>`]
     })
-    const connectSide = connection && !connection.keyboard && connection.target === node.id ? connection.targetSide : null
-    const connectPort = connectSide ? (connection?.targetPort ?? null) : null
-    const activeRow = this.highlightPort?.node === node.id ? this.highlightPort.port : null
-    const sourceRow = connection?.source === node.id ? (connection.sourcePort ?? null) : null
-    // A node with rows is connected row to row: a pair of handles on each row, instead of one on each side.
-    const connectors = !this.editable
-      ? nothing
-      : ports
-        ? [...ports].flatMap(([port, box]) =>
-            (['left', 'right'] as const).map((side) => {
-              const classes = [
-                `connector connector--${side} connector--port`,
-                port === activeRow || port === sourceRow ? 'is-row-active' : '',
-                port === connectPort && side === connectSide ? 'is-connect-side' : '',
-              ]
-              return html`<span
-                class=${classes.filter(Boolean).join(' ')}
-                style=${rowTop(box)}
-                data-side=${side}
-                data-port=${port}
-                title=${this.msg.t('dragToConnect')}
-              ></span>`
-            }),
-          )
-        : FLOW_SIDES.map(
-            (side) =>
-              html`<span
-                class=${`connector connector--${side}${side === connectSide ? ' is-connect-side' : ''}`}
-                data-side=${side}
-                title=${this.msg.t('dragToConnect')}
-              ></span>`,
-          )
-    // A node drawn by the application has no label of ours to swap: the editor covers its whole body instead.
     return html`<div
       class=${classes.filter(Boolean).join(' ')}
       data-node-id=${node.id}
-      role=${editing ? 'group' : 'button'}
+      role=${extras.role ?? 'button'}
       tabindex=${node.id === this.focusId ? 0 : -1}
       aria-label=${`${node.label}, ${this.msg.t(STATUS_MESSAGES[status]).toLowerCase()}${node.meta ? `, ${node.meta}` : ''}`}
       aria-describedby=${relations ? `relations-${index}` : nothing}
@@ -3702,12 +2478,10 @@ export class Flow extends LitElement {
       @pointerenter=${this.handleNodeEnter}
       @pointerover=${this.handleNodeOver}
       @pointerleave=${this.handleNodeLeave}
-      @c2-context-menu-request=${(event: Event) => provideContextMenuData(event, this, { node })}
     >
       ${shape && OUTLINES[shape] ? html`<svg class="shape" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${OUTLINES[shape]}</svg>` : nothing}
       <slot name=${`node:${node.id}`} @slotchange=${this.handleNodeSlotChange}>${body}</slot>
-      ${editing && custom ? this.labelEditor(node, true) : nothing} ${handles} ${connectors}
-      ${relations ? html`<span id=${`relations-${index}`} class="visually-hidden">${relations}</span>` : nothing}
+      ${handles} ${extras.over ?? nothing} ${relations ? html`<span id=${`relations-${index}`} class="visually-hidden">${relations}</span>` : nothing}
     </div>`
   }
 
@@ -3788,28 +2562,17 @@ export class Flow extends LitElement {
     items[index].focus()
   }
 
-  private renderGhost(at: FlowPoint) {
-    const size = this.typicalSize()
-    return html`<div
-      class="ghost"
-      aria-hidden="true"
-      style=${`transform: translate(${at.x}px, ${at.y}px); width: ${size.width}px; height: ${size.height}px`}
-    ></div>`
-  }
-
   override render() {
     const direction = this.direction === 'TB' ? 'tb' : 'lr'
+    const extras = this.canvasExtras()
     const stageClasses = [
       'stage',
       `direction--${direction}`,
       this.panning ? 'is-panning' : '',
       this.locked ? 'is-locked' : '',
       this.outOfView ? 'is-out-of-view' : '',
-      this.editable ? 'is-editable' : '',
-      this.connection && !this.connection.keyboard ? 'is-connecting' : '',
+      extras.classes ?? '',
     ]
-    // With no node to focus, the empty canvas of an editable flow takes focus, so `N` and Enter can add the first one.
-    const emptyCanvas = this.editable && !this.nodes.length
     const ends = this.edgeEnds()
     const port = this.activePort()
     this.litRows = new Set(
@@ -3824,17 +2587,17 @@ export class Flow extends LitElement {
         exportparts="menu-icon"
         menu-label=${this.msg.t('flowMenu')}
         ?disabled=${this.noContextMenu}
-        .renderContextMenu=${this.buildMenu}
+        .renderContextMenu=${this.renderMenu}
         @context-menu-select=${this.handleMenuSelect}
         @menu-select=${this.stopMenuSelect}
       >
         <div
           class=${stageClasses.filter(Boolean).join(' ')}
           style=${`--_zoom: ${this.zoom}; background-position: ${this.tx}px ${this.ty}px`}
-          tabindex=${emptyCanvas ? 0 : this.selectedEdge !== null ? -1 : nothing}
-          role=${emptyCanvas ? 'group' : nothing}
-          aria-label=${emptyCanvas ? this.msg.t('emptyFlow') : nothing}
-          aria-describedby=${emptyCanvas ? 'empty-hint' : nothing}
+          tabindex=${extras.tabindex ?? nothing}
+          role=${extras.label ? 'group' : nothing}
+          aria-label=${extras.label ?? nothing}
+          aria-describedby=${extras.label ? 'canvas-hint' : nothing}
           @pointerdown=${this.handlePointerDown}
           @pointermove=${this.handlePointerMove}
           @pointerup=${this.handlePointerUp}
@@ -3845,7 +2608,11 @@ export class Flow extends LitElement {
           @focusin=${this.handleFocusIn}
           @focusout=${this.handleFocusOut}
         >
-          <div class="viewport" style=${`transform: translate(${this.tx}px, ${this.ty}px) scale(${this.zoom})`}>
+          <div
+            class="viewport"
+            style=${`transform: translate(${this.tx}px, ${this.ty}px) scale(${this.zoom})`}
+            @c2-context-menu-request=${this.handleMenuRequest}
+          >
             ${this.renderGroups()} ${this.renderEdges(port)}
             ${repeat(
               this.nodes,
@@ -3853,12 +2620,10 @@ export class Flow extends LitElement {
               (node, index) => this.renderNodeElement(node, index, ends),
             )}
             <div class="messages" aria-hidden="true">${this.renderMessages()}</div>
-            ${this.ghost ? this.renderGhost(this.ghost) : nothing}
           </div>
-          ${emptyCanvas ? html`<span id="empty-hint" class="visually-hidden">${this.msg.t('emptyHint')}</span>` : nothing}
         </div>
       </c2-context-menu>
-      ${this.renderActions()} ${this.editable ? html`<div class="visually-hidden" role="status">${this.announcement || nothing}</div>` : nothing}
+      ${this.renderActions()}
       <div class="card" popover="manual" @pointerenter=${this.handleCardEnter} @pointerleave=${this.handleCardLeave} @keydown=${this.handleCardKeydown}>
         ${this.renderCardContent()}
       </div>

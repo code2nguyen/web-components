@@ -21,8 +21,8 @@ built-in auto layout, draggable nodes saved to `localStorage`, a hover card and 
 - **Rows and ports (schema diagrams):** a node's `rows` (`id`, `label`, `meta`, `icon`, `details`) are drawn under its
   label, and each is a port: an edge with `sourcePort`/`targetPort` meets that row on the side facing the other end.
   `sourceMarker`/`targetMarker` draw `arrow`, `none` or a crow's-foot `one`, `zero-one`, `many`, `one-many`,
-  `zero-many`. Hovering a row highlights its edges; editable flows connect row to row. `row-limit` (or a node's `rowLimit`)
-  folds the rows past it into a "+ N more" row (rows an edge meets stay); `toggleRows()` and `rows-toggle`. Editable flows reorder rows by a grip, `R` or the row's menu: `row-move { id, row, from, to }`.
+  `zero-many`. Hovering a row highlights its edges. `row-limit` (or a node's `rowLimit`)
+  folds the rows past it into a "+ N more" row (rows an edge meets stay); `toggleRows()` and `rows-toggle`.
 - **Layout:** layered auto layout along `direction` (`LR` or `TB`); cycles are allowed and drawn as back edges.
   Dragging (or Alt+arrow) makes a custom layout, saved with the direction under `storage-key`. A saved layout is
   merged into a changed graph: kept nodes stay, new ones are placed next to their neighbours. `getLayout()`,
@@ -37,16 +37,6 @@ built-in auto layout, draggable nodes saved to `localStorage`, a hover card and 
 - **Hover card:** status, description and `details` of the hovered or focused node, after `open-delay`. `renderCard` or a
   `card:<id>` slot replaces it; `no-card` turns it off.
 - **Custom nodes:** `renderNode(context)` returns a Lit template, a node or a string; or render into the `node:<id>` slot.
-- **Editing:** `editable` lets the user draw the diagram, and the app applies each change (the flow never edits
-  `nodes`/`edges` itself). Double-click empty canvas or press `N` → `node-add { position, source? }`; double-click a
-  node, F2, or Enter on the selected node → inline editor → `node-edit { id, label }`; drag one of the four handles
-  on a node's sides onto another node → `edge-add { source, target, sourceSide, targetSide }` (the target side is the
-  handle dropped on, else the side nearest the pointer; no self-loops, no duplicates), onto empty canvas → `node-add`
-  with `source`, `sourceSide` and `targetSide`; `C` then arrows/Tab and Enter connects from the keyboard, outgoing
-  side to incoming side; Delete/Backspace → `node-delete { id }`, or
-  `edge-delete { source, target }` for an edge selected by a click or `E`. Give the new node `position` to put it
-  where the user asked; in an editable flow the other nodes never move when the graph changes. `editLabel(id)`
-  opens the editor from script.
 - **Architecture:** `groups` (`{ id, label, group, icon, color, background }`) draws nested frames round the nodes that name them as their
   `group`, and the layout keeps each in one piece. Node shapes include `database`, `queue` and `cloud`; an edge's `line` is
   `solid`, `dashed` or `dotted`.
@@ -55,8 +45,31 @@ built-in auto layout, draggable nodes saved to `localStorage`, a hover card and 
   an edge draws steady traffic.
 - **Playback:** `recording` (messages with `at` and `note`) is a run to replay: `play()`, `pause()`, `seek(time)`,
   `playback-rate`, `playback`, `playback-change`; `follow` keeps the message in view. `c2-flow-player` is the control bar.
-- **Events:** `node-click`, `selection-change`, `layout-change`, `flow-menu-select`, `message-arrive`, `message-click`, `playback-change`, and in editable mode `node-add`,
-  `node-edit`, `node-delete`, `edge-add`, `edge-delete` (none bubble).
+- **Events:** `node-click`, `selection-change`, `layout-change`, `flow-menu-select`, `message-arrive`, `message-click`, `playback-change`
+  (none bubble).
 - **Keyboard:** arrows follow edges, Enter selects, Alt+arrow moves, Ctrl/⌘ + `+` / `-` zoom and Ctrl/⌘ + `0` fits while focus is in the flow. Ctrl/⌘ + wheel zooms.
 - Theme it with the `--c2-flow--*` variables: canvas, dot grid, rank and node gaps, node box, edges, status colours and
   card.
+
+## c2-flow-editor
+
+`c2-flow-editor` (`@c2n/flow/flow-editor.js`) is a `c2-flow` the user draws. The app applies each change: the editor never
+changes `nodes` or `edges` itself. Use `c2-flow` for a graph that is only read.
+
+```html
+<c2-flow-editor nodes='[{"id":"idea","label":"Idea"},{"id":"draft","label":"Draft"}]' edges='[{"source":"idea","target":"draft"}]'></c2-flow-editor>
+```
+
+- **Nodes:** double-click empty canvas (unless `no-double-click-add`), press `N` or call `addNode()` →
+  `node-add { position, source? }`; give the new node that `position`. `dragNewNode(event)` drags one in from a toolbar
+  button. Double-click a node, F2, or Enter on the selected node → inline field → `node-edit { id, label }`;
+  `editLabel(id)` opens it from script and `commitEdit()` saves it. Delete or Backspace → `node-delete { id }`.
+- **Edges:** drag one of the four handles on a node's sides onto another node → `edge-add { source, target, sourceSide,
+  targetSide }` (the target side is the handle dropped on, else the side nearest the pointer; no self-loops, no
+  duplicates), onto empty canvas → `node-add` with `source`, `sourceSide` and `targetSide`. `C`, then arrows or Tab and
+  Enter, connects from the keyboard. A click or `E` selects an edge: Delete → `edge-delete`, Enter, F2 or a double-click →
+  `edge-edit { source, target, label }`; `editEdgeLabel(source, target)` opens it from script.
+- **Rows:** nodes with `rows` connect row to row (`sourcePort`, `targetPort`). A grip, `R` or the row's menu reorders them:
+  `row-move { id, row, from, to }`.
+- **Layout:** the other nodes never move when the graph changes; their positions are kept as a custom layout.
+- **Text and look:** the `flow` and `flow-editor` message catalogs, and the `--c2-flow__*` variables of `c2-flow`.

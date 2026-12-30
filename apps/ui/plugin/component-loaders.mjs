@@ -16,6 +16,7 @@ const runtimeTags = {
   'chat-message-list': ['c2-chat-message-list'],
   'context-menu': ['c2-context-menu'],
   flow: ['c2-flow'],
+  'flow-editor': ['c2-flow-editor'],
   'log-viewer': ['c2-log-viewer'],
   'streaming-markdown': ['c2-streaming-markdown'],
   planner: ['c2-month-planner', 'c2-week-planner', 'c2-scheduler'],

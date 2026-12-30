@@ -5,10 +5,6 @@ import FlowExamplesRuntime from '../../components/FlowExamplesRuntime.astro'
 
 import { Flow } from '@c2n/components/flow'
 import { Button } from '@c2n/components/button'
-import { IconButton } from '@c2n/components/icon-button'
-import { FeatherLayoutIcon as FeatherLayout } from '@c2n/feather-icons/icons/layout.js'
-import { FeatherMaximizeIcon as FeatherMaximize } from '@c2n/feather-icons/icons/maximize.js'
-import { FeatherPlusIcon as FeatherPlus } from '@c2n/feather-icons/icons/plus.js'
 
 <GalleryGrid columns="1">
 
@@ -66,35 +62,6 @@ import { FeatherPlusIcon as FeatherPlus } from '@c2n/feather-icons/icons/plus.js
   nodes='[{"id":"customers","label":"customers","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"email","label":"email","meta":"text"},{"id":"name","label":"name","meta":"text"}]},{"id":"orders","label":"orders","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"customer_id","label":"customer_id","meta":"uuid"},{"id":"status","label":"status","meta":"text"},{"id":"total","label":"total","meta":"numeric"}]},{"id":"lines","label":"order_lines","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"order_id","label":"order_id","meta":"uuid"},{"id":"product","label":"product","meta":"text"},{"id":"quantity","label":"quantity","meta":"int"}]}]'
   edges='[{"source":"customers","target":"orders","sourcePort":"id","targetPort":"customer_id","sourceMarker":"one","targetMarker":"many"},{"source":"orders","target":"lines","sourcePort":"id","targetPort":"order_id","sourceMarker":"one","targetMarker":"one-many"}]'
 ></c2-flow>
-```
-
-```html tag=MdxCodeBlock,label=Build the flow,bare=true
-<style>
-  .flow-tools {
-    --c2-flow--height: 300px;
-    --c2-flow__node--width: 168px;
-    --c2-flow__marker--display: none;
-    --c2-icon-button__state-layer--size: 32px;
-    --c2-icon-button__icon--width: 16px;
-    --c2-icon-button__icon--height: 16px;
-  }
-</style>
-<c2-flow
-  class="flow-tools"
-  data-flow-example="build"
-  editable
-  no-card
-  actions-placement="left"
-  aria-label="Support request"
-  fit-min-zoom="0.8"
-  nodes='[{"id":"request","label":"Request received"},{"id":"answer","label":"Find the answer"},{"id":"reply","label":"Send the reply"}]'
-  edges='[{"source":"request","target":"answer"},{"source":"answer","target":"reply","label":"found"}]'
->
-  <c2-icon-button slot="actions" data-flow-action="add" tooltip="Add a step" aria-label="Add a step"><c2-feather-plus></c2-feather-plus></c2-icon-button>
-  <c2-icon-button slot="actions" data-flow-action="layout" tooltip="Tidy up" aria-label="Tidy up"><c2-feather-layout></c2-feather-layout></c2-icon-button>
-  <c2-icon-button slot="actions" data-flow-action="fit" tooltip="Fit" aria-label="Fit"><c2-feather-maximize></c2-feather-maximize></c2-icon-button>
-</c2-flow>
-<output>Double-click to add a step, drag from a dot to connect.</output>
 ```
 
 </GalleryGrid>

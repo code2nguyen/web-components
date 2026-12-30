@@ -1,0 +1,205 @@
+---
+title: 'Flow editor'
+description: 'Draws a diagram on a canvas: add nodes, connect them by their handles, rename and label them, link the columns of a schema, all from the pointer or the keyboard.'
+category: 'Editors & viewers'
+package: '@c2n/flow'
+tag: 'c2-flow-editor'
+apiTags: ['c2-flow-editor']
+keywords: ['diagram editor', 'node editor', 'graph editor', 'flowchart editor', 'workflow builder', 'schema designer', 'connect nodes', 'drag to connect']
+intents:
+  - 'Let users draw a flowchart or a workflow by adding and connecting nodes.'
+  - 'Design a database schema by linking the columns of its tables.'
+  - 'Build a workflow or automation editor with a toolbar on the canvas.'
+---
+
+import UsageBlock from '../../components/UsageBlock.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+
+import { FlowEditor } from '@c2n/components/flow/flow-editor'
+
+<ExampleModules />
+
+`c2-flow-editor` is a [`c2-flow`](../flow) the user draws. Double-click the canvas to add a node, drag one of the four handles on its sides to connect it, double-click a node or an edge to rename or label it, and press Delete to remove what is selected. Everything has a key, too. For a graph that is only read, use the flow.
+
+It takes the same `nodes`, `edges`, `groups` and `recording`, and pans, zooms, lays itself out, sends messages and shows cards as the flow does: those parts are described on [its page](../flow). Its look comes from the `--c2-flow__*` variables. Its text comes from the `flow` messages and, for the editing, from the `flow-editor` messages.
+
+## Import
+
+```typescript tag=CodeBlock
+import '@c2n/components/flow/flow-editor'
+```
+
+The examples use icons from the separate `@c2n/feather-icons` package: `npm install @c2n/feather-icons`.
+
+## Usage
+
+The first example is a note with an action toolbar on its left edge (add node, auto layout, fit view). The second is a database schema: drag the handle of a column onto a column of another table to link them, click **+ 4 more** on a long table to show its other columns, and drag a column by the grip at its start to reorder the table.
+
+```html tag=UsageBlock,package=@c2n/flow
+<style>
+  .demo {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .demo .short {
+    --c2-flow--height: 300px;
+    --c2-flow__marker--display: none;
+  }
+  .demo .schema {
+    --c2-flow--height: 420px;
+    --c2-flow__marker--display: none;
+    --c2-flow__node--width: 200px;
+    --c2-flow__rank--gap: 64px;
+    --c2-flow__row--font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --c2-flow__row--font-size: 12px;
+    --c2-flow__edge--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 40%, var(--c2-theme--color-surface, #ffffff));
+  }
+  .demo .schema-key {
+    --c2-feather-icon--color: #b45309;
+  }
+  .flow-action {
+    --c2-icon-button__state-layer--size: 28px;
+    --c2-icon-button--border-radius: 6px;
+    --c2-icon-button__icon--width: 16px;
+    --c2-icon-button__icon--height: 16px;
+    --c2-icon-button__icon--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 60%, var(--c2-theme--color-surface, #ffffff));
+    --c2-icon-button__icon__hover--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-icon-button__hover--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, transparent);
+    --c2-feather-icon--stroke-width: 1.75;
+  }
+  .result {
+    display: block;
+    min-height: 20px;
+    margin-top: 8px;
+    color: var(--c2-theme--color-on-surface-variant, #71717a);
+    font-size: 12px;
+  }
+</style>
+<div data-label="Notes">
+  <div class="demo">
+    <c2-flow-editor client:only="lit" fit-min-zoom="0.8" data-flow-demo="notes" actions-placement="left" class="short" aria-label="Flow note" nodes='[{"id":"idea","label":"Idea"},{"id":"outline","label":"Outline"},{"id":"draft","label":"First draft"}]' edges='[{"source":"idea","target":"outline","label":"yes"},{"source":"outline","target":"draft"}]'>
+      <c2-icon-button class="flow-action" slot="actions" data-flow-action="add" tooltip="Add node" aria-label="Add node"><c2-feather-plus></c2-feather-plus></c2-icon-button>
+      <c2-icon-button class="flow-action" slot="actions" data-flow-action="layout" tooltip="Auto layout" aria-label="Auto layout"><c2-feather-layout></c2-feather-layout></c2-icon-button>
+      <c2-icon-button class="flow-action" slot="actions" data-flow-action="fit" tooltip="Fit view" aria-label="Fit view"><c2-feather-maximize></c2-feather-maximize></c2-icon-button>
+    </c2-flow-editor>
+    <output class="result"></output>
+  </div>
+</div>
+<div data-label="Database schema">
+  <div class="demo">
+    <c2-flow-editor client:only="lit" fit-min-zoom="0.8" data-flow-demo="schema" edge-type="step" class="schema" aria-label="Shop schema" row-limit="4" storage-key="c2n-docs:flow-editor:schema" nodes='[{"id":"customers","label":"customers","meta":"public","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"email","label":"email","meta":"text"},{"id":"name","label":"name","meta":"text"},{"id":"phone","label":"phone","meta":"text"},{"id":"country","label":"country","meta":"char(2)"},{"id":"marketing_opt_in","label":"marketing_opt_in","meta":"bool"},{"id":"created_at","label":"created_at","meta":"timestamptz"},{"id":"updated_at","label":"updated_at","meta":"timestamptz"}]},{"id":"products","label":"products","meta":"public","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"sku","label":"sku","meta":"text"},{"id":"name","label":"name","meta":"text"},{"id":"price","label":"price","meta":"numeric"},{"id":"currency","label":"currency","meta":"char(3)"},{"id":"stock","label":"stock","meta":"int4"},{"id":"created_at","label":"created_at","meta":"timestamptz"}]},{"id":"orders","label":"orders","meta":"public","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"customer_id","label":"customer_id","meta":"uuid","details":{"References":"customers.id","On delete":"cascade"}},{"id":"status","label":"status","meta":"order_status"},{"id":"placed_at","label":"placed_at","meta":"timestamptz"},{"id":"total","label":"total","meta":"numeric"},{"id":"currency","label":"currency","meta":"char(3)"}]},{"id":"order_items","label":"order_items","meta":"public","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"order_id","label":"order_id","meta":"uuid","details":{"References":"orders.id","On delete":"cascade"}},{"id":"product_id","label":"product_id","meta":"uuid","details":{"References":"products.id","On delete":"restrict"}},{"id":"quantity","label":"quantity","meta":"int4"}]}]' edges='[{"source":"customers","sourcePort":"id","target":"orders","targetPort":"customer_id","sourceMarker":"one","targetMarker":"many"},{"source":"orders","sourcePort":"id","target":"order_items","targetPort":"order_id","sourceMarker":"one","targetMarker":"one-many"},{"source":"products","sourcePort":"id","target":"order_items","targetPort":"product_id","sourceMarker":"one","targetMarker":"zero-many"}]'></c2-flow-editor>
+    <output class="result"></output>
+  </div>
+</div>
+```
+
+## Editing
+
+The editor stays controlled, like a form field with a `value`: it never changes `nodes` or `edges` itself, it fires an event and your application applies the change (and can refuse it, or save it first). None of the events bubble.
+
+| Gesture                                                          | Keyboard                                                                                               | Event                                                     |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| Double-click empty canvas, or **Add node** in the canvas menu    | `N` (beside the focused node, else in the middle of the view), or Enter on the canvas of an empty editor | `node-add` `{ position }`                                 |
+| Drag a node's side handle and release on empty canvas            | `N` on the selected node                                                                               | `node-add` `{ position, source, sourceSide, targetSide }` |
+| Drag a node's side handle onto another node                      | `C`, then the arrow keys or Tab to choose, Enter to connect, Escape to cancel                          | `edge-add` `{ source, target, sourceSide, targetSide }`   |
+| Double-click a node, or **Rename** in its menu                   | F2, or Enter on the selected node; Enter commits, Escape cancels                                       | `node-edit` `{ id, label }`                               |
+| Double-click an edge or its label, or **Edit label** in its menu | F2 or Enter on the selected edge; Enter commits, Escape cancels                                        | `edge-edit` `{ source, target, label }`                   |
+| **Delete** in a node's menu                                      | Delete or Backspace on the focused node                                                                | `node-delete` `{ id }`                                    |
+| Click an edge, then Delete; or **Delete** in its menu            | `E` on a node selects its edges in turn, then Delete                                                   | `edge-delete` `{ source, target }`                        |
+
+`edge-add` never names a self-loop or an edge that already exists. `position` is in canvas pixels, the top-left corner of the new node: give it to the node as its `position` and the editor puts it there. A change to the graph never moves the nodes that are already on the canvas: their positions are pinned as a custom layout, saved under `storage-key` and reported by `layout-change` with the reason `edit`. A node the keyboard or `addNode()` asked for is selected and focused once you add it, and the view pans to show it when it landed out of sight.
+
+A node shows a handle in the middle of each of its four sides while it is hovered, focused or selected, and a connection leaves by the side whose handle was dragged. Released on a node, it arrives by the handle it was dropped on, or else by the side of that node nearest the pointer; the handle of that side lights up while the connection is drawn. `edge-add` reports both as `sourceSide` and `targetSide` (`top`, `right`, `bottom` or `left`): add them to the edge and it is drawn between those sides. Dropped on empty canvas, `node-add` carries `sourceSide` and the new node's `targetSide`, the side facing back to the source, which `position` puts on the drop point. A connection made with the keyboard (`C`) goes from the outgoing side of the `direction` to the incoming one: `right` to `left` in `LR`, `bottom` to `top` in `TB`.
+
+`no-double-click-add` turns off adding a node by double-clicking (or double-tapping) empty canvas, when the toolbar has an add button: a double-click on the canvas then never drops a node where the user only meant to deselect. **Add node** in the canvas menu, `N` and `addNode()` still add one.
+
+An edge's label is edited in the same inline field, opened halfway along the edge. `edge-edit` carries the trimmed new label, and an empty `label` when the user cleared it: remove the edge's `label` then. `editEdgeLabel(source, target)` opens the field from script, for example on a branch you have just added.
+
+`commitEdit()` saves the label being typed, a node's or an edge's, and closes the field, as Enter does. Call `commitEdit({ keepOpen: true })` from a save shortcut or an autosave: the same event fires and the user goes on typing.
+
+The inline editor replaces the label of a node the editor draws itself. A node drawn by `renderNode` or a `node:<id>` slot gets the editor over its whole body and the same `node-edit` event, but must render `node.label` itself for the new name to show.
+
+```ts tag=CodeBlock
+import type { FlowEdge } from '@c2n/components/flow'
+import type { FlowEdgeEventDetail } from '@c2n/components/flow/flow-editor'
+
+const flow = document.querySelector('c2-flow-editor')!
+let next = 1
+
+flow.addEventListener('node-add', async ({ detail }) => {
+  const id = `note-${next++}`
+  flow.nodes = [...flow.nodes, { id, label: 'New note', position: detail.position }]
+  if (detail.source) flow.edges = [...flow.edges, { source: detail.source, target: id, sourceSide: detail.sourceSide, targetSide: detail.targetSide }]
+  await flow.updateComplete
+  flow.editLabel(id) // let the user name it straight away
+})
+flow.addEventListener('node-edit', ({ detail }) => {
+  flow.nodes = flow.nodes.map((node) => (node.id === detail.id ? { ...node, label: detail.label } : node))
+})
+flow.addEventListener('node-delete', ({ detail }) => {
+  flow.nodes = flow.nodes.filter((node) => node.id !== detail.id)
+  flow.edges = flow.edges.filter((edge) => edge.source !== detail.id && edge.target !== detail.id)
+})
+flow.addEventListener('edge-add', ({ detail }) => {
+  flow.edges = [...flow.edges, detail] // source, target, and sourceSide/targetSide or sourcePort/targetPort
+})
+// The same two nodes can be joined between several pairs of rows, so the rows are part of an edge's identity.
+const same = (edge: FlowEdge, detail: FlowEdgeEventDetail) =>
+  edge.source === detail.source && edge.target === detail.target && edge.sourcePort === detail.sourcePort && edge.targetPort === detail.targetPort
+flow.addEventListener('edge-delete', ({ detail }) => {
+  flow.edges = flow.edges.filter((edge) => !same(edge, detail))
+})
+flow.addEventListener('edge-edit', ({ detail }) => {
+  flow.edges = flow.edges.map((edge) => {
+    if (!same(edge, detail)) return edge
+    const next: FlowEdge = { ...edge, label: detail.label }
+    if (!detail.label) delete next.label
+    return next
+  })
+})
+```
+
+## A toolbar with an add button
+
+Buttons slotted into `actions` form a toolbar over the canvas (see [Actions on the canvas](../flow#actions-on-the-canvas)). `addNode()` asks for a node exactly as `N` does, through the usual `node-add` event: connected after the selected node, else beside the node that last had focus in the flow, else in a free spot in the middle of the view; repeated clicks with a node selected build a chain. `dragNewNode(event)`, called from the same button's `pointerdown`, lets the user drag the new node onto the canvas as a design tool drags a shape: a dashed placeholder (`--c2-flow__ghost--border`, `--c2-flow__ghost--background-color`) follows the pointer, and releasing it over the canvas asks for the node there, moved aside if it would cover another node; Escape or a release elsewhere, the toolbar included, cancels. A press that does not move, or comes back to the button, drops nothing, so the button's `click` can still call `addNode()`. Give the button `touch-action: none` so a touch drag is not taken for a page scroll.
+
+```html tag=CodeBlock
+<c2-flow-editor actions-placement="left">
+  <c2-icon-button slot="actions" data-action="add" tooltip="Add node" aria-label="Add node"><c2-feather-plus></c2-feather-plus></c2-icon-button>
+  <c2-icon-button slot="actions" data-action="layout" tooltip="Auto layout" aria-label="Auto layout"><c2-feather-layout></c2-feather-layout></c2-icon-button>
+  <c2-icon-button slot="actions" data-action="fit" tooltip="Fit view" aria-label="Fit view"><c2-feather-maximize></c2-feather-maximize></c2-icon-button>
+</c2-flow-editor>
+<script type="module">
+  const flow = document.querySelector('c2-flow-editor')
+  const run = { add: () => flow.addNode(), layout: () => flow.resetLayout(), fit: () => flow.fitView() }
+  flow.addEventListener('click', (event) => run[event.target.closest('[data-action]')?.dataset.action]?.())
+</script>
+```
+
+## Rows and schema diagrams
+
+A node with [`rows`](../flow#rows-and-schema-diagrams) is connected row to row: each row shows a handle on both sides, and `edge-add` names the rows in `sourcePort` and `targetPort` (as do `node-add`, `edge-delete` and `edge-edit`), so the application can store them with the cardinality it chooses.
+
+A table's rows can be reordered. A hovered row shows a grip at its start: drag it and the row moves among the table's shown rows as you go, its links with it, and on release the editor fires `row-move` with the row and its `from` and `to` indices in `rows` (Escape puts it back). Like every edit, the editor does not apply it: move the row in `rows`. From the keyboard, `R` on a focused table picks its first row, the arrows pick another, Alt with an arrow moves it and Enter or Escape ends; a row's context menu also has **Move row up** and **Move row down**.
+
+```ts tag=CodeBlock
+flow.addEventListener('row-move', ({ detail }) => {
+  flow.nodes = flow.nodes.map((node) => {
+    if (node.id !== detail.id) return node
+    const rows = [...node.rows!]
+    rows.splice(detail.to, 0, ...rows.splice(detail.from, 1))
+    return { ...node, rows }
+  })
+})
+```
+
+The grip is styled through `--c2-flow__row-grip--*`.
+
+## Groups
+
+Groups are shown but not edited: the application changes `groups` and the `group` of its nodes.
+
+## Context menu
+
+The canvas menu starts with **Add node**, a node's has **Rename** and **Delete**, and an edge's has **Edit label** and **Delete**. `renderContextMenu` also receives the `edge` that was right-clicked, and these rows in `defaultItems`: return your own next to them, or `null` to let the browser show its own menu.

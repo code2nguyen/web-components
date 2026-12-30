@@ -15,6 +15,9 @@ export { flowPlayerMessages } from './messages.js'
 /** The speeds the speed button goes through. */
 const SPEEDS = [0.5, 1, 2]
 
+/** The elements a player drives. */
+const FLOWS = ['c2-flow', 'c2-flow-editor']
+
 const EMPTY: FlowPlaybackState = { time: 0, duration: 0, paused: true, playbackRate: 1, step: -1, steps: [] }
 
 const ICONS = {
@@ -51,7 +54,7 @@ export interface FlowPlayerStepContext {
 export type FlowPlayerStepRenderer = (context: FlowPlayerStepContext) => unknown
 
 /**
- * The control bar of a recorded run in a `c2-flow`: play, pause, step by step, a seek bar and the speed, with a
+ * The control bar of a recorded run in a `c2-flow` (or a `c2-flow-editor`): play, pause, step by step, a seek bar and the speed, with a
  * sentence about the current step. Use it to show how an order goes through a pipeline, to walk through an incident or
  * a trace, or to explain an architecture one call at a time.
  *
@@ -66,7 +69,7 @@ export type FlowPlayerStepRenderer = (context: FlowPlayerStepContext) => unknown
  *
  * @tag c2-flow-player
  *
- * @references for c2-flow
+ * @references for c2-flow | c2-flow-editor
  *
  * @slot actions - Commands the application adds after the controls, such as a `c2-select` that picks another run.
  *
@@ -161,14 +164,14 @@ export class FlowPlayer extends LitElement {
   private connect() {
     const root = this.getRootNode() as Document | ShadowRoot
     const named = this.for && this.isConnected ? root.getElementById?.(this.for) : null
-    const found = named?.localName === 'c2-flow' ? (named as Flow) : null
+    const found = named && FLOWS.includes(named.localName) ? (named as Flow) : null
     if (found === this.flow) return
     this.release()
     if (!found) return
     this.flow = found
     this.flow.addEventListener('playback-change', this.read)
     // Before the element is defined it has no playback: read it once it has, unless another flow took its place.
-    void customElements.whenDefined('c2-flow').then(() => {
+    void customElements.whenDefined(found.localName).then(() => {
       if (this.flow === found) this.read()
     })
   }

@@ -198,3 +198,11 @@ test('in a narrow place the seek bar has a row of its own', async ({ page, rende
   expect(seek.y).toBeGreaterThanOrEqual(play.y + play.height)
   expect(seek.width).toBeGreaterThan(240)
 })
+
+test('plays the recording of an editor', async ({ page, renderScenario }) => {
+  await renderScenario(flow().replaceAll('c2-flow', 'c2-flow-editor') + PLAYER)
+  await expect(step(page)).toContainText('POST /orders')
+  await button(page, 'Next step').click()
+  await expect(step(page)).toContainText('INSERT')
+  await expect.poll(() => page.locator('c2-flow-editor').evaluate((element: Flow) => element.playback.step)).toBe(1)
+})

@@ -23,9 +23,9 @@ const EDGES: FlowEdge[] = [
 
 const flow = (attributes = '', nodes = NODES, edges = EDGES, groups = GROUPS) =>
   `<c2-flow aria-label="Shop" groups='${JSON.stringify(groups)}' nodes='${JSON.stringify(nodes)}' edges='${JSON.stringify(edges)}' ${attributes}></c2-flow>`
-const host = (page: Page) => page.locator('c2-flow')
-const node = (page: Page, id: string) => page.locator(`c2-flow .node[data-node-id="${id}"]`)
-const group = (page: Page, id: string) => page.locator(`c2-flow .group[data-group-id="${id}"]`)
+const host = (page: Page) => page.locator(':is(c2-flow, c2-flow-editor)')
+const node = (page: Page, id: string) => page.locator(`:is(c2-flow, c2-flow-editor) .node[data-node-id="${id}"]`)
+const group = (page: Page, id: string) => page.locator(`:is(c2-flow, c2-flow-editor) .group[data-group-id="${id}"]`)
 
 type Box = { x: number; y: number; width: number; height: number }
 const contains = (outer: Box, inner: Box) =>
@@ -184,8 +184,8 @@ test('the arrow keys go to the node that is drawn beside, not to one of another 
   await expect(node(page, upper)).toBeFocused()
 })
 
-test('groups that arrive later in an editable flow are laid out, and are not an edit', async ({ page, renderScenario }) => {
-  await renderScenario(flow('editable', NODES, EDGES, []))
+test('groups that arrive later in the editor are laid out, and are not an edit', async ({ page, renderScenario }) => {
+  await renderScenario(flow('', NODES, EDGES, []).replaceAll('c2-flow', 'c2-flow-editor'))
   await boxes(page)
   const edits = await host(page).evaluate(async (element: Flow, groups) => {
     const seen: string[] = []
