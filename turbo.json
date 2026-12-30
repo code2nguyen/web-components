@@ -101,6 +101,7 @@
         "CHROMIUM_PATH",
         "C2N_CHART_ENGINE",
         "C2N_MACOS_KNOWN_FAILURES",
+        "C2N_TEST_PORT",
         "PLAYWRIGHT_BROWSERS_PATH"
       ],
       "outputs": ["playwright-report/**", "test-results/**"]
