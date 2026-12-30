@@ -16,6 +16,7 @@ const controls: { tag: string; markup: string; selfLabelled?: boolean }[] = [
   { tag: 'c2-unit-input', markup: '<c2-unit-input units="ea=1;dozen=12"></c2-unit-input>' },
   { tag: 'c2-duration-input', markup: '<c2-duration-input></c2-duration-input>' },
   { tag: 'c2-password-field', markup: '<c2-password-field></c2-password-field>' },
+  { tag: 'c2-new-password-field', markup: '<c2-new-password-field></c2-new-password-field>' },
   { tag: 'c2-search-field', markup: '<c2-search-field></c2-search-field>' },
   { tag: 'c2-recent-search-field', markup: '<c2-recent-search-field></c2-recent-search-field>' },
   { tag: 'c2-time-input', markup: '<c2-time-input></c2-time-input>' },

@@ -5,7 +5,7 @@ On 2026-12-30 every component was read against one criterion, set by the maintai
 - a feature that **can work alone** and **costs a lot of code** becomes a variant: a companion element that extends the base, with its own import;
 - a feature that is **simple**, or that **needs another feature** of the component, stays inside.
 
-The rule itself is in [`component-foundation.md`](../agents/component-foundation.md) ("Variants are companion elements"). `c2-table` was sorted the same way earlier ([`TABLE-VARIANTS.md`](TABLE-VARIANTS.md)). Every split removes published attributes from the base, so it ships in a breaking release. **The maintainer approved the fifteen clear cases on 2026-12-30**, breaking existing apps included; the ones under "Split later, or decide first" still need a decision.
+The rule itself is in [`component-foundation.md`](../agents/component-foundation.md) ("Variants are companion elements"). `c2-table` was sorted the same way earlier ([`TABLE-VARIANTS.md`](TABLE-VARIANTS.md)). Every split removes published attributes from the base, so it ships in a breaking release. The maintainer approved the fifteen clear cases on 2026-12-30 and all of them are done; those under "Split later, or decide first" still need a decision.
 
 Sizes are gzipped source (TypeScript, SCSS and messages, comments left out) and the share is of the component's own source. They rank the candidates; the built size is a little over half of them. Measure the bundle again before and after a split, as rule 4 of the [action plan](COMPONENT-ACTION-PLAN.md#rules-for-every-step) asks.
 
@@ -20,24 +20,17 @@ Sizes are gzipped source (TypeScript, SCSS and messages, comments left out) and 
 | `c2-mind-map`                  | `c2-mind-map-editor`                                | 13.5 kB built instead of 19.7; the editor costs 22.1. Folding stays in the base without a history, which the editor adds |
 | `c2-todo-list`                 | `c2-custom-todo-list`                               | 20.1 kB built instead of 28.6; the custom list costs 31.9. The task icon picker stays in the base                        |
 | `c2-bar-chart`                 | none: lines over the bars stay (`type` of a series) | under 1 kB of 56 kB, and they need its axes, groups and stacks                                                           |
-
-## Split: clear cases
-
-Large, easy to name, and the base is complete without them. Most valuable first.
-
-| Step           | Base                   | Feature that leaves                                                                | Size        | Variant                     | What makes it hard                                                                     |
-| -------------- | ---------------------- | ---------------------------------------------------------------------------------- | ----------- | --------------------------- | -------------------------------------------------------------------------------------- |
-| **variant-2**  | `c2-flow`              | drawing the graph: `editable`, `addNode`, `editLabel`, add, edit and delete events | 8.4 kB, 17% | `c2-flow-editor`            | pointer and keyboard sessions, selected edge; `c2-flow-player` stays on the base       |
-| **variant-5**  | `c2-tree`              | moving rows: `reorderable`, `drag-kind`, `drop-kind`, `moveItemTo()`               | 3.9 kB, 40% | `c2-sortable-tree`          | `c2-tree-select` pays for it today and never uses it                                   |
-| **variant-6**  | `c2-masonry`           | rearranging tiles: `editable`, `save-layout`, `storage-key`                        | 3.3 kB, 47% | `c2-editable-masonry`       | the item draws the handles; it needs a variant too, or keeps 1 kB                      |
-| **variant-7**  | `c2-password-field`    | choosing a password: `meter`, `requirements`, `scorer`, `generator`                | 2.8 kB, 37% | `c2-new-password-field`     | an extra validity check and render slots                                               |
-| **variant-8**  | `c2-float-button`      | speed dial: action children, `open`, `direction`, `trigger`                        | 2.6 kB, 66% | `c2-speed-dial`             | the cleanest cut; `c2-float-button-action` looks for its parent by tag                 |
-| **variant-9**  | `c2-page-header`       | shrinking on scroll: `sticky`, `large-title`, `condensed-change`                   | 2.4 kB, 27% | `c2-condensing-page-header` | moves the primary action, reads the `c2-app-shell` offset                              |
-| **variant-11** | `c2-recurrence-editor` | `format="cron"`, `cron`                                                            | 1.9 kB, 12% | `c2-cron-editor`            | 14 conditions on the format                                                            |
-| **variant-12** | `c2-avatar`            | changing the photo: `editable`, `accept`, `max-size`, `browse()`                   | 1.7 kB, 37% | `c2-editable-avatar`        | one hook for the picture; many components draw avatars, none edits them                |
-| **variant-13** | `c2-slider`            | `mode="range"`, `value-start`, `value-end`                                         | 1.7 kB, 31% | `c2-range-slider`           | form value and filled interval                                                         |
-| **variant-14** | `c2-search-field`      | recent searches: `recent`, `history-key`, `clearRecent()`                          | 1.6 kB, 24% | `c2-recent-search-field`    | the base also drops `@c2n/overlay`, which only this panel needs                        |
-| **variant-15** | `c2-pagination`        | `variant="compact"`: rows per page, range and arrows                               | 0.9 kB, 13% | `c2-table-pagination`       | the base also drops `@c2n/select` (9 kB); compact is the variant most used in the docs |
+| `c2-page-header`               | `c2-condensing-page-header`                         | 6.9 kB built instead of 9.8; the condensing header costs 10.9                                                            |
+| `c2-recurrence-editor`         | `c2-cron-editor`                                    | 14.4 kB built instead of 15.8; the cron editor costs 17.3                                                                |
+| `c2-flow`                      | `c2-flow-editor`                                    | 44.2 kB built instead of 56.8; the editor costs 60.4                                                                     |
+| `c2-float-button`              | `c2-speed-dial`                                     | 2.3 kB built instead of 6.8; the dial costs 7.8                                                                          |
+| `c2-avatar`                    | `c2-editable-avatar`                                | 5.1 kB built instead of 6.6; the editable one costs 7.9                                                                  |
+| `c2-tree`                      | `c2-sortable-tree`                                  | 11.8 kB built instead of 17.5; the sortable one costs 23.1                                                               |
+| `c2-masonry`                   | `c2-editable-masonry`                               | 7.2 kB built instead of 11.9; the editable one costs 13.8                                                                |
+| `c2-pagination`                | `c2-table-pagination`                               | 7.3 kB built instead of 8.3, and no `@c2n/select` (11.4 more)                                                            |
+| `c2-slider`                    | `c2-range-slider`                                   | 4.9 kB built instead of 7.0; the range slider is 8.3                                                                     |
+| `c2-search-field`              | `c2-recent-search-field`                            | 4.9 kB built instead of 6.9, and no `@c2n/overlay` (3.4 more)                                                            |
+| `c2-password-field`            | `c2-new-password-field`                             | 4.8 kB built instead of 8.2; the new password field is 9.6                                                               |
 
 ## Split later, or decide first
 

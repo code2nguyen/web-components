@@ -272,8 +272,8 @@
     {
       "id": "password",
       "requirement": "A password field with a show/hide toggle and a strength indicator",
-      "expect": ["password-field"],
-      "tags": ["c2-password-field"]
+      "expect": ["new-password-field"],
+      "tags": ["c2-new-password-field"]
     },
     {
       "id": "phone",

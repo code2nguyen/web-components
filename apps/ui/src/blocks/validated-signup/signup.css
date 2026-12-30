@@ -178,7 +178,7 @@
   --c2-link-button__container--padding-bottom: 0px;
   --c2-link-button__container--font-size: 13px;
 }
-.validated-signup c2-password-field {
+.validated-signup c2-new-password-field {
   width: 100%;
   min-width: 0;
 }

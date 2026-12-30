@@ -9,10 +9,10 @@ type Field = HTMLElement & {
 }
 
 const suggestion = (page: Page) => page.locator('.generator-text')
-const events = async (page: Page) => JSON.parse((await page.locator('c2-password-field').getAttribute('data-events')) ?? '[]')
+const events = async (page: Page) => JSON.parse((await page.locator('c2-new-password-field').getAttribute('data-events')) ?? '[]')
 
 test('without generator there is no generate button and nothing is loaded', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-password-field></c2-password-field>')
+  await renderScenario('<c2-new-password-field></c2-new-password-field>')
   await expect(page.getByRole('button', { name: 'Show password' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Generate password' })).toHaveCount(0)
   const loaded = await page.evaluate(() => performance.getEntriesByType('resource').some((entry) => /generator-panel|password-generator/.test(entry.name)))
@@ -20,8 +20,8 @@ test('without generator there is no generate button and nothing is loaded', asyn
 })
 
 test('the generate button opens the generator, and Use password fills the field', async ({ page, renderScenario }) => {
-  await renderScenario('<form><c2-password-field name="pw" generator autocomplete="new-password"></c2-password-field></form>')
-  const host = page.locator('c2-password-field')
+  await renderScenario('<form><c2-new-password-field name="pw" generator autocomplete="new-password"></c2-new-password-field></form>')
+  const host = page.locator('c2-new-password-field')
   await host.evaluate((el) => {
     const seen: string[] = []
     for (const type of ['input', 'change'])
@@ -59,7 +59,7 @@ test('the generate button opens the generator, and Use password fills the field'
 })
 
 test('each opening and Generate another draw a new suggestion', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-password-field generator></c2-password-field>')
+  await renderScenario('<c2-new-password-field generator></c2-new-password-field>')
   await page.getByRole('button', { name: 'Generate password' }).click()
   await expect(suggestion(page)).not.toHaveText('')
   const first = await suggestion(page).textContent()
@@ -77,7 +77,7 @@ test('each opening and Generate another draw a new suggestion', async ({ page, r
 })
 
 test('a press outside closes the generator and leaves focus where it landed', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-password-field generator></c2-password-field><input aria-label="Other" />')
+  await renderScenario('<c2-new-password-field generator></c2-new-password-field><input aria-label="Other" />')
   await page.getByRole('button', { name: 'Generate password' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.getByRole('textbox', { name: 'Other' }).click()
@@ -86,7 +86,7 @@ test('a press outside closes the generator and leaves focus where it landed', as
 })
 
 test('the length slider and the character classes shape the suggestion', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-password-field generator></c2-password-field>')
+  await renderScenario('<c2-new-password-field generator></c2-new-password-field>')
   await page.getByRole('button', { name: 'Generate password' }).click()
   const dialog = page.getByRole('dialog', { name: 'Generate password' })
   const slider = dialog.getByRole('slider', { name: 'Length' })
@@ -104,7 +104,7 @@ test('the length slider and the character classes shape the suggestion', async (
 })
 
 test('a passphrase joins random words with the chosen separator', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-password-field generator></c2-password-field>')
+  await renderScenario('<c2-new-password-field generator></c2-new-password-field>')
   await page.getByRole('button', { name: 'Generate password' }).click()
   const dialog = page.getByRole('dialog', { name: 'Generate password' })
   await dialog.getByRole('radio', { name: 'Passphrase' }).click()
@@ -123,8 +123,8 @@ test('a passphrase joins random words with the chosen separator', async ({ page,
 })
 
 test('suggestions meet minlength, maxlength and the requirements', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-password-field generator requirements="length;uppercase;number;symbol" minlength="20" maxlength="24"></c2-password-field>')
-  const host = page.locator('c2-password-field')
+  await renderScenario('<c2-new-password-field generator requirements="length;uppercase;number;symbol" minlength="20" maxlength="24"></c2-new-password-field>')
+  const host = page.locator('c2-new-password-field')
   const values = await host.evaluate(async (el) => Promise.all(Array.from({ length: 20 }, () => (el as Field).generate({ length: 8 }))))
   for (const value of values) {
     expect(value).toHaveLength(20)
@@ -147,8 +147,8 @@ test('suggestions meet minlength, maxlength and the requirements', async ({ page
 })
 
 test('the length requirement bounds the slider without minlength, and a passphrase fits maxlength', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-password-field generator requirements="length;uppercase;number" maxlength="24"></c2-password-field>')
-  const host = page.locator('c2-password-field')
+  await renderScenario('<c2-new-password-field generator requirements="length;uppercase;number" maxlength="24"></c2-new-password-field>')
+  const host = page.locator('c2-new-password-field')
   expect(await host.evaluate(async (el) => (await (el as Field).generate({ length: 4 })).length)).toBe(8)
   const phrases = await host.evaluate(async (el) => Promise.all(Array.from({ length: 10 }, () => (el as Field).generate({ kind: 'passphrase', words: 8 }))))
   for (const phrase of phrases) {
@@ -169,8 +169,8 @@ test('the length requirement bounds the slider without minlength, and a passphra
 })
 
 test('a rule the options can never meet shows no suggestion', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-password-field generator></c2-password-field>')
-  const host = page.locator('c2-password-field')
+  await renderScenario('<c2-new-password-field generator></c2-new-password-field>')
+  const host = page.locator('c2-new-password-field')
   await host.evaluate(
     (el) =>
       ((el as HTMLElement & { requirements: unknown[] }).requirements = [{ label: 'Contains “zz”', test: (value: string) => value.includes('zzzzzzzz') }]),
@@ -183,8 +183,8 @@ test('a rule the options can never meet shows no suggestion', async ({ page, ren
 })
 
 test('the popover controls do not fire input or change on the field', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-password-field generator></c2-password-field>')
-  const host = page.locator('c2-password-field')
+  await renderScenario('<c2-new-password-field generator></c2-new-password-field>')
+  const host = page.locator('c2-new-password-field')
   await host.evaluate((el) => {
     const seen: string[] = []
     for (const type of ['input', 'change', 'copied'])
@@ -204,8 +204,8 @@ test('the popover controls do not fire input or change on the field', async ({ p
 })
 
 test('generator-options sets where the generator starts, and an own word list replaces the built-in one', async ({ page, renderScenario }) => {
-  await renderScenario(`<c2-password-field generator generator-options='{"kind":"passphrase","words":3,"separator":"+"}'></c2-password-field>`)
-  const host = page.locator('c2-password-field')
+  await renderScenario(`<c2-new-password-field generator generator-options='{"kind":"passphrase","words":3,"separator":"+"}'></c2-new-password-field>`)
+  const host = page.locator('c2-new-password-field')
   expect(await host.evaluate((el) => (el as Field).generate({ wordList: ['alpha', 'beta'] }))).toMatch(/^(alpha|beta)(\+(alpha|beta)){2}$/)
   await page.getByRole('button', { name: 'Generate password' }).click()
   await expect(suggestion(page)).toHaveText(/^[a-z]+(\+[a-z]+){2}$/)
@@ -217,8 +217,8 @@ test('generator-options sets where the generator starts, and an own word list re
 })
 
 test('every draw comes from crypto.getRandomValues, never Math.random', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-password-field generator></c2-password-field>')
-  const counts = await page.locator('c2-password-field').evaluate(async (el) => {
+  await renderScenario('<c2-new-password-field generator></c2-new-password-field>')
+  const counts = await page.locator('c2-new-password-field').evaluate(async (el) => {
     const calls = { crypto: 0, math: 0 }
     const getRandomValues = crypto.getRandomValues.bind(crypto)
     const random = Math.random
@@ -244,20 +244,20 @@ test('every draw comes from crypto.getRandomValues, never Math.random', async ({
 })
 
 test('a disabled field disables the generate button', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-password-field generator disabled></c2-password-field>')
+  await renderScenario('<c2-new-password-field generator disabled></c2-new-password-field>')
   await expect(page.getByRole('button', { name: 'Generate password' })).toBeDisabled()
 })
 
 test('disabling the field closes an open generator', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-password-field generator></c2-password-field>')
+  await renderScenario('<c2-new-password-field generator></c2-new-password-field>')
   await page.getByRole('button', { name: 'Generate password' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
-  await page.locator('c2-password-field').evaluate((el) => el.setAttribute('disabled', ''))
+  await page.locator('c2-new-password-field').evaluate((el) => el.setAttribute('disabled', ''))
   await expect(page.getByRole('dialog')).toBeHidden()
 })
 
 test('the generator speaks the language of the page', async ({ page, renderScenario }) => {
-  await renderScenario('<div lang="fr"><c2-password-field generator aria-label="Nouveau mot de passe"></c2-password-field></div>')
+  await renderScenario('<div lang="fr"><c2-new-password-field generator aria-label="Nouveau mot de passe"></c2-new-password-field></div>')
   await page.getByRole('button', { name: 'Générer un mot de passe' }).click()
   const dialog = page.getByRole('dialog', { name: 'Générer un mot de passe' })
   await expect(dialog.getByRole('button', { name: 'Utiliser ce mot de passe' })).toBeVisible()
@@ -266,7 +266,7 @@ test('the generator speaks the language of the page', async ({ page, renderScena
 })
 
 test('the open generator has no accessibility violations', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-password-field generator aria-label="New password" meter></c2-password-field>')
+  await renderScenario('<c2-new-password-field generator aria-label="New password" meter></c2-new-password-field>')
   await page.getByRole('button', { name: 'Generate password' }).click()
   await expect(suggestion(page)).not.toHaveText('')
   await accessible(page)
@@ -276,7 +276,7 @@ test('the open generator has no accessibility violations', async ({ page, render
 })
 
 test('the regenerate and copy buttons of the generator are hidden through their parts and reserve no space', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-password-field generator></c2-password-field>')
+  await renderScenario('<c2-new-password-field generator></c2-new-password-field>')
   await page.getByRole('button', { name: 'Generate password' }).click()
   await expect(suggestion(page)).toHaveText(/^.{16}$/)
   // A popup is measured once its opening animation has run: wait until the box stops moving.
@@ -285,7 +285,7 @@ test('the regenerate and copy buttons of the generator are hidden through their 
     await expect
       .poll(
         async () => {
-          const box = JSON.stringify(await page.locator('c2-password-field').locator('[part="generator-copy"]').boundingBox())
+          const box = JSON.stringify(await page.locator('c2-new-password-field').locator('[part="generator-copy"]').boundingBox())
           const still = box === last
           last = box
           return still
@@ -294,7 +294,7 @@ test('the regenerate and copy buttons of the generator are hidden through their 
       )
       .toBe(true)
   }
-  const host = page.locator('c2-password-field')
+  const host = page.locator('c2-new-password-field')
   const regenerate = host.locator('[part="generator-regenerate"]')
   const copy = host.locator('[part="generator-copy"]')
   await expect(regenerate).toBeVisible()
@@ -306,7 +306,7 @@ test('the regenerate and copy buttons of the generator are hidden through their 
   }
   expect(await textEnd()).toBeLessThan((await regenerate.boundingBox())!.x + 1)
 
-  await page.addStyleTag({ content: 'c2-password-field::part(generator-regenerate), c2-password-field::part(generator-copy) { display: none }' })
+  await page.addStyleTag({ content: 'c2-new-password-field::part(generator-regenerate), c2-new-password-field::part(generator-copy) { display: none }' })
   await expect(regenerate).toBeHidden()
   await expect(copy).toBeHidden()
   // The suggestion takes the whole preview, up to where the copy button ended.

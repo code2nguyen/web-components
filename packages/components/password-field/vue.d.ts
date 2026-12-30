@@ -9,6 +9,7 @@
 
 import type { DefineComponent, HTMLAttributes } from 'vue'
 import type { EventMapOf } from '@c2n/core/event-helper.js'
+import type { NewPasswordField } from '@c2n/password-field/new-password-field.js'
 import type { PasswordField } from '@c2n/password-field'
 
 /**
@@ -24,20 +25,34 @@ type EventOf<T extends EventTarget, Name extends string> = Name extends keyof Ev
 
 declare module 'vue' {
   interface GlobalComponents {
-    'c2-password-field': DefineComponent<
-      C2Props<PasswordField, 'requirements' | 'strengthLabels' | 'generatorOptions', 'minLength' | 'maxLength'> & {
+    'c2-new-password-field': DefineComponent<
+      C2Props<NewPasswordField, 'requirements' | 'strengthLabels' | 'generatorOptions', 'minLength' | 'maxLength'> & {
+        'strength-labels'?: unknown
+        'generator-options'?: unknown
+        'requirements-message'?: unknown
         'aria-label'?: unknown
         minlength?: unknown
         maxlength?: unknown
         'hide-toggle'?: unknown
-        'strength-labels'?: unknown
-        'generator-options'?: unknown
         'error-text'?: unknown
         'toggle-label'?: unknown
         'caps-lock-text'?: unknown
-        'requirements-message'?: unknown
+        onStrengthChange?: (event: EventOf<NewPasswordField, 'strength-change'>) => void
+        onRevealChange?: (event: EventOf<NewPasswordField, 'reveal-change'>) => void
+        onInput?: (event: EventOf<NewPasswordField, 'input'>) => void
+        onChange?: (event: EventOf<NewPasswordField, 'change'>) => void
+      }
+    >
+    'c2-password-field': DefineComponent<
+      C2Props<PasswordField, never, 'minLength' | 'maxLength'> & {
+        'aria-label'?: unknown
+        minlength?: unknown
+        maxlength?: unknown
+        'hide-toggle'?: unknown
+        'error-text'?: unknown
+        'toggle-label'?: unknown
+        'caps-lock-text'?: unknown
         onRevealChange?: (event: EventOf<PasswordField, 'reveal-change'>) => void
-        onStrengthChange?: (event: EventOf<PasswordField, 'strength-change'>) => void
         onInput?: (event: EventOf<PasswordField, 'input'>) => void
         onChange?: (event: EventOf<PasswordField, 'change'>) => void
       }

@@ -1484,7 +1484,7 @@ Alan Turing,alan@bletchley.org,,Call back"></c2-import-mapper>`,
     ],
   },
   'c2-password-field': {
-    html: `<c2-password-field placeholder="New password" autocomplete="new-password" meter value="Sunrise7!" style="width: 260px"></c2-password-field>`,
+    html: `<c2-password-field placeholder="Password" value="Sunrise7!" style="width: 260px"></c2-password-field>`,
     presets: [
       {
         name: 'Pill',
@@ -1498,6 +1498,21 @@ Alan Turing,alan@bletchley.org,,Call back"></c2-import-mapper>`,
           '--c2-password-field__focus--outline': '2px solid rgba(2, 101, 220, 0.4)',
         },
       },
+      {
+        name: 'Filled',
+        description: 'A filled field with no visible border until it has focus.',
+        css: {
+          '--c2-password-field--background': '#f4f4f5',
+          '--c2-password-field--border': '1px solid transparent',
+          '--c2-password-field--border-radius': '8px',
+          '--c2-password-field__focus--background': '#ffffff',
+        },
+      },
+    ],
+  },
+  'c2-new-password-field': {
+    html: `<c2-new-password-field placeholder="New password" meter value="Sunrise7!" style="width: 260px"></c2-new-password-field>`,
+    presets: [
       {
         name: 'Bold meter',
         description: 'A filled field with a thicker, more spaced strength meter and a semibold strength label.',

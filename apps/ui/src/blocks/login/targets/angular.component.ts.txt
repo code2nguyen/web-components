@@ -28,7 +28,7 @@ import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, input,
                 </c2-form-field>
               } @else if (view === 'new-password') {
                 <c2-form-field label="New password" hint="At least 12 characters.">
-                  <c2-password-field name="password" autocomplete="new-password" required minlength="12" [inert]="busy()"></c2-password-field>
+                  <c2-new-password-field name="password" required minlength="12" [inert]="busy()"></c2-new-password-field>
                   <span slot="error" data-match="valueMissing">Choose a new password.</span>
                   <span slot="error">Use at least 12 characters.</span>
                 </c2-form-field>

@@ -14,7 +14,7 @@ export const unknown: Tag = 'c2-not-a-component'
 type Props<T extends Tag> = InstanceType<GlobalComponents[T]>['$props']
 // Vue assigns a static attribute to the property as a string: a property that parses one takes it.
 export const code: Props<'c2-otp-input'> = { length: '6' }
-export const password: Props<'c2-password-field'> = { requirements: 'length' }
+export const password: Props<'c2-new-password-field'> = { requirements: 'length' }
 export const column: Props<'c2-table-column'> = { minWidth: '120' }
 export const table: Props<'c2-table'> = { rows: '[{"id":1}]', columns: [{ field: 'id' }] }
 // @ts-expect-error: not a number

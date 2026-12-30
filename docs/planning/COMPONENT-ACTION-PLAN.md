@@ -264,7 +264,7 @@ Steps on different tracks edit different packages, but a few generated files are
 
 ### Variant audit
 
-Requested by the maintainer on 2026-12-30: decide for every component whether a feature should leave it and become a variant. The audit is done; [`VARIANT-AUDIT.md`](VARIANT-AUDIT.md) holds the result, with fifteen steps (**variant-1** to **variant-15**) in order of value. Each breaks the apps that use the attributes it moves, so it waits for the maintainer's sign-off, and the accepted ones ship together in one breaking release. A step ends with the base's old attributes gone, the variant's own docs, gallery and tests, the apps and blocks of this repository migrated, and its row deleted from the audit.
+Requested by the maintainer on 2026-12-30: decide for every component whether a feature should leave it and become a variant. The audit is done and so are its fifteen clear cases, which ship together in one breaking release; [`VARIANT-AUDIT.md`](VARIANT-AUDIT.md) holds the result, with the features to decide next. A split ends with the base's old attributes gone, the variant's own docs, gallery and tests, and the apps and blocks of this repository migrated.
 
 ### Folded into roadmap items
 

@@ -13,6 +13,7 @@
 // also accept their serialized string form, so server JSX can emit the same JSON/CSV attribute used by HTML.
 
 import type { DetailedHTMLProps, HTMLAttributes } from 'react'
+import type { NewPasswordField } from '@c2n/password-field/new-password-field.js'
 import type { PasswordField } from '@c2n/password-field'
 
 /** Standard React host-element attributes plus the element's own public properties. */
@@ -23,19 +24,28 @@ type Attribute = string | number | boolean
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
-      'c2-password-field': Omit<C2Props<PasswordField>, 'requirements' | 'strengthLabels'> & {
+      'c2-new-password-field': Omit<C2Props<NewPasswordField>, 'requirements' | 'strengthLabels'> & {
+        'strength-labels'?: Attribute
+        'generator-options'?: Attribute
+        'requirements-message'?: Attribute
         'aria-label'?: Attribute
         minlength?: Attribute
         maxlength?: Attribute
         'hide-toggle'?: Attribute
-        'strength-labels'?: Attribute
-        'generator-options'?: Attribute
         'error-text'?: Attribute
         'toggle-label'?: Attribute
         'caps-lock-text'?: Attribute
-        'requirements-message'?: Attribute
-        requirements?: PasswordField['requirements'] | string
-        strengthLabels?: PasswordField['strengthLabels'] | string
+        requirements?: NewPasswordField['requirements'] | string
+        strengthLabels?: NewPasswordField['strengthLabels'] | string
+      }
+      'c2-password-field': C2Props<PasswordField> & {
+        'aria-label'?: Attribute
+        minlength?: Attribute
+        maxlength?: Attribute
+        'hide-toggle'?: Attribute
+        'error-text'?: Attribute
+        'toggle-label'?: Attribute
+        'caps-lock-text'?: Attribute
       }
     }
   }

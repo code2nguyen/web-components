@@ -42,7 +42,7 @@ function signup(event: Event) {
               <span slot="error">Use a complete email address, like alex@northwind.com.</span>
             </c2-form-field>
             <c2-form-field class="wide" label="Password" hint="At least 12 characters.">
-              <c2-password-field name="password" autocomplete="new-password" required minlength="12" placeholder="Choose a password" :inert.prop="phase === 'pending'"></c2-password-field>
+              <c2-new-password-field name="password" required minlength="12" placeholder="Choose a password" :inert.prop="phase === 'pending'"></c2-new-password-field>
               <span slot="error">Use at least 12 characters.</span>
             </c2-form-field>
             <c2-button type="submit">Create account</c2-button>

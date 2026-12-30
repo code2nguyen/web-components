@@ -317,7 +317,7 @@
       "id": "c055",
       "domain": "HR and payroll",
       "requirement": "Payslip portal password: characters hidden by default, an eye button reveals them, and a gauge shows how strong it is.",
-      "expect": ["password-field"]
+      "expect": ["new-password-field"]
     },
     {
       "id": "c056",

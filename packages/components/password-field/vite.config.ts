@@ -6,17 +6,24 @@ import { customLitCemPlugin } from '../../../scripts/cem-plugin-customize/index'
 export default defineConfig({
   build: {
     lib: {
-      entry: ['src/password-field.ts'],
+      entry: {
+        'password-field': 'src/password-field.ts',
+        'new-password-field': 'src/new-password-field.ts',
+      },
       formats: ['es'],
     },
     minify: false,
     rollupOptions: {
       external: /^lit|@c2n/,
+      output: {
+        // The two entries share the PasswordField class; keep the shared chunk out of the dist root.
+        chunkFileNames: 'chunks/[name]-[hash].js',
+      },
     },
   },
   plugins: [
     VitePluginCustomElementsManifest({
-      files: ['src/password-field.ts'],
+      files: ['src/password-field.ts', 'src/new-password-field.ts'],
       lit: true,
       output: '../custom-elements.json',
       plugins: [customLitCemPlugin()],

@@ -106,7 +106,7 @@
       "Backspace at the start of a list item or heading makes it text first",
       "the + button on an empty line opens the block menu, and colours apply to the line"
     ],
-    "packages/components/password-field/test/password-field-generator.spec.ts": ["each opening and Generate another draw a new suggestion"],
+    "packages/components/password-field/test/new-password-field-generator.spec.ts": ["each opening and Generate another draw a new suggestion"],
     "packages/components/popconfirm/test/popconfirm.spec.ts": ["a click outside cancels without moving focus back"],
     "packages/components/quick-time-menu/test/quick-time-menu.spec.ts": [
       "the keyboard opens the menu, moves through the rows and picks; typeahead jumps by first letter",

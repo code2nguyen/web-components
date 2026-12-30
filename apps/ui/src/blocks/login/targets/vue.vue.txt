@@ -41,7 +41,7 @@ function choose(event: Event, does: Action) {
             <span slot="error">Enter the 6 digits from your email.</span>
           </c2-form-field>
           <c2-form-field v-else-if="state.view === 'new-password'" label="New password" hint="At least 12 characters.">
-            <c2-password-field name="password" autocomplete="new-password" required minlength="12" :inert.prop="busy"></c2-password-field>
+            <c2-new-password-field name="password" required minlength="12" :inert.prop="busy"></c2-new-password-field>
             <span slot="error" data-match="valueMissing">Choose a new password.</span>
             <span slot="error">Use at least 12 characters.</span>
           </c2-form-field>
