@@ -50,6 +50,8 @@ interface Gesture {
   start: Point
   startCrop: CropRect
   moved: boolean
+  /** Drawn with a pen. */
+  pen: boolean
 }
 
 const CORNERS: Handle[] = ['nw', 'ne', 'sw', 'se']
@@ -79,7 +81,8 @@ const ratioConverter = {
 /**
  * Lets the reader choose the part of an image to keep — an avatar from a photo, a banner from a screenshot — and
  * hands the app that part as a canvas or a blob. The selection is drawn over the image with the rest dimmed; drag it
- * to move it, drag a handle to resize it, or drag on the image outside it to draw a new one. Escape, or the browser taking the pointer away, cancels a drag.
+ * to move it, drag a handle to resize it, or drag on the image outside it with a mouse or a pen to draw a new one. A finger there
+ * scrolls the page, and leaves the selection as it is. Escape, or the browser taking the pointer away, cancels a drag.
  *
  * The selection is one tab stop. Arrow keys move it (Shift for ten times the step), Alt + Arrow keys move its right or
  * bottom edge, and `+`/`-` scale it around its centre; the new size and position are announced.
@@ -367,9 +370,11 @@ export class ImageCropper extends LitElement {
     const target = event.target as HTMLElement
     const handle = target.dataset?.handle as Handle | undefined
     const kind = handle ?? (this.selection?.contains(target) ? 'move' : 'draw')
+    // A finger on the dimmed part is on its way down the page: drawing there would throw away the reader's selection.
+    if (kind === 'draw' && event.pointerType === 'touch') return
     event.preventDefault()
     this.stage!.setPointerCapture(event.pointerId)
-    this.gesture = { pointerId: event.pointerId, kind, start: this.pointFrom(event), startCrop: this.crop, moved: false }
+    this.gesture = { pointerId: event.pointerId, kind, start: this.pointFrom(event), startCrop: this.crop, moved: false, pen: event.pointerType === 'pen' }
     this.dragging = true
     this.pointerFocus = true
     // The selection takes focus so Escape cancels the drag and the keyboard carries on from it.
@@ -377,6 +382,8 @@ export class ImageCropper extends LitElement {
   }
 
   private handlePointerMove(event: PointerEvent) {
+    // The image can load, or the cropper be enabled, under a pen that is there already.
+    this.handlePointerHover(event)
     const gesture = this.gesture
     if (!gesture || event.pointerId !== gesture.pointerId) return
     const point = this.pointFrom(event)
@@ -391,6 +398,23 @@ export class ImageCropper extends LitElement {
     if (!gesture || event.pointerId !== gesture.pointerId) return
     this.endGesture(event.pointerId)
     if (gesture.moved && this.crop && !sameRect(this.crop, gesture.startCrop)) this.emit('crop-change')
+  }
+
+  /** A pen that hovers over the image is about to draw: where a pen scrolls the page, it does not from here. */
+  private handlePointerHover(event: PointerEvent) {
+    if (event.pointerType === 'pen' && this.loaded && !this.disabled) this.stage?.style.setProperty('touch-action', 'none')
+  }
+
+  /** The same for a pen that cannot hover, whose drag has just begun when its touch arrives. */
+  private readonly penTouch = {
+    handleEvent: (event: TouchEvent) => {
+      if (this.gesture?.pen) event.preventDefault()
+    },
+    passive: false,
+  }
+
+  private handlePointerLeave(event: PointerEvent) {
+    if (event.pointerType === 'pen') this.stage?.style.removeProperty('touch-action')
   }
 
   /** The browser took the pointer away (a system gesture, palm rejection): undo the drag rather than commit it. */
@@ -528,6 +552,9 @@ export class ImageCropper extends LitElement {
       <div part="frame" class="frame">
         <div
           class=${classMap(classes)}
+          @touchstart=${this.penTouch}
+          @pointerenter=${this.handlePointerHover}
+          @pointerleave=${this.handlePointerLeave}
           @pointerdown=${this.handlePointerDown}
           @pointermove=${this.handlePointerMove}
           @pointerup=${this.handlePointerUp}
