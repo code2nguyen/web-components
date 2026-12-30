@@ -93,6 +93,22 @@ const constructedDefaults = new WeakMap<HTMLElement, Map<PropertyKey, unknown>>(
 const updatingHosts = new WeakSet<HTMLElement>()
 
 /**
+ * Gives every empty text of a server-rendered shadow root the text node Lit expects there.
+ *
+ * Lit's hydration takes the node after a part's opening comment for the text of that part. An empty text has none: the
+ * parser saw `<!--lit-part--><!--/lit-part-->`, so what the component writes there later (an announcement for screen
+ * readers, a counter, a line of a diff) goes into the closing comment, and never shows. Runs once, before hydration.
+ */
+function restoreEmptyTexts(root: ShadowRoot): void {
+  const comments = document.createTreeWalker(root, NodeFilter.SHOW_COMMENT)
+  while (comments.nextNode()) {
+    const start = comments.currentNode as Comment
+    const end = start.nextSibling
+    if (start.data === 'lit-part' && end?.nodeType === Node.COMMENT_NODE && (end as Comment).data === '/lit-part') start.after('')
+  }
+}
+
+/**
  * Subclasses a component so Lit does not reflect a property that still holds its class-field default onto an
  * attribute the host does not have.
  *
@@ -115,6 +131,8 @@ function keepDefaultsOffTheHost(target: ElementClass): ElementClass {
   class DefaultsOffTheHost extends Base {
     constructor(...args: unknown[]) {
       super(...args)
+      // Only a declarative shadow root is there already.
+      if (!isServer && this.shadowRoot) restoreEmptyTexts(this.shadowRoot)
       const reflected = reflectedAttributes(this.constructor as unknown as ReactiveElementClassLike)
       if (reflected.size) constructedDefaults.set(this, new Map([...reflected.values()].map((property) => [property, this[property]])))
     }
@@ -152,8 +170,9 @@ function keepDefaultsOffTheHost(target: ElementClass): ElementClass {
  * warning leaves the page working; the element still behaves like whichever copy won the race.
  *
  * It also forwards the lowercased spelling of a camelCase attribute to the real one, with a warning (see
- * {@link installAttributeCheck}), and keeps reflected properties that still hold their default off the host (see
- * {@link keepDefaultsOffTheHost}).
+ * {@link installAttributeCheck}), keeps reflected properties that still hold their default off the host (see
+ * {@link keepDefaultsOffTheHost}), and prepares a server-rendered shadow root for hydration (see
+ * {@link restoreEmptyTexts}).
  */
 export const customElement =
   (tagName: string): CustomElementDecorator =>

@@ -63,3 +63,14 @@ for (const [name, id] of [
     await expect(trigger).toBeFocused()
     expect(problems).toEqual([])
   })
+
+test('on a server-rendered page the first choice in an inline list is announced to a screen reader', async ({ page }) => {
+  await page.goto('/packages/components/quick-time-menu/test/hydration.html')
+  await page.waitForFunction(() => document.documentElement.dataset.modulesReady === 'true')
+  await page.evaluate((html) => window.hydrate(html), markup)
+  const host = page.locator('#inline')
+  await expect(host.locator('[aria-live]')).toHaveText('')
+  await host.getByRole('menuitemradio').first().click()
+  // Lit used to write it into the comment that ends the part.
+  await expect(host.locator('[aria-live]')).not.toHaveText('')
+})
