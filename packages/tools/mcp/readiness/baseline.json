@@ -1,5 +1,5 @@
 {
-  "commit": "70a969a432f2350c00d94fc3c6db773a86323d7e",
+  "commit": "43df8a6e43f97da720dc7d55b730503a574a71c0",
   "c2nVersion": "1.0.44",
   "overall": 97.9,
   "score": 98.1,
@@ -31,9 +31,9 @@
     "tasks": 23
   },
   "heldout": {
-    "score": 74.8,
+    "score": 74.7,
     "hitAt1": 63.9,
-    "hitAt3": 83.5,
+    "hitAt3": 82.5,
     "tasks": 97,
     "set": "33d96d035f8f"
   },
