@@ -103,7 +103,6 @@ Steps on different tracks edit different packages, but a few generated files are
 
 ### New packages
 
-- **form-builder-1** · new package · form builder #269
 - **field-placer-1** · new package · field placer #274
 - **bank-account-field-1** · new package · bank account field #340
 - **captcha-1** · new package · captcha #446

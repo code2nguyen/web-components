@@ -98,6 +98,7 @@
     "@c2n/flow": "workspace:*",
     "@c2n/flow-player": "workspace:*",
     "@c2n/form": "workspace:*",
+    "@c2n/form-builder": "workspace:*",
     "@c2n/form-field": "workspace:*",
     "@c2n/format-date": "workspace:*",
     "@c2n/format-number": "workspace:*",

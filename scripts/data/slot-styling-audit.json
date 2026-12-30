@@ -2085,6 +2085,27 @@
       "reason": "The error-summary-heading slot projects consumer-owned light DOM; style the assigned node through its own class or public contract."
     },
     {
+      "tag": "c2-form-builder",
+      "slot": "actions",
+      "decision": "part",
+      "parts": ["actions"],
+      "reason": "The semantic actions region owns the actions slot's component-side presentation."
+    },
+    {
+      "tag": "c2-form-builder",
+      "slot": "empty",
+      "decision": "part",
+      "parts": ["empty"],
+      "reason": "The semantic empty region owns the empty slot's component-side presentation."
+    },
+    {
+      "tag": "c2-form-builder",
+      "slot": "header",
+      "decision": "part",
+      "parts": ["header"],
+      "reason": "The semantic header region owns the header slot's component-side presentation."
+    },
+    {
       "tag": "c2-form-field",
       "slot": "default",
       "decision": "assigned-content",

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Form Builder</title>
+    <script type="module" src="/src/form-builder.ts"></script>
+    <style>
+      body {
+        padding: 24px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <c2-form-builder
+      schema='{"type":"object","required":["name"],"properties":{"name":{"type":"string","title":"Full name"},"attend":{"type":"string","title":"How will you attend?","enum":["In person","Online"]}}}'
+      ><h2 slot="header" style="margin: 0">Spring conference</h2>
+      <button slot="actions">Publish</button></c2-form-builder
+    >
+  </body>
+</html>

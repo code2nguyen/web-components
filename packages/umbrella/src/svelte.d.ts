@@ -130,6 +130,7 @@ import type { Flow } from '@c2n/flow'
 import type { FlowPlayer } from '@c2n/flow-player'
 import type { Form } from '@c2n/form'
 import type { FormList } from '@c2n/form/form-list.js'
+import type { FormBuilder } from '@c2n/form-builder'
 import type { FormField } from '@c2n/form-field'
 import type { FormatDate } from '@c2n/format-date'
 import type { Delta } from '@c2n/format-number/delta.js'
@@ -1604,6 +1605,7 @@ declare module 'svelte/elements' {
       { attributes: 'validate-on' | 'error-summary' | 'warn-unsaved'; strings: 'errors'; events: 'valid-submit' | 'invalid-submit' | 'dirty-change' }
     >
     'c2-form-list': C2Props<FormList, { attributes: 'add-label'; numbers: 'min' | 'max'; events: 'rows-change' | 'change' }>
+    'c2-form-builder': C2Props<FormBuilder, { attributes: 'ui-schema'; strings: 'schema' | 'uiSchema'; events: 'change' | 'mode-change' }>
     'c2-form-field': C2Props<FormField, { attributes: 'error-text' | 'warning-text' | 'validate-on' }>
     'c2-format-date': C2Props<FormatDate, { attributes: 'date-style' | 'time-style' | 'time-zone-name' | 'time-zone' | 'hour-format' }>
     'c2-delta': C2Props<

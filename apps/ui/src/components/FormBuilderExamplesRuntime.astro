@@ -1,0 +1,54 @@
+---
+/**
+ * Plays the application's part in the form-builder gallery: the field types it adds, and the field open on arrival.
+ */
+---
+
+<script>
+  import { html } from 'lit'
+  import '@c2n/feather-icons/icons/smile.js'
+  import { formBuilderFieldTypes, type FormBuilder } from '@c2n/components/form-builder'
+
+  const setups: Record<string, (builder: FormBuilder) => void> = {
+    condition: (builder) => builder.selectField('why'),
+    problems: (builder) => builder.selectField('badge'),
+    types: (builder) => {
+      builder.fieldTypes = [
+        ...formBuilderFieldTypes,
+        {
+          type: 'satisfaction',
+          label: 'Satisfaction',
+          icon: 'c2-feather-smile',
+          schema: { type: 'integer', minimum: 1, maximum: 10 },
+          uiSchema: { options: { widget: 'slider' } },
+        },
+      ]
+      builder.renderFieldControl = ({ type, schema }) =>
+        type === 'satisfaction'
+          ? html`<div style="display:flex;align-items:center;gap:10px">
+              ${schema?.minimum}
+              <span style="flex:1;height:4px;border-radius:2px;background:var(--c2-theme--color-outline-variant,#e4e4e7)"></span>
+              ${schema?.maximum}
+            </div>`
+          : undefined
+      builder.renderFieldSettings = ({ type, schema, update }) =>
+        type === 'satisfaction'
+          ? html`<c2-switch
+              .checked=${schema?.maximum === 5}
+              @change=${(event: Event) => update({ schema: { maximum: (event.currentTarget as HTMLElement & { checked: boolean }).checked ? 5 : 10 } })}
+              >Short scale, 1 to 5</c2-switch
+            >`
+          : undefined
+      builder.addField('satisfaction', 2)
+    },
+    few: (builder) => {
+      builder.fieldTypes = formBuilderFieldTypes.filter(({ type }) => ['single-choice', 'multiple-choice', 'yes-no', 'heading'].includes(type))
+    },
+  }
+
+  document.querySelectorAll<FormBuilder>('c2-form-builder[data-form-builder-example]').forEach(async (builder) => {
+    // The server rendered the builder without this: hydrate it before changing it.
+    await builder.updateComplete
+    setups[builder.dataset.formBuilderExample!]?.(builder)
+  })
+</script>

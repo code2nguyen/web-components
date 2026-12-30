@@ -404,6 +404,12 @@
       "tags": ["c2-json-form"]
     },
     {
+      "id": "design-a-survey",
+      "requirement": "Our customers build their own survey: they add questions, reorder them, write the choices and make one appear only after a given answer",
+      "expect": ["form-builder"],
+      "tags": ["c2-form-builder"]
+    },
+    {
       "id": "snackbar",
       "requirement": "Pop up a snackbar saying 'Message archived' with an Undo action",
       "expect": ["toast"],

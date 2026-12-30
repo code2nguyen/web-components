@@ -70,6 +70,7 @@ import floatButton from '@c2n/float-button/custom-elements.json'
 import floatingPanel from '@c2n/floating-panel/custom-elements.json'
 import flowPlayer from '@c2n/flow-player/custom-elements.json'
 import flow from '@c2n/flow/custom-elements.json'
+import formBuilder from '@c2n/form-builder/custom-elements.json'
 import formField from '@c2n/form-field/custom-elements.json'
 import form from '@c2n/form/custom-elements.json'
 import formatDate from '@c2n/format-date/custom-elements.json'
@@ -297,6 +298,7 @@ export const componentManifests = (function () {
     flow,
     flowPlayer,
     form,
+    formBuilder,
     formField,
     formatDate,
     formatNumber,

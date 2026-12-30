@@ -76,6 +76,7 @@
         "@c2n/flow#build",
         "@c2n/flow-player#build",
         "@c2n/form#build",
+        "@c2n/form-builder#build",
         "@c2n/form-field#build",
         "@c2n/format-date#build",
         "@c2n/format-number#build",
