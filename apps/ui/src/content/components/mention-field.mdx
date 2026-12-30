@@ -1,0 +1,103 @@
+---
+title: 'Mention field'
+description: 'A one-line text input that suggests people, tags or commands as someone types @, # or /.'
+category: 'Inputs'
+package: '@c2n/text-field'
+tag: 'c2-mention-field'
+apiTags: ['c2-mention-field']
+keywords: ['mentions', 'mention input', 'at mentions', 'quick add', 'slash commands', 'hashtag']
+intents:
+  - 'Add a task in one line, with @ to assign it and # to tag it.'
+  - 'Suggest people, tags or commands inside a one-line input.'
+  - 'Run a command chosen after typing / in an input.'
+---
+
+import UsageBlock from '../../components/UsageBlock.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+
+import { MentionField } from '@c2n/components/text-field/mention-field'
+
+`c2-mention-field` is a [`c2-text-field`](../text-field) for quick entry: a list opens under the caret as someone types `@`. For longer text, use the [mention textarea](../mention-textarea).
+
+## Import
+
+```typescript tag=CodeBlock
+import '@c2n/components/text-field/mention-field'
+```
+
+## Usage
+
+```html tag=UsageBlock,package=@c2n/text-field
+<style>
+  .field {
+    width: 320px;
+    max-width: 100%;
+  }
+</style>
+<div data-label="People">
+  <c2-mention-field
+    class="field"
+    aria-label="Comment"
+    placeholder="Type @ to mention someone…"
+    suggestions='[{ "value": "@maya", "label": "Maya Chen" }, { "value": "@marc", "label": "Marc Dubois" }, { "value": "@olu", "label": "Olu Adeyemi" }]'
+  ></c2-mention-field>
+</div>
+<div data-label="People and tags">
+  <c2-mention-field
+    class="field"
+    aria-label="Note"
+    placeholder="@ for people, # for tags…"
+    triggers="@ #"
+    suggestions='[{ "value": "@maya", "label": "Maya Chen", "trigger": "@" }, { "value": "@marc", "label": "Marc Dubois", "trigger": "@" }, { "value": "#bug", "trigger": "#" }, { "value": "#billing", "trigger": "#" }]'
+  ></c2-mention-field>
+</div>
+<div data-label="Icon, helper text and limit">
+  <c2-mention-field
+    class="field"
+    name="task"
+    aria-label="Task"
+    placeholder="Add a task, @ to assign it"
+    help="Press Enter to add it."
+    maxlength="80"
+    clearable
+    required
+    suggestions='[{ "value": "@maya", "label": "Maya Chen" }, { "value": "@marc", "label": "Marc Dubois" }]'
+  >
+    <svg slot="prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+  </c2-mention-field>
+</div>
+```
+
+## Suggestions
+
+Give the field its `suggestions`. The list opens when `@` is typed at the start of a word, and narrows with each letter. To open it with other characters, list them in `triggers`, separated by spaces. The arrow keys move in it, Enter, Tab or a click writes the suggestion's `value` and a space, and Escape closes it.
+
+```html tag=CodeBlock
+<c2-mention-field
+  aria-label="Comment"
+  triggers="@ #"
+  suggestions='[
+    { "value": "@maya", "label": "Maya Chen", "description": "Product design", "trigger": "@" },
+    { "value": "#bug", "trigger": "#" }
+  ]'
+></c2-mention-field>
+```
+
+A suggestion without a `trigger` is offered by all of them. For a list that lives on a server, set `suggestionSource` instead: it is called with `{ char, query, signal }`. `renderSuggestion` draws a row your way, an avatar for instance.
+
+To run a command rather than write text, cancel `suggestion-select` and remove what was typed with `completeTrigger('')`:
+
+```ts tag=CodeBlock
+field.addEventListener('suggestion-select', (event) => {
+  if (event.detail.char !== '/') return
+  event.preventDefault()
+  field.completeTrigger('')
+  runCommand(event.detail.suggestion.value)
+})
+```
+
+To draw your own picker, leave `suggestions` out. `trigger` fires as the word is typed, with `detail.rect` to place the picker under it, and `completeTrigger(text)` writes the choice. Email and number inputs do not tell where their caret is, so they take no triggers. This is the API of [`c2-rich-text-editor`](../rich-text-editor), which writes links as well.
+
+## Theming
+
+Every `--c2-text-field__*` variable applies, and `--c2-text-field__suggestions--*` styles the list. Its rows are `c2-list-item` elements.

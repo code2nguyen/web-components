@@ -7546,6 +7546,15 @@ importers:
       '@c2n/core':
         specifier: workspace:*
         version: link:../../core
+      '@c2n/list':
+        specifier: workspace:*
+        version: link:../list
+      '@c2n/list-item':
+        specifier: workspace:*
+        version: link:../list-item
+      '@c2n/overlay':
+        specifier: workspace:*
+        version: link:../overlay
       lit:
         specifier: 3.3.3
         version: 3.3.3
@@ -7574,6 +7583,15 @@ importers:
       '@c2n/core':
         specifier: workspace:*
         version: link:../../core
+      '@c2n/list':
+        specifier: workspace:*
+        version: link:../list
+      '@c2n/list-item':
+        specifier: workspace:*
+        version: link:../list-item
+      '@c2n/overlay':
+        specifier: workspace:*
+        version: link:../overlay
       lit:
         specifier: 3.3.3
         version: 3.3.3

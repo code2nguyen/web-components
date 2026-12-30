@@ -35,6 +35,8 @@
         "c2-keypad": true,
         "c2-map-chart": true,
         "c2-mask-input": true,
+        "c2-mention-field": true,
+        "c2-mention-textarea": true,
         "c2-money-input": true,
         "c2-month-picker": true,
         "c2-native-select": true,

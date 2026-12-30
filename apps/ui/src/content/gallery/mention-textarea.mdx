@@ -1,0 +1,121 @@
+---
+title: 'Mention textarea gallery'
+description: 'Mentions, tags, saved replies and people from a server, suggested inside a multiline field.'
+---
+
+import GalleryGrid from '../../components/GalleryGrid.astro'
+import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import MentionExamplesRuntime from '../../components/MentionExamplesRuntime.astro'
+import { MentionTextarea } from '@c2n/components/textarea/mention-textarea'
+import { Avatar } from '@c2n/components/avatar'
+
+Type `@`, `#` or `/` in a card.
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Default
+<c2-mention-textarea
+  label="Comment"
+  placeholder="Type @ to mention someone…"
+  suggestions='[
+    { "value": "@maya", "label": "Maya Chen" },
+    { "value": "@marc", "label": "Marc Dubois" },
+    { "value": "@olu", "label": "Olu Adeyemi" }
+  ]'
+></c2-mention-textarea>
+```
+
+```html tag=MdxCodeBlock,label=Mentions and tags
+<style>
+  .mentions { width: 280px; }
+</style>
+<c2-mention-textarea
+  class="mentions"
+  label="Internal note"
+  rows="4"
+  placeholder="Type @ to mention someone, # to tag…"
+  triggers="@ #"
+  suggestions='[
+    { "value": "@maya", "label": "Maya Chen", "description": "Product design", "trigger": "@" },
+    { "value": "@marc", "label": "Marc Dubois", "description": "Customer support", "trigger": "@" },
+    { "value": "@olu", "label": "Olu Adeyemi", "description": "Sales, Lagos", "trigger": "@" },
+    { "value": "#billing", "trigger": "#" },
+    { "value": "#bug", "trigger": "#" },
+    { "value": "#feature-request", "trigger": "#" }
+  ]'
+></c2-mention-textarea>
+```
+
+```html tag=MdxCodeBlock,label=Saved replies
+<style>
+  .replies {
+    width: 280px;
+    --c2-textarea__suggestions--width: 280px;
+  }
+</style>
+<c2-mention-textarea
+  class="replies"
+  label="Reply"
+  rows="4"
+  placeholder="Type / for a saved reply…"
+  triggers="/"
+  suggestions='[
+    { "value": "Hi, thanks for getting in touch.", "label": "Greeting", "description": "Hi, thanks for getting in touch." },
+    { "value": "Your refund is on its way. Expect it within five working days.", "label": "Refund sent", "description": "Your refund is on its way…" },
+    { "value": "Could you send us a screenshot of what you see?", "label": "Ask for a screenshot", "description": "Could you send us a screenshot…" }
+  ]'
+></c2-mention-textarea>
+```
+
+```html tag=MdxCodeBlock,label=People from a server
+<style>
+  .source { width: 280px; }
+</style>
+<c2-mention-textarea class="source" label="Comment" rows="4" placeholder="Type @ to find a colleague…" data-mention-example="source"></c2-mention-textarea>
+```
+
+```html tag=MdxCodeBlock,label=Themed list
+<style>
+  .themed {
+    width: 280px;
+    --c2-textarea__suggestions--background: #1e1b4b;
+    --c2-textarea__suggestions--color: #e0e7ff;
+    --c2-textarea__suggestions--border: 1px solid #4338ca;
+    --c2-textarea__suggestions--border-radius: 12px;
+    --c2-textarea__suggestion__active--background: #4338ca;
+    --c2-textarea__suggestion__active--color: #ffffff;
+  }
+</style>
+<c2-mention-textarea
+  class="themed"
+  label="Comment"
+  placeholder="Type @ for a list of its own look…"
+  suggestions='[
+    { "value": "@maya", "label": "Maya Chen" },
+    { "value": "@marc", "label": "Marc Dubois" },
+    { "value": "@olu", "label": "Olu Adeyemi" }
+  ]'
+></c2-mention-textarea>
+```
+
+</GalleryGrid>
+
+<MentionExamplesRuntime />
+
+**People from a server** has no list of its own: `suggestionSource` is asked on each pause in typing, with a signal that aborts a request a newer one replaces, and `renderSuggestion` draws the rows.
+
+```ts tag=CodeBlock
+import { html } from 'lit'
+
+field.suggestionSource = async ({ query, signal }) => {
+  const response = await fetch(`/api/people?q=${encodeURIComponent(query)}`, { signal })
+  return (await response.json()).map((person) => ({ value: `@${person.handle}`, label: person.name, description: person.team }))
+}
+
+field.renderSuggestion = ({ suggestion }) => html`
+  <c2-avatar slot="prefix-icon" name=${suggestion.label}></c2-avatar>
+  ${suggestion.label}
+  <span slot="description">${suggestion.description}</span>
+`
+```

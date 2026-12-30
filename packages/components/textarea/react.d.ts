@@ -13,6 +13,7 @@
 // also accept their serialized string form, so server JSX can emit the same JSON/CSV attribute used by HTML.
 
 import type { DetailedHTMLProps, HTMLAttributes } from 'react'
+import type { MentionTextarea } from '@c2n/textarea/mention-textarea.js'
 import type { Textarea } from '@c2n/textarea'
 
 /** Standard React host-element attributes plus the element's own public properties. */
@@ -23,6 +24,14 @@ type Attribute = string | number | boolean
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
+      'c2-mention-textarea': Omit<C2Props<MentionTextarea>, 'suggestions'> & {
+        'aria-label'?: Attribute
+        readonly?: Attribute
+        maxlength?: Attribute
+        minlength?: Attribute
+        'error-text'?: Attribute
+        suggestions?: MentionTextarea['suggestions'] | string
+      }
       'c2-textarea': C2Props<Textarea> & {
         'aria-label'?: Attribute
         readonly?: Attribute

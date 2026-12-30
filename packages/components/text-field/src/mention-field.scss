@@ -1,0 +1,37 @@
+@use '@c2n/sass/suggestions';
+@use '@c2n/sass/css-variable' as css with (
+  $prefix: c2-text-field,
+  $theme: (
+    suggestions--background: #ffffff,
+    suggestions--color: #18181b,
+    suggestions--border: 1px solid #e4e4e7,
+    suggestions--border-radius: 8px,
+    suggestions--box-shadow: 0 12px 32px rgba(24, 24, 27, 0.14),
+    suggestions--width: 260px,
+    suggestions--max-height: 264px,
+    suggestion__active--background: #f4f4f5,
+    suggestion__active--color: #18181b,
+  )
+);
+
+// Out of the flow, so the gap between the field and its helper line is not doubled.
+:host {
+  position: relative;
+}
+
+.triggers {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+
+@include suggestions.list(
+  $background: css.cssVar(suggestions--background),
+  $color: css.cssVar(suggestions--color),
+  $border: css.cssVar(suggestions--border),
+  $radius: css.cssVar(suggestions--border-radius),
+  $shadow: css.cssVar(suggestions--box-shadow),
+  $width: css.cssVar(suggestions--width),
+  $max-height: css.cssVar(suggestions--max-height),
+  $active-background: css.cssVar(suggestion__active--background),
+  $active-color: css.cssVar(suggestion__active--color)
+);

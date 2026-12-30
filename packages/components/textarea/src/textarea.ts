@@ -1,4 +1,4 @@
-import { LitElement, html, nothing, unsafeCSS, type PropertyValues } from 'lit'
+import { LitElement, html, nothing, unsafeCSS, type CSSResultGroup, type PropertyValues } from 'lit'
 import { query, state } from 'lit/decorators.js'
 import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
@@ -58,7 +58,7 @@ export interface Textarea {
 export class Textarea extends LitElement {
   static formAssociated = true
 
-  static override styles = unsafeCSS(styles)
+  static override styles: CSSResultGroup = unsafeCSS(styles)
 
   private readonly internals = this.attachInternals()
   private customValidityMessage = ''
@@ -105,7 +105,7 @@ export class Textarea extends LitElement {
   private readonly slotPresence = new SlotPresenceController(this, ['supporting-text'])
   /** Label and description handed down by an enclosing `c2-form-field`, which then draws the supporting line. */
   private readonly field = new FieldContextConsumer(this, { kind: 'text' })
-  @query('textarea') private input?: HTMLTextAreaElement
+  @query('textarea') protected input?: HTMLTextAreaElement
 
   /** The containing form, when this control is associated with one. */
   get form() {

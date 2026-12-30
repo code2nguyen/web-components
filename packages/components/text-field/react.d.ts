@@ -13,6 +13,7 @@
 // also accept their serialized string form, so server JSX can emit the same JSON/CSV attribute used by HTML.
 
 import type { DetailedHTMLProps, HTMLAttributes } from 'react'
+import type { MentionField } from '@c2n/text-field/mention-field.js'
 import type { TextField } from '@c2n/text-field'
 import type { TextFieldClear } from '@c2n/text-field/text-field-clear.js'
 
@@ -24,6 +25,14 @@ type Attribute = string | number | boolean
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
+      'c2-mention-field': Omit<C2Props<MentionField>, 'suggestions'> & {
+        readonly?: Attribute
+        maxlength?: Attribute
+        minlength?: Attribute
+        'aria-label'?: Attribute
+        'error-text'?: Attribute
+        suggestions?: MentionField['suggestions'] | string
+      }
       'c2-text-field': C2Props<TextField> & {
         readonly?: Attribute
         maxlength?: Attribute

@@ -1,0 +1,43 @@
+// The list a text field draws under a trigger (`triggers`, `@c2n/core/controllers/text-triggers.js`): the surface around
+// the `c2-list` it renders. The component passes its own variables, so each stays documented on the field it styles.
+@mixin list($background, $color, $border, $radius, $shadow, $width, $max-height, $active-background, $active-color) {
+  .suggestions {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: min(#{$width}, var(--c2-overlay--available-width, 100vw));
+    max-height: min(#{$max-height}, var(--c2-overlay--available-height, 100vh));
+    overflow: hidden;
+    color: $color;
+    background: $background;
+    border: $border;
+    border-radius: $radius;
+    box-shadow: $shadow;
+    font-size: 14px;
+    line-height: 20px;
+
+    c2-list {
+      min-height: 0;
+      overflow-y: auto;
+      --c2-list--background: transparent;
+      --c2-list-item--color: #{$color};
+      --c2-list-item__hover--color: #{$color};
+      --c2-list-item__description--color: color-mix(in srgb, #{$color} 68%, #{$background});
+      // One row is lit: the active one, which follows a pointer that moves. The list may open under one that rests.
+      --c2-list-item__hover--background: transparent;
+      --c2-list-item__selected--background: #{$active-background};
+      --c2-list-item__selected--color: #{$active-color};
+      --c2-list-item__selected__hover--background: #{$active-background};
+      // The muted description is too faint on the highlighted row.
+      --c2-list-item__selected__description--color: color-mix(in srgb, #{$active-color} 75%, #{$active-background});
+    }
+
+    c2-list[hidden] {
+      display: none;
+    }
+  }
+
+  .suggestions-status {
+    padding: 10px 12px;
+  }
+}

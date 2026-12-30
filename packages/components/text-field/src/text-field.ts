@@ -211,7 +211,7 @@ export class TextField extends LitElement {
   private readonly field = new FieldContextConsumer(this, { kind: 'text' })
 
   // Query
-  @query('.input') private readonly input?: HTMLInputElement | null
+  @query('.input') protected readonly input?: HTMLInputElement | null
 
   /** The containing form, when this control is associated with one. */
   get form() {

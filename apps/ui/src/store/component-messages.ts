@@ -20,7 +20,11 @@ export interface ComponentMessages {
 }
 
 // Every component that has interface text keeps it in `src/messages.ts`, exporting its catalog.
-const modules = import.meta.glob<Record<string, unknown>>('../../../../packages/components/*/src/{messages,*-messages}.ts', { eager: true })
+const modules = import.meta.glob<Record<string, unknown>>(
+  // The suggestion list of the mention fields is drawn by a controller of `@c2n/core`, with its text.
+  ['../../../../packages/components/*/src/{messages,*-messages}.ts', '../../../../packages/core/src/controllers/text-triggers.ts'],
+  { eager: true },
+)
 
 const isCatalog = (value: unknown): value is MessageCatalog<Messages> =>
   !!value && typeof value === 'object' && typeof (value as MessageCatalog<Messages>).name === 'string' && 'en' in value
@@ -99,6 +103,9 @@ const SHARED: Record<string, readonly string[]> = {
   'chart-reference-lines': ['area-chart', 'line-chart'],
   // The map's notices are drawn by the map and the Street View only; a marker or a route shows none.
   'google-map': ['google-street-view'],
+  // The mention fields: the text of their list, and for the one-line field its clear button.
+  'text-suggestions': ['mention-field', 'mention-textarea'],
+  'text-field': ['mention-field', 'text-field-clear'],
 }
 
 /**

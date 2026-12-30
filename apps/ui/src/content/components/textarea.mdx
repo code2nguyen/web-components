@@ -2,6 +2,7 @@
 title: 'Textarea'
 description: 'Multiline text input with resizing, helper and error text, and a character counter.'
 category: 'Inputs'
+apiTags: ['c2-textarea']
 keywords: ['multiline', 'comment box', 'long text']
 intents:
   - 'Let users write a longer message or description.'
@@ -67,7 +68,7 @@ field.select()
 
 `required`, `minlength`, and `maxlength` are forwarded to the native control. Call `checkValidity()` or `reportValidity()` after `updateComplete` to validate, and `setCustomValidity(message)` to supply a custom validation message (clear it with an empty string). The `error` property controls visual feedback separately from native validity.
 
-The component is not form-associated: `name` is forwarded inside the shadow root, but the host does not automatically submit a value or reset with an enclosing form. Read `value` in your submit handler and call `reset()` when resetting the form.
+To suggest people, tags or commands as someone types, use the [mention textarea](../mention-textarea).
 
 ## Theming
 
