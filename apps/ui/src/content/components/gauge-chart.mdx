@@ -15,17 +15,9 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
-import ChartFinancialGallery from '../../components/ChartFinancialGallery.astro'
-import ChartAdvancedDemo from '../../components/ChartAdvancedDemo.astro'
 
 import { GaugeChart } from '@c2n/components/chart/gauge-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
-import { ChartLegend } from '@c2n/components/chart/chart-legend'
-import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
-import { Button } from '@c2n/components/button'
-
-<ChartFinancialGallery />
-<ChartAdvancedDemo />
 
 Use a gauge for one decision-grade number with a meaningful lower and upper bound—not as a decorative replacement for every KPI. These examples track Services as a share of Apple revenue using the public [2025 SEC Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm).
 
@@ -35,63 +27,26 @@ Use a gauge for one decision-grade number with a meaningful lower and upper boun
 import '@c2n/components/chart/gauge-chart'
 ```
 
-This chart draws with [ECharts](https://echarts.apache.org), a peer dependency it loads on first draw: `npm install echarts`.
+This chart draws with [ECharts 6](https://echarts.apache.org), a peer dependency it loads on first draw: `npm install echarts`.
 
 ## Usage
 
-```html tag=UsageBlock,package=@c2n/chart
+```html tag=UsageBlock,package=@c2n/chart,columns=2
 <style>
-  .finance-gauge,
-  .finance-gauge-live {
-    display: grid;
-    width: 100%;
-    gap: 10px;
-  }
-  .finance-gauge c2-gauge-chart,
-  .finance-gauge-live c2-gauge-chart {
-    --c2-chart--height: 280px;
-  }
-  .finance-gauge-live__controls {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: var(--site-color-on-surface-muted);
-    font-size: 12px;
-  }
+  .gauge-row { width: 320px; --c2-chart--height: 280px; }
 </style>
 
-<div data-label="Default">
-  <c2-gauge-chart aria-label="Services share of revenue" min="0" max="40" precision="1" value-suffix="%" legend="none" label-field="metric" data='[{"metric":"Services mix","value":26.23}]'>
-    <c2-chart-series field="value" label="Services mix"></c2-chart-series>
+<div data-label="Filled arc: Services share of net sales" class="gauge-row">
+  <c2-gauge-chart aria-label="Services share of net sales" precision="1" value-suffix="%" marks="none" split-number="1" label-field="metric" data='[{"metric":"Services share","value":26.23}]'>
+    <c2-chart-series field="value" label="Services share"></c2-chart-series>
   </c2-gauge-chart>
 </div>
 
-<div data-label="Custom legend + tooltip" data-finance-demo>
-  <div class="finance-gauge">
-    <c2-gauge-chart id="gauge-services" min="0" max="40" precision="1" value-suffix="%" legend="none" label-field="metric" data='[{"metric":"Services mix","value":26.23}]'>
-      <c2-chart-series field="value" label="Services"></c2-chart-series>
-    </c2-gauge-chart>
-    <c2-chart-legend for="gauge-services"></c2-chart-legend>
-    <c2-chart-tooltip for="gauge-services"></c2-chart-tooltip>
-  </div>
-</div>
-
-<div data-label="Realtime replay" data-advanced-realtime>
-  <div class="finance-gauge-live">
-    <c2-gauge-chart min="0" max="40" precision="1" value-suffix="%" legend="none" label-field="metric" data='[{"metric":"Services mix","value":18.7047}]'>
-      <c2-chart-series field="value" label="Services mix"></c2-chart-series>
-    </c2-gauge-chart>
-    <div class="finance-gauge-live__controls">
-      <c2-button>Replay</c2-button>
-      <span data-advanced-status>FY 2021 · 18.7% of revenue</span>
-    </div>
-  </div>
-</div>
-<div data-label="German number format">
-  <c2-gauge-chart locale="de-DE" aria-label="Services share of revenue" min="0" max="40" precision="1" value-suffix="%" legend="none" label-field="metric" data='[{"metric":"Services mix","value":26.23}]'>
-    <c2-chart-series field="value" label="Services mix"></c2-chart-series>
+<div data-label="Mark on the ring, with its scale" class="gauge-row">
+  <c2-gauge-chart aria-label="Services share of net sales, as a mark" value-suffix="%" progress="none" label-field="metric" data='[{"metric":"Services share","value":26.23}]'>
+    <c2-chart-series field="value" label="Services share"></c2-chart-series>
   </c2-gauge-chart>
 </div>
 ```
 
-`min` and `max` define the decision range. `precision` prevents floating-point noise and `value-suffix` gives the value and scale a visible unit. `start-angle`, `end-angle`, `split-number`, `progress="show|none"`, `pointer="show|none"` and `marks="show|none"` control the instrument without changing the shared data, presenter or realtime APIs. The end of the progress arc marks the value; with `progress="none"`, `pointer` puts a mark on the ring. Use `marks="none"` with `split-number="1"` for a clean progress ring that keeps only the minimum and maximum labels. The replay interpolates observations with `requestAnimationFrame()` and `updateData()`; smoothness is a feed policy, not an engine limit.
+`min` and `max` define the decision range. `precision` prevents floating-point noise and `value-suffix` gives the value and scale a visible unit. `start-angle`, `end-angle`, `split-number`, `progress="show|none"`, `pointer="show|none"` and `marks="show|none"` control the instrument without changing the shared data, presenter or realtime APIs. The end of the progress arc marks the value; with `progress="none"`, `pointer` puts a mark on the ring. A gauge writes its whole scale when it has room for it. A smaller one, or one with longer labels, keeps only the minimum and the maximum, at the ends of the ring, and no ticks, so nothing runs into the value. Where the ring closes, the two are one place, and it shows the minimum. Use `marks="none"` with `split-number="1"` for that clean ring at any size.

@@ -16,15 +16,9 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
-import ChartEnergyDemo from '../../components/ChartEnergyDemo.astro'
 
 import { LineChart } from '@c2n/components/chart/line-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
-import { ChartLegend } from '@c2n/components/chart/chart-legend'
-import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
-import { Button } from '@c2n/components/button'
-
-<ChartEnergyDemo />
 
 One line per series over a time or numeric x axis. Data is rows plus `c2-chart-series` children — the same
 authoring shape as `c2-table`'s rows and columns — and presentation is ordinary attributes: `curve`,
@@ -52,116 +46,33 @@ This chart draws with [uPlot](https://github.com/leeoniya/uPlot), a peer depende
 
 ```html tag=UsageBlock,package=@c2n/chart
 <style>
-  .plot {
-    width: 100%;
-    --c2-chart--height: 240px;
-  }
-  .plot--points {
-    --c2-chart__point--radius: 3.5px;
-  }
-  .energy-linked,
-  .energy-live {
-    display: grid;
-    width: 100%;
-    gap: 10px;
-  }
-  .energy-live__controls {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 12px;
-    color: var(--site-color-on-surface-muted);
-  }
+  .plot { width: 100%; --c2-chart--height: 240px; }
+  .plot--limits { --c2-chart__series-2--color: light-dark(#dc2626, #f87171); }
 </style>
 
-<div data-label="Default">
-  <c2-line-chart aria-label="Electricity generation by source"
-    class="plot"
-    x-field="year"
-    label-field="year"
-    data='[{"year":2015,"nuclear":437.43,"wind":21.42,"solar":7.75},{"year":2016,"nuclear":403.2,"wind":21.38,"solar":8.66},{"year":2017,"nuclear":398.36,"wind":24.61,"solar":8.87},{"year":2018,"nuclear":412.94,"wind":28.6,"solar":11.15},{"year":2019,"nuclear":399.01,"wind":34.72,"solar":12.02},{"year":2020,"nuclear":353.83,"wind":40.05,"solar":13.09},{"year":2021,"nuclear":379.36,"wind":37.12,"solar":15.28},{"year":2022,"nuclear":294.73,"wind":38.2,"solar":19.34},{"year":2023,"nuclear":338.2,"wind":50.48,"solar":22.59},{"year":2024,"nuclear":380.45,"wind":45.43,"solar":24.87}]'
-  >
+<div data-label="Three series: generation, TWh">
+  <c2-line-chart class="plot" aria-label="Renewable generation by year" label-field="year" y-min="0" points="always" data='[{"year":2015,"hydro":55.56,"wind":21.42,"solar":7.75},{"year":2016,"hydro":60.84,"wind":21.38,"solar":8.66},{"year":2017,"hydro":50,"wind":24.61,"solar":8.87},{"year":2018,"hydro":65.11,"wind":28.6,"solar":11.15},{"year":2019,"hydro":56.91,"wind":34.72,"solar":12.02},{"year":2020,"hydro":62.52,"wind":40.05,"solar":13.09},{"year":2021,"hydro":59.54,"wind":37.12,"solar":15.28},{"year":2022,"hydro":45.56,"wind":38.2,"solar":19.34},{"year":2023,"hydro":55.9,"wind":50.48,"solar":22.59},{"year":2024,"hydro":71.12,"wind":45.43,"solar":24.87}]'>
+    <c2-chart-series field="hydro" label="Hydro"></c2-chart-series>
+    <c2-chart-series field="wind" label="Wind"></c2-chart-series>
+    <c2-chart-series field="solar" label="Solar"></c2-chart-series>
+  </c2-line-chart>
+</div>
+
+<div data-label="A moment and a period: nuclear generation, TWh">
+  <c2-line-chart class="plot" aria-label="Nuclear generation by year" x-field="year" label-field="year" legend="none" annotations='[{"x":2020,"label":"Covid-19 lockdowns","tone":"warning"},{"x":2022,"x2":2023,"label":"Stress-corrosion outages","tone":"danger"}]' data='[{"year":2015,"nuclear":437.43},{"year":2016,"nuclear":403.2},{"year":2017,"nuclear":398.36},{"year":2018,"nuclear":412.94},{"year":2019,"nuclear":399.01},{"year":2020,"nuclear":353.83},{"year":2021,"nuclear":379.36},{"year":2022,"nuclear":294.73},{"year":2023,"nuclear":338.2},{"year":2024,"nuclear":380.45}]'>
     <c2-chart-series field="nuclear" label="Nuclear"></c2-chart-series>
-    <c2-chart-series field="wind" label="Wind"></c2-chart-series>
-    <c2-chart-series field="solar" label="Solar"></c2-chart-series>
   </c2-line-chart>
 </div>
 
-<div data-label="Point markers">
-  <c2-line-chart
-    class="plot plot--points"
-    x-field="year"
-    label-field="year"
-    points="always"
-    data='[{"year":2015,"wind":21.42,"solar":7.75},{"year":2016,"wind":21.38,"solar":8.66},{"year":2017,"wind":24.61,"solar":8.87},{"year":2018,"wind":28.6,"solar":11.15},{"year":2019,"wind":34.72,"solar":12.02},{"year":2020,"wind":40.05,"solar":13.09},{"year":2021,"wind":37.12,"solar":15.28},{"year":2022,"wind":38.2,"solar":19.34},{"year":2023,"wind":50.48,"solar":22.59},{"year":2024,"wind":45.43,"solar":24.87}]'
-  >
-    <c2-chart-series field="wind" label="Wind"></c2-chart-series>
-    <c2-chart-series field="solar" label="Solar"></c2-chart-series>
+<div data-label="Control limits: shaft diameter, mm">
+  <c2-line-chart class="plot plot--limits" aria-label="Shaft diameter by sample" x-field="sample" label-field="sample" points="always" reference-lines='[{"value":10.147,"label":"UCL","tone":"danger"},{"value":10.002,"label":"CL"},{"value":9.857,"label":"LCL","tone":"danger"}]' data='[{"sample":1,"diameter":10.02},{"sample":2,"diameter":9.98},{"sample":3,"diameter":10.05},{"sample":4,"diameter":9.97},{"sample":5,"diameter":10.01},{"sample":6,"diameter":9.95},{"sample":7,"diameter":10.03},{"sample":8,"diameter":10},{"sample":9,"diameter":9.99},{"sample":10,"diameter":10.04},{"sample":11,"diameter":9.96},{"sample":12,"diameter":10.02},{"sample":13,"diameter":10.18,"flagged":10.18},{"sample":14,"diameter":10.01},{"sample":15,"diameter":9.98},{"sample":16,"diameter":10.03},{"sample":17,"diameter":10.04},{"sample":18,"diameter":10.05},{"sample":19,"diameter":10.03},{"sample":20,"diameter":10.06},{"sample":21,"diameter":10.04},{"sample":22,"diameter":10.05},{"sample":23,"diameter":10.07},{"sample":24,"diameter":10.03,"flagged":10.03},{"sample":25,"diameter":10.06,"flagged":10.06},{"sample":26,"diameter":9.97},{"sample":27,"diameter":10},{"sample":28,"diameter":9.98},{"sample":29,"diameter":10.02},{"sample":30,"diameter":9.99}]'>
+    <c2-chart-series field="diameter" label="Diameter"></c2-chart-series>
+    <c2-chart-series field="flagged" label="Out of control" points="only"></c2-chart-series>
   </c2-line-chart>
-</div>
-
-<div data-label="Annotations">
-  <c2-line-chart
-    class="plot"
-    x-field="year"
-    label-field="year"
-    annotations='[{"x":2020,"label":"Covid-19 lockdowns","tone":"warning"},{"x":2022,"x2":2023,"label":"Stress-corrosion outages","tone":"danger"}]'
-    data='[{"year":2015,"nuclear":437.43,"wind":21.42,"solar":7.75},{"year":2016,"nuclear":403.2,"wind":21.38,"solar":8.66},{"year":2017,"nuclear":398.36,"wind":24.61,"solar":8.87},{"year":2018,"nuclear":412.94,"wind":28.6,"solar":11.15},{"year":2019,"nuclear":399.01,"wind":34.72,"solar":12.02},{"year":2020,"nuclear":353.83,"wind":40.05,"solar":13.09},{"year":2021,"nuclear":379.36,"wind":37.12,"solar":15.28},{"year":2022,"nuclear":294.73,"wind":38.2,"solar":19.34},{"year":2023,"nuclear":338.2,"wind":50.48,"solar":22.59},{"year":2024,"nuclear":380.45,"wind":45.43,"solar":24.87}]'
-  >
-    <c2-chart-series field="nuclear" label="Nuclear"></c2-chart-series>
-    <c2-chart-series field="wind" label="Wind"></c2-chart-series>
-    <c2-chart-series field="solar" label="Solar"></c2-chart-series>
-  </c2-line-chart>
-</div>
-
-<div data-label="Control chart">
-  <c2-line-chart
-    class="plot"
-    x-field="sample"
-    points="always"
-    reference-lines='[{"value":10.147,"label":"UCL","tone":"danger"},{"value":10.002,"label":"CL"},{"value":9.857,"label":"LCL","tone":"danger"}]'
-    data='[{"sample":1,"diameter":10.02},{"sample":2,"diameter":9.98},{"sample":3,"diameter":10.05},{"sample":4,"diameter":9.97},{"sample":5,"diameter":10.01},{"sample":6,"diameter":9.95},{"sample":7,"diameter":10.03},{"sample":8,"diameter":10},{"sample":9,"diameter":9.99},{"sample":10,"diameter":10.04},{"sample":11,"diameter":9.96},{"sample":12,"diameter":10.02},{"sample":13,"diameter":10.18,"flagged":10.18},{"sample":14,"diameter":10.01},{"sample":15,"diameter":9.98},{"sample":16,"diameter":10.03},{"sample":17,"diameter":10.04},{"sample":18,"diameter":10.05},{"sample":19,"diameter":10.03},{"sample":20,"diameter":10.06},{"sample":21,"diameter":10.04},{"sample":22,"diameter":10.05},{"sample":23,"diameter":10.07},{"sample":24,"diameter":10.03,"flagged":10.03},{"sample":25,"diameter":10.06,"flagged":10.06},{"sample":26,"diameter":9.97},{"sample":27,"diameter":10},{"sample":28,"diameter":9.98},{"sample":29,"diameter":10.02},{"sample":30,"diameter":9.99}]'
-  >
-    <c2-chart-series field="diameter" label="Diameter (mm)"></c2-chart-series>
-    <c2-chart-series field="flagged" label="Out of control" points="only" color="#dc2626"></c2-chart-series>
-  </c2-line-chart>
-</div>
-
-<div data-label="Custom legend + tooltip" data-energy-custom>
-  <div class="energy-linked">
-    <c2-line-chart
-      id="line-energy-custom"
-      class="plot"
-      x-field="year"
-      label-field="year"
-      data='[{"year":2019,"nuclear":399.01,"hydro":56.91,"wind":34.72,"solar":12.02},{"year":2020,"nuclear":353.83,"hydro":62.52,"wind":40.05,"solar":13.09},{"year":2021,"nuclear":379.36,"hydro":59.54,"wind":37.12,"solar":15.28},{"year":2022,"nuclear":294.73,"hydro":45.56,"wind":38.2,"solar":19.34},{"year":2023,"nuclear":338.2,"hydro":55.9,"wind":50.48,"solar":22.59},{"year":2024,"nuclear":380.45,"hydro":71.12,"wind":45.43,"solar":24.87}]'
-    >
-      <c2-chart-series field="nuclear" label="Nuclear"></c2-chart-series>
-      <c2-chart-series field="hydro" label="Hydro"></c2-chart-series>
-      <c2-chart-series field="wind" label="Wind"></c2-chart-series>
-      <c2-chart-series field="solar" label="Solar"></c2-chart-series>
-    </c2-line-chart>
-    <c2-chart-legend for="line-energy-custom"></c2-chart-legend>
-    <c2-chart-tooltip for="line-energy-custom"></c2-chart-tooltip>
-  </div>
-</div>
-
-<div data-label="Realtime replay" data-energy-realtime>
-  <div class="energy-live">
-    <c2-line-chart class="plot" x-field="year" label-field="year" max-points="180" data-energy-fields="nuclear,wind,solar">
-      <c2-chart-series field="nuclear" label="Nuclear"></c2-chart-series>
-      <c2-chart-series field="wind" label="Wind"></c2-chart-series>
-      <c2-chart-series field="solar" label="Solar"></c2-chart-series>
-    </c2-line-chart>
-    <div class="energy-live__controls">
-      <c2-button>Replay</c2-button>
-      <span data-energy-status>Ready at 2018</span>
-    </div>
-  </div>
 </div>
 ```
 
-The energy demos use a France extract from the public [Our World in Data Energy dataset](https://github.com/owid/energy-data): annual electricity generation in terawatt-hours, one row per year. The source publishes a codebook and traces these electricity fields to Ember and the Energy Institute. Keeping the same rows across the chart family makes the examples comparable rather than decorative. The control chart plots 30 illustrative shaft-diameter measurements in millimetres, flagged by `runRules()` against limits from the first 12.
+The first two charts use a France extract from the public [Our World in Data Energy dataset](https://github.com/owid/energy-data): annual electricity generation in terawatt-hours, one row per year. The source publishes a codebook and traces these electricity fields to Ember and the Energy Institute. Keeping the same rows across the chart family makes the examples comparable rather than decorative. The control chart plots 30 illustrative shaft-diameter measurements in millimetres, flagged by `runRules()` against limits from the first 12.
 
 ## Data and series
 
@@ -173,7 +84,7 @@ Use `retry()` after a failed window request. Until then, `data` you set replaces
 it is omitted) and `x-type` says how to read it — `linear` by default, `time` for epoch milliseconds,
 `category` for discrete slots. Each `c2-chart-series` child names a `field` — a dotted path such as
 `stats.cpu` works — and optionally a `label`, a `color` and a `line-width`. With no children at all, one
-line is drawn per numeric key of the first row.
+line is drawn per numeric key of the first row that has one.
 
 The children are definitions, not rendered elements: they are read the way `c2-table` reads its columns, so
 adding, hiding or re-colouring one is an ordinary attribute change.
@@ -186,9 +97,9 @@ capacity and redraws with no reallocation and no Lit update. `max-points` keeps 
 the oldest points off the front.
 
 uPlot redraws immediately rather than tweening between samples. That is useful for honest live telemetry,
-but a slow feed will look stepped. The realtime demos interpolate each annual sample with
-`requestAnimationFrame()` and append those intermediate points; this keeps the engine's inexpensive data
-path while making the moving window visually smooth. ECharts supports `animation="auto"`, but it is better
+but a slow feed will look stepped. Interpolate between two samples with
+`requestAnimationFrame()` and append the intermediate points: this keeps the engine's inexpensive data
+path while making the moving window visually smooth. The gallery has a live chart to start and pause. ECharts supports `animation="auto"`, but it is better
 left off for a high-frequency feed so animations do not overlap.
 
 ```js tag=CodeBlock
@@ -260,8 +171,7 @@ targets the chart's `id`, like a label targets a form control, and automatically
 built-in display. The tooltip defaults to a viewport-safe floating
 position; set `position="inline"` to keep it exactly where its HTML is authored. The `renderLegend`,
 `renderLegendItem` and `renderTooltip` properties accept Lit render functions for application-specific content.
-The custom demo maps each source to a Phosphor icon (`atom`, `drop`, `wind`, `sun`, or `factory`) and computes
-each value's share of the five tracked generation sources.
+This example puts an icon beside each source and computes each value's share of the total.
 
 ```js tag=CodeBlock
 import { html } from 'lit'

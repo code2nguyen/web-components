@@ -8,13 +8,14 @@ import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/
 import heatmapStyles from './heatmap-chart.scss?inline'
 import { ChartBase, type ChartEventMap, type ChartLegendItem } from './chart-base.js'
 import { EchartsChartBase } from './echarts-chart-base.js'
+import { humanize } from './chart-fields.js'
 import type { ChartBuildContext } from './chart-adapter.js'
 import type { EchartsFeature } from './engines/echarts-loader.js'
 import type { NormalizeContext } from './chart-data.js'
 import type { ChartInput, ChartPointEventDetail, ChartRow, ChartSeriesConfig, ChartTooltipContext } from './chart-types.js'
 import type { ChartTheme } from './chart-theme.js'
 import { createMapScale, parseColor, type MapScale } from './map-scale.js'
-import { heatmapMessages } from './messages.js'
+import { heatmapMessages } from './heatmap-messages.js'
 import { measureText } from './chart-measure.js'
 import {
   buildHeatmapModel,
@@ -141,7 +142,7 @@ const STYLE_FALLBACK: HeatmapStyle = {
   emptyColor: '#f4f4f5',
   hoverColor: '#18181b',
   focusColor: '#0265dc',
-  labelColor: '#18181b',
+  labelColor: '#000000',
   labelInverseColor: '#ffffff',
   marginalColor: '#a1a1aa',
   scaleStart: '#dce8fb',
@@ -218,13 +219,6 @@ interface ScaleKey {
   clampLow: boolean
   clampHigh: boolean
   ticks: { at: number; text: string }[]
-}
-
-/** `unit_price` -> `Unit price`. */
-function humanize(field: string): string {
-  const last = field.split('.').pop() ?? field
-  const spaced = last.replace(/[_-]+/g, ' ').replace(/([a-z\d])([A-Z])/g, '$1 $2')
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 }
 
 /** An order as a string, in the attribute or assigned to the property: a keyword, or a JSON list of keys. */
@@ -307,8 +301,8 @@ function luminance(color: string): number | undefined {
  * @cssproperty {color} [--c2-chart__cell__hover--border-color=#18181b] - Outline of the hovered cell.
  * @cssproperty {color} [--c2-chart__cell__focus--border-color=#0265dc] - Outline of the cell the keyboard focus is on.
  * @cssproperty {opacity} [--c2-chart__cell__dimmed--opacity=0.15] - Opacity of the cells outside the range previewed or kept from the colour key.
- * @cssproperty {color} [--c2-chart__cell-label--color=#18181b] - Colour of a cell's value on a light cell.
- * @cssproperty {color} [--c2-chart__cell-label__inverse--color=#ffffff] - Colour of a cell's value on a dark cell.
+ * @cssproperty {color} [--c2-chart__cell-label--color=#000000] - Colour of a cell's value where it reads better than `--c2-chart__cell-label__inverse--color`, such as on a light cell.
+ * @cssproperty {color} [--c2-chart__cell-label__inverse--color=#ffffff] - Colour of a cell's value where it reads better than `--c2-chart__cell-label--color`, such as on a dark cell.
  * @cssproperty {font-size} [--c2-chart__cell-label--font-size=11px] - Font size of the values written in the cells and of a month grid's day numbers.
  * @cssproperty {pixel} [--c2-chart__group--gap=12px] - Space between two row groups.
  * @cssproperty {pixel} [--c2-chart__marginal--size=40px] - Depth of the band the marginal total bars are drawn in.
@@ -824,6 +818,23 @@ export class HeatmapChart extends EchartsChartBase {
     }
   }
 
+  /**
+   * The text colour that reads best on a cell. Contrast is only known between solid colours: with a see-through one, or
+   * one that cannot be read, a light cell gets the first colour and a dark one the other.
+   */
+  #inkOn(fill: string, { labelColor, labelInverseColor }: HeatmapStyle): string {
+    const cell = luminance(fill) ?? 1
+    let first = cell > 0.36
+    if ([fill, labelColor, labelInverseColor].every((color) => parseColor(color)?.[3] === 1)) {
+      const contrast = (color: string) => {
+        const text = luminance(color)!
+        return (Math.max(text, cell) + 0.05) / (Math.min(text, cell) + 0.05)
+      }
+      first = contrast(labelColor) >= contrast(labelInverseColor)
+    }
+    return first ? labelColor : labelInverseColor
+  }
+
   #renderCell(index: number, api: RenderApi): unknown {
     const draw = this.#draw
     const geometry = this.#geometryFor(api.getWidth(), api.getHeight())
@@ -846,8 +857,7 @@ export class HeatmapChart extends EchartsChartBase {
         emphasis: { style: { fill, stroke: focused ? style.focusColor : style.hoverColor, lineWidth: 2 } },
       },
     ]
-    const light = (luminance(fill) ?? 1) > 0.36
-    const ink = light ? style.labelColor : style.labelInverseColor
+    const ink = this.#inkOn(fill, style)
     const fontFamily = draw.fontFamily
     if (cell.value !== null && this.cellLabels !== 'none') {
       const text = this.#formatValue(cell.value)
@@ -886,7 +896,7 @@ export class HeatmapChart extends EchartsChartBase {
           align: 'left',
           verticalAlign: 'top',
           fill: cell.value === null ? theme.mutedColor : ink,
-          opacity: opacity * 0.85,
+          opacity,
           fontSize: Math.max(8, style.labelFontSize - 1),
           fontFamily,
         },
@@ -1538,33 +1548,35 @@ export class HeatmapChart extends EchartsChartBase {
     if (cells.length === 0) return nothing
     const calendar = model.layout !== 'grid'
     return html`
-      <table class="data-table">
-        <thead>
-          <tr>
-            ${
-              calendar
-                ? html`<th scope="col">${this.msg.t('date')}</th>`
-                : html`<th scope="col">${this.msg.t('row')}</th>
-                    <th scope="col">${this.msg.t('column')}</th>`
-            }
-            <th scope="col">${this.#valueLabel()}</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${cells.map((cell) => {
-            const info = this.#detail(model, cell)
-            return html`<tr>
+      <div class="heatmap-a11y-root">
+        <table class="data-table">
+          <thead>
+            <tr>
               ${
                 calendar
-                  ? html`<th scope="row">${info.date}</th>`
-                  : html`<th scope="row">${info.yLabel}</th>
-                      <td>${info.xLabel}</td>`
+                  ? html`<th scope="col">${this.msg.t('date')}</th>`
+                  : html`<th scope="col">${this.msg.t('row')}</th>
+                      <th scope="col">${this.msg.t('column')}</th>`
               }
-              <td>${this.#formatValue(cell.value)}</td>
-            </tr>`
-          })}
-        </tbody>
-      </table>
+              <th scope="col">${this.#valueLabel()}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${cells.map((cell) => {
+              const info = this.#detail(model, cell)
+              return html`<tr>
+                ${
+                  calendar
+                    ? html`<th scope="row">${info.date}</th>`
+                    : html`<th scope="row">${info.yLabel}</th>
+                        <td>${info.xLabel}</td>`
+                }
+                <td>${this.#formatValue(cell.value)}</td>
+              </tr>`
+            })}
+          </tbody>
+        </table>
+      </div>
     `
   }
 

@@ -10,7 +10,7 @@ import { ChartBase, type ChartEventMap, type ChartLegendItem } from './chart-bas
 import { EchartsChartBase } from './echarts-chart-base.js'
 import { columnValue } from './chart-data.js'
 import { measureText } from './chart-measure.js'
-import { waterfallMessages } from './messages.js'
+import { waterfallMessages } from './waterfall-messages.js'
 import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
 import type { EchartsFeature } from './engines/echarts-loader.js'
 import type { ChartFrame, ChartPointEventDetail, ChartSeriesConfig, ChartTooltipContext } from './chart-types.js'

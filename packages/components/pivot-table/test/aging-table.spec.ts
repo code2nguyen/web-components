@@ -1,4 +1,5 @@
 import { test, expect, accessible, props, watch } from '../../../../tests/component-fixture'
+import { lowestContrast } from './contrast'
 import type { Locator, Page } from '@playwright/test'
 
 // Aged to 2026-11-15: days past due are 15 Nov minus the due date.
@@ -200,4 +201,12 @@ test('merge-current starts the first bucket at zero, and sort orders the rows by
   await expect(table(page).getByRole('columnheader', { name: '31–60' })).toHaveAttribute('aria-sort', 'ascending')
   await table(page).getByRole('button', { name: /0–30/ }).click()
   await expect(table(page)).toHaveJSProperty('sort', { column: ['0-30'], dir: 'desc' })
+})
+
+test('heatmap: an amount of the last bucket can be read at every strength, and keeps its colour in the totals', async ({ page, renderScenario }) => {
+  const items = Array.from({ length: 21 }, (_, index) => ({ customer: `Customer ${10 + index}`, dueDate: '2026-06-01', amount: 100 + index * 5 }))
+  await renderScenario(`<c2-aging-table as-of="2026-11-15" heatmap data='${json(items)}'></c2-aging-table>`)
+  await expect(table(page).locator('td.heat.oldest')).toHaveCount(21)
+  expect(await lowestContrast(table(page))).toBeGreaterThanOrEqual(4.5)
+  await expect(table(page).locator('.grand td.oldest')).toHaveCSS('color', 'rgb(185, 28, 28)')
 })

@@ -1,162 +1,146 @@
 ---
 title: 'Radar chart gallery'
-description: 'Profile comparisons across product, channel and operational indicators.'
+description: 'One, two or three profiles on the same axes, filled or in outline, with their legend and states.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
 
 import { RadarChart } from '@c2n/components/chart/radar-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
-import { Card } from '@c2n/components/card'
+import { ChartLegend } from '@c2n/components/chart/chart-legend'
+import { IconButton } from '@c2n/components/icon-button'
+import { Spinner } from '@c2n/components/spinner'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 import { Button } from '@c2n/components/button'
+
+<ExampleModules />
 
 <GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<c2-radar-chart label-field="metric" max="100" data='[{"metric":"Quality","current":82,"target":90},{"metric":"Speed","current":74,"target":85},{"metric":"Reliability","current":91,"target":88},{"metric":"Efficiency","current":68,"target":80},{"metric":"Coverage","current":77,"target":84}]'>
-  <c2-chart-series field="current" label="Current"></c2-chart-series>
-  <c2-chart-series field="target" label="Target"></c2-chart-series>
+<c2-radar-chart label-field="metric" max="100" data='[{"metric":"Quality","current":82,"target":90},{"metric":"Speed","current":74,"target":85},{"metric":"Uptime","current":91,"target":88},{"metric":"Cost","current":68,"target":80},{"metric":"Tests","current":77,"target":84}]'>
+  <c2-chart-series field="current" label="Current score"></c2-chart-series>
+  <c2-chart-series field="target" label="Target score"></c2-chart-series>
 </c2-radar-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Current vs target,bare=true
-<style>
-  .radar-story { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 18px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 18px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 4px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
-  .radar-story__heading, .radar-story__footer { display: grid; gap: 4px; }
-  .radar-story__heading strong { font-size: 15px; }
-  .radar-story__heading span, .radar-story__footer span:last-child { color: var(--c2-theme--color-on-surface-variant); font-size: 12px; }
-  .radar-story__footer { font-size: 12px; }
-  .radar-story c2-radar-chart { width: 100%; --c2-chart--height: 280px; --c2-chart--padding: 0; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; --c2-chart--background: transparent; --c2-chart__grid--color: var(--c2-theme--color-outline-variant); --c2-chart__series-1--color: #2563eb; --c2-chart__series-2--color: #f59e0b; --c2-chart__area--opacity: 0.12; }
-</style>
-<c2-card class="radar-story">
-  <div slot="header" class="radar-story__heading">
-    <strong>Product score · Current vs target</strong>
-    <span>Five normalized quality indicators</span>
-  </div>
-  <c2-radar-chart
-    label-field="metric"
-    max="100"
-    data='[{"metric":"Quality","current":82,"target":90},{"metric":"Speed","current":74,"target":85},{"metric":"Reliability","current":91,"target":88},{"metric":"Efficiency","current":68,"target":80},{"metric":"Coverage","current":77,"target":84}]'
-  >
-    <c2-chart-series field="current" label="Current"></c2-chart-series>
-    <c2-chart-series field="target" label="Target"></c2-chart-series>
-  </c2-radar-chart>
-  <div slot="footer" class="radar-story__footer">
-    <strong>Reliability is already above target</strong>
-    <span>Largest opportunity: efficiency</span>
-  </div>
-</c2-card>
-```
-
-```html tag=MdxCodeBlock,label=Circular channel comparison,bare=true
-<style>
-  .circle-radar-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 18px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 18px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 4px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
-  .circle-radar-card__heading, .circle-radar-card__footer { display: grid; gap: 4px; }
-  .circle-radar-card__heading strong { font-size: 15px; }
-  .circle-radar-card__heading span, .circle-radar-card__footer span:last-child { color: var(--c2-theme--color-on-surface-variant); font-size: 12px; }
-  .circle-radar-card__footer { font-size: 12px; }
-  .circle-radar-card c2-radar-chart { width: 100%; --c2-chart--height: 280px; --c2-chart--padding: 0; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; --c2-chart--background: transparent; --c2-chart__grid--color: var(--c2-theme--color-outline-variant); --c2-chart__series-1--color: #8b5cf6; --c2-chart__series-2--color: #14b8a6; --c2-chart__area--opacity: 0.16; }
-</style>
-<c2-card class="circle-radar-card">
-  <div slot="header" class="circle-radar-card__heading">
-    <strong>Channel comparison · Circle</strong>
-    <span>Desktop and mobile experience scores</span>
-  </div>
-  <c2-radar-chart
-    label-field="metric"
-    max="100"
-    shape="circle"
-    points="none"
-    split-number="4"
-    data='[{"metric":"Quality","desktop":88,"mobile":76},{"metric":"Speed","desktop":79,"mobile":91},{"metric":"Reliability","desktop":93,"mobile":86},{"metric":"Efficiency","desktop":72,"mobile":84},{"metric":"Coverage","desktop":81,"mobile":78}]'
-  >
-    <c2-chart-series field="desktop" label="Desktop"></c2-chart-series>
-    <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>
-  </c2-radar-chart>
-  <div slot="footer" class="circle-radar-card__footer">
-    <strong>Mobile leads on speed and efficiency</strong>
-    <span>Desktop leads on quality and reliability</span>
-  </div>
-</c2-card>
+```html tag=MdxCodeBlock,label=Circular grid,bare=true
+<c2-radar-chart label-field="metric" max="100" shape="circle" split-number="4" points="none" data='[{"metric":"Search","desktop":88,"mobile":72},{"metric":"Browse","desktop":79,"mobile":91},{"metric":"Basket","desktop":93,"mobile":84},{"metric":"Payment","desktop":86,"mobile":64},{"metric":"Account","desktop":70,"mobile":82}]'>
+  <c2-chart-series field="desktop" label="Desktop score"></c2-chart-series>
+  <c2-chart-series field="mobile" label="Mobile score"></c2-chart-series>
+</c2-radar-chart>
 ```
 
 ```html tag=MdxCodeBlock,label=Single profile,bare=true
-<style>
-  .single-radar-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 18px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 18px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 4px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
-  .single-radar-card__heading, .single-radar-card__footer { display: grid; gap: 4px; }
-  .single-radar-card__heading strong { font-size: 15px; }
-  .single-radar-card__heading span, .single-radar-card__footer span:last-child { color: var(--c2-theme--color-on-surface-variant); font-size: 12px; }
-  .single-radar-card__footer { font-size: 12px; }
-  .single-radar-card c2-radar-chart { width: 100%; --c2-chart--height: 280px; --c2-chart--padding: 0; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; --c2-chart--background: transparent; --c2-chart__grid--color: var(--c2-theme--color-outline-variant); --c2-chart__series-1--color: #0d9488; --c2-chart__area--opacity: 0.22; }
-</style>
-<c2-card class="single-radar-card">
-  <div slot="header" class="single-radar-card__heading">
-    <strong>Operational health · Single profile</strong>
-    <span>Auto-ranged indicators</span>
-  </div>
-  <c2-radar-chart
-    label-field="metric"
-    points="none"
-    legend="none"
-    data='[{"metric":"Uptime","score":99.9},{"metric":"Latency","score":82},{"metric":"Throughput","score":91},{"metric":"Recovery","score":76},{"metric":"Observability","score":88},{"metric":"Automation","score":71}]'
-  >
-    <c2-chart-series field="score" label="Platform"></c2-chart-series>
-  </c2-radar-chart>
-  <div slot="footer" class="single-radar-card__footer">
-    <strong>Strongest dimension: uptime</strong>
-    <span>Automation remains the priority</span>
-  </div>
-</c2-card>
+<c2-radar-chart label-field="metric" max="100" fill-opacity="0.25" data='[{"metric":"Uptime","score":96},{"metric":"Speed","score":82},{"metric":"Backups","score":88},{"metric":"Alerts","score":74},{"metric":"Tests","score":63},{"metric":"Docs","score":45}]'>
+  <c2-chart-series field="score" label="Service score, out of 100"></c2-chart-series>
+</c2-radar-chart>
+```
+
+```html tag=MdxCodeBlock,label=Skills out of ten,bare=true
+<c2-radar-chart label-field="skill" max="10" fill-opacity="0" data='[{"skill":"Design","ana":9,"ben":5,"chloe":6},{"skill":"Code","ana":5,"ben":9,"chloe":7},{"skill":"Data","ana":4,"ben":8,"chloe":5},{"skill":"Writing","ana":7,"ben":4,"chloe":9},{"skill":"Planning","ana":6,"ben":5,"chloe":8}]'>
+  <c2-chart-series field="ana" label="Ana"></c2-chart-series>
+  <c2-chart-series field="ben" label="Ben"></c2-chart-series>
+  <c2-chart-series field="chloe" label="Chloe"></c2-chart-series>
+</c2-radar-chart>
+```
+
+```html tag=MdxCodeBlock,label=One scale per axis,bare=true
+<c2-radar-chart label-field="spec" data='[{"spec":"Battery, h","a":18,"b":26},{"spec":"Zoom, x","a":5,"b":3},{"spec":"Storage, GB","a":512,"b":256},{"spec":"Memory, GB","a":12,"b":8},{"spec":"Size, in","a":6.1,"b":6.7}]'>
+  <c2-chart-series field="a" label="Phone A"></c2-chart-series>
+  <c2-chart-series field="b" label="Phone B"></c2-chart-series>
+</c2-radar-chart>
+```
+
+```html tag=MdxCodeBlock,label=Four axes,bare=true
+<c2-radar-chart label-field="season" max="400" start-angle="45" split-number="4" data='[{"season":"Spring","last":210,"now":260},{"season":"Summer","last":320,"now":380},{"season":"Autumn","last":240,"now":230},{"season":"Winter","last":130,"now":170}]'>
+  <c2-chart-series field="last" label="Bookings last year"></c2-chart-series>
+  <c2-chart-series field="now" label="Bookings this year"></c2-chart-series>
+</c2-radar-chart>
 ```
 
 </GalleryGrid>
 
 ## Slots and states
 
-The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
+Replace the legend and the messages with your own in the `legend`, `loading`, `empty` and `error` slots, such as a `c2-spinner` while the data loads. Buttons go in the `actions` slot, at the end of the legend's row. The `tooltip` slot replaces the text of the tooltip, and `renderTooltip` does when it depends on the point.
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
+```html tag=MdxCodeBlock,label=Custom legend and action,bare=true
 <style>
-  .radar-slots { width: 100%; }
-  .radar-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .radar-slots { --c2-chart__legend--padding: 4px 0 12px; }
+  .radar-slots c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .radar-slots__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; width: 100%; font-size: 13px; }
+  .radar-slots__legend span { display: flex; align-items: center; gap: 8px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .radar-slots__legend span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .radar-slots__legend strong { font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-radar-chart class="radar-slots" label-field="metric" max="100" data='[{"metric":"Quality","current":82,"target":90},{"metric":"Speed","current":74,"target":85},{"metric":"Reliability","current":91,"target":88},{"metric":"Efficiency","current":68,"target":80},{"metric":"Coverage","current":77,"target":84}]'>
-  <c2-chart-series field="current" label="Current"></c2-chart-series>
-  <c2-chart-series field="target" label="Target"></c2-chart-series>
+<c2-radar-chart class="radar-slots" legend="top" label-field="metric" max="100" data='[{"metric":"Quality","current":82,"target":90},{"metric":"Speed","current":74,"target":85},{"metric":"Uptime","current":91,"target":88},{"metric":"Cost","current":68,"target":80},{"metric":"Tests","current":77,"target":84}]'>
+  <c2-chart-series field="current" label="Current score"></c2-chart-series>
+  <c2-chart-series field="target" label="Target score"></c2-chart-series>
   <div slot="legend" class="radar-slots__legend">
-    <strong>Current · Target</strong>
-    <span>Updated hourly</span>
+    <span style="--dot: var(--c2-theme--chart-series-1, #0265dc)">Current score, average <strong>78.4</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-2, #ea580c)">Target score, average <strong>85.4</strong></span>
   </div>
-  <div slot="tooltip">Exact figures are in the export</div>
-  <c2-button slot="actions">Export</c2-button>
+  <c2-icon-button slot="actions" aria-label="Download the figures"><c2-feather-download></c2-feather-download></c2-icon-button>
 </c2-radar-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+```html tag=MdxCodeBlock,label=Linked legend,bare=true,component=c2-radar-chart
 <style>
-  .radar-states { display: grid; gap: 12px; width: 100%; }
-  .radar-states c2-radar-chart { --c2-chart--height: 140px; }
+  .radar-linked c2-chart-legend { --c2-chart__legend--padding: 16px 16px 0; }
+  .radar-linked c2-radar-chart { --c2-chart--height: 232px; }
+  .radar-linked p { box-sizing: border-box; min-height: 52px; margin: 0; padding: 0 16px 12px; font-size: 13px; line-height: 20px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
 </style>
-<div class="radar-states">
-  <c2-radar-chart label-field="metric" max="100" loading>
-    <c2-chart-series field="current" label="Current"></c2-chart-series>
-    <c2-chart-series field="target" label="Target"></c2-chart-series>
-    <span slot="loading">Fetching the latest figures…</span>
+<div class="radar-linked">
+  <c2-chart-legend for="radar-linked-chart"></c2-chart-legend>
+  <c2-radar-chart id="radar-linked-chart" legend="none" label-field="metric" max="10" fill-opacity="0" data='[{"metric":"Price","north":8,"centre":5,"south":7},{"metric":"Range","north":5,"centre":9,"south":6},{"metric":"Service","north":7,"centre":6,"south":9},{"metric":"Parking","north":9,"centre":3,"south":6},{"metric":"Hours","north":6,"centre":8,"south":4}]'>
+    <c2-chart-series field="north" label="North shop"></c2-chart-series>
+    <c2-chart-series field="centre" label="Centre shop"></c2-chart-series>
+    <c2-chart-series field="south" label="South shop"></c2-chart-series>
   </c2-radar-chart>
-  <c2-radar-chart label-field="metric" max="100">
-    <c2-chart-series field="current" label="Current"></c2-chart-series>
-    <c2-chart-series field="target" label="Target"></c2-chart-series>
-    <span slot="empty">Nothing recorded for this period yet.</span>
-  </c2-radar-chart>
-  <c2-radar-chart label-field="metric" max="100" error="Request failed">
-    <c2-chart-series field="current" label="Current"></c2-chart-series>
-    <c2-chart-series field="target" label="Target"></c2-chart-series>
-    <span slot="error">The figures could not be loaded. Try again in a minute.</span>
-  </c2-radar-chart>
+  <p>Click a name to highlight its profile</p>
 </div>
+```
+
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
+<style>
+  .radar-loading { --c2-chart--height: 160px; }
+  .radar-loading span { display: grid; justify-items: center; gap: 12px; }
+</style>
+<c2-radar-chart class="radar-loading" legend="none" label-field="metric" max="100" loading>
+  <c2-chart-series field="score" label="Score"></c2-chart-series>
+  <span slot="loading"><c2-spinner></c2-spinner>Loading the scores…</span>
+</c2-radar-chart>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .radar-empty { --c2-chart--height: 160px; }
+</style>
+<c2-radar-chart class="radar-empty" legend="none" label-field="metric" max="100">
+  <c2-chart-series field="score" label="Score"></c2-chart-series>
+  <span slot="empty">No scores in this period</span>
+</c2-radar-chart>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .radar-error { --c2-chart--height: 160px; }
+  .radar-error div { display: grid; justify-items: center; gap: 12px; text-align: center; }
+  .radar-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-radar-chart class="radar-error" legend="none" label-field="metric" max="100" error="Request failed">
+  <c2-chart-series field="score" label="Score"></c2-chart-series>
+  <div slot="error">Could not load the scores<c2-button>Try again</c2-button></div>
+</c2-radar-chart>
 ```
 
 </GalleryGrid>

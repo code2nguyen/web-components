@@ -1,210 +1,230 @@
 ---
 title: 'Sparkline gallery'
-description: 'Compact investor KPIs built from Apple fiscal statements filed with the SEC.'
+description: 'Small trends in a stat, a list and a watchlist, as a line or an area.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import ExampleModules from '../../components/ExampleModules.astro'
-import ChartFinancialGallery from '../../components/ChartFinancialGallery.astro'
-import SparklineMarketTable from '../../components/SparklineMarketTable.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
 
 import { Sparkline } from '@c2n/components/chart/sparkline'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
-import { ChartLegend } from '@c2n/components/chart/chart-legend'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
-import { Table } from '@c2n/components/table'
+import { Stat } from '@c2n/components/stat'
+import { IconButton } from '@c2n/components/icon-button'
+import { Spinner } from '@c2n/components/spinner'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 import { Button } from '@c2n/components/button'
 
 <ExampleModules />
-<ChartFinancialGallery />
-<SparklineMarketTable />
 
-Figures are USD billions from Apple's fiscal 2021–2025 statements in the public [SEC company-facts dataset](https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json) and [2025 Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm).
-
-<GalleryGrid columns="2">
+<GalleryGrid>
 
 ```html tag=MdxCodeBlock,label=Default
-<c2-sparkline data="[365.817,394.328,383.285,391.035,416.161]"></c2-sparkline>
+<c2-sparkline data="[42,48,45,52,49,58,61,57,64,62,70,68,75,82]"></c2-sparkline>
 ```
 
-```html tag=MdxCodeBlock,label=Net-income pulse — rich legend and tooltip
+```html tag=MdxCodeBlock,label=Area
+<c2-sparkline type="area" data="[42,48,45,52,49,58,61,57,64,62,70,68,75,82]"></c2-sparkline>
+```
+
+```html tag=MdxCodeBlock,label=Tones
 <style>
-  .income-pulse {
-    display: grid;
-    width: 100%;
-    gap: 12px;
-  }
-  .income-pulse c2-sparkline {
-    --c2-chart--width: 100%;
-    --c2-chart--height: 112px;
-    --c2-chart__line--width: 2.5px;
-  }
+  .spark-tones { display: grid; grid-template-columns: auto auto; align-items: center; gap: 16px 24px; font-size: 13px; }
 </style>
-<div class="income-pulse" data-finance-demo>
-  <c2-sparkline
-    id="financial-sparkline-income"
-    x-field="year"
-    cursor="x"
-    tooltip="axis"
-    type="area"
-    data='[{"year":2021,"revenue":365.817,"netIncome":94.68},{"year":2022,"revenue":394.328,"netIncome":99.803},{"year":2023,"revenue":383.285,"netIncome":96.995},{"year":2024,"revenue":391.035,"netIncome":93.736},{"year":2025,"revenue":416.161,"netIncome":112.01}]'
-  >
-    <c2-chart-series field="netIncome" label="Net income"></c2-chart-series>
+<div class="spark-tones">
+  <span>Rising</span>
+  <c2-sparkline tone="auto" data="[31,34,33,38,36,41,45,44,49]"></c2-sparkline>
+  <span>Falling</span>
+  <c2-sparkline tone="auto" data="[52,50,51,46,47,42,40,41,36]"></c2-sparkline>
+  <span>Neutral</span>
+  <c2-sparkline data="[40,41,43,42,40,39,40,42,41]"></c2-sparkline>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=In a stat
+<style>
+  .spark-stat { --c2-stat--border: none; --c2-stat--padding: 0; }
+</style>
+<c2-stat class="spark-stat" value="1,284" label="Visitors today">
+  <c2-sparkline slot="trend" type="area" data="[42,48,45,52,49,58,61,57,64,62,70,68,75,82]"></c2-sparkline>
+</c2-stat>
+```
+
+```html tag=MdxCodeBlock,label=In a list
+<style>
+  .spark-list { display: grid; grid-template-columns: 1fr 88px auto; align-items: center; gap: 16px; width: 100%; font-size: 13px; }
+  .spark-list c2-sparkline { --c2-chart--width: 88px; --c2-chart--height: 24px; }
+  .spark-list strong { font-weight: 600; text-align: end; font-variant-numeric: tabular-nums; }
+</style>
+<div class="spark-list">
+  <span>Revenue</span>
+  <c2-sparkline data="[365.817,394.328,383.285,391.035,416.161]"></c2-sparkline>
+  <strong>$416.2B</strong>
+  <span>Net income</span>
+  <c2-sparkline data="[94.68,99.803,96.995,93.736,112.01]"></c2-sparkline>
+  <strong>$112.0B</strong>
+  <span>R&amp;D</span>
+  <c2-sparkline data="[21.914,26.251,29.915,31.37,34.55]"></c2-sparkline>
+  <strong>$34.6B</strong>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Linked tooltip
+<style>
+  .spark-linked { width: 100%; }
+  .spark-linked c2-sparkline { --c2-chart--width: 100%; --c2-chart--height: 64px; }
+  .spark-linked p { display: flex; align-items: center; height: 24px; margin: 8px 0 0; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .spark-linked p:has(c2-chart-tooltip:state(open)) span { display: none; }
+  .spark-linked c2-chart-tooltip { --c2-chart__tooltip--background-color: transparent; --c2-chart__tooltip--color: var(--c2-theme--color-on-surface, #18181b); --c2-chart__tooltip--box-shadow: none; --c2-chart__tooltip--padding: 0; --c2-chart__tooltip--font-size: 13px; }
+  .spark-linked c2-chart-tooltip::part(bubble) { flex-direction: row; gap: 16px; }
+</style>
+<div class="spark-linked">
+  <c2-sparkline id="spark-linked-chart" type="area" cursor="x" tooltip="axis" label-field="month" data='[{"month":"Jan","visitors":186},{"month":"Feb","visitors":214},{"month":"Mar","visitors":205},{"month":"Apr","visitors":232},{"month":"May","visitors":248},{"month":"Jun","visitors":241},{"month":"Jul","visitors":226},{"month":"Aug","visitors":219},{"month":"Sep","visitors":262},{"month":"Oct","visitors":284},{"month":"Nov","visitors":301},{"month":"Dec","visitors":322}]'>
+    <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
   </c2-sparkline>
-  <c2-chart-legend for="financial-sparkline-income"></c2-chart-legend>
-  <c2-chart-tooltip for="financial-sparkline-income"></c2-chart-tooltip>
+  <p>
+    <c2-chart-tooltip for="spark-linked-chart" position="inline"></c2-chart-tooltip>
+    <span>Point at the line to see a month</span>
+  </p>
 </div>
 ```
 
-```html tag=MdxCodeBlock,label=Executive KPI strip
+```html tag=MdxCodeBlock,label=Live watchlist,bare=true,wide=true
 <style>
-  .finance-kpis {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 12px 18px;
-    align-items: center;
-    width: 100%;
-    font: 13px system-ui;
-  }
-  .finance-kpis span {
-    display: grid;
-  }
-  .finance-kpis strong {
-    font-size: 15px;
-  }
-  .finance-kpis small {
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .finance-kpis c2-sparkline {
-    --c2-chart--width: 128px;
-    --c2-chart--height: 30px;
+  .spark-watch { width: 100%; padding: 0 16px 16px; font-size: 14px; }
+  .spark-watch__row { display: grid; grid-template-columns: minmax(0, 1fr) 200px minmax(80px, 1fr) 64px; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); }
+  .spark-watch__row span { display: grid; line-height: 20px; }
+  .spark-watch__row small { font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .spark-watch__row c2-sparkline { --c2-chart--width: 100%; }
+  .spark-watch__row strong, .spark-watch__row data { text-align: end; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .spark-watch__row data { color: light-dark(#15803d, #4ade80); }
+  .spark-watch__row data[value^='-'] { color: light-dark(#b91c1c, #f87171); }
+  .spark-watch c2-button { margin-top: 16px; --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+  @media (max-width: 600px) {
+    .spark-watch__row { grid-template-columns: minmax(0, 1fr) 64px 60px 54px; gap: 8px; }
   }
 </style>
-<div class="finance-kpis">
-  <span><strong>$416.2B</strong><small>Revenue · FY2025</small></span>
-  <c2-sparkline data="[365.817,394.328,383.285,391.035,416.161]" tone="positive"></c2-sparkline>
-  <span><strong>$112.0B</strong><small>Net income · FY2025</small></span>
-  <c2-sparkline data="[94.68,99.803,96.995,93.736,112.01]" tone="positive"></c2-sparkline>
-  <span><strong>$34.6B</strong><small>R&amp;D · FY2025</small></span>
-  <c2-sparkline data="[21.914,26.251,29.915,31.37,34.55]" tone="positive"></c2-sparkline>
-</div>
-```
-
-</GalleryGrid>
-
-## Realtime market table
-
-`c2-table` calls its item-rendering hook `renderCell`. The trend column returns a real `c2-sparkline` for each row. The table's `animate-updates` feature matches each replacement row by `row-key` and interpolates its numeric fields over `update-duration`. Because `renderCell` and `rowStyle` receive those intermediate rows, the visible price, newest sparkline point, persistent threshold background and percentage move together. Rows at or below 30% of their day range stay softly red, rows at or above 70% stay green, and the middle stays neutral. Every third tick also adds or removes an instrument; additions expand in and removals collapse out.
-
-The starting watchlist is a fixed illustrative snapshot for a repeatable demo. Subsequent 1.2-second targets are deterministic local simulation—not a live trading feed. Only rendered rows are interpolated, so the feature keeps the table's virtualization model and does not walk an off-screen dataset on every animation frame. It also honors the user's reduced-motion preference.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Live watchlist · renderCell sparklines
-<style>
-  .market-watchlist {
-    display: grid;
-    width: 100%;
-    gap: 10px;
-    --c2-chart--width: 156px;
-    --c2-chart--height: 34px;
-    --c2-chart--padding: 2px;
-    --c2-chart--border-top: 0;
-    --c2-chart--border-right: 0;
-    --c2-chart--border-bottom: 0;
-    --c2-chart--border-left: 0;
-    --c2-chart--background: transparent;
-  }
-  .market-watchlist c2-table {
-    width: 100%;
-    height: 326px;
-    --c2-table__header--height: 42px;
-    --c2-table__row--height: 56px;
-    --c2-table__row--border-bottom: 1px solid var(--c2-theme--color-outline-variant);
-  }
-  .market-pause {
-    --c2-button__container--height: 28px;
-    --c2-button__container--padding-left: 12px;
-    --c2-button__container--padding-right: 12px;
-    --c2-button__container--font-size: 12px;
-  }
-  .market-controls {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: var(--c2-theme--color-on-surface-variant);
-    font-size: 12px;
-  }
-</style>
-
-<div class="market-watchlist" data-market-table>
-  <c2-table client:only="lit" row-key="symbol" animate-updates update-duration="720"></c2-table>
-  <div class="market-controls">
-    <c2-button class="market-pause">Pause</c2-button>
-    <span data-market-status>Preparing replay…</span>
+<div class="spark-watch">
+  <div role="list">
+    <div class="spark-watch__row" role="listitem">
+      <span><b>EXMP</b><small>Example Corp</small></span>
+      <c2-sparkline aria-label="Example Corp today" tone="auto" data="[128.4,128.44,128.84,128.89,128.91,128.64,128.7,129.37,129.72,130.36,130.63,130.97,131.21,130.61,131.16,131.55,131.94,131.33,130.69,130.44,130.38,130.68,130.82,131.22]"></c2-sparkline>
+      <strong>$131.22</strong>
+      <data value="0.0220">+2.20%</data>
+    </div>
+    <div class="spark-watch__row" role="listitem">
+      <span><b>SMPL</b><small>Sample Energy</small></span>
+      <c2-sparkline aria-label="Sample Energy today" tone="auto" data="[64.1,63.86,63.88,63.92,63.68,64.08,64.16,64.41,64.18,63.92,63.76,63.67,63.78,63.78,63.59,63.27,63.07,63.33,63.05,63.05,63.1,62.64,62.59,62.87]"></c2-sparkline>
+      <strong>$62.87</strong>
+      <data value="-0.0192">-1.92%</data>
+    </div>
+    <div class="spark-watch__row" role="listitem">
+      <span><b>DEMO</b><small>Demo Robotics</small></span>
+      <c2-sparkline aria-label="Demo Robotics today" tone="auto" data="[412.0,411.22,411.37,411.63,411.5,412.09,412.37,411.9,412.66,413.35,414.18,415.28,415.79,416.17,415.79,416.44,416.43,416.5,416.13,415.92,415.95,416.97,416.18,415.71]"></c2-sparkline>
+      <strong>$415.71</strong>
+      <data value="0.0090">+0.90%</data>
+    </div>
+    <div class="spark-watch__row" role="listitem">
+      <span><b>DRFT</b><small>Draft Foods</small></span>
+      <c2-sparkline aria-label="Draft Foods today" tone="auto" data="[23.5,23.5,23.54,23.55,23.46,23.34,23.34,23.3,23.24,23.26,23.29,23.28,23.28,23.28,23.33,23.34,23.35,23.35,23.28,23.31,23.34,23.34,23.25,23.21]"></c2-sparkline>
+      <strong>$23.21</strong>
+      <data value="-0.0123">-1.23%</data>
+    </div>
+    <div class="spark-watch__row" role="listitem">
+      <span><b>MOCK</b><small>Mock Airlines</small></span>
+      <c2-sparkline aria-label="Mock Airlines today" tone="auto" data="[88.2,88.37,88.06,88.04,88.25,88.02,88.34,88.46,88.45,88.53,88.67,88.71,88.94,88.83,88.78,88.99,89.01,88.87,89.06,89.35,89.29,89.05,89.04,89.03]"></c2-sparkline>
+      <strong>$89.03</strong>
+      <data value="0.0094">+0.94%</data>
+    </div>
   </div>
+  <c2-button>Start</c2-button>
 </div>
 ```
 
 </GalleryGrid>
 
-The essential renderer and update loop are:
+"In a list" uses Apple's annual figures for 2021 to 2025, in US dollars, from its [2025 Form 10‑K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm) and [SEC filings](https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json). The companies and prices of "Live watchlist" are made up. [Live updates](/web-components/components/sparkline/#live-updates) shows how a line follows its prices.
 
-```js tag=CodeBlock
-trendColumn.renderCell = ({ row }) => html`
-  <c2-sparkline .data=${row.history} tone="auto"></c2-sparkline>
-`
+export const watchlist = `{
+  const rows = document.querySelectorAll('.spark-watch__row')
+  const button = document.querySelector('.spark-watch c2-button')
+  const price = new Intl.NumberFormat('en', { style: 'currency', currency: 'USD' })
+  const percent = new Intl.NumberFormat('en', { style: 'percent', signDisplay: 'exceptZero', minimumFractionDigits: 2 })
+  const tick = () => {
+    for (const row of rows) {
+      const line = row.querySelector('c2-sparkline')
+      if (!line.data) continue // Not registered yet.
+      const [close, ...today] = line.data
+      const last = today.at(-1) * (1 + (Math.random() - 0.5) * 0.002)
+      const change = last / close - 1
+      line.data = [close, ...today.slice(-23), last]
+      row.querySelector('strong').textContent = price.format(last)
+      row.querySelector('data').textContent = percent.format(change)
+      row.querySelector('data').value = change
+    }
+  }
+  let timer
+  button.addEventListener('click', () => {
+    timer = timer ? clearInterval(timer) : setInterval(tick, 1000)
+    button.textContent = timer ? 'Pause' : 'Start'
+  })
+}`
 
-table.animateUpdates = true
-table.updateDuration = 720
-table.rowStyle = ({ row }) => ({
-  background: priceBandColor(row.price, row.low, row.high),
-  transition: 'background 240ms ease-out',
-})
-
-// The snapshot may add, remove, or modify rows. The table owns every transition.
-table.rows = nextMarketTick(table.rows)
-```
+{/* Not a module: it runs while the page is read, so a click before the components have loaded counts. */}
+<script set:html={watchlist} />
 
 ## Slots and states
 
-The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
+Replace the messages with your own in the `loading`, `empty` and `error` slots, such as a `c2-spinner` while the data loads. A button in the `actions` slot stands at the end of the line, and a `legend` slot shows once `legend` is set. The `tooltip` slot replaces the text of the tooltip, and `renderTooltip` does when it depends on the point.
 
-<GalleryGrid columns="2">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions
+```html tag=MdxCodeBlock,label=Custom legend and action,bare=true
 <style>
-  .sparkline-slots { width: 100%; --c2-chart--height: 140px; }
-  .sparkline-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .spark-slots { --c2-chart--width: 100%; --c2-chart--height: 136px; --c2-chart--padding: 16px; --c2-chart__legend--padding: 0 0 12px; }
+  .spark-slots c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .spark-slots__legend { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .spark-slots__legend strong { font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-sparkline class="sparkline-slots" data="[365.817,394.328,383.285,391.035,416.161]">
-  <div slot="legend" class="sparkline-slots__legend">
-    <strong>Sparkline</strong>
-    <span>Updated hourly</span>
-  </div>
-  <div slot="tooltip">Exact figures are in the export</div>
-  <c2-button slot="actions">Export</c2-button>
+<c2-sparkline class="spark-slots" type="area" legend="top" data="[186,214,205,232,248,241,226,219,262,284,301,322]">
+  <div slot="legend" class="spark-slots__legend">Visitors this year <strong>2,940</strong></div>
+  <c2-icon-button slot="actions" aria-label="Download the figures"><c2-feather-download></c2-feather-download></c2-icon-button>
 </c2-sparkline>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading
 <style>
-  .sparkline-states { display: grid; gap: 12px; width: 100%; }
-  .sparkline-states c2-sparkline { --c2-chart--height: 140px; --c2-chart--width: 100%; }
+  .spark-loading { --c2-chart--width: 200px; --c2-chart--height: 40px; }
+  .spark-loading span { display: flex; align-items: center; gap: 8px; }
 </style>
-<div class="sparkline-states">
-  <c2-sparkline loading>
-    <span slot="loading">Fetching the latest figures…</span>
-  </c2-sparkline>
-  <c2-sparkline>
-    <span slot="empty">Nothing recorded for this period yet.</span>
-  </c2-sparkline>
-  <c2-sparkline error="Request failed">
-    <span slot="error">The figures could not be loaded. Try again in a minute.</span>
-  </c2-sparkline>
-</div>
+<c2-sparkline class="spark-loading" loading>
+  <span slot="loading"><c2-spinner></c2-spinner>Loading…</span>
+</c2-sparkline>
+```
+
+```html tag=MdxCodeBlock,label=Empty
+<style>
+  .spark-empty { --c2-chart--width: 200px; --c2-chart--height: 40px; }
+</style>
+<c2-sparkline class="spark-empty">
+  <span slot="empty">No visitors yet</span>
+</c2-sparkline>
+```
+
+```html tag=MdxCodeBlock,label=Error
+<style>
+  .spark-error { --c2-chart--width: 240px; --c2-chart--height: 40px; }
+  .spark-error div { display: flex; align-items: center; gap: 12px; }
+  .spark-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-sparkline class="spark-error" error="Request failed">
+  <div slot="error">Could not load<c2-button>Try again</c2-button></div>
+</c2-sparkline>
 ```
 
 </GalleryGrid>

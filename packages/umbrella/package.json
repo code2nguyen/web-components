@@ -288,6 +288,10 @@
       "types": "./dist/chart/waterfall-chart.d.ts",
       "default": "./dist/chart/waterfall-chart.js"
     },
+    "./chart/chart-engine": {
+      "types": "./dist/chart/chart-engine.d.ts",
+      "default": "./dist/chart/chart-engine.js"
+    },
     "./chart/spc": {
       "types": "./dist/chart/spc.d.ts",
       "default": "./dist/chart/spc.js"
@@ -1339,7 +1343,7 @@
     "@upsetjs/venn.js": "^2.0.0",
     "@zxing/library": "^0.23.0",
     "d3-geo": "^3.1.1",
-    "echarts": "^5.5.0 || ^6.0.0",
+    "echarts": "^6.0.0",
     "marked": "^18.1.0",
     "mermaid": "^12.1.0",
     "prosemirror-commands": "^1.7.2",

@@ -127,7 +127,7 @@ const KEY = '\u001f'
  * @cssproperty {color} [--c2-pivot-table__muted--color=#71717a] - Empty cells and the corner header.
  * @cssproperty {color} [--c2-pivot-table__focus--outline-color=rgb(2, 101, 220)]
  * @cssproperty {color} [--c2-pivot-table__heat--color=rgb(2, 101, 220)] - The darkest heatmap tint.
- * @cssproperty {color} [--c2-pivot-table__heat--on-color=#ffffff] - Text on the darker heatmap tints.
+ * @cssproperty {color} [--c2-pivot-table__heat--on-color] - Text on the darker heatmap tints. When not set, black or white: whichever reads better on each one.
  * @cssproperty {length} [--c2-pivot-table__indent--width=20px] - The indent of each row level.
  * @cssproperty {pixel} [--c2-pivot-table__field-list--width=220px]
  * @cssproperty {color} [--c2-pivot-table__chip--background-color=#ffffff]
@@ -783,7 +783,8 @@ export class PivotTable extends LitElement {
       const range = this.heat[column.value]
       const share = range && range.max > range.min ? (value - range.min) / (range.max - range.min) : 1
       heat = `--_heat: ${(share * 100).toFixed(1)}%`
-      hot = share > 0.55
+      // Up to half the scale the text of the table reads well on any tint; above it, the tint decides.
+      hot = share > 0.5
     }
     // Coloured by what is shown: a variance that rounds to zero is neither.
     const computed = value !== null && this.values[column.value]?.compute && /[1-9]/.test(text) ? (value < 0 ? 'negative' : 'positive') : ''

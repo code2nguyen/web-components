@@ -26,67 +26,29 @@ A radial bar chart shows a few measures against their goals as concentric rings:
 import '@c2n/components/chart/radial-bar-chart'
 ```
 
-This chart draws with [ECharts](https://echarts.apache.org) 6, a peer dependency it loads on first draw: `npm install echarts`.
+This chart draws with [ECharts 6](https://echarts.apache.org), a peer dependency it loads on first draw: `npm install echarts`.
 
 ## Usage
 
-```html tag=UsageBlock,package=@c2n/chart
+```html tag=UsageBlock,package=@c2n/chart,columns=2
 <style>
-  .radial-plot {
-    width: 280px;
-    --c2-chart--height: 280px;
-  }
-  .radial-total {
-    display: grid;
-    gap: 2px;
-    text-align: center;
-  }
-  .radial-total strong {
-    font-size: 24px;
-    font-weight: 650;
-  }
-  .radial-total span {
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 12px;
-  }
+  .radial-row { width: 320px; --c2-chart--height: 280px; }
+  .radial-total { display: grid; gap: 4px; }
+  .radial-total strong { font-size: 20px; line-height: 1; }
+  .radial-total span { font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
 </style>
 
-<div data-label="Activity rings">
-  <c2-radial-bar-chart aria-label="Activity rings"
-    class="radial-plot"
-    label-field="ring"
-    max-field="goal"
-    color-field="color"
-    data='[{"ring":"Move","value":420,"goal":600,"color":"#fa114f"},{"ring":"Exercise","value":24,"goal":30,"color":"#92e82a"},{"ring":"Stand","value":15,"goal":12,"color":"#1eeaef"}]'
-  >
+<div data-label="Rings toward their goals" class="radial-row">
+  <c2-radial-bar-chart aria-label="Activity today" label-field="ring" max-field="goal" data='[{"ring":"Move","value":420,"goal":600},{"ring":"Exercise","value":24,"goal":30},{"ring":"Stand","value":15,"goal":12}]'>
     <c2-chart-series field="value" label="Today"></c2-chart-series>
     <div slot="center" class="radial-total"><strong>420</strong><span>of 600 kcal</span></div>
   </c2-radial-bar-chart>
 </div>
 
-<div data-label="Budget dial">
-  <c2-radial-bar-chart
-    class="radial-plot"
-    label-field="category"
-    max-field="budget"
-    sweep="270"
-    labels="none"
-    legend="bottom"
-    data='[{"category":"Housing","spent":1000,"budget":1100},{"category":"Food","spent":480,"budget":600},{"category":"Transport","spent":210,"budget":400},{"category":"Leisure","spent":150,"budget":300}]'
-  >
-    <c2-chart-series field="spent" label="Spent"></c2-chart-series>
-  </c2-radial-bar-chart>
-</div>
-<div data-label="Rings starting at six o'clock">
-  <c2-radial-bar-chart start-angle="180"
-    class="radial-plot"
-    label-field="ring"
-    max-field="goal"
-    color-field="color"
-    data='[{"ring":"Move","value":420,"goal":600,"color":"#fa114f"},{"ring":"Exercise","value":24,"goal":30,"color":"#92e82a"},{"ring":"Stand","value":15,"goal":12,"color":"#1eeaef"}]'
-  >
-    <c2-chart-series field="value" label="Today"></c2-chart-series>
-    <div slot="center" class="radial-total"><strong>420</strong><span>of 600 kcal</span></div>
+<div data-label="Open dial, named in the legend" class="radial-row">
+  <c2-radial-bar-chart aria-label="Spent of each budget" label-field="category" max-field="budget" sweep="270" labels="none" legend="bottom" data='[{"category":"Housing","spent":1000,"budget":1100},{"category":"Food","spent":480,"budget":600},{"category":"Transport","spent":210,"budget":400}]'>
+    <c2-chart-series field="spent" label="Spent, $"></c2-chart-series>
+    <div slot="center" class="radial-total"><strong>$1,690</strong><span>of $2,100</span></div>
   </c2-radial-bar-chart>
 </div>
 ```

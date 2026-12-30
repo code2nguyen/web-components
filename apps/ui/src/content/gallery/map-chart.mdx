@@ -1,6 +1,6 @@
 ---
 title: 'Map chart gallery'
-description: 'World and US choropleths, sized points, shipping routes, an SVG floor plan and a region picker.'
+description: 'Countries and states shaded by a value, points, routes, a floor plan drawn as SVG and a country picker, with their legend and states.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
@@ -10,81 +10,78 @@ import ExampleModules from '../../components/ExampleModules.astro'
 import { MapChart } from '@c2n/components/chart/map-chart'
 import { MapLayer } from '@c2n/components/chart/map-layer'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
+import { IconButton } from '@c2n/components/icon-button'
+import { Spinner } from '@c2n/components/spinner'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 import { Button } from '@c2n/components/button'
 
 <ExampleModules />
 
-The figures are illustrative. The data hall card draws an SVG floor plan whose racks are its element ids.
-
-<GalleryGrid columns="1">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<c2-map-chart region-field="country" value-field="revenue" value-label="Revenue ($M)" data='[{"country":"USA","revenue":4820},{"country":"CAN","revenue":910},{"country":"MEX","revenue":640},{"country":"BRA","revenue":1270},{"country":"ARG","revenue":310},{"country":"CHL","revenue":220},{"country":"COL","revenue":260},{"country":"PER","revenue":140},{"country":"GBR","revenue":1730},{"country":"FRA","revenue":1390},{"country":"DEU","revenue":2210},{"country":"ESP","revenue":780},{"country":"ITA","revenue":870},{"country":"NLD","revenue":690},{"country":"SWE","revenue":420},{"country":"NOR","revenue":360},{"country":"POL","revenue":450},{"country":"IRL","revenue":380},{"country":"PRT","revenue":190},{"country":"CHE","revenue":520},{"country":"AUT","revenue":280},{"country":"BEL","revenue":330},{"country":"DNK","revenue":300},{"country":"FIN","revenue":210},{"country":"TUR","revenue":340},{"country":"ZAF","revenue":290},{"country":"NGA","revenue":120},{"country":"EGY","revenue":160},{"country":"KEN","revenue":70},{"country":"MAR","revenue":90},{"country":"SAU","revenue":610},{"country":"ARE","revenue":540},{"country":"ISR","revenue":330},{"country":"IND","revenue":1460},{"country":"CHN","revenue":2950},{"country":"JPN","revenue":1880},{"country":"KOR","revenue":960},{"country":"IDN","revenue":410},{"country":"VNM","revenue":230},{"country":"THA","revenue":270},{"country":"PHL","revenue":150},{"country":"MYS","revenue":200},{"country":"AUS","revenue":1120},{"country":"NZL","revenue":180}]'></c2-map-chart>
+<c2-map-chart extent="north-america" region-field="country" value-field="share" value-label="Low-carbon electricity" unit="%" data='[{"country":"USA","share":42},{"country":"CAN","share":78},{"country":"GRL","share":83},{"country":"MEX","share":25},{"country":"GTM","share":68},{"country":"BLZ","share":87},{"country":"HND","share":55},{"country":"SLV","share":91},{"country":"NIC","share":62},{"country":"CRI","share":100},{"country":"PAN","share":68},{"country":"CUB","share":4},{"country":"DOM","share":19},{"country":"HTI","share":19},{"country":"JAM","share":13},{"country":"BHS","share":1},{"country":"PRI","share":6},{"country":"TTO","share":0}]'></c2-map-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Diverging classes,bare=true
-<c2-map-chart map="us-states" region-field="state" value-field="yoy" value-label="Sales, year over year" unit="%" scale="diverging" thresholds="[-10, -5, -2, 2, 5, 10]" data='[{"state":"AL","yoy":-2.9},{"state":"AK","yoy":-7.8},{"state":"AZ","yoy":11.3},{"state":"AR","yoy":-10.0},{"state":"CA","yoy":8.4},{"state":"CO","yoy":-1.8},{"state":"CT","yoy":-10.4},{"state":"DE","yoy":2.2},{"state":"DC","yoy":-11.0},{"state":"FL","yoy":15.2},{"state":"GA","yoy":-10.0},{"state":"HI","yoy":-9.5},{"state":"ID","yoy":-0.1},{"state":"IL","yoy":-4.8},{"state":"IN","yoy":-8.5},{"state":"IA","yoy":-5.7},{"state":"KS","yoy":5.6},{"state":"KY","yoy":14.5},{"state":"LA","yoy":4.2},{"state":"ME","yoy":-0.9},{"state":"MD","yoy":15.3},{"state":"MA","yoy":-10.7},{"state":"MI","yoy":-9.7},{"state":"MN","yoy":-3.9},{"state":"MS","yoy":-8.0},{"state":"MO","yoy":-8.7},{"state":"MT","yoy":-3.4},{"state":"NE","yoy":10.9},{"state":"NV","yoy":-6.9},{"state":"NH","yoy":4.3},{"state":"NJ","yoy":5.9},{"state":"NM","yoy":-1.6},{"state":"NY","yoy":3.1},{"state":"NC","yoy":-10.2},{"state":"ND","yoy":-10.3},{"state":"OH","yoy":-6.2},{"state":"OK","yoy":7.1},{"state":"OR","yoy":-0.0},{"state":"PA","yoy":-1.2},{"state":"RI","yoy":4.4},{"state":"SC","yoy":0.7},{"state":"SD","yoy":-3.6},{"state":"TN","yoy":10.2},{"state":"TX","yoy":12.6},{"state":"UT","yoy":-5.2},{"state":"VT","yoy":4.1},{"state":"VA","yoy":2.7},{"state":"WA","yoy":6.9},{"state":"WV","yoy":8.4},{"state":"WI","yoy":-3.9},{"state":"WY","yoy":15.4}]'></c2-map-chart>
-```
-
-```html tag=MdxCodeBlock,label=Users by city,bare=true
+```html tag=MdxCodeBlock,label=In classes,bare=true
 <style>
-  .map-points {
-    --c2-chart__marker--max-size: 34px;
-    --c2-chart__marker--opacity: 0.4;
-  }
+  .map-classes { --c2-chart__scale-legend--width: 220px; }
 </style>
-<c2-map-chart class="map-points" legend="none">
-  <c2-map-layer type="points" label="Active users (k)" size-field="users" size-label="Active users (k)" label-field="city" data='[{"city":"New York","lon":-74,"lat":40.7,"users":412},{"city":"San Francisco","lon":-122.4,"lat":37.8,"users":268},{"city":"Chicago","lon":-87.6,"lat":41.9,"users":121},{"city":"Toronto","lon":-79.4,"lat":43.7,"users":138},{"city":"Mexico City","lon":-99.1,"lat":19.4,"users":96},{"city":"São Paulo","lon":-46.6,"lat":-23.5,"users":184},{"city":"Buenos Aires","lon":-58.4,"lat":-34.6,"users":61},{"city":"Bogotá","lon":-74.1,"lat":4.7,"users":44},{"city":"London","lon":-0.1,"lat":51.5,"users":356},{"city":"Paris","lon":2.35,"lat":48.86,"users":201},{"city":"Berlin","lon":13.4,"lat":52.5,"users":176},{"city":"Madrid","lon":-3.7,"lat":40.4,"users":88},{"city":"Stockholm","lon":18.07,"lat":59.33,"users":52},{"city":"Warsaw","lon":21,"lat":52.2,"users":47},{"city":"Istanbul","lon":29,"lat":41,"users":73},{"city":"Lagos","lon":3.4,"lat":6.5,"users":39},{"city":"Nairobi","lon":36.8,"lat":-1.3,"users":28},{"city":"Cape Town","lon":18.4,"lat":-33.9,"users":31},{"city":"Dubai","lon":55.3,"lat":25.2,"users":94},{"city":"Mumbai","lon":72.9,"lat":19.1,"users":163},{"city":"Bengaluru","lon":77.6,"lat":13,"users":221},{"city":"Singapore","lon":103.8,"lat":1.35,"users":142},{"city":"Jakarta","lon":106.8,"lat":-6.2,"users":77},{"city":"Tokyo","lon":139.7,"lat":35.7,"users":298},{"city":"Seoul","lon":127,"lat":37.6,"users":131},{"city":"Sydney","lon":151.2,"lat":-33.9,"users":118}]'></c2-map-layer>
+<c2-map-chart class="map-classes" map="world-50m" extent="[-10, 43, 17, 57]" region-field="country" value-field="kwh" value-label="kWh generated per person" thresholds="[4500, 5500, 6500, 7500]" data='[{"country":"FRA","kwh":7808},{"country":"DEU","kwh":5993},{"country":"BEL","kwh":7012},{"country":"NLD","kwh":6630},{"country":"LUX","kwh":2120},{"country":"CHE","kwh":7899},{"country":"AUT","kwh":7774},{"country":"GBR","kwh":4259},{"country":"IRL","kwh":6071},{"country":"DNK","kwh":5698},{"country":"ESP","kwh":5826},{"country":"PRT","kwh":4423},{"country":"ITA","kwh":4396},{"country":"CZE","kwh":7012},{"country":"POL","kwh":4270},{"country":"SVN","kwh":7340},{"country":"HRV","kwh":4476},{"country":"SVK","kwh":5352},{"country":"HUN","kwh":3669},{"country":"NOR","kwh":27836},{"country":"SWE","kwh":15737},{"country":"BIH","kwh":5394},{"country":"ROU","kwh":2979},{"country":"LTU","kwh":1857},{"country":"LVA","kwh":3389}]'></c2-map-chart>
+```
+
+```html tag=MdxCodeBlock,label=Above and below zero,bare=true
+<style>
+  .map-change { --c2-chart--height: min(320px, 80vw); --c2-chart__scale-legend--width: 240px; }
+</style>
+<c2-map-chart class="map-change" map="us-states" region-field="state" value-field="change" value-label="Sales against last year" unit="%" scale="diverging" thresholds="[-10, -5, -2, 2, 5, 10]" data='[{"state":"WA","change":8},{"state":"OR","change":6},{"state":"CA","change":7},{"state":"NV","change":12},{"state":"ID","change":4},{"state":"UT","change":11},{"state":"AZ","change":14},{"state":"NM","change":3},{"state":"CO","change":9},{"state":"WY","change":-1},{"state":"MT","change":1},{"state":"ND","change":-6},{"state":"SD","change":-7},{"state":"NE","change":-4},{"state":"KS","change":-3},{"state":"OK","change":1},{"state":"TX","change":13},{"state":"MN","change":-3},{"state":"IA","change":-8},{"state":"MO","change":-6},{"state":"AR","change":-4},{"state":"LA","change":4},{"state":"WI","change":-6},{"state":"IL","change":-12},{"state":"IN","change":-11},{"state":"MI","change":-13},{"state":"OH","change":-9},{"state":"KY","change":-3},{"state":"TN","change":8},{"state":"MS","change":1},{"state":"AL","change":4},{"state":"GA","change":12},{"state":"FL","change":15},{"state":"SC","change":11},{"state":"NC","change":12},{"state":"VA","change":7},{"state":"WV","change":-6},{"state":"PA","change":-4},{"state":"NY","change":1},{"state":"NJ","change":3},{"state":"CT","change":-1},{"state":"RI","change":0},{"state":"MA","change":4},{"state":"VT","change":-1},{"state":"NH","change":3},{"state":"ME","change":6},{"state":"DE","change":3},{"state":"MD","change":5},{"state":"DC","change":4},{"state":"AK","change":-3},{"state":"HI","change":7}]'></c2-map-chart>
+```
+
+```html tag=MdxCodeBlock,label=Your own SVG,bare=true
+<style>
+  .map-hall { --c2-chart--height: min(320px, 72vw); }
+</style>
+<c2-map-chart class="map-hall" src="/web-components/maps/data-hall.svg" region-field="rack" value-field="inlet" value-label="Air inlet" unit=" °C" thresholds="[27, 32]" scale-colors='["#16a34a", "#d97706", "#dc2626"]' scale-labels='["Under 27 °C", "27 to 32 °C", "32 °C or more"]' data='[{"rack":"A01","inlet":21.7},{"rack":"A02","inlet":23.5},{"rack":"A03","inlet":25.5},{"rack":"A04","inlet":21.9},{"rack":"A05","inlet":23.9},{"rack":"A06","inlet":21.2},{"rack":"A07","inlet":25.0},{"rack":"A08","inlet":25.6},{"rack":"A09","inlet":24.4},{"rack":"A10","inlet":26.3},{"rack":"B01","inlet":22.9},{"rack":"B02","inlet":25.2},{"rack":"B03","inlet":24.6},{"rack":"B04","inlet":24.5},{"rack":"B05","inlet":23.7},{"rack":"B06","inlet":26.0},{"rack":"B07","inlet":26.7},{"rack":"B08","inlet":23.8},{"rack":"B09","inlet":25.0},{"rack":"B10","inlet":21.4},{"rack":"C01","inlet":25.2},{"rack":"C02","inlet":24.9},{"rack":"C03","inlet":27.0},{"rack":"C04","inlet":25.9},{"rack":"C05","inlet":22.7},{"rack":"C06","inlet":23.3},{"rack":"C07","inlet":25.0},{"rack":"C08","inlet":27.1},{"rack":"C09","inlet":29.8},{"rack":"C10","inlet":28.0},{"rack":"D01","inlet":21.7},{"rack":"D02","inlet":21.4},{"rack":"D03","inlet":25.6},{"rack":"D04","inlet":21.8},{"rack":"D05","inlet":22.5},{"rack":"D06","inlet":23.3},{"rack":"D07","inlet":26.2},{"rack":"D08","inlet":27.5},{"rack":"D09","inlet":29.7},{"rack":"D10","inlet":30.3},{"rack":"E01","inlet":26.3},{"rack":"E02","inlet":25.9},{"rack":"E03","inlet":26.2},{"rack":"E04","inlet":22.7},{"rack":"E05","inlet":23.5},{"rack":"E06","inlet":23.2},{"rack":"E07","inlet":26.3},{"rack":"E08","inlet":26.7},{"rack":"E09","inlet":21.9},{"rack":"E10","inlet":22.1},{"rack":"F01","inlet":33.4},{"rack":"F02","inlet":31.4},{"rack":"F03","inlet":23.9},{"rack":"F04","inlet":24.5},{"rack":"F05","inlet":22.6},{"rack":"F06","inlet":21.0},{"rack":"F07","inlet":23.5},{"rack":"F08","inlet":23.2},{"rack":"F09","inlet":24.4},{"rack":"F10","inlet":26.7}]'></c2-map-chart>
+```
+
+```html tag=MdxCodeBlock,label=Points by size,bare=true
+<style>
+  .map-points { --c2-chart--height: min(304px, 60vw); --c2-chart__marker--max-size: 24px; --c2-chart__region--border-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-map-chart class="map-points" legend="bottom">
+  <c2-map-layer type="points" label="Active users, thousands" size-field="users" size-label="Active users, thousands" label-field="city" data='[{"city":"New York","lon":-74,"lat":40.7,"users":412},{"city":"San Francisco","lon":-122.4,"lat":37.8,"users":268},{"city":"Chicago","lon":-87.6,"lat":41.9,"users":121},{"city":"Toronto","lon":-79.4,"lat":43.7,"users":138},{"city":"Mexico City","lon":-99.1,"lat":19.4,"users":96},{"city":"São Paulo","lon":-46.6,"lat":-23.5,"users":184},{"city":"Buenos Aires","lon":-58.4,"lat":-34.6,"users":61},{"city":"Bogotá","lon":-74.1,"lat":4.7,"users":44},{"city":"London","lon":-0.1,"lat":51.5,"users":356},{"city":"Paris","lon":2.35,"lat":48.86,"users":201},{"city":"Berlin","lon":13.4,"lat":52.5,"users":176},{"city":"Madrid","lon":-3.7,"lat":40.4,"users":88},{"city":"Stockholm","lon":18.07,"lat":59.33,"users":52},{"city":"Warsaw","lon":21,"lat":52.2,"users":47},{"city":"Istanbul","lon":29,"lat":41,"users":73},{"city":"Lagos","lon":3.4,"lat":6.5,"users":39},{"city":"Nairobi","lon":36.8,"lat":-1.3,"users":28},{"city":"Cape Town","lon":18.4,"lat":-33.9,"users":31},{"city":"Dubai","lon":55.3,"lat":25.2,"users":94},{"city":"Mumbai","lon":72.9,"lat":19.1,"users":163},{"city":"Bengaluru","lon":77.6,"lat":13,"users":221},{"city":"Singapore","lon":103.8,"lat":1.35,"users":142},{"city":"Jakarta","lon":106.8,"lat":-6.2,"users":77},{"city":"Tokyo","lon":139.7,"lat":35.7,"users":298},{"city":"Seoul","lon":127,"lat":37.6,"users":131},{"city":"Sydney","lon":151.2,"lat":-33.9,"users":118}]'></c2-map-layer>
 </c2-map-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Shipping routes,bare=true
+```html tag=MdxCodeBlock,label=Routes,bare=true
 <style>
-  .map-routes {
-    --c2-chart__region--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 8%, var(--c2-theme--color-surface, #ffffff));
-    --c2-chart__flow--opacity: 0.8;
-    --c2-chart__marker--min-size: 10px;
-    --c2-chart__marker--opacity: 1;
-  }
+  .map-routes { --c2-chart--height: min(304px, 60vw); --c2-chart__marker--min-size: 8px; --c2-chart__region--border-color: var(--c2-theme--color-surface-container, #f4f4f5); }
 </style>
 <c2-map-chart class="map-routes">
-  <c2-map-layer type="lines" label="Weekly TEU (k)" width-field="teu" width-label="Weekly TEU (k)" label-field="route" data='[{"route":"Rotterdam → New York","from":[4.48,51.92],"to":[-74,40.7],"teu":38},{"route":"Rotterdam → Santos","from":[4.48,51.92],"to":[-46.3,-23.96],"teu":21},{"route":"Rotterdam → Mumbai","from":[4.48,51.92],"to":[72.9,19.1],"teu":26},{"route":"Singapore → Sydney","from":[103.82,1.35],"to":[151.2,-33.9],"teu":24},{"route":"Singapore → Busan","from":[103.82,1.35],"to":[129,35.1],"teu":31},{"route":"Singapore → Jebel Ali","from":[103.82,1.35],"to":[55.1,25],"teu":29},{"route":"Los Angeles → Yokohama","from":[-118.24,33.74],"to":[139.6,35.4],"teu":27},{"route":"Los Angeles → Callao","from":[-118.24,33.74],"to":[-77.1,-12.05],"teu":10}]'></c2-map-layer>
-  <c2-map-layer type="points" label="Hub" label-field="port" labels data='[{"port":"Rotterdam","lon":4.48,"lat":51.92},{"port":"Singapore","lon":103.82,"lat":1.35},{"port":"Los Angeles","lon":-118.24,"lat":33.74}]'></c2-map-layer>
+  <c2-map-layer type="lines" label="Orders per week" width-field="orders" label-field="to" to-field="at" data='[{"to":"New York","from":[18.4,-33.9],"at":[-74,40.7],"orders":420},{"to":"London","from":[18.4,-33.9],"at":[-0.1,51.5],"orders":310},{"to":"Dubai","from":[18.4,-33.9],"at":[55.3,25.2],"orders":210},{"to":"Singapore","from":[18.4,-33.9],"at":[103.8,1.35],"orders":260}]'></c2-map-layer>
+  <c2-map-layer type="points" label="Cities" label-field="city" labels data='[{"city":"New York","lon":-74,"lat":40.7},{"city":"London","lon":-0.1,"lat":51.5},{"city":"Dubai","lon":55.3,"lat":25.2},{"city":"Singapore","lon":103.8,"lat":1.35}]'></c2-map-layer>
+  <c2-map-layer type="points" label="Warehouse" data='[{"lon":18.4,"lat":-33.9}]'></c2-map-layer>
 </c2-map-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Data hall,bare=true
+```html tag=MdxCodeBlock,label=Click to select countries,bare=true
 <style>
-  .map-hall {
-    --c2-chart--height: 300px;
-  }
+  .map-picker { --c2-chart--height: 320px; }
 </style>
-<c2-map-chart class="map-hall" src="/web-components/maps/data-hall.svg" region-field="rack" value-field="inlet" value-label="Inlet" unit=" °C" thresholds="[27, 32]" scale-colors='["#16a34a", "#d97706", "#dc2626"]' scale-labels='["OK, under 27 °C", "Warm", "Hot, 32 °C and over"]' data='[{"rack":"A01","inlet":21.7},{"rack":"A02","inlet":23.5},{"rack":"A03","inlet":25.5},{"rack":"A04","inlet":21.9},{"rack":"A05","inlet":23.9},{"rack":"A06","inlet":21.2},{"rack":"A07","inlet":25.0},{"rack":"A08","inlet":25.6},{"rack":"A09","inlet":24.4},{"rack":"A10","inlet":26.3},{"rack":"B01","inlet":22.9},{"rack":"B02","inlet":25.2},{"rack":"B03","inlet":24.6},{"rack":"B04","inlet":24.5},{"rack":"B05","inlet":23.7},{"rack":"B06","inlet":26.0},{"rack":"B07","inlet":26.7},{"rack":"B08","inlet":23.8},{"rack":"B09","inlet":25.0},{"rack":"B10","inlet":21.4},{"rack":"C01","inlet":25.2},{"rack":"C02","inlet":24.9},{"rack":"C03","inlet":27.0},{"rack":"C04","inlet":25.9},{"rack":"C05","inlet":22.7},{"rack":"C06","inlet":23.3},{"rack":"C07","inlet":25.0},{"rack":"C08","inlet":27.1},{"rack":"C09","inlet":29.8},{"rack":"C10","inlet":28.0},{"rack":"D01","inlet":21.7},{"rack":"D02","inlet":21.4},{"rack":"D03","inlet":25.6},{"rack":"D04","inlet":21.8},{"rack":"D05","inlet":22.5},{"rack":"D06","inlet":23.3},{"rack":"D07","inlet":26.2},{"rack":"D08","inlet":27.5},{"rack":"D09","inlet":29.7},{"rack":"D10","inlet":30.3},{"rack":"E01","inlet":26.3},{"rack":"E02","inlet":25.9},{"rack":"E03","inlet":26.2},{"rack":"E04","inlet":22.7},{"rack":"E05","inlet":23.5},{"rack":"E06","inlet":23.2},{"rack":"E07","inlet":26.3},{"rack":"E08","inlet":26.7},{"rack":"E09","inlet":21.9},{"rack":"E10","inlet":22.1},{"rack":"F01","inlet":33.4},{"rack":"F02","inlet":31.4},{"rack":"F03","inlet":23.9},{"rack":"F04","inlet":24.5},{"rack":"F05","inlet":22.6},{"rack":"F06","inlet":21.0},{"rack":"F07","inlet":23.5},{"rack":"F08","inlet":23.2},{"rack":"F09","inlet":24.4},{"rack":"F10","inlet":26.7}]'></c2-map-chart>
+<c2-map-chart class="map-picker" map="world-50m" extent="[-10, 43, 17, 57]" selection="multiple" name="countries" value="DEU;FRA;NLD;BEL" legend="none" roam="zoom"></c2-map-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Region picker,bare=true
-<c2-map-chart extent="europe" selection="multiple" name="shipTo" value="DEU;FRA;NLD;POL" legend="none" roam="zoom"></c2-map-chart>
-```
-
-```html tag=MdxCodeBlock,label=Compact,bare=true
+```html tag=MdxCodeBlock,label=Linked tooltip,bare=true
 <style>
-  .map-compact {
-    --c2-chart--height: 180px;
-    --c2-chart--padding: 8px;
-  }
-</style>
-<c2-map-chart class="map-compact" legend="none" region-field="country" value-field="revenue" value-label="Revenue ($M)" data='[{"country":"USA","revenue":4820},{"country":"CAN","revenue":910},{"country":"MEX","revenue":640},{"country":"BRA","revenue":1270},{"country":"ARG","revenue":310},{"country":"CHL","revenue":220},{"country":"COL","revenue":260},{"country":"PER","revenue":140},{"country":"GBR","revenue":1730},{"country":"FRA","revenue":1390},{"country":"DEU","revenue":2210},{"country":"ESP","revenue":780},{"country":"ITA","revenue":870},{"country":"NLD","revenue":690},{"country":"SWE","revenue":420},{"country":"NOR","revenue":360},{"country":"POL","revenue":450},{"country":"IRL","revenue":380},{"country":"PRT","revenue":190},{"country":"CHE","revenue":520},{"country":"AUT","revenue":280},{"country":"BEL","revenue":330},{"country":"DNK","revenue":300},{"country":"FIN","revenue":210},{"country":"TUR","revenue":340},{"country":"ZAF","revenue":290},{"country":"NGA","revenue":120},{"country":"EGY","revenue":160},{"country":"KEN","revenue":70},{"country":"MAR","revenue":90},{"country":"SAU","revenue":610},{"country":"ARE","revenue":540},{"country":"ISR","revenue":330},{"country":"IND","revenue":1460},{"country":"CHN","revenue":2950},{"country":"JPN","revenue":1880},{"country":"KOR","revenue":960},{"country":"IDN","revenue":410},{"country":"VNM","revenue":230},{"country":"THA","revenue":270},{"country":"PHL","revenue":150},{"country":"MYS","revenue":200},{"country":"AUS","revenue":1120},{"country":"NZL","revenue":180}]'></c2-map-chart>
-```
-
-```html tag=MdxCodeBlock,label=Inline tooltip
-<style>
-  .map-linked { display: grid; gap: 8px; width: 100%; }
-  .map-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .map-linked c2-map-chart { --c2-chart--height: 272px; }
+  .map-linked__readout { display: flex; align-items: center; height: 48px; padding: 0 16px 8px; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .map-linked__readout:has(c2-chart-tooltip:state(open)) > span { display: none; }
+  .map-linked__readout c2-chart-tooltip { --c2-chart__tooltip--background-color: transparent; --c2-chart__tooltip--color: var(--c2-theme--color-on-surface, #18181b); --c2-chart__tooltip--padding: 0; --c2-chart__tooltip--gap: 0; --c2-chart__tooltip--box-shadow: none; }
 </style>
 <div class="map-linked">
-  <c2-map-chart id="map-linked-chart" region-field="country" value-field="revenue" value-label="Revenue ($M)" data='[{"country":"USA","revenue":4820},{"country":"CAN","revenue":910},{"country":"MEX","revenue":640},{"country":"BRA","revenue":1270},{"country":"ARG","revenue":310},{"country":"CHL","revenue":220},{"country":"COL","revenue":260},{"country":"PER","revenue":140},{"country":"GBR","revenue":1730},{"country":"FRA","revenue":1390},{"country":"DEU","revenue":2210},{"country":"ESP","revenue":780},{"country":"ITA","revenue":870},{"country":"NLD","revenue":690},{"country":"SWE","revenue":420},{"country":"NOR","revenue":360},{"country":"POL","revenue":450},{"country":"IRL","revenue":380},{"country":"PRT","revenue":190},{"country":"CHE","revenue":520},{"country":"AUT","revenue":280},{"country":"BEL","revenue":330},{"country":"DNK","revenue":300},{"country":"FIN","revenue":210},{"country":"TUR","revenue":340},{"country":"ZAF","revenue":290},{"country":"NGA","revenue":120},{"country":"EGY","revenue":160},{"country":"KEN","revenue":70},{"country":"MAR","revenue":90},{"country":"SAU","revenue":610},{"country":"ARE","revenue":540},{"country":"ISR","revenue":330},{"country":"IND","revenue":1460},{"country":"CHN","revenue":2950},{"country":"JPN","revenue":1880},{"country":"KOR","revenue":960},{"country":"IDN","revenue":410},{"country":"VNM","revenue":230},{"country":"THA","revenue":270},{"country":"PHL","revenue":150},{"country":"MYS","revenue":200},{"country":"AUS","revenue":1120},{"country":"NZL","revenue":180}]'></c2-map-chart>
+  <c2-map-chart id="map-linked-chart" map="us-states" region-field="state" value-field="orders" value-label="Orders" data='[{"state":"AL","orders":77},{"state":"AK","orders":10},{"state":"AZ","orders":165},{"state":"AR","orders":41},{"state":"CA","orders":902},{"state":"CO","orders":183},{"state":"CT","orders":49},{"state":"DE","orders":17},{"state":"DC","orders":9},{"state":"FL","orders":349},{"state":"GA","orders":148},{"state":"HI","orders":21},{"state":"ID","orders":41},{"state":"IL","orders":241},{"state":"IN","orders":96},{"state":"IA","orders":47},{"state":"KS","orders":51},{"state":"KY","orders":88},{"state":"LA","orders":81},{"state":"ME","orders":22},{"state":"MD","orders":123},{"state":"MA","orders":153},{"state":"MI","orders":192},{"state":"MN","orders":87},{"state":"MS","orders":43},{"state":"MO","orders":88},{"state":"MT","orders":17},{"state":"NE","orders":38},{"state":"NV","orders":68},{"state":"NH","orders":24},{"state":"NJ","orders":164},{"state":"NM","orders":33},{"state":"NY","orders":343},{"state":"NC","orders":143},{"state":"ND","orders":11},{"state":"OH","orders":174},{"state":"OK","orders":71},{"state":"OR","orders":136},{"state":"PA","orders":201},{"state":"RI","orders":19},{"state":"SC","orders":83},{"state":"SD","orders":14},{"state":"TN","orders":129},{"state":"TX","orders":524},{"state":"UT","orders":79},{"state":"VT","orders":11},{"state":"VA","orders":145},{"state":"WA","orders":325},{"state":"WV","orders":33},{"state":"WI","orders":90},{"state":"WY","orders":12}]'></c2-map-chart>
   <div class="map-linked__readout">
-    <span>Hovered country</span>
+    <span>Point at a state to see its orders</span>
     <c2-chart-tooltip for="map-linked-chart" position="inline"></c2-chart-tooltip>
   </div>
 </div>
@@ -92,43 +89,57 @@ The figures are illustrative. The data hall card draws an SVG floor plan whose r
 
 </GalleryGrid>
 
+"Default" and "In classes" use figures for 2024 and 2023 from the [Our World in Data energy dataset](https://github.com/owid/energy-data). The other figures are made up.
+
 ## Slots and states
 
-The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
+Replace the legend and the messages with your own in the `legend`, `loading` and `error` slots, such as a `c2-spinner` while the data loads; the colour key of a shaded map stays beside your legend. Buttons go in the `actions` slot, at the end of the legend's row. A map without data draws its outlines. The `tooltip` slot replaces the text of the tooltip, and `renderTooltip` does when it depends on the point.
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
+```html tag=MdxCodeBlock,label=Custom legend and action,bare=true
 <style>
-  .map-slots { width: 100%; }
-  .map-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .map-slots { --c2-chart--height: min(480px, 64vw); --c2-chart__legend--padding: 4px 0 12px; --c2-chart__marker--min-size: 10px; --c2-chart__region--border-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+  .map-slots c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .map-slots__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; width: 100%; font-size: 13px; }
+  .map-slots__legend span { display: flex; align-items: center; gap: 8px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .map-slots__legend span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .map-slots__legend strong { font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-map-chart class="map-slots" region-field="country" value-field="revenue" value-label="Revenue ($M)" data='[{"country":"USA","revenue":4820},{"country":"CAN","revenue":910},{"country":"MEX","revenue":640},{"country":"BRA","revenue":1270},{"country":"ARG","revenue":310},{"country":"CHL","revenue":220},{"country":"COL","revenue":260},{"country":"PER","revenue":140},{"country":"GBR","revenue":1730},{"country":"FRA","revenue":1390},{"country":"DEU","revenue":2210},{"country":"ESP","revenue":780},{"country":"ITA","revenue":870},{"country":"NLD","revenue":690},{"country":"SWE","revenue":420},{"country":"NOR","revenue":360},{"country":"POL","revenue":450},{"country":"IRL","revenue":380},{"country":"PRT","revenue":190},{"country":"CHE","revenue":520},{"country":"AUT","revenue":280},{"country":"BEL","revenue":330},{"country":"DNK","revenue":300},{"country":"FIN","revenue":210},{"country":"TUR","revenue":340},{"country":"ZAF","revenue":290},{"country":"NGA","revenue":120},{"country":"EGY","revenue":160},{"country":"KEN","revenue":70},{"country":"MAR","revenue":90},{"country":"SAU","revenue":610},{"country":"ARE","revenue":540},{"country":"ISR","revenue":330},{"country":"IND","revenue":1460},{"country":"CHN","revenue":2950},{"country":"JPN","revenue":1880},{"country":"KOR","revenue":960},{"country":"IDN","revenue":410},{"country":"VNM","revenue":230},{"country":"THA","revenue":270},{"country":"PHL","revenue":150},{"country":"MYS","revenue":200},{"country":"AUS","revenue":1120},{"country":"NZL","revenue":180}]'>
+<c2-map-chart class="map-slots" legend="top">
+  <c2-map-layer type="points" label="Offices" label-field="city" data='[{"city":"San Francisco","lon":-122.4,"lat":37.8},{"city":"London","lon":-0.1,"lat":51.5},{"city":"Berlin","lon":13.4,"lat":52.5},{"city":"Singapore","lon":103.8,"lat":1.35},{"city":"Sydney","lon":151.2,"lat":-33.9}]'></c2-map-layer>
+  <c2-map-layer type="points" label="Partners" label-field="city" data='[{"city":"New York","lon":-74,"lat":40.7},{"city":"Chicago","lon":-87.6,"lat":41.9},{"city":"Mexico City","lon":-99.1,"lat":19.4},{"city":"São Paulo","lon":-46.6,"lat":-23.5},{"city":"Buenos Aires","lon":-58.4,"lat":-34.6},{"city":"Bogotá","lon":-74.1,"lat":4.7},{"city":"Madrid","lon":-3.7,"lat":40.4},{"city":"Stockholm","lon":18.07,"lat":59.33},{"city":"Istanbul","lon":29,"lat":41},{"city":"Lagos","lon":3.4,"lat":6.5},{"city":"Nairobi","lon":36.8,"lat":-1.3},{"city":"Cape Town","lon":18.4,"lat":-33.9},{"city":"Dubai","lon":55.3,"lat":25.2},{"city":"Mumbai","lon":72.9,"lat":19.1},{"city":"Jakarta","lon":106.8,"lat":-6.2},{"city":"Tokyo","lon":139.7,"lat":35.7},{"city":"Seoul","lon":127,"lat":37.6}]'></c2-map-layer>
   <div slot="legend" class="map-slots__legend">
-    <strong>Map chart</strong>
-    <span>Updated hourly</span>
+    <span style="--dot: var(--c2-theme--chart-series-1, #0265dc)">Offices <strong>5</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-2, #ea580c)">Partners <strong>17</strong></span>
   </div>
-  <div slot="tooltip">Exact figures are in the export</div>
-  <c2-button slot="actions">Export</c2-button>
+  <c2-icon-button slot="actions" aria-label="Download the list"><c2-feather-download></c2-feather-download></c2-icon-button>
 </c2-map-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+</GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
 <style>
-  .map-states { display: grid; gap: 12px; width: 100%; }
-  .map-states c2-map-chart { --c2-chart--height: 140px; }
+  .map-loading { --c2-chart--height: 160px; }
+  .map-loading span { display: grid; justify-items: center; gap: 12px; }
 </style>
-<div class="map-states">
-  <c2-map-chart region-field="country" value-field="revenue" value-label="Revenue ($M)" loading>
-    <span slot="loading">Fetching the latest figures…</span>
-  </c2-map-chart>
-  <c2-map-chart region-field="country" value-field="revenue" value-label="Revenue ($M)">
-    <span slot="empty">Nothing recorded for this period yet.</span>
-  </c2-map-chart>
-  <c2-map-chart region-field="country" value-field="revenue" value-label="Revenue ($M)" error="Request failed">
-    <span slot="error">The figures could not be loaded. Try again in a minute.</span>
-  </c2-map-chart>
-</div>
+<c2-map-chart class="map-loading" legend="none" loading>
+  <span slot="loading"><c2-spinner></c2-spinner>Loading the map…</span>
+</c2-map-chart>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .map-error { --c2-chart--height: 160px; }
+  .map-error div { display: grid; justify-items: center; gap: 12px; text-align: center; }
+  .map-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-map-chart class="map-error" legend="none" error="Request failed">
+  <div slot="error">Could not load the map<c2-button>Try again</c2-button></div>
+</c2-map-chart>
 ```
 
 </GalleryGrid>

@@ -49,7 +49,7 @@ export class AreaSelect {
   readonly handlePointerDown = (event: PointerEvent): void => {
     this.#swallowClick = false
     const plot = this.#host.plot()
-    // The overlay's own controls (an annotation's marker, a button in `actions`) keep their presses.
+    // The overlay's own controls (an annotation's marker, a map's zoom button) keep their presses.
     if (!plot || !this.#host.enabled() || event.button !== 0 || !event.isPrimary || !event.composedPath().includes(plot)) return
     const frame = this.#host.adapter()?.xGeometry?.([])?.plot
     if (!frame) return

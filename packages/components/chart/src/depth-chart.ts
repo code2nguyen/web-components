@@ -230,7 +230,7 @@ export class DepthChart extends UplotChartBase {
       width: context.theme.lineWidth,
       fill: withAlpha(color, opacity),
       // Bids are summed right to left, so between two levels the curve takes the value of the one nearer the mid.
-      paths: this.curve === 'step' ? steppedPaths(index === 0 ? -1 : 1) : undefined,
+      paths: this.curve === 'step' ? steppedPaths(this.drawsWith, index === 0 ? -1 : 1) : undefined,
       spanGaps: false,
       points: { show: false },
     }

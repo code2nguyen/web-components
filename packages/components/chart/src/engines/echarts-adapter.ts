@@ -190,7 +190,10 @@ export async function createEchartsAdapter(
     },
 
     resize(width, height) {
-      if (width > 0 && height > 0) instance?.resize({ width, height })
+      if (width <= 0 || height <= 0) return
+      instance?.resize({ width, height })
+      // The canvas now shows the chart as it was, at its new size: ECharts draws the new one in the next frame only.
+      instance?.getZr().flush()
     },
 
     dispatchAction(payload) {

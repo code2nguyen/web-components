@@ -1,224 +1,190 @@
 ---
 title: 'Tree table gallery'
-description: 'Ready-made c2-tree-table setups: a chart of accounts with rollups, cascading selection, children loaded on open, a file tree, a goal tree with progress bars and a degree audit.'
+description: 'Nested rows with their totals: accounts, branches to select, children loaded on open, a file tree, goals, degree requirements and rows of any height.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
 import TableExamplesRuntime from '../../components/TableExamplesRuntime.astro'
 
 import { TreeTable } from '@c2n/components/table/tree-table'
 import { TableColumn } from '@c2n/components/table/table-column'
+import { Spinner } from '@c2n/components/spinner'
+import { IconButton } from '@c2n/components/icon-button'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 
-<TableExamplesRuntime />
+{/* The slots below hold c2 components inside the tables, which are `client:only` islands: these register them. */}
 
-`c2-tree-table` is `c2-table` with nested rows. Every card of the table gallery works here too; these are the ones that need the rows nested.
-
-## Tree rows
-
-`children-field` reads each row's child rows from a field of its own, nested to any depth, and turns the grid into a `treegrid`: a parent is an ordinary row with a chevron, indented by level in the first column (or the one marked `group-column`). A column with `rollup` shows in a parent the aggregate of the leaves under it, so the totals of a chart of accounts or a bill of materials need no precomputing, and a sort orders each level by those figures. With `selection="multiple"` a parent selects the rows under it and follows its children.
+<ExampleModules />
 
 <GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<style>
-  .tree-accounts {
-    height: 400px;
-    width: 100%;
-  }
-</style>
-<c2-tree-table client:only="lit" class="tree-accounts" row-key="id" children-field="children" tree-expanded sortable rows='[{"id":"1000","name":"Assets","children":[{"id":"1100","name":"Current assets","children":[{"id":"1110","name":"Cash and equivalents","balance":184200},{"id":"1120","name":"Accounts receivable","balance":96450},{"id":"1130","name":"Inventory","balance":61300}]},{"id":"1200","name":"Fixed assets","children":[{"id":"1210","name":"Equipment","balance":142000},{"id":"1220","name":"Accumulated depreciation","balance":-38600}]}]},{"id":"2000","name":"Liabilities","children":[{"id":"2100","name":"Accounts payable","balance":72900},{"id":"2200","name":"Accrued expenses","balance":18450},{"id":"2300","name":"Long-term debt","balance":120000}]},{"id":"3000","name":"Equity","children":[{"id":"3100","name":"Share capital","balance":200000},{"id":"3200","name":"Retained earnings","balance":34000}]}]'>
-  <c2-table-column field="id" header="No." width="80px"></c2-table-column>
-  <c2-table-column field="name" header="Account" width="minmax(200px, 2fr)" group-column></c2-table-column>
-  <c2-table-column field="balance" header="Balance" width="140px" align="end" format="currency" rollup="sum"></c2-table-column>
+<c2-tree-table client:only="lit" aria-label="Balance sheet" row-key="id" children-field="children" tree-expanded rows='[{"id":"1000","name":"Assets","children":[{"id":"1100","name":"Current assets","children":[{"id":"1110","name":"Cash","last":152300,"now":184200},{"id":"1120","name":"Receivables","last":88900,"now":96450},{"id":"1130","name":"Inventory","last":54800,"now":61300}]},{"id":"1200","name":"Equipment","last":118000,"now":103400}]},{"id":"2000","name":"Liabilities","children":[{"id":"2100","name":"Bills to pay","last":66400,"now":72900},{"id":"2200","name":"Bank loan","last":159600,"now":138450}]},{"id":"3000","name":"Equity","last":188000,"now":234000}]'>
+  <c2-table-column field="name" header="Account" width="minmax(190px, 2fr)" pinned="start"></c2-table-column>
+  <c2-table-column field="now" header="2026" width="130px" align="end" format="currency" format-options='{"maximumFractionDigits":0}' rollup="sum"></c2-table-column>
+  <c2-table-column field="last" header="2025" width="130px" align="end" format="currency" format-options='{"maximumFractionDigits":0}' rollup="sum"></c2-table-column>
+  <c2-table-column field="id" header="Account no." width="130px" align="end"></c2-table-column>
 </c2-tree-table>
 ```
 
-```html tag=MdxCodeBlock,label=Cascading selection,bare=true
-<style>
-  .tree-tasks {
-    height: 400px;
-    width: 100%;
-  }
-</style>
-<c2-tree-table client:only="lit" class="tree-tasks" row-key="id" children-field="children" expanded-rows="p1;p1-2" selection="multiple" checkbox-selection value="p1-2;p1-2-1;p1-2-2" rows='[{"id":"p1","task":"Website relaunch","children":[{"id":"p1-1","task":"Content audit","owner":"Mia","hours":12},{"id":"p1-2","task":"Design system","children":[{"id":"p1-2-1","task":"Tokens","owner":"Leo","hours":8},{"id":"p1-2-2","task":"Components","owner":"Ana","hours":26}]},{"id":"p1-3","task":"Launch checklist","owner":"Mia","hours":5}]},{"id":"p2","task":"Billing migration","children":[{"id":"p2-1","task":"Data mapping","owner":"Sam","hours":16},{"id":"p2-2","task":"Dry run","owner":"Sam","hours":6}]},{"id":"p3","task":"Quarterly report","owner":"Ana","hours":4}]'>
-  <c2-table-column field="task" header="Task" width="minmax(200px, 2fr)" summary-label="Total"></c2-table-column>
-  <c2-table-column field="owner" header="Owner" width="90px"></c2-table-column>
-  <c2-table-column field="hours" header="Hours" width="90px" align="end" format="number" rollup="sum" summary="sum"></c2-table-column>
+```html tag=MdxCodeBlock,label=Select a branch,bare=true
+<c2-tree-table client:only="lit" aria-label="Projects and tasks" row-key="id" children-field="children" expanded-rows="p1;p1-2" selection="multiple" checkbox-selection value="p1-2;p1-2-1;p1-2-2" rows='[{"id":"p1","task":"Website relaunch","children":[{"id":"p1-1","task":"Content audit","owner":"Mia","due":"2026-11-13","hours":12},{"id":"p1-2","task":"Design system","children":[{"id":"p1-2-1","task":"Colours","owner":"Leo","due":"2026-11-20","hours":8},{"id":"p1-2-2","task":"Buttons","owner":"Ana","due":"2026-12-04","hours":26}]},{"id":"p1-3","task":"Launch check","owner":"Mia","due":"2026-12-11","hours":5}]},{"id":"p2","task":"Billing migration","children":[{"id":"p2-1","task":"Data mapping","owner":"Sam","due":"2026-11-18","hours":16},{"id":"p2-2","task":"Dry run","owner":"Sam","due":"2026-11-25","hours":6}]},{"id":"p3","task":"Quarterly report","owner":"Ana","due":"2026-12-18","hours":4}]'>
+  <c2-table-column field="task" header="Task" width="minmax(190px, 2fr)" summary-label="Total"></c2-table-column>
+  <c2-table-column field="hours" header="Hours" width="80px" align="end" format="number" rollup="sum" summary="sum"></c2-table-column>
+  <c2-table-column field="owner" header="Owner" width="110px"></c2-table-column>
+  <c2-table-column field="due" header="Due" width="110px" align="end" format="date" format-options='{"month":"short","day":"numeric"}'></c2-table-column>
 </c2-tree-table>
 ```
+
+</GalleryGrid>
+
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Children loaded on open,bare=true
-<style>
-  .tree-lazy {
-    height: 400px;
-    width: 100%;
-  }
-</style>
-<c2-tree-table client:only="lit" class="tree-lazy" data-table-example="lazy-children" row-key="id" children-field="children" rows='[{"id":"emea","region":"EMEA","children":true,"stores":42,"revenue":4820000},{"id":"americas","region":"Americas","children":true,"stores":57,"revenue":6310000},{"id":"apac","region":"APAC","children":true,"stores":23,"revenue":2140000}]'>
-  <c2-table-column field="region" header="Region" width="minmax(200px, 2fr)"></c2-table-column>
-  <c2-table-column field="stores" header="Stores" width="90px" align="end" format="number" rollup="sum"></c2-table-column>
-  <c2-table-column field="revenue" header="Revenue" width="140px" align="end" format="currency" format-options='{"maximumFractionDigits":0}' rollup="sum"></c2-table-column>
+<c2-tree-table client:only="lit" data-table-example="lazy-children" aria-label="Stores by region" row-key="id" children-field="children" expanded-rows="emea" rows='[{"id":"emea","region":"Europe","children":true,"stores":42,"revenue":4820000},{"id":"americas","region":"Americas","children":true,"stores":57,"revenue":6310000},{"id":"apac","region":"Asia Pacific","children":true,"stores":23,"revenue":2140000}]'>
+  <c2-table-column field="region" header="Region" width="minmax(146px, 2fr)"></c2-table-column>
+  <c2-table-column field="stores" header="Stores" width="70px" align="end" format="number" rollup="sum"></c2-table-column>
+  <c2-table-column field="revenue" header="Revenue" width="108px" align="end" format="currency" format-options='{"maximumFractionDigits":0}' rollup="sum"></c2-table-column>
 </c2-tree-table>
 ```
 
 ```html tag=MdxCodeBlock,label=File tree,bare=true
-<style>
-  .tree-files {
-    height: 400px;
-    width: 100%;
-    --c2-table__group--indent: 18px;
-    --c2-table__group-toggle--size: 14px;
-    --c2-table__group-toggle--color: rgb(2, 101, 220);
-    --c2-table__row--height: 30px;
-    --c2-table__cell--font-size: 13px;
-  }
-</style>
-<c2-tree-table client:only="lit" class="tree-files" row-key="id" children-field="children" tree-expanded sortable sort="name:asc" rows='[{"id":"src","name":"src","children":[{"id":"src/components","name":"components","children":[{"id":"src/components/table.ts","name":"table.ts","size":112080},{"id":"src/components/tree.ts","name":"tree.ts","size":41210}]},{"id":"src/index.ts","name":"index.ts","size":820}]},{"id":"docs","name":"docs","children":[{"id":"docs/guide.md","name":"guide.md","size":18400}]},{"id":"package.json","name":"package.json","size":2310}]'>
-  <c2-table-column field="name" header="Name" width="minmax(200px, 2fr)"></c2-table-column>
-  <c2-table-column field="size" header="Size" width="110px" align="end" format="number" format-options='{"style":"unit","unit":"byte","notation":"compact","unitDisplay":"narrow"}' rollup="sum"></c2-table-column>
+<c2-tree-table client:only="lit" aria-label="Files" row-key="id" children-field="children" tree-expanded rows='[{"id":"docs","name":"docs","children":[{"id":"docs/guide.md","name":"guide.md","size":18400}]},{"id":"src","name":"src","children":[{"id":"src/components","name":"components","children":[{"id":"src/components/table.ts","name":"table.ts","size":112080},{"id":"src/components/tree.ts","name":"tree.ts","size":41210}]}]},{"id":"package.json","name":"package.json","size":2310}]'>
+  <c2-table-column field="name" header="Name" width="minmax(190px, 2fr)"></c2-table-column>
+  <c2-table-column field="size" header="Size" width="100px" align="end" format="number" format-options='{"style":"unit","unit":"byte","notation":"compact","unitDisplay":"narrow"}' rollup="sum"></c2-table-column>
 </c2-tree-table>
 ```
 
 </GalleryGrid>
 
-The regions in "Children loaded on open" get their countries from `loadChildren` the first time they open, after a short delay that stands in for the network; their field holds `true` until then, and the chevron turns into a spinner while they load.
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Goals with progress,bare=true
+<c2-tree-table client:only="lit" data-table-example="goal-tree" aria-label="Goals and their progress" row-key="id" children-field="children" tree-expanded rows='[{"id":"o1","goal":"More paid plans","owner":"Mira","status":"on-track","due":"2026-12-31","children":[{"id":"o1-k1","goal":"Trials to 18%","owner":"Jonas","progress":72,"status":"on-track","due":"2026-12-15"},{"id":"o1-k2","goal":"Drop-off 30%","owner":"Priya","progress":45,"status":"at-risk","due":"2026-12-01"},{"id":"o1-k3","goal":"Yearly plans","owner":"Mira","progress":100,"status":"done","due":"2026-11-10"}]},{"id":"o2","goal":"Fewer outages","owner":"Elena","status":"at-risk","due":"2026-12-31","children":[{"id":"o2-k1","goal":"99.9% uptime","owner":"Elena","progress":88,"status":"on-track","due":"2026-12-31"},{"id":"o2-k2","goal":"Half the alerts","owner":"Tomas","progress":20,"status":"off-track","due":"2026-12-20"}]}]'>
+  <c2-table-column field="goal" header="Goal" width="minmax(172px, 2fr)"></c2-table-column>
+  <c2-table-column field="progress" header="Progress" width="152px" rollup="avg"></c2-table-column>
+  <c2-table-column field="status" header="Status" width="120px" format="status" options='[{"value":"on-track","label":"On track","color":"#16a34a"},{"value":"at-risk","label":"At risk","color":"#d97706"},{"value":"off-track","label":"Off track","color":"#dc2626"},{"value":"done","label":"Done","color":"#2563eb"}]'></c2-table-column>
+  <c2-table-column field="owner" header="Owner" width="110px"></c2-table-column>
+  <c2-table-column field="due" header="Due" width="90px" align="end" format="date" format-options='{"month":"short","day":"numeric"}'></c2-table-column>
+</c2-tree-table>
+```
+
+```html tag=MdxCodeBlock,label=Degree requirements,bare=true
+<c2-tree-table client:only="lit" aria-label="Degree requirements" row-key="id" children-field="children" tree-expanded wrap rows='[{"id":"core","req":"Core curriculum","status":"in-progress","children":[{"id":"core-math","req":"Mathematics","status":"met","earned":12,"required":12,"by":"MATH 101, MATH 201, STAT 210"},{"id":"core-writing","req":"Academic writing","status":"met","earned":6,"required":6,"by":"ENG 110, ENG 220"},{"id":"core-sci","req":"Lab science","status":"in-progress","earned":4,"required":8,"by":"BIO 101 (in progress: CHEM 110)"}]},{"id":"major","req":"Computer science major","status":"in-progress","children":[{"id":"major-core","req":"Core courses","status":"in-progress","earned":21,"required":30,"by":"CS 101, CS 201, CS 220, CS 230, CS 310, CS 320, CS 330"},{"id":"major-elect","req":"Upper-level electives","status":"not-started","earned":0,"required":9,"by":""},{"id":"major-cap","req":"Capstone project","status":"not-started","earned":0,"required":3,"by":""}]},{"id":"free","req":"Free electives","status":"met","earned":15,"required":12,"by":"ART 105, MUS 110, PHIL 120, ECON 101, PSY 101"}]'>
+  <c2-table-column field="req" header="Requirement" width="minmax(214px, 1fr)"></c2-table-column>
+  <c2-table-column field="status" header="Status" width="122px" format="status" options='[{"value":"met","label":"Met","color":"#16a34a"},{"value":"in-progress","label":"In progress","color":"#2563eb"},{"value":"not-started","label":"Not started","color":"#a1a1aa"}]'></c2-table-column>
+  <c2-table-column field="earned" header="Credits" width="80px" align="end" rollup="sum"></c2-table-column>
+  <c2-table-column field="required" header="Needed" width="80px" align="end" rollup="sum"></c2-table-column>
+  <c2-table-column field="by" header="Courses" width="minmax(320px, 1fr)"></c2-table-column>
+</c2-tree-table>
+```
+
+```html tag=MdxCodeBlock,label=Rows of any height,bare=true
+<style>
+  .tree-tall { width: 100%; height: 400px; }
+  .tree-tall c2-button { --c2-button__container--height: 32px; --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-tree-table client:only="lit" class="tree-tall" data-table-example="variable-height-tree" aria-label="100 projects and their tasks" row-key="id" children-field="children" tree-expanded wrap virtual="variable">
+  <c2-button slot="toolbar" data-action="jump-project">Jump to project 75</c2-button>
+  <c2-table-column field="name" header="Project" width="minmax(170px, 1fr)"></c2-table-column>
+  <c2-table-column field="description" header="Note" width="minmax(180px, 2fr)"></c2-table-column>
+  <c2-table-column field="status" header="Status" width="110px" format="status" options='[{"value":"active","label":"Active","color":"#2563eb"},{"value":"open","label":"Open","color":"#71717a"},{"value":"done","label":"Done","color":"#16a34a"}]'></c2-table-column>
+</c2-tree-table>
+```
+
+</GalleryGrid>
+
+Code for "Children loaded on open". The field of such a row holds `true` in place of its children.
 
 ```ts tag=CodeBlock
 table.loadChildren = async ({ key }) => {
   const response = await fetch(`/api/regions/${key}/countries`)
-  return response.json() // [{ id: 'de', region: 'Germany', stores: 12, revenue: 1480000 }, …]
+  return response.json() // [{ id: 'de', region: 'Germany', stores: 14, revenue: 1720000 }, …]
 }
 ```
 
-## Variable-height rows
-
-With `wrap` and `virtual="variable"`, a large expanded tree measures the height of each visible record independently. Expand or collapse a project to see the window adjust to its new display lines.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Variable-height project tree,bare=true
-<style>
-  .project-tree { height: 360px; width: 100%; }
-</style>
-<c2-tree-table client:only="lit" class="project-tree" aria-label="Projects and tasks" data-table-example="variable-height-tree" row-key="id" children-field="children" tree-expanded wrap virtual="variable">
-  <c2-button slot="toolbar" data-action="jump-project">Jump to project 75</c2-button>
-  <c2-table-column field="name" header="Project / task" width="minmax(160px, 1fr)" group-column></c2-table-column>
-  <c2-table-column field="description" width="minmax(180px, 2fr)"></c2-table-column>
-  <c2-table-column field="status" width="105px"></c2-table-column>
-</c2-tree-table>
-```
-
-</GalleryGrid>
-
-## Requirements
-
-A degree audit is a tree of requirements: each with a status, the credits earned against those required, and what satisfies it. `rollup="sum"` totals the credits of a group, so "Core curriculum" reads "22 of 26" from its children, and the status is the table's `format="status"`.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Requirement tree,bare=true
-<style>
-  .requirements {
-    height: 392px;
-    width: 100%;
-  }
-  .requirements::part(cell-content-by) {
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 62%, var(--c2-theme--color-surface, #ffffff));
-    font-size: 13px;
-  }
-</style>
-<c2-tree-table client:only="lit" class="requirements" row-key="id" children-field="children" tree-expanded rows='[{"id":"core","req":"Core curriculum","status":"in-progress","children":[{"id":"core-math","req":"Mathematics","status":"met","earned":12,"required":12,"by":"MATH 101, MATH 201, STAT 210"},{"id":"core-writing","req":"Academic writing","status":"met","earned":6,"required":6,"by":"ENG 110, ENG 220"},{"id":"core-sci","req":"Lab science","status":"in-progress","earned":4,"required":8,"by":"BIO 101 (in progress: CHEM 110)"}]},{"id":"major","req":"Computer science major","status":"in-progress","children":[{"id":"major-core","req":"Core courses","status":"in-progress","earned":21,"required":30,"by":"CS 101, CS 201, CS 220, CS 230, CS 310, CS 320, CS 330"},{"id":"major-elect","req":"Upper-level electives","status":"not-started","earned":0,"required":9,"by":""},{"id":"major-cap","req":"Capstone project","status":"not-started","earned":0,"required":3,"by":""}]},{"id":"free","req":"Free electives","status":"met","earned":15,"required":12,"by":"ART 105, MUS 110, PHIL 120, ECON 101, PSY 101"}]'>
-  <c2-table-column field="req" header="Requirement" width="minmax(220px, 1.6fr)"></c2-table-column>
-  <c2-table-column field="status" header="Status" width="124px" format="status" options='[{"value":"met","label":"Met","color":"#16a34a","glyph":"✓"},{"value":"in-progress","label":"In progress","color":"#2563eb","glyph":"◐"},{"value":"not-started","label":"Not started","color":"#a1a1aa","glyph":"○"}]'></c2-table-column>
-  <c2-table-column field="earned" header="Earned" width="76px" align="end" rollup="sum"></c2-table-column>
-  <c2-table-column field="required" header="Of" width="56px" align="end" rollup="sum"></c2-table-column>
-  <c2-table-column field="by" header="Satisfied by" width="minmax(160px, 1.6fr)"></c2-table-column>
-</c2-tree-table>
-```
-
-</GalleryGrid>
-
-## Goals
-
-A goal tree is a tree with a progress column: `rollup="avg"` gives each objective the mean progress of its key results, and a `renderCell` draws it as a `c2-progress` bar. The status is the table's `format="status"`.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Goal tree,bare=true
-<style>
-  .goal-tree {
-    height: 320px;
-    width: 100%;
-    --c2-progress--width: 96px;
-  }
-</style>
-<c2-tree-table client:only="lit" class="goal-tree" data-table-example="goal-tree" row-key="id" children-field="children" tree-expanded rows='[{"id":"o1","goal":"Grow self-serve revenue","owner":"Ada","status":"on-track","due":"2026-12-31","children":[{"id":"o1-k1","goal":"Trial to paid at 18%","owner":"Grace","progress":72,"status":"on-track","due":"2026-12-15"},{"id":"o1-k2","goal":"Checkout drop-off under 30%","owner":"Alan","progress":45,"status":"at-risk","due":"2026-12-01"},{"id":"o1-k3","goal":"Launch annual plans","owner":"Ada","progress":100,"status":"done","due":"2026-11-10"}]},{"id":"o2","goal":"Make the platform boring","owner":"Radia","status":"at-risk","due":"2026-12-31","children":[{"id":"o2-k1","goal":"99.95% API uptime","owner":"Radia","progress":88,"status":"on-track","due":"2026-12-31"},{"id":"o2-k2","goal":"Pager alerts halved","owner":"Barbara","progress":20,"status":"off-track","due":"2026-12-20"}]}]'>
-  <c2-table-column field="goal" header="Objective / key result" width="minmax(180px, 2fr)"></c2-table-column>
-  <c2-table-column field="owner" header="Owner" width="88px"></c2-table-column>
-  <c2-table-column field="progress" header="Progress" width="1fr" rollup="avg"></c2-table-column>
-  <c2-table-column field="status" header="Status" width="104px" format="status" options='[{"value":"on-track","label":"On track","color":"#16a34a"},{"value":"at-risk","label":"At risk","color":"#d97706"},{"value":"off-track","label":"Off track","color":"#dc2626"},{"value":"done","label":"Done","color":"#2563eb"}]'></c2-table-column>
-  <c2-table-column field="due" header="Due" width="80px" align="end" format="date" format-options='{"month":"short","day":"numeric"}'></c2-table-column>
-</c2-tree-table>
-```
-
-</GalleryGrid>
+Code for "Goals with progress".
 
 ```ts tag=CodeBlock
 progressColumn.renderCell = ({ row, value }) => {
-  const bar = document.createElement('c2-progress')
-  bar.setAttribute('value', String(Math.round(Number(value))))
-  bar.setAttribute('show-value', '')
-  bar.setAttribute('label', `${row.goal}: progress`)
-  return bar
+  const percent = Math.round(Number(value))
+  return html`<span style="display: flex; align-items: center; gap: 8px">
+    <c2-progress style="width: 80px" value=${percent} label=${`${row.goal}: progress`}></c2-progress>
+    <span style="width: 40px; text-align: end">${percent}%</span>
+  </span>`
 }
 ```
 
-## Slots
+## Slots and states
+
+Put your own controls in the `toolbar` and `footer` slots, and your own messages in `loading`, `empty` and `error`.
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Slotted content,bare=true
+```html tag=MdxCodeBlock,label=Toolbar and footer,bare=true
 <style>
-  .tree-accounts {
-    height: 400px;
-    width: 100%;
-  }
+  .tree-slots { width: 100%; }
+  .tree-slots [slot='toolbar'] { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+  .tree-slots c2-search-field { --c2-search-field--width: 240px; --c2-search-field--min-width: 0; --c2-search-field--min-height: 32px; }
+  .tree-slots c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .tree-slots [slot='footer'] { font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
 </style>
-<c2-tree-table client:only="lit" class="tree-accounts" row-key="id" children-field="children" tree-expanded sortable rows='[{"id":"1000","name":"Assets","children":[{"id":"1100","name":"Current assets","children":[{"id":"1110","name":"Cash and equivalents","balance":184200},{"id":"1120","name":"Accounts receivable","balance":96450},{"id":"1130","name":"Inventory","balance":61300}]},{"id":"1200","name":"Fixed assets","children":[{"id":"1210","name":"Equipment","balance":142000},{"id":"1220","name":"Accumulated depreciation","balance":-38600}]}]},{"id":"2000","name":"Liabilities","children":[{"id":"2100","name":"Accounts payable","balance":72900},{"id":"2200","name":"Accrued expenses","balance":18450},{"id":"2300","name":"Long-term debt","balance":120000}]},{"id":"3000","name":"Equity","children":[{"id":"3100","name":"Share capital","balance":200000},{"id":"3200","name":"Retained earnings","balance":34000}]}]'>
-  <c2-table-column field="id" header="No." width="80px"></c2-table-column>
-  <c2-table-column field="name" header="Account" width="minmax(200px, 2fr)" group-column></c2-table-column>
-  <c2-table-column field="balance" header="Balance" width="140px" align="end" format="currency" rollup="sum"></c2-table-column>
-  <strong slot="toolbar">Cost breakdown</strong>
-  <small slot="footer">Totals include tax</small>
+<c2-tree-table client:only="lit" class="tree-slots" data-table-example="toolbar-search" aria-label="Balance sheet with a toolbar" row-key="id" children-field="children" tree-expanded rows='[{"id":"1000","name":"Assets","children":[{"id":"1100","name":"Current assets","children":[{"id":"1110","name":"Cash","last":152300,"now":184200},{"id":"1120","name":"Receivables","last":88900,"now":96450},{"id":"1130","name":"Inventory","last":54800,"now":61300}]},{"id":"1200","name":"Equipment","last":118000,"now":103400}]},{"id":"2000","name":"Liabilities","children":[{"id":"2100","name":"Bills to pay","last":66400,"now":72900},{"id":"2200","name":"Bank loan","last":159600,"now":138450}]},{"id":"3000","name":"Equity","last":188000,"now":234000}]'>
+  <div slot="toolbar">
+    <c2-search-field aria-label="Search accounts" placeholder="Search accounts" data-action="search"></c2-search-field>
+    <c2-icon-button aria-label="Download the accounts"><c2-feather-download></c2-feather-download></c2-icon-button>
+  </div>
+  <span slot="footer">10 accounts, closed 31 December</span>
+  <c2-table-column field="name" header="Account" width="minmax(190px, 2fr)" pinned="start"></c2-table-column>
+  <c2-table-column field="now" header="2026" width="130px" align="end" format="currency" format-options='{"maximumFractionDigits":0}' rollup="sum"></c2-table-column>
+  <c2-table-column field="last" header="2025" width="130px" align="end" format="currency" format-options='{"maximumFractionDigits":0}' rollup="sum"></c2-table-column>
+  <c2-table-column field="id" header="Account no." width="130px" align="end"></c2-table-column>
 </c2-tree-table>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
 <style>
-  .tree-table-states { display: grid; gap: 12px; width: 100%; }
+  .tree-loading { width: 100%; height: 168px; }
+  .tree-loading [slot] { display: grid; justify-items: center; gap: 12px; }
 </style>
-<div class="tree-table-states">
-  <c2-tree-table client:only="lit" class="tree-accounts" row-key="id" children-field="children" tree-expanded sortable>
-    <c2-table-column field="id" header="No." width="80px"></c2-table-column>
-    <c2-table-column field="name" header="Account" width="minmax(200px, 2fr)" group-column></c2-table-column>
-    <c2-table-column field="balance" header="Balance" width="140px" align="end" format="currency" rollup="sum"></c2-table-column>
-    <div slot="empty">No rows match these filters.</div>
-  </c2-tree-table>
-  <c2-tree-table client:only="lit" class="tree-accounts" row-key="id" children-field="children" tree-expanded sortable loading>
-    <c2-table-column field="id" header="No." width="80px"></c2-table-column>
-    <c2-table-column field="name" header="Account" width="minmax(200px, 2fr)" group-column></c2-table-column>
-    <c2-table-column field="balance" header="Balance" width="140px" align="end" format="currency" rollup="sum"></c2-table-column>
-    <div slot="loading">Loading rows…</div>
-  </c2-tree-table>
-  <c2-tree-table client:only="lit" class="tree-accounts" row-key="id" children-field="children" tree-expanded sortable error="Request failed">
-    <c2-table-column field="id" header="No." width="80px"></c2-table-column>
-    <c2-table-column field="name" header="Account" width="minmax(200px, 2fr)" group-column></c2-table-column>
-    <c2-table-column field="balance" header="Balance" width="140px" align="end" format="currency" rollup="sum"></c2-table-column>
-    <div slot="error">The rows could not be loaded. Try again.</div>
-  </c2-tree-table>
-</div>
+<c2-tree-table client:only="lit" class="tree-loading" aria-label="Accounts, loading" row-key="id" children-field="children" loading>
+  <div slot="loading"><c2-spinner></c2-spinner>Loading the accounts…</div>
+  <c2-table-column field="name" header="Account" width="minmax(150px, 2fr)"></c2-table-column>
+  <c2-table-column field="now" header="Balance" width="110px" align="end" format="currency" format-options='{"maximumFractionDigits":0}'></c2-table-column>
+</c2-tree-table>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .tree-empty { width: 100%; height: 168px; }
+</style>
+<c2-tree-table client:only="lit" class="tree-empty" aria-label="Accounts, empty" row-key="id" children-field="children">
+  <div slot="empty">No accounts yet</div>
+  <c2-table-column field="name" header="Account" width="minmax(150px, 2fr)"></c2-table-column>
+  <c2-table-column field="now" header="Balance" width="110px" align="end" format="currency" format-options='{"maximumFractionDigits":0}'></c2-table-column>
+</c2-tree-table>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .tree-error { width: 100%; height: 168px; }
+  .tree-error [slot] { display: grid; justify-items: center; gap: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .tree-error c2-button { --c2-button__container--height: 32px; --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-tree-table client:only="lit" class="tree-error" aria-label="Accounts, error" row-key="id" children-field="children" error="Request failed">
+  <div slot="error">Could not load the accounts<c2-button>Try again</c2-button></div>
+  <c2-table-column field="name" header="Account" width="minmax(150px, 2fr)"></c2-table-column>
+  <c2-table-column field="now" header="Balance" width="110px" align="end" format="currency" format-options='{"maximumFractionDigits":0}'></c2-table-column>
+</c2-tree-table>
 ```
 
 </GalleryGrid>
+
+<TableExamplesRuntime />

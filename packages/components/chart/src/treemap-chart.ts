@@ -10,7 +10,7 @@ import { EchartsChartBase } from './echarts-chart-base.js'
 import { readableOn } from './chart-contrast.js'
 import { mixColors } from './map-scale.js'
 import { measureText } from './chart-measure.js'
-import { treemapMessages } from './messages.js'
+import { treemapMessages } from './treemap-messages.js'
 import { buildHierarchy, hierarchyEngineName, preorderHierarchy, type HierarchyNode, type HierarchyOptions, type HierarchyTreeNode } from './chart-hierarchy.js'
 import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
 import type { EchartsFeature } from './engines/echarts-loader.js'
@@ -491,7 +491,7 @@ export class TreemapChart extends EchartsChartBase {
       lines.push(this.colorField && node.colorValue !== null ? this.#formatColor(node.colorValue) : this.#format(node.value))
     const box = this.adapter?.itemLayout?.(0, dataIndex)
     if (box?.width === undefined || box.height === undefined) return lines.join('\n')
-    const theme = this.themeController.theme
+    const { theme } = this.buildContext()
     const font = `${theme.fontSize}px ${theme.fontFamily === 'inherit' ? 'system-ui, sans-serif' : theme.fontFamily}`
     const lineHeight = Math.round(theme.fontSize * 1.3)
     const room = { width: box.width - LABEL_INSET * 2, height: box.height - LABEL_INSET * 2 }

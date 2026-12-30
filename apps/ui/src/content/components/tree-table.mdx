@@ -41,30 +41,22 @@ a parent row the aggregate of the leaves under it.
 
 ```html tag=UsageBlock,package=@c2n/table
 <style>
-  .grid {
-    height: 208px;
-    width: 100%;
-  }
+  .grid { width: 100%; }
 </style>
-<div data-label="Tree">
-  <c2-tree-table aria-label="Teams and budgets" client:only="lit" class="grid" row-key="id" children-field="children" expanded-rows="eng" selection="multiple" checkbox-selection rows='[{"id":"eng","name":"Engineering","children":[{"id":"web","name":"Web platform","headcount":14,"budget":1820000},{"id":"mobile","name":"Mobile","headcount":9,"budget":1160000}]},{"id":"design","name":"Design","children":[{"id":"brand","name":"Brand","headcount":4,"budget":420000},{"id":"product-design","name":"Product design","headcount":7,"budget":810000}]},{"id":"ops","name":"Operations","headcount":5,"budget":390000}]'>
-    <c2-table-column field="name" header="Team" width="2fr" min-width="160" summary-label="Total"></c2-table-column>
-    <c2-table-column field="headcount" header="People" width="90px" align="end" format="number" rollup="sum" summary="sum"></c2-table-column>
-    <c2-table-column field="budget" header="Budget" width="130px" align="end" format="currency" rollup="sum" summary="sum"></c2-table-column>
+
+<div data-label="Teams and budgets">
+  <c2-tree-table client:only="lit" class="grid" aria-label="Teams and budgets" row-key="id" children-field="children" tree-expanded rows='[{"id":"eng","name":"Software","children":[{"id":"web","name":"Web","headcount":14,"budget":1820000},{"id":"mobile","name":"Mobile","headcount":9,"budget":1160000}]},{"id":"design","name":"Design","children":[{"id":"brand","name":"Brand","headcount":4,"budget":420000},{"id":"product-design","name":"Product","headcount":7,"budget":810000}]},{"id":"ops","name":"Operations","headcount":5,"budget":390000}]'>
+    <c2-table-column field="name" header="Team" width="2fr" min-width="126" summary-label="Total"></c2-table-column>
+    <c2-table-column field="headcount" header="Staff" width="60px" align="end" format="number" rollup="sum" summary="sum"></c2-table-column>
+    <c2-table-column field="budget" header="Budget" width="106px" align="end" format="currency" format-options='{"maximumFractionDigits":0}' rollup="sum" summary="sum"></c2-table-column>
   </c2-tree-table>
 </div>
-<div data-label="Every row open">
-  <c2-tree-table tree-expanded client:only="lit" class="grid" row-key="id" children-field="children" selection="multiple" checkbox-selection rows='[{"id":"eng","name":"Engineering","children":[{"id":"web","name":"Web platform","headcount":14,"budget":1820000},{"id":"mobile","name":"Mobile","headcount":9,"budget":1160000}]},{"id":"design","name":"Design","children":[{"id":"brand","name":"Brand","headcount":4,"budget":420000},{"id":"product-design","name":"Product design","headcount":7,"budget":810000}]},{"id":"ops","name":"Operations","headcount":5,"budget":390000}]'>
-    <c2-table-column field="name" header="Team" width="2fr" min-width="160" summary-label="Total"></c2-table-column>
-    <c2-table-column field="headcount" header="People" width="90px" align="end" format="number" rollup="sum" summary="sum"></c2-table-column>
-    <c2-table-column field="budget" header="Budget" width="130px" align="end" format="currency" rollup="sum" summary="sum"></c2-table-column>
-  </c2-tree-table>
-</div>
-<div data-label="Read-only, no selection">
-  <c2-tree-table client:only="lit" class="grid" row-key="id" children-field="children" expanded-rows="eng" rows='[{"id":"eng","name":"Engineering","children":[{"id":"web","name":"Web platform","headcount":14,"budget":1820000},{"id":"mobile","name":"Mobile","headcount":9,"budget":1160000}]},{"id":"design","name":"Design","children":[{"id":"brand","name":"Brand","headcount":4,"budget":420000},{"id":"product-design","name":"Product design","headcount":7,"budget":810000}]},{"id":"ops","name":"Operations","headcount":5,"budget":390000}]'>
-    <c2-table-column field="name" header="Team" width="2fr" min-width="160" summary-label="Total"></c2-table-column>
-    <c2-table-column field="headcount" header="People" width="90px" align="end" format="number" rollup="sum" summary="sum"></c2-table-column>
-    <c2-table-column field="budget" header="Budget" width="130px" align="end" format="currency" rollup="sum" summary="sum"></c2-table-column>
+
+<div data-label="Select a branch">
+  <c2-tree-table client:only="lit" class="grid" aria-label="Projects and tasks" row-key="id" children-field="children" expanded-rows="p1;p1-2" selection="multiple" checkbox-selection value="p1-2;p1-2-1;p1-2-2" rows='[{"id":"p1","task":"Website relaunch","children":[{"id":"p1-1","task":"Content audit","owner":"Mia","due":"2026-11-13","hours":12},{"id":"p1-2","task":"Design system","children":[{"id":"p1-2-1","task":"Colours","owner":"Leo","due":"2026-11-20","hours":8},{"id":"p1-2-2","task":"Buttons","owner":"Ana","due":"2026-12-04","hours":26}]},{"id":"p1-3","task":"Launch check","owner":"Mia","due":"2026-12-11","hours":5}]},{"id":"p2","task":"Billing migration","children":[{"id":"p2-1","task":"Data mapping","owner":"Sam","due":"2026-11-18","hours":16},{"id":"p2-2","task":"Dry run","owner":"Sam","due":"2026-11-25","hours":6}]},{"id":"p3","task":"Quarterly report","owner":"Ana","due":"2026-12-18","hours":4}]'>
+    <c2-table-column field="task" header="Task" width="2fr" min-width="180" summary-label="Total"></c2-table-column>
+    <c2-table-column field="hours" header="Hours" width="64px" align="end" format="number" rollup="sum" summary="sum"></c2-table-column>
+    <c2-table-column field="owner" header="Owner" width="90px"></c2-table-column>
   </c2-tree-table>
 </div>
 ```

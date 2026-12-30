@@ -2,9 +2,11 @@ import { html, nothing, render, unsafeCSS, type CSSResultGroup, type TemplateRes
 import { state } from 'lit/decorators.js'
 import { property, arrayPropertyConverter } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
+import { LocalizeController } from '@c2n/core/localize.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import overlapStyles from './overlap-chart.scss?inline'
 import { ChartBase, type ChartEventMap, type ChartLegendItem } from './chart-base.js'
+import { overlapMessages } from './overlap-messages.js'
 import { EchartsChartBase } from './echarts-chart-base.js'
 import { measureText } from './chart-measure.js'
 import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
@@ -212,6 +214,8 @@ const SET_SERIES = 2
  */
 @customElement('c2-overlap-chart')
 export class OverlapChart extends EchartsChartBase {
+  private readonly msg = new LocalizeController(this, overlapMessages, () => this.locale)
+
   /** Describes itself: its own summary, table and keyboard model. */
   protected override get usesSharedAccessibleView(): boolean {
     return false
@@ -319,8 +323,8 @@ export class OverlapChart extends EchartsChartBase {
   regionName(region: Pick<OverlapRegion, 'sets'>): string {
     const sets = this.#visibleSets()
     const names = sets.filter((set) => region.sets.includes(set.key)).map((set) => set.label)
-    if (sets.length > 1 && names.length === 1) return this.chartMsg.t('vennOnly', names[0])
-    return this.chartMsg.t('vennJoined', names.join(' + '))
+    if (sets.length > 1 && names.length === 1) return this.msg.t('vennOnly', names[0])
+    return this.msg.t('vennJoined', names.join(' + '))
   }
 
   /** A set's totals, as `set-hover` and `set-click` report them. `undefined` for a set that is not visible. */
@@ -354,7 +358,7 @@ export class OverlapChart extends EchartsChartBase {
 
   protected override validationError(): string {
     const count = this.resolvedSeries.length
-    return count > OVERLAP_MAX_SETS ? this.chartMsg.t('vennTooMany', OVERLAP_MAX_SETS, count) : ''
+    return count > OVERLAP_MAX_SETS ? this.msg.t('vennTooMany', OVERLAP_MAX_SETS, count) : ''
   }
 
   /** Hovering or focusing a legend entry highlights that set's circle. */
@@ -546,8 +550,8 @@ export class OverlapChart extends EchartsChartBase {
     if (set) {
       return html`
         <div class="tooltip-title">${set.label}</div>
-        ${row(this.chartMsg.t('vennMembers'), this.#formatCount(set.total))} ${row(this.chartMsg.t('vennShareOfTotal'), this.#formatShare(set.share))}
-        ${set.only !== set.total ? row(this.chartMsg.t('vennInNoOtherSet'), this.#formatCount(set.only)) : nothing}
+        ${row(this.msg.t('vennMembers'), this.#formatCount(set.total))} ${row(this.msg.t('vennShareOfTotal'), this.#formatShare(set.share))}
+        ${set.only !== set.total ? row(this.msg.t('vennInNoOtherSet'), this.#formatCount(set.only)) : nothing}
       `
     }
     const region = context.region
@@ -557,11 +561,11 @@ export class OverlapChart extends EchartsChartBase {
       .map((item) => item.label)
     return html`
       <div class="tooltip-title">${context.formattedX}</div>
-      ${outside.length > 0 && region.sets.length > 1 ? html`<div class="tooltip-subtitle">${this.chartMsg.t('vennNotIn', this.#orList(outside))}</div>` : nothing}
-      ${row(this.chartMsg.t('vennInThisRegion'), this.#formatCount(region.size))} ${row(this.chartMsg.t('vennShareOfTotal'), this.#formatShare(region.share))}
+      ${outside.length > 0 && region.sets.length > 1 ? html`<div class="tooltip-subtitle">${this.msg.t('vennNotIn', this.#orList(outside))}</div>` : nothing}
+      ${row(this.msg.t('vennInThisRegion'), this.#formatCount(region.size))} ${row(this.msg.t('vennShareOfTotal'), this.#formatShare(region.share))}
       ${
         region.total !== region.size
-          ? row(region.sets.length > 1 ? this.chartMsg.t('vennInAllOfThese') : this.chartMsg.t('vennSetTotal'), this.#formatCount(region.total))
+          ? row(region.sets.length > 1 ? this.msg.t('vennInAllOfThese') : this.msg.t('vennSetTotal'), this.#formatCount(region.total))
           : nothing
       }
     `
@@ -586,9 +590,9 @@ export class OverlapChart extends EchartsChartBase {
     if (this.isHoverRender(changed)) return
     this.#renderAccessibleSummary()
     const model = this.#computeModel()
-    const label = model ? this.chartMsg.t('vennSummary', model.sets.map((set) => set.label).join(', ')) : this.chartMsg.t('vennDiagram')
+    const label = model ? this.msg.t('vennSummary', model.sets.map((set) => set.label).join(', ')) : this.msg.t('vennDiagram')
     if (this.plotElement?.getAttribute('aria-label') !== label) this.plotElement?.setAttribute('aria-label', label)
-    const roleDescription = this.chartMsg.t('vennDiagram')
+    const roleDescription = this.msg.t('vennDiagram')
     if (this.plotElement && this.plotElement.getAttribute('aria-roledescription') !== roleDescription)
       this.plotElement.setAttribute('aria-roledescription', roleDescription)
   }
@@ -611,9 +615,9 @@ export class OverlapChart extends EchartsChartBase {
     const focused = model?.drawn.find((region) => region.mask === this.focusedMask)
     const focusedSet = this.focusedSet ? this.setDetail(this.focusedSet) : undefined
     const announcement = focusedSet
-      ? this.chartMsg.t('vennFocusedSet', focusedSet.label, this.#formatCount(focusedSet.total), this.#formatShare(focusedSet.share))
+      ? this.msg.t('vennFocusedSet', focusedSet.label, this.#formatCount(focusedSet.total), this.#formatShare(focusedSet.share))
       : focused
-        ? this.chartMsg.t('vennFocusedRegion', this.regionName(focused), this.#formatCount(focused.size), this.#formatShare(focused.share))
+        ? this.msg.t('vennFocusedRegion', this.regionName(focused), this.#formatCount(focused.size), this.#formatShare(focused.share))
         : ''
     render(
       html`
@@ -626,9 +630,9 @@ export class OverlapChart extends EchartsChartBase {
                   </caption>
                   <thead>
                     <tr>
-                      <th scope="col">${this.chartMsg.t('vennRegion')}</th>
-                      <th scope="col">${this.chartMsg.t('vennMembers')}</th>
-                      <th scope="col">${this.chartMsg.t('vennShare')}</th>
+                      <th scope="col">${this.msg.t('vennRegion')}</th>
+                      <th scope="col">${this.msg.t('vennMembers')}</th>
+                      <th scope="col">${this.msg.t('vennShare')}</th>
                     </tr>
                   </thead>
                   <tbody>

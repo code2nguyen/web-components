@@ -102,8 +102,8 @@ export function agingBucket(days: number, bounds: readonly number[], mergeCurren
  * @cssproperty {color} [--c2-aging-table__as-of--color=#71717a]
  * @cssproperty {font-size} [--c2-aging-table__as-of--font-size=12px]
  * @cssproperty {margin} [--c2-aging-table__as-of--margin=0 0 8px]
- * @cssproperty {color} [--c2-aging-table__overdue--color=inherit] - An amount past due.
- * @cssproperty {color} [--c2-aging-table__oldest--color=#b91c1c] - An amount in the last bucket.
+ * @cssproperty {color} [--c2-aging-table__overdue--color=inherit] - An amount past due, except on a heatmap cell.
+ * @cssproperty {color} [--c2-aging-table__oldest--color=#b91c1c] - An amount in the last bucket, except on a heatmap cell.
  * @cssproperty {font-weight} [--c2-aging-table__oldest--font-weight=inherit]
  */
 @customElement('c2-aging-table')

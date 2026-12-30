@@ -1,6 +1,6 @@
 ---
-title: 'Aging table'
-description: 'Receivables and payables aging reports: bucket bounds, grouped customers, overdue tones, drill-down and an as-of date input.'
+title: 'Aging table gallery'
+description: 'Open invoices and bills by how late they are, grouped, coloured, and opened with a click.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
@@ -9,124 +9,123 @@ import CodeBlock from '../../components/CodeBlock.astro'
 import AgingTableExamplesRuntime from '../../components/AgingTableExamplesRuntime.astro'
 
 import { AgingTable } from '@c2n/components/pivot-table/aging-table'
+import { Table, TableColumn } from '@c2n/components/table'
 import { DateInput } from '@c2n/components/date-input'
+
 
 <AgingTableExamplesRuntime />
 
-## Presets
-
-A receivables report by customer, the same grouped by region, finer buckets for a collections team, payables aged from
-the bill date, buckets from 0–30 with the largest balance first (`merge-current`, `sort`), a compact heatmap, a drill-down into the invoices, a date input in the as-of slot and a French report.
-The as-of line, the overdue tones and every pivot table variable are restyled through CSS variables.
-
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-aging-table as-of="2026-11-15" field-labels='{"customer":"Customer"}' data='[{"invoice":"INV-1041","customer":"Acme Corp","region":"Europe","dueDate":"2026-12-05","amount":4200},{"invoice":"INV-1018","customer":"Acme Corp","region":"Europe","dueDate":"2026-10-28","amount":1850},{"invoice":"INV-0987","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-10-30","amount":920},{"invoice":"INV-0952","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-09-25","amount":2400},{"invoice":"INV-0874","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-07-10","amount":780},{"invoice":"INV-1036","customer":"Contoso","region":"Americas","dueDate":"2026-11-20","amount":3100},{"invoice":"INV-0931","customer":"Contoso","region":"Americas","dueDate":"2026-08-25","amount":1240},{"invoice":"INV-1022","customer":"Fabrikam","region":"Americas","dueDate":"2026-11-02","amount":640},{"invoice":"INV-0901","customer":"Fabrikam","region":"Americas","dueDate":"2026-09-01","amount":1575},{"invoice":"INV-0815","customer":"Northwind Traders","region":"Asia Pacific","dueDate":"2026-06-30","amount":2260},{"invoice":"INV-1044","customer":"Northwind Traders","region":"Asia Pacific","dueDate":"2026-12-10","amount":980}]'></c2-aging-table>
-```
-
-```html tag=MdxCodeBlock,label=Grouped by region
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-aging-table
+  label="Open invoices by customer"
   as-of="2026-11-15"
-  rows="region;customer"
-  expand-depth="0"
-  field-labels='{"region":"Region","customer":"Customer"}'
+  field-labels='{"customer":"Customer"}'
   values='[{"field":"amount","format":{"style":"currency","currency":"EUR","maximumFractionDigits":0}}]'
-  data='[{"invoice":"INV-1041","customer":"Acme Corp","region":"Europe","dueDate":"2026-12-05","amount":4200},{"invoice":"INV-1018","customer":"Acme Corp","region":"Europe","dueDate":"2026-10-28","amount":1850},{"invoice":"INV-0987","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-10-30","amount":920},{"invoice":"INV-0952","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-09-25","amount":2400},{"invoice":"INV-0874","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-07-10","amount":780},{"invoice":"INV-1036","customer":"Contoso","region":"Americas","dueDate":"2026-11-20","amount":3100},{"invoice":"INV-0931","customer":"Contoso","region":"Americas","dueDate":"2026-08-25","amount":1240},{"invoice":"INV-1022","customer":"Fabrikam","region":"Americas","dueDate":"2026-11-02","amount":640},{"invoice":"INV-0901","customer":"Fabrikam","region":"Americas","dueDate":"2026-09-01","amount":1575},{"invoice":"INV-0815","customer":"Northwind Traders","region":"Asia Pacific","dueDate":"2026-06-30","amount":2260},{"invoice":"INV-1044","customer":"Northwind Traders","region":"Asia Pacific","dueDate":"2026-12-10","amount":980}]'
+  data='[{"customer":"Harbor Cafe","dueDate":"2026-12-05","amount":4200},{"customer":"Harbor Cafe","dueDate":"2026-10-28","amount":1850},{"customer":"Harbor Cafe","dueDate":"2026-10-02","amount":640},{"customer":"Linden Books","dueDate":"2026-11-02","amount":920},{"customer":"Linden Books","dueDate":"2026-09-25","amount":2400},{"customer":"Linden Books","dueDate":"2026-07-10","amount":780},{"customer":"Linden Books","dueDate":"2026-06-26","amount":1120},{"customer":"Orchard Bakery","dueDate":"2026-11-20","amount":3100},{"customer":"Orchard Bakery","dueDate":"2026-08-25","amount":1240},{"customer":"Pine Street Deli","dueDate":"2026-11-08","amount":640},{"customer":"Pine Street Deli","dueDate":"2026-09-01","amount":1575},{"customer":"Tidewater Hotel","dueDate":"2026-12-10","amount":5980},{"customer":"Tidewater Hotel","dueDate":"2026-06-30","amount":2260}]'
 ></c2-aging-table>
 ```
 
-```html tag=MdxCodeBlock,label=Collections buckets
-<style>
-  .aging-collections {
-    --c2-aging-table__overdue--color: light-dark(#b45309, #f5b45e);
-    --c2-aging-table__oldest--color: light-dark(#b91c1c, #f87171);
-    --c2-aging-table__oldest--font-weight: 600;
-    --c2-aging-table__as-of--font-size: 13px;
-  }
-</style>
-<c2-aging-table class="aging-collections" as-of="2026-11-15" buckets="15;30;45;60" field-labels='{"customer":"Customer"}' values='[{"field":"amount","format":{"style":"currency","currency":"EUR","maximumFractionDigits":0}}]' data='[{"invoice":"INV-1041","customer":"Acme Corp","region":"Europe","dueDate":"2026-12-05","amount":4200},{"invoice":"INV-1018","customer":"Acme Corp","region":"Europe","dueDate":"2026-10-28","amount":1850},{"invoice":"INV-0987","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-10-30","amount":920},{"invoice":"INV-0952","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-09-25","amount":2400},{"invoice":"INV-0874","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-07-10","amount":780},{"invoice":"INV-1036","customer":"Contoso","region":"Americas","dueDate":"2026-11-20","amount":3100},{"invoice":"INV-0931","customer":"Contoso","region":"Americas","dueDate":"2026-08-25","amount":1240},{"invoice":"INV-1022","customer":"Fabrikam","region":"Americas","dueDate":"2026-11-02","amount":640},{"invoice":"INV-0901","customer":"Fabrikam","region":"Americas","dueDate":"2026-09-01","amount":1575},{"invoice":"INV-0815","customer":"Northwind Traders","region":"Asia Pacific","dueDate":"2026-06-30","amount":2260},{"invoice":"INV-1044","customer":"Northwind Traders","region":"Asia Pacific","dueDate":"2026-12-10","amount":980}]'></c2-aging-table>
+```html tag=MdxCodeBlock,label=Grouped by region,bare=true
+<c2-aging-table
+  label="Open invoices by region and customer"
+  as-of="2026-11-15"
+  rows="region;customer"
+  field-labels='{"region":"Region","customer":"Customer"}'
+  values='[{"field":"amount","format":{"style":"currency","currency":"EUR","maximumFractionDigits":0}}]'
+  data='[{"customer":"Harbor Cafe","region":"North","dueDate":"2026-12-05","amount":4200},{"customer":"Harbor Cafe","region":"North","dueDate":"2026-10-28","amount":1850},{"customer":"Harbor Cafe","region":"North","dueDate":"2026-10-02","amount":640},{"customer":"Linden Books","region":"North","dueDate":"2026-11-02","amount":920},{"customer":"Linden Books","region":"North","dueDate":"2026-09-25","amount":2400},{"customer":"Linden Books","region":"North","dueDate":"2026-07-10","amount":780},{"customer":"Linden Books","region":"North","dueDate":"2026-06-26","amount":1120},{"customer":"Orchard Bakery","region":"South","dueDate":"2026-11-20","amount":3100},{"customer":"Orchard Bakery","region":"South","dueDate":"2026-08-25","amount":1240},{"customer":"Pine Street Deli","region":"South","dueDate":"2026-11-08","amount":640},{"customer":"Pine Street Deli","region":"South","dueDate":"2026-09-01","amount":1575},{"customer":"Tidewater Hotel","region":"West","dueDate":"2026-12-10","amount":5980},{"customer":"Tidewater Hotel","region":"West","dueDate":"2026-06-30","amount":2260}]'
+></c2-aging-table>
 ```
 
-```html tag=MdxCodeBlock,label=Payables by vendor
+```html tag=MdxCodeBlock,label=Buckets of 15 days,bare=true
+<style>
+  .aging-fine {
+    --c2-aging-table__overdue--color: light-dark(#92400e, #f5b45e);
+    --c2-aging-table__oldest--color: light-dark(#b91c1c, #f87171);
+    --c2-aging-table__oldest--font-weight: 600;
+  }
+</style>
 <c2-aging-table
+  class="aging-fine"
+  label="Open invoices in 15-day buckets"
+  as-of="2026-11-15"
+  buckets="15;30;45;60"
+  field-labels='{"customer":"Customer"}'
+  values='[{"field":"amount","format":{"style":"currency","currency":"EUR","maximumFractionDigits":0}}]'
+  data='[{"customer":"Harbor Cafe","dueDate":"2026-12-05","amount":4200},{"customer":"Harbor Cafe","dueDate":"2026-10-28","amount":1850},{"customer":"Harbor Cafe","dueDate":"2026-10-02","amount":640},{"customer":"Linden Books","dueDate":"2026-11-02","amount":920},{"customer":"Linden Books","dueDate":"2026-09-25","amount":2400},{"customer":"Linden Books","dueDate":"2026-07-10","amount":780},{"customer":"Linden Books","dueDate":"2026-06-26","amount":1120},{"customer":"Orchard Bakery","dueDate":"2026-11-20","amount":3100},{"customer":"Orchard Bakery","dueDate":"2026-08-25","amount":1240},{"customer":"Pine Street Deli","dueDate":"2026-11-08","amount":640},{"customer":"Pine Street Deli","dueDate":"2026-09-01","amount":1575},{"customer":"Tidewater Hotel","dueDate":"2026-12-10","amount":5980},{"customer":"Tidewater Hotel","dueDate":"2026-06-30","amount":2260}]'
+></c2-aging-table>
+```
+
+```html tag=MdxCodeBlock,label=Bills by vendor,bare=true
+<c2-aging-table
+  label="Unpaid bills by vendor"
   as-of="2026-11-15"
   rows="vendor"
   date-field="billDate"
-  label="Accounts payable aging"
-  field-labels='{"vendor":"Vendor"}'
-  values='[{"field":"amount","label":"Owed","format":{"style":"currency","currency":"USD","maximumFractionDigits":0}}]'
-  data='[{"bill":"B-311","vendor":"Cloudline Hosting","billDate":"2026-11-01","amount":2900},{"bill":"B-298","vendor":"Cloudline Hosting","billDate":"2026-09-30","amount":2900},{"bill":"B-305","vendor":"Office Supply Co","billDate":"2026-10-20","amount":415},{"bill":"B-276","vendor":"Office Supply Co","billDate":"2026-08-12","amount":230},{"bill":"B-309","vendor":"Pixel Studio","billDate":"2026-10-28","amount":5600},{"bill":"B-264","vendor":"Pixel Studio","billDate":"2026-07-05","amount":1800},{"bill":"B-301","vendor":"Swift Logistics","billDate":"2026-10-05","amount":1320}]'
-></c2-aging-table>
-```
-
-```html tag=MdxCodeBlock,label=Largest balance first
-<c2-aging-table
-  as-of="2026-11-15"
   merge-current
   sort='{"dir":"desc"}'
-  field-labels='{"customer":"Customer"}'
+  field-labels='{"vendor":"Vendor"}'
   values='[{"field":"amount","format":{"style":"currency","currency":"EUR","maximumFractionDigits":0}}]'
-  data='[{"invoice":"INV-1041","customer":"Acme Corp","region":"Europe","dueDate":"2026-12-05","amount":4200},{"invoice":"INV-1018","customer":"Acme Corp","region":"Europe","dueDate":"2026-10-28","amount":1850},{"invoice":"INV-0987","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-10-30","amount":920},{"invoice":"INV-0952","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-09-25","amount":2400},{"invoice":"INV-0874","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-07-10","amount":780},{"invoice":"INV-1036","customer":"Contoso","region":"Americas","dueDate":"2026-11-20","amount":3100},{"invoice":"INV-0931","customer":"Contoso","region":"Americas","dueDate":"2026-08-25","amount":1240},{"invoice":"INV-1022","customer":"Fabrikam","region":"Americas","dueDate":"2026-11-02","amount":640},{"invoice":"INV-0901","customer":"Fabrikam","region":"Americas","dueDate":"2026-09-01","amount":1575},{"invoice":"INV-0815","customer":"Northwind Traders","region":"Asia Pacific","dueDate":"2026-06-30","amount":2260},{"invoice":"INV-1044","customer":"Northwind Traders","region":"Asia Pacific","dueDate":"2026-12-10","amount":980}]'
+  data='[{"vendor":"Cloudline Hosting","billDate":"2026-11-01","amount":2900},{"vendor":"Cloudline Hosting","billDate":"2026-09-30","amount":2900},{"vendor":"Maple Office Supply","billDate":"2026-10-20","amount":415},{"vendor":"Maple Office Supply","billDate":"2026-08-12","amount":230},{"vendor":"Pixel & Pine Studio","billDate":"2026-10-28","amount":5600},{"vendor":"Pixel & Pine Studio","billDate":"2026-07-05","amount":1800},{"vendor":"Swift River Freight","billDate":"2026-10-05","amount":1320},{"vendor":"Swift River Freight","billDate":"2026-11-10","amount":980}]'
 ></c2-aging-table>
 ```
 
-```html tag=MdxCodeBlock,label=Compact heatmap
-<style>
-  .aging-heat {
-    --c2-pivot-table--font-size: 12px;
-    --c2-pivot-table__cell--padding: 4px 8px;
-    --c2-pivot-table__heat--color: #9f1239;
-    --c2-aging-table__oldest--color: inherit;
-    --c2-aging-table__as-of--margin: 0 0 4px;
-  }
-</style>
-<c2-aging-table class="aging-heat" as-of="2026-11-15" field-labels='{"customer":"Customer"}' heatmap totals="columns" values='[{"field":"amount","format":{"style":"currency","currency":"EUR","maximumFractionDigits":0}}]' data='[{"invoice":"INV-1041","customer":"Acme Corp","region":"Europe","dueDate":"2026-12-05","amount":4200},{"invoice":"INV-1018","customer":"Acme Corp","region":"Europe","dueDate":"2026-10-28","amount":1850},{"invoice":"INV-0987","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-10-30","amount":920},{"invoice":"INV-0952","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-09-25","amount":2400},{"invoice":"INV-0874","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-07-10","amount":780},{"invoice":"INV-1036","customer":"Contoso","region":"Americas","dueDate":"2026-11-20","amount":3100},{"invoice":"INV-0931","customer":"Contoso","region":"Americas","dueDate":"2026-08-25","amount":1240},{"invoice":"INV-1022","customer":"Fabrikam","region":"Americas","dueDate":"2026-11-02","amount":640},{"invoice":"INV-0901","customer":"Fabrikam","region":"Americas","dueDate":"2026-09-01","amount":1575},{"invoice":"INV-0815","customer":"Northwind Traders","region":"Asia Pacific","dueDate":"2026-06-30","amount":2260},{"invoice":"INV-1044","customer":"Northwind Traders","region":"Asia Pacific","dueDate":"2026-12-10","amount":980}]'></c2-aging-table>
+```html tag=MdxCodeBlock,label=Heatmap,bare=true
+<c2-aging-table
+  label="Open invoices as a heatmap"
+  as-of="2026-11-15"
+  heatmap
+  field-labels='{"customer":"Customer"}'
+  values='[{"field":"amount","format":{"style":"currency","currency":"EUR","maximumFractionDigits":0}}]'
+  data='[{"customer":"Harbor Cafe","dueDate":"2026-12-05","amount":4200},{"customer":"Harbor Cafe","dueDate":"2026-10-28","amount":1850},{"customer":"Harbor Cafe","dueDate":"2026-10-02","amount":640},{"customer":"Linden Books","dueDate":"2026-11-02","amount":920},{"customer":"Linden Books","dueDate":"2026-09-25","amount":2400},{"customer":"Linden Books","dueDate":"2026-07-10","amount":780},{"customer":"Linden Books","dueDate":"2026-06-26","amount":1120},{"customer":"Orchard Bakery","dueDate":"2026-11-20","amount":3100},{"customer":"Orchard Bakery","dueDate":"2026-08-25","amount":1240},{"customer":"Pine Street Deli","dueDate":"2026-11-08","amount":640},{"customer":"Pine Street Deli","dueDate":"2026-09-01","amount":1575},{"customer":"Tidewater Hotel","dueDate":"2026-12-10","amount":5980},{"customer":"Tidewater Hotel","dueDate":"2026-06-30","amount":2260}]'
+></c2-aging-table>
 ```
 
-```html tag=MdxCodeBlock,label=Drill-down
+```html tag=MdxCodeBlock,label=Click an amount to list its invoices,bare=true
 <style>
-  .aging-drill-list {
-    min-height: 3lh;
-    margin: 8px 0 0;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 12px;
-    white-space: pre-line;
-  }
+  .aging-invoices { width: 100%; min-height: 187px; }
 </style>
-<div>
-  <c2-aging-table data-aging-example="drill" as-of="2026-11-15" field-labels='{"customer":"Customer"}' values='[{"field":"amount","format":{"style":"currency","currency":"EUR","maximumFractionDigits":0}}]' data='[{"invoice":"INV-1041","customer":"Acme Corp","region":"Europe","dueDate":"2026-12-05","amount":4200},{"invoice":"INV-1018","customer":"Acme Corp","region":"Europe","dueDate":"2026-10-28","amount":1850},{"invoice":"INV-0987","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-10-30","amount":920},{"invoice":"INV-0952","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-09-25","amount":2400},{"invoice":"INV-0874","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-07-10","amount":780},{"invoice":"INV-1036","customer":"Contoso","region":"Americas","dueDate":"2026-11-20","amount":3100},{"invoice":"INV-0931","customer":"Contoso","region":"Americas","dueDate":"2026-08-25","amount":1240},{"invoice":"INV-1022","customer":"Fabrikam","region":"Americas","dueDate":"2026-11-02","amount":640},{"invoice":"INV-0901","customer":"Fabrikam","region":"Americas","dueDate":"2026-09-01","amount":1575},{"invoice":"INV-0815","customer":"Northwind Traders","region":"Asia Pacific","dueDate":"2026-06-30","amount":2260},{"invoice":"INV-1044","customer":"Northwind Traders","region":"Asia Pacific","dueDate":"2026-12-10","amount":980}]'></c2-aging-table>
-  <p class="aging-drill-list" data-aging-drill>Click an amount, or press Enter on it, to list its invoices.</p>
-</div>
+<c2-aging-table
+  label="Open invoices, click an amount to list them"
+  as-of="2026-11-15"
+  data-aging-example="drill"
+  field-labels='{"customer":"Customer"}'
+  values='[{"field":"amount","format":{"style":"currency","currency":"EUR","maximumFractionDigits":0}}]'
+  data='[{"invoice":"INV-1041","customer":"Harbor Cafe","dueDate":"2026-12-05","amount":4200},{"invoice":"INV-1018","customer":"Harbor Cafe","dueDate":"2026-10-28","amount":1850},{"invoice":"INV-0964","customer":"Harbor Cafe","dueDate":"2026-10-02","amount":640},{"invoice":"INV-1022","customer":"Linden Books","dueDate":"2026-11-02","amount":920},{"invoice":"INV-0952","customer":"Linden Books","dueDate":"2026-09-25","amount":2400},{"invoice":"INV-0874","customer":"Linden Books","dueDate":"2026-07-10","amount":780},{"invoice":"INV-0861","customer":"Linden Books","dueDate":"2026-06-26","amount":1120},{"invoice":"INV-1036","customer":"Orchard Bakery","dueDate":"2026-11-20","amount":3100},{"invoice":"INV-0931","customer":"Orchard Bakery","dueDate":"2026-08-25","amount":1240},{"invoice":"INV-1027","customer":"Pine Street Deli","dueDate":"2026-11-08","amount":640},{"invoice":"INV-0918","customer":"Pine Street Deli","dueDate":"2026-09-01","amount":1575},{"invoice":"INV-1044","customer":"Tidewater Hotel","dueDate":"2026-12-10","amount":5980},{"invoice":"INV-0815","customer":"Tidewater Hotel","dueDate":"2026-06-30","amount":2260}]'
+></c2-aging-table>
+<c2-table client:only="lit" class="aging-invoices" aria-label="Invoices behind the amount" row-key="invoice" rows='[{"invoice":"INV-0874","customer":"Linden Books","dueDate":"2026-07-10","amount":780},{"invoice":"INV-0861","customer":"Linden Books","dueDate":"2026-06-26","amount":1120}]'>
+  <span slot="toolbar">Linden Books, over 90 days</span>
+  <c2-table-column field="invoice" header="Invoice" width="1fr" min-width="88" summary-label="Total"></c2-table-column>
+  <c2-table-column field="dueDate" header="Due" width="1fr" min-width="120" format="date"></c2-table-column>
+  <c2-table-column field="amount" header="Amount" width="1fr" min-width="96" align="end" format="currency" currency="EUR" format-options='{"maximumFractionDigits":0}' summary="sum"></c2-table-column>
+</c2-table>
 ```
 
-```html tag=MdxCodeBlock,label=As-of date input
+```html tag=MdxCodeBlock,label=Change the date,bare=true
 <style>
-  .aging-picker {
-    --c2-aging-table__as-of--margin: 0 0 12px;
-  }
+  .aging-date { display: flex; align-items: center; gap: 12px; }
 </style>
-<c2-aging-table class="aging-picker" data-aging-example="as-of" as-of="2026-11-15" field-labels='{"customer":"Customer"}' values='[{"field":"amount","format":{"style":"currency","currency":"EUR","maximumFractionDigits":0}}]' data='[{"invoice":"INV-1041","customer":"Acme Corp","region":"Europe","dueDate":"2026-12-05","amount":4200},{"invoice":"INV-1018","customer":"Acme Corp","region":"Europe","dueDate":"2026-10-28","amount":1850},{"invoice":"INV-0987","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-10-30","amount":920},{"invoice":"INV-0952","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-09-25","amount":2400},{"invoice":"INV-0874","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-07-10","amount":780},{"invoice":"INV-1036","customer":"Contoso","region":"Americas","dueDate":"2026-11-20","amount":3100},{"invoice":"INV-0931","customer":"Contoso","region":"Americas","dueDate":"2026-08-25","amount":1240},{"invoice":"INV-1022","customer":"Fabrikam","region":"Americas","dueDate":"2026-11-02","amount":640},{"invoice":"INV-0901","customer":"Fabrikam","region":"Americas","dueDate":"2026-09-01","amount":1575},{"invoice":"INV-0815","customer":"Northwind Traders","region":"Asia Pacific","dueDate":"2026-06-30","amount":2260},{"invoice":"INV-1044","customer":"Northwind Traders","region":"Asia Pacific","dueDate":"2026-12-10","amount":980}]'>
-  <c2-date-input slot="as-of" value="2026-11-15" aria-label="Aged as of"></c2-date-input>
+<c2-aging-table
+  label="Open invoices on a chosen day"
+  as-of="2026-11-15"
+  data-aging-example="as-of"
+  field-labels='{"customer":"Customer"}'
+  values='[{"field":"amount","format":{"style":"currency","currency":"EUR","maximumFractionDigits":0}}]'
+  data='[{"customer":"Harbor Cafe","dueDate":"2026-12-05","amount":4200},{"customer":"Harbor Cafe","dueDate":"2026-10-28","amount":1850},{"customer":"Harbor Cafe","dueDate":"2026-10-02","amount":640},{"customer":"Linden Books","dueDate":"2026-11-02","amount":920},{"customer":"Linden Books","dueDate":"2026-09-25","amount":2400},{"customer":"Linden Books","dueDate":"2026-07-10","amount":780},{"customer":"Linden Books","dueDate":"2026-06-26","amount":1120},{"customer":"Orchard Bakery","dueDate":"2026-11-20","amount":3100},{"customer":"Orchard Bakery","dueDate":"2026-08-25","amount":1240},{"customer":"Pine Street Deli","dueDate":"2026-11-08","amount":640},{"customer":"Pine Street Deli","dueDate":"2026-09-01","amount":1575},{"customer":"Tidewater Hotel","dueDate":"2026-12-10","amount":5980},{"customer":"Tidewater Hotel","dueDate":"2026-06-30","amount":2260}]'
+>
+  <div slot="as-of" class="aging-date">
+    <span>As of</span>
+    <c2-date-input value="2026-11-15" aria-label="As of"></c2-date-input>
+  </div>
 </c2-aging-table>
-```
-
-```html tag=MdxCodeBlock,label=Balance âgée (French)
-<div lang="fr">
-  <c2-aging-table
-    as-of="2026-11-15"
-    field-labels='{"customer":"Client"}'
-    values='[{"field":"amount","format":{"style":"currency","currency":"EUR","maximumFractionDigits":0}}]'
-    data='[{"invoice":"INV-1041","customer":"Acme Corp","region":"Europe","dueDate":"2026-12-05","amount":4200},{"invoice":"INV-1018","customer":"Acme Corp","region":"Europe","dueDate":"2026-10-28","amount":1850},{"invoice":"INV-0987","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-10-30","amount":920},{"invoice":"INV-0952","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-09-25","amount":2400},{"invoice":"INV-0874","customer":"Bluebird Ltd","region":"Europe","dueDate":"2026-07-10","amount":780},{"invoice":"INV-1036","customer":"Contoso","region":"Americas","dueDate":"2026-11-20","amount":3100},{"invoice":"INV-0931","customer":"Contoso","region":"Americas","dueDate":"2026-08-25","amount":1240},{"invoice":"INV-1022","customer":"Fabrikam","region":"Americas","dueDate":"2026-11-02","amount":640},{"invoice":"INV-0901","customer":"Fabrikam","region":"Americas","dueDate":"2026-09-01","amount":1575},{"invoice":"INV-0815","customer":"Northwind Traders","region":"Asia Pacific","dueDate":"2026-06-30","amount":2260},{"invoice":"INV-1044","customer":"Northwind Traders","region":"Asia Pacific","dueDate":"2026-12-10","amount":980}]'
-  ></c2-aging-table>
-</div>
 ```
 
 </GalleryGrid>
 
-The drill-down and the date input are a few lines of the application's code:
+Code for "Click an amount to list its invoices" and "Change the date":
 
 ```ts tag=CodeBlock
-aging.addEventListener('cell-click', ({ detail }) => showInvoices(detail.records))
+aging.addEventListener('cell-click', ({ detail }) => (invoices.rows = detail.records))
 dateInput.addEventListener('change', () => (aging.asOf = dateInput.value))
 ```

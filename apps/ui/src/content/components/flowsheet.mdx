@@ -40,27 +40,20 @@ its width, format and ranges.
 
 ```html tag=UsageBlock,package=@c2n/table
 <style>
-  .sheet {
-    height: 220px;
-    width: 100%;
-  }
+  .sheet { width: 100%; }
 </style>
-<div data-label="Readings">
-  <c2-flowsheet aria-label="Vital signs" client:only="lit" class="sheet" row-key="id" rows='[{"id":"hr","measure":"Heart rate","low":60,"high":100,"readings":{"2026-11-14T08:00":82,"2026-11-14T12:00":104,"2026-11-14T16:00":96}},{"id":"k","measure":"Potassium","low":3.5,"high":5.1,"critHigh":6.2,"readings":{"2026-11-14T08:00":4.1,"2026-11-14T16:00":6.4}},{"id":"spo2","measure":"SpO₂","low":94,"readings":{"2026-11-14T08:00":97,"2026-11-14T12:00":92,"2026-11-14T16:00":95}}]'>
-    <c2-table-column field="measure" header="Measure" width="2fr" min-width="130"></c2-table-column>
-    <c2-table-column field="readings" width="100px" align="end" reference-range="low,high" critical-range=",critHigh"></c2-table-column>
+<div data-label="Vital signs, the current time marked">
+  <c2-flowsheet client:only="lit" class="sheet" aria-label="Vital signs" row-key="id" now="2026-11-14T20:10" rows='[{"id":"hr","measure":"Heart rate","unit":"bpm","low":60,"high":100,"readings":{"2026-11-14T08:00":82,"2026-11-14T12:00":104,"2026-11-14T16:00":96,"2026-11-14T20:00":88}},{"id":"sbp","measure":"Systolic BP","unit":"mmHg","low":90,"high":140,"readings":{"2026-11-14T08:00":128,"2026-11-14T12:00":146,"2026-11-14T16:00":138,"2026-11-14T20:00":132}},{"id":"rr","measure":"Respiratory rate","unit":"/min","low":12,"high":20,"readings":{"2026-11-14T08:00":16,"2026-11-14T12:00":22,"2026-11-14T16:00":19,"2026-11-14T20:00":17}},{"id":"spo2","measure":"SpO₂","unit":"%","low":94,"readings":{"2026-11-14T08:00":97,"2026-11-14T12:00":92,"2026-11-14T16:00":95,"2026-11-14T20:00":96}},{"id":"temp","measure":"Temperature","unit":"°C","low":36.1,"high":37.8,"readings":{"2026-11-14T08:00":36.8,"2026-11-14T12:00":38.2,"2026-11-14T16:00":37.9,"2026-11-14T20:00":37.4}}]'>
+    <c2-table-column field="measure" header="Measure" width="minmax(132px, 2fr)" pinned="start"></c2-table-column>
+    <c2-table-column field="unit" header="Unit" width="minmax(72px, 1fr)"></c2-table-column>
+    <c2-table-column field="readings" locale="en-GB" width="minmax(88px, 1fr)" align="end" reference-range="low,high"></c2-table-column>
   </c2-flowsheet>
 </div>
-<div data-label="Newest first">
-  <c2-flowsheet client:only="lit" class="sheet" row-key="id" time-order="desc" time-format="date" rows='[{"id":"glu","test":"Glucose","unit":"mg/dL","low":70,"high":99,"readings":{"2026-11-03T08:00":92,"2026-11-07T08:00":118,"2026-11-11T08:00":131,"2026-11-14T08:00":104}},{"id":"a1c","test":"HbA1c","unit":"%","high":5.6,"readings":{"2026-11-03T08:00":5.4,"2026-11-11T08:00":5.9}},{"id":"ldl","test":"LDL cholesterol","unit":"mg/dL","high":129,"readings":{"2026-11-03T08:00":96,"2026-11-14T08:00":142}},{"id":"tsh","test":"TSH","unit":"mIU/L","low":0.4,"high":4,"readings":{"2026-11-07T08:00":0.3,"2026-11-14T08:00":0.9}}]'>
-    <c2-table-column field="test" header="Test" width="2fr" min-width="130"></c2-table-column>
-    <c2-table-column field="readings" width="120px" align="end" reference-range="low,high"></c2-table-column>
-  </c2-flowsheet>
-</div>
-<div data-label="The current time marked">
-  <c2-flowsheet now="2026-11-14T12:10" client:only="lit" class="sheet" row-key="id" rows='[{"id":"hr","measure":"Heart rate","low":60,"high":100,"readings":{"2026-11-14T08:00":82,"2026-11-14T12:00":104,"2026-11-14T16:00":96}},{"id":"k","measure":"Potassium","low":3.5,"high":5.1,"critHigh":6.2,"readings":{"2026-11-14T08:00":4.1,"2026-11-14T16:00":6.4}},{"id":"spo2","measure":"SpO₂","low":94,"readings":{"2026-11-14T08:00":97,"2026-11-14T12:00":92,"2026-11-14T16:00":95}}]'>
-    <c2-table-column field="measure" header="Measure" width="2fr" min-width="130"></c2-table-column>
-    <c2-table-column field="readings" width="100px" align="end" reference-range="low,high" critical-range=",critHigh"></c2-table-column>
+<div data-label="Lab results, newest first">
+  <c2-flowsheet client:only="lit" class="sheet" aria-label="Lab results, newest first" row-key="id" time-order="desc" time-format="date" rows='[{"id":"glu","test":"Glucose","unit":"mg/dL","low":70,"high":99,"readings":{"2026-02-12T08:00":92,"2026-05-14T08:00":104,"2026-08-13T08:00":118,"2026-11-12T08:00":109}},{"id":"a1c","test":"HbA1c","unit":"%","high":5.6,"readings":{"2026-02-12T08:00":5.4,"2026-05-14T08:00":5.7,"2026-08-13T08:00":6.1,"2026-11-12T08:00":5.8}},{"id":"ldl","test":"LDL cholesterol","unit":"mg/dL","high":129,"readings":{"2026-02-12T08:00":142,"2026-05-14T08:00":136,"2026-08-13T08:00":124,"2026-11-12T08:00":118}},{"id":"tsh","test":"TSH","unit":"mIU/L","low":0.4,"high":4,"readings":{"2026-02-12T08:00":0.3,"2026-05-14T08:00":0.6,"2026-08-13T08:00":0.9,"2026-11-12T08:00":1.2}},{"id":"vitd","test":"Vitamin D","unit":"ng/mL","low":30,"high":100,"readings":{"2026-02-12T08:00":21,"2026-05-14T08:00":26,"2026-08-13T08:00":34,"2026-11-12T08:00":38}}]'>
+    <c2-table-column field="test" header="Test" width="minmax(128px, 2fr)" pinned="start"></c2-table-column>
+    <c2-table-column field="unit" header="Unit" width="minmax(68px, 1fr)"></c2-table-column>
+    <c2-table-column field="readings" locale="en-GB" width="minmax(104px, 1fr)" align="end" reference-range="low,high"></c2-table-column>
   </c2-flowsheet>
 </div>
 ```

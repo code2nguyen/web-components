@@ -10,6 +10,7 @@ import type { Topology } from 'topojson-specification'
 import mapStyles from './map-chart.scss?inline'
 import { ChartBase, type ChartEventMap, type ChartLegendItem } from './chart-base.js'
 import { EchartsChartBase } from './echarts-chart-base.js'
+import { humanize } from './chart-fields.js'
 import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
 import { loadECharts, type EchartsFeature } from './engines/echarts-loader.js'
 import { columnValue, type NormalizeContext } from './chart-data.js'
@@ -179,13 +180,6 @@ type PointDatum = [number, number, number | null, number, number]
 interface LineDatum {
   coords: [number, number][]
   lineStyle: { width: number }
-}
-
-/** `unit_price` -> `Unit price`: a readable label for a field the author did not name. */
-function humanize(field: string): string {
-  const last = field.split('.').pop() ?? field
-  const spaced = last.replace(/[_-]+/g, ' ').replace(/([a-z\d])([A-Z])/g, '$1 $2')
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 }
 
 function toNumber(value: unknown): number | null {
@@ -466,7 +460,12 @@ export class MapChart extends EchartsChartBase {
     try {
       const prepared = await this.#prepare()
       // Registration needs the engine, which the first chart on the page loads here rather than in `createAdapter`.
-      const engine = await loadECharts([...this.features, 'legend'], this.renderer)
+      const engine =
+        this.settleEngine() === 'native'
+          ? await import('./engines/native/geo.js').then(({ registerMap }) => ({
+              registerMap: (name: string, source: unknown) => registerMap(name, source, KEY_PROPERTY),
+            }))
+          : await loadECharts([...this.features, 'legend'], this.renderer)
       if (token !== this.#loadToken) return
       this.#engine = engine
       if (prepared.kind === 'svg') engine.registerMap(prepared.engineName, { svg: prepared.svg ?? '' })
@@ -924,7 +923,7 @@ export class MapChart extends EchartsChartBase {
       roamTrigger: 'global',
       scaleLimit: { min: 1, max: Math.max(1, this.maxZoom) },
       boundingCoords: this.#extentBounds(),
-      // Fits the map in the plot, which ECharts 5 cannot do: it stretches the map to it.
+      // Keeps the shape of the map: without it, the map is stretched to fill the plot.
       preserveAspect: 'contain',
       left: 0,
       right: 0,
@@ -1345,24 +1344,26 @@ export class MapChart extends EchartsChartBase {
     })
     if (rows.length === 0) return nothing
     return html`
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th scope="col">${this.chartMsg.t('mapRegion')}</th>
-            <th scope="col">${series.label}</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${rows.map(
-            ({ region, value }) => html`
-              <tr>
-                <th scope="row">${region.name}</th>
-                <td>${this.#formatValue(value)}</td>
-              </tr>
-            `,
-          )}
-        </tbody>
-      </table>
+      <div class="map-a11y-root">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">${this.chartMsg.t('mapRegion')}</th>
+              <th scope="col">${series.label}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(
+              ({ region, value }) => html`
+                <tr>
+                  <th scope="row">${region.name}</th>
+                  <td>${this.#formatValue(value)}</td>
+                </tr>
+              `,
+            )}
+          </tbody>
+        </table>
+      </div>
     `
   }
 

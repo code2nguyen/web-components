@@ -1,264 +1,189 @@
 ---
 title: 'Pie chart gallery'
-description: 'Editorial pie and donut cards for product mix, profit pool and labelled share views.'
+description: 'A pie and a donut, with their slices named in a legend, beside them or inside them, and their states.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import ExampleModules from '../../components/ExampleModules.astro'
-import ChartFinancialGallery from '../../components/ChartFinancialGallery.astro'
 
 import { PieChart } from '@c2n/components/chart/pie-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
 import { ChartLegend } from '@c2n/components/chart/chart-legend'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
-import { Card } from '@c2n/components/card'
+import { IconButton } from '@c2n/components/icon-button'
+import { Spinner } from '@c2n/components/spinner'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 import { Button } from '@c2n/components/button'
 
 <ExampleModules />
-<ChartFinancialGallery />
-
-Figures are USD billions from the product, service, and gross-margin tables in Apple's public [2025 SEC Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm).
 
 <GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<c2-pie-chart label-field="browser" data='[{"browser":"Chrome","visitors":275},{"browser":"Safari","visitors":200},{"browser":"Firefox","visitors":187},{"browser":"Edge","visitors":173},{"browser":"Other","visitors":90}]'>
+<c2-pie-chart label-field="browser" outer-radius="0.9" legend="bottom" data='[{"browser":"Chrome","visitors":275},{"browser":"Safari","visitors":200},{"browser":"Firefox","visitors":187},{"browser":"Edge","visitors":173},{"browser":"Other","visitors":90}]'>
   <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
 </c2-pie-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Product revenue mix,bare=true
+```html tag=MdxCodeBlock,label=Donut with its total,bare=true
 <style>
-  .pie-story { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 18px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 18px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 4px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
-  .pie-story__heading, .pie-story__footer { display: grid; gap: 4px; }
-  .pie-story__heading strong { font-size: 15px; }
-  .pie-story__heading span, .pie-story__footer span:last-child { color: var(--c2-theme--color-on-surface-variant); font-size: 12px; }
-  .pie-story__footer { font-size: 12px; }
-  .pie-story c2-pie-chart { width: 100%; --c2-chart--height: 230px; --c2-chart--padding: 0; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; --c2-chart--background: transparent; --c2-chart__slice--border: 2px solid var(--c2-theme--color-surface); --c2-chart__series-1--color: #93c5fd; --c2-chart__series-2--color: #60a5fa; --c2-chart__series-3--color: #3b82f6; --c2-chart__series-4--color: #2563eb; --c2-chart__series-5--color: #1d4ed8; }
+  .pie-total { display: grid; padding-bottom: 12px; }
+  .pie-total c2-pie-chart { --c2-chart--height: 288px; }
+  .pie-total c2-pie-chart, .pie-total div { grid-area: 1 / 1; }
+  .pie-total div { z-index: 1; display: grid; place-self: center; gap: 4px; text-align: center; pointer-events: none; }
+  .pie-total strong { font-size: 24px; line-height: 1; }
+  .pie-total span { font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .pie-total c2-chart-legend { grid-row: 2; --c2-chart__legend--padding: 0 16px; }
 </style>
-<c2-card class="pie-story">
-  <div slot="header" class="pie-story__heading">
-    <strong>Product revenue mix · Pie</strong>
-    <span>FY2025 net sales by reportable product</span>
-  </div>
-  <c2-pie-chart
-    label-field="category"
-    inner-radius="0"
-    outer-radius="0.78"
-    legend="none"
-    data='[{"category":"iPhone","sales":209.586},{"category":"Mac","sales":33.708},{"category":"iPad","sales":28.023},{"category":"Wearables","sales":35.686},{"category":"Services","sales":109.158}]'
-  >
-    <c2-chart-series field="sales" label="Net sales"></c2-chart-series>
+<div class="pie-total">
+  <c2-pie-chart id="pie-total-chart" label-field="product" inner-radius="0.62" outer-radius="0.9" legend="none" data='[{"product":"iPhone","sales":209.586},{"product":"Mac","sales":33.708},{"product":"iPad","sales":28.023},{"product":"Wearables","sales":35.686},{"product":"Services","sales":109.158}]'>
+    <c2-chart-series field="sales" label="Net sales, US$ bn"></c2-chart-series>
   </c2-pie-chart>
-  <div slot="footer" class="pie-story__footer">
-    <strong>iPhone contributes 50.4% of net sales</strong>
-    <span>FY2025 · USD billions</span>
-  </div>
-</c2-card>
+  <div><strong>$416.2 bn</strong><span>Net sales</span></div>
+  <c2-chart-legend for="pie-total-chart"></c2-chart-legend>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Revenue donut,bare=true
-<style>
-  .donut-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 18px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 18px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 4px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
-  .donut-card__heading, .donut-card__footer { display: grid; gap: 4px; }
-  .donut-card__heading strong { font-size: 15px; }
-  .donut-card__heading span, .donut-card__footer span:last-child { color: var(--c2-theme--color-on-surface-variant); font-size: 12px; }
-  .donut-card__footer { font-size: 12px; }
-  .donut-card c2-pie-chart { width: 100%; --c2-chart--height: 230px; --c2-chart--padding: 0; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; --c2-chart--background: transparent; --c2-chart__slice--border: 3px solid var(--c2-theme--color-surface); --c2-chart__series-1--color: #93c5fd; --c2-chart__series-2--color: #60a5fa; --c2-chart__series-3--color: #3b82f6; --c2-chart__series-4--color: #2563eb; --c2-chart__series-5--color: #1d4ed8; }
-</style>
-<c2-card class="donut-card">
-  <div slot="header" class="donut-card__heading">
-    <strong>Product revenue mix · Donut</strong>
-    <span>A quieter shape for dashboard layouts</span>
-  </div>
-  <c2-pie-chart
-    label-field="category"
-    inner-radius="0.58"
-    outer-radius="0.82"
-    legend="none"
-    data='[{"category":"iPhone","sales":209.586},{"category":"Mac","sales":33.708},{"category":"iPad","sales":28.023},{"category":"Wearables","sales":35.686},{"category":"Services","sales":109.158}]'
-  >
-    <c2-chart-series field="sales" label="Net sales"></c2-chart-series>
-  </c2-pie-chart>
-  <div slot="footer" class="donut-card__footer">
-    <strong>Services is the second-largest segment</strong>
-    <span>26.2% of FY2025 net sales</span>
-  </div>
-</c2-card>
+```html tag=MdxCodeBlock,label=Visits by source,bare=true
+<c2-pie-chart label-field="source" labels="outside" label-content="percent" outer-radius="0.54" legend="bottom" data='[{"source":"Search","visits":1200},{"source":"Direct","visits":1040},{"source":"Social","visits":800},{"source":"Email","visits":560},{"source":"Ads","visits":400}]'>
+  <c2-chart-series field="visits" label="Visits"></c2-chart-series>
+</c2-pie-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Outside percentage labels,bare=true
+```html tag=MdxCodeBlock,label=Customers by plan,bare=true
 <style>
-  .outside-label-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 18px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 18px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 4px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
-  .outside-label-card__heading, .outside-label-card__footer { display: grid; gap: 4px; }
-  .outside-label-card__heading strong { font-size: 15px; }
-  .outside-label-card__heading span, .outside-label-card__footer span:last-child { color: var(--c2-theme--color-on-surface-variant); font-size: 12px; }
-  .outside-label-card__footer { font-size: 12px; }
-  .outside-label-card c2-pie-chart { width: 100%; --c2-chart--height: 230px; --c2-chart--padding: 0; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; --c2-chart--background: transparent; --c2-chart__slice--border: 2px solid var(--c2-theme--color-surface); --c2-chart__series-1--color: #93c5fd; --c2-chart__series-2--color: #60a5fa; --c2-chart__series-3--color: #3b82f6; --c2-chart__series-4--color: #2563eb; --c2-chart__series-5--color: #1d4ed8; }
+  .pie-inside { --c2-chart--font-size: 13px; --c2-chart__series-2--color: var(--c2-theme--chart-series-6, #7c3aed); }
 </style>
-<c2-card class="outside-label-card">
-  <div slot="header" class="outside-label-card__heading">
-    <strong>Revenue mix · Outside labels</strong>
-    <span>Direct percentage annotation</span>
-  </div>
-  <c2-pie-chart
-    label-field="category"
-    labels="outside"
-    label-content="percent"
-    outer-radius="0.68"
-    legend="none"
-    data='[{"category":"iPhone","sales":209.586},{"category":"Mac","sales":33.708},{"category":"iPad","sales":28.023},{"category":"Wearables","sales":35.686},{"category":"Services","sales":109.158}]'
-  >
-    <c2-chart-series field="sales" label="Net sales"></c2-chart-series>
-  </c2-pie-chart>
-  <div slot="footer" class="outside-label-card__footer">
-    <strong>Best when exact shares matter</strong>
-    <span>Leader lines preserve slice association</span>
-  </div>
-</c2-card>
+<c2-pie-chart class="pie-inside" label-field="plan" labels="inside" label-content="name-percent" outer-radius="0.85" legend="none" data='[{"plan":"Free","customers":450},{"plan":"Team","customers":350},{"plan":"Pro","customers":200}]'>
+  <c2-chart-series field="customers" label="Customers"></c2-chart-series>
+</c2-pie-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Inside category labels,bare=true
+```html tag=MdxCodeBlock,label=Shades of one colour,bare=true
 <style>
-  .inside-label-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 18px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 18px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 4px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
-  .inside-label-card__heading, .inside-label-card__footer { display: grid; gap: 4px; }
-  .inside-label-card__heading strong { font-size: 15px; }
-  .inside-label-card__heading span, .inside-label-card__footer span:last-child { color: var(--c2-theme--color-on-surface-variant); font-size: 12px; }
-  .inside-label-card__footer { font-size: 12px; }
-  .inside-label-card c2-pie-chart { width: 100%; --c2-chart--height: 230px; --c2-chart--padding: 0; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; --c2-chart--background: transparent; --c2-chart__slice--border: 2px solid var(--c2-theme--color-surface); --c2-chart__series-1--color: #93c5fd; --c2-chart__series-2--color: #60a5fa; --c2-chart__series-3--color: #3b82f6; --c2-chart__series-4--color: #2563eb; --c2-chart__series-5--color: #1d4ed8; }
+  .pie-shades { --c2-chart__series-1--color: light-dark(#1e3a8a, #bfdbfe); --c2-chart__series-2--color: light-dark(#2563eb, #60a5fa); --c2-chart__series-3--color: light-dark(#60a5fa, #3b82f6); --c2-chart__series-4--color: light-dark(#93c5fd, #1d4ed8); }
 </style>
-<c2-card class="inside-label-card">
-  <div slot="header" class="inside-label-card__heading">
-    <strong>Revenue mix · Inside labels</strong>
-    <span>Categories embedded in the slices</span>
-  </div>
-  <c2-pie-chart
-    label-field="category"
-    labels="inside"
-    label-content="name"
-    outer-radius="0.78"
-    legend="none"
-    data='[{"category":"iPhone","sales":209.586},{"category":"Mac","sales":33.708},{"category":"iPad","sales":28.023},{"category":"Wearables","sales":35.686},{"category":"Services","sales":109.158}]'
-  >
-    <c2-chart-series field="sales" label="Net sales"></c2-chart-series>
-  </c2-pie-chart>
-  <div slot="footer" class="inside-label-card__footer">
-    <strong>Use when slices have enough room</strong>
-    <span>Small categories may read better in a legend</span>
-  </div>
-</c2-card>
+<c2-pie-chart class="pie-shades" label-field="delivery" outer-radius="0.9" legend="bottom" data='[{"delivery":"Same day","orders":420},{"delivery":"Next day","orders":310},{"delivery":"2 days","orders":180},{"delivery":"3 days or more","orders":90}]'>
+  <c2-chart-series field="orders" label="Orders"></c2-chart-series>
+</c2-pie-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Profit pool with legend,bare=true
-<style>
-  .profit-pie-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 18px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 18px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 4px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
-  .profit-pie-card__heading, .profit-pie-card__footer { display: grid; gap: 4px; }
-  .profit-pie-card__heading strong { font-size: 15px; }
-  .profit-pie-card__heading span, .profit-pie-card__footer span:last-child { color: var(--c2-theme--color-on-surface-variant); font-size: 12px; }
-  .profit-pie-card__footer { font-size: 12px; }
-  .profit-pie-card c2-pie-chart { width: 100%; --c2-chart--height: 230px; --c2-chart--padding: 0; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; --c2-chart--background: transparent; --c2-chart__slice--border: 3px solid var(--c2-theme--color-surface); --c2-chart__series-1--color: #2563eb; --c2-chart__series-2--color: #8b5cf6; }
-</style>
-<c2-card class="profit-pie-card">
-  <div slot="header" class="profit-pie-card__heading">
-    <strong>Gross profit pool · Legend</strong>
-    <span>Products compared with Services</span>
-  </div>
-  <c2-pie-chart
-    label-field="category"
-    inner-radius="0.62"
-    outer-radius="0.8"
-    legend="bottom"
-    data='[{"category":"Products","sales":112.887},{"category":"Services","sales":82.314}]'
-  >
-    <c2-chart-series field="sales" label="Gross profit"></c2-chart-series>
-  </c2-pie-chart>
-  <div slot="footer" class="profit-pie-card__footer">
-    <strong>Services delivers 42.2% of gross profit</strong>
-    <span>Select a legend item to isolate a segment</span>
-  </div>
-</c2-card>
-```
-
-```html tag=MdxCodeBlock,label=Revenue mix with rich legend,bare=true
-<style>
-  .rich-pie-card { width: 100%; --c2-card--border-top: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-right: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-bottom: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-left: 1px solid var(--c2-theme--color-outline-variant); --c2-card--border-top-left-radius: 14px; --c2-card--border-top-right-radius: 14px; --c2-card--border-bottom-left-radius: 14px; --c2-card--border-bottom-right-radius: 14px; --c2-card--background: var(--c2-theme--color-surface); --c2-card--padding-top: 4px; --c2-card--padding-right: 18px; --c2-card--padding-bottom: 4px; --c2-card--padding-left: 18px; --c2-card__header--padding-top: 20px; --c2-card__header--padding-right: 20px; --c2-card__header--padding-bottom: 0; --c2-card__header--padding-left: 20px; --c2-card__footer--padding-top: 4px; --c2-card__footer--padding-right: 20px; --c2-card__footer--padding-bottom: 18px; --c2-card__footer--padding-left: 20px; }
-  .rich-pie-card__heading, .rich-pie-card__footer, .rich-pie-card__plot { display: grid; gap: 4px; }
-  .rich-pie-card__heading strong { font-size: 15px; }
-  .rich-pie-card__heading span, .rich-pie-card__footer span:last-child { color: var(--c2-theme--color-on-surface-variant); font-size: 12px; }
-  .rich-pie-card__footer { font-size: 12px; }
-  .rich-pie-card__plot { gap: 10px; }
-  .rich-pie-card c2-pie-chart { width: 100%; --c2-chart--height: 230px; --c2-chart--padding: 0; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; --c2-chart--background: transparent; --c2-chart__slice--border: 3px solid var(--c2-theme--color-surface); }
-</style>
-<c2-card class="rich-pie-card" data-finance-demo>
-  <div slot="header" class="rich-pie-card__heading">
-    <strong>Revenue mix · Rich presenters</strong>
-    <span>FY2025 product and Services mix</span>
-  </div>
-  <div class="rich-pie-card__plot">
-    <c2-pie-chart
-      id="financial-pie-mix"
-      label-field="category"
-      inner-radius="0.64"
-      outer-radius="0.82"
-      legend="none"
-      data='[{"category":"iPhone","sales":209.586},{"category":"Mac","sales":33.708},{"category":"iPad","sales":28.023},{"category":"Wearables","sales":35.686},{"category":"Services","sales":109.158}]'
-    >
-      <c2-chart-series field="sales" label="Net sales"></c2-chart-series>
-    </c2-pie-chart>
-    <c2-chart-legend for="financial-pie-mix"></c2-chart-legend>
-    <c2-chart-tooltip for="financial-pie-mix"></c2-chart-tooltip>
-  </div>
-  <div slot="footer" class="rich-pie-card__footer">
-    <strong>Hover for value and percentage context</strong>
-    <span>Legend entries can toggle individual slices</span>
-  </div>
-</c2-card>
+```html tag=MdxCodeBlock,label=One slice in focus,bare=true
+<c2-pie-chart label-field="topic" inner-radius="0.62" outer-radius="0.9" legend="bottom" highlighted="Billing" data='[{"topic":"Billing","tickets":124},{"topic":"Delivery","tickets":96},{"topic":"Returns","tickets":78},{"topic":"Account","tickets":52}]'>
+  <c2-chart-series field="tickets" label="Tickets"></c2-chart-series>
+</c2-pie-chart>
 ```
 
 </GalleryGrid>
 
+"Donut with its total" uses Apple's net sales of fiscal year 2025, in billions of US dollars, from its [2025 Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm).
+
 ## Slots and states
 
-The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
+Replace the legend and the messages with your own in the `legend`, `loading`, `empty` and `error` slots, such as a `c2-spinner` while the data loads. Buttons go in the `actions` slot, at the end of the legend's row. The `tooltip` slot replaces the text of the tooltip, and `renderTooltip` does when it depends on the point.
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
+```html tag=MdxCodeBlock,label=Custom legend and action,bare=true
 <style>
-  .pie-slots { width: 100%; }
-  .pie-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .pie-slots { --c2-chart__legend--padding: 4px 0 12px; }
+  .pie-slots c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .pie-slots__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; width: 100%; font-size: 13px; }
+  .pie-slots__legend span { display: flex; align-items: center; gap: 8px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .pie-slots__legend span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .pie-slots__legend strong { font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-pie-chart class="pie-slots" label-field="browser" data='[{"browser":"Chrome","visitors":275},{"browser":"Safari","visitors":200},{"browser":"Firefox","visitors":187},{"browser":"Edge","visitors":173},{"browser":"Other","visitors":90}]'>
+<c2-pie-chart class="pie-slots" legend="top" label-field="device" inner-radius="0.62" outer-radius="0.9" data='[{"device":"Phone","visitors":540},{"device":"Desktop","visitors":310},{"device":"Tablet","visitors":75}]'>
   <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
   <div slot="legend" class="pie-slots__legend">
-    <strong>Visitors</strong>
-    <span>Updated hourly</span>
+    <span style="--dot: var(--c2-theme--chart-series-1, #0265dc)">Phone <strong>540</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-2, #ea580c)">Desktop <strong>310</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-3, #0f766e)">Tablet <strong>75</strong></span>
   </div>
-  <div slot="tooltip">Exact figures are in the export</div>
-  <c2-button slot="actions">Export</c2-button>
+  <c2-icon-button slot="actions" aria-label="Download the figures"><c2-feather-download></c2-feather-download></c2-icon-button>
 </c2-pie-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+```html tag=MdxCodeBlock,label=Linked legend and tooltip,bare=true,component=c2-pie-chart
 <style>
-  .pie-states { display: grid; gap: 12px; width: 100%; }
-  .pie-states c2-pie-chart { --c2-chart--height: 140px; }
+  .pie-linked c2-chart-legend { --c2-chart__legend--padding: 16px 16px 0; }
+  .pie-linked c2-pie-chart { --c2-chart--height: 232px; }
+  .pie-linked p { box-sizing: border-box; min-height: 52px; margin: 0; padding: 0 16px 12px; font-size: 13px; line-height: 20px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .pie-linked c2-chart-tooltip { --c2-chart__tooltip--background-color: transparent; --c2-chart__tooltip--color: var(--c2-theme--color-on-surface, #18181b); --c2-chart__tooltip--box-shadow: none; --c2-chart__tooltip--padding: 0; --c2-chart__tooltip--font-size: 13px; }
+  .pie-linked c2-chart-tooltip::part(bubble) { flex-flow: row wrap; gap: 0 16px; }
+  .pie-linked p:has(c2-chart-tooltip:state(open)) span { display: none; }
 </style>
-<div class="pie-states">
-  <c2-pie-chart label-field="browser" loading>
-    <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
-    <span slot="loading">Fetching the latest figures…</span>
+<div class="pie-linked">
+  <c2-chart-legend for="pie-linked-chart"></c2-chart-legend>
+  <c2-pie-chart id="pie-linked-chart" legend="none" legend-action="toggle" label-field="team" inner-radius="0.62" outer-radius="0.9" data='[{"team":"Design","hours":120},{"team":"Build","hours":310},{"team":"Testing","hours":90},{"team":"Support","hours":80}]'>
+    <c2-chart-series field="hours" label="Hours"></c2-chart-series>
   </c2-pie-chart>
-  <c2-pie-chart label-field="browser">
-    <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
-    <span slot="empty">Nothing recorded for this period yet.</span>
-  </c2-pie-chart>
-  <c2-pie-chart label-field="browser" error="Request failed">
-    <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
-    <span slot="error">The figures could not be loaded. Try again in a minute.</span>
-  </c2-pie-chart>
+  <p>
+    <c2-chart-tooltip for="pie-linked-chart" position="inline"></c2-chart-tooltip>
+    <span>Point at a slice to see its hours, or click a name to hide it</span>
+  </p>
 </div>
+```
+
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
+<style>
+  .pie-loading { --c2-chart--height: 160px; }
+  .pie-loading span { display: grid; justify-items: center; gap: 12px; }
+</style>
+<c2-pie-chart class="pie-loading" legend="none" label-field="browser" loading>
+  <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
+  <span slot="loading"><c2-spinner></c2-spinner>Loading the figures…</span>
+</c2-pie-chart>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .pie-empty { --c2-chart--height: 160px; }
+</style>
+<c2-pie-chart class="pie-empty" legend="none" label-field="browser">
+  <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
+  <span slot="empty">No visitors in this period</span>
+</c2-pie-chart>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .pie-error { --c2-chart--height: 160px; }
+  .pie-error div { display: grid; justify-items: center; gap: 12px; text-align: center; }
+  .pie-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-pie-chart class="pie-error" legend="none" label-field="browser" error="Request failed">
+  <c2-chart-series field="visitors" label="Visitors"></c2-chart-series>
+  <div slot="error">Could not load the figures<c2-button>Try again</c2-button></div>
+</c2-pie-chart>
+```
+
+</GalleryGrid>
+
+## Native engine
+
+`engine="native"` draws a chart with the small engine that comes with the charts, in place of ECharts, and without an animation. It is experimental: the [Native engine page](/web-components/components/chart/native-engine/) says when to choose it.
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Seats by plan,bare=true
+<c2-pie-chart engine="native" label-field="plan" inner-radius="0.62" outer-radius="0.9" legend="bottom" data='[{"plan":"Team","seats":420},{"plan":"Business","seats":260},{"plan":"Enterprise","seats":190},{"plan":"Free","seats":130}]'>
+  <c2-chart-series field="seats" label="Seats"></c2-chart-series>
+</c2-pie-chart>
+```
+
+```html tag=MdxCodeBlock,label=Orders by payment,bare=true
+<style>
+  .pie-native { --c2-chart--font-size: 13px; --c2-chart__series-2--color: var(--c2-theme--chart-series-6, #7c3aed); }
+</style>
+<c2-pie-chart class="pie-native" engine="native" label-field="payment" labels="inside" label-content="name-percent" outer-radius="0.85" legend="none" data='[{"payment":"Card","orders":460},{"payment":"Bank","orders":280},{"payment":"Cash","orders":260}]'>
+  <c2-chart-series field="orders" label="Orders"></c2-chart-series>
+</c2-pie-chart>
 ```
 
 </GalleryGrid>

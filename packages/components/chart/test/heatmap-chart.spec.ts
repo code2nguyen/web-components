@@ -537,3 +537,131 @@ test('the orders read a JSON list of keys or a keyword assigned to the property'
   await chart.evaluate((element) => Object.assign(element, { xOrder: 'tenor' }))
   await expect.poll(() => keys('x')).toEqual(['ON', '1M', '1Y'])
 })
+
+test('the table for screen readers takes no room under the chart, however many cells it lists', async ({ page }) => {
+  await page.goto('/packages/components/chart/test/heatmap-scenarios.html')
+  await page.waitForFunction(() => customElements.get('c2-heatmap-chart'))
+  for (const tag of ['c2-heatmap-chart', 'c2-map-chart']) {
+    const past = await page.evaluate(async (name) => {
+      if (name === 'c2-map-chart') await import(/* @vite-ignore */ '/packages/components/chart/src/map-chart.ts' as string)
+      const chart = document.createElement(name) as HTMLElement & { data: unknown }
+      const map = name === 'c2-map-chart'
+      for (const [key, value] of Object.entries(map ? { map: 'us-states', 'region-field': 'k' } : { 'x-field': 'x', 'y-field': 'y' }))
+        chart.setAttribute(key, value)
+      chart.setAttribute('value-field', 'v')
+      const states =
+        'AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'
+      chart.data = map
+        ? states.split(' ').map((k, v) => ({ k, v }))
+        : Array.from({ length: 24 * 7 }, (_, i) => ({ x: `${i % 24}`, y: `${Math.floor(i / 24)}`, v: i }))
+      document.body.replaceChildren(chart)
+      await new Promise((resolve) => chart.addEventListener('chart-ready', resolve, { once: true }))
+      while (!chart.shadowRoot!.querySelector('table tbody tr')) await new Promise((resolve) => requestAnimationFrame(resolve))
+      return document.documentElement.scrollHeight - Math.max(innerHeight, chart.getBoundingClientRect().bottom + scrollY)
+    }, tag)
+    expect(past, tag).toBeLessThanOrEqual(24)
+  }
+})
+
+test('the value of a cell is written in the colour that reads best on it, in light and in dark', async ({ page }) => {
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.goto('/packages/components/chart/test/heatmap-scenarios.html')
+    await page.waitForFunction(() => customElements.get('c2-heatmap-chart'))
+    const worst = await page.evaluate(async (dark) => {
+      const chart = document.createElement('c2-heatmap-chart') as HTMLElement & { data: unknown }
+      for (const [key, value] of Object.entries({
+        'x-field': 'x',
+        'y-field': 'y',
+        'value-field': 'v',
+        renderer: 'svg',
+        'cell-labels': 'always',
+        animation: 'none',
+      }))
+        chart.setAttribute(key, value)
+      chart.style.cssText = 'display: flex; width: 900px; --c2-chart--height: 400px'
+      if (dark) {
+        // The ramp of the dark theme, with the light text as the first colour.
+        const theme = {
+          'scale-start--color': '#172333',
+          'scale-end--color': '#8bbdff',
+          'cell-label--color': '#ffffff',
+          'cell-label__inverse--color': '#000000',
+        }
+        for (const [name, value] of Object.entries(theme)) chart.style.setProperty(`--c2-chart__${name}`, value)
+      }
+      chart.data = Array.from({ length: 100 }, (_, i) => ({ x: `${i % 10}`, y: `${Math.floor(i / 10)}`, v: i }))
+      document.body.replaceChildren(chart)
+      await new Promise((resolve) => chart.addEventListener('chart-ready', resolve, { once: true }))
+      const values = () => [...chart.shadowRoot!.querySelectorAll('.plot svg text')].filter((text) => /^\d+$/.test(text.textContent!))
+      // The 100 cells, and the names of 10 columns and 10 rows.
+      while (values().length < 120) await new Promise((resolve) => requestAnimationFrame(resolve))
+      const luminance = (color: string) => {
+        const probe = Object.assign(document.createElement('i'), { style: `color: ${color}` })
+        document.body.append(probe)
+        const canvas = document.createElement('canvas').getContext('2d')!
+        canvas.fillStyle = getComputedStyle(probe).color
+        canvas.fillRect(0, 0, 1, 1)
+        const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((channel) => {
+          const value = channel / 255
+          return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+        })
+        probe.remove()
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+      }
+      const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+      const svg = chart.shadowRoot!.querySelector('.plot svg')!
+      const inks = dark ? ['#ffffff', '#000000'] : ['#000000', '#ffffff']
+      const cells = [...svg.querySelectorAll('path')].filter((path) => path.getBoundingClientRect().width > 40)
+      let lost = 0
+      let least = Infinity
+      let compared = 0
+      for (const text of values()) {
+        const box = text.getBoundingClientRect()
+        const cell = cells.find((path) => {
+          const rect = path.getBoundingClientRect()
+          return rect.left < box.left && rect.right > box.right && rect.top < box.top && rect.bottom > box.bottom && rect.width < 120
+        })
+        if (!cell) continue
+        compared++
+        const fill = luminance(cell.getAttribute('fill')!)
+        const seen = contrast(fill, luminance(text.getAttribute('fill')!))
+        least = Math.min(least, seen)
+        lost = Math.max(lost, Math.max(...inks.map((ink) => contrast(fill, luminance(ink)))) - seen)
+      }
+      return { compared, lost, least }
+    }, scheme === 'dark')
+    expect(worst.compared, scheme).toBeGreaterThan(80)
+    expect(worst.lost, scheme).toBeLessThan(0.01)
+    // Black or white reaches 4.5:1 on any solid colour.
+    expect(worst.least, scheme).toBeGreaterThanOrEqual(4.5)
+  }
+})
+
+test('a colour whose contrast cannot be known leaves dark text on a light cell and light text on a dark one', async ({ page }) => {
+  await page.goto('/packages/components/chart/test/heatmap-scenarios.html')
+  await page.waitForFunction(() => customElements.get('c2-heatmap-chart'))
+  const dark = /#000|rgb\(0, ?0, ?0\)|oklch\(0\.2/
+  const light = /#fff|rgb\(255, ?255, ?255\)/
+  // The cell of 5, the cell of 15, the style, and the colours of their texts (none for a text that is see-through).
+  const cases: [string, string, string, RegExp, RegExp | undefined][] = [
+    ['var(--pale)', '#123456', '', dark, light],
+    ['#eef4ff', '#123456', '--c2-chart__cell-label__inverse--color: transparent', dark, undefined],
+    ['#eef4ff', '#123456', '--c2-chart__cell-label--color: oklch(0.2 0 0)', dark, light],
+    // Mid-tone, where the solid colour would take the dark text: what is behind it is not known.
+    ['#eef4ff', 'rgba(59, 130, 246, 0.15)', '', dark, light],
+  ]
+  for (const [low, high, style, lowText, highText] of cases) {
+    await page.evaluate(
+      ([low, high, style]) => {
+        document.body.innerHTML = `<c2-heatmap-chart style="--pale: #eef4ff; --c2-chart--width: 300px; --c2-chart--height: 240px; ${style}" renderer="svg" cell-labels="always"
+          x-field="x" y-field="y" value-field="v" thresholds="[10]" scale-colors='["${low}", "${high}"]'
+          data='[{ "x": "a", "y": "b", "v": 5 }, { "x": "c", "y": "b", "v": 15 }]'></c2-heatmap-chart>`
+      },
+      [low, high, style],
+    )
+    const text = (value: string) => page.locator('c2-heatmap-chart .plot svg text', { hasText: new RegExp(`^${value}$`) })
+    await expect(text('5'), `${low} ${style}`).toHaveAttribute('fill', lowText)
+    if (highText) await expect(text('15'), `${high} ${style}`).toHaveAttribute('fill', highText)
+  }
+})

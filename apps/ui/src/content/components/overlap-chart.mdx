@@ -37,84 +37,41 @@ Run `npm install @c2n/components @upsetjs/venn.js echarts`.
 import '@c2n/components/chart/overlap-chart'
 ```
 
-This chart draws with [ECharts](https://echarts.apache.org), a peer dependency it loads on first draw.
+This chart draws with [ECharts 6](https://echarts.apache.org), a peer dependency it loads on first draw.
 
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/chart
 <style>
-  .plot {
-    width: 100%;
-    --c2-chart--height: 320px;
-  }
-  .select-demo {
-    display: grid;
-    width: 100%;
-    gap: 8px;
-  }
-  .select-demo__status {
-    font-size: 12px;
-    color: var(--c2-theme--color-on-surface-variant, #52525b);
-  }
+  .plot { width: 100%; --c2-chart--height: 320px; }
+  .select-demo { display: grid; gap: 8px; width: 100%; --c2-chart__muted--color: var(--c2-theme--color-on-surface, #18181b); }
+  .select-demo__status { font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
 </style>
 
-<div data-label="Three sets">
-  <c2-overlap-chart aria-label="Three sets"
-    class="plot"
-    data='[{"sets":["web"],"size":18420},{"sets":["mobile"],"size":12960},{"sets":["api"],"size":4310},{"sets":["web","mobile"],"size":6880},{"sets":["web","api"],"size":2150},{"sets":["mobile","api"],"size":1020},{"sets":["web","mobile","api"],"size":740}]'
-  >
+<div data-label="Three sets: active users">
+  <c2-overlap-chart class="plot" aria-label="Active users by surface" data='[{"sets":["web"],"size":11200},{"sets":["mobile"],"size":9600},{"sets":["api"],"size":7200},{"sets":["web","mobile"],"size":4000},{"sets":["web","api"],"size":2900},{"sets":["mobile","api"],"size":2700},{"sets":["web","mobile","api"],"size":1500}]'>
     <c2-chart-series field="web" label="Web app"></c2-chart-series>
     <c2-chart-series field="mobile" label="Mobile app"></c2-chart-series>
     <c2-chart-series field="api" label="Public API"></c2-chart-series>
+  </c2-overlap-chart>
+</div>
+
+<div data-label="Two sets: customers">
+  <c2-overlap-chart class="plot" aria-label="Customers of the Pro plan and the storage add-on" data='[{"sets":["plan"],"size":4820},{"sets":["addon"],"size":1960},{"sets":["plan","addon"],"size":1300}]'>
+    <c2-chart-series field="plan" label="Pro plan"></c2-chart-series>
+    <c2-chart-series field="addon" label="Storage add-on"></c2-chart-series>
   </c2-overlap-chart>
 </div>
 
 <div data-label="Click a circle" data-overlap-selection>
   <div class="select-demo">
-    <c2-overlap-chart
-      class="plot"
-      selectable
-      selection="set"
-      labels="count-percent"
-      data='[{"sets":["web"],"size":18420},{"sets":["mobile"],"size":12960},{"sets":["api"],"size":4310},{"sets":["web","mobile"],"size":6880},{"sets":["web","api"],"size":2150},{"sets":["mobile","api"],"size":1020},{"sets":["web","mobile","api"],"size":740}]'
-    >
-      <c2-chart-series field="web" label="Web app"></c2-chart-series>
-      <c2-chart-series field="mobile" label="Mobile app"></c2-chart-series>
-      <c2-chart-series field="api" label="Public API"></c2-chart-series>
+    <c2-overlap-chart class="plot" aria-label="People by interest, selectable" selectable selection="set" labels="count-percent" data='[{"sets":["photo"],"size":520},{"sets":["music"],"size":480},{"sets":["video"],"size":440},{"sets":["photo","music"],"size":200},{"sets":["photo","video"],"size":180},{"sets":["music","video"],"size":170},{"sets":["photo","music","video"],"size":90}]'>
+      <c2-chart-series field="photo" label="Photo"></c2-chart-series>
+      <c2-chart-series field="music" label="Music"></c2-chart-series>
+      <c2-chart-series field="video" label="Video"></c2-chart-series>
     </c2-overlap-chart>
     <span class="select-demo__status" data-overlap-status data-overlap-status-idle="Click inside a circle to select it; click the same spot again to move to the next circle there.">Click inside a circle to select it; click the same spot again to move to the next circle there.</span>
   </div>
-</div>
-
-<div data-label="Two sets">
-  <c2-overlap-chart class="plot" data='[{"sets":["trial"],"size":3200},{"sets":["news"],"size":5400},{"sets":["trial","news"],"size":1150}]'>
-    <c2-chart-series field="trial" label="Trial signups"></c2-chart-series>
-    <c2-chart-series field="news" label="Newsletter"></c2-chart-series>
-  </c2-overlap-chart>
-</div>
-
-<div data-label="Equal circles, percent">
-  <c2-overlap-chart
-    class="plot"
-    layout="uniform"
-    labels="percent"
-    selectable
-    data='[{"sets":["design"],"size":42},{"sets":["frontend"],"size":58},{"sets":["backend"],"size":51},{"sets":["design","frontend"],"size":19},{"sets":["design","backend"],"size":2},{"sets":["frontend","backend"],"size":24},{"sets":["design","frontend","backend"],"size":2}]'
-  >
-    <c2-chart-series field="design" label="Design"></c2-chart-series>
-    <c2-chart-series field="frontend" label="Frontend"></c2-chart-series>
-    <c2-chart-series field="backend" label="Backend"></c2-chart-series>
-  </c2-overlap-chart>
-</div>
-<div data-label="German number format">
-  <c2-overlap-chart locale="de-DE" aria-label="Three sets"
-    class="plot"
-    data='[{"sets":["web"],"size":18420},{"sets":["mobile"],"size":12960},{"sets":["api"],"size":4310},{"sets":["web","mobile"],"size":6880},{"sets":["web","api"],"size":2150},{"sets":["mobile","api"],"size":1020},{"sets":["web","mobile","api"],"size":740}]'
-  >
-    <c2-chart-series field="web" label="Web app"></c2-chart-series>
-    <c2-chart-series field="mobile" label="Mobile app"></c2-chart-series>
-    <c2-chart-series field="api" label="Public API"></c2-chart-series>
-  </c2-overlap-chart>
 </div>
 ```
 
@@ -127,9 +84,9 @@ combination, with the number of members in **all** of its sets, which is the sha
 ```html tag=CodeBlock
 <c2-overlap-chart
   data='[
-    { "sets": ["web"], "size": 18420 },
-    { "sets": ["web", "mobile"], "size": 6880 },
-    { "sets": ["web", "mobile", "api"], "size": 740 }
+    { "sets": ["web"], "size": 11200 },
+    { "sets": ["web", "mobile"], "size": 4000 },
+    { "sets": ["web", "mobile", "api"], "size": 1500 }
   ]'
 >
   <c2-chart-series field="web" label="Web app"></c2-chart-series>
@@ -138,8 +95,8 @@ combination, with the number of members in **all** of its sets, which is the sha
 </c2-overlap-chart>
 ```
 
-A combination you leave out counts as 0. The chart works out every exclusive region from those totals: 740 users in
-all three sets means the "Web app + Mobile app" region holds 6,880 − 740 = 6,140. If your rows name their fields
+A combination you leave out counts as 0. The chart works out every exclusive region from those totals: 1,500 users in
+all three sets means the "Web app + Mobile app" region holds 4,000 − 1,500 = 2,500. If your rows name their fields
 differently, point `sets-field` and `size-field` at them.
 
 The `regions` property returns the exclusive regions largest first, each with `sets`, `size` (members in exactly those
@@ -188,7 +145,7 @@ clears the selection. None of these events bubble, so listen on the element itse
 
 The sets are named in the chart's legend, all together in one place: below the plot by default, or wherever
 `legend="top|start|end"` puts it. `set-labels="around"` writes each set's name and total beside its circle instead
-(pair it with `legend="none"`, as several gallery cards do), and hovering or clicking a name then works like its legend
+(pair it with `legend="none"`, as the "Names beside the circles" gallery card does), and hovering or clicking a name then works like its legend
 entry. The legend can be replaced like any chart's, through the `legend` slot, `renderLegendItem` or a linked
 `c2-chart-legend`. A legend click highlights the set, as `highlighted` does; with `legend-action="toggle"` it switches
 the set off and lays the diagram out again without it. The plot is one tab stop: the arrow keys move

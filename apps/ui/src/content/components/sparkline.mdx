@@ -15,15 +15,9 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
-import ChartEnergyDemo from '../../components/ChartEnergyDemo.astro'
 
 import { Sparkline } from '@c2n/components/chart/sparkline'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
-import { ChartLegend } from '@c2n/components/chart/chart-legend'
-import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
-import { Button } from '@c2n/components/button'
-
-<ChartEnergyDemo />
 
 No axes, no grid, no legend, no tooltip and no card: the whole box is the data. `c2-sparkline` is an
 `inline-flex` element 120×32px by default, which is the size a table cell, a list row or the `trend` slot of
@@ -50,72 +44,41 @@ This chart draws with [uPlot](https://github.com/leeoniya/uPlot), a peer depende
 
 ```html tag=UsageBlock,package=@c2n/chart
 <style>
-  .kpis {
-    display: grid;
-    grid-template-columns: auto auto;
-    gap: 10px 16px;
-    align-items: center;
-    font: 14px system-ui;
-  }
-  .row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font: 14px system-ui;
-  }
-  .energy-linked,
-  .energy-live {
-    display: grid;
-    width: 100%;
-    gap: 10px;
-  }
-  .energy-expanded {
-    --c2-chart--width: 100%;
-    --c2-chart--height: 120px;
-  }
-  .energy-live__controls {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 12px;
-    color: var(--site-color-on-surface-muted);
-  }
+  .figure { display: flex; align-items: center; gap: 16px; }
+  .figure strong { font-size: 24px; font-weight: 600; }
+  .sources { display: grid; grid-template-columns: 96px 120px 56px; align-items: center; gap: 12px 24px; font-size: 14px; }
+  .sources strong { font-weight: 500; text-align: end; font-variant-numeric: tabular-nums; }
+  .wide { --c2-chart--width: 100%; --c2-chart--height: 80px; }
 </style>
 
-<div data-label="Default">
-  <div class="row">
-    <c2-sparkline aria-label="Nuclear generation trend" data="[437.43,403.2,398.36,412.94,399.01,353.83,379.36,294.73,338.2,380.45]" tone="auto"></c2-sparkline>
-    <span>France nuclear generation, 2015–2024</span>
+<div data-label="Beside a figure: solar generation in 2024, TWh">
+  <div class="figure">
+    <strong>24.87</strong>
+    <c2-sparkline aria-label="Solar generation, 2015 to 2024" data="[7.75,8.66,8.87,11.15,12.02,13.09,15.28,19.34,22.59,24.87]"></c2-sparkline>
   </div>
 </div>
 
-<div data-label="Custom legend + tooltip" data-energy-custom>
-  <div class="energy-linked">
-    <c2-sparkline
-      id="sparkline-energy-custom"
-      class="energy-expanded"
-      x-field="year"
-      cursor="x"
-      tooltip="axis"
-      data='[{"year":2015,"nuclear":437.43},{"year":2016,"nuclear":403.2},{"year":2017,"nuclear":398.36},{"year":2018,"nuclear":412.94},{"year":2019,"nuclear":399.01},{"year":2020,"nuclear":353.83},{"year":2021,"nuclear":379.36},{"year":2022,"nuclear":294.73},{"year":2023,"nuclear":338.2},{"year":2024,"nuclear":380.45}]'
-    >
-      <c2-chart-series field="nuclear" label="Nuclear"></c2-chart-series>
-    </c2-sparkline>
-    <c2-chart-legend for="sparkline-energy-custom"></c2-chart-legend>
-    <c2-chart-tooltip for="sparkline-energy-custom"></c2-chart-tooltip>
+<div data-label="In rows, coloured by direction: generation in 2024, TWh">
+  <div class="sources">
+    <span>Nuclear</span>
+    <c2-sparkline aria-label="Nuclear generation, 2015 to 2024" tone="auto" data="[437.43,403.2,398.36,412.94,399.01,353.83,379.36,294.73,338.2,380.45]"></c2-sparkline>
+    <strong>380.45</strong>
+    <span>Hydro</span>
+    <c2-sparkline aria-label="Hydro generation, 2015 to 2024" tone="auto" data="[55.56,60.84,50,65.11,56.91,62.52,59.54,45.56,55.9,71.12]"></c2-sparkline>
+    <strong>71.12</strong>
+    <span>Wind</span>
+    <c2-sparkline aria-label="Wind generation, 2015 to 2024" tone="auto" data="[21.42,21.38,24.61,28.6,34.72,40.05,37.12,38.2,50.48,45.43]"></c2-sparkline>
+    <strong>45.43</strong>
+    <span>Solar</span>
+    <c2-sparkline aria-label="Solar generation, 2015 to 2024" tone="auto" data="[7.75,8.66,8.87,11.15,12.02,13.09,15.28,19.34,22.59,24.87]"></c2-sparkline>
+    <strong>24.87</strong>
   </div>
 </div>
 
-<div data-label="Realtime replay" data-energy-realtime>
-  <div class="energy-live">
-    <c2-sparkline class="energy-expanded" x-field="year" max-points="180" data-energy-fields="nuclear">
-      <c2-chart-series field="nuclear" label="Nuclear"></c2-chart-series>
-    </c2-sparkline>
-    <div class="energy-live__controls">
-      <c2-button>Replay</c2-button>
-      <span data-energy-status>Ready at 2018</span>
-    </div>
-  </div>
+<div data-label="Filled, with a tooltip: wind generation, TWh">
+  <c2-sparkline class="wide" aria-label="Wind generation, 2015 to 2024" type="area" cursor="x" tooltip="axis" label-field="year" data='[{"year":2015,"wind":21.42},{"year":2016,"wind":21.38},{"year":2017,"wind":24.61},{"year":2018,"wind":28.6},{"year":2019,"wind":34.72},{"year":2020,"wind":40.05},{"year":2021,"wind":37.12},{"year":2022,"wind":38.2},{"year":2023,"wind":50.48},{"year":2024,"wind":45.43}]'>
+    <c2-chart-series field="wind" label="Wind"></c2-chart-series>
+  </c2-sparkline>
 </div>
 ```
 
@@ -128,8 +91,23 @@ The values are a France 2015–2024 extract from the public [Our World in Data E
 `--c2-chart__positive--color` and `--c2-chart__negative--color` when unset. `positive` and `negative` force one of them, and `neutral` (the default) keeps the series' palette colour, which is what you want when the
 sparkline sits next to other charts that share it.
 
-A flat series, a series with fewer than two points, or a non-numeric end falls back to the palette colour
-rather than guessing a direction.
+Gaps at either end (`null`) are skipped: the first and the last value there is count. A flat series, or one with fewer than two
+values, keeps the palette colour rather than guessing a direction.
+
+## Live updates
+
+Replace `data` when a value arrives. `tone="auto"` reads the direction again at every update, so a line that falls below
+its first point turns to the negative tone by itself. Here the first point stays yesterday's close, so the line starts
+where the day's change does:
+
+```js tag=CodeBlock
+function update(line, price) {
+  const [close, ...today] = line.data
+  line.data = [close, ...today.slice(-23), price]
+}
+```
+
+The "Live watchlist" of the [gallery](/web-components/components/sparkline/gallery/) works this way.
 
 ## Sizing
 

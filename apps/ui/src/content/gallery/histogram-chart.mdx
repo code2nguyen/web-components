@@ -1,230 +1,166 @@
 ---
 title: 'Histogram chart gallery'
-description: 'Latency, order values, exam scores and build times binned into histograms, with density and cumulative lines, percentile markers, several series and a live feed.'
+description: 'Density, cumulative share, percentiles, stacked and horizontal bins, with linked figures and the states.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
-import HistogramExamplesRuntime from '../../components/HistogramExamplesRuntime.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
 
 import { HistogramChart } from '@c2n/components/chart/histogram-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
 import { ChartLegend } from '@c2n/components/chart/chart-legend'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
+import { IconButton } from '@c2n/components/icon-button'
+import { Spinner } from '@c2n/components/spinner'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 import { Button } from '@c2n/components/button'
+
+<ExampleModules />
 
 <GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<c2-histogram-chart data="[302,326,275,319,351,323,386,251,304,261,257,290,312,323,328,423,347,212,311,266,272,372,288,193,317,284,235,249,266,299,277,304,401,256,256,286,360,261,379,228,243,297,253,266,325,340,306,285,374,322,287,367,250,309,336,299,268,319,270,267,244,372,270,364,321,286,337,315,307,224,304,349,327,355,382,323,409,217,287,161,345,305,393,280,189,370,226,230,290,335,272,310,197,395,296,307,332,309,311,249,294,324,357,293,305,319,331,311,286,272,362,316,301,491,349,347,308,244,363,295,303,356,356,313,301,415,332,244,341,308,302,338,313,410,311,314,364,269,356,297,365,253,323,212,276,301,327,409,401,226,258,369,324,225,327,238,253,231,286,424,826,459,875,842,582,455,725,466,865,582,457,472,571,551,615,765,480,450,757,452]">
-  <c2-chart-series field="value" label="Latency (ms)"></c2-chart-series>
-</c2-histogram-chart>
-```
-
-```html tag=MdxCodeBlock,label=Bin width and range,bare=true
-<style>
-  .histogram-range { width: 100%; --c2-chart--height: 300px; --c2-chart__series-1--color: #0d9488; }
-</style>
-<c2-histogram-chart class="histogram-range" bin-width="10" bin-start="30" bin-end="100" data="[47,75,74,84,67,89,95,65,68,83,86,71,85,53,83,77,82,77,79,66,88,46,74,64,95,58,73,71,81,71,58,70,85,80,63,56,56,70,69,67,65,74,87,83,66,81,68,87,84,83,98,84,82,88,59,67,67,82,72,56,62,69,66,66,54,73,56,67,64,68,89,66,66,41,61,74,68,81,68,81,75,84,68,82,66,62,85,55,60,91,73,76,74,71,95,72,89,71,63,68,72,100,64,77,53,78,70,76,72,66,72,71,84,70,70,56,82,69,60,86]">
-  <c2-chart-series field="value" label="Exam score"></c2-chart-series>
+<c2-histogram-chart bin-width="5" legend="bottom" data='[132,122,115,102,122,124,127,114,101,116,122,120,112,116,137,110,121,138,123,125,116,108,130,159,120,115,122,140,113,98,109,142,122,131,125,103,119,118,111,109,99,123,109,113,108,120,112,107,101,99,109,119,119,104,115,100,120,111,126,141,129,100,102,104,106,125,103,105,149,105,130,123,117,172,109,109,115,124,98,114,99,128,108,105,169,133,98,119,114,100,121,147,116,118,127,103,122,112,114,123,132,105,124,112,99,112,111,108,146,121,105,113,158,110,102,119,104,109,141,109,103,108,100,119,110,100,121,107,103,147,140,147,118,131,109,112,124,114,114,108,111,114,114,121,109,96,112,115,126,126,110,119,114,121,118,121,108,99,135,110,104,124,115,114,125,107,148,122,98,122,91,117,127,107,111,102,126,119,103,106,109,162,106,111,125,131,110,132,136,114,114,123,95,131,117,108,126,106,106,125,98,135,123,126,117,109,157,122,153,114,128,105,112,117,123,117,119,109,149,96,111,108,105,141,121,106,128,124,120,152,106,115,102,109,112,104,126,129,115,132]'>
+  <c2-chart-series field="value" label="Runners"></c2-chart-series>
+  <span slot="legend">Runners by finishing time in minutes</span>
 </c2-histogram-chart>
 ```
 
 ```html tag=MdxCodeBlock,label=Density curve,bare=true
 <style>
-  .histogram-density { width: 100%; --c2-chart--height: 300px; --c2-chart__series-1--color: light-dark(#bfdbfe, #1e3a5f); --c2-chart__overlay--color: #2563eb; --c2-chart__overlay--width: 2.5px; }
+  .histogram-density { --c2-chart__series-1--color: light-dark(#bfdbfe, #1e3a5f); --c2-chart__overlay--color: light-dark(#2563eb, #60a5fa); }
 </style>
-<c2-histogram-chart class="histogram-density" bin-count="16" overlay="density" data="[140.78,80.91,57.26,46.61,34.58,43.57,88.07,21.44,62.13,39.1,54.25,22.43,14.02,77.15,23.61,48.41,57.25,11.7,25.46,25.56,36.3,55.24,24.77,35.0,36.01,20.51,56.1,25.76,9.17,73.65,34.34,54.65,43.66,52.17,66.94,40.87,41.5,8.66,15.27,28.97,42.83,112.45,12.97,70.07,70.75,29.34,28.98,23.61,31.28,55.6,33.63,19.13,58.76,42.0,42.2,21.77,23.68,53.33,65.86,37.61,30.05,74.39,44.02,58.65,36.7,68.71,58.87,26.51,60.83,30.41,24.81,20.77,33.85,17.36,78.49,13.83,64.01,140.8,40.37,43.26,99.4,43.75,60.09,45.1,74.51,36.45,41.39,45.16,36.92,86.61,41.16,35.72,10.98,130.73,26.8,40.54,19.81,92.06,34.07,64.25,54.99,78.34,23.47,22.85,20.04,156.78,36.57,27.76,23.49,186.81,12.5,25.05,19.11,42.88,100.58,22.95,19.0,40.24,22.04,25.85,39.9,43.79,23.56,36.5,19.08,32.54,29.41,28.63,99.46,33.55,23.65,75.07,94.16,16.75,46.32,27.17,24.08,33.47,42.64,23.35,100.82,63.73,26.14,39.08,56.04,35.49,89.48,59.99,45.43,28.87]">
-  <c2-chart-series field="value" label="Order value ($)"></c2-chart-series>
+<c2-histogram-chart class="histogram-density" bin-width="10" overlay="density" legend="bottom" data='[140.78,80.91,57.26,46.61,34.58,43.57,88.07,21.44,62.13,39.1,54.25,22.43,14.02,77.15,23.61,48.41,57.25,11.7,25.46,25.56,36.3,55.24,24.77,35,36.01,20.51,56.1,25.76,9.17,73.65,34.34,54.65,43.66,52.17,66.94,40.87,41.5,8.66,15.27,28.97,42.83,112.45,12.97,70.07,70.75,29.34,28.98,23.61,31.28,55.6,33.63,19.13,58.76,42,42.2,21.77,23.68,53.33,65.86,37.61,30.05,74.39,44.02,58.65,36.7,68.71,58.87,26.51,60.83,30.41,24.81,20.77,33.85,17.36,78.49,13.83,64.01,140.8,40.37,43.26,99.4,43.75,60.09,45.1,74.51,36.45,41.39,45.16,36.92,86.61,41.16,35.72,10.98,130.73,26.8,40.54,19.81,92.06,34.07,64.25,54.99,78.34,23.47,22.85,20.04,156.78,36.57,27.76,23.49,186.81,12.5,25.05,19.11,42.88,100.58,22.95,19,40.24,22.04,25.85,39.9,43.79,23.56,36.5,19.08,32.54,29.41,28.63,99.46,33.55,23.65,75.07,94.16,16.75,46.32,27.17,24.08,33.47,42.64,23.35,100.82,63.73,26.14,39.08,56.04,35.49,89.48,59.99,45.43,28.87]'>
+  <c2-chart-series field="value" label="Orders"></c2-chart-series>
+  <span slot="legend">Orders by value in $</span>
 </c2-histogram-chart>
 ```
 
 ```html tag=MdxCodeBlock,label=Cumulative share,bare=true
 <style>
-  .histogram-cumulative { width: 100%; --c2-chart--height: 300px; --c2-chart__series-1--color: #a78bfa; --c2-chart__overlay--color: #6d28d9; }
+  .histogram-cumulative { --c2-chart__series-1--color: light-dark(#bfdbfe, #1e3a5f); --c2-chart__overlay--color: light-dark(#2563eb, #60a5fa); }
 </style>
-<c2-histogram-chart class="histogram-cumulative" bin-width="5" overlay="cumulative" data="[8.9,23.7,15.9,8.1,32.1,8.2,13.6,9.7,18.4,7.0,14.7,45.1,13.4,30.6,42.8,11.2,28.2,66.1,20.0,15.0,24.8,8.0,8.6,8.7,26.2,8.3,29.1,11.6,19.5,38.8,34.0,14.9,14.7,15.5,18.6,37.7,14.6,6.1,7.7,20.4,4.6,30.1,35.3,0.8,19.8,7.3,42.6,22.4,45.1,26.7,34.4,2.5,11.1,4.4,16.9,6.1,6.0,11.8,6.9,39.1,17.7,8.2,20.4,14.2,26.6,20.6,52.9,12.4,30.7,15.4,36.6,13.4,15.0,14.1,25.2,16.7,27.8,24.0,53.0,40.7,6.1,8.0,25.0,15.8,20.2,8.1,14.6,22.4,18.4,25.2,6.9,16.2,7.1,12.5,44.7,23.2,10.2,17.3,8.0,10.6,7.9,20.3,17.3,34.1,8.4,34.9,5.7,7.3,4.9,30.0,27.1,7.7,19.8,24.4,28.0,1.1,28.8,31.8,4.5,16.4,22.3,19.4,20.6,23.6,12.0,14.3,11.6,9.8,14.8,34.1,10.7,17.6,6.6,28.4,5.1,7.6,10.3,22.6,11.4,11.3]">
-  <c2-chart-series field="value" label="Build time (s)"></c2-chart-series>
+<c2-histogram-chart class="histogram-cumulative" bin-width="5" overlay="cumulative" legend="bottom" data='[8.9,23.7,15.9,8.1,32.1,8.2,13.6,9.7,18.4,7,14.7,45.1,13.4,30.6,42.8,11.2,28.2,66.1,20,15,24.8,8,8.6,8.7,26.2,8.3,29.1,11.6,19.5,38.8,34,14.9,14.7,15.5,18.6,37.7,14.6,6.1,7.7,20.4,4.6,30.1,35.3,0.8,19.8,7.3,42.6,22.4,45.1,26.7,34.4,2.5,11.1,4.4,16.9,6.1,6,11.8,6.9,39.1,17.7,8.2,20.4,14.2,26.6,20.6,52.9,12.4,30.7,15.4,36.6,13.4,15,14.1,25.2,16.7,27.8,24,53,40.7,6.1,8,25,15.8,20.2,8.1,14.6,22.4,18.4,25.2,6.9,16.2,7.1,12.5,44.7,23.2,10.2,17.3,8,10.6,7.9,20.3,17.3,34.1,8.4,34.9,5.7,7.3,4.9,30,27.1,7.7,19.8,24.4,28,1.1,28.8,31.8,4.5,16.4,22.3,19.4,20.6,23.6,12,14.3,11.6,9.8,14.8,34.1,10.7,17.6,6.6,28.4,5.1,7.6,10.3,22.6,11.4,11.3]'>
+  <c2-chart-series field="value" label="Builds"></c2-chart-series>
+  <span slot="legend">Builds by duration in seconds</span>
 </c2-histogram-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Percentile markers,bare=true
-<style>
-  .histogram-percentiles { width: 100%; --c2-chart--height: 300px; --c2-chart__series-1--color: #f97316; --c2-chart__percentile--color: #dc2626; --c2-chart__percentile--width: 1.5px; }
-</style>
-<c2-histogram-chart class="histogram-percentiles" bin-width="50" percentiles="[50, 90, 99]" data="[302,326,275,319,351,323,386,251,304,261,257,290,312,323,328,423,347,212,311,266,272,372,288,193,317,284,235,249,266,299,277,304,401,256,256,286,360,261,379,228,243,297,253,266,325,340,306,285,374,322,287,367,250,309,336,299,268,319,270,267,244,372,270,364,321,286,337,315,307,224,304,349,327,355,382,323,409,217,287,161,345,305,393,280,189,370,226,230,290,335,272,310,197,395,296,307,332,309,311,249,294,324,357,293,305,319,331,311,286,272,362,316,301,491,349,347,308,244,363,295,303,356,356,313,301,415,332,244,341,308,302,338,313,410,311,314,364,269,356,297,365,253,323,212,276,301,327,409,401,226,258,369,324,225,327,238,253,231,286,424,826,459,875,842,582,455,725,466,865,582,457,472,571,551,615,765,480,450,757,452]">
-  <c2-chart-series field="value" label="Latency (ms)"></c2-chart-series>
+```html tag=MdxCodeBlock,label=Percentiles marked,bare=true
+<c2-histogram-chart bin-width="50" percentiles="[50, 90, 99]" legend="bottom" data='[300,312,243,173,210,186,265,230,169,176,158,153,276,166,179,415,265,290,319,299,226,244,271,133,250,119,381,366,321,247,211,224,210,165,184,231,365,130,426,627,359,166,335,270,243,106,172,173,315,279,162,162,319,358,142,207,132,171,277,202,215,246,189,187,307,419,251,175,264,209,151,360,878,163,185,356,384,285,192,292,106,508,205,527,128,253,340,247,185,232,207,89,224,247,503,222,146,173,292,232,348,132,108,213,225,357,191,382,347,195,312,358,226,220,509,248,237,286,248,138,213,412,413,138,344,284,195,227,187,239,594,283,213,419,315,280,279,235,215,228,195,162,324,335,236,225,95,134,245,171,156,286,191,217,303,675,746,232,529,147,167,526,387,356,569,262,238,115,107,193,507,280,379,172,212,240,242,431,418,462,274,278,283,258,184,377,318,265,199,201,218,353,295,121,118,307,176,177,363,219,276,185,316,559,186,113,218,344,399,263,336,348,125,386,184,128,247,226,298,621]'>
+  <c2-chart-series field="value" label="Requests"></c2-chart-series>
+  <span slot="legend">Requests by response time in ms</span>
 </c2-histogram-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Two series side by side,bare=true
-<style>
-  .histogram-ab { width: 100%; --c2-chart--height: 300px; --c2-chart__series-1--color: #64748b; --c2-chart__series-2--color: #0ea5e9; }
-</style>
-<c2-histogram-chart class="histogram-ab" bin-width="4" legend="top" percentiles="[50]" data='[{"control":[48,42,42,34,28,43,33,46,40,44,39,45,47,43,47,47,41,32,46,38,36,31,31,50,53,50,54,31,47,34,33,46,48,37,32,33,41,47,54,45,36,35,42,46,30,44,38,47,32,48,51,50,51,43,43,35,42,37,46,46,41,51,34,39,52,40,46,27,51,38,38,48,42,31,50,36,40,38,39,39,40,39,57,44,45,38,53,45,42,39],"variant":[56,39,46,48,53,52,41,55,48,47,52,49,48,48,56,51,52,46,59,52,46,58,41,46,56,48,49,48,51,54,55,46,47,37,47,54,51,59,49,53,57,43,60,41,49,38,49,44,58,37,54,53,55,58,57,45,55,46,46,49,47,47,58,51,38,45,47,67,53,47,54,35,61,48,44,57,45,43,56,64,48,50,50,54,48,52,45,50,57,40]}]'>
-  <c2-chart-series field="control" label="Control"></c2-chart-series>
-  <c2-chart-series field="variant" label="Variant"></c2-chart-series>
+```html tag=MdxCodeBlock,label=Orders by value in $,bare=true
+<c2-histogram-chart bin-width="10" stack="normal" data='[{"first":[65.2,51.4,16.8,43.9,24.9,43.2,17.6,58.5,29.7,28.9,43.8,57.3,24.7,38.3,30.9,28.9,66.6,32.2,17.4,39.3,20.9,30.4,44.7,22.3,21.8,53.2,22.1,27.9,54.2,27.8,62.2,66.4,29.2,21.2,29.9,21.8,22.2,47.2,17.8,37.1,29.9,31.1,20.1,116.5,12.2,78.3,24.9,59.1,24.2,29.1,33.3,77.7,68,47.7,32.4,32.5,9.1,44.3,29.4,44.9,42.7,36.7,28.7,19.5,25.6,79.9,49.1,22.5,22.2,28.9,31.9,23.3,24.9,103.6,36.8,39.4,49.9,49.8,33.2,39.8,35.7,31.4,23.9,78.7,27,31.7,35,34.7,51.1,24.4,27.6,72.7,21.3,40.5,27.8,15.1,49.5,51,17.4,25.4,11.8,39.1,38.7,49.3,37.3,26.4,44.2,17.9,15.7,16.2],"returning":[54.7,44.3,53.1,45,92.2,30.3,64.7,47.3,82.9,49.3,61.5,40.8,67.4,88.9,55.8,81.1,48.4,71.5,42,34.2,80.4,42,66.8,114.1,91.1,47.9,73.4,35.2,50.9,41,64.2,47.3,41.3,38.8,65.1,46.8,49.8,47.8,54.4,49.6,75.8,32,59.7,56.6,74.4,43.1,49.3,61.1,37.4,38.9,51.4,54.2,84.6,74.2,62.6,35.3,33.1,59.6,38.4,48.8,50.6,44.5,32.4,80.5,58,45,51.4,56.5,48.5,66.7,50.6,43.9,55.8,45.8,61.6,67,56.8,49.9,88.1,65.4,68.4,56,44.9,77.4,40,55.9,52.1,28.4,42.3,44.1,45.7,62.7,78.8,44.1,44,50.2,53.9,74.1,74.2,70.9,34.9,77.4,64.8,59.8,47.8,47.6,47,42.7,37.3,47.2,107.4,51.3,38.3,34.5,66.3,57.3,62.9,103,29.6,53.8,62.1,43.8,67.4,89.4,30.6,65.7,68.7,36.2,57.9,73.4,38.2,78.1,44.2,64,56,45.6,36.9,90.3,88.9,58.7,54.6,62.9,47.9,44,60.8,64.1,52.6,49.9,37.6,46.1]}]'>
+  <c2-chart-series field="first" label="New customers"></c2-chart-series>
+  <c2-chart-series field="returning" label="Returning customers"></c2-chart-series>
 </c2-histogram-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Stacked series,bare=true
-<style>
-  .histogram-stacked { width: 100%; --c2-chart--height: 300px; --c2-chart__series-1--color: #16a34a; --c2-chart__series-2--color: #facc15; --c2-chart__bin--gap: 2px; }
-</style>
-<c2-histogram-chart class="histogram-stacked" bin-width="4" stack="normal" legend="bottom" data='[{"control":[48,42,42,34,28,43,33,46,40,44,39,45,47,43,47,47,41,32,46,38,36,31,31,50,53,50,54,31,47,34,33,46,48,37,32,33,41,47,54,45,36,35,42,46,30,44,38,47,32,48,51,50,51,43,43,35,42,37,46,46,41,51,34,39,52,40,46,27,51,38,38,48,42,31,50,36,40,38,39,39,40,39,57,44,45,38,53,45,42,39],"variant":[56,39,46,48,53,52,41,55,48,47,52,49,48,48,56,51,52,46,59,52,46,58,41,46,56,48,49,48,51,54,55,46,47,37,47,54,51,59,49,53,57,43,60,41,49,38,49,44,58,37,54,53,55,58,57,45,55,46,46,49,47,47,58,51,38,45,47,67,53,47,54,35,61,48,44,57,45,43,56,64,48,50,50,54,48,52,45,50,57,40]}]'>
-  <c2-chart-series field="control" label="Control"></c2-chart-series>
-  <c2-chart-series field="variant" label="Variant"></c2-chart-series>
-</c2-histogram-chart>
-```
-
-```html tag=MdxCodeBlock,label=One row per sample,bare=true
-<style>
-  .histogram-rows { width: 100%; --c2-chart--height: 300px; --c2-chart__series-1--color: #db2777; }
-</style>
-<c2-histogram-chart class="histogram-rows" bin-width="25" value-labels data='[{"ms":191},{"ms":130},{"ms":210},{"ms":105},{"ms":197},{"ms":176},{"ms":146},{"ms":207},{"ms":162},{"ms":258},{"ms":108},{"ms":237},{"ms":219},{"ms":199},{"ms":131},{"ms":129},{"ms":95},{"ms":189},{"ms":169},{"ms":216},{"ms":189},{"ms":204},{"ms":115},{"ms":186},{"ms":196},{"ms":223},{"ms":76},{"ms":227},{"ms":107},{"ms":183},{"ms":188},{"ms":265},{"ms":203},{"ms":183},{"ms":147},{"ms":143},{"ms":125},{"ms":171},{"ms":146},{"ms":228}]'>
-  <c2-chart-series field="ms" label="Query time (ms)"></c2-chart-series>
+```html tag=MdxCodeBlock,label=Fixed bins with counts,bare=true
+<c2-histogram-chart bin-width="10" bin-start="40" bin-end="100" value-labels legend="bottom" data='[47,75,74,84,67,89,95,65,68,83,86,71,85,53,83,77,82,77,79,66,88,46,74,64,95,58,73,71,81,71,58,70,85,80,63,56,56,70,69,67,65,74,87,83,66,81,68,87,84,83,98,84,82,88,59,67,67,82,72,56,62,69,66,66,54,73,56,67,64,68,89,66,66,41,61,74,68,81,68,81,75,84,68,82,66,62,85,55,60,91,73,76,74,71,95,72,89,71,63,68,72,100,64,77,53,78,70,76,72,66,72,71,84,70,70,56,82,69,60,86]'>
+  <c2-chart-series field="value" label="Students"></c2-chart-series>
+  <span slot="legend">Students by exam score</span>
 </c2-histogram-chart>
 ```
 
 ```html tag=MdxCodeBlock,label=Horizontal,bare=true
-<style>
-  .histogram-horizontal { width: 100%; --c2-chart--height: 320px; --c2-chart__series-1--color: #0891b2; --c2-chart__bar--border-radius: 0.2; }
-</style>
-<c2-histogram-chart class="histogram-horizontal" orientation="horizontal" bin-width="10" data="[47,75,74,84,67,89,95,65,68,83,86,71,85,53,83,77,82,77,79,66,88,46,74,64,95,58,73,71,81,71,58,70,85,80,63,56,56,70,69,67,65,74,87,83,66,81,68,87,84,83,98,84,82,88,59,67,67,82,72,56,62,69,66,66,54,73,56,67,64,68,89,66,66,41,61,74,68,81,68,81,75,84,68,82,66,62,85,55,60,91,73,76,74,71,95,72,89,71,63,68,72,100,64,77,53,78,70,76,72,66,72,71,84,70,70,56,82,69,60,86]">
-  <c2-chart-series field="value" label="Exam score"></c2-chart-series>
+<c2-histogram-chart orientation="horizontal" bin-width="25" legend="bottom" data='[{"ms":191},{"ms":130},{"ms":210},{"ms":105},{"ms":197},{"ms":176},{"ms":146},{"ms":207},{"ms":162},{"ms":258},{"ms":108},{"ms":237},{"ms":219},{"ms":199},{"ms":131},{"ms":129},{"ms":95},{"ms":189},{"ms":169},{"ms":216},{"ms":189},{"ms":204},{"ms":115},{"ms":186},{"ms":196},{"ms":223},{"ms":76},{"ms":227},{"ms":107},{"ms":183},{"ms":188},{"ms":265},{"ms":203},{"ms":183},{"ms":147},{"ms":143},{"ms":125},{"ms":171},{"ms":146},{"ms":228}]'>
+  <c2-chart-series field="ms" label="Queries"></c2-chart-series>
+  <span slot="legend">Queries by time in ms</span>
 </c2-histogram-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Joined bars
+```html tag=MdxCodeBlock,label=Linked legend and tooltip,bare=true,wide=true,component=c2-histogram-chart
 <style>
-  .histogram-joined {
-    width: 100%;
-    --c2-chart--height: 300px;
-    --c2-chart--border-top: none;
-    --c2-chart--border-right: none;
-    --c2-chart--border-bottom: none;
-    --c2-chart--border-left: none;
-    --c2-chart__grid--color: transparent;
-    --c2-chart__bin--gap: 0;
-    --c2-chart__series-1--color: #7c3aed;
-    --c2-chart__overlay--color: #f59e0b;
-  }
-</style>
-<c2-histogram-chart class="histogram-joined" bin-count="24" overlay="density" data="[302,326,275,319,351,323,386,251,304,261,257,290,312,323,328,423,347,212,311,266,272,372,288,193,317,284,235,249,266,299,277,304,401,256,256,286,360,261,379,228,243,297,253,266,325,340,306,285,374,322,287,367,250,309,336,299,268,319,270,267,244,372,270,364,321,286,337,315,307,224,304,349,327,355,382,323,409,217,287,161,345,305,393,280,189,370,226,230,290,335,272,310,197,395,296,307,332,309,311,249,294,324,357,293,305,319,331,311,286,272,362,316,301,491,349,347,308,244,363,295,303,356,356,313,301,415,332,244,341,308,302,338,313,410,311,314,364,269,356,297,365,253,323,212,276,301,327,409,401,226,258,369,324,225,327,238,253,231,286,424,826,459,875,842,582,455,725,466,865,582,457,472,571,551,615,765,480,450,757,452]">
-  <c2-chart-series field="value" label="Latency (ms)"></c2-chart-series>
-</c2-histogram-chart>
-```
-
-```html tag=MdxCodeBlock,label=In French
-<style>
-  .histogram-fr-wrap { width: 100%; }
-  .histogram-fr { width: 100%; --c2-chart--height: 300px; --c2-chart__series-1--color: #2563eb; }
-</style>
-<div class="histogram-fr-wrap" lang="fr">
-  <c2-histogram-chart class="histogram-fr" bin-width="50" percentiles="[50, 90]" data="[242,344,289,254,307,198,320,299,271,315,331,354,305,272,330,198,391,281,322,385,261,280,313,252,361,204,276,318,313,271,382,377,303,343,231,355,316,345,339,317,298,222,205,231,344,309,266,261,339,294,386,278,242,182,254,320,217,335,334,230]">
-    <c2-chart-series field="value" label="Latence (ms)"></c2-chart-series>
-  </c2-histogram-chart>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Live data source,bare=true
-<style>
-  .histogram-live { width: 100%; --c2-chart--height: 300px; --c2-chart__series-1--color: #0d9488; }
-</style>
-<c2-histogram-chart class="histogram-live" data-histogram-example="source" bin-width="25" max-points="400" percentiles="[50, 95]" animation="none">
-  <c2-chart-series field="value" label="Latency (ms)"></c2-chart-series>
-</c2-histogram-chart>
-```
-
-```html tag=MdxCodeBlock,label=Linked legend and tooltip
-<style>
-  .histogram-linked { display: grid; gap: 8px; width: 100%; }
-  .histogram-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 76px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .histogram-linked { width: 100%; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; }
+  .histogram-linked c2-chart-legend { --c2-chart__legend--padding: 16px 16px 0; }
+  .histogram-linked__readout { display: flex; align-items: center; min-height: 72px; padding: 0 16px 8px; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .histogram-linked c2-chart-tooltip { --c2-chart__tooltip--background-color: transparent; --c2-chart__tooltip--color: var(--c2-theme--color-on-surface, #18181b); --c2-chart__tooltip--font-size: 13px; --c2-chart__tooltip--padding: 0; --c2-chart__tooltip--box-shadow: none; }
+  .histogram-linked c2-chart-tooltip::part(bubble) { flex-flow: row wrap; gap: 0 16px; }
+  .histogram-linked__readout:has(c2-chart-tooltip:state(open)) > span { display: none; }
 </style>
 <div class="histogram-linked">
   <c2-chart-legend for="histogram-linked-chart"></c2-chart-legend>
-  <c2-histogram-chart id="histogram-linked-chart" legend="none" bin-width="4" data='[{"control":[39,44,40,39,35,40,48,44,47,42,43,42,31,46,44,44,31,31,36,38,43,41,44,37,43,43,37,51,44,48,37,37,39,40,45,42,38,35,38,48,36,42,44,32,41,49,29,39,40,36,44,41,32,46,45,47,50,43,42,33],"variant":[54,46,47,42,44,47,58,38,41,51,59,53,39,35,52,46,43,56,57,51,51,53,60,54,53,53,41,58,56,53,38,46,55,39,49,56,42,60,53,49,52,54,51,57,46,48,56,50,45,56,59,47,42,49,49,48,58,44,58,42]}]'>
-    <c2-chart-series field="control" label="Control"></c2-chart-series>
-    <c2-chart-series field="variant" label="Variant"></c2-chart-series>
+  <c2-histogram-chart id="histogram-linked-chart" legend="none" bin-width="4" data='[{"old":[56,39,46,48,53,52,41,55,48,47,52,49,48,48,56,51,52,46,59,52,46,58,41,46,56,48,49,48,51,54,55,46,47,37,47,54,51,59,49,53,57,43,60,41,49,38,49,44,58,37,54,53,55,58,57,45,55,46,46,49,47,47,58,51,38,45,47,67,53,47,54,35,61,48,44,57,45,43,56,64,48,50,50,54,48,52,45,50,57,40],"new":[48,42,42,34,28,43,33,46,40,44,39,45,47,43,47,47,41,32,46,38,36,31,31,50,53,50,54,31,47,34,33,46,48,37,32,33,41,47,54,45,36,35,42,46,30,44,38,47,32,48,51,50,51,43,43,35,42,37,46,46,41,51,34,39,52,40,46,27,51,38,38,48,42,31,50,36,40,38,39,39,40,39,57,44,45,38,53,45,42,39]}]'>
+    <c2-chart-series field="old" label="Old checkout, orders by seconds"></c2-chart-series>
+    <c2-chart-series field="new" label="New checkout"></c2-chart-series>
   </c2-histogram-chart>
   <div class="histogram-linked__readout">
-    <span>Hovered bin</span>
     <c2-chart-tooltip for="histogram-linked-chart" position="inline"></c2-chart-tooltip>
+    <span>Point at a bar to count its orders</span>
   </div>
 </div>
 ```
 
 </GalleryGrid>
 
-<HistogramExamplesRuntime />
-
-The French card's text comes from translations the app adds; the live card's samples from a data source whose first
-window arrives after a short delay and which then pushes one request every half second:
-
-```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
-
-addTranslations({
-  fr: {
-    'histogram-chart': {
-      bin: 'Classe',
-      range: 'de {0} à {1}',
-      summary: 'Histogramme de {0}, {1} classes',
-      summaryPercentiles: '{0}. {1} : {2}',
-      percentileValue: '{0} : {1}',
-    },
-  },
-})
-
-chart.dataSource = {
-  getWindow: async () => ({ data: await fetchLatencies() }),
-  // Each pushed point adds one sample per series; `max-points` keeps the latest 400.
-  subscribe: (push) => onRequest((ms) => push(Date.now(), [ms])),
-}
-```
-
 ## Slots and states
 
-The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
+Replace the legend and the messages with your own in the `legend`, `loading`, `empty` and `error` slots, such as a `c2-spinner` while the data loads. Buttons go in the `actions` slot, at the end of the legend's row. The `tooltip` slot replaces the text of the tooltip, and `renderTooltip` does when it depends on the point.
 
-<GalleryGrid columns="2">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
+```html tag=MdxCodeBlock,label=Custom legend and action,bare=true
 <style>
-  .histogram-slots { width: 100%; }
-  .histogram-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .histogram-slots { --c2-chart__legend--padding: 4px 0 12px; }
+  .histogram-slots c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .histogram-slots__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; width: 100%; font-size: 13px; }
+  .histogram-slots__legend span { display: flex; align-items: center; gap: 8px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .histogram-slots__legend span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .histogram-slots__legend span:not([style])::before { display: none; }
+  .histogram-slots__legend strong { font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-histogram-chart class="histogram-slots" data="[302,326,275,319,351,323,386,251,304,261,257,290,312,323,328,423,347,212,311,266,272,372,288,193,317,284,235,249,266,299,277,304,401,256,256,286,360,261,379,228,243,297,253,266,325,340,306,285,374,322,287,367,250,309,336,299,268,319,270,267,244,372,270,364,321,286,337,315,307,224,304,349,327,355,382,323,409,217,287,161,345,305,393,280,189,370,226,230,290,335,272,310,197,395,296,307,332,309,311,249,294,324,357,293,305,319,331,311,286,272,362,316,301,491,349,347,308,244,363,295,303,356,356,313,301,415,332,244,341,308,302,338,313,410,311,314,364,269,356,297,365,253,323,212,276,301,327,409,401,226,258,369,324,225,327,238,253,231,286,424,826,459,875,842,582,455,725,466,865,582,457,472,571,551,615,765,480,450,757,452]">
-  <c2-chart-series field="value" label="Latency (ms)"></c2-chart-series>
+<c2-histogram-chart class="histogram-slots" legend="top" bin-width="50" data='[300,312,243,173,210,186,265,230,169,176,158,153,276,166,179,415,265,290,319,299,226,244,271,133,250,119,381,366,321,247,211,224,210,165,184,231,365,130,426,627,359,166,335,270,243,106,172,173,315,279,162,162,319,358,142,207,132,171,277,202,215,246,189,187,307,419,251,175,264,209,151,360,878,163,185,356,384,285,192,292,106,508,205,527,128,253,340,247,185,232,207,89,224,247,503,222,146,173,292,232,348,132,108,213,225,357,191,382,347,195,312,358,226,220,509,248,237,286,248,138,213,412,413,138,344,284,195,227,187,239,594,283,213,419,315,280,279,235,215,228,195,162,324,335,236,225,95,134,245,171,156,286,191,217,303,675,746,232,529,147,167,526,387,356,569,262,238,115,107,193,507,280,379,172,212,240,242,431,418,462,274,278,283,258,184,377,318,265,199,201,218,353,295,121,118,307,176,177,363,219,276,185,316,559,186,113,218,344,399,263,336,348,125,386,184,128,247,226,298,621]'>
+  <c2-chart-series field="value" label="Response time in ms"></c2-chart-series>
   <div slot="legend" class="histogram-slots__legend">
-    <strong>Latency (ms)</strong>
-    <span>Updated hourly</span>
+    <span style="--dot: var(--c2-theme--chart-series-1, #0265dc)">Requests <strong>220</strong></span>
+    <span>Median <strong>243 ms</strong></span>
+    <span>90th percentile <strong>413 ms</strong></span>
   </div>
-  <div slot="tooltip">Exact figures are in the export</div>
-  <c2-button slot="actions">Export</c2-button>
+  <c2-icon-button slot="actions" aria-label="Download the figures"><c2-feather-download></c2-feather-download></c2-icon-button>
 </c2-histogram-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
 <style>
-  .histogram-states { display: grid; gap: 12px; width: 100%; }
-  .histogram-states c2-histogram-chart { --c2-chart--height: 140px; }
+  .histogram-loading { --c2-chart--height: 160px; }
+  .histogram-loading span { display: grid; justify-items: center; gap: 12px; }
 </style>
-<div class="histogram-states">
-  <c2-histogram-chart loading>
-    <c2-chart-series field="value" label="Latency (ms)"></c2-chart-series>
-    <span slot="loading">Fetching the latest figures…</span>
-  </c2-histogram-chart>
-  <c2-histogram-chart>
-    <c2-chart-series field="value" label="Latency (ms)"></c2-chart-series>
-    <span slot="empty">Nothing recorded for this period yet.</span>
-  </c2-histogram-chart>
-  <c2-histogram-chart error="Request failed">
-    <c2-chart-series field="value" label="Latency (ms)"></c2-chart-series>
-    <span slot="error">The figures could not be loaded. Try again in a minute.</span>
-  </c2-histogram-chart>
-</div>
+<c2-histogram-chart class="histogram-loading" legend="none" loading>
+  <c2-chart-series field="value" label="Response time in ms"></c2-chart-series>
+  <span slot="loading"><c2-spinner></c2-spinner>Loading the requests…</span>
+</c2-histogram-chart>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .histogram-empty { --c2-chart--height: 160px; }
+</style>
+<c2-histogram-chart class="histogram-empty" legend="none">
+  <c2-chart-series field="value" label="Response time in ms"></c2-chart-series>
+  <span slot="empty">No requests in this period</span>
+</c2-histogram-chart>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .histogram-error { --c2-chart--height: 160px; }
+  .histogram-error div { display: grid; justify-items: center; gap: 12px; text-align: center; }
+  .histogram-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-histogram-chart class="histogram-error" legend="none" error="Request failed">
+  <c2-chart-series field="value" label="Response time in ms"></c2-chart-series>
+  <div slot="error">Could not load the requests<c2-button>Try again</c2-button></div>
+</c2-histogram-chart>
 ```
 
 </GalleryGrid>

@@ -6,6 +6,7 @@ import type { Options } from 'uplot'
 import styles from './chart.scss?inline'
 import { UplotChartBase, type UplotSeriesStyle } from './uplot-chart-base.js'
 import { linePaths, withAlpha } from './engines/uplot-paths.js'
+import { columnValue } from './chart-data.js'
 import type { ChartEventMap } from './chart-base.js'
 import type { ChartBuildContext } from './chart-adapter.js'
 import type { ChartSeriesConfig } from './chart-types.js'
@@ -48,17 +49,40 @@ export class Sparkline extends UplotChartBase {
   static override styles = [
     unsafeCSS(styles),
     // A sparkline is chrome-free and inline-sized. These are `:host` rules, so an outer author rule or a
-    // `--c2-chart--*` override from the page still wins.
+    // `--c2-chart--*` override from the page still wins. The variables are redefined, not merely defaulted: the base sets
+    // them, so a fallback would never apply.
+    // The actions stand at the end of the line: a row above it would leave a line of this height no room. The host grows
+    // past its width when they would leave the line less than 64px; without actions its `min-content` is 0.
     css`
       :host {
-        /* Redefined, not merely defaulted: the base sets these variables, so a fallback would never apply.
-           An author rule on the element still wins, because it beats :host. */
         --c2-chart--width: 120px;
         --c2-chart--height: 32px;
         --c2-chart--padding: 0;
         display: inline-flex;
         border: none;
         background: none;
+        flex-direction: row-reverse;
+        align-items: center;
+        min-width: min-content;
+      }
+      .frame {
+        align-self: stretch;
+        contain: inline-size;
+      }
+      .actions--filled + .frame {
+        min-width: 64px;
+      }
+      :host > .actions {
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+      }
+      :host > .actions:not(.actions--filled) ::slotted(*) {
+        margin: 0;
+        margin-inline-start: 8px;
+      }
+      :host > .actions--filled {
+        padding: 0;
+        padding-inline-start: 8px;
       }
     `,
   ]
@@ -83,14 +107,20 @@ export class Sparkline extends UplotChartBase {
     this.tooltip = 'none'
   }
 
+  protected override get actionsBesideLegend(): boolean {
+    return false
+  }
+
   protected override seriesStyle(series: ChartSeriesConfig, index: number, context: ChartBuildContext): UplotSeriesStyle {
-    const color = this.resolveTone(series, index, context)
+    // uPlot asks for the colours at every draw: new data takes the fast path, which rebuilds no options.
+    const color = () => this.resolveTone(series, index, context)
+    const opacity = this.type === 'area' ? this.areaOpacity() : 0
     return {
       stroke: color,
       width: series.lineWidth ?? context.theme.lineWidth,
-      paths: linePaths('smooth'),
+      paths: linePaths(this.drawsWith, 'smooth'),
       points: { show: false },
-      ...(this.type === 'area' ? { fill: withAlpha(color, this.areaOpacity()) } : {}),
+      ...(this.type === 'area' ? { fill: () => withAlpha(color(), opacity) } : {}),
     }
   }
 
@@ -131,12 +161,15 @@ export class Sparkline extends UplotChartBase {
     if (this.tone === 'negative') return this.toneColor('negative', context)
 
     const column = this.frame?.columns[index]
-    if (!column || !this.frame || this.frame.length < 2) return this.colorOf(series, index, context.theme)
-    const first = Number(column[0])
-    const last = Number(column[this.frame.length - 1])
-    if (!Number.isFinite(first) || !Number.isFinite(last) || first === last) {
-      return this.colorOf(series, index, context.theme)
-    }
+    if (!column || !this.frame) return this.colorOf(series, index, context.theme)
+    // The ends that hold a value: a sample a live feed missed is not a fall to zero.
+    let start = 0
+    let end = this.frame.length - 1
+    while (start < end && columnValue(column, start) === null) start += 1
+    while (end > start && columnValue(column, end) === null) end -= 1
+    const first = columnValue(column, start)
+    const last = columnValue(column, end)
+    if (first === null || last === null || first === last) return this.colorOf(series, index, context.theme)
     return this.toneColor(last > first ? 'positive' : 'negative', context)
   }
 }

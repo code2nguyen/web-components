@@ -1,5 +1,6 @@
 import { test, expect, accessible, props, watch } from '../../../../tests/component-fixture'
 import type { Locator, Page } from '@playwright/test'
+import { lowestContrast } from './contrast'
 
 const SALES = [
   { region: 'Europe', country: 'Germany', quarter: 'Q1', revenue: 400, orders: 10 },
@@ -171,6 +172,48 @@ test('format, heatmap and cell-click with the records behind the cell; toCSV exp
       'Grand total,"€1,900","€2,580"',
     ].join('\n'),
   )
+})
+
+// The default colours, a dark table, a light and a dark tint: 0 to 100 in steps of 5, so every strength is there.
+for (const [name, style] of [
+  ['the default colours', ''],
+  ['a dark table', '--c2-pivot-table--background-color: #09090b; --c2-pivot-table--color: #fafafa'],
+  ['a light tint on a dark table', '--c2-pivot-table--background-color: #09090b; --c2-pivot-table--color: #fafafa; --c2-pivot-table__heat--color: #60a5fa'],
+  ['a white tint on a dark table', '--c2-pivot-table--background-color: #09090b; --c2-pivot-table--color: #fafafa; --c2-pivot-table__heat--color: #ffffff'],
+  ['a dark tint', '--c2-pivot-table__heat--color: #1e3a8a'],
+  ['a black tint', '--c2-pivot-table__heat--color: #000000'],
+  ['a yellow tint', '--c2-pivot-table__heat--color: #facc15'],
+])
+  test(`the text of a heatmap cell can be read at every strength: ${name}`, async ({ page, renderScenario }) => {
+    const data = Array.from({ length: 21 }, (_, index) => ({ row: `Row ${10 + index}`, value: index * 5 }))
+    await renderScenario(
+      `<c2-pivot-table rows="row" heatmap totals="none" style="${style}" values='[{"field":"value"}]' data='${JSON.stringify(data)}'></c2-pivot-table>`,
+    )
+    await expect(table(page).locator('td.heat')).toHaveCount(21)
+    expect(await lowestContrast(table(page))).toBeGreaterThanOrEqual(4.5)
+  })
+
+for (const [name, behind, color, background] of [
+  ['dark', '#09090b', '#fafafa', 'transparent'],
+  ['light', '#ffffff', '#18181b', 'transparent'],
+  ['dark, half see-through', '#09090b', '#fafafa', 'rgb(9 9 11 / 50%)'],
+])
+  test(`the text of a heatmap cell can be read on a table that shows the page behind it: ${name}`, async ({ page, renderScenario }) => {
+    const data = Array.from({ length: 21 }, (_, index) => ({ row: `Row ${10 + index}`, value: index * 5 }))
+    await renderScenario(
+      `<c2-pivot-table rows="row" heatmap totals="none" style="--c2-pivot-table--background-color: ${background}; --c2-pivot-table--color: ${color}; --c2-pivot-table__heat--color: #facc15" values='[{"field":"value"}]' data='${JSON.stringify(data)}'></c2-pivot-table>`,
+    )
+    await page.addStyleTag({ content: `body { background: ${behind} }` })
+    await expect(table(page).locator('td.heat')).toHaveCount(21)
+    // The page is taken for black or white, so a cell right where the text switches can miss 4.5 by a hair.
+    expect(await lowestContrast(table(page))).toBeGreaterThanOrEqual(4.4)
+  })
+
+test('a text colour of the app stays on the darker heatmap tints', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-pivot-table rows="country" columns="quarter" heatmap style="--c2-pivot-table__heat--on-color: rgb(1, 2, 3)" values='[{"field":"revenue"}]' data='${json(SALES)}'></c2-pivot-table>`,
+  )
+  await expect(table(page).locator('td.hot').first()).toHaveCSS('color', 'rgb(1, 2, 3)')
 })
 
 test('configurable: a field moves by drag and drop or from its menu, an aggregate changes, and each change is announced', async ({ page, renderScenario }) => {

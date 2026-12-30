@@ -17,7 +17,6 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { PyramidChart } from '@c2n/components/chart/pyramid-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
-import { ChartLegend } from '@c2n/components/chart/chart-legend'
 
 A pyramid shows the parts of a whole in order: customer tiers, a test suite, headcount by level. `label-field`
 names each level, a single `c2-chart-series` supplies its value, and one row is one level. It is drawn by
@@ -30,72 +29,25 @@ highlight a level (or, with `legend-action="toggle"`, switch it off). Clicking a
 import '@c2n/components/chart/pyramid-chart'
 ```
 
-This chart draws with [ECharts](https://echarts.apache.org), a peer dependency it loads on first draw: `npm install echarts`.
+This chart draws with [ECharts 6](https://echarts.apache.org), a peer dependency it loads on first draw: `npm install echarts`.
 
 ## Usage
 
-```html tag=UsageBlock,package=@c2n/chart
+```html tag=UsageBlock,package=@c2n/chart,columns=2
 <style>
-  .pyramid-plot {
-    width: 100%;
-    --c2-chart--height: 280px;
-  }
-  .pyramid-steps {
-    width: 100%;
-    --c2-chart--height: 240px;
-    --c2-chart__series-1--color: #0f766e;
-    --c2-chart__series-2--color: #14b8a6;
-    --c2-chart__series-3--color: #5eead4;
-  }
-  .pyramid-org {
-    width: 100%;
-    --c2-chart--height: 260px;
-    --c2-chart__level--gap: 4px;
-    --c2-chart__level--align: start;
-  }
+  .plot { width: 100%; --c2-chart--height: 280px; }
+  .plot--tests { --c2-chart__series-1--color: light-dark(#0f766e, #2dd4bf); --c2-chart__series-2--color: light-dark(#14b8a6, #14b8a6); --c2-chart__series-3--color: light-dark(#5eead4, #0f766e); }
 </style>
 
-<div data-label="Accounts by plan">
-  <c2-pyramid-chart aria-label="Accounts by plan"
-    class="pyramid-plot"
-    label-field="plan"
-    data='[{"plan":"Enterprise","accounts":42},{"plan":"Business","accounts":318},{"plan":"Team","accounts":1260},{"plan":"Starter","accounts":4870}]'
-  >
+<div data-label="Sized by area: accounts by plan">
+  <c2-pyramid-chart class="plot" aria-label="Accounts by plan" label-field="plan" legend="none" data='[{"plan":"Enterprise","accounts":42},{"plan":"Business","accounts":318},{"plan":"Team","accounts":1260},{"plan":"Starter","accounts":4870}]'>
     <c2-chart-series field="accounts" label="Accounts"></c2-chart-series>
   </c2-pyramid-chart>
 </div>
 
-<div data-label="Equal levels">
-  <c2-pyramid-chart
-    class="pyramid-steps"
-    label-field="kind"
-    sizing="equal"
-    labels="inside"
-    legend="none"
-    data='[{"kind":"E2E","tests":40},{"kind":"Integration","tests":180},{"kind":"Unit","tests":1200}]'
-  >
+<div data-label="Equal levels: tests by kind">
+  <c2-pyramid-chart class="plot plot--tests" aria-label="Tests by kind" label-field="kind" sizing="equal" legend="none" data='[{"kind":"End to end","tests":40},{"kind":"Integration","tests":180},{"kind":"Unit","tests":1200}]'>
     <c2-chart-series field="tests" label="Tests"></c2-chart-series>
-  </c2-pyramid-chart>
-</div>
-
-<div data-label="Gap and alignment">
-  <c2-pyramid-chart
-    class="pyramid-org"
-    label-field="level"
-    label-content="name-percent"
-    legend="none"
-    data='[{"level":"Executive","people":6},{"level":"Director","people":18},{"level":"Manager","people":41},{"level":"Individual contributor","people":149}]'
-  >
-    <c2-chart-series field="people" label="People"></c2-chart-series>
-  </c2-pyramid-chart>
-</div>
-<div data-label="German number format">
-  <c2-pyramid-chart locale="de-DE" aria-label="Accounts by plan"
-    class="pyramid-plot"
-    label-field="plan"
-    data='[{"plan":"Enterprise","accounts":42},{"plan":"Business","accounts":318},{"plan":"Team","accounts":1260},{"plan":"Starter","accounts":4870}]'
-  >
-    <c2-chart-series field="accounts" label="Accounts"></c2-chart-series>
   </c2-pyramid-chart>
 </div>
 ```

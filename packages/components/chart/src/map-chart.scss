@@ -109,6 +109,8 @@
 .scale-step {
   position: relative;
   flex: 1 0 36px;
+  // Firefox leaves the basis out of the key's narrowest width, and actions beside the key would stand over its last classes.
+  min-width: 36px;
   height: 8px;
 }
 
@@ -154,16 +156,6 @@
 
 .scale-no-data i {
   box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.35);
-}
-
-// Read by a screen reader only: the canvas carries no text of its own.
-.data-table {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 /*

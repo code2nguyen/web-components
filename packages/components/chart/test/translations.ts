@@ -7,6 +7,8 @@ addTranslations({
     chart: {
       noData: 'Aucune donnée',
       loading: 'Chargement…',
+      value: 'Valeur',
+      seriesNumber: 'Série {0}',
       vennDiagram: 'Diagramme de Venn',
       vennSummary: 'Diagramme de Venn de {0}',
       vennOnly: '{0} seulement',

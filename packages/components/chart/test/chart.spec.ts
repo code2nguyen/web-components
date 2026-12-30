@@ -1,7 +1,8 @@
 import { checkDataRequests } from '../../../../tests/data-requests'
-import { test, expect } from './fixture'
+import { engineState, test, expect } from './fixture'
 import { niceScale } from '../src/chart-scale'
-import { layoutPyramid, pyramidShapes, readableTextOn, roundedPolygonPath, spreadLabels } from '../src/pyramid-layout'
+import { readableOn } from '../src/chart-contrast'
+import { layoutPyramid, pyramidShapes, roundedPolygonPath, spreadLabels } from '../src/pyramid-layout'
 
 test('the chart family resolves first-paint theme probes without scheduling a second Lit update', async ({ page, scenario }) => {
   const warnings: string[] = []
@@ -114,7 +115,7 @@ test('draws a line chart from series children and reports itself ready', async (
   await expect(chart).toBeVisible()
   // The engine arrives through a dynamic import, so readiness is an explicit signal rather than a paint.
   await expect(chart).toHaveState('ready')
-  await expect(chart).toHaveState('engine-uplot')
+  await expect(chart).toHaveState(engineState('uplot'))
   // A reflected default is not written onto the host (it would fail SSR hydration), so it is read as a property.
   await expect(chart).toHaveJSProperty('animation', 'auto')
   // One canvas, created by the engine inside the plot container.
@@ -129,21 +130,21 @@ test('readiness and the engine are custom states: the host gains no attribute, a
   await expect(chart).not.toHaveState('engine-echarts')
   expect(await chart.evaluate((element) => element.getAttributeNames().sort())).toEqual(authored)
   expect(authored).not.toContain('data-chart-ready')
-  // The uPlot reveal still keys off the engine state.
+  // The uPlot reveal still keys off the engine state. The built-in engine has none.
   const reveal = await chart.evaluate((element) => getComputedStyle(element.shadowRoot!.querySelector('.u-under')!).animationName)
-  expect(reveal).toBe('c2-chart-plot-reveal')
+  expect(reveal).toBe(engineState('uplot') === 'engine-native' ? 'none' : 'c2-chart-plot-reveal')
 
-  const states = await chart.evaluate((element) => {
+  const states = await chart.evaluate((element, engine) => {
     const parent = element.parentNode!
     element.remove()
-    const detached = [':state(ready)', ':state(engine-uplot)'].map((state) => element.matches(state))
+    const detached = [':state(ready)', `:state(${engine})`].map((state) => element.matches(state))
     parent.append(element)
     return detached
-  })
+  }, engineState('uplot'))
   expect(states).toEqual([false, false])
   // Reconnected, it draws again and says so the same way.
   await expect(chart).toHaveState('ready')
-  await expect(chart).toHaveState('engine-uplot')
+  await expect(chart).toHaveState(engineState('uplot'))
 })
 
 for (const tag of ['c2-line-chart', 'c2-bar-chart'])
@@ -400,7 +401,7 @@ test('builds radar indicators and one profile per declared series', async ({ pag
   await scenario('radar')
   const radar = page.locator('c2-radar-chart')
   await expect(radar).toHaveState('ready')
-  await expect(radar).toHaveState('engine-echarts')
+  await expect(radar).toHaveState(engineState('echarts'))
 
   const configuration = await radar.evaluate((element) => {
     const chart = element as unknown as {
@@ -450,8 +451,8 @@ test('supports disabling gauge marks from markup', async ({ page, scenario }) =>
       ): {
         axisTick: { show: boolean }
         splitLine: { show: boolean }
-        title: { offsetCenter: [number, string] }
-        detail: { offsetCenter: [number, string]; formatter: (value: number) => string }
+        title: { offsetCenter: [number, number] }
+        detail: { offsetCenter: [number, number]; formatter: (value: number) => string }
       }
     }
     const options = gauge.seriesOption(0, gauge.buildContext())
@@ -461,8 +462,7 @@ test('supports disabling gauge marks from markup', async ({ page, scenario }) =>
       marks: gauge.marks,
       axisTick: options.axisTick.show,
       splitLine: options.splitLine.show,
-      titleOffset: options.title.offsetCenter,
-      detailOffset: options.detail.offsetCenter,
+      nameUnderValue: options.title.offsetCenter[1] > options.detail.offsetCenter[1],
       formatted: options.detail.formatter(26.22975242754607),
     }
   })
@@ -472,8 +472,7 @@ test('supports disabling gauge marks from markup', async ({ page, scenario }) =>
     marks: 'none',
     axisTick: false,
     splitLine: false,
-    titleOffset: [0, '25%'],
-    detailOffset: [0, '-3%'],
+    nameUnderValue: true,
     formatted: '26.2%',
   })
 })
@@ -734,10 +733,10 @@ test('spreads pyramid labels apart and keeps them inside the plot', () => {
 })
 
 test('picks a readable inside label colour against each level', () => {
-  expect(readableTextOn('rgb(94, 234, 212)')).toBe('#18181b')
-  expect(readableTextOn('rgb(15, 118, 110)')).toBe('#ffffff')
-  expect(readableTextOn('#0265dc')).toBe('#ffffff')
-  expect(readableTextOn('not a colour')).toBe('#ffffff')
+  expect(readableOn('rgb(94, 234, 212)')).toBe('#18181b')
+  expect(readableOn('rgb(15, 118, 110)')).toBe('#ffffff')
+  expect(readableOn('#0265dc')).toBe('#ffffff')
+  expect(readableOn('not a colour')).toBe('#ffffff')
 })
 
 test('outlines pyramid levels in pixels, for every apex, alignment and width', () => {
@@ -802,7 +801,7 @@ test('draws pyramid levels as rounded paths in the layout order', async ({ page,
   await scenario('pyramid')
   const chart = page.locator('c2-pyramid-chart')
   await expect(chart).toHaveState('ready')
-  await expect(chart).toHaveState('engine-echarts')
+  await expect(chart).toHaveState(engineState('echarts'))
 
   const read = (style: string) =>
     chart.evaluate((element, nextStyle) => {
@@ -1025,7 +1024,7 @@ test('draws a butterfly chart as two mirrored plots on one scale, with the categ
   await scenario('butterfly')
   const chart = page.locator('c2-butterfly-chart')
   await expect(chart).toHaveState('ready')
-  await expect(chart).toHaveState('engine-echarts')
+  await expect(chart).toHaveState(engineState('echarts'))
 
   const read = (style: string) =>
     chart.evaluate((element, nextStyle) => {

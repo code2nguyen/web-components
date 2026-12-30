@@ -29,77 +29,31 @@ drawn by ECharts.
 import '@c2n/components/chart/bullet-chart'
 ```
 
-This chart draws with [ECharts](https://echarts.apache.org) 6, a peer dependency it loads on first draw: `npm install echarts`.
+This chart draws with [ECharts 6](https://echarts.apache.org), a peer dependency it loads on first draw: `npm install echarts`.
 
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/chart
 <style>
-  .bullet-usage {
-    width: 560px;
-    max-width: 100%;
-  }
-  .bullet-usage--compact {
-    width: 240px;
-    --c2-chart--height: 16px;
-    --c2-chart--padding: 0;
-    --c2-chart--border-top: 0;
-    --c2-chart--border-right: 0;
-    --c2-chart--border-bottom: 0;
-    --c2-chart--border-left: 0;
-  }
+  .plot { width: 100%; }
+  .plot--compact { width: 240px; --c2-chart--height: 16px; --c2-chart--padding: 0; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; }
 </style>
 
-<div data-label="KPI scorecard">
-  <c2-bullet-chart aria-label="KPI scorecard"
-    class="bullet-usage"
-    label-field="kpi"
-    description-field="unit"
-    target-field="target"
-    bands-field="bands"
-    data='[{"kpi":"Revenue","unit":"US$, thousands","actual":270,"target":250,"bands":[150,225,300]},{"kpi":"Profit","unit":"% of revenue","actual":22.5,"target":27,"bands":[20,25,30]},{"kpi":"New customers","unit":"count","actual":1650,"target":2100,"bands":[1400,2000,2500]},{"kpi":"Satisfaction","unit":"out of 5","actual":4.6,"target":4.2,"bands":[3.5,4.25,5]}]'
-  >
+<div data-label="A scale for each measure">
+  <c2-bullet-chart class="plot" aria-label="Four measures against their targets" label-field="kpi" description-field="unit" target-field="target" bands-field="bands" data='[{"kpi":"Revenue","unit":"US$ k","actual":270,"target":250,"bands":[150,225,300]},{"kpi":"Profit","unit":"% of revenue","actual":22.5,"target":27,"bands":[20,25,30]},{"kpi":"Customers","unit":"new this year","actual":1650,"target":2100,"bands":[1400,2000,2500]},{"kpi":"Satisfaction","unit":"out of 5","actual":4.6,"target":4.2,"bands":[3.5,4.25,5]}]'>
     <c2-chart-series field="actual" label="Actual"></c2-chart-series>
   </c2-bullet-chart>
 </div>
 
 <div data-label="Lower is better">
-  <c2-bullet-chart
-    class="bullet-usage"
-    label-field="kpi"
-    description-field="unit"
-    target-field="target"
-    bands-field="bands"
-    better="lower"
-    data='[{"kpi":"Cost per lead","unit":"US$","actual":46,"target":40,"bands":[35,50,70]},{"kpi":"Churn","unit":"% monthly","actual":2.1,"target":2.5,"bands":[2,3,5]}]'
-  >
+  <c2-bullet-chart class="plot" aria-label="Costs against their limits" label-field="kpi" description-field="unit" target-field="target" bands-field="bands" better="lower" data='[{"kpi":"Lead cost","unit":"US$","actual":46,"target":40,"bands":[35,50,70]},{"kpi":"Churn","unit":"% a month","actual":2.1,"target":2.5,"bands":[2,3,5]}]'>
     <c2-chart-series field="actual" label="Actual"></c2-chart-series>
   </c2-bullet-chart>
 </div>
 
-<div data-label="Compact">
-  <c2-bullet-chart
-    class="bullet-usage--compact"
-    labels="none"
-    value-labels="none"
-    axis="none"
-    target="250"
-    bands="[150, 225, 300]"
-    data='[{"actual":270}]'
-  >
-    <c2-chart-series field="actual" label="Revenue"></c2-chart-series>
-  </c2-bullet-chart>
-</div>
-<div data-label="German number format">
-  <c2-bullet-chart locale="de-DE" aria-label="KPI scorecard"
-    class="bullet-usage"
-    label-field="kpi"
-    description-field="unit"
-    target-field="target"
-    bands-field="bands"
-    data='[{"kpi":"Revenue","unit":"US$, thousands","actual":270,"target":250,"bands":[150,225,300]},{"kpi":"Profit","unit":"% of revenue","actual":22.5,"target":27,"bands":[20,25,30]},{"kpi":"New customers","unit":"count","actual":1650,"target":2100,"bands":[1400,2000,2500]},{"kpi":"Satisfaction","unit":"out of 5","actual":4.6,"target":4.2,"bands":[3.5,4.25,5]}]'
-  >
-    <c2-chart-series field="actual" label="Actual"></c2-chart-series>
+<div data-label="Bar alone, for a table cell">
+  <c2-bullet-chart class="plot--compact" aria-label="Revenue against its target" labels="none" value-labels="none" axis="none" target="250" bands="[150, 225, 300]" data='[{"actual":270}]'>
+    <c2-chart-series field="actual" label="Revenue, US$ k"></c2-chart-series>
   </c2-bullet-chart>
 </div>
 ```

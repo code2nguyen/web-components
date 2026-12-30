@@ -1,55 +1,59 @@
 ---
 title: 'Chord chart gallery'
-description: 'Currency transfers, customer switching, orders by market and migration drawn as chord diagrams.'
+description: 'Flows between groups: moves between teams, plan changes, orders from quarters to regions, with the legend and states.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
 
 import { ChordChart } from '@c2n/components/chart/chord-chart'
 import { ChartLegend } from '@c2n/components/chart/chart-legend'
-import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
+import { IconButton } from '@c2n/components/icon-button'
+import { Spinner } from '@c2n/components/spinner'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 import { Button } from '@c2n/components/button'
+
+<ExampleModules />
 
 <GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<c2-chord-chart source-field="from" target-field="to" value-field="amount" data='[{"from":"EUR","to":"USD","amount":42.1},{"from":"EUR","to":"GBP","amount":18.4},{"from":"USD","to":"EUR","amount":31.6},{"from":"USD","to":"JPY","amount":14.8},{"from":"GBP","to":"EUR","amount":21},{"from":"GBP","to":"USD","amount":15.5},{"from":"JPY","to":"USD","amount":9.9}]'></c2-chord-chart>
+<c2-chord-chart data='[{"source":"Sales","target":"Support","value":12},{"source":"Support","target":"Product","value":18},{"source":"Support","target":"Sales","value":9},{"source":"Product","target":"Design","value":7},{"source":"Design","target":"Product","value":11},{"source":"Sales","target":"Product","value":6}]'></c2-chord-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Customer switching,bare=true
+```html tag=MdxCodeBlock,label=Customers changing plan,bare=true
 <style>
-  .chord-switching { width: 100%; --c2-chart--height: 300px; --c2-chart__arc--width: 20px; --c2-chart__arc--gap: 2; --c2-chart__ribbon--opacity: 0.4; --c2-chart__series-1--color: #2563eb; --c2-chart__series-2--color: #db2777; --c2-chart__series-3--color: #059669; --c2-chart__series-4--color: #d97706; }
+  .chord-plans { --c2-chart__arc--width: 20px; }
 </style>
-<c2-chord-chart class="chord-switching" ribbon-color="gradient" data='[{"source":"Basic","target":"Plus","value":820},{"source":"Basic","target":"Business","value":140},{"source":"Plus","target":"Basic","value":310},{"source":"Plus","target":"Business","value":460},{"source":"Business","target":"Plus","value":120},{"source":"Business","target":"Enterprise","value":95},{"source":"Enterprise","target":"Business","value":18}]'></c2-chord-chart>
+<c2-chord-chart class="chord-plans" ribbon-color="gradient" data='[{"source":"Basic","target":"Plus","value":820},{"source":"Basic","target":"Pro","value":240},{"source":"Plus","target":"Basic","value":310},{"source":"Plus","target":"Pro","value":460},{"source":"Pro","target":"Plus","value":220},{"source":"Pro","target":"Basic","value":90}]'></c2-chord-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Orders by market,bare=true
+```html tag=MdxCodeBlock,label=Orders by quarter and region,bare=true
+<c2-chord-chart layout="bipartite" ribbon-color="target" data='[{"source":"Q1","target":"EU","value":4.1},{"source":"Q1","target":"US","value":6.2},{"source":"Q1","target":"Asia","value":3.9},{"source":"Q2","target":"EU","value":3.6},{"source":"Q2","target":"US","value":7.4},{"source":"Q2","target":"Asia","value":4.4},{"source":"Q3","target":"EU","value":4.8},{"source":"Q3","target":"US","value":5.1},{"source":"Q3","target":"Asia","value":5.2},{"source":"Q4","target":"EU","value":5.5},{"source":"Q4","target":"US","value":8},{"source":"Q4","target":"Asia","value":6.1}]'></c2-chord-chart>
+```
+
+```html tag=MdxCodeBlock,label=Click a district to hide it,bare=true
+<c2-chord-chart labels="none" legend="bottom" legend-action="toggle" sort="desc" data='[{"source":"Harbour","target":"Centre","value":64},{"source":"Centre","target":"Harbour","value":52},{"source":"Centre","target":"Park","value":38},{"source":"Park","target":"Centre","value":41},{"source":"Station","target":"Centre","value":47},{"source":"Centre","target":"Station","value":35},{"source":"Park","target":"Harbour","value":16}]'></c2-chord-chart>
+```
+
+```html tag=MdxCodeBlock,label=Visits between pages,bare=true
 <style>
-  .chord-markets { width: 100%; --c2-chart--height: 320px; --c2-chart__arc--width: 10px; --c2-chart__arc--gap: 4; }
+  .chord-pages { --c2-chart__arc--width: 6px; --c2-chart__arc--gap: 6; --c2-chart__ribbon--opacity: 0.35; }
 </style>
-<c2-chord-chart class="chord-markets" layout="bipartite" ribbon-color="target" sort="desc" data='[{"source":"Q1","target":"Canada","value":4.1},{"source":"Q1","target":"China","value":6.2},{"source":"Q1","target":"Germany","value":3.9},{"source":"Q2","target":"Canada","value":3.6},{"source":"Q2","target":"China","value":7.4},{"source":"Q2","target":"Germany","value":4.4},{"source":"Q3","target":"Canada","value":4.8},{"source":"Q3","target":"China","value":5.1},{"source":"Q3","target":"Germany","value":5.2},{"source":"Q4","target":"Canada","value":5.5},{"source":"Q4","target":"China","value":8},{"source":"Q4","target":"Germany","value":6.1}]'></c2-chord-chart>
+<c2-chord-chart class="chord-pages" ribbon-color="target" data='[{"source":"Shop","target":"Home","value":190},{"source":"Shop","target":"Help","value":210},{"source":"Home","target":"Shop","value":920},{"source":"Home","target":"Blog","value":340},{"source":"Home","target":"Help","value":180},{"source":"Blog","target":"Shop","value":260},{"source":"Blog","target":"Home","value":150},{"source":"Help","target":"Shop","value":120}]'></c2-chord-chart>
 ```
 
-```html tag=MdxCodeBlock,label=With a legend,bare=true
+```html tag=MdxCodeBlock,label=Linked legend,bare=true,component=c2-chord-chart
 <style>
-  .chord-legend { width: 100%; --c2-chart--height: 320px; --c2-chart__arc--width: 16px; --c2-chart__ribbon--opacity: 0.65; }
-</style>
-<c2-chord-chart class="chord-legend" labels="none" legend="bottom" legend-action="toggle" sort="desc" data='[{"source":"Africa","target":"Europe","value":3.2},{"source":"Asia","target":"Europe","value":4.1},{"source":"Asia","target":"North America","value":5.6},{"source":"Asia","target":"Oceania","value":1.9},{"source":"Europe","target":"North America","value":1.4},{"source":"Latin America","target":"North America","value":6.3},{"source":"Latin America","target":"Europe","value":1.7},{"source":"Europe","target":"Oceania","value":0.6}]'></c2-chord-chart>
-```
-
-```html tag=MdxCodeBlock,label=Linked legend and tooltip
-<style>
-  .chord-linked { display: grid; gap: 8px; width: 100%; }
-  .chord-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .chord-linked c2-chart-legend { --c2-chart__legend--padding: 16px 16px 0; }
+  .chord-linked c2-chord-chart { --c2-chart--height: 250px; }
+  .chord-linked p { margin: 0; padding: 0 16px 16px; font-size: 13px; line-height: 20px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
 </style>
 <div class="chord-linked">
   <c2-chart-legend for="chord-linked-chart"></c2-chart-legend>
-  <c2-chord-chart id="chord-linked-chart" legend="none" source-field="from" target-field="to" value-field="amount" data='[{"from":"EUR","to":"USD","amount":42.1},{"from":"EUR","to":"GBP","amount":18.4},{"from":"USD","to":"EUR","amount":31.6},{"from":"USD","to":"JPY","amount":14.8},{"from":"GBP","to":"EUR","amount":21},{"from":"GBP","to":"USD","amount":15.5},{"from":"JPY","to":"USD","amount":9.9}]'></c2-chord-chart>
-  <div class="chord-linked__readout">
-    <span>Hovered currency or flow</span>
-    <c2-chart-tooltip for="chord-linked-chart" position="inline"></c2-chart-tooltip>
-  </div>
+  <c2-chord-chart id="chord-linked-chart" legend="none" data='[{"source":"News","target":"Sport","value":310},{"source":"Sport","target":"News","value":260},{"source":"News","target":"Culture","value":180},{"source":"Culture","target":"News","value":140},{"source":"News","target":"Opinion","value":220},{"source":"Opinion","target":"Culture","value":90}]'></c2-chord-chart>
+  <p>Click a section to highlight its readers</p>
 </div>
 ```
 
@@ -57,41 +61,62 @@ import { Button } from '@c2n/components/button'
 
 ## Slots and states
 
-The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
+Replace the legend and the messages with your own in the `legend`, `loading`, `empty` and `error` slots, such as a `c2-spinner` while the data loads. Buttons go in the `actions` slot, at the end of the legend's row. The `tooltip` slot replaces the text of the tooltip, and `renderTooltip` does when it depends on the point.
 
-<GalleryGrid columns="2">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
+```html tag=MdxCodeBlock,label=Custom legend and action,bare=true
 <style>
-  .chord-slots { width: 100%; }
-  .chord-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .chord-slots { --c2-chart--height: 400px; --c2-chart__legend--padding: 4px 0 12px; }
+  .chord-slots c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .chord-slots__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; width: 100%; font-size: 13px; }
+  .chord-slots__legend span { display: flex; align-items: center; gap: 8px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .chord-slots__legend span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .chord-slots__legend strong { font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-chord-chart class="chord-slots" source-field="from" target-field="to" value-field="amount" data='[{"from":"EUR","to":"USD","amount":42.1},{"from":"EUR","to":"GBP","amount":18.4},{"from":"USD","to":"EUR","amount":31.6},{"from":"USD","to":"JPY","amount":14.8},{"from":"GBP","to":"EUR","amount":21},{"from":"GBP","to":"USD","amount":15.5},{"from":"JPY","to":"USD","amount":9.9}]'>
+<c2-chord-chart class="chord-slots" legend="top" data='[{"source":"Sales","target":"Support","value":12},{"source":"Support","target":"Product","value":18},{"source":"Support","target":"Sales","value":9},{"source":"Product","target":"Design","value":7},{"source":"Design","target":"Product","value":11},{"source":"Sales","target":"Product","value":6}]'>
   <div slot="legend" class="chord-slots__legend">
-    <strong>Chord chart</strong>
-    <span>Updated hourly</span>
+    <span style="--dot: var(--c2-theme--chart-series-1, #0265dc)">Sales <strong>27 moves</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-2, #ea580c)">Support <strong>39 moves</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-3, #0f766e)">Product <strong>42 moves</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-4, #db2777)">Design <strong>18 moves</strong></span>
   </div>
-  <div slot="tooltip">Exact figures are in the export</div>
-  <c2-button slot="actions">Export</c2-button>
+  <c2-icon-button slot="actions" aria-label="Download the figures"><c2-feather-download></c2-feather-download></c2-icon-button>
 </c2-chord-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
 <style>
-  .chord-states { display: grid; gap: 12px; width: 100%; }
-  .chord-states c2-chord-chart { --c2-chart--height: 140px; }
+  .chord-loading { --c2-chart--height: 160px; }
+  .chord-loading span { display: grid; justify-items: center; gap: 12px; }
 </style>
-<div class="chord-states">
-  <c2-chord-chart source-field="from" target-field="to" value-field="amount" loading>
-    <span slot="loading">Fetching the latest figures…</span>
-  </c2-chord-chart>
-  <c2-chord-chart source-field="from" target-field="to" value-field="amount">
-    <span slot="empty">Nothing recorded for this period yet.</span>
-  </c2-chord-chart>
-  <c2-chord-chart source-field="from" target-field="to" value-field="amount" error="Request failed">
-    <span slot="error">The figures could not be loaded. Try again in a minute.</span>
-  </c2-chord-chart>
-</div>
+<c2-chord-chart class="chord-loading" legend="none" loading>
+  <span slot="loading"><c2-spinner></c2-spinner>Loading the figures…</span>
+</c2-chord-chart>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .chord-empty { --c2-chart--height: 160px; }
+</style>
+<c2-chord-chart class="chord-empty" legend="none">
+  <span slot="empty">No moves in this period</span>
+</c2-chord-chart>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .chord-error { --c2-chart--height: 160px; }
+  .chord-error div { display: grid; justify-items: center; gap: 12px; text-align: center; }
+  .chord-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-chord-chart class="chord-error" legend="none" error="Request failed">
+  <div slot="error">Could not load the figures<c2-button>Try again</c2-button></div>
+</c2-chord-chart>
 ```
 
 </GalleryGrid>

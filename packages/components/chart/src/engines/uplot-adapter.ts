@@ -10,6 +10,7 @@
 import type uPlot from 'uplot'
 import type { AlignedData, Options } from 'uplot'
 import { loadUplot } from './uplot-loader.js'
+import type { ChartEngine } from '../chart-engine.js'
 import type { ChartAdapter, ChartAdapterEvents, ChartPixelBox } from '../chart-adapter.js'
 
 /**
@@ -34,8 +35,14 @@ export const CLICK_SLIP = 4
 /** More than the hair of a pixel `ChartBase` widens a rectangle by, and less than twice it. */
 const EDGE = 0.015
 
-export async function createUplotAdapter(hitMode: UplotHitMode = 'nearest', pick?: UplotPick, mark?: UplotMark): Promise<ChartAdapter<Options, AlignedData>> {
-  const UPlot = await loadUplot()
+export async function createUplotAdapter(
+  drawsWith: ChartEngine,
+  hitMode: UplotHitMode = 'nearest',
+  pick?: UplotPick,
+  mark?: UplotMark,
+): Promise<ChartAdapter<Options, AlignedData>> {
+  const engine = drawsWith === 'native' ? 'native' : 'uplot'
+  const UPlot = await loadUplot(drawsWith)
 
   let instance: uPlot | undefined
   let container: HTMLElement | undefined
@@ -170,7 +177,7 @@ export async function createUplotAdapter(hitMode: UplotHitMode = 'nearest', pick
   }
 
   return {
-    engine: 'uplot',
+    engine,
 
     async create(host, options, initial, handlers) {
       container = host

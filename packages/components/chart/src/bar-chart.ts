@@ -84,6 +84,7 @@ export class BarChart extends UplotChartBase {
 
   protected override createAdapter(): Promise<ChartAdapter> {
     return createUplotAdapter(
+      this.drawsWith,
       this.hitMode,
       (self, index) => this.#pick(self, index),
       (self, seriesIndex, index) => this.#mark(self, seriesIndex, index),
@@ -105,8 +106,8 @@ export class BarChart extends UplotChartBase {
       // The builder places this series within the group, so it has to know how many there are.
       paths:
         this.stack === 'none'
-          ? barPaths(this.barWidth, this.barGap, index, context.series.length, context.theme.barRadius)
-          : stackedBarPaths(this.barWidth, this.stack, context.theme.barRadius),
+          ? barPaths(this.drawsWith, this.barWidth, this.barGap, index, context.series.length, context.theme.barRadius)
+          : stackedBarPaths(this.drawsWith, this.barWidth, this.stack, context.theme.barRadius),
       // A bar already marks its value; a dot on top of it is uPlot's line default showing through.
       points: { show: false },
     }
@@ -143,7 +144,7 @@ export class BarChart extends UplotChartBase {
       return bounds.low === undefined ? [high - (Math.abs(high) || 1), high] : [low, low + (Math.abs(low) || 1)]
     }
     const fromZero = (low: number, high: number): [number, number] => {
-      const nice = loadedUplot()?.rangeNum(low, high, 0.1, true) ?? [low, high]
+      const nice = loadedUplot(this.drawsWith)?.rangeNum(low, high, 0.1, true) ?? [low, high]
       return ends(Math.min(0, nice[0] ?? low), Math.max(0, nice[1] ?? high))
     }
     if (bounds.low === undefined || bounds.high === undefined) {
@@ -184,8 +185,9 @@ export class BarChart extends UplotChartBase {
       axes,
       // An outside label sits past the tallest bar, so the plot gives up that much room on the value end.
       ...(this.valueLabels && !stacked ? { padding: this.#labelPadding(context) } : {}),
-      // A bar chart's cursor belongs on the band, not between two points.
-      cursor: { ...options.cursor, x: true, y: false },
+      // A bar chart's cursor belongs on the band, not between two points, and uPlot's hover points stand in the middle of the
+      // band, where a group has no bar of that series.
+      cursor: { ...options.cursor, x: true, y: false, points: { show: false } },
       hooks: { ...options.hooks, draw: [...(options.hooks?.draw ?? []), (self: uPlot) => this.#drawLabels(self, context)] },
     }
   }

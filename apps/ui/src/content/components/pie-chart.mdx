@@ -15,15 +15,9 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
-import ChartEnergyDemo from '../../components/ChartEnergyDemo.astro'
 
 import { PieChart } from '@c2n/components/chart/pie-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
-import { ChartLegend } from '@c2n/components/chart/chart-legend'
-import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
-import { Button } from '@c2n/components/button'
-
-<ChartEnergyDemo />
 
 Parts of a whole. `label-field` names each slice, a single `c2-chart-series` supplies its value, and one row
 is one slice. `inner-radius` above 0 turns the pie into a donut, which is where the interesting typography
@@ -40,73 +34,29 @@ only shows lines and sparklines never downloads it.
 import '@c2n/components/chart/pie-chart'
 ```
 
-This chart draws with [ECharts](https://echarts.apache.org), a peer dependency it loads on first draw: `npm install echarts`.
+This chart draws with [ECharts 6](https://echarts.apache.org), a peer dependency it loads on first draw: `npm install echarts`.
 
 ## Usage
 
-```html tag=UsageBlock,package=@c2n/chart
+```html tag=UsageBlock,package=@c2n/chart,columns=2
 <style>
-  .plot {
-    width: 100%;
-    --c2-chart--height: 280px;
-  }
-  .energy-linked,
-  .energy-live {
-    display: grid;
-    width: 100%;
-    gap: 10px;
-  }
-  .energy-live__controls {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 12px;
-    color: var(--site-color-on-surface-muted);
-  }
+  .pie-row { width: 320px; --c2-chart--height: 280px; }
 </style>
 
-<div data-label="Default">
-  <c2-pie-chart aria-label="Electricity mix by source"
-    class="plot"
-    label-field="source"
-    inner-radius="0.58"
-    legend="end"
-    data='[{"source":"Nuclear","generation":380.45},{"source":"Hydro","generation":71.12},{"source":"Wind","generation":45.43},{"source":"Solar","generation":24.87},{"source":"Fossil","generation":28.66}]'
-  >
-    <c2-chart-series field="generation" label="Generation"></c2-chart-series>
+<div data-label="Pie: generation, TWh" class="pie-row">
+  <c2-pie-chart aria-label="Electricity generation by source in 2024" label-field="source" data='[{"source":"Nuclear","generation":380.45},{"source":"Hydro","generation":71.12},{"source":"Wind","generation":45.43},{"source":"Solar","generation":24.87},{"source":"Fossil","generation":28.66}]'>
+    <c2-chart-series field="generation" label="Generation, TWh"></c2-chart-series>
   </c2-pie-chart>
 </div>
 
-<div data-label="Custom legend + tooltip" data-energy-custom data-energy-year="2023">
-  <div class="energy-linked">
-    <c2-pie-chart
-      id="pie-energy-custom"
-      class="plot"
-      label-field="source"
-      inner-radius="0.64"
-      data='[{"source":"Nuclear","generation":338.2},{"source":"Hydro","generation":55.9},{"source":"Wind","generation":50.48},{"source":"Solar","generation":22.59},{"source":"Fossil","generation":41.06}]'
-    >
-      <c2-chart-series field="generation" label="Generation"></c2-chart-series>
-    </c2-pie-chart>
-    <c2-chart-legend for="pie-energy-custom"></c2-chart-legend>
-    <c2-chart-tooltip for="pie-energy-custom"></c2-chart-tooltip>
-  </div>
-</div>
-
-<div data-label="Realtime replay" data-energy-realtime>
-  <div class="energy-live">
-    <c2-pie-chart class="plot" label-field="source" inner-radius="0.58">
-      <c2-chart-series field="generation" label="Generation"></c2-chart-series>
-    </c2-pie-chart>
-    <div class="energy-live__controls">
-      <c2-button>Replay</c2-button>
-      <span data-energy-status>Ready at 2015</span>
-    </div>
-  </div>
+<div data-label="Donut with values: renewables, TWh" class="pie-row">
+  <c2-pie-chart aria-label="Renewable generation in 2024" label-field="source" inner-radius="0.35" outer-radius="0.55" labels="outside" label-content="value" legend="bottom" data='[{"source":"Hydro","generation":71},{"source":"Wind","generation":45},{"source":"Solar","generation":25}]'>
+    <c2-chart-series field="generation" label="Generation, TWh"></c2-chart-series>
+  </c2-pie-chart>
 </div>
 ```
 
-Each slice is derived from the France row in the public [Our World in Data Energy dataset](https://github.com/owid/energy-data). The default shows the 2024 electricity mix in terawatt-hours; the realtime demo replays the annual rows from 2015 through 2024.
+Figures for France in 2024, rounded in the donut, from the [Our World in Data energy dataset](https://github.com/owid/energy-data).
 
 ## Shaping the ring
 

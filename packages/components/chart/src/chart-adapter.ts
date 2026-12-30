@@ -8,6 +8,9 @@
 import type { ChartRangeEventDetail, ChartSeriesConfig } from './chart-types.js'
 import type { ChartTheme } from './chart-theme.js'
 
+/** The library a chart is drawn with, as `chart-ready` and the host's `engine-*` state report it. */
+export type ChartEngineName = 'uplot' | 'echarts' | 'native'
+
 /** Everything an element hands its engine layer to build options. Presentation only — never raw data. */
 export interface ChartBuildContext {
   theme: ChartTheme
@@ -67,7 +70,7 @@ export interface ChartPixelBox {
  * module has loaded and the instance exists, so every later call is synchronous and cheap to reason about.
  */
 export interface ChartAdapter<TOptions = unknown, TData = unknown> {
-  readonly engine: 'uplot' | 'echarts'
+  readonly engine: ChartEngineName
 
   /** Builds the instance. Options and data are applied together so nothing flashes on first paint. */
   create(container: HTMLElement, options: TOptions, data: TData, events: ChartAdapterEvents): Promise<void>

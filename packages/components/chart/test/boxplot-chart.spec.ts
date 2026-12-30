@@ -608,3 +608,33 @@ test('theming: the box width, tint, outline, median and outlier size come from t
   expect(resolved.median.style?.lineWidth).toBe(5)
   expect(await drawn(page, 0, 12)).toMatchObject({ shape: { r: 6 } })
 })
+
+test('a box plot shows a series nobody hid, when the hidden one left with the old rows', async ({ page }) => {
+  await open(page)
+  const ink = await page.evaluate(async () => {
+    const chart = document.createElement('c2-boxplot-chart') as unknown as HTMLElement & {
+      data: unknown
+      updateComplete: Promise<boolean>
+      setSeriesVisible(index: number, visible: boolean): void
+    }
+    chart.setAttribute('label-field', 'site')
+    chart.style.cssText = '--c2-chart--width: 300px; --c2-chart--height: 200px'
+    const ready = new Promise((resolve) => chart.addEventListener('chart-ready', resolve, { once: true }))
+    const sample = [1, 2, 3, 4, 5, 9]
+    chart.data = [{ site: 'Oslo', a: sample, b: sample }]
+    document.querySelector('main')!.replaceChildren(chart)
+    await ready
+    chart.setSeriesVisible(0, false)
+    await chart.updateComplete
+    chart.data = [{ site: 'Oslo', b: sample }]
+    await chart.updateComplete
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    const canvas = chart.shadowRoot!.querySelector('canvas')!
+    const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+    let found = 0
+    for (let i = 0; i < data.length; i += 4)
+      if (data[i + 3] > 60 && Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2]) > 60) found++
+    return found
+  })
+  expect(ink).toBeGreaterThan(50)
+})

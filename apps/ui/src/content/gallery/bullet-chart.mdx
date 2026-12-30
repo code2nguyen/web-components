@@ -1,174 +1,117 @@
 ---
 title: 'Bullet chart gallery'
-description: 'A KPI scorecard, status bands, costs where lower is better, bullets in a table column, quotas on one scale and columns.'
+description: 'Measures against a target and bands: status colours, costs where lower is better, one shared scale, columns and table cells, with the legend and states.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
 
 import { BulletChart } from '@c2n/components/chart/bullet-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
+import { IconButton } from '@c2n/components/icon-button'
+import { Spinner } from '@c2n/components/spinner'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 import { Button } from '@c2n/components/button'
 
-<GalleryGrid columns="1">
+<ExampleModules />
+
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<c2-bullet-chart
-  label-field="kpi"
-  description-field="unit"
-  target-field="target"
-  bands-field="bands"
-  data='[{"kpi":"Revenue","unit":"US$, thousands","actual":270,"target":250,"bands":[150,225,300]},{"kpi":"Profit","unit":"% of revenue","actual":22.5,"target":27,"bands":[20,25,30]},{"kpi":"New customers","unit":"count","actual":1650,"target":2100,"bands":[1400,2000,2500]},{"kpi":"Satisfaction","unit":"out of 5","actual":4.6,"target":4.2,"bands":[3.5,4.25,5]}]'
->
+<c2-bullet-chart label-field="kpi" description-field="unit" target-field="target" bands-field="bands" data='[{"kpi":"Revenue","unit":"US$ k","actual":270,"target":250,"bands":[150,225,300]},{"kpi":"Profit","unit":"% of revenue","actual":22.5,"target":27,"bands":[20,25,30]},{"kpi":"Customers","unit":"new this year","actual":1650,"target":2100,"bands":[1400,2000,2500]},{"kpi":"Satisfaction","unit":"out of 5","actual":4.6,"target":4.2,"bands":[3.5,4.25,5]}]'>
   <c2-chart-series field="actual" label="Actual"></c2-chart-series>
 </c2-bullet-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Status bands,bare=true
+```html tag=MdxCodeBlock,label=Uptime in status colours,bare=true
 <style>
-  .bullet-status {
-    --c2-chart__band-1--color: light-dark(#fecaca, #5c1f1f);
-    --c2-chart__band-2--color: light-dark(#fde68a, #4f3b0c);
-    --c2-chart__band-3--color: light-dark(#bbf7d0, #173f27);
-    --c2-chart__series-1--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-chart__target--width: 4px;
-  }
+  .bullet-status { --c2-chart__band-1--color: light-dark(#fecaca, #5c1f1f); --c2-chart__band-2--color: light-dark(#fde68a, #4f3b0c); --c2-chart__band-3--color: light-dark(#bbf7d0, #173f27); --c2-chart__series-1--color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-bullet-chart
-  class="bullet-status"
-  label-field="service"
-  description-field="window"
-  min="99"
-  target="99.9"
-  bands="[99.5, 99.9, 100]"
-  value-suffix="%"
-  data='[{"service":"Checkout","window":"uptime, 30 days","uptime":99.95},{"service":"Search","window":"uptime, 30 days","uptime":99.82},{"service":"Payments","window":"uptime, 30 days","uptime":99.41}]'
->
+<c2-bullet-chart class="bullet-status" label-field="service" description-field="window" min="99" target="99.9" bands="[99.5, 99.9, 100]" value-suffix="%" data='[{"service":"Checkout","window":"30 days","uptime":99.95},{"service":"Search","window":"30 days","uptime":99.82},{"service":"Payments","window":"30 days","uptime":99.41}]'>
   <c2-chart-series field="uptime" label="Uptime"></c2-chart-series>
 </c2-bullet-chart>
 ```
 
 ```html tag=MdxCodeBlock,label=Lower is better,bare=true
-<style>
-  .bullet-costs {
-    --c2-chart__series-1--color: #0f766e;
-  }
-</style>
-<c2-bullet-chart
-  class="bullet-costs"
-  label-field="kpi"
-  description-field="unit"
-  target-field="target"
-  bands-field="bands"
-  better="lower"
-  data='[{"kpi":"Cost per lead","unit":"US$","actual":46,"target":40,"bands":[35,50,70]},{"kpi":"Churn","unit":"% monthly","actual":2.1,"target":2.5,"bands":[2,3,5]},{"kpi":"Time to resolve","unit":"hours","actual":7.5,"target":8,"bands":[6,12,24]}]'
->
+<c2-bullet-chart label-field="kpi" description-field="unit" target-field="target" bands-field="bands" better="lower" data='[{"kpi":"Lead cost","unit":"US$","actual":46,"target":40,"bands":[35,50,70]},{"kpi":"Churn","unit":"% a month","actual":2.1,"target":2.5,"bands":[2,3,5]},{"kpi":"Time to fix","unit":"hours","actual":7.5,"target":8,"bands":[6,12,24]}]'>
   <c2-chart-series field="actual" label="Actual"></c2-chart-series>
 </c2-bullet-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Table column
+```html tag=MdxCodeBlock,label=Sales on one scale in US$ k,bare=true
 <style>
-  .bullet-table {
-    display: grid;
-    grid-template-columns: auto auto 1fr;
-    align-items: center;
-    column-gap: 20px;
-    width: 100%;
-    font-size: 14px;
-    color: var(--c2-theme--color-on-surface, #18181b);
-  }
-  .bullet-table > span {
-    padding: 10px 0;
-    border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-  }
-  .bullet-table > .head {
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-weight: 600;
-  }
-  .bullet-table > .number {
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-  .bullet-table c2-bullet-chart {
-    --c2-chart--height: 16px;
-    --c2-chart--padding: 0;
-    --c2-chart--border-top: 0;
-    --c2-chart--border-right: 0;
-    --c2-chart--border-bottom: 0;
-    --c2-chart--border-left: 0;
-    --c2-chart--background: transparent;
-  }
+  .bullet-quotas { --c2-chart--height: 280px; --c2-chart__bar--border-radius: 0.5; }
 </style>
-<div class="bullet-table">
-  <span class="head">Region</span><span class="head number">Q3 sales</span><span class="head">vs target</span>
-  <span>North</span><span class="number">$412k</span>
-  <span><c2-bullet-chart label-field="region" labels="none" value-labels="none" axis="none" target="400" max="450" bands="[300, 380, 450]" data='[{"region":"North","sales":412}]'><c2-chart-series field="sales" label="Sales"></c2-chart-series></c2-bullet-chart></span>
-  <span>South</span><span class="number">$288k</span>
-  <span><c2-bullet-chart label-field="region" labels="none" value-labels="none" axis="none" target="350" max="450" bands="[300, 380, 450]" data='[{"region":"South","sales":288}]'><c2-chart-series field="sales" label="Sales"></c2-chart-series></c2-bullet-chart></span>
-  <span>East</span><span class="number">$351k</span>
-  <span><c2-bullet-chart label-field="region" labels="none" value-labels="none" axis="none" target="345" max="450" bands="[300, 380, 450]" data='[{"region":"East","sales":351}]'><c2-chart-series field="sales" label="Sales"></c2-chart-series></c2-bullet-chart></span>
-  <span>West</span><span class="number">$196k</span>
-  <span><c2-bullet-chart label-field="region" labels="none" value-labels="none" axis="none" target="260" max="450" bands="[300, 380, 450]" data='[{"region":"West","sales":196}]'><c2-chart-series field="sales" label="Sales"></c2-chart-series></c2-bullet-chart></span>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Quotas on one scale,bare=true
-<style>
-  .bullet-quotas {
-    --c2-chart__row--height: 36px;
-    --c2-chart__row--gap: 8px;
-    --c2-chart__bar--border-radius: 0.5;
-    --c2-chart__series-1--color: #7c3aed;
-  }
-</style>
-<c2-bullet-chart
-  class="bullet-quotas"
-  label-field="rep"
-  target="120"
-  bands="[80, 100, 150]"
-  band-labels="Behind, On track, Ahead"
-  scale="shared"
-  value-suffix="k"
-  data='[{"rep":"Ana","booked":142},{"rep":"Ben","booked":118},{"rep":"Chloé","booked":96},{"rep":"Dev","booked":71}]'
->
-  <c2-chart-series field="booked" label="Booked"></c2-chart-series>
+<c2-bullet-chart class="bullet-quotas" label-field="rep" target="120" bands="[80, 100, 150]" band-labels="Behind, On track, Ahead" scale="shared" data='[{"rep":"Ana","booked":142},{"rep":"Ben","booked":118},{"rep":"Chloé","booked":96},{"rep":"Dev","booked":71}]'>
+  <c2-chart-series field="booked" label="Booked, US$ k"></c2-chart-series>
 </c2-bullet-chart>
 ```
 
 ```html tag=MdxCodeBlock,label=Columns,bare=true
-<c2-bullet-chart
-  orientation="vertical"
-  label-field="kpi"
-  description-field="unit"
-  target-field="target"
-  bands-field="bands"
-  data='[{"kpi":"Revenue","unit":"US$, thousands","actual":270,"target":250,"bands":[150,225,300]},{"kpi":"Profit","unit":"% of revenue","actual":22.5,"target":27,"bands":[20,25,30]},{"kpi":"New customers","unit":"count","actual":1650,"target":2100,"bands":[1400,2000,2500]},{"kpi":"Satisfaction","unit":"out of 5","actual":4.6,"target":4.2,"bands":[3.5,4.25,5]}]'
->
+<style>
+  .bullet-columns { --c2-chart--height: 280px; }
+</style>
+<c2-bullet-chart class="bullet-columns" orientation="vertical" label-field="kpi" description-field="unit" target-field="target" bands-field="bands" data='[{"kpi":"Revenue","unit":"US$ k","actual":270,"target":250,"bands":[150,225,300]},{"kpi":"Profit","unit":"% of revenue","actual":22.5,"target":27,"bands":[20,25,30]},{"kpi":"Customers","unit":"new this year","actual":1650,"target":2100,"bands":[1400,2000,2500]}]'>
   <c2-chart-series field="actual" label="Actual"></c2-chart-series>
 </c2-bullet-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Inline tooltip
+```html tag=MdxCodeBlock,label=In a table,bare=true,wide=true
 <style>
-  .bullet-linked { display: grid; gap: 8px; width: 100%; }
-  .bullet-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 76px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .bullet-table { width: 100%; border-collapse: collapse; font-size: 14px; color: var(--c2-theme--color-on-surface, #18181b); }
+  .bullet-table :is(th, td) { height: 48px; padding: 0 16px; border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); text-align: start; font-weight: 400; }
+  .bullet-table thead th { height: 40px; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .bullet-table tbody tr:last-child :is(th, td) { border-bottom: 0; }
+  .bullet-table .number { width: 1%; text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bullet-table c2-bullet-chart { --c2-chart--height: 16px; --c2-chart--padding: 0; --c2-chart--background: transparent; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; }
+</style>
+<table class="bullet-table">
+  <thead>
+    <tr><th>Region</th><th class="number">Sales</th><th>Against target</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>North</th>
+      <td class="number">US$ 412k</td>
+      <td><c2-bullet-chart aria-label="North against its target" labels="none" value-labels="none" axis="none" max="450" target="400" bands="[300, 380, 450]" data='[{"sales":412}]'><c2-chart-series field="sales" label="Sales"></c2-chart-series></c2-bullet-chart></td>
+    </tr>
+    <tr>
+      <th>South</th>
+      <td class="number">US$ 288k</td>
+      <td><c2-bullet-chart aria-label="South against its target" labels="none" value-labels="none" axis="none" max="450" target="350" bands="[300, 380, 450]" data='[{"sales":288}]'><c2-chart-series field="sales" label="Sales"></c2-chart-series></c2-bullet-chart></td>
+    </tr>
+    <tr>
+      <th>East</th>
+      <td class="number">US$ 351k</td>
+      <td><c2-bullet-chart aria-label="East against its target" labels="none" value-labels="none" axis="none" max="450" target="345" bands="[300, 380, 450]" data='[{"sales":351}]'><c2-chart-series field="sales" label="Sales"></c2-chart-series></c2-bullet-chart></td>
+    </tr>
+    <tr>
+      <th>West</th>
+      <td class="number">US$ 196k</td>
+      <td><c2-bullet-chart aria-label="West against its target" labels="none" value-labels="none" axis="none" max="450" target="260" bands="[300, 380, 450]" data='[{"sales":196}]'><c2-chart-series field="sales" label="Sales"></c2-chart-series></c2-bullet-chart></td>
+    </tr>
+  </tbody>
+</table>
+```
+
+```html tag=MdxCodeBlock,label=Linked tooltip,bare=true,wide=true
+<style>
+  .bullet-linked p { display: flex; align-items: center; height: 24px; margin: 0 0 8px; padding: 0 16px; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .bullet-linked c2-chart-tooltip { --c2-chart__tooltip--background-color: transparent; --c2-chart__tooltip--color: var(--c2-theme--color-on-surface, #18181b); --c2-chart__tooltip--box-shadow: none; --c2-chart__tooltip--padding: 0; --c2-chart__tooltip--font-size: 13px; }
+  .bullet-linked c2-chart-tooltip::part(bubble) { flex-flow: row wrap; gap: 0 16px; }
+  .bullet-linked p:has(:state(open)) span { display: none; }
+  @media (max-width: 600px) { .bullet-linked p { height: 64px; } }
 </style>
 <div class="bullet-linked">
-  <c2-bullet-chart id="bullet-linked-chart"
-    label-field="kpi"
-    description-field="unit"
-    target-field="target"
-    bands-field="bands"
-    data='[{"kpi":"Revenue","unit":"US$, thousands","actual":270,"target":250,"bands":[150,225,300]},{"kpi":"Profit","unit":"% of revenue","actual":22.5,"target":27,"bands":[20,25,30]},{"kpi":"New customers","unit":"count","actual":1650,"target":2100,"bands":[1400,2000,2500]},{"kpi":"Satisfaction","unit":"out of 5","actual":4.6,"target":4.2,"bands":[3.5,4.25,5]}]'
-  >
+  <c2-bullet-chart id="bullet-linked-chart" label-field="kpi" description-field="unit" target-field="target" bands-field="bands" data='[{"kpi":"Revenue","unit":"US$ k","actual":270,"target":250,"bands":[150,225,300]},{"kpi":"Profit","unit":"% of revenue","actual":22.5,"target":27,"bands":[20,25,30]},{"kpi":"Customers","unit":"new this year","actual":1650,"target":2100,"bands":[1400,2000,2500]},{"kpi":"Satisfaction","unit":"out of 5","actual":4.6,"target":4.2,"bands":[3.5,4.25,5]}]'>
     <c2-chart-series field="actual" label="Actual"></c2-chart-series>
   </c2-bullet-chart>
-  <div class="bullet-linked__readout">
-    <span>Hovered measure</span>
+  <p>
     <c2-chart-tooltip for="bullet-linked-chart" position="inline"></c2-chart-tooltip>
-  </div>
+    <span>Point at a measure to see its target and its band</span>
+  </p>
 </div>
 ```
 
@@ -176,65 +119,64 @@ import { Button } from '@c2n/components/button'
 
 ## Slots and states
 
-The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
+Replace the legend and the messages with your own in the `legend`, `loading`, `empty` and `error` slots, such as a `c2-spinner` while the data loads. Buttons go in the `actions` slot, above the rows. The `tooltip` slot replaces the text of the tooltip, and `renderTooltip` does when it depends on the point.
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
+```html tag=MdxCodeBlock,label=Custom legend and action,bare=true
 <style>
-  .bullet-slots { width: 100%; }
-  .bullet-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .bullet-slots { --c2-chart__legend--padding: 12px 0 4px; --c2-chart__row--height: 56px; }
+  .bullet-slots c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .bullet-slots__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; width: 100%; font-size: 13px; }
+  .bullet-slots__legend span { display: flex; align-items: center; gap: 8px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .bullet-slots__legend span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .bullet-slots__legend strong { font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-bullet-chart class="bullet-slots"
-  label-field="kpi"
-  description-field="unit"
-  target-field="target"
-  bands-field="bands"
-  data='[{"kpi":"Revenue","unit":"US$, thousands","actual":270,"target":250,"bands":[150,225,300]},{"kpi":"Profit","unit":"% of revenue","actual":22.5,"target":27,"bands":[20,25,30]},{"kpi":"New customers","unit":"count","actual":1650,"target":2100,"bands":[1400,2000,2500]},{"kpi":"Satisfaction","unit":"out of 5","actual":4.6,"target":4.2,"bands":[3.5,4.25,5]}]'>
+<c2-bullet-chart class="bullet-slots" legend="bottom" label-field="kpi" description-field="unit" target-field="target" bands-field="bands" data='[{"kpi":"Revenue","unit":"US$ k","actual":270,"target":250,"bands":[150,225,300]},{"kpi":"Profit","unit":"% of revenue","actual":22.5,"target":27,"bands":[20,25,30]},{"kpi":"Customers","unit":"new this year","actual":1650,"target":2100,"bands":[1400,2000,2500]},{"kpi":"Satisfaction","unit":"out of 5","actual":4.6,"target":4.2,"bands":[3.5,4.25,5]}]'>
   <c2-chart-series field="actual" label="Actual"></c2-chart-series>
   <div slot="legend" class="bullet-slots__legend">
-    <strong>Actual</strong>
-    <span>Updated hourly</span>
+    <span style="--dot: var(--c2-theme--chart-series-1, #0265dc)">Actual</span>
+    <span style="--dot: var(--c2-theme--color-on-surface, #18181b)">Target, met by <strong>2 of 4</strong></span>
   </div>
-  <div slot="tooltip">Exact figures are in the export</div>
-  <c2-button slot="actions">Export</c2-button>
+  <c2-icon-button slot="actions" aria-label="Download the figures"><c2-feather-download></c2-feather-download></c2-icon-button>
 </c2-bullet-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
 <style>
-  .bullet-states { display: grid; gap: 12px; width: 100%; }
-  .bullet-states c2-bullet-chart { --c2-chart--height: 140px; }
+  .bullet-loading { --c2-chart--height: 160px; }
+  .bullet-loading span { display: grid; justify-items: center; gap: 12px; }
 </style>
-<div class="bullet-states">
-  <c2-bullet-chart
-    label-field="kpi"
-    description-field="unit"
-    target-field="target"
-    bands-field="bands"
-    loading>
-    <c2-chart-series field="actual" label="Actual"></c2-chart-series>
-    <span slot="loading">Fetching the latest figures…</span>
-  </c2-bullet-chart>
-  <c2-bullet-chart
-    label-field="kpi"
-    description-field="unit"
-    target-field="target"
-    bands-field="bands"
-   >
-    <c2-chart-series field="actual" label="Actual"></c2-chart-series>
-    <span slot="empty">Nothing recorded for this period yet.</span>
-  </c2-bullet-chart>
-  <c2-bullet-chart
-    label-field="kpi"
-    description-field="unit"
-    target-field="target"
-    bands-field="bands"
-    error="Request failed">
-    <c2-chart-series field="actual" label="Actual"></c2-chart-series>
-    <span slot="error">The figures could not be loaded. Try again in a minute.</span>
-  </c2-bullet-chart>
-</div>
+<c2-bullet-chart class="bullet-loading" legend="none" loading>
+  <c2-chart-series field="actual" label="Actual"></c2-chart-series>
+  <span slot="loading"><c2-spinner></c2-spinner>Loading the figures…</span>
+</c2-bullet-chart>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .bullet-empty { --c2-chart--height: 160px; }
+</style>
+<c2-bullet-chart class="bullet-empty" legend="none">
+  <c2-chart-series field="actual" label="Actual"></c2-chart-series>
+  <span slot="empty">No measures in this period</span>
+</c2-bullet-chart>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .bullet-error { --c2-chart--height: 160px; }
+  .bullet-error div { display: grid; justify-items: center; gap: 12px; text-align: center; }
+  .bullet-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-bullet-chart class="bullet-error" legend="none" error="Request failed">
+  <c2-chart-series field="actual" label="Actual"></c2-chart-series>
+  <div slot="error">Could not load the figures<c2-button>Try again</c2-button></div>
+</c2-bullet-chart>
 ```
 
 </GalleryGrid>

@@ -14,18 +14,10 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
-import ChartFinancialGallery from '../../components/ChartFinancialGallery.astro'
-import ChartAdvancedDemo from '../../components/ChartAdvancedDemo.astro'
 
 import { CandlestickChart } from '@c2n/components/chart/candlestick-chart'
-import { ChartLegend } from '@c2n/components/chart/chart-legend'
-import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
-import { Button } from '@c2n/components/button'
 
-<ChartFinancialGallery />
-<ChartAdvancedDemo />
-
-The examples use AAPL daily open, high, low and close observations from the public [Nasdaq historical-data service](https://www.nasdaq.com/market-activity/stocks/aapl/historical). The default field convention is `open`, `close`, `low`, `high`; rename those with the four `*-field` attributes when adapting a feed.
+Each candle runs from the opening to the closing price of a session, and its wicks reach the lowest and the highest. The examples use invented prices for Example Corp. The default field convention is `open`, `close`, `low`, `high`; rename those with the four `*-field` attributes when adapting a feed.
 
 ## Import
 
@@ -33,51 +25,22 @@ The examples use AAPL daily open, high, low and close observations from the publ
 import '@c2n/components/chart/candlestick-chart'
 ```
 
-This chart draws with [ECharts](https://echarts.apache.org), a peer dependency it loads on first draw: `npm install echarts`.
+This chart draws with [ECharts 6](https://echarts.apache.org), a peer dependency it loads on first draw: `npm install echarts`.
 
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/chart
 <style>
-  .finance-candles,
-  .finance-candles-live {
-    display: grid;
-    width: 100%;
-    gap: 10px;
-  }
-  .finance-candles c2-candlestick-chart,
-  .finance-candles-live c2-candlestick-chart {
-    --c2-chart--height: 310px;
-  }
-  .finance-candles-live__controls {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: var(--site-color-on-surface-muted);
-    font-size: 12px;
-  }
+  .plot { width: 100%; --c2-chart--height: 280px; }
+  .plot--colours { --c2-chart__positive--color: light-dark(#2563eb, #60a5fa); --c2-chart__negative--color: light-dark(#ea580c, #fb923c); }
 </style>
 
-<div data-label="Default">
-  <c2-candlestick-chart aria-label="Daily share price" label-field="date" data='[{"date":"Sep 22","open":248.3,"close":256.08,"low":248.12,"high":256.64},{"date":"Sep 23","open":255.88,"close":254.43,"low":253.58,"high":257.34},{"date":"Sep 24","open":255.22,"close":252.31,"low":251.04,"high":255.74},{"date":"Sep 25","open":253.21,"close":256.87,"low":252.4,"high":257.17},{"date":"Sep 26","open":254.1,"close":255.46,"low":253.05,"high":257.6}]'></c2-candlestick-chart>
+<div data-label="Daily prices, US$">
+  <c2-candlestick-chart class="plot" aria-label="Daily share price of Example Corp" label-field="date" data='[{"date":"Sep 2","open":144.08,"close":144.25,"low":143.83,"high":145.14},{"date":"Sep 3","open":143.72,"close":144.16,"low":143.17,"high":144.94},{"date":"Sep 4","open":143.84,"close":144.65,"low":143.75,"high":144.88},{"date":"Sep 5","open":145.74,"close":146.03,"low":145.05,"high":146.71},{"date":"Sep 8","open":145.63,"close":146.13,"low":144.32,"high":146.31},{"date":"Sep 9","open":146.6,"close":146.86,"low":146.08,"high":147.23},{"date":"Sep 10","open":146.89,"close":148.09,"low":146.6,"high":148.27},{"date":"Sep 11","open":148.15,"close":148.71,"low":147.59,"high":148.99},{"date":"Sep 12","open":149.41,"close":150.24,"low":149.05,"high":150.69},{"date":"Sep 15","open":150.22,"close":152.65,"low":149.59,"high":153.66},{"date":"Sep 16","open":153.31,"close":154.58,"low":152.71,"high":155.84},{"date":"Sep 17","open":154.68,"close":155.27,"low":154.26,"high":155.67},{"date":"Sep 18","open":155.54,"close":155.44,"low":154.94,"high":156.78},{"date":"Sep 19","open":155.57,"close":155.66,"low":154.91,"high":156.55},{"date":"Sep 22","open":155.78,"close":156,"low":155.62,"high":156.34},{"date":"Sep 23","open":156.24,"close":155.27,"low":154.94,"high":157.35},{"date":"Sep 24","open":155.57,"close":156.1,"low":154.5,"high":157.46},{"date":"Sep 25","open":156.31,"close":155.59,"low":154.63,"high":156.67},{"date":"Sep 26","open":155.25,"close":155.02,"low":154.9,"high":156.04},{"date":"Sep 29","open":154.36,"close":151.68,"low":151.03,"high":154.54},{"date":"Sep 30","open":151.87,"close":151.94,"low":151.81,"high":152.46},{"date":"Oct 1","open":152.1,"close":151.19,"low":150.61,"high":152.66},{"date":"Oct 2","open":151.43,"close":151.15,"low":150.77,"high":151.77},{"date":"Oct 3","open":151.07,"close":150.34,"low":149.7,"high":151.16},{"date":"Oct 6","open":150.09,"close":149.56,"low":148.77,"high":150.99},{"date":"Oct 7","open":149.78,"close":146.7,"low":145.67,"high":150.24},{"date":"Oct 8","open":147.29,"close":147.04,"low":145.84,"high":147.41},{"date":"Oct 9","open":147.24,"close":146,"low":145.75,"high":148.21},{"date":"Oct 10","open":145.31,"close":144.09,"low":143.78,"high":145.71},{"date":"Oct 13","open":144.13,"close":143.41,"low":141.67,"high":144.65},{"date":"Oct 14","open":143.79,"close":145.43,"low":143.06,"high":145.61},{"date":"Oct 15","open":145.39,"close":143.98,"low":143.78,"high":146.35},{"date":"Oct 16","open":144.06,"close":144.94,"low":143.82,"high":145.35},{"date":"Oct 17","open":144.68,"close":144.47,"low":143.97,"high":144.79},{"date":"Oct 20","open":144.44,"close":142.66,"low":141.82,"high":145.53},{"date":"Oct 21","open":142.85,"close":142.39,"low":142.03,"high":143.78},{"date":"Oct 22","open":141.29,"close":143.64,"low":141.02,"high":143.89},{"date":"Oct 23","open":148.67,"close":149.71,"low":148.6,"high":149.99},{"date":"Oct 24","open":150.05,"close":148.2,"low":147.44,"high":150.94},{"date":"Oct 27","open":148.71,"close":150.21,"low":148.23,"high":150.52},{"date":"Oct 28","open":149.45,"close":150.86,"low":149,"high":151.28},{"date":"Oct 29","open":151.32,"close":152.77,"low":150.6,"high":154.03},{"date":"Oct 30","open":153.41,"close":154.17,"low":153.29,"high":154.53},{"date":"Oct 31","open":154.59,"close":151.58,"low":150.72,"high":154.81},{"date":"Nov 3","open":151.83,"close":152.4,"low":151.77,"high":153.04},{"date":"Nov 4","open":152.52,"close":152.87,"low":152.25,"high":153.17},{"date":"Nov 5","open":153.09,"close":154.25,"low":153.03,"high":155.04},{"date":"Nov 6","open":154.29,"close":151.41,"low":151.14,"high":154.9},{"date":"Nov 7","open":151.36,"close":150.04,"low":149.86,"high":151.79},{"date":"Nov 10","open":149.73,"close":149.16,"low":148.87,"high":150.94},{"date":"Nov 11","open":149.5,"close":151.18,"low":148.32,"high":151.49},{"date":"Nov 12","open":151.26,"close":152.58,"low":151.18,"high":153.11}]'></c2-candlestick-chart>
 </div>
 
-<div data-label="Custom legend + tooltip" data-finance-demo>
-  <div class="finance-candles">
-    <c2-candlestick-chart id="candles-aapl" name="AAPL" label-field="date" data='[{"date":"Sep 22","open":248.3,"close":256.08,"low":248.12,"high":256.64},{"date":"Sep 23","open":255.88,"close":254.43,"low":253.58,"high":257.34},{"date":"Sep 24","open":255.22,"close":252.31,"low":251.04,"high":255.74},{"date":"Sep 25","open":253.21,"close":256.87,"low":252.4,"high":257.17},{"date":"Sep 26","open":254.1,"close":255.46,"low":253.05,"high":257.6}]'></c2-candlestick-chart>
-    <c2-chart-legend for="candles-aapl"></c2-chart-legend>
-    <c2-chart-tooltip for="candles-aapl"></c2-chart-tooltip>
-  </div>
-</div>
-
-<div data-label="Realtime replay" data-advanced-realtime>
-  <div class="finance-candles-live">
-    <c2-candlestick-chart name="AAPL" label-field="date" data='[{"date":"Sep 22","open":248.3,"close":256.08,"low":248.12,"high":256.64}]'></c2-candlestick-chart>
-    <div class="finance-candles-live__controls">
-      <c2-button>Replay</c2-button>
-      <span data-advanced-status>Sep 22 · $256.08</span>
-    </div>
-  </div>
+<div data-label="Weekly prices in your own colours, US$">
+  <c2-candlestick-chart class="plot plot--colours" aria-label="Weekly share price of Example Corp" open-field="first" close-field="last" low-field="min" high-field="max" label-field="week" data='[{"week":"May 12","first":118.58,"last":121.99,"min":118.12,"max":123.11},{"week":"May 19","first":121.56,"last":122.53,"min":120.68,"max":124.4},{"week":"May 26","first":122.42,"last":126.41,"min":120.37,"max":126.7},{"week":"Jun 2","first":126.61,"last":135.62,"min":125.67,"max":135.71},{"week":"Jun 9","first":135.66,"last":137.6,"min":133.22,"max":138.73},{"week":"Jun 16","first":136.65,"last":133.69,"min":132.45,"max":138},{"week":"Jun 23","first":133.88,"last":136.68,"min":132,"max":138.88},{"week":"Jun 30","first":136.91,"last":138.8,"min":135.92,"max":139.5},{"week":"Jul 7","first":138.79,"last":140.14,"min":136.91,"max":140.43},{"week":"Jul 14","first":140.11,"last":139.94,"min":138.81,"max":143.43},{"week":"Jul 21","first":139.8,"last":140.67,"min":139.03,"max":142.5},{"week":"Jul 28","first":141.47,"last":141.78,"min":140.02,"max":144.42},{"week":"Aug 4","first":141.44,"last":141.6,"min":140.98,"max":143.79},{"week":"Aug 11","first":141.52,"last":139.66,"min":137.73,"max":142.7},{"week":"Aug 18","first":140.26,"last":137.7,"min":137.12,"max":143.45},{"week":"Aug 25","first":137.95,"last":142.51,"min":136.82,"max":142.78},{"week":"Sep 1","first":142.74,"last":146.03,"min":142.23,"max":146.71},{"week":"Sep 8","first":145.63,"last":150.24,"min":144.32,"max":150.69},{"week":"Sep 15","first":150.22,"last":155.66,"min":149.59,"max":156.78},{"week":"Sep 22","first":155.78,"last":155.02,"min":154.5,"max":157.46},{"week":"Sep 29","first":154.36,"last":150.34,"min":149.7,"max":154.54},{"week":"Oct 6","first":150.09,"last":144.09,"min":143.78,"max":150.99},{"week":"Oct 13","first":144.13,"last":144.47,"min":141.67,"max":146.35},{"week":"Oct 20","first":144.44,"last":148.2,"min":141.02,"max":150.94},{"week":"Oct 27","first":148.71,"last":151.58,"min":148.23,"max":154.81},{"week":"Nov 3","first":151.83,"last":150.04,"min":149.86,"max":155.04},{"week":"Nov 10","first":149.73,"last":152.58,"min":148.32,"max":153.11}]'></c2-candlestick-chart>
 </div>
 ```
 

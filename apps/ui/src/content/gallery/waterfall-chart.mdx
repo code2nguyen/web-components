@@ -1,75 +1,82 @@
 ---
 title: 'Waterfall chart gallery'
-description: 'An income statement, a cash bridge, a budget variance, a headcount plan and a price build-up drawn as waterfalls.'
+description: 'Totals and the steps between them: subtotals, printed values, other colours and a build-up from zero, with the legend and states.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
 
 import { WaterfallChart } from '@c2n/components/chart/waterfall-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
 import { ChartLegend } from '@c2n/components/chart/chart-legend'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
+import { IconButton } from '@c2n/components/icon-button'
+import { Spinner } from '@c2n/components/spinner'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 import { Button } from '@c2n/components/button'
+
+<ExampleModules />
 
 <GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<c2-waterfall-chart label-field="item" total-field="total" total-label="Net income" data='[{"item":"Revenue","amount":420,"total":true},{"item":"Cost of sales","amount":-180},{"item":"Services","amount":35},{"item":"Gross profit","total":true},{"item":"Opex","amount":-95},{"item":"Tax","amount":-40}]'>
-  <c2-chart-series field="amount" label="Amount"></c2-chart-series>
+<c2-waterfall-chart label-field="item" total-field="total" total-label="Net" data='[{"item":"Revenue, US$","amount":420,"total":true},{"item":"Costs","amount":-180},{"item":"Grants","amount":45},{"item":"Tax","amount":-55}]'>
+  <c2-chart-series field="amount" label="Amount, US$"></c2-chart-series>
 </c2-waterfall-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Value labels,bare=true
-<style>
-  .waterfall-labels { width: 100%; --c2-chart--height: 300px; --c2-chart__bar--border-radius: 0.12; --c2-chart__connector--width: 0; }
-</style>
-<c2-waterfall-chart class="waterfall-labels" label-field="quarter" total-field="start" total-label="Q4 ARR" legend="none" value-labels data='[{"quarter":"Q3 ARR","arr":8.4,"start":true},{"quarter":"New","arr":1.6},{"quarter":"Expansion","arr":0.9},{"quarter":"Contraction","arr":-0.3},{"quarter":"Churn","arr":-0.7}]'>
-  <c2-chart-series field="arr" label="ARR ($M)"></c2-chart-series>
+```html tag=MdxCodeBlock,label=Cash flow in US$ k,bare=true
+<c2-waterfall-chart label-field="step" total-field="start" total-label="Close" legend="none" value-labels data='[{"step":"Open","cash":240,"start":true},{"step":"Sales","cash":165},{"step":"Loan","cash":45},{"step":"Wages","cash":-110},{"step":"Rent","cash":-80}]'>
+  <c2-chart-series field="cash" label="Cash, US$ k"></c2-chart-series>
 </c2-waterfall-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Cost overrun,bare=true
+```html tag=MdxCodeBlock,label=Cost overrun in US$ k,bare=true
 <style>
-  .waterfall-costs { width: 100%; --c2-chart--height: 300px; --c2-chart__positive--color: #dc2626; --c2-chart__negative--color: #16a34a; --c2-chart__series-1--color: #475569; }
+  .waterfall-costs { --c2-chart__positive--color: var(--c2-theme--chart-negative, #dc2626); --c2-chart__negative--color: var(--c2-theme--chart-positive, #16a34a); --c2-chart__series-1--color: light-dark(#64748b, #94a3b8); }
 </style>
-<c2-waterfall-chart class="waterfall-costs" label-field="line" total-field="budget" total-label="Actual" data='[{"line":"Budget","spend":500,"budget":true},{"line":"Contractors","spend":64},{"line":"Cloud","spend":38},{"line":"Travel","spend":-21},{"line":"Licences","spend":-12},{"line":"Hardware","spend":17}]'>
-  <c2-chart-series field="spend" label="Spend ($k)"></c2-chart-series>
+<c2-waterfall-chart class="waterfall-costs" label-field="line" total-field="budget" total-label="Actual" legend="none" value-labels data='[{"line":"Budget","spend":320,"budget":true},{"line":"Staff","spend":90},{"line":"Cloud","spend":45},{"line":"Travel","spend":-60},{"line":"Tools","spend":-35}]'>
+  <c2-chart-series field="spend" label="Spend, US$ k"></c2-chart-series>
 </c2-waterfall-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Headcount plan,bare=true
+```html tag=MdxCodeBlock,label=Headcount with a subtotal,bare=true
 <style>
-  .waterfall-people { width: 100%; --c2-chart--height: 300px; --c2-chart__positive--color: #0d9488; --c2-chart__negative--color: #e11d48; --c2-chart__series-1--color: #6366f1; --c2-chart__connector--color: #6366f1; --c2-chart__bar--border-radius: 0.5; }
+  .waterfall-people { --c2-chart__bar--border-radius: 0.08; }
 </style>
-<c2-waterfall-chart class="waterfall-people" label-field="step" total-field="total" total-label="End of year" legend="top" data='[{"step":"Start of year","people":142,"total":true},{"step":"Hires H1","people":28},{"step":"Leavers H1","people":-11},{"step":"Mid-year","total":true},{"step":"Hires H2","people":19},{"step":"Leavers H2","people":-9}]'>
+<c2-waterfall-chart class="waterfall-people" label-field="step" total-field="total" total-label="Dec" data='[{"step":"Jan","people":80,"total":true},{"step":"Hired","people":42},{"step":"Left","people":-18},{"step":"Jun","total":true},{"step":"Joined","people":36},{"step":"Retired","people":-24}]'>
   <c2-chart-series field="people" label="People"></c2-chart-series>
 </c2-waterfall-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Price build-up,bare=true
+```html tag=MdxCodeBlock,label=Price build-up in US$,bare=true
 <style>
-  .waterfall-price { width: 100%; --c2-chart--height: 300px; --c2-chart__positive--color: #2563eb; --c2-chart__series-1--color: light-dark(#0f172a, #cbd5e1); --c2-chart__connector--width: 0; }
+  .waterfall-price { --c2-chart__positive--color: var(--c2-theme--chart-series-1, #0265dc); --c2-chart__series-1--color: light-dark(#0f172a, #cbd5e1); --c2-chart__connector--width: 0; }
 </style>
-<c2-waterfall-chart class="waterfall-price" label-field="part" total-label="Shelf price" legend="none" value-labels data='[{"part":"Materials","usd":12.4},{"part":"Labour","usd":6.1},{"part":"Freight","usd":2.3},{"part":"Duty","usd":1.7},{"part":"Margin","usd":9.5}]'>
-  <c2-chart-series field="usd" label="USD"></c2-chart-series>
+<c2-waterfall-chart class="waterfall-price" label-field="part" total-label="Price" value-labels legend="none" data='[{"part":"Parts","usd":12.4},{"part":"Labour","usd":7.1},{"part":"Freight","usd":3.3},{"part":"Duty","usd":2.7},{"part":"Margin","usd":9.5}]'>
+  <c2-chart-series field="usd" label="US$"></c2-chart-series>
 </c2-waterfall-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Linked legend and tooltip,wide=true
+```html tag=MdxCodeBlock,label=Linked legend and tooltip,bare=true,component=c2-waterfall-chart
 <style>
-  .waterfall-linked { display: grid; gap: 8px; width: 100%; }
-  .waterfall-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .waterfall-linked c2-chart-legend { --c2-chart__legend--padding: 16px 16px 0; }
+  .waterfall-linked c2-waterfall-chart { --c2-chart--height: 230px; }
+  .waterfall-linked p { display: flex; align-items: center; min-height: 52px; margin: 0; padding: 0 16px 8px; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .waterfall-linked c2-chart-tooltip { --c2-chart__tooltip--background-color: transparent; --c2-chart__tooltip--color: var(--c2-theme--color-on-surface, #18181b); --c2-chart__tooltip--box-shadow: none; --c2-chart__tooltip--padding: 0; --c2-chart__tooltip--font-size: 13px; }
+  .waterfall-linked c2-chart-tooltip::part(bubble) { flex-flow: row wrap; gap: 0 16px; }
+  .waterfall-linked p:has(:state(open)) span { display: none; }
 </style>
 <div class="waterfall-linked">
   <c2-chart-legend for="waterfall-linked-chart"></c2-chart-legend>
-  <c2-waterfall-chart id="waterfall-linked-chart" legend="none" label-field="item" total-field="total" total-label="Net income" data='[{"item":"Revenue","amount":420,"total":true},{"item":"Cost of sales","amount":-180},{"item":"Services","amount":35},{"item":"Gross profit","total":true},{"item":"Opex","amount":-95},{"item":"Tax","amount":-40}]'>
-    <c2-chart-series field="amount" label="Amount"></c2-chart-series>
+  <c2-waterfall-chart id="waterfall-linked-chart" legend="none" label-field="step" total-field="start" total-label="End" data='[{"step":"Start","people":240,"start":true},{"step":"New","people":130},{"step":"Back","people":45},{"step":"Left","people":-90},{"step":"Paused","people":-55}]'>
+    <c2-chart-series field="people" label="Subscribers"></c2-chart-series>
   </c2-waterfall-chart>
-  <div class="waterfall-linked__readout">
-    <span>Hovered step</span>
+  <p>
     <c2-chart-tooltip for="waterfall-linked-chart" position="inline"></c2-chart-tooltip>
-  </div>
+    <span>Point at a step to see its subscribers</span>
+  </p>
 </div>
 ```
 
@@ -77,45 +84,65 @@ import { Button } from '@c2n/components/button'
 
 ## Slots and states
 
-The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
+Replace the legend and the messages with your own in the `legend`, `loading`, `empty` and `error` slots, such as a `c2-spinner` while the data loads. Buttons go in the `actions` slot, at the end of the legend's row. The `tooltip` slot replaces the text of the tooltip, and `renderTooltip` does when it depends on the point.
 
-<GalleryGrid columns="2">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
+```html tag=MdxCodeBlock,label=Custom legend and action,bare=true
 <style>
-  .waterfall-slots { width: 100%; }
-  .waterfall-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .waterfall-slots { --c2-chart__legend--padding: 4px 0 12px; }
+  .waterfall-slots c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .waterfall-slots__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; width: 100%; font-size: 13px; }
+  .waterfall-slots__legend span { display: flex; align-items: center; gap: 8px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .waterfall-slots__legend span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .waterfall-slots__legend strong { font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-waterfall-chart class="waterfall-slots" label-field="item" total-field="total" total-label="Net income" data='[{"item":"Revenue","amount":420,"total":true},{"item":"Cost of sales","amount":-180},{"item":"Services","amount":35},{"item":"Gross profit","total":true},{"item":"Opex","amount":-95},{"item":"Tax","amount":-40}]'>
-  <c2-chart-series field="amount" label="Amount"></c2-chart-series>
+<c2-waterfall-chart class="waterfall-slots" legend="top" label-field="item" total-field="total" total-label="Net" data='[{"item":"Revenue","amount":420,"total":true},{"item":"Costs","amount":-180},{"item":"Gross","total":true},{"item":"Salaries","amount":-110},{"item":"Grants","amount":45},{"item":"Tax","amount":-55}]'>
+  <c2-chart-series field="amount" label="Amount, US$ k"></c2-chart-series>
   <div slot="legend" class="waterfall-slots__legend">
-    <strong>Amount</strong>
-    <span>Updated hourly</span>
+    <span style="--dot: var(--c2-theme--chart-positive, #16a34a)">Increase <strong>+45</strong></span>
+    <span style="--dot: var(--c2-theme--chart-negative, #dc2626)">Decrease <strong>−345</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-1, #0265dc)">Net, US$ k <strong>120</strong></span>
   </div>
-  <div slot="tooltip">Exact figures are in the export</div>
-  <c2-button slot="actions">Export</c2-button>
+  <c2-icon-button slot="actions" aria-label="Download the figures"><c2-feather-download></c2-feather-download></c2-icon-button>
 </c2-waterfall-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
 <style>
-  .waterfall-states { display: grid; gap: 12px; width: 100%; }
-  .waterfall-states c2-waterfall-chart { --c2-chart--height: 140px; }
+  .waterfall-loading { --c2-chart--height: 160px; }
+  .waterfall-loading span { display: grid; justify-items: center; gap: 12px; }
 </style>
-<div class="waterfall-states">
-  <c2-waterfall-chart label-field="item" total-field="total" total-label="Net income" loading>
-    <c2-chart-series field="amount" label="Amount"></c2-chart-series>
-    <span slot="loading">Fetching the latest figures…</span>
-  </c2-waterfall-chart>
-  <c2-waterfall-chart label-field="item" total-field="total" total-label="Net income">
-    <c2-chart-series field="amount" label="Amount"></c2-chart-series>
-    <span slot="empty">Nothing recorded for this period yet.</span>
-  </c2-waterfall-chart>
-  <c2-waterfall-chart label-field="item" total-field="total" total-label="Net income" error="Request failed">
-    <c2-chart-series field="amount" label="Amount"></c2-chart-series>
-    <span slot="error">The figures could not be loaded. Try again in a minute.</span>
-  </c2-waterfall-chart>
-</div>
+<c2-waterfall-chart class="waterfall-loading" legend="none" label-field="item" loading>
+  <c2-chart-series field="amount" label="Amount"></c2-chart-series>
+  <span slot="loading"><c2-spinner></c2-spinner>Loading the figures…</span>
+</c2-waterfall-chart>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .waterfall-empty { --c2-chart--height: 160px; }
+</style>
+<c2-waterfall-chart class="waterfall-empty" legend="none" label-field="item">
+  <c2-chart-series field="amount" label="Amount"></c2-chart-series>
+  <span slot="empty">No entries in this period</span>
+</c2-waterfall-chart>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .waterfall-error { --c2-chart--height: 160px; }
+  .waterfall-error div { display: grid; justify-items: center; gap: 12px; text-align: center; }
+  .waterfall-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-waterfall-chart class="waterfall-error" legend="none" label-field="item" error="Request failed">
+  <c2-chart-series field="amount" label="Amount"></c2-chart-series>
+  <div slot="error">Could not load the figures<c2-button>Try again</c2-button></div>
+</c2-waterfall-chart>
 ```
 
 </GalleryGrid>

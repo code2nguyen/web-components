@@ -1,124 +1,148 @@
 ---
 title: 'Scatter chart gallery'
-description: 'Investment and operating relationships from Apple’s public filings.'
+description: 'One cloud of points, groups, named outliers and a marked range, with linked figures and the states.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import ExampleModules from '../../components/ExampleModules.astro'
-import ChartFinancialGallery from '../../components/ChartFinancialGallery.astro'
 
 import { ScatterChart } from '@c2n/components/chart/scatter-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
 import { ChartLegend } from '@c2n/components/chart/chart-legend'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
+import { IconButton } from '@c2n/components/icon-button'
+import { Spinner } from '@c2n/components/spinner'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 import { Button } from '@c2n/components/button'
 
 <ExampleModules />
-<ChartFinancialGallery />
 
-The default card uses illustrative usage data (weekly active hours against 90-day retention, by plan). The other figures are USD billions from Apple's public [SEC Company Facts API](https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json).
-
-<GalleryGrid columns="1">
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<c2-scatter-chart x-field="hours" data='[{"hours":2.5,"starter":33.2},{"hours":4.2,"starter":32.6},{"hours":4.9,"starter":35.9},{"hours":5.7,"starter":34.9},{"hours":7.4,"starter":42.8},{"hours":7.9,"starter":32.1},{"hours":9.1,"starter":44.6},{"hours":10.3,"growth":45.9},{"hours":11.0,"starter":28.8},{"hours":11.5,"growth":51.9},{"hours":12.5,"starter":51.1},{"hours":13.3,"starter":43.9},{"hours":13.7,"growth":62.3},{"hours":13.9,"starter":30.7},{"hours":15.3,"growth":58.7},{"hours":15.4,"starter":33.1},{"hours":16.7,"growth":60.2},{"hours":18.2,"growth":52.2},{"hours":20.5,"growth":70.6},{"hours":21.8,"growth":64.8},{"hours":22.5,"growth":54.1},{"hours":23.4,"scale":81.1},{"hours":23.5,"scale":67.5},{"hours":23.9,"growth":51.4},{"hours":26.1,"growth":60.7},{"hours":26.4,"scale":74.9},{"hours":27.8,"growth":61.5},{"hours":28.0,"scale":74.4},{"hours":28.1,"scale":79.4},{"hours":30.7,"scale":73.3},{"hours":31.1,"scale":75.0},{"hours":33.9,"scale":85.9},{"hours":34.2,"scale":75.1},{"hours":35.7,"scale":72.0},{"hours":38.2,"scale":76.2},{"hours":39.3,"scale":82.7}]'>
-  <c2-chart-series field="starter" label="Starter"></c2-chart-series>
-  <c2-chart-series field="growth" label="Growth"></c2-chart-series>
-  <c2-chart-series field="scale" label="Scale"></c2-chart-series>
+<c2-scatter-chart x-field="area" data='[{"area":24,"rent":650},{"area":24,"rent":770},{"area":25,"rent":670},{"area":26,"rent":620},{"area":27,"rent":780},{"area":28,"rent":580},{"area":28,"rent":740},{"area":30,"rent":770},{"area":30,"rent":620},{"area":32,"rent":850},{"area":35,"rent":700},{"area":37,"rent":760},{"area":38,"rent":790},{"area":38,"rent":930},{"area":41,"rent":750},{"area":46,"rent":960},{"area":48,"rent":840},{"area":48,"rent":900},{"area":50,"rent":970},{"area":52,"rent":1010},{"area":52,"rent":1040},{"area":54,"rent":1150},{"area":55,"rent":840},{"area":56,"rent":1060},{"area":58,"rent":1080},{"area":59,"rent":1090},{"area":59,"rent":940},{"area":61,"rent":1100},{"area":62,"rent":1140},{"area":67,"rent":1260},{"area":73,"rent":1230},{"area":75,"rent":1200},{"area":76,"rent":1320},{"area":77,"rent":1460},{"area":77,"rent":1160},{"area":79,"rent":1670},{"area":82,"rent":1680},{"area":82,"rent":1180},{"area":83,"rent":1320},{"area":87,"rent":1470},{"area":89,"rent":1460},{"area":91,"rent":1540},{"area":92,"rent":1640},{"area":94,"rent":1560},{"area":95,"rent":1550},{"area":96,"rent":1640},{"area":96,"rent":1540},{"area":100,"rent":1620},{"area":100,"rent":1470},{"area":101,"rent":1870},{"area":103,"rent":1860},{"area":105,"rent":1600},{"area":107,"rent":1670},{"area":108,"rent":1590},{"area":110,"rent":1700},{"area":111,"rent":1640},{"area":116,"rent":1780},{"area":117,"rent":1990},{"area":117,"rent":1900},{"area":117,"rent":2080}]'>
+  <c2-chart-series field="rent" label="Monthly rent in € by floor area in m²"></c2-chart-series>
 </c2-scatter-chart>
 ```
 
-```html tag=MdxCodeBlock,label=R&D versus revenue · analyst context
-<style>
-  .investment-scatter {
-    display: grid;
-    width: 100%;
-    gap: 10px;
-    --c2-chart__series-1--color: #2563eb;
-  }
-</style>
-<div class="investment-scatter" data-finance-demo>
-  <c2-scatter-chart id="gallery-investment-scatter" x-field="rd" symbol="diamond" symbol-size="15" data='[{"year":2021,"rd":21.914,"revenue":365.817},{"year":2022,"rd":26.251,"revenue":394.328},{"year":2023,"rd":29.915,"revenue":383.285},{"year":2024,"rd":31.37,"revenue":391.035},{"year":2025,"rd":34.55,"revenue":416.161}]'>
-    <c2-chart-series field="revenue" label="Revenue"></c2-chart-series>
-  </c2-scatter-chart>
-  <c2-chart-legend for="gallery-investment-scatter"></c2-chart-legend>
-  <c2-chart-tooltip for="gallery-investment-scatter"></c2-chart-tooltip>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Operating leverage,bare=true
-<c2-scatter-chart x-field="revenue" symbol-size="13" data='[{"year":2021,"revenue":365.817,"income":108.949},{"year":2022,"revenue":394.328,"income":119.437},{"year":2023,"revenue":383.285,"income":114.301},{"year":2024,"revenue":391.035,"income":123.216},{"year":2025,"revenue":416.161,"income":133.05}]'>
-  <c2-chart-series field="income" label="Operating income"></c2-chart-series>
+```html tag=MdxCodeBlock,label=Retention by weekly hours,bare=true
+<c2-scatter-chart x-field="hours" data='[{"hours":2.5,"starter":33.2},{"hours":4.2,"starter":32.6},{"hours":4.9,"starter":35.9},{"hours":5.7,"starter":34.9},{"hours":7.4,"starter":42.8},{"hours":7.9,"starter":32.1},{"hours":9.1,"starter":44.6},{"hours":10.3,"growth":45.9},{"hours":11,"starter":28.8},{"hours":11.5,"growth":51.9},{"hours":12.5,"starter":51.1},{"hours":13.3,"starter":43.9},{"hours":13.7,"growth":62.3},{"hours":13.9,"starter":30.7},{"hours":15.3,"growth":58.7},{"hours":15.4,"starter":33.1},{"hours":16.7,"growth":60.2},{"hours":18.2,"growth":52.2},{"hours":20.5,"growth":70.6},{"hours":21.8,"growth":64.8},{"hours":22.5,"growth":54.1},{"hours":23.4,"scale":81.1},{"hours":23.5,"scale":67.5},{"hours":23.9,"growth":51.4},{"hours":26.1,"growth":60.7},{"hours":26.4,"scale":74.9},{"hours":27.8,"growth":61.5},{"hours":28,"scale":74.4},{"hours":28.1,"scale":79.4},{"hours":30.7,"scale":73.3},{"hours":31.1,"scale":75},{"hours":33.9,"scale":85.9},{"hours":34.2,"scale":75.1},{"hours":35.7,"scale":72},{"hours":38.2,"scale":76.2},{"hours":39.3,"scale":82.7}]'>
+  <c2-chart-series field="starter" label="Starter, %"></c2-chart-series>
+  <c2-chart-series field="growth" label="Growth, %"></c2-chart-series>
+  <c2-chart-series field="scale" label="Scale, %"></c2-chart-series>
 </c2-scatter-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Select an area
+```html tag=MdxCodeBlock,label=Named outliers,bare=true
+<c2-scatter-chart symbol-size="8" x-field="visitors" data='[{"visitors":121,"sales":8.9},{"visitors":142,"sales":11.3},{"visitors":154,"sales":15.9},{"visitors":171,"sales":13.2},{"visitors":177,"sales":15.6},{"visitors":184,"sales":16.5},{"visitors":190,"sales":13.8},{"visitors":192,"sales":15.3},{"visitors":208,"sales":15.9},{"visitors":227,"sales":18.1},{"visitors":228,"oldTown":41.8},{"visitors":264,"sales":25.1},{"visitors":268,"sales":20.4},{"visitors":269,"sales":26.3},{"visitors":279,"sales":17.9},{"visitors":292,"sales":23.5},{"visitors":294,"sales":13.8},{"visitors":321,"sales":26.3},{"visitors":344,"sales":27.7},{"visitors":346,"sales":24.8},{"visitors":346,"sales":21.9},{"visitors":354,"sales":25.4},{"visitors":367,"sales":26.4},{"visitors":369,"sales":27.4},{"visitors":400,"sales":26.9},{"visitors":410,"sales":30.4},{"visitors":420,"sales":28.9},{"visitors":439,"sales":32},{"visitors":447,"sales":30.6},{"visitors":504,"sales":33.1},{"visitors":510,"sales":32.8},{"visitors":521,"sales":33.6},{"visitors":531,"sales":32.2},{"visitors":533,"sales":36.2},{"visitors":541,"sales":36.5},{"visitors":562,"sales":38.8},{"visitors":579,"sales":38.3},{"visitors":589,"sales":41.9},{"visitors":591,"sales":39.2},{"visitors":602,"sales":40.5},{"visitors":620,"sales":40.6},{"visitors":640,"station":13.4},{"visitors":644,"sales":43.4},{"visitors":655,"sales":47.5},{"visitors":655,"sales":46.2},{"visitors":657,"sales":45.6}]'>
+  <c2-chart-series field="sales" label="Weekly sales in $k by daily visitors"></c2-chart-series>
+  <c2-chart-series field="station" label="Station kiosk"></c2-chart-series>
+  <c2-chart-series field="oldTown" label="Old Town"></c2-chart-series>
+</c2-scatter-chart>
+```
+
+```html tag=MdxCodeBlock,label=Heating below 15 °C,bare=true
+<c2-scatter-chart symbol="diamond" annotations='[{"x":15,"label":"Heating off","tone":"info"}]' x-field="temperature" data='[{"temperature":-3.4,"energy":67.1},{"temperature":-3.4,"energy":65.4},{"temperature":-2.8,"energy":62.3},{"temperature":-2.8,"energy":65.5},{"temperature":-2.4,"energy":66.5},{"temperature":-1.1,"energy":60.8},{"temperature":-0.9,"energy":62.1},{"temperature":-0.7,"energy":55.7},{"temperature":0.2,"energy":54.4},{"temperature":0.7,"energy":53.5},{"temperature":2.5,"energy":46.9},{"temperature":2.9,"energy":46.3},{"temperature":3.2,"energy":47.4},{"temperature":3.3,"energy":46.6},{"temperature":3.5,"energy":45.4},{"temperature":4.2,"energy":41.3},{"temperature":4.2,"energy":41.8},{"temperature":4.4,"energy":50.4},{"temperature":4.5,"energy":42},{"temperature":4.8,"energy":44.7},{"temperature":5,"energy":38.8},{"temperature":5.8,"energy":37.4},{"temperature":6,"energy":40.2},{"temperature":6.2,"energy":37.9},{"temperature":6.5,"energy":33.8},{"temperature":8.1,"energy":29.7},{"temperature":9.6,"energy":25.9},{"temperature":11.4,"energy":21.3},{"temperature":13.3,"energy":14.6},{"temperature":13.6,"energy":14.9},{"temperature":13.8,"energy":13.4},{"temperature":13.9,"energy":11.7},{"temperature":14.2,"energy":10.7},{"temperature":14.3,"energy":11.4},{"temperature":14.7,"energy":9.1},{"temperature":15.3,"energy":8.9},{"temperature":15.5,"energy":8.1},{"temperature":15.7,"energy":8.6},{"temperature":15.8,"energy":8.6},{"temperature":15.8,"energy":9.8},{"temperature":15.9,"energy":8.2},{"temperature":16.7,"energy":9.8},{"temperature":17.6,"energy":11.2},{"temperature":18,"energy":8.9},{"temperature":18.7,"energy":8.9},{"temperature":19.2,"energy":11.6},{"temperature":20.2,"energy":6.1},{"temperature":21.5,"energy":7.2},{"temperature":21.7,"energy":4.9},{"temperature":22.4,"energy":10},{"temperature":23.5,"energy":9.2},{"temperature":23.9,"energy":8.9},{"temperature":24.6,"energy":7.1},{"temperature":24.7,"energy":5.4},{"temperature":25.6,"energy":7.6},{"temperature":25.7,"energy":10.6}]'>
+  <c2-chart-series field="energy" label="Energy in kWh by outdoor °C"></c2-chart-series>
+</c2-scatter-chart>
+```
+
+```html tag=MdxCodeBlock,label=Linked legend and tooltip,bare=true,component=c2-scatter-chart
 <style>
-  .area-scatter { display: grid; width: 100%; gap: 8px; }
-  .area-scatter p { margin: 0; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .scatter-linked { width: 100%; --c2-chart--border-top: none; --c2-chart--border-right: none; --c2-chart--border-bottom: none; --c2-chart--border-left: none; }
+  .scatter-linked c2-scatter-chart { --c2-chart--height: 236px; }
+  .scatter-linked c2-chart-legend { --c2-chart__legend--padding: 16px 16px 0; }
+  .scatter-linked__readout { display: flex; align-items: center; min-height: 48px; padding: 0 16px 8px; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .scatter-linked c2-chart-tooltip { --c2-chart__tooltip--background-color: transparent; --c2-chart__tooltip--color: var(--c2-theme--color-on-surface, #18181b); --c2-chart__tooltip--font-size: 13px; --c2-chart__tooltip--padding: 0; --c2-chart__tooltip--box-shadow: none; }
+  .scatter-linked c2-chart-tooltip::part(bubble) { flex-flow: row wrap; gap: 0 16px; }
+  .scatter-linked__readout:has(c2-chart-tooltip:state(open)) > span { display: none; }
 </style>
-<div class="area-scatter">
-  <c2-scatter-chart area-select x-field="hours" data='[{"hours":2.5,"starter":33.2},{"hours":4.2,"starter":32.6},{"hours":4.9,"starter":35.9},{"hours":5.7,"starter":34.9},{"hours":7.4,"starter":42.8},{"hours":7.9,"starter":32.1},{"hours":9.1,"starter":44.6},{"hours":10.3,"growth":45.9},{"hours":11.0,"starter":28.8},{"hours":11.5,"growth":51.9},{"hours":12.5,"starter":51.1},{"hours":13.3,"starter":43.9},{"hours":13.7,"growth":62.3},{"hours":13.9,"starter":30.7},{"hours":15.3,"growth":58.7},{"hours":15.4,"starter":33.1},{"hours":16.7,"growth":60.2},{"hours":18.2,"growth":52.2},{"hours":20.5,"growth":70.6},{"hours":21.8,"growth":64.8},{"hours":22.5,"growth":54.1},{"hours":23.4,"scale":81.1},{"hours":23.5,"scale":67.5},{"hours":23.9,"growth":51.4},{"hours":26.1,"growth":60.7},{"hours":26.4,"scale":74.9},{"hours":27.8,"growth":61.5},{"hours":28.0,"scale":74.4},{"hours":28.1,"scale":79.4},{"hours":30.7,"scale":73.3},{"hours":31.1,"scale":75.0},{"hours":33.9,"scale":85.9},{"hours":34.2,"scale":75.1},{"hours":35.7,"scale":72.0},{"hours":38.2,"scale":76.2},{"hours":39.3,"scale":82.7}]'>
-    <c2-chart-series field="starter" label="Starter"></c2-chart-series>
-    <c2-chart-series field="growth" label="Growth"></c2-chart-series>
-    <c2-chart-series field="scale" label="Scale"></c2-chart-series>
+<div class="scatter-linked">
+  <c2-chart-legend for="scatter-linked-chart"></c2-chart-legend>
+  <c2-scatter-chart id="scatter-linked-chart" legend="none" label-field="change" x-field="files" data='[{"change":"8 files","files":8,"old":5.4},{"change":"15 files","files":15,"old":4.6},{"change":"19 files","files":19,"fast":3.2},{"change":"19 files","files":19,"old":5.9},{"change":"31 files","files":31,"fast":3.5},{"change":"32 files","files":32,"fast":4.3},{"change":"45 files","files":45,"fast":4.3},{"change":"45 files","files":45,"old":5.9},{"change":"46 files","files":46,"old":7.8},{"change":"52 files","files":52,"fast":4.1},{"change":"68 files","files":68,"old":8.1},{"change":"70 files","files":70,"old":8.5},{"change":"73 files","files":73,"fast":4.9},{"change":"73 files","files":73,"old":9.1},{"change":"77 files","files":77,"fast":5.2},{"change":"87 files","files":87,"fast":4},{"change":"88 files","files":88,"old":9.5},{"change":"92 files","files":92,"fast":4.6},{"change":"94 files","files":94,"old":11.9},{"change":"101 files","files":101,"fast":4.5},{"change":"102 files","files":102,"fast":5.7},{"change":"105 files","files":105,"fast":5.1},{"change":"105 files","files":105,"old":10.3},{"change":"108 files","files":108,"old":12.5},{"change":"111 files","files":111,"fast":5.6},{"change":"115 files","files":115,"old":12.2},{"change":"115 files","files":115,"fast":5.1},{"change":"123 files","files":123,"old":11.5},{"change":"133 files","files":133,"fast":7.4},{"change":"134 files","files":134,"fast":5.3},{"change":"135 files","files":135,"old":13.4},{"change":"136 files","files":136,"fast":6.7},{"change":"143 files","files":143,"old":14.1},{"change":"143 files","files":143,"fast":6},{"change":"151 files","files":151,"fast":7.1},{"change":"151 files","files":151,"old":13.7},{"change":"154 files","files":154,"old":14.2},{"change":"159 files","files":159,"fast":6.3},{"change":"162 files","files":162,"old":12.6},{"change":"164 files","files":164,"old":15.3},{"change":"166 files","files":166,"fast":7.5},{"change":"171 files","files":171,"old":17.2},{"change":"172 files","files":172,"fast":7.2},{"change":"172 files","files":172,"fast":6.6},{"change":"172 files","files":172,"fast":7.2},{"change":"173 files","files":173,"old":15.2},{"change":"174 files","files":174,"old":14.6},{"change":"179 files","files":179,"old":14.9}]'>
+    <c2-chart-series field="old" label="Old runner, minutes"></c2-chart-series>
+    <c2-chart-series field="fast" label="New runner, minutes"></c2-chart-series>
   </c2-scatter-chart>
-  <p>Drag a rectangle over the points to select them; click to clear.</p>
+  <div class="scatter-linked__readout">
+    <c2-chart-tooltip for="scatter-linked-chart" position="inline"></c2-chart-tooltip>
+    <span>Point at a build to see its changed files and minutes</span>
+  </div>
 </div>
+```
+
+```html tag=MdxCodeBlock,label=Drag to select points,bare=true,wide=true
+<c2-scatter-chart area-select x-field="km" data='[{"km":0.4,"minutes":14},{"km":0.4,"minutes":10},{"km":0.5,"minutes":15},{"km":0.6,"minutes":16},{"km":0.7,"minutes":13},{"km":0.7,"minutes":19},{"km":0.8,"minutes":16},{"km":0.8,"minutes":21},{"km":1,"minutes":21},{"km":1.1,"minutes":18},{"km":1.2,"minutes":19},{"km":1.2,"minutes":17},{"km":1.5,"minutes":20},{"km":1.6,"minutes":18},{"km":1.6,"minutes":15},{"km":1.7,"minutes":20},{"km":1.7,"minutes":20},{"km":1.7,"minutes":14},{"km":1.7,"minutes":27},{"km":1.9,"minutes":22},{"km":1.9,"minutes":27},{"km":2.1,"minutes":23},{"km":2.2,"minutes":23},{"km":2.2,"minutes":35},{"km":2.2,"minutes":17},{"km":2.2,"minutes":18},{"km":2.4,"minutes":20},{"km":2.4,"minutes":26},{"km":2.5,"minutes":30},{"km":2.5,"minutes":27},{"km":2.6,"minutes":25},{"km":2.8,"minutes":32},{"km":2.9,"minutes":32},{"km":2.9,"minutes":28},{"km":3,"minutes":28},{"km":3,"minutes":24},{"km":3.1,"minutes":26},{"km":3.2,"minutes":25},{"km":3.3,"minutes":30},{"km":3.4,"minutes":24},{"km":3.8,"minutes":24},{"km":3.8,"minutes":27},{"km":3.8,"minutes":31},{"km":3.9,"minutes":26},{"km":4.1,"minutes":28},{"km":4.2,"minutes":30},{"km":4.2,"minutes":36},{"km":4.2,"minutes":30},{"km":4.5,"minutes":34},{"km":4.6,"minutes":35},{"km":4.6,"minutes":34},{"km":4.7,"minutes":26},{"km":4.8,"minutes":37},{"km":4.8,"minutes":32},{"km":4.9,"minutes":33},{"km":5,"minutes":38},{"km":5,"minutes":34},{"km":5,"minutes":36},{"km":5,"minutes":34},{"km":5.1,"minutes":32},{"km":5.1,"minutes":38},{"km":5.1,"minutes":35},{"km":5.2,"minutes":36},{"km":5.3,"minutes":43},{"km":5.3,"minutes":33},{"km":5.4,"minutes":36},{"km":5.5,"minutes":42},{"km":5.6,"minutes":42},{"km":6,"minutes":39},{"km":6.4,"minutes":41},{"km":6.5,"minutes":39},{"km":6.5,"minutes":41},{"km":6.5,"minutes":40},{"km":6.5,"minutes":41},{"km":6.6,"minutes":43},{"km":6.6,"minutes":39},{"km":6.6,"minutes":36},{"km":6.8,"minutes":41},{"km":7,"minutes":40},{"km":7.1,"minutes":47},{"km":7.2,"minutes":43},{"km":7.2,"minutes":41},{"km":7.3,"minutes":40},{"km":7.3,"minutes":43},{"km":7.4,"minutes":39},{"km":7.4,"minutes":51},{"km":7.5,"minutes":49},{"km":7.6,"minutes":44},{"km":7.7,"minutes":42},{"km":7.8,"minutes":57}]'>
+  <c2-chart-series field="minutes" label="Delivery time in minutes by distance in km"></c2-chart-series>
+</c2-scatter-chart>
 ```
 
 </GalleryGrid>
 
 ## Slots and states
 
-The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
+Replace the legend and the messages with your own in the `legend`, `loading`, `empty` and `error` slots, such as a `c2-spinner` while the data loads. Buttons go in the `actions` slot, at the end of the legend's row. The `tooltip` slot replaces the text of the tooltip, and `renderTooltip` does when it depends on the point.
 
-<GalleryGrid columns="2">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
+```html tag=MdxCodeBlock,label=Custom legend and action,bare=true
 <style>
-  .scatter-slots { width: 100%; }
-  .scatter-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .scatter-slots { --c2-chart__legend--padding: 4px 0 12px; }
+  .scatter-slots c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .scatter-slots__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; width: 100%; font-size: 13px; }
+  .scatter-slots__legend span { display: flex; align-items: center; gap: 8px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .scatter-slots__legend span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .scatter-slots__legend strong { font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-scatter-chart class="scatter-slots" x-field="hours" data='[{"hours":2.5,"starter":33.2},{"hours":4.2,"starter":32.6},{"hours":4.9,"starter":35.9},{"hours":5.7,"starter":34.9},{"hours":7.4,"starter":42.8},{"hours":7.9,"starter":32.1},{"hours":9.1,"starter":44.6},{"hours":10.3,"growth":45.9},{"hours":11.0,"starter":28.8},{"hours":11.5,"growth":51.9},{"hours":12.5,"starter":51.1},{"hours":13.3,"starter":43.9},{"hours":13.7,"growth":62.3},{"hours":13.9,"starter":30.7},{"hours":15.3,"growth":58.7},{"hours":15.4,"starter":33.1},{"hours":16.7,"growth":60.2},{"hours":18.2,"growth":52.2},{"hours":20.5,"growth":70.6},{"hours":21.8,"growth":64.8},{"hours":22.5,"growth":54.1},{"hours":23.4,"scale":81.1},{"hours":23.5,"scale":67.5},{"hours":23.9,"growth":51.4},{"hours":26.1,"growth":60.7},{"hours":26.4,"scale":74.9},{"hours":27.8,"growth":61.5},{"hours":28.0,"scale":74.4},{"hours":28.1,"scale":79.4},{"hours":30.7,"scale":73.3},{"hours":31.1,"scale":75.0},{"hours":33.9,"scale":85.9},{"hours":34.2,"scale":75.1},{"hours":35.7,"scale":72.0},{"hours":38.2,"scale":76.2},{"hours":39.3,"scale":82.7}]'>
+<c2-scatter-chart class="scatter-slots" legend="top" x-field="hours" data='[{"hours":2.5,"starter":33.2},{"hours":4.2,"starter":32.6},{"hours":4.9,"starter":35.9},{"hours":5.7,"starter":34.9},{"hours":7.4,"starter":42.8},{"hours":7.9,"starter":32.1},{"hours":9.1,"starter":44.6},{"hours":10.3,"growth":45.9},{"hours":11,"starter":28.8},{"hours":11.5,"growth":51.9},{"hours":12.5,"starter":51.1},{"hours":13.3,"starter":43.9},{"hours":13.7,"growth":62.3},{"hours":13.9,"starter":30.7},{"hours":15.3,"growth":58.7},{"hours":15.4,"starter":33.1},{"hours":16.7,"growth":60.2},{"hours":18.2,"growth":52.2},{"hours":20.5,"growth":70.6},{"hours":21.8,"growth":64.8},{"hours":22.5,"growth":54.1},{"hours":23.4,"scale":81.1},{"hours":23.5,"scale":67.5},{"hours":23.9,"growth":51.4},{"hours":26.1,"growth":60.7},{"hours":26.4,"scale":74.9},{"hours":27.8,"growth":61.5},{"hours":28,"scale":74.4},{"hours":28.1,"scale":79.4},{"hours":30.7,"scale":73.3},{"hours":31.1,"scale":75},{"hours":33.9,"scale":85.9},{"hours":34.2,"scale":75.1},{"hours":35.7,"scale":72},{"hours":38.2,"scale":76.2},{"hours":39.3,"scale":82.7}]'>
   <c2-chart-series field="starter" label="Starter"></c2-chart-series>
   <c2-chart-series field="growth" label="Growth"></c2-chart-series>
   <c2-chart-series field="scale" label="Scale"></c2-chart-series>
   <div slot="legend" class="scatter-slots__legend">
-    <strong>Starter · Growth · Scale</strong>
-    <span>Updated hourly</span>
+    <div>Retention by weekly hours</div>
+    <span style="--dot: var(--c2-theme--chart-series-1, #0265dc)">Starter, average <strong>37%</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-2, #ea580c)">Growth, average <strong>58%</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-3, #0f766e)">Scale, average <strong>76%</strong></span>
   </div>
-  <div slot="tooltip">Exact figures are in the export</div>
-  <c2-button slot="actions">Export</c2-button>
+  <c2-icon-button slot="actions" aria-label="Download the figures"><c2-feather-download></c2-feather-download></c2-icon-button>
 </c2-scatter-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
 <style>
-  .scatter-states { display: grid; gap: 12px; width: 100%; }
-  .scatter-states c2-scatter-chart { --c2-chart--height: 140px; }
+  .scatter-loading { --c2-chart--height: 160px; }
+  .scatter-loading span { display: grid; justify-items: center; gap: 12px; }
 </style>
-<div class="scatter-states">
-  <c2-scatter-chart x-field="hours" loading>
-    <c2-chart-series field="starter" label="Starter"></c2-chart-series>
-    <c2-chart-series field="growth" label="Growth"></c2-chart-series>
-    <c2-chart-series field="scale" label="Scale"></c2-chart-series>
-    <span slot="loading">Fetching the latest figures…</span>
-  </c2-scatter-chart>
-  <c2-scatter-chart x-field="hours">
-    <c2-chart-series field="starter" label="Starter"></c2-chart-series>
-    <c2-chart-series field="growth" label="Growth"></c2-chart-series>
-    <c2-chart-series field="scale" label="Scale"></c2-chart-series>
-    <span slot="empty">Nothing recorded for this period yet.</span>
-  </c2-scatter-chart>
-  <c2-scatter-chart x-field="hours" error="Request failed">
-    <c2-chart-series field="starter" label="Starter"></c2-chart-series>
-    <c2-chart-series field="growth" label="Growth"></c2-chart-series>
-    <c2-chart-series field="scale" label="Scale"></c2-chart-series>
-    <span slot="error">The figures could not be loaded. Try again in a minute.</span>
-  </c2-scatter-chart>
-</div>
+<c2-scatter-chart class="scatter-loading" legend="none" x-field="area" loading>
+  <c2-chart-series field="rent" label="Rent"></c2-chart-series>
+  <span slot="loading"><c2-spinner></c2-spinner>Loading the flats…</span>
+</c2-scatter-chart>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .scatter-empty { --c2-chart--height: 160px; }
+</style>
+<c2-scatter-chart class="scatter-empty" legend="none" x-field="area">
+  <c2-chart-series field="rent" label="Rent"></c2-chart-series>
+  <span slot="empty">No flats match your search</span>
+</c2-scatter-chart>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .scatter-error { --c2-chart--height: 160px; }
+  .scatter-error div { display: grid; justify-items: center; gap: 12px; text-align: center; }
+  .scatter-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-scatter-chart class="scatter-error" legend="none" x-field="area" error="Request failed">
+  <c2-chart-series field="rent" label="Rent"></c2-chart-series>
+  <div slot="error">Could not load the flats<c2-button>Try again</c2-button></div>
+</c2-scatter-chart>
 ```
 
 </GalleryGrid>

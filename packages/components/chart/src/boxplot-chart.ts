@@ -6,6 +6,7 @@ import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/
 import boxplotStyles from './boxplot-chart.scss?inline'
 import { ChartBase, type ChartEventMap, type ChartLegendItem } from './chart-base.js'
 import { EchartsChartBase } from './echarts-chart-base.js'
+import { humanize } from './chart-fields.js'
 import { buildBoxplotModel, type BoxplotBox, type BoxplotModel, type BoxplotWhiskers } from './boxplot-stats.js'
 import { boxplotMessages } from './boxplot-messages.js'
 import type { ChartBuildContext } from './chart-adapter.js'
@@ -93,13 +94,6 @@ function tint(color: string, surface: string, amount: number): string {
   const bottom = channels(surface)
   if (!top || !bottom) return color
   return `rgb(${top.map((channel, index) => Math.round(bottom[index] + (channel - bottom[index]) * amount)).join(', ')})`
-}
-
-/** `stats.cpu` -> `Cpu`, `p50_latency` -> `P50 latency`: a readable label for an inferred field. */
-function humanize(field: string): string {
-  const last = field.split('.').pop() ?? field
-  const spaced = last.replace(/[_-]+/g, ' ').replace(/([a-z\d])([A-Z])/g, '$1 $2')
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 }
 
 /**
@@ -212,6 +206,10 @@ export class BoxplotChart extends EchartsChartBase {
     return true
   }
 
+  protected override get drawsEverySeries(): boolean {
+    return true
+  }
+
   /**
    * A field holding numbers, sample arrays or summary objects is a series: the shapes the box plot reads. Every row is
    * looked at, so a field whose first value is missing still counts; fields keep the order they first appear in.
@@ -238,6 +236,11 @@ export class BoxplotChart extends EchartsChartBase {
 
   protected override reshapesFrame(changed: PropertyValues): boolean {
     return super.reshapesFrame(changed) || changed.has('whiskers')
+  }
+
+  /** With one series there is no legend to stand beside. */
+  protected override get actionsBesideLegend(): boolean {
+    return this.seesChildren && this.legendItems().length > 0
   }
 
   /** The legend lists the series, and is left out when there is only one (unless a `legend` slot fills it). */

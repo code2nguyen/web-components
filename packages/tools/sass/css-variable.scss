@@ -5,7 +5,7 @@
 $prefix: c2 !default;
 $theme: () !default;
 
-/* ex : var((width: 24px), width, c2-checkbox)  returns var(--c2-checkbox-width, 24px) */
+// ex : var((width: 24px), width, c2-checkbox)  returns var(--c2-checkbox-width, 24px)
 @function cssVar($fallback...) {
   $result: '';
   $defaul-value: null;

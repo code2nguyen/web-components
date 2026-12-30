@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect } from '../../../../tests/component-fixture'
 import { test } from '../../../../tests/fixture'
+import { engineState } from './fixture'
 // Pulls in the `window.mapScenario` declaration the scenario page installs.
 import './map-scenario-api'
 
@@ -30,7 +31,7 @@ interface MapInternals {
 test('joins rows to countries by ISO alpha-3 code and shades them on a sequential scale', async ({ page }) => {
   await open(page)
   const chart = page.locator('c2-map-chart')
-  await expect(chart).toHaveState('engine-echarts')
+  await expect(chart).toHaveState(engineState('echarts'))
 
   const result = await chart.evaluate((element) => {
     const map = element as unknown as MapInternals

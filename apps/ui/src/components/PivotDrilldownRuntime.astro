@@ -1,44 +1,33 @@
 ---
-/** Connects a pivot cell's records to a sibling table using the public cell-click detail. */
+/** Shows the records behind a pivot figure in the table under it, from the detail of `cell-click`. */
 ---
 
 <script>
+  import '@c2n/components/button'
   import '@c2n/components/pivot-table'
   import '@c2n/components/table'
-  import type { PivotTable, PivotCellClickEventDetail } from '@c2n/components/pivot-table'
+  import type { Button } from '@c2n/components/button'
+  import type { PivotTable } from '@c2n/components/pivot-table'
   import type { Table, TableRow } from '@c2n/components/table'
-  import '@c2n/components/button'
 
-  function showRecords(container: HTMLElement, records: unknown[], caption: string) {
-    const table = container.querySelector<Table>('c2-table')
-    const status = container.querySelector('[data-pivot-status]')
-    if (!table || !status) return
-    table.rows = records as TableRow[]
-    table.page = 1
-    table.clearFilters()
-    status.textContent = `${caption} (${records.length})`
-  }
-
-  document.addEventListener('cell-click', (event) => {
-    const pivot = event.target as PivotTable
-    if (!(pivot instanceof HTMLElement) || pivot.localName !== 'c2-pivot-table') return
-    const container = pivot.closest<HTMLElement>('[data-pivot-drilldown]')
-    if (!container) return
-    const { records, rowPath, columnPath } = (event as CustomEvent<PivotCellClickEventDetail>).detail
-    showRecords(container, records, [...rowPath, ...columnPath].join(' · ') || 'All records')
-  })
-
-  document.addEventListener('pivot-change', (event) => {
-    const pivot = event.target as PivotTable
-    if (!(pivot instanceof HTMLElement) || pivot.localName !== 'c2-pivot-table') return
-    const container = pivot.closest<HTMLElement>('[data-pivot-drilldown]')
-    if (container) showRecords(container, pivot.data, 'All records')
-  })
-
-  document.addEventListener('click', (event) => {
-    const button = event.target instanceof Element ? event.target.closest('[data-pivot-reset]') : undefined
-    const container = button?.closest<HTMLElement>('[data-pivot-drilldown]')
-    const pivot = container?.querySelector<PivotTable>('c2-pivot-table')
-    if (container && pivot) showRecords(container, pivot.data, 'All records')
+  document.querySelectorAll<PivotTable>('c2-pivot-table[data-pivot-example="records"]').forEach((pivot) => {
+    // Each element of an example is in an island of its own, and the records' may load last: look it up when asked, in the card.
+    const card = pivot.closest('.example')
+    const show = (records: unknown[], title: string) => {
+      const table = card?.querySelector<Table>('c2-table')
+      const status = table?.querySelector('[role="status"]')
+      const showAll = table?.querySelector<Button>('c2-button')
+      if (!table || !status || !showAll) return
+      table.rows = records as TableRow[]
+      status.textContent = `${title} (${records.length})`
+      // Nothing more to show while every record is listed, as at first.
+      showAll.disabled = records.length === pivot.data.length
+    }
+    pivot.addEventListener('cell-click', ({ detail }) => {
+      if (detail.records.length) show(detail.records, [...detail.rowPath, ...detail.columnPath].join(', ') || 'All orders')
+    })
+    card?.addEventListener('click', (event) => {
+      if (event.target instanceof Element && event.target.closest('c2-table c2-button')) show(pivot.data, 'All orders')
+    })
   })
 </script>

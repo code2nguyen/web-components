@@ -1,102 +1,136 @@
+---
+title: 'Pivot table gallery'
+description: 'Records summed by row and column, as a report, a cohort, a statement, and with fields to drag.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
 import PivotDrilldownRuntime from '../../components/PivotDrilldownRuntime.astro'
 
 import { PivotTable } from '@c2n/components/pivot-table'
 import { Table, TableColumn } from '@c2n/components/table'
+import { Button } from '@c2n/components/button'
+
 
 <PivotDrilldownRuntime />
 
-## Presets
+<GalleryGrid columns="1">
 
-A sales summary, a compact cross-tab, a retention cohort, a branded report and an income statement with budget variance. Header and total backgrounds, the heat colour and the cell padding are variables.
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-pivot-table
+  label="Revenue by region, country and quarter"
+  rows="region;country"
+  columns="quarter"
+  field-labels='{"region":"Region","country":"Country"}'
+  values='[{"field":"revenue","label":"Revenue","format":{"style":"currency","currency":"EUR","notation":"compact","minimumSignificantDigits":3,"maximumSignificantDigits":3}}]'
+  data='[{"region":"Europe","country":"Germany","quarter":"Q1","revenue":412000},{"region":"Europe","country":"Germany","quarter":"Q2","revenue":438000},{"region":"Europe","country":"Germany","quarter":"Q3","revenue":455000},{"region":"Europe","country":"Germany","quarter":"Q4","revenue":502000},{"region":"Europe","country":"France","quarter":"Q1","revenue":356000},{"region":"Europe","country":"France","quarter":"Q2","revenue":371000},{"region":"Europe","country":"France","quarter":"Q3","revenue":360000},{"region":"Europe","country":"France","quarter":"Q4","revenue":398000},{"region":"Europe","country":"Spain","quarter":"Q1","revenue":188000},{"region":"Europe","country":"Spain","quarter":"Q2","revenue":201000},{"region":"Europe","country":"Spain","quarter":"Q3","revenue":194000},{"region":"Europe","country":"Spain","quarter":"Q4","revenue":236000},{"region":"Asia Pacific","country":"Japan","quarter":"Q1","revenue":298000},{"region":"Asia Pacific","country":"Japan","quarter":"Q2","revenue":305000},{"region":"Asia Pacific","country":"Japan","quarter":"Q3","revenue":320000},{"region":"Asia Pacific","country":"Japan","quarter":"Q4","revenue":341000},{"region":"Asia Pacific","country":"Australia","quarter":"Q1","revenue":144000},{"region":"Asia Pacific","country":"Australia","quarter":"Q2","revenue":151000},{"region":"Asia Pacific","country":"Australia","quarter":"Q3","revenue":149000},{"region":"Asia Pacific","country":"Australia","quarter":"Q4","revenue":162000}]'
+></c2-pivot-table>
+```
+
+</GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Orders by country,bare=true
+<c2-pivot-table
+  label="Orders by country and quarter"
+  rows="country"
+  columns="quarter"
+  field-labels='{"country":"Country"}'
+  values='[{"field":"orders","label":"Orders"}]'
+  data='[{"country":"Germany","quarter":"Q1","orders":947},{"country":"Germany","quarter":"Q2","orders":1007},{"country":"Germany","quarter":"Q3","orders":1046},{"country":"Germany","quarter":"Q4","orders":1154},{"country":"France","quarter":"Q1","orders":818},{"country":"France","quarter":"Q2","orders":853},{"country":"France","quarter":"Q3","orders":828},{"country":"France","quarter":"Q4","orders":915},{"country":"Spain","quarter":"Q1","orders":432},{"country":"Spain","quarter":"Q2","orders":462},{"country":"Spain","quarter":"Q3","orders":446},{"country":"Spain","quarter":"Q4","orders":543},{"country":"Japan","quarter":"Q1","orders":685},{"country":"Japan","quarter":"Q2","orders":701},{"country":"Japan","quarter":"Q3","orders":736},{"country":"Japan","quarter":"Q4","orders":784},{"country":"Australia","quarter":"Q1","orders":331},{"country":"Australia","quarter":"Q2","orders":347},{"country":"Australia","quarter":"Q3","orders":343},{"country":"Australia","quarter":"Q4","orders":372}]'
+></c2-pivot-table>
+```
+
+```html tag=MdxCodeBlock,label=Retention by cohort,bare=true
+<style>
+  .pivot-cohort {
+    --c2-pivot-table__cell--padding: 6px 8px;
+    --c2-pivot-table__heat--color: #16a34a;
+  }
+</style>
+<c2-pivot-table
+  class="pivot-cohort"
+  label="Customers still active, by month of sign-up"
+  rows="cohort"
+  columns="month"
+  heatmap
+  totals="none"
+  field-labels='{"cohort":"Signed up"}'
+  values='[{"field":"retained","label":"Retained","format":{"style":"unit","unit":"percent"}}]'
+  data='[{"cohort":"2026-01","month":"Month 1","retained":62},{"cohort":"2026-01","month":"Month 2","retained":48},{"cohort":"2026-01","month":"Month 3","retained":41},{"cohort":"2026-01","month":"Month 4","retained":37},{"cohort":"2026-01","month":"Month 5","retained":35},{"cohort":"2026-02","month":"Month 1","retained":58},{"cohort":"2026-02","month":"Month 2","retained":44},{"cohort":"2026-02","month":"Month 3","retained":39},{"cohort":"2026-02","month":"Month 4","retained":36},{"cohort":"2026-02","month":"Month 5","retained":33},{"cohort":"2026-03","month":"Month 1","retained":65},{"cohort":"2026-03","month":"Month 2","retained":51},{"cohort":"2026-03","month":"Month 3","retained":45},{"cohort":"2026-03","month":"Month 4","retained":42},{"cohort":"2026-04","month":"Month 1","retained":61},{"cohort":"2026-04","month":"Month 2","retained":47},{"cohort":"2026-04","month":"Month 3","retained":43},{"cohort":"2026-05","month":"Month 1","retained":67},{"cohort":"2026-05","month":"Month 2","retained":54},{"cohort":"2026-06","month":"Month 1","retained":69}]'
+></c2-pivot-table>
+```
+
+</GalleryGrid>
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-pivot-table rows="region;country" columns="quarter" values='[{"field":"revenue"}]' data='[{"region":"Europe","country":"Germany","quarter":"Q1","revenue":412000,"orders":948},{"region":"Europe","country":"Germany","quarter":"Q2","revenue":438000,"orders":1007},{"region":"Europe","country":"Germany","quarter":"Q3","revenue":455000,"orders":1046},{"region":"Europe","country":"Germany","quarter":"Q4","revenue":502000,"orders":1155},{"region":"Europe","country":"France","quarter":"Q1","revenue":356000,"orders":819},{"region":"Europe","country":"France","quarter":"Q2","revenue":371000,"orders":853},{"region":"Europe","country":"France","quarter":"Q3","revenue":360000,"orders":828},{"region":"Europe","country":"France","quarter":"Q4","revenue":398000,"orders":915},{"region":"Europe","country":"Spain","quarter":"Q1","revenue":188000,"orders":432},{"region":"Europe","country":"Spain","quarter":"Q2","revenue":201000,"orders":462},{"region":"Europe","country":"Spain","quarter":"Q4","revenue":236000,"orders":543},{"region":"Asia Pacific","country":"Japan","quarter":"Q1","revenue":298000,"orders":685},{"region":"Asia Pacific","country":"Japan","quarter":"Q2","revenue":305000,"orders":702},{"region":"Asia Pacific","country":"Japan","quarter":"Q3","revenue":320000,"orders":736},{"region":"Asia Pacific","country":"Japan","quarter":"Q4","revenue":341000,"orders":784},{"region":"Asia Pacific","country":"Australia","quarter":"Q1","revenue":144000,"orders":331},{"region":"Asia Pacific","country":"Australia","quarter":"Q2","revenue":151000,"orders":347},{"region":"Asia Pacific","country":"Australia","quarter":"Q3","revenue":149000,"orders":343},{"region":"Asia Pacific","country":"Australia","quarter":"Q4","revenue":162000,"orders":373}]'></c2-pivot-table>
-```
-
-```html tag=MdxCodeBlock,label=Compact cross-tab
+```html tag=MdxCodeBlock,label=Budget and actual,bare=true
 <style>
-  .pivot-compact {
-    --c2-pivot-table--font-size: 12px;
-    --c2-pivot-table__cell--padding: 3px 8px;
-  }
-</style>
-<c2-pivot-table class="pivot-compact" rows="country" columns="quarter" totals="columns" values='[{"field":"orders","label":"Orders"}]' data='[{"region":"Europe","country":"Germany","quarter":"Q1","revenue":412000,"orders":948},{"region":"Europe","country":"Germany","quarter":"Q2","revenue":438000,"orders":1007},{"region":"Europe","country":"Germany","quarter":"Q3","revenue":455000,"orders":1046},{"region":"Europe","country":"Germany","quarter":"Q4","revenue":502000,"orders":1155},{"region":"Europe","country":"France","quarter":"Q1","revenue":356000,"orders":819},{"region":"Europe","country":"France","quarter":"Q2","revenue":371000,"orders":853},{"region":"Europe","country":"France","quarter":"Q3","revenue":360000,"orders":828},{"region":"Europe","country":"France","quarter":"Q4","revenue":398000,"orders":915},{"region":"Europe","country":"Spain","quarter":"Q1","revenue":188000,"orders":432},{"region":"Europe","country":"Spain","quarter":"Q2","revenue":201000,"orders":462},{"region":"Europe","country":"Spain","quarter":"Q4","revenue":236000,"orders":543},{"region":"Asia Pacific","country":"Japan","quarter":"Q1","revenue":298000,"orders":685},{"region":"Asia Pacific","country":"Japan","quarter":"Q2","revenue":305000,"orders":702},{"region":"Asia Pacific","country":"Japan","quarter":"Q3","revenue":320000,"orders":736},{"region":"Asia Pacific","country":"Japan","quarter":"Q4","revenue":341000,"orders":784},{"region":"Asia Pacific","country":"Australia","quarter":"Q1","revenue":144000,"orders":331},{"region":"Asia Pacific","country":"Australia","quarter":"Q2","revenue":151000,"orders":347},{"region":"Asia Pacific","country":"Australia","quarter":"Q3","revenue":149000,"orders":343},{"region":"Asia Pacific","country":"Australia","quarter":"Q4","revenue":162000,"orders":373}]'></c2-pivot-table>
-```
-
-```html tag=MdxCodeBlock,label=Retention cohort
-<style>
-  .pivot-cohort {
-    --c2-pivot-table__heat--color: #134e4a;
-  }
-</style>
-<c2-pivot-table class="pivot-cohort" rows="cohort" columns="month" heatmap totals="none" values='[{"field":"retained","aggregate":"avg","label":"Retained","format":{"style":"unit","unit":"percent"}}]' data='[{"cohort":"2026-01","month":"M0","retained":100},{"cohort":"2026-01","month":"M1","retained":62},{"cohort":"2026-01","month":"M2","retained":48},{"cohort":"2026-01","month":"M3","retained":41},{"cohort":"2026-01","month":"M4","retained":37},{"cohort":"2026-01","month":"M5","retained":35},{"cohort":"2026-02","month":"M0","retained":100},{"cohort":"2026-02","month":"M1","retained":58},{"cohort":"2026-02","month":"M2","retained":44},{"cohort":"2026-02","month":"M3","retained":39},{"cohort":"2026-02","month":"M4","retained":36},{"cohort":"2026-03","month":"M0","retained":100},{"cohort":"2026-03","month":"M1","retained":65},{"cohort":"2026-03","month":"M2","retained":51},{"cohort":"2026-03","month":"M3","retained":45},{"cohort":"2026-04","month":"M0","retained":100},{"cohort":"2026-04","month":"M1","retained":61},{"cohort":"2026-04","month":"M2","retained":47},{"cohort":"2026-05","month":"M0","retained":100},{"cohort":"2026-05","month":"M1","retained":67},{"cohort":"2026-06","month":"M0","retained":100}]'></c2-pivot-table>
-```
-
-```html tag=MdxCodeBlock,label=Branded report
-<style>
-  .pivot-brand {
-    --c2-pivot-table__header--background-color: light-dark(#ede9fe, #2b1d4d);
-    --c2-pivot-table__header--color: light-dark(#5b21b6, #c4b5fd);
-    --c2-pivot-table__total--background-color: light-dark(#f5f3ff, #221840);
-    --c2-pivot-table--border-radius: 14px;
-  }
-</style>
-<c2-pivot-table class="pivot-brand" rows="region" columns="quarter" values='[{"field":"revenue","format":{"style":"currency","currency":"EUR","notation":"compact","maximumFractionDigits":2}}]' data='[{"region":"Europe","country":"Germany","quarter":"Q1","revenue":412000,"orders":948},{"region":"Europe","country":"Germany","quarter":"Q2","revenue":438000,"orders":1007},{"region":"Europe","country":"Germany","quarter":"Q3","revenue":455000,"orders":1046},{"region":"Europe","country":"Germany","quarter":"Q4","revenue":502000,"orders":1155},{"region":"Europe","country":"France","quarter":"Q1","revenue":356000,"orders":819},{"region":"Europe","country":"France","quarter":"Q2","revenue":371000,"orders":853},{"region":"Europe","country":"France","quarter":"Q3","revenue":360000,"orders":828},{"region":"Europe","country":"France","quarter":"Q4","revenue":398000,"orders":915},{"region":"Europe","country":"Spain","quarter":"Q1","revenue":188000,"orders":432},{"region":"Europe","country":"Spain","quarter":"Q2","revenue":201000,"orders":462},{"region":"Europe","country":"Spain","quarter":"Q4","revenue":236000,"orders":543},{"region":"Asia Pacific","country":"Japan","quarter":"Q1","revenue":298000,"orders":685},{"region":"Asia Pacific","country":"Japan","quarter":"Q2","revenue":305000,"orders":702},{"region":"Asia Pacific","country":"Japan","quarter":"Q3","revenue":320000,"orders":736},{"region":"Asia Pacific","country":"Japan","quarter":"Q4","revenue":341000,"orders":784},{"region":"Asia Pacific","country":"Australia","quarter":"Q1","revenue":144000,"orders":331},{"region":"Asia Pacific","country":"Australia","quarter":"Q2","revenue":151000,"orders":347},{"region":"Asia Pacific","country":"Australia","quarter":"Q3","revenue":149000,"orders":343},{"region":"Asia Pacific","country":"Australia","quarter":"Q4","revenue":162000,"orders":373}]'></c2-pivot-table>
-```
-
-```html tag=MdxCodeBlock,label=Financial statement
-<style>
-  .pivot-statement {
+  .pivot-budget {
     --c2-pivot-table__computed__negative--color: light-dark(#b91c1c, #f87171);
     --c2-pivot-table__computed__positive--color: light-dark(#15803d, #4ade80);
   }
 </style>
-<c2-pivot-table class="pivot-statement" rows="section;account" totals="rows" expand-depth="2" invert-signs='{"section":["5000 Cost of sales","6000 Operating expenses"]}' values='[{"field":"actual","label":"Actual","format":{"style":"currency","currency":"EUR","currencySign":"accounting","maximumFractionDigits":0}},{"field":"budget","label":"Budget","format":{"style":"currency","currency":"EUR","currencySign":"accounting","maximumFractionDigits":0}},{"field":"variance","label":"Variance","compute":"difference","of":["actual","budget"],"format":{"style":"currency","currency":"EUR","currencySign":"accounting","maximumFractionDigits":0}},{"field":"variance_pct","label":"Var. %","compute":"percent-difference","of":["actual","budget"]}]' data='[{"section":"4000 Revenue","account":"Product sales","actual":1240000,"budget":1180000},{"section":"4000 Revenue","account":"Subscriptions","actual":860000,"budget":900000},{"section":"4000 Revenue","account":"Services","actual":215000,"budget":190000},{"section":"5000 Cost of sales","account":"Hosting","actual":182000,"budget":170000},{"section":"5000 Cost of sales","account":"Support staff","actual":240000,"budget":250000},{"section":"6000 Operating expenses","account":"Salaries","actual":910000,"budget":880000},{"section":"6000 Operating expenses","account":"Marketing","actual":305000,"budget":260000},{"section":"6000 Operating expenses","account":"Rent","actual":96000,"budget":96000},{"section":"6000 Operating expenses","account":"Software","actual":64000,"budget":70000}]'></c2-pivot-table>
+<c2-pivot-table
+  class="pivot-budget"
+  label="Actual against budget"
+  rows="section;account"
+  totals="rows"
+  field-labels='{"section":"Section","account":"Account"}'
+  invert-signs='{"section":["5000 Cost of sales","6000 Operating expenses"]}'
+  values='[{"field":"actual","label":"Actual","format":{"style":"currency","currency":"EUR","currencySign":"accounting","maximumFractionDigits":0}},{"field":"budget","label":"Budget","format":{"style":"currency","currency":"EUR","currencySign":"accounting","maximumFractionDigits":0}},{"field":"variance","label":"Variance","compute":"difference","of":["actual","budget"],"format":{"style":"currency","currency":"EUR","currencySign":"accounting","maximumFractionDigits":0}},{"field":"share","label":"Variance, %","compute":"percent-difference","of":["actual","budget"]}]'
+  data='[{"section":"4000 Revenue","account":"Product sales","actual":1240000,"budget":1180000},{"section":"4000 Revenue","account":"Subscriptions","actual":860000,"budget":900000},{"section":"4000 Revenue","account":"Services","actual":215000,"budget":190000},{"section":"5000 Cost of sales","account":"Hosting","actual":182000,"budget":170000},{"section":"5000 Cost of sales","account":"Support staff","actual":240000,"budget":250000},{"section":"6000 Operating expenses","account":"Salaries","actual":910000,"budget":880000},{"section":"6000 Operating expenses","account":"Marketing","actual":305000,"budget":260000},{"section":"6000 Operating expenses","account":"Rent","actual":96000,"budget":96000},{"section":"6000 Operating expenses","account":"Software","actual":64000,"budget":70000}]'
+></c2-pivot-table>
 ```
 
-```html tag=MdxCodeBlock,label=No twisty
+```html tag=MdxCodeBlock,label=Drag fields to change the view,bare=true
+<c2-pivot-table
+  label="Revenue by region, country and quarter"
+  configurable
+  rows="region;country"
+  columns="quarter"
+  field-labels='{"region":"Region","country":"Country","quarter":"Quarter","channel":"Channel","revenue":"Revenue","orders":"Orders"}'
+  values='[{"field":"revenue","label":"Revenue","format":{"style":"currency","currency":"EUR","notation":"compact","minimumSignificantDigits":3,"maximumSignificantDigits":3}}]'
+  data='[{"region":"Europe","country":"Germany","quarter":"Q1","channel":"Web","revenue":226000,"orders":520},{"region":"Europe","country":"Germany","quarter":"Q1","channel":"Store","revenue":185000,"orders":425},{"region":"Europe","country":"Germany","quarter":"Q2","channel":"Web","revenue":246000,"orders":566},{"region":"Europe","country":"Germany","quarter":"Q2","channel":"Store","revenue":185000,"orders":425},{"region":"Europe","country":"Germany","quarter":"Q3","channel":"Web","revenue":263000,"orders":605},{"region":"Europe","country":"Germany","quarter":"Q3","channel":"Store","revenue":182000,"orders":418},{"region":"Europe","country":"Germany","quarter":"Q4","channel":"Web","revenue":284000,"orders":653},{"region":"Europe","country":"Germany","quarter":"Q4","channel":"Store","revenue":181000,"orders":416},{"region":"Europe","country":"France","quarter":"Q1","channel":"Web","revenue":198000,"orders":455},{"region":"Europe","country":"France","quarter":"Q1","channel":"Store","revenue":161000,"orders":370},{"region":"Europe","country":"France","quarter":"Q2","channel":"Web","revenue":209000,"orders":480},{"region":"Europe","country":"France","quarter":"Q2","channel":"Store","revenue":158000,"orders":363},{"region":"Europe","country":"France","quarter":"Q3","channel":"Web","revenue":225000,"orders":517},{"region":"Europe","country":"France","quarter":"Q3","channel":"Store","revenue":156000,"orders":359},{"region":"Europe","country":"France","quarter":"Q4","channel":"Web","revenue":247000,"orders":568},{"region":"Europe","country":"France","quarter":"Q4","channel":"Store","revenue":157000,"orders":361},{"region":"Asia Pacific","country":"Japan","quarter":"Q1","channel":"Web","revenue":164000,"orders":377},{"region":"Asia Pacific","country":"Japan","quarter":"Q1","channel":"Store","revenue":133000,"orders":306},{"region":"Asia Pacific","country":"Japan","quarter":"Q2","channel":"Web","revenue":176000,"orders":405},{"region":"Asia Pacific","country":"Japan","quarter":"Q2","channel":"Store","revenue":133000,"orders":306},{"region":"Asia Pacific","country":"Japan","quarter":"Q3","channel":"Web","revenue":193000,"orders":444},{"region":"Asia Pacific","country":"Japan","quarter":"Q3","channel":"Store","revenue":135000,"orders":310},{"region":"Asia Pacific","country":"Japan","quarter":"Q4","channel":"Web","revenue":204000,"orders":469},{"region":"Asia Pacific","country":"Japan","quarter":"Q4","channel":"Store","revenue":131000,"orders":301},{"region":"Asia Pacific","country":"Australia","quarter":"Q1","channel":"Web","revenue":80000,"orders":184},{"region":"Asia Pacific","country":"Australia","quarter":"Q1","channel":"Store","revenue":66000,"orders":152},{"region":"Asia Pacific","country":"Australia","quarter":"Q2","channel":"Web","revenue":86000,"orders":198},{"region":"Asia Pacific","country":"Australia","quarter":"Q2","channel":"Store","revenue":64000,"orders":147},{"region":"Asia Pacific","country":"Australia","quarter":"Q3","channel":"Web","revenue":93000,"orders":214},{"region":"Asia Pacific","country":"Australia","quarter":"Q3","channel":"Store","revenue":64000,"orders":147},{"region":"Asia Pacific","country":"Australia","quarter":"Q4","channel":"Web","revenue":98000,"orders":225},{"region":"Asia Pacific","country":"Australia","quarter":"Q4","channel":"Store","revenue":62000,"orders":143}]'
+></c2-pivot-table>
+```
+
+```html tag=MdxCodeBlock,label=Click a figure to see its records,bare=true
 <style>
-  .pivot-plain::part(toggle),
-  .pivot-plain::part(sort-arrow),
-  .pivot-plain::part(chip-menu) {
-    display: none;
-  }
+  .pivot-records { width: 100%; min-height: 381px; }
+  .pivot-records__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+  .pivot-records c2-button { --c2-button__container--height: 32px; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--background-color: transparent; --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
 </style>
-<c2-pivot-table class="pivot-plain" configurable rows="region;country" columns="quarter" values='[{"field":"revenue"}]' data='[{"region":"Europe","country":"Germany","quarter":"Q1","revenue":412000},{"region":"Europe","country":"Germany","quarter":"Q2","revenue":438000},{"region":"Europe","country":"France","quarter":"Q1","revenue":356000},{"region":"Europe","country":"France","quarter":"Q2","revenue":371000},{"region":"Americas","country":"USA","quarter":"Q1","revenue":1204000},{"region":"Americas","country":"USA","quarter":"Q2","revenue":1318000},{"region":"Americas","country":"Canada","quarter":"Q2","revenue":254000}]'></c2-pivot-table>
+<c2-pivot-table
+  label="Order amount by region and quarter"
+  data-pivot-example="records"
+  rows="region"
+  columns="quarter"
+  field-labels='{"region":"Region"}'
+  values='[{"field":"amount","label":"Amount","format":{"style":"currency","currency":"EUR","maximumFractionDigits":0}}]'
+  data='[{"order":"SO-201","customer":"Harbor Cafe","region":"North","quarter":"Q1","amount":1200},{"order":"SO-204","customer":"Linden Books","region":"North","quarter":"Q1","amount":900},{"order":"SO-219","customer":"Linden Books","region":"North","quarter":"Q2","amount":1700},{"order":"SO-223","customer":"Mossy Oak","region":"North","quarter":"Q2","amount":600},{"order":"SO-207","customer":"Orchard Bakery","region":"South","quarter":"Q1","amount":1900},{"order":"SO-226","customer":"Pine Street Deli","region":"South","quarter":"Q2","amount":1100},{"order":"SO-231","customer":"Orchard Bakery","region":"South","quarter":"Q2","amount":1450}]'
+></c2-pivot-table>
+<c2-table client:only="lit" class="pivot-records" aria-label="Orders behind the figure" row-key="order" rows='[{"order":"SO-201","customer":"Harbor Cafe","region":"North","quarter":"Q1","amount":1200},{"order":"SO-204","customer":"Linden Books","region":"North","quarter":"Q1","amount":900},{"order":"SO-219","customer":"Linden Books","region":"North","quarter":"Q2","amount":1700},{"order":"SO-223","customer":"Mossy Oak","region":"North","quarter":"Q2","amount":600},{"order":"SO-207","customer":"Orchard Bakery","region":"South","quarter":"Q1","amount":1900},{"order":"SO-226","customer":"Pine Street Deli","region":"South","quarter":"Q2","amount":1100},{"order":"SO-231","customer":"Orchard Bakery","region":"South","quarter":"Q2","amount":1450}]'>
+  <div slot="toolbar" class="pivot-records__bar">
+    <span role="status">All orders (7)</span>
+    <c2-button disabled>Show all</c2-button>
+  </div>
+  <c2-table-column field="order" header="Order" width="1fr" min-width="88" summary-label="Total"></c2-table-column>
+  <c2-table-column field="customer" header="Customer" width="2fr" min-width="144"></c2-table-column>
+  <c2-table-column field="region" header="Region" width="1fr" min-width="88"></c2-table-column>
+  <c2-table-column field="quarter" header="Quarter" width="1fr" min-width="88"></c2-table-column>
+  <c2-table-column field="amount" header="Amount" width="1fr" min-width="96" align="end" format="currency" currency="EUR" format-options='{"maximumFractionDigits":0}' summary="sum"></c2-table-column>
+</c2-table>
 ```
 
 </GalleryGrid>
 
+Code for "Click a figure to see its records":
 
-## Drill-down
-
-Select a value cell to inspect the underlying records. The field list changes the pivot layout, while the record table uses its own sorting and filters.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Pivot analysis and records
-<style>
-  .pivot-records { display: grid; gap: 12px; width: 100%; }
-  .pivot-records .record-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .pivot-records c2-table { height: 240px; width: 100%; }
-</style>
-<div data-pivot-drilldown class="pivot-records">
-  <c2-pivot-table configurable rows="region" columns="quarter" values='[{"field":"revenue","label":"Revenue","format":{"style":"currency","currency":"USD"}}]' data='[{"id":"1","customer":"Acme","region":"Europe","quarter":"Q1","revenue":1200},{"id":"2","customer":"Brio","region":"Europe","quarter":"Q1","revenue":900},{"id":"3","customer":"Cedar","region":"Europe","quarter":"Q2","revenue":1700},{"id":"4","customer":"Delta","region":"Americas","quarter":"Q1","revenue":1900},{"id":"5","customer":"Ember","region":"Americas","quarter":"Q2","revenue":1100},{"id":"6","customer":"Fjord","region":"Europe","quarter":"Q2","revenue":600}]'></c2-pivot-table>
-  <c2-table client:only="lit" aria-label="Records behind the pivot" row-key="id" sortable filterable rows='[{"id":"1","customer":"Acme","region":"Europe","quarter":"Q1","revenue":1200},{"id":"2","customer":"Brio","region":"Europe","quarter":"Q1","revenue":900},{"id":"3","customer":"Cedar","region":"Europe","quarter":"Q2","revenue":1700},{"id":"4","customer":"Delta","region":"Americas","quarter":"Q1","revenue":1900},{"id":"5","customer":"Ember","region":"Americas","quarter":"Q2","revenue":1100},{"id":"6","customer":"Fjord","region":"Europe","quarter":"Q2","revenue":600}]'>
-    <div slot="toolbar" class="record-toolbar">
-      <span data-pivot-status role="status">All records (6)</span>
-      <c2-button data-pivot-reset>Show all</c2-button>
-    </div>
-    <c2-table-column field="customer" width="2fr" min-width="120"></c2-table-column>
-    <c2-table-column field="region" width="130px"></c2-table-column>
-    <c2-table-column field="quarter" width="145px"></c2-table-column>
-    <c2-table-column field="revenue" format="currency" align="end" width="130px" summary="sum"></c2-table-column>
-  </c2-table>
-</div>
+```ts tag=CodeBlock
+pivot.addEventListener('cell-click', ({ detail }) => (records.rows = detail.records))
+showAll.addEventListener('click', () => (records.rows = pivot.data))
 ```
-
-</GalleryGrid>

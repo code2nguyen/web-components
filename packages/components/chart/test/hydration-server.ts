@@ -13,6 +13,9 @@ export async function renderCharts(): Promise<string> {
   globalThis.customElements ??= customElements
   await import('../src/butterfly-chart')
   await import('../src/heatmap-chart')
+  await import('../src/sparkline')
+  await import('../src/bullet-chart')
+  await import('../src/histogram-chart')
   await import('../src/chart-series')
   const series = html`<c2-chart-series field="men" label="Men"></c2-chart-series><c2-chart-series field="women" label="Women"></c2-chart-series>`
   return collectResultSync(
@@ -28,6 +31,15 @@ export async function renderCharts(): Promise<string> {
         value-field="v"
         data='[{"x":"a","y":"p","v":1},{"x":"b","y":"p","v":9}]'
       ></c2-heatmap-chart>
+      <p>Revenue <c2-sparkline id="spark" data="[3,5,4,8]" style="--c2-chart--width: 40px"></c2-sparkline></p>
+      <c2-sparkline id="button" data="[3,5,4,8]" style="--c2-chart--width: 200px"
+        ><span slot="actions" style="display: block; width: 80px; height: 32px">Export</span></c2-sparkline
+      >
+      <c2-histogram-chart id="single" value-field="v" data='[{"v":1},{"v":2},{"v":2}]'
+        ><span slot="actions" style="display: block; height: 32px">Export</span></c2-histogram-chart
+      >
+      <c2-bullet-chart id="filled" value-field="v" data='[{"v":1}]'><span slot="actions" style="display: block; height: 32px">Export</span></c2-bullet-chart>
+      <c2-heatmap-chart id="bare" legend="none" x-field="x" y-field="y" value-field="v" data='[{"x":"a","y":"p","v":1}]'></c2-heatmap-chart>
     `),
   )
 }

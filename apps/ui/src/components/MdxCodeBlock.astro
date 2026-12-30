@@ -172,6 +172,8 @@ const { code, lang, uid, style, label, bare, wide, offscreen } = Astro.props
       border-radius: 0;
       overflow: visible;
       overflow-x: clip;
+      // A chart starts on the line of the card's title. Set here and not on the chart, so what an example says itself wins.
+      --c2-chart--padding: 12px 16px;
       > *,
       > astro-island > * {
         flex: 1 1 100%;
@@ -191,6 +193,27 @@ const { code, lang, uid, style, label, bare, wide, offscreen } = Astro.props
           --c2-#{$name}--border: none !important;
           --c2-#{$name}--border-radius: 0 0 var(--example-radius) var(--example-radius) !important;
         }
+      }
+      // As wide as their columns by themselves: here they fill the card, and its frame is theirs.
+      > :is(c2-pivot-table, c2-aging-table),
+      > astro-island > :is(c2-pivot-table, c2-aging-table) {
+        --c2-aging-table__as-of--margin: 12px;
+        &::part(scroll) {
+          flex: 1 1 320px;
+          border: 0;
+          border-radius: 0;
+        }
+        &::part(table) {
+          width: 100%;
+        }
+        &::part(field-list) {
+          padding: 16px;
+          border: 0;
+        }
+      }
+      > :is(c2-pivot-table, c2-aging-table):last-child::part(scroll),
+      > astro-island:last-of-type > :is(c2-pivot-table, c2-aging-table)::part(scroll) {
+        border-radius: 0 0 calc(var(--example-radius) - 1px) calc(var(--example-radius) - 1px);
       }
     }
 

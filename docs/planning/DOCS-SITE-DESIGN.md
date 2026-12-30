@@ -43,47 +43,110 @@ Found while building the layout. A defect of a component is listed here for a de
 - Map chart: when its library cannot load it prints the browser's error, address included, where the others say "Could not load chart".
 - Names mix "Address field" and "Angle Slider".
 
+## Charts: what the review found (28 December 2026)
+
+Two designers looked at the Docs, Gallery and API pages of the 26 charts, at rest, in light, dark and at 390px. The frame and the API pages are good; the examples are not. The Bar chart gallery shows the new look of the shared cards.
+
+For every page:
+
+- One title per card: no heading or footer inside the example that says it again, no "↗" that is not a link. A card is named after what it shows ("Side by side"), not after its data.
+- No box in a box: `bare=true` on a chart, and no dashed box for a linked tooltip, but one line that says what to point at. `UsageBlock.astro` takes the border of a chart away.
+- "Custom legend and action" in place of "Legend · tooltip · actions": a real legend with values in the `legend` slot, and a small quiet icon button in the `actions` slot, at the end of its row. It is a wide card, and half a row for a round chart, beside "Linked legend".
+- Every card names what it counts and its unit once, in the legend ("iPhone, US$ bn"), an axis title or its own title ("Visitors by browser"). A source is one line under the cards it covers, and a page without one has no intro.
+- An interactive card says what to do: "Drag to select bars".
+- The Docs example has two or three rows, each showing what the others do not, named after what it shows. No "Custom legend", "German number format" or "Realtime replay" row, but on a chart made for live data.
+- "Loading", "Empty" and "Error" as three small cards, 160px high and without a legend, in place of three boxes in one.
+- Years through `label-field`, not "2,021". The "German number format" rows go to one place.
+- Fixed colours get a `light-dark()` pair.
+
+Applied to the 26 charts (gallery and Docs example) on 29 December 2026.
+
+Fixed since (#732, #734, #737 and later): the text colour of a heatmap's cells, a sparkline's `tone="auto"` that kept its first colour, buttons over the data, the gap between the x axis and the legend, the dots between bars under the pointer, the colour key of a heatmap in dark, a map stretched to its box, bars that did not start at zero, the needle and the labels of a gauge, and the flicker of a chart that is resized.
+
+Defects of the components, for a decision:
+
+- Heatmap: the end labels of its colour key stick out.
+- Map: the bundled world outlines (Natural Earth, the borders in effect on the ground) draw Crimea as Russia, the west of Western Sahara as Morocco and the Golan Heights as Israel; Taiwan, Kosovo, Palestine, Somaliland and Northern Cyprus are regions of their own. Which borders to ship is a decision; no card of the site shades these areas. The outline of a selected region is half covered, and low values look like no data in dark.
+- Bar: `y-max` applies to the left and the right axis.
+- Gauge: a half circle leaves the lower half of its box empty.
+- Line and area: point markers are white in dark; so is the ring of an annotation marker.
+- Pie: inside labels have one colour for every slice, and stay when they do not fit; `sort` seems to have no effect.
+- Radar and chord: names are cut when narrow.
+- Every chart: the `legend` slot is ignored while `legend` is `none`; a legend stays while loading, empty or in error.
+- Bar: the dashed line under the pointer cuts through the bars, where a light band behind the group is usual. The focus ring of a legend entry touches its text.
+- Scatter has no axis titles, which bubble has. Radial bar: a ring past 100% loses its name.
+- A linked `c2-chart-tooltip` shows a name and no amount for a flow of a chord or sankey chart, and neither name nor size for a bubble. The dot of the tooltip is the first colour for every slice of a pie and every level of a pyramid.
+- `c2-chart-series color="var(…)"` colours the legend and not the canvas.
+- Bullet: the name of the first row is cut at the top, and a legend takes its room from the rows. Overlap: the glow of a highlighted circle is cut at the edge of the plot. Treemap: no `value-suffix`. Pie: no `center` slot. Candlestick: prices lose their last zero ("146.7").
+- Annotations and order markers show their name only under the pointer.
+- State timeline: "09:00 AM", and green and amber stay dark in the dark theme. Waterfall: grid lines run through the value labels. Bubble: a log axis adds an empty decade when narrow.
+
+## Tables: what the review found (29 December 2026)
+
+Two designers looked at the eight pages of the Table family. The components are calm and readable; the pages hide them: small tables float in wide cards or are cut in the middle of a row, text comes before the first example, and some figures were wrong.
+
+For every page:
+
+- `bare=true` on every card: the border of the card is the only one. A pivot or an aging table fills its card (`MdxCodeBlock.astro`).
+- No fixed height, unless the table scrolls or pages: a table is as tall as its rows, 5 to 10 of them. One that scrolls cuts its last row in half, so it reads as "more below". A paged one keeps the height of a full page.
+- Full width, or two per row when the columns fit in 460px (four at most, the same number of rows side by side). A report of two columns takes half a row.
+- No intro, no heading over all the cards. A section has one sentence at most. How an attribute works belongs on the Docs page. Code that a card needs goes under the grid.
+- One title per card, 1 to 4 words, for what it shows; an interactive card says what to do ("Click an amount to list its invoices"). A title in the toolbar names the data, and only beside controls.
+- Toolbar: title and count left, controls right, 32px high, outlined or icon only. One blue button at most, when adding or submitting is the point. Pager on the right. Totals in the summary row.
+- Data: invented people, companies, orders and devices; no name of a real company, no famous person. Every total, share and weight is computed. One currency per card. Written names in headers ("Region"), a total row says "Total".
+- Colour: `format="status"` for a state, red only for a problem. The widest column holds the longest text.
+- Slots and states, on the pages that have them: one card "Toolbar and footer", then "Loading", "Empty" and "Error" three per row, about 160px, with two columns.
+- No French card: translation has one place, in the Docs.
+- Docs examples keep the full frame of the table.
+- Phone: the first two columns tell the story at 360px, toolbars wrap, at most one pinned column.
+
+What the components themselves lack, for the maintainer to decide (nothing of this was changed with the pages):
+
+- **High.** Table family, on a phone: the loading, empty and error messages are centred on all the columns, so they are cut; pinned columns leave about 40px for the rest; nothing shows that a table scrolls sideways; a detail panel is as wide as the columns.
+- **Medium.** Table: in the dark theme an open or hovered filter button is a near-white square (`--c2-table__filter-button__hover--background` is a fixed `#e4e4e7`); a click on an editable cell leaves no mark, the outline appears with the first key; the header of a sortable number column sits 20px left of its numbers; the filter row, the filter panel and the cell editor use the browser's own selects; an excluded value in the filter list is red and struck through instead of unchecked; a cut count in the summary row gives no sign; a table without a summary row ends with a double line in a frame; status text sits 1px low; `scrollToIndex` cannot say where the row lands. Group table: groups sort by name, with no way to keep the order of the data; no summary row of the app's own (tax, total due), and the printed report leaves the footer out; a long subtotal label is cut. Pivot and aging: no way to fill the width without `::part()`; names are indented for an arrow that is not there; the arrow is a text triangle; an empty white cell under "Total" with two fields on the columns; "Grand total" cannot be renamed for one table. Spreadsheet: a frame wider than its columns shows an empty area; the first column cannot stay in place. Flowsheet: dates ignore the `lang` of the page.
+- **Low.** Table: the placeholder shapes of a loading row vanish under the pointer; the pager says "0–0 of 0" while a search loads. Filter builder on a phone: "Filters2" without a space, and a value is cut ("Op"). Aging table: "Over 90" is not bold in the total rows. Compact pager: it wraps to two lines at about 330px. Spreadsheet: "Count 1" with nothing selected, and sums without their currency. Table and flowsheet: a low reading has a red cell and a blue letter. Table: a separator after the last column header; the note on a wrong cell covers the value below it.
+
 ## Components
 
 ### Chart (26)
 
-- [ ] area-chart
-- [ ] bar-chart
-- [ ] boxplot-chart
-- [ ] bubble-chart
-- [ ] bullet-chart
-- [ ] butterfly-chart
-- [ ] candlestick-chart
-- [ ] chord-chart
-- [ ] depth-chart
-- [ ] gauge-chart
-- [ ] heatmap-chart
-- [ ] histogram-chart
-- [ ] line-chart
-- [ ] map-chart
-- [ ] overlap-chart
-- [ ] pie-chart
-- [ ] pyramid-chart
-- [ ] radar-chart
-- [ ] radial-bar-chart
-- [ ] sankey-chart
-- [ ] scatter-chart
-- [ ] sparkline
-- [ ] state-timeline
-- [ ] sunburst-chart
-- [ ] treemap-chart
-- [ ] waterfall-chart
+- [x] area-chart
+- [x] bar-chart
+- [x] boxplot-chart
+- [x] bubble-chart
+- [x] bullet-chart
+- [x] butterfly-chart
+- [x] candlestick-chart
+- [x] chord-chart
+- [x] depth-chart
+- [x] gauge-chart
+- [x] heatmap-chart
+- [x] histogram-chart
+- [x] line-chart
+- [x] map-chart
+- [x] overlap-chart
+- [x] pie-chart
+- [x] pyramid-chart
+- [x] radar-chart
+- [x] radial-bar-chart
+- [x] sankey-chart
+- [x] scatter-chart
+- [x] sparkline
+- [x] state-timeline
+- [x] sunburst-chart
+- [x] treemap-chart
+- [x] waterfall-chart
 
 ### Table (8)
 
-- [ ] aging-table
-- [ ] allocation-grid
-- [ ] flowsheet
-- [ ] group-table
-- [ ] pivot-table
-- [ ] spreadsheet
-- [ ] table (Docs page done)
-- [ ] tree-table
+- [x] aging-table
+- [x] allocation-grid
+- [x] flowsheet
+- [x] group-table
+- [x] pivot-table
+- [x] spreadsheet
+- [x] table
+- [x] tree-table
 
 ### Planning (8)
 

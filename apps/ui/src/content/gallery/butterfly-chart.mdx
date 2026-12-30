@@ -1,71 +1,80 @@
 ---
 title: 'Butterfly chart gallery'
-description: 'Population pyramids, before-and-after comparisons and two-sided survey results.'
+description: 'Two measures back to back: stock in and out, members by age, before and after, and survey answers, with the legend and states.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
 
 import { ButterflyChart } from '@c2n/components/chart/butterfly-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
 import { ChartLegend } from '@c2n/components/chart/chart-legend'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
+import { IconButton } from '@c2n/components/icon-button'
+import { Spinner } from '@c2n/components/spinner'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 import { Button } from '@c2n/components/button'
+
+<ExampleModules />
 
 <GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<c2-butterfly-chart label-field="age" data='[{"age":"60+","men":1960,"women":2610},{"age":"40–59","men":2480,"women":2530},{"age":"20–39","men":2950,"women":2880},{"age":"0–19","men":2410,"women":2295}]'>
+<c2-butterfly-chart label-field="item" data='[{"item":"Shirts","in":480,"out":430},{"item":"Shoes","in":360,"out":395},{"item":"Coats","in":290,"out":180},{"item":"Bags","in":210,"out":240},{"item":"Hats","in":120,"out":95}]'>
+  <c2-chart-series field="in" label="Units received"></c2-chart-series>
+  <c2-chart-series field="out" label="Units sold"></c2-chart-series>
+</c2-butterfly-chart>
+```
+
+```html tag=MdxCodeBlock,label=Members by age,bare=true
+<style>
+  .butterfly-ages { --c2-chart__bar--thickness: 0.86; }
+</style>
+<c2-butterfly-chart class="butterfly-ages" label-field="age" data='[{"age":"75+","men":38,"women":61},{"age":"65–74","men":92,"women":118},{"age":"55–64","men":164,"women":171},{"age":"45–54","men":221,"women":208},{"age":"35–44","men":268,"women":254},{"age":"25–34","men":312,"women":331},{"age":"18–24","men":187,"women":226}]'>
   <c2-chart-series field="men" label="Men"></c2-chart-series>
   <c2-chart-series field="women" label="Women"></c2-chart-series>
 </c2-butterfly-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Population pyramid,bare=true
-<style>
-  .population-butterfly { width: 100%; --c2-chart--height: 320px; --c2-chart__bar--thickness: 0.86; --c2-chart__series-1--color: #2563eb; --c2-chart__series-2--color: #db2777; }
-</style>
-<c2-butterfly-chart class="population-butterfly" label-field="age" data='[{"age":"80+","men":520,"women":890},{"age":"70–79","men":1210,"women":1480},{"age":"60–69","men":1960,"women":2120},{"age":"50–59","men":2480,"women":2530},{"age":"40–49","men":2710,"women":2690},{"age":"30–39","men":2950,"women":2880},{"age":"20–29","men":2780,"women":2690},{"age":"10–19","men":2520,"women":2390},{"age":"0–9","men":2410,"women":2295}]'>
-  <c2-chart-series field="men" label="Men (thousands)"></c2-chart-series>
-  <c2-chart-series field="women" label="Women (thousands)"></c2-chart-series>
-</c2-butterfly-chart>
-```
-
 ```html tag=MdxCodeBlock,label=Before and after,bare=true
 <style>
-  .redesign-butterfly { width: 100%; --c2-chart--height: 240px; --c2-chart__gutter--width: 96px; --c2-chart__bar--border-radius: 0.5; --c2-chart__bar--thickness: 0.56; --c2-chart__series-1--color: #94a3b8; --c2-chart__series-2--color: #0f766e; }
+  .butterfly-scores { --c2-chart__gutter--width: 80px; --c2-chart__bar--thickness: 0.56; --c2-chart__bar--border-radius: 0.2; --c2-chart__series-1--color: light-dark(#94a3b8, #64748b); --c2-chart__series-2--color: var(--c2-theme--chart-series-3, #0f766e); }
 </style>
-<c2-butterfly-chart class="redesign-butterfly" label-field="question" data='[{"question":"Onboarding","before":54,"after":81},{"question":"Search","before":62,"after":74},{"question":"Checkout","before":71,"after":88},{"question":"Support","before":48,"after":69}]'>
-  <c2-chart-series field="before" label="Before redesign"></c2-chart-series>
-  <c2-chart-series field="after" label="After redesign"></c2-chart-series>
+<c2-butterfly-chart class="butterfly-scores" label-field="area" data='[{"area":"Sign-up","before":54,"after":81},{"area":"Search","before":62,"after":74},{"area":"Checkout","before":71,"after":88},{"area":"Support","before":48,"after":69}]'>
+  <c2-chart-series field="before" label="Before, % satisfied"></c2-chart-series>
+  <c2-chart-series field="after" label="After, % satisfied"></c2-chart-series>
 </c2-butterfly-chart>
 ```
 
 ```html tag=MdxCodeBlock,label=Agree and disagree,bare=true
 <style>
-  .survey-butterfly { width: 100%; --c2-chart--height: 260px; --c2-chart__gutter--width: 120px; --c2-chart__bar--border-radius: 0.2; --c2-chart__series-1--color: #ea580c; --c2-chart__series-2--color: #0265dc; }
+  .butterfly-survey { --c2-chart__gutter--width: 120px; --c2-chart__legend--padding: 0 0 8px; --c2-chart__series-1--color: var(--c2-theme--chart-series-2, #ea580c); --c2-chart__series-2--color: var(--c2-theme--chart-series-1, #0265dc); }
 </style>
-<c2-butterfly-chart class="survey-butterfly" label-field="statement" legend="top" data='[{"statement":"Easy to learn","disagree":12,"agree":71},{"statement":"Fast enough","disagree":24,"agree":58},{"statement":"Well documented","disagree":31,"agree":49},{"statement":"Worth the price","disagree":38,"agree":40}]'>
-  <c2-chart-series field="disagree" label="Disagree %"></c2-chart-series>
-  <c2-chart-series field="agree" label="Agree %"></c2-chart-series>
+<c2-butterfly-chart class="butterfly-survey" label-field="statement" legend="top" data='[{"statement":"Easy to learn","disagree":12,"agree":71},{"statement":"Fast enough","disagree":24,"agree":58},{"statement":"Well documented","disagree":31,"agree":49},{"statement":"Worth the price","disagree":38,"agree":40}]'>
+  <c2-chart-series field="disagree" label="Disagree, %"></c2-chart-series>
+  <c2-chart-series field="agree" label="Agree, %"></c2-chart-series>
 </c2-butterfly-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Linked legend and tooltip
+```html tag=MdxCodeBlock,label=Linked legend and tooltip,bare=true,wide=true,component=c2-butterfly-chart
 <style>
-  .butterfly-linked { display: grid; gap: 8px; width: 100%; }
-  .butterfly-linked__readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 76px; padding: 0 12px; border: 1px dashed var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .butterfly-linked c2-chart-legend { --c2-chart__legend--padding: 16px 16px 0; }
+  .butterfly-linked p { display: flex; align-items: center; min-height: 52px; margin: 0; padding: 0 16px 8px; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .butterfly-linked c2-chart-tooltip { --c2-chart__tooltip--background-color: transparent; --c2-chart__tooltip--color: var(--c2-theme--color-on-surface, #18181b); --c2-chart__tooltip--box-shadow: none; --c2-chart__tooltip--padding: 0; --c2-chart__tooltip--font-size: 13px; }
+  .butterfly-linked c2-chart-tooltip::part(bubble) { flex-flow: row wrap; gap: 0 16px; }
+  .butterfly-linked p:has(:state(open)) span { display: none; }
 </style>
 <div class="butterfly-linked">
   <c2-chart-legend for="butterfly-linked-chart"></c2-chart-legend>
-  <c2-butterfly-chart id="butterfly-linked-chart" legend="none" label-field="age" data='[{"age":"60+","men":1960,"women":2610},{"age":"40–59","men":2480,"women":2530},{"age":"20–39","men":2950,"women":2880},{"age":"0–19","men":2410,"women":2295}]'>
-    <c2-chart-series field="men" label="Men"></c2-chart-series>
-    <c2-chart-series field="women" label="Women"></c2-chart-series>
+  <c2-butterfly-chart id="butterfly-linked-chart" legend="none" label-field="topic" data='[{"topic":"Billing","in":320,"out":295},{"topic":"Delivery","in":410,"out":430},{"topic":"Returns","in":180,"out":175},{"topic":"Sign-in","in":240,"out":190},{"topic":"Bugs","in":150,"out":110}]'>
+    <c2-chart-series field="in" label="Tickets opened"></c2-chart-series>
+    <c2-chart-series field="out" label="Tickets closed"></c2-chart-series>
   </c2-butterfly-chart>
-  <div class="butterfly-linked__readout">
-    <span>Hovered age group</span>
+  <p>
     <c2-chart-tooltip for="butterfly-linked-chart" position="inline"></c2-chart-tooltip>
-  </div>
+    <span>Point at a topic to see its tickets</span>
+  </p>
 </div>
 ```
 
@@ -73,49 +82,68 @@ import { Button } from '@c2n/components/button'
 
 ## Slots and states
 
-The `legend` slot replaces the built-in legend, `tooltip` the tooltip body (the hovered point reaches `renderTooltip` and the `tooltip-change` event when the content depends on it) and `actions` holds controls pinned to the plot's top-right corner. While `loading` or `error` is set, or when there is no data, the chart shows a built-in message that the `loading`, `error` and `empty` slots replace.
+Replace the legend and the messages with your own in the `legend`, `loading`, `empty` and `error` slots, such as a `c2-spinner` while the data loads. Buttons go in the `actions` slot, at the end of the legend's row. The `tooltip` slot replaces the text of the tooltip, and `renderTooltip` does when it depends on the point.
 
-<GalleryGrid columns="2">
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Legend · tooltip · actions,bare=true
+```html tag=MdxCodeBlock,label=Custom legend and action,bare=true
 <style>
-  .butterfly-slots { width: 100%; }
-  .butterfly-slots__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .butterfly-slots { --c2-chart__legend--padding: 4px 0 12px; }
+  .butterfly-slots c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .butterfly-slots__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; width: 100%; font-size: 13px; }
+  .butterfly-slots__legend span { display: flex; align-items: center; gap: 8px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .butterfly-slots__legend span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .butterfly-slots__legend strong { font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-butterfly-chart class="butterfly-slots" label-field="age" data='[{"age":"60+","men":1960,"women":2610},{"age":"40–59","men":2480,"women":2530},{"age":"20–39","men":2950,"women":2880},{"age":"0–19","men":2410,"women":2295}]'>
-  <c2-chart-series field="men" label="Men"></c2-chart-series>
-  <c2-chart-series field="women" label="Women"></c2-chart-series>
+<c2-butterfly-chart class="butterfly-slots" legend="top" label-field="item" data='[{"item":"Shirts","in":480,"out":430},{"item":"Shoes","in":360,"out":395},{"item":"Coats","in":290,"out":180},{"item":"Bags","in":210,"out":240},{"item":"Hats","in":120,"out":95}]'>
+  <c2-chart-series field="in" label="Units received"></c2-chart-series>
+  <c2-chart-series field="out" label="Units sold"></c2-chart-series>
   <div slot="legend" class="butterfly-slots__legend">
-    <strong>Men · Women</strong>
-    <span>Updated hourly</span>
+    <span style="--dot: var(--c2-theme--chart-series-1, #0265dc)">Units received <strong>1,460</strong></span>
+    <span style="--dot: var(--c2-theme--chart-series-2, #ea580c)">Units sold <strong>1,340</strong></span>
   </div>
-  <div slot="tooltip">Exact figures are in the export</div>
-  <c2-button slot="actions">Export</c2-button>
+  <c2-icon-button slot="actions" aria-label="Download the figures"><c2-feather-download></c2-feather-download></c2-icon-button>
 </c2-butterfly-chart>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
 <style>
-  .butterfly-states { display: grid; gap: 12px; width: 100%; }
-  .butterfly-states c2-butterfly-chart { --c2-chart--height: 140px; }
+  .butterfly-loading { --c2-chart--height: 160px; }
+  .butterfly-loading span { display: grid; justify-items: center; gap: 12px; }
 </style>
-<div class="butterfly-states">
-  <c2-butterfly-chart label-field="age" loading>
-    <c2-chart-series field="men" label="Men"></c2-chart-series>
-    <c2-chart-series field="women" label="Women"></c2-chart-series>
-    <span slot="loading">Fetching the latest figures…</span>
-  </c2-butterfly-chart>
-  <c2-butterfly-chart label-field="age">
-    <c2-chart-series field="men" label="Men"></c2-chart-series>
-    <c2-chart-series field="women" label="Women"></c2-chart-series>
-    <span slot="empty">Nothing recorded for this period yet.</span>
-  </c2-butterfly-chart>
-  <c2-butterfly-chart label-field="age" error="Request failed">
-    <c2-chart-series field="men" label="Men"></c2-chart-series>
-    <c2-chart-series field="women" label="Women"></c2-chart-series>
-    <span slot="error">The figures could not be loaded. Try again in a minute.</span>
-  </c2-butterfly-chart>
-</div>
+<c2-butterfly-chart class="butterfly-loading" legend="none" label-field="item" loading>
+  <c2-chart-series field="in" label="Units received"></c2-chart-series>
+  <c2-chart-series field="out" label="Units sold"></c2-chart-series>
+  <span slot="loading"><c2-spinner></c2-spinner>Loading the figures…</span>
+</c2-butterfly-chart>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .butterfly-empty { --c2-chart--height: 160px; }
+</style>
+<c2-butterfly-chart class="butterfly-empty" legend="none" label-field="item">
+  <c2-chart-series field="in" label="Units received"></c2-chart-series>
+  <c2-chart-series field="out" label="Units sold"></c2-chart-series>
+  <span slot="empty">No stock moved in this period</span>
+</c2-butterfly-chart>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .butterfly-error { --c2-chart--height: 160px; }
+  .butterfly-error div { display: grid; justify-items: center; gap: 12px; text-align: center; }
+  .butterfly-error c2-button { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container--height: 32px; --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-butterfly-chart class="butterfly-error" legend="none" label-field="item" error="Request failed">
+  <c2-chart-series field="in" label="Units received"></c2-chart-series>
+  <c2-chart-series field="out" label="Units sold"></c2-chart-series>
+  <div slot="error">Could not load the figures<c2-button>Try again</c2-button></div>
+</c2-butterfly-chart>
 ```
 
 </GalleryGrid>

@@ -11,6 +11,7 @@ import { LineChart } from '@c2n/components/chart/line-chart'
 import { AreaChart } from '@c2n/components/chart/area-chart'
 import { BarChart } from '@c2n/components/chart/bar-chart'
 import { PieChart } from '@c2n/components/chart/pie-chart'
+import { GaugeChart } from '@c2n/components/chart/gauge-chart'
 import { ChartSeries } from '@c2n/components/chart/chart-series'
 import { ChartLegend } from '@c2n/components/chart/chart-legend'
 import { ChartTooltip } from '@c2n/components/chart/chart-tooltip'
@@ -25,7 +26,7 @@ with uPlot:
 npm install @c2n/components uplot
 ```
 
-The others draw with Apache ECharts:
+The others draw with Apache ECharts 6:
 
 ```bash tag=CodeBlock
 npm install @c2n/components echarts
@@ -47,11 +48,11 @@ A chart loads its drawing library the first time it draws, so a page without a c
 
 ## Which chart needs which
 
-| Library | Charts |
-| --- | --- |
-| [uPlot](https://github.com/leeoniya/uPlot) | [Line](/web-components/components/line-chart/), [area](/web-components/components/area-chart/), [bar](/web-components/components/bar-chart/), [histogram](/web-components/components/histogram-chart/), [sparkline](/web-components/components/sparkline/), [depth](/web-components/components/depth-chart/) |
-| [Apache ECharts](https://echarts.apache.org/) | [Pie](/web-components/components/pie-chart/), [treemap](/web-components/components/treemap-chart/), [sunburst](/web-components/components/sunburst-chart/), [pyramid](/web-components/components/pyramid-chart/), [waterfall](/web-components/components/waterfall-chart/), [scatter](/web-components/components/scatter-chart/), [bubble](/web-components/components/bubble-chart/), [candlestick](/web-components/components/candlestick-chart/), [box plot](/web-components/components/boxplot-chart/), [heatmap](/web-components/components/heatmap-chart/), [map](/web-components/components/map-chart/), [radar](/web-components/components/radar-chart/), [butterfly](/web-components/components/butterfly-chart/), [sankey](/web-components/components/sankey-chart/), [chord](/web-components/components/chord-chart/), [overlap](/web-components/components/overlap-chart/), [gauge](/web-components/components/gauge-chart/), [radial bar](/web-components/components/radial-bar-chart/), [bullet](/web-components/components/bullet-chart/) |
-| None | [State timeline](/web-components/components/state-timeline/) |
+| Library                                         | Charts                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [uPlot](https://github.com/leeoniya/uPlot)      | [Line](/web-components/components/line-chart/), [area](/web-components/components/area-chart/), [bar](/web-components/components/bar-chart/), [histogram](/web-components/components/histogram-chart/), [sparkline](/web-components/components/sparkline/), [depth](/web-components/components/depth-chart/)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| [Apache ECharts 6](https://echarts.apache.org/) | [Pie](/web-components/components/pie-chart/), [treemap](/web-components/components/treemap-chart/), [sunburst](/web-components/components/sunburst-chart/), [pyramid](/web-components/components/pyramid-chart/), [waterfall](/web-components/components/waterfall-chart/), [scatter](/web-components/components/scatter-chart/), [bubble](/web-components/components/bubble-chart/), [candlestick](/web-components/components/candlestick-chart/), [box plot](/web-components/components/boxplot-chart/), [heatmap](/web-components/components/heatmap-chart/), [map](/web-components/components/map-chart/), [radar](/web-components/components/radar-chart/), [butterfly](/web-components/components/butterfly-chart/), [sankey](/web-components/components/sankey-chart/), [chord](/web-components/components/chord-chart/), [overlap](/web-components/components/overlap-chart/), [gauge](/web-components/components/gauge-chart/), [radial bar](/web-components/components/radial-bar-chart/), [bullet](/web-components/components/bullet-chart/) |
+| None                                            | [State timeline](/web-components/components/state-timeline/)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 Your code is the same with both. The library is only what draws: data, series, legend, tooltip, events and colours work alike.
 
@@ -108,7 +109,7 @@ chart.data = [
 
 A series has a label for the legend and the tooltip, and can have a colour, a line width or the axis on the right.
 `span-gaps` draws across a missing value instead of breaking the line. Without any series, the chart draws every number of the
-first row.
+first row that has one.
 
 ```html tag=CodeBlock
 <c2-chart-series field="revenue" label="Revenue" line-width="3"></c2-chart-series>
@@ -369,17 +370,17 @@ Move over the chart, click a series, or drag across the plot to zoom. The line u
 
 <TopicDemos />
 
-| Event | When | `event.detail` |
-| --- | --- | --- |
-| `point-hover` | The pointer moves to another point | The point: `x`, `y`, `label`, `series`, `index`; `null` once it leaves |
-| `point-click` | A point is clicked | The same point |
-| `range-change` | The person zooms, or the zoom ends: a double click, new rows, `zoom` turned off (line, area, bar, histogram) | `min` and `max` of the x axis |
-| `points-select` | An area is drawn, with `area-select` | `points` inside it, and the `area` |
-| `series-highlight` | A series comes forward | `key` of the series, or `null` |
-| `series-toggle` | A series is hidden or shown | `series` and `visible` |
-| `annotation-click` | A marker is clicked | `annotation` and `index` |
-| `chart-ready` | The chart has drawn for the first time | `engine` |
-| `chart-error` | The data or the library cannot load | `error` |
+| Event              | When                                                                                                         | `event.detail`                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `point-hover`      | The pointer moves to another point                                                                           | The point: `x`, `y`, `label`, `series`, `index`; `null` once it leaves |
+| `point-click`      | A point is clicked                                                                                           | The same point                                                         |
+| `range-change`     | The person zooms, or the zoom ends: a double click, new rows, `zoom` turned off (line, area, bar, histogram) | `min` and `max` of the x axis                                          |
+| `points-select`    | An area is drawn, with `area-select`                                                                         | `points` inside it, and the `area`                                     |
+| `series-highlight` | A series comes forward                                                                                       | `key` of the series, or `null`                                         |
+| `series-toggle`    | A series is hidden or shown                                                                                  | `series` and `visible`                                                 |
+| `annotation-click` | A marker is clicked                                                                                          | `annotation` and `index`                                               |
+| `chart-ready`      | The chart has drawn for the first time                                                                       | `engine`                                                               |
+| `chart-error`      | The data or the library cannot load                                                                          | `error`                                                                |
 
 Most of these do not bubble: listen on the chart itself.
 
@@ -536,3 +537,97 @@ slots of the same names take your own message, with a button to try again for in
 
 A chart moves once, when it first draws. New data shows at once, so a live chart never lags behind. `animation="none"` leaves
 the first one out too, and a person who asked their device for less motion never sees it.
+
+## Draw with the native engine
+
+`engine="native"` draws a chart with a small engine that comes with the charts, in place of uPlot or ECharts. A pie or a gauge
+then downloads 17 to 19 kB to draw, where ECharts takes about 150 kB or more. A line, area or bar chart downloads about 7 kB,
+where uPlot takes about 21 kB. Every chart can use it. The finished chart is there at once, without an animation. Hover, tooltips,
+clicks and the legend work the same.
+
+This engine is experimental. Its tests pass in Chrome, Firefox and Safari's engine, but few applications use it yet: look at your
+charts before you ship, and again when you update.
+
+```html tag=MdxCodeBlock,label=Three charts on the native engine
+<style>
+  .native {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    width: 100%;
+    --c2-chart--height: 220px;
+  }
+  .native figure {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+  }
+  .native figure:last-child {
+    grid-column: 1 / -1;
+  }
+  .native figcaption {
+    font-size: 13px;
+    font-weight: 600;
+  }
+</style>
+
+<div class="native">
+  <figure>
+    <figcaption>Customers by plan</figcaption>
+    <c2-pie-chart
+      engine="native"
+      label-field="plan"
+      inner-radius="0.6"
+      aria-label="Customers by plan"
+      data='[{"plan":"Team","customers":420},{"plan":"Business","customers":260},{"plan":"Free","customers":180}]'
+    >
+      <c2-chart-series field="customers" label="Customers"></c2-chart-series>
+    </c2-pie-chart>
+  </figure>
+  <figure>
+    <figcaption>Sign-ups by month</figcaption>
+    <c2-bar-chart
+      engine="native"
+      label-field="month"
+      y-min="0"
+      legend="none"
+      aria-label="Sign-ups by month"
+      data='[{"month":"Jan","signups":62},{"month":"Feb","signups":71},{"month":"Mar","signups":68},{"month":"Apr","signups":84},{"month":"May","signups":97}]'
+    >
+      <c2-chart-series field="signups" label="Sign-ups"></c2-chart-series>
+    </c2-bar-chart>
+  </figure>
+  <figure>
+    <figcaption>Storage used</figcaption>
+    <c2-gauge-chart engine="native" label-field="metric" value-suffix="%" aria-label="Storage used" data='[{"metric":"Storage","value":64}]'>
+      <c2-chart-series field="value" label="Storage used"></c2-chart-series>
+    </c2-gauge-chart>
+  </figure>
+</div>
+```
+
+A chart reads `engine` once, when it starts. Changing it later does nothing.
+
+## Choose it for a page
+
+Call `setChartEngine()` before the first chart starts. A chart's own `engine` wins, and `engine="default"` goes back to uPlot or
+ECharts for that one.
+
+```js tag=CodeBlock
+import { setChartEngine } from '@c2n/components/chart/chart-engine'
+
+setChartEngine('native')
+```
+
+Keep `uplot` and `echarts` installed: your build still looks for them, though the browser downloads neither.
+
+## Which engine to choose
+
+| Your chart                                                | Engine                                                                     |
+| --------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Needs no animation, on a page that must load fast         | `native`                                                                   |
+| Animates when it first draws                              | The default: `native` leaves `animation` out                               |
+| Is a line, area or bar chart with a live feed             | The default: uPlot is as fast, and more widely used                        |
+| Shares a page with charts that ECharts draws              | The default: ECharts is downloaded already                                 |
+| Is a map from an SVG with `<image>` elements or gradients | The default: `native` leaves images out and draws a gradient in one colour |
