@@ -139,6 +139,8 @@ The six rules every component follows. The full text, with scope and references,
 | Text         | message tokens in `src/messages.ts`, translated by the app                | a string literal in the template                       |
 | Proof        | a live card in the component's gallery (`apps/ui/src/content/gallery/`)   | a feature that exists only in the API table            |
 
+**A complex feature is a variant component, not more code in the base.** A feature that can work alone and costs a lot of code goes in a companion element that extends the component, with its own import (`c2-progress-button`, `c2-mention-textarea`); a simple one, or one that needs another feature of the component, stays inside. How to decide, with sizes: "Variants are companion elements" in that file.
+
 Three rules that bite outside a component's own files too: never write an attribute on a component's host or on author light-DOM children (use `ElementInternals` and manual slot assignment); import `customElement` from `@c2n/core/element-helper.js` and `property` from `@c2n/core/lit-helper.js`, not `lit/decorators.js`; every public CSS variable has an `@cssproperty` JSDoc line, or it is missing from the docs.
 
 ## UI design

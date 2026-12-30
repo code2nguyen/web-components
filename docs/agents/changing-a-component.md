@@ -14,6 +14,11 @@ Read this before changing an existing component: one checklist per kind of chang
 8. When a person can see the change, the `ui-designer` subagent reviews it: a new layout, flow or state as a mock before the code, and every visible change on screenshots of the result (`docs/agents/ui-design.md`, section 4).
 9. Before a pull request: "Before opening a pull request" in the root `CLAUDE.md` (reviews, screenshot review, `pnpm run check:pr`).
 
+## Adding a feature
+
+- Decide first where it goes ("Variants are companion elements" in `docs/agents/component-foundation.md`). A feature that can work alone and costs a lot of code is a variant: `src/<variant>.ts` extends the base class, with a Vite entry and manifest `files` entry, an `exports` subpath, a line in `c2n.separateEntries`, its own docs page, gallery, module import and preview, and its own tests. `packages/components/button` (`progress-button`) and `packages/components/textarea` (`mention-textarea`) show the whole of it.
+- The base gets only the generic hook the variant overrides, never its code. Compare the base's line in `packages/umbrella/size-budget.json` before and after: it should hardly move.
+
 ## Adding an attribute or property
 
 - Behaviour or semantics only: a look belongs in a CSS variable (below). A text default is `''` and falls back to a message at render time (`this.label || this.msg.t('label')`), unless `''` must mean "show nothing": then it is `prop?: string` with a `??` fallback (the built-in text rule in `packages/components/CLAUDE.md`).
