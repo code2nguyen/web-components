@@ -167,7 +167,7 @@ export class AreaSelect {
   boxOf(area: ChartArea): ChartPixelBox | null {
     const adapter = this.#host.adapter()
     const from = adapter?.pixelAt?.(area.x, area.y)
-    const to = adapter?.pixelAt?.(area.x2, area.y2)
+    const to = adapter?.pixelAt?.(area.x2, area.y2, true)
     if (!from || !to) return null
     return { left: Math.min(from.x, to.x), right: Math.max(from.x, to.x), top: Math.min(from.y, to.y), bottom: Math.max(from.y, to.y) }
   }

@@ -5,11 +5,43 @@
 import { columnValue } from './chart-data.js'
 import type { ChartFrame } from './chart-types.js'
 
+/** The bars of one date or number that has several names, or stands beside one that does. */
+export interface BarGroup {
+  x: number
+  /** What its rows hold instead of an x, when they have none. */
+  held?: string
+  /** Its first band, and the one after its last. */
+  from: number
+  to: number
+  /** The place in the middle of its bars. */
+  middle: number
+}
+
+/** The bands of a chart where a date has several names: each has its own bars, in groups. */
+export interface NamedBands {
+  /** The rows of each band. */
+  rows: number[][]
+  /** Where each band stands: they are at even distances. */
+  places: number[]
+  /** The name of each band, `undefined` for rows without one. */
+  names: (string | undefined)[]
+  groups: BarGroup[]
+  /** The band a row is in, and the group of a band. */
+  bandOf: number[]
+  groupOf: BarGroup[]
+  /** Whether every x would be a day, when it is a date. */
+  days: boolean
+}
+
 export interface BarBands {
-  /** `[xs, ys…]`, one row per band. Several values of a series in one band are added up. */
+  /** `[xs, ys…]`, one row per band. Several values of a series in one band are added up. With `named`, places instead of xs. */
   view: [number[], ...(number | null)[][]]
   /** The row of the frame that holds a series' value in a band, the first of several, or the band's first one when none does. */
   rowOf(seriesIndex: number, band: number): number
+  /** The x of each band. */
+  xs: number[]
+  /** Set when an x has several names. */
+  named?: NamedBands
 }
 
 /** How many decimals a number is written with: 2 for 0.25, 7 for 1e-7. */
@@ -27,13 +59,21 @@ function total(values: number[]): number {
   return Number(sum.toFixed(Math.min(100, decimals))) + 0
 }
 
+/** Whether these rows have several names. */
+export function differ(rows: number[], labels: string[]): boolean {
+  let name: string | undefined
+  return rows.some((row) => labels[row] && labels[row] !== (name ??= labels[row]))
+}
+
 /**
  * The bands of rows that share an x or are out of order, or `undefined` when an engine can read them as they are. Columns
- * with a hole in their x stay as they are too, and so do values of one series under two names at one x: they are no sum.
+ * with a hole in their x stay as they are too. Rows under several names at one x are no sum: each name has its own bars, and
+ * then all bars stand at even distances. `keep` says that they do so already, and `nameBands` is what does it: `'names'`
+ * is the answer as long as it is not loaded.
  */
-export function barBands(frame: ChartFrame): BarBands | undefined {
-  const { x, columns, length } = frame
-  let ordered = true
+export function barBands(frame: ChartFrame, keep = false, nameBands?: (frame: ChartFrame, bands: number[][]) => NamedBands): BarBands | 'names' | undefined {
+  const { x, columns, length, labels, unplaced } = frame
+  let ordered = !keep
   for (let row = 1; ordered && row < length; row += 1) ordered = Number(x[row]) > Number(x[row - 1])
   // As nearly all rows are.
   if (ordered) return undefined
@@ -47,8 +87,16 @@ export function barBands(frame: ChartFrame): BarBands | undefined {
     else rowsByX.set(at, [row])
   }
 
-  const xs = [...rowsByX.keys()].sort((a, b) => a - b)
-  const bands = xs.map((at) => rowsByX.get(at) as number[])
+  let xs = [...rowsByX.keys()].sort((a, b) => a - b)
+  let bands = xs.map((at) => rowsByX.get(at) as number[])
+  let named: NamedBands | undefined
+  if (labels && (keep || bands.some((rows) => unplaced?.[rows[0]] === undefined && differ(rows, labels)))) {
+    if (!nameBands) return 'names'
+    named = nameBands(frame, bands)
+    bands = named.rows
+    xs = bands.map((rows) => Number(x[rows[0]]))
+  }
+
   const ys: (number | null)[][] = []
   const rowsBySeries: number[][] = []
   for (const column of columns) {
@@ -56,12 +104,12 @@ export function barBands(frame: ChartFrame): BarBands | undefined {
     const from: number[] = []
     for (const rows of bands) {
       const held = rows.filter((row) => columnValue(column, row) !== null)
-      if (held.length > 1 && frame.labels && new Set(held.map((row) => frame.labels?.[row]).filter(Boolean)).size > 1) return undefined
       from.push(held[0] ?? rows[0])
       values.push(held.length ? total(held.map((row) => columnValue(column, row) as number)) : null)
     }
     ys.push(values)
     rowsBySeries.push(from)
   }
-  return { view: [xs, ...ys], rowOf: (seriesIndex, band) => rowsBySeries[seriesIndex]?.[band] ?? bands[band]?.[0] ?? band }
+  const rowOf = (seriesIndex: number, band: number) => rowsBySeries[seriesIndex]?.[band] ?? bands[band]?.[0] ?? band
+  return { view: [named?.places ?? xs, ...ys], rowOf, xs, named }
 }

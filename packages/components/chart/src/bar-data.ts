@@ -138,6 +138,9 @@ export class BarFrameBuilder extends ChartFrameBuilder {
   /** How many rows of a frame were given, and not appended: the first ones. */
   readonly #given = new WeakMap<ChartFrame, number>()
 
+  /** The dates of a frame that had several names when rows went. */
+  readonly #several = new WeakMap<ChartFrame, Set<number>>()
+
   /** Whether x is a date. A number that is lower than the others may be a count that starts again, a date only comes late. */
   dated = false
 
@@ -170,11 +173,12 @@ export class BarFrameBuilder extends ChartFrameBuilder {
     // count may start again, or by their date.
     const order = [...counts.keys()]
     const ageOf = (at: number) => (dates.has(at) ? at : newestGiven)
-    const byAge = order.slice(0, this.dated ? undefined : known).map((at) => ({ at, age: ageOf(at), last: dates.has(at) ? 0 : 1 }))
-    byAge.sort((a, b) => (a.age === b.age ? a.last - b.last : a.age - b.age))
+    const byAge = order.slice(0, this.dated ? undefined : known)
+    // Nothing is left of two ages without an end, as of two that are one.
+    byAge.sort((a, b) => ageOf(a) - ageOf(b) || Number(dates.has(b)) - Number(dates.has(a)))
     const gone = new Set<number>()
     let left = frame.length
-    for (const at of new Set([...byAge.map((date) => date.at), ...order])) {
+    for (const at of new Set([...byAge, ...order])) {
       if (left <= maxPoints) break
       // One date always stays: the rows without a date have their place by it.
       if (dates.size === 1 && dates.has(at)) continue
@@ -189,11 +193,14 @@ export class BarFrameBuilder extends ChartFrameBuilder {
     // A date with more rows than that keeps its last ones.
     const kept = rows.slice(-maxPoints)
     const { labels, x: xs } = frame
-    // A bar whose first rows went keeps its name, which was on one of them: points come without.
+    // A bar whose first rows went keeps its name, which was on one of them: points come without. Of several, none is known to be
+    // its own.
+    const several = this.#several.get(frame) ?? new Set()
+    this.#several.set(frame, several)
     for (const heir of labels ? [kept[0], kept[kept.length - 1]] : []) {
-      const nameless = !kept.some((row) => xs[row] === xs[heir] && labels?.[row])
-      const name = nameless && labels?.find((label, row) => label && xs[row] === xs[heir])
-      if (labels && name) labels[heir] = name
+      const names = new Set(labels?.filter((label, row) => label && xs[row] === xs[heir]))
+      if (names.size > 1) several.add(Number(xs[heir]))
+      if (labels && names.size === 1 && !several.has(Number(xs[heir]))) [labels[heir]] = names
     }
     keepRows(frame, kept)
     this.#given.set(frame, kept.filter((row) => row < given).length)

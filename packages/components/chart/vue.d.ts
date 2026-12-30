@@ -95,13 +95,13 @@ declare module 'vue' {
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        onChartError?: (event: EventOf<BarChart, 'chart-error'>) => void
         onTooltipChange?: (event: EventOf<BarChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<BarChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<BarChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<BarChart, 'points-select'>) => void
         onLegendChange?: (event: EventOf<BarChart, 'legend-change'>) => void
         onChartReady?: (event: EventOf<BarChart, 'chart-ready'>) => void
-        onChartError?: (event: EventOf<BarChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<BarChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<BarChart, 'point-hover'>) => void
         onAnnotationClick?: (event: EventOf<BarChart, 'annotation-click'>) => void
