@@ -55,6 +55,11 @@ export interface ChartFrame {
   /** Category labels, when the x axis is categorical (`x-type="category"`, pie, gauge). */
   labels?: string[]
   /**
+   * The rows that hold no x, by index, on a chart that gives such a row a place of its own: what they hold instead, a word
+   * among numbers, or an empty text. Their `x` is that place, and no date or number of the data.
+   */
+  unplaced?: string[]
+  /**
    * Per-row measures that are not series, keyed by field — the bubble chart's size. Each column is aligned
    * with `x` and grows, shifts and trims with it.
    */
@@ -131,11 +136,11 @@ export interface ChartPointEventDetail {
   seriesIndex: number
   /** The series definition. */
   series: ChartSeriesConfig
-  /** The x value; epoch milliseconds on a time chart. */
+  /** The x value; epoch milliseconds on a time chart. For a bar of a row without one, the place it stands on: `label` says so. */
   x: number
   /** The y value, or `null` at a gap. */
   y: number | null
-  /** The category label, when the chart is categorical. */
+  /** The category label, when the chart is categorical, or the name of a bar without a date or a number, such as "No date". */
   label?: string
   /** The size measure, on a chart that has one (the bubble chart). */
   size?: number | null
@@ -155,9 +160,9 @@ export interface ChartTooltipEntry {
 export interface ChartTooltipContext {
   /** Index of the hovered point: on a chart of rows, the row that holds its value. Another series' value may be in another row, so read it from `entries`. */
   index: number
-  /** The hovered x value; epoch milliseconds on a time chart. */
+  /** The hovered x value; epoch milliseconds on a time chart. For a bar of a row without one, the place it stands on. */
   x: number
-  /** `x` formatted for display. */
+  /** `x` formatted for display, or the name of the bar. */
   formattedX: string
   /** Every visible series at this x, in draw order. */
   entries: ChartTooltipEntry[]

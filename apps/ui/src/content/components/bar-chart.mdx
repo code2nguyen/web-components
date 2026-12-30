@@ -83,6 +83,11 @@ Rows may also come one per value, each under its series' own key, in any order: 
 series with `c2-chart-series`, as the first row names only one of them. When a series has several rows for one date, add them
 up first: otherwise no rows are joined, and the bars are drawn as thin lines. Rows that share only a name stay separate bands.
 
+A bar whose row has no `x-field` is named "No date" on a time axis and "Not set" among numbers, or by the word the row holds
+there, such as "Unrated" or "TBD". It stands past the last band, where rows of different series share the bar of their name.
+When the rows are in order, a word beside the lowest band and a row between two others keep their place; a crowded axis writes
+the dates first, and only the tooltip names a bar between them.
+
 ## Stacking
 
 `stack="normal"` draws a band's series as one bar, each segment starting where the one before it ends. Positive

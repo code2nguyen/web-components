@@ -1559,7 +1559,7 @@ export abstract class ChartBase extends LitElement {
     return index
   }
 
-  /** The name of a row of the frame, from its `label-field`. */
+  /** The name of a row of the frame, from its `label-field`: what is written for its x. */
   protected labelOf(row: number): string | undefined {
     return this.frame?.labels?.[row]
   }
@@ -1996,7 +1996,7 @@ export abstract class ChartBase extends LitElement {
       return series[column]?.format?.(value) ?? this.formatValue(value)
     }
     const rowLabel = (index: number) => {
-      const label = frame.labels?.[index]
+      const label = this.labelOf(index)
       if (label !== undefined && label !== '') return label
       const x = columnValue(frame.x, index)
       return x === null ? String(index + 1) : this.formatX(x)

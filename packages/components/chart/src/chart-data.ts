@@ -33,13 +33,19 @@ export interface NormalizeContext {
   extraFields?: string[]
   /** The rows are points in no order: one without an x is not placed between its neighbours. */
   scattered?: boolean
-  /**
-   * The rows may share an x, or come in no order: one without an x stands past the others, not on the place of one. This is
-   * how far when they all have one x, and tell no distance themselves.
-   */
+  /** How far past the others a bar without an x stands when they all have one x, and tell no distance themselves. */
   bandStep?: number
   /** Changing this forces a re-read of the same input array. */
   signature: string
+}
+
+/** The rows as they are read, when those without a position are placed. */
+export interface ReadRows {
+  rows: ChartRow[]
+  /** By row; empty where a row has none. */
+  labels: string[]
+  columns: ChartColumn[]
+  context: NormalizeContext
 }
 
 /** Growth factor for the spare capacity an append writes into. */
@@ -58,7 +64,7 @@ function toNumber(value: unknown): number | null {
 }
 
 /** Puts the rows without a position evenly between those around them, or a step further at an end: their index may be in 1970. */
-function placeGaps(values: (number | null)[], gaps: number[], only = 1): void {
+export function placeGaps(values: (number | null)[], gaps: number[], only = 1): void {
   const known = [...values.keys()].filter((index) => values[index] !== null)
   if (known.length === 0) return
   let after = 0
@@ -69,17 +75,6 @@ function placeGaps(values: (number | null)[], gaps: number[], only = 1): void {
     const x = values[from] as number
     values[gap] = x + (end > from ? ((values[end] as number) - x) / (end - from) : only) * (gap - from)
   }
-}
-
-/** Puts the rows without a position past the last of rows that are in no order, where nothing is between two of them. */
-function placeLast(values: (number | null)[], gaps: number[], only: number): boolean {
-  const known = values.filter((value) => value !== null)
-  const inOrder = (direction: number) => known.every((value, index) => index === 0 || (value - known[index - 1]) * direction > 0)
-  if (known.length === 0 || inOrder(1) || inOrder(-1)) return false
-  known.sort((a, b) => a - b)
-  const step = known.reduce((least, value, index) => (index > 0 && value > known[index - 1] ? Math.min(least, value - known[index - 1]) : least), Infinity)
-  gaps.forEach((gap, index) => (values[gap] = known[known.length - 1] + (index + 1) * (Number.isFinite(step) ? step : only)))
-  return true
 }
 
 /** True when every entry is a real number, which is what lets the column be a `Float64Array`. */
@@ -199,6 +194,17 @@ export class ChartFrameBuilder {
     return this.#fromRows(rows as ChartRow[], context)
   }
 
+  /** True when a row's x, as it is and as a number, gives it no position. */
+  protected isMissing(x: unknown, _at: number | null): boolean {
+    return isGap(x)
+  }
+
+  /** Gives the rows without a position one, in `xs`, and returns what they hold instead when a chart names them (`unplaced`). */
+  protected placeRows(xs: (number | null)[], gaps: number[], _read: ReadRows): string[] | undefined {
+    placeGaps(xs, gaps)
+    return undefined
+  }
+
   #fromRows(rows: ChartRow[], context: NormalizeContext): ChartFrame {
     const length = rows.length
     const capacity = capacityFor(length)
@@ -211,8 +217,7 @@ export class ChartFrameBuilder {
       const row = rows[index]
       const x = context.xField ? getFieldValue(row, context.xField) : index
       xValues[index] = toNumber(x)
-      // Among the numbers of a bar chart's bands, a word has no place either.
-      if (context.bandStep ? xValues[index] === null : isGap(x)) gaps.push(index)
+      if (this.isMissing(x, xValues[index])) gaps.push(index)
       if (context.labelField) {
         const label = getFieldValue(row, context.labelField)
         if (label !== undefined && label !== null) {
@@ -221,11 +226,6 @@ export class ChartFrameBuilder {
         }
       }
     }
-
-    // A categorical x (no usable x field, or labels present) falls back to the row index so the engines
-    // still get a monotonic scale; the labels carry the meaning.
-    if (!context.scattered && gaps.length > 0 && !(context.bandStep && placeLast(xValues, gaps, context.bandStep))) placeGaps(xValues, gaps, context.bandStep)
-    for (let index = 0; index < length; index += 1) if (xValues[index] === null) xValues[index] = index
 
     const { seriesField, valueField } = context
     // Long format: each row's group and value are the same for every series, so they are read once, not once per series.
@@ -245,8 +245,14 @@ export class ChartFrameBuilder {
       return packColumn(values, capacity)
     })
 
+    // A categorical x (no usable x field, or labels present) falls back to the row index so the engines
+    // still get a monotonic scale; the labels carry the meaning.
+    const unplaced = gaps.length > 0 && !context.scattered ? this.placeRows(xValues, gaps, { rows, labels, columns, context }) : undefined
+    for (let index = 0; index < length; index += 1) if (xValues[index] === null) xValues[index] = index
+
     const frame: ChartFrame = { x: packColumn(xValues, capacity), columns, length, capacity, revision: 0 }
     if (hasLabels) frame.labels = labels
+    if (unplaced) frame.unplaced = unplaced
     if (context.extraFields && context.extraFields.length > 0) {
       frame.extras = {}
       for (const field of context.extraFields) {

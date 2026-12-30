@@ -6,6 +6,7 @@ addTranslations({
     'sankey-chart': { from: 'De' },
     chart: {
       noData: 'Aucune donnée',
+      noDate: 'Sans date',
       loading: 'Chargement…',
       value: 'Valeur',
       seriesNumber: 'Série {0}',
