@@ -153,8 +153,9 @@ interface Placed {
   event: WeekPlannerEvent
   from: number
   to: number
-  column: number
-  columns: number
+  /** Its left edge and its width, as shares of the day column. */
+  left: number
+  width: number
 }
 
 interface Valid {
@@ -212,6 +213,11 @@ function addDays(date: Date, amount: number): Date {
 /** Pointer travel, in pixels, past which pressing an event block drags it instead of clicking it. */
 const DRAG_THRESHOLD = 4
 
+/** The letters of a title at the top of an event, as a share of its least height: what the next event must leave free. */
+const TITLE_SHARE = 0.85
+/** Minutes that takes at the default hour height and font size. */
+const LINE_MINUTES = 19
+
 /** ISO 8601 week number: weeks start on Monday and week 1 holds the year's first Thursday. */
 export function isoWeek(date: Date): number {
   // The Thursday of the date's week decides the year; count whole weeks from that year's first day.
@@ -221,30 +227,66 @@ export function isoWeek(date: Date): number {
   return Math.ceil(((thursday.getTime() - yearStart) / 86_400_000 + 1) / 7)
 }
 
-/** Lays out one day's events: overlapping events share the column width side by side. */
-function placeDay(items: { event: WeekPlannerEvent; from: number; to: number }[]): Placed[] {
-  const sorted = [...items].sort((a, b) => a.from - b.from || b.to - a.to)
+/** The first free column for each of `spans` (in the order they start), and how many columns they take. */
+function inColumns(spans: { start: number; end: number }[]): { columns: number[]; count: number } {
+  const ends: number[] = []
+  const columns = spans.map(({ start, end }) => {
+    const free = ends.findIndex((taken) => taken <= start)
+    const column = free === -1 ? ends.length : free
+    ends[column] = end
+    return column
+  })
+  return { columns, count: ends.length }
+}
+
+/**
+ * Lays out one day's events. Events that overlap cascade, each drawn over the one before it from a step further in. The
+ * ones that start so close that the title of the first, in its first line (`line` minutes), would be covered share the
+ * width side by side instead. An event takes a line at least, and the last of the day moves up to keep it inside the day.
+ */
+function placeDay(items: { event: WeekPlannerEvent; from: number; to: number }[], line: number, dayEnd: number): Placed[] {
+  const spans = [...items]
+    .sort((a, b) => a.from - b.from || b.to - a.to)
+    .map((item) => {
+      // Moved up by its least height, of which the title is a share.
+      const start = Math.min(item.from, dayEnd - line / TITLE_SHARE)
+      return { item, start, end: Math.max(item.to, start + line) }
+    })
+  // Side by side: a row of events, each starting within a line of the one before.
+  const rows: { start: number; end: number; spans: typeof spans }[] = []
+  for (const span of spans) {
+    const row = rows[rows.length - 1]
+    if (row && span.start < row.spans[row.spans.length - 1].start + line) {
+      row.spans.push(span)
+      row.end = Math.max(row.end, span.end)
+    } else rows.push({ start: span.start, end: span.end, spans: [span] })
+  }
+  // One over the other: the rows that overlap.
   const placed: Placed[] = []
-  let cluster: Placed[] = []
-  let columnEnds: number[] = []
+  let cluster: typeof rows = []
   let clusterEnd = -1
   const closeCluster = () => {
-    for (const item of cluster) item.columns = columnEnds.length
+    const outer = inColumns(cluster)
+    cluster.forEach((row, index) => {
+      const left = outer.columns[index] / (outer.count * 2)
+      const inner = inColumns(row.spans)
+      const step = (1 - left) / inner.count
+      row.spans.forEach(({ item, start, end }, place) => {
+        const column = inner.columns[place]
+        // As wide as the columns to its right are free while it lasts.
+        const next = Math.min(
+          inner.count,
+          ...row.spans.flatMap((other, index) => (inner.columns[index] > column && other.start < end && other.end > start ? [inner.columns[index]] : [])),
+        )
+        placed.push({ ...item, left: left + step * column, width: step * (next - column) })
+      })
+    })
     cluster = []
-    columnEnds = []
   }
-  for (const item of sorted) {
-    if (item.from >= clusterEnd) {
-      closeCluster()
-      clusterEnd = item.to
-    }
-    clusterEnd = Math.max(clusterEnd, item.to)
-    let column = columnEnds.findIndex((end) => end <= item.from)
-    if (column === -1) column = columnEnds.length
-    columnEnds[column] = item.to
-    const entry = { ...item, column, columns: 1 }
-    cluster.push(entry)
-    placed.push(entry)
+  for (const row of rows) {
+    if (row.start >= clusterEnd) closeCluster()
+    cluster.push(row)
+    clusterEnd = Math.max(clusterEnd, row.end)
   }
   closeCluster()
   return placed
@@ -396,6 +438,8 @@ export class WeekPlanner extends LitElement {
   private renderedWeek = ''
   /** The columns and hour range of the last render, which the pointer and keyboard handlers work in. */
   private layout: { columns: DayColumn[]; firstHour: number; lastHour: number } = { columns: [], firstHour: 8, lastHour: 18 }
+  /** Minutes one line of an event takes at the hour height and font size in use. */
+  @state() private lineMinutes = LINE_MINUTES
   private gesture?: PointerGesture
   /** Swallows the click that ends a drag, so dropping an event does not also open it or add one. */
   private suppressClick = false
@@ -504,6 +548,8 @@ export class WeekPlanner extends LitElement {
       this.resizeObserver = new ResizeObserver(() => this.handleResize())
       this.resizeObserver.observe(this.scroller)
     }
+    // It is state too: measured once this update is over, or it schedules a second one from inside itself.
+    queueMicrotask(() => this.isConnected && this.measureLine())
     const start = this.weekStartDate
     const week = start ? toIso(start) : ''
     if (week !== this.renderedWeek) {
@@ -542,6 +588,17 @@ export class WeekPlanner extends LitElement {
     }
     this.overflowing = overflowing
     this.updateEdges()
+    this.measureLine()
+  }
+
+  /** How long a line of text lasts, from the hour height and font size in use, for the layout of short events. */
+  private measureLine() {
+    const day = this.renderRoot.querySelector<HTMLElement>('.day')
+    const event = this.renderRoot.querySelector<HTMLElement>('.event')
+    const hours = this.layout.lastHour - this.layout.firstHour
+    if (!day?.clientHeight || !event || hours <= 0) return
+    const line = Math.ceil(((Number.parseFloat(getComputedStyle(event).minHeight) * TITLE_SHARE) / day.clientHeight) * hours * 60)
+    if (line > 0) this.lineMinutes = line
   }
 
   private updateEdges() {
@@ -952,8 +1009,8 @@ export class WeekPlanner extends LitElement {
       style=${styleMap({
         '--from': String(item.from / 60 - firstHour),
         '--span': String((item.to - item.from) / 60),
-        '--column': String(item.column),
-        '--columns': String(item.columns),
+        '--left': String(item.left),
+        '--width': String(item.width),
         '--event-color': item.event.color || null,
         // A colour of the author's own keeps its text colour in every theme; only the default follows it.
         '--event-text-color': item.event.color ? item.event.textColor || '#ffffff' : null,
@@ -1116,7 +1173,11 @@ export class WeekPlanner extends LitElement {
                 const day = DAYS[column.weekday]
                 const iso = column.date ? toIso(column.date) : ''
                 const dayName = nameOf(column)
-                const placed = placeDay(visible.filter((item) => (item.date ? item.date === iso : item.event.day === day)))
+                const placed = placeDay(
+                  visible.filter((item) => (item.date ? item.date === iso : item.event.day === day)),
+                  this.lineMinutes,
+                  this.layout.lastHour * 60,
+                )
                 const today = isToday(column)
                 return html`<div
                   class="day ${today ? 'today' : ''} ${editable ? 'editable' : ''}"
