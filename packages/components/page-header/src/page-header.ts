@@ -1,7 +1,6 @@
-import { LitElement, html, nothing, svg, unsafeCSS, isServer, type PropertyValues } from 'lit'
+import { LitElement, html, nothing, svg, unsafeCSS, isServer, type CSSResultGroup, type PropertyValues } from 'lit'
 import { query, state } from 'lit/decorators.js'
 import { classMap } from 'lit/directives/class-map.js'
-import { styleMap } from 'lit/directives/style-map.js'
 import { property, assignSlot } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
@@ -12,10 +11,6 @@ import '@c2n/menu/menu-item.js'
 import { pageHeaderMessages } from './messages.js'
 import styles from './page-header.scss?inline'
 
-export interface CondensedChangeEventDetail {
-  condensed: boolean
-}
-
 export interface OverflowChangeEventDetail {
   /** The actions now in "More actions", in the order they appear there. */
   folded: Element[]
@@ -23,7 +18,6 @@ export interface OverflowChangeEventDetail {
 
 /** Events fired by {@link PageHeader}, keyed for `addEventListener`. */
 export interface PageHeaderEventMap {
-  'condensed-change': CustomEvent<CondensedChangeEventDetail>
   'overflow-change': CustomEvent<OverflowChangeEventDetail>
 }
 
@@ -112,15 +106,7 @@ function foldOrder(actions: Action[]): Action[] {
  * header rendered on the server cannot fold (its declarative shadow root cannot assign slots by hand), so its actions
  * wrap instead.
  *
- * With `sticky`, once the title has scrolled out a condensed bar stays at `--c2-page-header--sticky-top`, showing the
- * parent link, the title, a copy of the title badges and the primary action itself. Inside a `c2-app-shell` the offset
- * comes from the shell, so the bar sits under its header with no CSS.
- *
- * With `large-title` the title is drawn large (`--c2-page-header__title__large--font-size`, kept below 600px) and, on a
- * sticky page header, collapses into the condensed bar as it scrolls under it: the bar's title is centred, and where
- * CSS scroll-driven animations are supported the large title fades out while the bar fades in with the scroll position
- * (elsewhere the bar fades in once the title has gone). This is the mobile navigation bar: the parent link is the back
- * control and the primary action stays at the end of the bar. The scroll container is the nearest scrolling ancestor.
+ * To keep the title and the primary action in view while the page scrolls, use `c2-condensing-page-header`.
  *
  * @tag c2-page-header
  * @reads primary on child actions max=1
@@ -149,11 +135,7 @@ function foldOrder(actions: Action[]): Action[] {
  * @csspart more-actions - The "More actions" button.
  * @csspart navigation - Container wrapping the `navigation` slot.
  * @csspart toolbar - Container wrapping the `toolbar` slot.
- * @csspart condensed - The condensed bar of a sticky page header.
- * @csspart condensed-parent-link - The back link of the condensed bar, which holds only the chevron. Hide it with `::part(condensed-parent-link) { display: none }`: the condensed bar then has no way back to the parent page.
- * @csspart condensed-parent-icon - The back chevron inside the condensed bar's back link. It is the link's only content: hide `condensed-parent-link` instead, or the link stays as an empty box.
  *
- * @event {CustomEvent<CondensedChangeEventDetail>} condensed-change - A sticky page header's title scrolled out of view or back in. Does not bubble.
  * @event {CustomEvent<OverflowChangeEventDetail>} overflow-change - The set of actions folded into "More actions" changed. Does not bubble.
  *
  * @cssproperty {padding} [--c2-page-header--padding-top=20px]
@@ -164,9 +146,6 @@ function foldOrder(actions: Action[]): Action[] {
  * @cssproperty {color} [--c2-page-header--background-color=transparent]
  * @cssproperty {color} --c2-page-header--color
  * @cssproperty {border} [--c2-page-header--border-bottom=none]
- * @cssproperty {pixel} [--c2-page-header--sticky-top=var(--c2-app-shell--sticky-offset, 0px)] - Where a sticky page header's condensed bar stays. Inside a `c2-app-shell` it follows the shell.
- * @cssproperty {number} [--c2-page-header--z-index=5] - Stacking of a sticky page header above the page.
- * @cssproperty {time} [--c2-page-header--transition-duration=180ms]
  * @cssproperty {font-size} [--c2-page-header__title--font-size=24px]
  * @cssproperty {font-weight} [--c2-page-header__title--font-weight=600]
  * @cssproperty {line-height} [--c2-page-header__title--line-height=1.25]
@@ -174,8 +153,6 @@ function foldOrder(actions: Action[]): Action[] {
  * @cssproperty {color} [--c2-page-header__title--color=#18181b]
  * @cssproperty {pixel} [--c2-page-header__title--min-width=240px] - Room kept for the title before actions fold.
  * @cssproperty {font-size} [--c2-page-header__title__narrow--font-size=20px]
- * @cssproperty {font-size} [--c2-page-header__title__large--font-size=32px] - The title of a `large-title` page header, at every width.
- * @cssproperty {number} [--c2-page-header__title__collapsed--scale=0.9] - How far a `large-title` title shrinks as it scrolls under the condensed bar.
  * @cssproperty {pixel} [--c2-page-header__leading--size=40px] - Width and height of the leading element before the title, such as an avatar or icon.
  * @cssproperty {color} [--c2-page-header__description--color=#52525b]
  * @cssproperty {font-size} [--c2-page-header__description--font-size=14px]
@@ -193,30 +170,16 @@ function foldOrder(actions: Action[]): Action[] {
  * @cssproperty {color} [--c2-page-header__more__hover--background-color=#f4f4f5]
  * @cssproperty {outline} [--c2-page-header__focus--outline=2px solid rgba(2, 101, 220, 0.4)]
  * @cssproperty {pixel} [--c2-page-header__navigation--margin-top=4px]
- * @cssproperty {pixel} [--c2-page-header__condensed--height=48px]
- * @cssproperty {color} [--c2-page-header__condensed--background-color=rgba(255, 255, 255, 0.92)]
- * @cssproperty {backdrop-filter} [--c2-page-header__condensed--backdrop-filter=blur(12px)]
- * @cssproperty {border} [--c2-page-header__condensed--border-bottom=1px solid #e4e4e7]
- * @cssproperty {font-size} [--c2-page-header__condensed__title--font-size=14px]
  *
  * @internalcomponent c2-menu
  */
 @customElement('c2-page-header')
 export class PageHeader extends LitElement {
-  static override styles = unsafeCSS(styles)
+  static override styles: CSSResultGroup = unsafeCSS(styles)
 
   // Slots pick their children by hand, so a folded action can be left out without writing `slot` on it (an attribute
   // the server never rendered, which React reports as a hydration mismatch).
   static override shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, slotAssignment: 'manual' }
-
-  /** Keep a condensed bar with the title and the primary action once the title has scrolled out of view. */
-  @property({ type: Boolean, reflect: true }) sticky = false
-
-  /**
-   * Draw the title large. With `sticky`, it collapses into the condensed bar as it scrolls under it, the bar's title is
-   * centred, and the fade follows the scroll position where scroll-driven animations are supported.
-   */
-  @property({ type: Boolean, reflect: true, attribute: 'large-title' }) largeTitle = false
 
   /** Overrides the target of the parent link derived from the breadcrumb. */
   @property({ attribute: 'parent-href' }) parentHref = ''
@@ -227,50 +190,38 @@ export class PageHeader extends LitElement {
   /** Accessible name of the "More actions" button. Empty: "More actions" in the page language. */
   @property({ attribute: 'more-actions-label' }) moreActionsLabel = ''
 
-  @state() private groups = new Map<string, (Element | Text)[]>()
+  /**
+   * The light-DOM children by the slot they asked for, `''` for the title.
+   * @internal
+   */
+  @state() protected groups = new Map<string, (Element | Text)[]>()
   @state() private folded: Action[] = []
   @state() private narrow = false
-  @state() private isCondensed = false
-  @state() private parentLink: { href: string; label: string } | null = null
-  @state() private primaryShift = { x: 0, y: 0, width: 0 }
+  /** @internal */
+  @state() protected parentLink: { href: string; label: string } | null = null
   /**
    * False for the first render, on the server and in the browser alike: a server renderer cannot see the light DOM, so
    * the first render shows every part and no derived content, which is also what hydration expects to find.
+   * @internal
    */
-  @state() private collected = false
+  @state() protected collected = false
 
-  @query('.title-line') private titleLine?: HTMLElement
   @query('.title-row') private titleRow?: HTMLElement
   @query('.actions') private actionsElement?: HTMLElement
-  @query('.primary') private primaryElement?: HTMLElement
   @query('.more') private moreElement?: HTMLElement
 
-  private readonly internals = isServer ? undefined : this.attachInternals()
-  private readonly msg = new LocalizeController(this, pageHeaderMessages)
+  /** @internal */
+  protected readonly internals = isServer ? undefined : this.attachInternals()
+  /** @internal */
+  protected readonly msg = new LocalizeController(this, pageHeaderMessages)
 
   private mutationObserver?: MutationObserver
   private breadcrumbObserver?: MutationObserver
   private resizeObserver?: ResizeObserver
-  private intersectionObserver?: IntersectionObserver
   private measuredWidth = -1
   private foldScheduled = false
-  private sheet?: CSSStyleSheet
-  private observedTop = 0
-  private scrollRootCache?: Element | null
-  // How far below the sticky offset a large title's lower edge is when the header sticks (0 to the bar height).
-  private condenseInset = 48
   private actionObserver?: ResizeObserver
   private actionWidths = new WeakMap<Element, number>()
-  private collapseOffset = -1
-  private fadeRange = ''
-  private hostStart = -1
-  /** `aria-hidden` copies of the title badges for the condensed bar, rebuilt only when the badges change. */
-  @state() private suffixCopies: Node[] = []
-
-  /** Whether the condensed bar is showing. */
-  get condensed(): boolean {
-    return this.isCondensed
-  }
 
   /** The actions currently folded into "More actions". */
   get foldedActions(): Element[] {
@@ -293,13 +244,11 @@ export class PageHeader extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback()
     if (isServer) return
-    this.scrollRootCache = undefined
     this.collectChildren()
     this.mutationObserver ??= new MutationObserver((records) => {
       const own = (record: MutationRecord) => (record.type === 'childList' ? record.target === this : (record.target as Node).parentNode === this)
       if (records.some(own)) this.collectChildren()
-      // Text inside the heading or the badges changed: the condensed bar repeats both.
-      else if (this.sticky) this.refreshCondensedCopy()
+      else this.contentChanged()
     })
     this.mutationObserver.observe(this, {
       childList: true,
@@ -316,7 +265,6 @@ export class PageHeader extends LitElement {
       requestAnimationFrame(() => this.handleResize(width))
     })
     this.resizeObserver.observe(this)
-    this.observeTitle()
   }
 
   override disconnectedCallback(): void {
@@ -325,19 +273,11 @@ export class PageHeader extends LitElement {
     this.breadcrumbObserver?.disconnect()
     this.resizeObserver?.disconnect()
     this.actionObserver?.disconnect()
-    this.intersectionObserver?.disconnect()
-    this.intersectionObserver = undefined
   }
 
   protected override firstUpdated(): void {
     if (isServer) return
     this.collected = true
-    // A shell measures its header after both have rendered; pick up its offset once it has.
-    requestAnimationFrame(() => requestAnimationFrame(() => this.observeTitle()))
-    this.sheet = new CSSStyleSheet()
-    const root = this.renderRoot as ShadowRoot
-    root.adoptedStyleSheets = [...root.adoptedStyleSheets, this.sheet]
-    this.observeTitle()
   }
 
   /** Groups the light-DOM children by the slot they asked for; each slot is then assigned its group by hand. */
@@ -355,16 +295,21 @@ export class PageHeader extends LitElement {
     this.observeBreadcrumb()
     this.observeActions()
     this.deriveParent()
-    if (this.sticky) this.refreshCondensedCopy()
+    this.contentChanged()
     this.scheduleFold()
   }
 
-  private handleResize(width: number) {
-    // Any height change moves the point where a sticky header stops sliding up.
-    if (this.sticky) {
-      this.syncCondensedGeometry()
-      this.observeTitle()
-    }
+  /**
+   * The slotted children, or the text inside them, changed.
+   * @internal
+   */
+  protected contentChanged(): void {}
+
+  /**
+   * The host changed size, in the frame after.
+   * @internal
+   */
+  protected handleResize(width: number): void {
     if (Math.abs(width - this.measuredWidth) < 0.5) return
     this.measuredWidth = width
     this.narrow = width < NARROW_MAX
@@ -407,82 +352,6 @@ export class PageHeader extends LitElement {
     if (!breadcrumb) return
     this.breadcrumbObserver ??= new MutationObserver(() => this.deriveParent())
     this.breadcrumbObserver.observe(breadcrumb, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['href'] })
-  }
-
-  /** The sticky offset as the stylesheet resolves it: the page header's own variable, else the enclosing shell's. */
-  private get stickyTop(): number {
-    const style = getComputedStyle(this)
-    const value = style.getPropertyValue('--c2-page-header--sticky-top').trim() || style.getPropertyValue('--c2-app-shell--sticky-offset').trim()
-    return Math.round(Number.parseFloat(value) || 0)
-  }
-
-  // The line the title must pass to condense, below the sticky offset. A large title condenses when the header sticks
-  // (or when the title has left, if that comes first; see `syncCondensedGeometry`), one pixel past where its lower
-  // edge comes to rest.
-  private get condenseLine(): number {
-    return this.stickyTop + (this.largeTitle ? this.condenseInset + 1 : 0)
-  }
-
-  // The scroll container the header sticks in, across shadow roots (null for the document's own scroller). Found once
-  // per connection: walking the ancestors resolves their styles.
-  private get scrollRoot(): Element | null {
-    if (this.scrollRootCache !== undefined) return this.scrollRootCache
-    const up = (node: Element): Element | null => node.assignedSlot ?? node.parentElement ?? ((node.parentNode as ShadowRoot | null)?.host || null)
-    let root: Element | null = null
-    for (let node = up(this); node && node !== document.documentElement && node !== document.body; node = up(node)) {
-      const style = getComputedStyle(node)
-      if (/auto|scroll|overlay|hidden/.test(`${style.overflowX} ${style.overflowY}`)) {
-        root = node
-        break
-      }
-    }
-    return (this.scrollRootCache = root)
-  }
-
-  /**
-   * Watches the title line against the area below `--c2-page-header--sticky-top`. The offset can change after the
-   * observer was made (a `c2-app-shell` measures its header after both have rendered), so it is re-read on every
-   * callback and resize, and the observer is rebuilt when it moved.
-   */
-  private observeTitle() {
-    if (isServer || !this.sticky || !this.titleLine) return
-    const top = this.condenseLine
-    const root = this.largeTitle ? this.scrollRoot : null
-    // The root only changes on reconnection, which starts a new observer.
-    if (this.intersectionObserver && top === this.observedTop) return
-    this.intersectionObserver?.disconnect()
-    this.observedTop = top
-    this.intersectionObserver = new IntersectionObserver(
-      (entries) => {
-        if (this.largeTitle) this.syncCondensedGeometry()
-        if (this.condenseLine !== this.observedTop) return this.observeTitle()
-        const entry = entries[entries.length - 1]
-        // Condensed when the title has left through the top, not when it is still below the fold.
-        const condensed = !entry.isIntersecting && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0) + 1
-        this.setCondensed(condensed)
-      },
-      { root, rootMargin: `${-top}px 0px 0px 0px` },
-    )
-    this.intersectionObserver.observe(this.titleLine)
-  }
-
-  private refreshCondensedCopy() {
-    const copies = (this.groups.get('title-suffix') ?? [])
-      .filter((node): node is Element => node instanceof Element)
-      .map((node) => {
-        const copy = node.cloneNode(true) as Element
-        // A copy must not repeat an id the page relies on.
-        for (const element of [copy, ...copy.querySelectorAll('[id]')]) element.removeAttribute('id')
-        return copy
-      })
-    this.suffixCopies = copies
-    this.requestUpdate()
-  }
-
-  private setCondensed(condensed: boolean) {
-    if (condensed === this.isCondensed) return
-    this.isCondensed = condensed
-    this.dispatchEvent(new CustomEvent<CondensedChangeEventDetail>('condensed-change', { detail: { condensed } }))
   }
 
   private scheduleFold() {
@@ -553,90 +422,15 @@ export class PageHeader extends LitElement {
     if (changed.has('parentHref') || changed.has('parentLabel')) this.deriveParent()
   }
 
-  protected override updated(changed: PropertyValues): void {
-    if (changed.has('sticky') || changed.has('largeTitle')) {
-      this.intersectionObserver?.disconnect()
-      this.intersectionObserver = undefined
-      if (this.sticky) {
-        this.observeTitle()
-        this.refreshCondensedCopy()
-      } else this.setCondensed(false)
-    }
-    if (this.sticky && !this.isServerRendered) this.syncCondensedGeometry()
+  protected override updated(_changed: PropertyValues): void {
     const internals = this.internals
     if (internals) {
-      const states: Record<string, boolean> = { narrow: this.narrow, condensed: this.isCondensed, 'has-folded': this.folded.length > 0 }
+      const states: Record<string, boolean> = { narrow: this.narrow, 'has-folded': this.folded.length > 0 }
       for (const [name, on] of Object.entries(states)) {
         if (on) internals.states.add(name)
         else internals.states.delete(name)
       }
     }
-  }
-
-  private get isServerRendered(): boolean {
-    return isServer || !this.sheet
-  }
-
-  /**
-   * The host sticks with only its last `--c2-page-header__condensed--height` pixels in view, so it never leaves its
-   * containing block; the primary action is shifted (not moved) into the bar, keeping its place, state and focus.
-   */
-  private syncCondensedGeometry() {
-    const condensedHeight = Number.parseFloat(getComputedStyle(this).getPropertyValue('--c2-page-header__condensed--height')) || 48
-    const offset = Math.max(0, Math.round(this.offsetHeight - condensedHeight))
-    // A large title condenses as the header sticks, when its lower edge is `inset` below the sticky offset (or as it
-    // leaves, if that comes first). It fades over the scroll before that point: its own height, or less when the
-    // header is too short to have scrolled that far.
-    const line = this.largeTitle && this.titleLine ? this.relativeBox(this.titleLine) : undefined
-    const inset = line ? Math.min(condensedHeight, Math.max(0, line.top + line.height - offset)) : condensedHeight
-    const start = line ? this.measureStart(offset) : -1
-    const end = line && start >= 0 ? Math.round(start - this.stickyTop + line.top + line.height - inset - 1) : -1
-    const fade = end > 0 ? `${end - Math.max(1, Math.min(line!.height, end))}px ${end}px` : ''
-    if (offset !== this.collapseOffset || inset !== this.condenseInset || fade !== this.fadeRange) {
-      this.collapseOffset = offset
-      this.fadeRange = fade
-      const moved = inset !== this.condenseInset
-      this.condenseInset = inset
-      // The fade is named only once its range is known, so it never holds the bar hidden.
-      const names = fade ? ` --_fade-range: ${fade}; --_fade-title: c2-page-header-title-out; --_fade-bar: c2-page-header-bar-in;` : ''
-      this.sheet?.replaceSync(`:host { --_collapse-offset: ${offset}px;${names} }`)
-      if (moved) this.observeTitle()
-    }
-    const primary = this.primaryElement
-    if (!primary || !this.isCondensed) {
-      // The width is kept up to date: a centred large title leaves room for it while it fades in.
-      const width = primary?.offsetWidth ?? 0
-      if (this.primaryShift.x || this.primaryShift.y || width !== this.primaryShift.width) this.primaryShift = { x: 0, y: 0, width }
-      return
-    }
-    const right = Number.parseFloat(getComputedStyle(this).getPropertyValue('--c2-page-header--padding-right')) || 24
-    const box = this.relativeBox(primary)
-    const x = Math.round(this.clientWidth - right - box.width - box.left)
-    const y = Math.round(this.offsetHeight - condensedHeight + (condensedHeight - box.height) / 2 - box.top)
-    if (x !== this.primaryShift.x || y !== this.primaryShift.y || box.width !== this.primaryShift.width) this.primaryShift = { x, y, width: box.width }
-  }
-
-  // Where the header starts in its scroll container's content, the origin of the fade's scroll range. While it is
-  // stuck its box is not in its own place, so the last measure is kept.
-  private measureStart(offset: number): number {
-    const root = this.scrollRoot
-    const scrolled = root ? root.scrollTop : window.scrollY
-    const top = this.getBoundingClientRect().top - (root ? root.getBoundingClientRect().top + root.clientTop : 0)
-    if (scrolled <= 0 || Math.abs(top - (this.stickyTop - offset)) >= 1) this.hostStart = Math.round(top + scrolled)
-    return this.hostStart
-  }
-
-  /** The element's layout box relative to the host, ignoring any transform on it. */
-  private relativeBox(element: HTMLElement) {
-    let left = 0
-    let top = 0
-    let node: HTMLElement | null = element
-    while (node && node !== this) {
-      left += node.offsetLeft
-      top += node.offsetTop
-      node = node.offsetParent as HTMLElement | null
-    }
-    return { left, top, width: element.offsetWidth, height: element.offsetHeight }
   }
 
   private renderSlot(name: NamedSlot | '', nodes?: (Element | Text)[], fallback: unknown = nothing) {
@@ -646,29 +440,28 @@ export class PageHeader extends LitElement {
       : html`<slot name=${name || nothing}>${fallback}</slot>`
   }
 
-  private renderParentLink(compact = false) {
+  private renderParentLink() {
     const link = this.parentLink
     if (!link || !this.collected) return nothing
-    const name = this.msg.t('backTo', link.label)
-    return html`<a
-      class="parent-link ${compact ? 'compact' : ''}"
-      part=${compact ? 'condensed-parent-link' : 'parent-link'}
-      href=${link.href}
-      aria-label=${name}
-      title=${compact ? name : nothing}
-      ><svg
-        part=${compact ? 'condensed-parent-icon' : 'parent-icon'}
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        ${BACK}</svg
-      >${compact ? nothing : html`<span>${link.label}</span>`}</a
+    return html`<a class="parent-link" part="parent-link" href=${link.href} aria-label=${this.msg.t('backTo', link.label)}
+      >${this.renderBackIcon()}<span>${link.label}</span></a
     >`
+  }
+
+  /** @internal */
+  protected renderBackIcon(part = 'parent-icon') {
+    return html`<svg
+      part=${part}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      ${BACK}
+    </svg>`
   }
 
   private renderMore() {
@@ -698,26 +491,12 @@ export class PageHeader extends LitElement {
     </c2-menu>`
   }
 
-  private renderCondensed() {
-    if (!this.sticky) return nothing
-    if (!this.collected) return html`<div class="condensed-bar" part="condensed"></div>`
-    const title = (this.groups.get('') ?? [])
-      .map((node) => node.textContent ?? '')
-      .join(' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-    const suffix = this.suffixCopies
-    return html`<div
-      class="condensed-bar"
-      part="condensed"
-      ?inert=${!this.isCondensed}
-      style=${styleMap({ '--_primary-width': `${this.primaryShift.width}px` })}
-    >
-      ${this.renderParentLink(true)}
-      <span class="condensed-center"
-        ><span class="condensed-title" aria-hidden="true">${title}</span> <span class="condensed-suffix" aria-hidden="true">${suffix}</span></span
-      >
-    </div>`
+  /**
+   * Drawn inside the header, after its last row.
+   * @internal
+   */
+  protected renderAfter(): unknown {
+    return nothing
   }
 
   override render() {
@@ -725,13 +504,11 @@ export class PageHeader extends LitElement {
     const primary = this.primary
     const rowActions = manual ? this.actions.filter((action) => action !== primary && !this.folded.includes(action)) : undefined
     const has = (name: NamedSlot | '') => !this.collected || (this.groups.get(name)?.length ?? 0) > 0
-    const shift = this.isCondensed ? `translate(${this.primaryShift.x}px, ${this.primaryShift.y}px)` : ''
     return html`
       <header
         class=${classMap({
           'c2-page-header': true,
           narrow: this.narrow,
-          condensed: this.isCondensed,
           'has-parent': this.collected && ((this.groups.get('parent')?.length ?? 0) > 0 || this.parentLink !== null),
           'has-leading': has('leading'),
           'has-navigation': has('navigation'),
@@ -754,12 +531,12 @@ export class PageHeader extends LitElement {
           <div class="actions" part="actions" ?hidden=${!has('actions')}>
             <span class="row-actions">${this.renderSlot('actions', rowActions)}</span>
             ${manual ? this.renderMore() : nothing}
-            ${manual && primary ? html`<span class="primary" style=${styleMap({ transform: shift })}>${html`<slot name="primary-action" ${assignSlot([primary])}></slot>`}</span>` : nothing}
+            ${manual && primary ? html`<span class="primary"><slot name="primary-action" ${assignSlot([primary])}></slot></span>` : nothing}
           </div>
         </div>
         <div class="navigation" part="navigation" ?hidden=${!has('navigation')}>${this.renderSlot('navigation')}</div>
         <div class="toolbar" part="toolbar" ?hidden=${!has('toolbar')}>${this.renderSlot('toolbar')}</div>
-        ${this.renderCondensed()}
+        ${this.renderAfter()}
       </header>
     `
   }

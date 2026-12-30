@@ -173,6 +173,12 @@ greet('world')"></c2-code-editor>`,
 </c2-command>`,
   'comment-thread': `<c2-comment-thread style="width: 280px; font-size: 13px" comments='[{"id":1,"author":{"name":"Ana Diaz"},"body":"Should this be a token?","time":"2026-10-27T08:00:00Z"},{"id":2,"author":{"name":"Ben Ito"},"body":"@Ana yes, radius-md.","time":"2026-10-27T09:00:00Z"}]'></c2-comment-thread>`,
   'comparison-bar': `<c2-comparison-bar start-value="22.43" end-value="77.57" start-label="Bid" end-label="Ask" show-value style="width:240px"></c2-comparison-bar>`,
+  'condensing-page-header': `<div style="width:260px;height:150px;overflow:auto;border:1px solid var(--c2-theme--color-outline-variant, #e4e4e7);border-radius:8px;background:var(--c2-theme--color-surface, #ffffff)">
+  <c2-condensing-page-header large-title style="--c2-page-header--padding-top:8px;--c2-page-header--padding-right:12px;--c2-page-header--padding-bottom:4px;--c2-page-header--padding-left:12px;--c2-page-header--background-color:var(--c2-theme--color-surface, #ffffff);--c2-page-header__title__large--font-size:24px;--c2-page-header__condensed--height:40px">
+    <h3 style="margin:0">Payouts</h3>
+  </c2-condensing-page-header>
+  <div style="padding:0 12px 12px;font-size:13px;line-height:2.2">October supplier run<br />Contractors<br />Refunds<br />Payroll top-up<br />September supplier run</div>
+</div>`,
   'confirm-dialog': `<div class="preview-row">
   <c2-button onclick="this.nextElementSibling.show()" style="--c2-button__container--background-color:#dc2626;--c2-button__container__hover--background-color:#b91c1c">Delete project</c2-button>
   <c2-confirm-dialog destructive heading="Delete project?" message="This cannot be undone." confirm-label="Delete"></c2-confirm-dialog>

@@ -969,7 +969,7 @@ export const overrides: Record<string, Override> = {
   '--c2-side-nav__scrollbar--color': { exclude: 'translucent scrollbar thumb works on any surface' },
   '--c2-app-shell__scrollbar--color': { exclude: 'translucent scrollbar thumb works on any surface' },
   '--c2-app-shell-toggle__hover--background-color': { exclude: 'translucent wash works on any header surface' },
-  // The condensed bar of a sticky page header keeps its translucency over whatever scrolls under it.
+  // The bar of a condensing page header keeps its translucency over whatever scrolls under it.
   '--c2-page-header__condensed--background-color': {
     token: 'color-surface',
     value: 'color-mix(in srgb, var(--c2-theme--color-surface, #ffffff) 92%, transparent)',

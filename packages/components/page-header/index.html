@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>c2-page-header</title>
-    <script type="module" src="/src/page-header.ts"></script>
+    <script type="module" src="/src/condensing-page-header.ts"></script>
     <style>
       body {
         margin: 0;
@@ -33,7 +33,7 @@
     </style>
   </head>
   <body>
-    <c2-page-header sticky style="--c2-page-header--border-bottom: 1px solid #e4e4e7; --c2-page-header--background-color: #ffffff">
+    <c2-condensing-page-header style="--c2-page-header--border-bottom: 1px solid #e4e4e7; --c2-page-header--background-color: #ffffff">
       <nav slot="breadcrumb" aria-label="Breadcrumb"><a href="#payouts">Payouts</a> › <a href="#batches">Batches</a> › B-0412</nav>
       <a slot="parent" href="#batches">‹ Batches</a>
       <h1>October supplier run</h1>
@@ -44,7 +44,7 @@
       <button slot="actions" overflow-priority="2">Duplicate</button>
       <button slot="actions" overflow-priority="3">Reject</button>
       <button slot="actions" primary>Approve batch</button>
-    </c2-page-header>
+    </c2-condensing-page-header>
     <div class="content">Resize the window to fold the actions; scroll to see the condensed bar.</div>
   </body>
 </html>

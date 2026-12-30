@@ -1,0 +1,222 @@
+@use '@c2n/sass/css-variable' as css with (
+  $prefix: c2-page-header,
+  $theme: (
+    padding-right: 24px,
+    padding-left: 24px,
+    sticky-top: var(--c2-app-shell--sticky-offset, 0px),
+    z-index: 5,
+    transition-duration: 180ms,
+
+    title--font-weight: 600,
+    title--color: #18181b,
+    title__large--font-size: 32px,
+    title__collapsed--scale: 0.9,
+
+    condensed--height: 48px,
+    condensed--background-color: rgba(255, 255, 255, 0.92),
+    condensed--backdrop-filter: blur(12px),
+    condensed--border-bottom: 1px solid #e4e4e7,
+    condensed__title--font-size: 14px,
+  )
+);
+
+$_duration: css.cssVar(transition-duration);
+
+// The header slides up until only its last `condensed--height` pixels show, and stays there: it never leaves its
+// containing block, so the condensed bar lasts as long as the page below it scrolls.
+:host {
+  position: sticky;
+  top: calc(#{css.cssVar(sticky-top)} - var(--_collapse-offset, 0px));
+  z-index: css.cssVar(z-index);
+}
+
+.c2-page-header {
+  position: relative;
+}
+
+.primary {
+  transition: transform $_duration ease-out;
+}
+
+// ------------------------------------
+// The bar lies over the last strip of the stuck header.
+.condensed-bar {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: css.cssVar(condensed--height);
+  padding-inline: css.cssVar(padding-left) calc(#{css.cssVar(padding-right)} + var(--_primary-width, 0px) + 12px);
+  background-color: css.cssVar(condensed--background-color);
+  backdrop-filter: css.cssVar(condensed--backdrop-filter);
+  -webkit-backdrop-filter: css.cssVar(condensed--backdrop-filter);
+  border-bottom: css.cssVar(condensed--border-bottom);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity $_duration ease-out,
+    visibility 0s linear $_duration;
+}
+
+.back {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  // Its icon, not its hover area, lines up with the content. A title without it does too.
+  margin-inline-start: -8px;
+  border-radius: 6px;
+}
+
+.condensed-title {
+  min-width: 0;
+  overflow: hidden;
+  color: css.cssVar(title--color);
+  font-size: css.cssVar(condensed__title--font-size);
+  font-weight: css.cssVar(title--font-weight);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.condensed-center {
+  display: contents;
+}
+
+// The badges give way before the title does: one that does not fit wraps under the bar, out of view. The first line is
+// held by an item as tall as the bar, or the first badge would stay on it and be cut.
+.condensed-suffix {
+  display: inline-flex;
+  // So large that the title does not give way by the fraction of a pixel that would cut it with an ellipsis.
+  flex: 0 1000000 auto;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+
+  &::before {
+    height: 100%;
+    margin-inline-end: -6px;
+    content: '';
+  }
+}
+
+:host(:state(condensed)) {
+  .condensed-bar {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      opacity $_duration ease-out,
+      visibility 0s linear 0s;
+  }
+
+  // The primary action is shifted into the bar and drawn above it; the rest of the actions keep their place, unseen.
+  .primary {
+    position: relative;
+    z-index: 1;
+    transform: translate(var(--_primary-x, 0), var(--_primary-y, 0));
+  }
+
+  .row-actions,
+  .more-menu {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary,
+  .condensed-bar {
+    transition-duration: 0s;
+  }
+}
+
+// ------------------------------------
+// Large title: drawn large at every width. It collapses under the condensed bar, whose title is centred over the whole
+// bar, clear of the back link and the primary action.
+:host([large-title]) .heading {
+  font-size: css.cssVar(title__large--font-size);
+}
+
+:host([large-title]) .condensed-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+
+  // Equal sides centre the title on the bar; when the bar is too narrow for that, they shrink to what the back link and
+  // the primary action need and the title takes the rest.
+  &::before,
+  &::after {
+    flex: 1 1 0;
+    content: '';
+  }
+
+  &::before {
+    min-width: calc(#{css.cssVar(padding-left)} + 32px);
+  }
+
+  &::after {
+    min-width: calc(#{css.cssVar(padding-right)} + var(--_primary-width, 0px) + 12px);
+  }
+
+  .condensed-suffix {
+    margin-inline-start: 8px;
+
+    &:empty {
+      display: none;
+    }
+  }
+}
+
+// The fade follows the scroll of the nearest scroll container, over the range the component measures (a view timeline
+// cannot be used: inside a sticky box it ends where the box stops sticking). The bar shows from the start of that range,
+// inert until the header has condensed.
+@supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+  @media (prefers-reduced-motion: no-preference) {
+    :host([large-title]) {
+      .title-line > *,
+      .condensed-bar {
+        animation: var(--_fade-title, none) auto linear both;
+        animation-timeline: scroll(nearest block);
+        animation-range: var(--_fade-range, normal);
+      }
+
+      .title-line > * {
+        transform-origin: 0 50%;
+
+        &:dir(rtl) {
+          transform-origin: 100% 50%;
+        }
+      }
+
+      .condensed-bar {
+        visibility: visible;
+        animation-name: var(--_fade-bar, none);
+      }
+    }
+  }
+}
+
+@keyframes c2-page-header-title-out {
+  to {
+    opacity: 0;
+    scale: css.cssVar(title__collapsed--scale);
+  }
+}
+
+@keyframes c2-page-header-bar-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}

@@ -1,0 +1,253 @@
+---
+description: 'Condensing page headers: a bar that keeps the title and the main action in view, a mobile navigation bar with a large title, and its look.'
+---
+
+import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
+import GalleryGrid from '../../components/GalleryGrid.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+
+import { CondensingPageHeader } from '@c2n/components/page-header/condensing-page-header'
+import { Breadcrumb } from '@c2n/components/breadcrumb'
+import { LinkButton } from '@c2n/components/link-button'
+import { Button } from '@c2n/components/button'
+import { Badge } from '@c2n/components/badge'
+
+<ExampleModules />
+
+`c2-condensing-page-header` takes its look from the `--c2-page-header__*` variables; `--c2-page-header__condensed--*` styles the bar. Scroll each card to see it. Every card resets the site's global heading styles on its `h1` (`font: inherit`).
+
+## Looks
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Default
+<style>
+  .condensing-pane {
+    box-sizing: border-box;
+    width: 100%;
+    height: 280px;
+    overflow: auto;
+    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    border-radius: 14px;
+    clip-path: inset(-0.5px round 14.5px);
+    background: var(--c2-theme--color-surface, #ffffff);
+  }
+  .condensing-pane h1 {
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+  }
+  .condensing-rows {
+    margin: 0;
+    padding: 0 24px 16px;
+    list-style: none;
+  }
+  .condensing-rows li {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 14px;
+  }
+</style>
+<div class="condensing-pane">
+  <c2-condensing-page-header client:only="lit">
+    <h1>October supplier run</h1>
+    <c2-badge slot="title-suffix" tone="warning">Awaiting approval</c2-badge>
+    <p slot="description">12 payouts to EU suppliers.</p>
+    <c2-button slot="actions" primary>Approve batch</c2-button>
+  </c2-condensing-page-header>
+  <ul class="condensing-rows">
+    <li>Payout approved</li>
+    <li>Payout rejected</li>
+    <li>Batch awaiting approval</li>
+    <li>New beneficiary added</li>
+    <li>Card spend over limit</li>
+    <li>Statement ready</li>
+    <li>Weekly cash summary</li>
+  </ul>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Navigation bar with a large title
+<style>
+  .nav-pane {
+    box-sizing: border-box;
+    width: min(100%, 420px);
+    height: 320px;
+    overflow: auto;
+    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    border-radius: 14px;
+    clip-path: inset(-0.5px round 14.5px);
+    background: var(--c2-theme--color-surface, #ffffff);
+  }
+  .nav-bar {
+    --c2-page-header--padding-top: 12px;
+    --c2-page-header--padding-right: 16px;
+    --c2-page-header--padding-left: 16px;
+    --c2-page-header--background-color: var(--c2-theme--color-surface, #ffffff);
+  }
+  .nav-bar h1 {
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+  }
+  .nav-rows {
+    margin: 0;
+    padding: 0 16px 16px;
+    list-style: none;
+  }
+  .nav-rows li {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 14px;
+  }
+</style>
+<div class="nav-pane">
+  <c2-condensing-page-header client:only="lit" class="nav-bar" large-title>
+    <c2-breadcrumb slot="breadcrumb">
+      <c2-link-button href="#">Settings</c2-link-button>
+      <c2-link-button>Alerts</c2-link-button>
+    </c2-breadcrumb>
+    <h1>Alerts</h1>
+    <c2-button slot="actions" primary>Done</c2-button>
+  </c2-condensing-page-header>
+  <ul class="nav-rows">
+    <li>Payout approved</li>
+    <li>Payout rejected</li>
+    <li>Batch awaiting approval</li>
+    <li>New beneficiary added</li>
+    <li>Card spend over limit</li>
+    <li>Statement ready</li>
+    <li>Weekly cash summary</li>
+    <li>Sign-in from a new device</li>
+  </ul>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=No back link in the bar
+<style>
+  .plain-back-pane {
+    box-sizing: border-box;
+    width: min(100%, 420px);
+    height: 280px;
+    overflow: auto;
+    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    border-radius: 14px;
+    clip-path: inset(-0.5px round 14.5px);
+    background: var(--c2-theme--color-surface, #ffffff);
+  }
+  .plain-back {
+    --c2-page-header--padding-top: 12px;
+    --c2-page-header--padding-right: 16px;
+    --c2-page-header--padding-left: 16px;
+    --c2-page-header--background-color: var(--c2-theme--color-surface, #ffffff);
+  }
+  .plain-back::part(parent-icon),
+  .plain-back::part(condensed-parent-link) {
+    display: none;
+  }
+  .plain-back h1 {
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+  }
+  .plain-back-rows {
+    margin: 0;
+    padding: 0 16px 16px;
+    list-style: none;
+  }
+  .plain-back-rows li {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 14px;
+  }
+</style>
+<div class="plain-back-pane">
+  <c2-condensing-page-header client:only="lit" class="plain-back">
+    <c2-breadcrumb slot="breadcrumb">
+      <c2-link-button href="#">Settings</c2-link-button>
+      <c2-link-button>Alerts</c2-link-button>
+    </c2-breadcrumb>
+    <h1>Alerts</h1>
+    <c2-button slot="actions" primary>Done</c2-button>
+  </c2-condensing-page-header>
+  <ul class="plain-back-rows">
+    <li>Payout approved</li>
+    <li>Payout rejected</li>
+    <li>Batch awaiting approval</li>
+    <li>New beneficiary added</li>
+    <li>Card spend over limit</li>
+    <li>Statement ready</li>
+    <li>Weekly cash summary</li>
+  </ul>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Tinted bar
+<style>
+  .tinted-pane {
+    box-sizing: border-box;
+    width: 100%;
+    height: 280px;
+    overflow: auto;
+    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    border-radius: 14px;
+    clip-path: inset(-0.5px round 14.5px);
+    background: var(--c2-theme--color-surface, #ffffff);
+  }
+  .tinted-bar {
+    --c2-page-header--background-color: light-dark(#f3e8ff, #26153c);
+    --c2-page-header__title--color: light-dark(#581c87, #d8b4fe);
+    --c2-page-header__description--color: light-dark(#7e22ce, #a76cdc);
+    --c2-page-header__condensed--height: 56px;
+    --c2-page-header__condensed--background-color: light-dark(rgba(243, 232, 255, 0.92), rgba(38, 21, 60, 0.92));
+    --c2-page-header__condensed--border-bottom: 1px solid light-dark(#d8b4fe, #581c87);
+    --c2-page-header__condensed__title--font-size: 16px;
+  }
+  .tinted-bar h1 {
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+  }
+  .tinted-bar p {
+    margin: 0;
+    font: inherit;
+    color: inherit;
+  }
+  .tinted-rows {
+    margin: 0;
+    padding: 0 24px 16px;
+    list-style: none;
+  }
+  .tinted-rows li {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 14px;
+  }
+</style>
+<div class="tinted-pane">
+  <c2-condensing-page-header client:only="lit" class="tinted-bar">
+    <h1>Payout rules</h1>
+    <p slot="description">Limits and approvals that apply to every batch.</p>
+    <c2-button slot="actions" primary>Add rule</c2-button>
+  </c2-condensing-page-header>
+  <ul class="tinted-rows">
+    <li>Payout approved</li>
+    <li>Payout rejected</li>
+    <li>Batch awaiting approval</li>
+    <li>New beneficiary added</li>
+    <li>Card spend over limit</li>
+    <li>Statement ready</li>
+    <li>Weekly cash summary</li>
+  </ul>
+</div>
+```
+
+</GalleryGrid>

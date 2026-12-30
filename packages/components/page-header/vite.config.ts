@@ -6,17 +6,24 @@ import { customLitCemPlugin } from '../../../scripts/cem-plugin-customize/index'
 export default defineConfig({
   build: {
     lib: {
-      entry: ['src/page-header.ts'],
+      entry: {
+        'page-header': 'src/page-header.ts',
+        'condensing-page-header': 'src/condensing-page-header.ts',
+      },
       formats: ['es'],
     },
     minify: false,
     rollupOptions: {
       external: /^lit|@c2n/,
+      output: {
+        // The two entries share the PageHeader class; keep the shared chunk out of the dist root.
+        chunkFileNames: 'chunks/[name]-[hash].js',
+      },
     },
   },
   plugins: [
     VitePluginCustomElementsManifest({
-      files: ['src/page-header.ts'],
+      files: ['src/page-header.ts', 'src/condensing-page-header.ts'],
       lit: true,
       output: '../custom-elements.json',
       plugins: [customLitCemPlugin()],

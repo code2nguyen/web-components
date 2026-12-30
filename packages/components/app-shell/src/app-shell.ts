@@ -83,7 +83,7 @@ function isNavigation(path: EventTarget[]): boolean {
  * With `scrolling="page"` (default) the page scrolls and the header region sticks to the top; with `scrolling="main"` the
  * shell takes `--c2-app-shell--height` and only main scrolls. A `c2-bottom-nav` in the `footer` slot stays at the bottom
  * of the viewport while the page scrolls, as the header stays at the top; any other footer scrolls with the page. Either way the shell sets
- * `--c2-app-shell--sticky-offset` to the height that sticky content in main must clear, which `c2-page-header` reads.
+ * `--c2-app-shell--sticky-offset` to the height that sticky content in main must clear, which `c2-condensing-page-header` reads.
  * With the page scrolling the shell is as tall as its content: set `--c2-app-shell--min-height` to `100dvh` when the shell
  * is the whole page, so that a short page fills the window and the navigation reaches its bottom.
  *
