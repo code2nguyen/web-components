@@ -273,6 +273,7 @@ price: .price
   <c2-highlight query="the" active-index="1">The fox jumps over the lazy dog</c2-highlight>
 </div>`,
   'histogram-chart': `<c2-histogram-chart style="width:280px;height:132px;--c2-chart--padding:4px;--c2-chart--font-size:10px;--c2-chart__axis--font-size:9px" aria-label="Latency histogram" bin-width="50" overlay="density" data="[242,344,289,254,307,198,320,299,271,315,331,354,305,272,330,198,391,281,322,385,261,280,313,252,361,204,276,318,313,271,382,377,303,343,231,355,316,345,339,317,298,222,205,231,344,309,266,261,339,294,386,278,242,182,254,320,217,335,334,230]"><c2-chart-series field="value" label="Latency (ms)"></c2-chart-series></c2-histogram-chart>`,
+  'hold-button': `<div class="preview-row"><c2-hold-button>Hold to send</c2-hold-button><c2-hold-button duration="1500" style="--c2-button__container--background-color:#b91c1c;--c2-button__container--color:#ffffff;--c2-button__container__hover--background-color:#991b1b;--c2-button__container__active--background-color:#991b1b">Hold to delete</c2-hold-button></div>`,
   'hover-card': `<c2-hover-card open-delay="200"><a slot="trigger" href="#" onclick="return false">@ada</a><strong>Ada Lovelace</strong><div style="color:var(--c2-theme--color-on-surface-variant, #71717a)">Wrote the first published algorithm.</div></c2-hover-card>`,
   'icon-button': `<div class="preview-row">
   <c2-icon-button tooltip="Camera">
@@ -448,6 +449,7 @@ Grace Hopper,grace(at)navy"></c2-import-mapper>`,
   </div>
   <c2-progress variant="circular" value="67" show-value label="Readiness" style="--c2-progress--size:56px;--c2-progress--height:6px"></c2-progress>
 </div>`,
+  'progress-button': `<div class="preview-row"><c2-progress-button running progress="64">Uploading 64%</c2-progress-button><c2-progress-button result="success">Saved</c2-progress-button></div>`,
   'promo-code-field': `<c2-promo-code-field style="width: 260px" codes='[{"code":"SPRING20","label":"−$12.00"}]' max="2"></c2-promo-code-field>`,
   'pyramid-chart': `<c2-pyramid-chart style="width:280px;height:132px;--c2-chart--padding:4px" label-field="plan" legend="none" data='[{"plan":"Enterprise","accounts":42},{"plan":"Business","accounts":318},{"plan":"Team","accounts":1260},{"plan":"Starter","accounts":4870}]'><c2-chart-series field="accounts" label="Accounts"></c2-chart-series></c2-pyramid-chart>`,
   'qr-code': `<c2-qr-code value="https://github.com/code2nguyen/web-components" size="132" aria-label="Project QR code"></c2-qr-code>`,
@@ -619,6 +621,8 @@ Grace Hopper,grace(at)navy"></c2-import-mapper>`,
 Type help for commands.</span></c2-terminal>`,
   'text-annotator': `<p style="margin:0;max-width:250px;font-size:13px;line-height:1.9;color:var(--c2-theme--color-on-surface, #18181b)"><c2-text-annotator readonly labels='[{"value":"person","label":"Person"},{"value":"place","label":"Place"},{"value":"thing","label":"Thing"}]' ranges='[{"start":0,"end":12,"label":"person"},{"start":25,"end":40,"label":"person"},{"start":44,"end":50,"label":"place"},{"start":58,"end":75,"label":"thing"}]'>Ada Lovelace worked with Charles Babbage in London on the Analytical Engine.</c2-text-annotator></p>`,
   'text-effect': `<span style="font-size:24px;font-weight:700;letter-spacing:-0.02em">Build <c2-text-effect effect="rotate" words="faster;safer;together" style="--c2-text-effect__text--color:var(--c2-theme--color-primary, #2563eb)"></c2-text-effect></span>`,
+  'mention-field': `<c2-mention-field aria-label="Add a task" value="Review @maya" style="width:220px" suggestions='[{"value":"@maya","label":"Maya Chen"},{"value":"@marc","label":"Marc Dubois"}]'></c2-mention-field>`,
+  'mention-textarea': `<c2-mention-textarea label="Comment" rows="3" value="Thanks @maya, the new onboarding is live. @marc, can you tell support?" style="width:230px" suggestions='[{"value":"@maya","label":"Maya Chen"},{"value":"@marc","label":"Marc Dubois"}]'></c2-mention-textarea>`,
   'text-field': `<c2-text-field placeholder="Your email" help="We never share it." style="width:220px"></c2-text-field>`,
   textarea: `<c2-textarea label="Message" placeholder="Write a message…" rows="2" style="width:220px"></c2-textarea>`,
   'theme-select': `<div class="preview-row"><c2-theme-select manual></c2-theme-select><c2-theme-select manual show-label style="--c2-theme-select__trigger--border:1px solid var(--c2-theme--color-outline, #bcbcc6);--c2-theme-select__trigger--border-radius:6px"></c2-theme-select><c2-theme-select manual modes="light,dark" style="--c2-theme-select__trigger--border-radius:999px;--c2-theme-select__trigger--background:var(--c2-theme--color-surface-container, #f4f4f5)"></c2-theme-select></div>`,

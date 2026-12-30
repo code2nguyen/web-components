@@ -34,6 +34,8 @@ import type { BottomNav } from '@c2n/bottom-nav'
 import type { BottomNavItem } from '@c2n/bottom-nav/bottom-nav-item.js'
 import type { Breadcrumb } from '@c2n/breadcrumb'
 import type { Button } from '@c2n/button'
+import type { HoldButton } from '@c2n/button/hold-button.js'
+import type { ProgressButton } from '@c2n/button/progress-button.js'
 import type { ButtonGroup } from '@c2n/button-group'
 import type { CameraCapture } from '@c2n/camera-capture'
 import type { Card } from '@c2n/card'
@@ -280,8 +282,10 @@ import type { Tabs } from '@c2n/tabs'
 import type { TagInput } from '@c2n/tag-input'
 import type { Terminal } from '@c2n/terminal'
 import type { TextEffect } from '@c2n/text-effect'
+import type { MentionField } from '@c2n/text-field/mention-field.js'
 import type { TextField } from '@c2n/text-field'
 import type { TextFieldClear } from '@c2n/text-field/text-field-clear.js'
+import type { MentionTextarea } from '@c2n/textarea/mention-textarea.js'
 import type { Textarea } from '@c2n/textarea'
 import type { ThemeSelect } from '@c2n/theme-select'
 import type { TimeInput } from '@c2n/time-input'
@@ -425,6 +429,18 @@ declare module 'svelte/elements' {
     'c2-bottom-nav-item': C2Props<BottomNavItem, { numbers: 'count' | 'max' }>
     'c2-breadcrumb': C2Props<Breadcrumb, { attributes: 'max-items' | 'aria-label'; numbers: 'maxItems' }>
     'c2-button': C2Props<Button, { attributes: 'aria-label' | 'commandfor' | 'aria-expanded' | 'aria-haspopup' | 'aria-controls' }>
+    'c2-hold-button': C2Props<
+      HoldButton,
+      {
+        attributes: 'aria-label' | 'commandfor' | 'aria-expanded' | 'aria-haspopup' | 'aria-controls'
+        numbers: 'duration' | 'progress'
+        events: 'hold-start' | 'hold-cancel'
+      }
+    >
+    'c2-progress-button': C2Props<
+      ProgressButton,
+      { attributes: 'aria-label' | 'commandfor' | 'aria-expanded' | 'aria-haspopup' | 'aria-controls'; numbers: 'progress' }
+    >
     'c2-button-group': C2Props<ButtonGroup, { attributes: 'aria-label'; events: 'input' | 'change' }>
     'c2-camera-capture': C2Props<
       CameraCapture,
@@ -471,6 +487,8 @@ declare module 'svelte/elements' {
           | 'reference-lines'
           | 'y-min'
           | 'y-max'
+          | 'y2-min'
+          | 'y2-max'
           | 'x-field'
           | 'label-field'
           | 'x-type'
@@ -480,7 +498,7 @@ declare module 'svelte/elements' {
           | 'lazy-render'
           | 'area-select'
         strings: 'referenceLines' | 'data' | 'series' | 'annotations'
-        numbers: 'fillOpacity' | 'yMin' | 'yMax' | 'revision' | 'maxPoints'
+        numbers: 'fillOpacity' | 'yMin' | 'yMax' | 'y2Min' | 'y2Max' | 'revision' | 'maxPoints'
         events:
           | 'tooltip-change'
           | 'series-toggle'
@@ -505,6 +523,8 @@ declare module 'svelte/elements' {
           | 'value-labels'
           | 'y-min'
           | 'y-max'
+          | 'y2-min'
+          | 'y2-max'
           | 'x-field'
           | 'label-field'
           | 'x-type'
@@ -514,7 +534,7 @@ declare module 'svelte/elements' {
           | 'lazy-render'
           | 'area-select'
         strings: 'data' | 'series' | 'annotations'
-        numbers: 'barWidth' | 'barGap' | 'yMin' | 'yMax' | 'revision' | 'maxPoints'
+        numbers: 'barWidth' | 'barGap' | 'yMin' | 'yMax' | 'y2Min' | 'y2Max' | 'revision' | 'maxPoints'
         events:
           | 'tooltip-change'
           | 'series-toggle'
@@ -742,6 +762,8 @@ declare module 'svelte/elements' {
           | 'size-precision'
           | 'y-min'
           | 'y-max'
+          | 'y2-min'
+          | 'y2-max'
           | 'x-field'
           | 'label-field'
           | 'x-type'
@@ -751,7 +773,7 @@ declare module 'svelte/elements' {
           | 'lazy-render'
           | 'area-select'
         strings: 'bids' | 'asks' | 'data' | 'series' | 'annotations'
-        numbers: 'range' | 'mid' | 'pricePrecision' | 'sizePrecision' | 'yMin' | 'yMax' | 'revision' | 'maxPoints'
+        numbers: 'range' | 'mid' | 'pricePrecision' | 'sizePrecision' | 'yMin' | 'yMax' | 'y2Min' | 'y2Max' | 'revision' | 'maxPoints'
         events:
           | 'price-select'
           | 'range-change'
@@ -864,6 +886,8 @@ declare module 'svelte/elements' {
           | 'value-labels'
           | 'y-min'
           | 'y-max'
+          | 'y2-min'
+          | 'y2-max'
           | 'x-field'
           | 'label-field'
           | 'x-type'
@@ -873,7 +897,7 @@ declare module 'svelte/elements' {
           | 'lazy-render'
           | 'area-select'
         strings: 'percentiles' | 'data' | 'series' | 'annotations'
-        numbers: 'binCount' | 'binWidth' | 'binStart' | 'binEnd' | 'barWidth' | 'barGap' | 'yMin' | 'yMax' | 'revision' | 'maxPoints'
+        numbers: 'binCount' | 'binWidth' | 'binStart' | 'binEnd' | 'barWidth' | 'barGap' | 'yMin' | 'yMax' | 'y2Min' | 'y2Max' | 'revision' | 'maxPoints'
         events:
           | 'chart-error'
           | 'tooltip-change'
@@ -896,6 +920,8 @@ declare module 'svelte/elements' {
           | 'reference-lines'
           | 'y-min'
           | 'y-max'
+          | 'y2-min'
+          | 'y2-max'
           | 'x-field'
           | 'label-field'
           | 'x-type'
@@ -905,7 +931,7 @@ declare module 'svelte/elements' {
           | 'lazy-render'
           | 'area-select'
         strings: 'referenceLines' | 'data' | 'series' | 'annotations'
-        numbers: 'yMin' | 'yMax' | 'revision' | 'maxPoints'
+        numbers: 'yMin' | 'yMax' | 'y2Min' | 'y2Max' | 'revision' | 'maxPoints'
         events:
           | 'tooltip-change'
           | 'series-toggle'
@@ -1208,9 +1234,21 @@ declare module 'svelte/elements' {
     'c2-sparkline': C2Props<
       Sparkline,
       {
-        attributes: 'y-min' | 'y-max' | 'x-field' | 'label-field' | 'x-type' | 'legend-action' | 'empty-message' | 'max-points' | 'lazy-render' | 'area-select'
+        attributes:
+          | 'y-min'
+          | 'y-max'
+          | 'y2-min'
+          | 'y2-max'
+          | 'x-field'
+          | 'label-field'
+          | 'x-type'
+          | 'legend-action'
+          | 'empty-message'
+          | 'max-points'
+          | 'lazy-render'
+          | 'area-select'
         strings: 'data' | 'series' | 'annotations'
-        numbers: 'yMin' | 'yMax' | 'revision' | 'maxPoints'
+        numbers: 'yMin' | 'yMax' | 'y2Min' | 'y2Max' | 'revision' | 'maxPoints'
         events:
           | 'tooltip-change'
           | 'series-toggle'
@@ -2649,6 +2687,15 @@ declare module 'svelte/elements' {
     >
     'c2-terminal': C2Props<Terminal, { attributes: 'max-lines'; strings: 'commands'; numbers: 'maxLines'; events: 'command' }>
     'c2-text-effect': C2Props<TextEffect, { strings: 'words'; events: 'effect-end' }>
+    'c2-mention-field': C2Props<
+      MentionField,
+      {
+        attributes: 'readonly' | 'maxlength' | 'minlength' | 'aria-label' | 'error-text'
+        strings: 'suggestions'
+        numbers: 'maxLength' | 'minLength'
+        events: 'trigger' | 'suggestion-select' | 'input' | 'change' | 'clear'
+      }
+    >
     'c2-text-field': C2Props<
       TextField,
       {
@@ -2663,6 +2710,15 @@ declare module 'svelte/elements' {
         attributes: 'readonly' | 'maxlength' | 'minlength' | 'aria-label' | 'error-text'
         numbers: 'maxLength' | 'minLength'
         events: 'input' | 'change' | 'clear'
+      }
+    >
+    'c2-mention-textarea': C2Props<
+      MentionTextarea,
+      {
+        attributes: 'aria-label' | 'readonly' | 'maxlength' | 'minlength' | 'error-text'
+        strings: 'suggestions'
+        numbers: 'rows' | 'cols' | 'maxLength' | 'minLength'
+        events: 'trigger' | 'suggestion-select' | 'input' | 'change' | 'select'
       }
     >
     'c2-textarea': C2Props<

@@ -29,7 +29,7 @@ export interface TrackComponentsOptions {
 }
 
 /** Buttons whose use is a click. `c2-split-button` fires `action` instead: its caret and its menu are clicked too. */
-const buttonTags = new Set(['c2-button', 'c2-icon-button', 'c2-link-button', 'c2-copy-button', 'c2-float-button'])
+const buttonTags = new Set(['c2-button', 'c2-progress-button', 'c2-hold-button', 'c2-icon-button', 'c2-link-button', 'c2-copy-button', 'c2-float-button'])
 
 /** The fields whose `input` is the one of their native control. The others fire their own. */
 const nativeInputTags = new Set(['c2-checkbox', 'c2-switch', 'c2-card-input'])

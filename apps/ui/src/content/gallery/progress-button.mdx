@@ -1,0 +1,86 @@
+---
+title: 'Progress button gallery'
+description: 'Buttons that fill while their action runs, as a ring, a bar or a line, and then show how it ended.'
+---
+
+import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
+import GalleryGrid from '../../components/GalleryGrid.astro'
+
+import { ProgressButton } from '@c2n/components/button/progress-button'
+
+## Progress
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Default
+<c2-progress-button running progress="64">Uploading 64%</c2-progress-button>
+```
+
+```html tag=MdxCodeBlock,label=Filled
+<style>
+  .progress-fill {
+    --c2-button__container--width: 200px;
+    --c2-button__progress--height: 100%;
+  }
+</style>
+<c2-progress-button class="progress-fill" running progress="64">Downloading 64%</c2-progress-button>
+```
+
+```html tag=MdxCodeBlock,label=Line
+<style>
+  .progress-line {
+    --c2-button__container--width: 200px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
+    --c2-button__progress--height: 3px;
+    --c2-button__progress--background-color: var(--c2-theme--color-primary, #0265dc);
+  }
+</style>
+<c2-progress-button class="progress-line" running progress="64">Exporting 64%</c2-progress-button>
+```
+
+</GalleryGrid>
+
+## Success and failure
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Saved
+<style>
+  .saved {
+    --c2-button__container__success--background-color: #15803d;
+    --c2-button__container__success--color: #ffffff;
+  }
+</style>
+<c2-progress-button class="saved" result="success">Saved</c2-progress-button>
+```
+
+```html tag=MdxCodeBlock,label=Failed
+<style>
+  .failed {
+    --c2-button__container__error--background-color: #b91c1c;
+    --c2-button__container__error--color: #ffffff;
+  }
+</style>
+<c2-progress-button class="failed" result="error">Try again</c2-progress-button>
+```
+
+```html tag=MdxCodeBlock,label=Own icons,wide=true
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px">
+  <c2-progress-button result="success">
+    <svg slot="success-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2M9 15l2.5 2.5L16 13"></path>
+    </svg>
+    Uploaded
+  </c2-progress-button>
+  <c2-progress-button result="error">
+    <svg slot="error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"></path>
+    </svg>
+    Upload again
+  </c2-progress-button>
+</div>
+```
+
+</GalleryGrid>

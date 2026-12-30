@@ -1,0 +1,91 @@
+---
+title: 'Hold button gallery'
+description: 'Buttons to hold before a delete, a payment or a stop, filled whole or by a line.'
+---
+
+import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
+import GalleryGrid from '../../components/GalleryGrid.astro'
+
+import { HoldButton } from '@c2n/components/button/hold-button'
+
+## Presets
+
+Press and hold any of them. Let go early and it drains without acting.
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Default
+<c2-hold-button>Hold to send</c2-hold-button>
+```
+
+```html tag=MdxCodeBlock,label=Delete
+<style>
+  .hold-danger {
+    --c2-button__container--background-color: #b91c1c;
+    --c2-button__container--color: #ffffff;
+    --c2-button__container__hover--background-color: #991b1b;
+    --c2-button__container__active--background-color: #991b1b;
+  }
+</style>
+<c2-hold-button class="hold-danger" duration="1500">
+  <svg slot="prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"></path>
+  </svg>
+  Hold to delete
+</c2-hold-button>
+```
+
+```html tag=MdxCodeBlock,label=Outline
+<style>
+  .hold-outline {
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__progress--background-color: color-mix(in srgb, currentcolor 14%, transparent);
+  }
+</style>
+<c2-hold-button class="hold-outline">Hold to archive</c2-hold-button>
+```
+
+```html tag=MdxCodeBlock,label=Line
+<style>
+  .hold-line {
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__progress--height: 3px;
+    --c2-button__progress--background-color: var(--c2-theme--color-primary, #0265dc);
+  }
+</style>
+<c2-hold-button class="hold-line">Hold to publish</c2-hold-button>
+```
+
+```html tag=MdxCodeBlock,label=Pay
+<style>
+  .hold-pay {
+    --c2-button__container--height: 48px;
+    --c2-button__container--width: 240px;
+    --c2-button__container--border-radius: 24px;
+    --c2-button__container--font-size: 16px;
+  }
+</style>
+<c2-hold-button class="hold-pay" duration="1200">Hold to pay $48.00</c2-hold-button>
+```
+
+```html tag=MdxCodeBlock,label=After the hold,wide=true
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px">
+  <c2-hold-button running progress="40">Sending 40%</c2-hold-button>
+  <c2-hold-button result="success">Sent</c2-hold-button>
+  <c2-hold-button result="error">Hold to try again</c2-hold-button>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Disabled
+<c2-hold-button disabled>Hold to send</c2-hold-button>
+```
+
+</GalleryGrid>

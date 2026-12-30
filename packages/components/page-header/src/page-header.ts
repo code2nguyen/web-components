@@ -47,7 +47,8 @@ type Action = HTMLElement & { disabled?: boolean; href?: string; target?: string
 function isFoldable(element: Element): boolean {
   const tag = element.localName
   if (tag === 'a') return element.hasAttribute('href')
-  return tag === 'button' || tag === 'c2-button' || tag === 'c2-icon-button' || tag === 'c2-link-button'
+  // Not a `c2-hold-button`: a menu row would run its action without the hold that guards it.
+  return tag === 'button' || tag === 'c2-button' || tag === 'c2-progress-button' || tag === 'c2-icon-button' || tag === 'c2-link-button'
 }
 
 function isDisabled(action: Action): boolean {
@@ -106,7 +107,7 @@ function foldOrder(actions: Action[]): Action[] {
  *
  * Actions that do not fit fold into a "More actions" menu, those without `overflow-priority` first (from the end of the
  * row), then by ascending priority. The action marked `primary` never folds and is drawn last. Only actions a menu row
- * can reproduce fold: `c2-button`, `c2-icon-button`, `c2-link-button`, `<button>` and `<a href>` (a folded link stays a
+ * can reproduce fold: `c2-button`, `c2-progress-button`, `c2-icon-button`, `c2-link-button`, `<button>` and `<a href>` (a folded link stays a
  * link, a folded submit button submits its form); anything else, such as a `c2-split-button`, always stays. A page
  * header rendered on the server cannot fold (its declarative shadow root cannot assign slots by hand), so its actions
  * wrap instead.

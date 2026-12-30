@@ -299,6 +299,11 @@ function isFormAssociated(element: Element): boolean {
   return (element.constructor as { formAssociated?: boolean }).formAssociated === true
 }
 
+/** Whether Enter in a field may press the button: not one that asks for more than a press, by `static implicitActivation = false`. */
+function pressedByEnter(button: Element): boolean {
+  return (button.constructor as { implicitActivation?: boolean }).implicitActivation !== false
+}
+
 /** The form's default button: its first submit button, native or a form-associated element of `type` `submit`. */
 function defaultButton(form: HTMLFormElement): Element | undefined {
   return [...form.elements].find(
@@ -314,7 +319,8 @@ function defaultButton(form: HTMLFormElement): Element | undefined {
  * - With a default button (the form's first submit button), Enter clicks it, so its `click` listeners run and it is
  *   the submitter; nothing happens while it is disabled. A form-associated custom submit button (`c2-button
  *   type="submit"`) is clicked the same way: its `click()` activates it as a native button's does, so it submits with
- *   its own `name` and `value` and does nothing while it is busy (`running`).
+ *   its own `name` and `value` and does nothing while it is busy (`running`). One whose class has
+ *   `static implicitActivation = false` (`c2-hold-button`, which is to be held) is left alone, and the form is not sent.
  * - Without one, Enter submits the form only when it holds a single text field (native text-like inputs and the
  *   elements registered with `blocksImplicitSubmission()`).
  *
@@ -331,7 +337,7 @@ export function submitImplicitly(host: Element, form: HTMLFormElement | null, ev
     if (event.defaultPrevented || !host.isConnected || !form.isConnected || !inForm(host, form)) return
     const button = defaultButton(form)
     if (button) {
-      if (button.matches(':disabled') || (button as Element & { disabled?: boolean }).disabled === true) return
+      if (!pressedByEnter(button) || button.matches(':disabled') || (button as Element & { disabled?: boolean }).disabled === true) return
       ;(button as HTMLElement).click()
       return
     }

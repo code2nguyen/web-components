@@ -360,6 +360,32 @@
       "tags": ["c2-button-group"]
     },
     {
+      "id": "wipe-device",
+      "requirement": "Wiping a device should need a press of a full second, so nobody does it with a stray tap",
+      "expect": ["hold-button", "confirm-dialog"],
+      "tags": ["c2-hold-button"]
+    },
+    {
+      "id": "export-percent",
+      "requirement": "The Export button shows how far the export is, then a check when it is ready",
+      "expect": ["progress-button"],
+      "tags": ["c2-progress-button"],
+      "attributes": ["progress", "result"]
+    },
+    {
+      "id": "sales-against-target",
+      "requirement": "Monthly sales as columns with the target drawn across them as a line",
+      "expect": ["bar-chart"],
+      "tags": ["c2-bar-chart"]
+    },
+    {
+      "id": "mention-in-comment",
+      "requirement": "In a comment box, typing @ offers the people on the project",
+      "expect": ["mention-textarea", "rich-text-editor"],
+      "tags": ["c2-mention-textarea"],
+      "attributes": ["suggestions"]
+    },
+    {
       "id": "arrow-icon",
       "requirement": "An arrow-right icon at the end of a 'Continue' button",
       "expect": ["feather-icons", "phosphor-icons", "button"],

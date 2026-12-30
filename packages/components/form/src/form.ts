@@ -74,7 +74,10 @@ interface FieldLike extends HTMLElement {
 
 type Submittable = HTMLElement & { running?: boolean; disabled?: boolean; type?: string }
 
-const SUBMITTERS = 'button:not([type]), button[type="submit"], input[type="submit"], input[type="image"], c2-button[type="submit"]'
+/** `c2-button` and the variants that extend it: they show a running action themselves. */
+const C2_BUTTONS = ['c2-button', 'c2-progress-button', 'c2-hold-button']
+
+const SUBMITTERS = `button:not([type]), button[type="submit"], input[type="submit"], input[type="image"], ${C2_BUTTONS.map((tag) => `${tag}[type="submit"]`).join(', ')}`
 
 /**
  * Form container around a native `<form>`: validation timing, an error summary, server errors, dirty tracking and
@@ -485,7 +488,7 @@ export class Form extends LitElement {
   private async waitFor(promise: Promise<unknown>, submitter: HTMLElement | null) {
     const form = this.knownForm
     const target = submitter as Submittable | null
-    const isC2Button = target?.localName === 'c2-button'
+    const isC2Button = !!target && C2_BUTTONS.includes(target.localName)
     this.busy = true
     this.syncStates()
     if (target) {

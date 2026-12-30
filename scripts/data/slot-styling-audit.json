@@ -2439,6 +2439,45 @@
       "reason": "The semantic tooltip region owns the tooltip slot's component-side presentation."
     },
     {
+      "tag": "c2-hold-button",
+      "slot": "default",
+      "decision": "assigned-content",
+      "reason": "The default slot projects consumer-owned light DOM; style the assigned node through its own class or public contract."
+    },
+    {
+      "tag": "c2-hold-button",
+      "slot": "error-icon",
+      "decision": "part",
+      "parts": ["result-icon"],
+      "reason": "The semantic result-icon region owns the error-icon slot's component-side presentation."
+    },
+    {
+      "tag": "c2-hold-button",
+      "slot": "prefix-icon",
+      "decision": "assigned-content",
+      "reason": "The prefix-icon slot projects consumer-owned light DOM; style the assigned node through its own class or public contract."
+    },
+    {
+      "tag": "c2-hold-button",
+      "slot": "running-icon",
+      "decision": "part",
+      "parts": ["running-icon"],
+      "reason": "The semantic running-icon region owns the running-icon slot's component-side presentation."
+    },
+    {
+      "tag": "c2-hold-button",
+      "slot": "success-icon",
+      "decision": "part",
+      "parts": ["result-icon"],
+      "reason": "The semantic result-icon region owns the success-icon slot's component-side presentation."
+    },
+    {
+      "tag": "c2-hold-button",
+      "slot": "suffix-icon",
+      "decision": "assigned-content",
+      "reason": "The suffix-icon slot projects consumer-owned light DOM; style the assigned node through its own class or public contract."
+    },
+    {
       "tag": "c2-hover-card",
       "slot": "",
       "decision": "assigned-content",
@@ -3066,6 +3105,43 @@
       "decision": "part",
       "parts": ["footer"],
       "reason": "The footer region owns the default slot's placement under the grid; the assigned legend or note stays consumer-owned."
+    },
+    {
+      "tag": "c2-mention-field",
+      "slot": "clear-icon",
+      "decision": "assigned-content",
+      "reason": "The clear-icon slot projects consumer-owned light DOM; style the assigned node through its own class or public contract."
+    },
+    {
+      "tag": "c2-mention-field",
+      "slot": "help-icon",
+      "decision": "assigned-content",
+      "reason": "The help-icon slot projects consumer-owned light DOM; style the assigned node through its own class or public contract."
+    },
+    {
+      "tag": "c2-mention-field",
+      "slot": "prefix-icon",
+      "decision": "assigned-content",
+      "reason": "The prefix-icon slot projects consumer-owned light DOM; style the assigned node through its own class or public contract."
+    },
+    {
+      "tag": "c2-mention-field",
+      "slot": "suffix-icon",
+      "decision": "assigned-content",
+      "reason": "The suffix-icon slot projects consumer-owned light DOM; style the assigned node through its own class or public contract."
+    },
+    {
+      "tag": "c2-mention-field",
+      "slot": "supporting-text",
+      "decision": "assigned-content",
+      "reason": "The supporting-text slot projects consumer-owned light DOM; style the assigned node through its own class or public contract."
+    },
+    {
+      "tag": "c2-mention-textarea",
+      "slot": "supporting-text",
+      "decision": "part",
+      "parts": ["supporting-text"],
+      "reason": "The semantic supporting-text region owns the supporting-text slot's component-side presentation."
     },
     {
       "tag": "c2-menu",
@@ -3732,6 +3808,42 @@
       "decision": "part",
       "parts": ["value"],
       "reason": "The semantic value region owns the value slot's component-side presentation."
+    },
+    {
+      "tag": "c2-progress-button",
+      "slot": "default",
+      "decision": "assigned-content",
+      "reason": "The default slot projects consumer-owned light DOM; style the assigned node through its own class or public contract."
+    },
+    {
+      "tag": "c2-progress-button",
+      "slot": "error-icon",
+      "decision": "assigned-content",
+      "reason": "The error-icon slot projects consumer-owned light DOM; style the assigned node through its own class or public contract."
+    },
+    {
+      "tag": "c2-progress-button",
+      "slot": "prefix-icon",
+      "decision": "assigned-content",
+      "reason": "The prefix-icon slot projects consumer-owned light DOM; style the assigned node through its own class or public contract."
+    },
+    {
+      "tag": "c2-progress-button",
+      "slot": "running-icon",
+      "decision": "assigned-content",
+      "reason": "The running-icon slot projects consumer-owned light DOM; style the assigned node through its own class or public contract."
+    },
+    {
+      "tag": "c2-progress-button",
+      "slot": "success-icon",
+      "decision": "assigned-content",
+      "reason": "The success-icon slot projects consumer-owned light DOM; style the assigned node through its own class or public contract."
+    },
+    {
+      "tag": "c2-progress-button",
+      "slot": "suffix-icon",
+      "decision": "assigned-content",
+      "reason": "The suffix-icon slot projects consumer-owned light DOM; style the assigned node through its own class or public contract."
     },
     {
       "tag": "c2-pyramid-chart",

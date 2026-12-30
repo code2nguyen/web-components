@@ -1,4 +1,6 @@
 import '../src/button'
+import '../src/hold-button'
+import '../src/progress-button'
 import { customElement } from '@c2n/core/element-helper.js'
 
 // Exposed for the duplicate-registration test: this is what a second copy of a @c2n package does when it is

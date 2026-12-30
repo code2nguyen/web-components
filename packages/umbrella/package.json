@@ -136,6 +136,14 @@
       "types": "./dist/button.d.ts",
       "default": "./dist/button.js"
     },
+    "./button/hold-button": {
+      "types": "./dist/button/hold-button.d.ts",
+      "default": "./dist/button/hold-button.js"
+    },
+    "./button/progress-button": {
+      "types": "./dist/button/progress-button.d.ts",
+      "default": "./dist/button/progress-button.js"
+    },
     "./button-group": {
       "types": "./dist/button-group.d.ts",
       "default": "./dist/button-group.js"
@@ -1148,9 +1156,17 @@
       "types": "./dist/text-field/text-field-clear.d.ts",
       "default": "./dist/text-field/text-field-clear.js"
     },
+    "./text-field/mention-field": {
+      "types": "./dist/text-field/mention-field.d.ts",
+      "default": "./dist/text-field/mention-field.js"
+    },
     "./textarea": {
       "types": "./dist/textarea.d.ts",
       "default": "./dist/textarea.js"
+    },
+    "./textarea/mention-textarea": {
+      "types": "./dist/textarea/mention-textarea.d.ts",
+      "default": "./dist/textarea/mention-textarea.js"
     },
     "./theme-select": {
       "types": "./dist/theme-select.d.ts",
