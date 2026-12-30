@@ -1,5 +1,6 @@
 /** Cartesian grids: scales, ticks, and the axes drawn around a plot. */
-import { clean, multiple, niceStep, stepsIn, ticks } from './scale.js'
+import { niceStep } from './scale.js'
+import { clean, multiple, stepsIn, ticks } from './ticks.js'
 import { linePath, type Mark } from './scene.js'
 import { amount, at, labelStyle, list, num, overlaps, type Box, type Options, type SeriesInput, type Stage } from './stage.js'
 import { layoutText, textMark, type TextBox, type TextStyle } from './text.js'

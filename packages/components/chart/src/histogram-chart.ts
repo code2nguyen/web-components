@@ -232,6 +232,11 @@ export class HistogramChart extends BarChart {
     return { ...super.tooltipContextAt(detail), ...(bin ? { bin: { ...bin, counts: [...bin.counts] } } : {}) }
   }
 
+  /** The bins stay on show whatever the drag, and it tells the range drawn over them: over a single one too. */
+  protected override get zooms(): boolean {
+    return this.zoom && this.cursor !== 'none'
+  }
+
   protected override pointAt(index: number, seriesIndex: number): ChartPointEventDetail | undefined {
     const point = super.pointAt(index, seriesIndex)
     return point && { ...point, label: this.formatX(point.x) }

@@ -1,5 +1,5 @@
 /** A dial: a ring, how far a value has come along it, and the value written in the middle. */
-import { clean } from './scale.js'
+import { clean } from './ticks.js'
 import { linePath, rectPath, sectorPath, type Datum, type Mark } from './scene.js'
 import { amount, at, circleOf, labelStyle, length, list, markStyle, num, radians, type Options, type SeriesModule } from './stage.js'
 import { textMark, type TextStyle } from './text.js'

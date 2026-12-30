@@ -9,7 +9,8 @@
  * however many changes there were; {@link CartesianPlot.batch} does it at once.
  */
 import { bars, linear, pointPath, spline, stepped, type PathBuilder, type SeriesPaths } from './paths.js'
-import { closestIndex, findStep, rangeNum, ticks, type RangeConfig, type RangePart } from './scale.js'
+import { closestIndex, findStep, rangeNum, type RangeConfig, type RangePart } from './scale.js'
+import { ticks } from './ticks.js'
 
 /** The height of a line of an axis label, in font sizes: the charts reserve this much room for each. */
 const AXIS_LINE_HEIGHT = 1.5

@@ -1,5 +1,5 @@
-import type { Locator } from '@playwright/test'
-import { test, expect } from './fixture'
+import type { Locator, Page } from '@playwright/test'
+import { test, expect, reportMouseMoves } from './fixture'
 
 /** Canvas-pixel bounding box of one colour, and the box of each separate column (vertical) or row (horizontal) of it. */
 interface Paint {
@@ -237,4 +237,265 @@ test('names every band on the category axis', async ({ page, scenario }) => {
   })
   expect(labels).toEqual(expect.arrayContaining(['Q1', 'Q2', 'Q3']))
   expect(labels).not.toContain('')
+})
+
+for (const [name, orientation] of [
+  ['labelled-bars', 'vertical'],
+  ['stacked-bars', 'vertical'],
+  ['horizontal-grouped-bars', 'horizontal'],
+] as const)
+  test(`a single band stands whole in the middle of the plot: ${name}`, async ({ page, scenario }) => {
+    await scenario(name)
+    const chart = page.locator('c2-bar-chart')
+    await ready(chart)
+    // Down to one row by new data, as a filter does it: the chart is not built again.
+    await chart.evaluate((element) => {
+      ;(element as unknown as { data: unknown }).data = [{ quarter: 'Q1', small: 60, large: 80 }]
+    })
+    const along = orientation === 'vertical' ? 'x' : 'y'
+    await expect.poll(async () => (await paint(chart, along)).blue.runs.length).toBe(1)
+
+    const { blue, red, dpr } = await paint(chart, along)
+    const plot = await chart.evaluate((element, axis) => {
+      const { style } = element.shadowRoot!.querySelector<HTMLElement>('.u-over')!
+      const [start, size] = axis === 'x' ? [style.left, style.width] : [style.top, style.height]
+      return { start: parseFloat(start), size: parseFloat(size) }
+    }, along)
+    const start = Math.min(blue.runs[0].start, red.runs[0].start) / dpr
+    const end = (Math.max(blue.runs[0].end, red.runs[0].end) + 1) / dpr
+    expect(Math.abs((start + end) / 2 - (plot.start + plot.size / 2))).toBeLessThanOrEqual(2)
+    // The group fills its share of the band (`bar-width`, less the gap at both ends of a group), not a hairline of it.
+    expect((end - start) / plot.size).toBeGreaterThan(0.5)
+    expect((end - start) / plot.size).toBeLessThan(0.62)
+  })
+
+/** Every text the last paint of a redraw writes, with where it stands across the canvas. */
+const written = (page: Page) =>
+  page.locator('c2-bar-chart').evaluate(async (element) => {
+    let drawn: { text: string; x: number }[] = []
+    const { fillText, clearRect } = CanvasRenderingContext2D.prototype
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, ...rest) {
+      drawn.push({ text, x: x / devicePixelRatio })
+      return fillText.call(this, text, x, ...rest)
+    }
+    CanvasRenderingContext2D.prototype.clearRect = function (...box) {
+      drawn = []
+      return clearRect.apply(this, box)
+    }
+    // Not a rebuild: that would range the x axis again.
+    ;(element as unknown as { adapter: { resize(width: number, height: number): void } }).adapter.resize(element.clientWidth - 1, 300)
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    Object.assign(CanvasRenderingContext2D.prototype, { fillText, clearRect })
+    return drawn
+  })
+
+/**
+ * Draws one blue bar at each of `xs`, and returns the x values the axis writes, in order. Each is written as its name: its
+ * place in `xs`, or the one given.
+ */
+async function bandsAt(page: Page, xs: number[], attributes: Record<string, string>, names = xs.map((_, index) => `~${index}`)): Promise<number[]> {
+  await page.evaluate(
+    async ({ xs, attributes, names }) => {
+      const main = document.querySelector('main')!
+      main.innerHTML =
+        '<c2-bar-chart x-field="at" legend="none" animation="none"><c2-chart-series field="small" color="#0000ff"></c2-chart-series></c2-bar-chart>'
+      const chart = main.firstElementChild as HTMLElement & { data: unknown; formatAxisX(value: number): string }
+      for (const [name, value] of Object.entries(attributes)) chart.setAttribute(name, value)
+      chart.formatAxisX = (value) => names[xs.indexOf(value)] ?? `~at ${value}`
+      chart.data = xs.map((at, index) => ({ at, small: 30 - (index % 5) * 5 }))
+      await new Promise((resolve) => chart.addEventListener('chart-ready', resolve, { once: true }))
+    },
+    { xs, attributes, names },
+  )
+  const texts = (await written(page)).filter(({ text }) => text.startsWith('~')).map(({ text }) => text)
+  return texts.map((text) => (text.startsWith('~at ') ? Number(text.slice(4)) : xs[names.indexOf(text)])).sort((a, b) => a - b)
+}
+
+const JAN_5 = Date.UTC(2026, 0, 5)
+for (const [name, x, near, attributes] of [
+  ['date', JAN_5, JAN_5 + 20 * 60_000, { 'x-type': 'time' }],
+  ['named date', JAN_5, JAN_5 + 20 * 60_000, { 'x-type': 'time', 'label-field': 'small' }],
+  ['number', 2024, 2025, {}],
+] as [string, number, number, Record<string, string>][])
+  test(`a single ${name} has one tick, and keeps the marker beside it`, async ({ page, scenario }) => {
+    await scenario('labelled-bars')
+    expect(await bandsAt(page, [x], attributes)).toEqual([x])
+    const chart = page.locator('c2-bar-chart')
+    await chart.evaluate((element, x) => Object.assign(element, { annotations: [{ x, label: 'Deploy' }] }), near)
+    await expect(chart.locator('.annotation-marker')).toBeVisible()
+  })
+
+/** Drags across a part of the plot, given as shares of its width. */
+async function drag(page: Page, from: number, to: number) {
+  await reportMouseMoves(page)
+  const box = (await page.locator('main .u-over').boundingBox())!
+  const at = (share: number) => [box.x + box.width * share, box.y + box.height / 2] as const
+  await page.mouse.move(...at(from))
+  await page.mouse.down()
+  await page.mouse.move(...at((from + to) / 2), { steps: 4 })
+  await page.mouse.move(...at(to), { steps: 4 })
+  await page.mouse.up()
+}
+
+/** The x values at both ends of the plot. */
+const shown = (page: Page) =>
+  page.locator('c2-bar-chart').evaluate((element) => (element as unknown as { adapter: { xRange(): { min: number; max: number } } }).adapter.xRange())
+
+test('a single bar stays on show under a drag, which is no zoom to tell of', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  await bandsAt(page, [2024], { zoom: '' })
+  const before = await shown(page)
+  const chart = page.locator('c2-bar-chart')
+  await chart.evaluate((element) => element.addEventListener('range-change', () => element.setAttribute('data-zoomed', '')))
+  await drag(page, 0.65, 0.78)
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  expect(await shown(page)).toEqual(before)
+  await expect(chart).not.toHaveAttribute('data-zoomed')
+  expect((await paint(chart, 'x')).blue.runs).toHaveLength(1)
+})
+
+test('a zoom goes in when the bars are less than one apart', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  await bandsAt(page, [0.1, 0.2, 0.3, 0.4, 0.5], { zoom: '' })
+  const before = await shown(page)
+  await drag(page, 0.4, 0.6)
+  await expect
+    .poll(async () => {
+      const { min, max } = await shown(page)
+      return max - min
+    })
+    .toBeLessThan((before.max - before.min) * 0.5)
+})
+
+test('each date is written once when the rows are listed one series after another', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const month = Array.from({ length: 30 }, (_, index) => JAN_5 + index * 86_400_000)
+  await bandsAt(
+    page,
+    [...month, ...month.slice(1)],
+    { 'x-type': 'time' },
+    [...month, ...month.slice(1)].map((at) => `~Jan ${(at - JAN_5) / 86_400_000}`),
+  )
+  const dates = (await written(page)).filter(({ text }) => text.startsWith('~')).map(({ x }) => x)
+  expect(dates.length).toBeGreaterThan(1)
+  dates.sort((a, b) => a - b)
+  // No date stands on its neighbour.
+  for (let index = 1; index < dates.length; index += 1) expect(dates[index] - dates[index - 1]).toBeGreaterThan(24)
+})
+
+test('months that do not all fit are named at a constant step, however long each is', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const months = Array.from({ length: 12 }, (_, index) => Date.UTC(2026, index, 1))
+  const names = months.map((_, index) => `~${index} month`)
+  for (let width = 300; width <= 1000; width += 20) {
+    const dates = await bandsAt(page, months, { 'x-type': 'time', style: `width: ${width}px` }, names)
+    const places = dates.map((date) => months.indexOf(date))
+    const step = places[1] - places[0]
+    expect(places, `${width}px`).toEqual(months.map((_, index) => index).filter((index) => index % step === 0))
+  }
+})
+
+test('weeks named by their month skip as many months each time', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  // Months of four and five weeks in turn.
+  const weeks = Array.from({ length: 63 }, (_, index) => JAN_5 + index * 7 * 86_400_000)
+  const month = (index: number) => Math.floor(index / 9) * 2 + (index % 9 < 4 ? 0 : 1)
+  const names = weeks.map((_, index) => `~month ${String(month(index)).padStart(2, '0')}`)
+  for (let width = 500; width <= 1000; width += 50) {
+    const months = (await bandsAt(page, weeks, { 'x-type': 'time', style: `width: ${width}px` }, names)).map((week) => month(weeks.indexOf(week)))
+    const step = months[1] - months[0]
+    expect(months, `${width}px`).toEqual(Array.from({ length: 14 }, (_, index) => index).filter((index) => index % step === 0))
+  }
+})
+
+test('the hours of a day write it once', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const hours = Array.from({ length: 48 }, (_, index) => JAN_5 + index * 3_600_000)
+  const days = hours.map((_, index) => (index < 24 ? '~Jan 5' : '~Jan 6'))
+  expect(await bandsAt(page, hours, { 'x-type': 'time' }, days)).toEqual([hours[0], hours[24]])
+})
+
+test('a day of hours that has only its end gives its room to the next', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  // From 23:00, so the first day has a bar and the others 24.
+  const hours = Array.from({ length: 97 }, (_, index) => JAN_5 + (23 + index) * 3_600_000)
+  const days = hours.map((_, index) => `~January the ${5 + Math.floor((23 + index) / 24)}`)
+  expect(await bandsAt(page, hours, { 'x-type': 'time' }, days)).toEqual([hours[1], hours[25], hours[49], hours[73]])
+})
+
+test('two dates close together do not thin out the others', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const dates = [0, 10, 20, 21, 31, 41].map((day) => JAN_5 + day * 86_400_000)
+  const names = dates.map((_, index) => `~date ${index}`)
+  expect(await bandsAt(page, dates, { 'x-type': 'time' }, names)).toEqual(dates.filter((_, index) => index !== 3))
+})
+
+test('a histogram of one bin tells the range drawn over it', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  await page.evaluate(async () => {
+    await import(/* @vite-ignore */ `/packages/components/chart/src/${'histogram-chart'}.ts`)
+    const main = document.querySelector('main')!
+    main.innerHTML = '<c2-histogram-chart zoom legend="none" animation="none" bin-width="100"></c2-histogram-chart>'
+    const chart = main.firstElementChild as HTMLElement & { data: unknown }
+    chart.addEventListener('range-change', () => chart.setAttribute('data-told', ''))
+    chart.data = [0, 30, 60, 90]
+    await new Promise((resolve) => chart.addEventListener('chart-ready', resolve, { once: true }))
+  })
+  await drag(page, 0.2, 0.5)
+  await expect(page.locator('c2-histogram-chart')).toHaveAttribute('data-told')
+})
+
+test('rows that share their only x have each value beside its bar', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  await page.locator('c2-bar-chart').evaluate(async (element) => {
+    element.removeAttribute('label-field')
+    element.setAttribute('x-field', 'at')
+    Object.assign(element, {
+      data: [
+        { at: 2024, small: 61 },
+        { at: 2024, large: 82 },
+      ],
+    })
+    await (element as unknown as { updateComplete: Promise<boolean> }).updateComplete
+  })
+  const chart = page.locator('c2-bar-chart')
+  const sixtyOne = async () => (await written(page)).filter(({ text }) => text === '61').map(({ x }) => x)
+  await expect.poll(async () => (await sixtyOne()).length).toBe(1)
+  const [label] = await sixtyOne()
+  // The bars are lines a pixel wide, in the middle of the plot.
+  const middle = await chart.locator('.u-over').evaluate((over: HTMLElement) => over.offsetLeft + over.offsetWidth / 2)
+  expect(Math.abs(middle - label)).toBeLessThanOrEqual(3)
+})
+
+const DAYS = [5, 6, 7].map((day) => Date.UTC(2026, 0, day))
+
+for (const [name, xs, attributes] of [
+  ['dates', DAYS, { 'x-type': 'time' }],
+  ['dates, lying down', DAYS, { 'x-type': 'time', orientation: 'horizontal' }],
+  ['dates, newest first', [...DAYS].reverse(), { 'x-type': 'time' }],
+  ['numbers five apart', [2000, 2005, 2010], {}],
+] as [string, number[], Record<string, string>][])
+  test(`the first and the last bar are whole: ${name}`, async ({ page, scenario }) => {
+    await scenario('labelled-bars')
+    const ticks = await bandsAt(page, xs, attributes)
+    // A date stands under its bar; numbers keep round ticks.
+    if (attributes['x-type'] === 'time') expect(ticks).toEqual(DAYS)
+
+    const { blue } = await paint(page.locator('c2-bar-chart'), attributes.orientation ? 'y' : 'x')
+    expect(blue.runs).toHaveLength(3)
+    const widths = blue.runs.map((run) => run.end - run.start)
+    expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(2)
+  })
+
+test('dates are written under the bars only, and between them once a zoom shows the middle of none', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  expect(await bandsAt(page, DAYS, { 'x-type': 'time', zoom: '' })).toEqual(DAYS)
+  // Across the right part of the middle bar, past its centre.
+  await drag(page, 0.53, 0.59)
+  await expect
+    .poll(async () => {
+      const between = (await written(page)).filter(({ text }) => text.startsWith('~at ')).map(({ text }) => Number(text.slice(4)))
+      return between.length > 0 && between.every((x) => x > DAYS[1] && x < DAYS[2])
+    })
+    .toBe(true)
 })
