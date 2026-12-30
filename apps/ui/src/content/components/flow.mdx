@@ -13,11 +13,13 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
-import ExampleModules from '../../components/ExampleModules.astro'
+import FlowExamplesRuntime from '../../components/FlowExamplesRuntime.astro'
 
 import { Flow } from '@c2n/components/flow'
-
-<ExampleModules />
+import { IconButton } from '@c2n/components/icon-button'
+import { FeatherLayoutIcon as FeatherLayout } from '@c2n/feather-icons/icons/layout.js'
+import { FeatherMaximizeIcon as FeatherMaximize } from '@c2n/feather-icons/icons/maximize.js'
+import { FeatherPlusIcon as FeatherPlus } from '@c2n/feather-icons/icons/plus.js'
 
 `c2-flow` draws a directed graph such as a CI pipeline, a data job or a training run. Give it `nodes` and `edges` (as properties, or as JSON attributes); every node carries a status, and each edge takes its look from the statuses at both ends: an edge into a running step animates, one out of a failed step turns red and one touching a skipped step is dotted. Every edge ends in an arrowhead at its target, in the edge's own colour, so the direction of a dependency reads at a glance. An edge with a `label` shows it halfway along, in a small pill: the "yes" and "no" on the branches of a decision.
 
@@ -37,98 +39,95 @@ The entry also registers `c2-context-menu` and `c2-menu`, which it renders inter
 
 ## Usage
 
-Drag the steps, hover them, and right-click the canvas. The fourth row draws its nodes with `renderNode`; the fifth is a plain decision diagram, with labelled branches and the status marker hidden; the sixth places its nodes itself and runs edges between chosen sides (see [Sides](#sides)); the seventh is `editable`, with an action toolbar on its left edge (add node, auto layout, fit view): double-click the canvas or use **+** to add a note, drag one of the four handles on a node's sides to connect it from that side, double-click a node or an edge to rename it or label it, and press Delete to remove what you selected. The last one is a database schema (see [Rows and schema diagrams](#rows-and-schema-diagrams)): hover a column to follow its foreign key, drag the handle of a column onto a column of another table to link them, click **+ 4 more** on a long table to show its other columns, and drag a column by the grip at its start to reorder the table.
+Drag a step to move it, hover it for its card, and right-click the canvas for the view controls. In the second flow, which
+is `editable`, use **+** or double-click the canvas to add a step, drag one of the four dots of a step to connect it, double-click
+a step or a link to name it, and press Delete to remove what you selected. The third is a database schema (see
+[Rows and schema diagrams](#rows-and-schema-diagrams)): hover a column to follow its link, and click **+ 2 more** to show the
+other columns.
 
 ```html tag=UsageBlock,package=@c2n/flow
 <style>
-  .demo {
+  .flow-usage {
     flex: 1 1 0;
     min-width: 0;
-  }
-  .demo c2-flow {
-    --c2-flow--height: 380px;
-  }
-  .demo .short {
     --c2-flow--height: 300px;
   }
-  .demo .diagram {
+  .flow-usage-order {
+    --c2-flow__node--width: 150px;
+    --c2-flow__rank--gap: 48px;
+  }
+  .flow-usage-tools {
+    --c2-flow__node--width: 144px;
+    --c2-flow__rank--gap: 56px;
     --c2-flow__marker--display: none;
-  }
-  .demo .schema {
-    --c2-flow--height: 420px;
-    --c2-flow__marker--display: none;
-    --c2-flow__node--width: 230px;
-    --c2-flow__rank--gap: 96px;
-    --c2-flow__row--font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    --c2-flow__row--font-size: 12px;
-    --c2-flow__edge--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 40%, var(--c2-theme--color-surface, #ffffff));
-  }
-  .demo .schema-key {
-    --c2-feather-icon--color: #b45309;
-  }
-  .flow-action {
-    --c2-icon-button__state-layer--size: 28px;
-    --c2-icon-button--border-radius: 6px;
+    --c2-icon-button__state-layer--size: 32px;
     --c2-icon-button__icon--width: 16px;
     --c2-icon-button__icon--height: 16px;
-    --c2-icon-button__icon--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 60%, var(--c2-theme--color-surface, #ffffff));
-    --c2-icon-button__icon__hover--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-icon-button__hover--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, transparent);
-    --c2-feather-icon--stroke-width: 1.75;
   }
-  .result {
+  .flow-usage-schema {
+    --c2-flow__node--width: 184px;
+    --c2-flow__rank--gap: 56px;
+    --c2-flow__marker--display: none;
+    --c2-flow__row--min-height: 28px;
+    --c2-flow__row--font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --c2-flow__row--font-size: 12px;
+  }
+  .flow-usage output {
     display: block;
-    min-height: 20px;
     margin-top: 8px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 12px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+    line-height: 20px;
   }
 </style>
-<div data-label="CI pipeline">
-  <div class="demo">
-    <c2-flow client:only="lit" data-flow-demo="events" aria-label="CI pipeline" storage-key="c2n-docs:flow:ci" nodes='[{"id":"checkout","label":"Checkout","status":"success","meta":"4s","description":"actions/checkout"},{"id":"install","label":"Install deps","status":"success","meta":"48s","description":"npm ci","details":{"Runner":"ubuntu-24.04","Cache":"hit (412 MB)"}},{"id":"lint","label":"Lint","status":"success","meta":"21s","description":"eslint"},{"id":"types","label":"Type-check","status":"success","meta":"34s","description":"tsc"},{"id":"unit","label":"Unit tests","status":"warning","meta":"1m 52s","description":"playwright","details":{"Tests":"1318 passed, 2 flaky"}},{"id":"build","label":"Build packages","status":"success","meta":"2m 10s","description":"wireit"},{"id":"e2e-chromium","label":"E2E Chromium","status":"success","meta":"3m 02s"},{"id":"e2e-firefox","label":"E2E Firefox","status":"running","meta":"2m 41s","details":{"Progress":"812 of 1320 tests"}},{"id":"e2e-webkit","label":"E2E WebKit","status":"error","meta":"1m 18s","details":{"Failed":"select.spec.ts, closes on outside click"}},{"id":"staging","label":"Deploy staging","status":"pending"},{"id":"approval","label":"Approval","status":"pending","description":"manual gate"},{"id":"prod","label":"Deploy production","status":"pending"}]' edges='[{"source":"checkout","target":"install"},{"source":"install","target":"lint"},{"source":"install","target":"types"},{"source":"install","target":"unit"},{"source":"lint","target":"build"},{"source":"types","target":"build"},{"source":"unit","target":"build"},{"source":"build","target":"e2e-chromium"},{"source":"build","target":"e2e-firefox"},{"source":"build","target":"e2e-webkit"},{"source":"e2e-chromium","target":"staging"},{"source":"e2e-firefox","target":"staging"},{"source":"e2e-webkit","target":"staging"},{"source":"staging","target":"approval"},{"source":"approval","target":"prod"}]'></c2-flow>
-    <output class="result"></output>
-  </div>
-</div>
-<div data-label="Top to bottom, step edges">
-  <div class="demo">
-    <c2-flow client:only="lit" aria-label="Warehouse load" direction="TB" edge-type="step" storage-key="c2n-docs:flow:etl" nodes='[{"id":"orders","label":"Extract orders","status":"success","description":"postgres"},{"id":"customers","label":"Extract customers","status":"success","description":"crm api"},{"id":"validate","label":"Validate","status":"warning","description":"14 rows quarantined"},{"id":"transform","label":"Transform","status":"success","description":"dbt"},{"id":"load","label":"Load warehouse","status":"error","description":"No active warehouse"},{"id":"report","label":"Quality report","status":"skipped"},{"id":"dash","label":"Refresh dashboards","status":"skipped"}]' edges='[{"source":"orders","target":"validate"},{"source":"customers","target":"validate"},{"source":"validate","target":"transform"},{"source":"transform","target":"load"},{"source":"load","target":"report"},{"source":"load","target":"dash"}]'></c2-flow>
-  </div>
-</div>
-<div data-label="A cycle">
-  <div class="demo">
-    <c2-flow client:only="lit" class="short" aria-label="Batch with retries" nodes='[{"id":"fetch","label":"Fetch","status":"success"},{"id":"process","label":"Process batch","status":"running","description":"attempt 3"},{"id":"check","label":"Check result","status":"pending"},{"id":"publish","label":"Publish","status":"pending"}]' edges='[{"source":"fetch","target":"process"},{"source":"process","target":"check"},{"source":"check","target":"process"},{"source":"check","target":"publish"}]'></c2-flow>
-  </div>
-</div>
-<div data-label="Custom nodes">
-  <div class="demo">
-    <c2-flow client:only="lit" data-flow-demo="custom" class="short" aria-label="Model training" nodes='[{"id":"data","label":"Load features","status":"success","data":{"kind":"dataset","progress":100,"metric":"1.2M rows"}},{"id":"split","label":"Train / test split","status":"success","data":{"kind":"transform","progress":100,"metric":"80 / 20"}},{"id":"xgb","label":"XGBoost","status":"running","data":{"kind":"train","progress":64,"metric":"AUC 0.871"}},{"id":"lgbm","label":"LightGBM","status":"success","data":{"kind":"train","progress":100,"metric":"AUC 0.864"}},{"id":"eval","label":"Evaluate","status":"pending","data":{"kind":"evaluate","progress":0,"metric":"best of 2"}}]' edges='[{"source":"data","target":"split"},{"source":"split","target":"xgb"},{"source":"split","target":"lgbm"},{"source":"xgb","target":"eval"},{"source":"lgbm","target":"eval"}]'></c2-flow>
-  </div>
-</div>
-<div data-label="A decision">
-  <div class="demo">
-    <c2-flow client:only="lit" class="short diagram" aria-label="Getting home" nodes='[{"id":"missed","label":"Missed the last train?"},{"id":"bus","label":"Book the night bus"},{"id":"walk","label":"Walk to the station"},{"id":"home","label":"Home"}]' edges='[{"source":"missed","target":"bus","label":"yes"},{"source":"missed","target":"walk","label":"no"},{"source":"bus","target":"home"},{"source":"walk","target":"home"}]'></c2-flow>
-  </div>
-</div>
-<div data-label="Sides">
-  <div class="demo">
-    <c2-flow client:only="lit" class="short diagram" aria-label="Review loop" nodes='[{"id":"write","label":"Write","position":{"x":0,"y":0}},{"id":"review","label":"Review","position":{"x":280,"y":0}},{"id":"fix","label":"Fix","position":{"x":280,"y":130}},{"id":"ship","label":"Ship","position":{"x":560,"y":0}}]' edges='[{"source":"write","target":"review"},{"source":"review","target":"fix","sourceSide":"bottom","targetSide":"top","label":"changes"},{"source":"fix","target":"write","sourceSide":"left","targetSide":"bottom"},{"source":"review","target":"ship","label":"approved"}]'></c2-flow>
+<div data-label="An order">
+  <div class="flow-usage">
+    <c2-flow
+      class="flow-usage-order"
+      aria-label="Order A-1042"
+      storage-key="c2n-docs:flow:order"
+      fit-min-zoom="0.8"
+      nodes='[{"id":"checkout","label":"Checkout","description":"web shop","status":"success","meta":"0.2s"},{"id":"stock","label":"Stock","description":"warehouse","status":"success","meta":"0.4s"},{"id":"payment","label":"Payment","description":"card","status":"success","meta":"1.1s"},{"id":"fraud","label":"Fraud","description":"score 12","status":"success","meta":"0.3s"},{"id":"packing","label":"Packing","description":"bay 4","status":"running"},{"id":"email","label":"Email","description":"sent 09:41","status":"success","meta":"0.1s"},{"id":"carrier","label":"Carrier","description":"before 17:00"}]'
+      edges='[{"source":"checkout","target":"stock"},{"source":"checkout","target":"payment"},{"source":"payment","target":"fraud"},{"source":"stock","target":"packing"},{"source":"fraud","target":"packing"},{"source":"fraud","target":"email"},{"source":"packing","target":"carrier"}]'
+    ></c2-flow>
   </div>
 </div>
 <div data-label="Editable">
-  <div class="demo">
-    <c2-flow client:only="lit" data-flow-demo="editable" editable actions-placement="left" class="short" aria-label="Flow note" nodes='[{"id":"idea","label":"Idea"},{"id":"outline","label":"Outline"},{"id":"draft","label":"First draft"}]' edges='[{"source":"idea","target":"outline","label":"worth it"},{"source":"outline","target":"draft"}]'>
-      <c2-icon-button class="flow-action" slot="actions" data-flow-action="add" tooltip="Add node" aria-label="Add node"><c2-feather-plus></c2-feather-plus></c2-icon-button>
-      <c2-icon-button class="flow-action" slot="actions" data-flow-action="layout" tooltip="Auto layout" aria-label="Auto layout"><c2-feather-layout></c2-feather-layout></c2-icon-button>
-      <c2-icon-button class="flow-action" slot="actions" data-flow-action="fit" tooltip="Fit view" aria-label="Fit view"><c2-feather-maximize></c2-feather-maximize></c2-icon-button>
+  <div class="flow-usage">
+    <c2-flow
+      class="flow-usage-tools"
+      data-flow-example="build"
+      editable
+      no-card
+      actions-placement="left"
+      aria-label="Support request"
+      fit-min-zoom="0.8"
+      nodes='[{"id":"request","label":"Request received"},{"id":"answer","label":"Find the answer"},{"id":"reply","label":"Send the reply"}]'
+      edges='[{"source":"request","target":"answer"},{"source":"answer","target":"reply"}]'
+    >
+      <c2-icon-button slot="actions" data-flow-action="add" tooltip="Add a step" aria-label="Add a step"><c2-feather-plus></c2-feather-plus></c2-icon-button>
+      <c2-icon-button slot="actions" data-flow-action="layout" tooltip="Tidy up" aria-label="Tidy up"><c2-feather-layout></c2-feather-layout></c2-icon-button>
+      <c2-icon-button slot="actions" data-flow-action="fit" tooltip="Fit" aria-label="Fit"><c2-feather-maximize></c2-feather-maximize></c2-icon-button>
     </c2-flow>
-    <output class="result"></output>
+    <output>Double-click to add a step, drag from a dot to connect.</output>
   </div>
 </div>
 <div data-label="Database schema">
-  <div class="demo">
-    <c2-flow client:only="lit" data-flow-demo="schema" editable edge-type="step" class="schema" aria-label="Shop schema" row-limit="4" storage-key="c2n-docs:flow:schema" nodes='[{"id":"customers","label":"customers","meta":"public","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"email","label":"email","meta":"text"},{"id":"name","label":"name","meta":"text"},{"id":"phone","label":"phone","meta":"text"},{"id":"country","label":"country","meta":"char(2)"},{"id":"marketing_opt_in","label":"marketing_opt_in","meta":"bool"},{"id":"created_at","label":"created_at","meta":"timestamptz"},{"id":"updated_at","label":"updated_at","meta":"timestamptz"}]},{"id":"products","label":"products","meta":"public","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"sku","label":"sku","meta":"text"},{"id":"name","label":"name","meta":"text"},{"id":"price","label":"price","meta":"numeric"},{"id":"currency","label":"currency","meta":"char(3)"},{"id":"stock","label":"stock","meta":"int4"},{"id":"created_at","label":"created_at","meta":"timestamptz"}]},{"id":"orders","label":"orders","meta":"public","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"customer_id","label":"customer_id","meta":"uuid","details":{"References":"customers.id","On delete":"cascade"}},{"id":"status","label":"status","meta":"order_status"},{"id":"placed_at","label":"placed_at","meta":"timestamptz"},{"id":"total","label":"total","meta":"numeric"},{"id":"currency","label":"currency","meta":"char(3)"}]},{"id":"order_items","label":"order_items","meta":"public","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"order_id","label":"order_id","meta":"uuid","details":{"References":"orders.id","On delete":"cascade"}},{"id":"product_id","label":"product_id","meta":"uuid","details":{"References":"products.id","On delete":"restrict"}},{"id":"quantity","label":"quantity","meta":"int4"}]}]' edges='[{"source":"customers","sourcePort":"id","target":"orders","targetPort":"customer_id","sourceMarker":"one","targetMarker":"many"},{"source":"orders","sourcePort":"id","target":"order_items","targetPort":"order_id","sourceMarker":"one","targetMarker":"one-many"},{"source":"products","sourcePort":"id","target":"order_items","targetPort":"product_id","sourceMarker":"one","targetMarker":"zero-many"}]'></c2-flow>
-    <output class="result"></output>
+  <div class="flow-usage">
+    <c2-flow
+      client:only="lit"
+      data-flow-demo="schema"
+      editable
+      row-limit="4"
+      edge-type="step"
+      class="flow-usage-schema"
+      no-card
+      aria-label="Shop database"
+      storage-key="c2n-docs:flow:schema"
+      fit-min-zoom="0.8"
+      nodes='[{"id":"customers","label":"customers","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"email","label":"email","meta":"text"},{"id":"name","label":"name","meta":"text"},{"id":"phone","label":"phone","meta":"text"},{"id":"country","label":"country","meta":"text"},{"id":"created_at","label":"created_at","meta":"timestamp"}]},{"id":"orders","label":"orders","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"customer_id","label":"customer_id","meta":"uuid"},{"id":"status","label":"status","meta":"text"},{"id":"total","label":"total","meta":"numeric"},{"id":"placed_at","label":"placed_at","meta":"timestamp"}]},{"id":"lines","label":"order_lines","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"order_id","label":"order_id","meta":"uuid"},{"id":"product","label":"product","meta":"text"},{"id":"quantity","label":"quantity","meta":"int"}]}]'
+      edges='[{"source":"customers","target":"orders","sourcePort":"id","targetPort":"customer_id","sourceMarker":"one","targetMarker":"many"},{"source":"orders","target":"lines","sourcePort":"id","targetPort":"order_id","sourceMarker":"one","targetMarker":"one-many"}]'
+    ></c2-flow>
   </div>
 </div>
 ```
@@ -219,6 +218,29 @@ Wire the buttons to the flow's methods: `addNode()` asks for a node exactly as `
 
 ## Arrowheads, labels and the status marker
 
+```html tag=UsageBlock,package=@c2n/flow
+<style>
+  .flow-example {
+    flex: 1 1 0;
+    min-width: 0;
+    --c2-flow--height: 240px;
+    --c2-flow__node--width: 168px;
+    --c2-flow__marker--display: none;
+  }
+</style>
+<div data-label="A decision">
+  <div class="flow-example">
+    <c2-flow
+      no-card
+      aria-label="Getting home"
+      fit-min-zoom="0.8"
+      nodes='[{"id":"missed","label":"Last train gone?"},{"id":"bus","label":"Night bus"},{"id":"walk","label":"Walk home"},{"id":"home","label":"Home"}]'
+      edges='[{"source":"missed","target":"bus","label":"yes"},{"source":"missed","target":"walk","label":"no"},{"source":"bus","target":"home"},{"source":"walk","target":"home"}]'
+    ></c2-flow>
+  </div>
+</div>
+```
+
 All three are styled through CSS variables. The arrowhead takes the colour of its edge in every state (idle, done, active, failed, selected and the edge being drawn); `--c2-flow__arrow--size` sizes it and `--c2-flow__arrow--display: none` turns it off. An edge label is drawn in a pill with its own background, so it stays readable over the line and the dot grid: `--c2-flow__edge-label--background-color`, `--c2-flow__edge-label--color`, `--c2-flow__edge-label--font-size`, `--c2-flow__edge-label--padding`, `--c2-flow__edge-label--border` and `--c2-flow__edge-label--border-radius`. Labels scale with the canvas, like the text of the nodes, and screen readers hear them with the relations of both nodes ("Before Book the night bus, yes; Walk to the station, no.").
 
 The marker at the start of each default node body shows the step's status, which is what a pipeline needs and noise in a plain diagram. `--c2-flow__marker--display: none` hides it, and the label then starts flush with the node's padding; the hover card keeps its marker.
@@ -251,6 +273,10 @@ flow.addEventListener('message-click', ({ detail }) => showPayload(detail.messag
 ```
 
 `kind` gives the message its colour: `event` (the default), `request`, `response` or `error`. Its `label` shows halfway along the edge while it passes; give one, since colour alone does not tell the kinds apart for everyone. `duration` sets how long it travels (900 ms), `color` paints that one message, and `sourcePort` and `targetPort` choose between edges that join [rows](#rows-and-schema-diagrams). Messages alike sent at the same moment share one beam with a count, and on an edge with six beams alike, so do those that leave close to the last one; each still arrives after its own `duration`. A press on the edge reports the message whose light is nearest; in an `editable` flow, where it selects the edge, press the label. `renderMessage` draws something else in place of the label: text and graphics, not controls.
+
+```ts tag=CodeBlock
+flow.renderMessage = ({ message }) => html`<span class="parcel">${message.data.weight}</span>`
+```
 
 For steady traffic, give each edge a `rate`, in any unit: a stream of light flows along it, denser the higher the rate is against the busiest edge.
 
@@ -297,6 +323,29 @@ Screen readers hear the groups with each node: "In Cluster, in Production cloud.
 ## Sides
 
 An edge leaves its source by the outgoing side of the `direction` and arrives by the incoming side (right to left in `LR`, bottom to top in `TB`), and an edge closing a cycle loops round the outside of the nodes. An edge that skips a step goes round the nodes in between where there is a way, and its label sits beside them. Give it a `sourceSide` or a `targetSide` (`top`, `right`, `bottom` or `left`) and it runs from the middle of that side instead, leaving and arriving perpendicular to it, with either `edge-type`: a side left out keeps its default. A `step` edge goes round both nodes rather than through them, and so does a `bezier` edge whose curve would cut through one, for example into the far side of a node behind its source. The dots where edges meet a node, its arrowhead and its label follow. The auto layout does not read the sides, so give the nodes a `position` when the sides only make sense in a layout of your own.
+
+```html tag=UsageBlock,package=@c2n/flow
+<style>
+  .flow-example {
+    flex: 1 1 0;
+    min-width: 0;
+    --c2-flow--height: 260px;
+    --c2-flow__node--width: 152px;
+    --c2-flow__marker--display: none;
+  }
+</style>
+<div data-label="Sides">
+  <div class="flow-example">
+    <c2-flow
+      no-card
+      aria-label="Review loop"
+      fit-min-zoom="0.8"
+      nodes='[{"id":"write","label":"Write","position":{"x":0,"y":0}},{"id":"review","label":"Review","position":{"x":260,"y":0}},{"id":"fix","label":"Fix","position":{"x":260,"y":130}},{"id":"ship","label":"Ship","position":{"x":520,"y":0}}]'
+      edges='[{"source":"write","target":"review"},{"source":"review","target":"fix","label":"changes","sourceSide":"bottom","targetSide":"top"},{"source":"fix","target":"write","sourceSide":"left","targetSide":"bottom"},{"source":"review","target":"ship","label":"approved"}]'
+    ></c2-flow>
+  </div>
+</div>
+```
 
 ```html tag=CodeBlock
 <c2-flow
@@ -352,6 +401,29 @@ c2-flow.schema {
 
 `renderNode` returns the body of every node and `renderCard` the content of its hover card, as a Lit template, a DOM node or a string. Handles, dragging, edges and positioning stay with the flow. A framework that renders its own markup can use the `node:<id>` and `card:<id>` slots instead.
 
+```html tag=UsageBlock,package=@c2n/flow
+<style>
+  .flow-example {
+    flex: 1 1 0;
+    min-width: 0;
+    --c2-flow--height: 280px;
+    --c2-flow__node--width: 160px;
+  }
+</style>
+<div data-label="Custom nodes">
+  <div class="flow-example">
+    <c2-flow
+      client:only="lit"
+      data-flow-demo="custom"
+      aria-label="Training a forecast"
+      fit-min-zoom="0.8"
+      nodes='[{"id":"data","label":"Sales history","status":"success","data":{"kind":"data","progress":100,"metric":"1.2M rows"}},{"id":"split","label":"Split","status":"success","data":{"kind":"prepare","progress":100,"metric":"80 / 20"}},{"id":"trees","label":"Trees","status":"running","data":{"kind":"train","progress":64,"metric":"87% right"}},{"id":"lines","label":"Straight line","status":"success","data":{"kind":"train","progress":100,"metric":"81% right"}},{"id":"best","label":"Pick the best","data":{"kind":"compare","progress":0,"metric":"best of 2"}}]'
+      edges='[{"source":"data","target":"split"},{"source":"split","target":"trees"},{"source":"split","target":"lines"},{"source":"trees","target":"best"},{"source":"lines","target":"best"}]'
+    ></c2-flow>
+  </div>
+</div>
+```
+
 ```ts tag=CodeBlock
 import { html } from 'lit'
 import '@c2n/components/flow'
@@ -385,6 +457,29 @@ flow.addEventListener('flow-menu-select', ({ detail }) => {
 
 ## Layout
 
+The auto layout follows the edges, and an edge that closes a cycle loops round the outside of the nodes:
+
+```html tag=UsageBlock,package=@c2n/flow
+<style>
+  .flow-example {
+    flex: 1 1 0;
+    min-width: 0;
+    --c2-flow--height: 220px;
+    --c2-flow__node--width: 132px;
+  }
+</style>
+<div data-label="A cycle">
+  <div class="flow-example">
+    <c2-flow
+      aria-label="Print a batch"
+      fit-min-zoom="0.8"
+      nodes='[{"id":"fetch","label":"Collect","status":"success"},{"id":"process","label":"Print","description":"third try","status":"running"},{"id":"check","label":"Check"},{"id":"publish","label":"Send"}]'
+      edges='[{"source":"fetch","target":"process"},{"source":"process","target":"check"},{"source":"check","target":"process"},{"source":"check","target":"publish"}]'
+    ></c2-flow>
+  </div>
+</div>
+```
+
 The saved layout is a plain object of positions keyed by node id. `getLayout()` returns the current one and `setLayout()` applies one (merged like a restored layout), so it can live on a server instead of in `localStorage`; `layout-change` fires whenever the user changes it. `resetLayout()` goes back to the auto layout, and `fitView()`, `zoomIn()` and `zoomOut()` drive the view from your own controls.
 
 Fitting scales the whole graph into the box, never above 100%; it happens on the first render, on `fitView()`, and when the box is resized or the data changes before the user has panned or zoomed. `fit-min-zoom` (0.25 to 1, default 0.25) is the least zoom it may choose, for a small preview whose labels must stay readable: a flow too large for its box at that zoom shows its start instead of its middle, the first step at the left edge (`direction="LR"`) or the top edge (`"TB"`), centred across when it fits that way. Changing it refits an untouched view. Zooming by hand still goes from 25% to 200%.
@@ -394,3 +489,47 @@ Fitting scales the whole graph into the box, never above 100%; it happens on the
 ```
 
 A node can also carry its own `position`. The flow places it there instead of where the auto layout would, unless the user has already moved it (a saved or dragged position wins over the one the node first arrived with); changing the value later moves the node. Nodes without one still follow the auto layout, placed next to their neighbours.
+
+## Your colours
+
+The node variables (`--c2-flow__node--*`) and the edge colours do most of the work. The status colours
+(`--c2-flow__success--color`, `--c2-flow__running--color` and the others) are shared by the marks, and the light of a message
+and of steady traffic has variables of its own:
+
+```css tag=CodeBlock
+c2-flow {
+  --c2-flow__node--border-radius: 999px;
+  --c2-flow__edge--width: 2px;
+  --c2-flow__running--color: #d97706;
+  --c2-flow__edge__active--color: #d97706;
+  --c2-flow__traffic--color: #d97706;
+}
+```
+
+## Hiding the small marks
+
+`::part(card-marker)` is the mark of the hover card, `::part(menu-icon)` the icons of the context menu and `::part(row-grip)`
+the grip of a row: `display: none` on any of them hides it. The mark of a node has a variable,
+`--c2-flow__marker--display: none`.
+
+## Other languages
+
+The statuses, the menus, the hints and what a screen reader hears are messages your app translates once, under `flow`: see
+[Languages](/web-components/guides/languages/). A message that joins a list or has optional parts (`after`, `before`, `rows`,
+`edgeSelected`) is a function:
+
+```ts tag=CodeBlock
+import { addTranslations } from '@c2n/core/localize.js'
+
+addTranslations({
+  fr: {
+    flow: {
+      statusRunning: 'En cours',
+      fitView: 'Ajuster à la vue',
+      after: (items: string[], labelled: boolean) => `Après ${items.join(labelled ? ' ; ' : ', ')}.`,
+    },
+  },
+})
+```
+
+<FlowExamplesRuntime />

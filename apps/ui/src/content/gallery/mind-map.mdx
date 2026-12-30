@@ -1,134 +1,87 @@
+---
+title: 'Mind map gallery'
+description: 'Maps to read and to edit with the keyboard, on one side or both, with folded branches, a minimap, and your own colours and icons.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import MindMapExamplesRuntime from '../../components/MindMapExamplesRuntime.astro'
 
 import { MindMap } from '@c2n/components/mind-map'
 
-## Presets
+<GalleryGrid columns="1">
 
-Looks for `c2-mind-map`. The eight `__branch-N--color` variables colour the branches, `__topic--tint` sets how much of that colour a first-level topic takes, the `__root`, `__topic` and `__subtopic` variables shape the three levels, `__connector--width` and `--taper` the curves, and `__level--gap` and `__sibling--gap` the spacing. A node's own `color` wins over the palette.
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-mind-map label="Q3 launch plan" controls data='{"id":"root","label":"Q3 launch","children":[{"id":"mkt","label":"Marketing","children":[{"id":"ads","label":"Paid ads","children":[{"id":"search","label":"Search"},{"id":"social","label":"Social"}]},{"id":"seo","label":"SEO refresh"},{"id":"event","label":"Launch event","children":[{"id":"venue","label":"Venue"},{"id":"speakers","label":"Speakers"}]}]},{"id":"eng","label":"Engineering","children":[{"id":"api","label":"Public API","children":[{"id":"rate","label":"Rate limits"},{"id":"sdks","label":"SDKs"}]},{"id":"perf","label":"Performance"},{"id":"mig","label":"Data migration"}]},{"id":"prod","label":"Product","children":[{"id":"onb","label":"Onboarding flow"},{"id":"price","label":"Pricing page"},{"id":"notes","label":"Release notes"}]},{"id":"sup","label":"Support","children":[{"id":"help","label":"Help center"},{"id":"train","label":"Agent training"}]}]}'></c2-mind-map>
+```
+
+```html tag=MdxCodeBlock,label=Press Tab to add a topic,bare=true
+<style>
+  .mind-map-edit { --c2-mind-map--height: 360px; }
+</style>
+<c2-mind-map class="mind-map-edit" label="Summer party" editable controls data='{"id":"11","label":"Summer party","children":[{"id":"1","label":"Food","children":[{"id":"2","label":"Barbecue"},{"id":"3","label":"Salads"},{"id":"4","label":"Birthday cake"}]},{"id":"5","label":"Music","children":[{"id":"6","label":"Playlist"},{"id":"7","label":"Speakers"}]},{"id":"8","label":"Guests","children":[{"id":"9","label":"Neighbours"},{"id":"10","label":"Team"}]}]}'></c2-mind-map>
+<output aria-live="polite">Click a topic. Tab adds a branch, Enter a neighbour, drag to move.</output>
+```
+
+</GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Branches on one side,bare=true
+<style>
+  .mind-map-menu { --c2-mind-map--height: 360px; }
+</style>
+<c2-mind-map class="mind-map-menu" label="Autumn menu" layout="right" controls data='{"id":"11","label":"Autumn menu","children":[{"id":"1","label":"Starters","children":[{"id":"2","label":"Pumpkin soup"},{"id":"3","label":"Beet salad"}]},{"id":"4","label":"Mains","children":[{"id":"5","label":"Mushroom pie"},{"id":"6","label":"Roast cod"},{"id":"7","label":"Barley risotto"}]},{"id":"8","label":"Desserts","children":[{"id":"9","label":"Pear tart"},{"id":"10","label":"Plum cake"}]}]}'></c2-mind-map>
+```
+
+```html tag=MdxCodeBlock,label=Folded branches,bare=true
+<style>
+  .mind-map-release { --c2-mind-map--height: 360px; }
+</style>
+<c2-mind-map class="mind-map-release" label="Release 4.2" layout="left" controls data='{"id":"11","label":"Release 4.2","children":[{"id":"1","label":"Done","color":"light-dark(#15803d, #4ade80)","children":[{"id":"2","label":"Dark theme"},{"id":"3","label":"CSV export"}]},{"id":"4","label":"In progress","color":"light-dark(#b45309, #fbbf24)","children":[{"id":"5","label":"Offline mode"},{"id":"6","label":"Shared views"}]},{"id":"7","label":"Backlog","color":"light-dark(#7c3aed, #a78bfa)","collapsed":true,"children":[{"id":"8","label":"Plugins"},{"id":"9","label":"Single sign-on"},{"id":"10","label":"Audit log"}]}]}'></c2-mind-map>
+```
+
+</GalleryGrid>
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-mind-map
-  label="Q3 launch plan"
-  editable
-  controls
-  data='{"id":"root","label":"Q3 launch","children":[{"id":"mkt","label":"Marketing","children":[{"id":"ads","label":"Paid ads","children":[{"id":"search","label":"Search"},{"id":"social","label":"Social"}]},{"id":"seo","label":"SEO refresh"},{"id":"event","label":"Launch event","children":[{"id":"venue","label":"Venue"},{"id":"speakers","label":"Speakers"}]}]},{"id":"eng","label":"Engineering","children":[{"id":"api","label":"Public API","children":[{"id":"rate","label":"Rate limits"},{"id":"sdks","label":"SDKs"}]},{"id":"perf","label":"Performance"},{"id":"mig","label":"Data migration"}]},{"id":"prod","label":"Product","children":[{"id":"onb","label":"Onboarding flow"},{"id":"price","label":"Pricing page"},{"id":"notes","label":"Release notes"}]},{"id":"sup","label":"Support","children":[{"id":"help","label":"Help center"},{"id":"train","label":"Agent training"}]}]}'
-></c2-mind-map>
+```html tag=MdxCodeBlock,label=Large map with minimap,bare=true
+<style>
+  .mind-map-large { --c2-mind-map--height: 440px; --c2-pan-zoom__minimap--width: 112px; }
+</style>
+<c2-mind-map class="mind-map-large" label="Plan for a bakery" controls minimap data-mind-map-example="large" data='{"id":"40","label":"Open a bakery","children":[{"id":"4","label":"Place","children":[{"id":"1","label":"Lease","children":[{"id":"2","label":"Three years"},{"id":"3","label":"Deposit"}]},{"id":"5","label":"Shop front"},{"id":"6","label":"Oven room"},{"id":"7","label":"Fire check"},{"id":"8","label":"Opening hours"}]},{"id":"12","label":"Money","children":[{"id":"9","label":"Loan","children":[{"id":"10","label":"Bank"},{"id":"11","label":"Family"}]},{"id":"13","label":"Insurance"},{"id":"14","label":"Card reader"},{"id":"15","label":"Prices"}]},{"id":"16","label":"Kitchen","children":[{"id":"17","label":"Deck oven"},{"id":"18","label":"Mixer"},{"id":"19","label":"Cold room"},{"id":"20","label":"Racks"},{"id":"21","label":"Cleaning plan"}]},{"id":"26","label":"Menu","children":[{"id":"22","label":"Bread","children":[{"id":"23","label":"Rye"},{"id":"24","label":"Sourdough"},{"id":"25","label":"Baguette"}]},{"id":"27","label":"Pastries"},{"id":"28","label":"Sandwiches"},{"id":"29","label":"Coffee"}]},{"id":"30","label":"Team","children":[{"id":"31","label":"Baker"},{"id":"32","label":"Two at the counter"},{"id":"33","label":"Night shift"},{"id":"34","label":"Training"}]},{"id":"35","label":"First week","children":[{"id":"36","label":"Invite the street"},{"id":"37","label":"Free coffee"},{"id":"38","label":"Photos"},{"id":"39","label":"Ask for reviews"}]}]}'></c2-mind-map>
 ```
 
-```html tag=MdxCodeBlock,label=One-sided brainstorm
+```html tag=MdxCodeBlock,label=Your colours and icons,bare=true
 <style>
-  .mm-brainstorm {
+  .mind-map-colours {
     --c2-mind-map--height: 400px;
     --c2-mind-map__grid--display: none;
-    --c2-mind-map__root--border-radius: 999px;
-    --c2-mind-map__root--padding: 10px 22px;
-    --c2-mind-map__topic--border-radius: 999px;
-    --c2-mind-map__topic--padding: 5px 14px;
-    --c2-mind-map__topic--tint: 22%;
-    --c2-mind-map__level--gap: 44px;
-  }
-</style>
-<c2-mind-map
-  class="mm-brainstorm"
-  label="Name ideas"
-  layout="right"
-  editable
-  data='{"id":"r","label":"Name the app","children":[{"id":"a","label":"Short and punchy","children":[{"id":"a1","label":"Tally"},{"id":"a2","label":"Hop"},{"id":"a3","label":"Nudge"}]},{"id":"b","label":"Descriptive","children":[{"id":"b1","label":"TaskFlow"},{"id":"b2","label":"PlanWell"}]},{"id":"c","label":"Playful","children":[{"id":"c1","label":"Doodle Do"},{"id":"c2","label":"Ticklist"}]}]}'
-></c2-mind-map>
-```
-
-```html tag=MdxCodeBlock,label=Coloured branches
-<style>
-  .mm-coloured {
-    --c2-mind-map--height: 400px;
-    --c2-mind-map__branch-1--color: #047857;
-    --c2-mind-map__branch-2--color: #b45309;
-    --c2-mind-map__branch-3--color: #1d4ed8;
-    --c2-mind-map__branch-4--color: #a21caf;
+    --c2-mind-map__branch-1--color: light-dark(#047857, #34d399);
+    --c2-mind-map__branch-2--color: light-dark(#b45309, #fbbf24);
+    --c2-mind-map__branch-3--color: light-dark(#1d4ed8, #93c5fd);
+    --c2-mind-map__branch-4--color: light-dark(#a21caf, #f0abfc);
     --c2-mind-map__topic--tint: 100%;
-    --c2-mind-map__topic--color: #ffffff;
+    --c2-mind-map__topic--color: light-dark(#ffffff, #18181b);
     --c2-mind-map__topic--font-weight: 600;
+    --c2-mind-map__topic--border-radius: 999px;
+    --c2-mind-map__root--border-radius: 999px;
     --c2-mind-map__connector--width: 4px;
     --c2-mind-map__connector--taper: 1px;
   }
 </style>
-<c2-mind-map
-  class="mm-coloured"
-  label="Garden plan"
-  data='{"id":"r","label":"Spring garden","children":[{"id":"veg","label":"Vegetables","children":[{"id":"v1","label":"Tomatoes"},{"id":"v2","label":"Courgettes"},{"id":"v3","label":"Beans"}]},{"id":"tools","label":"Tools","children":[{"id":"t1","label":"Hoe"},{"id":"t2","label":"Watering can"}]},{"id":"herbs","label":"Herbs","children":[{"id":"h1","label":"Basil"},{"id":"h2","label":"Thyme"}]},{"id":"flowers","label":"Flowers","children":[{"id":"f1","label":"Tulips"},{"id":"f2","label":"Dahlias"}]}]}'
-></c2-mind-map>
-```
-
-```html tag=MdxCodeBlock,label=Read-only with icons
-<style>
-  .mm-icons {
-    --c2-mind-map--height: 380px;
-    --c2-mind-map__root--background: var(--c2-theme--color-primary, #0265dc);
-    --c2-mind-map__root--color: var(--c2-theme--color-on-primary, #ffffff);
-    --c2-mind-map__topic--background: var(--c2-theme--color-surface, #ffffff);
-    --c2-mind-map__topic--tint: 0%;
-    --c2-mind-map__topic--border-width: 1.5px;
-  }
-</style>
-<c2-mind-map
-  class="mm-icons"
-  label="Team offsite"
-  data='{"id":"r","label":"Team offsite","children":[{"id":"travel","label":"Travel","icon":"✈️","children":[{"id":"t1","label":"Flights"},{"id":"t2","label":"Airport transfer"}]},{"id":"stay","label":"Stay","icon":"🏨","children":[{"id":"s1","label":"Hotel block"}]},{"id":"agenda","label":"Agenda","icon":"🗓️","children":[{"id":"g1","label":"Strategy day"},{"id":"g2","label":"Workshops"},{"id":"g3","label":"Dinner"}]},{"id":"budget","label":"Budget","icon":"💶","color":"#a16207","children":[{"id":"b1","label":"Approval"}]}]}'
-></c2-mind-map>
-```
-
-```html tag=MdxCodeBlock,label=Compact
-<style>
-  .mm-compact {
-    --c2-mind-map--height: 280px;
-    --c2-mind-map__root--font-size: 14px;
-    --c2-mind-map__root--padding: 6px 12px;
-    --c2-mind-map__root--border-radius: 6px;
-    --c2-mind-map__topic--font-size: 12px;
-    --c2-mind-map__topic--line-height: 16px;
-    --c2-mind-map__topic--padding: 3px 8px;
-    --c2-mind-map__topic--border-radius: 4px;
-    --c2-mind-map__subtopic--font-size: 12px;
-    --c2-mind-map__subtopic--padding: 2px 1px;
-    --c2-mind-map__connector--width: 1.5px;
-    --c2-mind-map__connector--taper: 0.25px;
-    --c2-mind-map__level--gap: 32px;
-    --c2-mind-map__sibling--gap: 4px;
-    --c2-mind-map__grid--gap: 14px;
-  }
-</style>
-<c2-mind-map
-  class="mm-compact"
-  label="Sprint 14"
-  editable
-  data='{"id":"r","label":"Sprint 14","children":[{"id":"a","label":"Must","children":[{"id":"a1","label":"Login fix"},{"id":"a2","label":"Export CSV"},{"id":"a3","label":"Audit log"}]},{"id":"b","label":"Should","children":[{"id":"b1","label":"Dark mode"},{"id":"b2","label":"Shortcuts"}]},{"id":"c","label":"Could","children":[{"id":"c1","label":"Emoji picker"}]},{"id":"d","label":"Won’t","children":[{"id":"d1","label":"Plugins"}]}]}'
-></c2-mind-map>
-```
-
-```html tag=MdxCodeBlock,label=Quiet outline
-<style>
-  .mm-quiet {
-    --c2-mind-map--height: 360px;
-    --c2-mind-map__grid--display: none;
-    --c2-mind-map__branch-1--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 55%, var(--c2-theme--color-surface, #ffffff));
-    --c2-mind-map__branch-2--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 55%, var(--c2-theme--color-surface, #ffffff));
-    --c2-mind-map__branch-3--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 55%, var(--c2-theme--color-surface, #ffffff));
-    --c2-mind-map__root--background: var(--c2-theme--color-surface, #ffffff);
-    --c2-mind-map__root--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-mind-map__topic--tint: 0%;
-    --c2-mind-map__connector--width: 1.5px;
-    --c2-mind-map__connector--taper: 0px;
-  }
-</style>
-<c2-mind-map
-  class="mm-quiet"
-  label="Essay outline"
-  layout="right"
-  data='{"id":"r","label":"Essay: remote work","children":[{"id":"i","label":"Introduction","children":[{"id":"i1","label":"Hook"},{"id":"i2","label":"Thesis"}]},{"id":"b","label":"Body","children":[{"id":"b1","label":"Productivity data"},{"id":"b2","label":"Hiring reach"},{"id":"b3","label":"Counter-arguments"}]},{"id":"c","label":"Conclusion","children":[{"id":"c1","label":"Call to action"}]}]}'
-></c2-mind-map>
+<c2-mind-map class="mind-map-colours" label="Team offsite" controls data='{"id":"14","label":"Team offsite","children":[{"id":"1","label":"Travel","icon":"🚆","children":[{"id":"2","label":"Train tickets"},{"id":"3","label":"Bus from the station"}]},{"id":"4","label":"Stay","icon":"🏨","children":[{"id":"5","label":"Twelve rooms"},{"id":"6","label":"Breakfast"}]},{"id":"7","label":"Agenda","icon":"🗓️","children":[{"id":"8","label":"Strategy day"},{"id":"9","label":"Workshops"},{"id":"10","label":"Dinner by the lake"}]},{"id":"11","label":"Budget","icon":"💶","children":[{"id":"12","label":"Approval"},{"id":"13","label":"Receipts"}]}]}'></c2-mind-map>
 ```
 
 </GalleryGrid>
+
+Code for "Large map with minimap". A map starts fitted in its canvas, where there is nothing to move to; this one opens at its full size, on the central topic.
+
+```ts tag=CodeBlock
+await customElements.whenDefined('c2-mind-map')
+await map.updateComplete
+map.panZoom?.zoomTo(1, { animate: false })
+```
+
+<MindMapExamplesRuntime />

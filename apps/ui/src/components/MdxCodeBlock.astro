@@ -90,6 +90,10 @@ const { code, lang, uid, style, label, bare, wide, offscreen } = Astro.props
 </figure>
 
 <style lang="scss" is:global>
+  // Components with one variable for their border and one for their corners, whose frame is the card's in a bare example.
+  $frameless:
+    log-viewer, gantt, diff-viewer, scheduler, month-planner, week-planner, pan-zoom, master-detail, code-editor, json-viewer, terminal, change-review, flow,
+    flow-player, mind-map, file-preview, image-annotator;
   @mixin frameless($name) {
     @each $side in top, right, bottom, left {
       --c2-#{$name}--border-#{$side}: none !important;
@@ -208,13 +212,77 @@ const { code, lang, uid, style, label, bare, wide, offscreen } = Astro.props
       > astro-island > :not(c2-card) {
         @include frameless(chart);
         @include frameless(table);
-        @each $name in log-viewer, gantt, diff-viewer, scheduler, month-planner, week-planner, pan-zoom, master-detail {
+        @include frameless(code-viewer);
+        @each $name in $frameless {
           --c2-#{$name}--border: none !important;
           --c2-#{$name}--border-radius: 0 0 var(--example-radius) var(--example-radius) !important;
         }
+        --c2-image-annotator__toolbar--border: none !important;
+        --c2-image-cropper__frame--border: none !important;
+        --c2-image-cropper__frame--border-radius: 0 0 var(--example-radius) var(--example-radius) !important;
+        // A page of text is a column in the middle, with the room its buttons need on the left.
+        --c2-page-editor__content--padding: 24px max(24px, calc(50% - 344px)) 24px max(48px, calc(50% - 344px));
         --c2-todo-list__container--border: none !important;
         --c2-todo-list__container--border-radius: 0 0 var(--example-radius) var(--example-radius) !important;
         --c2-todo-list__container--box-shadow: none !important;
+      }
+      // Something stands under it: the corners of the card are not its own.
+      > :has(+ *):not(astro-island, c2-card),
+      > astro-island:has(+ *) > :not(c2-card) {
+        @each $name in $frameless {
+          --c2-#{$name}--border-radius: 0 !important;
+        }
+      }
+      // A row of controls over a component, and a player under its canvas.
+      > [role='toolbar'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        box-sizing: border-box;
+        min-height: 48px;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--site-color-outline-variant);
+
+        > c2-search-field:only-child,
+        > astro-island:only-child > c2-search-field {
+          flex: 1;
+          max-width: 320px;
+        }
+
+        // The last steps of a job, under the component: what there is to say first, the buttons at the end.
+        &:last-child:not(:first-child) {
+          border-top: 1px solid var(--site-color-outline-variant);
+          border-bottom: none;
+          > :first-child {
+            margin-inline-end: auto;
+          }
+        }
+      }
+      > c2-flow-player,
+      > astro-island > c2-flow-player {
+        border-top: 1px solid var(--site-color-outline-variant);
+      }
+      // The tools stand on the picture, from edge to edge.
+      > c2-image-annotator::part(toolbar),
+      > astro-island > c2-image-annotator::part(toolbar) {
+        margin-bottom: -8px;
+        padding: 6px 12px;
+        border-bottom: 1px solid var(--site-color-outline-variant);
+        border-radius: 0;
+      }
+      // A form has no frame to lose, and keeps its distance.
+      > c2-json-editor,
+      > astro-island > c2-json-editor {
+        box-sizing: border-box;
+        padding: 16px;
+        // The code area is a field in it, with a frame of its own.
+        --c2-code-editor--border: inherit !important;
+        --c2-code-editor--border-radius: inherit !important;
+      }
+      > c2-schema-tree,
+      > astro-island > c2-schema-tree {
+        --c2-json-viewer--padding: 12px;
       }
       // As wide as their columns by themselves: here they fill the card, and its frame is theirs.
       > :is(c2-pivot-table, c2-aging-table),

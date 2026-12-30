@@ -3,291 +3,292 @@ import GalleryGrid from '../../components/GalleryGrid.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 import FlowExamplesRuntime from '../../components/FlowExamplesRuntime.astro'
 
-import { Button } from '@c2n/components/button'
 import { Flow } from '@c2n/components/flow'
-import { FlowPlayer } from '@c2n/components/flow-player'
-import ExampleModules from '../../components/ExampleModules.astro'
-
-<ExampleModules />
-
-## Presets
-
-Looks for `c2-flow`. The node variables (`--c2-flow__node--*`) and the edge colours do most of the work; the status colours are shared by the glyphs, the edges and the node borders.
+import { Button } from '@c2n/components/button'
+import { IconButton } from '@c2n/components/icon-button'
+import { FeatherLayoutIcon as FeatherLayout } from '@c2n/feather-icons/icons/layout.js'
+import { FeatherMaximizeIcon as FeatherMaximize } from '@c2n/feather-icons/icons/maximize.js'
+import { FeatherPlusIcon as FeatherPlus } from '@c2n/feather-icons/icons/plus.js'
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .flow-default {
-    width: 100%;
-  }
-</style>
-<c2-flow client:only="lit" class="flow-default" aria-label="Pipeline" nodes='[{"id":"build","label":"Build","status":"success","meta":"2m"},{"id":"test","label":"Test","status":"running"},{"id":"deploy","label":"Deploy","status":"pending"}]' edges='[{"source":"build","target":"test"},{"source":"test","target":"deploy"}]'></c2-flow>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-flow
+  aria-label="Order A-1042"
+  fit-min-zoom="0.85"
+  style="height: 300px"
+  nodes='[{"id":"checkout","label":"Checkout","description":"web shop","status":"success","meta":"0.2s"},{"id":"stock","label":"Stock","description":"warehouse","status":"success","meta":"0.4s"},{"id":"payment","label":"Payment","description":"card","status":"success","meta":"1.1s"},{"id":"packing","label":"Packing","description":"bay 4","status":"running"},{"id":"email","label":"Email","description":"sent 09:41","status":"success","meta":"0.1s"},{"id":"carrier","label":"Carrier","description":"before 17:00"}]'
+  edges='[{"source":"checkout","target":"stock"},{"source":"checkout","target":"payment"},{"source":"stock","target":"packing"},{"source":"payment","target":"packing"},{"source":"payment","target":"email"},{"source":"packing","target":"carrier"}]'
+></c2-flow>
 ```
 
-```html tag=MdxCodeBlock,label=Compact steps
-<style>
-  .flow-compact {
-    width: 100%;
-    --c2-flow--height: 300px;
-    --c2-flow__node--width: 150px;
-    --c2-flow__node--padding-top: 6px;
-    --c2-flow__node--padding-bottom: 6px;
-    --c2-flow__node--padding-left: 10px;
-    --c2-flow__node--padding-right: 10px;
-    --c2-flow__node--border-radius: 999px;
-    --c2-flow__label--font-size: 12px;
-    --c2-flow__rank--gap: 40px;
-    --c2-flow__node--gap: 12px;
-    --c2-flow__dot--color: transparent;
-  }
-</style>
-<c2-flow client:only="lit" class="flow-compact" aria-label="Warehouse load" direction="TB" edge-type="step" nodes='[{"id":"orders","label":"Extract orders","status":"success","description":"postgres"},{"id":"customers","label":"Extract customers","status":"success","description":"crm api"},{"id":"validate","label":"Validate","status":"warning","description":"14 rows quarantined"},{"id":"transform","label":"Transform","status":"success","description":"dbt"},{"id":"load","label":"Load warehouse","status":"error","description":"No active warehouse"},{"id":"report","label":"Quality report","status":"skipped"},{"id":"dash","label":"Refresh dashboards","status":"skipped"}]' edges='[{"source":"orders","target":"validate"},{"source":"customers","target":"validate"},{"source":"validate","target":"transform"},{"source":"transform","target":"load"},{"source":"load","target":"report"},{"source":"load","target":"dash"}]'></c2-flow>
-```
-
-```html tag=MdxCodeBlock,label=Square blueprint
-<style>
-  .flow-blueprint {
-    width: 100%;
-    --c2-flow--height: 260px;
-    --c2-flow--border-radius: 0;
-    --c2-flow__dot--gap: 12px;
-    --c2-flow__node--border-radius: 0;
-    --c2-flow__node--box-shadow: 3px 3px 0 color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 85%, var(--c2-theme--color-surface, #ffffff));
-    --c2-flow__node--border: 1.5px solid var(--c2-theme--color-on-surface, #18181b);
-    --c2-flow__edge--width: 2px;
-    --c2-flow__edge__done--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-flow__handle--border-color: var(--c2-theme--color-on-surface, #18181b);
-  }
-</style>
-<c2-flow client:only="lit" class="flow-blueprint" aria-label="Batch with retries" nodes='[{"id":"fetch","label":"Fetch","status":"success"},{"id":"process","label":"Process batch","status":"running","description":"attempt 3"},{"id":"check","label":"Check result","status":"pending"},{"id":"publish","label":"Publish","status":"pending"}]' edges='[{"source":"fetch","target":"process"},{"source":"process","target":"check"},{"source":"check","target":"process"},{"source":"check","target":"publish"}]'></c2-flow>
-```
-
-```html tag=MdxCodeBlock,label=Editable mind map
-<style>
-  .flow-mindmap {
-    width: 100%;
-    --c2-flow--height: 300px;
-    --c2-flow__node--border-radius: 999px;
-    --c2-flow__connector--background-color: #db2777;
-    --c2-flow__node__connect-target--border-color: #db2777;
-    --c2-flow__node__connect-target--box-shadow: 0 0 0 3px rgba(219, 39, 119, 0.2);
-    --c2-flow__edge__draft--color: #db2777;
-    --c2-flow__edge__selected--color: #db2777;
-    --c2-flow__editor--border-radius: 999px;
-    --c2-flow__editor__focus--outline: 2px solid rgba(219, 39, 119, 0.4);
-  }
-</style>
-<c2-flow client:only="lit" class="flow-mindmap" data-flow-demo="editable" editable aria-label="Mind map" nodes='[{"id":"trip","label":"Weekend trip"},{"id":"where","label":"Where?"},{"id":"budget","label":"Budget"}]' edges='[{"source":"trip","target":"where"},{"source":"trip","target":"budget"}]'></c2-flow>
-```
-
-```html tag=MdxCodeBlock,label=Database schema
-<style>
-  .flow-schema {
-    width: 100%;
-    --c2-flow--height: 340px;
-    --c2-flow__marker--display: none;
-    --c2-flow__node--width: 200px;
-    --c2-flow__node--border-radius: 6px;
-    --c2-flow__rank--gap: 80px;
-    --c2-flow__row--min-height: 28px;
-    --c2-flow__row--font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    --c2-flow__row--font-size: 12px;
-    --c2-flow__edge--color: light-dark(#0d9488, #8cc9c4);
-    --c2-flow__handle--border-color: light-dark(#0d9488, #8cc9c4);
-    --c2-flow__row__highlighted--background-color: light-dark(#ccfbf1, #0f3b37);
-  }
-</style>
-<c2-flow client:only="lit" class="flow-schema" data-flow-demo="schema" edge-type="step" aria-label="Blog schema" nodes='[{"id":"users","label":"users","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"handle","label":"handle","meta":"text"},{"id":"joined_at","label":"joined_at","meta":"date"}]},{"id":"posts","label":"posts","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"author_id","label":"author_id","meta":"uuid"},{"id":"title","label":"title","meta":"text"},{"id":"published","label":"published","meta":"bool"}]},{"id":"comments","label":"comments","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"post_id","label":"post_id","meta":"uuid"},{"id":"author_id","label":"author_id","meta":"uuid"},{"id":"body","label":"body","meta":"text"}]}]' edges='[{"source":"users","sourcePort":"id","target":"posts","targetPort":"author_id","sourceMarker":"one","targetMarker":"many"},{"source":"posts","sourcePort":"id","target":"comments","targetPort":"post_id","sourceMarker":"one","targetMarker":"zero-many"},{"source":"users","sourcePort":"id","target":"comments","targetPort":"author_id","sourceMarker":"one","targetMarker":"zero-many"}]'></c2-flow>
-```
-
-```html tag=MdxCodeBlock,label=No built-in icons,description=Hover a node for its card and right-click the canvas for the menu. Neither draws an icon and no node shows a status marker.
-<style>
-  .flow-plain {
-    width: 100%;
-    --c2-flow--height: 220px;
-    --c2-flow__marker--display: none;
-  }
-  .flow-plain::part(card-marker),
-  .flow-plain::part(menu-icon),
-  .flow-plain::part(row-grip) {
-    display: none;
-  }
-</style>
-<c2-flow client:only="lit" class="flow-plain" aria-label="Release steps" nodes='[{"id":"build","label":"Build","status":"success","meta":"2m"},{"id":"test","label":"Test","status":"running","description":"812 of 1320"},{"id":"deploy","label":"Deploy","status":"pending"}]' edges='[{"source":"build","target":"test"},{"source":"test","target":"deploy"}]'></c2-flow>
-```
-
-</GalleryGrid>
-
-## Architecture
-
-Groups frame the nodes that belong together, and nest. The layout keeps each group in one piece.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Application architecture,description=A cluster and its data inside a cloud. The dashed edges are asynchronous; their light shows the traffic.
+```html tag=MdxCodeBlock,label=Application architecture,bare=true
 <style>
   .flow-architecture {
-    width: 100%;
-    --c2-flow--height: 300px;
+    --c2-flow--height: 340px;
     --c2-flow__node--width: 132px;
-    --c2-flow__rank--gap: 44px;
+    --c2-flow__rank--gap: 64px;
     --c2-flow__group--padding: 12px;
     --c2-flow__marker--display: none;
   }
 </style>
-<c2-flow client:only="lit" class="flow-architecture" aria-label="Shop architecture" groups='[{"id":"clients","label":"Clients"},{"id":"cloud","label":"Production cloud"},{"id":"services","label":"Cluster","group":"cloud","color":"light-dark(#0d9488, #5eead4)"},{"id":"data","label":"Data","group":"cloud","color":"light-dark(#b45309, #f5b04c)"}]' nodes='[{"id":"web","label":"Web app","description":"browser","group":"clients"},{"id":"app","label":"Mobile app","description":"iOS and Android","group":"clients"},{"id":"gateway","label":"API gateway","description":"public","group":"cloud"},{"id":"orders","label":"Orders","description":"3 pods","group":"services"},{"id":"catalog","label":"Catalog","description":"2 pods","group":"services"},{"id":"events","label":"order.events","description":"topic","shape":"queue","group":"data"},{"id":"db","label":"Orders DB","description":"Postgres","shape":"database","group":"data"},{"id":"mail","label":"Email provider","shape":"cloud"}]' edges='[{"source":"web","target":"gateway"},{"source":"app","target":"gateway"},{"source":"gateway","target":"orders"},{"source":"gateway","target":"catalog"},{"source":"orders","target":"events","line":"dashed","rate":4},{"source":"orders","target":"db"},{"source":"catalog","target":"db"},{"source":"events","target":"mail","line":"dashed","rate":2}]'></c2-flow>
+<c2-flow
+  class="flow-architecture"
+  no-card
+  aria-label="Shop architecture"
+  fit-min-zoom="0.8"
+  groups='[{"id":"clients","label":"Clients"},{"id":"cloud","label":"Production"},{"id":"services","label":"Services","group":"cloud","color":"light-dark(#0f766e, #5eead4)"},{"id":"data","label":"Data","group":"cloud","color":"light-dark(#b45309, #f5b04c)"}]'
+  nodes='[{"id":"web","label":"Web shop","description":"browser","group":"clients"},{"id":"app","label":"Mobile app","description":"phone","group":"clients"},{"id":"gateway","label":"Gateway","description":"public","group":"cloud"},{"id":"orders","label":"Orders","description":"3 copies","group":"services"},{"id":"catalog","label":"Catalog","description":"2 copies","group":"services"},{"id":"events","label":"Events","description":"queue","shape":"queue","group":"data"},{"id":"db","label":"Orders","description":"database","shape":"database","group":"data"},{"id":"mail","label":"Email","description":"provider","shape":"cloud"}]'
+  edges='[{"source":"web","target":"gateway"},{"source":"app","target":"gateway"},{"source":"gateway","target":"orders"},{"source":"gateway","target":"catalog"},{"source":"orders","target":"events","line":"dashed","rate":4},{"source":"orders","target":"db"},{"source":"catalog","target":"db"},{"source":"events","target":"mail","line":"dashed","rate":2}]'
+></c2-flow>
 ```
 
-```html tag=MdxCodeBlock,label=Who does what,description=Solid square frames with a tinted title row for each team. The flow runs from top to bottom.
+```html tag=MdxCodeBlock,label=Database schema,bare=true
 <style>
-  .flow-teams {
-    width: 100%;
-    --c2-flow--height: 640px;
-    --c2-flow__node--width: 170px;
+  .flow-schema {
+    --c2-flow--height: 300px;
+    --c2-flow__node--width: 208px;
+    --c2-flow__rank--gap: 80px;
+    --c2-flow__row--min-height: 28px;
+    --c2-flow__row--font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --c2-flow__row--font-size: 12px;
     --c2-flow__marker--display: none;
-    --c2-flow__group--border-style: solid;
-    --c2-flow__group--border-radius: 4px;
-    --c2-flow__group--background-color: light-dark(#eef4ff, #17233a);
-    --c2-flow__group--border-color: light-dark(#b9cdf5, #33496f);
-    --c2-flow__group-label--color: light-dark(#1d4fb8, #a9c5ff);
-    --c2-flow__group-label--font-size: 13px;
   }
 </style>
-<c2-flow client:only="lit" class="flow-teams" direction="TB" aria-label="Leave request" groups='[{"id":"staff","label":"Employee"},{"id":"lead","label":"Team lead"},{"id":"hr","label":"People team"}]' nodes='[{"id":"ask","label":"Request leave","group":"staff"},{"id":"check","label":"Check cover","group":"lead"},{"id":"ok","label":"Approved?","shape":"diamond","group":"lead"},{"id":"log","label":"Log days","group":"hr"},{"id":"talk","label":"Offer other dates","group":"hr"},{"id":"tell","label":"Tell the team","group":"hr"}]' edges='[{"source":"ask","target":"check"},{"source":"check","target":"ok"},{"source":"ok","target":"talk","label":"no"},{"source":"ok","target":"log","label":"yes"},{"source":"log","target":"tell","line":"dotted"}]'></c2-flow>
+<c2-flow
+  client:only="lit"
+  class="flow-schema"
+  no-card
+  data-flow-demo="schema"
+  edge-type="step"
+  aria-label="Shop database"
+  fit-min-zoom="0.8"
+  nodes='[{"id":"customers","label":"customers","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"email","label":"email","meta":"text"},{"id":"name","label":"name","meta":"text"}]},{"id":"orders","label":"orders","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"customer_id","label":"customer_id","meta":"uuid"},{"id":"status","label":"status","meta":"text"},{"id":"total","label":"total","meta":"numeric"}]},{"id":"lines","label":"order_lines","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"order_id","label":"order_id","meta":"uuid"},{"id":"product","label":"product","meta":"text"},{"id":"quantity","label":"quantity","meta":"int"}]}]'
+  edges='[{"source":"customers","target":"orders","sourcePort":"id","targetPort":"customer_id","sourceMarker":"one","targetMarker":"many"},{"source":"orders","target":"lines","sourcePort":"id","targetPort":"order_id","sourceMarker":"one","targetMarker":"one-many"}]'
+></c2-flow>
 ```
 
-```html tag=MdxCodeBlock,label=Node shapes,description=Every shape a node can take.
+```html tag=MdxCodeBlock,label=Build the flow,bare=true
 <style>
-  .flow-shapes {
-    width: 100%;
-    --c2-flow--height: 460px;
-    --c2-flow__node--width: 170px;
+  .flow-tools {
+    --c2-flow--height: 300px;
+    --c2-flow__node--width: 168px;
     --c2-flow__marker--display: none;
-    --c2-flow__shape--cap-size: 20px;
+    --c2-icon-button__state-layer--size: 32px;
+    --c2-icon-button__icon--width: 16px;
+    --c2-icon-button__icon--height: 16px;
   }
 </style>
-<c2-flow client:only="lit" class="flow-shapes" aria-label="Node shapes" nodes='[{"id":"rect","label":"Service","description":"rect","shape":"rect","position":{"x":0,"y":0}},{"id":"pill","label":"Start","description":"pill","shape":"pill","position":{"x":230,"y":0}},{"id":"diamond","label":"Valid?","description":"diamond","shape":"diamond","position":{"x":460,"y":0}},{"id":"circle","label":"Retry","description":"circle","shape":"circle","position":{"x":0,"y":155}},{"id":"note","label":"Remember","description":"note","shape":"note","position":{"x":230,"y":155}},{"id":"slanted","label":"Upload","description":"slanted","shape":"slanted","position":{"x":460,"y":155}},{"id":"database","label":"Orders DB","description":"database","shape":"database","position":{"x":0,"y":310}},{"id":"queue","label":"order.events","description":"queue","shape":"queue","position":{"x":230,"y":310}},{"id":"cloud","label":"Internet","description":"cloud","shape":"cloud","position":{"x":460,"y":310}}]'></c2-flow>
+<c2-flow
+  class="flow-tools"
+  data-flow-example="build"
+  editable
+  no-card
+  actions-placement="left"
+  aria-label="Support request"
+  fit-min-zoom="0.8"
+  nodes='[{"id":"request","label":"Request received"},{"id":"answer","label":"Find the answer"},{"id":"reply","label":"Send the reply"}]'
+  edges='[{"source":"request","target":"answer"},{"source":"answer","target":"reply","label":"found"}]'
+>
+  <c2-icon-button slot="actions" data-flow-action="add" tooltip="Add a step" aria-label="Add a step"><c2-feather-plus></c2-feather-plus></c2-icon-button>
+  <c2-icon-button slot="actions" data-flow-action="layout" tooltip="Tidy up" aria-label="Tidy up"><c2-feather-layout></c2-feather-layout></c2-icon-button>
+  <c2-icon-button slot="actions" data-flow-action="fit" tooltip="Fit" aria-label="Fit"><c2-feather-maximize></c2-feather-maximize></c2-icon-button>
+</c2-flow>
+<output>Double-click to add a step, drag from a dot to connect.</output>
 ```
 
 </GalleryGrid>
 
-## Movement
+<GalleryGrid columns="2">
 
-Messages travel along the edges as light, with `send()`, and a `rate` draws steady traffic.
+```html tag=MdxCodeBlock,label=Leave request by team,bare=true
+<style>
+  .flow-leave {
+    --c2-flow--height: 520px;
+    --c2-flow__node--width: 148px;
+    --c2-flow__node--padding-top: 6px;
+    --c2-flow__node--padding-bottom: 6px;
+    --c2-flow__rank--gap: 32px;
+    --c2-flow__group--padding: 12px;
+    --c2-flow__group-label--height: 28px;
+    --c2-flow__shape__diamond--min-height: 72px;
+    --c2-flow__marker--display: none;
+  }
+</style>
+<c2-flow
+  class="flow-leave"
+  no-card
+  direction="TB"
+  aria-label="Leave request"
+  groups='[{"id":"staff","label":"Employee"},{"id":"lead","label":"Team lead"},{"id":"hr","label":"HR"}]'
+  nodes='[{"id":"ask","label":"Ask for leave","group":"staff"},{"id":"check","label":"Check the cover","group":"lead"},{"id":"ok","label":"Approved?","shape":"diamond","group":"lead"},{"id":"log","label":"Log the days","group":"hr"},{"id":"talk","label":"Offer other dates","group":"hr"},{"id":"tell","label":"Tell the team","group":"hr"}]'
+  edges='[{"source":"ask","target":"check"},{"source":"check","target":"ok"},{"source":"ok","target":"talk","label":"no"},{"source":"ok","target":"log","label":"yes"},{"source":"log","target":"tell","line":"dotted"}]'
+></c2-flow>
+```
+
+```html tag=MdxCodeBlock,label=Nightly load,bare=true
+<style>
+  .flow-load {
+    --c2-flow--height: 520px;
+    --c2-flow__node--width: 160px;
+    --c2-flow__rank--gap: 64px;
+  }
+</style>
+<c2-flow
+  class="flow-load"
+  direction="TB"
+  edge-type="step"
+  aria-label="Nightly load"
+  nodes='[{"id":"orders","label":"Orders","description":"from the shop","status":"success"},{"id":"customers","label":"Customers","description":"from the shop","status":"success"},{"id":"check","label":"Check the rows","description":"14 set aside","status":"warning"},{"id":"join","label":"Join the tables","description":"1.2 million rows","status":"success"},{"id":"store","label":"Store","description":"disk is full","status":"error"},{"id":"report","label":"Report","status":"skipped"},{"id":"charts","label":"Charts","status":"skipped"}]'
+  edges='[{"source":"orders","target":"check"},{"source":"customers","target":"check"},{"source":"check","target":"join"},{"source":"join","target":"store"},{"source":"store","target":"report"},{"source":"store","target":"charts"}]'
+></c2-flow>
+```
+
+</GalleryGrid>
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Message through a pipeline,description=The buttons send an order through the pipeline with send(). A valid one reaches the warehouse; an invalid one is set aside.
+```html tag=MdxCodeBlock,label=Node shapes,bare=true
 <style>
-  .flow-messages {
-    width: 100%;
+  .flow-shapes {
+    --c2-flow--height: 340px;
+    --c2-flow__node--width: 150px;
+    --c2-flow__marker--display: none;
+  }
+</style>
+<c2-flow
+  class="flow-shapes"
+  no-card
+  aria-label="Node shapes"
+  fit-min-zoom="0.8"
+  nodes='[{"id":"rect","label":"Service","description":"rect","shape":"rect","position":{"x":0,"y":38}},{"id":"pill","label":"Start","description":"pill","shape":"pill","position":{"x":200,"y":38}},{"id":"diamond","label":"Valid?","description":"diamond","shape":"diamond","position":{"x":400,"y":20}},{"id":"circle","label":"Retry","description":"circle","shape":"circle","position":{"x":611,"y":0}},{"id":"note","label":"Remember","description":"note","shape":"note","position":{"x":800,"y":38}},{"id":"slanted","label":"Upload","description":"slanted","shape":"slanted","position":{"x":100,"y":188}},{"id":"database","label":"Orders","description":"database","shape":"database","position":{"x":300,"y":178}},{"id":"queue","label":"Events","description":"queue","shape":"queue","position":{"x":500,"y":188}},{"id":"cloud","label":"Internet","description":"cloud","shape":"cloud","position":{"x":700,"y":172}}]'
+  edges='[]'
+></c2-flow>
+```
+
+```html tag=MdxCodeBlock,label=Send an order,bare=true
+<style>
+  .flow-send {
     --c2-flow--height: 300px;
-    --c2-flow__node--width: 150px;
-    --c2-flow__rank--gap: 96px;
-    --c2-flow__node--gap: 32px;
+    --c2-flow__node--width: 156px;
+    --c2-flow__rank--gap: 104px;
+    --c2-button__container--height: 32px;
+    --c2-button__container--font-size: 13px;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--background-color: var(--c2-theme--color-surface, #ffffff);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-flow__actions--padding: 0;
+    --c2-flow__actions--gap: 8px;
+    --c2-flow__actions--border: none;
+    --c2-flow__actions--background-color: transparent;
+    --c2-flow__actions--box-shadow: none;
   }
 </style>
-<c2-flow client:only="lit" class="flow-messages" data-flow-demo="messages" aria-label="Order pipeline" nodes='[{"id":"raw","label":"orders.raw","description":"topic"},{"id":"validate","label":"Validate","description":"schema check"},{"id":"enrich","label":"Enrich","description":"adds customer"},{"id":"rejected","label":"Rejected","description":"dead letters"},{"id":"warehouse","label":"Warehouse","description":"orders table"}]' edges='[{"source":"raw","target":"validate"},{"source":"validate","target":"enrich"},{"source":"validate","target":"rejected"},{"source":"enrich","target":"warehouse"}]'>
-  <c2-button client:only="lit" slot="actions" class="flow-run" data-flow-run="valid">Send an order</c2-button>
-  <c2-button client:only="lit" slot="actions" class="flow-run" data-flow-run="invalid">Send an invalid one</c2-button>
+<c2-flow
+  class="flow-send"
+  data-flow-example="send"
+  aria-label="Path of an order"
+  fit-min-zoom="0.8"
+  nodes='[{"id":"shop","label":"New order","description":"web shop"},{"id":"check","label":"Check","description":"prices, address"},{"id":"customer","label":"Add customer","description":"name, points"},{"id":"aside","label":"Set aside","description":"a person looks"},{"id":"store","label":"Warehouse","description":"ready to pack"}]'
+  edges='[{"source":"shop","target":"check"},{"source":"check","target":"customer"},{"source":"check","target":"aside"},{"source":"customer","target":"store"}]'
+>
+  <c2-button slot="actions" data-flow-run="valid">Send an order</c2-button>
+  <c2-button slot="actions" data-flow-run="broken">Send a broken one</c2-button>
 </c2-flow>
+<output>Send an order and follow it.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Requests and replies,description=A reply travels back along the edge of its request. Each kind of message has its colour.
+```html tag=MdxCodeBlock,label=Open a parcel,bare=true
 <style>
-  .flow-requests {
-    width: 100%;
+  .flow-send {
     --c2-flow--height: 280px;
-    --c2-flow__node--width: 130px;
-    --c2-flow__rank--gap: 96px;
-    --c2-flow__node--gap: 48px;
-    --c2-flow__marker--display: none;
+    --c2-flow__node--width: 132px;
+    --c2-flow__rank--gap: 132px;
+    --c2-button__container--height: 32px;
+    --c2-button__container--font-size: 13px;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--background-color: var(--c2-theme--color-surface, #ffffff);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-flow__actions--padding: 0;
+    --c2-flow__actions--gap: 8px;
+    --c2-flow__actions--border: none;
+    --c2-flow__actions--background-color: transparent;
+    --c2-flow__actions--box-shadow: none;
   }
 </style>
-<c2-flow client:only="lit" class="flow-requests" data-flow-demo="messages" aria-label="Shop architecture" nodes='[{"id":"web","label":"Web app","description":"browser"},{"id":"gateway","label":"API gateway","description":"public"},{"id":"orders","label":"Orders","description":"service"},{"id":"db","label":"Orders DB","description":"relational"},{"id":"mail","label":"Email","description":"worker"}]' edges='[{"source":"web","target":"gateway"},{"source":"gateway","target":"orders"},{"source":"orders","target":"db"},{"source":"orders","target":"mail"}]'>
-  <c2-button client:only="lit" slot="actions" class="flow-run" data-flow-run="checkout">Check out</c2-button>
+<c2-flow
+  class="flow-send"
+  data-flow-example="parcel"
+  aria-label="Path of a parcel"
+  fit-min-zoom="0.8"
+  nodes='[{"id":"shop","label":"Shop","description":"packed"},{"id":"hub","label":"Sorting hub","description":"platform 4"},{"id":"door","label":"Front door","description":"by hand"}]'
+  edges='[{"source":"shop","target":"hub","label":"truck"},{"source":"hub","target":"door","label":"bike"}]'
+>
+  <c2-button slot="actions" data-flow-run="parcel">Send a parcel</c2-button>
 </c2-flow>
-```
-
-```html tag=MdxCodeBlock,label=Custom message,description=renderMessage draws a parcel in place of the label. Press it to open its payload under the flow. The light is wider; longer and has no glow.
-<style>
-  .flow-parcel {
-    width: 100%;
-    --c2-flow--height: 240px;
-    --c2-flow__node--width: 150px;
-    --c2-flow__rank--gap: 150px;
-    --c2-flow__beam--width: 4px;
-    --c2-flow__beam--length: 60;
-    --c2-flow__beam-glow--opacity: 0;
-    --c2-flow__message__event--color: light-dark(#b45309, #f5b04c);
-  }
-</style>
-<c2-flow client:only="lit" class="flow-parcel" data-flow-demo="parcel" aria-label="Parcel route" nodes='[{"id":"shop","label":"Shop","description":"packed"},{"id":"hub","label":"Sorting hub","description":"Lyon"},{"id":"door","label":"Front door","description":"signed"}]' edges='[{"source":"shop","target":"hub","label":"truck"},{"source":"hub","target":"door","label":"bike"}]'>
-  <c2-button client:only="lit" slot="actions" class="flow-run" data-flow-run="parcel">Send a parcel</c2-button>
-</c2-flow>
-<output>Nothing opened yet</output>
-```
-
-```html tag=MdxCodeBlock,label=Recorded run,description=A recording played by a c2-flow-player. With follow the canvas pans so the message stays in view.
-<style>
-  .flow-replay {
-    display: grid;
-    gap: 12px;
-    width: 100%;
-  }
-  .flow-replay c2-flow {
-    --c2-flow--height: 180px;
-    --c2-flow__rank--gap: 160px;
-  }
-</style>
-<div class="flow-replay">
-  <c2-flow id="flow-replay" follow playback-rate="2" fit-min-zoom="1" aria-label="Order pipeline" nodes='[{"id":"a","label":"Checkout"},{"id":"b","label":"Orders"},{"id":"c","label":"Payments"},{"id":"d","label":"Stock"},{"id":"e","label":"Shipping"},{"id":"f","label":"Parcel"}]' edges='[{"source":"a","target":"b"},{"source":"b","target":"c"},{"source":"c","target":"d"},{"source":"d","target":"e"},{"source":"e","target":"f"}]' recording='[{"source":"a","target":"b","label":"order.created"},{"source":"b","target":"c","label":"order.priced"},{"source":"c","target":"d","label":"order.paid"},{"source":"d","target":"e","label":"stock.reserved"},{"source":"e","target":"f","label":"parcel.booked"}]'></c2-flow>
-  <c2-flow-player for="flow-replay"></c2-flow-player>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Live traffic,description=Each edge has a rate. The busier the edge; the denser its light. The label gives the figure.
-<style>
-  .flow-traffic {
-    width: 100%;
-    --c2-flow--height: 280px;
-    --c2-flow__node--width: 150px;
-    --c2-flow__rank--gap: 110px;
-    --c2-flow__marker--display: none;
-    --c2-flow__traffic--color: light-dark(#0d9488, #8cc9c4);
-  }
-</style>
-<c2-flow client:only="lit" class="flow-traffic" aria-label="Orders per second" nodes='[{"id":"store","label":"Storefront","description":"web app"},{"id":"app","label":"Mobile app","description":"iOS and Android"},{"id":"raw","label":"orders.raw","description":"topic"},{"id":"load","label":"Loader","description":"4 workers"},{"id":"rejected","label":"orders.rejected","description":"dead letters"}]' edges='[{"source":"store","target":"raw","rate":900,"label":"900/s"},{"source":"app","target":"raw","rate":300,"label":"300/s"},{"source":"raw","target":"load","rate":1188,"label":"1.2k/s"},{"source":"raw","target":"rejected","rate":12,"label":"12/s"}]'></c2-flow>
-```
-
-```html tag=MdxCodeBlock,label=Energy at home,description=A rate on every link shows where the power goes. The light has a colour; a thickness; a length and a speed.
-<style>
-  .flow-energy {
-    width: 100%;
-    --c2-flow--height: 280px;
-    --c2-flow__node--width: 140px;
-    --c2-flow__node--border-radius: 999px;
-    --c2-flow__rank--gap: 110px;
-    --c2-flow__marker--display: none;
-    --c2-flow__traffic--color: light-dark(#d97706, #f5b04c);
-    --c2-flow__traffic--width: 3px;
-    --c2-flow__traffic--length: 40px;
-    --c2-flow__traffic--animation-duration: 2.5s;
-  }
-</style>
-<c2-flow client:only="lit" class="flow-energy" aria-label="Home energy" nodes='[{"id":"solar","label":"Solar","description":"4.2 kW"},{"id":"home","label":"Home","description":"1.4 kW"},{"id":"battery","label":"Battery","description":"82%"},{"id":"grid","label":"Grid","description":"selling"}]' edges='[{"source":"solar","target":"home","rate":1.4,"label":"1.4 kW"},{"source":"solar","target":"battery","rate":2,"label":"2.0 kW"},{"source":"solar","target":"grid","rate":0.8,"label":"0.8 kW"}]'></c2-flow>
+<output>Send the parcel, then click it on its way.</output>
 ```
 
 </GalleryGrid>
 
-The code behind the first card: each step waits for the message to arrive before it passes it on.
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Orders per second,bare=true
+<style>
+  .flow-traffic {
+    --c2-flow--height: 300px;
+    --c2-flow__node--width: 100px;
+    --c2-flow__rank--gap: 56px;
+    --c2-flow__node--gap: 40px;
+    --c2-flow__marker--display: none;
+  }
+</style>
+<c2-flow
+  class="flow-traffic"
+  no-card
+  aria-label="Orders per second"
+  fit-min-zoom="0.8"
+  nodes='[{"id":"web","label":"Web shop","description":"browser"},{"id":"app","label":"App","description":"phone"},{"id":"queue","label":"Queue","description":"orders"},{"id":"load","label":"Loader","description":"4 workers"},{"id":"aside","label":"Set aside","description":"no address"}]'
+  edges='[{"source":"web","target":"queue","label":"900/s","rate":900},{"source":"app","target":"queue","label":"300/s","rate":300},{"source":"queue","target":"load","label":"1.2k/s","rate":1188},{"source":"queue","target":"aside","label":"12/s","rate":12}]'
+></c2-flow>
+```
+
+```html tag=MdxCodeBlock,label=Energy at home,bare=true
+<style>
+  .flow-energy {
+    --c2-flow--height: 300px;
+    --c2-flow__node--width: 128px;
+    --c2-flow__node--border-radius: 999px;
+    --c2-flow__node--padding-left: 20px;
+    --c2-flow__rank--gap: 104px;
+    --c2-flow__traffic--color: light-dark(#d97706, #f5b04c);
+    --c2-flow__traffic--width: 3px;
+    --c2-flow__marker--display: none;
+  }
+</style>
+<c2-flow
+  class="flow-energy"
+  no-card
+  aria-label="Energy at home"
+  fit-min-zoom="0.8"
+  nodes='[{"id":"solar","label":"Solar roof","description":"4.2 kW"},{"id":"home","label":"Home","description":"1.4 kW"},{"id":"battery","label":"Battery","description":"82%"},{"id":"grid","label":"Grid","description":"selling"}]'
+  edges='[{"source":"solar","target":"home","label":"1.4 kW","rate":1.4},{"source":"solar","target":"battery","label":"2.0 kW","rate":2},{"source":"solar","target":"grid","label":"0.8 kW","rate":0.8}]'
+></c2-flow>
+```
+
+</GalleryGrid>
+
+Code for "Send an order". Each step waits for the message to arrive before it passes it on.
 
 ```ts tag=CodeBlock
 const journey = [
-  { source: 'raw', target: 'validate', label: 'order.created' },
-  { source: 'validate', target: 'enrich', label: 'order.valid' },
-  { source: 'enrich', target: 'warehouse', label: 'order.enriched' },
+  { source: 'shop', target: 'check', label: 'A-1042' },
+  { source: 'check', target: 'customer', label: 'valid' },
+  { source: 'customer', target: 'store', label: 'ready' },
 ]
 
 for (const message of journey) {
@@ -296,55 +297,12 @@ for (const message of journey) {
 }
 ```
 
-Draw the message yourself, and open what it carries:
+Code for "Open a parcel". The message carries `data`, `renderMessage` draws it, and a click opens it.
 
 ```ts tag=CodeBlock
-flow.renderMessage = ({ message }) => html`<span class="parcel">Parcel ${message.data.weight}</span>`
+flow.renderMessage = ({ message }) => html`<span class="parcel">${message.data.id}</span>`
 flow.addEventListener('message-click', ({ detail }) => openPanel(detail.message.data))
+flow.send({ source: 'shop', target: 'hub', duration: 3000, data: { id: 'A-1042', content: 'two mugs' } })
 ```
-
-## Language
 
 <FlowExamplesRuntime />
-
-The statuses, the menus, the keyboard announcements and the hints are message tokens: an app translates them once with `addTranslations`, and each flow speaks the language of its nearest `lang`. A message that joins a list or reads conditional parts (`after`, `before`, `rows`, `edgeSelected`) is given as a function from script.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=En français,description=The node statuses and menus in the language of the page,useWhen=The application is translated
-<style>
-  .flow-fr,
-  .flow-fr c2-flow {
-    width: 100%;
-  }
-  .flow-fr c2-flow {
-    --c2-flow--height: 260px;
-  }
-</style>
-<div lang="fr" class="flow-fr">
-  <c2-flow client:only="lit" aria-label="Chaîne de déploiement" nodes='[{"id":"build","label":"Compilation","status":"success","meta":"2 min"},{"id":"test","label":"Tests","status":"running"},{"id":"deploy","label":"Déploiement","status":"pending"}]' edges='[{"source":"build","target":"test"},{"source":"test","target":"deploy"}]'></c2-flow>
-</div>
-```
-
-</GalleryGrid>
-
-```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
-
-addTranslations({
-  fr: {
-    flow: {
-      duration: 'Durée',
-      statusPending: 'À venir',
-      statusRunning: 'En cours',
-      statusSuccess: 'Réussi',
-      statusError: 'Échec',
-      zoomIn: 'Zoom avant',
-      zoomOut: 'Zoom arrière',
-      fitView: 'Ajuster à la vue',
-      connectPrompt: 'Relier {0} à {1}. Les flèches ou Tab choisissent un autre nœud, Entrée relie, Échap annule.',
-      // …and the other keys of the flow catalog
-    },
-  },
-})
-```

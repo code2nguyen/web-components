@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="620" viewBox="0 0 1400 620">
+  <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#a9d3ee"/><stop offset="1" stop-color="#e3f1f8"/></linearGradient></defs>
+  <rect width="1400" height="620" fill="#ece7df"/>
+  <rect y="480" width="1400" height="140" fill="#c99b6d"/>
+  <path d="M0 515H1400M0 560H1400M180 480V515M520 480V515M860 480V515M1200 480V515M60 515V560M400 515V560M740 515V560M1080 515V560M240 560V620M640 560V620M1010 560V620" stroke="#b58657" stroke-width="3"/>
+  <rect y="466" width="1400" height="16" fill="#ffffff"/>
+  <!-- Window and its blind -->
+  <rect x="80" y="84" width="320" height="268" rx="4" fill="#ffffff"/>
+  <rect x="96" y="100" width="288" height="236" fill="url(#sky)"/>
+  <path d="M96 336V270l40-30 40 26 50-46 60 54 40-24 58 40v46Z" fill="#7fae94"/>
+  <path d="M240 100V336" stroke="#ffffff" stroke-width="12"/>
+  <g fill="#fbfaf8" stroke="#d5cdc1" stroke-width="2"><path d="M90 78H390V96H90Z"/><path d="M96 104H384V118H96Z"/><path d="M96 126H384V140H96Z"/><path d="M96 148L384 156V170L96 162Z"/><path d="M96 170L384 194V208L96 184Z"/></g>
+  <path d="M366 96V262" stroke="#a8a094" stroke-width="2"/><circle cx="366" cy="266" r="5" fill="#a8a094"/>
+  <!-- Table and chairs -->
+  <g fill="#4f6d7a"><path d="M452 330h66a12 12 0 0 1 12 12v72h-90v-72a12 12 0 0 1 12-12Z"/><path d="M652 330h66a12 12 0 0 1 12 12v72h-90v-72a12 12 0 0 1 12-12Z"/><path d="M852 330h66a12 12 0 0 1 12 12v72h-90v-72a12 12 0 0 1 12-12Z"/></g>
+  <rect x="410" y="394" width="560" height="22" rx="6" fill="#8a5a3b"/>
+  <path d="M450 416L434 560M930 416L946 560" stroke="#6f4529" stroke-width="16" stroke-linecap="round"/>
+  <path d="M600 340h112a6 6 0 0 1 6 6v46H594v-46a6 6 0 0 1 6-6Z" fill="#334155"/><rect x="570" y="388" width="172" height="8" rx="4" fill="#64748b"/>
+  <rect x="800" y="368" width="28" height="26" rx="4" fill="#d9624a"/>
+  <!-- Lamps: the right one is off -->
+  <path d="M560 0V96M820 0V96" stroke="#44403c" stroke-width="4"/>
+  <path d="M480 340L520 148H600L640 340Z" fill="#fde68a" opacity="0.45"/>
+  <path d="M510 148a50 52 0 0 1 100 0Z" fill="#3f3f46"/><ellipse cx="560" cy="149" rx="32" ry="9" fill="#fde047"/>
+  <path d="M770 148a50 52 0 0 1 100 0Z" fill="#3f3f46"/><ellipse cx="820" cy="149" rx="32" ry="9" fill="#78716c"/>
+  <!-- Socket without its cover -->
+  <rect x="1004" y="402" width="44" height="44" rx="4" fill="#57534e"/><path d="M1014 436l10-20 6 14 10-18" fill="none" stroke="#f59e0b" stroke-width="4"/><path d="M1016 412l12 10" stroke="#38bdf8" stroke-width="4"/>
+  <!-- Door -->
+  <rect x="1112" y="110" width="208" height="372" fill="#ffffff"/><rect x="1126" y="124" width="180" height="358" fill="#5f8575"/>
+  <g fill="none" stroke="#4c6d5f" stroke-width="4"><rect x="1150" y="150" width="132" height="120"/><rect x="1150" y="320" width="132" height="130"/></g>
+  <circle cx="1152" cy="298" r="9" fill="#d6d3d1"/><path d="M1152 298l38 16" stroke="#d6d3d1" stroke-width="9" stroke-linecap="round"/>
+  <!-- Plant -->
+  <path d="M1046 470" /><path d="M262 482h70l-9 72h-52Z" fill="#d9b08c"/><g fill="#3f8f5f"><path d="M296 482C250 440 240 400 252 372 284 396 300 440 296 482Z"/><path d="M298 482C300 430 312 384 338 362 350 404 330 450 298 482Z"/><path d="M296 482C284 430 286 390 296 356 314 390 312 440 296 482Z" fill="#57a877"/></g>
+</svg>

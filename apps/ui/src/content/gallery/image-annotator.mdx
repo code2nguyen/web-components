@@ -1,5 +1,9 @@
+---
+title: 'Image annotator gallery'
+description: 'A screenshot to mark, a bug report to copy or download, comments pinned to a page, values to check against an invoice, a punch list, a toolbar with three tools and a picture in a ticket.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import ImageAnnotatorExamplesRuntime from '../../components/ImageAnnotatorExamplesRuntime.astro'
 
@@ -9,220 +13,145 @@ import { CommentThread } from '@c2n/components/comment-thread'
 import { FormField } from '@c2n/components/form-field'
 import { TextField } from '@c2n/components/text-field'
 
-## Presets
-
-A bug report, a review in the brand colours, and a compact read-only view. The colours offered come from `colors`; the toolbar, stage and selection take variables.
-
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-image-annotator src="/web-components/images/image-invoice-screen.svg"></c2-image-annotator>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-image-annotator src="/web-components/images/image-billing-screen.svg" alt="Invoice 2026-0417 in the billing app"></c2-image-annotator>
 ```
 
-```html tag=MdxCodeBlock,label=Bug report
-<c2-image-annotator
-  src="/web-components/images/image-invoice-screen.svg"
-  shapes='[{"id":"a","type":"ellipse","x":180,"y":160,"w":200,"h":56,"color":"#e11d48","stroke":4},{"id":"b","type":"number","x":176,"y":158,"w":0,"h":0,"n":1,"color":"#e11d48","stroke":4},{"id":"c","type":"redact","x":436,"y":96,"w":70,"h":18,"color":"#000000","stroke":4}]'
-></c2-image-annotator>
-```
-
-```html tag=MdxCodeBlock,label=Brand review
+```html tag=MdxCodeBlock,label=Bug report,bare=true
 <style>
-  .review-annotator {
-    --c2-image-annotator__selection--color: #7c3aed;
-    --c2-image-annotator__swatch__selected--outline-color: #7c3aed;
-    --c2-image-annotator--border-radius: 14px;
-  }
+  .annotator-bug::part(stage) { padding: min(24px, 2vw); }
+  .annotator-bug::part(image) { width: 800px; }
+  .annotator-bug-bar { --c2-button__container--height: 32px; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .annotator-bug-copy { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
 </style>
 <c2-image-annotator
-  class="review-annotator"
-  colors="#7c3aed;#0f766e;#ea580c"
-  tool="pen"
-  src="/web-components/images/image-invoice-screen.svg"
-  shapes='[{"id":"p","type":"pen","x":190,"y":262,"w":70,"h":8,"points":[[190,266],[210,262],[230,268],[250,262],[260,266]],"color":"#7c3aed","stroke":4}]'
+  class="annotator-bug"
+  data-image-annotator-example="report"
+  tool="select"
+  src="/web-components/images/image-billing-screen.svg"
+  alt="Invoice 2026-0417 in the billing app"
+  shapes='[{"id":"box","type":"rect","x":313,"y":242,"w":235,"h":128,"color":"#e11d48","stroke":6},{"id":"arrow","type":"arrow","x":718,"y":336,"w":-152,"h":-26,"color":"#e11d48","stroke":6},{"id":"note","type":"text","x":730,"y":321,"w":234,"h":36,"text":"VAT is missing","color":"#e11d48","stroke":6},{"id":"step","type":"number","x":313,"y":242,"w":0,"h":0,"n":1,"color":"#e11d48","stroke":5},{"id":"email","type":"redact","x":423,"y":164,"w":254,"h":30,"color":"#000000","stroke":4}]'
 ></c2-image-annotator>
-```
-
-```html tag=MdxCodeBlock,label=Bare toolbar
-<style>
-  /* A reviewer who only points, marks and numbers: the other tools, the stroke widths and their separator are hidden. */
-  .marking-annotator::part(line-button),
-  .marking-annotator::part(ellipse-button),
-  .marking-annotator::part(pen-button),
-  .marking-annotator::part(text-button),
-  .marking-annotator::part(blur-button),
-  .marking-annotator::part(redact-button),
-  .marking-annotator::part(strokes),
-  .marking-annotator::part(strokes-separator) {
-    display: none;
-  }
-</style>
-<c2-image-annotator
-  class="marking-annotator"
-  tool="rect"
-  src="/web-components/images/image-invoice-screen.svg"
-  shapes='[{"id":"a","type":"rect","x":186,"y":162,"w":124,"h":34,"color":"#e11d48","stroke":4},{"id":"b","type":"number","x":182,"y":160,"w":0,"h":0,"n":1,"color":"#e11d48","stroke":4}]'
-></c2-image-annotator>
-```
-
-```html tag=MdxCodeBlock,label=Ticket view
-<style>
-  .ticket-annotator {
-    width: 320px;
-  }
-</style>
-<c2-image-annotator
-  class="ticket-annotator"
-  readonly
-  src="/web-components/images/image-invoice-screen.svg"
-  shapes='[{"id":"a","type":"rect","x":186,"y":138,"w":176,"h":76,"color":"#e11d48","stroke":4}]'
-></c2-image-annotator>
-```
-
-</GalleryGrid>
-
-## Review and pins
-
-The same shapes, chosen rather than edited. `active` is the chosen shape; with `readonly selectable` a reviewer still picks shapes by click, Tab and the arrow keys, and `shape-select` reports each choice. A `label` names a shape, a `confidence` under `confidence-threshold` dashes it in the review colour, and the `detail` slot or `renderDetail` puts the app's card beside the active shape.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Extraction review
-<style>
-  .review-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(180px, 2fr);
-    gap: 16px;
-    align-items: start;
-  }
-  .review-annotator {
-    --c2-image-annotator__shape__inactive--opacity: 0.6;
-  }
-  .review-form {
-    display: grid;
-    gap: 12px;
-  }
-  .review-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-</style>
-<div class="review-layout" data-image-annotator-review>
-  <c2-image-annotator
-    class="review-annotator"
-    data-image-annotator-example="extraction"
-    readonly
-    selectable
-    active="total"
-    src="/web-components/images/image-invoice-screen.svg"
-    shapes='[{"id":"number","type":"rect","x":190,"y":74,"w":140,"h":20,"color":"#2563eb","stroke":2,"label":"Invoice number","confidence":0.98},{"id":"email","type":"rect","x":252,"y":95,"w":152,"h":18,"color":"#2563eb","stroke":2,"label":"Customer email","confidence":0.91},{"id":"total","type":"rect","x":190,"y":166,"w":116,"h":27,"color":"#2563eb","stroke":2,"label":"Total","confidence":0.58},{"id":"due","type":"rect","x":190,"y":196,"w":114,"h":17,"color":"#2563eb","stroke":2,"label":"Due date","confidence":0.74}]'
-  ></c2-image-annotator>
-  <div class="review-form">
-    <c2-form-field label="Invoice number"><c2-text-field data-field="number" value="2026-0417"></c2-text-field></c2-form-field>
-    <c2-form-field label="Customer email"><c2-text-field data-field="email" value="ana.ruiz@example.com"></c2-text-field></c2-form-field>
-    <c2-form-field label="Total" warning-text="58% sure: check it"><c2-text-field data-field="total" value="€1,240.00"></c2-text-field></c2-form-field>
-    <c2-form-field label="Due date" warning-text="74% sure: check it"><c2-text-field data-field="due" value="Nov 30, 2026"></c2-text-field></c2-form-field>
-    <div class="review-actions">
-      <c2-button data-review-action="accept">Accept and next</c2-button>
-      <c2-button data-review-action="next">Skip</c2-button>
-    </div>
-  </div>
+<div class="annotator-bug-bar" role="toolbar" aria-label="Send the report">
+  <span role="status">5 marks</span>
+  <c2-button class="annotator-bug-copy" data-image-annotator-action="copy">Copy image</c2-button>
+  <c2-button data-image-annotator-action="download">Download PNG</c2-button>
 </div>
 ```
 
-```html tag=MdxCodeBlock,label=Pinned comments
+```html tag=MdxCodeBlock,label=Pinned comments,bare=true
 <style>
-  .comments-annotator {
-    --c2-image-annotator__detail--width: 300px;
-    --c2-image-annotator__detail--padding: 0;
-  }
+  .annotator-comments { --c2-image-annotator__detail--width: 300px; --c2-image-annotator__detail--padding: 0; }
+  .annotator-comments::part(stage) { padding: min(24px, 2vw); }
+  .annotator-comments::part(image) { width: 800px; }
 </style>
 <c2-image-annotator
-  class="comments-annotator"
+  class="annotator-comments"
   data-image-annotator-example="comments"
   tool="select"
   active="p1"
-  src="/web-components/images/image-invoice-screen.svg"
-  shapes='[{"id":"p1","type":"number","x":318,"y":180,"w":0,"h":0,"n":1,"color":"#e11d48","stroke":4,"label":"Total"},{"id":"p2","type":"number","x":270,"y":246,"w":0,"h":0,"n":2,"color":"#e11d48","stroke":4,"label":"Pay now"}]'
+  src="/web-components/images/image-shop-page.svg"
+  alt="Home page of a shop for cups"
+  shapes='[{"id":"p1","type":"number","x":277,"y":346,"w":0,"h":0,"n":1,"color":"#e11d48","stroke":6,"label":"Shop the cups"},{"id":"p2","type":"number","x":1190,"y":734,"w":0,"h":0,"n":2,"color":"#e11d48","stroke":6,"label":"Corn cup"}]'
 >
   <c2-comment-thread
     slot="detail"
     no-resolve
-    current-user='{"id":"ben","name":"Ben Ito"}'
-    comments='[{"id":1,"author":{"id":"ana","name":"Ana Diaz"},"body":"The total should include VAT.","time":"2026-11-12T09:00:00Z"},{"id":2,"author":{"id":"ben","name":"Ben Ito"},"body":"Agreed, fixing the formula.","time":"2026-11-12T09:20:00Z"}]'
+    current-user='{"id":"theo","name":"Theo Marsh"}'
+    comments='[{"id":1,"author":{"id":"mira","name":"Mira Olsen"},"body":"I can hardly read this button.","time":"2026-12-01T09:00:00Z"},{"id":2,"author":{"id":"theo","name":"Theo Marsh"},"body":"True. Dark text from Friday.","time":"2026-12-02T07:00:00Z"}]'
   ></c2-comment-thread>
 </c2-image-annotator>
+<output>Choose a pin to read its comments, or take the number tool and click the picture to start a new one.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Image pins
+```html tag=MdxCodeBlock,label=Check extracted values
 <style>
-  .pins-annotator {
-    width: 100%;
-    --c2-image-annotator__shape__inactive--opacity: 0.55;
-    --c2-image-annotator__selection--color: #0f766e;
-  }
+  .annotator-check { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; width: 100%; }
+  .annotator-check c2-image-annotator { flex: 3 1 400px; min-width: 0; --c2-image-annotator__shape__inactive--opacity: 0.35; }
+  .annotator-check-form { flex: 1 1 260px; display: grid; gap: 16px; }
+  .annotator-check-actions { --c2-button__container--height: 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .annotator-check-skip { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+  .annotator-check output { font-size: 13px; line-height: 20px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+</style>
+<div class="annotator-check">
+  <c2-image-annotator
+    data-image-annotator-example="check"
+    readonly
+    selectable
+    active="total"
+    src="/web-components/images/image-billing-screen.svg"
+    alt="Invoice 2026-0417"
+    shapes='[{"id":"number","type":"rect","x":318,"y":122,"w":270,"h":36,"color":"#2563eb","stroke":4,"label":"Invoice number","confidence":0.98},{"id":"email","type":"rect","x":420,"y":162,"w":262,"h":32,"color":"#2563eb","stroke":4,"label":"Customer email","confidence":0.91},{"id":"total","type":"rect","x":318,"y":280,"w":226,"h":52,"color":"#2563eb","stroke":4,"label":"Total","confidence":0.58},{"id":"due","type":"rect","x":318,"y":336,"w":212,"h":32,"color":"#2563eb","stroke":4,"label":"Due date","confidence":0.74}]'
+  ></c2-image-annotator>
+  <div class="annotator-check-form">
+    <c2-form-field label="Invoice number"><c2-text-field data-field="number" value="2026-0417"></c2-text-field></c2-form-field>
+    <c2-form-field label="Customer email"><c2-text-field data-field="email" value="ana.ruiz@example.com"></c2-text-field></c2-form-field>
+    <c2-form-field label="Total" warning-text="58% sure: check it"><c2-text-field data-field="total" value="€1,240.00"></c2-text-field></c2-form-field>
+    <c2-form-field label="Due date" warning-text="74% sure: check it"><c2-text-field data-field="due" value="Nov 30, 2026"></c2-text-field></c2-form-field>
+    <div class="annotator-check-actions">
+      <c2-button data-image-annotator-action="accept">Accept and next</c2-button>
+      <c2-button class="annotator-check-skip" data-image-annotator-action="skip">Skip</c2-button>
+    </div>
+    <output>0 of 4 values accepted.</output>
+  </div>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Punch list,bare=true
+<style>
+  .annotator-punch { --c2-image-annotator__detail--width: 280px; }
 </style>
 <c2-image-annotator
-  class="pins-annotator"
-  data-image-annotator-example="pins"
+  class="annotator-punch"
+  data-image-annotator-example="punch"
   readonly
   selectable
-  active="s1"
-  alt="Office desk with its punch list"
-  src="/web-components/images/image-workspace.svg"
-  shapes='[{"id":"s1","type":"number","x":400,"y":270,"w":0,"h":0,"n":1,"color":"#dc2626","stroke":6,"label":"Screen flickers"},{"id":"s2","type":"number","x":640,"y":290,"w":0,"h":0,"n":2,"color":"#16a34a","stroke":6,"label":"Water the plant"},{"id":"s3","type":"number","x":140,"y":370,"w":0,"h":0,"n":3,"color":"#d97706","stroke":6,"label":"Mug left on the shelf"},{"id":"s4","type":"number","x":470,"y":425,"w":0,"h":0,"n":4,"color":"#d97706","stroke":6,"label":"Tidy the cables"}]'
+  active="lamp"
+  alt="Meeting room with four things to fix"
+  src="/web-components/images/image-office-room.svg"
+  shapes='[{"id":"blind","type":"number","x":396,"y":192,"w":0,"h":0,"n":1,"color":"#b45309","stroke":5,"label":"Blind hangs crooked"},{"id":"lamp","type":"number","x":872,"y":128,"w":0,"h":0,"n":2,"color":"#dc2626","stroke":5,"label":"Lamp stays dark"},{"id":"socket","type":"number","x":1048,"y":400,"w":0,"h":0,"n":3,"color":"#b45309","stroke":5,"label":"Socket has no cover"},{"id":"door","type":"number","x":1206,"y":300,"w":0,"h":0,"n":4,"color":"#15803d","stroke":5,"label":"Loose door handle"}]'
 ></c2-image-annotator>
+<output aria-live="polite">3 of 4 things left to fix. Choose a pin to see it.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Spotlight
+</GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Fewer tools,bare=true
 <style>
-  .spotlight-annotator {
-    width: 100%;
-    --c2-image-annotator__shape__inactive--opacity: 0.3;
-    --c2-image-annotator__selection--color: #c026d3;
-    --c2-image-annotator__low-confidence--color: #c026d3;
-    --c2-image-annotator__low-confidence--stroke-dasharray: 3 3;
-  }
+  .annotator-few::part(tool-button), .annotator-few::part(strokes), .annotator-few::part(strokes-separator) { display: none; }
+  .annotator-few::part(arrow-button), .annotator-few::part(rect-button), .annotator-few::part(number-button) { display: inline-flex; }
 </style>
 <c2-image-annotator
-  class="spotlight-annotator"
-  readonly
-  active="total"
-  confidence-threshold="0.9"
-  src="/web-components/images/image-invoice-screen.svg"
-  shapes='[{"id":"number","type":"rect","x":190,"y":74,"w":140,"h":20,"color":"#2563eb","stroke":2,"label":"Invoice number","confidence":0.98},{"id":"email","type":"rect","x":252,"y":95,"w":152,"h":18,"color":"#2563eb","stroke":2,"label":"Customer email","confidence":0.91},{"id":"total","type":"rect","x":190,"y":166,"w":116,"h":27,"color":"#2563eb","stroke":2,"label":"Total","confidence":0.58},{"id":"due","type":"rect","x":190,"y":196,"w":114,"h":17,"color":"#2563eb","stroke":2,"label":"Due date","confidence":0.74}]'
+  class="annotator-few"
+  colors="#7c3aed;#0f766e;#c2410c"
+  src="/web-components/images/image-shop-page.svg"
+  alt="Home page of a shop for cups"
+  shapes='[{"id":"arrow","type":"arrow","x":440,"y":424,"w":-146,"h":-34,"color":"#7c3aed","stroke":6},{"id":"price","type":"rect","x":1124,"y":714,"w":112,"h":44,"color":"#7c3aed","stroke":5},{"id":"step","type":"number","x":1124,"y":714,"w":0,"h":0,"n":1,"color":"#7c3aed","stroke":5}]'
 ></c2-image-annotator>
 ```
 
-```html tag=MdxCodeBlock,label=In French
-<div lang="fr">
+```html tag=MdxCodeBlock,label=In a ticket
+<style>
+  .annotator-ticket { width: min(100%, 420px); font-size: 14px; line-height: 20px; }
+  .annotator-ticket p { margin: 4px 0 16px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .annotator-ticket c2-image-annotator { border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; }
+</style>
+<article class="annotator-ticket">
+  <strong>VAT is missing on the invoice</strong>
+  <p>The total of 2026-0417 is the same as the subtotal.</p>
   <c2-image-annotator
-    tool="select"
-    src="/web-components/images/image-invoice-screen.svg"
-    shapes='[{"id":"a","type":"rect","x":186,"y":138,"w":176,"h":76,"color":"#e11d48","stroke":4,"label":"Total","confidence":0.6}]'
+    readonly
+    src="/web-components/images/image-billing-screen.svg"
+    alt="Invoice 2026-0417: subtotal and total are both €1,240.00"
+    shapes='[{"id":"total","type":"rect","x":784,"y":676,"w":446,"h":76,"color":"#e11d48","stroke":6}]'
   ></c2-image-annotator>
-</div>
+</article>
 ```
 
 </GalleryGrid>
 
 <ImageAnnotatorExamplesRuntime />
-
-The form, the threads and the pin cards are the app's. A focused field makes its region active; `shape-select` swaps the thread; `renderDetail` draws a card from the active shape:
-
-```ts tag=CodeBlock
-const annotator = document.querySelector('c2-image-annotator')!
-
-// Extraction review: the focused form field drives the highlight, a button steps through the regions.
-form.addEventListener('focusin', (event) => (annotator.active = (event.target as HTMLElement).dataset.field ?? null))
-nextButton.addEventListener('click', () => fieldFor(annotator.next())?.focus())
-
-// Pinned comments: the thread in the detail slot follows the chosen pin.
-annotator.addEventListener('shape-select', (event) => {
-  if (event.detail.id) thread.comments = threads[event.detail.id] ?? []
-})
-
-// Image pins: a card drawn from the pin.
-annotator.renderDetail = ({ shape, index, count }) => html`<strong>${shape.label}</strong> · pin ${index + 1} of ${count}`
-```

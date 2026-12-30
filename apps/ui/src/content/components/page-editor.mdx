@@ -1,5 +1,5 @@
 ---
-title: 'Page Editor'
+title: 'Page editor'
 description: 'A Notion-style editor for long text: Markdown shortcuts while you type, a / menu for blocks, a toolbar over selected text, code blocks with syntax colours and eight named colours.'
 category: 'Editors & viewers'
 intents:
@@ -35,20 +35,10 @@ import '@c2n/components/page-editor'
 
 ```html tag=UsageBlock,package=@c2n/page-editor
 <style>
-  .page { width: 560px; max-width: 100%; }
-  .comment {
-    width: 420px;
-    max-width: 100%;
-    border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-    border-radius: 8px;
-    background: var(--c2-theme--color-surface, #ffffff);
-    --c2-page-editor__content--min-height: 72px;
-    --c2-page-editor__content--font-size: 14px;
-    --c2-page-editor__content--padding: 10px 12px 10px 36px;
-  }
+  .page-editor-docs { width: 100%; max-width: 688px; --c2-page-editor__content--min-height: 0; }
 </style>
 <div data-label="Default">
-  <c2-page-editor class="page" label="Release notes" placeholder="Start writing…" value="## Release notes
+  <c2-page-editor class="page-editor-docs" label="Release notes" placeholder="Write, or type / for blocks" value="## Release notes
 
 The **new table** ships on <span data-color=&quot;red&quot;>Friday</span>; see `c2-table`.
 
@@ -58,20 +48,14 @@ The **new table** ships on <span data-color=&quot;red&quot;>Friday</span>; see `
 | Task | Hours |
 | --- | ---: |
 | Docs | 3 |
-| Total | =SUM(B1:B1) |
+| Tests | 5 |
 
 &#96;&#96;&#96;ts
 const table = document.querySelector('c2-table')
 &#96;&#96;&#96;"></c2-page-editor>
 </div>
-<div data-label="Empty">
-  <c2-page-editor class="page" label="New page" placeholder="Write something, or type '/' for blocks…"></c2-page-editor>
-</div>
-<div data-label="Comment box">
-  <c2-page-editor class="comment" label="Comment" blocks="paragraph bullet ordered" placeholder="Leave a comment…"></c2-page-editor>
-</div>
 <div data-label="Read-only">
-  <c2-page-editor class="page" label="Published note" readonly value="This page is **read-only**: select, copy and follow [links](https://example.com)."></c2-page-editor>
+  <c2-page-editor class="page-editor-docs" label="Published note" readonly value="This page is **read-only**: select, copy and follow [links](https://example.com)."></c2-page-editor>
 </div>
 ```
 
@@ -133,6 +117,10 @@ Both blocks are stored as Markdown pipe tables. A sheet has a `sheet` flag in it
 ## Colours
 
 The eight colours (gray, brown, orange, yellow, green, blue, purple, red) are names, not values. In the value they are written as `<span data-color="red">` and `<mark data-color="yellow">`; on screen each name is a CSS variable. Text colours are mixed with the page's text colour and backgrounds are translucent, so the same page reads on a light or a dark surface, and a theme can change what "red" means everywhere at once. A pasted colour that is not one of the eight is dropped.
+
+## Hiding the small marks
+
+`display: none` on `::part(plus-button)` takes away the `+` in the gutter; `/` still opens the menu. The gutter is the left side of `--c2-page-editor__content--padding`: make it as wide as the right one. A code block loses its caret, its wrap button and its copy icon with `::part(code-language-caret)`, `::part(code-wrap-button)` and `::part(code-copy-icon)`, a table the buttons under it with `::part(table-tools)` and the icons of its menu with `::part(menu-icon)`. `--c2-page-editor__image-handle--display: none` removes the handle of a selected image.
 
 ## The value
 

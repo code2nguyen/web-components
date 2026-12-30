@@ -1,160 +1,139 @@
+---
+title: 'Code editor gallery'
+description: 'Code to write: completion, a label with help, an error, read-only code, wrapped lines, a compact size and your own colours.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 
 import { CodeEditor } from '@c2n/components/code-editor'
 
-## Presets
-
-Curated looks for `c2-code-editor`. Open any card in the studio to start from it. The frame comes from
-`--c2-code-editor--background`, `--border` and `--border-radius`; the syntax palette from the twelve
-`--c2-code-editor__theme--token-*` variables, which are the same names `c2-code-viewer` uses.
-
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-code-editor
-  language="javascript"
-  line-numbers
-  value="// The default palette, on the default surface.
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-code-editor language="javascript" line-numbers aria-label="debounce.js" value="// Runs fn once the calls have stopped.
 export function debounce(fn, wait = 200) {
   let timer
   return (...args) => {
     clearTimeout(timer)
     timer = setTimeout(() => fn(...args), wait)
   }
-}"
-></c2-code-editor>
+}
+
+// Draws again when the window has its new size.
+window.addEventListener('resize', debounce(drawChart))"></c2-code-editor>
 ```
 
-```html tag=MdxCodeBlock,label=Borderless
-<style>
-  .borderless {
-    --c2-code-editor--border: 1px solid transparent;
-    --c2-code-editor--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 3%, var(--c2-theme--color-surface, #ffffff));
-    --c2-code-editor--border-radius: 10px;
-    --c2-code-editor--min-height: 96px;
-    --c2-code-editor__active-line--background: transparent;
-    --c2-code-editor--color: var(--c2-theme--color-on-surface, #24292e);
-    --c2-code-editor__theme--token-keyword: color-mix(in srgb, #cf222e 77%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-string: color-mix(in srgb, #0969da 83%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-comment: color-mix(in srgb, #636c76 85%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-constant: color-mix(in srgb, #0550ae 69%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-function: color-mix(in srgb, #8250df 86%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-type: color-mix(in srgb, #bc4c00 84%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-property: color-mix(in srgb, #0550ae 69%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-variable: var(--c2-theme--color-on-surface, #24292e);
-    --c2-code-editor__theme--token-tag: color-mix(in srgb, #1a7f37 85%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-punctuation: var(--c2-theme--color-on-surface, #24292e);
-    --c2-code-editor__theme--token-link: color-mix(in srgb, #0969da 83%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-invalid: color-mix(in srgb, #cf222e 77%, var(--c2-theme--color-on-surface, #18181b));
-  }
-</style>
-<c2-code-editor
-  class="borderless"
-  language="css"
-  value=".card {
-  border-radius: 10px;
-  padding: 16px;
-  background: var(--surface);
-  box-shadow: 0 8px 24px rgb(24 24 27 / 8%);
-}"
-></c2-code-editor>
-```
-
-```html tag=MdxCodeBlock,label=Dense
-<style>
-  .dense {
-    --c2-code-editor--font-size: 11px;
-    --c2-code-editor--line-height: 1.4;
-    --c2-code-editor--min-height: 84px;
-    --c2-code-editor--padding-block: 6px;
-    --c2-code-editor--padding-inline: 8px;
-    --c2-code-editor--border-radius: 4px;
-    --c2-code-editor__gutter--min-width: 24px;
-    --c2-code-editor--color: var(--c2-theme--color-on-surface, #24292e);
-    --c2-code-editor__theme--token-keyword: color-mix(in srgb, #cf222e 77%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-string: color-mix(in srgb, #0969da 83%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-comment: color-mix(in srgb, #636c76 85%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-constant: color-mix(in srgb, #0550ae 69%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-function: color-mix(in srgb, #8250df 86%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-type: color-mix(in srgb, #bc4c00 84%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-property: color-mix(in srgb, #0550ae 69%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-variable: var(--c2-theme--color-on-surface, #24292e);
-    --c2-code-editor__theme--token-tag: color-mix(in srgb, #1a7f37 85%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-punctuation: var(--c2-theme--color-on-surface, #24292e);
-    --c2-code-editor__theme--token-link: color-mix(in srgb, #0969da 83%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-invalid: color-mix(in srgb, #cf222e 77%, var(--c2-theme--color-on-surface, #18181b));
-  }
-</style>
-<c2-code-editor
-  class="dense"
-  language="json"
-  line-numbers
-  value='{
-  "name": "@c2n/code-editor",
-  "engine": "codemirror",
-  "dense": true,
-  "rows": 24
-}'
-></c2-code-editor>
-```
-
-```html tag=MdxCodeBlock,label=Accented frame
-<style>
-  .accented {
-    --c2-code-editor--border: 1px solid var(--c2-theme--color-primary, #0265dc);
-    --c2-code-editor--border-radius: 8px;
-    --c2-code-editor--box-shadow: 0 0 0 4px rgba(2, 101, 220, 0.08);
-    --c2-code-editor__gutter--background: rgba(2, 101, 220, 0.04);
-    --c2-code-editor__gutter--border-right: 1px solid rgba(2, 101, 220, 0.16);
-    --c2-code-editor--color: var(--c2-theme--color-on-surface, #24292e);
-    --c2-code-editor__theme--token-keyword: color-mix(in srgb, #cf222e 77%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-string: color-mix(in srgb, #0969da 83%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-comment: color-mix(in srgb, #636c76 85%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-constant: color-mix(in srgb, #0550ae 69%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-function: color-mix(in srgb, #8250df 86%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-type: color-mix(in srgb, #bc4c00 84%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-property: color-mix(in srgb, #0550ae 69%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-variable: var(--c2-theme--color-on-surface, #24292e);
-    --c2-code-editor__theme--token-tag: color-mix(in srgb, #1a7f37 85%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-punctuation: var(--c2-theme--color-on-surface, #24292e);
-    --c2-code-editor__theme--token-link: color-mix(in srgb, #0969da 83%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-editor__theme--token-invalid: color-mix(in srgb, #cf222e 77%, var(--c2-theme--color-on-surface, #18181b));
-  }
-</style>
-<c2-code-editor
-  class="accented"
-  language="html"
-  line-numbers
-  value="&lt;form&gt;
-  &lt;c2-text-field name=&quot;title&quot; label=&quot;Title&quot;&gt;&lt;/c2-text-field&gt;
-  &lt;c2-button type=&quot;submit&quot;&gt;Save&lt;/c2-button&gt;
-&lt;/form&gt;"
-></c2-code-editor>
-```
-
-</GalleryGrid>
-
-## Slots
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Slotted content
-<c2-code-editor
-  language="javascript"
-  line-numbers
-  value="// The default palette, on the default surface.
-export function debounce(fn, wait = 200) {
+```html tag=MdxCodeBlock,label=Completion,bare=true
+<c2-code-editor language="javascript" line-numbers autocomplete aria-label="debounce.js with suggestions" value="const debounceTime = 200
+export function debounce(fn, wait = debounceTime) {
   let timer
   return (...args) => {
     clearTimeout(timer)
     timer = setTimeout(() => fn(...args), wait)
   }
-}"
->
-  <span slot="label">Request body <small>(JSON)</small></span>
-  <span slot="supporting-text">Sent as <code>application/json</code>.</span>
+}
+"></c2-code-editor>
+<output>Type deb on the last line to see suggestions.</output>
+```
+
+```html tag=MdxCodeBlock,label=Label and help
+<style>
+  .code-editor-label {
+    width: 100%;
+  }
+</style>
+<c2-code-editor class="code-editor-label" label="Webhook payload" help="Sent as JSON when an order is paid." language="json" line-numbers value="{
+  &quot;event&quot;: &quot;order.paid&quot;,
+  &quot;order&quot;: &quot;A-1042&quot;,
+  &quot;total&quot;: 84.5,
+  &quot;currency&quot;: &quot;EUR&quot;,
+  &quot;customer&quot;: &quot;Mira Olsen&quot;
+}">
+  <span slot="label">Webhook payload <small>(JSON)</small></span>
+  <span slot="supporting-text">Sent as <code>application/json</code> when an order is paid.</span>
 </c2-code-editor>
+```
+
+```html tag=MdxCodeBlock,label=Error
+<style>
+  .code-editor-error {
+    width: 100%;
+  }
+</style>
+<c2-code-editor class="code-editor-error" label="Webhook payload" error error-text="Missing comma after line 3" language="json" line-numbers value="{
+  &quot;event&quot;: &quot;order.paid&quot;,
+  &quot;order&quot;: &quot;A-1042&quot;
+  &quot;total&quot;: 84.5,
+  &quot;currency&quot;: &quot;EUR&quot;,
+  &quot;customer&quot;: &quot;Mira Olsen&quot;
+}"></c2-code-editor>
+```
+
+```html tag=MdxCodeBlock,label=Read-only,bare=true
+<c2-code-editor readonly language="css" line-numbers aria-label="tokens.css" value="/* Written by the build: change tokens.json. */
+:root {
+  --acme-surface: #ffffff;
+  --acme-text: #1c1c1f;
+  --acme-accent: #0f766e;
+  --acme-radius: 8px;
+  --acme-space: 16px;
+}"></c2-code-editor>
+```
+
+```html tag=MdxCodeBlock,label=Wrapped lines,bare=true
+<c2-code-editor wrap language="html" line-numbers aria-label="order-confirmation.html" value="&lt;h1>Thank you, Mira&lt;/h1>
+&lt;p>We have received your order A-1042 and are packing it now. You will get a second message with a link to follow the parcel as soon as it leaves our shop.&lt;/p>
+&lt;p>Something wrong with the address? Answer this message before six this evening and we will change it.&lt;/p>
+&lt;p>See you soon,&lt;br>the acme shop&lt;/p>"></c2-code-editor>
+```
+
+```html tag=MdxCodeBlock,label=Compact,bare=true
+<style>
+  .code-editor-compact {
+    --c2-code-editor--font-size: 12px;
+    --c2-code-editor--line-height: 1.5;
+    --c2-code-editor--padding-block: 8px;
+  }
+</style>
+<c2-code-editor class="code-editor-compact" language="javascript" line-numbers aria-label="acme.config.js" value="export default {
+  name: 'web',
+  port: 8080,
+  api: 'https://api.example.com',
+  regions: ['north', 'south'],
+  cache: { minutes: 15 },
+  retries: 3,
+  logs: 'warnings',
+  maintenance: false,
+}"></c2-code-editor>
+```
+
+```html tag=MdxCodeBlock,label=Your colours,bare=true
+<style>
+  .code-editor-colours {
+    --c2-code-editor--background: light-dark(#fdf6e3, #002b36);
+    --c2-code-editor--color: light-dark(#4a5c62, #a9b7b8);
+    --c2-code-editor__gutter--color: light-dark(#5c6b70, #8a9da2);
+    --c2-code-editor__gutter--border-right: none;
+    --c2-code-editor__theme--token-keyword: light-dark(#5f6e00, #b5c94a);
+    --c2-code-editor__theme--token-function: light-dark(#1a6aa3, #6fb7ea);
+    --c2-code-editor__theme--token-constant: light-dark(#a83c0f, #f0956c);
+    --c2-code-editor__theme--token-property: light-dark(#177069, #5cc8bd);
+    --c2-code-editor__theme--token-comment: light-dark(#5c6b70, #8a9da2);
+    --c2-code-editor__theme--token-variable: light-dark(#4a5c62, #a9b7b8);
+    --c2-code-editor__theme--token-punctuation: light-dark(#4a5c62, #a9b7b8);
+  }
+</style>
+<c2-code-editor class="code-editor-colours" language="javascript" line-numbers aria-label="invoice.js" value="export function invoiceTotal(lines, taxRate = 0.2) {
+  let net = 0
+  for (const line of lines) {
+    if (line.cancelled) continue
+    net += line.price * line.quantity
+  }
+
+  // In cents: whole numbers add up exactly.
+  return Math.round(net * (1 + taxRate) * 100)
+}"></c2-code-editor>
 ```
 
 </GalleryGrid>

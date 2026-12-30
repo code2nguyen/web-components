@@ -1,0 +1,215 @@
+---
+/**
+ * Plays the application's part in the log viewer examples (`data-log-example`): the entries, the controls over a log
+ * (search, level, pause, latest) and the count. In a gallery card a log is 360px high, and on a phone its message may be
+ * narrower than the component allows by default, so that a wrapped line ends inside the card.
+ */
+---
+
+<style is:global>
+  :where(.example--bare .example__canvas) c2-log-viewer {
+    --c2-log-viewer--height: 360px;
+  }
+  @media (max-width: 600px) {
+    :where(.example, .usage) c2-log-viewer {
+      --c2-log-viewer__message--min-width: 160px;
+    }
+  }
+</style>
+
+<script>
+  import type { LogEntry, LogViewer } from '@c2n/components/log-viewer'
+  import type { ButtonGroup } from '@c2n/components/button-group'
+  import type { SearchField } from '@c2n/components/search-field'
+  import '@c2n/components/log-viewer'
+  import '@c2n/components/button'
+  import '@c2n/components/button-group'
+  import '@c2n/components/search-field'
+
+  const DAY_START = 9 * 3600
+  const clock = (seconds: number) =>
+    [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60].map((part) => String(part).padStart(2, '0')).join(':')
+
+  /** What the shop writes in its log: mostly requests, now and then a slow query, a retry or a failure. */
+  const requests = [
+    ['web', 'GET /products 200 in 18 ms'],
+    ['web', 'GET /products/linen-apron 200 in 24 ms'],
+    ['api', 'POST /cart/items 201 in 26 ms'],
+    ['api', 'GET /orders/A-1042 200 in 12 ms'],
+    ['web', 'GET /assets/shop.css 304 in 1 ms'],
+    ['api', 'POST /checkout 201 in 184 ms'],
+    ['mail', 'Confirmation sent for order A-1042'],
+  ]
+  const warnings = [
+    ['api', 'Slow query: orders by customer took 840 ms'],
+    ['billing', 'Card provider is slow, second try in 2 s'],
+    ['web', 'GET /products 429, too many requests from 192.0.2.24'],
+  ]
+  const errors = [
+    ['billing', 'POST /charge 502, no answer from the card provider in 5 s'],
+    ['mail', 'Could not send the receipt of order A-1038: mailbox is full'],
+    ['api', 'GET /stock 500, connection to the database was closed'],
+  ]
+
+  function shopEntry(index: number, timestamp: string): LogEntry {
+    const [level, list, turn] =
+      index % 41 === 36 ? ['ERROR', errors, Math.floor(index / 41)] : index % 17 === 1 ? ['WARN', warnings, Math.floor(index / 17)] : ['INFO', requests, index]
+    const [service, message] = (list as string[][])[(turn as number) % (list as string[][]).length]
+    return { timestamp, level: level as string, service, message }
+  }
+  const shopLog = (count: number) => Array.from({ length: count }, (_, index) => shopEntry(index, clock(DAY_START + index * 2)))
+
+  const trace: LogEntry[] = [
+    {
+      timestamp: '14:08:32',
+      level: 'ERROR',
+      service: 'billing',
+      message: [
+        'Checkout failed for order A-1042',
+        'The card provider did not answer in 5 s.',
+        '',
+        'Request',
+        '  id: req-00842',
+        '  route: POST /checkout',
+        '  total: 129.90 EUR',
+        '  items: 1 coffee set, 2 table runners',
+        '  payment: card ending in 4242',
+        '',
+        'PaymentTimeoutError: no answer from https://pay.example.com',
+        '  at authorize (billing/client.ts:184)',
+        '  at charge (billing/service.ts:92)',
+        '  at placeOrder (checkout/service.ts:217)',
+        '  at transaction (orders/store.ts:68)',
+        '  at create (checkout/routes.ts:43)',
+        '  at dispatch (http/router.ts:126)',
+        '',
+        'Tries',
+        '  14:08:22 first try, no answer',
+        '  14:08:27 second try, no answer',
+        '  14:08:32 third try, no answer: stopped',
+        '',
+        'After the failure',
+        '  The cart is kept for 15 minutes.',
+        '  The order waits for its payment.',
+        '  Nothing was charged.',
+      ].join('\n'),
+    },
+    { timestamp: '14:09:02', level: 'INFO', service: 'billing', message: 'The card provider answers again' },
+    { timestamp: '14:09:03', level: 'INFO', service: 'billing', message: 'Order A-1042 paid, 129.90 EUR' },
+    { timestamp: '14:09:04', level: 'INFO', service: 'mail', message: 'Confirmation sent for order A-1042' },
+    ...Array.from({ length: 12 }, (_, index) => shopEntry(index + 20, clock(14 * 3600 + 9 * 60 + 6 + index * 3))),
+  ]
+
+  const build: LogEntry[] = [
+    '$ acme build shop',
+    'acme 4.2.0, shop 2.4.0',
+    '',
+    'Building for production...',
+    'Reading 412 files...',
+    'Writing 18 files...',
+    '',
+    'dist/index.html                    1.12 kB │ gzip:  0.58 kB',
+    'dist/assets/index-4f2a9c1.css     38.40 kB │ gzip:  7.91 kB',
+    'dist/assets/cart-b81e07d.js       21.73 kB │ gzip:  8.02 kB',
+    'dist/assets/index-09c3d5e.js     164.95 kB │ gzip: 52.37 kB',
+    '',
+    'Warning: cart-b81e07d.js is loaded on every page.',
+    '✓ Built in 4.31 s',
+  ].map((message) => ({ message }))
+
+  const phone = matchMedia('(max-width: 600px)')
+  /** On a phone the service gives its room to the message. */
+  function fitColumns(viewer: LogViewer): void {
+    const fit = () => (viewer.columns = phone.matches ? ['timestamp', 'level', 'message'] : ['timestamp', 'level', 'service', 'message'])
+    fit()
+    phone.addEventListener('change', fit)
+  }
+
+  const number = (value: number) => value.toLocaleString('en')
+  /** The controls stand next to the island of the viewer, and one drawn in the browser only can arrive after it. */
+  const exampleOf = (viewer: LogViewer) => viewer.closest<HTMLElement>('.example__canvas, [data-label]')
+  const part = <T extends HTMLElement>(viewer: LogViewer, name: string) => exampleOf(viewer)?.querySelector<T>(`[data-log-control="${name}"]`)
+
+  /** A log that grows while it is on screen. A reader who scrolled up keeps their place; "Latest" follows the end again. */
+  function tail(viewer: LogViewer): void {
+    const LIMIT = 1000
+    const status = part(viewer, 'status')
+    const pause = part(viewer, 'pause')
+    let index = 40
+    let onScreen = false
+    let paused = false
+    const now = (ago = 0) => new Date(Date.now() - ago * 1000).toTimeString().slice(0, 8)
+    const show = () => {
+      if (status) {
+        status.textContent = `${paused ? 'Paused' : 'Live'}, ${number(viewer.entryCount)} lines`
+        status.toggleAttribute('data-paused', paused)
+      }
+      if (pause) pause.textContent = paused ? 'Resume' : 'Pause'
+    }
+    viewer.appendEntries(Array.from({ length: index }, (_, line) => shopEntry(line, now(index - line))))
+    show()
+    new IntersectionObserver((entries) => (onScreen = entries.at(-1)!.isIntersecting)).observe(viewer)
+    setInterval(() => {
+      if (paused || !onScreen || document.hidden) return
+      // An application keeps what it needs: this one starts over after a thousand lines.
+      if (viewer.entryCount >= LIMIT) viewer.clear()
+      viewer.appendEntries(shopEntry(index++, now()))
+      show()
+    }, 700)
+    pause?.addEventListener('click', () => {
+      paused = !paused
+      show()
+    })
+    part(viewer, 'latest')?.addEventListener('click', () => viewer.scrollToEnd())
+  }
+
+  function search(viewer: LogViewer): void {
+    const levels: Record<string, string[]> = { warnings: ['WARN'], errors: ['ERROR'] }
+    viewer.appendEntries(shopLog(2000))
+    const apply = async () => {
+      const only = levels[part<ButtonGroup>(viewer, 'level')?.value ?? '']
+      const text = part<SearchField>(viewer, 'search')?.value.trim() ?? ''
+      viewer.setFilter(only || text ? { attributes: only ? { level: only } : {}, search: text } : null)
+      await viewer.updateComplete
+      const status = part(viewer, 'status')
+      const all = `${number(viewer.entryCount)} lines`
+      if (status) status.textContent = only || text ? `${number(viewer.filteredCount)} of ${all}` : all
+    }
+    // The field sends `input` at each letter, the levels send `change`.
+    for (const type of ['input', 'change']) exampleOf(viewer)?.addEventListener(type, apply)
+    void apply()
+  }
+
+  const fill: Record<string, (viewer: LogViewer) => void> = {
+    server: (viewer) => viewer.appendEntries(shopLog(10_000)),
+    tail,
+    search,
+    trace: (viewer) => {
+      viewer.appendEntries(trace)
+      viewer.scrollToStart()
+    },
+    build: (viewer) => {
+      viewer.appendEntries(build)
+      viewer.scrollToStart()
+    },
+  }
+
+  const filled = new WeakSet<Element>()
+  function setup() {
+    document.querySelectorAll<LogViewer>('c2-log-viewer[data-log-example]').forEach((viewer) => {
+      const example = viewer.dataset.logExample ?? ''
+      if (filled.has(viewer) || !fill[example]) return
+      filled.add(viewer)
+      // Its first render has to be the one the server drew.
+      void customElements
+        .whenDefined('c2-log-viewer')
+        .then(() => viewer.updateComplete)
+        .then(() => {
+          if (example !== 'build') fitColumns(viewer)
+          fill[example](viewer)
+        })
+    })
+  }
+  setup()
+  new MutationObserver(setup).observe(document.body, { childList: true, subtree: true })
+</script>

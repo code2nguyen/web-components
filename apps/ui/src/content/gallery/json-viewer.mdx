@@ -1,109 +1,76 @@
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import JsonViewerExamplesRuntime from '../../components/JsonViewerExamplesRuntime.astro'
 
 import { JsonViewer } from '@c2n/components/json-viewer'
-
-## Presets
-
-Looks for `c2-json-viewer`. The token colours (`__key--color`, `__string--color`, `__number--color`, …) and the row
-variables (`__row--height`, `__row--indent`) do most of the work. Open any card in the studio to start from it.
+import { SearchField } from '@c2n/components/search-field'
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-json-viewer data='{"name":"Ada","age":36,"admin":true,"manager":null,"roles":["admin","editor"],"address":{"city":"London"}}'></c2-json-viewer>
-```
-
-```html tag=MdxCodeBlock,label=Terminal
-<style>
-  .json-terminal {
-    --c2-json-viewer--background-color: #0b1220;
-    --c2-json-viewer--color: #d3deee;
-    --c2-json-viewer--border: 1px solid #263449;
-    --c2-json-viewer--border-radius: 12px;
-    --c2-json-viewer--padding: 10px;
-    --c2-json-viewer__row__hover--background-color: #16233a;
-    --c2-json-viewer__row__focus--outline: 2px solid #5aa3ff;
-    --c2-json-viewer__twisty--color: #7d8fab;
-    --c2-json-viewer__key--color: #c4a7ff;
-    --c2-json-viewer__index--color: #7d8fab;
-    --c2-json-viewer__string--color: #8ee6a8;
-    --c2-json-viewer__number--color: #8ecbff;
-    --c2-json-viewer__boolean--color: #ffb86b;
-    --c2-json-viewer__null--color: #7d8fab;
-    --c2-json-viewer__summary--color: #7d8fab;
-    --c2-json-viewer__action--color: #9cb5da;
-    --c2-json-viewer__action__hover--background-color: #263449;
-  }
-</style>
-<c2-json-viewer
-  class="json-terminal"
-  data='{"level":"error","service":"checkout","latency_ms":412,"retry":true,"trace":{"id":"9f2c41","spans":3},"tags":["payments","eu-west-1"]}'
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-json-viewer label="Order A-1042"
+  data='{"id":"A-1042","status":"paid","total":129.5,"gift":false,"coupon":null,"customer":{"name":"Mira Olsen","email":"mira@example.com"},"items":[{"sku":"LAMP-01","name":"Desk lamp","quantity":1,"price":89.5},{"sku":"MUG-07","name":"Stone mug","quantity":2,"price":20}]}'
 ></c2-json-viewer>
 ```
 
-```html tag=MdxCodeBlock,label=Compact
-<style>
-  .json-compact {
-    --c2-json-viewer--border: none;
-    --c2-json-viewer--padding: 0px;
-    --c2-json-viewer--font-size: 11px;
-    --c2-json-viewer--line-height: 1.4;
-    --c2-json-viewer__row--height: 20px;
-    --c2-json-viewer__row--indent: 12px;
-    --c2-json-viewer__row--padding-inline: 2px;
-  }
-</style>
-<c2-json-viewer
-  class="json-compact"
-  expand-depth="3"
-  data='{"request":{"method":"POST","path":"/v1/orders","headers":{"content-type":"application/json"}},"response":{"status":201,"ms":38}}'
-></c2-json-viewer>
-```
-
-```html tag=MdxCodeBlock,label=Search highlight
+```html tag=MdxCodeBlock,label=Search,bare=true
 <style>
   .json-search {
-    --c2-json-viewer__match--background-color: light-dark(#f3e8ff, #26153c);
-    --c2-json-viewer__match--color: light-dark(#7e22ce, #a76cdc);
+    height: 204px;
+    --c2-json-viewer--max-height: 204px;
   }
 </style>
-<c2-json-viewer
-  class="json-search"
-  search="eu"
-  data='{"regions":[{"id":"eu-west-1","primary":true},{"id":"us-east-1","primary":false}],"failover":"eu-central-1","users":1204}'
-></c2-json-viewer>
-```
-
-```html tag=MdxCodeBlock,label=No twisty
-<style>
-  .json-plain::part(twisty),
-  .json-plain::part(actions) {
-    display: none;
-  }
-</style>
-<c2-json-viewer
-  class="json-plain"
-  expand-depth="3"
-  data='{"order":{"id":"A-1042","total":129.5,"paid":true},"customer":{"name":"Ada","tags":["vip","eu"]}}'
-></c2-json-viewer>
-```
-
-</GalleryGrid>
-
-## Slots
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Empty state
-<style>
-  .json-viewer-states { display: grid; gap: 12px; width: 100%; }
-</style>
-<div class="json-viewer-states">
-  <c2-json-viewer>
-    <div slot="empty">No response yet. Send the request to inspect it.</div>
-  </c2-json-viewer>
+<div role="toolbar" aria-label="Order tools">
+  <c2-search-field aria-label="Search the order" placeholder="Search the order" value="lamp"></c2-search-field>
 </div>
+<c2-json-viewer class="json-search" label="Order A-1042" search="lamp" filter
+  data='{"id":"A-1042","status":"paid","total":129.5,"gift":false,"coupon":null,"customer":{"name":"Mira Olsen","email":"mira@example.com"},"items":[{"sku":"LAMP-01","name":"Desk lamp","quantity":1,"price":89.5},{"sku":"MUG-07","name":"Stone mug","quantity":2,"price":20}]}'
+></c2-json-viewer>
+```
+
+```html tag=MdxCodeBlock,label=Long list,bare=true
+<style>
+  .json-long { --c2-json-viewer--max-height: 234px; }
+</style>
+<c2-json-viewer class="json-long" label="Stock" data-json-stock></c2-json-viewer>
+```
+
+```html tag=MdxCodeBlock,label=Collapsed,bare=true
+<c2-json-viewer label="Service web" expand-depth="1" sort-keys
+  data='{"name":"web","image":"acme/web:2.4.1","replicas":3,"env":{"LOG_LEVEL":"info","PORT":"8080"},"health":{"path":"/health","interval":10},"limits":{"cpu":"500m","memory":"256Mi"},"routes":["/","/api"],"public":true,"timeout":30}'
+></c2-json-viewer>
+```
+
+```html tag=MdxCodeBlock,label=Compact,bare=true
+<style>
+  .json-compact {
+    --c2-json-viewer__row--height: 20px;
+    --c2-json-viewer__row--indent: 12px;
+  }
+</style>
+<c2-json-viewer class="json-compact" label="Request and response" expand-depth="3"
+  data='{"request":{"method":"POST","path":"/orders","headers":{"content-type":"application/json"}},"response":{"status":201,"ms":38,"body":{"id":"A-1042","status":"open"}}}'
+></c2-json-viewer>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .json-empty { --c2-json-viewer__empty--padding: 104px 16px; }
+</style>
+<c2-json-viewer class="json-empty" label="Response">
+  <div slot="empty">No response yet</div>
+</c2-json-viewer>
 ```
 
 </GalleryGrid>
+
+Code for “Search”.
+
+```ts tag=CodeBlock
+searchField.addEventListener('search', ({ detail }) => {
+  viewer.search = detail.value
+})
+```
+
+<JsonViewerExamplesRuntime />

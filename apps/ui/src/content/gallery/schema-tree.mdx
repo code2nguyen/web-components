@@ -1,84 +1,55 @@
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-
-import SchemaTreeExamplesRuntime from '../../components/SchemaTreeExamplesRuntime.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import JsonViewerExamplesRuntime from '../../components/JsonViewerExamplesRuntime.astro'
 
 import { SchemaTree } from '@c2n/components/json-viewer/schema-tree'
+import { SearchField } from '@c2n/components/search-field'
 
-<SchemaTreeExamplesRuntime />
+<GalleryGrid columns="2">
 
-## Presets
-
-Looks and cases for `c2-schema-tree`. The `--c2-schema-tree__*` variables colour the type badge, the marks, the
-constraints and the description; the `--c2-json-viewer-*` variables still set the box, the rows and the names. Open any
-card in the studio to start from it.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Default
-<c2-schema-tree
-  schema='{"type":"object","required":["name"],"properties":{"name":{"type":"string","maxLength":40},"age":{"type":"integer","minimum":0},"admin":{"type":"boolean","default":false},"roles":{"type":"array","items":{"type":"string","enum":["admin","editor","viewer"]}}}}'
+```html tag=MdxCodeBlock,label=Default,bare=true,wide=true
+<c2-schema-tree label="Order"
+  schema='{"type":"object","required":["id","customer","lines"],"properties":{"id":{"type":"string","format":"uuid","readOnly":true,"description":"Assigned when the order is created."},"status":{"type":"string","enum":["open","paid","shipped"],"default":"open"},"customer":{"type":"object","required":["email"],"properties":{"email":{"type":"string","format":"email","description":"Where the receipt goes."},"phone":{"type":["string","null"]}}},"lines":{"type":"array","minItems":1,"items":{"type":"object","required":["sku"],"properties":{"sku":{"type":"string","pattern":"^[A-Z]{3}-[0-9]{4}$"},"quantity":{"type":"integer","minimum":1,"default":1}}}},"note":{"type":"string","maxLength":280,"description":"Shown on the packing slip."},"coupon":{"type":"string","deprecated":true,"description":"Use discounts instead."}}}'
 ></c2-schema-tree>
 ```
 
-```html tag=MdxCodeBlock,label=References and recursion
-<c2-schema-tree
-  label="Category"
-  schema='{"$ref":"#/$defs/Category","$defs":{"Node":{"type":"object","required":["id"],"properties":{"id":{"type":"string","format":"uuid"},"createdAt":{"type":"string","format":"date-time","readOnly":true}}},"Category":{"allOf":[{"$ref":"#/$defs/Node"},{"properties":{"name":{"type":"string","minLength":1},"parent":{"$ref":"#/$defs/Category"},"children":{"type":"array","items":{"$ref":"#/$defs/Category"}}}}]}}}'
-></c2-schema-tree>
-```
-
-```html tag=MdxCodeBlock,label=One of
-<c2-schema-tree
-  label="Payment"
-  expand-depth="3"
-  schema='{"type":"object","required":["amount","method"],"properties":{"amount":{"type":"number","exclusiveMinimum":0},"method":{"oneOf":[{"title":"Card","type":"object","required":["token"],"properties":{"token":{"type":"string"},"save":{"type":"boolean","default":false}}},{"title":"Bank transfer","type":"object","properties":{"iban":{"type":"string","pattern":"^[A-Z]{2}[0-9]{2}"}}},{"type":"object","properties":{"wallet":{"const":"paypal"}}}]}}}'
-></c2-schema-tree>
-```
-
-```html tag=MdxCodeBlock,label=OpenAPI component
-<c2-schema-tree
-  label="Pet"
-  pointer="/components/schemas/Pet"
-  schema='{"openapi":"3.0.3","components":{"schemas":{"Pet":{"type":"object","required":["name"],"properties":{"id":{"type":"integer","format":"int64","readOnly":true},"name":{"type":"string","description":"What the pet answers to."},"tag":{"type":"string","nullable":true,"deprecated":true,"description":"Use tags instead."},"tags":{"type":"array","uniqueItems":true,"maxItems":5,"items":{"type":"string"}},"owner":{"$ref":"#/components/schemas/Owner"}}},"Owner":{"type":"object","properties":{"email":{"type":"string","format":"email","writeOnly":true}}}}}}'
-></c2-schema-tree>
-```
-
-```html tag=MdxCodeBlock,label=Search and filter
-<c2-schema-tree
-  search="id"
-  filter
-  schema='{"type":"object","properties":{"orderId":{"type":"string"},"total":{"type":"number"},"customer":{"type":"object","properties":{"customerId":{"type":"string"},"name":{"type":"string"}}},"lines":{"type":"array","items":{"type":"object","properties":{"sku":{"type":"string"},"qty":{"type":"integer"}}}}}}'
-></c2-schema-tree>
-```
-
-```html tag=MdxCodeBlock,label=API reference
+```html tag=MdxCodeBlock,label=Search the fields,bare=true,wide=true
 <style>
-  .schema-reference {
-    --c2-json-viewer--font-size: 13px;
-    --c2-json-viewer--border: none;
-    --c2-json-viewer__row--height: 30px;
-    --c2-json-viewer__row--indent: 20px;
-    --c2-json-viewer__key--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-schema-tree__type--color: light-dark(#7e22ce, #c9a2ef);
-    --c2-schema-tree__type--background-color: light-dark(#f3e8ff, #2c1945);
-    --c2-schema-tree__type--border-radius: 999px;
-    --c2-schema-tree__type--padding-inline: 8px;
-    --c2-schema-tree__format--color: light-dark(#7e22ce, #c9a2ef);
-    --c2-schema-tree__description--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 64%, var(--c2-theme--color-surface, #ffffff));
+  .schema-search {
+    height: 168px;
+    --c2-json-viewer--max-height: 168px;
   }
 </style>
-<c2-schema-tree
-  class="schema-reference"
-  schema='{"type":"object","required":["url","events"],"properties":{"url":{"type":"string","format":"uri","description":"Where events are posted."},"events":{"type":"array","minItems":1,"items":{"type":"string","enum":["order.paid","order.refunded"]}},"secret":{"type":"string","writeOnly":true,"description":"Signs each delivery."},"active":{"type":"boolean","default":true}}}'
+<div role="toolbar" aria-label="Invoice tools">
+  <c2-search-field aria-label="Search names and types" placeholder="Search names and types" value="date"></c2-search-field>
+</div>
+<c2-schema-tree class="schema-search" label="Invoice" search="date" filter
+  schema='{"type":"object","required":["number","issueDate","dueDate"],"properties":{"number":{"type":"string","readOnly":true},"issueDate":{"type":"string","format":"date","description":"Printed on the invoice."},"dueDate":{"type":"string","format":"date","description":"30 days later, unless agreed."},"paidDate":{"type":["string","null"],"format":"date"},"customer":{"type":"object","required":["name"],"properties":{"name":{"type":"string"},"since":{"type":"string","format":"date"}}},"lines":{"type":"array","items":{"type":"object","properties":{"title":{"type":"string"},"amount":{"type":"number"},"deliveryDate":{"type":"string","format":"date"}}}},"total":{"type":"number","minimum":0}}}'
 ></c2-schema-tree>
 ```
 
-```html tag=MdxCodeBlock,label=Names and types only
+```html tag=MdxCodeBlock,label=One of several,bare=true
+<c2-schema-tree label="Payment" expand-depth="3"
+  schema='{"type":"object","required":["amount","method"],"properties":{"amount":{"type":"number","exclusiveMinimum":0},"method":{"oneOf":[{"type":"object","required":["token"],"properties":{"token":{"type":"string"},"save":{"type":"boolean","default":false}},"title":"Card"},{"type":"object","required":["iban"],"properties":{"iban":{"type":"string","minLength":15}},"title":"Bank transfer"},{"type":"object","properties":{"phone":{"type":"string"}},"title":"Wallet"}]}}}'
+></c2-schema-tree>
+```
+
+```html tag=MdxCodeBlock,label=Recursive schema,bare=true
+<c2-schema-tree label="Category"
+  schema='{"$ref":"#/$defs/Category","$defs":{"Category":{"type":"object","required":["id","name"],"properties":{"id":{"type":"string","format":"uuid","readOnly":true},"name":{"type":"string","minLength":1},"slug":{"type":"string"},"position":{"type":"integer","minimum":0},"parent":{"$ref":"#/$defs/Category"},"children":{"type":"array","items":{"$ref":"#/$defs/Category"}},"image":{"type":"object","required":["url"],"properties":{"url":{"type":"string","format":"uri"},"alt":{"type":"string"}}}}}}}'
+></c2-schema-tree>
+```
+
+```html tag=MdxCodeBlock,label=OpenAPI component,bare=true
+<c2-schema-tree label="Product" pointer="/components/schemas/Product"
+  schema='{"openapi":"3.0.3","components":{"schemas":{"Product":{"type":"object","required":["name","price"],"properties":{"sku":{"type":"string","readOnly":true},"name":{"type":"string","maxLength":80},"price":{"type":"number","minimum":0},"color":{"type":"string","nullable":true},"tags":{"type":"array","maxItems":5,"items":{"type":"string"}},"stock":{"$ref":"#/components/schemas/Stock"},"weight":{"type":"integer","deprecated":true}}},"Stock":{"type":"object","required":["available"],"properties":{"available":{"type":"integer","minimum":0},"restocked":{"type":"string","format":"date"}}}}}}'
+></c2-schema-tree>
+```
+
+```html tag=MdxCodeBlock,label=Names and types,bare=true
 <style>
   .schema-compact {
-    --c2-json-viewer--font-size: 11px;
     --c2-json-viewer__row--height: 20px;
     --c2-json-viewer__row--indent: 12px;
     --c2-schema-tree__type--background-color: transparent;
@@ -90,77 +61,44 @@ card in the studio to start from it.
     display: none;
   }
 </style>
-<c2-schema-tree
-  class="schema-compact"
-  schema='{"type":"object","required":["host"],"properties":{"host":{"type":"string","format":"hostname","description":"Server name."},"port":{"type":"integer","minimum":1,"maximum":65535,"default":8080},"tls":{"type":"object","properties":{"cert":{"type":"string"},"key":{"type":"string","writeOnly":true}}},"mode":{"enum":["dev","prod"]}}}'
+<c2-schema-tree class="schema-compact" label="Server"
+  schema='{"type":"object","required":["host"],"properties":{"host":{"type":"string","format":"hostname","description":"Server name."},"port":{"type":"integer","minimum":1,"maximum":65535,"default":8080},"tls":{"type":"object","properties":{"cert":{"type":"string"},"key":{"type":"string","writeOnly":true}}},"mode":{"enum":["dev","prod"]},"workers":{"type":"integer"},"log":{"type":"object","properties":{"level":{"type":"string"},"file":{"type":"string"}}},"timeout":{"type":"number"}}}'
 ></c2-schema-tree>
 ```
 
-```html tag=MdxCodeBlock,label=No twisty
+```html tag=MdxCodeBlock,label=Your colours,bare=true
 <style>
-  .schema-plain::part(twisty),
-  .schema-plain::part(actions) {
-    display: none;
+  .schema-colours {
+    --c2-json-viewer__key--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-schema-tree__type--color: light-dark(#7e22ce, #d8b4fe);
+    --c2-schema-tree__type--background-color: light-dark(#f3e8ff, #2c1945);
+    --c2-schema-tree__type--border-radius: 999px;
+    --c2-schema-tree__type--padding-inline: 8px;
+    --c2-schema-tree__format--color: light-dark(#7e22ce, #d8b4fe);
   }
 </style>
-<c2-schema-tree
-  class="schema-plain"
-  schema='{"type":"object","required":["host"],"properties":{"host":{"type":"string","format":"hostname"},"port":{"type":"integer","default":8080},"tls":{"type":"object","properties":{"cert":{"type":"string"},"key":{"type":"string","writeOnly":true}}}}}'
+<c2-schema-tree class="schema-colours" label="Webhook"
+  schema='{"type":"object","required":["url","events"],"properties":{"url":{"type":"string","format":"uri","description":"Where events go."},"events":{"type":"array","items":{"type":"string","enum":["order.paid","order.refunded"]}},"secret":{"type":"string","writeOnly":true},"active":{"type":"boolean","default":true},"retry":{"type":"object","properties":{"times":{"type":"integer","maximum":10},"wait":{"type":"integer","minimum":1}}}}}'
 ></c2-schema-tree>
 ```
 
-```html tag=MdxCodeBlock,label=En français
+```html tag=MdxCodeBlock,label=Empty,bare=true
 <style>
-  .schema-french {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    width: 100%;
-  }
+  .schema-empty { --c2-json-viewer__empty--padding: 86px 16px; }
 </style>
-<div class="schema-french" lang="fr">
-  <c2-schema-tree
-    schema='{"type":"object","required":["nom"],"properties":{"nom":{"type":"string","maxLength":40,"description":"Nom affiché."},"age":{"type":"integer","minimum":0},"pays":{"type":"string","default":"FR"},"fax":{"type":"string","deprecated":true},"contact":{"oneOf":[{"type":"object","properties":{"email":{"type":"string","format":"email"}}},{"type":"object","properties":{"tel":{"type":"string"}}}]}}}'
-  ></c2-schema-tree>
-</div>
+<c2-schema-tree class="schema-empty" label="Schema">
+  <div slot="empty">Load a schema to see its fields</div>
+</c2-schema-tree>
 ```
 
 </GalleryGrid>
 
-The marks and constraints are messages of the component; an app writes them in its own languages:
+Code for “Search the fields”.
 
 ```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
-
-addTranslations({
-  fr: {
-    'json-viewer': {
-      schema: 'Schéma',
-      required: 'obligatoire',
-      deprecated: 'obsolète',
-      oneOf: 'un parmi',
-      option: 'Option {0}',
-      maxLength: '≤ {0} caractères',
-      default: 'par défaut {0}',
-    },
-  },
+searchField.addEventListener('search', ({ detail }) => {
+  tree.search = detail.value
 })
 ```
 
-## Slots
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Empty state
-<style>
-  .schema-tree-states { display: grid; gap: 12px; width: 100%; }
-</style>
-<div class="schema-tree-states">
-  <c2-schema-tree
-
-  >
-    <div slot="empty">Load a schema to browse its fields.</div>
-  </c2-schema-tree>
-</div>
-```
-
-</GalleryGrid>
+<JsonViewerExamplesRuntime />

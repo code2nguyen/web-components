@@ -106,23 +106,23 @@ Use this compact index only to discover a likely component when the c2n MCP serv
 
 ## Editors & viewers
 
-- **Change Review** — `c2-change-review` · `@c2n/components/change-review` — Review proposed edits hunk by hunk: accept or reject each change, then take the resulting text.
-- **Code Editor** — `c2-code-editor` · `@c2n/components/code-editor` — Editable, syntax-highlighted source field on CodeMirror 6, themed entirely through CSS variables. Also: code input, syntax highlighting, ide, monaco.
-- **Code Viewer** — `c2-code-viewer` · `@c2n/components/code-viewer` — Syntax-highlighted code with line numbers, copy button and dark mode, powered by shiki.
-- **Diff Viewer** — `c2-diff-viewer` · `@c2n/components/diff-viewer` — Read-only line diff of two texts, unified or side by side, with folded unchanged lines and word highlights. Also: compare, code diff, text diff, changes.
-- **File Preview** — `c2-file-preview` · `@c2n/components/attachment/file-preview` — Previews any file by type in one frame: an image with zoom, video, audio, a PDF, text, or a download, with previous and next across a set.
+- **Change review** — `c2-change-review` · `@c2n/components/change-review` — Review proposed edits hunk by hunk: accept or reject each change, then take the resulting text.
+- **Code editor** — `c2-code-editor` · `@c2n/components/code-editor` — Editable, syntax-highlighted source field on CodeMirror 6, themed entirely through CSS variables. Also: code input, syntax highlighting, ide, monaco.
+- **Code viewer** — `c2-code-viewer` · `@c2n/components/code-viewer` — Syntax-highlighted code with line numbers, copy button and dark mode, powered by shiki.
+- **Diff viewer** — `c2-diff-viewer` · `@c2n/components/diff-viewer` — Read-only line diff of two texts, unified or side by side, with folded unchanged lines and word highlights. Also: compare, code diff, text diff, changes.
+- **File preview** — `c2-file-preview` · `@c2n/components/attachment/file-preview` — Previews any file by type in one frame: an image with zoom, video, audio, a PDF, text, or a download, with previous and next across a set.
 - **Flow** — `c2-flow` · `@c2n/components/flow` — A pipeline, dependency graph or database schema on a pannable canvas: steps with a status, smooth edges, rows joined row to row, auto layout, draggable nodes saved to localStorage, a hover card and a context menu.
-- **Flow Player** — `c2-flow-player` · `@c2n/components/flow-player` — A playback bar for a recorded run in a flow diagram: play, pause, step, seek and change speed, with a sentence about each step. Also: playback controls, step through, sequence player, trace replay, walkthrough.
+- **Flow player** — `c2-flow-player` · `@c2n/components/flow-player` — A playback bar for a recorded run in a flow diagram: play, pause, step, seek and change speed, with a sentence about each step. Also: playback controls, step through, sequence player, trace replay, walkthrough.
 - **Image annotator** — `c2-image-annotator` · `@c2n/components/image-annotator` — Arrows, boxes, text, numbered steps, blur and redaction over an image, exported as a PNG and as shapes.
-- **Image Cropper** — `c2-image-cropper` · `@c2n/components/image-cropper` — Choose the part of an image to keep by moving and resizing a selection, then read it back as a canvas or a blob.
-- **JSON Editor** — `c2-json-editor` · `@c2n/components/json-editor` — Edit JSON with a schema-generated form and a synchronized source code editor, with validation in both views. Also: JSON editor, JSON source, schema editor, JSON configuration.
-- **JSON Viewer** — `c2-json-viewer` · `@c2n/components/json-viewer` — Browse a JSON value as a collapsible tree, search it, and copy any path or value. Also: json tree, inspect json, object viewer.
-- **Log Viewer** — `c2-log-viewer` · `@c2n/components/log-viewer` — Explore large logs with variable-height virtual scrolling and sticky tabular attributes. Also: logs, console output, server logs.
-- **Mind Map** — `c2-mind-map` · `@c2n/components/mind-map` — An idea tree laid out around a central topic, with keyboard editing as in XMind and Miro.
-- **Page Editor** — `c2-page-editor` · `@c2n/components/page-editor` — A Notion-style editor for long text: Markdown shortcuts while you type, a / menu for blocks, a toolbar over selected text, code blocks with syntax colours and eight named colours.
-- **Pan Zoom** — `c2-pan-zoom` · `@c2n/components/pan-zoom` — A viewport that pans and zooms its content: an image, an SVG diagram, a floor plan or a board.
-- **Schema Tree** — `c2-schema-tree` · `@c2n/components/json-viewer/schema-tree` — A JSON Schema or OpenAPI schema as a tree of its properties: types, required and deprecated marks, constraints, allowed values and options.
-- **Selection Toolbar** — `c2-selection-toolbar` · `@c2n/components/selection-toolbar` — A toolbar that appears over the text a reader selects: Ask AI, Comment, Bold, or any action the app slots in, and an inline prompt at the same spot.
+- **Image cropper** — `c2-image-cropper` · `@c2n/components/image-cropper` — Choose the part of an image to keep by moving and resizing a selection, then read it back as a canvas or a blob.
+- **JSON editor** — `c2-json-editor` · `@c2n/components/json-editor` — Edit JSON with a schema-generated form and a synchronized source code editor, with validation in both views. Also: JSON editor, JSON source, schema editor, JSON configuration.
+- **JSON viewer** — `c2-json-viewer` · `@c2n/components/json-viewer` — Browse a JSON value as a collapsible tree, search it, and copy any path or value. Also: json tree, inspect json, object viewer.
+- **Log viewer** — `c2-log-viewer` · `@c2n/components/log-viewer` — Explore large logs with variable-height virtual scrolling and sticky tabular attributes. Also: logs, console output, server logs.
+- **Mind map** — `c2-mind-map` · `@c2n/components/mind-map` — An idea tree laid out around a central topic, with keyboard editing as in XMind and Miro.
+- **Page editor** — `c2-page-editor` · `@c2n/components/page-editor` — A Notion-style editor for long text: Markdown shortcuts while you type, a / menu for blocks, a toolbar over selected text, code blocks with syntax colours and eight named colours.
+- **Pan zoom** — `c2-pan-zoom` · `@c2n/components/pan-zoom` — A viewport that pans and zooms its content: an image, an SVG diagram, a floor plan or a board.
+- **Schema tree** — `c2-schema-tree` · `@c2n/components/json-viewer/schema-tree` — A JSON Schema or OpenAPI schema as a tree of its properties: types, required and deprecated marks, constraints, allowed values and options.
+- **Selection toolbar** — `c2-selection-toolbar` · `@c2n/components/selection-toolbar` — A toolbar that appears over the text a reader selects: Ask AI, Comment, Bold, or any action the app slots in, and an inline prompt at the same spot.
 - **Terminal** — `c2-terminal` · `@c2n/components/terminal` — An interactive prompt for commands your app answers: history, Tab completion, streaming output, Ctrl+C, ANSI colours.
 
 ## Feedback

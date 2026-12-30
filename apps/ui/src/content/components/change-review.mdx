@@ -1,5 +1,5 @@
 ---
-title: 'Change Review'
+title: 'Change review'
 description: 'Review proposed edits hunk by hunk: accept or reject each change, then take the resulting text.'
 category: 'Editors & viewers'
 intents:
@@ -11,6 +11,7 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import ChangeReviewExamplesRuntime from '../../components/ChangeReviewExamplesRuntime.astro'
 
 import { ChangeReview } from '@c2n/components/change-review'
 import { Button } from '@c2n/components/button'
@@ -29,153 +30,108 @@ import '@c2n/components/change-review'
 
 ```html tag=UsageBlock,package=@c2n/change-review
 <style>
-  .review-demo {
+  .change-review-docs {
     flex: 1 1 0;
     min-width: 0;
   }
-  .review-apply {
+  .change-review-docs c2-button {
     --c2-button__container--height: 30px;
-    --c2-button__container--font-size: 13px;
     --c2-button__container--padding-left: 12px;
     --c2-button__container--padding-right: 12px;
+    --c2-button__container--font-size: 13px;
+  }
+  .change-review-docs-prose {
+    --c2-change-review__code--font-family: var(--c2-theme--font-family, system-ui, sans-serif);
+    --c2-change-review__code--font-size: 14px;
+    --c2-change-review__code--line-height: 24px;
+  }
+  .change-review-docs-result {
+    display: block;
+    margin-top: 8px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+    line-height: 20px;
   }
 </style>
 <div data-label="Suggested edit">
-  <c2-change-review
-    class="review-demo"
-    label="Suggested edit"
-    file-name="src/billing/invoice.ts"
-    original="import { formatMoney } from './money'
-import type { Invoice } from './types'
+  <div class="change-review-docs">
+    <c2-change-review
+      label="Suggested edit"
+      file-name="invoice.ts"
+      original="import type { Invoice } from './types'
 
 export function total(invoice: Invoice): number {
   let sum = 0
-  for (const item of invoice.items) sum += item.price * item.qty
+  for (const line of invoice.lines) {
+    sum += line.price
+  }
   return sum
 }
 
-export function label(invoice: Invoice): string {
-  return 'Invoice ' + invoice.id
-}
-
-export function due(invoice: Invoice): Date {
-  return invoice.dueDate
-}
-
-// Totals are cached for an hour.
-export const ttl = 3_600
-"
-    modified="import { formatMoney, roundHalfEven } from './money'
-import type { Invoice } from './types'
-
-export function total(invoice: Invoice): bigint {
-  let sum = 0n
-  for (const line of invoice.lines) sum += line.unitCents * BigInt(line.quantity)
-  return roundHalfEven(sum)
+export function dueDate(invoice: Invoice): Date {
+  const due = new Date(invoice.sentAt)
+  due.setDate(due.getDate() + 30)
+  return due
 }
 
 export function label(invoice: Invoice): string {
-  return 'Invoice ' + invoice.id
+  return 'Invoice ' + invoice.number
 }
-
-export function due(invoice: Invoice): Date {
-  return invoice.dueDate
-}
-
-// Totals are cached for ten minutes.
-export const ttl = 600
 "
-  >
-    <c2-button class="review-apply" slot="actions">Apply</c2-button>
-  </c2-change-review>
-</div>
-<div data-label="Changed lines only">
-    <c2-change-review context="0"
-      class="review-demo"
-      label="Suggested edit"
-      file-name="src/billing/invoice.ts"
-      original="import { formatMoney } from './money'
-  import type { Invoice } from './types'
+      modified="import type { Invoice } from './types'
 
-  export function total(invoice: Invoice): number {
-    let sum = 0
-    for (const item of invoice.items) sum += item.price * item.qty
-    return sum
+export function total(invoice: Invoice): number {
+  let sum = 0
+  for (const line of invoice.lines) {
+    sum += line.price * line.quantity
   }
+  return sum
+}
 
-  export function label(invoice: Invoice): string {
-    return 'Invoice ' + invoice.id
-  }
+export function dueDate(invoice: Invoice): Date {
+  const due = new Date(invoice.sentAt)
+  due.setDate(due.getDate() + invoice.paymentDays)
+  return due
+}
 
-  export function due(invoice: Invoice): Date {
-    return invoice.dueDate
-  }
-
-  // Totals are cached for an hour.
-  export const ttl = 3_600
-  "
-      modified="import { formatMoney, roundHalfEven } from './money'
-  import type { Invoice } from './types'
-
-  export function total(invoice: Invoice): bigint {
-    let sum = 0n
-    for (const line of invoice.lines) sum += line.unitCents * BigInt(line.quantity)
-    return roundHalfEven(sum)
-  }
-
-  export function label(invoice: Invoice): string {
-    return 'Invoice ' + invoice.id
-  }
-
-  export function due(invoice: Invoice): Date {
-    return invoice.dueDate
-  }
-
-  // Totals are cached for ten minutes.
-  export const ttl = 600
-  "
+export function label(invoice: Invoice): string {
+  return `Invoice ${invoice.number}`
+}
+"
     >
-      <c2-button class="review-apply" slot="actions">Apply</c2-button>
+      <c2-button slot="actions" data-change-review-apply>Apply</c2-button>
     </c2-change-review>
+    <output class="change-review-docs-result">Accept or reject each change, then apply the text.</output>
+  </div>
 </div>
-<div data-label="Prose with no file name">
-  <c2-change-review
-    class="review-demo"
-    label="Release note"
-    original="Version 4.2 ships on Monday.
+<div data-label="Prose">
+  <div class="change-review-docs">
+    <c2-change-review
+      class="change-review-docs-prose"
+      label="Friendlier reply"
+      context="0"
+      original="Dear Mira,
 
-The export dialog now remembers the last format you chose.
-Large workspaces load about twice as fast.
+We received your request for A-1042.
+Your refund takes 5 days.
 
-Thanks to everyone who reported bugs during the beta.
-Please keep the feedback comming.
-"
-    modified="Version 4.2 ships on Tuesday.
+The parcel can be sent back for free.
 
-The export dialog now remembers the last format you chose.
-Large workspaces load about twice as fast.
+Regards,
+The shop
+"
+      modified="Hi Mira,
 
-Thanks to everyone who reported bugs during the beta.
-Please keep the feedback coming.
+We received your request for A-1042.
+Your refund arrives in 5 days.
+
+The parcel can be sent back for free.
+
+Regards,
+The shop
 "
-  >
-    <c2-button class="review-apply" slot="actions">Apply</c2-button>
-  </c2-change-review>
-</div>
-<div data-label="Nothing to review">
-  <c2-change-review
-    class="review-demo"
-    label="Suggested edit"
-    file-name="config/database.yml"
-    original="host: db.internal
-port: 5432
-pool: 20
-"
-    modified="host: db.internal
-port: 5432
-pool: 20
-"
-  ></c2-change-review>
+    ></c2-change-review>
+  </div>
 </div>
 ```
 
@@ -202,3 +158,13 @@ Inside the element, Alt+ArrowDown and Alt+ArrowUp move between hunks, Ctrl+Enter
 The element is a group named by `label`. Each hunk is a group named "Change 2 of 5: 2 lines removed, 3 added", its buttons "Accept change 2" and "Reject change 2", and every decision is announced ("Change 2 accepted. 3 left."). Removed and added lines are read with their kind.
 
 It is a text diff with no syntax highlighting, like `c2-diff-viewer`. Editing inside a hunk is out of scope: reject the hunk and make your own edit.
+
+## Colours and density
+
+The `__line__added` and `__line__removed` background colours tint the lines, and the `__word__*` ones the words that changed inside them. For prose, set `--c2-change-review__code--font-family` to `inherit` and the line colours to `transparent`, so only the words are marked. `--c2-change-review--max-height` makes the changes scroll under the review bar.
+
+## Hiding the small marks
+
+`display: none` on `::part(nav)` takes away the previous and next buttons (the shortcuts still work), on `::part(status-icon)` and `::part(done-icon)` the check marks, and on `::part(gap-icon)` the "⋯" before the unchanged lines.
+
+<ChangeReviewExamplesRuntime />

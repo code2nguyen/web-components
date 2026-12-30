@@ -1,5 +1,5 @@
 ---
-title: 'Image Cropper'
+title: 'Image cropper'
 description: 'Choose the part of an image to keep by moving and resizing a selection, then read it back as a canvas or a blob.'
 category: 'Editors & viewers'
 intents:
@@ -14,7 +14,7 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { ImageCropper } from '@c2n/components/image-cropper'
 
-`c2-image-cropper` draws a selection over an image and dims the rest. Drag the selection to move it, drag a handle to resize it, or drag on the image outside it to draw a new one; Escape cancels a drag. The selection is one tab stop: Arrow keys move it (Shift for ten times the step), Alt + Arrow keys move its right or bottom edge, `+`/`-` scale it, and the new size is announced.
+`c2-image-cropper` draws a selection over an image and dims the rest. Drag the selection to move it, or drag a handle to resize it. Beside the selection, a mouse or a pen draws a new selection; a finger scrolls the page there. Escape cancels a drag. The selection is one tab stop: Arrow keys move it (Shift for ten times the step), Alt + Arrow keys move its right or bottom edge, `+`/`-` scale it, and the new size is announced.
 
 `crop` is the selection in the image's natural pixels, whatever size the image renders at; leave it unset and the cropper selects the centred 80% once the image loads. `aspect-ratio` locks the proportions (`1`, `16/9`, `4:3`), and `shape="ellipse"` rounds the selection for avatars. `crop-input` fires on every step of a drag and `crop-change` when the reader lets go. `toCanvas()` and `toBlob()` hand you the selected part at its natural size or the size you ask for, clipped to the ellipse when there is one. A cross-origin image needs `crossorigin` and CORS headers, or the browser refuses to read the canvas back.
 
@@ -32,20 +32,15 @@ const avatar = await cropper.toBlob('image/webp', 0.9, { width: 256 })
 
 ## Usage
 
-```html tag=UsageBlock,package=@c2n/image-cropper
+```html tag=UsageBlock,package=@c2n/image-cropper,columns=2
 <style>
-  .cropper-demo {
-    width: 420px;
-    --c2-image-cropper__image--max-height: 240px;
-  }
+  .cropper-half { width: calc(50% - 20px); }
+  .cropper-half c2-image-cropper { width: 100%; --c2-image-cropper__image--max-height: 480px; }
 </style>
-<div data-label="Free selection">
-  <c2-image-cropper class="cropper-demo" src="/web-components/images/image-mountains.svg" alt="Mountains at sunset"></c2-image-cropper>
+<div class="cropper-half" data-label="Free selection">
+  <c2-image-cropper src="/web-components/images/image-workspace.svg" alt="Desk with a screen and a plant"></c2-image-cropper>
 </div>
-<div data-label="16:9 banner">
-  <c2-image-cropper class="cropper-demo" aspect-ratio="16/9" src="/web-components/images/image-workspace.svg" alt="A desk with a laptop"></c2-image-cropper>
-</div>
-<div data-label="Round avatar">
-  <c2-image-cropper class="cropper-demo" aspect-ratio="1" shape="ellipse" src="/web-components/images/image-mountains.svg" alt="Mountains at sunset"></c2-image-cropper>
+<div class="cropper-half" data-label="Round avatar">
+  <c2-image-cropper aspect-ratio="1" shape="ellipse" src="/web-components/images/image-portrait.svg" alt="Smiling person in a red sweater"></c2-image-cropper>
 </div>
 ```

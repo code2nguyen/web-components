@@ -1,216 +1,195 @@
+---
+title: 'Code viewer gallery'
+description: 'Code to read: line numbers, highlighted lines, commands, a diff, long files that scroll or wrap, a compact size, your own colours and code in a sentence.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 
 import { CodeViewer } from '@c2n/components/code-viewer'
 
-## Presets
-
-Curated looks for `c2-code-viewer`. Open any card in the studio to start from it. The frame is `--c2-code-viewer--*` (`background` and `color` override the theme's own), the file-name bar is `__header`, the copy button `__copy`, gutters `__line-numbers`, emphasised rows `__line__highlighted`, and with `theme="css-variables"` the token colours themselves are the `__theme--*` properties.
-
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .default-viewer {
-    width: 240px;
-  }
-</style>
-<c2-code-viewer class="default-viewer" language="bash" copyable code="npm install\nnpm run ui">
-  <span slot="title">Install and run</span>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-code-viewer language="ts" line-numbers copyable theme="github-light-default" dark-theme="github-dark-default" code="import { useEffect, useState } from 'react'
+
+export function useDebounced&lt;T>(value: T, delay = 300): T {
+  const [debounced, setDebounced] = useState(value)
+
+  useEffect(() => {
+    const timer = setTimeout(setDebounced, delay, value)
+    return () => clearTimeout(timer)
+  }, [value, delay])
+
+  return debounced
+}">
+  <span slot="title">src/hooks/use-debounced.ts</span>
 </c2-code-viewer>
 ```
 
-```html tag=MdxCodeBlock,label=Follows the page theme
-<style>
-  .paired-viewer {
-    width: 240px;
-  }
-</style>
-<c2-code-viewer class="paired-viewer" language="ts" theme="github-light" dark-theme="github-dark-default" code="const hello = (name) =>\n  `Hi, ${name}!`">
-  <span slot="title">color-scheme="auto"</span>
+```html tag=MdxCodeBlock,label=Highlighted lines,bare=true
+<c2-code-viewer language="ts" line-numbers highlight-lines="6-9" copyable theme="github-light-default" dark-theme="github-dark-default" code="import { useEffect, useState } from 'react'
+
+export function useDebounced&lt;T>(value: T, delay = 300): T {
+  const [debounced, setDebounced] = useState(value)
+
+  useEffect(() => {
+    const timer = setTimeout(setDebounced, delay, value)
+    return () => clearTimeout(timer)
+  }, [value, delay])
+
+  return debounced
+}">
+  <span slot="title">src/hooks/use-debounced.ts</span>
 </c2-code-viewer>
 ```
 
-```html tag=MdxCodeBlock,label=Terminal
-<style>
-  .terminal {
-    --c2-code-viewer--border-top: none;
-    --c2-code-viewer--border-right: none;
-    --c2-code-viewer--border-bottom: none;
-    --c2-code-viewer--border-left: none;
-    --c2-code-viewer--border-top-left-radius: 10px;
-    --c2-code-viewer--border-top-right-radius: 10px;
-    --c2-code-viewer--border-bottom-left-radius: 10px;
-    --c2-code-viewer--border-bottom-right-radius: 10px;
-    --c2-code-viewer--box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-    --c2-code-viewer__header--background: rgba(255, 255, 255, 0.06);
-    --c2-code-viewer__header--border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    --c2-code-viewer__header--color: #a1a1aa;
-  }
-</style>
-<c2-code-viewer style="width: 240px" class="terminal" variant="terminal" language="bash" theme="vitesse-dark" code="npm install\nnpm run ui">
-  <span slot="title">~/web-components</span>
+```html tag=MdxCodeBlock,label=Commands,bare=true
+<c2-code-viewer variant="terminal" language="bash" copyable theme="github-dark-default" code="# Get the code
+git clone https://example.com/acme/web.git
+cd web
+# Install the packages and copy the settings
+npm install
+cp .env.example .env
+# Start the shop on port 8080
+npm run dev">
+  <span slot="title">~/acme</span>
 </c2-code-viewer>
 ```
 
-```html tag=MdxCodeBlock,label=No terminal dots
-<style>
-  .terminal-plain {
-    width: 240px;
-  }
-  .terminal-plain::part(terminal-dots) {
-    display: none;
-  }
-</style>
-<c2-code-viewer class="terminal-plain" variant="terminal" language="bash" theme="vitesse-dark" code="npm install\nnpm run ui">
-  <span slot="title">~/web-components</span>
-</c2-code-viewer>
-```
-
-```html tag=MdxCodeBlock,label=Numbered
-<style>
-  .numbered {
-    --c2-code-viewer--border-top-left-radius: 8px;
-    --c2-code-viewer--border-top-right-radius: 8px;
-    --c2-code-viewer--border-bottom-left-radius: 8px;
-    --c2-code-viewer--border-bottom-right-radius: 8px;
-    --c2-code-viewer__line-numbers--gap: 20px;
-    --c2-code-viewer__line-numbers--color: #64748b;
-  }
-</style>
-<c2-code-viewer style="width: 240px" class="numbered" language="ts" theme="github-light-high-contrast" line-numbers code="const hello = (name) =>\n  `Hi, ${name}!`"></c2-code-viewer>
-```
-
-```html tag=MdxCodeBlock,label=Highlighted lines
-<style>
-  .highlighted {
-    --c2-code-viewer__line__highlighted--background: rgba(245, 158, 11, 0.15);
-    --c2-code-viewer__line__highlighted--border-left: 3px solid #f59e0b;
-  }
-</style>
-<c2-code-viewer style="width: 240px" class="highlighted" language="ts" theme="github-light-high-contrast" line-numbers highlight-lines="2" code="const hello = (name) =>\n  `Hi, ${name}!`"></c2-code-viewer>
-```
-
-```html tag=MdxCodeBlock,label=Diff
-<style>
-  .diff {
-    --c2-code-viewer--font-size: 12px;
-    --c2-code-viewer--border-top-left-radius: 8px;
-    --c2-code-viewer--border-top-right-radius: 8px;
-    --c2-code-viewer--border-bottom-left-radius: 8px;
-    --c2-code-viewer--border-bottom-right-radius: 8px;
-  }
-</style>
-<c2-code-viewer style="width: 240px" class="diff" language="diff" theme="github-light" code="- &quot;@c2n/expansion-panel&quot;: &quot;0.0.4&quot;,\n+ &quot;@c2n/details&quot;: &quot;0.0.4&quot;,">
+```html tag=MdxCodeBlock,label=Diff,bare=true
+<c2-code-viewer language="diff" copyable theme="github-light-default" dark-theme="github-dark-default" code="  &quot;dependencies&quot;: {
+-   &quot;@acme/api&quot;: &quot;3.1.0&quot;,
++   &quot;@acme/api&quot;: &quot;3.2.0&quot;,
+    &quot;@acme/icons&quot;: &quot;1.8.2&quot;,
+-   &quot;@acme/old-forms&quot;: &quot;0.9.4&quot;,
+-   &quot;@acme/ui&quot;: &quot;2.3.1&quot;
++   &quot;@acme/ui&quot;: &quot;2.4.0&quot;
+  }">
   <span slot="title">package.json</span>
 </c2-code-viewer>
 ```
 
-```html tag=MdxCodeBlock,label=Solarized via tokens
+```html tag=MdxCodeBlock,label=Scrolling,bare=true
 <style>
-  .solarized {
-    --c2-code-viewer--border-top: none;
-    --c2-code-viewer--border-right: none;
-    --c2-code-viewer--border-bottom: none;
-    --c2-code-viewer--border-left: none;
-    --c2-code-viewer--border-top-left-radius: 8px;
-    --c2-code-viewer--border-top-right-radius: 8px;
-    --c2-code-viewer--border-bottom-left-radius: 8px;
-    --c2-code-viewer--border-bottom-right-radius: 8px;
-    --c2-code-viewer__theme--background: light-dark(#fdf6e3, #3d3216);
-    --c2-code-viewer__theme--foreground: light-dark(#4a5c62, #97a0a4);
-    --c2-code-viewer__theme--token-keyword: light-dark(#5f6e00, #9ba462);
-    --c2-code-viewer__theme--token-function: light-dark(#1a6aa3, #71a1c4);
-    --c2-code-viewer__theme--token-string: light-dark(#177069, #6fa5a1);
-    --c2-code-viewer__theme--token-string-expression: light-dark(#177069, #6fa5a1);
-    --c2-code-viewer__theme--token-constant: light-dark(#a83c0f, #ca8f77);
-    --c2-code-viewer__theme--token-comment: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 64%, var(--c2-theme--color-surface, #ffffff));
-    --c2-code-viewer__theme--token-parameter: light-dark(#4a5c62, #97a0a4);
-    --c2-code-viewer__theme--token-punctuation: light-dark(#4a5c62, #97a0a4);
-    --c2-code-viewer__theme--token-link: light-dark(#1a6aa3, #71a1c4);
+  .code-viewer-scroll {
+    --c2-code-viewer--max-height: 188px;
   }
 </style>
-<c2-code-viewer style="width: 240px" class="solarized" language="ts" theme="css-variables" code="const hello = (name) =>\n  `Hi, ${name}!`"></c2-code-viewer>
+<c2-code-viewer class="code-viewer-scroll" language="yaml" line-numbers copyable theme="github-light-default" dark-theme="github-dark-default" code="services:
+  web:
+    image: registry.example.com/acme/web:1.24.0
+    ports:
+      - &quot;8080:8080&quot;
+    environment:
+      API_URL: http://api:3000
+      LOG_LEVEL: info
+    depends_on:
+      - api
+    restart: always
+
+  api:
+    image: registry.example.com/acme/api:1.24.0
+    environment:
+      DATABASE_URL: postgres://acme@db:5432/shop
+      MAIL_FROM: orders@example.com
+    depends_on:
+      - db
+    restart: always
+
+  db:
+    image: registry.example.com/acme/db:16
+    volumes:
+      - data:/var/lib/data
+    healthcheck:
+      test: [&quot;CMD&quot;, &quot;db-ready&quot;]
+      interval: 10s
+
+volumes:
+  data:">
+  <span slot="title">compose.yml</span>
+</c2-code-viewer>
 ```
 
-```html tag=MdxCodeBlock,label=Compact
+```html tag=MdxCodeBlock,label=Wrapped lines,bare=true
 <style>
-  .compact {
+  .code-viewer-wrap {
+    --c2-code-viewer--max-height: 188px;
+  }
+</style>
+<c2-code-viewer class="code-viewer-wrap" language="bash" wrap copyable theme="github-light-default" dark-theme="github-dark-default" code="curl -X POST https://api.example.com/v1/orders -H 'Authorization: Bearer $ACME_TOKEN' -H 'Content-Type: application/json' -H 'Idempotency-Key: a1042-7f3c' -d '{&quot;customer&quot;: &quot;Mira Olsen&quot;, &quot;email&quot;: &quot;mira@example.com&quot;, &quot;currency&quot;: &quot;EUR&quot;, &quot;items&quot;: [{&quot;sku&quot;: &quot;MUG-01&quot;, &quot;name&quot;: &quot;Stoneware mug&quot;, &quot;quantity&quot;: 2, &quot;price&quot;: 18.5}, {&quot;sku&quot;: &quot;TEA-07&quot;, &quot;name&quot;: &quot;Green tea 100 g&quot;, &quot;quantity&quot;: 1, &quot;price&quot;: 9.9}], &quot;shipping&quot;: {&quot;name&quot;: &quot;Mira Olsen&quot;, &quot;street&quot;: &quot;14 Mill Lane&quot;, &quot;city&quot;: &quot;Harbor Town&quot;, &quot;country&quot;: &quot;IE&quot;}, &quot;phone&quot;: &quot;+353 1 555 0142&quot;, &quot;gift&quot;: true, &quot;message&quot;: &quot;Happy birthday! We hope the tea keeps you warm.&quot;, &quot;note&quot;: &quot;Leave the parcel with the neighbour at number 12.&quot;}'">
+  <span slot="title">Create an order</span>
+</c2-code-viewer>
+```
+
+```html tag=MdxCodeBlock,label=Compact,bare=true
+<style>
+  .code-viewer-compact {
     --c2-code-viewer--font-size: 12px;
     --c2-code-viewer--line-height: 1.5;
     --c2-code-viewer--padding-top: 8px;
     --c2-code-viewer--padding-bottom: 8px;
-    --c2-code-viewer--padding-left: 10px;
-    --c2-code-viewer--padding-right: 10px;
-    --c2-code-viewer--border-top-left-radius: 6px;
-    --c2-code-viewer--border-top-right-radius: 6px;
-    --c2-code-viewer--border-bottom-left-radius: 6px;
-    --c2-code-viewer--border-bottom-right-radius: 6px;
-    --c2-code-viewer--background: var(--c2-theme--color-surface-container-low, #fafafa);
-    --c2-code-viewer__theme--background: var(--c2-theme--color-surface-container-low, #fafafa);
-    --c2-code-viewer__theme--foreground: var(--c2-theme--color-on-surface, #24292e);
-    --c2-code-viewer__theme--token-keyword: color-mix(in srgb, #d73a49 86%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-viewer__theme--token-constant: color-mix(in srgb, #005cc5 75%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-viewer__theme--token-string: color-mix(in srgb, #0969da 83%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-viewer__theme--token-string-expression: color-mix(in srgb, #22863a 88%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-viewer__theme--token-comment: color-mix(in srgb, #6a737d 88%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-viewer__theme--token-parameter: color-mix(in srgb, #e36209 78%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-viewer__theme--token-function: color-mix(in srgb, #6f42c1 75%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-code-viewer__theme--token-punctuation: var(--c2-theme--color-on-surface, #24292e);
-    --c2-code-viewer__theme--token-link: color-mix(in srgb, #0969da 83%, var(--c2-theme--color-on-surface, #18181b));
   }
 </style>
-<c2-code-viewer style="width: 240px" class="compact" language="ts" theme="css-variables" code="const hello = (name) =>\n  `Hi, ${name}!`"></c2-code-viewer>
-```
-
-```html tag=MdxCodeBlock,label=Scrolling
-<style>
-  .scrolling {
-    --c2-code-viewer--max-height: 96px;
-    --c2-code-viewer__body__focus--outline: 2px solid #0969da;
-    --c2-code-viewer--border-top-left-radius: 8px;
-    --c2-code-viewer--border-top-right-radius: 8px;
-    --c2-code-viewer--border-bottom-left-radius: 8px;
-    --c2-code-viewer--border-bottom-right-radius: 8px;
-  }
-</style>
-<c2-code-viewer style="width: 240px" class="scrolling" language="ts" theme="github-light" line-numbers code="const one = 1\nconst two = 2\nconst three = 3\nconst four = 4\nconst five = 5\nconst six = 6\nconst seven = 7">
-  <span slot="title">long.ts</span>
+<c2-code-viewer class="code-viewer-compact" language="sql" copyable theme="github-light-default" dark-theme="github-dark-default" code="-- Orders and sales of each customer this year
+SELECT
+  c.name,
+  c.country,
+  COUNT(o.id) AS orders,
+  SUM(o.total) AS sales
+FROM customers c
+JOIN orders o ON o.customer_id = c.id
+WHERE o.status = 'paid' AND o.paid_at >= date_trunc('year', now())
+GROUP BY c.name, c.country
+HAVING COUNT(o.id) > 1
+ORDER BY sales DESC;">
+  <span slot="title">sales-by-customer.sql</span>
 </c2-code-viewer>
 ```
 
-```html tag=MdxCodeBlock,label=Raw code
+```html tag=MdxCodeBlock,label=Your colours,bare=true
 <style>
-  .raw-viewer {
-    width: 240px;
-    --c2-code-viewer--border-top-left-radius: 8px;
-    --c2-code-viewer--border-top-right-radius: 8px;
-    --c2-code-viewer--border-bottom-left-radius: 8px;
-    --c2-code-viewer--border-bottom-right-radius: 8px;
+  .code-viewer-colours {
+    --c2-code-viewer__theme--background: light-dark(#fdf6e3, #002b36);
+    --c2-code-viewer__theme--foreground: light-dark(#4a5c62, #a9b7b8);
+    --c2-code-viewer__theme--token-keyword: light-dark(#5f6e00, #b5c94a);
+    --c2-code-viewer__theme--token-function: light-dark(#1a6aa3, #6fb7ea);
+    --c2-code-viewer__theme--token-string: light-dark(#177069, #5cc8bd);
+    --c2-code-viewer__theme--token-string-expression: light-dark(#177069, #5cc8bd);
+    --c2-code-viewer__theme--token-constant: light-dark(#a83c0f, #f0956c);
+    --c2-code-viewer__theme--token-comment: light-dark(#5c6b70, #8a9da2);
+    --c2-code-viewer__theme--token-punctuation: light-dark(#4a5c62, #a9b7b8);
   }
 </style>
-<c2-code-viewer class="raw-viewer" raw language="ts" theme="github-light" line-numbers code="text.split('\n')"></c2-code-viewer>
+<c2-code-viewer class="code-viewer-colours" language="sql" copyable theme="css-variables" code="-- The ten best customers of the year
+SELECT c.name,
+       COUNT(o.id) AS orders,
+       SUM(o.total) AS sales
+FROM customers c
+JOIN orders o ON o.customer_id = c.id
+WHERE o.status = 'paid'
+GROUP BY c.name
+ORDER BY sales DESC
+LIMIT 10;">
+  <span slot="title">best-customers.sql</span>
+  <svg slot="copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><rect x="8" y="2" width="8" height="4" rx="1" /></svg>
+  <svg slot="copied-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.1V12a10 10 0 1 1-5.9-9.1" /><path d="m22 4-10 10-3-3" /></svg>
+</c2-code-viewer>
 ```
 
-</GalleryGrid>
-
-Style assigned title and copy-icon nodes directly. Use the `header`, `title`, `body`, and `copy-button` parts for viewer-owned layout and fallback controls.
-
-## Slots
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Custom icons
+```html tag=MdxCodeBlock,label=Inline code,bare=true,wide=true
 <style>
-  .default-viewer {
-    width: 240px;
+  .code-viewer-sentence {
+    margin: 0;
+    padding: 24px;
+    font-size: 15px;
+    line-height: 1.8;
+  }
+  .code-viewer-sentence c2-code-viewer {
+    --c2-code-viewer--background: color-mix(in srgb, currentColor 4%, transparent);
   }
 </style>
-<c2-code-viewer class="default-viewer" language="bash" copyable code="npm install\nnpm run ui">
-  <span slot="title">Install and run</span>
-  <svg slot="copy-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-  <svg slot="copied-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-</c2-code-viewer>
+<p class="code-viewer-sentence">Call <c2-code-viewer inline language="ts" theme="github-light-default" dark-theme="github-dark-default" code="useDebounced(search, 500)"></c2-code-viewer> to search half a second after the last key. Without a second argument the hook waits <c2-code-viewer inline language="ts" theme="github-light-default" dark-theme="github-dark-default" code="300"></c2-code-viewer> milliseconds.</p>
 ```
 
 </GalleryGrid>

@@ -1,0 +1,74 @@
+---
+/**
+ * Plays the app for the mind map gallery: the line under the editable map says what the last edit did, and
+ * `data-mind-map-example="large"` opens at its full size, so its minimap has something to show. On a phone, where a map
+ * fitted in its canvas is too small to read, every map opens on its central topic instead.
+ */
+---
+
+<script>
+  import type { MindMap, MindMapAction } from '@c2n/components/mind-map'
+
+  const initialized = new WeakSet<MindMap>()
+
+  const NEXT = 'Tab adds a branch, Enter a neighbour, Escape leaves the map.'
+
+  function describe({ type, node, parent }: MindMapAction): string {
+    const name = node.label ? `“${node.label}”` : 'A topic'
+    const place = parent ? `“${parent.label}”` : 'the map'
+    if (type === 'edit') return `${name} is saved. ${NEXT}`
+    if (type === 'add') return `New topic under ${place}. Type its name, then press Enter.`
+    if (type === 'move') return `${name} is under ${place} now.`
+    if (type === 'delete') return `${name} is removed. Ctrl or ⌘ + Z brings it back.`
+    if (type === 'collapse') return `${name} is folded. Space opens it.`
+    if (type === 'expand') return `${name} is open.`
+    if (type === 'undo') return 'The last edit is undone.'
+    if (type === 'redo') return 'The edit is back.'
+    return `${name} is changed.`
+  }
+
+  const frame = () => new Promise(requestAnimationFrame)
+
+  /** Resolves once the map is laid out and fitted: a zoom set before would be undone by the first fit. */
+  async function firstView(map: MindMap) {
+    await map.updateComplete
+    for (let i = 0; i < 120 && !map.shadowRoot?.querySelector('.board:not(.outline, .measuring)'); i++) await frame()
+    await map.panZoom?.updateComplete
+    await frame()
+  }
+
+  /** The central topic, readable: in the middle, or at the side its branches leave from. */
+  function openOnRoot(map: MindMap) {
+    const { panZoom } = map
+    const root = map.shadowRoot?.querySelector('[part~="root"]')?.getBoundingClientRect()
+    if (!panZoom || !root || panZoom.zoom >= 0.7) return
+    const zoom = 0.75
+    const width = panZoom.clientWidth / zoom
+    const start = panZoom.toContentPoint(root.left, root.top)
+    const end = panZoom.toContentPoint(root.right, root.bottom)
+    const edge = 16 / zoom
+    const x = map.layout === 'right' ? start.x - edge : map.layout === 'left' ? end.x + edge - width : (start.x + end.x - width) / 2
+    panZoom.view = { x, y: (start.y + end.y - panZoom.clientHeight / zoom) / 2, zoom }
+  }
+
+  function setup(map: MindMap) {
+    void firstView(map).then(() => (map.dataset.mindMapExample === 'large' ? map.panZoom?.zoomTo(1, { animate: false }) : openOnRoot(map)))
+    // Past the `<astro-island>` the map is hydrated in.
+    const output = (map.closest('astro-island') ?? map).parentElement?.querySelector('output')
+    if (output) map.addEventListener('change', ({ detail }) => (output.textContent = describe(detail.action)))
+  }
+
+  function init() {
+    document.querySelectorAll<MindMap>(':is(.example, .usage) c2-mind-map').forEach((map) => {
+      if (initialized.has(map)) return
+      initialized.add(map)
+      setup(map)
+    })
+  }
+
+  void customElements.whenDefined('c2-mind-map').then(() => {
+    init()
+    // The studio draws a card again.
+    new MutationObserver(init).observe(document.documentElement, { childList: true, subtree: true })
+  })
+</script>

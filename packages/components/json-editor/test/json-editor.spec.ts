@@ -2,13 +2,9 @@ import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { test, expect, accessible, props } from '../../../../tests/component-fixture'
 
-const gallery = readFileSync(new URL('../../../../apps/ui/src/content/gallery/json-editor.mdx', import.meta.url), 'utf8')
-function example(name: string) {
-  return gallery
-    .split('label=' + name + '\n')[1]
-    .split('```')[0]
-    .trim()
-}
+/** The documents of the suite: a small form, a list without a schema, and four messages with a layout of their own. */
+const documents: Record<string, string> = JSON.parse(readFileSync(new URL('./documents.json', import.meta.url), 'utf8'))
+const example = (name: string) => documents[name]
 const editor = (page: Page) => page.locator('c2-json-editor')
 const mode = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 async function source(page: Page, text: string) {

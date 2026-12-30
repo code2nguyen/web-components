@@ -1,122 +1,243 @@
+---
+description: 'Reviews with c2-change-review: suggested code, a friendlier reply from a writing assistant, a compact panel, a finished review with its Apply button, and a text without changes.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import ChangeReviewExamplesRuntime from '../../components/ChangeReviewExamplesRuntime.astro'
 
 import { ChangeReview } from '@c2n/components/change-review'
+import { Button } from '@c2n/components/button'
 
-## Presets
+<GalleryGrid columns="1">
 
-Looks for `c2-change-review`. The line and word tints (`__line__added--background-color`, `__word__added--background-color` and their removed pairs), the review bar and the button variables do most of the work.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-change-review
   label="Suggested edit"
-  file-name="greeting.ts"
-  original="export function greet(name: string) {
-  return 'Hello, ' + name
+  file-name="invoice.ts"
+  original="import type { Invoice } from './types'
+
+export function total(invoice: Invoice): number {
+  let sum = 0
+  for (const line of invoice.lines) {
+    sum += line.price
+  }
+  return sum
+}
+
+export function dueDate(invoice: Invoice): Date {
+  const due = new Date(invoice.sentAt)
+  due.setDate(due.getDate() + 30)
+  return due
+}
+
+export function label(invoice: Invoice): string {
+  return 'Invoice ' + invoice.number
 }
 "
-  modified="export function greet(name: string, excited = false) {
-  return 'Hello, ' + name + (excited ? '!' : '.')
+  modified="import type { Invoice } from './types'
+
+export function total(invoice: Invoice): number {
+  let sum = 0
+  for (const line of invoice.lines) {
+    sum += line.price * line.quantity
+  }
+  return sum
 }
-"
-></c2-change-review>
-```
 
-```html tag=MdxCodeBlock,label=Writing assistant
-<style>
-  .prose-review {
-    --c2-change-review--border: none;
-    --c2-change-review__bar--background-color: transparent;
-    --c2-change-review__code--font-family: Georgia, serif;
-    --c2-change-review__code--font-size: 14px;
-    --c2-change-review__code--line-height: 22px;
-    --c2-change-review__line__added--background-color: transparent;
-    --c2-change-review__line__removed--background-color: transparent;
-    --c2-change-review__word__added--background-color: light-dark(#dbeafe, #1e3a5f);
-    --c2-change-review__word__removed--background-color: light-dark(#fee2e2, #4c1d1d);
-    --c2-change-review__button__primary--background-color: #7c3aed;
-    --c2-change-review__button__primary--color: #ffffff;
-    --c2-change-review__button__primary__hover--background-color: #6d28d9;
-    --c2-change-review__hunk__current--border-color: #7c3aed;
-    --c2-change-review__link--color: light-dark(#7c3aed, #a78bfa);
-  }
-</style>
-<c2-change-review
-  class="prose-review"
-  label="Tone: friendlier"
-  context="0"
-  original="Your request has been received.
-We will respond within 5 business days.
-"
-  modified="Thanks, we got your request!
-We'll get back to you within 5 business days.
-"
-></c2-change-review>
-```
+export function dueDate(invoice: Invoice): Date {
+  const due = new Date(invoice.sentAt)
+  due.setDate(due.getDate() + invoice.paymentDays)
+  return due
+}
 
-```html tag=MdxCodeBlock,label=Compact panel
-<style>
-  .compact-review {
-    --c2-change-review--max-height: 260px;
-    --c2-change-review--font-size: 12px;
-    --c2-change-review__header--padding: 6px 10px;
-    --c2-change-review__bar--padding: 6px 8px;
-    --c2-change-review__hunk--margin: 6px 8px;
-    --c2-change-review__button--height: 26px;
-    --c2-change-review__code--line-height: 18px;
-  }
-</style>
-<c2-change-review
-  class="compact-review"
-  file-name="config.yml"
-  original="name: shop
-retries: 3
-timeout: 30s
-regions:
-  - eu-west
-cache: off
-"
-  modified="name: shop
-retries: 5
-timeout: 30s
-regions:
-  - eu-west
-  - us-east
-cache: on
-"
-></c2-change-review>
-```
-
-```html tag=MdxCodeBlock,label=No glyphs or arrows
-<style>
-  .plain-review::part(nav),
-  .plain-review::part(gap-icon),
-  .plain-review::part(status-icon),
-  .plain-review::part(done-icon) {
-    display: none;
-  }
-</style>
-<c2-change-review
-  class="plain-review"
-  file-name="release-notes.md"
-  context="1"
-  original="# Release 4.2
-Faster search.
-Bug fixes.
-New export menu.
-Thanks to every contributor.
-See the changelog for details.
-"
-  modified="# Release 4.2
-Search is twice as fast.
-Bug fixes.
-New export menu.
-Thanks to every contributor.
-See the full changelog for details.
+export function label(invoice: Invoice): string {
+  return `Invoice ${invoice.number}`
+}
 "
 ></c2-change-review>
 ```
 
 </GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Writing assistant,bare=true
+<style>
+  .change-review-prose {
+    --c2-change-review__code--font-family: var(--c2-theme--font-family, system-ui, sans-serif);
+    --c2-change-review__code--font-size: 14px;
+    --c2-change-review__code--line-height: 24px;
+    --c2-change-review__line__added--background-color: transparent;
+    --c2-change-review__line__removed--background-color: transparent;
+    --c2-change-review__word__added--background-color: light-dark(#dbeafe, #1e3a5f);
+    --c2-change-review__marker__added--color: light-dark(#0154b8, #60a5fa);
+    --c2-change-review__stats__added--color: light-dark(#0154b8, #60a5fa);
+  }
+</style>
+<c2-change-review
+  class="change-review-prose"
+  label="Friendlier reply"
+  context="0"
+  original="Dear Mira,
+
+We received your request for A-1042.
+Your refund takes 5 days.
+
+The parcel can be sent back for free.
+
+Regards,
+The shop
+"
+  modified="Hi Mira,
+
+We received your request for A-1042.
+Your refund arrives in 5 days.
+
+The parcel can be sent back for free.
+
+Regards,
+The shop
+"
+></c2-change-review>
+```
+
+```html tag=MdxCodeBlock,label=Compact,bare=true
+<style>
+  .change-review-compact {
+    --c2-change-review--max-height: 332px;
+    --c2-change-review--font-size: 13px;
+    --c2-change-review__header--padding: 6px 12px;
+    --c2-change-review__bar--padding: 4px 8px;
+    --c2-change-review__hunk--margin: 8px;
+    --c2-change-review__button--height: 26px;
+    --c2-change-review__code--line-height: 18px;
+  }
+</style>
+<c2-change-review
+  class="change-review-compact"
+  label="Config"
+  file-name="web.yml"
+  context="2"
+  original="name: web
+port: 8080
+workers: 2
+log:
+  level: info
+  format: json
+cache:
+  size: 256mb
+  ttl: 600
+"
+  modified="name: web
+port: 8080
+workers: 4
+log:
+  level: info
+  format: json
+cache:
+  size: 256mb
+  ttl: 60
+"
+></c2-change-review>
+```
+
+```html tag=MdxCodeBlock,label=Reviewed,bare=true,wide=true
+<style>
+  .change-review-done c2-button {
+    --c2-button__container--height: 30px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
+    --c2-button__container--font-size: 13px;
+  }
+</style>
+<c2-change-review
+  class="change-review-done"
+  data-change-review-example="reviewed"
+  label="Suggested edit"
+  file-name="invoice.ts"
+  original="import type { Invoice } from './types'
+
+export function total(invoice: Invoice): number {
+  let sum = 0
+  for (const line of invoice.lines) {
+    sum += line.price
+  }
+  return sum
+}
+
+export function dueDate(invoice: Invoice): Date {
+  const due = new Date(invoice.sentAt)
+  due.setDate(due.getDate() + 30)
+  return due
+}
+
+export function label(invoice: Invoice): string {
+  return 'Invoice ' + invoice.number
+}
+"
+  modified="import type { Invoice } from './types'
+
+export function total(invoice: Invoice): number {
+  let sum = 0
+  for (const line of invoice.lines) {
+    sum += line.price * line.quantity
+  }
+  return sum
+}
+
+export function dueDate(invoice: Invoice): Date {
+  const due = new Date(invoice.sentAt)
+  due.setDate(due.getDate() + invoice.paymentDays)
+  return due
+}
+
+export function label(invoice: Invoice): string {
+  return `Invoice ${invoice.number}`
+}
+"
+>
+  <c2-button slot="actions" data-change-review-apply>Apply</c2-button>
+</c2-change-review>
+<output>Apply saves the two accepted changes.</output>
+```
+
+```html tag=MdxCodeBlock,label=No changes,bare=true,wide=true
+<c2-change-review
+  label="Suggested edit"
+  file-name="web.yml"
+  original="name: web
+port: 8080
+workers: 2
+log:
+  level: info
+  format: json
+cache:
+  size: 256mb
+  ttl: 600
+"
+  modified="name: web
+port: 8080
+workers: 2
+log:
+  level: info
+  format: json
+cache:
+  size: 256mb
+  ttl: 600
+"
+></c2-change-review>
+```
+
+</GalleryGrid>
+
+Code for "Reviewed". The review opens with the decisions the app saved, and Apply takes the text they give.
+
+```ts tag=CodeBlock
+review.decisions = ['accepted', 'accepted', 'rejected']
+
+applyButton.addEventListener('click', () => save(review.result))
+```
+
+<ChangeReviewExamplesRuntime />

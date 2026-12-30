@@ -36,4 +36,4 @@ Use `checkValidity()` before saving. Malformed JSON stays in Code, keeps the pre
 A parsed object with schema errors can be fixed in either view. Read `errors` for JSON pointers and validation rules.
 Set `name` to submit the document with a native form. Use `readonly` for inspection or `disabled` to exclude it from submission.
 
-The [Broker Chatroom gallery](/web-components/components/json-editor/gallery#broker-chatroom) includes Trade, LF, Table and Chart.
+The [gallery](/web-components/components/json-editor/gallery) shows a form, the code view, rows edited in a table and a read-only document.
