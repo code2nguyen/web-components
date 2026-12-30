@@ -1,10 +1,9 @@
 ---
 title: 'Group table gallery'
-description: 'Ready-made c2-group-table setups: grouped rows with their aggregates, group bands, collapsed groups and a group-by toolbar.'
+description: 'Rows in groups with their totals: one or two levels, bands, closed groups, groups from a server, an invoice and a profit and loss.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import ExampleModules from '../../components/ExampleModules.astro'
 import GroupByTableToolbar from '../../components/GroupByTableToolbar.astro'
@@ -12,230 +11,225 @@ import TableExamplesRuntime from '../../components/TableExamplesRuntime.astro'
 
 import { GroupTable } from '@c2n/components/table/group-table'
 import { TableColumn } from '@c2n/components/table/table-column'
+import { Spinner } from '@c2n/components/spinner'
+import { IconButton } from '@c2n/components/icon-button'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 
-{/* The toolbars below put c2 components inside the tables, which are `client:only` islands: this registers them. */}
+{/* The slots below hold c2 components inside the tables, which are `client:only` islands: these register them. */}
 
 <ExampleModules />
-<GroupByTableToolbar />
-<TableExamplesRuntime />
-
-`c2-group-table` is `c2-table` with groups. Every card of the table gallery works here too; these are the ones that need the rows grouped. Nested rows are on the [tree table](/web-components/components/tree-table/gallery) page.
-
-## Grouping
-
-`group-by` gathers the rows into collapsible groups, outermost level first: `group-by="region,status"` nests the statuses of each region. By default each group is a row of the grid — its label and row count in the first column, and under every column with a `summary` that figure for the group's rows, so subtotals line up with the totals row. `group-display="band"` draws a full-width band per group instead. The groups of the rows at the top of the view stay under the header while they scroll, a group's checkbox selects its rows, and `groups-collapsed` starts them closed. The toolbar example combines two `c2-select` controls to set `groupBy` and the amount column’s `summary` aggregate.
 
 <GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<style>
-  .grouped-rows {
-    height: 360px;
-    width: 100%;
-  }
-</style>
-<c2-group-table client:only="lit" class="grouped-rows" row-key="id" group-by="region,status" selection="multiple" checkbox-selection rows='[{"id":"o1","customer":"Acme GmbH","region":"EMEA","status":"Paid","amount":12400,"qty":16},{"id":"o2","customer":"Nordlys AS","region":"EMEA","status":"Paid","amount":10080,"qty":14},{"id":"o3","customer":"Brio SpA","region":"EMEA","status":"Paid","amount":9000,"qty":10},{"id":"o4","customer":"Kaspar and Co","region":"EMEA","status":"Pending","amount":9450,"qty":12},{"id":"o5","customer":"Ljus AB","region":"EMEA","status":"Pending","amount":7280,"qty":9},{"id":"o6","customer":"Halcyon Inc","region":"Americas","status":"Paid","amount":14200,"qty":18},{"id":"o7","customer":"Pampa SA","region":"Americas","status":"Failed","amount":4100,"qty":5},{"id":"o8","customer":"Maple Ltd","region":"Americas","status":"Paid","amount":11600,"qty":13},{"id":"o9","customer":"Tundra Co","region":"Americas","status":"Pending","amount":7000,"qty":8},{"id":"o10","customer":"Kiwi Ltd","region":"APAC","status":"Paid","amount":8340,"qty":11},{"id":"o11","customer":"Sakura KK","region":"APAC","status":"Paid","amount":7600,"qty":10},{"id":"o12","customer":"Lotus Pte","region":"APAC","status":"Pending","amount":5400,"qty":8}]'>
-  <c2-table-column field="customer" header="Customer" width="minmax(180px, 2fr)" summary-label="Total"></c2-table-column>
+<c2-group-table client:only="lit" aria-label="Orders by region" row-key="id" group-by="region" selection="multiple" checkbox-selection rows='[{"id":"1041","customer":"Harbor Cafe","region":"Americas","status":"paid","placed":"2026-11-03","items":16,"amount":1240},{"id":"1042","customer":"Juniper Books","region":"Americas","status":"pending","placed":"2026-11-09","items":11,"amount":860},{"id":"1043","customer":"Redwood","region":"Americas","status":"paid","placed":"2026-11-12","items":24,"amount":1975},{"id":"1044","customer":"Tidewater","region":"Asia Pacific","status":"paid","placed":"2026-11-05","items":14,"amount":1120},{"id":"1045","customer":"Lantern Tea","region":"Asia Pacific","status":"overdue","placed":"2026-10-21","items":8,"amount":640},{"id":"1046","customer":"Blue Door","region":"Europe","status":"paid","placed":"2026-11-02","items":18,"amount":1480},{"id":"1047","customer":"Lindgren","region":"Europe","status":"pending","placed":"2026-11-14","items":12,"amount":920},{"id":"1048","customer":"Atelier Rivage","region":"Europe","status":"paid","placed":"2026-11-17","items":15,"amount":1310}]'>
+  <c2-table-column field="customer" header="Customer" width="minmax(170px, 2fr)" pinned="start" summary-label="Total"></c2-table-column>
   <c2-table-column field="region" header="Region" hidden></c2-table-column>
-  <c2-table-column field="status" header="Status" width="110px"></c2-table-column>
-  <c2-table-column field="amount" header="Amount" width="130px" align="end" format="currency" summary="sum"></c2-table-column>
-  <c2-table-column field="qty" header="Qty" width="80px" align="end" format="number" summary="sum"></c2-table-column>
+  <c2-table-column field="amount" header="Amount" width="104px" align="end" format="currency" format-options='{"maximumFractionDigits":0}' summary="sum"></c2-table-column>
+  <c2-table-column field="items" header="Items" width="90px" align="end" format="number" summary="sum"></c2-table-column>
+  <c2-table-column field="status" header="Status" width="120px" format="status" options='[{"value":"paid","label":"Paid","color":"#16a34a"},{"value":"pending","label":"Pending","color":"#d97706"},{"value":"overdue","label":"Overdue","color":"#dc2626"}]'></c2-table-column>
+  <c2-table-column field="placed" header="Placed" width="130px" format="date" format-options='{"month":"short","day":"numeric"}'></c2-table-column>
 </c2-group-table>
 ```
 
-```html tag=MdxCodeBlock,label=Group bands,bare=true
-<style>
-  .grouped-bands {
-    height: 360px;
-    width: 100%;
-    --c2-table__group-band--background: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-table__group-count--background: var(--c2-theme--color-surface, #ffffff);
-  }
-</style>
-<c2-group-table client:only="lit" class="grouped-bands" row-key="id" group-by="status" group-display="band" rows='[{"id":"o1","customer":"Acme GmbH","region":"EMEA","status":"Paid","amount":12400,"qty":16},{"id":"o2","customer":"Nordlys AS","region":"EMEA","status":"Paid","amount":10080,"qty":14},{"id":"o3","customer":"Brio SpA","region":"EMEA","status":"Paid","amount":9000,"qty":10},{"id":"o4","customer":"Kaspar and Co","region":"EMEA","status":"Pending","amount":9450,"qty":12},{"id":"o5","customer":"Ljus AB","region":"EMEA","status":"Pending","amount":7280,"qty":9},{"id":"o6","customer":"Halcyon Inc","region":"Americas","status":"Paid","amount":14200,"qty":18},{"id":"o7","customer":"Pampa SA","region":"Americas","status":"Failed","amount":4100,"qty":5},{"id":"o8","customer":"Maple Ltd","region":"Americas","status":"Paid","amount":11600,"qty":13},{"id":"o9","customer":"Tundra Co","region":"Americas","status":"Pending","amount":7000,"qty":8},{"id":"o10","customer":"Kiwi Ltd","region":"APAC","status":"Paid","amount":8340,"qty":11},{"id":"o11","customer":"Sakura KK","region":"APAC","status":"Paid","amount":7600,"qty":10},{"id":"o12","customer":"Lotus Pte","region":"APAC","status":"Pending","amount":5400,"qty":8}]'>
-  <c2-table-column field="customer" header="Customer" width="minmax(180px, 2fr)"></c2-table-column>
-  <c2-table-column field="region" header="Region" width="110px"></c2-table-column>
-  <c2-table-column field="status" header="Status" hidden></c2-table-column>
-  <c2-table-column field="amount" header="Amount" width="130px" align="end" format="currency"></c2-table-column>
-  <c2-table-column field="qty" header="Qty" width="80px" align="end" format="number"></c2-table-column>
-</c2-group-table>
-```
-
-```html tag=MdxCodeBlock,label=Collapsed groups,bare=true
-<style>
-  .grouped-collapsed {
-    height: 240px;
-    width: 100%;
-    --c2-table__group-row--background: var(--c2-theme--color-surface, #ffffff);
-    --c2-table__group-toggle--color: rgb(2, 101, 220);
-  }
-</style>
-<c2-group-table client:only="lit" class="grouped-collapsed" row-key="id" group-by="region" groups-collapsed rows='[{"id":"o1","customer":"Acme GmbH","region":"EMEA","status":"Paid","amount":12400,"qty":16},{"id":"o2","customer":"Nordlys AS","region":"EMEA","status":"Paid","amount":10080,"qty":14},{"id":"o3","customer":"Brio SpA","region":"EMEA","status":"Paid","amount":9000,"qty":10},{"id":"o4","customer":"Kaspar and Co","region":"EMEA","status":"Pending","amount":9450,"qty":12},{"id":"o5","customer":"Ljus AB","region":"EMEA","status":"Pending","amount":7280,"qty":9},{"id":"o6","customer":"Halcyon Inc","region":"Americas","status":"Paid","amount":14200,"qty":18},{"id":"o7","customer":"Pampa SA","region":"Americas","status":"Failed","amount":4100,"qty":5},{"id":"o8","customer":"Maple Ltd","region":"Americas","status":"Paid","amount":11600,"qty":13},{"id":"o9","customer":"Tundra Co","region":"Americas","status":"Pending","amount":7000,"qty":8},{"id":"o10","customer":"Kiwi Ltd","region":"APAC","status":"Paid","amount":8340,"qty":11},{"id":"o11","customer":"Sakura KK","region":"APAC","status":"Paid","amount":7600,"qty":10},{"id":"o12","customer":"Lotus Pte","region":"APAC","status":"Pending","amount":5400,"qty":8}]'>
-  <c2-table-column field="customer" header="Customer" width="minmax(180px, 2fr)" summary-label="Total"></c2-table-column>
+```html tag=MdxCodeBlock,label=Two levels,bare=true
+<c2-group-table client:only="lit" aria-label="Orders by region and status" row-key="id" group-by="region,status" rows='[{"id":"1041","customer":"Harbor Cafe","region":"Americas","status":"paid","placed":"2026-11-03","items":16,"amount":1240},{"id":"1042","customer":"Juniper Books","region":"Americas","status":"pending","placed":"2026-11-09","items":11,"amount":860},{"id":"1043","customer":"Redwood","region":"Americas","status":"paid","placed":"2026-11-12","items":24,"amount":1975},{"id":"1046","customer":"Blue Door","region":"Europe","status":"paid","placed":"2026-11-02","items":18,"amount":1480},{"id":"1047","customer":"Lindgren","region":"Europe","status":"pending","placed":"2026-11-14","items":12,"amount":920},{"id":"1048","customer":"Atelier Rivage","region":"Europe","status":"paid","placed":"2026-11-17","items":15,"amount":1310}]'>
+  <c2-table-column field="customer" header="Customer" width="minmax(172px, 2fr)" summary-label="Total"></c2-table-column>
   <c2-table-column field="region" header="Region" hidden></c2-table-column>
-  <c2-table-column field="status" header="Status" width="110px"></c2-table-column>
-  <c2-table-column field="amount" header="Amount" width="130px" align="end" format="currency" summary="sum"></c2-table-column>
-  <c2-table-column field="qty" header="Qty" width="80px" align="end" format="number" summary="sum"></c2-table-column>
-</c2-group-table>
-```
-
-```html tag=MdxCodeBlock,label=Toolbar: group by,bare=true
-<style>
-  .grouped-toolbar {
-    height: 400px;
-    width: 100%;
-    --c2-table__toolbar--padding: 8px 12px;
-  }
-  .grouped-toolbar .bar {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    width: 100%;
-    font-size: 12px;
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 72%, var(--c2-theme--color-surface, #ffffff));
-  }
-</style>
-<c2-group-table client:only="lit" class="grouped-toolbar" data-group-by-table row-key="id" group-by="region" rows='[{"id":"o1","customer":"Acme GmbH","region":"EMEA","status":"Paid","amount":12400,"qty":16},{"id":"o2","customer":"Nordlys AS","region":"EMEA","status":"Paid","amount":10080,"qty":14},{"id":"o3","customer":"Brio SpA","region":"EMEA","status":"Paid","amount":9000,"qty":10},{"id":"o4","customer":"Kaspar and Co","region":"EMEA","status":"Pending","amount":9450,"qty":12},{"id":"o5","customer":"Ljus AB","region":"EMEA","status":"Pending","amount":7280,"qty":9},{"id":"o6","customer":"Halcyon Inc","region":"Americas","status":"Paid","amount":14200,"qty":18},{"id":"o7","customer":"Pampa SA","region":"Americas","status":"Failed","amount":4100,"qty":5},{"id":"o8","customer":"Maple Ltd","region":"Americas","status":"Paid","amount":11600,"qty":13},{"id":"o9","customer":"Tundra Co","region":"Americas","status":"Pending","amount":7000,"qty":8},{"id":"o10","customer":"Kiwi Ltd","region":"APAC","status":"Paid","amount":8340,"qty":11},{"id":"o11","customer":"Sakura KK","region":"APAC","status":"Paid","amount":7600,"qty":10},{"id":"o12","customer":"Lotus Pte","region":"APAC","status":"Pending","amount":5400,"qty":8}]'>
-  <div class="bar" slot="toolbar">
-    <span>Group by</span>
-    <c2-select aria-label="Group by" data-group-control value="region" style="min-width:170px">
-      <c2-list-item value="none">None</c2-list-item>
-      <c2-list-item value="region">Region</c2-list-item>
-      <c2-list-item value="status">Status</c2-list-item>
-      <c2-list-item value="region,status">Region › Status</c2-list-item>
-      <c2-list-item value="status,region">Status › Region</c2-list-item>
-    </c2-select>
-    <span>Amount</span>
-    <c2-select aria-label="Amount aggregate" data-aggregate-control value="sum" style="min-width:115px">
-      <c2-list-item value="sum">Sum</c2-list-item>
-      <c2-list-item value="avg">Average</c2-list-item>
-      <c2-list-item value="min">Minimum</c2-list-item>
-      <c2-list-item value="max">Maximum</c2-list-item>
-    </c2-select>
-  </div>
-  <c2-table-column field="customer" header="Customer" width="minmax(180px, 2fr)" summary-label="Total"></c2-table-column>
-  <c2-table-column field="region" header="Region" hidden></c2-table-column>
-  <c2-table-column field="status" header="Status" width="110px"></c2-table-column>
-  <c2-table-column field="amount" header="Amount" width="130px" align="end" format="currency" summary="sum"></c2-table-column>
-  <c2-table-column field="qty" header="Qty" width="80px" align="end" format="number" summary="sum"></c2-table-column>
-</c2-group-table>
-```
-
-```html tag=MdxCodeBlock,label=Server grouped records,bare=true
-<style>
-  .remote-grouped { height: 370px; width: 100%; }
-</style>
-<c2-group-table client:only="lit" class="remote-grouped" data-table-example="remote-grouping" aria-label="Server grouped orders" row-key="id" group-by="region" selection="multiple" checkbox-selection bulk-select sortable page-size="4">
-  <c2-search-field slot="toolbar" aria-label="Search server groups" placeholder="Search orders" data-action="search"></c2-search-field>
-  <c2-table-column field="customer" width="2fr" min-width="160" summary-label="Total"></c2-table-column>
-  <c2-table-column field="region" hidden></c2-table-column>
-  <c2-table-column field="status" width="120px"></c2-table-column>
-  <c2-table-column field="amount" format="currency" width="145px" align="end" summary="sum"></c2-table-column>
-  <c2-pagination slot="footer" variant="compact" page-size="4"></c2-pagination>
+  <c2-table-column field="status" header="Status" format="status" options='[{"value":"paid","label":"Paid","color":"#16a34a"},{"value":"pending","label":"Pending","color":"#d97706"},{"value":"overdue","label":"Overdue","color":"#dc2626"}]' hidden></c2-table-column>
+  <c2-table-column field="items" header="Items" width="64px" align="end" format="number" summary="sum"></c2-table-column>
+  <c2-table-column field="amount" header="Amount" width="90px" align="end" format="currency" format-options='{"maximumFractionDigits":0}' summary="sum"></c2-table-column>
+  <c2-table-column field="placed" header="Placed" width="120px" align="end" format="date" format-options='{"month":"short","day":"numeric"}'></c2-table-column>
 </c2-group-table>
 ```
 
 </GalleryGrid>
 
-## Printable reports
+<GalleryGrid columns="2">
 
-Collapse a section to keep its subtotal in view. Printing includes the details of every section.
+```html tag=MdxCodeBlock,label=Bands,bare=true
+<c2-group-table client:only="lit" aria-label="Orders by status" row-key="id" group-by="status" group-display="band" rows='[{"id":"1041","customer":"Harbor Cafe","region":"Americas","status":"paid","placed":"2026-11-03","items":16,"amount":1240},{"id":"1042","customer":"Juniper Books","region":"Americas","status":"pending","placed":"2026-11-09","items":11,"amount":860},{"id":"1043","customer":"Redwood","region":"Americas","status":"paid","placed":"2026-11-12","items":24,"amount":1975},{"id":"1046","customer":"Blue Door","region":"Europe","status":"paid","placed":"2026-11-02","items":18,"amount":1480},{"id":"1047","customer":"Lindgren","region":"Europe","status":"pending","placed":"2026-11-14","items":12,"amount":920},{"id":"1048","customer":"Atelier Rivage","region":"Europe","status":"paid","placed":"2026-11-17","items":15,"amount":1310}]'>
+  <c2-table-column field="customer" header="Customer" width="minmax(120px, 2fr)"></c2-table-column>
+  <c2-table-column field="status" header="Status" format="status" options='[{"value":"paid","label":"Paid","color":"#16a34a"},{"value":"pending","label":"Pending","color":"#d97706"},{"value":"overdue","label":"Overdue","color":"#dc2626"}]' hidden></c2-table-column>
+  <c2-table-column field="region" header="Region" width="100px"></c2-table-column>
+  <c2-table-column field="amount" header="Amount" width="96px" align="end" format="currency" format-options='{"maximumFractionDigits":0}'></c2-table-column>
+</c2-group-table>
+```
+
+```html tag=MdxCodeBlock,label=Groups start closed,bare=true
+<c2-group-table client:only="lit" aria-label="Spending by category" group-by="category" groups-collapsed rows='[{"category":"Catering","name":"Team lunch","amount":420},{"category":"Catering","name":"Client dinner","amount":310},{"category":"Equipment","name":"Laptops","amount":5400},{"category":"Equipment","name":"Monitors","amount":1280},{"category":"Marketing","name":"Search ads","amount":2600},{"category":"Marketing","name":"Printed flyers","amount":340},{"category":"Marketing","name":"Trade fair stand","amount":3100},{"category":"Office","name":"Rent","amount":4800},{"category":"Office","name":"Cleaning","amount":380},{"category":"Software","name":"Design tools","amount":290},{"category":"Software","name":"Accounting","amount":120},{"category":"Training","name":"First aid course","amount":540},{"category":"Training","name":"Language lessons","amount":380},{"category":"Travel","name":"Flights","amount":1860},{"category":"Travel","name":"Hotels","amount":1430}]'>
+  <c2-table-column field="name" header="Expense" width="minmax(150px, 2fr)" summary-label="Total"></c2-table-column>
+  <c2-table-column field="category" header="Category" hidden></c2-table-column>
+  <c2-table-column field="amount" header="Amount" width="110px" align="end" format="currency" format-options='{"maximumFractionDigits":0}' summary="sum"></c2-table-column>
+</c2-group-table>
+```
+
+</GalleryGrid>
 
 <GalleryGrid columns="1">
 
+```html tag=MdxCodeBlock,label=Choose the grouping,bare=true
+<style>
+  .group-controls [slot='toolbar'] { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+  .group-controls [slot='toolbar'] div { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .group-controls c2-select { width: 160px; --c2-select__button--min-height: 32px; --c2-select__button--padding: 4px 8px 4px 12px; }
+</style>
+<c2-group-table client:only="lit" class="group-controls" data-group-by-table aria-label="Orders" row-key="id" group-by="region" rows='[{"id":"1041","customer":"Harbor Cafe","region":"Americas","status":"paid","placed":"2026-11-03","items":16,"amount":1240},{"id":"1042","customer":"Juniper Books","region":"Americas","status":"pending","placed":"2026-11-09","items":11,"amount":860},{"id":"1043","customer":"Redwood","region":"Americas","status":"paid","placed":"2026-11-12","items":24,"amount":1975},{"id":"1044","customer":"Tidewater","region":"Asia Pacific","status":"paid","placed":"2026-11-05","items":14,"amount":1120},{"id":"1045","customer":"Lantern Tea","region":"Asia Pacific","status":"overdue","placed":"2026-10-21","items":8,"amount":640},{"id":"1046","customer":"Blue Door","region":"Europe","status":"paid","placed":"2026-11-02","items":18,"amount":1480},{"id":"1047","customer":"Lindgren","region":"Europe","status":"pending","placed":"2026-11-14","items":12,"amount":920},{"id":"1048","customer":"Atelier Rivage","region":"Europe","status":"paid","placed":"2026-11-17","items":15,"amount":1310}]'>
+  <div slot="toolbar">
+    <div>
+      <span>Group by</span>
+      <c2-select aria-label="Group by" data-group-control value="region">
+        <c2-list-item value="none">None</c2-list-item>
+        <c2-list-item value="region">Region</c2-list-item>
+        <c2-list-item value="status">Status</c2-list-item>
+        <c2-list-item value="region,status">Region, status</c2-list-item>
+        <c2-list-item value="status,region">Status, region</c2-list-item>
+      </c2-select>
+    </div>
+    <div>
+      <span>Amount</span>
+      <c2-select aria-label="Figure shown for the amount" data-aggregate-control value="sum">
+        <c2-list-item value="sum">Total</c2-list-item>
+        <c2-list-item value="avg">Average</c2-list-item>
+        <c2-list-item value="min">Minimum</c2-list-item>
+        <c2-list-item value="max">Maximum</c2-list-item>
+      </c2-select>
+    </div>
+  </div>
+  <c2-table-column field="customer" header="Customer" width="minmax(170px, 2fr)" pinned="start" summary-label="Total"></c2-table-column>
+  <c2-table-column field="region" header="Region" hidden></c2-table-column>
+  <c2-table-column field="amount" header="Amount" width="104px" align="end" format="currency" format-options='{"maximumFractionDigits":0}' summary="sum"></c2-table-column>
+  <c2-table-column field="status" header="Status" width="120px" format="status" options='[{"value":"paid","label":"Paid","color":"#16a34a"},{"value":"pending","label":"Pending","color":"#d97706"},{"value":"overdue","label":"Overdue","color":"#dc2626"}]'></c2-table-column>
+  <c2-table-column field="placed" header="Placed" width="130px" format="date" format-options='{"month":"short","day":"numeric"}'></c2-table-column>
+</c2-group-table>
+```
+
+```html tag=MdxCodeBlock,label=Groups from a server,bare=true
+<style>
+  .group-server { width: 100%; min-height: 469px; }
+  .group-server c2-search-field { --c2-search-field--width: 240px; --c2-search-field--min-width: 0; --c2-search-field--min-height: 32px; }
+  .group-server c2-pagination { width: 100%; --c2-pagination--justify-content: flex-end; --c2-pagination__item--height: 32px; }
+</style>
+<c2-group-table client:only="lit" class="group-server" data-table-example="remote-grouping" aria-label="Orders from a server, by region" row-key="id" group-by="region" selection="multiple" checkbox-selection bulk-select sortable page-size="8">
+  <c2-search-field slot="toolbar" aria-label="Search orders" placeholder="Search orders" data-action="search"></c2-search-field>
+  <c2-pagination slot="footer" variant="compact" page-size="8"></c2-pagination>
+  <c2-table-column field="customer" header="Customer" width="minmax(170px, 2fr)" pinned="start" summary-label="Total"></c2-table-column>
+  <c2-table-column field="region" header="Region" hidden></c2-table-column>
+  <c2-table-column field="amount" header="Amount" width="92px" align="end" format="currency" format-options='{"maximumFractionDigits":0}' summary="sum"></c2-table-column>
+  <c2-table-column field="status" header="Status" width="120px" format="status" options='[{"value":"open","label":"Open","color":"#2563eb"},{"value":"paid","label":"Paid","color":"#16a34a"},{"value":"locked","label":"Locked","color":"#71717a"}]'></c2-table-column>
+</c2-group-table>
+```
+
+</GalleryGrid>
+
+<GalleryGrid columns="2">
+
 ```html tag=MdxCodeBlock,label=Invoice,bare=true
 <style>
-  .report {
-    height: 380px;
-    width: 100%;
-  }
+  .group-invoice dl { display: grid; grid-template-columns: 1fr auto; gap: 8px 24px; width: 100%; margin: 0; font-size: 14px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .group-invoice dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
+  .group-invoice .due { font-size: 16px; font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-group-table client:only="lit" aria-label="Invoice" class="report" group-display="report" group-by="category" rows='[{"category":"Services","name":"Design","amount":1200},{"category":"Services","name":"Development","amount":3200},{"category":"Expenses","name":"Hosting","amount":120}]'>
-  <c2-table-column field="name" header="Item" width="2fr" summary-label="Grand total"></c2-table-column>
-  <c2-table-column field="amount" header="Amount" width="1fr" align="end" format="currency" summary="sum"></c2-table-column>
+<c2-group-table client:only="lit" class="group-invoice" aria-label="Invoice 2048" group-by="group" group-display="report" subtotal-label="Subtotal" rows='[{"group":"Furniture","item":"Oak desk","qty":4,"price":490,"amount":1960},{"group":"Furniture","item":"Task chair","qty":4,"price":215,"amount":860},{"group":"Furniture","item":"Desk lamp","qty":6,"price":89.5,"amount":537},{"group":"Services","item":"Delivery","qty":1,"price":120,"amount":120},{"group":"Services","item":"Assembly","qty":5,"price":48,"amount":240}]'>
+  <dl slot="toolbar">
+    <dt>Invoice 2048 for Alder and Finch</dt><dd>Due 30 January 2027</dd>
+  </dl>
+  <c2-table-column field="item" header="Item" width="minmax(98px, 1fr)" summary-label="Total before tax" summary-span="2"></c2-table-column>
+  <c2-table-column field="group" header="Group" hidden></c2-table-column>
+  <c2-table-column field="qty" header="Qty" width="46px" align="end" format="number"></c2-table-column>
+  <c2-table-column field="price" header="Price" width="82px" align="end" format="currency" currency="EUR"></c2-table-column>
+  <c2-table-column field="amount" header="Amount" width="100px" align="end" format="currency" currency="EUR" summary="sum"></c2-table-column>
+  <dl slot="footer">
+    <dt>VAT 20%</dt><dd>€743.40</dd>
+    <dt class="due">Total due</dt><dd class="due">€4,460.40</dd>
+  </dl>
 </c2-group-table>
 ```
 
 ```html tag=MdxCodeBlock,label=Profit and loss,bare=true
-<style>
-  .report {
-    height: 380px;
-    width: 100%;
-  }
-</style>
-<c2-group-table client:only="lit" aria-label="Profit and loss" class="report" group-display="report" group-by="section" rows='[{"section":"Revenue","name":"Subscriptions","amount":8500},{"section":"Costs","name":"Payroll","amount":-4200},{"section":"Costs","name":"Office","amount":-500}]'>
-  <c2-table-column field="name" header="Account" width="2fr" summary-label="Net income"></c2-table-column>
-  <c2-table-column field="amount" header="Amount" width="1fr" align="end" format="currency" summary="sum"></c2-table-column>
-</c2-group-table>
-```
-
-```html tag=MdxCodeBlock,label=Sales by region,bare=true
-<style>
-  .report {
-    height: 380px;
-    width: 100%;
-  }
-</style>
-<c2-group-table client:only="lit" aria-label="Sales by region" class="report" group-display="report" group-by="region" rows='[{"region":"West","name":"Acme","amount":1250},{"region":"West","name":"Birch","amount":925},{"region":"East","name":"Maple","amount":2300}]'>
-  <c2-table-column field="name" header="Customer" width="2fr" summary-label="Grand total"></c2-table-column>
-  <c2-table-column field="amount" header="Amount" width="1fr" align="end" format="currency" summary="sum"></c2-table-column>
+<c2-group-table client:only="lit" aria-label="Profit and loss, last two quarters" group-by="group" group-display="report" subtotal-label="Total" rows='[{"group":"Income","account":"Subscriptions","q3":78200,"q4":84500},{"group":"Income","account":"Services","q3":24600,"q4":21200},{"group":"Income","account":"Workshops","q3":4100,"q4":6300},{"group":"Operating costs","account":"Payroll","q3":-56800,"q4":-58400},{"group":"Operating costs","account":"Rent","q3":-7500,"q4":-7500},{"group":"Operating costs","account":"Marketing","q3":-8100,"q4":-9200},{"group":"Operating costs","account":"Software","q3":-3700,"q4":-3900},{"group":"Operating costs","account":"Travel","q3":-2900,"q4":-1800}]'>
+  <c2-table-column field="account" header="Account" width="minmax(126px, 1fr)" summary-label="Net profit"></c2-table-column>
+  <c2-table-column field="group" header="Group" hidden></c2-table-column>
+  <c2-table-column field="q3" header="Q3" width="98px" align="end" format="currency" currency="EUR" format-options='{"currencySign":"accounting","maximumFractionDigits":0}' summary="sum"></c2-table-column>
+  <c2-table-column field="q4" header="Q4" width="98px" align="end" format="currency" currency="EUR" format-options='{"currencySign":"accounting","maximumFractionDigits":0}' summary="sum"></c2-table-column>
 </c2-group-table>
 ```
 
 </GalleryGrid>
 
-## Slots
+## Slots and states
+
+Put your own controls in the `toolbar` and `footer` slots, and your own messages in `loading`, `empty` and `error`.
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Slotted content,bare=true
+```html tag=MdxCodeBlock,label=Toolbar and footer,bare=true
 <style>
-  .grouped-rows {
-    height: 360px;
-    width: 100%;
-  }
+  .group-slots { width: 100%; }
+  .group-slots [slot='toolbar'] { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+  .group-slots c2-search-field { --c2-search-field--width: 240px; --c2-search-field--min-width: 0; --c2-search-field--min-height: 32px; }
+  .group-slots c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .group-slots [slot='footer'] { font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
 </style>
-<c2-group-table client:only="lit" class="grouped-rows" row-key="id" group-by="region,status" selection="multiple" checkbox-selection rows='[{"id":"o1","customer":"Acme GmbH","region":"EMEA","status":"Paid","amount":12400,"qty":16},{"id":"o2","customer":"Nordlys AS","region":"EMEA","status":"Paid","amount":10080,"qty":14},{"id":"o3","customer":"Brio SpA","region":"EMEA","status":"Paid","amount":9000,"qty":10},{"id":"o4","customer":"Kaspar and Co","region":"EMEA","status":"Pending","amount":9450,"qty":12},{"id":"o5","customer":"Ljus AB","region":"EMEA","status":"Pending","amount":7280,"qty":9},{"id":"o6","customer":"Halcyon Inc","region":"Americas","status":"Paid","amount":14200,"qty":18},{"id":"o7","customer":"Pampa SA","region":"Americas","status":"Failed","amount":4100,"qty":5},{"id":"o8","customer":"Maple Ltd","region":"Americas","status":"Paid","amount":11600,"qty":13},{"id":"o9","customer":"Tundra Co","region":"Americas","status":"Pending","amount":7000,"qty":8},{"id":"o10","customer":"Kiwi Ltd","region":"APAC","status":"Paid","amount":8340,"qty":11},{"id":"o11","customer":"Sakura KK","region":"APAC","status":"Paid","amount":7600,"qty":10},{"id":"o12","customer":"Lotus Pte","region":"APAC","status":"Pending","amount":5400,"qty":8}]'>
-  <c2-table-column field="customer" header="Customer" width="minmax(180px, 2fr)" summary-label="Total"></c2-table-column>
+<c2-group-table client:only="lit" class="group-slots" data-table-example="toolbar-search" aria-label="Orders with a toolbar" row-key="id" group-by="region" rows='[{"id":"1041","customer":"Harbor Cafe","region":"Americas","status":"paid","placed":"2026-11-03","items":16,"amount":1240},{"id":"1042","customer":"Juniper Books","region":"Americas","status":"pending","placed":"2026-11-09","items":11,"amount":860},{"id":"1043","customer":"Redwood","region":"Americas","status":"paid","placed":"2026-11-12","items":24,"amount":1975},{"id":"1044","customer":"Tidewater","region":"Asia Pacific","status":"paid","placed":"2026-11-05","items":14,"amount":1120},{"id":"1045","customer":"Lantern Tea","region":"Asia Pacific","status":"overdue","placed":"2026-10-21","items":8,"amount":640},{"id":"1046","customer":"Blue Door","region":"Europe","status":"paid","placed":"2026-11-02","items":18,"amount":1480},{"id":"1047","customer":"Lindgren","region":"Europe","status":"pending","placed":"2026-11-14","items":12,"amount":920},{"id":"1048","customer":"Atelier Rivage","region":"Europe","status":"paid","placed":"2026-11-17","items":15,"amount":1310}]'>
+  <div slot="toolbar">
+    <c2-search-field aria-label="Search orders" placeholder="Search orders" data-action="search"></c2-search-field>
+    <c2-icon-button aria-label="Download the orders"><c2-feather-download></c2-feather-download></c2-icon-button>
+  </div>
+  <span slot="footer">8 orders, updated 09:41</span>
+  <c2-table-column field="customer" header="Customer" width="minmax(170px, 2fr)" pinned="start" summary-label="Total"></c2-table-column>
   <c2-table-column field="region" header="Region" hidden></c2-table-column>
-  <c2-table-column field="status" header="Status" width="110px"></c2-table-column>
-  <c2-table-column field="amount" header="Amount" width="130px" align="end" format="currency" summary="sum"></c2-table-column>
-  <c2-table-column field="qty" header="Qty" width="80px" align="end" format="number" summary="sum"></c2-table-column>
-  <small slot="footer">Grouped by region</small>
+  <c2-table-column field="amount" header="Amount" width="104px" align="end" format="currency" format-options='{"maximumFractionDigits":0}' summary="sum"></c2-table-column>
+  <c2-table-column field="items" header="Items" width="90px" align="end" format="number" summary="sum"></c2-table-column>
+  <c2-table-column field="status" header="Status" width="120px" format="status" options='[{"value":"paid","label":"Paid","color":"#16a34a"},{"value":"pending","label":"Pending","color":"#d97706"},{"value":"overdue","label":"Overdue","color":"#dc2626"}]'></c2-table-column>
+  <c2-table-column field="placed" header="Placed" width="130px" format="date" format-options='{"month":"short","day":"numeric"}'></c2-table-column>
 </c2-group-table>
 ```
 
-```html tag=MdxCodeBlock,label=Loading · empty · error
+</GalleryGrid>
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
 <style>
-  .group-table-states { display: grid; gap: 12px; width: 100%; }
+  .group-loading { width: 100%; height: 168px; }
+  .group-loading [slot] { display: grid; justify-items: center; gap: 12px; }
 </style>
-<div class="group-table-states">
-  <c2-group-table client:only="lit" class="grouped-rows" row-key="id" group-by="region,status" selection="multiple" checkbox-selection>
-    <c2-table-column field="customer" header="Customer" width="minmax(180px, 2fr)" summary-label="Total"></c2-table-column>
-    <c2-table-column field="region" header="Region" hidden></c2-table-column>
-    <c2-table-column field="status" header="Status" width="110px"></c2-table-column>
-    <c2-table-column field="amount" header="Amount" width="130px" align="end" format="currency" summary="sum"></c2-table-column>
-    <c2-table-column field="qty" header="Qty" width="80px" align="end" format="number" summary="sum"></c2-table-column>
-    <div slot="empty">No orders match these filters.</div>
-  </c2-group-table>
-  <c2-group-table client:only="lit" class="grouped-rows" row-key="id" group-by="region,status" selection="multiple" checkbox-selection loading>
-    <c2-table-column field="customer" header="Customer" width="minmax(180px, 2fr)" summary-label="Total"></c2-table-column>
-    <c2-table-column field="region" header="Region" hidden></c2-table-column>
-    <c2-table-column field="status" header="Status" width="110px"></c2-table-column>
-    <c2-table-column field="amount" header="Amount" width="130px" align="end" format="currency" summary="sum"></c2-table-column>
-    <c2-table-column field="qty" header="Qty" width="80px" align="end" format="number" summary="sum"></c2-table-column>
-    <div slot="loading">Loading orders…</div>
-  </c2-group-table>
-  <c2-group-table client:only="lit" class="grouped-rows" row-key="id" group-by="region,status" selection="multiple" checkbox-selection error="Request failed">
-    <c2-table-column field="customer" header="Customer" width="minmax(180px, 2fr)" summary-label="Total"></c2-table-column>
-    <c2-table-column field="region" header="Region" hidden></c2-table-column>
-    <c2-table-column field="status" header="Status" width="110px"></c2-table-column>
-    <c2-table-column field="amount" header="Amount" width="130px" align="end" format="currency" summary="sum"></c2-table-column>
-    <c2-table-column field="qty" header="Qty" width="80px" align="end" format="number" summary="sum"></c2-table-column>
-    <div slot="error">The orders could not be loaded. Try again.</div>
-  </c2-group-table>
-</div>
+<c2-group-table client:only="lit" class="group-loading" aria-label="Orders, loading" group-by="region" loading>
+  <div slot="loading"><c2-spinner></c2-spinner>Loading the orders…</div>
+  <c2-table-column field="customer" header="Customer" width="minmax(150px, 2fr)"></c2-table-column>
+  <c2-table-column field="region" header="Region" hidden></c2-table-column>
+  <c2-table-column field="amount" header="Amount" width="110px" align="end" format="currency" format-options='{"maximumFractionDigits":0}'></c2-table-column>
+</c2-group-table>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .group-empty { width: 100%; height: 168px; }
+</style>
+<c2-group-table client:only="lit" class="group-empty" aria-label="Orders, empty" group-by="region">
+  <div slot="empty">No orders in this period</div>
+  <c2-table-column field="customer" header="Customer" width="minmax(150px, 2fr)"></c2-table-column>
+  <c2-table-column field="region" header="Region" hidden></c2-table-column>
+  <c2-table-column field="amount" header="Amount" width="110px" align="end" format="currency" format-options='{"maximumFractionDigits":0}'></c2-table-column>
+</c2-group-table>
+```
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .group-error { width: 100%; height: 168px; }
+  .group-error [slot] { display: grid; justify-items: center; gap: 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .group-error c2-button { --c2-button__container--height: 32px; --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<c2-group-table client:only="lit" class="group-error" aria-label="Orders, error" group-by="region" error="Request failed">
+  <div slot="error">Could not load the orders<c2-button>Try again</c2-button></div>
+  <c2-table-column field="customer" header="Customer" width="minmax(150px, 2fr)"></c2-table-column>
+  <c2-table-column field="region" header="Region" hidden></c2-table-column>
+  <c2-table-column field="amount" header="Amount" width="110px" align="end" format="currency" format-options='{"maximumFractionDigits":0}'></c2-table-column>
+</c2-group-table>
 ```
 
 </GalleryGrid>
+
+<GroupByTableToolbar />
+<TableExamplesRuntime />

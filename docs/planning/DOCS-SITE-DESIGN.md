@@ -81,6 +81,31 @@ Defects of the components, for a decision:
 - Annotations and order markers show their name only under the pointer.
 - State timeline: "09:00 AM", and green and amber stay dark in the dark theme. Waterfall: grid lines run through the value labels. Bubble: a log axis adds an empty decade when narrow.
 
+## Tables: what the review found (29 December 2026)
+
+Two designers looked at the eight pages of the Table family. The components are calm and readable; the pages hide them: small tables float in wide cards or are cut in the middle of a row, text comes before the first example, and some figures were wrong.
+
+For every page:
+
+- `bare=true` on every card: the border of the card is the only one. A pivot or an aging table fills its card (`MdxCodeBlock.astro`).
+- No fixed height, unless the table scrolls or pages: a table is as tall as its rows, 5 to 10 of them. One that scrolls cuts its last row in half, so it reads as "more below". A paged one keeps the height of a full page.
+- Full width, or two per row when the columns fit in 460px (four at most, the same number of rows side by side). A report of two columns takes half a row.
+- No intro, no heading over all the cards. A section has one sentence at most. How an attribute works belongs on the Docs page. Code that a card needs goes under the grid.
+- One title per card, 1 to 4 words, for what it shows; an interactive card says what to do ("Click an amount to list its invoices"). A title in the toolbar names the data, and only beside controls.
+- Toolbar: title and count left, controls right, 32px high, outlined or icon only. One blue button at most, when adding or submitting is the point. Pager on the right. Totals in the summary row.
+- Data: invented people, companies, orders and devices; no name of a real company, no famous person. Every total, share and weight is computed. One currency per card. Written names in headers ("Region"), a total row says "Total".
+- Colour: `format="status"` for a state, red only for a problem. The widest column holds the longest text.
+- Slots and states, on the pages that have them: one card "Toolbar and footer", then "Loading", "Empty" and "Error" three per row, about 160px, with two columns.
+- No French card: translation has one place, in the Docs.
+- Docs examples keep the full frame of the table.
+- Phone: the first two columns tell the story at 360px, toolbars wrap, at most one pinned column.
+
+What the components themselves lack, for the maintainer to decide (nothing of this was changed with the pages):
+
+- **High.** `c2-pivot-table` and `c2-aging-table`: the text on a strong heatmap colour is hard to read (3.1:1 with the default colours); choose it by contrast, as `c2-heatmap-chart` does. Table family, on a phone: the loading, empty and error messages are centred on all the columns, so they are cut; pinned columns leave about 40px for the rest; nothing shows that a table scrolls sideways; a detail panel is as wide as the columns.
+- **Medium.** Table: in the dark theme an open or hovered filter button is a near-white square (`--c2-table__filter-button__hover--background` is a fixed `#e4e4e7`); a click on an editable cell leaves no mark, the outline appears with the first key; the header of a sortable number column sits 20px left of its numbers; the filter row, the filter panel and the cell editor use the browser's own selects; an excluded value in the filter list is red and struck through instead of unchecked; a cut count in the summary row gives no sign; a table without a summary row ends with a double line in a frame; status text sits 1px low; `scrollToIndex` cannot say where the row lands. Group table: groups sort by name, with no way to keep the order of the data; no summary row of the app's own (tax, total due), and the printed report leaves the footer out; a long subtotal label is cut. Pivot and aging: no way to fill the width without `::part()`; names are indented for an arrow that is not there; the arrow is a text triangle; an empty white cell under "Total" with two fields on the columns; "Grand total" cannot be renamed for one table. Spreadsheet: a frame wider than its columns shows an empty area; the first column cannot stay in place. Flowsheet: dates ignore the `lang` of the page.
+- **Low.** Table: the placeholder shapes of a loading row vanish under the pointer; the pager says "0–0 of 0" while a search loads. Filter builder on a phone: "Filters2" without a space, and a value is cut ("Op"). Aging table: "Over 90" is not bold in the total rows. Compact pager: it wraps to two lines at about 330px. Spreadsheet: "Count 1" with nothing selected, and sums without their currency. Table and flowsheet: a low reading has a red cell and a blue letter. Table: a separator after the last column header; the note on a wrong cell covers the value below it.
+
 ## Components
 
 ### Chart (26)
@@ -114,14 +139,14 @@ Defects of the components, for a decision:
 
 ### Table (8)
 
-- [ ] aging-table
-- [ ] allocation-grid
-- [ ] flowsheet
-- [ ] group-table
-- [ ] pivot-table
-- [ ] spreadsheet
-- [ ] table (Docs page done)
-- [ ] tree-table
+- [x] aging-table
+- [x] allocation-grid
+- [x] flowsheet
+- [x] group-table
+- [x] pivot-table
+- [x] spreadsheet
+- [x] table
+- [x] tree-table
 
 ### Planning (8)
 

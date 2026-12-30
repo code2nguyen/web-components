@@ -3,7 +3,7 @@
  * Enhances table gallery examples whose property-only API (`loadChildren`, `renderDetail`, `renderEditor`, `rowRule`,
  * `isCellEditable`) cannot be expressed as an HTML attribute, wires the buttons of the editing cards' toolbars, and adds
  * the French an app would supply for the cards under `lang="fr"` (the table's filter, the facet list inside it, and
- * the flags of a flowsheet), and adds the next round to the flowsheet's "Next round" card.
+ * the flags of a flowsheet), and adds the next round to the flowsheet's "Add a round" card.
  */
 ---
 
@@ -14,7 +14,6 @@
   import type { Flowsheet } from '@c2n/components/table/flowsheet'
   import type { TableColumn } from '@c2n/components/table/table-column'
   import type { DurationInput } from '@c2n/components/duration-input'
-  import type { Autocomplete } from '@c2n/components/autocomplete'
   import '@c2n/components/table'
   import '@c2n/components/table/group-table'
   import '@c2n/components/table/flowsheet'
@@ -23,11 +22,15 @@
   import '@c2n/components/progress'
   import '@c2n/components/pagination'
   import '@c2n/components/duration-input'
-  import '@c2n/components/autocomplete'
   import '@c2n/components/button'
   import '@c2n/components/search-field'
   import '@c2n/components/filter-builder'
   import '@c2n/components/menu'
+  import '@c2n/components/avatar'
+  import '@c2n/components/icon-button'
+  import '@c2n/feather-icons/icons/download.js'
+  import '@c2n/feather-icons/icons/more-horizontal.js'
+  import '@c2n/feather-icons/icons/rotate-ccw.js'
   import type { SearchField } from '@c2n/components/search-field'
   import type { FilterBuilder } from '@c2n/components/filter-builder'
   import type { Menu, MenuItem } from '@c2n/components/menu'
@@ -86,7 +89,7 @@
     emea: [
       { id: 'de', region: 'Germany', stores: 14, revenue: 1720000 },
       { id: 'fr', region: 'France', stores: 11, revenue: 1260000 },
-      { id: 'uk', region: 'United Kingdom', stores: 10, revenue: 1190000 },
+      { id: 'it', region: 'Italy', stores: 10, revenue: 1190000 },
       { id: 'se', region: 'Sweden', stores: 7, revenue: 650000 },
     ],
     americas: [
@@ -106,6 +109,18 @@
   const action = (table: Table, name: string) => table.querySelector<HTMLElement & { disabled: boolean }>(`[data-action="${name}"]`)
   const amount = (value: unknown) => (typeof value === 'number' ? value : 0)
 
+  /** The accounts: the toolbar adds one at the top and downloads them. */
+  function accounts(table: Table) {
+    const count = table.querySelector('.count')!
+    let next = 1013
+    action(table, 'add')?.addEventListener('click', () => {
+      table.rows = [{ id: `A-${next++}`, account: 'New account', plan: 'Team', owner: '', seats: 1, mrr: 12, renewal: '2027-12-29' }, ...table.rows]
+      table.page = 1
+      count.textContent = String(table.rows.length)
+    })
+    action(table, 'export')?.addEventListener('click', async () => download(await table.toCSV(), 'accounts.csv'))
+  }
+
   /** The editable grid: the toolbar counts the changes and adds or reverts rows. */
   function editableGrid(table: Table) {
     const changes = table.querySelector('.changes')!
@@ -113,7 +128,8 @@
     table.addEventListener('rows-change', () => {
       const { added, updated, removed } = table.getChanges()
       const count = added.length + updated.length + removed.length
-      changes.textContent = count ? `${count} unsaved ${count === 1 ? 'change' : 'changes'}` : 'No changes'
+      changes.textContent = count ? `${count} ${count === 1 ? 'change' : 'changes'}` : 'No changes'
+      action(table, 'revert')!.hidden = !count
     })
     action(table, 'add')?.addEventListener('click', async () => {
       const row = await table.addRow({ id: `T-${next++}`, task: '', estimate: null, status: 'todo', billable: false })
@@ -141,16 +157,18 @@
     table.rowPart = ({ row }) => (row.status === 'draft' ? undefined : 'row-locked')
     // One editor element per edit, kept while the table re-renders so the text typed so far stays. An edit that ended
     // took its element out of the page, so a disconnected one belongs to an earlier edit.
-    let editor: { row: TableRow; column: string; input: DurationInput; setDraft(value: unknown): void } | undefined
+    let editor: { row: TableRow; column: string; input: DurationInput; typed: string; setDraft(value: unknown): void } | undefined
     for (const day of DAYS) {
       const column = table.querySelector<TableColumn>(`c2-table-column[field="${day}"]`)!
       column.renderEditor = ({ row, draft, setDraft, column }) => {
         if (editor?.input.isConnected && editor.row === row && editor.column === column.field) {
           // The same edit drawn again: its listeners report to the context of this call.
           editor.setDraft = setDraft
+          if (typeof draft === 'string') editor.typed = draft
           return editor.input
         }
         const input = document.createElement('c2-duration-input')
+        input.setAttribute('unit', 'h')
         input.setAttribute('largest-unit', 'h')
         input.setAttribute('aria-label', `${column.header} hours`)
         // Fills the cell: no radius, a 2px ring for the border, and neither the icon nor the `= 1 hour` preview, which
@@ -158,10 +176,21 @@
         input.style.cssText =
           'flex: 1; min-width: 0; --c2-duration-input--min-height: 100%; --c2-duration-input--border-radius: 0; --c2-duration-input__value--padding: 0 8px; --c2-duration-input__icon--size: 0px; --c2-duration-input__preview--font-size: 0px; --c2-duration-input__value--gap: 0px; --c2-duration-input__focus--border: 2px solid var(--c2-theme--color-primary, #0265dc)'
         input.value = typeof draft === 'number' ? Math.round(draft * 3600) : null
-        const read = () => editor?.setDraft(input.value === null ? null : input.value / 3600)
+        const field = () => input.shadowRoot?.querySelector('input')
+        // An emptied field clears the day; text that is no duration leaves its hours alone.
+        const read = () => editor?.setDraft(input.value !== null ? input.value / 3600 : field()?.value.trim() ? row[column.field] : null)
         input.addEventListener('input', read)
         input.addEventListener('change', read)
-        editor = { row, column: column.field, input, setDraft }
+        // Typing on a cell opens its editor with the characters typed so far as the draft: once the field has the focus
+        // they go into it as text, so `1` can still become `12`, `1:30` or `1h 30m`.
+        input.addEventListener('focusin', () => {
+          const text = field()
+          if (!text || !editor?.typed) return
+          text.value = editor.typed
+          editor.typed = ''
+          text.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }))
+        })
+        editor = { row, column: column.field, input, typed: typeof draft === 'string' ? draft : '', setDraft }
         return input
       }
       // Pasted `7:30` or `1h 30m` reads as hours too.
@@ -188,161 +217,11 @@
       await table.validate()
     })
     action(table, 'submit')?.addEventListener('click', () => {
+      action(table, 'submit')!.disabled = true
       table.rows = table.rows.map((row) => (row.status === 'draft' ? { ...row, status: 'submitted' } : row))
       table.acceptChanges()
       void table.validate()
     })
-  }
-
-  const PRODUCTS = [
-    { name: 'Standing desk frame', sku: 'DSK-200', price: 490, tax: 'std' },
-    { name: 'Desk top, oak 160 cm', sku: 'TOP-160', price: 310, tax: 'std' },
-    { name: 'Monitor arm', sku: 'ARM-31', price: 89, tax: 'std' },
-    { name: 'Cable tray', sku: 'CBL-07', price: 24, tax: 'std' },
-    { name: 'Assembly and install', sku: 'SVC-INS', price: 120, tax: 'reduced' },
-    { name: 'Ergonomic assessment', sku: 'SVC-ERG', price: 180, tax: 'zero' },
-  ]
-  const TAX: Record<string, { label: string; rate: number }> = {
-    std: { label: 'VAT 20%', rate: 0.2 },
-    reduced: { label: 'VAT 5.5%', rate: 0.055 },
-    zero: { label: 'Exempt', rate: 0 },
-  }
-
-  /** A small button for a row's own actions, made as a node: a renderer's output sits in the table's shadow root. */
-  function rowButton(label: string, text: string, onClick: () => void) {
-    const button = document.createElement('c2-button')
-    button.setAttribute('aria-label', label)
-    button.textContent = text
-    button.style.cssText = [
-      '--c2-button__container--height: 26px',
-      '--c2-button__container--padding-left: 7px',
-      '--c2-button__container--padding-right: 7px',
-      '--c2-button__container--background-color: transparent',
-      '--c2-button__container--color: var(--c2-theme--color-on-surface-variant, #52525b)',
-      '--c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5)',
-      '--c2-button__container__active--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 12%, var(--c2-theme--color-surface, #ffffff))',
-    ].join(';')
-    button.addEventListener('click', onClick)
-    return button
-  }
-
-  /** The line items editor: a product lookup, a computed line total, sections, row actions and the tax block. */
-  function lineItems(table: Table) {
-    const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
-    const total = (row: TableRow) => Math.round(amount(row.qty) * amount(row.price) * (1 - amount(row.discount) / 100) * 100) / 100
-    // Picking a product fills its SKU, price and tax code; any change recomputes the line total.
-    table.rowRule = ({ row, field, value }) => {
-      const product = field === 'product' ? PRODUCTS.find((entry) => entry.name === value) : undefined
-      const next = product ? { ...row, sku: product.sku, price: product.price, tax: product.tax, qty: row.qty ?? 1 } : row
-      return { ...next, total: total(next) }
-    }
-    let lookup: { row: TableRow; input: Autocomplete; setDraft(value: unknown): void; commit(value: unknown): void } | undefined
-    table.querySelector<TableColumn>('c2-table-column[field="product"]')!.renderEditor = ({ row, draft, setDraft, commit }) => {
-      if (lookup?.input.isConnected && lookup.row === row) {
-        // The same edit drawn again: its listeners report to the context of this call.
-        Object.assign(lookup, { setDraft, commit })
-      } else {
-        const input = document.createElement('c2-autocomplete')
-        input.setAttribute('aria-label', 'Product')
-        input.setAttribute('label-field', 'name')
-        input.setAttribute('description-field', 'sku')
-        input.suggestions = PRODUCTS
-        input.value = String(draft ?? '')
-        input.style.cssText = 'flex: 1; min-width: 0'
-        input.addEventListener('input', () => lookup?.setDraft(input.value))
-        input.addEventListener('suggestion-select', (event) => lookup?.commit((event as CustomEvent<{ item: { name: string } }>).detail.item.name))
-        lookup = { row, input, setDraft, commit }
-      }
-      return lookup.input
-    }
-    // Each line moves within its section or goes: the table's own methods, called from the row's buttons.
-    // The lines of a section need not sit next to each other in `rows` (a line added later is at the end): swap with
-    // the neighbour the section shows.
-    const move = (row: TableRow, step: number) => {
-      const rows = [...table.rows]
-      const section = rows.filter((entry) => entry.section === row.section)
-      const neighbour = section[section.indexOf(row) + step]
-      if (!neighbour) return
-      const from = rows.indexOf(row)
-      const to = rows.indexOf(neighbour)
-      ;[rows[from], rows[to]] = [rows[to], rows[from]]
-      table.rows = rows
-    }
-    table.querySelector<TableColumn>('c2-table-column[column-id="actions"]')!.renderCell = ({ row }) => {
-      const box = document.createElement('span')
-      box.style.cssText = 'display: inline-flex; gap: 2px'
-      box.append(
-        rowButton(`Move ${row.product || 'line'} up`, '↑', () => move(row, -1)),
-        rowButton(`Move ${row.product || 'line'} down`, '↓', () => move(row, 1)),
-        rowButton(`Remove ${row.product || 'line'}`, '✕', () => void table.deleteRows([row])),
-      )
-      return box
-    }
-    const footer = table.querySelector<HTMLElement>('.totals')!
-    const update = () => {
-      const subtotal = table.rows.reduce((sum, row) => sum + amount(row.total), 0)
-      const taxes = new Map<string, number>()
-      for (const row of table.rows) taxes.set(String(row.tax), (taxes.get(String(row.tax)) ?? 0) + amount(row.total) * (TAX[String(row.tax)]?.rate ?? 0))
-      footer.replaceChildren()
-      const line = (text: string, strong = false) => {
-        const element = document.createElement(strong ? 'strong' : 'span')
-        element.textContent = text
-        footer.append(element)
-      }
-      line(`Subtotal ${money.format(subtotal)}`)
-      for (const [code, tax] of taxes) if (tax) line(`${TAX[code]?.label ?? code} ${money.format(tax)}`)
-      line(`Total ${money.format(subtotal + [...taxes.values()].reduce((sum, tax) => sum + tax, 0))}`, true)
-    }
-    table.addEventListener('rows-change', update)
-    update()
-    let next = 4
-    action(table, 'add')?.addEventListener('click', () =>
-      table.addRow({ id: `L${next++}`, section: 'Hardware', product: '', qty: 1, discount: 0, tax: 'std', total: 0 }),
-    )
-  }
-
-  /** The allocation editor: percent and amount kept in step both ways, and both totals must reach their target. */
-  function allocation(table: Table) {
-    const whole = Number(table.dataset.amount)
-    const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
-    const round = (value: number) => Math.round(value * 100) / 100
-    table.rowRule = ({ row, field }) =>
-      field === 'share'
-        ? { ...row, amount: round((whole * amount(row.share)) / 100) }
-        : field === 'amount'
-          ? { ...row, share: round((amount(row.amount) / whole) * 100) }
-          : row
-    const remainder = table.querySelector<HTMLElement>('.remainder')!
-    const update = () => {
-      const left = round(whole - table.rows.reduce((sum, row) => sum + amount(row.amount), 0))
-      remainder.toggleAttribute('data-done', left === 0)
-      remainder.textContent = left === 0 ? 'Fully allocated' : left > 0 ? `${money.format(left)} left to allocate` : `${money.format(-left)} over the invoice`
-    }
-    table.addEventListener('rows-change', update)
-    update()
-    // Splitting evenly gives the last line the cents the others round away, so the total is exact.
-    const spread = (template: number[]) => {
-      const rows = table.rows
-      // Lines beyond the template get no share.
-      const weights = rows.map((_, index) => template[index] ?? 0)
-      const sum = weights.reduce((total, weight) => total + weight, 0)
-      let given = 0
-      let shared = 0
-      table.rows = rows.map((row, index) => {
-        const last = index === rows.length - 1
-        const value = last ? round(whole - given) : round((whole * weights[index]) / sum)
-        const share = last ? round(100 - shared) : round((value / whole) * 100)
-        given += value
-        shared += share
-        return { ...row, amount: value, share }
-      })
-      update()
-    }
-    action(table, 'even')?.addEventListener('click', () => spread(table.rows.map(() => 1)))
-    // A saved template: the shares by headcount, applied to the lines as they are.
-    action(table, 'template')?.addEventListener('click', () => spread([12, 7, 21]))
-    let next = 4
-    action(table, 'add')?.addEventListener('click', () => table.addRow({ id: `A${next++}`, account: null, department: '', share: 0, amount: 0 }))
   }
 
   /** The journal entry: a line is a debit or a credit, and Post waits until the entry balances. */
@@ -350,17 +229,24 @@
     const balance = table.querySelector<HTMLElement>('.balance')!
     const post = action(table, 'post')!
     const debit = table.querySelector<TableColumn>('c2-table-column[field="debit"]')!
+    const credit = table.querySelector<TableColumn>('c2-table-column[field="credit"]')!
     debit.validate = ({ row }) => (row.debit === null && row.credit === null ? 'Enter a debit or a credit' : undefined)
     table.rowRule = ({ row, field, value }) =>
       value === null ? row : field === 'debit' ? { ...row, credit: null } : field === 'credit' ? { ...row, debit: null } : row
     const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
     const update = async () => {
-      const difference = table.rows.reduce((sum, row) => sum + amount(row.debit) - amount(row.credit), 0)
-      const errors = await table.validate()
+      const [debits, credits] = ['debit', 'credit'].map((side) => table.rows.reduce((sum, row) => sum + amount(row[side]), 0))
+      const difference = debits - credits
+      // The side that is short is marked in the summary row, with the total it has to reach.
+      debit.summaryTarget = credit.summaryTarget = Math.max(debits, credits)
+      // A line nobody has filled in yet is not wrong, but the entry waits for it.
+      const blank = table.rows.some((row) => row.account === null && row.debit === null && row.credit === null)
+      const errors = blank ? [] : await table.validate()
       const balanced = Math.abs(difference) < 0.005
-      balance.toggleAttribute('data-balanced', balanced)
-      balance.textContent = balanced ? 'Balanced' : `Out of balance by ${money.format(Math.abs(difference))}`
-      post.disabled = !balanced || errors.length > 0
+      balance.toggleAttribute('data-waiting', balanced && blank)
+      balance.toggleAttribute('data-balanced', balanced && !blank)
+      balance.textContent = balanced && blank ? 'Fill in the new line' : balanced ? 'Balanced' : `Out of balance by ${money.format(Math.abs(difference))}`
+      post.disabled = !balanced || blank || errors.length > 0
     }
     table.addEventListener('rows-change', update)
     void update()
@@ -372,12 +258,13 @@
     })
   }
 
-  /** The "Next round" card: its toolbar button adds the 4:00 PM column, which the nurse then types into. */
+  /** The "Add a round" card: its toolbar button adds the 16:00 column, which the nurse then types into. */
   function nextRound(sheet: Flowsheet) {
     const add = sheet.querySelector<HTMLElement & { disabled: boolean }>('[data-add-round]')
     add?.addEventListener('click', async () => {
       await sheet.addTime('2026-11-14T16:00')
       add.disabled = true
+      sheet.querySelector('[data-round-hint]')!.textContent = 'Click a cell to type a reading'
     })
   }
 
@@ -386,12 +273,50 @@
     const column = table.querySelector<TableColumn>('c2-table-column[field="progress"]')
     if (!column) return
     column.renderCell = ({ row, value }) => {
-      const bar = document.createElement('c2-progress')
-      bar.setAttribute('value', String(Math.round(Number(value) || 0)))
-      bar.setAttribute('show-value', '')
-      bar.setAttribute('label', `${String(row.goal)}: progress`)
-      return bar
+      const percent = Math.round(Number(value) || 0)
+      return html`<span style="display: flex; align-items: center; gap: 8px">
+        <c2-progress style="width: 80px" value=${percent} label=${`${String(row.goal)}: progress`}></c2-progress>
+        <span style="width: 40px; text-align: end">${percent}%</span>
+      </span>`
     }
+  }
+
+  /** The people card: an avatar over two lines, a link and a menu of actions, each drawn by the column's `renderCell`. */
+  function people(table: Table) {
+    const column = (id: string) => table.querySelector<TableColumn>(`c2-table-column[field="${id}"], c2-table-column[column-id="${id}"]`)!
+    const muted = 'color: var(--c2-theme--color-on-surface-variant, #52525b); font-size: 12px'
+    column('name').renderCell = ({ row }) =>
+      html`<span style="display: flex; align-items: center; gap: 12px; min-width: 0">
+        <c2-avatar name=${String(row.name)} initial-count="2" aria-hidden="true"></c2-avatar>
+        <span style="display: grid; line-height: 18px">
+          <span style="font-weight: 500">${row.name}</span>
+          <span style=${muted}>${row.email}</span>
+        </span>
+      </span>`
+    column('project').renderCell = ({ row }) =>
+      html`<a href="#" style="color: var(--c2-theme--color-primary, #0265dc); text-underline-offset: 3px" @click=${(event: Event) => event.preventDefault()}
+        >${row.project}</a
+      >`
+    column('actions').renderCell = ({ row }) => {
+      const suspended = row.status === 'suspended'
+      const act = (event: CustomEvent<{ value: string }>) => {
+        table.rows =
+          event.detail.value === 'remove'
+            ? table.rows.filter((entry) => entry.email !== row.email)
+            : table.rows.map((entry) => (entry.email === row.email ? { ...entry, status: suspended ? 'active' : 'suspended' } : entry))
+      }
+      return html`<c2-menu aria-label=${`Actions for ${row.name}`} @menu-select=${act}>
+        <c2-icon-button slot="trigger" aria-label=${`Actions for ${row.name}`}><c2-feather-more-horizontal></c2-feather-more-horizontal></c2-icon-button>
+        <c2-menu-item value="suspend">${suspended ? 'Reactivate' : 'Suspend'}</c2-menu-item>
+        <c2-menu-item value="remove" destructive>Remove</c2-menu-item>
+      </c2-menu>`
+    }
+  }
+
+  /** The financial look: a change is a gain or a loss, each with a part to colour. */
+  function financial(table: Table) {
+    table.cellPart = ({ row, column }) =>
+      column.field === 'change' || column.field === 'pct' ? (Number(row.change) < 0 ? 'cell-loss' : 'cell-gain') : undefined
   }
 
   /** The gradebook: a mark beside a score (late, missing, excused) and a failing score become part names. */
@@ -404,12 +329,27 @@
 
   /** The paged allocation grid: twelve people, a page at a time, after a short delay that stands in for the network. */
   function allocationSource(table: Table) {
-    const weeks = ['2026-11-09', '2026-11-16', '2026-11-23']
-    const names = ['Ada', 'Grace', 'Alan', 'Radia', 'Barbara', 'Katherine', 'Edsger', 'Margaret', 'Donald', 'Frances', 'Ken', 'Lynn']
+    const weeks = ['2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07']
+    const names = [
+      'Mira Olsen',
+      'Tomas Reyes',
+      'Priya Nair',
+      'Jonas Weber',
+      'Aiko Tanaka',
+      'Lena Fischer',
+      'Nora Lind',
+      'Diego Marin',
+      'Yuki Mori',
+      'Clara Jensen',
+      'Ivan Petrov',
+      'Elena Rossi',
+    ]
+    const capacities = [40, 32, 40, 24, 40, 32, 40, 40, 24, 32, 40, 40]
     const people = names.map((name, index) => ({
       id: `p${index}`,
       name,
-      allocations: Object.fromEntries(weeks.map((week, offset) => [week, 24 + ((index * 7 + offset * 5) % 24)])),
+      capacity: capacities[index],
+      allocations: Object.fromEntries(weeks.map((week, offset) => [week, capacities[index] - 12 + 4 * ((index * 2 + offset * 3) % 5)])),
     }))
     table.dataSource = {
       getRows: ({ start, count }) =>
@@ -417,20 +357,39 @@
     }
   }
 
-  /** The bulk selection card: its toolbar says how many invoices the selection holds and how they were chosen. */
+  /** A search field in the toolbar of a "Toolbar and footer" card. */
+  function toolbarSearch(table: Table) {
+    const field = table.querySelector<SearchField>('[data-action="search"]')
+    field?.addEventListener('search', ({ detail }) => (table.search = detail.value))
+  }
+
+  function download(text: string, name: string, type = 'text/csv') {
+    const url = URL.createObjectURL(new Blob([text], { type }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = name
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  /** The bulk selection card: selecting rows swaps the title for the count and what can be done with them. One row is locked. */
   function bulkSelect(table: Table) {
-    const status = table.querySelector<HTMLElement>('[data-bulk-status]')
-    table.addEventListener('selection-change', (event) => {
-      if (!status) return
-      const { value, scope } = event.detail
-      status.textContent =
-        value.length === 0
-          ? 'No invoices selected'
-          : scope === 'all'
-            ? `All ${value.length} invoices selected`
-            : scope === 'page'
-              ? `${value.length} invoices on this page selected`
-              : `${value.length} selected`
+    table.isRowSelectable = ({ row }) => row.status !== 'locked'
+    const status = table.querySelector<HTMLElement>('[data-bulk-status]')!
+    const count = table.querySelector<HTMLElement>('[data-bulk-count]')!
+    const buttons = [action(table, 'export')!, action(table, 'delete')!]
+    const show = (selected: number) => {
+      status.textContent = selected ? `${selected} selected` : 'Invoices'
+      count.textContent = selected ? '' : String(table.rows.length)
+      for (const button of buttons) button.hidden = !selected
+    }
+    table.addEventListener('selection-change', ({ detail }) => show(detail.value.length))
+    buttons[0].addEventListener('click', async () => download(await table.toCSV({ scope: 'selected' }), 'invoices.csv'))
+    buttons[1].addEventListener('click', () => {
+      const selected = new Set(table.getSelectedRows())
+      table.clearSelection()
+      table.rows = table.rows.filter((row) => !selected.has(row))
+      show(0)
     })
   }
 
@@ -444,23 +403,14 @@
     const search = filterSearch(table)
     const builder = table.querySelector<FilterBuilder>('c2-filter-builder')
     builder?.addEventListener('filter-change', (event) => table.setAdvancedFilter(event.detail.value))
-    action(table, 'clear-filters')?.addEventListener('click', () => {
-      table.clearFilters()
-      if (search) search.value = ''
-      if (builder) builder.value = { op: 'and', rules: [] }
-    })
-    const chips = table.querySelector('[data-filter-chips]')
-    table.addEventListener('filter-change', () => {
-      if (!chips) return
-      chips.replaceChildren(
-        ...Object.entries(table.filters).map(([field, filter]) => {
-          const chip = document.createElement('c2-button')
-          chip.textContent = `${field}: ${filter.include?.join(', ') || filter.exclude?.join(', ') || 'Filtered'} ×`
-          chip.addEventListener('click', () => table.clearColumnFilter(field))
-          return chip
-        }),
-      )
-    })
+    const count = table.querySelector('[data-filter-count]')
+    const update = async () => {
+      await table.updateComplete
+      const total = table.rows.length
+      if (count) count.textContent = table.rowCount === total ? `${total} orders` : `${table.rowCount} of ${total} orders`
+    }
+    search?.addEventListener('search', update)
+    builder?.addEventListener('filter-change', update)
   }
 
   function customFilters(table: Table) {
@@ -474,13 +424,19 @@
     if (customer)
       customer.filterPredicate = ({ value, condition }) =>
         condition.operator === 'contains' ? normalize(value).includes(normalize(condition.value)) : undefined
-    action(table, 'high-value')?.addEventListener('click', () => table.setColumnFilter('amount', highValue))
-    action(table, 'clear-filters')?.addEventListener('click', () => table.clearFilters())
     table
       .querySelectorAll('[data-action="open-only"]')
       .forEach((button) => button.addEventListener('click', () => table.setColumnFilter('status', { include: ['Open'] })))
     action(table, 'paid-only')?.addEventListener('click', () => table.setColumnFilter('status', { include: ['Paid'] }))
     action(table, 'all-statuses')?.addEventListener('click', () => table.clearColumnFilter('status'))
+    // The button under the header filters, and a second press brings every status back.
+    const toggle = action(table, 'toggle-open')
+    toggle?.addEventListener('click', () =>
+      table.getColumnFilter('status') ? table.clearColumnFilter('status') : table.setColumnFilter('status', { include: ['Open'] }),
+    )
+    table.addEventListener('filter-change', () => {
+      if (toggle) toggle.textContent = table.getColumnFilter('status') ? 'All statuses' : 'Open only'
+    })
     const column = table.querySelector<TableColumn>('c2-table-column[field="amount"]')
     if (!column) return
     column.renderFilter = ({ apply, clear }) =>
@@ -490,7 +446,8 @@
   }
 
   function remoteFilters(table: Table) {
-    const customers = ['Acme', 'Brio Labs', 'Kiwi Freight', 'Arbor Studio', 'Nordlys AS', 'Tessera', 'Lumen Health', 'Pine & Co', 'Halcyon']
+    const customers =
+      'Halden Foods,Mirova Health,Oakline Studio,Brightwater Energy,Tessel Robotics,Corvane Freight,Fernhill Outdoors,Pellworth Media,Nordvik Travel'.split(',')
     const rows = customers.map((customer, i) => ({ id: String(i), customer, status: ['Open', 'Paid', 'Overdue'][i % 3], amount: 450 + i * 320 }))
     const matching = ({
       filters,
@@ -550,15 +507,20 @@
 
   function remoteGrouping(table: GroupTable) {
     const rows: TableRow[] = [
-      { id: '1', customer: 'Acme', region: 'Americas', status: 'Open', amount: 1250 },
-      { id: '2', customer: 'Brio', region: 'Americas', status: 'Locked', amount: 860 },
-      { id: '3', customer: 'Cedar', region: 'Asia Pacific', status: 'Open', amount: 480 },
-      { id: '4', customer: 'Delta', region: 'Asia Pacific', status: 'Open', amount: 1740 },
-      { id: '5', customer: 'Ember', region: 'Europe', status: 'Open', amount: 2150 },
-      { id: '6', customer: 'Fjord', region: 'Europe', status: 'Locked', amount: 940 },
-      { id: '7', customer: 'Grove', region: 'Europe', status: 'Open', amount: 730 },
+      { id: '1', customer: 'Harbor Cafe', region: 'Americas', status: 'paid', amount: 1240 },
+      { id: '2', customer: 'Juniper Books', region: 'Americas', status: 'open', amount: 860 },
+      { id: '3', customer: 'Redwood', region: 'Americas', status: 'locked', amount: 1975 },
+      { id: '4', customer: 'Lantern Tea', region: 'Asia Pacific', status: 'open', amount: 640 },
+      { id: '5', customer: 'Pacific Lamps', region: 'Asia Pacific', status: 'paid', amount: 1455 },
+      { id: '6', customer: 'Tidewater', region: 'Asia Pacific', status: 'open', amount: 1120 },
+      { id: '7', customer: 'Atelier Rivage', region: 'Europe', status: 'paid', amount: 1310 },
+      { id: '8', customer: 'Blue Door', region: 'Europe', status: 'open', amount: 1480 },
+      { id: '9', customer: 'Lindgren', region: 'Europe', status: 'locked', amount: 920 },
+      { id: '10', customer: 'Cedar Garden', region: 'Middle East', status: 'open', amount: 1730 },
+      { id: '11', customer: 'Dune Ceramics', region: 'Middle East', status: 'paid', amount: 780 },
+      { id: '12', customer: 'Saffron Kitchen', region: 'Middle East', status: 'open', amount: 1195 },
     ]
-    const eligible = (list: TableRow[]) => list.filter((row) => row.status !== 'Locked').map((row) => String(row.id))
+    const eligible = (list: TableRow[]) => list.filter((row) => row.status !== 'locked').map((row) => String(row.id))
     const summary = (list: TableRow[]) => ({ amount: list.reduce((sum, row) => sum + Number(row.amount), 0) })
     const result = (query: Omit<TableRowsRequest, 'start' | 'count'>): TableRemoteGroupsResult & { rows: TableRow[] } => {
       const filtered = rows.filter(
@@ -666,13 +628,11 @@
     })
   }
 
-  const defaultViews = new WeakMap<Table, TableViewState>()
-
   async function savedViews(table: Table) {
     const total = table.querySelector<TableColumn>('[column-id="total"]')
     if (total) total.valueGetter = ({ row }) => amount(row.quantity) * amount(row.price)
     await table.updateComplete
-    const all = defaultViews.get(table) ?? table.getState()
+    const all = table.getState()
     const highValue: TableViewState = {
       ...all,
       filters: { total: { conditions: [{ type: 'number', operator: 'gte', value: 500 }] } },
@@ -699,7 +659,7 @@
           break
         case 'high':
           table.setState(highValue)
-          announce('High value orders')
+          announce('High-value orders')
           break
         case 'save':
           try {
@@ -713,21 +673,8 @@
           const saved = read()
           if (saved) {
             table.setState(saved)
-            announce('Saved view restored')
+            announce('Your view')
           } else announce('Save a view first')
-          break
-        }
-        case 'recreate': {
-          const saved = read()
-          if (!saved) {
-            announce('Save a view first')
-            break
-          }
-          const next = table.cloneNode(true) as Table
-          defaultViews.set(next, all)
-          next.setState(saved)
-          table.replaceWith(next)
-          next.querySelector('[data-view-status]')!.textContent = 'New table restored'
           break
         }
       }
@@ -736,13 +683,7 @@
       const tsv = detail.value === 'tsv'
       const options: TableExportOptions = { scope: detail.value === 'selected' ? 'selected' : 'filtered' }
       const text = tsv ? await table.toTSV(options) : await table.toCSV(options)
-      const url = URL.createObjectURL(new Blob([text], { type: tsv ? 'text/tab-separated-values' : 'text/csv' }))
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `orders.${tsv ? 'tsv' : 'csv'}`
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
-      announce('Export ready')
+      download(text, `orders.${tsv ? 'tsv' : 'csv'}`, tsv ? 'text/tab-separated-values' : 'text/csv')
     })
   }
 
@@ -757,7 +698,7 @@
     table.rows = Array.from({ length: 1000 }, (_, index) => ({
       id: `T-${String(index + 1).padStart(3, '0')}`,
       description: descriptions[index % descriptions.length],
-      status: ['Open', 'Review', 'Resolved'][index % 3],
+      status: ['Open', 'In review', 'Resolved'][index % 3],
       updates: Array.from({ length: (index % 4) + 1 }, (_, step) => descriptions[(index + step + 1) % descriptions.length]),
     }))
     table.expandedDetails = ['T-002']
@@ -767,22 +708,28 @@
   }
 
   function variableHeightTree(table: TreeTable) {
-    const descriptions = [
-      'Confirm the requirements with the project owner.',
-      'Review the acceptance criteria and document any changes that affect the deployment schedule.',
-      'Verify the updated records and share the results with the project team.',
-      'Investigate the unresolved dependency. Coordinate with the upstream team and update the estimated delivery date when the issue has been resolved.',
+    const tasks = [
+      ['Kick-off meeting', 'Agree on the scope, the budget and who decides.'],
+      ['Site survey', 'Measure every room and photograph the walls, the ceilings and the power sockets. Note what has to be moved before the work starts.'],
+      ['Permits', 'Apply at the town hall; an answer takes about three weeks.'],
+      ['Order materials', 'Compare two suppliers. Order the flooring first, because it has the longest delivery time, and have it stored on site.'],
+      ['Clear the rooms', 'Move the furniture to storage.'],
+      ['Electrical work', 'Add sockets along the north wall and replace the fuse box. The power is off for one day, so tell the neighbours a week before.'],
+      ['Flooring', 'Lay the boards after they have rested in the room for two days.'],
+      ['Painting', 'Two coats, white.'],
+      ['Final inspection', 'Walk through every room with the client, write down what is left to do and agree on a date for each point.'],
+      ['Handover', 'Hand over the keys, the manuals and the warranty papers.'],
     ]
     table.rows = Array.from({ length: 100 }, (_, project) => ({
       id: `project-${project + 1}`,
       name: `Project ${project + 1}`,
-      description: 'Delivery checklist',
-      status: 'Active',
-      children: Array.from({ length: 10 }, (_, task) => ({
+      description: 'Renovation, ten steps',
+      status: 'active',
+      children: tasks.map(([name, description], task) => ({
         id: `project-${project + 1}-task-${task + 1}`,
-        name: `Task ${task + 1}`,
-        description: descriptions[(project + task) % descriptions.length],
-        status: task % 3 === 0 ? 'Done' : 'Open',
+        name,
+        description,
+        status: task < (project * 3) % 8 ? 'done' : 'open',
       })),
     }))
     action(table, 'jump-project')?.addEventListener('click', () => {
@@ -791,26 +738,49 @@
     })
   }
 
+  /** Orders fetched a block at a time as they scroll into view: here a delay stands for the request. */
+  function lazyRows(table: Table) {
+    const customers = 'Halden,Mirova,Oakline,Brightwater,Tessel,Corvane,Fernhill,Pellworth,Nordvik,Sable,Quillon'.split(',')
+    const trades = 'Foods,Logistics,Health,Studio,Energy,Robotics,Travel'.split(',')
+    const owners = ['Ines Moreau', 'Tom Okafor', 'Priya Nair', 'Lena Fischer', 'Sam Ito']
+    const order = (index: number) => ({
+      order: String(15_000 - index),
+      customer: `${customers[(index * 7) % customers.length]} ${trades[(index * 3) % trades.length]}`,
+      owner: owners[(index * 3 + (index % 4)) % owners.length],
+      placed: new Date(Date.UTC(2026, 11, 28) - Math.floor(index / 14) * 86_400_000).toISOString().slice(0, 10),
+      total: 120 + ((index * 7919) % 4800) / 2,
+    })
+    table.dataSource = {
+      async getRows({ start, count }) {
+        await new Promise((resolve) => setTimeout(resolve, 600))
+        return { rows: Array.from({ length: Math.min(count, 5000 - start) }, (_, index) => order(start + index)), total: 5000 }
+      },
+    }
+  }
+
   function wideTransactions(table: Table) {
     const weeks = Array.from({ length: 52 }, (_, index) => `week${index + 1}`)
     table.headerGroups = Array.from({ length: 13 }, (_, index) => ({ id: `period${index}`, label: `Weeks ${index * 4 + 1}–${index * 4 + 4}` }))
     table.columns = [
-      { field: 'product', width: '160px', pinned: 'start' },
+      { field: 'product', header: 'Product', width: '210px', pinned: 'start' },
+      { field: 'total', header: 'Year', width: '110px', align: 'end', format: 'number' },
       ...weeks.map((field, index) => ({
         field,
         header: `Week ${index + 1}`,
         headerGroup: `period${Math.floor(index / 4)}`,
         width: '96px',
         align: 'end' as const,
+        format: 'number' as const,
       })),
-      { field: 'total', header: 'Annual', width: '110px', pinned: 'end', align: 'end' },
     ]
-    const products = ['Coffee', 'Tea', 'Chocolate', 'Oats', 'Rice', 'Pasta', 'Olive oil', 'Honey']
+    const kinds = 'coffee,tea,chocolate,oats,rice,pasta,flour,honey,jam,almonds'.split(',')
+    const ranges = 'Organic,Classic,Fair trade,Everyday,Premium,Local,Reserve,Traditional,Seasonal,Small-batch'.split(',')
+    const sizes = '100 g,200 g,250 g,300 g,400 g,500 g,750 g,1 kg,2 kg,5 kg'.split(',')
     table.rows = Array.from({ length: 1000 }, (_, index) => {
       const sales = weeks.map((_, week) => 20 + ((index * 17 + week * 31) % 400))
       return {
         id: String(index),
-        product: `${products[index % products.length]} ${Math.floor(index / products.length) + 1}`,
+        product: `${ranges[Math.floor(index / 10) % 10]} ${kinds[index % 10]} ${sizes[Math.floor(index / 100)]}`,
         ...Object.fromEntries(weeks.map((field, week) => [field, sales[week]])),
         total: sales.reduce((sum, value) => sum + value, 0),
       }
@@ -833,17 +803,20 @@
           // A short delay stands in for the network, so the spinner on the chevron shows.
           ;(table as TreeTable).loadChildren = ({ key }) => new Promise((resolve) => setTimeout(() => resolve(countries[key] ?? []), 700))
         }
+        if (table.dataset.tableExample === 'accounts') accounts(table)
         if (table.dataset.tableExample === 'editable') editableGrid(table)
         if (table.dataset.tableExample === 'checked') checked(table)
         if (table.dataset.tableExample === 'timesheet') timesheet(table)
         if (table.dataset.tableExample === 'journal') journal(table)
-        if (table.dataset.tableExample === 'line-items') lineItems(table)
-        if (table.dataset.tableExample === 'allocation') allocation(table)
         if (table.dataset.tableExample === 'next-round') nextRound(table as Flowsheet)
         if (table.dataset.tableExample === 'goal-tree') goalTree(table)
+        if (table.dataset.tableExample === 'people') people(table)
         if (table.dataset.tableExample === 'gradebook') gradebook(table)
+        if (table.dataset.tableExample === 'financial') financial(table)
+        if (table.dataset.tableExample === 'lazy-rows') lazyRows(table)
         if (table.dataset.tableExample === 'bulk-select') bulkSelect(table)
         if (table.dataset.tableExample === 'allocation-source') allocationSource(table)
+        if (table.dataset.tableExample === 'toolbar-search') toolbarSearch(table)
         if (table.dataset.tableExample === 'advanced-filters') advancedFilters(table)
         if (table.dataset.tableExample === 'custom-filters') customFilters(table)
         if (table.dataset.tableExample === 'remote-filters') remoteFilters(table)
@@ -852,17 +825,7 @@
         if (table.dataset.tableExample === 'wide-transactions') wideTransactions(table)
         if (table.dataset.tableExample === 'variable-height') variableHeight(table)
         if (table.dataset.tableExample === 'variable-height-tree') variableHeightTree(table as TreeTable)
-        if (table.dataset.tableExample === 'eligible-rows') table.isRowSelectable = ({ row }) => row.status !== 'Locked'
         if (table.dataset.tableExample === 'saved-views') void savedViews(table)
-        if (table.dataset.tableExample === 'row-detail') {
-          // A node rather than a Lit template: the panel is in the table's shadow root, so it is styled inline.
-          table.renderDetail = ({ row }) => {
-            const note = document.createElement('p')
-            note.textContent = String(row.note)
-            note.style.cssText = 'margin: 0; font-size: 13px; line-height: 1.5; max-width: 60ch'
-            return note
-          }
-        }
       })
   }
 

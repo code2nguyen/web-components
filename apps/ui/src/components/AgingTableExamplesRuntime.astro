@@ -1,49 +1,35 @@
 ---
-/** Wires the aging table examples that need script: the French text an app adds, a drill-down list and an as-of date input. */
+/** Wires the aging table cards that need script: the invoices behind an amount, and the as-of date input. */
 ---
 
 <script>
   import type { AgingTable } from '@c2n/components/pivot-table/aging-table'
+  import type { Table, TableRow } from '@c2n/components/table'
   import '@c2n/components/pivot-table/aging-table'
-  import { addTranslations } from '@c2n/core/localize.js'
+  import '@c2n/components/table'
 
-  addTranslations({
-    fr: {
-      'pivot-table': {
-        table: 'Tableau croisé',
-        total: 'Total',
-        grandTotal: 'Total général',
-        groupTotal: 'Total {0}',
-        empty: 'Aucune donnée',
-        sortBy: 'Trier par {0}',
-      },
-      'aging-table': {
-        table: 'Balance âgée',
-        asOf: 'Au {0}',
-        current: 'Non échu',
-        range: '{0} à {1} j',
-        over: 'Plus de {0} j',
-        noDate: 'Sans date',
-        age: 'Ancienneté',
-      },
-    },
-  })
+  /** A bucket's key (`0`, `1-30`, `91+`), or no bucket for a total, in words. */
+  const age = (bucket?: string) => {
+    if (bucket === undefined) return 'all ages'
+    if (bucket === '0') return 'not due yet'
+    return bucket.endsWith('+') ? `over ${parseInt(bucket) - 1} days` : `${bucket.replace('-', '–')} days`
+  }
 
-  const euro = new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
-
-  document.querySelectorAll<AgingTable>('c2-aging-table[data-aging-example="drill"]').forEach((table) => {
-    const list = table.parentElement?.querySelector<HTMLElement>('[data-aging-drill]')
-    table.addEventListener('cell-click', ({ detail }) => {
-      if (!list) return
-      const items = detail.records as { invoice?: string; dueDate?: string; amount?: number }[]
-      list.textContent = items.length ? items.map((item) => `${item.invoice} · due ${item.dueDate} · ${euro.format(item.amount ?? 0)}`).join('\n') : '—'
+  document.querySelectorAll<AgingTable>('c2-aging-table[data-aging-example="drill"]').forEach((aging) => {
+    aging.addEventListener('cell-click', ({ detail }) => {
+      // Each element of an example is in an island of its own, and the list's may load last: look it up now, in the card.
+      const invoices = aging.closest('.example')?.querySelector<Table>('c2-table')
+      const title = invoices?.querySelector('[slot="toolbar"]')
+      if (!invoices || !title || !detail.records.length) return
+      invoices.rows = detail.records as TableRow[]
+      title.textContent = `${detail.rowPath.at(-1) ?? 'All customers'}, ${age(detail.columnPath[0])}`
     })
   })
 
-  document.querySelectorAll<AgingTable>('c2-aging-table[data-aging-example="as-of"]').forEach((table) => {
-    table.querySelector('c2-date-input')?.addEventListener('change', (event) => {
+  document.querySelectorAll<AgingTable>('c2-aging-table[data-aging-example="as-of"]').forEach((aging) => {
+    aging.querySelector('c2-date-input')?.addEventListener('change', (event) => {
       const value = (event.currentTarget as HTMLInputElement).value
-      if (value) table.asOf = value
+      if (value) aging.asOf = value
     })
   })
 </script>
