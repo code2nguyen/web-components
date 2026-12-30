@@ -86,7 +86,7 @@ Read `integration.registration` and `integration.setup` first. Use each `binding
 
 ### Combining components
 
-Call `get_composition({ tags: ["c2-table", "c2-table-column", "c2-pagination"] })` before combining components. The response places columns in the default slot and one optional pager in `slot="footer"`. The table supplies paging state. Counts apply to the matching children as a group and `max: null` means unbounded. The example includes a `get_examples` lookup for the complete source and styles. Matching block IDs work with `get_pattern`. A missing match leaves compatibility open. Run `validate_markup` on the actual markup.
+Call `get_composition({ tags: ["c2-table", "c2-table-column", "c2-table-pagination"] })` before combining components. The response places columns in the default slot and one optional pager in `slot="footer"`. The table supplies paging state. Counts apply to the matching children as a group and `max: null` means unbounded. The example includes a `get_examples` lookup for the complete source and styles. Matching block IDs work with `get_pattern`. A missing match leaves compatibility open. Run `validate_markup` on the actual markup.
 
 To find a complete implementation, call `search_examples({ collection: "blocks", query: "save email preferences" })`. Use `tag` to narrow results to a participating component. Then call `get_pattern({ id: "notification-settings", framework: "react" })`. Omit the framework to list choices. Fetch the returned URL and verify the version and each file against the returned revisions before adapting the source. The registry ships metadata only. The live site can change between releases.
 

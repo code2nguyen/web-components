@@ -9,6 +9,10 @@
       "types": "./types/src/pagination.d.ts",
       "default": "./dist/pagination.js"
     },
+    "./table-pagination.js": {
+      "types": "./types/src/table-pagination.d.ts",
+      "default": "./dist/table-pagination.js"
+    },
     "./react": {
       "types": "./react.d.ts",
       "default": "./react.js"
@@ -61,5 +65,10 @@
     "vite": "catalog:",
     "vite-plugin-cem": "catalog:"
   },
-  "customElements": "custom-elements.json"
+  "customElements": "custom-elements.json",
+  "c2n": {
+    "separateEntries": [
+      "./table-pagination.js"
+    ]
+  }
 }

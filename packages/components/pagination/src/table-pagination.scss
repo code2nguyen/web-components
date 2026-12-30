@@ -1,0 +1,81 @@
+@use '@c2n/sass/css-variable' as css with (
+  $prefix: c2-pagination,
+  $theme: (
+    gap: 4px,
+    section-gap: 24px,
+
+    item--height: 36px,
+    item--color: #18181b,
+    item--background-color: transparent,
+    item--border-radius: 8px,
+    item__hover--background-color: #f4f4f5,
+    item__focus--outline: 2px solid rgba(2, 101, 220, 0.4),
+
+    label--color: #71717a,
+    label--font-size: 14px,
+    label--font-weight: 500,
+    label--gap: 8px,
+    page-size-list--min-width: 56px,
+  )
+);
+
+// The groups may wrap onto a second line on a phone; the arrows themselves never do.
+.c2-pagination {
+  flex-wrap: wrap;
+  gap: css.cssVar(section-gap);
+}
+
+.c2-pagination-arrows {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: css.cssVar(gap);
+}
+
+// Icon-only arrows: square, no room reserved for a label.
+.c2-pagination-nav {
+  min-width: css.cssVar(item--height);
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.c2-pagination-page-size {
+  display: inline-flex;
+  align-items: center;
+  gap: css.cssVar(label--gap);
+}
+
+// The rows-per-page dropdown is a `c2-select` wearing the pagination's own label and item variables, so one set of
+// pagination variables themes the whole footer row.
+.c2-pagination-page-size-select {
+  --c2-select__button--background: #{css.cssVar(item--background-color)};
+  --c2-select__button--color: #{css.cssVar(item--color)};
+  --c2-select__button--font-size: #{css.cssVar(label--font-size)};
+  --c2-select__button--font-weight: #{css.cssVar(label--font-weight)};
+  --c2-select__button--min-height: 32px;
+  --c2-select__button--padding: 4px 4px 4px 8px;
+  --c2-select__button--gap: 2px;
+  --c2-select__button--border-top: none;
+  --c2-select__button--border-right: none;
+  --c2-select__button--border-bottom: none;
+  --c2-select__button--border-left: none;
+  --c2-select__button__hover--border-top: none;
+  --c2-select__button__hover--border-right: none;
+  --c2-select__button__hover--border-bottom: none;
+  --c2-select__button__hover--border-left: none;
+  --c2-select__button__open--border-top: none;
+  --c2-select__button__open--border-right: none;
+  --c2-select__button__open--border-bottom: none;
+  --c2-select__button__open--border-left: none;
+  --c2-select__button__hover--background: #{css.cssVar(item__hover--background-color)};
+  --c2-select__button--border-top-left-radius: #{css.cssVar(item--border-radius)};
+  --c2-select__button--border-top-right-radius: #{css.cssVar(item--border-radius)};
+  --c2-select__button--border-bottom-left-radius: #{css.cssVar(item--border-radius)};
+  --c2-select__button--border-bottom-right-radius: #{css.cssVar(item--border-radius)};
+  --c2-select__button__focus--outline: #{css.cssVar(item__focus--outline)};
+  --c2-select__button__suffix-icon--color: #{css.cssVar(label--color)};
+  --c2-select__button__suffix-icon--width: 14px;
+  --c2-select__button__suffix-icon--height: 14px;
+  --c2-select__list--min-width: #{css.cssVar(page-size-list--min-width)};
+  --c2-list-item--font-size: #{css.cssVar(label--font-size)};
+}

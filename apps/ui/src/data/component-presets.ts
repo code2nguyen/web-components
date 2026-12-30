@@ -1975,15 +1975,19 @@ Alan Turing,alan@bletchley.org,,Call back"></c2-import-mapper>`,
         },
       },
       {
-        name: 'Table footer',
-        description: 'The compact variant, pushed to the right the way a data table ends.',
-        attributes: { variant: 'compact', 'total-items': '100', 'page-size': '10' },
-        css: { '--c2-pagination--justify-content': 'flex-end', '--c2-pagination--section-gap': '28px' },
-      },
-      {
         name: 'Simple',
         description: 'Previous and next around a page status, for a narrow toolbar.',
         attributes: { variant: 'simple', 'total-pages': '12' },
+      },
+    ],
+  },
+  'c2-table-pagination': {
+    html: `<c2-table-pagination total-items="100" page-size="10" page="3"></c2-table-pagination>`,
+    presets: [
+      {
+        name: 'Table footer',
+        description: 'Pushed to the right, the way a data table ends.',
+        css: { '--c2-pagination--justify-content': 'flex-end', '--c2-pagination--section-gap': '28px' },
       },
     ],
   },

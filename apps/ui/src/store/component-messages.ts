@@ -113,6 +113,7 @@ const SHARED: Record<string, readonly string[]> = {
   'todo-list': ['custom-todo-list'],
   flow: ['flow-editor'],
   'float-button': ['speed-dial'],
+  pagination: ['table-pagination'],
   'text-field': ['mention-field', 'text-field-clear'],
   tree: ['sortable-tree'],
 }

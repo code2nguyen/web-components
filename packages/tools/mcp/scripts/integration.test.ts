@@ -22,7 +22,7 @@ test(
   () => {
     const registry = loadRegistry()
     const column = '<c2-table-column field="id"></c2-table-column>'
-    const pager = '<c2-pagination slot="footer"></c2-pagination>'
+    const pager = '<c2-table-pagination slot="footer"></c2-table-pagination>'
     const tabs = '<c2-tab for="a"></c2-tab><c2-tab for="b"></c2-tab>'
     const panels = '<div id="a">A</div><div id="b">B</div>'
     for (const [id, good, bad] of [

@@ -703,11 +703,11 @@
     },
     {
       "id": "pagination-page-size-open",
-      "tag": "c2-pagination",
-      "fixture": "<c2-pagination variant=\"compact\" total-items=\"200\" page-size-options=\"10,25,50\"></c2-pagination>",
-      "settledWhen": "c2-pagination c2-select .list",
-      "modules": ["/packages/components/pagination/src/pagination.ts"],
-      "stateSetup": [{ "target": "c2-pagination c2-select", "attribute": "open", "value": "" }]
+      "tag": "c2-table-pagination",
+      "fixture": "<c2-table-pagination total-items=\"200\" page-size-options=\"10,25,50\"></c2-table-pagination>",
+      "settledWhen": "c2-table-pagination c2-select .list",
+      "modules": ["/packages/components/pagination/src/table-pagination.ts"],
+      "stateSetup": [{ "target": "c2-table-pagination c2-select", "attribute": "open", "value": "" }]
     },
     {
       "id": "overlay-open",
@@ -8788,12 +8788,12 @@
     },
     {
       "id": "pagination-page-size-list-min-width-base",
-      "tag": "c2-pagination",
+      "tag": "c2-table-pagination",
       "name": "--c2-pagination__page-size-list--min-width",
       "context": "pagination-page-size-open",
       "state": "base",
       "value": "137px",
-      "target": "c2-pagination c2-select .list",
+      "target": "c2-table-pagination c2-select .list",
       "assertion": "delegated-style",
       "childTag": "c2-select",
       "declaration": "min-width",

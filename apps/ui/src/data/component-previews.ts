@@ -623,6 +623,7 @@ Checkout is **twice as fast**. See the [notes](https://example.com).
   <c2-tab href="#issues">Issues</c2-tab>
   <c2-tab href="#settings">Settings</c2-tab>
 </c2-tab-nav>`,
+  'table-pagination': `<c2-table-pagination total-items="100" page-size="10" page="3" style="--c2-pagination--section-gap:12px"></c2-table-pagination>`,
   table: `<c2-table sortable stripe row-key="id" style="height:180px;width:100%" rows='[
   {"id":"1","name":"Ada Lovelace","team":"Analytics","score":128000},
   {"id":"2","name":"Grace Hopper","team":"Compilers","score":96500},

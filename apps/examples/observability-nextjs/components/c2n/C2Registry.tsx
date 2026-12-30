@@ -23,7 +23,7 @@ export function registerC2Elements(): Promise<void> {
     import('@c2n/components/menu'),
     import('@c2n/components/modal'),
     import('@c2n/components/number-input'),
-    import('@c2n/components/pagination'),
+    import('@c2n/components/pagination/table-pagination'),
     import('@c2n/components/progress'),
     import('@c2n/components/radio'),
     import('@c2n/components/select'),

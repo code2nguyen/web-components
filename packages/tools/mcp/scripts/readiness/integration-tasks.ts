@@ -49,7 +49,7 @@ const contracts: IntegrationTask[] = [
 }))
 
 const compositionCases: [string, string, string[]][] = [
-  ['pager', 'A table with a column and one pager in its footer', ['c2-table', 'c2-table-column', 'c2-pagination']],
+  ['pager', 'A table with a column and one pager in its footer', ['c2-table', 'c2-table-column', 'c2-table-pagination']],
   ['field', 'A form field with a label attribute containing an email text field', ['c2-form-field', 'c2-text-field']],
   ['panels', 'A tab strip with at least two tabs linked by for to distinct panel IDs', ['c2-tabs', 'c2-tab']],
 ]
@@ -60,7 +60,7 @@ const attr = (tag: Tag, name: string) => tag.attributes.find((a) => a.name === n
 // Grade a complete example. A standalone child is only a warning in the editor, where snippets are common.
 function satisfies(id: string, container: Tag, children: Tag[]) {
   if (id === 'pager') {
-    const pagers = children.filter((t) => t.name === 'c2-pagination')
+    const pagers = children.filter((t) => t.name === 'c2-table-pagination' || t.name === 'c2-pagination')
     return pagers.length === 1 && attr(pagers[0], 'slot') === 'footer' && children.some((t) => t.name === 'c2-table-column' && !attr(t, 'slot'))
   }
   if (id === 'field') return attr(container, 'label') && children.some((t) => t.name === 'c2-text-field' && attr(t, 'type') === 'email')

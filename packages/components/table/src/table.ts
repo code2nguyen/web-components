@@ -386,7 +386,7 @@ export interface Table {
  *
  * @slot default - The column definitions: `c2-table-column` elements. They render nothing themselves.
  * @slot toolbar - Bar above the header for a title, `c2-search-field`, `c2-text-field`, `c2-filter-builder` or a column chooser made from `c2-menu` and `c2-menu-item`. Hidden when empty.
- * @slot footer - Bar below the rows, for a row count or a `c2-pagination`. Hidden when empty.
+ * @slot footer - Bar below the rows, for a row count, or a `c2-table-pagination` (or a `c2-pagination`) that pages the rows. Hidden when empty.
  * @slot empty - Replaces the built-in "no rows" message.
  * @slot loading - Replaces the built-in spinner shown while the first rows load. A text written directly in the slotted element, and anything that fits, is centred in what is seen of the table; wider content, such as the shapes of the rows to come (`width: 100%`), keeps to the columns and scrolls with them.
  * @slot error - Replaces the built-in message shown when `error` is set.
@@ -398,9 +398,10 @@ export interface Table {
  * @slot inline-filter:{id} - Custom inline filter control for a column, when `inline-filters` is enabled.
  *
  * @slotcomponent c2-table-column
+ * @slotcomponent c2-table-pagination
  * @slotcomponent c2-pagination
  * @accepts default c2-table-column closed
- * @accepts footer c2-pagination 0..1
+ * @accepts footer c2-table-pagination | c2-pagination 0..1
  *
  * @event {CustomEvent<DataStateChangeDetail>} data-state-change - After a transition, read `detail.previous` and `detail.state`. Does not bubble or fire on first render.
  * @event {CustomEvent<TableSelectionChangeEventDetail>} selection-change - Fired when the user changes the row selection or a selection method updates it. `detail.value` is the array of selected row keys, `detail.rows` the matching rows, `detail.scope` how they were chosen (`rows`, `page`, `all`). Does not bubble: several components fire `selection-change`, so a listener belongs on the element itself rather than on an ancestor.
@@ -791,8 +792,8 @@ export class Table extends LitElement {
   @property({ type: Number, reflect: true }) page = 1
 
   /**
-   * Rows per page. `0` leaves paging off; a `c2-pagination` slotted into the `footer` sets it from its own
-   * `page-size` when the table has none, which is what makes the nested form work with no configuration. A pager
+   * Rows per page. `0` leaves paging off; a `c2-table-pagination` or `c2-pagination` slotted into the `footer` sets it
+   * from its own `page-size` when the table has none, which is what makes the nested form work with no configuration. A pager
    * given its own `total-items` or `total-pages` larger than `rows` (and no `dataSource`) does not: it pages rows the
    * app loads itself, one page at a time, and keeps its own state.
    * With `rows` the page is sliced in place; with a `dataSource` each page is one request.

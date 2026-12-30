@@ -133,16 +133,18 @@ async function composition(tags: string[]) {
   assert(!result.isError, textOf(result))
   return JSON.parse(textOf(result))
 }
-const paged = await composition(['table', 'table-column', 'c2-pagination', 'c2-table'])
+const paged = await composition(['table', 'table-column', 'c2-table-pagination', 'c2-table'])
 assert(paged.components.length === 3 && paged.components[1].modulePath.endsWith('/table/table-column'), 'Resolve companions and deduplicate aliases')
 assert(
-  paged.placements.some((p: { slot: string; max: number; children: string[] }) => p.slot === 'footer' && p.max === 1 && p.children.includes('c2-pagination')),
+  paged.placements.some(
+    (p: { slot: string; max: number; children: string[] }) => p.slot === 'footer' && p.max === 1 && p.children.includes('c2-table-pagination'),
+  ),
   'Pager placement',
 )
-assert(paged.sharedState[0].provider === 'c2-table' && paged.sharedState[0].consumers.includes('c2-pagination'), 'Paging state ownership')
-assert(paged.example.html.includes('<c2-pagination slot="footer"'), 'Expected an example with the pager')
+assert(paged.sharedState[0].provider === 'c2-table' && paged.sharedState[0].consumers.includes('c2-table-pagination'), 'Paging state ownership')
+assert(paged.example.html.includes('<c2-table-pagination slot="footer"'), 'Expected an example with the pager')
 const fullExample = textOf(await client.callTool({ name: 'get_examples', arguments: paged.example.get_examples }))
-assert(fullExample.includes('c2-table-column') && fullExample.includes('c2-pagination'), 'Composition example lookup')
+assert(fullExample.includes('c2-table-column') && fullExample.includes('c2-table-pagination'), 'Composition example lookup')
 const fields = await composition(['form-field', 'select', 'text-field'])
 assert(
   fields.placements[0].children.length === 2 && fields.placements[0].min === 1 && fields.placements[0].max === 1,
