@@ -6,16 +6,30 @@ import { columnValue } from './chart-data.js'
 import type { ChartFrame } from './chart-types.js'
 
 export interface BarBands {
-  /** `[xs, ys…]`, one row per band. */
-  view: unknown[]
-  /** The row of the frame that holds a series' value in a band, or the band's first one when none does. */
+  /** `[xs, ys…]`, one row per band. Several values of a series in one band are added up. */
+  view: [number[], ...(number | null)[][]]
+  /** The row of the frame that holds a series' value in a band, the first of several, or the band's first one when none does. */
   rowOf(seriesIndex: number, band: number): number
 }
 
+/** How many decimals a number is written with: 2 for 0.25, 7 for 1e-7. */
+function decimalsOf(value: number): number {
+  const [digits, power = 0] = String(value).split('e')
+  return Math.max(0, (digits.split('.')[1]?.length ?? 0) - Number(power))
+}
+
+/** The sum of numbers, to the decimals they have and without the noise of an addition: 0.3 for 0.1 and 0.2. */
+function total(values: number[]): number {
+  if (values.length === 1) return values[0]
+  const sum = values.reduce((so, value) => so + value, 0)
+  const decimals = values.reduce((most, value) => Math.max(most, decimalsOf(value)), 0)
+  // Nothing left of a negative sum is 0, and not -0.
+  return Number(sum.toFixed(Math.min(100, decimals))) + 0
+}
+
 /**
- * The bands of rows that share an x or are out of order, or `undefined` when an engine can read them as they are. Two values
- * of one series at one x make no band: which to draw, or their sum, is the app's to say. Such rows stay as they are, and so
- * do columns with a hole in their x.
+ * The bands of rows that share an x or are out of order, or `undefined` when an engine can read them as they are. Columns
+ * with a hole in their x stay as they are too, and so do values of one series under two names at one x: they are no sum.
  */
 export function barBands(frame: ChartFrame): BarBands | undefined {
   const { x, columns, length } = frame
@@ -42,9 +56,9 @@ export function barBands(frame: ChartFrame): BarBands | undefined {
     const from: number[] = []
     for (const rows of bands) {
       const held = rows.filter((row) => columnValue(column, row) !== null)
-      if (held.length > 1) return undefined
+      if (held.length > 1 && frame.labels && new Set(held.map((row) => frame.labels?.[row]).filter(Boolean)).size > 1) return undefined
       from.push(held[0] ?? rows[0])
-      values.push(held.length ? columnValue(column, held[0]) : null)
+      values.push(held.length ? total(held.map((row) => columnValue(column, row) as number)) : null)
     }
     ys.push(values)
     rowsBySeries.push(from)

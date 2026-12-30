@@ -44,7 +44,6 @@ export interface ReadRows {
   rows: ChartRow[]
   /** By row; empty where a row has none. */
   labels: string[]
-  columns: ChartColumn[]
   context: NormalizeContext
 }
 
@@ -247,7 +246,7 @@ export class ChartFrameBuilder {
 
     // A categorical x (no usable x field, or labels present) falls back to the row index so the engines
     // still get a monotonic scale; the labels carry the meaning.
-    const unplaced = gaps.length > 0 && !context.scattered ? this.placeRows(xValues, gaps, { rows, labels, columns, context }) : undefined
+    const unplaced = gaps.length > 0 && !context.scattered ? this.placeRows(xValues, gaps, { rows, labels, context }) : undefined
     for (let index = 0; index < length; index += 1) if (xValues[index] === null) xValues[index] = index
 
     const frame: ChartFrame = { x: packColumn(xValues, capacity), columns, length, capacity, revision: 0 }
