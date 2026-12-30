@@ -43,6 +43,11 @@ const onPrimary = { token: 'color-on-primary' }
 export const overrides: Record<string, Override> = {
   // The highlighter is a translucent hue on purpose: it tints any surface, light or dark, and the text keeps its colour.
   '--c2-marker__mark--background-color': { exclude: 'translucent highlighter hue' },
+  // The selected text a prompt is about: a tint of the primary colour that keeps the text's own ink.
+  '--c2-selection-toolbar__selection--background-color': {
+    token: 'color-primary',
+    value: 'color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 22%, transparent)',
+  },
   // Search matches use the same idea: translucent yellow and orange tints that read on any surface, text colour kept.
   '--c2-highlight__mark--background-color': { exclude: 'translucent highlighter hue' },
   '--c2-highlight__mark__active--background-color': { exclude: 'translucent highlighter hue' },

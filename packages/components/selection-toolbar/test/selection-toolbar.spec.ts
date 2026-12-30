@@ -482,3 +482,78 @@ test('a toolbar inside a shadow root opens for its own content without composed,
   await page.keyboard.press('Escape')
   await expect(bar).toBeHidden()
 })
+
+/** Whether the ground of the text is tinted blue, on a page of black on white: its most frequent colour, since the edges of the letters can be coloured. */
+async function tinted(page: Page, id: string, word: string) {
+  const clip = await page.evaluate(
+    ({ id, word }) => {
+      const find = (root: Document | ShadowRoot): Element | null =>
+        root.querySelector(`#${id}`) ??
+        [...root.querySelectorAll('*')].reduce<Element | null>((found, { shadowRoot }) => found ?? (shadowRoot && find(shadowRoot)), null)
+      const node = find(document)!.firstChild!
+      const range = document.createRange()
+      range.setStart(node, node.textContent!.indexOf(word))
+      range.setEnd(node, node.textContent!.indexOf(word) + word.length)
+      const { x, y, width, height } = range.getBoundingClientRect()
+      return { x, y, width, height }
+    },
+    { id, word },
+  )
+  const shot = (await page.screenshot({ clip })).toString('base64')
+  return page.evaluate(async (source) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${source}`
+    await image.decode()
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height })
+    const context = canvas.getContext('2d')!
+    context.drawImage(image, 0, 0)
+    const { data } = context.getImageData(0, 0, image.width, image.height)
+    const colours = new Map<string, number>()
+    for (let index = 0; index < data.length; index += 4) {
+      const colour = data.slice(index, index + 3).join()
+      colours.set(colour, (colours.get(colour) ?? 0) + 1)
+    }
+    const [red, , blue] = [...colours]
+      .sort((a, b) => b[1] - a[1])[0][0]
+      .split(',')
+      .map(Number)
+    return blue - red > 20
+  }, shot)
+}
+
+test('the selected text stays marked while the prompt is open, and only then', async ({ page, renderScenario }) => {
+  await renderScenario(`<div style="padding-top: 200px">${PROMPT}</div>`)
+  expect(await tinted(page, 'text', 'brown fox')).toBe(false)
+  await select(page, 'text', 'brown fox')
+  await page.getByRole('button', { name: 'Ask AI' }).click()
+  await expect(page.getByRole('textbox', { name: 'Instruction' })).toBeFocused()
+  // The browser's own selection is gone from the text: what is left is the mark.
+  await page.evaluate(() => document.getSelection()!.removeAllRanges())
+  expect(await tinted(page, 'text', 'brown fox')).toBe(true)
+  expect(await tinted(page, 'text', 'jumps over')).toBe(false)
+  await page.addStyleTag({ content: 'c2-selection-toolbar { --c2-selection-toolbar__selection--background-color: transparent }' })
+  expect(await tinted(page, 'text', 'brown fox')).toBe(false)
+  await page.evaluate(() => document.querySelector('style:last-of-type')!.remove())
+  await page.getByRole('textbox', { name: 'Instruction' }).focus()
+  await page.keyboard.press('Escape')
+  await expect(prompt(page)).toBeHidden()
+  expect(await tinted(page, 'text', 'brown fox')).toBe(false)
+})
+
+test('it marks text inside a shadow root too, and removing the toolbar removes the mark', async ({ page, renderScenario }) => {
+  await renderScenario('<div style="padding-top: 200px"><div id="host"></div></div>')
+  await page.locator('#host').evaluate((element, markup) => (element.attachShadow({ mode: 'open' }).innerHTML = markup), PROMPT)
+  await page.evaluate(() => {
+    const node = document.getElementById('host')!.shadowRoot!.getElementById('text')!.firstChild!
+    const start = node.textContent!.indexOf('brown fox')
+    document.getSelection()!.setBaseAndExtent(node, start, node, start + 9)
+  })
+  await page.getByRole('button', { name: 'Ask AI' }).click()
+  await expect(page.getByRole('textbox', { name: 'Instruction' })).toBeFocused()
+  await page.evaluate(() => document.getSelection()!.removeAllRanges())
+  expect(await tinted(page, 'text', 'brown fox')).toBe(true)
+  const marks = () => page.evaluate(() => CSS.highlights.get('c2-selection-toolbar')?.size)
+  expect(await marks()).toBe(1)
+  await host(page).evaluate((element) => element.remove())
+  expect(await marks()).toBe(0)
+})
