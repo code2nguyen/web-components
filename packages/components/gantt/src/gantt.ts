@@ -707,7 +707,7 @@ export class Gantt extends LitElement {
         const tickWidth = (tick.end - tick.start + 1) * column
         const isToday = this.#scale === 'day' && today === tick.start
         return html`<div
-          class=${classMap({ tick: true, minor: true, today: isToday })}
+          class=${classMap({ tick: true, minor: true, current: isToday })}
           style=${styleMap({ left: `${x(tick.start)}px`, width: `${tickWidth}px` })}
         >
           ${tickWidth > tick.label.length * 7 + 8 ? tick.label : tickWidth > tick.short.length * 7 + 4 ? tick.short : ''}

@@ -863,3 +863,355 @@ test('a board wider than its place scrolls by itself, and never widens what is a
   })
   expect(widths).toEqual({ around: 400, scrolls: true })
 })
+
+test.describe('with a finger', () => {
+  test.use({ hasTouch: true })
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium lets a test drag a real finger')
+
+  /** A finger on the page, as the browser sees one: it scrolls unless the page stops it. */
+  async function finger(page: Page) {
+    const client = await page.context().newCDPSession(page)
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: { x: number; y: number }[]) =>
+      client.send('Input.dispatchTouchEvent', { type, touchPoints: points })
+    return {
+      down: (x: number, y: number) => send('touchStart', [{ x, y }]),
+      move: async (from: { x: number; y: number }, to: { x: number; y: number }) => {
+        for (let step = 1; step <= 8; step++) await send('touchMove', [{ x: from.x + ((to.x - from.x) * step) / 8, y: from.y + ((to.y - from.y) * step) / 8 }])
+      },
+      to: (x: number, y: number) => send('touchMove', [{ x, y }]),
+      up: () => send('touchEnd', []),
+    }
+  }
+
+  const middle = async (locator: Locator) => {
+    const box = (await locator.boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+
+  test('a swipe over a card scrolls the page and moves no card', async ({ page, renderScenario }) => {
+    await renderScenario(`<div style="padding: 400px 0 1600px">${board()}</div>`)
+    const before = await layout(page)
+    const touch = await finger(page)
+    const from = await middle(card(page, 'Bravo'))
+    await touch.down(from.x, from.y)
+    await touch.move(from, { x: from.x, y: from.y - 240 })
+    await touch.up()
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100)
+    expect(await layout(page)).toEqual(before)
+    await expect(page.locator('c2-kanban .card--dragging')).toHaveCount(0)
+    await expect(page.locator('c2-kanban [role="status"]')).toHaveText('')
+  })
+
+  test('a finger that rests on a card holds it in its place, and then drags it without scrolling', async ({ page, renderScenario }) => {
+    await renderScenario(`<div style="padding: 100px 0 1600px">${board()}</div>`)
+    const touch = await finger(page)
+    const alpha = card(page, 'Alpha')
+    const place = await alpha.boundingBox()
+    const from = await middle(alpha)
+    await touch.down(from.x, from.y)
+    await expect(alpha).toHaveClass(/card--picked/)
+    // Nothing jumps from under a finger that keeps still.
+    expect(await alpha.boundingBox()).toEqual(place)
+    await touch.move(from, await middle(card(page, 'Charlie')))
+    await touch.up()
+    await expect.poll(async () => (await layout(page)).doing).toContain('Alpha')
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+  })
+
+  test('a card a finger drags stays under it from the first move', async ({ page, renderScenario }) => {
+    await renderScenario(board())
+    await page.locator('c2-kanban').evaluate((element) => element.style.setProperty('--c2-kanban-column__card__dragging--transform', 'none'))
+    const touch = await finger(page)
+    const bravo = card(page, 'Bravo')
+    const place = (await bravo.boundingBox())!
+    await touch.down(place.x + 20, place.y + 10)
+    await expect(bravo).toHaveClass(/card--picked/)
+    await touch.to(place.x + 40, place.y + 10)
+    const dragged = page.locator('c2-kanban-column .card--dragging')
+    await expect(dragged).toHaveCount(1)
+    const box = (await dragged.boundingBox())!
+    expect(box.x - place.x).toBeCloseTo(20, 0)
+    expect(box.y - place.y).toBeCloseTo(0, 0)
+    await touch.up()
+  })
+
+  test('a finger that trembles while it rests on a card does not drag it with the next tremble', async ({ page, renderScenario }) => {
+    await renderScenario(board())
+    const phases = await card(page, 'Alpha').evaluate(async (element) => {
+      const board = document.querySelector('c2-kanban') as HTMLElement & { session?: { phase: string; held?: boolean } | null }
+      // A made-up finger cannot be captured.
+      board.shadowRoot!.querySelector<HTMLElement>('.board')!.setPointerCapture = () => {}
+      const send = (type: string, x: number, y = 0) =>
+        element.dispatchEvent(
+          new PointerEvent(type, { bubbles: true, composed: true, isPrimary: true, pointerId: 9, pointerType: 'touch', clientX: 60 + x, clientY: 60 + y }),
+        )
+      send('pointerdown', 0)
+      send('pointermove', 6, 5)
+      while (!board.session?.held) await new Promise((resolve) => requestAnimationFrame(resolve))
+      const trembles = [8, 1, 7].map((x) => {
+        send('pointermove', x, 5)
+        return board.session?.phase
+      })
+      send('pointermove', 18, 5)
+      return [...trembles, board.session?.phase]
+    })
+    // Within the reach of a long press, which may still open a menu, it is no drag.
+    expect(phases).toEqual(['armed', 'armed', 'armed', 'dragging'])
+  })
+
+  test('a finger that flicks off the board from a card drawn anew leaves no card held', async ({ page, renderScenario }) => {
+    await renderScenario(`<div style="padding: 60px 0 1600px">${board()}</div>`)
+    await page.locator('c2-kanban').evaluate(async (element) => {
+      const board = element as HTMLElement & { renderItem?: (context: { item: { title: string } }) => Node; updateComplete: Promise<unknown> }
+      board.renderItem = ({ item }) => Object.assign(document.createElement('div'), { textContent: item.title, style: 'height:40px' })
+      await board.updateComplete
+    })
+    const touch = await finger(page)
+    const from = await middle(card(page, 'Alpha'))
+    const session = () => page.locator('c2-kanban').evaluate((element) => (element as HTMLElement & { session?: unknown }).session ?? null)
+    await touch.down(from.x, from.y)
+    // One jump, to the empty page above the board.
+    await touch.to(from.x, 10)
+    await touch.up()
+    expect(await session()).toBeNull()
+    // Later than a rest.
+    await page.waitForTimeout(400)
+    expect(await session()).toBeNull()
+    await expect(page.locator('c2-kanban .card--picked')).toHaveCount(0)
+  })
+
+  /** Who cancels the browser's menu: the document, as React does for a page it renders whole, or an element of the app. */
+  const cancelling = {
+    'its document': (_app: Element) => document,
+    'its body': (_app: Element) => document.body,
+    'an element around the board': (app: Element) => app,
+  }
+  for (const [where, listenOn] of Object.entries(cancelling))
+    test(`a page that cancels the browser's menu from ${where} opens its own over a held card, or has none and lets it be dragged`, async ({
+      page,
+      renderScenario,
+    }) => {
+      await renderScenario(`<div id="app">${board()}</div>`)
+      const outcome = (move: number, opens: boolean, stops = false) =>
+        card(page, 'Alpha').evaluate(
+          async (element, { move, opens, stops, listenOn }) => {
+            const board = document.querySelector('c2-kanban') as HTMLElement & { session?: { phase: string; held?: boolean } | null }
+            // A made-up finger cannot be captured.
+            board.shadowRoot!.querySelector<HTMLElement>('.board')!.setPointerCapture = () => {}
+            const place = element.getBoundingClientRect()
+            const at = { x: place.x + 60, y: place.y + 15 }
+            const init = { bubbles: true, composed: true, cancelable: true, isPrimary: true, pointerId: 9, pointerType: 'touch' }
+            const send = (type: string, x: number) => element.dispatchEvent(new PointerEvent(type, { ...init, clientX: x, clientY: at.y }))
+            const menu = document.createElement('div')
+            menu.style.cssText = `position:fixed;left:${at.x}px;top:${at.y}px;width:200px;height:200px`
+            const target = new Function(`return ${listenOn}`)()(document.querySelector('#app')) as EventTarget
+            const listener = (event: Event) => {
+              event.preventDefault()
+              if (stops) event.stopPropagation()
+              if (opens) document.body.append(menu)
+            }
+            target.addEventListener('contextmenu', listener, { once: true })
+            send('pointerdown', at.x)
+            while (!board.session?.held) await new Promise((resolve) => requestAnimationFrame(resolve))
+            send('contextmenu', at.x)
+            await new Promise((resolve) => setTimeout(resolve))
+            send('pointermove', at.x + move)
+            const phase = board.session?.phase ?? 'none'
+            send('pointercancel', at.x)
+            menu.remove()
+            return phase
+          },
+          { move, opens, stops, listenOn: listenOn.toString() },
+        )
+      // Towards the menu, and away from it.
+      expect(await outcome(30, true)).toBe('none')
+      expect(await outcome(-30, true)).toBe('none')
+      expect(await outcome(-30, true, true)).toBe('none')
+      expect(await outcome(30, false)).toBe('dragging')
+    })
+
+  test('a card at the edge of the window, or under a header that stays, is dragged on a page without menus', async ({ page, renderScenario }) => {
+    await renderScenario(`<div style="position: absolute; left: -40px; top: 0">${board()}</div>`)
+    const phase = await card(page, 'Alpha').evaluate(async (element) => {
+      const board = document.querySelector('c2-kanban') as HTMLElement & { session?: { phase: string; held?: boolean } | null }
+      board.shadowRoot!.querySelector<HTMLElement>('.board')!.setPointerCapture = () => {}
+      const place = element.getBoundingClientRect()
+      const header = document.createElement('div')
+      header.style.cssText = `position:fixed;inset:0 0 auto;height:${place.y + 8}px`
+      document.body.append(header)
+      document.addEventListener('contextmenu', (event) => event.preventDefault(), { once: true })
+      const init = { bubbles: true, composed: true, cancelable: true, isPrimary: true, pointerId: 9, pointerType: 'touch', clientY: place.y + 12 }
+      const send = (type: string, x: number) => element.dispatchEvent(new PointerEvent(type, { ...init, clientX: x }))
+      send('pointerdown', 4)
+      while (!board.session?.held) await new Promise((resolve) => requestAnimationFrame(resolve))
+      send('contextmenu', 4)
+      await new Promise((resolve) => setTimeout(resolve))
+      send('pointermove', 40)
+      return board.session?.phase ?? 'none'
+    })
+    expect(phase).toBe('dragging')
+  })
+
+  test('no menu of the browser opens over a card a finger holds', async ({ page, renderScenario }) => {
+    await renderScenario(board())
+    const menus = await card(page, 'Alpha').evaluate(async (element) => {
+      const board = document.querySelector('c2-kanban') as HTMLElement & { session?: { held?: boolean } | null }
+      const init = { bubbles: true, composed: true, cancelable: true, isPrimary: true, pointerId: 9, pointerType: 'touch' }
+      const free = element.dispatchEvent(new PointerEvent('contextmenu', init))
+      element.dispatchEvent(new PointerEvent('pointerdown', init))
+      while (!board.session?.held) await new Promise((resolve) => requestAnimationFrame(resolve))
+      return [free, element.dispatchEvent(new PointerEvent('contextmenu', init)), board.session?.held]
+    })
+    expect(menus).toEqual([true, false, true])
+  })
+
+  test('a menu takes the card from the finger when the card was drawn anew under it', async ({ page, renderScenario }) => {
+    await renderScenario(board())
+    const session = await page.locator('c2-kanban').evaluate(async (element) => {
+      const board = element as HTMLElement & {
+        renderItem?: (context: { item: { title: string } }) => Node
+        session?: { held?: boolean } | null
+        updateComplete: Promise<unknown>
+      }
+      board.renderItem = ({ item }) => Object.assign(document.createElement('b'), { textContent: item.title })
+      await board.updateComplete
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      const pressed = board.querySelector('c2-kanban-column')!.shadowRoot!.querySelector('.card b')!
+      pressed.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true, isPrimary: true, pointerId: 9, pointerType: 'touch' }))
+      while (!board.session?.held) await new Promise((resolve) => requestAnimationFrame(resolve))
+      await board.updateComplete
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      const redrawn = !pressed.isConnected
+      pressed.dispatchEvent(new CustomEvent('c2-context-menu-request', { bubbles: true, composed: true }))
+      document.body.dispatchEvent(new CustomEvent('context-menu-open', { cancelable: true }))
+      await new Promise((resolve) => setTimeout(resolve))
+      return [redrawn, board.session ?? null]
+    })
+    expect(session).toEqual([true, null])
+  })
+
+  test('a finger that lets go of a card it holds, or asks for a menu, leaves it where it was', async ({ page, renderScenario }) => {
+    await renderScenario(board())
+    const before = await layout(page)
+    const touch = await finger(page)
+    const alpha = card(page, 'Alpha')
+    const from = await middle(alpha)
+    await touch.down(from.x, from.y)
+    await expect(alpha).toHaveClass(/card--picked/)
+    await touch.up()
+    await expect(alpha).not.toHaveClass(/card--picked/)
+
+    await touch.down(from.x, from.y)
+    await expect(alpha).toHaveClass(/card--picked/)
+    // As `c2-context-menu` does: it asks what was pressed, then tells that it opens, unless the app has none for the card.
+    const askForMenu = (opens: boolean, cancelled = false) =>
+      alpha.evaluate(
+        async (element, [opens, cancelled]) => {
+          element.dispatchEvent(new CustomEvent('c2-context-menu-request', { bubbles: true, composed: true }))
+          const cancel = (event: Event) => event.preventDefault()
+          if (cancelled) document.body.addEventListener('context-menu-open', cancel, { once: true })
+          if (opens) document.body.dispatchEvent(new CustomEvent('context-menu-open', { cancelable: true }))
+          await new Promise((resolve) => setTimeout(resolve))
+          await (document.querySelector('c2-kanban') as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete
+        },
+        [opens, cancelled],
+      )
+    await askForMenu(false)
+    await expect(alpha).toHaveClass(/card--picked/)
+    await askForMenu(true, true)
+    await expect(alpha).toHaveClass(/card--picked/)
+    await askForMenu(true)
+    await expect(alpha).not.toHaveClass(/card--picked/)
+    await touch.up()
+    expect(await layout(page)).toEqual(before)
+  })
+})
+
+test('a menu that opens in the shadow root of an app takes the card from the finger too', async ({ page, renderScenario }) => {
+  await renderScenario(`<div id="app"></div>`)
+  const phases = await page.evaluate(async (markup) => {
+    const root = document.querySelector('#app')!.attachShadow({ mode: 'open' })
+    root.innerHTML = `<div id="menu">${markup}</div>`
+    const board = root.querySelector('c2-kanban') as HTMLElement & { session?: { phase: string } | null; updateComplete: Promise<unknown> }
+    await board.updateComplete
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    const card = board.querySelector('c2-kanban-column')!.shadowRoot!.querySelector('.card')!
+    card.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true, isPrimary: true, pointerId: 9, pointerType: 'touch' }))
+    const armed = board.session?.phase
+    card.dispatchEvent(new CustomEvent('c2-context-menu-request', { bubbles: true, composed: true }))
+    root.querySelector('#menu')!.dispatchEvent(new CustomEvent('context-menu-open', { cancelable: true }))
+    await new Promise((resolve) => setTimeout(resolve))
+    return [armed, board.session ?? null]
+  }, board())
+  expect(phases).toEqual(['armed', null])
+})
+
+test('a card stays under the pointer from the first move of a drag', async ({ page, renderScenario }) => {
+  await renderScenario(board())
+  // Straight: a tilt would change the box that is measured.
+  await page.locator('c2-kanban').evaluate((element) => element.style.setProperty('--c2-kanban-column__card__dragging--transform', 'none'))
+  const place = (await card(page, 'Bravo').boundingBox())!
+  await page.mouse.move(place.x + 20, place.y + 10)
+  await page.mouse.down()
+  await page.mouse.move(place.x + 29, place.y + 10)
+  const dragged = page.locator('c2-kanban-column .card--dragging')
+  await expect(dragged).toHaveCount(1)
+  const box = (await dragged.boundingBox())!
+  expect({ x: Math.round(box.x - place.x), y: Math.abs(Math.round(box.y - place.y)), width: Math.round(box.width) }).toEqual({
+    x: 9,
+    y: 0,
+    width: Math.round(place.width),
+  })
+  await page.mouse.up()
+})
+
+test('a picture in a card does not start a drag of its own', async ({ page, renderScenario }) => {
+  await renderScenario(board())
+  const prevented = await page.locator('c2-kanban').evaluate(async (element) => {
+    const kanban = element as HTMLElement & { renderItem?: (context: { item: { title: string } }) => Node; updateComplete: Promise<unknown> }
+    kanban.renderItem = ({ item }) => {
+      const picture = document.createElement(item.title === 'Alpha' ? 'img' : 'span')
+      picture.className = 'picture'
+      if (item.title !== 'Alpha') picture.draggable = true
+      return picture
+    }
+    await kanban.updateComplete
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    const pictures = [...kanban.querySelectorAll('c2-kanban-column')].flatMap((column) => [...column.shadowRoot!.querySelectorAll('.picture')])
+    const init = { bubbles: true, composed: true, cancelable: true, isPrimary: true, pointerId: 9, pointerType: 'touch' }
+    return pictures.slice(0, 2).map((picture) => {
+      picture.dispatchEvent(new PointerEvent('pointerdown', init))
+      const started = picture.dispatchEvent(new DragEvent('dragstart', init))
+      picture.dispatchEvent(new PointerEvent('pointercancel', init))
+      return !started
+    })
+  })
+  // What the app made draggable stays the app's.
+  expect(prevented).toEqual([true, false])
+})
+
+test('a pen drags a card at once', async ({ page, renderScenario }) => {
+  await renderScenario(board())
+  const phases = await card(page, 'Alpha').evaluate((element) => {
+    const board = document.querySelector('c2-kanban') as HTMLElement & { session?: { phase: string } | null }
+    // A made-up pen cannot be captured.
+    board.shadowRoot!.querySelector<HTMLElement>('.board')!.setPointerCapture = () => {}
+    const { x, y } = element.getBoundingClientRect()
+    const send = (type: string, left: number) =>
+      element.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, composed: true, isPrimary: true, pointerId: 9, pointerType: 'pen', clientX: x + left, clientY: y + 10 }),
+      )
+    send('pointerover', 10)
+    const touchAction = () => getComputedStyle(element).touchAction
+    const over = [touchAction()]
+    board.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'pen' }))
+    board.querySelector('c2-kanban-column')!.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, composed: true, pointerType: 'pen' }))
+    over.push(touchAction())
+    send('pointerover', 10)
+    send('pointerdown', 10)
+    send('pointermove', 40)
+    return [...over, board.session?.phase]
+  })
+  // Over a card, over the column around it, and once the pen has moved on the card.
+  expect(phases).toEqual(['none', 'manipulation', 'dragging'])
+})

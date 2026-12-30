@@ -102,6 +102,8 @@ one tab stop: the arrow keys move focus between cards, Space picks the focused c
 move it (Left and Right change column), Space drops it and Escape returns it. Each step is announced through a live
 region. Give the board a name with `aria-label` or `aria-labelledby`.
 
+On a touch screen a finger scrolls over the cards; resting on one for a moment takes it, and the next move drags it.
+
 A drop updates `items` and fires `card-move` just before:
 
 ```js tag=CodeBlock

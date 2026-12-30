@@ -65,7 +65,7 @@ export type TodoDoneMark = 'tick' | 'cross'
 export type TodoFilter = 'all' | 'active' | 'done'
 
 export interface TodoTask {
-  /** Stable identity. Generated when missing. */
+  /** Stable identity. Generated when missing: give your own to save the tasks. */
   id?: string
   /** The task, as plain text. */
   label: string
@@ -807,7 +807,15 @@ export class TodoList extends LitElement {
     if (changed.has('tasks')) {
       const tasks = Array.isArray(this.tasks) ? this.tasks : []
       if (tasks !== this.tasks || tasks.some((task) => !task.id || typeof task.ink === 'string' || typeof task.highlight === 'string')) {
-        this.tasks = tasks.map((task) => normalizeColors(task.id ? task : { ...task, id: newTaskId() }))
+        // In a server-rendered list a task keeps the id the server gave it, read from its row: hydration leaves the rows as
+        // they are, and what a drag says of them must match the tasks.
+        const rows = this.hydrating && !this.hasUpdated ? [...(this.shadowRoot?.querySelectorAll('[data-reorder-key]') ?? [])] : []
+        const own = new Set(tasks.map((task) => task.id))
+        this.tasks = tasks.map((task) => {
+          const served = task.archived ? undefined : rows.shift()?.getAttribute('data-reorder-key')
+          // Not one that another task has: the app may have given other tasks since.
+          return normalizeColors(task.id ? task : { ...task, id: served && !own.has(served) ? served : newTaskId() })
+        })
       }
     }
   }
