@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test'
 const root = fileURLToPath(new URL('../../../..', import.meta.url))
 
 let markup = ''
+let stored = ''
 
 test.beforeAll(async () => {
   // A cold Vite transforms the components and their Sass before the first render.
@@ -21,8 +22,12 @@ test.beforeAll(async () => {
     cacheDir: `${root}node_modules/.vite-hydration-test-todo-list`,
   })
   try {
-    const server = (await vite.ssrLoadModule(fileURLToPath(new URL('./hydration-server.ts', import.meta.url)))) as { renderLists(): Promise<string> }
+    const server = (await vite.ssrLoadModule(fileURLToPath(new URL('./hydration-server.ts', import.meta.url)))) as {
+      renderLists(): Promise<string>
+      renderStoredLists(): Promise<string>
+    }
     markup = await server.renderLists()
+    stored = await server.renderStoredLists()
   } finally {
     await vite.close()
   }
@@ -74,4 +79,38 @@ test('tasks given before the list is hydrated never share an id with a task the 
     .evaluate((element) => (element as HTMLElement & { tasks: { id: string }[] }).tasks.map((task) => task.id))
   expect(ids).toHaveLength(3)
   expect(new Set(ids).size).toBe(3)
+})
+
+test('both lists a server rendered hydrate, take what the browser stored, and the custom one opens its panel', async ({ page }) => {
+  expect(stored).toContain('shadowrootmode')
+  const problems: string[] = []
+  page.on('console', (message) => {
+    // The page has no favicon: a missing resource is not an error of the component.
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) problems.push(message.text())
+    if (/mismatch/i.test(message.text())) problems.push(message.text())
+  })
+  page.on('pageerror', (error) => problems.push(error.message))
+  await page.goto('/packages/components/todo-list/test/hydration.html')
+  await page.waitForFunction(() => document.documentElement.dataset.modulesReady === 'true')
+  await page.evaluate((html) => {
+    localStorage.setItem('c2-todo-list:plain', JSON.stringify({ filter: 'done' }))
+    // As the list wrote it before it was split: the look first, the filter next to it.
+    localStorage.setItem('c2-todo-list:custom', JSON.stringify({ look: { background: 6, progress: 'bar' }, filter: 'active' }))
+    return window.hydrate(html)
+  }, stored)
+
+  const list = page.locator('c2-todo-list')
+  await expect(list.locator('.task .label-text')).toHaveText(['Oat milk'])
+  await expect(list.locator('.ring')).toBeVisible()
+
+  const custom = page.locator('c2-custom-todo-list')
+  await expect(custom.locator('.task .label-text')).toHaveText(['Bread', 'Eggs'])
+  await expect(custom.locator('.container')).toHaveCSS('background-color', 'rgb(26, 26, 31)')
+  await expect(custom.locator('c2-progress.bar')).toBeVisible()
+  await custom.getByRole('button', { name: 'Customize look' }).click()
+  await custom.getByRole('radio', { name: 'Paper' }).click()
+  await expect(custom.locator('.container')).toHaveCSS('background-color', 'rgb(251, 248, 241)')
+  await custom.getByRole('checkbox', { name: 'Eggs' }).click()
+  await expect(custom.locator('.meta')).toHaveText('2 of 3 done')
+  expect(problems).toEqual([])
 })

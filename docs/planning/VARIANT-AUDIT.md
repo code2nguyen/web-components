@@ -18,6 +18,7 @@ Sizes are gzipped source (TypeScript, SCSS and messages, comments left out) and 
 | `c2-chat-message-list`         | `c2-chat-history`                                   | 4.3 kB built instead of 9.0; the history costs 10.2                                                                      |
 | `c2-markdown`                  | `c2-streaming-markdown`                             | 9.5 kB built instead of 12.1; the streaming element costs 13.3                                                           |
 | `c2-mind-map`                  | `c2-mind-map-editor`                                | 13.5 kB built instead of 19.7; the editor costs 22.1. Folding stays in the base without a history, which the editor adds |
+| `c2-todo-list`                 | `c2-custom-todo-list`                               | 20.1 kB built instead of 28.6; the custom list costs 31.9. The task icon picker stays in the base                        |
 | `c2-bar-chart`                 | none: lines over the bars stay (`type` of a series) | under 1 kB of 56 kB, and they need its axes, groups and stacks                                                           |
 
 ## Split: clear cases
@@ -27,7 +28,6 @@ Large, easy to name, and the base is complete without them. Most valuable first.
 | Step           | Base                   | Feature that leaves                                                                | Size        | Variant                     | What makes it hard                                                                     |
 | -------------- | ---------------------- | ---------------------------------------------------------------------------------- | ----------- | --------------------------- | -------------------------------------------------------------------------------------- |
 | **variant-2**  | `c2-flow`              | drawing the graph: `editable`, `addNode`, `editLabel`, add, edit and delete events | 8.4 kB, 17% | `c2-flow-editor`            | pointer and keyboard sessions, selected edge; `c2-flow-player` stays on the base       |
-| **variant-3**  | `c2-todo-list`         | restyling by the viewer: `customizable`, `backgrounds`, `palettes`, `look`         | 7.9 kB, 29% | `c2-custom-todo-list`       | the task icon popover shares its icon chooser                                          |
 | **variant-5**  | `c2-tree`              | moving rows: `reorderable`, `drag-kind`, `drop-kind`, `moveItemTo()`               | 3.9 kB, 40% | `c2-sortable-tree`          | `c2-tree-select` pays for it today and never uses it                                   |
 | **variant-6**  | `c2-masonry`           | rearranging tiles: `editable`, `save-layout`, `storage-key`                        | 3.3 kB, 47% | `c2-editable-masonry`       | the item draws the handles; it needs a variant too, or keeps 1 kB                      |
 | **variant-7**  | `c2-password-field`    | choosing a password: `meter`, `requirements`, `scorer`, `generator`                | 2.8 kB, 37% | `c2-new-password-field`     | an extra validity check and render slots                                               |

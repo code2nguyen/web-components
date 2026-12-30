@@ -9,6 +9,7 @@
 
 import type { DefineComponent, HTMLAttributes } from 'vue'
 import type { EventMapOf } from '@c2n/core/event-helper.js'
+import type { CustomTodoList } from '@c2n/todo-list/custom-todo-list.js'
 import type { TodoList } from '@c2n/todo-list'
 
 /**
@@ -24,16 +25,35 @@ type EventOf<T extends EventTarget, Name extends string> = Name extends keyof Ev
 
 declare module 'vue' {
   interface GlobalComponents {
-    'c2-todo-list': DefineComponent<
-      C2Props<TodoList, 'tasks' | 'pens' | 'highlights' | 'backgrounds' | 'palettes', 'headingLevel'> & {
+    'c2-custom-todo-list': DefineComponent<
+      C2Props<CustomTodoList, 'backgrounds' | 'palettes' | 'tasks' | 'pens' | 'highlights', 'headingLevel'> & {
+        'actions-placement'?: unknown
         'heading-editable'?: unknown
         'heading-placeholder'?: unknown
-        'actions-placement'?: unknown
         'heading-level'?: unknown
         'storage-key'?: unknown
         'persist-tasks'?: unknown
         readonly?: unknown
-        onLookChange?: (event: EventOf<TodoList, 'look-change'>) => void
+        onLookChange?: (event: EventOf<CustomTodoList, 'look-change'>) => void
+        onTasksChange?: (event: EventOf<CustomTodoList, 'tasks-change'>) => void
+        onTaskReorder?: (event: EventOf<CustomTodoList, 'task-reorder'>) => void
+        onTaskToggle?: (event: EventOf<CustomTodoList, 'task-toggle'>) => void
+        onTaskAdd?: (event: EventOf<CustomTodoList, 'task-add'>) => void
+        onTaskRemove?: (event: EventOf<CustomTodoList, 'task-remove'>) => void
+        onTaskArchive?: (event: EventOf<CustomTodoList, 'task-archive'>) => void
+        onTaskRestore?: (event: EventOf<CustomTodoList, 'task-restore'>) => void
+        onTaskChange?: (event: EventOf<CustomTodoList, 'task-change'>) => void
+        onHeadingChange?: (event: EventOf<CustomTodoList, 'heading-change'>) => void
+      }
+    >
+    'c2-todo-list': DefineComponent<
+      C2Props<TodoList, 'tasks' | 'pens' | 'highlights', 'headingLevel'> & {
+        'heading-editable'?: unknown
+        'heading-placeholder'?: unknown
+        'heading-level'?: unknown
+        'storage-key'?: unknown
+        'persist-tasks'?: unknown
+        readonly?: unknown
         onTasksChange?: (event: EventOf<TodoList, 'tasks-change'>) => void
         onTaskReorder?: (event: EventOf<TodoList, 'task-reorder'>) => void
         onTaskToggle?: (event: EventOf<TodoList, 'task-toggle'>) => void

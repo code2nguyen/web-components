@@ -1,0 +1,30 @@
+---
+description: 'To-do lists with a customize panel: the default backgrounds and palettes, or your own.'
+---
+
+import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
+import GalleryGrid from '../../components/GalleryGrid.astro'
+
+import { CustomTodoList } from '@c2n/components/todo-list/custom-todo-list'
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-custom-todo-list
+  heading="This week"
+  tasks='[{"id":"1","label":"Send the sales report","icon":"mail","done":true},{"id":"2","label":"Dentist appointment","note":"Harbor Clinic, second floor","due":"Fri"},{"id":"3","label":"Renew the passport","highlight":"yellow","due":"Today","urgent":true},{"id":"4","label":"Call the plumber","dropped":true},{"id":"5","label":"Water the plants"}]'
+></c2-custom-todo-list>
+```
+
+```html tag=MdxCodeBlock,label=Your own backgrounds and palettes,bare=true
+<c2-custom-todo-list
+  heading="Studio week"
+  pens='[{"name":"Brand","value":"light-dark(#4338ca, #a5b4fc)"},{"name":"Alert","value":"light-dark(#b91c1c, #fca5a5)"}]'
+  highlights='[{"name":"Important","value":"#f59e0b"},{"name":"Ready","value":"#10b981"}]'
+  backgrounds='[{"name":"Cream","value":"#fffaeb","color":"#281e14"},{"name":"Midnight","value":"#101828","color":"#f0f0fa"}]'
+  palettes='[{"name":"Brand","accent":"#4f46e5","pens":["#4338ca","#b91c1c"],"dark":{"accent":"#a5b4fc","pens":["#a5b4fc","#fca5a5"]}},{"name":"Forest","accent":"#15803d","highlights":["#86efac"],"strength":30}]'
+  tasks='[{"id":"1","label":"Open the palette at the top","highlight":1},{"id":"2","label":"Choose a background"},{"id":"3","label":"Client call","ink":1,"due":"Tue"},{"id":"4","label":"Final files","highlight":2,"due":"Fri"},{"id":"5","label":"Collect the references","done":true}]'
+></c2-custom-todo-list>
+```
+
+</GalleryGrid>

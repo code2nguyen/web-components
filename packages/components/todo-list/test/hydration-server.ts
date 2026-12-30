@@ -20,3 +20,18 @@ export async function renderLists(): Promise<string> {
     ]),
   )
 }
+
+const stored = '[{"id":"1","label":"Oat milk","icon":"milk","done":true},{"id":"2","label":"Bread","highlight":"yellow"},{"id":"3","label":"Eggs"}]'
+
+/** A list and a custom one, each with a `storage-key`. */
+export async function renderStoredLists(): Promise<string> {
+  globalThis.customElements ??= customElements
+  await import('../src/todo-list')
+  await import('../src/custom-todo-list')
+  return collectResultSync(
+    render(
+      html`<c2-todo-list heading="Groceries" storage-key="plain" tasks=${stored}></c2-todo-list
+        ><c2-custom-todo-list heading="Groceries" storage-key="custom" tasks=${stored}></c2-custom-todo-list>`,
+    ),
+  )
+}
