@@ -113,6 +113,7 @@ const SHARED: Record<string, readonly string[]> = {
   flow: ['flow-editor'],
   'float-button': ['speed-dial'],
   'text-field': ['mention-field', 'text-field-clear'],
+  tree: ['sortable-tree'],
 }
 
 /**

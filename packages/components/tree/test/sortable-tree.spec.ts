@@ -1,6 +1,6 @@
 import { test, expect, props, watch, accessible } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
-import type { Tree } from '../src/tree'
+import type { SortableTree } from '../src/sortable-tree'
 import type { TreeNode } from '../src/tree-types'
 
 const files = `
@@ -12,45 +12,27 @@ const files = `
   <c2-tree-item value="readme" label="README.md"></c2-tree-item>
 `
 
-const tree = (attributes = '') => `<c2-tree aria-label="Files" reorderable ${attributes}>${files}</c2-tree>`
+const tree = (attributes = '') => `<c2-sortable-tree aria-label="Files" ${attributes}>${files}</c2-sortable-tree>`
 
 const itemOf = (page: Page, value: string) => page.locator(`c2-tree-item[value="${value}"]`)
 const rowOf = (page: Page, value: string) => itemOf(page, value).locator('.row').first()
 
 /** Values of the rows in document order, each prefixed with its parent's value, so the shape is one string. */
 const shape = (page: Page) =>
-  page.locator('c2-tree').evaluate((host) => {
+  page.locator('c2-sortable-tree').evaluate((host) => {
     const rows = [...host.querySelectorAll('c2-tree-item'), ...(host.shadowRoot?.querySelectorAll('c2-tree-item') ?? [])]
     return rows.map((row) => `${row.parentElement?.closest('c2-tree-item')?.getAttribute('value') ?? ''}/${row.getAttribute('value')}`).join(' ')
   })
 
-const announcement = (page: Page) => page.locator('c2-tree').locator('.live')
+const announcement = (page: Page) => page.locator('c2-sortable-tree').locator('.live')
 
-/** Waits for the reordering module: it loads on first use, then adds the indicator to the shadow root. */
-const ready = (page: Page) => expect(page.locator('c2-tree').locator('.drop-indicator')).toHaveCount(1)
-
-test('a tree that is not reorderable never loads the reordering module', async ({ page, renderScenario }) => {
-  const requests: string[] = []
-  page.on('request', (request) => requests.push(request.url()))
-  await renderScenario(`<c2-tree aria-label="Files">${files}</c2-tree>`)
-  const src = itemOf(page, 'src')
-  await src.focus()
-  // Alt+Arrow is plain navigation on a read-only tree: the focus moves and nothing is reordered.
-  await page.keyboard.press('Alt+ArrowDown')
-  await expect(itemOf(page, 'docs')).toBeFocused()
-  await expect(page.locator('c2-tree').locator('.drop-indicator')).toHaveCount(0)
-  expect(requests.filter((url) => url.includes('tree-reorder'))).toEqual([])
-  expect(await shape(page)).toBe('/src src/app src/main /docs /readme')
-
-  await page.locator('c2-tree').evaluate((host) => host.setAttribute('reorderable', ''))
-  await ready(page)
-  expect(requests.some((url) => url.includes('tree-reorder'))).toBe(true)
-})
+/** Waits for the first update, which wires the moves and adds the indicator to the shadow root. */
+const ready = (page: Page) => expect(page.locator('c2-sortable-tree').locator('.drop-indicator')).toHaveCount(1)
 
 test('Alt with Arrow Up and Down moves a row among its siblings and keeps the focus on it', async ({ page, renderScenario }) => {
   await renderScenario(tree())
   await ready(page)
-  const host = page.locator('c2-tree')
+  const host = page.locator('c2-sortable-tree')
   await watch(host, 'item-move')
 
   await itemOf(page, 'readme').focus()
@@ -91,7 +73,7 @@ test('Alt with Arrow Right nests a row under the one above, Alt with Arrow Left 
   await page.keyboard.press('Alt+ArrowRight')
   // A collapsed branch takes the row last, and opens so the moved row stays visible and focused.
   await expect.poll(() => shape(page)).toBe('/src src/app src/main src/docs /readme')
-  await expect(page.locator('c2-tree')).toHaveJSProperty('expandedItems', ['src'])
+  await expect(page.locator('c2-sortable-tree')).toHaveJSProperty('expandedItems', ['src'])
   await expect(itemOf(page, 'docs')).toBeFocused()
   await expect(itemOf(page, 'docs')).toHaveHostAria('aria-level', '2')
   await expect(announcement(page)).toHaveText('docs moved into src, position 3 of 3.')
@@ -125,26 +107,26 @@ test('max-depth keeps a row and its subtree within the allowed levels', async ({
 })
 
 test('a disabled row neither moves nor takes children, and cancelling item-move keeps the tree as it was', async ({ page, renderScenario }) => {
-  await renderScenario(`<c2-tree aria-label="Files" reorderable>
+  await renderScenario(`<c2-sortable-tree aria-label="Files">
     <c2-tree-item value="locked" label="Locked" disabled></c2-tree-item>
     <c2-tree-item value="notes" label="Notes"></c2-tree-item>
     <c2-tree-item value="todo" label="Todo"></c2-tree-item>
-  </c2-tree>`)
+  </c2-sortable-tree>`)
   await ready(page)
 
   await itemOf(page, 'notes').focus()
   await page.keyboard.press('Alt+ArrowRight')
   await expect(announcement(page)).toHaveText('Notes cannot move there.')
 
-  await page.locator('c2-tree').evaluate((host) => host.addEventListener('item-move', (event) => event.preventDefault()))
+  await page.locator('c2-sortable-tree').evaluate((host) => host.addEventListener('item-move', (event) => event.preventDefault()))
   await page.keyboard.press('Alt+ArrowDown')
   await expect(itemOf(page, 'notes')).toBeFocused()
   expect(await shape(page)).toBe('/locked /notes /todo')
 })
 
 test('a data-driven tree rebuilds items, keeping untouched branches identical', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-tree aria-label="Files" reorderable></c2-tree>')
-  const host = page.locator('c2-tree')
+  await renderScenario('<c2-sortable-tree aria-label="Files"></c2-sortable-tree>')
+  const host = page.locator('c2-sortable-tree')
   await props(host, {
     items: [
       { value: 'src', label: 'src', children: [{ value: 'app', label: 'app.ts' }] },
@@ -153,7 +135,7 @@ test('a data-driven tree rebuilds items, keeping untouched branches identical', 
     ],
   })
   await ready(page)
-  await host.evaluate((element: Tree) => ((window as unknown as { lib: unknown }).lib = element.items[1]))
+  await host.evaluate((element: SortableTree) => ((window as unknown as { lib: unknown }).lib = element.items[1]))
 
   await itemOf(page, 'readme').focus()
   await page.keyboard.press('Alt+ArrowUp')
@@ -161,7 +143,7 @@ test('a data-driven tree rebuilds items, keeping untouched branches identical', 
   await page.keyboard.press('Alt+ArrowRight')
   await expect
     .poll(() =>
-      host.evaluate((element: Tree) => JSON.stringify(element.items.map((node: TreeNode) => [node.value, node.children?.map((child) => child.value)]))),
+      host.evaluate((element: SortableTree) => JSON.stringify(element.items.map((node: TreeNode) => [node.value, node.children?.map((child) => child.value)]))),
     )
     .toBe(
       JSON.stringify([
@@ -171,14 +153,16 @@ test('a data-driven tree rebuilds items, keeping untouched branches identical', 
     )
   await expect(itemOf(page, 'readme')).toBeFocused()
   expect(
-    await host.evaluate((element: Tree) => element.items.find((node: TreeNode) => node.value === 'lib') === (window as unknown as { lib: unknown }).lib),
+    await host.evaluate(
+      (element: SortableTree) => element.items.find((node: TreeNode) => node.value === 'lib') === (window as unknown as { lib: unknown }).lib,
+    ),
   ).toBe(true)
 })
 
 test('dragging a row to the right of the row above nests it; dragging left moves it out', async ({ page, renderScenario }) => {
   await renderScenario(tree('expanded-items="src"'))
   await ready(page)
-  const host = page.locator('c2-tree')
+  const host = page.locator('c2-sortable-tree')
   await watch(host, 'item-move')
 
   // Drop `readme` just below `main` (the last child of `src`), pushed one indent to the right: it joins `src`.
@@ -189,11 +173,11 @@ test('dragging a row to the right of the row above nests it; dragging left moves
   await page.mouse.move(from.x + 44, from.y + from.height / 2, { steps: 2 })
   await page.mouse.move(from.x + 60, main.y + main.height * 0.9, { steps: 4 })
   await expect(host.locator('.drop-indicator')).toBeVisible()
-  await expect(itemOf(page, 'src')).toHaveJSProperty('dropTarget', true)
+  await expect(rowOf(page, 'src')).toHaveClass(/is-drop-target/)
   await page.mouse.up()
   await expect.poll(() => shape(page)).toBe('/src src/app src/main src/readme /docs')
   await expect(host.locator('.drop-indicator')).toBeHidden()
-  await expect(itemOf(page, 'src')).toHaveJSProperty('dropTarget', false)
+  await expect(rowOf(page, 'src')).not.toHaveClass(/is-drop-target/)
   // The release does not select the row it ends over.
   await expect(host).toHaveJSProperty('value', [])
 
@@ -210,16 +194,16 @@ test('dragging a row to the right of the row above nests it; dragging left moves
 test('Escape cancels a drag and a press on the toggle is not a drag', async ({ page, renderScenario }) => {
   await renderScenario(tree())
   await ready(page)
-  const host = page.locator('c2-tree')
+  const host = page.locator('c2-sortable-tree')
 
   const readme = (await rowOf(page, 'readme').boundingBox())!
   const src = (await rowOf(page, 'src').boundingBox())!
   await page.mouse.move(readme.x + 40, readme.y + readme.height / 2)
   await page.mouse.down()
   await page.mouse.move(readme.x + 40, src.y + 2, { steps: 5 })
-  await expect(itemOf(page, 'readme')).toHaveJSProperty('dragging', true)
+  await expect(rowOf(page, 'readme')).toHaveCSS('opacity', '0.4')
   await page.keyboard.press('Escape')
-  await expect(itemOf(page, 'readme')).toHaveJSProperty('dragging', false)
+  await expect(rowOf(page, 'readme')).toHaveCSS('opacity', '1')
   await expect(host.locator('.drop-indicator')).toBeHidden()
   await page.mouse.up()
   await expect(announcement(page)).toHaveText('Move of README.md cancelled.')
@@ -252,7 +236,7 @@ test('a dragged row resting on a collapsed branch opens it, and the drop lands i
   await page.mouse.down()
   await page.mouse.move(readme.x + 44, readme.y + readme.height / 2, { steps: 2 })
   await page.mouse.move(readme.x + 44, src.y + src.height / 2, { steps: 4 })
-  await expect(page.locator('c2-tree')).toHaveJSProperty('expandedItems', ['src'])
+  await expect(page.locator('c2-sortable-tree')).toHaveJSProperty('expandedItems', ['src'])
 
   // Now open, `src` shows its children: drop between `app` and `main`, one indent right of the root.
   const main = (await rowOf(page, 'main').boundingBox())!
@@ -277,8 +261,8 @@ test('a drag is clamped to max-depth', async ({ page, renderScenario }) => {
 })
 
 test('quick repeated moves in a data-driven tree each take one step', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-tree aria-label="Steps" reorderable></c2-tree>')
-  const host = page.locator('c2-tree')
+  await renderScenario('<c2-sortable-tree aria-label="Steps"></c2-sortable-tree>')
+  const host = page.locator('c2-sortable-tree')
   await props(host, { items: ['a', 'b', 'c', 'd'].map((value) => ({ value, label: value })) })
   await ready(page)
   const events: unknown[] = []
@@ -296,13 +280,13 @@ test('quick repeated moves in a data-driven tree each take one step', async ({ p
     for (let i = 0; i < 2; i += 1) row.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true, composed: true }))
   })
   await page.keyboard.press('Alt+ArrowDown')
-  await expect.poll(() => host.evaluate((element: Tree) => element.items.map((node: TreeNode) => node.value).join(''))).toBe('bcad')
+  await expect.poll(() => host.evaluate((element: SortableTree) => element.items.map((node: TreeNode) => node.value).join(''))).toBe('bcad')
   expect(events).toEqual([0, 1])
 })
 
 test('a lazily loaded branch whose last child moves out becomes a leaf, and a rem indent still drags by level', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-tree aria-label="Files" reorderable style="--c2-tree-item__row--indent: 2rem"></c2-tree>')
-  const host = page.locator('c2-tree')
+  await renderScenario('<c2-sortable-tree aria-label="Files" style="--c2-tree-item__row--indent: 2rem"></c2-sortable-tree>')
+  const host = page.locator('c2-sortable-tree')
   await props(host, {
     items: [
       { value: 'remote', label: 'Remote', hasChildren: true, children: [{ value: 'only', label: 'Only' }] },
@@ -314,7 +298,7 @@ test('a lazily loaded branch whose last child moves out becomes a leaf, and a re
   await itemOf(page, 'only').focus()
   await page.keyboard.press('Alt+ArrowLeft')
   await expect
-    .poll(() => host.evaluate((element: Tree) => JSON.stringify(element.items.map((node: TreeNode) => [node.value, node.hasChildren ?? false]))))
+    .poll(() => host.evaluate((element: SortableTree) => JSON.stringify(element.items.map((node: TreeNode) => [node.value, node.hasChildren ?? false]))))
     .toBe(
       JSON.stringify([
         ['remote', false],
@@ -332,7 +316,7 @@ test('a lazily loaded branch whose last child moves out becomes a leaf, and a re
   await page.mouse.up()
   await expect
     .poll(() =>
-      host.evaluate((element: Tree) => JSON.stringify(element.items.map((node: TreeNode) => [node.value, node.children?.map((child) => child.value)]))),
+      host.evaluate((element: SortableTree) => JSON.stringify(element.items.map((node: TreeNode) => [node.value, node.children?.map((child) => child.value)]))),
     )
     .toBe(
       JSON.stringify([
@@ -343,10 +327,10 @@ test('a lazily loaded branch whose last child moves out becomes a leaf, and a re
 })
 
 test('Alt with an arrow inside a row action stays with that control', async ({ page, renderScenario }) => {
-  await renderScenario(`<c2-tree aria-label="Files" reorderable>
+  await renderScenario(`<c2-sortable-tree aria-label="Files">
     <c2-tree-item value="one" label="One"></c2-tree-item>
     <c2-tree-item value="two" label="Two"><button slot="actions">More</button></c2-tree-item>
-  </c2-tree>`)
+  </c2-sortable-tree>`)
   await ready(page)
   await page.getByRole('button', { name: 'More' }).focus()
   await page.keyboard.press('Alt+ArrowUp')
@@ -364,7 +348,7 @@ const NODE_TYPE = 'application/x-c2n-tree-node+json'
 async function dropPayload(page: Page, value: string, fraction: number, type: string, payload: unknown, drop = true): Promise<string> {
   return page.evaluate(
     async ({ value, fraction, type, payload, drop }) => {
-      const host = document.querySelector('c2-tree') as HTMLElement & { updateComplete: Promise<unknown> }
+      const host = document.querySelector('c2-sortable-tree') as HTMLElement & { updateComplete: Promise<unknown> }
       const item = host.querySelector(`c2-tree-item[value="${value}"]`) ?? host.shadowRoot!.querySelector(`c2-tree-item[value="${value}"]`)!
       const row = item.shadowRoot!.querySelector<HTMLElement>('.row')!
       const box = row.getBoundingClientRect()
@@ -376,7 +360,7 @@ async function dropPayload(page: Page, value: string, fraction: number, type: st
       // A refusal shows once the event has passed every zone around this one.
       await new Promise((resolve) => setTimeout(resolve))
       await host.updateComplete
-      const container = host.shadowRoot!.querySelector('.c2-tree')!
+      const container = host.shadowRoot!.querySelector('.drop-zone')!
       const lit = container.classList.contains('drop-refused') ? 'refused' : container.classList.contains('drop-target') ? 'target' : 'none'
       row.dispatchEvent(new DragEvent(drop ? 'drop' : 'dragleave', init))
       return lit
@@ -385,13 +369,13 @@ async function dropPayload(page: Page, value: string, fraction: number, type: st
   )
 }
 
-const dropStatus = (page: Page) => page.locator('c2-tree').locator('.drop-status')
+const dropStatus = (page: Page) => page.locator('c2-sortable-tree').locator('.drop-status')
 
 test('a data tree takes nodes dropped from outside under its drop-kind, into, before or after the row under the pointer', async ({ page, renderScenario }) => {
-  await renderScenario(`<c2-tree aria-label="Files" reorderable drop-kind="tree-node"></c2-tree>`)
-  const host = page.locator('c2-tree')
+  await renderScenario(`<c2-sortable-tree aria-label="Files" drop-kind="tree-node"></c2-sortable-tree>`)
+  const host = page.locator('c2-sortable-tree')
   await host.evaluate((element) => {
-    ;(element as Tree).items = [
+    ;(element as SortableTree).items = [
       { value: 'src', label: 'src', children: [{ value: 'app', label: 'app.ts' }] },
       { value: 'docs', label: 'docs', children: [] },
     ]
@@ -410,7 +394,9 @@ test('a data tree takes nodes dropped from outside under its drop-kind, into, be
     ]),
   ).toBe('target')
   await expect
-    .poll(() => host.evaluate((element) => JSON.stringify((element as Tree).items.map((node) => [node.value, node.children?.map((child) => child.value)]))))
+    .poll(() =>
+      host.evaluate((element) => JSON.stringify((element as SortableTree).items.map((node) => [node.value, node.children?.map((child) => child.value)]))),
+    )
     .toBe(
       JSON.stringify([
         ['src', ['app']],
@@ -420,7 +406,7 @@ test('a data tree takes nodes dropped from outside under its drop-kind, into, be
   await expect(dropStatus(page)).toHaveText('1 item added. 1 item not added')
   // The top edge of a row puts the nodes before it, among its siblings.
   await dropPayload(page, 'docs', 0.1, NODE_TYPE, [{ value: 'notes', label: 'notes' }])
-  await expect.poll(() => host.evaluate((element) => (element as Tree).items.map((node) => node.value).join(' '))).toBe('src notes docs')
+  await expect.poll(() => host.evaluate((element) => (element as SortableTree).items.map((node) => node.value).join(' '))).toBe('src notes docs')
   expect(await page.evaluate(() => (window as Window & { drops?: unknown[] }).drops)).toEqual([
     { kind: 'tree-node', items: ['guide'], refused: 1, parent: 'docs', index: 0 },
     { kind: 'tree-node', items: ['notes'], refused: 0, parent: null, index: 1 },
@@ -429,7 +415,7 @@ test('a data tree takes nodes dropped from outside under its drop-kind, into, be
 
 test('a tree in markup hands the dropped nodes to the application, with the element to insert them in', async ({ page, renderScenario }) => {
   await renderScenario(tree('drop-kind="tree-node"'))
-  await page.locator('c2-tree').evaluate((element) =>
+  await page.locator('c2-sortable-tree').evaluate((element) =>
     element.addEventListener('item-drop', (event) => {
       const { items, parentElement, before } = (event as CustomEvent).detail
       for (const node of items as TreeNode[]) {
@@ -446,29 +432,29 @@ test('a tree in markup hands the dropped nodes to the application, with the elem
   await expect(dropStatus(page)).toHaveText('1 item added')
 })
 
-test('refuses another kind of payload and a canceled item-drop, and ignores drops without drop-kind or reorderable', async ({ page, renderScenario }) => {
+test('refuses another kind of payload and a canceled item-drop, and ignores drops without drop-kind or while disabled', async ({ page, renderScenario }) => {
   await renderScenario(tree('drop-kind="tree-node"'))
   // What an application does for a tree in markup with a `drop-kind`: read `detail.items` on `item-drop` to add them.
-  await page.locator('c2-tree').evaluate((element) => element.addEventListener('item-drop', (event) => void (event as CustomEvent).detail.items))
+  await page.locator('c2-sortable-tree').evaluate((element) => element.addEventListener('item-drop', (event) => void (event as CustomEvent).detail.items))
   expect(await dropPayload(page, 'docs', 0.5, 'application/x-c2n-kanban-card+json', [{ id: 'x' }])).toBe('refused')
   expect(await dropPayload(page, 'docs', 0.5, NODE_TYPE, [{ value: 'x' }], false)).toBe('target')
-  await page.locator('c2-tree').evaluate((element) => element.addEventListener('item-drop', (event) => event.preventDefault()))
+  await page.locator('c2-sortable-tree').evaluate((element) => element.addEventListener('item-drop', (event) => event.preventDefault()))
   await dropPayload(page, 'docs', 0.5, NODE_TYPE, [{ value: 'x' }])
   await expect(dropStatus(page)).toHaveText('1 item not added')
   expect(await shape(page)).toBe('/src src/app src/main /docs /readme')
 
-  for (const markup of [tree(), `<c2-tree aria-label="Files" drop-kind="tree-node">${files}</c2-tree>`]) {
+  for (const markup of [tree(), `<c2-sortable-tree aria-label="Files" drop-kind="tree-node" disabled>${files}</c2-sortable-tree>`]) {
     await renderScenario(markup)
     expect(await dropPayload(page, 'docs', 0.5, NODE_TYPE, [{ value: 'x' }])).toBe('none')
   }
 })
 
 test('an empty data tree with authored empty content shows it, and takes a drop into items', async ({ page, renderScenario }) => {
-  await renderScenario(`<c2-tree aria-label="Files" reorderable drop-kind="tree-node" items="[]"><p slot="empty">Drop files here</p></c2-tree>`)
-  const host = page.locator('c2-tree')
+  await renderScenario(`<c2-sortable-tree aria-label="Files" drop-kind="tree-node" items="[]"><p slot="empty">Drop files here</p></c2-sortable-tree>`)
+  const host = page.locator('c2-sortable-tree')
   await expect(host.locator('p[slot="empty"]')).toBeVisible()
   await page.evaluate(async (type) => {
-    const host = document.querySelector('c2-tree')!
+    const host = document.querySelector('c2-sortable-tree')!
     const zone = host.shadowRoot!.querySelector<HTMLElement>('.c2-tree')!
     const box = zone.getBoundingClientRect()
     const transfer = new DataTransfer()
@@ -476,29 +462,28 @@ test('an empty data tree with authored empty content shows it, and takes a drop 
     const init = { dataTransfer: transfer, bubbles: true, composed: true, cancelable: true, clientX: box.left + 20, clientY: box.top + 10 }
     for (const type of ['dragenter', 'dragover', 'drop']) zone.dispatchEvent(new DragEvent(type, init))
   }, NODE_TYPE)
-  await expect.poll(() => host.evaluate((element) => (element as Tree).items.map((node) => node.value))).toEqual(['guide'])
+  await expect.poll(() => host.evaluate((element) => (element as SortableTree).items.map((node) => node.value))).toEqual(['guide'])
   await expect(dropStatus(page)).toHaveText('1 item added')
 })
 
 test('a dropped node whose child the tree already holds is refused', async ({ page, renderScenario }) => {
-  await renderScenario(`<c2-tree aria-label="Files" reorderable drop-kind="tree-node"></c2-tree>`)
-  const host = page.locator('c2-tree')
+  await renderScenario(`<c2-sortable-tree aria-label="Files" drop-kind="tree-node"></c2-sortable-tree>`)
+  const host = page.locator('c2-sortable-tree')
   await host.evaluate((element) => {
-    ;(element as Tree).items = [{ value: 'src', label: 'src', children: [{ value: 'app', label: 'app.ts' }] }]
+    ;(element as SortableTree).items = [{ value: 'src', label: 'src', children: [{ value: 'app', label: 'app.ts' }] }]
   })
   await dropPayload(page, 'src', 0.9, NODE_TYPE, [{ value: 'lib', label: 'lib', children: [{ value: 'app', label: 'app twin' }] }])
   await expect(dropStatus(page)).toHaveText('1 item not added')
-  expect(await host.evaluate((element) => (element as Tree).items.map((node) => node.value))).toEqual(['src'])
+  expect(await host.evaluate((element) => (element as SortableTree).items.map((node) => node.value))).toEqual(['src'])
 })
 
-test("a reorderable tree keeps the browser's drag off its rows, but not off a handle the app made draggable", async ({ page, renderScenario }) => {
+test("a tree keeps the browser's drag off its rows, but not off a handle the app made draggable", async ({ page, renderScenario }) => {
   await renderScenario(`
-    <c2-tree aria-label="Files" reorderable drop-kind="tree-node">
+    <c2-sortable-tree aria-label="Files" drop-kind="tree-node">
       <c2-tree-item value="readme"><span slot="label"><a href="#readme">README.md</a> <span class="handle" draggable="true">⠿</span></span></c2-tree-item>
-    </c2-tree>
+    </c2-sortable-tree>
   `)
-  // The reorder module loads on demand: wait for it, as a user's first drag comes long after.
-  await expect(page.locator('c2-tree').locator('.drop-indicator')).toHaveCount(1)
+  await expect(page.locator('c2-sortable-tree').locator('.drop-indicator')).toHaveCount(1)
   const cancelled = await page.evaluate(() => {
     const fire = (target: Element) => {
       const event = new DragEvent('dragstart', { bubbles: true, composed: true, cancelable: true, dataTransfer: new DataTransfer() })
@@ -511,10 +496,10 @@ test("a reorderable tree keeps the browser's drag off its rows, but not off a ha
 })
 
 test('a drop on the bottom edge of an open folder lands at the top of it, not after its last child', async ({ page, renderScenario }) => {
-  await renderScenario(`<c2-tree aria-label="Files" reorderable drop-kind="tree-node" expanded-items="src"></c2-tree>`)
-  const host = page.locator('c2-tree')
+  await renderScenario(`<c2-sortable-tree aria-label="Files" drop-kind="tree-node" expanded-items="src"></c2-sortable-tree>`)
+  const host = page.locator('c2-sortable-tree')
   await host.evaluate((element) => {
-    ;(element as Tree).items = [
+    ;(element as SortableTree).items = [
       {
         value: 'src',
         label: 'src',
@@ -529,7 +514,9 @@ test('a drop on the bottom edge of an open folder lands at the top of it, not af
   await expect(host.locator('c2-tree-item[value="main"]')).toHaveCount(1)
   await dropPayload(page, 'src', 0.9, NODE_TYPE, [{ value: 'guide', label: 'guide.md' }])
   await expect
-    .poll(() => host.evaluate((element) => JSON.stringify((element as Tree).items.map((node) => [node.value, node.children?.map((child) => child.value)]))))
+    .poll(() =>
+      host.evaluate((element) => JSON.stringify((element as SortableTree).items.map((node) => [node.value, node.children?.map((child) => child.value)]))),
+    )
     .toBe(
       JSON.stringify([
         ['src', ['guide', 'app', 'main']],
@@ -541,15 +528,15 @@ test('a drop on the bottom edge of an open folder lands at the top of it, not af
 test('a drop in the gap between two rows of an open folder stays in that folder', async ({ page, renderScenario }) => {
   await renderScenario(`
     <style>c2-tree-item { display: block; margin-block: 10px; }</style>
-    <c2-tree aria-label="Files" reorderable drop-kind="tree-node" expanded-items="src">
+    <c2-sortable-tree aria-label="Files" drop-kind="tree-node" expanded-items="src">
       <c2-tree-item value="src" label="src">
         <c2-tree-item value="app" label="app.ts"></c2-tree-item>
         <c2-tree-item value="main" label="main.ts"></c2-tree-item>
       </c2-tree-item>
       <c2-tree-item value="docs" label="docs"></c2-tree-item>
-    </c2-tree>
+    </c2-sortable-tree>
   `)
-  const host = page.locator('c2-tree')
+  const host = page.locator('c2-sortable-tree')
   await host.evaluate((element) => {
     ;(window as Window & { drop?: unknown }).drop = undefined
     element.addEventListener('item-drop', (event) => {
@@ -562,12 +549,11 @@ test('a drop in the gap between two rows of an open folder stays in that folder'
   expect(await page.evaluate(() => (window as Window & { drop?: unknown }).drop)).toEqual({ parent: 'src', before: 'main' })
 })
 
-test('a reorderable tree inside a draggable ancestor still keeps the browser drag off its rows', async ({ page, renderScenario }) => {
+test('a tree inside a draggable ancestor still keeps the browser drag off its rows', async ({ page, renderScenario }) => {
   await renderScenario(
-    `<div draggable="true"><c2-tree aria-label="Files" reorderable><c2-tree-item value="readme" label="README.md"></c2-tree-item></c2-tree></div>`,
+    `<div draggable="true"><c2-sortable-tree aria-label="Files"><c2-tree-item value="readme" label="README.md"></c2-tree-item></c2-sortable-tree></div>`,
   )
-  // The reorder module loads on demand: wait for it, as a user's first drag comes long after.
-  await expect(page.locator('c2-tree').locator('.drop-indicator')).toHaveCount(1)
+  await expect(page.locator('c2-sortable-tree').locator('.drop-indicator')).toHaveCount(1)
   const cancelled = await page.evaluate(() => {
     const row = document.querySelector('c2-tree-item')!
     const event = new DragEvent('dragstart', { bubbles: true, composed: true, cancelable: true, dataTransfer: new DataTransfer() })
@@ -578,10 +564,10 @@ test('a reorderable tree inside a draggable ancestor still keeps the browser dra
 })
 
 test('a drop that would nest deeper than max-depth is refused', async ({ page, renderScenario }) => {
-  await renderScenario(`<c2-tree aria-label="Files" reorderable max-depth="1" drop-kind="tree-node"></c2-tree>`)
-  const host = page.locator('c2-tree')
+  await renderScenario(`<c2-sortable-tree aria-label="Files" max-depth="1" drop-kind="tree-node"></c2-sortable-tree>`)
+  const host = page.locator('c2-sortable-tree')
   await host.evaluate((element) => {
-    ;(element as Tree).items = [{ value: 'src', label: 'src', children: [] }]
+    ;(element as SortableTree).items = [{ value: 'src', label: 'src', children: [] }]
   })
   // Into `src` (level 1), a node with a child (level 2): past the limit.
   await dropPayload(page, 'src', 0.5, NODE_TYPE, [{ value: 'lib', label: 'lib', children: [{ value: 'deep', label: 'deep.ts' }] }])
@@ -593,11 +579,11 @@ test('a drop that would nest deeper than max-depth is refused', async ({ page, r
 
 test('a row in a layout wrapper gets the wrapper as before, so the app can insert next to it', async ({ page, renderScenario }) => {
   await renderScenario(
-    `<c2-tree aria-label="Files" reorderable drop-kind="tree-node"><div><c2-tree-item value="a" label="a.md"></c2-tree-item><c2-tree-item value="b" label="b.md"></c2-tree-item></div></c2-tree>`,
+    `<c2-sortable-tree aria-label="Files" drop-kind="tree-node"><div><c2-tree-item value="a" label="a.md"></c2-tree-item><c2-tree-item value="b" label="b.md"></c2-tree-item></div></c2-sortable-tree>`,
   )
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.locator('c2-tree').evaluate((element) =>
+  await page.locator('c2-sortable-tree').evaluate((element) =>
     element.addEventListener('item-drop', (event) => {
       const { items, parentElement, before } = (event as CustomEvent).detail
       for (const node of items as TreeNode[]) {
@@ -611,12 +597,12 @@ test('a row in a layout wrapper gets the wrapper as before, so the app can inser
   await dropPayload(page, 'a', 0.1, NODE_TYPE, [{ value: 'new', label: 'new.md' }])
   await expect(dropStatus(page)).toHaveText('1 item added')
   expect(errors).toEqual([])
-  expect(await page.locator('c2-tree').evaluate((element) => [...element.children].map((child) => child.localName))).toEqual(['c2-tree-item', 'div'])
+  expect(await page.locator('c2-sortable-tree').evaluate((element) => [...element.children].map((child) => child.localName))).toEqual(['c2-tree-item', 'div'])
 })
 
 test('a dropped node whose children are not a list is refused', async ({ page, renderScenario }) => {
-  await renderScenario(`<c2-tree aria-label="Files" reorderable drop-kind="tree-node"></c2-tree>`)
-  await page.locator('c2-tree').evaluate((element) => ((element as Tree).items = [{ value: 'src', label: 'src' }]))
+  await renderScenario(`<c2-sortable-tree aria-label="Files" drop-kind="tree-node"></c2-sortable-tree>`)
+  await page.locator('c2-sortable-tree').evaluate((element) => ((element as SortableTree).items = [{ value: 'src', label: 'src' }]))
   await dropPayload(page, 'src', 0.9, NODE_TYPE, [
     { value: 'bad', children: 5 },
     { value: 'ok', label: 'ok.ts' },
@@ -625,14 +611,14 @@ test('a dropped node whose children are not a list is refused', async ({ page, r
 })
 
 test('a payload too deep to read reports no move, so the source keeps it', async ({ page, renderScenario }) => {
-  await renderScenario(`<c2-tree aria-label="Files" reorderable drop-kind="tree-node"></c2-tree>`)
-  await page.locator('c2-tree').evaluate((element) => ((element as Tree).items = [{ value: 'src', label: 'src' }]))
+  await renderScenario(`<c2-sortable-tree aria-label="Files" drop-kind="tree-node"></c2-sortable-tree>`)
+  await page.locator('c2-sortable-tree').evaluate((element) => ((element as SortableTree).items = [{ value: 'src', label: 'src' }]))
   // The zone's error reaches the page: handled there, as an app's error reporting would.
   await page.evaluate(() => window.addEventListener('error', (event) => event.preventDefault()))
   const effects = await page.evaluate((type) => {
     const depth = 200_000
     const json = `[${'{"value":"n","children":['.repeat(depth)}${']}'.repeat(depth)}]`
-    const row = document.querySelector('c2-tree')!.shadowRoot!.querySelector('c2-tree-item')!
+    const row = document.querySelector('c2-sortable-tree')!.shadowRoot!.querySelector('c2-tree-item')!
     const box = row.getBoundingClientRect()
     const transfer = new DataTransfer()
     transfer.setData(type, json)
@@ -656,20 +642,20 @@ test('a payload too deep to read reports no move, so the source keeps it', async
 // ---- rows leaving the tree (drag-kind) ----
 
 const twoTrees = (sourceAttributes = 'drag-kind="tree-node"') => `
-  <c2-tree id="left" aria-label="Left" reorderable ${sourceAttributes}>${files}</c2-tree>
+  <c2-sortable-tree id="left" aria-label="Left" ${sourceAttributes}>${files}</c2-sortable-tree>
   <div style="height:40px"></div>
-  <c2-tree id="right" aria-label="Right" reorderable drop-kind="tree-node"></c2-tree>
+  <c2-sortable-tree id="right" aria-label="Right" drop-kind="tree-node"></c2-sortable-tree>
 `
 const rightValues = (page: Page) =>
   page.locator('#right').evaluate((element) => {
     const walk = (nodes: TreeNode[]): string[] => nodes.flatMap((node) => [node.value, ...walk(node.children ?? [])])
-    return walk((element as Tree).items)
+    return walk((element as SortableTree).items)
   })
 const leftValues = (page: Page) => page.locator('#left c2-tree-item').evaluateAll((rows) => rows.map((row) => row.getAttribute('value')))
 
 async function setUpRight(page: Page): Promise<void> {
   await expect(page.locator('#left').locator('.drop-indicator')).toHaveCount(1)
-  await page.locator('#right').evaluate((element) => ((element as Tree).items = [{ value: 'notes', label: 'notes' }]))
+  await page.locator('#right').evaluate((element) => ((element as SortableTree).items = [{ value: 'notes', label: 'notes' }]))
   await page.locator('#left').evaluate((element) =>
     element.addEventListener('item-move-out', (event) => {
       const { rows, target } = (event as CustomEvent).detail
@@ -697,22 +683,22 @@ test('a pointer drag carried off the tree drops the row with its subtree on the 
 
 test('moveItemTo moves a row to the end of another tree; a data-driven source takes it out of items itself', async ({ page, renderScenario }) => {
   await renderScenario(`
-    <c2-tree id="left" aria-label="Left" reorderable drag-kind="tree-node"></c2-tree>
-    <c2-tree id="right" aria-label="Right" reorderable drop-kind="tree-node"></c2-tree>
+    <c2-sortable-tree id="left" aria-label="Left" drag-kind="tree-node"></c2-sortable-tree>
+    <c2-sortable-tree id="right" aria-label="Right" drop-kind="tree-node"></c2-sortable-tree>
   `)
   await page.locator('#left').evaluate((element) => {
-    ;(element as Tree).items = [
+    ;(element as SortableTree).items = [
       { value: 'a', label: 'a', children: [{ value: 'a1', label: 'a1' }] },
       { value: 'b', label: 'b' },
     ]
   })
-  await page.locator('#right').evaluate((element) => ((element as Tree).items = [{ value: 'r', label: 'r' }]))
+  await page.locator('#right').evaluate((element) => ((element as SortableTree).items = [{ value: 'r', label: 'r' }]))
   const moved = await page.locator('#left').evaluate((element) => {
-    const source = element as Tree & { moveItemTo(target: Element, value: string): boolean }
+    const source = element as SortableTree
     return [source.moveItemTo(document.getElementById('right')!, 'a1'), source.moveItemTo(document.body, 'b')]
   })
   expect(moved).toEqual([true, false])
-  expect(await page.locator('#left').evaluate((element) => JSON.stringify((element as Tree).items))).toBe(
+  expect(await page.locator('#left').evaluate((element) => JSON.stringify((element as SortableTree).items))).toBe(
     JSON.stringify([
       { value: 'a', label: 'a', children: [] },
       { value: 'b', label: 'b' },
@@ -747,11 +733,11 @@ test('without drag-kind a row carried off the tree goes nowhere and shows no han
 
 test('a data-driven tree forgets the selection and expansion of a node that left, and reports the new selection', async ({ page, renderScenario }) => {
   await renderScenario(`
-    <c2-tree id="left" aria-label="Left" reorderable drag-kind="tree-node"></c2-tree>
-    <c2-tree id="right" aria-label="Right" reorderable drop-kind="tree-node"></c2-tree>
+    <c2-sortable-tree id="left" aria-label="Left" drag-kind="tree-node"></c2-sortable-tree>
+    <c2-sortable-tree id="right" aria-label="Right" drop-kind="tree-node"></c2-sortable-tree>
   `)
   await page.locator('#left').evaluate((element) => {
-    const tree = element as Tree
+    const tree = element as SortableTree
     tree.items = [
       { value: 'a', label: 'a', children: [{ value: 'a1', label: 'a1' }] },
       { value: 'b', label: 'b' },
@@ -760,10 +746,8 @@ test('a data-driven tree forgets the selection and expansion of a node that left
     tree.expandedItems = ['a']
     tree.addEventListener('selection-change', (event) => ((window as Window & { picked?: unknown }).picked = (event as CustomEvent).detail.value))
   })
-  await page
-    .locator('#left')
-    .evaluate((element) => (element as Tree & { moveItemTo(target: Element, value: string): boolean }).moveItemTo(document.getElementById('right')!, 'a'))
-  expect(await page.locator('#left').evaluate((element) => [(element as Tree).value, (element as Tree).expandedItems])).toEqual([['b'], []])
+  await page.locator('#left').evaluate((element) => (element as SortableTree).moveItemTo(document.getElementById('right')!, 'a'))
+  expect(await page.locator('#left').evaluate((element) => [(element as SortableTree).value, (element as SortableTree).expandedItems])).toEqual([['b'], []])
   expect(await page.evaluate(() => (window as Window & { picked?: unknown }).picked)).toEqual(['b'])
 })
 
@@ -776,9 +760,7 @@ test('a row carried off the tree onto no target is announced as cancelled, and m
   await page.mouse.move(source.x + 20, source.y + source.height / 2 + 10, { steps: 3 })
   await page.mouse.move(source.x + 600, source.y + 400, { steps: 10 })
   // Mid-drag, a command may not move the dragged row away.
-  const moved = await page
-    .locator('#left')
-    .evaluate((element) => (element as Tree & { moveItemTo(target: Element, value: string): boolean }).moveItemTo(document.getElementById('right')!, 'docs'))
+  const moved = await page.locator('#left').evaluate((element) => (element as SortableTree).moveItemTo(document.getElementById('right')!, 'docs'))
   expect(moved).toBe(false)
   await page.mouse.up()
   await expect(page.locator('#left').locator('.live')).toHaveText('Move of docs cancelled.')
@@ -787,28 +769,28 @@ test('a row carried off the tree onto no target is announced as cancelled, and m
 
 test('a node that cannot be copied is not taken, and a click on the drag handle neither selects nor expands', async ({ page, renderScenario }) => {
   await renderScenario(`
-    <c2-tree id="left" aria-label="Left" reorderable drag-kind="tree-node" expand-on-click></c2-tree>
-    <c2-tree id="right" aria-label="Right" reorderable drop-kind="tree-node"></c2-tree>
+    <c2-sortable-tree id="left" aria-label="Left" drag-kind="tree-node" expand-on-click></c2-sortable-tree>
+    <c2-sortable-tree id="right" aria-label="Right" drop-kind="tree-node"></c2-sortable-tree>
   `)
   const moved = await page.locator('#left').evaluate((element) => {
     const data: Record<string, unknown> = {}
     data.self = data
-    ;(element as Tree).items = [
+    ;(element as SortableTree).items = [
       { value: 'a', label: 'a', data },
       { value: 'b', label: 'b', children: [{ value: 'b1', label: 'b1' }] },
     ]
-    return (element as Tree & { moveItemTo(target: Element, value: string): boolean }).moveItemTo(document.getElementById('right')!, 'a')
+    return (element as SortableTree).moveItemTo(document.getElementById('right')!, 'a')
   })
   expect(moved).toBe(false)
   expect(await rightValues(page)).toEqual([])
   await itemOf(page, 'b').locator('[part="drag-handle"]').first().click()
-  expect(await page.locator('#left').evaluate((element) => [(element as Tree).value, (element as Tree).expandedItems])).toEqual([[], []])
+  expect(await page.locator('#left').evaluate((element) => [(element as SortableTree).value, (element as SortableTree).expandedItems])).toEqual([[], []])
 })
 
 test('a branch crossed on the way off the tree does not open once the row is off it', async ({ page, renderScenario }) => {
   await renderScenario(`<div style="padding-top:120px">${twoTrees()}</div>`)
   await setUpRight(page)
-  await page.locator('#left').evaluate((element) => ((element as Tree).expandedItems = []))
+  await page.locator('#left').evaluate((element) => ((element as SortableTree).expandedItems = []))
   const source = (await itemOf(page, 'readme').locator('[part="label"]').boundingBox())!
   const branch = (await itemOf(page, 'src').locator('[part="label"]').first().boundingBox())!
   await page.mouse.move(source.x + 10, source.y + source.height / 2)
@@ -818,7 +800,7 @@ test('a branch crossed on the way off the tree does not open once the row is off
   const top = (await page.locator('#left').boundingBox())!.y
   await page.mouse.move(branch.x + 20, top - 80, { steps: 2 })
   await page.waitForTimeout(1000)
-  expect(await page.locator('#left').evaluate((element) => (element as Tree).expandedItems)).toEqual([])
+  expect(await page.locator('#left').evaluate((element) => (element as SortableTree).expandedItems)).toEqual([])
   await page.mouse.up()
 })
 
@@ -847,13 +829,13 @@ test('a tree nested in a row drags its own rows by their handles, and a zone aro
   renderScenario,
 }) => {
   await renderScenario(`
-    <c2-tree id="outer" aria-label="Outer" reorderable drag-kind="tree-node" drop-kind="tree-node">
+    <c2-sortable-tree id="outer" aria-label="Outer" drag-kind="tree-node" drop-kind="tree-node">
       <c2-tree-item value="holder"><span slot="label">Holder
-        <c2-tree id="inner" aria-label="Inner" reorderable drag-kind="tree-node">
+        <c2-sortable-tree id="inner" aria-label="Inner" drag-kind="tree-node">
           <c2-tree-item value="leaf" label="leaf"></c2-tree-item>
-        </c2-tree>
+        </c2-sortable-tree>
       </span></c2-tree-item>
-    </c2-tree>
+    </c2-sortable-tree>
   `)
   await expect(page.locator('#inner').locator('.drop-indicator')).toHaveCount(1)
   const source = await itemOf(page, 'leaf')
@@ -878,20 +860,19 @@ test('a tree nested in a row drags its own rows by their handles, and a zone aro
   expect(claimed).toBe('none')
 })
 
-test('an unloaded branch keeps its expander where it lands, and a move from code is announced before the reorder module loads', async ({
+test('an unloaded branch keeps its expander where it lands, and a move from code is announced right after the first render', async ({
   page,
   renderScenario,
 }) => {
   await renderScenario(`
-    <c2-tree id="right" aria-label="Right" reorderable drop-kind="tree-node"></c2-tree>
+    <c2-sortable-tree id="right" aria-label="Right" drop-kind="tree-node"></c2-sortable-tree>
     <div id="slot"></div>
   `)
-  await page.locator('#right').evaluate((element) => ((element as Tree).items = [{ value: 'r', label: 'r' }]))
+  await page.locator('#right').evaluate((element) => ((element as SortableTree).items = [{ value: 'r', label: 'r' }]))
   const moved = await page.evaluate(() => {
-    const left = document.createElement('c2-tree') as Tree & { moveItemTo(target: Element, value: string): boolean }
+    const left = document.createElement('c2-sortable-tree') as SortableTree
     left.id = 'left'
     left.setAttribute('aria-label', 'Left')
-    left.setAttribute('reorderable', '')
     left.setAttribute('drag-kind', 'tree-node')
     left.innerHTML = '<c2-tree-item value="docs" label="docs" has-children></c2-tree-item><c2-tree-item value="b" label="b"></c2-tree-item>'
     left.addEventListener('item-move-out', (event) => (event as CustomEvent).detail.rows.forEach((row: Element) => row.remove()))
@@ -899,7 +880,7 @@ test('an unloaded branch keeps its expander where it lands, and a move from code
     return left.updateComplete.then(() => left.moveItemTo(document.getElementById('right')!, 'docs'))
   })
   expect(moved).toBe(true)
-  expect(await page.locator('#right').evaluate((element) => (element as Tree).items.map((node) => [node.value, !!node.hasChildren]))).toEqual([
+  expect(await page.locator('#right').evaluate((element) => (element as SortableTree).items.map((node) => [node.value, !!node.hasChildren]))).toEqual([
     ['r', false],
     ['docs', true],
   ])
@@ -922,14 +903,14 @@ test("a row's drag handle dropped back on its own tree moves the row there", asy
 
 test('a row named by its label slot leaves with that label, and a closed target takes nothing', async ({ page, renderScenario }) => {
   await renderScenario(`
-    <c2-tree id="left" aria-label="Left" reorderable drag-kind="tree-node">
+    <c2-sortable-tree id="left" aria-label="Left" drag-kind="tree-node">
       <c2-tree-item value="a1"><span slot="label">Quarterly report</span></c2-tree-item>
       <c2-tree-item value="b" label="b"></c2-tree-item>
-    </c2-tree>
-    <c2-tree id="right" aria-label="Right" reorderable drop-kind="tree-node"></c2-tree>
+    </c2-sortable-tree>
+    <c2-sortable-tree id="right" aria-label="Right" drop-kind="tree-node"></c2-sortable-tree>
   `)
   const moved = await page.evaluate(() => {
-    const left = document.getElementById('left') as HTMLElement & { moveItemTo(target: Element, value: string): boolean }
+    const left = document.getElementById('left') as SortableTree
     // Rows in markup leave when the application removes them.
     left.addEventListener('item-move-out', (event) => (event as CustomEvent).detail.rows.forEach((row: Element) => row.remove()))
     const right = document.getElementById('right')!
@@ -941,16 +922,16 @@ test('a row named by its label slot leaves with that label, and a closed target 
     return [detached, left.moveItemTo(right, 'a1')]
   })
   expect(moved).toEqual([false, true])
-  expect(await page.locator('#right').evaluate((element) => (element as Tree).items.map((node) => node.label))).toEqual(['Quarterly report'])
+  expect(await page.locator('#right').evaluate((element) => (element as SortableTree).items.map((node) => node.label))).toEqual(['Quarterly report'])
 })
 
 test('a command in a row that moves it away hands focus to the next row', async ({ page, renderScenario }) => {
   await renderScenario(`
-    <c2-tree id="left" aria-label="Left" reorderable drag-kind="tree-node"></c2-tree>
-    <c2-tree id="right" aria-label="Right" reorderable drop-kind="tree-node"></c2-tree>
+    <c2-sortable-tree id="left" aria-label="Left" drag-kind="tree-node"></c2-sortable-tree>
+    <c2-sortable-tree id="right" aria-label="Right" drop-kind="tree-node"></c2-sortable-tree>
   `)
   await page.locator('#left').evaluate((element) => {
-    const tree = element as Tree & { renderActions: (context: { node: TreeNode }) => unknown; moveItemTo(target: Element, value: string): boolean }
+    const tree = element as SortableTree & { renderActions: (context: { node: TreeNode }) => unknown }
     tree.renderActions = ({ node }) => {
       const button = document.createElement('button')
       button.textContent = `Move ${node.value}`
@@ -984,11 +965,11 @@ test('a drag just past the edge of a tree with a drag-kind is still a move withi
 
 test('moving the last row out keeps focus in the tree', async ({ page, renderScenario }) => {
   await renderScenario(`
-    <c2-tree id="left" aria-label="Left" reorderable drag-kind="tree-node"></c2-tree>
-    <c2-tree id="right" aria-label="Right" reorderable drop-kind="tree-node"></c2-tree>
+    <c2-sortable-tree id="left" aria-label="Left" drag-kind="tree-node"></c2-sortable-tree>
+    <c2-sortable-tree id="right" aria-label="Right" drop-kind="tree-node"></c2-sortable-tree>
   `)
   await page.locator('#left').evaluate((element) => {
-    const tree = element as Tree & { renderActions: (context: { node: TreeNode }) => unknown; moveItemTo(target: Element, value: string): boolean }
+    const tree = element as SortableTree & { renderActions: (context: { node: TreeNode }) => unknown }
     tree.renderActions = ({ node }) => {
       const button = document.createElement('button')
       button.textContent = `Move ${node.value}`
@@ -1013,11 +994,11 @@ test('a command in a markup row that the app removes hands focus to the next row
   renderScenario,
 }) => {
   await renderScenario(`
-    <c2-tree id="left" aria-label="Left" reorderable drag-kind="tree-node">
+    <c2-sortable-tree id="left" aria-label="Left" drag-kind="tree-node">
       <c2-tree-item value="a" label="a"><button slot="actions">Move a</button></c2-tree-item>
       <c2-tree-item value="b" label="b"></c2-tree-item>
-    </c2-tree>
-    <c2-tree id="right" aria-label="Right" reorderable drop-kind="tree-node"></c2-tree>
+    </c2-sortable-tree>
+    <c2-sortable-tree id="right" aria-label="Right" drop-kind="tree-node"></c2-sortable-tree>
   `)
   await expect(page.locator('#left').locator('.drop-indicator')).toHaveCount(1)
   // A grip dropped on the middle of its own row: no move, and no "cannot move there".
@@ -1025,7 +1006,7 @@ test('a command in a markup row that the app removes hands focus to the next row
   await page.waitForTimeout(200)
   await expect(page.locator('#left').locator('.live')).not.toHaveText(/cannot/)
   await page.evaluate(() => {
-    const left = document.getElementById('left') as HTMLElement & { moveItemTo(target: Element, value: string): boolean }
+    const left = document.getElementById('left') as SortableTree
     left.addEventListener('item-move-out', (event) => (event as CustomEvent).detail.rows.forEach((row: Element) => row.remove()))
     left.querySelector('button')!.addEventListener('click', () => left.moveItemTo(document.getElementById('right')!, 'a'))
   })
@@ -1038,16 +1019,16 @@ test('a command in a markup row that the app removes hands focus to the next row
 
 test('a row the app itself moves into the target tree stays there: the source does not take it back out', async ({ page, renderScenario }) => {
   await renderScenario(`
-    <c2-tree id="left" aria-label="Left" reorderable drag-kind="tree-node">
+    <c2-sortable-tree id="left" aria-label="Left" drag-kind="tree-node">
       <c2-tree-item value="a" label="a"></c2-tree-item>
       <c2-tree-item value="b" label="b"></c2-tree-item>
-    </c2-tree>
-    <c2-tree id="right" aria-label="Right" reorderable drop-kind="tree-node">
+    </c2-sortable-tree>
+    <c2-sortable-tree id="right" aria-label="Right" drop-kind="tree-node">
       <c2-tree-item value="r" label="r"></c2-tree-item>
-    </c2-tree>
+    </c2-sortable-tree>
   `)
   const result = await page.evaluate(() => {
-    const left = document.getElementById('left') as HTMLElement & { moveItemTo(target: Element, value: string): boolean }
+    const left = document.getElementById('left') as SortableTree
     const right = document.getElementById('right')!
     let movedOut = 0
     // The application moves the element itself rather than building a copy.
@@ -1064,7 +1045,7 @@ test('a row the app itself moves into the target tree stays there: the source do
 })
 
 test('a row that can no longer leave, released off the tree, moves nowhere', async ({ page, renderScenario }) => {
-  await renderScenario(`<c2-tree id="left" aria-label="Left" reorderable style="width:240px">${files}</c2-tree>`)
+  await renderScenario(`<c2-sortable-tree id="left" aria-label="Left" style="width:240px">${files}</c2-sortable-tree>`)
   await expect(page.locator('#left').locator('.drop-indicator')).toHaveCount(1)
   const before = await leftValues(page)
   const source = (await itemOf(page, 'readme').locator('[part="label"]').first().boundingBox())!
@@ -1075,10 +1056,10 @@ test('a row that can no longer leave, released off the tree, moves nowhere', asy
   // A drag-kind given mid-drag to a tree that lets no row leave just then; the pointer then goes far off it.
   await page.locator('#left').evaluate((element) => {
     element.setAttribute('drag-kind', 'tree-node')
-    ;(element as Tree).disabled = true
+    ;(element as SortableTree).disabled = true
   })
   await page.mouse.move(tree.x + tree.width + 200, tree.y + 4, { steps: 6 })
-  await page.locator('#left').evaluate((element) => ((element as Tree).disabled = false))
+  await page.locator('#left').evaluate((element) => ((element as SortableTree).disabled = false))
   await page.mouse.up()
   await page.waitForTimeout(100)
   expect(await leftValues(page)).toEqual(before)
@@ -1086,30 +1067,26 @@ test('a row that can no longer leave, released off the tree, moves nowhere', asy
 
 test('a tree in markup that nobody handles item-drop on refuses a drop, so the row stays in its source', async ({ page, renderScenario }) => {
   await renderScenario(`
-    <c2-tree id="left" aria-label="Left" reorderable drag-kind="tree-node"></c2-tree>
-    <c2-tree id="right" aria-label="Right" reorderable drop-kind="tree-node">
+    <c2-sortable-tree id="left" aria-label="Left" drag-kind="tree-node"></c2-sortable-tree>
+    <c2-sortable-tree id="right" aria-label="Right" drop-kind="tree-node">
       <c2-tree-item value="r" label="r"></c2-tree-item>
-    </c2-tree>
+    </c2-sortable-tree>
   `)
-  await page.locator('#left').evaluate((element) => ((element as Tree).items = [{ value: 'a', label: 'a' }]))
-  const moved = await page
-    .locator('#left')
-    .evaluate((element) => (element as Tree & { moveItemTo(target: Element, value: string): boolean }).moveItemTo(document.getElementById('right')!, 'a'))
+  await page.locator('#left').evaluate((element) => ((element as SortableTree).items = [{ value: 'a', label: 'a' }]))
+  const moved = await page.locator('#left').evaluate((element) => (element as SortableTree).moveItemTo(document.getElementById('right')!, 'a'))
   expect(moved).toBe(false)
-  expect(await page.locator('#left').evaluate((element) => (element as Tree).items.map((node) => node.value))).toEqual(['a'])
+  expect(await page.locator('#left').evaluate((element) => (element as SortableTree).items.map((node) => node.value))).toEqual(['a'])
 })
 
 test('rows in markup that nobody removes on item-move-out stay, and moveItemTo says they did not move', async ({ page, renderScenario }) => {
   await renderScenario(`
-    <c2-tree id="left" aria-label="Left" reorderable drag-kind="tree-node">
+    <c2-sortable-tree id="left" aria-label="Left" drag-kind="tree-node">
       <c2-tree-item value="a" label="a"></c2-tree-item>
-    </c2-tree>
-    <c2-tree id="right" aria-label="Right" reorderable drop-kind="tree-node"></c2-tree>
+    </c2-sortable-tree>
+    <c2-sortable-tree id="right" aria-label="Right" drop-kind="tree-node"></c2-sortable-tree>
   `)
-  await page.locator('#right').evaluate((element) => ((element as Tree).items = [{ value: 'r', label: 'r' }]))
-  const moved = await page
-    .locator('#left')
-    .evaluate((element) => (element as Tree & { moveItemTo(target: Element, value: string): boolean }).moveItemTo(document.getElementById('right')!, 'a'))
+  await page.locator('#right').evaluate((element) => ((element as SortableTree).items = [{ value: 'r', label: 'r' }]))
+  const moved = await page.locator('#left').evaluate((element) => (element as SortableTree).moveItemTo(document.getElementById('right')!, 'a'))
   expect(moved).toBe(false)
   expect(await leftValues(page)).toEqual(['a'])
 })
@@ -1143,4 +1120,74 @@ test("a finger held on a row's grip starts the tree's own drag", async ({ page, 
     { grip, top: src.y + 2 },
   )
   await expect.poll(() => leftValues(page)).toEqual(['readme', 'src', 'app', 'main', 'docs'])
+})
+
+test('the toggle and the drag handle hide through their parts, in markup and in a tree built from items, and give their space back', async ({
+  page,
+  renderScenario,
+}) => {
+  const items = [
+    { value: 'src', label: 'src', children: [{ value: 'app', label: 'app.ts' }] },
+    { value: 'readme', label: 'README.md' },
+  ]
+  await renderScenario(
+    `<c2-sortable-tree id="data" aria-label="Data" drag-kind="file" expanded-items="src" items='${JSON.stringify(items)}'></c2-sortable-tree>
+     <c2-sortable-tree id="markup" aria-label="Markup" drag-kind="file" expanded-items="src">${files}</c2-sortable-tree>`,
+  )
+  for (const id of ['data', 'markup']) {
+    const leaf = page.locator(`#${id} c2-tree-item[value="readme"]`)
+    const branch = page.locator(`#${id} c2-tree-item[value="src"]`)
+    await expect(branch.locator('[part="toggle"]').first()).toBeVisible()
+    await expect(leaf.locator('[part="drag-handle"]')).toBeVisible()
+    const row = (await leaf.locator('[part="row"]').boundingBox())!
+    const handle = (await leaf.locator('[part="drag-handle"]').boundingBox())!
+    const toggle = (await leaf.locator('[part="toggle"]').boundingBox())!
+    const labelLeft = (await leaf.locator('[part="label"]').boundingBox())!.x
+    // A leaf keeps the toggle's box: the label starts after the handle and the box.
+    expect(labelLeft).toBeGreaterThanOrEqual(handle.x + handle.width + toggle.width)
+
+    await page.addStyleTag({
+      content:
+        id === 'data'
+          ? '#data::part(item-toggle), #data::part(item-drag-handle) { display: none }'
+          : '#markup c2-tree-item::part(toggle), #markup c2-tree-item::part(drag-handle) { display: none }',
+    })
+    await expect(branch.locator('[part="toggle"]').first()).toBeHidden()
+    await expect(leaf.locator('[part="toggle"]')).toBeHidden()
+    await expect(leaf.locator('[part="drag-handle"]')).toBeHidden()
+    // The label starts where the handle was, on the leaf too, and the row keeps its box.
+    expect((await leaf.locator('[part="label"]').boundingBox())!.x).toBeCloseTo(handle.x, 0)
+    expect((await leaf.locator('[part="row"]').boundingBox())!.x).toBeCloseTo(row.x, 0)
+  }
+  // The other exported parts reach the generated rows too.
+  await page.addStyleTag({ content: '#data::part(item-label) { color: rgb(1, 2, 3) }' })
+  await expect(page.locator('#data c2-tree-item[value="readme"] [part="label"]')).toHaveCSS('color', 'rgb(1, 2, 3)')
+})
+
+test('a row the app moves to a plain tree loses its drag handle', async ({ page, renderScenario }) => {
+  await renderScenario(`${tree('drag-kind="tree-node"')}<c2-tree aria-label="Read only"></c2-tree>`)
+  await expect(itemOf(page, 'readme').locator('[part="drag-handle"]')).toBeVisible()
+  await page.locator('c2-tree').evaluate((plain) => plain.append(document.querySelector('c2-tree-item[value="readme"]')!))
+  await expect(itemOf(page, 'readme').locator('[part="drag-handle"]')).toHaveCount(0)
+})
+
+test('a tree taken out of the page and put back still moves its rows, once per key', async ({ page, renderScenario }) => {
+  await renderScenario(tree())
+  await ready(page)
+  await page.locator('c2-sortable-tree').evaluate((element) => {
+    const parent = element.parentElement!
+    element.remove()
+    parent.append(element)
+  })
+  await itemOf(page, 'readme').focus()
+  await page.keyboard.press('Alt+ArrowUp')
+  await expect.poll(() => shape(page)).toBe('/src src/app src/main /readme /docs')
+  await expect(page.locator('c2-sortable-tree').locator('.drop-indicator')).toHaveCount(1)
+})
+
+test('the empty text and the selection are those of the tree', async ({ page, renderScenario }) => {
+  await renderScenario(`<div lang="fr"><c2-sortable-tree id="empty" aria-label="Fichiers"></c2-sortable-tree></div>${tree('expanded-items="src"')}`)
+  await expect(page.locator('#empty').locator('.empty')).toHaveText('Aucun élément')
+  await rowOf(page, 'app').click()
+  await expect(page.locator('c2-sortable-tree').last()).toHaveJSProperty('value', ['app'])
 })

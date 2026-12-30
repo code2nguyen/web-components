@@ -1,9 +1,5 @@
 /**
- * Drag and keyboard reordering for `c2-tree`, loaded the first time a tree turns `reorderable` on.
- *
- * Nothing here runs for a read-only tree: the entry only holds the attribute and the `import()` that brings this
- * module in, so a tree that never reorders keeps its size and its hot paths. Once attached, every handler checks
- * `reorderable` again, so turning the attribute off makes the tree read-only without detaching anything.
+ * Drag and keyboard reordering for `c2-sortable-tree`.
  *
  * A move is computed against the rows the user can see. A drop lands in the gap between two visible rows, and the
  * pointer's horizontal travel picks the depth within what that gap allows: under the row above (drag right to
@@ -12,10 +8,10 @@
  * tree authored in markup.
  */
 import { formatMessage, localeOf } from '@c2n/core/localize.js'
-import type { Tree } from './tree'
+import type { SortableTree, TreeItemMoveEventDetail } from './sortable-tree'
 import { TreeItem } from './tree-item'
-import type { TreeItemMoveEventDetail, TreeNode } from './tree-types'
-import { treeMessages } from './messages'
+import type { TreeNode } from './tree-types'
+import { sortableTreeMessages } from './sortable-tree-messages'
 
 /** Pointer travel, in pixels, before a press on a row becomes a drag. */
 const DRAG_THRESHOLD = 4
@@ -70,17 +66,32 @@ export interface ReorderHandle {
   busy(): boolean
   /** Moves a row under `parent` (`null`: the root) before `before` (`null`: last), when that place may hold it. */
   moveTo(item: TreeItem, parent: TreeItem | null, before: TreeItem | null): boolean
+  /** Reads text out through the tree's live region. */
+  announce(text: string): void
 }
 
+/** The row's parent row, or `null` at the root. Looks past the wrapper an Astro island puts around a row. */
+export const parentOf = (item: TreeItem): TreeItem | null => {
+  const parent = item.parentElement?.closest('c2-tree-item, c2-tree, c2-sortable-tree')
+  return parent instanceof TreeItem ? parent : null
+}
+
+const rowElement = (item: TreeItem): Element => item.renderRoot.querySelector('.row') ?? item
+
+/** The box of a row, without its children. */
+export const rowBox = (item: TreeItem): DOMRect => rowElement(item).getBoundingClientRect()
+
+/** Whether a row can take children: not disabled, and not a branch whose children have not loaded yet. */
+export const canNest = (row: TreeItem): boolean => !row.disabled && !row.loading && !(row.hasChildren && row.childItems.length === 0)
+
 /** Wires drag and keyboard reordering onto a tree. Called once per tree, by the tree itself. */
-export function attachReorder(tree: Tree, hooks: ReorderHooks): ReorderHandle {
+export function attachReorder(tree: SortableTree, hooks: ReorderHooks): ReorderHandle {
   const root = tree.renderRoot as ShadowRoot
   const indicator = document.createElement('div')
   indicator.className = 'drop-indicator'
   indicator.part.add('drop-indicator')
   indicator.hidden = true
-  // A region the tree may already have added for an announcement made before this module loaded.
-  const live = root.querySelector<HTMLElement>('.live') ?? document.createElement('div')
+  const live = document.createElement('div')
   live.className = 'live'
   live.setAttribute('aria-live', 'polite')
   root.append(indicator, live)
@@ -99,12 +110,6 @@ export function attachReorder(tree: Tree, hooks: ReorderHooks): ReorderHandle {
 
   const inData = (item: TreeItem) => item.getRootNode() === root
 
-  /** The row's parent row, or `null` at the root. Looks past the wrapper an Astro island puts around a row. */
-  const parentOf = (item: TreeItem): TreeItem | null => {
-    const parent = item.parentElement?.closest('c2-tree-item, c2-tree')
-    return parent instanceof TreeItem ? parent : null
-  }
-
   /** The rows a move would land among: a parent's children, or the roots authored the same way as `like`. */
   const siblingsOf = (parent: TreeItem | null, like: TreeItem) => (parent ? parent.childItems : tree.rootItems).filter((row) => inData(row) === inData(like))
 
@@ -113,16 +118,11 @@ export function attachReorder(tree: Tree, hooks: ReorderHooks): ReorderHandle {
   /** Levels below the row: `0` for a leaf. Collapsed descendants count, since they move along. */
   const heightOf = (item: TreeItem): number => item.childItems.reduce((height, child) => Math.max(height, heightOf(child) + 1), 0)
 
-  /** Whether a row can take children: not disabled, and not a branch whose children have not loaded yet. */
-  const canNest = (row: TreeItem) => !row.disabled && !row.loading && !(row.hasChildren && row.childItems.length === 0)
-
   /** The element to move: the row, or the single-child wrapper an Astro island puts around it. */
   const outer = (item: TreeItem): Element => {
     const parent = item.parentElement
     return parent && parent !== tree && !(parent instanceof TreeItem) && parent.childElementCount === 1 ? parent : item
   }
-
-  const rowBox = (item: TreeItem) => (item.renderRoot.querySelector('.row') ?? item).getBoundingClientRect()
 
   /** Whether `item` may sit under `parent`: never inside itself, never in a different authoring mode, within `max-depth`. */
   const allowed = (item: TreeItem, parent: TreeItem | null, before: TreeItem | null, height = heightOf(item)) => {
@@ -166,8 +166,8 @@ export function attachReorder(tree: Tree, hooks: ReorderHooks): ReorderHandle {
     const total = siblings.length + 1
     announce(
       parentLabel
-        ? formatMessage(treeMessages, localeOf(tree), 'movedInto', label, parentLabel, index + 1, total)
-        : formatMessage(treeMessages, localeOf(tree), 'moved', label, index + 1, total),
+        ? formatMessage(sortableTreeMessages, localeOf(tree), 'movedInto', label, parentLabel, index + 1, total)
+        : formatMessage(sortableTreeMessages, localeOf(tree), 'moved', label, index + 1, total),
     )
   }
 
@@ -178,7 +178,7 @@ export function attachReorder(tree: Tree, hooks: ReorderHooks): ReorderHandle {
   tree.addEventListener(
     'keydown',
     (event: KeyboardEvent) => {
-      if (!tree.reorderable || tree.disabled || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      if (tree.disabled || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
       if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return
       // A control in the row's actions keeps its own Alt+Arrow (a select opening, a menu button).
       const item = itemOf(event)
@@ -201,7 +201,7 @@ export function attachReorder(tree: Tree, hooks: ReorderHooks): ReorderHandle {
       }
 
       if (target && allowed(item, ...target)) void move(item, ...target)
-      else announce(formatMessage(treeMessages, localeOf(tree), 'cannotMove', item.resolvedLabel))
+      else announce(formatMessage(sortableTreeMessages, localeOf(tree), 'cannotMove', item.resolvedLabel))
     },
     true,
   )
@@ -209,7 +209,7 @@ export function attachReorder(tree: Tree, hooks: ReorderHooks): ReorderHandle {
   // Pointer --------------------------------------------------------------------------------------------------------
 
   tree.addEventListener('pointerdown', (event: PointerEvent) => {
-    if (!tree.reorderable || tree.disabled || press || drag || moving || event.button !== 0 || !event.isPrimary) return
+    if (tree.disabled || press || drag || moving || event.button !== 0 || !event.isPrimary) return
     const item = itemOf(event)
     if (!item || item.disabled) return
     press = { item, pointerId: event.pointerId, x: event.clientX, y: event.clientY, touch: event.pointerType === 'touch' }
@@ -228,7 +228,6 @@ export function attachReorder(tree: Tree, hooks: ReorderHooks): ReorderHandle {
   // hold would open the long-press menu partway into the drag. An element the app made draggable on purpose
   // (`draggable="true"`, a handle that writes an item payload for another tree) keeps its drag.
   tree.addEventListener('dragstart', (event) => {
-    if (!tree.reorderable) return
     // Only inside the tree: a draggable ancestor (a dashboard pane) must not take the rows' drag away from the reorder.
     const path = event.composedPath()
     const inside = path.slice(0, Math.max(0, path.indexOf(tree)))
@@ -236,7 +235,7 @@ export function attachReorder(tree: Tree, hooks: ReorderHooks): ReorderHandle {
     event.preventDefault()
   })
   tree.addEventListener('contextmenu', (event) => {
-    if ((press?.touch || drag) && tree.reorderable) event.preventDefault()
+    if (press?.touch || drag) event.preventDefault()
   })
 
   const begin = (x: number) => {
@@ -253,7 +252,7 @@ export function attachReorder(tree: Tree, hooks: ReorderHooks): ReorderHandle {
       indent: indentOf(item),
       rtl: getComputedStyle(item).direction === 'rtl',
     }
-    item.dragging = true
+    rowElement(item).classList.add('is-dragging')
     // A press that moved before the drag began may have started selecting text.
     getSelection()?.removeAllRanges()
   }
@@ -327,7 +326,7 @@ export function attachReorder(tree: Tree, hooks: ReorderHooks): ReorderHandle {
     event.stopPropagation()
     const label = drag.item.resolvedLabel
     end()
-    announce(formatMessage(treeMessages, localeOf(tree), 'cancelled', label))
+    announce(formatMessage(sortableTreeMessages, localeOf(tree), 'cancelled', label))
   }
 
   const end = () => {
@@ -336,7 +335,7 @@ export function attachReorder(tree: Tree, hooks: ReorderHooks): ReorderHandle {
     if (press) clearTimeout(press.timer)
     if (drag) {
       clearTimeout(drag.hoverTimer)
-      drag.item.dragging = false
+      rowElement(drag.item).classList.remove('is-dragging')
     }
     press = undefined
     drag = undefined
@@ -351,9 +350,9 @@ export function attachReorder(tree: Tree, hooks: ReorderHooks): ReorderHandle {
 
   const setDropTarget = (row: TreeItem | null) => {
     if (dropTarget === row) return
-    if (dropTarget) dropTarget.dropTarget = false
+    if (dropTarget) rowElement(dropTarget).classList.remove('is-drop-target')
     dropTarget = row
-    if (row) row.dropTarget = true
+    if (row) rowElement(row).classList.add('is-drop-target')
   }
 
   const autoscroll = (y: number) => {
@@ -436,6 +435,7 @@ export function attachReorder(tree: Tree, hooks: ReorderHooks): ReorderHandle {
   }
 
   return {
+    announce,
     busy: () => !!press || !!drag || moving,
     moveTo: (item, parent, before) => {
       if (moving || !allowed(item, parent, before)) return false
@@ -483,7 +483,7 @@ function indentOf(item: TreeItem): number {
 export function moveNode(items: TreeNode[], value: string, parent: string | null, index: number): TreeNode[] {
   const taken: { node?: TreeNode } = {}
   const rest = remove(items, value, taken)
-  return taken.node ? insert(rest, parent, index, taken.node) : items
+  return taken.node ? insertNodes(rest, parent, index, [taken.node]) : items
 }
 
 function remove(nodes: TreeNode[], value: string, taken: { node?: TreeNode }): TreeNode[] {
@@ -495,12 +495,13 @@ function remove(nodes: TreeNode[], value: string, taken: { node?: TreeNode }): T
   return mapChildren(nodes, (children) => remove(children, value, taken))
 }
 
-function insert(nodes: TreeNode[], parent: string | null, index: number, node: TreeNode): TreeNode[] {
-  if (parent === null) return [...nodes.slice(0, index), node, ...nodes.slice(index)]
+/** `items` with `added` under `parent` (`null` for the root) at `index`; untouched branches are kept. */
+export function insertNodes(nodes: TreeNode[], parent: string | null, index: number, added: TreeNode[]): TreeNode[] {
+  if (parent === null) return [...nodes.slice(0, index), ...added, ...nodes.slice(index)]
   const at = nodes.findIndex((current) => current.value === parent)
-  if (at === -1) return mapChildren(nodes, (children) => insert(children, parent, index, node))
+  if (at === -1) return mapChildren(nodes, (children) => insertNodes(children, parent, index, added))
   const children = nodes[at].children ?? []
-  return nodes.map((current, position) => (position === at ? { ...current, children: [...children.slice(0, index), node, ...children.slice(index)] } : current))
+  return nodes.map((node, position) => (position === at ? { ...node, children: [...children.slice(0, index), ...added, ...children.slice(index)] } : node))
 }
 
 /** Applies `change` to every node's children, rebuilding only the nodes whose children changed. */
@@ -515,4 +516,10 @@ function mapChildren(nodes: TreeNode[], change: (children: TreeNode[]) => TreeNo
     return children.length === 0 && node.hasChildren ? { ...node, children, hasChildren: false } : { ...node, children }
   })
   return changed ? next : nodes
+}
+
+/** `items` without the nodes whose value is in `values`, at any depth; untouched branches are kept. */
+export function removeNodes(items: TreeNode[], values: Set<string>): TreeNode[] {
+  const rest = items.filter((node) => !values.has(node.value))
+  return mapChildren(rest.length === items.length ? items : rest, (children) => removeNodes(children, values))
 }

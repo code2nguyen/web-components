@@ -19,3 +19,24 @@ export async function renderEmptyTree(): Promise<string> {
   await import('../src/tree')
   return collectResultSync(render(html`<c2-tree aria-label="Files"><div slot="empty">Nothing yet</div></c2-tree>`))
 }
+
+/** A sortable tree in both modes: the client adds the drag handles after hydration. */
+export async function renderSortableTree(): Promise<string> {
+  globalThis.customElements ??= customElements
+  await import('../src/sortable-tree')
+  return collectResultSync(
+    render(
+      html`<c2-sortable-tree aria-label="Data" drag-kind="node" items='[{"value":"a","label":"Alpha"},{"value":"b","label":"Beta"}]'></c2-sortable-tree
+        ><c2-sortable-tree aria-label="Markup" drag-kind="node"><c2-tree-item value="c" label="Gamma"></c2-tree-item></c2-sortable-tree>`,
+    ),
+  )
+}
+
+/** A tree built from `items` with an open branch: the server draws its rows closed, the client opens them after hydration. */
+export async function renderDataTree(): Promise<string> {
+  globalThis.customElements ??= customElements
+  await import('../src/tree')
+  return collectResultSync(
+    render(html`<c2-tree aria-label="Data" expanded-items="a" items='[{"value":"a","label":"Alpha","children":[{"value":"b","label":"Beta"}]}]'></c2-tree>`),
+  )
+}

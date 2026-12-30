@@ -6,6 +6,8 @@ const root = fileURLToPath(new URL('../../../..', import.meta.url))
 
 let markup = ''
 let emptyMarkup = ''
+let sortableMarkup = ''
+let dataMarkup = ''
 
 test.beforeAll(async () => {
   // A cold Vite transforms the components and their Sass before the first render.
@@ -25,9 +27,13 @@ test.beforeAll(async () => {
     const server = (await vite.ssrLoadModule(fileURLToPath(new URL('./hydration-server.ts', import.meta.url)))) as {
       renderTree(): Promise<string>
       renderEmptyTree(): Promise<string>
+      renderSortableTree(): Promise<string>
+      renderDataTree(): Promise<string>
     }
     markup = await server.renderTree()
     emptyMarkup = await server.renderEmptyTree()
+    sortableMarkup = await server.renderSortableTree()
+    dataMarkup = await server.renderDataTree()
   } finally {
     await vite.close()
   }
@@ -73,4 +79,43 @@ test('a server-rendered tree with only empty-state content hydrates, then shows 
   await expect(page.getByText('Nothing yet')).toBeVisible()
   expect(errors).toEqual([])
   expect(warnings).toEqual([])
+})
+
+test('a server-rendered tree built from items hydrates, then opens its expanded rows', async ({ page }) => {
+  const errors: string[] = []
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) errors.push(message.text())
+  })
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/packages/components/tree/test/hydration.html')
+  await page.waitForFunction(() => document.documentElement.dataset.modulesReady === 'true')
+  await page.evaluate((html) => window.hydrate(html), dataMarkup)
+  await expect(page.locator('c2-tree-item[value="b"]')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('a server-rendered sortable tree hydrates, then moves its rows and shows their handles', async ({ page }) => {
+  const errors: string[] = []
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) errors.push(message.text())
+  })
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/packages/components/tree/test/hydration.html')
+  await page.waitForFunction(() => document.documentElement.dataset.modulesReady === 'true')
+  await page.evaluate((html) => window.hydrate(html), sortableMarkup)
+  await expect(page.locator('c2-tree-item [part="drag-handle"]')).toHaveCount(3)
+  await page.locator('c2-tree-item[value="b"]').focus()
+  await page.keyboard.press('Alt+ArrowUp')
+  await expect(page.locator('c2-tree-item[value="b"]')).toHaveJSProperty('posInSet', 1)
+  expect(errors).toEqual([])
+})
+
+test('the tree alone does not load the sortable one', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', (request) => requests.push(request.url()))
+  await page.goto('/packages/components/tree/test/hydration.html')
+  await page.waitForFunction(() => document.documentElement.dataset.modulesReady === 'true')
+  await page.evaluate((html) => window.hydrate(html), markup)
+  expect(await page.evaluate(() => ['c2-tree', 'c2-sortable-tree'].filter((tag) => customElements.get(tag)))).toEqual(['c2-tree'])
+  expect(requests.filter((url) => /sortable-tree|tree-reorder|drop-zone/.test(url))).toEqual([])
 })

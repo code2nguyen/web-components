@@ -657,41 +657,32 @@ test('the empty text follows the language of the page', async ({ page, renderSce
   await expect(page.locator('c2-tree .empty')).toHaveText('Aucun élément')
 })
 
-test('the toggle and the drag handle hide through their parts, in markup and in a tree built from items, and give their space back', async ({
-  page,
-  renderScenario,
-}) => {
+test('the toggle hides through its part, in markup and in a tree built from items, and gives its space back', async ({ page, renderScenario }) => {
   const items = [
     { value: 'src', label: 'src', children: [{ value: 'app', label: 'app.ts' }] },
     { value: 'readme', label: 'README.md' },
   ]
   await renderScenario(
-    `<c2-tree id="data" aria-label="Data" reorderable drag-kind="file" expanded-items="src" items='${JSON.stringify(items)}'></c2-tree>
-     <c2-tree id="markup" aria-label="Markup" reorderable drag-kind="file" expanded-items="src">${files}</c2-tree>`,
+    `<c2-tree id="data" aria-label="Data" expanded-items="src" items='${JSON.stringify(items)}'></c2-tree>
+     <c2-tree id="markup" aria-label="Markup" expanded-items="src">${files}</c2-tree>`,
   )
   for (const id of ['data', 'markup']) {
     const leaf = page.locator(`#${id} c2-tree-item[value="readme"]`)
     const branch = page.locator(`#${id} c2-tree-item[value="src"]`)
     await expect(branch.locator('[part="toggle"]').first()).toBeVisible()
-    await expect(leaf.locator('[part="drag-handle"]')).toBeVisible()
     const row = (await leaf.locator('[part="row"]').boundingBox())!
-    const handle = (await leaf.locator('[part="drag-handle"]').boundingBox())!
     const toggle = (await leaf.locator('[part="toggle"]').boundingBox())!
     const labelLeft = (await leaf.locator('[part="label"]').boundingBox())!.x
-    // A leaf keeps the toggle's box: the label starts after the handle and the box.
-    expect(labelLeft).toBeGreaterThanOrEqual(handle.x + handle.width + toggle.width)
+    // A leaf keeps the toggle's box: the label starts after it.
+    expect(labelLeft).toBeGreaterThanOrEqual(toggle.x + toggle.width)
 
     await page.addStyleTag({
-      content:
-        id === 'data'
-          ? '#data::part(item-toggle), #data::part(item-drag-handle) { display: none }'
-          : '#markup c2-tree-item::part(toggle), #markup c2-tree-item::part(drag-handle) { display: none }',
+      content: id === 'data' ? '#data::part(item-toggle) { display: none }' : '#markup c2-tree-item::part(toggle) { display: none }',
     })
     await expect(branch.locator('[part="toggle"]').first()).toBeHidden()
     await expect(leaf.locator('[part="toggle"]')).toBeHidden()
-    await expect(leaf.locator('[part="drag-handle"]')).toBeHidden()
-    // The label starts where the handle was, on the leaf too, and the row keeps its box.
-    expect((await leaf.locator('[part="label"]').boundingBox())!.x).toBeCloseTo(handle.x, 0)
+    // The label starts where the toggle was, on the leaf too, and the row keeps its box.
+    expect((await leaf.locator('[part="label"]').boundingBox())!.x).toBeCloseTo(toggle.x, 0)
     expect((await leaf.locator('[part="row"]').boundingBox())!.x).toBeCloseTo(row.x, 0)
   }
   // The other exported parts reach the generated rows too.
@@ -723,4 +714,15 @@ test('a click on the only selected row is reported, selection methods that chang
   // A range that adds nothing is not a change either.
   await row.click({ modifiers: ['Shift'] })
   expect(await count()).toBe(3)
+})
+
+test('Alt with an arrow is plain navigation, and nothing of the sortable tree is drawn', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-tree aria-label="Files">${files}</c2-tree>`)
+  const host = page.locator('c2-tree')
+  const rows = await host.evaluate((element) => [...element.querySelectorAll('c2-tree-item')].map((row) => row.getAttribute('value')).join(' '))
+  await page.locator('c2-tree-item[value="src"]').focus()
+  await page.keyboard.press('Alt+ArrowDown')
+  await expect(page.locator('c2-tree-item[value="readme"]')).toBeFocused()
+  await expect(host.locator('.drop-indicator, .live, .drop-status, .drag-handle')).toHaveCount(0)
+  expect(await host.evaluate((element) => [...element.querySelectorAll('c2-tree-item')].map((row) => row.getAttribute('value')).join(' '))).toBe(rows)
 })

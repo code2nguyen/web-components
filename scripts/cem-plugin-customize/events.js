@@ -32,6 +32,7 @@ const namedState = {
 const selectionControls = new Set([
   'c2-list',
   'c2-tree',
+  'c2-sortable-tree',
   'c2-table',
   'c2-virtual-list',
   'c2-file-browser',

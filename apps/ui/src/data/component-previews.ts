@@ -549,6 +549,14 @@ Checkout is **twice as fast**. See the [notes](https://example.com).
   <c2-slider value="40"></c2-slider>
   <c2-slider value="60" ticks step="20"></c2-slider>
 </div>`,
+  'sortable-tree': `<c2-sortable-tree style="width:200px" aria-label="Menu" expanded-items="shop">
+  <c2-tree-item value="home" label="Home"></c2-tree-item>
+  <c2-tree-item value="shop" label="Shop">
+    <c2-tree-item value="new" label="New arrivals"></c2-tree-item>
+    <c2-tree-item value="sale" label="Sale"></c2-tree-item>
+  </c2-tree-item>
+  <c2-tree-item value="about" label="About"></c2-tree-item>
+</c2-sortable-tree>`,
   sparkline: `<div class="preview-row"><c2-sparkline style="--c2-chart--width:120px" data="[12, 19, 14, 22, 18, 27, 31]" tone="auto"></c2-sparkline><c2-sparkline style="--c2-chart--width:120px" data="[9, 7, 8, 5, 6, 4, 2]" tone="auto" type="area"></c2-sparkline></div>`,
   spinner: `<div class="preview-row">
   <c2-spinner></c2-spinner>

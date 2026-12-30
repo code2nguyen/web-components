@@ -11,7 +11,9 @@ declare global {
 window.hydrate = async (markup) => {
   // `setHTMLUnsafe` parses declarative shadow roots, as the page's own HTML parser does.
   document.querySelector('main')!.setHTMLUnsafe(markup)
-  await import('../src/tree')
-  for (const element of document.querySelectorAll('c2-tree, c2-tree-item')) await (element as Element & { updateComplete: Promise<unknown> }).updateComplete
+  // Only the entry the markup needs, so a test can tell that the tree alone does not load the sortable one.
+  await (markup.includes('<c2-sortable-tree') ? import('../src/sortable-tree') : import('../src/tree'))
+  for (const element of document.querySelectorAll('c2-tree, c2-sortable-tree, c2-tree-item'))
+    await (element as Element & { updateComplete: Promise<unknown> }).updateComplete
 }
 document.documentElement.dataset.modulesReady = 'true'
