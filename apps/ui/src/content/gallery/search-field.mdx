@@ -10,7 +10,7 @@ import { Button } from '@c2n/components/button'
 
 ## Presets
 
-The box is one set of variables (`--c2-search-field--border`, `--c2-search-field--background`, `--c2-search-field--border-radius`, `--c2-search-field--min-height`), with `--c2-search-field__hover--*` and `--c2-search-field__focus--*` states on top. The `--c2-search-field__shortcut--*` variables style the key hint, and the `--c2-search-field__panel--*` and `--c2-search-field__option--*` variables the recent-searches list.
+The box is one set of variables (`--c2-search-field--border`, `--c2-search-field--background`, `--c2-search-field--border-radius`, `--c2-search-field--min-height`), with `--c2-search-field__hover--*` and `--c2-search-field__focus--*` states on top. The `--c2-search-field__shortcut--*` variables style the key hint. For a field with recent searches, see the [recent search field gallery](/web-components/components/recent-search-field/gallery).
 
 <GalleryGrid columns="2">
 
@@ -41,11 +41,9 @@ The box is one set of variables (`--c2-search-field--border`, `--c2-search-field
     --c2-search-field--padding: 8px 16px;
     --c2-search-field--border-radius: 999px;
     --c2-search-field__focus--outline: var(--c2-theme--focus-ring, 2px solid rgba(2, 101, 220, 0.4));
-    --c2-search-field__panel--border-radius: 14px;
-    --c2-search-field__option--border-radius: 8px;
   }
 </style>
-<c2-search-field class="pill" placeholder="Search products" recent="running shoes;rain jacket;water bottle"></c2-search-field>
+<c2-search-field class="pill" placeholder="Search products"></c2-search-field>
 ```
 
 ```html tag=MdxCodeBlock,label=Underlined
@@ -109,12 +107,11 @@ The box is one set of variables (`--c2-search-field--border`, `--c2-search-field
   }
   .no-icons::part(search-icon),
   .no-icons::part(spinner),
-  .no-icons::part(clear-button),
-  .no-icons::part(recent-icon) {
+  .no-icons::part(clear-button) {
     display: none;
   }
 </style>
-<c2-search-field class="no-icons" value="label:bug" recent="label:bug;assignee:me;is:open" aria-label="Search issues"></c2-search-field>
+<c2-search-field class="no-icons" value="label:bug" aria-label="Search issues"></c2-search-field>
 ```
 
 </GalleryGrid>
@@ -128,12 +125,6 @@ The box is one set of variables (`--c2-search-field--border`, `--c2-search-field
   <svg slot="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
   <svg slot="clear-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
   <svg slot="suffix-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 3H2l8 9.5V19l4 2v-8.5z"/></svg>
-</c2-search-field>
-```
-
-```html tag=MdxCodeBlock,label=Recent search icon
-<c2-search-field placeholder="Focus to see recent searches" recent="label:bug;assignee:me;is:open">
-  <svg slot="recent-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
 </c2-search-field>
 ```
 

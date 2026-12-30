@@ -1403,6 +1403,22 @@ Alan Turing,alan@bletchley.org,,Call back"></c2-import-mapper>`,
       },
     ],
   },
+  'c2-recent-search-field': {
+    html: `<c2-recent-search-field placeholder="Search" recent="label:bug;assignee:me;is:open" style="width: 240px"></c2-recent-search-field>`,
+    presets: [
+      {
+        name: 'Pill',
+        description: 'Fully rounded, with a rounder list to match, for a storefront search.',
+        css: {
+          '--c2-search-field--min-height': '40px',
+          '--c2-search-field--padding': '8px 16px',
+          '--c2-search-field--border-radius': '999px',
+          '--c2-search-field__panel--border-radius': '14px',
+          '--c2-search-field__option--border-radius': '8px',
+        },
+      },
+    ],
+  },
   'c2-query-input': {
     html: `<c2-query-input value='service:web -status:>=500 "timed out"' aria-label="Query" style="width: 320px"></c2-query-input>`,
     presets: [

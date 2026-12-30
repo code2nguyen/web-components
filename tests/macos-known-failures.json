@@ -124,7 +124,7 @@
     "packages/components/scroll-area/test/scroll-area.spec.ts": [
       "the controls stay out of the tab order: the area is the one tab stop, and its keys scroll it"
     ],
-    "packages/components/search-field/test/search-field.spec.ts": ["the recent-searches Clear button is reachable from the keyboard"],
+    "packages/components/search-field/test/recent-search-field.spec.ts": ["the recent-searches Clear button is reachable from the keyboard"],
     "packages/components/selection-toolbar/test/selection-toolbar.spec.ts": [
       "Alt+F10 then Enter on a data-prompt control opens the prompt from the keyboard; its name follows the language",
       "a data-prompt control turns the toolbar into a prompt at the same anchor, which keeps the selection until Escape",

@@ -1,0 +1,60 @@
+---
+description: 'Search boxes with recent searches: a pill for a shop, a list that fits a compact toolbar, and an icon of your own.'
+---
+
+import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
+import GalleryGrid from '../../components/GalleryGrid.astro'
+
+import { RecentSearchField } from '@c2n/components/search-field/recent-search-field'
+
+## Presets
+
+Focus a field to open its list. The box takes the variables of the [search field](/web-components/components/search-field/gallery). The `--c2-search-field__panel--*`, `--c2-search-field__header--*` and `--c2-search-field__option--*` variables style the list.
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Default
+<c2-recent-search-field placeholder="Search" recent="label:bug;assignee:me;is:open"></c2-recent-search-field>
+```
+
+```html tag=MdxCodeBlock,label=Pill
+<style>
+  .pill {
+    width: 260px;
+    --c2-search-field--min-height: 40px;
+    --c2-search-field--padding: 8px 16px;
+    --c2-search-field--border-radius: 999px;
+    --c2-search-field__focus--outline: var(--c2-theme--focus-ring, 2px solid rgba(2, 101, 220, 0.4));
+    --c2-search-field__panel--border-radius: 14px;
+    --c2-search-field__option--border-radius: 8px;
+  }
+</style>
+<c2-recent-search-field class="pill" placeholder="Search products" recent="running shoes;rain jacket;water bottle"></c2-recent-search-field>
+```
+
+```html tag=MdxCodeBlock,label=Compact list
+<style>
+  .compact-recent {
+    width: 220px;
+    --c2-search-field--min-height: 28px;
+    --c2-search-field--padding: 2px 8px;
+    --c2-search-field--font-size: 12px;
+    --c2-search-field__icon--size: 14px;
+    --c2-search-field__header--font-size: 11px;
+    --c2-search-field__option--min-height: 26px;
+    --c2-search-field__option--padding: 2px 8px;
+  }
+  .compact-recent::part(recent-icon) {
+    display: none;
+  }
+</style>
+<c2-recent-search-field class="compact-recent" placeholder="Filter rows" recent="status:late;region:emea;owner:me"></c2-recent-search-field>
+```
+
+```html tag=MdxCodeBlock,label=Recent search icon
+<c2-recent-search-field placeholder="Focus to see recent searches" recent="label:bug;assignee:me;is:open">
+  <svg slot="recent-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+</c2-recent-search-field>
+```
+
+</GalleryGrid>

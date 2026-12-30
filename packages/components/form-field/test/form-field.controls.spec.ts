@@ -17,6 +17,7 @@ const controls: { tag: string; markup: string; selfLabelled?: boolean }[] = [
   { tag: 'c2-duration-input', markup: '<c2-duration-input></c2-duration-input>' },
   { tag: 'c2-password-field', markup: '<c2-password-field></c2-password-field>' },
   { tag: 'c2-search-field', markup: '<c2-search-field></c2-search-field>' },
+  { tag: 'c2-recent-search-field', markup: '<c2-recent-search-field></c2-recent-search-field>' },
   { tag: 'c2-time-input', markup: '<c2-time-input></c2-time-input>' },
   { tag: 'c2-date-input', markup: '<c2-date-input></c2-date-input>' },
   { tag: 'c2-date-time-picker', markup: '<c2-date-time-picker></c2-date-time-picker>' },

@@ -76,7 +76,8 @@ export class TableFilter {
       if (this.openColumn !== columnKey(column)) return
       const content = table.shadowRoot?.querySelector<HTMLElement>('.filter-panel .filter-content')
       const assigned = content?.querySelector('slot')?.assignedElements() ?? []
-      const focusableSelector = 'input, select, textarea, button, [href], [tabindex]:not([tabindex="-1"]), c2-button, c2-text-field, c2-search-field'
+      const focusableSelector =
+        'input, select, textarea, button, [href], [tabindex]:not([tabindex="-1"]), c2-button, c2-text-field, c2-search-field, c2-recent-search-field'
       if (assigned.length) {
         const focusable = assigned
           .map((element) =>

@@ -489,6 +489,7 @@ Checkout is **twice as fast**. See the [notes](https://example.com).
   'range-slider': `<c2-range-slider value-start="25" value-end="75" style="width:220px"></c2-range-slider>`,
   rate: `<div class="preview-row"><c2-rate aria-label="Rating" value="3"></c2-rate><c2-rate aria-label="Precise rating" value="4.5" allow-half></c2-rate></div>`,
   'reaction-bar': `<c2-reaction-bar reactions='[{"emoji":"👍","count":4,"reacted":true},{"emoji":"🎉","count":2},{"emoji":"👀","count":1}]'></c2-reaction-bar>`,
+  'recent-search-field': `<c2-recent-search-field placeholder="Search issues" recent="label:bug;assignee:me;is:open" style="width:220px"></c2-recent-search-field>`,
   'record-merge': `<c2-record-merge label="Merge contacts" style="width:300px;--c2-choice-matrix__cell--padding:6px 8px" records='[{"id":"a","label":"CRM","values":{"name":"Ada Lovelace","phone":""}},{"id":"b","label":"Web","values":{"name":"A. Lovelace","phone":"+44 20 7946"}}]' fields='[{"key":"name","label":"Name"},{"key":"phone","label":"Phone"}]' value='{"phone":"b"}'></c2-record-merge>`,
   'recurrence-editor': `<c2-recurrence-editor style="width:320px" start="2026-11-16" value="FREQ=WEEKLY;BYDAY=MO,WE,FR" preview-count="0"></c2-recurrence-editor>`,
   'relative-time': `<div class="preview-row"><span>Edited <c2-relative-time date="2026-09-30T14:20:00Z"></c2-relative-time></span><span>Renews <c2-relative-time format="short" date="2027-03-01T00:00:00Z"></c2-relative-time></span></div>`,

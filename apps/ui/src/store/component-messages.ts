@@ -114,6 +114,7 @@ const SHARED: Record<string, readonly string[]> = {
   flow: ['flow-editor'],
   'float-button': ['speed-dial'],
   pagination: ['table-pagination'],
+  'search-field': ['recent-search-field'],
   'text-field': ['mention-field', 'text-field-clear'],
   tree: ['sortable-tree'],
 }

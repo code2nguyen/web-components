@@ -13,6 +13,7 @@
 // also accept their serialized string form, so server JSX can emit the same JSON/CSV attribute used by HTML.
 
 import type { DetailedHTMLProps, HTMLAttributes } from 'react'
+import type { RecentSearchField } from '@c2n/search-field/recent-search-field.js'
 import type { SearchField } from '@c2n/search-field'
 
 /** Standard React host-element attributes plus the element's own public properties. */
@@ -23,12 +24,15 @@ type Attribute = string | number | boolean
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
-      'c2-search-field': Omit<C2Props<SearchField>, 'recent'> & {
-        'aria-label'?: Attribute
+      'c2-recent-search-field': Omit<C2Props<RecentSearchField>, 'recent'> & {
         'history-key'?: Attribute
         'recent-limit'?: Attribute
         'recent-label'?: Attribute
-        recent?: SearchField['recent'] | string
+        'aria-label'?: Attribute
+        recent?: RecentSearchField['recent'] | string
+      }
+      'c2-search-field': C2Props<SearchField> & {
+        'aria-label'?: Attribute
       }
     }
   }
