@@ -28,6 +28,7 @@ declare module 'react' {
         'max-zoom'?: Attribute
         'zoom-step'?: Attribute
         fit?: Attribute
+        'fit-min-zoom'?: Attribute
         'no-inertia'?: Attribute
         'no-double-click-zoom'?: Attribute
         'no-keyboard'?: Attribute
