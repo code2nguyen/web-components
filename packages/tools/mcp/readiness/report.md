@@ -2,13 +2,13 @@
 
 > Given a user requirement, can an AI independently find the correct c2n component, understand its API, generate valid code and use it correctly?
 
-## AI readiness: 98.1/100 (A)
+## AI readiness: 97.9/100 (A)
 
 Component readiness 50% · discovery 20% · agent run 30%.
 
-**Component readiness: 98.4/100 (A)** over 275 components · **Discovery: 94.3/100** (hit@1 93%, hit@3 95% over 101 requirements) · **Agent: 100/100** (28/28 tasks)
+**Component readiness: 98.1/100 (A)** over 290 components · **Discovery: 94.3/100** (hit@1 93%, hit@3 95% over 101 requirements) · **Agent: 100/100** (28/28 tasks)
 
-**Complete component Markdown:** 275/275 public docs pages, with a versioned API reference (reported separately from the headline score).
+**Complete component Markdown:** 290/290 public docs pages, with a versioned API reference (reported separately from the headline score).
 
 ## Dimensions
 
@@ -16,12 +16,12 @@ Component readiness 50% · discovery 20% · agent run 30%.
 | --- | ---: | ---: | --- |
 | Identity and purpose — Does the AI understand what the component does and when to use it? | 15% | 100 | `████████████████████` |
 | API documentation — Are properties, types, defaults, slots, events and CSS variables documented? | 25% | 98.9 | `████████████████████` |
-| Usage examples — Are there valid, realistic code examples covering the API? | 20% | 96.7 | `███████████████████░` |
-| Composition knowledge — Does the AI understand compatible children, slots and related components? | 15% | 95.6 | `███████████████████░` |
+| Usage examples — Are there valid, realistic code examples covering the API? | 20% | 95.9 | `███████████████████░` |
+| Composition knowledge — Does the AI understand compatible children, slots and related components? | 15% | 94.6 | `███████████████████░` |
 | Framework integration — Does it know how to import, configure and use the component in each framework? | 15% | 100 | `████████████████████` |
 | Validation — Can generated usage be checked against the real API and compiled? | 10% | 99.8 | `████████████████████` |
 
-Grades: A 263 · B 12 · C 0 · D 0 · F 0
+Grades: A 276 · B 14 · C 0 · D 0 · F 0
 
 ## Where the points go
 
@@ -29,13 +29,13 @@ Library points lost per check (averaged over components). Fix the top rows first
 
 | Dimension | Check | Components | Points lost |
 | --- | --- | ---: | ---: |
-| Composition knowledge | Other components it is shown with are named in its docs | 34 | 0.42 |
-| Usage examples | Attributes demonstrated in examples | 80 | 0.36 |
-| Usage examples | Usage examples in the docs | 24 | 0.25 |
-| Composition knowledge | Named slots used in an example | 33 | 0.25 |
-| API documentation | get_component answers in full in one response | 48 | 0.2 |
-| Usage examples | Every element appears in an example | 9 | 0.05 |
-| API documentation | Attribute defaults stated | 50 | 0.03 |
+| Usage examples | Attributes demonstrated in examples | 90 | 0.43 |
+| Composition knowledge | Named slots used in an example | 42 | 0.42 |
+| Composition knowledge | Other components it is shown with are named in its docs | 34 | 0.39 |
+| Usage examples | Usage examples in the docs | 35 | 0.35 |
+| API documentation | get_component answers in full in one response | 50 | 0.2 |
+| Usage examples | Every element appears in an example | 9 | 0.04 |
+| API documentation | Attribute defaults stated | 54 | 0.03 |
 | API documentation | Slots described | 8 | 0.03 |
 | Validation | Validator knows its properties (property bindings checkable) | 3 | 0.02 |
 | API documentation | Public methods described | 6 | 0.01 |
@@ -52,17 +52,17 @@ Requirements where `search_components` did not rank an expected component first.
 | Two-factor authentication code entry | otp-input, totp-code | 2 | qr-code, otp-input, totp-code |
 | Double-check with the user before they cancel their subscription | confirm-dialog, popconfirm, modal | 2 | banner, confirm-dialog, checkbox |
 | Let shoppers order the results cheapest first or newest first | select, native-select, view-options | — | promo-code-field, flowsheet, pagination |
-| A control to only show the items that are available right now | switch, checkbox, facet-list | 8 | description-list, context-menu, split-button |
+| A control to only show the items that are available right now | switch, checkbox, facet-list | 8 | description-list, context-menu, masonry |
 | Tell the user what share of the export is done | progress | — | action-bar, image-annotator, pie-chart |
 | Let accountants change values right in the rows of a list of bills | table, spreadsheet | 6 | list, tree, aging-table |
 
 ## Held-out requirements
 
-Requirements written by an agent that never saw the components or the search (`readiness/heldout.json`), searched the same way: **76/100** (hit@1 66%, hit@3 86% over 97 requirements). Not part of the headline, and its misses are deliberately not listed: it measures whether a change to the search, the keywords or the intents generalizes, which it stops doing once anyone tunes against it. A gain on the discovery benchmark above with none here is overfitting.
+Requirements written by an agent that never saw the components or the search (`readiness/heldout.json`), searched the same way: **74.8/100** (hit@1 64%, hit@3 84% over 97 requirements). Not part of the headline, and its misses are deliberately not listed: it measures whether a change to the search, the keywords or the intents generalizes, which it stops doing once anyone tunes against it. A gain on the discovery benchmark above with none here is overfitting.
 
 ## Lab requirements
 
-The requirements the component lab's builds met with c2n components (`lab/specs` for the words, `lab/reports` for the components the build used), searched the same way: **70.1/100** (hit@1 61%, hit@3 78% over 23 requirements). Not part of the headline: nobody tuned the search for these words, so a miss here is a word developers use that the docs do not.
+The requirements the component lab's builds met with c2n components (`lab/specs` for the words, `lab/reports` for the components the build used), searched the same way: **67.9/100** (hit@1 57%, hit@3 78% over 23 requirements). Not part of the headline: nobody tuned the search for these words, so a miss here is a word developers use that the docs do not.
 
 | Requirement | Build used | Rank | Top 3 |
 | --- | --- | ---: | --- |
@@ -71,6 +71,7 @@ The requirements the component lab's builds met with c2n components (`lab/specs`
 | appointment-booking/R5: Name and phone are required; the errors show on the fields when "Confirm booking" is chosen. | form, form-field, text-field | 5 | phone-input, time-slot-picker, confirm-dialog |
 | appointment-booking/R6: Confirming shows progress, then the confirmation; a refused number shows its error on the phone field. | form, phone-input | 4 | confirm-dialog, hold-button, popconfirm |
 | appointment-booking/R8: On a phone the steps stack and the summary follows them. | card, form | — | steps, month-planner, scheduler |
+| catalog-filter/R4: The price range narrows by a minimum and a maximum, set by dragging, by the arrow keys, or by typing. | slider, number-input | 2 | range-slider, slider, number-input |
 | catalog-filter/R7: "Clear filters" resets search, facets, price and stock in one action. | button | — | facet-list, candlestick-chart, select |
 | catalog-filter/R8: Sort by Featured, Price: low to high, Price: high to low, or Name. | select | 3 | candlestick-chart, border-beam, select |
 | pricing-page/R3: Each FAQ question opens and closes its answer; closed answers are still found by the browser's find-in-page. | details | 2 | accordion, details, form-builder |
@@ -115,6 +116,8 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 
 | Component | Score | Identity | API | Usage | Composition | Framework | Validation |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| recent-search-field | 85.8 B | 100 | 100 | 71 | 44 | 100 | 100 |
+| sortable-tree | 87.4 B | 100 | 96 | 80 | 50 | 100 | 100 |
 | chord-chart | 88.5 B | 100 | 95 | 72 | 69 | 100 | 100 |
 | hold-button | 88.7 B | 100 | 100 | 89 | 40 | 100 | 100 |
 | butterfly-chart | 88.9 B | 100 | 95 | 74 | 69 | 100 | 100 |
@@ -132,6 +135,8 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | progress-button | 90.1 A | 100 | 100 | 84 | 55 | 100 | 100 |
 | mention-field | 90.2 A | 100 | 100 | 96 | 40 | 100 | 100 |
 | bar-chart | 90.3 A | 100 | 95 | 81 | 69 | 100 | 100 |
+| condensing-page-header | 90.3 A | 100 | 100 | 72 | 72 | 100 | 100 |
+| new-password-field | 90.5 A | 100 | 99 | 91 | 50 | 100 | 100 |
 | depth-chart | 90.6 A | 100 | 95 | 90 | 58 | 100 | 100 |
 | sparkline | 90.9 A | 100 | 95 | 84 | 69 | 100 | 100 |
 | gantt | 91.1 A | 100 | 96 | 86 | 67 | 100 | 100 |
@@ -139,27 +144,40 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | sankey-chart | 91.3 A | 100 | 95 | 86 | 69 | 100 | 100 |
 | map-chart | 91.4 A | 100 | 95 | 91 | 63 | 100 | 100 |
 | tree-table | 91.6 A | 100 | 96 | 73 | 88 | 100 | 100 |
+| table-pagination | 91.7 A | 100 | 100 | 87 | 63 | 100 | 100 |
 | overlap-chart | 91.8 A | 100 | 95 | 88 | 69 | 100 | 100 |
 | histogram-chart | 92 A | 100 | 95 | 89 | 69 | 100 | 100 |
 | bullet-chart | 92.1 A | 100 | 95 | 90 | 69 | 100 | 100 |
 | allocation-grid | 92.2 A | 100 | 96 | 73 | 92 | 100 | 100 |
+| custom-todo-list | 92.2 A | 100 | 100 | 99 | 50 | 100 | 100 |
 | kanban | 92.3 A | 100 | 96 | 86 | 75 | 100 | 100 |
 | heatmap-chart | 92.5 A | 100 | 95 | 92 | 69 | 100 | 100 |
+| streaming-markdown | 92.5 A | 100 | 99 | 64 | 100 | 100 | 100 |
 | treemap-chart | 92.7 A | 100 | 95 | 93 | 69 | 100 | 100 |
 | sunburst-chart | 92.8 A | 100 | 95 | 93 | 70 | 100 | 100 |
 | form-builder | 92.9 A | 100 | 92 | 100 | 67 | 100 | 100 |
 | group-table | 93 A | 100 | 96 | 74 | 95 | 100 | 100 |
+| masonry | 93.4 A | 100 | 100 | 86 | 75 | 100 | 100 |
 | line-chart | 93.6 A | 100 | 95 | 97 | 69 | 100 | 100 |
+| chat-history | 93.9 A | 100 | 100 | 92 | 70 | 100 | 100 |
+| flow-editor | 94.2 A | 100 | 96 | 77 | 100 | 100 | 100 |
 | week-planner | 94.4 A | 100 | 100 | 100 | 63 | 100 | 100 |
 | month-planner | 95.1 A | 100 | 95 | 100 | 75 | 100 | 100 |
+| markdown | 95.2 A | 100 | 99 | 77 | 100 | 100 | 100 |
+| page-header | 95.3 A | 100 | 100 | 76 | 100 | 100 | 100 |
+| password-field | 95.3 A | 100 | 100 | 77 | 100 | 100 | 100 |
 | spreadsheet | 95.8 A | 100 | 95 | 86 | 100 | 100 | 100 |
+| editable-avatar | 96.3 A | 100 | 100 | 100 | 75 | 100 | 100 |
 | tier-editor | 96.3 A | 100 | 100 | 98 | 79 | 100 | 100 |
 | tour | 96.4 A | 100 | 100 | 82 | 100 | 100 | 100 |
 | notepad | 97 A | 100 | 96 | 100 | 88 | 100 | 100 |
 | aging-table | 97.2 A | 100 | 100 | 86 | 100 | 100 | 100 |
+| editable-masonry | 97.2 A | 100 | 100 | 86 | 100 | 100 | 100 |
 | flow-player | 97.2 A | 100 | 100 | 86 | 100 | 100 | 100 |
 | matrix-board | 97.2 A | 100 | 100 | 86 | 100 | 100 | 100 |
+| mind-map-editor | 97.2 A | 100 | 100 | 86 | 100 | 100 | 100 |
 | pivot-table | 97.2 A | 100 | 100 | 86 | 100 | 100 | 100 |
+| speed-dial | 97.2 A | 100 | 100 | 86 | 100 | 100 | 100 |
 | emoji-picker | 97.5 A | 100 | 100 | 88 | 100 | 100 | 100 |
 | inline-edit | 97.5 A | 100 | 100 | 100 | 83 | 100 | 100 |
 | carousel | 97.7 A | 100 | 100 | 89 | 100 | 100 | 100 |
@@ -179,7 +197,7 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | switch | 98.2 A | 100 | 98 | 94 | 100 | 100 | 100 |
 | checkbox | 98.3 A | 100 | 98 | 94 | 100 | 100 | 100 |
 | table | 98.3 A | 100 | 96 | 100 | 96 | 100 | 100 |
-| page-header | 98.4 A | 100 | 100 | 92 | 100 | 100 | 100 |
+| tree | 98.3 A | 100 | 96 | 97 | 100 | 100 | 100 |
 | context-menu | 98.5 A | 100 | 100 | 100 | 90 | 100 | 100 |
 | page-editor | 98.5 A | 100 | 96 | 98 | 100 | 100 | 100 |
 | description-list | 98.6 A | 100 | 95 | 100 | 100 | 100 | 100 |
@@ -194,18 +212,16 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | flow | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | list-item | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | steps | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
-| tree | 98.9 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | breadcrumb | 99 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | card | 99 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | delta | 99 A | 100 | 100 | 95 | 100 | 100 | 100 |
-| pagination | 99 A | 100 | 100 | 95 | 100 | 100 | 100 |
 | color-select | 99.1 A | 100 | 96 | 100 | 100 | 100 | 100 |
-| markdown | 99.1 A | 100 | 99 | 96 | 100 | 100 | 100 |
 | schema-tree | 99.1 A | 100 | 96 | 100 | 100 | 100 | 100 |
 | app-shell | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | card-input | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | cascader | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | color-slider | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
+| cron-editor | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | image-cropper | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | image-uploader | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
 | in-view | 99.2 A | 100 | 100 | 96 | 100 | 100 | 100 |
@@ -225,23 +241,23 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | toggletip | 99.4 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | button | 99.5 A | 100 | 100 | 98 | 100 | 100 | 100 |
 | details | 99.5 A | 100 | 98 | 100 | 100 | 100 | 100 |
-| search-field | 99.5 A | 100 | 100 | 98 | 100 | 100 | 100 |
 | tooltip | 99.5 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | attachment | 99.6 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | checkbox-group | 99.6 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | image | 99.6 A | 100 | 100 | 98 | 100 | 100 | 100 |
 | json-form | 99.6 A | 100 | 98 | 100 | 100 | 100 | 100 |
+| pagination | 99.6 A | 100 | 100 | 98 | 100 | 100 | 100 |
 | streaming-text | 99.6 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | time-range-picker | 99.6 A | 100 | 98 | 100 | 100 | 100 | 100 |
 | citation | 99.7 A | 100 | 100 | 98 | 100 | 100 | 100 |
 | pan-zoom | 99.7 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | radio | 99.7 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | record-merge | 99.7 A | 100 | 100 | 99 | 100 | 100 | 100 |
+| slider | 99.7 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | autocomplete | 99.8 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | button-group | 99.8 A | 100 | 99 | 100 | 100 | 100 | 100 |
-| password-field | 99.8 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | phone-input | 99.8 A | 100 | 99 | 100 | 100 | 100 | 100 |
-| slider | 99.8 A | 100 | 99 | 100 | 100 | 100 | 100 |
+| range-slider | 99.8 A | 100 | 99 | 100 | 100 | 100 | 100 |
 | time-slot-picker | 99.8 A | 100 | 100 | 99 | 100 | 100 | 100 |
 | floating-panel | 99.9 A | 100 | 100 | 99 | 100 | 100 | 100 |
 | google-map | 99.9 A | 100 | 100 | 100 | 100 | 100 | 100 |
@@ -314,7 +330,6 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | marker | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | marquee | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | mask-input | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
-| masonry | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | master-detail | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | math | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | menubar | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
@@ -346,6 +361,7 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | scorecard | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | scroll-area | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | scroll-progress | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
+| search-field | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | secret-field | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | select | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 | selection-toolbar | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
@@ -392,6 +408,19 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 | working-indicator | 100 A | 100 | 100 | 100 | 100 | 100 | 100 |
 
 ## Details (lowest 25)
+
+### recent-search-field — 85.8 (B)
+
+- **Usage examples · Usage examples in the docs** (60%): 2 usage example(s)
+- **Usage examples · Attributes demonstrated in examples** (38%): 23% shown; not: recent-limit, recent-label, value, aria-label, name, disabled
+- **Composition knowledge · Named slots used in an example** (25%): 3/4 missing: c2-recent-search-field[search-icon], c2-recent-search-field[clear-icon], c2-recent-search-field[suffix-icon]
+
+### sortable-tree — 87.4 (B)
+
+- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
+- **Usage examples · Usage examples in the docs** (60%): 2 usage example(s)
+- **Usage examples · Attributes demonstrated in examples** (75%): 45% shown; not: checkbox-selection, selection-propagation, disabled, expand-on-click, has-children, href
+- **Composition knowledge · Named slots used in an example** (0%): 5/5 missing: c2-sortable-tree[empty], c2-tree-item[label], c2-tree-item[icon], c2-tree-item[actions], c2-tree-item[toggle-icon]
 
 ### chord-chart — 88.5 (B)
 
@@ -537,6 +566,18 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 - **Composition knowledge · Named slots used in an example** (83%): 1/6 missing: c2-bar-chart[tooltip]
 - **Composition knowledge · Other components it is shown with are named in its docs** (0%): 1/1 missing: c2-spinner
 
+### condensing-page-header — 90.3 (A)
+
+- **Usage examples · Usage examples in the docs** (60%): 2 usage example(s)
+- **Usage examples · Attributes demonstrated in examples** (42%): 25% shown; not: parent-href, parent-label, more-actions-label
+- **Composition knowledge · Named slots used in an example** (44%): 5/9 missing: c2-condensing-page-header[parent], c2-condensing-page-header[leading], c2-condensing-page-header[meta], c2-condensing-page-header[navigation], c2-condensing-page-header[toolbar]
+
+### new-password-field — 90.5 (A)
+
+- **API documentation · Attribute defaults stated** (91%): 2/22 missing: requirements-message, caps-lock-text
+- **Usage examples · Attributes demonstrated in examples** (61%): 36% shown; not: autocomplete, strength-labels, requirements-message, name, required, maxlength
+- **Composition knowledge · Named slots used in an example** (33%): 4/6 missing: c2-new-password-field[prefix-icon], c2-new-password-field[show-icon], c2-new-password-field[hide-icon], c2-new-password-field[supporting-text]
+
 ### depth-chart — 90.6 (A)
 
 - **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
@@ -566,37 +607,4 @@ default model, 2026-11-19. A task passes when the code uses an expected tag and 
 - **Usage examples · Usage examples in the docs** (60%): 2 usage example(s)
 - **Usage examples · Attributes demonstrated in examples** (40%): 24% shown; not: readings-field, observations, times, group-display, subtotal-label, hide-grand-total
 - **Composition knowledge · Other components it is shown with are named in its docs** (50%): 1/2 missing: c2-spinner
-
-### sankey-chart — 91.3 (A)
-
-- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attribute defaults stated** (97%): 1/35 missing: aria-label
-- **Usage examples · Every element appears in an example** (67%): 1/3 missing: c2-chart-tooltip
-- **Usage examples · Attributes demonstrated in examples** (74%): 44% shown; not: renderer, revision, series, x-field, label-field, x-type
-- **Composition knowledge · Named slots used in an example** (83%): 1/6 missing: c2-sankey-chart[tooltip]
-- **Composition knowledge · Other components it is shown with are named in its docs** (0%): 1/1 missing: c2-spinner
-
-### map-chart — 91.4 (A)
-
-- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attribute defaults stated** (98%): 1/62 missing: aria-label
-- **Usage examples · Every element appears in an example** (75%): 1/4 missing: c2-chart-legend
-- **Usage examples · Attributes demonstrated in examples** (86%): 52% shown; not: region-key, projection, domain, max-zoom, renderer, revision
-- **Composition knowledge · Named slots used in an example** (67%): 2/6 missing: c2-map-chart[tooltip], c2-map-chart[empty]
-- **Composition knowledge · Other components it is shown with are named in its docs** (0%): 1/1 missing: c2-spinner
-
-### tree-table — 91.6 (A)
-
-- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **Usage examples · Usage examples in the docs** (60%): 2 usage example(s)
-- **Usage examples · Attributes demonstrated in examples** (46%): 27% shown; not: aria-labelledby, columns, sort, multi-sort, sortable, sort-cycle
-- **Composition knowledge · Other components it is shown with are named in its docs** (50%): 1/2 missing: c2-spinner
-
-### overlap-chart — 91.8 (A)
-
-- **API documentation · get_component answers in full in one response** (50%): shortened to fit: descriptions or CSS tables left out
-- **API documentation · Attribute defaults stated** (98%): 1/40 missing: aria-label
-- **Usage examples · Attributes demonstrated in examples** (50%): 30% shown; not: sets-field, size-field, selected, selected-set, renderer, revision
-- **Composition knowledge · Named slots used in an example** (83%): 1/6 missing: c2-overlap-chart[tooltip]
-- **Composition knowledge · Other components it is shown with are named in its docs** (0%): 1/1 missing: c2-spinner
 
