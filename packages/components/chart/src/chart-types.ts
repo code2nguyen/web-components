@@ -125,7 +125,7 @@ export interface ChartDataSource {
 
 /** Identifies one datum, shared by the hover and click event details. */
 export interface ChartPointEventDetail {
-  /** Index of the point within the series. */
+  /** Index of the point within the series: on a chart of rows, the row that holds its value. */
   index: number
   /** Index of the series the point belongs to. */
   seriesIndex: number
@@ -141,7 +141,7 @@ export interface ChartPointEventDetail {
   size?: number | null
 }
 
-/** One row of the tooltip: a series and its value at the hovered index. */
+/** One row of the tooltip: a series and its value at the hovered x. */
 export interface ChartTooltipEntry {
   seriesIndex: number
   series: ChartSeriesConfig
@@ -153,13 +153,13 @@ export interface ChartTooltipEntry {
 
 /** What the tooltip slot and `renderTooltip` are handed. */
 export interface ChartTooltipContext {
-  /** Index of the hovered point. */
+  /** Index of the hovered point: on a chart of rows, the row that holds its value. Another series' value may be in another row, so read it from `entries`. */
   index: number
   /** The hovered x value; epoch milliseconds on a time chart. */
   x: number
   /** `x` formatted for display. */
   formattedX: string
-  /** Every visible series at this index, in draw order. */
+  /** Every visible series at this x, in draw order. */
   entries: ChartTooltipEntry[]
   /** Position within the plot area, in CSS pixels. */
   px: number

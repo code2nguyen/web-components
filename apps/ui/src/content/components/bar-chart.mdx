@@ -78,6 +78,11 @@ tick shows the label rather than the slot index, and the tooltip follows the ban
 the bars fall back to `x-field` (or the row index), which is what a time-bucketed histogram usually wants. For raw
 samples that still need binning, use the [histogram chart](../histogram-chart).
 
+Rows may also come one per value, each under its series' own key, in any order: `{ "at": "2026-01-05", "north": 10 }` and
+`{ "at": "2026-01-05", "south": 18 }` are drawn as one band, since they have the same number or date in `x-field`. Declare the
+series with `c2-chart-series`, as the first row names only one of them. When a series has several rows for one date, add them
+up first: otherwise no rows are joined, and the bars are drawn as thin lines. Rows that share only a name stay separate bands.
+
 ## Stacking
 
 `stack="normal"` draws a band's series as one bar, each segment starting where the one before it ends. Positive

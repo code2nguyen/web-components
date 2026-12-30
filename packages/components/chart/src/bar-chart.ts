@@ -10,7 +10,9 @@ import { loadedUplot } from './engines/uplot-loader.js'
 import { ticks } from './engines/native/ticks.js'
 import type { ChartEventMap } from './chart-base.js'
 import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
-import type { ChartSeriesConfig } from './chart-types.js'
+import { barBands, type BarBands } from './bar-bands.js'
+import type { NormalizeContext } from './chart-data.js'
+import type { ChartFrame, ChartSeriesConfig } from './chart-types.js'
 import { readableOn } from './chart-contrast.js'
 import './chart-series.js'
 import type { ChartKindMessage } from './messages.js'
@@ -20,7 +22,7 @@ export type { BarStack } from './engines/uplot-paths.js'
 /** Which way the bars run: up from a bottom baseline, or rightwards from a left one. */
 export type BarOrientation = 'vertical' | 'horizontal'
 
-/** Formats one bar's value label. `value` is the series' own value, never the stacked total. */
+/** Formats one bar's value label. `value` is the series' own value, never the stacked total, and `index` the row that holds it. */
 export type BarLabelFormatter = (value: number, series: ChartSeriesConfig, index: number) => string
 
 export interface BarChart {
@@ -89,6 +91,39 @@ export class BarChart extends UplotChartBase {
     if (!super.zooms || !frame) return super.zooms
     for (let index = 1; index < frame.length; index += 1) if (frame.x[index] !== frame.x[0]) return true
     return false
+  }
+
+  protected override normalizeContext(): NormalizeContext {
+    return { ...super.normalizeContext(), bandStep: this.xType === 'time' ? 86_400_000 : 1 }
+  }
+
+  #banded?: { rows: unknown[]; bands?: BarBands }
+
+  /** The bands of the rows on show, when they are not one row each, in order. */
+  #bandsOf(frame: ChartFrame): BarBands | undefined {
+    // The same array until the rows change.
+    const rows = this.frameBuilder.uplotView(frame)
+    if (this.#banded?.rows !== rows) this.#banded = { rows, bands: barBands(frame) }
+    return this.#banded.bands
+  }
+
+  protected override projectData(frame: ChartFrame): unknown {
+    return this.#bandsOf(frame)?.view ?? super.projectData(frame)
+  }
+
+  protected override rowOf(seriesIndex: number, index: number): number {
+    return (this.frame && this.#bandsOf(this.frame)?.rowOf(seriesIndex, index)) ?? index
+  }
+
+  /** A band's name may be on any of its rows. */
+  protected override labelOf(row: number): string | undefined {
+    const { frame } = this
+    return super.labelOf(row) ?? (frame?.labels && this.#bandsOf(frame) ? this.labelsByX()?.get(Number(frame.x[row])) : undefined)
+  }
+
+  protected override xSpan(): number {
+    const xs = this.frame && (this.#bandsOf(this.frame)?.view[0] as number[] | undefined)
+    return xs ? xs[xs.length - 1] - xs[0] : super.xSpan()
   }
 
   protected override createAdapter(): Promise<ChartAdapter> {
@@ -448,7 +483,7 @@ export class BarChart extends UplotChartBase {
           const length = Math.abs(to - from)
           // The height is known without the text, and a dense stack fails on it: leave before formatting and measuring.
           if ((horizontal ? thickness : length) < fontSize + offset) continue
-          const text = this.#labelText(value, series, index)
+          const text = this.#labelText(value, series, this.rowOf(seriesIndex - 1, index))
           const width = ctx.measureText(text).width
           // Along the bar the segment has to hold the text; across it, the bar has to be thicker than the text.
           if ((horizontal ? length : thickness) < width + offset * 2) continue
@@ -462,7 +497,7 @@ export class BarChart extends UplotChartBase {
         }
 
         const end = self.valToPos(value, scale, true)
-        const text = this.#labelText(value, series, index)
+        const text = this.#labelText(value, series, this.rowOf(seriesIndex - 1, index))
         const negative = value < 0
         ctx.fillStyle = context.theme.color
         if (horizontal) {

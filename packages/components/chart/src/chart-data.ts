@@ -33,6 +33,11 @@ export interface NormalizeContext {
   extraFields?: string[]
   /** The rows are points in no order: one without an x is not placed between its neighbours. */
   scattered?: boolean
+  /**
+   * The rows may share an x, or come in no order: one without an x stands past the others, not on the place of one. This is
+   * how far when they all have one x, and tell no distance themselves.
+   */
+  bandStep?: number
   /** Changing this forces a re-read of the same input array. */
   signature: string
 }
@@ -53,7 +58,7 @@ function toNumber(value: unknown): number | null {
 }
 
 /** Puts the rows without a position evenly between those around them, or a step further at an end: their index may be in 1970. */
-function placeGaps(values: (number | null)[], gaps: number[]): void {
+function placeGaps(values: (number | null)[], gaps: number[], only = 1): void {
   const known = [...values.keys()].filter((index) => values[index] !== null)
   if (known.length === 0) return
   let after = 0
@@ -62,8 +67,19 @@ function placeGaps(values: (number | null)[], gaps: number[]): void {
     const to = Math.min(Math.max(after, 1), known.length - 1)
     const [from, end] = [known[Math.max(to - 1, 0)], known[to]]
     const x = values[from] as number
-    values[gap] = x + (end > from ? ((values[end] as number) - x) / (end - from) : 1) * (gap - from)
+    values[gap] = x + (end > from ? ((values[end] as number) - x) / (end - from) : only) * (gap - from)
   }
+}
+
+/** Puts the rows without a position past the last of rows that are in no order, where nothing is between two of them. */
+function placeLast(values: (number | null)[], gaps: number[], only: number): boolean {
+  const known = values.filter((value) => value !== null)
+  const inOrder = (direction: number) => known.every((value, index) => index === 0 || (value - known[index - 1]) * direction > 0)
+  if (known.length === 0 || inOrder(1) || inOrder(-1)) return false
+  known.sort((a, b) => a - b)
+  const step = known.reduce((least, value, index) => (index > 0 && value > known[index - 1] ? Math.min(least, value - known[index - 1]) : least), Infinity)
+  gaps.forEach((gap, index) => (values[gap] = known[known.length - 1] + (index + 1) * (Number.isFinite(step) ? step : only)))
+  return true
 }
 
 /** True when every entry is a real number, which is what lets the column be a `Float64Array`. */
@@ -194,8 +210,9 @@ export class ChartFrameBuilder {
     for (let index = 0; index < length; index += 1) {
       const row = rows[index]
       const x = context.xField ? getFieldValue(row, context.xField) : index
-      if (isGap(x)) gaps.push(index)
       xValues[index] = toNumber(x)
+      // Among the numbers of a bar chart's bands, a word has no place either.
+      if (context.bandStep ? xValues[index] === null : isGap(x)) gaps.push(index)
       if (context.labelField) {
         const label = getFieldValue(row, context.labelField)
         if (label !== undefined && label !== null) {
@@ -207,7 +224,7 @@ export class ChartFrameBuilder {
 
     // A categorical x (no usable x field, or labels present) falls back to the row index so the engines
     // still get a monotonic scale; the labels carry the meaning.
-    if (!context.scattered) placeGaps(xValues, gaps)
+    if (!context.scattered && gaps.length > 0 && !(context.bandStep && placeLast(xValues, gaps, context.bandStep))) placeGaps(xValues, gaps, context.bandStep)
     for (let index = 0; index < length; index += 1) if (xValues[index] === null) xValues[index] = index
 
     const { seriesField, valueField } = context

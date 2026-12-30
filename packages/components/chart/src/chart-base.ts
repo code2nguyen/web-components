@@ -1554,12 +1554,23 @@ export abstract class ChartBase extends LitElement {
     tooltip.style.top = `${top}px`
   }
 
+  /** The row of the frame that holds a series' value at an index of the engine. A chart that gives the engine other rows overrides it. */
+  protected rowOf(_seriesIndex: number, index: number): number {
+    return index
+  }
+
+  /** The name of a row of the frame, from its `label-field`. */
+  protected labelOf(row: number): string | undefined {
+    return this.frame?.labels?.[row]
+  }
+
   /** The tooltip model for a hovered datum. A chart whose data is not a frame of series columns overrides it. */
   protected tooltipContextAt(detail: { index: number; seriesIndex: number; px: number; py: number }): ChartTooltipContext {
     const frame = this.frame as ChartFrame
     const theme = this.themeController.theme
     const series = this.resolvedSeries
-    const x = columnValue(frame.x, detail.index) ?? detail.index
+    const row = this.rowOf(detail.seriesIndex, detail.index)
+    const x = columnValue(frame.x, row) ?? row
     const entries: ChartTooltipEntry[] = []
 
     series.forEach((item, index) => {
@@ -1567,7 +1578,7 @@ export abstract class ChartBase extends LitElement {
       if (this.tooltip === 'item' && index !== detail.seriesIndex) return
       const column = frame.columns[index]
       if (!column) return
-      const value = columnValue(column, detail.index)
+      const value = columnValue(column, this.rowOf(index, detail.index))
       entries.push({
         seriesIndex: index,
         series: item,
@@ -1578,9 +1589,9 @@ export abstract class ChartBase extends LitElement {
     })
 
     return {
-      index: detail.index,
+      index: row,
       x,
-      formattedX: frame.labels?.[detail.index] ?? this.formatX(x),
+      formattedX: this.labelOf(row) ?? this.formatX(x),
       entries,
       px: detail.px,
       py: detail.py,
@@ -1592,13 +1603,14 @@ export abstract class ChartBase extends LitElement {
     const frame = this.frame
     const series = this.resolvedSeries[seriesIndex]
     if (!frame || !series) return undefined
+    const row = this.rowOf(seriesIndex, index)
     return {
-      index,
+      index: row,
       seriesIndex,
       series,
-      x: columnValue(frame.x, index) ?? index,
-      y: frame.columns[seriesIndex] ? columnValue(frame.columns[seriesIndex], index) : null,
-      label: frame.labels?.[index],
+      x: columnValue(frame.x, row) ?? row,
+      y: frame.columns[seriesIndex] ? columnValue(frame.columns[seriesIndex], row) : null,
+      label: this.labelOf(row),
     }
   }
 
