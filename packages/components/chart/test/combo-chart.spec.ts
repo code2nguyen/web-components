@@ -119,6 +119,60 @@ test('several rows of one date add up to one bar, and a line over it takes the l
   await expect.poll(async () => near((await drawn(80)).green[0]?.low, (await drawn(80)).at)).toBe(true)
 })
 
+test('a line crosses the bar of each name, where a date has several', async ({ page, scenario }) => {
+  await scenario('combo')
+  const chart = page.locator('c2-bar-chart')
+  await chart.evaluate((element) => {
+    Object.assign(element, {
+      labelField: 'name',
+      xField: 'at',
+      xType: 'time',
+      data: [
+        { at: '2026-01-05', name: 'Acme', small: 10, over: 40 },
+        { at: '2026-01-05', name: 'Globex', small: 12, over: 45 },
+        { at: '2026-01-05', name: 'Globex', small: 3, over: 50 },
+        { at: '2026-01-06', name: 'Acme', small: 9, over: 60 },
+      ],
+    })
+  })
+  /** The name and the value of a series at each bar, as an event tells them. */
+  const told = (series: number) =>
+    chart.evaluate((element, series) => {
+      const subject = element as unknown as { pointAt(index: number, series: number): { label?: string; y: number | null } | undefined }
+      return [0, 1, 2].map((index) => [subject.pointAt(index, series)?.label, subject.pointAt(index, series)?.y])
+    }, series)
+  // The two rows of Globex add up to one bar, and the line takes the last of them.
+  await expect
+    .poll(() => told(0))
+    .toEqual([
+      ['Acme', 10],
+      ['Globex', 15],
+      ['Acme', 9],
+    ])
+  expect(await told(1)).toEqual([
+    ['Acme', 40],
+    ['Globex', 50],
+    ['Acme', 60],
+  ])
+  await expect.poll(async () => (await paint(chart)).blue.length).toBe(3)
+  const { blue, green } = await paint(chart)
+  expect(green).toHaveLength(1)
+  expect(Math.abs(green[0].start - centre(blue[0]))).toBeLessThan(6)
+  expect(Math.abs(green[0].end - centre(blue[2]))).toBeLessThan(6)
+  // As a series of bars its values are amounts: the bars stay with their names.
+  await chart
+    .locator('c2-chart-series')
+    .last()
+    .evaluate((element) => element.removeAttribute('type'))
+  await expect
+    .poll(() => told(1))
+    .toEqual([
+      ['Acme', 40],
+      ['Globex', 95],
+      ['Acme', 60],
+    ])
+})
+
 test('grouped bars share the band between them, without the line', async ({ page, scenario }) => {
   await scenario('combo-grouped')
   const { blue, red } = await paint(page.locator('c2-bar-chart'))

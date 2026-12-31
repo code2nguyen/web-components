@@ -144,11 +144,11 @@ export interface ChartPointEventDetail {
   seriesIndex: number
   /** The series definition. */
   series: ChartSeriesConfig
-  /** The x value; epoch milliseconds on a time chart. For a bar of a row without one, the place it stands on: `label` says so. */
+  /** The x value; epoch milliseconds on a time chart. For a bar of a row without one, the place it stands on, which is no date of the data: read the row at `index`. */
   x: number
   /** The y value, or `null` at a gap. A bar of several rows has their sum. */
   y: number | null
-  /** The category label, when the chart is categorical, or the name of a bar without a date or a number, such as "No date". */
+  /** The category label, when the chart is categorical, or the name of a bar without a date or a number, such as "No date". A row with a `label-field` has that name in any case. */
   label?: string
   /** The size measure, on a chart that has one (the bubble chart). */
   size?: number | null

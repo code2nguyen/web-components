@@ -132,8 +132,8 @@ export interface ChartAdapter<TOptions = unknown, TData = unknown> {
   /** The axis values at a pixel of the plot, `y` on the left axis, or `null` without a pair of axes. */
   valueAt?(px: number, py: number): { x: number; y: number } | null
 
-  /** The reverse of {@link valueAt}. */
-  pixelAt?(x: number, y: number): { x: number; y: number } | null
+  /** The reverse of {@link valueAt}, for the start of a range, or its `end`: on some charts an x has several marks. */
+  pixelAt?(x: number, y: number, end?: boolean): { x: number; y: number } | null
 
   /** The visible data inside a rectangle of the plot, by their engine indexes: a point by its centre, a bar or a candle by any part of it. */
   itemsWithin?(box: ChartPixelBox): { index: number; seriesIndex: number }[]
