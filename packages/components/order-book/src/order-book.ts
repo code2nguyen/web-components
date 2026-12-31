@@ -1,7 +1,8 @@
 import { LitElement, html, nothing, unsafeCSS, type PropertyValues } from 'lit'
+import { state } from 'lit/decorators.js'
 import { repeat } from 'lit/directives/repeat.js'
 import { styleMap } from 'lit/directives/style-map.js'
-import { property, jsonPropertyConverter, arrayPropertyConverter } from '@c2n/core/lit-helper.js'
+import { property, jsonPropertyConverter, arrayPropertyConverter, SlotReplayController } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
@@ -9,6 +10,12 @@ import '@c2n/select'
 import '@c2n/spinner'
 import { orderBookMessages } from './messages'
 import styles from './order-book.scss?inline'
+
+/** What only a screen reader hears in a cell. */
+const unseenIn = (cell: Element): Element | null => cell.querySelector('.visually-hidden')
+
+/** How many letters the longest of some cells shows. */
+const longest = (cells: Element[]): number => Math.max(0, ...cells.map((cell) => (cell.textContent ?? '').length - (unseenIn(cell)?.textContent.length ?? 0)))
 
 export { orderBookMessages } from './messages'
 
@@ -96,7 +103,8 @@ const levelOf = (input: OrderBookLevelInput): [number, number, number | string] 
  * levels a side are drawn, so a deep book renders as cheaply as a shallow one. A level whose size changes flashes
  * green when it grew and red when it shrank (not under `prefers-reduced-motion`).
  *
- * `layout` stacks the asks over the bids with the spread between them, or sets them side by side. `group` merges levels
+ * `layout` stacks the asks over the bids with the spread between them, or sets them side by side; in a place too
+ * narrow for the numbers of six columns the two sides are stacked too. `group` merges levels
  * into price steps (bids round down, asks round up), and `groups` lists the steps the reader may pick in the header.
  * `last-price` puts the last trade in the spread row instead of the mid price, and `own-prices` marks the prices the
  * user has orders at.
@@ -161,7 +169,7 @@ export class OrderBook extends LitElement {
   /** The sell side, in any order: a snapshot that replaces the asks. */
   @property({ converter: jsonPropertyConverter }) asks: readonly OrderBookLevelInput[] = []
 
-  /** Asks over bids with the spread between (`stacked`), or bids and asks side by side (`split`). */
+  /** Asks over bids with the spread between (`stacked`), or bids and asks side by side (`split`), stacked too in a place too narrow for their numbers. */
   @property() layout: 'stacked' | 'split' = 'stacked'
 
   /** Levels drawn on each side. */
@@ -267,7 +275,114 @@ export class OrderBook extends LitElement {
     this.dataChanged = true
   }
 
+  /** The six columns of the two sides would cut the numbers: they stand one over the other. */
+  @state() private narrow = false
+  private sizeObserver?: ResizeObserver
+  private fitFrame = 0
+  /** Until a book from the server has hydrated, it is drawn as the server drew it. */
+  private readonly hydration = new SlotReplayController(this, () => this.fitSides())
+
+  private get sideBySide(): boolean {
+    return this.layout === 'split' && !this.narrow
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback()
+    if (typeof ResizeObserver === 'undefined') return
+    this.sizeObserver = new ResizeObserver(() => this.queueFit())
+    this.sizeObserver.observe(this)
+    document.fonts?.addEventListener('loadingdone', this.handleFonts)
+  }
+
+  /** The same digits are wider or narrower in a font that has just come. */
+  private readonly handleFonts = (): void => {
+    this.measured = ''
+    this.queueFit()
+  }
+
+  /** What a book side by side has beside its six columns, in pixels: borders, padding and gaps. */
+  private sidesFrame = 0
+  /** The width at which a stacked book is side by side again. */
+  private sidesWidth = 0
+  /** What was measured last. */
+  private measured = ''
+
+  /** The rows are drawn anew in the other layout: the one with the focus has it there too. */
+  private rowHadFocus = false
+
+  /**
+   * Side by side where the numbers fit. They are asked, not the width alone: how much they need depends on their digits and
+   * on the font. The same in both layouts, so a book that grew again, or lost its long numbers, is side by side again.
+   */
+  private fitSides(): void {
+    const { offsetWidth } = this
+    if (this.layout !== 'split' || !offsetWidth || this.hydration.hydrating) return
+    const cells = [...this.renderRoot.querySelectorAll<HTMLElement>('.row > span')]
+    if (!cells.length) return
+    // Most updates of a live book change no length: nothing is measured then.
+    const { fontSize, fontFamily } = getComputedStyle(cells[0])
+    const state = [
+      offsetWidth,
+      this.narrow,
+      fontSize,
+      fontFamily,
+      longest(cells),
+      // The mark of an own price takes room too.
+      longest(cells.filter((cell) => cell.querySelector('.own'))),
+    ].join()
+    if (state === this.measured) return
+    this.measured = state
+    if (this.sideBySide) {
+      // One side is a little narrower than the other, for the line between them: the narrowest column decides.
+      this.sidesFrame = offsetWidth - 6 * Math.min(...cells.map((cell) => cell.getBoundingClientRect().width))
+    }
+    const range = document.createRange()
+    const widest = Math.max(
+      ...cells.map((cell) => {
+        range.selectNodeContents(cell)
+        const unseen = unseenIn(cell)
+        if (unseen) range.setEndBefore(unseen)
+        return range.getBoundingClientRect().width
+      }),
+    )
+    // Back side by side only with room for a digit or two more, or each tick of a live book could turn it over.
+    const sidesWidth = Math.ceil(6 * widest * 1.2 + this.sidesFrame)
+    // Drawn as the room a stacked book asks for.
+    if (this.narrow && sidesWidth !== this.sidesWidth) this.requestUpdate()
+    this.sidesWidth = sidesWidth
+    this.narrow = (this.narrow ? sidesWidth : 6 * widest + this.sidesFrame) > offsetWidth + 0.1
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed)
+    if (this.rowHadFocus) this.renderRoot.querySelector<HTMLElement>('.row[tabindex="0"]')?.focus({ preventScroll: true })
+    this.rowHadFocus = false
+    // Other numbers may be longer, or shorter.
+    if (this.layout === 'split') this.queueFit()
+  }
+
+  private queueFit(): void {
+    this.fitFrame ||= requestAnimationFrame(() => {
+      this.fitFrame = 0
+      this.fitSides()
+    })
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback()
+    this.sizeObserver?.disconnect()
+    document.fonts?.removeEventListener('loadingdone', this.handleFonts)
+    cancelAnimationFrame(this.fitFrame)
+    this.fitFrame = 0
+  }
+
   protected override willUpdate(changed: PropertyValues<this>): void {
+    this.rowHadFocus = (changed as PropertyValues).has('narrow') && !!(this.renderRoot as ShadowRoot | undefined)?.activeElement?.matches('.row')
+    // The other layout draws every row anew, and would play the last flash of each again.
+    if ((changed as PropertyValues).has('narrow') || changed.has('layout')) {
+      this.flashes.clear()
+      for (const row of [...this.rows.bid, ...this.rows.ask]) row.flash = undefined
+    }
     if (changed.has('bids')) this.replace('bid', this.bids)
     if (changed.has('asks')) this.replace('ask', this.asks)
     for (const delta of this.deltas.splice(0)) {
@@ -456,7 +571,7 @@ export class OrderBook extends LitElement {
 
   private renderSide(side: OrderBookSide, rows: Row[], focusKey: string, head: 'shown' | 'hidden', mirrored = false) {
     return html`<div role="table" class="side side--${side}" aria-label=${this.msg.t(side === 'bid' ? 'bids' : 'asks')}>
-      ${this.renderHead(this.layout === 'split' ? side : 'both', head === 'hidden')}
+      ${this.renderHead(this.sideBySide ? side : 'both', head === 'hidden')}
       <div role="rowgroup">
         ${repeat(
           rows,
@@ -513,7 +628,7 @@ export class OrderBook extends LitElement {
     const { bid, ask } = this.rows
     const empty = !bid.length && !ask.length
     // The tab stop stays on the row it was on; a row gone from the view hands it to the first row.
-    const keys = [...(this.layout === 'split' ? [...bid, ...ask] : [...[...ask].reverse(), ...bid])].map((row) => `${row.side}:${row.price}`)
+    const keys = [...(this.sideBySide ? [...bid, ...ask] : [...[...ask].reverse(), ...bid])].map((row) => `${row.side}:${row.price}`)
     const focusKey = keys.includes(this.focusKey) ? this.focusKey : (keys[0] ?? '')
     let body
     if (empty) {
@@ -522,13 +637,16 @@ export class OrderBook extends LitElement {
         <div class="empty" part="empty" role="status">
           ${this.loading ? html`<c2-spinner aria-hidden="true"></c2-spinner>` : nothing}<span>${this.msg.t(this.loading ? 'loading' : 'empty')}</span>
         </div>`
-    } else if (this.layout === 'split') {
+    } else if (this.sideBySide) {
       body = html`${this.renderSpread()}
         <div class="sides">${this.renderSide('bid', bid, focusKey, 'shown', true)}${this.renderSide('ask', ask, focusKey, 'shown')}</div>`
     } else {
       body = html`${this.renderSide('ask', [...ask].reverse(), focusKey, 'shown')}${this.renderSpread()}${this.renderSide('bid', bid, focusKey, 'hidden')}`
     }
-    return html`<div class="book book--${this.layout === 'split' ? 'split' : 'stacked'}">
+    // A book as wide as its content asks for the room of two sides, or it would never be given it back.
+    const room = this.layout === 'split' && this.narrow ? html`<div class="room" style="--_room: ${this.sidesWidth}px"></div>` : nothing
+    return html`<div class="book book--${this.sideBySide ? 'split' : 'stacked'}">
+      ${room}
       <div class="header" part="header"><span class="title">${this.label || this.msg.t('label')}</span>${this.renderGrouping()}</div>
       ${body}
     </div>`
