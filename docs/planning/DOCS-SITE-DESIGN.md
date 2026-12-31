@@ -171,6 +171,30 @@ Component defects found on the way, for the owner to decide (fixed with the page
 - Medium: app shell, rail: the mark of the current page is cut at the edge. List item: `selected` in the markup is dropped inside a list without `value`. Split panel: a pane dragged to the edge is lost, its divider invisible at rest. Dashboard on a phone: a fixed track keeps its width unless `layouts` is written. Action bar and save bar, narrow: the round shape becomes an egg. Sticky and scroll area in dark: their shadows cannot be seen. Masonry: a tile cannot be as tall as its content, and nothing fills the last columns. Accordion: the frame and the lines between panels are one variable. Marquee: no visible way to stop it. Backdrop: the pattern is strongest behind the text; meteors are empty for the first seconds and under reduced motion; flicker ignores `light-dark()`. Video tile, small: the name covers the avatar. Device frame: a 16 / 10 picture loses an edge; the body disappears in dark. App shell: a list in the navigation draws its own white box on the grey. Page header: under 600px even one icon action takes a row of its own. Header: actions that are wider than a phone are cut. Details: a press on the description under the title does not open the panel.
 - Low: save bar, narrow: unequal room beside the buttons. Dashboard: the hover line lies on the left card, not in the gutter. Editable masonry: blue edges on hover. Carousel: the arrow that is off stays as a smudge on a picture. Overflow list: an `hr` between groups takes the margin of the page. Video tile and video grid: corners. Border beam: 1px is hard to see in light. Marquee with a fade: the first item is half faded at rest. Button with only hidden text: the icon is off centre. Editable masonry: the held tile lets the text under it through, its outline has corners of its own, and in dark its shadow cannot be seen. Chip: the lower part of a g is cut. Skeleton: a height of 100% gives 0. Swipe action: `hidden` has no effect. Terminal: a height of 100% needs it on the element too. Dashboard: an edge beside a column of fixed width leaves an empty strip.
 
+## Data display: what the review found (31 December 2026)
+
+Four designers looked at the fifty pages of the Data display family. The components do their job; the pages showed one small thing in an empty card, often four or five times in another colour, and the same story on several pages. 408 cards became 245.
+
+For every page:
+
+- A page answers one question, and its first sentence says which. The page beside it answers another, and the two link to each other: a badge names a state, an indicator counts on an icon, a status light says whether something works; a meter has a limit, a bar list has a winner, a distribution bar has parts.
+- A small component is shown where people meet it: a badge in the row of an order, a delta in a table, a key on its button, a time on a comment. Alone in a card it says nothing.
+- The numbers of the measures come from one month at Acme: June, 186 orders, €6,118, 4 returns, 226 cups. Sums and shares add up.
+- A list fills its card from edge to edge, five to seven rows, one line between them. Plain rows are `ul.rows`, printed things are `.paper` and stay white in the dark, in `MdxCodeBlock.astro`.
+- Times count from now (`data-example-ago` and `data-example-in`, `TimeExamplesRuntime.astro`), so "4 minutes ago" is true whenever the page is read.
+- A code can be scanned, in light and in dark, and stands on what it is printed on: a parcel, a price tag, a ticket.
+- The film of the site is `public/media/quay-house.webm`, with captions in two languages, chapters and small pictures. The voice note is a hum and is called a sample recording.
+- What moves plays once and has "Play again". Only work in progress repeats.
+
+Component defects found on the way, for the owner to decide (fixed with the pages: QR codes that could not be scanned in the dark, formulas without their roots and brackets, the marker's open boxes, the find bar on two lines, the box of a tree row that its text did not tick, an avatar's lost photo, the camera of the editable avatar, an attachment's actions on touch, captions under the controls, diagrams too small to read, the order book on a phone, the number of a payment card, and the row in the hand of a reorder list):
+
+- **High:** Audio player: a photo or a transcript in its slots never appears on a page rendered on the server. Find bar: opened with a word, it scrolls the page as it loads. Virtual list: with several choices, a press replaces them all, so on a phone several rows cannot be chosen.
+- Medium, text and figures: indicator: a count of one digit is an oval, and it covers the icon. Badge, indicator and avatar: three ways to put a dot on something, in different greens. Countdown: the boxes cannot shrink. Relative time: late in the evening "tomorrow" can be the day after. Text effect: `rotate` never stops, and in light the shimmer rubs letters out. Marker: no room around a box. Find bar: in a narrow column the close button takes a second line.
+- Medium, lists and trees: a chosen row is a strong navy in dark. Reorder list: the row moved with the keys is the palest one, and between two lists nothing shows where the row will land. Virtual list: two lines touch at the default height. Tree: an empty box over a full branch when a row is disabled, and actions that show on hover only. Sortable tree: a branch moved to another tree arrives closed. File browser: a box behind the folder rows (`file-browser.scss` sets `--c2-tree--background-color`, the tree reads `--c2-tree--background`), four rows of controls on a phone, a warning about a second update. Steps: small ticks and crosses, the line through the numbers when narrow, a finished step that keeps its number. Timeline: `split` never stacks. Org chart: wider than its box, it starts at the left edge. Description list: the browser's own select, and a chosen column made of pills. Chip group: "Show less" stays when nothing is folded.
+- Medium, people and media: editable avatar: the × removes at once, with no way back. Audio player in dark: what was not played is brighter than what was; the transcript cannot start open. Video player: a beige volume bar, and a settings menu that is cut without a sign. Text annotator: a tag leaves its word, and the keys are shown nowhere. Image: the shimmer flashes in dark, `aspect-ratio` alone changes only the frame, and nothing says that a picture opens. Google map: a message for developers, in red. Mermaid: shadows and borders that are not ours, and the parser's own words on a mistake. Avatar group: two initials are cut. Attachment group: `mixed` fails when a framework wraps each file.
+- Medium, measures and codes: distribution bar: the bubble covers the name, and the pressed part keeps no mark. Bar list: the pressed row neither. Trace waterfall: its first bar is broken by its own label, and on a phone every name is cut. Order book: a wrong spread when prices are grouped. Comparison bar: its sides have no name on the screen, and the second is red. Meter: a legend without its unit. Stat in dark: the icon on a pale square. Payment card: a full blue button. Range indicator: a long name is cut, and the numbers stand under the names.
+- Low: truncate, a button of 19 to 22px. Kbd, a faint border. Math, left alignment ignored for aligned formulas. Delta and bar list, a hyphen for a minus. Trace waterfall, an axis cut in quarters and "842ms" without its space. QR code, two messages that cannot be translated. Order book, rows of 20px. Payment card, dates that move by 2px. Distribution bar, shares of 99.9%. Image compare, a slotted grip off its middle. Attachment, a failed file 3px higher. File browser, a bar over the last row. Reorder list, the round corners of the first and last row.
+
 ## Components
 
 ### Chart (26)
@@ -277,56 +301,58 @@ Component defects found on the way, for the owner to decide (fixed with the page
 - [x] video-grid
 - [x] visually-hidden
 
-### Data display (48)
+### Data display (50)
 
-- [ ] attachment
-- [ ] audio-player
-- [ ] audio-visualizer
-- [ ] avatar
-- [ ] badge
-- [ ] bar-list
-- [ ] barcode
-- [ ] chip-group
-- [ ] comparison-bar
-- [ ] countdown
-- [ ] delta
-- [ ] description-list
-- [ ] distribution-bar
-- [ ] file-browser
-- [ ] format-date
-- [ ] format-number
-- [ ] google-map
-- [ ] highlight
-- [ ] image-compare
-- [ ] image
-- [ ] indicator
-- [ ] kbd
-- [ ] list-item
-- [ ] list
-- [ ] marker
-- [ ] math
-- [ ] mermaid
-- [ ] meter
-- [ ] order-book
-- [ ] org-chart
-- [ ] payment-card
-- [ ] qr-code
-- [ ] range-indicator
-- [ ] relative-time
-- [ ] reorder-list
-- [ ] stat
-- [ ] status-light
-- [ ] steps
-- [ ] text-annotator
-- [ ] text-effect
-- [ ] timeline
-- [ ] trace-waterfall
-- [ ] transcript
-- [ ] tree
-- [ ] truncate
-- [ ] video-player
-- [ ] video-tile
-- [ ] virtual-list
+- [x] attachment
+- [x] audio-player
+- [x] audio-visualizer
+- [x] avatar
+- [x] badge
+- [x] bar-list
+- [x] barcode
+- [x] chip-group
+- [x] comparison-bar
+- [x] countdown
+- [x] delta
+- [x] description-list
+- [x] distribution-bar
+- [x] editable-avatar
+- [x] file-browser
+- [x] format-date
+- [x] format-number
+- [x] google-map
+- [x] highlight
+- [x] image
+- [x] image-compare
+- [x] indicator
+- [x] kbd
+- [x] list
+- [x] list-item
+- [x] marker
+- [x] math
+- [x] mermaid
+- [x] meter
+- [x] order-book
+- [x] org-chart
+- [x] payment-card
+- [x] qr-code
+- [x] range-indicator
+- [x] relative-time
+- [x] reorder-list
+- [x] sortable-tree
+- [x] stat
+- [x] status-light
+- [x] steps
+- [x] text-annotator
+- [x] text-effect
+- [x] timeline
+- [x] trace-waterfall
+- [x] transcript
+- [x] tree
+- [x] truncate
+- [x] video-player
+- [x] video-tile
+- [x] virtual-list
 
 ### Inputs (77)
 
