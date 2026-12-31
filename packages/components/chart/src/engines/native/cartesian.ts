@@ -254,6 +254,12 @@ export class CartesianPlot {
     this.#mark('range')
   }
 
+  /** Moves the cursor to a pixel of the plotting box; a negative one takes it off the plot. */
+  setCursor({ left, top }: { left: number; top: number }): void {
+    Object.assign(this.cursor, { left, top })
+    this.#moveCursor()
+  }
+
   setSize({ width, height }: { width: number; height: number }): void {
     this.width = width
     this.height = height

@@ -242,6 +242,11 @@ export async function createUplotAdapter(
       }
     },
 
+    leave() {
+      // A sparkline has no cursor to take away.
+      if (instance?.cursor.show) instance.setCursor({ left: -10, top: -10 })
+    },
+
     /** uPlot sets the scales of a chart it has just built in a microtask; ending a batch does it now. */
     flush() {
       instance?.batch(() => undefined)

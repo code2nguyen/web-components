@@ -58,6 +58,8 @@ This chart draws with [ECharts 6](https://echarts.apache.org), a peer dependency
 
 With `area-select`, dragging over the plot draws a rectangle and `points-select` reports the points inside it. The rectangle stays, following its data through a resize or new rows, until a click clears it. New rows do not fire the event again: call `chart.selectArea(detail.area)` for what the rectangle holds now. It works the same way on the line, area, bar, histogram, sparkline, bubble and candlestick charts; a bar or a candle is selected when the rectangle touches any part of it.
 
+It is off by default, and `chart.areaSelect = false` turns it off again and removes the rectangle. On a touch screen, drag a finger to draw. A swipe up or down, or nearly so, still scrolls the page: to draw a tall, narrow rectangle, hold the finger still for a moment first.
+
 ```typescript tag=CodeBlock
 const chart = document.querySelector('c2-scatter-chart')
 chart.areaSelect = true
