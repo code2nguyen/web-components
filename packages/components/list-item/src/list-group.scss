@@ -51,6 +51,7 @@
   align-items: center;
   box-sizing: border-box;
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
   min-height: css.cssVar(header--min-height);
   gap: css.cssVar(header--gap);

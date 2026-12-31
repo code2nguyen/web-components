@@ -201,6 +201,7 @@ c2-icon-button {
   padding: 4px 8px;
   border-radius: css.cssVar(field-type--border-radius);
   color: css.cssVar(field-type--color);
+  -webkit-user-select: none;
   user-select: none;
 
   .icon {

@@ -271,10 +271,12 @@ pre.shiki {
     text-align: right;
     color: css.cssVar(line-numbers--color);
     opacity: 0.45;
+    -webkit-user-select: none;
     user-select: none;
   }
 
   .diff-marker {
+    -webkit-user-select: none;
     user-select: none;
   }
 }

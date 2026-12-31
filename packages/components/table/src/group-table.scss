@@ -29,6 +29,7 @@
 .row--group {
   cursor: pointer;
   background: css.cssVar(group-row--background);
+  -webkit-user-select: none;
   user-select: none;
 }
 

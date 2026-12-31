@@ -190,6 +190,7 @@ td {
   color: css.cssVar(line-number--color);
   text-align: end;
   font-variant-numeric: tabular-nums;
+  -webkit-user-select: none;
   user-select: none;
   white-space: nowrap;
   overflow: hidden;
@@ -208,6 +209,7 @@ td {
 
 .marker {
   text-align: center;
+  -webkit-user-select: none;
   user-select: none;
 
   &.added {
@@ -263,6 +265,7 @@ td {
   color: css.cssVar(no-newline--color);
   font-size: 0.85em;
   font-style: italic;
+  -webkit-user-select: none;
   user-select: none;
 }
 

@@ -73,6 +73,7 @@
   text-underline-offset: css.cssVar(container--text-underline-offset);
   white-space: nowrap;
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   will-change: color, background-color, text-decoration-color;

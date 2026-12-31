@@ -43,6 +43,7 @@ $delay: calc(var(--_c2-float-button-action-stagger, 0s) * var(--_c2-float-button
   flex: none;
   outline: none;
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }

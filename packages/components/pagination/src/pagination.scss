@@ -192,6 +192,7 @@
   border: css.cssVar(item--border);
   border-radius: css.cssVar(item--border-radius);
   font-size: css.cssVar(item--font-size);
+  -webkit-user-select: none;
   user-select: none;
 
   .c2-pagination-ellipsis-jump {

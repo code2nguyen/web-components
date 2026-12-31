@@ -198,6 +198,7 @@ c2-overlay:not(:popover-open) .menu {
   border-radius: css.cssVar(item--border-radius);
   font-size: css.cssVar(item--font-size);
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
   outline: none;
 }

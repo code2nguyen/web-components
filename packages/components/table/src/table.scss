@@ -785,6 +785,7 @@
   font-size: css.cssVar(header--font-size);
   font-weight: css.cssVar(header--font-weight);
   letter-spacing: css.cssVar(header--letter-spacing);
+  -webkit-user-select: none;
   user-select: none;
 }
 

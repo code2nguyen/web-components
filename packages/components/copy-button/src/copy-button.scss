@@ -100,6 +100,7 @@
   font-weight: css.cssVar(container--font-weight);
   font-family: css.cssVar(container--font-family);
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
   transition: animation.standard(background-color), animation.standard(color);
 

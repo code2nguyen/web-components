@@ -56,6 +56,7 @@ c2-menu {
   color: css.cssVar(trigger--color);
   background-color: css.cssVar(trigger--background-color);
   cursor: default;
+  -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 

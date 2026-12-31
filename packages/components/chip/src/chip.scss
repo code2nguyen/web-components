@@ -68,6 +68,7 @@
   font-weight: css.cssVar(container--font-weight);
   line-height: 1;
   white-space: nowrap;
+  -webkit-user-select: none;
   user-select: none;
   transition:
     background-color 120ms ease,

@@ -117,6 +117,7 @@ button:disabled {
   border-radius: 4px;
   cursor: pointer;
   touch-action: none;
+  -webkit-user-select: none;
   user-select: none;
 }
 

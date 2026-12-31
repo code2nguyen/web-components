@@ -217,6 +217,7 @@ $_duration: css.cssVar(transition-duration);
 summary.c2-step__row {
   cursor: pointer;
   list-style: none;
+  -webkit-user-select: none;
   user-select: none;
 
   // Safari still draws the disclosure triangle through this pseudo-element.
@@ -243,6 +244,7 @@ button.c2-step__row {
   font: inherit;
   text-align: start;
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
 
   &:focus-visible {
