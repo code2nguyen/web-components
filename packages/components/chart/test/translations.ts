@@ -4,6 +4,7 @@ import { addTranslations } from '@c2n/core/localize.js'
 addTranslations({
   fr: {
     'sankey-chart': { from: 'De' },
+    'bar-chart': { noName: 'Sans nom', nameAt: '{0} le {1}' },
     chart: {
       noData: 'Aucune donnée',
       noDate: 'Sans date',

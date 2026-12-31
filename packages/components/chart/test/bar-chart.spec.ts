@@ -1321,7 +1321,7 @@ for (const [name, attributes] of [
     await expect(tooltip).toContainText('24')
   })
 
-test('values under two names at one x are not added up', async ({ page, scenario }) => {
+test('values under two names at one number are not added up', async ({ page, scenario }) => {
   await scenario('labelled-bars')
   const teams = (...names: string[]) =>
     names.map((team, index) => ({ at: Math.min(index + 1, 2), team, a: 10 * (index + 1) })) as unknown as Record<string, number>[]
@@ -1350,6 +1350,504 @@ test('the tooltip stays on its row when a point comes for one x under two names'
     return values
   })
   expect(heard).toEqual([30, 30])
+})
+
+// Two customers on the first and the last date, one of them on each.
+const CUSTOMERS = [
+  { at: DAYS[2], name: 'Initech', a: 16 },
+  { at: DAYS[0], name: 'Acme', a: 10 },
+  { at: DAYS[0], name: 'Globex', a: 24 },
+  { at: DAYS[1], name: 'Acme', a: 13 },
+  { at: DAYS[2], name: 'Acme', a: 8 },
+] as unknown as Record<string, number>[]
+const NAMED = { 'label-field': 'name' }
+
+/** What a chart tells of each of its bars. */
+const toldOf = (page: Page) =>
+  page.locator('c2-bar-chart').evaluate((element) => {
+    type Point = { x: number; y: number | null; label?: string; index: number }
+    const chart = element as unknown as { pointAt(index: number, series: number): Point; projectData(frame: unknown): number[][]; frame: unknown }
+    return Array.from(chart.projectData(chart.frame)[0], (_, index) => {
+      const { x, y, label } = chart.pointAt(index, 0)
+      return [x, label, y]
+    })
+  })
+
+const append = (page: Page, x: number, value: number) =>
+  page
+    .locator('c2-bar-chart')
+    .evaluate(
+      (element, [x, value]) => (element as HTMLElement & { appendPoint(x: number, values: (number | null)[]): void }).appendPoint(x, [value, null, null]),
+      [x, value],
+    )
+
+test('each name of a date has a bar of its own, over its date', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  await painted(page, CUSTOMERS, NAMED)
+  expect(await toldOf(page)).toEqual([
+    [DAYS[0], 'Acme', 10],
+    [DAYS[0], 'Globex', 24],
+    [DAYS[1], 'Acme', 13],
+    [DAYS[2], 'Initech', 16],
+    [DAYS[2], 'Acme', 8],
+  ])
+  const texts = await written(page)
+  const names = texts.filter(({ text }) => ['Acme', 'Globex', 'Initech'].includes(text))
+  expect(names.map(({ text }) => text)).toEqual(['Acme', 'Globex', 'Acme', 'Initech', 'Acme'])
+  const dates = texts.filter(({ text }) => text.startsWith('Jan '))
+  expect(dates.map(({ text }) => text)).toEqual(['Jan 5', 'Jan 6', 'Jan 7'])
+  // Each in the middle of its bars, which are nearer to each other than to those of another date.
+  const at = names.map(({ x }) => x)
+  expect(Math.abs(dates[0].x - (at[0] + at[1]) / 2)).toBeLessThanOrEqual(1)
+  expect(Math.abs(dates[1].x - at[2])).toBeLessThanOrEqual(1)
+  expect(at[2] - at[1]).toBeGreaterThan((at[1] - at[0]) * 1.4)
+  expect(Math.abs(at[4] - at[3] - (at[1] - at[0]))).toBeLessThanOrEqual(1)
+})
+
+for (const [name, attributes] of [
+  ['side by side', {}],
+  ['stacked', { stack: 'normal' }],
+  ['lying down', { orientation: 'horizontal' }],
+] as [string, Record<string, string>][])
+  test(`rows of one name on one date add up, in any order: ${name}`, async ({ page, scenario }) => {
+    await scenario('labelled-bars')
+    const at = DAYS[0]
+    const other = { at: DAYS[1], name: 'Globex', a: 3 }
+    const draw = (rows: Record<string, unknown>[]) => painted(page, rows as Record<string, number>[], { ...NAMED, ...attributes })
+    const expected = await draw([{ at, name: 'Acme', a: 10, b: 5 }, { at, name: 'Globex', a: 7 }, other])
+    const apart = [{ at, name: 'Acme', a: 4 }, { at, name: 'Globex', a: 7 }, other, { at, name: 'Acme', b: 5 }, { at, name: 'Acme', a: 6 }]
+    expect((await draw(apart)) === expected).toBe(true)
+  })
+
+test('two names on a date have their own bars when their values are of two series', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const rows = [
+    { at: DAYS[0], name: 'Acme', a: 10 },
+    { at: DAYS[0], name: 'Globex', b: 5 },
+    { at: DAYS[1], name: 'Acme', a: 1 },
+  ] as unknown as Record<string, number>[]
+  await painted(page, rows, NAMED)
+  expect((await toldOf(page)).map(([, label, y]) => [label, y])).toEqual([
+    ['Acme', 10],
+    ['Globex', null],
+    ['Acme', 1],
+  ])
+})
+
+test('the tooltip and the table name a bar and its date', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  await painted(page, CUSTOMERS, NAMED)
+  const chart = page.locator('c2-bar-chart')
+  const over = (await chart.locator('.u-over').boundingBox())!
+  const globex = (await written(page)).find(({ text }) => text === 'Globex')!
+  const plot = (await chart.locator('canvas').boundingBox())!
+  await page.mouse.move(plot.x + globex.x, over.y + over.height * 0.9)
+  await expect(chart.locator('.tooltip-title')).toHaveText('Globex, Jan 5, 2026')
+  await expect(chart.locator('.a11y-table tbody th')).toHaveText([
+    'Initech, Jan 7, 2026',
+    'Acme, Jan 5, 2026',
+    'Globex, Jan 5, 2026',
+    'Acme, Jan 6, 2026',
+    'Acme, Jan 7, 2026',
+  ])
+  // Hours are told where there are some.
+  await painted(page, [...CUSTOMERS, { at: DAYS[1] + 3_600_000 * 5, a: 1 }], NAMED)
+  await expect(chart.locator('.a11y-table tbody th').nth(1)).toHaveText(/^Acme, Jan 5, 2026, \d+:\d\d/)
+})
+
+test('rows without a name, and rows without a date, have theirs beside the others', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const rows = [CUSTOMERS[1], CUSTOMERS[2], { at: DAYS[0], a: 6 }, { at: DAYS[0], a: 1 }, CUSTOMERS[3], { name: 'Acme', a: 9 }, { name: 'Hooli', a: 5 }]
+  await painted(page, rows as Record<string, number>[], NAMED)
+  expect((await toldOf(page)).map(([, label, y]) => [label, y])).toEqual([
+    ['Acme', 10],
+    ['Globex', 24],
+    ['No name', 7],
+    ['Acme', 13],
+    ['Acme', 9],
+    ['Hooli', 5],
+  ])
+  const texts = await written(page)
+  expect(texts.map(({ text }) => text)).toEqual(expect.arrayContaining(['No name', 'Jan 5', 'Jan 6', 'No date']))
+  const [first, second] = ['Acme', 'Hooli'].map((name) => texts.filter(({ text }) => text === name).pop()!.x)
+  expect(Math.abs(texts.find(({ text }) => text === 'No date')!.x - (first + second) / 2)).toBeLessThanOrEqual(1)
+})
+
+test('a name takes the room its neighbours leave', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const rows = CUSTOMERS.map((row, index) => ({ ...row, name: ['M', 'M', 'A name longer than its bar', 'M', 'M'][index] }))
+  await painted(page, rows as unknown as Record<string, number>[], NAMED)
+  const chart = page.locator('c2-bar-chart')
+  // As wide as three bars and a half: the name does not fit one of them, but it does beside short ones.
+  await chart.evaluate((element) => (element.style.width = '620px'))
+  await expect.poll(async () => (await written(page)).map(({ text }) => text)).toContain('A name longer than its bar')
+})
+
+test('names are cut to their bar, and without room only the dates are written', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const long = CUSTOMERS.map((row) => ({ ...row, name: `${row.name} International Corporation` }))
+  await painted(page, long as unknown as Record<string, number>[], NAMED)
+  const cut = (await written(page)).filter(({ text }) => text.endsWith('…'))
+  expect(cut).toHaveLength(5)
+  const many = Array.from({ length: 120 }, (_, index) => ({ at: DAYS[0] + (index >> 1) * 86_400_000, name: index % 2 ? 'Globex' : 'Acme', a: 5 }))
+  for (const orientation of ['vertical', 'horizontal']) {
+    await painted(page, many as unknown as Record<string, number>[], { ...NAMED, orientation })
+    const texts = (await written(page)).map(({ text }) => text)
+    expect(texts).toContain('Jan 5')
+    expect(texts.filter((text) => /Acme|Globex/.test(text))).toEqual([])
+  }
+})
+
+test('dates stay dates for a zoom, an annotation and a selection, where a date has several names', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  await painted(page, CUSTOMERS, { ...NAMED, zoom: '' })
+  const chart = page.locator('c2-bar-chart')
+  const heard = await chart.evaluate(async (element, [first, middle, last]) => {
+    type Detail = { min: number; max: number }
+    const chart = element as HTMLElement & {
+      annotations: unknown
+      areaSelect: boolean
+      adapter: { xRange(): Detail; setData(data: unknown, view?: Detail): void; flush(): void }
+      projectData(frame: unknown): unknown
+      frame: unknown
+      updateComplete: Promise<unknown>
+      selectArea(area: unknown): void
+    }
+    const frames = async () => {
+      await chart.updateComplete
+      for (let frame = 0; frame < 4; frame += 1) await new Promise(requestAnimationFrame)
+    }
+    chart.annotations = [{ x: middle, label: 'Launch' }]
+    await frames()
+    const all = chart.adapter.xRange()
+    chart.adapter.setData(chart.projectData(chart.frame), { min: middle, max: last })
+    const zoomed = chart.adapter.xRange()
+    chart.adapter.setData(chart.projectData(chart.frame))
+    chart.areaSelect = true
+    await frames()
+    let points: { x: number; label: string }[] = []
+    chart.addEventListener('points-select', (event) => (points = (event as CustomEvent).detail.points))
+    chart.selectArea({ x: first, x2: middle, y: 0, y2: 40 })
+    return {
+      all: all.min < first && all.max > last,
+      from: zoomed.min > first && zoomed.min <= middle,
+      to: zoomed.max >= last,
+      points: points.map(({ x, label }) => [x, label]),
+    }
+  }, DAYS)
+  expect(heard).toMatchObject({ all: true, from: true, to: true })
+  // All the bars of both dates, and none of the next.
+  expect(heard.points).toEqual([
+    [DAYS[0], 'Acme'],
+    [DAYS[0], 'Globex'],
+    [DAYS[1], 'Acme'],
+  ])
+  // The annotation stands on the bar of its date, and is named by it.
+  const marker = chart.locator('.annotation-marker')
+  await expect(marker).toHaveAttribute('aria-label', 'Launch, Jan 6, 2026')
+  const at = (await written(page)).find(({ text }) => text === 'Jan 6')!.x
+  const [box, plot] = [(await marker.boundingBox())!, (await chart.locator('canvas').boundingBox())!]
+  expect(Math.abs(box.x + box.width / 2 - plot.x - at)).toBeLessThan(2)
+})
+
+test('hours of a day write it once, under all of their bars', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const rows = DAYS.slice(0, 2).flatMap((day) => [6, 12, 18].flatMap((hour) => ['A', 'B'].map((name) => ({ at: day + hour * 3_600_000, name, a: 5 }))))
+  for (const orientation of ['vertical', 'horizontal']) {
+    await painted(page, rows as unknown as Record<string, number>[], { ...NAMED, orientation })
+    const texts = (await written(page)).map(({ text }) => text)
+    expect(texts.filter((text) => text.startsWith('Jan'))).toEqual(['Jan 5', 'Jan 6'])
+    expect(texts.filter((text) => text === 'A')).toHaveLength(6)
+  }
+})
+
+test('each bar without a date can be selected by the x it tells', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  await painted(page, [...CUSTOMERS.slice(1, 4), { name: 'Acme', a: 9 }, { name: 'Hooli', a: 5 }] as unknown as Record<string, number>[], NAMED)
+  const labels = page.locator('c2-bar-chart').evaluate(async (element) => {
+    type Point = { x: number; label: string }
+    const chart = element as HTMLElement & {
+      areaSelect: boolean
+      updateComplete: Promise<unknown>
+      pointAt(index: number, series: number): Point
+      selectArea(area: object): void
+    }
+    chart.areaSelect = true
+    await chart.updateComplete
+    for (let frame = 0; frame < 4; frame += 1) await new Promise(requestAnimationFrame)
+    const heard: string[][] = []
+    chart.addEventListener('points-select', (event) => heard.push((event as CustomEvent).detail.points.map(({ label }: Point) => label)))
+    for (const index of [3, 4]) {
+      const { x } = chart.pointAt(index, 0)
+      chart.selectArea({ x, x2: x, y: 0, y2: 40 })
+    }
+    return heard
+  })
+  expect(await labels).toEqual([['Acme'], ['Hooli']])
+})
+
+test('a selection of a date stays on its bars when the next has more', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  await painted(page, CUSTOMERS, NAMED)
+  const selected = page.locator('c2-bar-chart').evaluate(
+    async (element, { rows, day }) => {
+      type Detail = { points: { x: number; label: string }[]; area: { x: number; x2: number } }
+      const chart = element as HTMLElement & { areaSelect: boolean; data: unknown; updateComplete: Promise<unknown>; selectArea(area: object): void }
+      const frames = async () => {
+        await chart.updateComplete
+        for (let frame = 0; frame < 4; frame += 1) await new Promise(requestAnimationFrame)
+      }
+      const heard: Detail[] = []
+      chart.addEventListener('points-select', (event) => heard.push((event as CustomEvent).detail))
+      chart.areaSelect = true
+      await frames()
+      chart.selectArea({ x: day, x2: day, y: 0, y2: 40 })
+      chart.data = [...rows, ...['A', 'B', 'C', 'D', 'E'].map((name) => ({ at: day + 86_400_000, name, a: 20 }))]
+      await frames()
+      chart.selectArea(heard[0].area)
+      return heard.map(({ points, area }) => [points.map(({ label }) => label), area.x === day && area.x2 === day])
+    },
+    { rows: CUSTOMERS, day: DAYS[0] },
+  )
+  expect(await selected).toEqual([
+    [['Acme', 'Globex'], true],
+    [['Acme', 'Globex'], true],
+  ])
+})
+
+test('a zoom to some bars of a date tells a range with that date', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  await painted(page, CUSTOMERS, { ...NAMED, zoom: '' })
+  const chart = page.locator('c2-bar-chart')
+  await chart.evaluate((element) => element.addEventListener('range-change', (event) => Object.assign(element, { heard: (event as CustomEvent).detail })))
+  // Jan 6, and the first of the bars of Jan 7.
+  await drag(page, 0.45, 0.82)
+  const heard = () => chart.evaluate((element) => (element as HTMLElement & { heard?: { min: number; max: number } }).heard)
+  await expect.poll(heard).toBeDefined()
+  const { min, max } = (await heard())!
+  expect(min).toBeLessThanOrEqual(DAYS[1])
+  expect(max).toBeGreaterThanOrEqual(DAYS[2])
+})
+
+test('names are written on a chart whose rows had none before', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  // One without a date, so what writes names is there already.
+  await painted(page, [{ at: DAYS[0], a: 1 }, { at: DAYS[1], a: 2 }, { a: 3 }], NAMED)
+  await page.locator('c2-bar-chart').evaluate((element, rows) => Object.assign(element, { data: rows }), CUSTOMERS)
+  await expect
+    .poll(async () => (await written(page)).map(({ text }) => text))
+    .toEqual(expect.arrayContaining(['Acme', 'Globex', 'Initech', 'Jan 5', 'Jan 6', 'Jan 7']))
+})
+
+test('points without a name do not get the last one left of a date', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  await painted(page, CUSTOMERS.slice(1, 3), { ...NAMED, 'max-points': '4', zoom: '' })
+  for (const value of [1, 2, 3]) await append(page, DAYS[0], value)
+  expect((await toldOf(page)).map(([, label, y]) => [label, y])).toEqual([
+    ['Globex', 24],
+    ['No name', 6],
+  ])
+  for (const value of [4, 5]) await append(page, DAYS[0], value)
+  expect((await toldOf(page)).map(([, label, y]) => [label, y])).toEqual([['No name', 14]])
+  // A single bar is not zoomed.
+  const chart = page.locator('c2-bar-chart')
+  await chart.evaluate((element) => element.addEventListener('range-change', () => element.setAttribute('data-zoomed', '')))
+  await drag(page, 0.3, 0.7)
+  await written(page)
+  await expect(chart).not.toHaveAttribute('data-zoomed')
+})
+
+test('a word in place of a number has the room beside it', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const ages = [18, 25, 'Under 18, with consent'].flatMap((at) => ['M', 'F'].map((name) => ({ at, name, a: 5 })))
+  await painted(page, ages as unknown as Record<string, number>[], { ...NAMED, 'x-type': 'linear', style: 'width: 640px' })
+  expect((await written(page)).map(({ text }) => text)).toEqual(expect.arrayContaining(['18', '25', 'Under 18, with consent']))
+})
+
+test('a long word in place of a date leaves the dates their room', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const days = Array.from({ length: 6 }, (_, index) => DAYS[0] + index * 86_400_000)
+  const rows = days.flatMap((at) => ['A', 'B'].map((name) => ({ at, name, a: 5 })))
+  await painted(page, [...rows, { at: 'Awaiting confirmation from sales', name: 'A', a: 3 }] as unknown as Record<string, number>[], {
+    ...NAMED,
+    style: 'width: 700px',
+  })
+  const texts = (await written(page)).map(({ text }) => text)
+  expect(texts.filter((text) => text.startsWith('Jan'))).toHaveLength(6)
+  expect(texts.some((text) => /^A.+…$/.test(text))).toBe(true)
+})
+
+test('a range annotation from one date to another has all the bars of both', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  await painted(page, CUSTOMERS, NAMED)
+  const chart = page.locator('c2-bar-chart')
+  await chart.evaluate((element, [x, , end]) => Object.assign(element, { annotations: [{ x, x2: end, label: 'Promotion' }] }), DAYS)
+  const box = chart.locator('.annotations > .annotation')
+  await expect(box).toBeVisible()
+  const names = (await written(page)).filter(({ text }) => /Acme|Globex|Initech/.test(text)).map(({ x }) => x)
+  const [range, canvas] = [(await box.boundingBox())!, (await chart.locator('canvas').boundingBox())!]
+  expect(range.x - canvas.x).toBeLessThan(names[0])
+  expect(range.x + range.width - canvas.x).toBeGreaterThan(names[4])
+})
+
+test('bars without a date keep their word on a crowded axis of names', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  // Whatever the step between the dates that are written.
+  for (const days of [29, 30, 31, 32]) {
+    const rows = Array.from({ length: days * 2 }, (_, index) => ({ at: DAYS[0] + (index >> 1) * 86_400_000, name: index % 2 ? 'Globex' : 'Acme', a: 5 }))
+    await painted(page, [...rows, { name: 'Acme', a: 3 }] as unknown as Record<string, number>[], NAMED)
+    const texts = await written(page)
+    expect(texts.map(({ text }) => text)).toEqual(expect.arrayContaining(['Jan 5', 'No date']))
+    const [last, before] = texts.filter(({ text }) => /^(Jan|Feb|No date)/.test(text)).sort((a, b) => b.x - a.x)
+    expect(last.text).toBe('No date')
+    expect(last.x - before.x).toBeGreaterThan(40)
+  }
+})
+
+test('several names on a single date can be zoomed, and seen whole again', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const rows = ['Acme', 'Globex', 'Initech', 'Hooli'].map((name, index) => ({ at: DAYS[0], name, a: 5 + index }))
+  await painted(page, rows as unknown as Record<string, number>[], { ...NAMED, zoom: '' })
+  const all = await shown(page)
+  await drag(page, 0.3, 0.7)
+  await expect.poll(async () => (await shown(page)).min).toBeGreaterThan(all.min)
+  await page.locator('main .u-over').dblclick()
+  await expect.poll(() => shown(page)).toEqual(all)
+})
+
+test('an annotation on a bar without a date is named by it', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  await painted(page, [...CUSTOMERS.slice(1, 4), { name: 'Hooli', a: 5 }] as unknown as Record<string, number>[], NAMED)
+  await page.locator('c2-bar-chart').evaluate((element) => {
+    const chart = element as unknown as { annotations: unknown; pointAt(index: number, series: number): { x: number } }
+    chart.annotations = [{ x: chart.pointAt(3, 0).x, label: 'Note' }]
+  })
+  await expect(page.locator('c2-bar-chart .annotation-marker')).toHaveAttribute('aria-label', 'Note, Hooli, No date')
+})
+
+test('a bar without a date is named when what makes room for its name does not load', async ({ page, scenario }) => {
+  await page.route(/bar-names/, (route) => route.abort())
+  await scenario('labelled-bars')
+  expect(await axisOf(page, [...THREE_DATES, { a: 9 }], {})).toEqual(['Jan 5', 'Jan 6', 'Jan 7', 'No date'])
+  const named = [...DAYS.map((at, index) => ({ at, a: 1, name: 'ABC'[index] })), { a: 9 }] as unknown as Record<string, number>[]
+  expect(await axisOf(page, named, NAMED)).toEqual(['A', 'B', 'C', 'No date'])
+})
+
+test.describe('in New York', () => {
+  test.use({ timezoneId: 'America/New_York' })
+  test('a day written without an hour is the evening before, and says so', async ({ page, scenario }) => {
+    await scenario('labelled-bars')
+    await painted(page, CUSTOMERS, NAMED)
+    await expect(page.locator('c2-bar-chart .a11y-table tbody th').first()).toHaveText(/^Initech, Jan 6, 2026, 7:00\sPM$/)
+  })
+})
+
+test.describe('in Paris', () => {
+  test.use({ timezoneId: 'Europe/Paris' })
+  test('a day written without an hour has none', async ({ page, scenario }) => {
+    await scenario('labelled-bars')
+    const rows = CUSTOMERS.map((row) => ({ ...row, at: new Date(row.at).toISOString().slice(0, 10) }))
+    await painted(page, rows as unknown as Record<string, number>[], NAMED)
+    await expect(page.locator('c2-bar-chart .a11y-table tbody th').first()).toHaveText('Initech, Jan 7, 2026')
+  })
+})
+
+test('the names a chart gives are in its language, and follow it', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const rows = [...CUSTOMERS.slice(1, 4), { at: DAYS[0], a: 6 }] as Record<string, number>[]
+  await painted(page, rows, { ...NAMED, locale: 'fr' })
+  expect((await toldOf(page)).map(([, label]) => label)).toEqual(['Acme', 'Globex', 'Sans nom', 'Acme'])
+  const table = page.locator('c2-bar-chart .a11y-table tbody th')
+  await expect(table.first()).toHaveText('Acme le 5 janv. 2026')
+  await page.locator('c2-bar-chart').evaluate((element) => element.setAttribute('locale', 'en'))
+  await expect(table.first()).toHaveText('Acme, Jan 5, 2026')
+  expect((await toldOf(page)).map(([, label]) => label)).toContain('No name')
+})
+
+test('a chart removed while it loads its names draws them where it comes back', async ({ page, scenario }) => {
+  let load = () => {}
+  const asked = new Promise<void>((resolve) => (load = resolve))
+  let answer = () => {}
+  const wait = new Promise<void>((resolve) => (answer = resolve))
+  await page.route(/bar-names/, async (route) => {
+    load()
+    await wait
+    await route.continue()
+  })
+  await scenario('labelled-bars')
+  await page.evaluate((rows) => {
+    const main = document.querySelector('main')!
+    main.innerHTML = '<c2-bar-chart x-field="at" x-type="time" label-field="name" legend="none" animation="none"></c2-bar-chart>'
+    Object.assign(main.firstElementChild!, { series: [{ field: 'a' }], data: rows })
+  }, CUSTOMERS)
+  await asked
+  const chart = await page.locator('c2-bar-chart').elementHandle()
+  await chart!.evaluate((element) => element.remove())
+  answer()
+  await page.evaluate((element) => document.querySelector('main')!.append(element as Element), chart)
+  await expect.poll(() => page.locator('c2-bar-chart').evaluate((element) => element.matches(':state(ready)'))).toBe(true)
+  await expect.poll(async () => (await written(page)).map(({ text }) => text)).toEqual(expect.arrayContaining(['Acme', 'Globex', 'Jan 5']))
+  await expect(page.locator('c2-bar-chart canvas')).toHaveCount(1)
+})
+
+test('values of several names are never added up, also when what draws their bars does not load', async ({ page, scenario }) => {
+  await page.route(/bar-names/, (route) => route.abort())
+  await scenario('labelled-bars')
+  await page.evaluate(() => document.addEventListener('chart-error', () => (document.title += '!'), { capture: true }))
+  const title = await page.title()
+  await painted(page, CUSTOMERS, NAMED)
+  await expect(page).toHaveTitle(`${title}!`)
+  expect((await toldOf(page)).map(([, , y]) => y).sort()).toEqual(CUSTOMERS.map(({ a }) => a).sort())
+  // Nor is it told again at each point.
+  for (const value of [1, 2, 3]) await append(page, DAYS[1], value)
+  await written(page)
+  await expect(page).toHaveTitle(`${title}!`)
+  // Other rows ask again.
+  await page.locator('c2-bar-chart').evaluate((element, rows) => Object.assign(element, { data: rows }), CUSTOMERS.slice())
+  await expect(page).toHaveTitle(`${title}!!`)
+})
+
+test('points come to the bars of a chart where a date has several names', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  await painted(page, CUSTOMERS, NAMED)
+  // The only name of its date, one of several, and a date of its own.
+  await append(page, DAYS[1], 2)
+  await append(page, DAYS[0], 1)
+  await append(page, DAYS[2] + 86_400_000, 4)
+  expect((await toldOf(page)).map(([, label, y]) => [label, y])).toEqual([
+    ['Acme', 10],
+    ['Globex', 24],
+    ['No name', 1],
+    ['Acme', 15],
+    ['Initech', 16],
+    ['Acme', 8],
+    ['No name', 4],
+  ])
+  // It does not jump back once the date with several names is gone.
+  await painted(page, CUSTOMERS.slice(1, 4), { ...NAMED, 'max-points': '3' })
+  await append(page, DAYS[2], 5)
+  await expect.poll(async () => (await written(page)).map(({ text }) => text)).toEqual(expect.arrayContaining(['Acme', 'Jan 6', 'No name', 'Jan 7']))
+})
+
+test('a chart on show gives each name its bar when new rows have several on a date', async ({ page, scenario }) => {
+  await scenario('labelled-bars')
+  const expected = await painted(page, CUSTOMERS, NAMED)
+  await painted(page, CUSTOMERS.slice(1, 2), NAMED)
+  const chart = page.locator('c2-bar-chart')
+  await chart.evaluate((element) => element.addEventListener('chart-ready', () => element.setAttribute('data-ready-again', '')))
+  const over = (await chart.locator('.u-over').boundingBox())!
+  await page.mouse.move(over.x + over.width / 2, over.y + over.height * 0.9)
+  await expect(chart.locator('.tooltip-title')).toHaveText('Acme')
+  await page.mouse.move(over.x + over.width / 2, over.y + over.height * 0.9 + 1)
+  await chart.evaluate((element, rows) => Object.assign(element, { data: rows }), CUSTOMERS)
+  // What it said is of a bar that is gone.
+  await expect(chart.locator('.tooltip-title')).toHaveCount(0)
+  await expect.poll(() => chart.evaluate((element) => element.shadowRoot!.querySelector('canvas')?.toDataURL())).toBe(expected)
+  // It is the same chart, for an app that starts its feed when it is ready.
+  await expect(chart).not.toHaveAttribute('data-ready-again')
+  // And back to one bar for each date.
+  await chart.evaluate((element, rows) => Object.assign(element, { data: rows }), CUSTOMERS.slice(2, 4))
+  await expect.poll(async () => (await written(page)).filter(({ text }) => /^[A-Z]/.test(text)).map(({ text }) => text)).toEqual(['Globex', 'Acme'])
 })
 
 test('dates that rows share are named once on a labelled axis', async ({ page, scenario }) => {

@@ -73,6 +73,12 @@ import { Button } from '@c2n/components/button'
 </c2-bar-chart>
 ```
 
+```html tag=MdxCodeBlock,label=Several names on one date,bare=true,wide=true
+<c2-bar-chart x-type="time" x-field="day" label-field="customer" value-labels bar-width="0.7" data='[{"day":"2026-01-05","customer":"Acme","orders":10},{"day":"2026-01-05","customer":"Globex","orders":24},{"day":"2026-01-06","customer":"Acme","orders":13},{"day":"2026-01-07","customer":"Acme","orders":8},{"day":"2026-01-07","customer":"Globex","orders":19},{"day":"2026-01-07","customer":"Initech","orders":16},{"day":"2026-01-08","customer":"Globex","orders":21},{"day":"2026-01-08","customer":"Initech","orders":12}]'>
+  <c2-chart-series field="orders" label="Orders"></c2-chart-series>
+</c2-bar-chart>
+```
+
 </GalleryGrid>
 
 "Side by side" and "Rounded bars" use Apple's annual figures, from its [2025 Form 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm).

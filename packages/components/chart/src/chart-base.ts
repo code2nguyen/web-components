@@ -482,8 +482,7 @@ export abstract class ChartBase extends LitElement {
   #renderedState?: ChartBase['dataState']
   @state() private hasLinkedLegend = false
   @state() private hasLinkedTooltip = false
-  // oxlint-disable-next-line no-unused-private-class-members -- Lit observes this reactive state to schedule updates.
-  @state() private themeRevision = 0
+  @state() protected themeRevision = 0
 
   protected themeController = new ChartThemeController(this, () => this.handleThemeChange())
 
