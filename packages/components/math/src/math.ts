@@ -40,8 +40,9 @@ function stripIndent(text: string): string {
 }
 
 /**
- * A TeX formula rendered as native MathML by [Temml](https://temml.org): the browser lays it out with the system math
- * font and exposes it to assistive technology, so there is no font CSS and no HTML layout to ship. Write the TeX in the
+ * A TeX formula rendered as native MathML by [Temml](https://temml.org): the browser lays it out with a math font
+ * and exposes it to assistive technology, so there is no HTML layout to ship. Many Android and Linux devices have no math
+ * font, and draw no root sign then: ship one, such as `@fontsource/stix-two-math`, which the element picks up by name. Write the TeX in the
  * `value` attribute or as the element's text (a `<script type="math/tex">` child keeps the browser from parsing it);
  * `display` renders a centred block formula instead of an inline one.
  *
