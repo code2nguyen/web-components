@@ -1,5 +1,5 @@
 ---
-title: 'Visually Hidden'
+title: 'Visually hidden'
 description: 'Text for screen readers only: kept in the accessibility tree, drawn nowhere, optionally shown while it holds focus.'
 category: 'Layout'
 intents:
@@ -11,11 +11,12 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import UtilitiesExamplesRuntime from '../../components/UtilitiesExamplesRuntime.astro'
 
 import { VisuallyHidden } from '@c2n/components/visually-hidden'
 import { Button } from '@c2n/components/button'
 import { FeatherEdit2Icon as FeatherEdit_2 } from '@c2n/feather-icons/icons/edit-2.js'
-import { FeatherShare2Icon as FeatherShare_2 } from '@c2n/feather-icons/icons/share-2.js'
+import { FeatherShareIcon as FeatherShare } from '@c2n/feather-icons/icons/share.js'
 import { FeatherTrash2Icon as FeatherTrash_2 } from '@c2n/feather-icons/icons/trash-2.js'
 
 `c2-visually-hidden` keeps its content for assistive technology and draws nothing: the text is read out, can name the control it sits in and can be referenced by `aria-labelledby` or `aria-describedby`, but it takes no space in the layout. Use it for the label of an icon-only button, the words a visual cue stands for ("4 out of 5 stars"), a heading the layout makes obvious, or a live-region announcement (put `role="status"` and `aria-live` on the element itself).
@@ -34,57 +35,41 @@ The examples on this page also use `@c2n/feather-icons` (`npm install @c2n/feath
 
 ## Usage
 
-```html tag=UsageBlock,package=@c2n/visually-hidden
+```html tag=UsageBlock,package=@c2n/visually-hidden,columns=1
 <style>
-  .vh-icon-only {
-    --c2-button__container--padding-left: 10px;
-    --c2-button__container--padding-right: 10px;
-    --c2-button__container--gap: 0;
-  }
-  .vh-sentence {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    font-size: 14px;
-    color: var(--c2-theme--color-on-surface, #18181b);
-  }
-  .vh-stars {
-    font-size: 18px;
-    letter-spacing: 2px;
-    color: #f59e0b;
-  }
-  .vh-sentence a,
-  .vh-skip a {
-    color: var(--c2-theme--color-primary, #0265dc);
-  }
-  .vh-skip a {
-    display: inline-block;
-    padding: 8px 16px;
-    border-radius: 6px;
-    background: var(--c2-theme--color-primary, #0265dc);
-    color: var(--c2-theme--color-on-primary, #ffffff);
-    font-size: 14px;
-    font-weight: 600;
-    text-decoration: none;
-  }
+  .visually-hidden-usage { width: 100%; }
+  .visually-hidden-usage c2-button { --c2-button__container--gap: 0px; --c2-button__container--padding-left: 8px; --c2-button__container--padding-right: 8px; --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+  .visually-hidden-usage p { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 14px; color: var(--c2-theme--color-on-surface-variant, #71717a); }
+  .visually-hidden-usage p span { font-size: 20px; letter-spacing: 2px; color: light-dark(#d97706, #fbbf24); }
+  .visually-hidden-usage-page { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; box-sizing: border-box; width: 100%; min-height: 52px; padding: 8px 16px; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; outline: none; font-size: 14px; line-height: 22px; }
+  .visually-hidden-usage-page a { display: block; padding: 6px 14px; border-radius: 6px; background: var(--c2-theme--color-primary, #0265dc); color: var(--c2-theme--color-on-primary, #ffffff); font-weight: 500; text-decoration: none; }
 </style>
-<div data-label="Icon-only buttons, named by hidden text">
-  <c2-button class="vh-icon-only"><c2-feather-edit-2 slot="prefix-icon"></c2-feather-edit-2><c2-visually-hidden>Edit invoice</c2-visually-hidden></c2-button>
-  <c2-button class="vh-icon-only"><c2-feather-share-2 slot="prefix-icon"></c2-feather-share-2><c2-visually-hidden>Share invoice</c2-visually-hidden></c2-button>
-  <c2-button class="vh-icon-only"><c2-feather-trash-2 slot="prefix-icon"></c2-feather-trash-2><c2-visually-hidden>Delete invoice</c2-visually-hidden></c2-button>
+<div class="visually-hidden-usage" data-label="The name of an icon button">
+  <c2-button><c2-feather-edit-2 slot="prefix-icon"></c2-feather-edit-2><c2-visually-hidden>Edit invoice</c2-visually-hidden></c2-button>
+  <c2-button><c2-feather-share slot="prefix-icon"></c2-feather-share><c2-visually-hidden>Share invoice</c2-visually-hidden></c2-button>
+  <c2-button><c2-feather-trash-2 slot="prefix-icon"></c2-feather-trash-2><c2-visually-hidden>Delete invoice</c2-visually-hidden></c2-button>
+  <output data-visually-hidden-quote="controls" aria-hidden="true"></output>
 </div>
-<div data-label="Words a visual cue stands for">
-  <div class="vh-sentence">
-    <span><span class="vh-stars" aria-hidden="true">★★★★☆</span><c2-visually-hidden>Rated 4 out of 5 stars</c2-visually-hidden></span>
-    <a href="#before-the-element-is-defined">Read more<c2-visually-hidden> about server rendering</c2-visually-hidden></a>
+<div class="visually-hidden-usage" data-label="The words of a picture">
+  <p>
+    <span aria-hidden="true">★★★★☆</span>
+    <c2-visually-hidden>Rated 4 out of 5 stars,</c2-visually-hidden>
+    128 reviews
+  </p>
+  <output data-visually-hidden-quote="text" aria-hidden="true"></output>
+</div>
+<div class="visually-hidden-usage" data-label="A link shown on focus">
+  <div class="visually-hidden-usage-page" tabindex="-1">
+    <c2-visually-hidden focusable><a href="#before-the-element-is-defined">Skip to the setup notes</a></c2-visually-hidden>
+    The setup notes are at the end of this page.
   </div>
-</div>
-<div data-label="Focusable: click here, then press Tab">
-  <c2-visually-hidden class="vh-skip" focusable><a href="#before-the-element-is-defined">Skip to the setup notes</a></c2-visually-hidden>
+  <output data-visually-hidden-quote="controls" aria-hidden="true">Click the box, then press Tab.</output>
 </div>
 ```
 
-The first row is three buttons named "Edit invoice", "Share invoice" and "Delete invoice"; the second reads "Rated 4 out of 5 stars" and "Read more about server rendering" where the screen shows stars and "Read more". In the last row nothing is drawn until Tab lands on the link.
+The grey line under each example is what a screen reader says. Nothing on the screen shows those words.
+
+For the "Skip to main content" link of a page, `c2-skip-link` does the last example for you, and moves the focus.
 
 A hidden heading gives a screen-reader user a landmark to jump to without adding a visible title the design does not want. Wrap the whole heading, so its margins leave the layout too:
 
@@ -93,6 +78,15 @@ A hidden heading gives a screen-reader user a landmark to jump to without adding
   <c2-visually-hidden><h2 id="filters-heading">Filters</h2></c2-visually-hidden>
   …
 </section>
+```
+
+A table takes its name the same way, from a caption that only a screen reader reads:
+
+```html tag=CodeBlock
+<table>
+  <caption><c2-visually-hidden>Invoices due in March</c2-visually-hidden></caption>
+  …
+</table>
 ```
 
 An announcement the screen does not need to show goes on the element itself:
@@ -119,3 +113,5 @@ c2-visually-hidden:not(:defined) {
   border: 0 !important;
 }
 ```
+
+<UtilitiesExamplesRuntime />

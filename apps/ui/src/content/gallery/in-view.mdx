@@ -1,87 +1,133 @@
+---
+title: 'In view gallery'
+description: 'A picture that says when it is in view, stories that fade in, orders that load at the end of the list, a picture that stops moving off screen, and a row that appears one after another.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import UtilitiesExamplesRuntime from '../../components/UtilitiesExamplesRuntime.astro'
 
 import { InView } from '@c2n/components/in-view'
 import { ScrollArea } from '@c2n/components/scroll-area'
+import { Button } from '@c2n/components/button'
 
-## Presets
+<GalleryGrid columns="2">
 
-Looks for `c2-in-view`. Scroll a card's list to see its reveal; each look is two or three CSS variables.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <style>
-  .in-view-plain {
-    padding: 20px 12px;
-    border-radius: 8px;
-    background: var(--c2-theme--color-surface-container, #f4f4f5);
-  }
+  .in-view-page { height: 280px; }
+  .in-view-page div { display: grid; gap: 12px; padding: 16px; font-size: 14px; line-height: 22px; }
+  .in-view-page strong { font-size: 20px; line-height: 28px; letter-spacing: -0.02em; }
+  .in-view-page p { margin: 0; }
+  .in-view-page img { display: block; width: 100%; margin: 0; border-radius: 8px; }
 </style>
-<c2-in-view><p class="in-view-plain">Shown as it is; listen to enter and leave.</p></c2-in-view>
+<c2-scroll-area class="in-view-page" label="About Quay House">
+  <div>
+    <strong>Quay House</strong>
+    <p>A small house at the end of the old harbour, with two rooms, a stove and a table for six. It was built for a sailmaker, and the loft where the sails were cut is now the larger bedroom.</p>
+    <p>The door opens on the quay. The bakery is two doors down, and the boat to the islands leaves at nine from the steps across the water.</p>
+    <p>Come by train if you can: the station is ten minutes away on foot, along the water. The lane is too narrow for a car.</p>
+    <p>In the morning the sun comes in on the kitchen side. In the evening it stays on the bench by the door until the lamp of the lighthouse takes over.</p>
+    <c2-in-view data-in-view-example="picture"><img src="/web-components/images/image-harbour.svg" alt="Coloured houses along a harbour, with a lighthouse" /></c2-in-view>
+    <p>The house is open from March to November. In winter the owner lives in it, with a cat and a great many books.</p>
+    <p>Two bicycles stand in the shed, and the path along the coast starts at the last house. It takes an hour to the beach and a little more to come back, because of the wind.</p>
+    <p>Bring a jacket, whatever the forecast says, and shoes that may get wet. There are blankets in the chest, dry wood behind the door and a game of draughts with one piece missing.</p>
+    <p>On Saturdays there is a market on the square: fish, cheese, and apples from the farm on the hill. Go before ten, and take your own bag.</p>
+    <p>The key is under the blue pot.</p>
+  </div>
+</c2-scroll-area>
+<output>Scroll: the picture is out of view.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Fade up
+```html tag=MdxCodeBlock,label=Reveal on scroll,bare=true
 <style>
-  .reveal-up {
-    --c2-scroll-area--max-height: 200px;
-    width: 220px;
-  }
-  .reveal-up c2-in-view {
-    --c2-in-view__hidden--opacity: 0;
-    --c2-in-view__hidden--transform: translateY(24px);
-  }
-  .reveal-up .card {
-    margin: 0 0 12px;
-    padding: 20px 12px;
-    border-radius: 8px;
-    background: var(--c2-theme--color-surface-container, #f4f4f5);
-  }
+  .in-view-stories { height: 280px; --c2-in-view__hidden--opacity: 0; --c2-in-view__hidden--transform: translateY(16px); --c2-in-view--transition-duration: 400ms; }
+  .in-view-stories article { display: grid; grid-template-columns: 144px 1fr; gap: 4px 16px; padding: 12px 16px; font-size: 13px; line-height: 20px; color: var(--c2-theme--color-on-surface-variant, #71717a); }
+  .in-view-stories img { grid-row: 1 / 3; width: 100%; height: 96px; margin: 0; border-radius: 8px; object-fit: cover; }
+  .in-view-stories strong { align-self: end; font-size: 15px; font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
-<c2-scroll-area class="reveal-up" label="Cards"><c2-in-view><p class="card">Card 1</p></c2-in-view><c2-in-view><p class="card">Card 2</p></c2-in-view><c2-in-view><p class="card">Card 3</p></c2-in-view><c2-in-view><p class="card">Card 4</p></c2-in-view><c2-in-view><p class="card">Card 5</p></c2-in-view><c2-in-view><p class="card">Card 6</p></c2-in-view></c2-scroll-area>
+<c2-scroll-area class="in-view-stories" label="Stories">
+  <c2-in-view once><article><img src="/web-components/images/image-harbour-boats.svg" alt="" /><strong>A week by the harbour</strong><span>Boats, bread and no plans</span></article></c2-in-view>
+  <c2-in-view once><article><img src="/web-components/images/image-mountains.svg" alt="" /><strong>Up before the sun</strong><span>Three hours to the ridge</span></article></c2-in-view>
+  <c2-in-view once><article><img src="/web-components/images/image-office-room.svg" alt="" /><strong>A room for six</strong><span>How we moved in one day</span></article></c2-in-view>
+  <c2-in-view once><article><img src="/web-components/images/image-workspace.svg" alt="" /><strong>One desk, one screen</strong><span>What stayed after a year</span></article></c2-in-view>
+</c2-scroll-area>
+<output>Scroll: each story fades in once.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Scale in
+```html tag=MdxCodeBlock,label=Load more,bare=true
 <style>
-  .reveal-scale {
-    --c2-scroll-area--max-height: 200px;
-    width: 220px;
-  }
-  .reveal-scale c2-in-view {
-    --c2-in-view__hidden--opacity: 0;
-    --c2-in-view__hidden--transform: scale(0.92);
-    --c2-in-view--transition-duration: 350ms;
-  }
-  .reveal-scale .card {
-    margin: 0 0 12px;
-    padding: 20px 12px;
-    border-radius: 12px;
-    background: light-dark(#eef2ff, #1c2142);
-    color: light-dark(#4338ca, #a5b4fc);
-  }
+  .in-view-orders { height: 280px; font-size: 14px; line-height: 20px; }
+  .in-view-orders ol { margin: 0; padding: 0; list-style: none; }
+  .in-view-orders li { display: grid; grid-template-columns: 72px 1fr auto; gap: 16px; margin: 0; padding: 11px 16px; border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); font-variant-numeric: tabular-nums; }
+  .in-view-orders li span:first-child { color: var(--c2-theme--color-on-surface-variant, #71717a); }
+  .in-view-orders-next { height: 12px; margin: 15px 16px 16px; border-radius: 6px; background: var(--c2-theme--color-surface-container, #f4f4f5); }
 </style>
-<c2-scroll-area class="reveal-scale" label="Cards"><c2-in-view><p class="card">Card 1</p></c2-in-view><c2-in-view><p class="card">Card 2</p></c2-in-view><c2-in-view><p class="card">Card 3</p></c2-in-view><c2-in-view><p class="card">Card 4</p></c2-in-view><c2-in-view><p class="card">Card 5</p></c2-in-view><c2-in-view><p class="card">Card 6</p></c2-in-view></c2-scroll-area>
+<c2-scroll-area class="in-view-orders" label="Orders">
+  <ol>
+    <li><span>A-0742</span><span>Mira Olsen</span><span>€54.00</span></li>
+    <li><span>A-0741</span><span>Jonas Reyes</span><span>€18.00</span></li>
+    <li><span>A-0740</span><span>Amara Lind</span><span>€90.00</span></li>
+    <li><span>A-0739</span><span>Ines Marlow</span><span>€36.00</span></li>
+    <li><span>A-0738</span><span>Theo Marsh</span><span>€72.00</span></li>
+    <li><span>A-0737</span><span>Lea Fontaine</span><span>€18.00</span></li>
+    <li><span>A-0736</span><span>Tom Becker</span><span>€126.00</span></li>
+    <li><span>A-0735</span><span>Sofia Iversen</span><span>€36.00</span></li>
+    <li><span>A-0734</span><span>Priya Nair</span><span>€54.00</span></li>
+    <li><span>A-0733</span><span>Nils Aberg</span><span>€18.00</span></li>
+    <li><span>A-0732</span><span>Mira Olsen</span><span>€36.00</span></li>
+    <li><span>A-0731</span><span>Jonas Reyes</span><span>€72.00</span></li>
+  </ol>
+  <c2-in-view data-in-view-example="orders"><div class="in-view-orders-next"></div></c2-in-view>
+</c2-scroll-area>
+<output>12 of 36 orders</output>
 ```
 
-```html tag=MdxCodeBlock,label=Slide from the side
+```html tag=MdxCodeBlock,label=Pause off screen,bare=true
 <style>
-  .reveal-side {
-    --c2-scroll-area--max-height: 200px;
-    width: 220px;
-  }
-  .reveal-side c2-in-view {
-    --c2-in-view__hidden--opacity: 0;
-    --c2-in-view__hidden--transform: translateX(-32px);
-    --c2-in-view--transition-duration: 600ms;
-  }
-  .reveal-side .card {
-    margin: 0 0 12px;
-    padding: 20px 12px;
-    border-left: 3px solid var(--c2-theme--color-primary, #0265dc);
-    background: var(--c2-theme--color-surface-container, #f4f4f5);
-  }
+  .in-view-walk { height: 280px; }
+  .in-view-walk > div { display: grid; gap: 12px; padding: 16px; font-size: 14px; line-height: 22px; }
+  .in-view-walk strong { font-size: 20px; line-height: 28px; letter-spacing: -0.02em; }
+  .in-view-walk p { margin: 0; }
+  .in-view-walk c2-in-view { height: 200px; overflow: hidden; border-radius: 8px; }
+  .in-view-walk img { width: 160%; max-width: none; height: 200px; margin: 0; border-radius: 0; object-fit: cover; animation: in-view-walk 16s ease-in-out infinite alternate; }
+  .in-view-walk c2-in-view:not(:state(in-view)) img { animation-play-state: paused; }
+  @keyframes in-view-walk { to { transform: translateX(-37.5%); } }
+  @media (prefers-reduced-motion: reduce) { .in-view-walk img { animation: none; } }
 </style>
-<c2-scroll-area class="reveal-side" label="Cards"><c2-in-view><p class="card">Card 1</p></c2-in-view><c2-in-view><p class="card">Card 2</p></c2-in-view><c2-in-view><p class="card">Card 3</p></c2-in-view><c2-in-view><p class="card">Card 4</p></c2-in-view><c2-in-view><p class="card">Card 5</p></c2-in-view><c2-in-view><p class="card">Card 6</p></c2-in-view></c2-scroll-area>
+<c2-scroll-area class="in-view-walk" label="Along the quay">
+  <div>
+    <c2-in-view threshold="0.5" data-in-view-example="motion"><img src="/web-components/images/image-harbour.svg" alt="Coloured houses along a harbour, with a lighthouse at the end" /></c2-in-view>
+    <strong>Along the quay</strong>
+    <p>The view goes from the red house at one end to the lighthouse at the other, and back again.</p>
+    <p>The red house is the oldest. It was a rope store, then a school, and since last spring it sells bread.</p>
+    <p>The lighthouse is still at work. On clear nights its lamp can be seen from the islands.</p>
+  </div>
+</c2-scroll-area>
+<output>Paused</output>
+```
+
+```html tag=MdxCodeBlock,label=One after another,wide=true
+<style>
+  .in-view-row { display: grid; justify-items: center; gap: 32px; width: 100%; }
+  .in-view-row div { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; width: min(100%, 880px); }
+  .in-view-row c2-in-view { --c2-in-view__hidden--opacity: 0; --c2-in-view__hidden--transform: translateY(16px); text-align: center; font-size: 14px; line-height: 22px; color: var(--c2-theme--color-on-surface-variant, #71717a); }
+  .in-view-second { --c2-in-view--transition-delay: 80ms; }
+  .in-view-third { --c2-in-view--transition-delay: 160ms; }
+  .in-view-row svg { display: block; width: 24px; height: 24px; margin: 0 auto 12px; fill: none; stroke: var(--c2-theme--color-primary, #0265dc); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .in-view-row strong { display: block; font-size: 15px; font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
+  .in-view-row c2-button { --c2-button__container--height: 32px; --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<div class="in-view-row">
+  <div>
+    <c2-in-view once><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v14M5 12H2a10 10 0 0 0 20 0h-3M15 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg><strong>By the water</strong>Ten steps from the door to the quay</c2-in-view>
+    <c2-in-view once class="in-view-second"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4ZM6 1v3M10 1v3M14 1v3"/></svg><strong>A full kitchen</strong>Pots, plates and good coffee</c2-in-view>
+    <c2-in-view once class="in-view-third"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg><strong>Fast internet</strong>Enough for calls and for films</c2-in-view>
+  </div>
+  <c2-button data-in-view-replay>Play again</c2-button>
+</div>
 ```
 
 </GalleryGrid>
+
+<UtilitiesExamplesRuntime />

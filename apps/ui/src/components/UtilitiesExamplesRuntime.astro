@@ -1,0 +1,218 @@
+---
+/**
+ * Plays the application's part in the examples of in view, video grid and visually hidden: the lines that say what is in
+ * view, the orders that load, the picture that stops moving, the benefits that play again, the people behind "+6 more", and what a
+ * screen reader says. Goes at the end of the page.
+ */
+---
+
+<script>
+  import type { Button } from '@c2n/components/button'
+  import type { InView } from '@c2n/components/in-view'
+  import type { SearchField } from '@c2n/components/search-field'
+  import type { VideoGrid } from '@c2n/components/video-grid'
+  import type { VideoTile } from '@c2n/components/video-tile'
+  import '@c2n/components/button'
+  import '@c2n/components/in-view'
+  import '@c2n/feather-icons/icons/volume-2.js'
+
+  const exampleOf = (element: Element) => element.closest('.example__canvas, [data-label]')!
+  const lineOf = (element: Element) => exampleOf(element).querySelector('output')!
+
+  /** Runs `run` with whether the element is in view, now and at each change. */
+  function follow(view: InView, run: (inView: boolean) => void) {
+    view.addEventListener('enter', () => run(true))
+    view.addEventListener('leave', () => run(false))
+    if (view.inView) run(true)
+  }
+
+  function setUpPicture(view: InView) {
+    follow(view, (inView) => (lineOf(view).textContent = inView ? 'The picture is in view.' : 'Scroll: the picture is out of view.'))
+  }
+
+  const ORDERS = 36
+  const FIRST = 742
+  const CUSTOMERS = ['Theo Marsh', 'Lea Fontaine', 'Jonas Reyes', 'Sofia Iversen', 'Tom Becker', 'Amara Lind', 'Priya Nair', 'Mira Olsen', 'Ines Marlow']
+  const TOTALS = [36, 54, 18, 72, 90, 36, 126]
+
+  /** Load more: twelve orders at a time, as if they came from a server. */
+  function setUpOrders(view: InView) {
+    const list = exampleOf(view).querySelector('ol')!
+    let loading = false
+    const loadPage = async () => {
+      const from = list.children.length
+      if (from === ORDERS) return false
+      await new Promise((resolve) => setTimeout(resolve, 900))
+      for (let index = from; index < from + 12; index++) {
+        const row = document.createElement('li')
+        for (const text of [`A-0${FIRST - index}`, CUSTOMERS[index % CUSTOMERS.length], `€${TOTALS[index % TOTALS.length].toFixed(2)}`]) {
+          const cell = document.createElement('span')
+          cell.textContent = text
+          row.append(cell)
+        }
+        list.append(row)
+      }
+      const count = list.children.length
+      lineOf(view).textContent = count === ORDERS ? `All ${ORDERS} orders` : `${count} of ${ORDERS} orders`
+      if (count === ORDERS) {
+        view.disabled = true
+        view.hidden = true
+      }
+      // The observer sees the new rows after the next frame.
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      return true
+    }
+    const load = async () => {
+      if (loading) return
+      loading = true
+      while (view.inView && !view.disabled && (await loadPage()));
+      loading = false
+    }
+    follow(view, (inView) => inView && void load())
+  }
+
+  /** Pause off screen: the style sheet stops the picture, this line says so. */
+  function setUpMotion(view: InView) {
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    follow(view, (inView) => (lineOf(view).textContent = inView && !still ? 'Playing' : 'Paused'))
+  }
+
+  /** One after another: an element that reveals once is spent, so a new one takes its content. */
+  function setUpReplay(button: Button) {
+    button.addEventListener('click', () => {
+      for (const view of exampleOf(button).querySelectorAll<InView>('c2-in-view')) {
+        const fresh = document.createElement('c2-in-view') as InView
+        fresh.className = view.className
+        fresh.once = true
+        fresh.append(...view.childNodes)
+        view.replaceWith(fresh)
+      }
+    })
+  }
+
+  /** Many people: who is behind "+6 more". */
+  function setUpPeople(grid: VideoGrid) {
+    grid.addEventListener('overflow-click', (event) => {
+      const names = event.detail.hidden.map((element) => ((element.querySelector('c2-video-tile') ?? element) as VideoTile).name)
+      lineOf(grid).textContent = `Also here: ${new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(names)}.`
+    })
+  }
+
+  /** Results counted: filters the cities; the hidden element says how many are left. */
+  function setUpCities(field: SearchField) {
+    const root = exampleOf(field)
+    const status = root.querySelector('[role="status"]')!
+    const cities = [...root.querySelectorAll('li')]
+    field.addEventListener('search', ({ detail }) => {
+      const query = detail.value.trim().toLowerCase()
+      for (const city of cities) city.hidden = !city.textContent!.toLowerCase().includes(query)
+      const count = cities.filter((city) => !city.hidden).length
+      status.textContent = count === 1 ? '1 result' : `${count} results`
+    })
+  }
+
+  /** The words of an element as a screen reader gets them: hidden text included, what is `aria-hidden` left out. */
+  function wordsOf(element: Element) {
+    const copy = element.cloneNode(true) as Element
+    for (const part of copy.querySelectorAll('[aria-hidden="true"], script, style, template')) part.remove()
+    return copy.textContent!.replace(/\s+/g, ' ').trim()
+  }
+
+  /**
+   * `<output data-visually-hidden-quote="…">`: what a screen reader says of the example, taken from the example itself.
+   * `text` reads its text, `status` its live count, `controls` its buttons or links, one of them when it has the focus.
+   */
+  function setUpQuote(output: HTMLOutputElement) {
+    const example = exampleOf(output)
+    const hint = output.textContent!.trim()
+    const kind = output.dataset.visuallyHiddenQuote
+    const line = document.createElement('span')
+    const say = (words: string) => {
+      line.textContent = `“${words}”`
+      output.replaceChildren(document.createElement('c2-feather-volume-2'), line)
+    }
+    if (kind === 'text') return say(wordsOf(example.querySelector('c2-visually-hidden')!.closest('p')!))
+    if (kind === 'status') {
+      const status = example.querySelector('[role="status"]')!
+      const read = () => say(wordsOf(status))
+      new MutationObserver(read).observe(status, { childList: true, characterData: true, subtree: true })
+      return read()
+    }
+    const controls = [...example.querySelectorAll('c2-button, a')]
+    const name = (control: Element) => `${wordsOf(control)}, ${control.localName === 'a' ? 'link' : 'button'}`
+    const rest = () => {
+      if (hint) output.replaceChildren(hint)
+      else if (controls[0].localName === 'a') say(name(controls[0]))
+      else say(`${controls.map(name).join('. ')}.`)
+    }
+    for (const control of controls) {
+      control.addEventListener('focusin', () => say(name(control)))
+      control.addEventListener('focusout', rest)
+    }
+    rest()
+  }
+
+  /** Skip link: moves the focus to the content, past the menu, and leaves the address of the page alone. */
+  function setUpSkip(link: HTMLAnchorElement) {
+    const example = exampleOf(link)
+    const content = example.querySelector<HTMLElement>('main, article')!
+    link.addEventListener('click', (event) => {
+      event.preventDefault()
+      event.stopPropagation()
+      content.tabIndex = -1
+      content.focus()
+      lineOf(link).textContent = 'The focus is on the content, past the five links.'
+    })
+    // The next press starts from the top of the example again.
+    const hint = lineOf(link).textContent
+    content.addEventListener('blur', () => {
+      content.removeAttribute('tabindex')
+      lineOf(link).textContent = hint
+    })
+    example.addEventListener('pointerdown', () => content.blur())
+  }
+
+  const wired = new WeakSet<Element>()
+  function each<T extends Element>(selector: string, run: (element: T) => void) {
+    for (const element of document.querySelectorAll<T>(selector)) {
+      if (wired.has(element)) continue
+      wired.add(element)
+      run(element)
+    }
+  }
+
+  function setup() {
+    each('[data-in-view-example="picture"]', setUpPicture)
+    each('[data-in-view-example="orders"]', setUpOrders)
+    each('[data-in-view-example="motion"]', setUpMotion)
+    each('[data-in-view-replay]', setUpReplay)
+    each('[data-video-grid-people]', setUpPeople)
+    each('[data-visually-hidden-cities]', setUpCities)
+    each('[data-visually-hidden-quote]', setUpQuote)
+    each('[data-visually-hidden-skip]', setUpSkip)
+  }
+
+  setup()
+  document.addEventListener('astro:page-load', setup)
+</script>
+
+<style is:global>
+  [data-visually-hidden-quote] {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    min-height: 41px;
+    --c2-feather-icon--size: 15px;
+  }
+  [data-visually-hidden-quote] c2-feather-volume-2 {
+    flex: none;
+  }
+  .usage [data-visually-hidden-quote] {
+    flex: 1 0 100%;
+    min-height: 20px;
+    color: var(--site-color-on-surface-variant);
+    font-size: 13px;
+    line-height: 20px;
+  }
+</style>
