@@ -3,6 +3,7 @@ import { query, state } from 'lit/decorators.js'
 import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
+import { SlotPresenceController } from '@c2n/core/dom-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { Avatar, type AvatarEventMap } from './avatar'
 import { editableAvatarMessages } from './editable-avatar-messages'
@@ -23,6 +24,11 @@ export interface AvatarFileRejection {
   reason: 'type' | 'size'
   message: string
 }
+
+const camera = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M14.5 4h-5L8 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3l-1.5-2z"></path>
+  <circle cx="12" cy="13" r="3"></circle>
+</svg>`
 
 /** Events fired by {@link EditableAvatar}, keyed for `addEventListener`. */
 export interface EditableAvatarEventMap extends AvatarEventMap {
@@ -49,20 +55,28 @@ export interface EditableAvatar {
  *
  * @tag c2-editable-avatar
  *
- * @slot edit-icon - Icon shown over the avatar. Defaults to a camera.
+ * @slot edit-icon - Icon shown over the avatar on hover and focus. Defaults to a camera.
+ * @slot edit-badge - Icon of the small badge at the lower corner. Defaults to a camera.
  * @slot remove-icon - Icon shown in the remove action. Defaults to a close mark.
  * @csspart edit-overlay - The scrim with the edit icon shown over the avatar on hover and focus. Hide it with `::part(edit-overlay) { display: none }`.
+ * @csspart edit-badge - The small badge at the lower corner that says the photo can be changed: a component-owned region wrapping the `edit-badge` slot or its fallback camera; styles placement, not assigned content. Hide it with `::part(edit-badge) { display: none }`.
  * @csspart remove-button - The built-in remove button at the corner of an avatar that has an image. Hide it with `::part(remove-button) { display: none }`: it is the only built-in way to clear the image.
  *
  * @event {CustomEvent<AvatarChangeDetail>} avatar-change - Fired after a chosen image is accepted. Upload `detail.file` and use `detail.previewUrl` for the immediate preview.
  * @event {CustomEvent<AvatarRemoveDetail>} avatar-remove - Fired after the current local preview or `src` image is removed.
  * @event {CustomEvent<AvatarFileRejection>} file-reject - Fired when a chosen file has the wrong type or is too large.
  *
+ * @cssproperty {pixel} [--c2-avatar--size=64px] - Width and height of the avatar.
  * @cssproperty {color} [--c2-avatar__editor--background=rgba(0, 0, 0, 0.5)]
  * @cssproperty {color} [--c2-avatar__editor--color=#ffffff]
  * @cssproperty {outline} [--c2-avatar__editor__focus--outline=2px solid rgba(2, 101, 220, 0.45)]
  * @cssproperty {pixel} [--c2-avatar__editor__focus--outline-offset=2px]
  * @cssproperty {pixel} [--c2-avatar__editor-icon--size=18px] - Width and height of the editor icon.
+ * @cssproperty {pixel} [--c2-avatar__edit-badge--size=min(22px, 44%)] - Width and height of the camera at the lower corner; a percentage is one of the avatar.
+ * @cssproperty {color} [--c2-avatar__edit-badge--background=#ffffff]
+ * @cssproperty {color} [--c2-avatar__edit-badge--color=#52525b]
+ * @cssproperty {border} [--c2-avatar__edit-badge--border=1px solid #e4e4e7]
+ * @cssproperty {box-shadow} [--c2-avatar__edit-badge--box-shadow=0 1px 3px rgba(0, 0, 0, 0.18)]
  * @cssproperty {pixel} [--c2-avatar__remove--size=22px] - Width and height of the remove button.
  * @cssproperty {color} [--c2-avatar__remove--background=#ffffff]
  * @cssproperty {color} [--c2-avatar__remove--color=#52525b]
@@ -87,6 +101,14 @@ export class EditableAvatar extends Avatar {
   @state() private previewUrl: string | undefined = undefined
   private selectedFile: File | undefined
   @query('input') private input?: HTMLInputElement | null
+  /** The camera leaves its corner to a badge of the application. */
+  private readonly slotPresence = new SlotPresenceController(this, ['badge'])
+
+  protected override firstUpdated(): void {
+    super.firstUpdated()
+    // On the slot itself, which the avatar renders: a badge forwarded from a slot around this one is heard there too.
+    this.renderRoot.querySelector('slot[name="badge"]')?.addEventListener('slotchange', this.slotPresence.handleAssignedSlotChange)
+  }
 
   override willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed)
@@ -200,13 +222,11 @@ export class EditableAvatar extends Avatar {
       >
         ${super.renderPicture(true)}
         <span class="edit-overlay" part="edit-overlay" aria-hidden="true">
-          <slot name="edit-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14.5 4h-5L8 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3l-1.5-2z"></path>
-              <circle cx="12" cy="13" r="3"></circle>
-            </svg>
-          </slot>
+          <slot name="edit-icon"> ${camera} </slot>
         </span>
+        <span class="edit-badge ${this.slotPresence.state('badge') === 'present' ? 'edit-badge--aside' : ''}" part="edit-badge" aria-hidden="true"
+          ><slot name="edit-badge">${camera}</slot></span
+        >
       </button>
       ${
         this.showsImage

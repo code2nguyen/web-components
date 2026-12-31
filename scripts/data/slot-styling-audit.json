@@ -1969,6 +1969,13 @@
     },
     {
       "tag": "c2-editable-avatar",
+      "slot": "edit-badge",
+      "decision": "part",
+      "parts": ["edit-badge"],
+      "reason": "The semantic edit-badge region owns the edit-badge slot's component-side presentation."
+    },
+    {
+      "tag": "c2-editable-avatar",
       "slot": "edit-icon",
       "decision": "assigned-content",
       "reason": "The edit-icon slot projects consumer-owned light DOM; style the assigned node through its own class or public contract."

@@ -15,6 +15,8 @@
 );
 
 :host {
+  // The size of an avatar that is larger by itself, `c2-editable-avatar`: here it is one of the row.
+  --_c2-avatar-group-size: 32px;
   display: flex;
   box-sizing: border-box;
   width: 100%;
