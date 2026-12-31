@@ -55,6 +55,8 @@ const measure = () => {
     for (const element of node.children) {
       if (unseen(element)) continue
       yield element
+      // Its content moves sideways, that is what it is for: only its own box has to fit.
+      if (element.matches('c2-carousel, c2-marquee, c2-scroll-area:is([orientation="horizontal"], [orientation="both"])')) continue
       if (element.shadowRoot) yield* inside(element.shadowRoot)
       yield* inside(element)
     }
@@ -70,7 +72,9 @@ const measure = () => {
       // A field scrolls its own text; what it holds is longer than it at any width.
       const clips = style.overflowX !== 'visible' && !['input', 'textarea'].includes(element.localName)
       const box = element.getBoundingClientRect()
-      if ((clips && element.scrollWidth - element.clientWidth > 3) || (box.height && box.right > frame.right + 6)) cut++
+      // A closed panel that waits beside its frame reaches further than what anybody sees.
+      const waiting = (inner) => getComputedStyle(inner).visibility === 'hidden' && inner.getBoundingClientRect().right >= box.left + element.scrollWidth - 3
+      if ((clips && element.scrollWidth - element.clientWidth > 3 && ![...inside(element)].some(waiting)) || (box.height && box.right > frame.right + 6)) cut++
     }
     const content = [...canvas.children].flatMap((element) => (element.localName === 'astro-island' ? [...element.children] : [element]))
     return { label: card.dataset.label ?? '', cut, height: Math.max(0, ...content.map((element) => element.getBoundingClientRect().height)) }
