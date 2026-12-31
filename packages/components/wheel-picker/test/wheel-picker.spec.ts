@@ -40,6 +40,140 @@ test('the keys step rows, skip disabled ones, and fire input then change', async
   expect(await events(page)).toEqual([{ value: ['L'] }, { value: ['S'] }, { value: ['3XL'] }, { value: ['4XL'] }, { value: ['XS'] }])
 })
 
+test('a key or a click made while the wheel still turns keeps its row; a wheel moved by hand meanwhile picks where it stops', async ({
+  page,
+  renderScenario,
+}) => {
+  await renderScenario(`<c2-wheel-picker label="Letter" options="a;b;c;d;e;f;g;h;i;j" value="c"></c2-wheel-picker>`)
+  await watch(picker(page), 'change')
+  // The end of the previous turn is reported right after the key or the click, before the wheel has moved for it.
+  const track = picker(page).locator('.track')
+  await track.evaluate((element: HTMLElement) => {
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true }))
+    element.dispatchEvent(new Event('scrollend'))
+  })
+  expect(await value(page)).toEqual(['h'])
+  const top = () => track.evaluate((element: HTMLElement) => Math.round(element.scrollTop / element.querySelector<HTMLElement>('.row')!.offsetHeight))
+  await expect.poll(top).toBe(7)
+  await track.evaluate((element: HTMLElement) => {
+    element.querySelectorAll<HTMLElement>('.row')[5].click()
+    element.dispatchEvent(new Event('scrollend'))
+  })
+  expect(await value(page)).toEqual(['f'])
+  await expect.poll(top).toBe(5)
+  expect(await events(page)).toEqual([{ value: ['h'] }, { value: ['f'] }])
+
+  // Neither a press nor a sideways or zooming wheel moves the wheel by hand.
+  await track.evaluate((element: HTMLElement) => {
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+    element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    element.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
+    element.dispatchEvent(new WheelEvent('wheel', { deltaX: 10, bubbles: true }))
+    element.dispatchEvent(new WheelEvent('wheel', { deltaY: 10, ctrlKey: true, bubbles: true }))
+    element.dispatchEvent(new Event('scrollend'))
+  })
+  expect(await value(page)).toEqual(['g'])
+  await expect.poll(top).toBe(6)
+
+  // The mouse wheel takes over from the key: the row the wheel stops on is picked, not the one the key asked for.
+  await track.evaluate((element: HTMLElement) => {
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }))
+    element.dispatchEvent(new WheelEvent('wheel', { deltaY: 10, bubbles: true }))
+    element.scrollTo({ top: element.querySelector<HTMLElement>('.row')!.offsetHeight * 8, behavior: 'instant' })
+  })
+  await expect.poll(() => value(page)).toEqual(['i'])
+  // So does a finger that was already on the wheel when the key was pressed.
+  await track.evaluate((element: HTMLElement) => {
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }))
+    element.dispatchEvent(new Event('touchmove', { bubbles: true }))
+    element.scrollTo({ top: element.querySelector<HTMLElement>('.row')!.offsetHeight * 3, behavior: 'instant' })
+  })
+  await expect.poll(() => value(page)).toEqual(['d'])
+})
+
+test('a wheel sent on by Space, stopped, or given other options while it turns shows the row of its value', async ({ page, renderScenario }) => {
+  const letters = Array.from({ length: 31 }, (_, at) => `n${at}`)
+  await renderScenario(`<c2-wheel-picker label="Number" options="${letters.join(';')}"></c2-wheel-picker>`)
+  const track = picker(page).locator('.track')
+  const shown = () =>
+    picker(page).evaluate((element: Picker) => {
+      const wheel = element.shadowRoot!.querySelector<HTMLElement>('.track')!
+      const rows = wheel.querySelectorAll<HTMLElement>('.row')
+      return rows[Math.round(wheel.scrollTop / rows[0].offsetHeight)].textContent!.trim()
+    })
+  // Space scrolls the wheel natively, from wherever the key left it: here to row 9.
+  await track.evaluate((element: HTMLElement) => {
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true }))
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }))
+    element.scrollTo({ top: element.querySelector<HTMLElement>('.row')!.offsetHeight * 9, behavior: 'instant' })
+  })
+  await expect.poll(() => value(page)).toEqual(['n9'])
+  expect(await shown()).toBe('n9')
+
+  // A script or a screen reader stops the wheel on another row: it turns on to the row of its value.
+  await track.evaluate((element: HTMLElement) => {
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true }))
+    element.scrollTo({ top: element.querySelector<HTMLElement>('.row')!.offsetHeight * 20, behavior: 'instant' })
+  })
+  await expect.poll(shown).toBe('n14')
+  expect(await value(page)).toEqual(['n14'])
+
+  // The app answers the choice with a shorter list, which does not hold the row the wheel is turning to.
+  await picker(page).evaluate((element: Picker & { options: string[] }) => {
+    element.addEventListener('change', () => (element.options = ['x', 'y', 'z']), { once: true })
+    element.shadowRoot!.querySelector('.track')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+  })
+  await expect.poll(() => value(page)).toEqual(['x'])
+  await expect.poll(shown).toBe('x')
+  await track.evaluate((element: HTMLElement) => element.scrollTo({ top: element.querySelector<HTMLElement>('.row')!.offsetHeight * 2, behavior: 'instant' }))
+  await expect.poll(() => value(page)).toEqual(['z'])
+})
+
+test('a choice the app refuses by restoring the value leaves the wheel on its row', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-wheel-picker label="Letter" options="a;b;c;d;e;f;g;h;i;j" value="c"></c2-wheel-picker>`)
+  await watch(picker(page), 'change')
+  const top = await picker(page).evaluate(async (element: Picker) => {
+    element.addEventListener('change', () => (element.value = ['c']))
+    const track = element.shadowRoot!.querySelector<HTMLElement>('.track')!
+    track.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true }))
+    // Long enough for the wheel to have turned, had it not been stopped.
+    await new Promise((resolve) => setTimeout(resolve, 800))
+    return Math.round(track.scrollTop / track.querySelector<HTMLElement>('.row')!.offsetHeight)
+  })
+  expect(top).toBe(2)
+  expect(await value(page)).toEqual(['c'])
+  expect(await events(page)).toEqual([{ value: ['h'] }])
+})
+
+test('a wheel that lists a value twice stays on the copy that was clicked', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-wheel-picker label="Letter" options="a;b;a;b;a;b" value="b"></c2-wheel-picker>`)
+  const track = picker(page).locator('.track')
+  await track
+    .locator('.row')
+    .nth(4)
+    .evaluate((row: HTMLElement) => row.click())
+  expect(await value(page)).toEqual(['a'])
+  await expect
+    .poll(() => track.evaluate((element: HTMLElement) => element.scrollTop / element.querySelector<HTMLElement>('.row')!.offsetHeight))
+    .toBeCloseTo(4, 1)
+})
+
+test('with reduced motion, a key pressed right after the value is set leaves the wheel free for the next scroll', async ({ page, renderScenario }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await renderScenario(`<c2-wheel-picker label="Letter" options="a;b;c;d;e;f;g;h;i;j"></c2-wheel-picker>`)
+  const track = picker(page).locator('.track')
+  await picker(page).evaluate(async (element: Picker & { updateComplete: Promise<unknown> }) => {
+    element.value = ['c']
+    await element.updateComplete
+    element.shadowRoot!.querySelector('.track')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+    // The end of that turn is reported within a few frames.
+    await new Promise((resolve) => setTimeout(resolve, 200))
+  })
+  expect(await value(page)).toEqual(['d'])
+  await track.evaluate((element: HTMLElement) => element.scrollTo({ top: element.querySelector<HTMLElement>('.row')!.offsetHeight * 6 }))
+  await expect.poll(() => value(page)).toEqual(['g'])
+})
+
 test('scrolling a wheel picks the row it settles on; clicking a row picks it', async ({ page, renderScenario }) => {
   await renderScenario(`<c2-wheel-picker columns='${HEIGHT}'></c2-wheel-picker>`)
   await watch(picker(page), 'change')
