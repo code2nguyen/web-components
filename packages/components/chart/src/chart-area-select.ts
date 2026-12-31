@@ -1,4 +1,5 @@
 import type { ChartAdapter, ChartPixelBox } from './chart-adapter.js'
+import { isCovered } from './chart-covered.js'
 import type { ChartArea } from './chart-types.js'
 import { CONTEXT_MENU_REQUEST_EVENT } from '@c2n/core/context-menu-helper.js'
 
@@ -6,6 +7,8 @@ import { CONTEXT_MENU_REQUEST_EVENT } from '@c2n/core/context-menu-helper.js'
 export interface AreaSelectHost {
   /** Whether the reader may draw a rectangle now. */
   enabled(): boolean
+  /** Whether a finger has to rest before it draws. */
+  holds(): boolean
   adapter(): ChartAdapter | undefined
   /** The element the engine draws into. */
   plot(): HTMLElement | null
@@ -13,6 +16,8 @@ export interface AreaSelectHost {
   layer(): HTMLElement | null
   /** A rectangle is being drawn: whatever the pointer had hovered no longer is. */
   started(): void
+  /** A finger has rested long enough, or no longer does: the lines came or went. */
+  rested(): void
   /** The reader selected an area, or cleared the one there was. */
   selected(area: ChartArea | null): void
 }
@@ -56,13 +61,18 @@ export class AreaSelect {
   #gesture?: AbortController
   /** Where the finger of this gesture landed, in the window. `null` for a mouse, and without a gesture. */
   #landed: { x: number; y: number } | null = null
-  /** The finger rested before it moved: the page does not scroll with it any more. */
-  #held = false
+  /** The finger rested before it moved: the page does not scroll with it any more. Where it did, from the plot element's corner. */
+  #held: { x: number; y: number } | null = null
   /** Whether the click that ends this press belongs to a rectangle. */
   #swallowClick = false
 
   constructor(host: AreaSelectHost) {
     this.#host = host
+  }
+
+  /** The lines show where the rectangle would start. */
+  get resting(): boolean {
+    return this.#held !== null
   }
 
   get dragging(): boolean {
@@ -92,7 +102,8 @@ export class AreaSelect {
     // A press on an axis label is not one on the plot.
     const from = place(event)
     const pressed = offset(event)
-    const touch = event.pointerType === 'touch'
+    // A pen that has to rest is a finger: some browsers scroll the page with it too.
+    const touch = event.pointerType === 'touch' || (event.pointerType === 'pen' && this.#host.holds())
     if (Math.hypot(from.x - pressed.x, from.y - pressed.y) > 1) return
 
     this.cancel()
@@ -102,16 +113,26 @@ export class AreaSelect {
     const { pointerId } = event
     /** The browser asked for the menu of a long press, and it was not wanted. */
     let resting = false
+    const covered = () => isCovered(plot, event.clientX, event.clientY)
     let silenced = false
     if (touch) {
       this.#landed = { x: event.clientX, y: event.clientY }
       // The touch stays with the element it landed on, which leaves the page when new options have the engine draw afresh.
       event.composedPath()[0].addEventListener('touchmove', this.handleTouchMove, { capture: true, passive: false, signal })
-      const hold = setTimeout(() => (this.#held = true), HOLD_DELAY)
+      const hold = setTimeout(() => {
+        // It is drawing already.
+        if (this.#box) return
+        this.#held = from
+        this.place()
+        this.#host.rested()
+      }, HOLD_DELAY)
       signal.addEventListener('abort', () => {
         clearTimeout(hold)
         this.#landed = null
-        this.#held = false
+        if (!this.#held) return
+        this.#held = null
+        this.place()
+        this.#host.rested()
       })
     }
 
@@ -121,8 +142,11 @@ export class AreaSelect {
       if (next.pointerType === 'mouse' && next.buttons === 0) return this.cancel()
       if (!this.#box) {
         const [dx, dy] = [next.clientX - event.clientX, next.clientY - event.clientY]
-        if (Math.hypot(dx, dy) <= (this.#held ? HOLD_THRESHOLD : touch ? TOUCH_THRESHOLD : DRAG_THRESHOLD)) return
-        if (touch && !this.#held && intent(dx, dy) === 'scroll') return this.cancel()
+        const waits = touch && !this.#held && this.#host.holds()
+        if (Math.hypot(dx, dy) <= (this.#held || waits ? HOLD_THRESHOLD : touch ? TOUCH_THRESHOLD : DRAG_THRESHOLD)) return
+        // A menu may take its time to show.
+        if (resting && covered()) return this.cancel()
+        if (waits || (touch && !this.#held && intent(dx, dy) === 'scroll')) return this.cancel()
         // The pointer is the rectangle's from here, wherever it goes: the engine stops following it.
         plot.setPointerCapture(pointerId)
         this.#swallowClick = true
@@ -138,11 +162,14 @@ export class AreaSelect {
     const up = (next: PointerEvent) => {
       if (next.pointerId !== pointerId) return
       const box = this.#box
+      const held = this.#held !== null
       gesture.abort()
       // The release tells the engine where the pointer is, but the chart still ignored what it hovered.
       if (box) this.#host.adapter()?.leave?.()
       this.#box = null
       if (box) this.#select(box)
+      // A finger that saw the lines and lifts has changed its mind. Some browsers still send a click for it.
+      else if (held) this.#swallowClick = true
       // A plain click puts the selection away, and still does what a click does. A long press is none.
       else if (this.area && !resting) this.set(null)
     }
@@ -174,8 +201,9 @@ export class AreaSelect {
         resting = true
         // Whoever shows a menu has the press from here, even one that keeps the event to itself. A page that only turns the
         // browser's menu off looks the same: the finger then draws slanted only, which costs less than a lost selection.
+        // With `hold` it could not draw at all, so there only a menu that is over the finger has the press.
         setTimeout(() => {
-          if (!signal.aborted && !silenced) this.cancel()
+          if (!signal.aborted && !silenced && (!this.#host.holds() || covered())) this.cancel()
         })
       },
       { signal, capture: true },
@@ -215,7 +243,7 @@ export class AreaSelect {
       if (!this.#landed || !finger) return
       const [dx, dy] = [finger.clientX - this.#landed.x, finger.clientY - this.#landed.y]
       // The same answer as the pointer event of this move gets: a move prevented and then left to the page would do nothing.
-      if (!this.#box && !this.#held && intent(dx, dy) !== 'draw') return
+      if (!this.#box && !this.#held && (this.#host.holds() || intent(dx, dy) !== 'draw')) return
       if (event.cancelable) event.preventDefault()
       // ECharts follows a finger by these.
       if (this.#box) event.stopPropagation()
@@ -276,15 +304,26 @@ export class AreaSelect {
     // With the series of its axis hidden, the area's values would be read on the other axis.
     const known = this.area && this.#axis === this.#host.adapter()?.valueAxis?.()
     const box = this.#box ?? (this.area && known ? this.boxOf(this.area) : null)
-    layer.hidden = !box || !frame
-    if (!box || !frame) return
+    const start = this.#box ? null : this.#held
+    layer.hidden = !(box || start) || !frame
+    if (!frame) return
     Object.assign(layer.style, {
       left: `${frame.left - EDGE}px`,
       top: `${frame.top - EDGE}px`,
       width: `${frame.width + EDGE * 2}px`,
       height: `${frame.height + EDGE * 2}px`,
     })
-    const rectangle = layer.firstElementChild as HTMLElement
+    const [rectangle, lines] = layer.children as HTMLCollectionOf<HTMLElement>
+    lines.hidden = !start
+    if (start) {
+      lines.style.inset = `${EDGE}px`
+      lines.style.setProperty('--_x', `${start.x - frame.left}px`)
+      lines.style.setProperty('--_y', `${start.y - frame.top}px`)
+    }
+    rectangle.hidden = !box
+    // The one there was stays, but its border next to the lines would look like more of them.
+    rectangle.classList.toggle('selection--resting', !!start)
+    if (!box) return
     Object.assign(rectangle.style, {
       left: `${box.left - frame.left + EDGE}px`,
       top: `${box.top - frame.top + EDGE}px`,

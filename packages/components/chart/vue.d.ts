@@ -68,10 +68,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onTooltipChange?: (event: EventOf<AreaChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<AreaChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<AreaChart, 'series-highlight'>) => void
@@ -99,10 +101,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onChartError?: (event: EventOf<BarChart, 'chart-error'>) => void
         onTooltipChange?: (event: EventOf<BarChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<BarChart, 'series-toggle'>) => void
@@ -125,10 +129,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onTooltipChange?: (event: EventOf<BoxplotChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<BoxplotChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<BoxplotChart, 'series-highlight'>) => void
@@ -160,10 +166,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onTooltipChange?: (event: EventOf<BubbleChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<BubbleChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<BubbleChart, 'series-highlight'>) => void
@@ -192,10 +200,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onTooltipChange?: (event: EventOf<BulletChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<BulletChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<BulletChart, 'series-highlight'>) => void
@@ -216,10 +226,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onTooltipChange?: (event: EventOf<ButterflyChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<ButterflyChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<ButterflyChart, 'series-highlight'>) => void
@@ -244,10 +256,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onTooltipChange?: (event: EventOf<CandlestickChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<CandlestickChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<CandlestickChart, 'series-highlight'>) => void
@@ -280,10 +294,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onGroupHover?: (event: EventOf<ChordChart, 'group-hover'>) => void
         onRibbonHover?: (event: EventOf<ChordChart, 'ribbon-hover'>) => void
         onRibbonClick?: (event: EventOf<ChordChart, 'ribbon-click'>) => void
@@ -320,10 +336,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onPriceSelect?: (event: EventOf<DepthChart, 'price-select'>) => void
         onRangeChange?: (event: EventOf<DepthChart, 'range-change'>) => void
         onTooltipChange?: (event: EventOf<DepthChart, 'tooltip-change'>) => void
@@ -353,10 +371,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onTooltipChange?: (event: EventOf<GaugeChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<GaugeChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<GaugeChart, 'series-highlight'>) => void
@@ -399,10 +419,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onCellHover?: (event: EventOf<HeatmapChart, 'cell-hover'>) => void
         onCellClick?: (event: EventOf<HeatmapChart, 'cell-click'>) => void
         onScaleFilterChange?: (event: EventOf<HeatmapChart, 'scale-filter-change'>) => void
@@ -441,10 +463,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onChartError?: (event: EventOf<HistogramChart, 'chart-error'>) => void
         onTooltipChange?: (event: EventOf<HistogramChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<HistogramChart, 'series-toggle'>) => void
@@ -470,10 +494,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onTooltipChange?: (event: EventOf<LineChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<LineChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<LineChart, 'series-highlight'>) => void
@@ -501,10 +527,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onUnmatchedRows?: (event: EventOf<MapChart, 'unmatched-rows'>) => void
         onViewChange?: (event: EventOf<MapChart, 'view-change'>) => void
         onSelectionChange?: (event: EventOf<MapChart, 'selection-change'>) => void
@@ -548,10 +576,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onSetHover?: (event: EventOf<OverlapChart, 'set-hover'>) => void
         onRegionHover?: (event: EventOf<OverlapChart, 'region-hover'>) => void
         onRegionClick?: (event: EventOf<OverlapChart, 'region-click'>) => void
@@ -581,10 +611,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onTooltipChange?: (event: EventOf<PieChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<PieChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<PieChart, 'series-highlight'>) => void
@@ -606,10 +638,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onTooltipChange?: (event: EventOf<PyramidChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<PyramidChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<PyramidChart, 'series-highlight'>) => void
@@ -633,10 +667,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onTooltipChange?: (event: EventOf<RadarChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<RadarChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<RadarChart, 'series-highlight'>) => void
@@ -661,10 +697,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onTooltipChange?: (event: EventOf<RadialBarChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<RadialBarChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<RadialBarChart, 'series-highlight'>) => void
@@ -690,10 +728,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onNodeHover?: (event: EventOf<SankeyChart, 'node-hover'>) => void
         onLinkHover?: (event: EventOf<SankeyChart, 'link-hover'>) => void
         onLinkClick?: (event: EventOf<SankeyChart, 'link-click'>) => void
@@ -720,10 +760,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onTooltipChange?: (event: EventOf<ScatterChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<ScatterChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<ScatterChart, 'series-highlight'>) => void
@@ -748,10 +790,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onTooltipChange?: (event: EventOf<Sparkline, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<Sparkline, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<Sparkline, 'series-highlight'>) => void
@@ -780,10 +824,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onZoomChange?: (event: EventOf<SunburstChart, 'zoom-change'>) => void
         onTooltipChange?: (event: EventOf<SunburstChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<SunburstChart, 'series-toggle'>) => void
@@ -812,10 +858,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onTooltipChange?: (event: EventOf<TreemapChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<TreemapChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<TreemapChart, 'series-highlight'>) => void
@@ -839,10 +887,12 @@ declare module 'vue' {
         'label-field'?: unknown
         'x-type'?: unknown
         'legend-action'?: unknown
+        'tooltip-placement'?: unknown
         'empty-message'?: unknown
         'max-points'?: unknown
         'lazy-render'?: unknown
         'area-select'?: unknown
+        'area-select-trigger'?: unknown
         onTooltipChange?: (event: EventOf<WaterfallChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<WaterfallChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<WaterfallChart, 'series-highlight'>) => void

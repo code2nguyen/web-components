@@ -289,6 +289,9 @@ export class BoxplotChart extends EchartsChartBase {
     }
   }
 
+  /** How wide the boxes of each series were drawn last, and how far from the middle of their category. */
+  #across = new Map<number, { width: number; shift: number }>()
+
   /** One custom series draws the boxes and outliers of one `c2-chart-series`. */
   protected override seriesOption(index: number, context: ChartBuildContext): Record<string, unknown> {
     const { theme } = context
@@ -315,6 +318,7 @@ export class BoxplotChart extends EchartsChartBase {
         const half = width / 2
         const origin = horizontal ? api.coord([0, item.category])[1] : api.coord([item.category, 0])[0]
         const centre = origin - (band * GROUP_SHARE) / 2 + slot * (index + 0.5)
+        this.#across.set(index, { width, shift: centre - origin })
         const at = (value: number) => (horizontal ? api.coord([value, item.category])[0] : api.coord([item.category, value])[1])
         // A point `across` the category axis from the box's centre line, at `value`.
         const point = (across: number, value: number): [number, number] => (horizontal ? [at(value), centre + across] : [centre + across, at(value)])
@@ -427,10 +431,16 @@ export class BoxplotChart extends EchartsChartBase {
     return { index: item.category, seriesIndex, series, x: item.category, y: item.outlier ?? item.box.median, label: item.box.label }
   }
 
-  protected override tooltipContextAt(detail: { index: number; seriesIndex: number; px: number; py: number }): BoxplotTooltipContext {
+  protected override tooltipContextAt(detail: {
+    index: number
+    seriesIndex: number
+    px: number
+    py: number
+    mark?: ChartTooltipContext['mark']
+  }): BoxplotTooltipContext {
     const item = this.#computeModel().items[detail.seriesIndex]?.[detail.index]
     const series = this.resolvedSeries[detail.seriesIndex]
-    const base = { index: detail.index, x: item?.category ?? detail.index, px: detail.px, py: detail.py }
+    const base = { index: detail.index, x: item?.category ?? detail.index, px: detail.px, py: detail.py, ...(detail.mark ? { mark: detail.mark } : {}) }
     if (!item?.box || !series) return { ...base, formattedX: '', entries: [] }
     const { box } = item
     const color = this.#seriesColor(detail.seriesIndex)
@@ -624,8 +634,16 @@ export class BoxplotChart extends EchartsChartBase {
     }
     this.adapter?.dispatchAction?.({ type: 'highlight', seriesIndex: target.seriesIndex, dataIndex: target.category })
     const box = this.#computeModel().model.boxes[target.category]?.[target.seriesIndex]
-    const pixel = box ? this.#pixelOf(target.category, box.q3) : null
-    this.handleEngineHover({ index: target.category, seriesIndex: target.seriesIndex, px: pixel?.[0] ?? 0, py: pixel?.[1] ?? 0 })
+    const [px, py] = (box && this.#pixelOf(target.category, box.q3)) || [0, 0]
+    // The tooltip opens beside the box, from one quartile to the other, rather than over it.
+    const [x, y] = (box && this.#pixelOf(target.category, box.q1)) || [px, py]
+    const { width, shift } = this.#across.get(target.seriesIndex) ?? { width: 0, shift: 0 }
+    const mark =
+      this.orientation === 'horizontal'
+        ? { x: Math.min(px, x), y: py + shift - width / 2, width: Math.abs(px - x), height: width }
+        : { x: px + shift - width / 2, y: Math.min(py, y), width, height: Math.abs(py - y) }
+    const detail = { index: target.category, seriesIndex: target.seriesIndex, px, py, mark }
+    this.handleEngineHover(detail)
   }
 
   /** Where a value of a category lands in the plot, in CSS pixels: the tooltip's anchor for a box reached by keyboard. */

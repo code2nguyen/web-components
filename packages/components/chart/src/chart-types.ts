@@ -180,6 +180,12 @@ export interface ChartTooltipContext {
   /** Position within the plot area, in CSS pixels. */
   px: number
   py: number
+  /**
+   * The box of what the tooltip tells of, in the pixels of `px` and `py`, which it is placed beside: a heatmap's cell, the
+   * name of a set, a row or a box read with the keyboard, or the stretch from the pointer to the row on a line, area or
+   * bar chart. Absent when the tooltip goes by `px` and `py` alone.
+   */
+  mark?: { x: number; y: number; width: number; height: number }
   /** The row's label (`label-field`), on a chart whose points are named rather than placed by it. */
   label?: string
   /** The hovered point's size measure, on a chart that has one (the bubble chart). */

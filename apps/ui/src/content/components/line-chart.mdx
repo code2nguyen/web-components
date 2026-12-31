@@ -176,8 +176,8 @@ console.log(violations.map((v) => `Sample ${v.index + 1}: ${v.rules.map((rule) =
 The built-in legend and tooltip are convenient defaults. For full layout control, place
 `c2-chart-legend` and `c2-chart-tooltip` anywhere in the same document or shadow root. Their `for` attribute
 targets the chart's `id`, like a label targets a form control, and automatically replaces the corresponding
-built-in display. The tooltip defaults to a viewport-safe floating
-position; set `position="inline"` to keep it exactly where its HTML is authored. The `renderLegend`,
+built-in display. The tooltip floats beside the point, on the side its `placement` asks for (`top`, `bottom`, `start` or `end`);
+set `position="inline"` to keep it exactly where its HTML is authored. The `renderLegend`,
 `renderLegendItem` and `renderTooltip` properties accept Lit render functions for application-specific content.
 This example puts an icon beside each source and computes each value's share of the total.
 

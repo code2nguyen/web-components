@@ -259,6 +259,11 @@
   user-select: none;
 }
 
+// The page has every swipe until the finger has rested, as on a chart without `area-select`.
+.plot-area--select.plot-area--hold > .plot {
+  touch-action: auto;
+}
+
 // Clips the rectangle, and the veil around it, to the plotting box inside the axes.
 .selection-layer {
   position: absolute;
@@ -275,6 +280,58 @@
   box-sizing: border-box;
   border: 1px solid css.cssVar(selection--border-color);
   box-shadow: 0 0 0 100vmax color-mix(in srgb, css.cssVar(surface--color) calc(css.cssVar(selection__outside--opacity) * 100%), transparent);
+}
+
+.selection--resting {
+  border-color: transparent;
+}
+
+.selection[hidden],
+.selection-start[hidden] {
+  display: none;
+}
+
+// Where a rectangle will start, once the finger has rested: lines across the plot, which the finger does not cover.
+.selection-start {
+  position: absolute;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: selection-start 150ms ease-out;
+  }
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    border: 0 solid css.cssVar(selection--border-color);
+  }
+
+  &::before {
+    inset: var(--_y) 0 auto;
+    border-top-width: 1px;
+  }
+
+  &::after {
+    inset: 0 auto 0 var(--_x);
+    border-left-width: 1px;
+  }
+}
+
+@keyframes selection-start {
+  from {
+    opacity: 0;
+  }
+}
+
+// The lines tell where the rectangle starts, not what is read. The point stays hovered: a menu that opens on the long press
+// may ask for it.
+.plot-area:has(> .overlay > .selection-layer:not([hidden]) > .selection-start:not([hidden])) {
+  .tooltip,
+  .u-cursor-x,
+  .u-cursor-y,
+  .u-cursor-pt {
+    visibility: hidden;
+  }
 }
 
 // Annotations: boxes positioned in CSS pixels by the element from the engine's x scale. The layer lets the pointer

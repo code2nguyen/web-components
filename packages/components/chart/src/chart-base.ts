@@ -41,7 +41,9 @@ import type {
   ChartTooltipContext,
   ChartTooltipEntry,
 } from './chart-types.js'
+import { placeTooltip } from './chart-tooltip-place.js'
 import { dateTimeFormat, numberFormat } from './chart-format.js'
+import type { ChartTooltipPresenter } from './chart-link.js'
 
 /** Properties that only ever move data. A change limited to these takes the fast path. */
 const DATA_KEYS: ReadonlySet<string> = new Set(['data', 'revision'])
@@ -67,6 +69,8 @@ const VIEW_ONLY_KEYS: ReadonlySet<string> = new Set([
   'error',
   'emptyMessage',
   'tooltip',
+  'tooltipPlacement',
+  'areaSelectTrigger',
   // Changing the legend's position resizes the plot box; the ResizeObserver tells the engine.
   'legend',
   'maxPoints',
@@ -306,7 +310,7 @@ const CANONICAL_LOCALES = new Map<string, string>()
  * @cssproperty {color} [--c2-chart__annotation-marker--border-color=#ffffff] - Ring drawn around a marker, so it stands out from the bars or lines behind it.
  * @cssproperty {outline} [--c2-chart__annotation-marker__focus--outline=2px solid #0265dc] - Focus ring of a marker.
  *
- * @cssproperty {color} [--c2-chart__selection--border-color=#0265dc] - Colour of the outline of the rectangle drawn with `area-select`.
+ * @cssproperty {color} [--c2-chart__selection--border-color=#0265dc] - Colour of the outline of the rectangle drawn with `area-select`, and of the lines that show where it will start once a finger has rested.
  * @cssproperty {opacity} [--c2-chart__selection__outside--opacity=0.6] - How far the plot outside that rectangle fades into the surface colour, from 0 to 1.
  * @cssproperty {color} [--c2-chart__state--color=#71717a] - Colour of the empty, loading and error text.
  * @cssproperty {font-size} [--c2-chart__state--font-size=14px] - Font size of the empty, loading and error text.
@@ -395,6 +399,12 @@ export abstract class ChartBase extends LitElement {
   @property({ type: String }) tooltip: 'none' | 'item' | 'axis' = 'axis'
 
   /**
+   * Preferred side of the hovered point for the built-in tooltip: `top`, `bottom`, `start` or `end`. Another side is
+   * taken where the window has no room. A linked `c2-chart-tooltip` has its own `placement`.
+   */
+  @property({ type: String, attribute: 'tooltip-placement' }) tooltipPlacement: 'top' | 'bottom' | 'start' | 'end' = 'top'
+
+  /**
    * Whether the chart animates its initial draw. ECharts uses its native shape animation and uPlot uses a
    * lightweight plot reveal; with `engine="native"` the chart is simply there. Subsequent data updates stay immediate so a
    * live source does not animate every tick. Named `animation` rather than `animate` because `HTMLElement.animate()` is a method every
@@ -467,11 +477,20 @@ export abstract class ChartBase extends LitElement {
   /**
    * Lets the reader select points by dragging a rectangle over the plot of a cartesian chart (line, area, bar,
    * histogram, sparkline, scatter, bubble, candlestick), which fires `points-select`. The rectangle stays, the rest of
-   * the plot faded, until a click clears it; Escape abandons one being drawn. On touch, a swipe up or down still
-   * scrolls the page: hold the finger still for a moment first to draw straight up or down. Off by default. The other
+   * the plot faded, until a click or a tap on the plot clears it; Escape abandons one being drawn. On touch, a swipe up or down still
+   * scrolls the page: hold the finger still for a moment first to draw straight up or down (lifting it there leaves everything as it was). Off by default. The other
    * charts ignore it.
    */
   @property({ type: Boolean, attribute: 'area-select' }) areaSelect = false
+
+  /**
+   * What a finger does to start the rectangle of `area-select`. `drag`: it moves, and a swipe up or down still scrolls
+   * the page. `hold`: it rests on the plot for a moment, then moves; any swipe before that does what it does on a chart
+   * without `area-select`. Two lines across the plot tell when the finger has rested long enough. A pen rests
+   * too with `hold`; a mouse draws with a plain drag either way. A menu of your own on a long press has to be a
+   * `c2-context-menu` with `hold`: one that opens beside the finger looks to the chart like a page without a menu.
+   */
+  @property({ type: String, attribute: 'area-select-trigger' }) areaSelectTrigger: 'drag' | 'hold' = 'drag'
 
   /** Renders the tooltip body from a function instead of the `tooltip` slot. Property only. */
   @property({ attribute: false }) renderTooltip?: (context: ChartTooltipContext) => unknown
@@ -554,9 +573,9 @@ export abstract class ChartBase extends LitElement {
   /** A point was reported as hovered, and its end was not. With `tooltip="none"` there is no context to tell. */
   #hovered = false
   #legendPresenters = new Set<HTMLElement>()
-  #tooltipPresenters = new Set<HTMLElement>()
+  #tooltipPresenters = new Set<ChartTooltipPresenter>()
   #handleViewportChange = (): void => {
-    if (this.hoverContext) this.#positionTooltip(this.hoverContext)
+    if (this.hoverContext) this.#positionTooltip(this.#latest ?? this.hoverContext)
   }
 
   /** A press outside the plot that has not ended yet, and the wait for its click. */
@@ -1062,12 +1081,16 @@ export abstract class ChartBase extends LitElement {
 
   #areaSelect = new AreaSelect({
     enabled: () => this.areaSelect && this.selectsAreas,
+    holds: () => this.areaSelectTrigger === 'hold',
     adapter: () => this.adapter,
     plot: () => this.plotElement ?? null,
     layer: () => this.renderRoot?.querySelector<HTMLElement>('.selection-layer') ?? null,
     // Most engines have said so already.
     started: () => {
       if (this.#hovered) this.handleEngineHover(null)
+    },
+    rested: () => {
+      for (const presenter of this.#tooltipPresenters) presenter.stepAside?.(this.#areaSelect.resting)
     },
     selected: (area) => this.#announceArea(area),
   })
@@ -1135,7 +1158,7 @@ export abstract class ChartBase extends LitElement {
   }
 
   /** Registers an external tooltip and suppresses the built-in tooltip until it disconnects. */
-  registerTooltipPresenter(presenter: HTMLElement): void {
+  registerTooltipPresenter(presenter: ChartTooltipPresenter): void {
     this.#tooltipPresenters.add(presenter)
     this.hasLinkedTooltip = this.#tooltipPresenters.size > 0
   }
@@ -1578,7 +1601,16 @@ export abstract class ChartBase extends LitElement {
 
   /** The engine reports a hovered datum, or `null` when the pointer leaves. A chart with its own events extends this. */
   protected handleEngineHover(
-    detail: { index: number; seriesIndex: number; px: number; py: number; name?: string; component?: string; dataType?: string } | null,
+    detail: {
+      index: number
+      seriesIndex: number
+      px: number
+      py: number
+      mark?: ChartTooltipContext['mark']
+      name?: string
+      component?: string
+      dataType?: string
+    } | null,
   ): void {
     this.#hovered = Boolean(detail && this.frame)
     if (!detail || !this.frame) {
@@ -1597,6 +1629,9 @@ export abstract class ChartBase extends LitElement {
     if (point) this.dispatchEvent(new CustomEvent<ChartPointEventDetail>('point-hover', { detail: point }))
   }
 
+  /** What is under the pointer now. `hoverContext` is what was rendered: its position is from when the pointer came to the datum. */
+  #latest: ChartTooltipContext | null = null
+
   /**
    * Positions the tooltip imperatively. A pointer move must not schedule a Lit update, so fixed coordinates
    * are written straight to the node; only a change of hovered index re-renders, and only when the body is
@@ -1604,6 +1639,7 @@ export abstract class ChartBase extends LitElement {
    */
   #setHover(context: ChartTooltipContext | null): void {
     const previous = this.hoverContext
+    this.#latest = context
     if (context) this.#positionTooltip(context)
     // Same datum, new position: the direct placement above is the whole update, so the template is left alone and
     // a 60 Hz pointer move costs no Lit work at all. Assigning the state property is what schedules a
@@ -1642,24 +1678,14 @@ export abstract class ChartBase extends LitElement {
       }
       return
     }
-    if (shouldShow && this.hoverContext) this.#positionTooltip(this.hoverContext)
+    if (shouldShow && this.hoverContext) this.#positionTooltip(this.#latest ?? this.hoverContext)
   }
 
-  /** Places the top-layer bubble above its datum, flipping and shifting it at viewport edges. */
+  /** Places the top-layer bubble beside its datum, flipping and shifting it at viewport edges. */
   #positionTooltip(context: ChartTooltipContext): void {
     const tooltip = this.tooltipElement
     if (!tooltip?.matches(':popover-open')) return
-    const plot = this.getPlotBounds()
-    const bounds = tooltip.getBoundingClientRect()
-    const anchorX = plot.left + context.px
-    const anchorY = plot.top + context.py
-    const gap = 10
-    const edge = 8
-    let left = anchorX - bounds.width / 2
-    let top = anchorY - bounds.height - gap
-    if (top < edge) top = anchorY + gap
-    left = Math.max(edge, Math.min(left, window.innerWidth - bounds.width - edge))
-    top = Math.max(edge, Math.min(top, window.innerHeight - bounds.height - edge))
+    const { left, top } = placeTooltip(this, context, tooltip.getBoundingClientRect(), this.tooltipPlacement)
     tooltip.style.left = `${left}px`
     tooltip.style.top = `${top}px`
   }
@@ -1675,7 +1701,15 @@ export abstract class ChartBase extends LitElement {
   }
 
   /** The tooltip model for a hovered datum. A chart whose data is not a frame of series columns overrides it. */
-  protected tooltipContextAt(detail: { index: number; seriesIndex: number; px: number; py: number }): ChartTooltipContext {
+  protected tooltipContextAt(detail: {
+    index: number
+    seriesIndex: number
+    px: number
+    py: number
+    rowX?: number
+    mark?: ChartTooltipContext['mark']
+  }): ChartTooltipContext {
+    const { px, py, rowX } = detail
     const frame = this.frame as ChartFrame
     const theme = this.themeController.theme
     const series = this.resolvedSeries
@@ -1703,8 +1737,10 @@ export abstract class ChartBase extends LitElement {
       x,
       formattedX: this.labelOf(row) ?? this.formatX(x),
       entries,
-      px: detail.px,
-      py: detail.py,
+      px,
+      py,
+      // A tooltip at the side clears both the finger and the row it tells of.
+      ...(rowX === undefined ? {} : { mark: { x: Math.min(px, rowX), y: py, width: Math.abs(px - rowX), height: 0 } }),
     }
   }
 
@@ -1802,7 +1838,7 @@ export abstract class ChartBase extends LitElement {
       <div class="frame ${side ? 'frame--side' : ''}" part="frame" aria-busy=${this.#renderedState === 'loading' ? 'true' : 'false'}>
         ${legendBefore ? legendRow : nothing}
         <div
-          class="plot-area ${this.areaSelect && this.selectsAreas ? 'plot-area--select' : ''}"
+          class="plot-area ${this.areaSelect && this.selectsAreas ? 'plot-area--select' : ''} ${this.areaSelectTrigger === 'hold' ? 'plot-area--hold' : ''}"
           part="plot-area"
           @pointerdown=${this.#areaSelect.handlePointerDown}
           @touchmove=${this.areaSelect && this.selectsAreas ? this.#areaSelect.handleTouchMove : nothing}
@@ -1811,7 +1847,14 @@ export abstract class ChartBase extends LitElement {
           <!-- No bindings inside: Lit never patches this node, so the engine's canvas survives updates. -->
           <div class="plot" part="plot"></div>
           <div class="overlay" part="overlay">
-            ${this.areaSelect && this.selectsAreas ? html`<div class="selection-layer" hidden><div class="selection" part="selection"></div></div>` : nothing}
+            ${
+              this.areaSelect && this.selectsAreas
+                ? html`<div class="selection-layer" hidden>
+                    <div class="selection" part="selection"></div>
+                    <div class="selection-start" hidden></div>
+                  </div>`
+                : nothing
+            }
             ${this.renderAnnotations()}
             <div class="tooltip" part="tooltip" role="tooltip" popover="manual">${this.renderTooltipBody()}</div>
             ${plotControls === nothing ? nothing : html`<div class="plot-controls" part="actions">${plotControls}</div>`} ${this.renderOverlayExtras()}

@@ -19,6 +19,17 @@ async function mount(page: Page, tag: string, props: Record<string, unknown> = {
       document.querySelector('main')?.replaceChildren(chart)
       document.body.style.paddingBottom = '2000px'
       await ready
+      // After a tap, Chromium's headless shell puts its mouse back at 0,0, where it was, and so out of the plot. A phone has
+      // none to put back, and a tooltip stays without it.
+      for (const type of ['mouseout', 'mouseleave'])
+        chart.shadowRoot!.addEventListener(
+          type,
+          (event) => {
+            const { clientX, clientY } = event as MouseEvent
+            if (event.isTrusted && !clientX && !clientY) event.stopImmediatePropagation()
+          },
+          true,
+        )
     },
     [tag, props] as const,
   )
@@ -90,6 +101,109 @@ test('a finger that turns down after it started sideways keeps its rectangle', a
   await expect(page.locator('#pick').locator('.selection')).toBeVisible()
   expect(await selections(page)).toHaveLength(1)
   expect(await scrolled(page)).toBe(0)
+})
+
+test('with area-select-trigger="hold" a swipe draws nothing, however it goes', async ({ page, scenario }) => {
+  await scenario('empty')
+  await mount(page, 'c2-line-chart', { areaSelectTrigger: 'hold' })
+  await swipe(page, [0.3, 0.5], [0.8, 0.5])
+  // One the default would draw with.
+  await swipe(page, [0.4, 0.8], [0.8, 0.1])
+  await expect.poll(() => scrolled(page)).toBeGreaterThan(50)
+  await expect(page.locator('#pick').locator('.selection')).toBeHidden()
+  expect(await selections(page)).toEqual([])
+})
+
+test('with area-select-trigger="hold" a finger that rested draws, and a swipe leaves what it drew', async ({ page, scenario }) => {
+  await scenario('empty')
+  await mount(page, 'c2-line-chart', { areaSelectTrigger: 'hold' })
+  await swipe(page, [0.4, 0.2], [0.8, 0.8], { hold: 600 })
+  const selection = page.locator('#pick').locator('.selection')
+  await expect(selection).toBeVisible()
+  await swipe(page, [0.3, 0.5], [0.8, 0.5])
+  await expect(selection).toBeVisible()
+  expect(await selections(page)).toHaveLength(1)
+  expect(await scrolled(page)).toBe(0)
+})
+
+test('with area-select-trigger="hold" a mouse draws with a plain drag', async ({ page, scenario }) => {
+  await scenario('empty')
+  await mount(page, 'c2-line-chart', { areaSelectTrigger: 'hold' })
+  const box = (await page.locator('#pick').locator('.plot').boundingBox())!
+  await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.8, { steps: 5 })
+  await page.mouse.up()
+  await expect(page.locator('#pick').locator('.selection')).toBeVisible()
+  expect(await selections(page)).toHaveLength(1)
+})
+
+test('with area-select-trigger="hold" a pen rests first too', async ({ page, scenario }) => {
+  await scenario('empty')
+  await mount(page, 'c2-line-chart', { areaSelectTrigger: 'hold' })
+  const drag = (rest: number) =>
+    page
+      .locator('#pick')
+      .locator('.plot')
+      .evaluate(async (plot, rest) => {
+        plot.setPointerCapture = () => undefined
+        const { left, top, width, height } = plot.getBoundingClientRect()
+        const send = (type: string, by: number) => {
+          const place = { clientX: left + width / 2 + by, clientY: top + height / 2 + by }
+          plot.dispatchEvent(new PointerEvent(type, { ...place, pointerId: 9, isPrimary: true, pointerType: 'pen', bubbles: true, composed: true }))
+        }
+        send('pointerdown', 0)
+        await new Promise((resolve) => setTimeout(resolve, rest))
+        send('pointermove', 40)
+        send('pointerup', 40)
+      }, rest)
+  await drag(0)
+  expect(await selections(page)).toEqual([])
+  await drag(600)
+  await expect(page.locator('#pick').locator('.selection')).toBeVisible()
+  expect(await selections(page)).toHaveLength(1)
+})
+
+for (const areaSelectTrigger of ['drag', 'hold'])
+  test(`lines show where a finger that rested starts, until it draws or lifts (${areaSelectTrigger})`, async ({ page, scenario }) => {
+    await scenario('empty')
+    await mount(page, 'c2-line-chart', { areaSelectTrigger })
+    const lines = page.locator('#pick').locator('.selection-start')
+    const layer = page.locator('#pick').locator('.selection-layer')
+    const box = (await page.locator('#pick').locator('.plot').boundingBox())!
+    const session = await page.context().newCDPSession(page)
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...at: Point[]) =>
+      session.send('Input.dispatchTouchEvent', { type, touchPoints: at.map(([x, y]) => ({ x: box.x + box.width * x, y: box.y + box.height * y })) })
+    await send('touchStart', [0.5, 0.4])
+    await expect(layer).toBeVisible()
+    await expect(page.locator('#pick').locator('.selection')).toBeHidden()
+    // The upright line is under the finger.
+    const at = await lines.evaluate((element) => element.getBoundingClientRect().left + parseFloat(getComputedStyle(element, '::after').left))
+    expect(Math.abs(at - (box.x + box.width / 2))).toBeLessThan(1.5)
+    await send('touchEnd')
+    await expect(layer).toBeHidden()
+
+    await send('touchStart', [0.5, 0.4])
+    await expect(layer).toBeVisible()
+    await send('touchMove', [0.7, 0.7])
+    await expect(page.locator('#pick').locator('.selection')).toBeVisible()
+    await expect(lines).toBeHidden()
+    await send('touchEnd')
+    await expect(page.locator('#pick').locator('.selection')).toBeVisible()
+    expect(await selections(page)).toHaveLength(1)
+  })
+
+test('a tap outside the chart leaves the selection', async ({ page, scenario }) => {
+  await scenario('empty')
+  await mount(page, 'c2-scatter-chart')
+  await swipe(page, [0.4, 0.2], [0.8, 0.8])
+  const selection = page.locator('#pick').locator('.selection')
+  await expect(selection).toBeVisible()
+  await page.touchscreen.tap(200, 60)
+  // Longer than the chart waits for the click of a press outside. That nothing happens is the point: there is no state to wait for.
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)))
+  await expect(selection).toBeVisible()
+  expect(await selections(page)).toHaveLength(1)
 })
 
 test('a chart without area-select leaves every swipe to the page', async ({ page, scenario }) => {
@@ -207,21 +321,168 @@ for (const alone of [false, true])
     expect(await selections(page)).toHaveLength(1)
   })
 
-test('a slow tap clears the selection like a quick one', async ({ page, scenario }) => {
+test('with area-select-trigger="hold" a finger draws on a page that turns the menu of the browser off', async ({ page, scenario }) => {
+  await scenario('empty')
+  await mount(page, 'c2-line-chart', { areaSelectTrigger: 'hold' })
+  await page.locator('#pick').evaluate(async (chart) => {
+    document.addEventListener('contextmenu', (event) => event.preventDefault())
+    const plot = (chart.shadowRoot as ShadowRoot).querySelector<HTMLElement>('.plot')!
+    plot.setPointerCapture = () => undefined
+    const { left, top, width, height } = plot.getBoundingClientRect()
+    const send = (type: string, down = 0) => {
+      const place = { clientX: left + width / 2, clientY: top + height / 2 + down }
+      plot.dispatchEvent(
+        new PointerEvent(type, { ...place, pointerId: 9, isPrimary: true, pointerType: 'touch', bubbles: true, composed: true, cancelable: true }),
+      )
+    }
+    send('pointerdown')
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    send('contextmenu')
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    send('pointermove', 40)
+    send('pointerup', 40)
+  })
+  await expect(page.locator('#pick').locator('.selection')).toBeVisible()
+  expect(await selections(page)).toHaveLength(1)
+})
+
+for (const later of [0, 200])
+  test(`with area-select-trigger="hold" a menu of the application that opens ${later} ms after the long press has the finger`, async ({ page, scenario }) => {
+    await scenario('empty')
+    await mount(page, 'c2-line-chart', { areaSelectTrigger: 'hold' })
+    await page.locator('#pick').evaluate(async (chart, later) => {
+      document.addEventListener('contextmenu', (event) => {
+        event.preventDefault()
+        const menu = document.createElement('div')
+        menu.style.cssText = `position:fixed;left:${event.clientX}px;top:${event.clientY}px;width:120px;height:120px;background:white`
+        setTimeout(() => document.body.append(menu), later)
+      })
+      const plot = (chart.shadowRoot as ShadowRoot).querySelector<HTMLElement>('.plot')!
+      plot.setPointerCapture = () => undefined
+      const { left, top, width, height } = plot.getBoundingClientRect()
+      const send = (type: string, down = 0) => {
+        const place = { clientX: left + width / 2, clientY: top + height / 2 + down }
+        plot.dispatchEvent(
+          new PointerEvent(type, { ...place, pointerId: 9, isPrimary: true, pointerType: 'touch', bubbles: true, composed: true, cancelable: true }),
+        )
+      }
+      send('pointerdown')
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      send('contextmenu')
+      await new Promise((resolve) => setTimeout(resolve, later + 20))
+      send('pointermove', 40)
+      send('pointerup', 40)
+    }, later)
+    await expect(page.locator('#pick').locator('.selection')).toBeHidden()
+    expect(await selections(page)).toHaveLength(0)
+  })
+
+for (const [rest, clears] of [
+  [250, true],
+  [600, false],
+] as const)
+  test(`a finger that lifts where it landed after ${rest} ms ${clears ? 'clears' : 'leaves'} the selection`, async ({ page, scenario }) => {
+    await scenario('empty')
+    await mount(page, 'c2-line-chart')
+    await swipe(page, [0.4, 0.2], [0.8, 0.8])
+    const selection = page.locator('#pick').locator('.selection')
+    await expect(selection).toBeVisible()
+    const clicked = await page.locator('#pick').evaluate(async (chart, rest) => {
+      const plot = (chart.shadowRoot as ShadowRoot).querySelector('.plot')!
+      const { left, top, width, height } = plot.getBoundingClientRect()
+      const place = { clientX: left + width / 2, clientY: top + height / 2 }
+      const init = { ...place, pointerId: 9, isPrimary: true, pointerType: 'touch', bubbles: true, composed: true }
+      plot.dispatchEvent(new PointerEvent('pointerdown', init))
+      await new Promise((resolve) => setTimeout(resolve, rest))
+      plot.dispatchEvent(new PointerEvent('pointerup', init))
+      let clicked = false
+      plot.addEventListener('click', () => (clicked = true))
+      plot.dispatchEvent(new PointerEvent('click', init))
+      return clicked
+    }, rest)
+    await expect(selection).toBeVisible({ visible: !clears })
+    // The engine hears of the click of a tap alone.
+    expect(clicked).toBe(clears)
+    expect(await selections(page)).toHaveLength(clears ? 2 : 1)
+  })
+
+test('the tooltip is out of the way once a finger has rested long enough to draw, and back when it lifts', async ({ page, scenario }) => {
   await scenario('empty')
   await mount(page, 'c2-line-chart')
-  await swipe(page, [0.4, 0.2], [0.8, 0.8])
-  const selection = page.locator('#pick').locator('.selection')
-  await expect(selection).toBeVisible()
-  await page.locator('#pick').evaluate(async (chart) => {
-    const plot = (chart.shadowRoot as ShadowRoot).querySelector('.plot')!
-    const { left, top, width, height } = plot.getBoundingClientRect()
-    const init = { pointerId: 9, isPrimary: true, pointerType: 'touch', clientX: left + width / 2, clientY: top + height / 2, bubbles: true, composed: true }
-    plot.dispatchEvent(new PointerEvent('pointerdown', init))
-    await new Promise((resolve) => setTimeout(resolve, 450))
-    plot.dispatchEvent(new PointerEvent('pointerup', init))
+  const box = (await page.locator('#pick').locator('.plot').boundingBox())!
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+  const tooltip = page.locator('#pick').locator('.tooltip')
+  await page.touchscreen.tap(x, y)
+  await expect(tooltip).toBeVisible()
+  const session = await page.context().newCDPSession(page)
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+  await expect(page.locator('#pick').locator('.selection-start')).toBeVisible()
+  await expect(tooltip).toBeHidden()
+  // What a menu that opens on the long press would ask for.
+  const context = () => page.locator('#pick').evaluate((chart) => (chart as unknown as { getTooltipContext(): unknown }).getTooltipContext())
+  expect(await context()).not.toBeNull()
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect(tooltip).toBeVisible()
+})
+
+test('a linked tooltip is out of the way of a finger that rests too, however it trembles', async ({ page, scenario }) => {
+  await scenario('empty')
+  await mount(page, 'c2-line-chart')
+  await page.evaluate(async () => {
+    await import('/packages/components/chart/src/chart-tooltip.ts' as string)
+    const tooltip = document.createElement('c2-chart-tooltip')
+    tooltip.setAttribute('for', 'pick')
+    document.body.append(tooltip)
   })
-  await expect(selection).toBeHidden()
+  const box = (await page.locator('#pick').locator('.plot').boundingBox())!
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+  const tooltip = page.locator('c2-chart-tooltip').locator('.bubble')
+  await page.touchscreen.tap(x, y)
+  await expect(tooltip).toBeVisible()
+  const session = await page.context().newCDPSession(page)
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', by?: number) =>
+    session.send('Input.dispatchTouchEvent', { type, touchPoints: by === undefined ? [] : [{ x: x + by, y }] })
+  await send('touchStart', 0)
+  await expect(page.locator('#pick').locator('.selection-start')).toBeVisible()
+  await expect(tooltip).toBeHidden()
+  await send('touchMove', 1)
+  await send('touchMove', 2)
+  await expect(tooltip).toBeHidden()
+  await send('touchEnd')
+  await expect(tooltip).toBeVisible()
+})
+
+test('an inline tooltip and the application keep the point a resting finger is on', async ({ page, scenario }) => {
+  await scenario('empty')
+  await mount(page, 'c2-line-chart')
+  await page.evaluate(async () => {
+    await import('/packages/components/chart/src/chart-tooltip.ts' as string)
+    document
+      .querySelector('#pick')!
+      .insertAdjacentHTML('beforebegin', '<c2-chart-tooltip for="pick" position="inline" style="height: 40px; min-height: 0"></c2-chart-tooltip>')
+  })
+  const plot = page.locator('#pick').locator('.plot')
+  const readout = page.locator('c2-chart-tooltip').locator('.bubble')
+  const center = async () => {
+    const box = (await plot.boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+  const first = await center()
+  await page.touchscreen.tap(first.x, first.y)
+  await expect(readout).toBeVisible()
+  const at = await center()
+  await page.locator('#pick').evaluate((chart) => {
+    const told: unknown[] = []
+    Object.assign(window, { told })
+    chart.addEventListener('tooltip-change', (event) => told.push((event as CustomEvent).detail))
+  })
+  const session = await page.context().newCDPSession(page)
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
+  await expect(page.locator('#pick').locator('.selection-start')).toBeVisible()
+  await expect(readout).toBeVisible()
+  expect(await center()).toEqual(at)
+  expect(await page.evaluate(() => (window as unknown as { told: unknown[] }).told)).not.toContain(null)
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
 })
 
 for (const [where, second] of [

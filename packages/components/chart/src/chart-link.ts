@@ -3,6 +3,14 @@ import { property } from '@c2n/core/lit-helper.js'
 import type { ChartLegendItem } from './chart-base.js'
 import type { ChartTooltipContext } from './chart-types.js'
 
+/** An element that shows the chart's tooltip in its place. */
+export interface ChartTooltipPresenter extends HTMLElement {
+  /** The lines that show where a rectangle would start are on the plot, or no longer: what floats over it makes room. */
+  stepAside?(aside: boolean): void
+  /** What it says still holds, at another place: the chart was built again. */
+  follow?(context: ChartTooltipContext): void
+}
+
 /** The small public surface companion elements consume without depending on a concrete chart type. */
 export interface ChartLinkTarget extends HTMLElement {
   getLegendItems(): ChartLegendItem[]
@@ -10,7 +18,7 @@ export interface ChartLinkTarget extends HTMLElement {
   getPlotBounds(): DOMRect
   registerLegendPresenter(presenter: HTMLElement): void
   unregisterLegendPresenter(presenter: HTMLElement): void
-  registerTooltipPresenter(presenter: HTMLElement): void
+  registerTooltipPresenter(presenter: ChartTooltipPresenter): void
   unregisterTooltipPresenter(presenter: HTMLElement): void
 }
 

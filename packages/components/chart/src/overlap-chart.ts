@@ -107,6 +107,8 @@ interface OverlapLabel {
   x: number
   y: number
   align: 'left' | 'center' | 'right'
+  /** The room the text takes, when it sits inside its region: around `x` and `y`. */
+  size?: { width: number; height: number }
   /** Set when the label sits outside its region: the line runs from the region to the text. */
   leader?: { from: OverlapPoint; to: OverlapPoint }
 }
@@ -428,7 +430,13 @@ export class OverlapChart extends EchartsChartBase {
       const set = this.#computeModel()?.sets[detail.index]
       const info = set ? this.setDetail(set.key) : undefined
       const label = this.#pixels?.setLabels[detail.index]
+      const circle = this.#pixels?.circles[detail.index]
       if (set && info) {
+        // The name, or without names the circle itself: the tooltip opens beside it rather than over it.
+        const lineHeight = Math.ceil((this.#style?.setFontSize ?? 14) * 1.25)
+        const mark = label
+          ? { x: label.x - label.width / 2, y: label.y - (label.verticalAlign === 'bottom' ? lineHeight : 0), width: label.width, height: lineHeight }
+          : circle && { x: circle.x - circle.radius, y: circle.y - circle.radius, width: circle.radius * 2, height: circle.radius * 2 }
         return {
           index: detail.index,
           x: detail.index,
@@ -442,15 +450,9 @@ export class OverlapChart extends EchartsChartBase {
               color: set.color,
             },
           ],
-          px: label?.x ?? this.#pixels?.circles[detail.index]?.x ?? detail.px,
-          // The top edge of the name, so the tooltip opens above it rather than over it.
-          // Without names, the top of the circle itself.
-          py: label
-            ? label.y - (label.verticalAlign === 'bottom' ? Math.ceil((this.#style?.setFontSize ?? 14) * 1.25) : 0)
-            : (() => {
-                const circle = this.#pixels?.circles[detail.index]
-                return circle ? circle.y - circle.radius : detail.py
-              })(),
+          px: mark ? mark.x + mark.width / 2 : detail.px,
+          py: mark?.y ?? detail.py,
+          ...(mark ? { mark } : {}),
           set: info,
         }
       }
@@ -459,6 +461,7 @@ export class OverlapChart extends EchartsChartBase {
     if (!region) return { index: detail.index, x: detail.index, formattedX: '', entries: [], px: detail.px, py: detail.py }
     const name = this.regionName(region)
     const anchor = this.#pixels?.anchors.get(region.mask) ?? { x: detail.px, y: detail.py }
+    const size = this.#pixels?.labels.get(region.mask)?.size
     return {
       index: detail.index,
       x: detail.index,
@@ -474,6 +477,8 @@ export class OverlapChart extends EchartsChartBase {
       ],
       px: anchor.x,
       py: anchor.y,
+      // The number inside the region stays in sight on every side.
+      ...(size ? { mark: { x: anchor.x - size.width / 2, y: anchor.y - size.height / 2, ...size } } : {}),
       region: { ...region, sets: [...region.sets] },
     }
   }
@@ -837,7 +842,7 @@ export class OverlapChart extends EchartsChartBase {
       const textHeight = lineHeight(style.regionFontSize) + (secondary ? lineHeight(secondarySize) : 0)
       // Inside when the whole text box fits in the clear disc around the region's centre, corners included.
       if (point.clearance >= Math.hypot(textWidth / 2, textHeight / 2) + 1) {
-        labels.set(region.mask, { text, secondary, x: point.x, y: point.y, align: 'center' })
+        labels.set(region.mask, { text, secondary, x: point.x, y: point.y, align: 'center', size: { width: textWidth, height: textHeight } })
         obstacles.push(textBox(point.x, point.y, textWidth, 'center', textHeight))
       } else {
         pending.push({ region, text, secondary, textWidth, textHeight, point })

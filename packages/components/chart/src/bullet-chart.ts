@@ -338,9 +338,15 @@ export class BulletChart extends EchartsChartBase {
     return this.#computeRows()[detail.index]?.label
   }
 
-  protected override tooltipContextAt(detail: { index: number; seriesIndex: number; px: number; py: number }): BulletTooltipContext {
+  protected override tooltipContextAt(detail: {
+    index: number
+    seriesIndex: number
+    px: number
+    py: number
+    mark?: ChartTooltipContext['mark']
+  }): BulletTooltipContext {
     const row = this.#computeRows()[detail.index]
-    const base = { index: detail.index, x: detail.index, px: detail.px, py: detail.py }
+    const base = { index: detail.index, x: detail.index, px: detail.px, py: detail.py, ...(detail.mark ? { mark: detail.mark } : {}) }
     if (!row) return { ...base, formattedX: '', entries: [] }
     const series = this.resolvedSeries[0] ?? { field: 'value' }
     const theme = this.themeController.theme
@@ -921,16 +927,15 @@ export class BulletChart extends EchartsChartBase {
     this.adapter?.dispatchAction?.({ type: 'downplay', seriesIndex: 0 })
     if (index >= 0) {
       this.adapter?.dispatchAction?.({ type: 'highlight', seriesIndex: 0, dataIndex: index })
-      const { px, py } = this.#anchor(index)
-      this.handleEngineHover({ index, seriesIndex: 0, px, py })
+      this.handleEngineHover({ index, seriesIndex: 0, ...this.#anchor(index) })
     } else if (previous >= 0) {
       this.handleEngineHover(null)
     }
     this.#renderAccessibleSummary()
   }
 
-  /** Where the tooltip points for a focused row: the end of its bar, or its target. */
-  #anchor(index: number): { px: number; py: number } {
+  /** Where the tooltip points for a focused row: the end of its bar, or its target, across the whole row. */
+  #anchor(index: number): { px: number; py: number; mark?: ChartTooltipContext['mark'] } {
     const rows = this.#computeRows()
     const row = rows[index]
     const { width, height } = this.buildContext()
@@ -938,7 +943,9 @@ export class BulletChart extends EchartsChartBase {
     const box = layout.rows[index]
     if (!row || !box) return { px: width / 2, py: 0 }
     const along = box.at(row.value ?? row.target ?? row.min)
-    return layout.horizontal ? { px: along, py: box.cross } : { px: box.cross + box.thickness / 2, py: along }
+    return layout.horizontal
+      ? { px: along, py: box.cross, mark: { x: along, y: box.cross, width: 0, height: box.thickness } }
+      : { px: box.cross + box.thickness / 2, py: along, mark: { x: box.cross, y: along, width: box.thickness, height: 0 } }
   }
 
   // ----------------------------------------------------------------- text ---
