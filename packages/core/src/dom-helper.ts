@@ -46,6 +46,14 @@ export type SlotPresence = 'unknown' | 'present' | 'empty'
 
 type SlotPresenceHost = HTMLElement & ReactiveControllerHost & { readonly updateComplete: Promise<boolean> }
 
+/**
+ * The slot a `slotchange` is about. One of a component around this one, forwarded into it (`<slot name="tools"
+ * slot="actions">`), fires on itself and bubbles through ours: the slot that listens is the one to read.
+ */
+function changedSlot(event: Event): HTMLSlotElement {
+  return (event.currentTarget instanceof HTMLSlotElement ? event.currentTarget : event.target) as HTMLSlotElement
+}
+
 function hasMeaningfulSlotNode(node: Node): boolean {
   return node.nodeType === Node.ELEMENT_NODE || (node.textContent ?? '').trim() !== ''
 }
@@ -81,7 +89,7 @@ export class SlotPresenceController implements ReactiveController {
   }
 
   readonly handleSlotChange = (event: Event): void => {
-    const slot = event.target as HTMLSlotElement
+    const slot = changedSlot(event)
     this.#set(slot.name, slot.assignedNodes({ flatten: true }).some(hasMeaningfulSlotNode), true)
   }
 
@@ -91,7 +99,7 @@ export class SlotPresenceController implements ReactiveController {
    * the fallback then).
    */
   readonly handleAssignedSlotChange = (event: Event): void => {
-    const slot = event.target as HTMLSlotElement
+    const slot = changedSlot(event)
     this.#set(slot.name, slot.assignedNodes().length > 0 && slot.assignedNodes({ flatten: true }).some(hasMeaningfulSlotNode), true)
   }
 

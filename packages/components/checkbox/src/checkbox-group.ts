@@ -196,7 +196,8 @@ export class CheckboxGroup extends LitElement {
   }
 
   private handleSlotChange(event: Event) {
-    const slot = event.target as HTMLSlotElement
+    // The slot that listens: one forwarded into it fires on itself, under a name of its own.
+    const slot = event.currentTarget as HTMLSlotElement
     if (slot.name === 'label' || slot.name === 'description') {
       this.slotPresence.handleSlotChange(event)
     } else {

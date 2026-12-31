@@ -427,3 +427,14 @@ test('the row is a field part whose card variables follow the checked state', as
   // The border set for the resting row stays while checked.
   await expect(field).toHaveCSS('border-top-color', 'rgb(1, 2, 3)')
 })
+
+test('a label forwarded from another component shows when it comes late', async ({ page, renderScenario }) => {
+  await renderScenario('<div id="around"></div>')
+  await page.locator('#around').evaluate((around) => {
+    around.attachShadow({
+      mode: 'open',
+    }).innerHTML = `<c2-checkbox-group><slot name="outer" slot="label"></slot><c2-checkbox value="a">A</c2-checkbox></c2-checkbox-group>`
+  })
+  await page.locator('#around').evaluate((around) => around.insertAdjacentHTML('beforeend', '<span slot="outer">Shipping</span>'))
+  await expect(page.locator('#around > span')).toBeVisible()
+})
