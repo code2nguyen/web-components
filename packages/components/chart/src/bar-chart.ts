@@ -266,7 +266,7 @@ export class BarChart extends UplotChartBase {
     super.appendPoint(x, values)
     const { frame } = this
     const hovered = this.#hovered
-    if (!frame || hovered?.x !== x) return
+    if (!frame || hovered?.x !== x || this.hoverEnding) return
     // An engine tells of the pointer again when its scales change only, and in a zoom they may not.
     const { xs = Array.from(frame.x).slice(0, frame.length) } = this.#bandsOf(frame) ?? {}
     const names = this.#named?.names

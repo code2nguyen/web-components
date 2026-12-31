@@ -224,6 +224,8 @@ export async function createEchartsAdapter(
     },
 
     leave() {
+      // New options wait for the next frame, and ECharts throws for a mark whose series they have replaced.
+      adapter.flush?.()
       // A move to nowhere. zrender's own `mouseout` keeps the element as hovered, and would not report it again.
       ;(instance?.getZr().handler as unknown as { mousemove?(event: object): void } | undefined)?.mousemove?.({ zrX: -1, zrY: -1 })
     },

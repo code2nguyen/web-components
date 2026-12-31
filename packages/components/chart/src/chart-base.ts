@@ -126,6 +126,9 @@ const ACCESSIBLE_REFRESH_MS = 1000
 
 let warnedCollapsedPlot = false
 
+/** How long after the end of a press, in milliseconds, its click may still come: Safari waits 350 for a double tap. */
+const CLICK_WAIT = 450
+
 /**
  * Warns once per page when a laid-out chart has a plot area of zero size, which leaves the canvas undrawn without an
  * error. A host that is itself 0×0 (inside `display: none`, a closed tab) is skipped: that chart draws once shown.
@@ -212,8 +215,8 @@ const CANONICAL_LOCALES = new Map<string, string>()
  * @event {CustomEvent<{ engine: 'uplot' | 'echarts' | 'native' }>} chart-ready - Fired after the engine has loaded and drawn for the first time. `detail.engine` names it. The host also matches `:state(ready)` from then on, which is what a test should wait on.
  * @event {CustomEvent<{ error: unknown }>} chart-error - Fired when a data request fails or the engine cannot load or draw. `detail.error` is the underlying failure.
  * @event {CustomEvent<ChartPointEventDetail>} point-click - Fired when a datum is clicked; the chart then highlights the clicked series (a second click on it clears the highlight). Cancelable: `preventDefault()` keeps the highlight as it is. Does not bubble: several components fire point events, so a listener belongs on the element itself.
- * @event {CustomEvent<ChartPointEventDetail | null>} point-hover - Fired as the pointer moves between data points, and with a `null` detail when it leaves the plot. Does not bubble.
- * @event {CustomEvent<ChartTooltipContext | null>} tooltip-change - Fired with the complete tooltip model as the pointer moves, and with `null` when it leaves. Used by `c2-chart-tooltip`.
+ * @event {CustomEvent<ChartPointEventDetail | null>} point-hover - Fired as the pointer moves between data points, and with a `null` detail when it leaves the plot or, after a tap, on a tap outside it. Does not bubble.
+ * @event {CustomEvent<ChartTooltipContext | null>} tooltip-change - Fired with the complete tooltip model as the pointer moves, and with `null` when the pointer leaves the plot or, after a tap, on a tap outside it. Used by `c2-chart-tooltip`.
  * @event {CustomEvent<ChartLegendChangeEventDetail>} legend-change - Fired when legend entries or visibility change. Used by `c2-chart-legend`.
  * @event {CustomEvent<ChartPointsSelectEventDetail>} points-select - Fired when the reader has drawn a rectangle over the plot of a chart with `area-select`, or cleared it by clicking the plot, and by `selectArea()`. `detail.points` holds the points inside, as `point-click` describes one, and `detail.area` the rectangle in axis values, or `null` once cleared. New rows do not fire it: the rectangle stays on its values, and `selectArea(detail.area)` reports what is inside it now. Does not bubble.
  * @event {CustomEvent<ChartRangeEventDetail>} range-change - Fired by a chart with `zoom`, once when the user zooms with a drag across the plot, and once when the zoom ends: with a double click, with new rows, or because `zoom` is turned off. `detail.min` and `detail.max` are the new x bounds; a histogram keeps all of its bins on show and reports the range that was drawn. Does not bubble.
@@ -555,6 +558,99 @@ export abstract class ChartBase extends LitElement {
     if (this.hoverContext) this.#positionTooltip(this.hoverContext)
   }
 
+  /** A press outside the plot that has not ended yet, and the wait for its click. */
+  #outsidePress?: AbortController
+
+  /**
+   * The press outside is over and its click still to come: the hover ends with it, and rows that arrive meanwhile do not
+   * bring its tooltip back.
+   */
+  protected hoverEnding = false
+
+  /**
+   * A tap or a click outside the plot ends the hover. A finger never leaves a plot the way a mouse does: what it tapped
+   * stays described once it is lifted, and nothing else would tell the chart that the reader has moved on. A finger that
+   * scrolls the page ends nothing: it may be on its way to a readout further down.
+   *
+   * The built-in tooltip closes with the release. The rest waits for the click: a readout in the page, such as an inline
+   * `c2-chart-tooltip`, gives its room back when it closes, which would move the button under the finger away from it.
+   */
+  #handlePagePress = (event: PointerEvent): void => {
+    if (this.hoverEnding) this.#endHover()
+    // Another finger makes it a pinch, or belongs to one that is on the plot.
+    this.#forgetPress()
+    if (!event.isPrimary || !this.#hovered || this.#isOwnPress(event)) return
+    this.#outsidePress = new AbortController()
+    const { signal } = this.#outsidePress
+    const options = { signal, capture: true }
+    const endIn = (delay: number) => () => {
+      this.hoverEnding = true
+      this.#setHover(null)
+      const timer = setTimeout(() => this.#endHover(), delay)
+      signal.addEventListener('abort', () => clearTimeout(timer))
+    }
+    // Once the click has been delivered: a button of the application's own readout still finds the point it is about.
+    window.addEventListener('click', endIn(0), options)
+    // Safari sends no click for a tap on plain text.
+    window.addEventListener('pointerup', endIn(CLICK_WAIT), options)
+    // The browser took the press: for a scroll, or for the menu that already ends the hover.
+    window.addEventListener('pointercancel', () => (this.hoverEnding ? this.#endHover() : this.#forgetPress()), options)
+    // A menu may keep the release to itself.
+    window.addEventListener('contextmenu', endIn(0), options)
+    window.addEventListener(
+      'pointermove',
+      (move) => {
+        // At once: the engine sees this move next, and it may be on a point.
+        if (move.pointerType === 'mouse' && move.buttons === 0) this.#endHover()
+      },
+      options,
+    )
+  }
+
+  #forgetPress(): void {
+    this.#outsidePress?.abort()
+    this.#outsidePress = undefined
+    this.hoverEnding = false
+  }
+
+  /** Whether a press seen from the page is on the plot, or on a tooltip that describes a point of it, which may hold a link. */
+  #isOwnPress(event: PointerEvent): boolean {
+    const plot = this.plotElement
+    if (!plot) return false
+    const path = event.composedPath()
+    if (path.includes(plot) || (this.tooltipElement && path.includes(this.tooltipElement))) return true
+    for (const presenter of this.#tooltipPresenters) if (path.includes(presenter)) return true
+    // In a closed shadow root the path ends at its host, and the place of the press has to tell.
+    const around = this.getRootNode()
+    for (let root = around; root instanceof ShadowRoot; root = root.host.getRootNode())
+      if (root.host === path[0]) return this.#isOwnPlace(around as ShadowRoot, event.clientX, event.clientY)
+    return false
+  }
+
+  #isOwnPlace(around: ShadowRoot, x: number, y: number): boolean {
+    const inside = (this.renderRoot as ShadowRoot).elementFromPoint(x, y)
+    if (this.plotElement?.contains(inside) || this.tooltipElement?.contains(inside)) return true
+    const beside = around.elementFromPoint(x, y)
+    if (!beside) return false
+    return (this.contains(beside) && beside.closest('[slot="tooltip"]') !== null) || [...this.#tooltipPresenters].some((one) => one.contains(beside))
+  }
+
+  /** Ends the hover in the engine first, or a second tap on the same point would be no change to it. Most report the end themselves. */
+  #endHover(): void {
+    this.#followPresses(false)
+    this.adapter?.leave?.()
+    if (this.#hovered) this.handleEngineHover(null)
+  }
+
+  /** Only a chart whose engine reports a hovered point listens to the page. */
+  #followPresses(on: boolean): void {
+    // Captured: a press the page keeps to itself is outside the chart all the same. One that is under way stays so when new
+    // rows have the engine tell of its point again.
+    if (on) return window.addEventListener('pointerdown', this.#handlePagePress, true)
+    this.#forgetPress()
+    window.removeEventListener('pointerdown', this.#handlePagePress, true)
+  }
+
   // ------------------------------------------------ the engine layer's job ---
 
   #drawsWith?: ChartEngine
@@ -736,6 +832,7 @@ export abstract class ChartBase extends LitElement {
     if (!isServer) {
       window.removeEventListener('resize', this.#handleViewportChange)
       window.removeEventListener('scroll', this.#handleViewportChange, true)
+      this.#followPresses(false)
     }
     this.#unsubscribe?.()
     this.#unsubscribe = undefined
@@ -967,7 +1064,10 @@ export abstract class ChartBase extends LitElement {
     adapter: () => this.adapter,
     plot: () => this.plotElement ?? null,
     layer: () => this.renderRoot?.querySelector<HTMLElement>('.selection-layer') ?? null,
-    started: () => this.handleEngineHover(null),
+    // Most engines have said so already.
+    started: () => {
+      if (this.#hovered) this.handleEngineHover(null)
+    },
     selected: (area) => this.#announceArea(area),
   })
 
@@ -1230,7 +1330,13 @@ export abstract class ChartBase extends LitElement {
       const context = this.buildContext()
       await adapter.create(this.plotElement, this.#engineOptions(context), this.projectData(this.frame, context), {
         hover: (detail) => {
-          if (!this.#areaSelect.dragging) this.handleEngineHover(detail)
+          if (this.#areaSelect.dragging) return
+          // New rows have an engine tell again of the point its cursor is still on. A press on the plot ends the wait first.
+          if (this.hoverEnding && detail) return
+          // The rows went, say, and its cursor would find the next ones: it lets go for good.
+          if (this.#outsidePress && !detail) return this.#endHover()
+          this.#followPresses(detail !== null)
+          this.handleEngineHover(detail)
         },
         click: (detail) => this.handleEngineClick(detail),
         rangeChange: (detail) => this.handleEngineRangeChange(detail),
