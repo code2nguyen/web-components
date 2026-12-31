@@ -268,9 +268,14 @@ const { code, lang, uid, style, label, bare, wide, tinted, offscreen } = Astro.p
       > c2-accordion,
       > astro-island > c2-accordion {
         flex-basis: calc(100% + 2px);
-        margin: -1px;
+        margin: -1px -1px 0;
         --c2-accordion--border-color: var(--site-color-outline-variant);
         --c2-accordion--border-radius: 0 !important;
+        > c2-details:last-of-type {
+          --c2-details--border-bottom: none;
+          --c2-details--border-bottom-left-radius: var(--example-radius);
+          --c2-details--border-bottom-right-radius: var(--example-radius);
+        }
       }
       // The pictures reach the frame, and the dots keep their distance from it.
       > c2-carousel,

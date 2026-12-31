@@ -1,118 +1,191 @@
+---
+title: 'Separator gallery'
+description: 'Lines where they divide something: two steps, two ways to sign in, the groups of a toolbar, the days of a chat, the sections of a list and the total of a receipt.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 
+import { Button } from '@c2n/components/button'
+import { IconButton } from '@c2n/components/icon-button'
 import { Separator } from '@c2n/components/separator'
-import { Badge } from '@c2n/components/badge'
+import { FeatherBoldIcon as FeatherBold } from '@c2n/feather-icons/icons/bold.js'
+import { FeatherCodeIcon as FeatherCode } from '@c2n/feather-icons/icons/code.js'
+import { FeatherItalicIcon as FeatherItalic } from '@c2n/feather-icons/icons/italic.js'
+import { FeatherLinkIcon as FeatherLink } from '@c2n/feather-icons/icons/link.js'
+import { FeatherListIcon as FeatherList } from '@c2n/feather-icons/icons/list.js'
+import { FeatherUnderlineIcon as FeatherUnderline } from '@c2n/feather-icons/icons/underline.js'
 
-## Presets
-
-Curated looks for `c2-separator`. Open any card in the studio to start from it. Everything is a line variable (`thickness`, `color`, `style`, `spacing`, `inset-*`) or a label variable (`__label--*`, `__line-start--flex`).
-
-<GalleryGrid>
+<GalleryGrid columns="3">
 
 ```html tag=MdxCodeBlock,label=Default
-<c2-separator style="width: 240px"></c2-separator>
+<div style="display: grid; gap: 16px; width: 100%">
+  <span>Your account is ready.</span>
+  <c2-separator></c2-separator>
+  <span>Invite the team when you like.</span>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Or
-<c2-separator style="width: 240px">or</c2-separator>
-```
-
-```html tag=MdxCodeBlock,label=Dashed
+```html tag=MdxCodeBlock,label=With a word
 <style>
-  .dashed {
-    width: 240px;
-    --c2-separator--style: dashed;
-    --c2-separator--color: var(--c2-theme--color-outline, #d4d4d8);
+  .separator-or {
+    display: grid;
+    gap: 16px;
+    width: 100%;
+    --c2-button__container--height: 36px;
+    --c2-button__container--width: 100%;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
-<c2-separator class="dashed"></c2-separator>
+<div class="separator-or">
+  <c2-button data-pressed-label="Check your inbox">Continue with email</c2-button>
+  <c2-separator>or</c2-separator>
+  <c2-button data-pressed-label="Waiting for your passkey">Continue with a passkey</c2-button>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Dotted
+```html tag=MdxCodeBlock,label=In a toolbar
 <style>
-  .dotted {
-    width: 240px;
-    --c2-separator--style: dotted;
-    --c2-separator--thickness: 2px;
-    --c2-separator--color: var(--c2-theme--color-outline-strong, #a1a1aa);
+  .separator-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    border-radius: 10px;
+    --c2-separator--spacing: 4px;
+    --c2-separator--inset-start: 6px;
+    --c2-separator--inset-end: 6px;
+    --c2-icon-button__state-layer--size: 32px;
+    --c2-icon-button__icon--width: 16px;
+    --c2-icon-button__icon--height: 16px;
+    --c2-icon-button--border-radius: 6px;
   }
 </style>
-<c2-separator class="dotted"></c2-separator>
+<div class="separator-toolbar" role="toolbar" aria-label="Text style">
+  <c2-icon-button toggle selected aria-label="Bold"><c2-feather-bold></c2-feather-bold></c2-icon-button>
+  <c2-icon-button toggle aria-label="Italic"><c2-feather-italic></c2-feather-italic></c2-icon-button>
+  <c2-icon-button toggle aria-label="Underline"><c2-feather-underline></c2-feather-underline></c2-icon-button>
+  <c2-separator orientation="vertical" decorative></c2-separator>
+  <c2-icon-button toggle aria-label="Bulleted list"><c2-feather-list></c2-feather-list></c2-icon-button>
+  <c2-icon-button toggle aria-label="Code"><c2-feather-code></c2-feather-code></c2-icon-button>
+  <c2-separator orientation="vertical" decorative></c2-separator>
+  <c2-icon-button toggle aria-label="Link"><c2-feather-link></c2-feather-link></c2-icon-button>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Accent
+```html tag=MdxCodeBlock,label=Dates in a chat
 <style>
-  .accent {
-    width: 240px;
-    --c2-separator--thickness: 3px;
-    --c2-separator--color: var(--c2-theme--color-primary, #0265dc);
+  .separator-chat {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    font-size: 14px;
+    line-height: 20px;
+    --c2-separator--spacing: 8px;
+  }
+  .separator-chat p {
+    justify-self: start;
+    max-width: 80%;
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--c2-theme--color-surface-container, #f4f4f5);
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .separator-chat .mine {
+    justify-self: end;
+    background: var(--c2-theme--color-primary-container, #edf1fe);
   }
 </style>
-<c2-separator class="accent"></c2-separator>
+<div class="separator-chat">
+  <p>Are the moss cups back?</p>
+  <p class="mine">On Friday, I think.</p>
+  <c2-separator>Today</c2-separator>
+  <p>They are here!</p>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Section heading
+```html tag=MdxCodeBlock,label=Section title
 <style>
-  .heading {
-    width: 240px;
+  .separator-files,
+  .separator-files section {
+    display: grid;
+    gap: 12px;
+  }
+  .separator-files {
+    row-gap: 24px;
+    width: 100%;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .separator-files c2-separator {
     --c2-separator__line-start--flex: 0 0 0px;
     --c2-separator__label--gap: 0px;
     --c2-separator__label--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-separator__label--font-weight: 600;
-    --c2-separator__label--font-size: 11px;
-    --c2-separator__label--text-transform: uppercase;
-    --c2-separator__label--letter-spacing: 0.06em;
-  }
-  .heading::part(line) {
-    margin-left: 12px;
-  }
-</style>
-<c2-separator class="heading">Recent files</c2-separator>
-```
-
-```html tag=MdxCodeBlock,label=Leading label
-<style>
-  .leading {
-    width: 240px;
-    --c2-separator__line-start--flex: 0 0 24px;
-    --c2-separator__label--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 82%, var(--c2-theme--color-surface, #ffffff));
     --c2-separator__label--font-size: 13px;
-    --c2-separator__label--font-weight: 400;
+    --c2-separator__label--font-weight: 600;
   }
-</style>
-<c2-separator class="leading">Continue with</c2-separator>
-```
-
-```html tag=MdxCodeBlock,label=Badge label
-<style>
-  .badge-label {
-    width: 240px;
-    --c2-separator__label--gap: 8px;
+  .separator-files c2-separator::part(label) {
+    margin-inline-end: 12px;
   }
-</style>
-<c2-separator class="badge-label"><c2-badge tone="primary">New</c2-badge></c2-separator>
-```
-
-```html tag=MdxCodeBlock,label=Vertical
-<style>
-  .toolbar {
+  .separator-files p {
     display: flex;
-    align-items: center;
-    gap: 12px;
-    height: 36px;
-    padding: 0 14px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
+    justify-content: space-between;
+    margin: 0;
+  }
+  .separator-files small {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
     font-size: 13px;
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 82%, var(--c2-theme--color-surface, #ffffff));
   }
 </style>
-<div class="toolbar">
-  <span>Bold</span>
-  <span>Italic</span>
-  <c2-separator orientation="vertical" decorative style="--c2-separator--spacing: 2px"></c2-separator>
-  <span>Link</span>
+<div class="separator-files">
+  <section>
+    <c2-separator>Recent</c2-separator>
+    <p>Price list.pdf <small>10:24</small></p>
+    <p>Autumn photos.zip <small>Yesterday</small></p>
+  </section>
+  <section>
+    <c2-separator>Shared</c2-separator>
+    <p>Shop plan.png <small>3 March</small></p>
+  </section>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Receipt
+<style>
+  .separator-receipt {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    font-size: 14px;
+    line-height: 20px;
+    --c2-separator--style: dashed;
+    --c2-separator--color: var(--c2-theme--color-outline-strong, #a1a1aa);
+    --c2-separator--spacing: 8px;
+  }
+  .separator-receipt p {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .separator-receipt p:last-child {
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-weight: 600;
+  }
+</style>
+<div class="separator-receipt">
+  <p><span>Clay cup</span> <span>€18.00</span></p>
+  <p><span>Moss cup</span> <span>€20.00</span></p>
+  <c2-separator></c2-separator>
+  <p><span>Total</span> <span>€38.00</span></p>
 </div>
 ```
 

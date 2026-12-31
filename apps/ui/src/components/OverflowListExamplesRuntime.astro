@@ -1,0 +1,28 @@
+---
+/**
+ * The overflow list examples answer a press: the `data-choice` element of the same example says which action was chosen,
+ * in the row or in the menu. Goes at the end of the page.
+ */
+---
+
+<script>
+  const wired = new WeakSet<Element>()
+
+  function setup() {
+    for (const list of document.querySelectorAll<HTMLElement>('c2-overflow-list')) {
+      const line = list.closest('.example, [data-label]')?.querySelector<HTMLElement>('[data-choice]')
+      if (!line || wired.has(list)) continue
+      wired.add(list)
+      const say = (item: Element | null | undefined) => {
+        const name = item?.getAttribute('aria-label') ?? item?.textContent?.trim()
+        if (name) line.textContent = `You chose ${name}.`
+      }
+      // A folded action is pressed through its row of the menu, which clicks the action itself.
+      list.addEventListener('click', (event) => say((event.target as Element).closest('c2-button, c2-icon-button')))
+      list.addEventListener('menu-select', (event) => say((event.target as Element).closest('c2-menu-item')))
+    }
+  }
+
+  setup()
+  document.addEventListener('astro:page-load', setup)
+</script>

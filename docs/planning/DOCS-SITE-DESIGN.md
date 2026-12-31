@@ -150,6 +150,27 @@ Component defects found on the way, for the owner to decide (fixed with the page
 - High: Flow has no zoom buttons.
 - Medium: code editor hides a slotted help text without `help` and keeps the name "Code editor" with a slotted label. Terminal: grey output below 4.5:1, no way to stop a command without a Ctrl key. Log viewer: `tabular="false"` lost in server rendering, dark in a light theme. JSON editor: errors on a new row before anyone types. Diff viewer: focus lost when a fold opens from the keyboard. Change review: prose never wraps, a white progress bar in dark, four blue buttons for three changes. Flow: a path not taken looks taken, a node stops a scrolling finger. Schema tree: lines cut on a phone, a search ignores the format. File preview: buttons over the picture on a phone, no zoom with `renderViewer`. Image annotator: pins of 10px on a phone, no zone for Copy and Save. Image cropper: no zoom, no rotation. Page editor: wide tables and long code cut on a phone without a sign.
 
+## Layout: what the review found (31 December 2026)
+
+Three designers looked at the twenty-nine pages of the Layout family. The components are calm and mostly sound; their pages show them empty: "Start / End", "Slide 1", "Card title", a pattern with nothing on it, a bar in a dashed box.
+
+For every page:
+
+- A frame is never empty. Each card holds a screen a team would copy: 5 to 8 rows, 4 to 6 navigation items, a form of three fields.
+- Three invented stories: the shop "Acme" (orders `A-1042` to `A-1036`, Mira Olsen, Jonas Reyes, Amara Lind), "Quay House", a small house to rent by a harbour, and the cups (`public/images/cup-*.svg`). The euro, a 24-hour clock, sums that add up.
+- The behaviour is seen at rest, at every width: an overflow list folds something, a scroll area cuts its last row, a carousel shows its next slide or its dots, a masonry fills its last row.
+- The example keeps the application's part of the deal. Save saves, a list opens its record, a closed window has a button that opens it again. A gesture, a key or a scroll is named in the `<output>`, which then says what happened.
+- `bare=true` for what fills a card. `tinted=true` for an object by itself (a card): the grey is the table it stands on, not a second frame.
+- An effect stands behind, around or between something real, one moving thing per card, and the card makes sense when it stands still.
+- The current page of a navigation is marked in quiet grey (`current`), blue stays for the one main action.
+- One panel is on the details page, several on the accordion page. Reading tiles are on masonry, arranging them on editable masonry. The page header shows contents at rest, the condensing one what happens on scroll.
+- A phone is drawn, not shrunk: a drawer with its button, one pane at a time, a dashboard of one column, a header with brand, menu and one action.
+
+Component defects found on the way, for the owner to decide (fixed with the pages: the drawer of an app shell kept inside its frame, the extra room at the end of a header and its squeezed menu button, the reveal that flickered, the wrong actions behind a wide swipe, dragging and resizing in the editable masonry):
+
+- Medium: app shell, rail: the mark of the current page is cut at the edge. List item: `selected` in the markup is dropped inside a list without `value`. Split panel: a pane dragged to the edge is lost, its divider invisible at rest. Dashboard on a phone: a fixed track keeps its width unless `layouts` is written. Action bar and save bar, narrow: the round shape becomes an egg. Sticky and scroll area in dark: their shadows cannot be seen. Masonry: a tile cannot be as tall as its content, and nothing fills the last columns. Accordion: the frame and the lines between panels are one variable. Marquee: no visible way to stop it. Backdrop: the pattern is strongest behind the text; meteors are empty for the first seconds and under reduced motion; flicker ignores `light-dark()`. Video tile, small: the name covers the avatar. Device frame: a 16 / 10 picture loses an edge; the body disappears in dark.
+- Low: save bar, narrow: unequal room beside the buttons. Dashboard: the hover line lies on the left card, not in the gutter. Editable masonry: blue edges on hover. Carousel: the arrow that is off stays as a smudge on a picture. Overflow list: an `hr` between groups takes the margin of the page. Video tile and video grid: corners. Border beam: 1px is hard to see in light. Marquee with a fade: the first item is half faded at rest. Button with only hidden text: the icon is off centre.
+
 ## Components
 
 ### Chart (26)

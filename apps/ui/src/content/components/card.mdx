@@ -14,7 +14,7 @@ import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 
 import { Card } from '@c2n/components/card'
-import { Button } from '@c2n/components/button'
+import { LinkButton } from '@c2n/components/link-button'
 
 `c2-card` is a surface with four optional sections: `media` (an image or any block that bleeds to the edges and is clipped to the card radius), `header`, the default slot for the body, and `footer` (a flex row for actions). A section is rendered only when its slot has content, so a bare `<c2-card>text</c2-card>` is just a padded box. Set `href` to make the whole card a link, or `interactive` to give it button semantics (focusable, Enter and Space click it). `disabled` dims the card and blocks interaction. Hover, focus and disabled looks are all tokens; `--c2-card__hover--transform` with a hover shadow gives the classic lift.
 
@@ -28,72 +28,68 @@ import '@c2n/components/card'
 
 ## Usage
 
-```html tag=UsageBlock,package=@c2n/card
+```html tag=UsageBlock,package=@c2n/card,columns=2
 <style>
-  .card {
-    width: 260px;
+  c2-card {
+    width: min(360px, 100%);
+    --c2-card__header--padding-top: 12px;
+    --c2-card--padding-top: 4px;
+    font-size: 14px;
+    line-height: 20px;
   }
-  .card .title {
+  c2-card h3 {
     margin: 0;
     font-size: 15px;
     font-weight: 600;
+    line-height: 22px;
   }
-  .card .text {
+  c2-card p {
     margin: 0;
-    font-size: 13px;
-    line-height: 1.5;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
-  .card .cover {
-    height: 110px;
-    background: linear-gradient(135deg, #6366f1, #ec4899);
-  }
-  .card .ghost {
-    --c2-button__container--background-color: transparent;
-    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-button__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  c2-card img {
+    height: 160px;
   }
   .lift {
-    --c2-card--box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-    --c2-card__hover--box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    --c2-card__hover--border: 1px solid var(--c2-theme--color-outline-strong, #a1a1aa);
     --c2-card__hover--transform: translateY(-2px);
   }
+  .outlined {
+    --c2-link-button__container--padding-top: 7px;
+    --c2-link-button__container--padding-right: 12px;
+    --c2-link-button__container--padding-bottom: 6px;
+    --c2-link-button__container--padding-left: 12px;
+    --c2-link-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-link-button__container--border-radius: 6px;
+    --c2-link-button__container__hover--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-link-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-link-button__container__hover--text-decoration: none;
+  }
 </style>
-<div data-label="Default">
-  <c2-card class="card">
-    <p class="text">A bare card is a padded, bordered box. Put anything in the default slot.</p>
-  </c2-card>
-</div>
 <div data-label="Header, body, footer">
-  <c2-card class="card" client:load>
-    <h3 slot="header" class="title">Invite your team</h3>
-    <p class="text">Sections render only when their slot has content, each with its own padding tokens.</p>
-    <c2-button slot="footer" class="ghost">Later</c2-button>
-    <c2-button slot="footer">Invite</c2-button>
+  <c2-card>
+    <h3 slot="header">Order A-1042</h3>
+    <p>Two clay cups, on their way to Maya Lind.</p>
+    <c2-link-button slot="footer" class="outlined" href="#order-a-1042">View order</c2-link-button>
   </c2-card>
 </div>
 <div data-label="Media">
-  <c2-card class="card lift">
-    <div slot="media" class="cover"></div>
-    <h3 slot="header" class="title">Northern lights</h3>
-    <p class="text">The media slot bleeds to the edges and is clipped to the card radius. Hover to see the lift.</p>
+  <c2-card>
+    <img slot="media" src="/web-components/images/compare-after.svg" alt="Living room with a coral sofa" />
+    <h3 slot="header">Quay House</h3>
+    <p>Two rooms on the harbour, sleeps four.</p>
   </c2-card>
 </div>
-<div data-label="Link and interactive">
-  <c2-card class="card lift" href="https://github.com/code2nguyen/web-components" target="_blank" rel="noopener noreferrer">
-    <h3 slot="header" class="title">Link card ↗</h3>
-    <p class="text">With <code>href</code> the whole card is an anchor.</p>
-  </c2-card>
-  <c2-card class="card lift" interactive>
-    <h3 slot="header" class="title">Interactive card</h3>
-    <p class="text">Focusable with a ring; Enter and Space dispatch <code>click</code>.</p>
+<div data-label="Link">
+  <c2-card class="lift" href="/web-components/components/carousel/gallery/">
+    <h3 slot="header">Rooms with good light</h3>
+    <p>Four places to work from</p>
   </c2-card>
 </div>
 <div data-label="Disabled">
-  <c2-card class="card" disabled interactive>
-    <h3 slot="header" class="title">Archived project</h3>
-    <p class="text">Dimmed and inert.</p>
+  <c2-card disabled interactive>
+    <h3 slot="header">Winter collection</h3>
+    <p>Not on sale until November.</p>
   </c2-card>
 </div>
 ```

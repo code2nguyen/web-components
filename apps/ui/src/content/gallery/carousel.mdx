@@ -1,186 +1,288 @@
+---
+title: 'Carousel gallery'
+description: 'Slideshows: the photos of a house, photos in a card, reviews with the next one in view, three products at a time and one that plays by itself.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
 
+import { Card } from '@c2n/components/card'
 import { Carousel } from '@c2n/components/carousel'
-
-## Presets
-
-Curated looks for `c2-carousel`. Open any card in the studio to start from it. `--c2-carousel__slide--width` and
-`--c2-carousel--gap` decide how many slides share the viewport, `--c2-carousel__control--*` styles the floating
-previous/next buttons and `--c2-carousel__indicator--*` / `--c2-carousel__indicator__selected--*` the dots below.
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .slide {
-    display: grid;
-    place-items: center;
-    height: 160px;
-    border-radius: 8px;
-    background: var(--c2-theme--color-surface-container, #f4f4f5);
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-weight: 600;
-  }
-</style>
-<c2-carousel client:only="lit" label="Default carousel">
-  <div class="slide">Slide 1</div>
-  <div class="slide">Slide 2</div>
-  <div class="slide">Slide 3</div>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-carousel client:only="lit" label="Photos of Quay House">
+  <img src="/web-components/images/image-harbour.svg" alt="The harbour, seen from the balcony" style="height: clamp(260px, 38vw, 420px); object-fit: cover" />
+  <img src="/web-components/images/compare-after.svg" alt="The living room, with a coral sofa" style="height: clamp(260px, 38vw, 420px); object-fit: cover; object-position: 50% 70%" />
+  <img src="/web-components/images/image-office-room.svg" alt="The dining table under two lamps" style="height: clamp(260px, 38vw, 420px); object-fit: cover" />
+  <img src="/web-components/images/image-mountains.svg" alt="The hills at sunset" style="height: clamp(260px, 38vw, 420px); object-fit: cover" />
 </c2-carousel>
 ```
 
-```html tag=MdxCodeBlock,label=Glass controls
+</GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Photos in a card,tinted=true
 <style>
-  .glass {
-    --c2-carousel__track--border-radius: 14px;
-    --c2-carousel__control--background-color: rgba(24, 24, 27, 0.55);
-    --c2-carousel__control--color: var(--c2-theme--color-on-primary, #ffffff);
-    --c2-carousel__control--border: 1px solid rgba(255, 255, 255, 0.2);
-    --c2-carousel__control__hover--background-color: rgba(24, 24, 27, 0.75);
-    --c2-carousel__indicator__selected--background-color: var(--c2-theme--color-inverse-surface, #18181b);
+  .carousel-card {
+    width: min(340px, 100%);
+    --c2-card--padding-bottom: 16px;
+    --c2-card--border-top-left-radius: 14px;
+    --c2-card--border-top-right-radius: 14px;
+    --c2-card--border-bottom-left-radius: 14px;
+    --c2-card--border-bottom-right-radius: 14px;
   }
-  .glass .slide {
-    display: grid;
-    place-items: center;
-    height: 180px;
-    background: linear-gradient(135deg, #0265dc, #7c3aed);
-    color: var(--c2-theme--color-on-fill, #ffffff);
+  .carousel-card c2-carousel {
+    --c2-carousel--gap: 0px;
+    --c2-carousel__track--border-radius: 0;
+    --c2-carousel__control--size: 30px;
+    --c2-carousel__control__disabled--opacity: 0;
+    --c2-carousel__icon--size: 14px;
+    --c2-carousel__indicators--margin-top: -28px;
+    --c2-carousel__indicators--gap: 0px;
+    --c2-carousel__indicator--width: 6px;
+    --c2-carousel__indicator--height: 6px;
+    --c2-carousel__indicator--background-color: rgb(255 255 255 / 65%);
+    --c2-carousel__indicator__hover--background-color: #ffffff;
+    --c2-carousel__indicator__selected--width: 16px;
+    --c2-carousel__indicator__selected--background-color: #ffffff;
+  }
+  /* White dots on the photo, with a shadow for the light ones. */
+  .carousel-card c2-carousel::part(indicators) {
+    position: relative;
+    filter: drop-shadow(0 1px 2px rgb(0 0 0 / 45%));
+  }
+  .carousel-card img {
+    height: 226px;
+    object-fit: cover;
+  }
+  .carousel-card__title {
+    display: flex;
+    justify-content: space-between;
+    font-size: 15px;
     font-weight: 600;
   }
-</style>
-<c2-carousel client:only="lit" class="glass" label="Glass carousel" loop>
-  <div class="slide">Slide 1</div>
-  <div class="slide">Slide 2</div>
-  <div class="slide">Slide 3</div>
-</c2-carousel>
-```
-
-```html tag=MdxCodeBlock,label=Controls on hover
-<style>
-  .hover-controls {
-    --c2-carousel__control--opacity: 0;
-    --c2-carousel__control__opposite--opacity: 0;
-    --c2-carousel__track--border-radius: 12px;
+  .carousel-card__title span {
+    font-weight: 500;
   }
-  .hover-controls .slide {
-    display: grid;
-    place-items: center;
-    height: 180px;
-    background: linear-gradient(135deg, #0f766e, #16a34a);
-    color: var(--c2-theme--color-on-fill, #ffffff);
-    font-weight: 600;
+  .carousel-card p {
+    margin: 0;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+    line-height: 20px;
   }
 </style>
-<c2-carousel client:only="lit" class="hover-controls" label="Carousel with controls on hover" loop>
-  <div class="slide">Slide 1</div>
-  <div class="slide">Slide 2</div>
-  <div class="slide">Slide 3</div>
-</c2-carousel>
+<c2-card client:only="lit" class="carousel-card">
+  <c2-carousel slot="media" label="Photos of Quay House">
+    <img src="/web-components/images/compare-after.svg" alt="The living room, with a coral sofa" />
+    <img src="/web-components/images/image-harbour.svg" alt="The harbour, seen from the balcony" />
+    <img src="/web-components/images/image-office-room.svg" alt="The dining table under two lamps" />
+    <img src="/web-components/images/image-mountains.svg" alt="The hills at sunset" />
+  </c2-carousel>
+  <div slot="header" class="carousel-card__title">Quay House <span>€140 a night</span></div>
+  <p>Two rooms on the harbour, sleeps four</p>
+</c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Peek cards
+```html tag=MdxCodeBlock,label=Reviews
 <style>
-  .peek-cards {
-    --c2-carousel__slide--width: 80%;
+  .carousel-reviews {
+    width: 100%;
+    --c2-carousel__slide--width: 84%;
     --c2-carousel--gap: 12px;
     --c2-carousel__control--display: none;
     --c2-carousel__track--border-radius: 0;
   }
-  .peek-cards .card {
-    height: 140px;
-    padding: 16px;
+  .carousel-reviews figure {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 264px;
+    margin: 0;
+    padding: 28px;
     border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     border-radius: 14px;
-    background: var(--c2-theme--color-surface, #ffffff);
+  }
+  .carousel-reviews blockquote {
+    margin: 0;
+    padding: 0;
+    border: 0;
     color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 30px;
+    letter-spacing: -0.01em;
+    text-wrap: pretty;
   }
-</style>
-<c2-carousel client:only="lit" class="peek-cards" label="Peek carousel">
-  <div class="card"><strong>Weekly report</strong><p>Revenue up 12% on last week.</p></div>
-  <div class="card"><strong>New signups</strong><p>284 accounts created.</p></div>
-  <div class="card"><strong>Churn</strong><p>Down to 1.8% this month.</p></div>
-  <div class="card"><strong>Support</strong><p>Median reply in 14 minutes.</p></div>
-</c2-carousel>
-```
-
-```html tag=MdxCodeBlock,label=Square and flat
-<style>
-  .flat {
-    --c2-carousel__track--border-radius: 0;
-    --c2-carousel__control--border-radius: 0;
-    --c2-carousel__control--box-shadow: none;
-    --c2-carousel__control--border: 1px solid var(--c2-theme--color-inverse-surface, #18181b);
-    --c2-carousel__indicator--width: 16px;
-    --c2-carousel__indicator--height: 2px;
-    --c2-carousel__indicator--border-radius: 0;
-    --c2-carousel__indicator__selected--width: 32px;
-    --c2-carousel__indicator__selected--background-color: var(--c2-theme--color-inverse-surface, #18181b);
-    --c2-carousel__indicators--justify-content: flex-start;
-  }
-  .flat .slide {
+  .carousel-reviews figcaption {
     display: grid;
-    place-items: center;
-    height: 160px;
-    background: var(--c2-theme--color-surface-container-low, #fafafa);
+    grid-template-columns: 36px 1fr;
+    column-gap: 12px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .carousel-reviews img {
+    grid-row: span 2;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+  }
+  .carousel-reviews strong {
     color: var(--c2-theme--color-on-surface, #18181b);
     font-weight: 600;
   }
+  @media (max-width: 640px) {
+    .carousel-reviews figure {
+      padding: 20px;
+    }
+    .carousel-reviews blockquote {
+      font-size: 16px;
+      line-height: 25px;
+    }
+  }
 </style>
-<c2-carousel client:only="lit" class="flat" label="Flat carousel">
-  <div class="slide">Slide 1</div>
-  <div class="slide">Slide 2</div>
-  <div class="slide">Slide 3</div>
-  <div class="slide">Slide 4</div>
+<c2-carousel client:only="lit" class="carousel-reviews" label="Reviews of Quay House">
+  <figure>
+    <blockquote>Woke up to the boats every morning. The balcony is as good as the pictures, and the bakery downstairs opens at seven.</blockquote>
+    <figcaption><img src="/web-components/media/avatars/maya.jpg" alt="" /><strong>Maya Lind</strong><span>Stayed in May</span></figcaption>
+  </figure>
+  <figure>
+    <blockquote>Quiet street, a kitchen with everything, and bread two doors down.</blockquote>
+    <figcaption><img src="/web-components/media/avatars/jordan.jpg" alt="" /><strong>Jordan Reyes</strong><span>Stayed in June</span></figcaption>
+  </figure>
+  <figure>
+    <blockquote>We worked at the big table and swam at lunch. Already booked again.</blockquote>
+    <figcaption><img src="/web-components/media/avatars/lin.jpg" alt="" /><strong>Lin Aoki</strong><span>Stayed in August</span></figcaption>
+  </figure>
 </c2-carousel>
 ```
 
 </GalleryGrid>
-
-## Slots
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Custom icons
+```html tag=MdxCodeBlock,label=Three at a time
 <style>
-  .slide {
-    display: grid;
-    place-items: center;
-    height: 160px;
-    border-radius: 8px;
-    background: var(--c2-theme--color-surface-container, #f4f4f5);
+  .carousel-cups {
+    width: 100%;
+    --c2-carousel__slide--width: calc((100% - 40px) / 3);
+    --c2-carousel--gap: 20px;
+    --c2-carousel__track--border-radius: 0;
+    --c2-carousel__control--inset: -14px;
+    --c2-carousel__control__disabled--opacity: 0;
+  }
+  .carousel-cups img {
+    display: block;
+    width: 100%;
+    height: 210px;
+    border-radius: 12px;
+    object-fit: cover;
+  }
+  .carousel-cups p {
+    display: flex;
+    justify-content: space-between;
+    margin: 12px 0 0;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .carousel-cups strong {
     color: var(--c2-theme--color-on-surface, #18181b);
     font-weight: 600;
   }
+  @media (max-width: 640px) {
+    .carousel-cups {
+      --c2-carousel__slide--width: 68%;
+      --c2-carousel--gap: 12px;
+      --c2-carousel__control--display: none;
+    }
+    .carousel-cups img {
+      height: 170px;
+    }
+  }
 </style>
-<c2-carousel client:only="lit" label="Default carousel">
-  <div class="slide">Slide 1</div>
-  <div class="slide">Slide 2</div>
-  <div class="slide">Slide 3</div>
-  <svg slot="previous-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-  <svg slot="next-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+<c2-carousel client:only="lit" class="carousel-cups" label="Cups">
+  <div><img src="/web-components/images/cup-clay.svg" alt="" /><p><strong>Clay cup</strong> €18.00</p></div>
+  <div><img src="/web-components/images/cup-sea.svg" alt="" /><p><strong>Sea cup</strong> €18.00</p></div>
+  <div><img src="/web-components/images/cup-corn.svg" alt="" /><p><strong>Corn cup</strong> €18.00</p></div>
+  <div><img src="/web-components/images/cup-moss.svg" alt="" /><p><strong>Moss cup</strong> €20.00</p></div>
+  <div><img src="/web-components/images/cup-plum.svg" alt="" /><p><strong>Plum cup</strong> €20.00</p></div>
+  <div><img src="/web-components/images/cup-chalk.svg" alt="" /><p><strong>Chalk cup</strong> €18.00</p></div>
 </c2-carousel>
 ```
 
-```html tag=MdxCodeBlock,label=Autoplay icons
+```html tag=MdxCodeBlock,label=Plays by itself,bare=true
 <style>
-  .slide {
+  .carousel-plays {
+    --c2-carousel__control--display: none;
+  }
+  .carousel-plays article {
     display: grid;
-    place-items: center;
-    height: 160px;
-    border-radius: 8px;
-    background: var(--c2-theme--color-surface-container, #f4f4f5);
+    grid-template-columns: 1fr 1fr;
+    height: 248px;
+  }
+  .carousel-plays article > div {
+    align-self: center;
+    padding: 0 48px;
+  }
+  .carousel-plays h3 {
+    margin: 0 0 8px;
     color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 24px;
     font-weight: 600;
+    line-height: 30px;
+    letter-spacing: -0.02em;
+  }
+  .carousel-plays p {
+    margin: 0;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 15px;
+    line-height: 23px;
+    text-wrap: pretty;
+  }
+  .carousel-plays img {
+    display: block;
+    width: 100%;
+    height: 248px;
+    object-fit: cover;
+  }
+  @media (max-width: 640px) {
+    .carousel-plays article {
+      display: flex;
+      flex-direction: column-reverse;
+      justify-content: flex-end;
+      height: auto;
+    }
+    .carousel-plays article > div {
+      align-self: start;
+      padding: 20px 16px 8px;
+    }
+    .carousel-plays img {
+      height: 170px;
+    }
+    .carousel-plays h3 {
+      font-size: 20px;
+      line-height: 26px;
+    }
   }
 </style>
-<c2-carousel client:only="lit" label="Default carousel" autoplay>
-  <div class="slide">Slide 1</div>
-  <div class="slide">Slide 2</div>
-  <div class="slide">Slide 3</div>
-  <svg slot="play-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 4 14 8-14 8z"/></svg>
-  <svg slot="pause-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+<c2-carousel client:only="lit" class="carousel-plays" label="Guides" loop autoplay interval="6000">
+  <article>
+    <div><h3>Rooms with good light</h3><p>Four places to work from, each with a real desk.</p></div>
+    <img src="/web-components/images/image-office-room.svg" alt="" />
+  </article>
+  <article>
+    <div><h3>A weekend by the water</h3><p>Two days on foot: the market, the lighthouse, and the last ferry home.</p></div>
+    <img src="/web-components/images/image-harbour-boats.svg" alt="" />
+  </article>
 </c2-carousel>
 ```
 
 </GalleryGrid>
+
+<ExampleModules />

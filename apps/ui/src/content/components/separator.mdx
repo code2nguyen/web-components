@@ -15,6 +15,13 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { Separator } from '@c2n/components/separator'
 import { Avatar } from '@c2n/components/avatar'
+import { IconButton } from '@c2n/components/icon-button'
+import { FeatherBoldIcon as FeatherBold } from '@c2n/feather-icons/icons/bold.js'
+import { FeatherCodeIcon as FeatherCode } from '@c2n/feather-icons/icons/code.js'
+import { FeatherItalicIcon as FeatherItalic } from '@c2n/feather-icons/icons/italic.js'
+import { FeatherLinkIcon as FeatherLink } from '@c2n/feather-icons/icons/link.js'
+import { FeatherListIcon as FeatherList } from '@c2n/feather-icons/icons/list.js'
+import { FeatherUnderlineIcon as FeatherUnderline } from '@c2n/feather-icons/icons/underline.js'
 
 `c2-separator` draws a thin rule between pieces of content. It fills the width by default and stretches to the height of a flex row with `orientation="vertical"`. Slotted text becomes a label between two line segments, centred unless you shrink the first segment. It is `role="separator"` for assistive technology; add `decorative` for the purely visual dividers of a list or toolbar so screen readers skip them. Thickness, colour and line style are variables, and `spacing` and `inset-*` control the margins across and along the line.
 
@@ -29,97 +36,92 @@ import '@c2n/components/separator'
 ```html tag=UsageBlock,package=@c2n/separator
 <style>
   .stack {
-    width: 280px;
-    max-width: 100%;
-    font-size: 13px;
-    line-height: 1.5;
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 74%, var(--c2-theme--color-surface, #ffffff));
+    display: grid;
+    gap: 16px;
+    width: min(480px, 100%);
+    font-size: 14px;
+    line-height: 20px;
   }
   .stack p {
     margin: 0;
-  }
-  .toolbar {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    height: 32px;
-    padding: 0 12px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-    font-size: 13px;
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 82%, var(--c2-theme--color-surface, #ffffff));
-  }
-  .list {
-    display: grid;
-    width: 280px;
-    max-width: 100%;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-    font-size: 13px;
-    color: var(--c2-theme--color-on-surface, #18181b);
-  }
-  .list-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 12px;
   }
   .heading {
     --c2-separator__line-start--flex: 0 0 0px;
     --c2-separator__label--gap: 0px;
     --c2-separator__label--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-separator__label--font-size: 13px;
     --c2-separator__label--font-weight: 600;
-    --c2-separator__label--text-transform: uppercase;
-    --c2-separator__label--letter-spacing: 0.06em;
-    --c2-separator__label--font-size: 11px;
   }
-  .heading::part(line) {
-    margin-left: 12px;
+  .heading::part(label) {
+    margin-inline-end: 12px;
+  }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    border-radius: 10px;
+    --c2-separator--spacing: 4px;
+    --c2-separator--inset-start: 6px;
+    --c2-separator--inset-end: 6px;
+    --c2-icon-button__state-layer--size: 32px;
+    --c2-icon-button__icon--width: 16px;
+    --c2-icon-button__icon--height: 16px;
+    --c2-icon-button--border-radius: 6px;
+  }
+  .people {
+    width: min(480px, 100%);
+    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 20px;
+    --c2-separator--inset-start: 56px;
+  }
+  .people p {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 10px 12px;
   }
 </style>
 <div data-label="Default">
   <div class="stack">
     <p>Your account is ready.</p>
-    <c2-separator style="--c2-separator--spacing: 12px"></c2-separator>
-    <p>Invite teammates to get started.</p>
+    <c2-separator></c2-separator>
+    <p>Invite the team when you like.</p>
   </div>
 </div>
 <div data-label="Labelled">
-  <div class="stack" style="display: grid; gap: 16px">
+  <div class="stack">
     <c2-separator>or</c2-separator>
-    <c2-separator style="--c2-separator__line-start--flex: 0 0 24px">Continue with</c2-separator>
     <c2-separator class="heading">Recent</c2-separator>
   </div>
 </div>
-<div data-label="Line styles">
-  <div class="stack" style="display: grid; gap: 16px">
-    <c2-separator style="--c2-separator--style: dashed"></c2-separator>
-    <c2-separator style="--c2-separator--style: dotted; --c2-separator--thickness: 2px"></c2-separator>
-    <c2-separator style="--c2-separator--thickness: 3px; --c2-separator--color: #0265dc"></c2-separator>
-  </div>
-</div>
 <div data-label="Vertical">
-  <div class="toolbar">
-    <span>Bold</span>
-    <span>Italic</span>
+  <div class="toolbar" role="toolbar" aria-label="Text style">
+    <c2-icon-button toggle selected aria-label="Bold"><c2-feather-bold></c2-feather-bold></c2-icon-button>
+    <c2-icon-button toggle aria-label="Italic"><c2-feather-italic></c2-feather-italic></c2-icon-button>
+    <c2-icon-button toggle aria-label="Underline"><c2-feather-underline></c2-feather-underline></c2-icon-button>
     <c2-separator orientation="vertical" decorative></c2-separator>
-    <span>Left</span>
-    <span>Center</span>
-    <c2-separator orientation="vertical" decorative style="--c2-separator--spacing: 4px"></c2-separator>
-    <span>Link</span>
+    <c2-icon-button toggle aria-label="Bulleted list"><c2-feather-list></c2-feather-list></c2-icon-button>
+    <c2-icon-button toggle aria-label="Code"><c2-feather-code></c2-feather-code></c2-icon-button>
+    <c2-separator orientation="vertical" decorative></c2-separator>
+    <c2-icon-button toggle aria-label="Link"><c2-feather-link></c2-feather-link></c2-icon-button>
   </div>
 </div>
-<div data-label="Inset list dividers">
-  <div class="list">
-    <div class="list-item"><c2-avatar name="Ada Lovelace" initial-count="2" style="--c2-avatar--size: 24px"></c2-avatar>Ada Lovelace</div>
-    <c2-separator decorative style="--c2-separator--inset-start: 48px"></c2-separator>
-    <div class="list-item"><c2-avatar name="Grace Hopper" initial-count="2" style="--c2-avatar--size: 24px"></c2-avatar>Grace Hopper</div>
-    <c2-separator decorative style="--c2-separator--inset-start: 48px"></c2-separator>
-    <div class="list-item"><c2-avatar name="Alan Turing" initial-count="2" style="--c2-avatar--size: 24px"></c2-avatar>Alan Turing</div>
+<div data-label="Inset in a list">
+  <div class="people">
+    <p><c2-avatar src="/web-components/media/avatars/maya.jpg" name="Maya Lind"></c2-avatar>Maya Lind</p>
+    <c2-separator decorative></c2-separator>
+    <p><c2-avatar src="/web-components/media/avatars/jordan.jpg" name="Jordan Reyes"></c2-avatar>Jordan Reyes</p>
+    <c2-separator decorative></c2-separator>
+    <p><c2-avatar src="/web-components/media/avatars/lin.jpg" name="Lin Aoki"></c2-avatar>Lin Aoki</p>
   </div>
 </div>
 ```
 
 A vertical separator is an inline-flex box with `align-self: stretch`, so inside a flex row it takes the row's height; anywhere else give the host a `height`. `--c2-separator--spacing` is the margin above and below a horizontal rule (left and right of a vertical one) and `--c2-separator--inset-start` / `--inset-end` shorten the line from either end, which is how inset list dividers line up with the text after an avatar or icon.
 
-The label's two line segments are flex items. Both grow equally by default; set `--c2-separator__line-start--flex: 0 0 24px` to keep the label near the start, or `0 0 0px` together with a zero label gap for a section heading followed by a rule (the `line` part accepts a margin, as in the Labelled row). Text styling lives in `--c2-separator__label--*`.
+The label's two line segments are flex items. Both grow equally by default; set `--c2-separator__line-start--flex: 0 0 24px` to keep the label near the start, or `0 0 0px` together with a zero label gap for a section heading followed by a rule (the `label` part accepts a margin, as in the Labelled row). Text styling lives in `--c2-separator__label--*`.

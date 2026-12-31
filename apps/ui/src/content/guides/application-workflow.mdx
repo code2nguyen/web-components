@@ -109,7 +109,7 @@ Set the children's variables on the composed component's class (`--c2-text-field
 
 A header with a dozen navigation links does not fit a 390px phone. There are two routes, and the right one depends on how much of the page you are willing to touch.
 
-**Keep the header, fold the links.** Put the links in a `c2-overflow-list` inside your existing header. The links that do not fit fold into a "More" menu, `data-overflow-priority` keeps a link in the row, and the trigger names the current page when it is folded. Nothing else on the page changes: pages sized with `calc(100vh - <header height>)` keep working, because the header stays one row tall. `--c2-overflow-list--justify-content: flex-end` pushes the row to the end of the header, and the `--c2-overflow-list__more--*` variables give the trigger the look of your links (the [overflow-list gallery](/web-components/components/overflow-list/gallery) has a header nav card).
+**Keep the header, fold the links.** Put the links in a `c2-overflow-list` inside your existing header. The links that do not fit fold into a "More" menu, `data-overflow-priority` keeps a link in the row, and the trigger names the current page when it is folded. Nothing else on the page changes: pages sized with `calc(100vh - <header height>)` keep working, because the header stays one row tall. `--c2-overflow-list--justify-content: flex-end` pushes the row to the end of the header, and the `--c2-overflow-list__more--*` variables give the trigger the look of your links (the [overflow-list gallery](/web-components/components/overflow-list/gallery) has a "Site header" card).
 
 ```html tag=CodeBlock
 <header class="app-header">

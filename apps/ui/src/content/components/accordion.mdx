@@ -30,45 +30,42 @@ Importing `@c2n/components/accordion` also registers `c2-details`.
 ```html tag=UsageBlock,package=@c2n/accordion
 <style>
   .demo {
-    width: 320px;
-    max-width: 100%;
+    width: min(640px, 100%);
     --c2-details__header--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-details__content--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 74%, var(--c2-theme--color-surface, #ffffff));
-  }
-  .demo p {
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.6;
+    --c2-details__content--color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 14px;
+    line-height: 20px;
   }
 </style>
 <div data-label="Single open panel">
   <c2-accordion class="demo" client:only="lit">
-    <c2-details label="How long does shipping take?" expanded><p>Delivered in 3–5 business days. Shipping is free on orders over $50.</p></c2-details>
-    <c2-details label="Can I return my order?"><p>Return unused items within 30 days for a full refund.</p></c2-details>
-    <c2-details label="Do you ship internationally?"><p>Yes. Delivery estimates and shipping costs appear at checkout.</p></c2-details>
+    <c2-details label="When will my order arrive?" expanded>Two to four working days. You get a link to follow it.</c2-details>
+    <c2-details label="Can I return a cup?">Yes, within 30 days. We pay for the parcel.</c2-details>
+    <c2-details label="Do you ship abroad?">To every country in the European Union, for €9.</c2-details>
   </c2-accordion>
 </div>
 <div data-label="Multiple open panels">
   <c2-accordion class="demo" multiple client:only="lit">
-    <c2-details label="Sizing" expanded><p>Choose your usual size. For a relaxed fit, go one size up.</p></c2-details>
-    <c2-details label="Care" expanded><p>Machine wash cold with similar colors and air dry.</p></c2-details>
+    <c2-details label="Materials" expanded>Stoneware with a matt glaze, free of lead.</c2-details>
+    <c2-details label="Size and weight" expanded>300 ml, 9 cm high, 340 g</c2-details>
+    <c2-details label="Care">Dishwasher and microwave. Not for the oven.</c2-details>
   </c2-accordion>
 </div>
 <div data-label="Disabled panel">
   <c2-accordion class="demo" client:only="lit">
-    <c2-details label="Standard delivery"><p>Available on all orders.</p></c2-details>
-    <c2-details label="Express delivery — coming soon" disabled><p>Next-day delivery is not available yet.</p></c2-details>
+    <c2-details label="Standard delivery">Two to four days, free from €50.</c2-details>
+    <c2-details label="Express delivery, not available today" disabled>Tomorrow before noon, €9.</c2-details>
   </c2-accordion>
 </div>
 <div data-label="Nested groups">
   <c2-accordion class="demo" client:only="lit">
-    <c2-details label="Products" expanded>
+    <c2-details label="Cups" expanded>
       <c2-accordion>
-        <c2-details label="Clothing" expanded><p>Explore shirts, knitwear and jackets.</p></c2-details>
-        <c2-details label="Accessories"><p>Browse bags, hats and everyday essentials.</p></c2-details>
+        <c2-details label="Colours" expanded>Clay, sea, corn, moss, plum and chalk.</c2-details>
+        <c2-details label="Sizes">200 ml and 300 ml.</c2-details>
       </c2-accordion>
     </c2-details>
-    <c2-details label="Support"><p>Contact our team for help with your order.</p></c2-details>
+    <c2-details label="Plates">Back in the shop in spring.</c2-details>
   </c2-accordion>
 </div>
 ```

@@ -1,17 +1,41 @@
 ---
-/** Plays the application's part in the details gallery: a switch that drives a headless panel through `expanded`. */
+/**
+ * Plays the application's part in the details gallery: the words of the "Read more" button, the count of the active
+ * filters and the switch that opens the advanced settings. It listens on the document, so it also works for elements
+ * drawn later in the browser and after a client navigation.
+ */
 ---
 
 <script>
   import type { Details } from '@c2n/components/details'
+  import type { Select } from '@c2n/components/select'
   import type { Switch } from '@c2n/components/switch'
 
-  for (const example of document.querySelectorAll<HTMLElement>('[data-details-example="switch"]')) {
-    const toggle = example.querySelector<Switch>('c2-switch')
-    const panel = example.querySelector<Details>('c2-details')
-    if (!toggle || !panel) continue
-    toggle.addEventListener('change', () => (panel.expanded = toggle.checked))
-    // Find-in-page can open the panel: keep the switch in step.
-    panel.addEventListener('toggle', (event) => (toggle.checked = event.newState === 'open'))
-  }
+  const exampleOf = (event: Event, name: string) => (event.target as Element).closest?.<HTMLElement>(`[data-details-example="${name}"]`)
+
+  // `toggle` does not bubble: it is heard on its way down.
+  document.addEventListener(
+    'toggle',
+    (event) => {
+      const open = (event as ToggleEvent).newState === 'open'
+      const more = exampleOf(event, 'more')?.querySelector('c2-button')
+      if (more) more.textContent = open ? 'Read less' : 'Read more'
+      // Find-in-page can open the panel: keep the switch in step.
+      const toggle = exampleOf(event, 'switch')?.querySelector<Switch>('c2-switch')
+      if (toggle && (event.target as Element).localName === 'c2-details') toggle.checked = open
+    },
+    true,
+  )
+
+  document.addEventListener('change', (event) => {
+    const settings = exampleOf(event, 'switch')
+    const target = event.target as Switch
+    if (settings && target.localName === 'c2-switch') settings.querySelector<Details>('c2-details')!.expanded = target.checked
+
+    const filters = exampleOf(event, 'filters')
+    if (filters) {
+      const count = [...filters.querySelectorAll<Select>('c2-select')].filter((select) => select.value !== 'any').length
+      filters.querySelector('c2-badge')!.count = count
+    }
+  })
 </script>
