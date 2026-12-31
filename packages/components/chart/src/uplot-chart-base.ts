@@ -322,7 +322,11 @@ export abstract class UplotChartBase extends ChartBase {
   protected get axisDates(): Intl.DateTimeFormat {
     const span = this.xSpan()
     const options: Intl.DateTimeFormatOptions =
-      span > 0 && span < DAY ? { hour: 'numeric', minute: '2-digit' } : span < YEAR ? { month: 'short', day: 'numeric' } : { month: 'short', year: 'numeric' }
+      span > 0 && span < DAY && !this.frame?.days
+        ? { hour: 'numeric', minute: '2-digit' }
+        : span < YEAR
+          ? { month: 'short', day: 'numeric' }
+          : { month: 'short', year: 'numeric' }
     if (this.frame?.days) options.timeZone = 'UTC'
     return dateTimeFormat(this.intlLocale, options)
   }

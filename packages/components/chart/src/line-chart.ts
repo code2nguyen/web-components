@@ -1,9 +1,13 @@
 import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
+import type uPlot from 'uplot'
 import type { Options } from 'uplot'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { UplotChartBase, type UplotSeriesStyle } from './uplot-chart-base.js'
-import { withAlpha } from './engines/uplot-paths.js'
+import { onlyX, withAlpha } from './engines/uplot-paths.js'
+import { ticks } from './engines/native/ticks.js'
+import { DAY, dayTicks, hourTicks, YEAR } from './day-ticks.js'
+import { dateTimeFormat } from './chart-format.js'
 import { lineStyle } from './line-style.js'
 import type { ChartEventMap } from './chart-base.js'
 import type { ChartBuildContext } from './chart-adapter.js'
@@ -79,7 +83,64 @@ export class LineChart extends UplotChartBase {
     return series.type === 'area'
   }
 
+  /** How much time the axis shows, as of the last draw: a zoom may show an hour of a month. */
+  #shown?: number
+
+  protected override xSpan(): number {
+    return this.#shown ?? super.xSpan()
+  }
+
+  /** Ticks at the start of the days, months or years that a date axis names, and not at round numbers of milliseconds between them. */
+  #dateSplits(self: uPlot, font: string, min: number, max: number, step: number, space: number): number[] {
+    const days = this.frame?.days
+    const span = max - min
+    const only = onlyX(self)
+    this.#shown = only === undefined ? span : 0
+    this.#mixed = false
+    if (only !== undefined) return [only]
+    // Rows with a name of their own have no date there. Within a day the axis has hours, and none when the data has not.
+    if (this.labelsByX() || (!days && span < DAY)) return ticks(min, max, step)
+    // Two days may hold one midnight alone: hours tell the rest.
+    this.#mixed = !days && span < 2 * DAY
+    if (this.#mixed) this.#shown = DAY - 1
+    const apart = (step / space) * this.#dateWidth(self, font)
+    return this.#mixed ? hourTicks(min, max, apart) : dayTicks(min, max, apart, days, span >= YEAR)
+  }
+
+  /** Whether the axis has hours, and the day at midnight. */
+  #mixed = false
+
+  protected override formatAxisX(value: number): string {
+    return this.#mixed && this.xType === 'time' && new Date(value).setHours(0, 0, 0, 0) === value
+      ? dateTimeFormat(this.intlLocale, { month: 'short', day: 'numeric' }).format(value)
+      : super.formatAxisX(value)
+  }
+
+  #widths?: { dates: Intl.DateTimeFormat; font: string; width: number }
+
+  /** The room a date or an hour of the axis takes, with the space around it: that of the widest of twelve. */
+  #dateWidth({ ctx }: uPlot, font: string): number {
+    const dates = this.axisDates
+    if (this.#widths?.dates !== dates || this.#widths.font !== font) {
+      ctx.save()
+      ctx.font = font
+      const widths = Array.from({ length: 12 }, (_, month) => ctx.measureText(dates.format(new Date(2028, month, 28, 12))).width)
+      ctx.restore()
+      this.#widths = { dates, font, width: Math.max(...widths) + 12 }
+    }
+    return this.#widths.width
+  }
+
   protected override decorateOptions(options: Options, context: ChartBuildContext): Options {
+    this.#shown = undefined
+    if (this.xType === 'time') {
+      const [x, ...others] = options.axes ?? []
+      options = {
+        ...options,
+        // A chart that extends this one may have its own.
+        axes: [{ splits: (self, _axis, min, max, step, space) => this.#dateSplits(self, x.font ?? '', min, max, step, space), ...x }, ...others],
+      }
+    }
     if (!this.referenceLines?.length) return options
     if (referenceLinesModule)
       return referenceLinesModule.decorateReferenceLines(options, context, this, this.drawsWith, (expression, fallback) =>
