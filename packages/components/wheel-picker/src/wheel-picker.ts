@@ -158,6 +158,8 @@ export class WheelPicker extends LitElement {
   private steering = new Set<number>()
   /** Wheels already scrolling, smoothly, to the value just chosen: their scroll is not cut short by a jump. */
   private gliding = new Set<number>()
+  /** The row a wheel turns to after a key or a click, until it gets there or the user moves it by hand. */
+  private heading = new Map<number, number>()
   /** A picker rendered while hidden (a closed sheet, a tab) has no scroll position yet: it turns its wheels once it has a size. */
   private readonly resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.turnToValue())
   /** Where `scrollend` is missing, a pointer still down holds the wheel: the settle timer only runs after it lifts. */
@@ -232,6 +234,7 @@ export class WheelPicker extends LitElement {
     this.resizeObserver?.disconnect()
     for (const timer of this.settleTimers.values()) clearTimeout(timer)
     this.settleTimers.clear()
+    this.heading.clear()
   }
 
   private get effectiveDisabled(): boolean {
@@ -295,9 +298,13 @@ export class WheelPicker extends LitElement {
   /** Scrolls every wheel to its value, without firing events. */
   private turnToValue(): void {
     this.tracks().forEach((track, wheel) => {
-      if (this.gliding.delete(wheel)) return
+      const heading = this.heading.get(wheel)
+      // Already on its way there; not when the app answered the choice with other options or another value.
+      if (this.gliding.delete(wheel) && (heading === undefined || this.wheels[wheel]?.options[heading]?.value === this.value[wheel])) return
+      // A wheel on its way elsewhere is stopped even when it has not left the row of its value yet.
+      const stop = this.heading.delete(wheel)
       const top = this.indexOf(wheel) * this.rowHeight(track)
-      if (Math.abs(track.scrollTop - top) < 1) return
+      if (!stop && Math.abs(track.scrollTop - top) < 1) return
       this.steering.add(wheel)
       track.scrollTo({ top, behavior: 'instant' as ScrollBehavior })
       // The scroll events of that jump arrive after this frame; the wheel is the user's again after them.
@@ -344,10 +351,34 @@ export class WheelPicker extends LitElement {
     if (this.steering.has(wheel)) return
     const height = this.rowHeight(track)
     const resting = Math.round(track.scrollTop / height)
+    const heading = this.heading.get(wheel)
+    if (heading !== undefined && heading !== resting) {
+      // The end of an earlier scroll, reported once a key or a click had sent the wheel to another row, or a stop on the
+      // way there: the wheel turns on to that row.
+      track.scrollTo({ top: heading * height, behavior: this.scrollBehavior() })
+      return
+    }
+    this.heading.delete(wheel)
     const index = this.nearestEnabled(wheel, Math.min(resting, (this.wheels[wheel]?.options.length ?? 1) - 1))
     if (index < 0) return
     if (index !== resting) track.scrollTo({ top: index * height, behavior: this.scrollBehavior() })
     this.choose(wheel, index, true)
+  }
+
+  /** Turns a wheel to the row chosen with a key or a click, which becomes its value at once. */
+  private turnTo(wheel: number, track: HTMLElement, index: number): void {
+    const top = index * this.rowHeight(track)
+    // The end of this turn counts, even right after a jump made from code.
+    this.steering.delete(wheel)
+    if (Math.abs(track.scrollTop - top) < 1) this.heading.delete(wheel)
+    else this.heading.set(wheel, index)
+    track.scrollTo({ top, behavior: this.scrollBehavior() })
+    this.choose(wheel, index, true)
+  }
+
+  /** The mouse wheel takes over from a key or a click; not when it scrolls sideways or zooms the page. */
+  private handleWheel(wheel: number, event: WheelEvent): void {
+    if (event.deltaY && !event.ctrlKey) this.heading.delete(wheel)
   }
 
   private scrollBehavior(): ScrollBehavior {
@@ -399,22 +430,22 @@ export class WheelPicker extends LitElement {
       case 'End':
         target = step(count, -1)
         break
+      case ' ':
+        // Space scrolls the wheel natively: the row it stops on is the user's choice.
+        this.heading.delete(wheel)
+        return
       default:
         return
     }
     event.preventDefault()
     if (target === at) return
-    const track = event.currentTarget as HTMLElement
-    track.scrollTo({ top: target * this.rowHeight(track), behavior: this.scrollBehavior() })
-    this.choose(wheel, target, true)
+    this.turnTo(wheel, event.currentTarget as HTMLElement, target)
   }
 
   private handleRowClick(wheel: number, index: number, event: Event): void {
     if (this.effectiveDisabled || this.wheels[wheel]?.options[index]?.disabled) return
     const track = (event.currentTarget as HTMLElement).closest<HTMLElement>('.track')
-    if (!track) return
-    track.scrollTo({ top: index * this.rowHeight(track), behavior: this.scrollBehavior() })
-    this.choose(wheel, index, true)
+    if (track) this.turnTo(wheel, track, index)
   }
 
   override render() {
@@ -443,6 +474,8 @@ export class WheelPicker extends LitElement {
               aria-describedby=${this.field.describedBy()}
               @keydown=${(event: KeyboardEvent) => this.handleKeydown(at, event)}
               @scroll=${(event: Event) => this.handleScroll(at, event)}
+              @wheel=${{ handleEvent: (event: WheelEvent) => this.handleWheel(at, event), passive: true }}
+              @touchmove=${{ handleEvent: () => this.heading.delete(at), passive: true }}
               @pointerdown=${() => (this.dragging = true)}
               @pointerup=${() => (this.dragging = false)}
               @pointercancel=${() => (this.dragging = false)}
