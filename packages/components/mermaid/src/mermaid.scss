@@ -24,6 +24,7 @@
     ),
     source--font-size: 12px,
     error--color: rgb(211, 21, 16),
+    diagram--min-scale: 0.8,
     diagram__focus--outline: 2px solid rgba(2, 101, 220, 0.4),
   )
 );
@@ -71,6 +72,12 @@
     text-decoration-color 1ms;
 }
 
+// As wide as the diagram where there is room, and no reason for a grid column or a flex row to grow: it scrolls inside.
+.frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .diagram {
   max-width: 100%;
   overflow-x: auto;
@@ -88,8 +95,17 @@
 }
 
 .diagram svg {
+  // Narrower than this the words cannot be read: the diagram scrolls instead.
+  min-width: calc(var(--_width, 0px) * #{css.cssVar(diagram--min-scale)});
   max-width: 100%;
   height: auto;
+}
+
+// Paper does not scroll: the whole diagram, however small.
+@media print {
+  .diagram svg {
+    min-width: 0;
+  }
 }
 
 .source {
