@@ -1,6 +1,6 @@
 {
   "name": "@c2n/data",
-  "version": "1.0.44",
+  "version": "1.0.45",
   "description": "Data connectors for the c2n web components: read table rows from a REST API, and CSV, TSV and Excel files into rows and columns.",
   "keywords": [
     "csv",
